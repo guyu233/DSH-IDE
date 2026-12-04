@@ -4,8 +4,11 @@
  *--------------------------------------------------------------------------------------------*/
 
 import assert from 'assert';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 import { suite, test } from 'node:test';
-import { mapWithConcurrency } from '../transpile.ts';
+import { mapWithConcurrency, preserveSideEffectCssImports, transpileFile } from '../transpile.ts';
 
 suite('transpile', () => {
 	test('bounds concurrent work and preserves result order', async () => {
@@ -38,5 +41,35 @@ suite('transpile', () => {
 		}), /expected failure/);
 
 		assert.deepStrictEqual(started, [0, 1]);
+	});
+
+	test('preserveSideEffectCssImports reinjects blanked CSS import lines', () => {
+		const source = `import './splitview.css';\nexport const x = 1;\n`;
+		const blanked = `\nexport const x = 1;\n`;
+		const restored = preserveSideEffectCssImports(source, blanked);
+		assert.match(restored, /import\s+['"]\.\/splitview\.css['"]/);
+		assert.ok(restored.includes('export const x = 1'));
+	});
+
+	test('transpileFile keeps CSS side-effect imports for layout modules', async () => {
+		const repoRoot = path.resolve(import.meta.dirname, '../../..');
+		const samples = [
+			'src/vs/base/browser/ui/sash/sash.ts',
+			'src/vs/base/browser/ui/splitview/splitview.ts',
+			'src/vs/base/browser/ui/splitview/paneview.ts',
+			'src/vs/workbench/browser/parts/compositePart.ts',
+		];
+		const tmp = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'transpile-css-'));
+		try {
+			for (const relative of samples) {
+				const srcPath = path.join(repoRoot, relative);
+				const destPath = path.join(tmp, path.basename(relative, '.ts') + '.js');
+				await transpileFile(srcPath, destPath);
+				const out = await fs.promises.readFile(destPath, 'utf8');
+				assert.match(out, /import\s+['"][^'"]+\.css['"]/, `${relative} must retain CSS import`);
+			}
+		} finally {
+			await fs.promises.rm(tmp, { recursive: true, force: true });
+		}
 	});
 });

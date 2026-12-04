@@ -16,7 +16,7 @@ import { EditorContextKeys } from '../../../../../editor/common/editorContextKey
 import { getDshKeyRemaps } from '../../../../services/keybinding/common/dshKeybindingCatalog.js';
 import { KEYCHORD_LEADER_COMMAND_ID } from '../../../../services/keybinding/common/keychordLeader.js';
 import { DSH_OPEN_SETTINGS_COMMAND_ID } from '../hosts/dshSettingsIds.js';
-import { DSH_TOGGLE_CHAT_COMMAND_ID, DshToggleChatAction } from './dshToggleChat.js';
+import { DSH_TOGGLE_CHAT_COMMAND_ID, DSH_TOGGLE_SIDEBAR_COMMAND_ID, DshToggleChatAction, DshToggleSidebarAction } from './dshToggleChat.js';
 
 /**
  * DSH-IDE product keyboard layer (sole key owner).
@@ -24,6 +24,7 @@ import { DSH_TOGGLE_CHAT_COMMAND_ID, DshToggleChatAction } from './dshToggleChat
  */
 
 registerAction2(DshToggleChatAction);
+registerAction2(DshToggleSidebarAction);
 
 registerAction2(class KeychordLeaderAction extends Action2 {
 	constructor() {
@@ -58,6 +59,13 @@ KeybindingsRegistry.registerKeybindingRule({
 		KeyMod.CtrlCmd | KeyCode.KeyL,
 		KeyMod.CtrlCmd | KeyCode.KeyI,
 	],
+});
+
+// Toggle DSH sidebar — Ctrl/Cmd+Alt+J (free product chord; VS Code keeps Ctrl/Cmd+B).
+KeybindingsRegistry.registerKeybindingRule({
+	id: DSH_TOGGLE_SIDEBAR_COMMAND_ID,
+	weight: KeybindingWeight.WorkbenchContrib + 10,
+	primary: KeyMod.CtrlCmd | KeyMod.Alt | KeyCode.KeyJ,
 });
 
 // Add selection to Chat — Cursor Ctrl/Cmd+Shift+L

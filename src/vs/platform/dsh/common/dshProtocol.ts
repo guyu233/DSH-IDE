@@ -32,17 +32,26 @@ export const DSH_LAUNCH_CHANNEL = 'dsh-ide:launch';
  */
 export const DSH_ENDPOINT_CHANNEL = 'dsh-ide:endpoint';
 
-/** Door paths, mirrored from `dsh-ide-plugin/host/door.js`. */
+/** Door URL prefix shared by every `DSH_DOOR.*` path. */
+export const DSH_DOOR_ROOT = '/dsh-ide';
+
+/** Door paths, mirrored from `dsh-ide-plugin/host/paths.mjs`. */
 export const DSH_DOOR = {
-	hello: '/dsh-ide/hello',
-	render: '/dsh-ide/render',
-	asset: '/dsh-ide/asset',
-	api: '/dsh-ide/api',
-	web: '/dsh-ide/web',
-	routes: '/dsh-ide/routes',
-	ws: '/dsh-ide/ws',
-	launch: '/dsh-ide/launch',
+	hello: `${DSH_DOOR_ROOT}/hello`,
+	render: `${DSH_DOOR_ROOT}/render`,
+	asset: `${DSH_DOOR_ROOT}/asset`,
+	api: `${DSH_DOOR_ROOT}/api`,
+	web: `${DSH_DOOR_ROOT}/web`,
+	routes: `${DSH_DOOR_ROOT}/routes`,
+	ws: `${DSH_DOOR_ROOT}/ws`,
+	apps: `${DSH_DOOR_ROOT}/apps`,
+	launch: `${DSH_DOOR_ROOT}/launch`,
 } as const;
+
+/** `Authorization` value the door expects for IDE traffic. */
+export function dshIdeAuthorization(ticket: string): string {
+	return `DshIde ${ticket}`;
+}
 
 /** One exact or prefix route registered on the Host web server. */
 export interface IDshWebRoute {
@@ -59,12 +68,11 @@ export interface IDshRouteTable {
 	readonly fallback: boolean;
 }
 
-/** RPC method names the Host answers on `/api`. One table, both sides. */
+/**
+ * RPC method names the Host answers on `/api` that the IDE chrome calls.
+ * Session CRUD stays with the official DSH client — not listed here.
+ */
 export const DSH_RPC = {
-	sessionList: 'session/list',
-	sessionCreate: 'session/create',
-	sessionPrompt: 'session/prompt',
-	sessionWait: 'session/wait',
 	/** DeepSeek account projection (Host `/api/account/*`). */
 	accountGetState: 'account/getState',
 	accountGetProfile: 'account/getProfile',
@@ -94,7 +102,7 @@ export function dshAccountClientMetadata(locale?: string, version?: string): IDs
 	};
 }
 
-/** What the plugin writes to `~/.dsh/dsh-ide-endpoint.json`. */
+/** What the plugin writes to `$DSH_HOME/dsh-ide-endpoint.json` (default `~/.dsh/…`). */
 export interface IDshEndpoint {
 	readonly version: number;
 	readonly host: string;
@@ -166,13 +174,6 @@ export interface IDshLaunchResult {
 	readonly state?: IDshLaunchState;
 }
 
-/** One step of the Host's index.html, replayed in order by the renderer. */
-export type DshBootStep =
-	| { readonly kind: 'inline'; readonly text: string; readonly module: boolean }
-	| { readonly kind: 'script'; readonly url: string; readonly module: boolean }
-	| { readonly kind: 'style'; readonly url: string }
-	| { readonly kind: 'style-text'; readonly text: string };
-
 /**
  * One row of the Host's index-injection table.
  *
@@ -214,8 +215,6 @@ export interface IDshBootPayload {
 	readonly apiBase: string;
 	/** WebSocket path on that origin (`/dsh-ide/ws`). */
 	readonly wsPath: string;
-	/** Ordered Host index steps; retained for the replay fallback. */
-	readonly steps: readonly DshBootStep[];
 	/** Native shell inputs, present when the Host emitted the official shell assets. */
 	readonly shell?: IDshShellBoot;
 }

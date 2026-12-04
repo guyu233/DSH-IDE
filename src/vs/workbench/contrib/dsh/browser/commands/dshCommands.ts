@@ -10,6 +10,7 @@ import { IMarkerService, MarkerSeverity } from '../../../../../platform/markers/
 import { ServicesAccessor } from '../../../../../platform/instantiation/common/instantiation.js';
 import { IWorkspaceContextService } from '../../../../../platform/workspace/common/workspace.js';
 import { IEditorService } from '../../../../services/editor/common/editorService.js';
+import { requireDshClientBridge } from '../../../../services/dshSurface/common/dshClientBridge.js';
 
 /**
  * What the IDE adds to DSH, and nothing more.
@@ -20,27 +21,13 @@ import { IEditorService } from '../../../../services/editor/common/editorService
  * (`window.__DSH_IDE__`), which the DSH plugin installs on this same document.
  */
 
-interface IDshClientBridge {
-	compose(text: string): boolean;
-	focus(): boolean;
-	setWorkspace(path: string): boolean;
-}
-
-function bridge(): IDshClientBridge {
-	const api = (globalThis as { __DSH_IDE__?: IDshClientBridge }).__DSH_IDE__;
-	if (api === undefined || typeof api.compose !== 'function') {
-		throw new Error('DSH 面板还没有加载完成，等一下再试。');
-	}
-	return api;
-}
-
 function relativePath(accessor: ServicesAccessor, resource: URI): string {
 	const workspace = accessor.get(IWorkspaceContextService);
 	return workspace.getWorkspaceFolder(resource)?.name ?? resource.path;
 }
 
 function sendToDsh(text: string): void {
-	const api = bridge();
+	const api = requireDshClientBridge();
 	if (!api.compose(text)) {
 		throw new Error('DSH 的输入框没有找到，先把 DSH 面板打开。');
 	}

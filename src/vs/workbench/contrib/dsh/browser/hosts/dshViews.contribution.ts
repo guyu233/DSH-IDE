@@ -44,22 +44,13 @@ const chatViewContainer: ViewContainer = Registry.as<IViewContainersRegistry>(Vi
 	order: 1,
 }, ViewContainerLocation.AuxiliaryBar, { isDefault: true, doNotRegisterOpenCommand: true });
 
-/** Host `@deepseek-ai/dsh-client-ui-conversation` locale short title. */
-function dshConversationPanelName() {
+/** Host locale short title: zh override, else `localize2`. */
+function dshPanelName(zh: string, key: string, en: string) {
 	const lang = getNLSLanguage() ?? '';
 	if (lang.toLowerCase().startsWith('zh')) {
-		return { original: 'Conversation', value: '会话界面' };
+		return { original: en, value: zh };
 	}
-	return localize2('dsh.conversation.panel.label', "Conversation");
-}
-
-/** Host `@deepseek-ai/dsh-client-ui-sidebar` locale short title. */
-function dshSidebarPanelName() {
-	const lang = getNLSLanguage() ?? '';
-	if (lang.toLowerCase().startsWith('zh')) {
-		return { original: 'Sidebar', value: '会话侧栏' };
-	}
-	return localize2('dsh.sidebar.panel.label', "Sidebar");
+	return localize2(key, en);
 }
 
 const chatViewDescriptor: IViewDescriptor = {
@@ -67,7 +58,7 @@ const chatViewDescriptor: IViewDescriptor = {
 	containerIcon: chatViewContainer.icon,
 	containerTitle: chatViewContainer.title.value,
 	singleViewPaneContainerTitle: chatViewContainer.title.value,
-	name: dshConversationPanelName(),
+	name: dshPanelName('会话界面', 'dsh.conversation.panel.label', 'Conversation'),
 	canToggleVisibility: true,
 	canMoveView: true,
 	collapsed: false,
@@ -94,7 +85,7 @@ const dshSidebarViewDescriptor: IViewDescriptor = {
 	containerIcon: chatViewContainer.icon,
 	containerTitle: chatViewContainer.title.value,
 	singleViewPaneContainerTitle: chatViewContainer.title.value,
-	name: dshSidebarPanelName(),
+	name: dshPanelName('会话侧栏', 'dsh.sidebar.panel.label', 'Sidebar'),
 	canToggleVisibility: true,
 	canMoveView: true,
 	collapsed: false,

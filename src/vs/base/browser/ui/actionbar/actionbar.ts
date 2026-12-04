@@ -68,6 +68,13 @@ export class ActionBar extends Disposable implements IActionRunner {
 
 	private readonly options: IActionBarOptions;
 	private readonly _hoverDelegate: IHoverDelegate;
+	/**
+	 * Layout calls read every item's `clientWidth`, and each read flushes the
+	 * document layout. During sash drags that turns a fixed toolbar into a
+	 * per-frame full-document layout; width is stable for a short window.
+	 */
+	private readonly widthCache = new Map<number, number>();
+	private widthCacheTimer: number | undefined;
 
 	private _actionRunner: IActionRunner;
 	private readonly _actionRunnerDisposables = this._register(new DisposableStore());
@@ -351,6 +358,7 @@ export class ActionBar extends Disposable implements IActionRunner {
 	}
 
 	push(arg: IAction | ReadonlyArray<IAction>, options: IActionOptions = {}): void {
+		this.widthCache.clear();
 		const actions: ReadonlyArray<IAction> = Array.isArray(arg) ? arg : [arg];
 
 		let index = types.isNumber(options.index) ? options.index : null;
@@ -428,7 +436,19 @@ export class ActionBar extends Disposable implements IActionRunner {
 	}
 
 	getWidth(index: number): number {
-		return this.actionsList.children.item(index)?.clientWidth ?? 0;
+		const cached = this.widthCache.get(index);
+		if (cached !== undefined) {
+			return cached;
+		}
+		const width = this.actionsList.children.item(index)?.clientWidth ?? 0;
+		this.widthCache.set(index, width);
+		if (this.widthCacheTimer === undefined) {
+			this.widthCacheTimer = window.setTimeout(() => {
+				this.widthCache.clear();
+				this.widthCacheTimer = undefined;
+			}, 100);
+		}
+		return width;
 	}
 
 	getHeight(index: number): number {
@@ -436,6 +456,7 @@ export class ActionBar extends Disposable implements IActionRunner {
 	}
 
 	pull(index: number): void {
+		this.widthCache.clear();
 		if (index >= 0 && index < this.viewItems.length) {
 			this.actionsList.childNodes[index].remove();
 			this.viewItemDisposables.deleteAndDispose(this.viewItems[index]);
@@ -445,6 +466,7 @@ export class ActionBar extends Disposable implements IActionRunner {
 	}
 
 	clear(): void {
+		this.widthCache.clear();
 		if (this.isEmpty()) {
 			return;
 		}
@@ -616,6 +638,11 @@ export class ActionBar extends Disposable implements IActionRunner {
 	}
 
 	override dispose(): void {
+		if (this.widthCacheTimer !== undefined) {
+			window.clearTimeout(this.widthCacheTimer);
+			this.widthCacheTimer = undefined;
+		}
+		this.widthCache.clear();
 		this._context = undefined;
 		this._viewItems = dispose(this._viewItems);
 		this.getContainer().remove();

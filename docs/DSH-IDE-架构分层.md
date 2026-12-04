@@ -15,12 +15,12 @@
 | `platform/dsh` | L0 控制面 | `src/vs/platform/dsh/` | 门协议、Link、Origin、boot HTML 过滤、主进程 IPC | React/UI、ViewPane |
 | `workbench/services/dshConnection` | 连接控制面 | `…/services/dshConnection/` | 连接状态机、IDE ConnectionIndicator、退避重连、与 Host Indicator 交接 | Cordis 挂载、slot adopt |
 | `workbench/services/dshShell` | L2–L5 Shell | `…/services/dshShell/` | ModuleLoader / shell 挂载、frame/#root、transport、boot drop、shortcuts 桥、in-tree 资产映射、compose 空壳策略 | ViewPane、设置页 UI |
-| `workbench/services/dshSurface` | L1 Runtime API | `…/services/dshSurface/` | `IDshSurfaceService`：ensureBooted / attach / adopt / park / portal；**断连仍保留 IDE 壳** | 假顶栏、连接绘制 |
+| `workbench/services/dshSurface` | L1 Runtime API | `…/services/dshSurface/` | `IDshSurfaceService`：ensureBooted / CanvasHost(`mount*Canvas`) / portal；**断连仍保留 IDE 壳** | 假顶栏、连接绘制；SlotHost DOM steal（已删除） |
 | `workbench/services/dshAccount` | 账户投影 | `…/services/dshAccount/` | Host account RPC / 登录 / 拉起桌面端 | ViewPane、设置页 DOM |
 | `workbench/services/keybinding` | 键位策略 | `…/services/keybinding/common/dsh*` | 产品键目录与策略 | DSH UI |
 | `platform/dsh` product guards | 产品开关 | `platform/dsh/common/dshProductGuards.ts` | Agents 窗关闭、`refuseAgentsWindow`、Stock Chat Editor 关闭、强制 Modern UI、隐藏 Manage | UI |
-| `workbench/contrib/dsh` | L6 产品宿主 | `…/contrib/dsh/` | Chat/Sidebar/Settings 薄宿主、**View 注册**、命令、产品键、chrome 默认、布局门闩；SlotHost adopt `main`/`sidebar` | 持票；整页 AppFrame embed；ChatService 会话真相源 |
-| `dsh/client/` | L4 client 源码（in-tree） | 仓库根 `dsh/client/` | 从 [deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) `packages/client` **抄入**（`scripts/sync-dsh-client.ps1`）；`lib/` 由 `scripts/build-dsh-client.mjs` 在 `dsh/harness` 跑完整 Typert/tsc/tsdown 后回填；ModuleLoader 单包始终走本地 `lib/`（combo 仍 Host）；会话 **直连** Mux | 从 asar/IDE 反拆猜包；整仓 web-frontend；ChatService 门面 |
+| `workbench/contrib/dsh` | L6 产品宿主 | `…/contrib/dsh/` | Chat/Sidebar/Settings 薄宿主、**View 注册**、命令、产品键、chrome 默认、布局门闩；CanvasHost 挂载 `main`/`sidebar` | 持票；整页 AppFrame embed；ChatService 会话真相源 |
+| `dsh/client/` | L4 client 源码（in-tree） | 仓库根 `dsh/client/` | 从 [deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) `packages/client` **抄入**（`scripts/sync-dsh-client.ps1`）；`lib/` 由 `scripts/build-dsh-client.mjs` 在 `dsh/harness` 跑完整 Typert/tsc/tsdown 后回填；Host combo URL 只作为**模块清单**读取，运行时按条目拆成单包加载（本地 `lib/` 优先，第三方走 Host 单包 combo），ui-layout 单包映射 compose-shell；会话 **直连** Mux | 从 asar/IDE 反拆猜包；整仓 web-frontend；ChatService 门面 |
 | `workbench/contrib/modernUI` | 上游 chrome | `…/contrib/modernUI/` + `floatingPanels.css` | 保持上游；DSH 只强制默认开启 | 塞进 `dsh*` |
 | `code/electron-main` | 接线 | `app.ts` 等 | 注册 `IDshMainService`、关掉 Agents 窗 | 业务实现 |
 | `dsh-ide-plugin/` | Host 门插件 | 仓库根 | Door / Bridge / launch / endpoint | IDE 渲染逻辑 |
@@ -52,7 +52,7 @@ services/dshSurface/        # IDshSurfaceService API only
 仓库根：
 
 ```
-dsh/client/                 # L4 in-tree 零件；Chat/Sidebar SlotHost adopt main/sidebar
+dsh/client/                 # L4 in-tree 零件；compose-shell 双画布 portal 进 Chat/Sidebar ViewPane
 ```
 
 ---

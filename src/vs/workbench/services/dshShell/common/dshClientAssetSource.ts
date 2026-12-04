@@ -4,8 +4,8 @@
  *--------------------------------------------------------------------------------------------*/
 
 /**
- * DSH client UI packages always load from in-repo `dsh/client/*/lib`
- * (built by `scripts/build-dsh-client.mjs`). There is no Host-assets track.
+ * DSH client UI packages always load from in-repo dsh/client/<pkg>/lib
+ * (built by scripts/build-dsh-client.mjs). There is no Host-assets track.
  */
 export type DshClientAssetSource = 'in-tree';
 

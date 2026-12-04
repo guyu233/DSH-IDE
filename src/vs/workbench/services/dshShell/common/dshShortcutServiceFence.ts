@@ -44,12 +44,12 @@ export function wrapDshShortcutsCoreRegistration(registration: unknown): unknown
 }
 
 function wrapShortcutsExports(exportsValue: unknown): unknown {
-	if (exportsValue === null || typeof exportsValue !== 'object') {
+	if (exportsValue === null) {
 		return exportsValue;
 	}
 
-	const bag = exportsValue as { default?: unknown;[key: string]: unknown };
-	const ServiceCtor = typeof bag.default === 'function' ? bag.default : (typeof exportsValue === 'function' ? exportsValue : undefined);
+	const bag = typeof exportsValue === 'object' ? exportsValue as { default?: unknown;[key: string]: unknown } : undefined;
+	const ServiceCtor = typeof bag?.default === 'function' ? bag.default : (typeof exportsValue === 'function' ? exportsValue : undefined);
 	if (typeof ServiceCtor !== 'function') {
 		return exportsValue;
 	}
@@ -65,7 +65,7 @@ function wrapShortcutsExports(exportsValue: unknown): unknown {
 
 	copyStaticProperties(ServiceCtor, FencedShortcutsService);
 
-	if (typeof bag.default === 'function') {
+	if (bag !== undefined && typeof bag.default === 'function') {
 		return { ...bag, default: FencedShortcutsService };
 	}
 	return FencedShortcutsService;

@@ -1,17 +1,14 @@
 /**
  * Process half of: DSH open-in-app × VS Code open-folder.
  *
- * open-in-app would `spawn(exe, […args, path])` detached.
- * VS Code then opens that folder (or focuses the existing window for it) via
- * its single-instance lock on a shared `--user-data-dir`.
- *
- * We are that spawn, pointed at this plugin's IDE instead of system `code`.
- * Env scrub reuses `@deepseek-ai/dsh-subprocess.scrubbedParentEnv` when resolvable.
+ * open-in-app: `spawn(exe, […args, path])` detached + launchWatchMs.
+ * VS Code: trailing folder arg + single-instance lock on `--user-data-dir`.
+ * Env: scrubbedParentEnv (when resolvable) + strip ELECTRON_* + DSH_PARENT_PID.
  */
 import { spawn } from 'node:child_process'
 import { join, resolve } from 'node:path'
 import { EXE_NAME, borrowBinaries, ensureRuntime, ensureVSCodeApp, runtimeDir, stateRoot } from './runtime.mjs'
-import { fixOut } from './fix-out.mjs'
+import { fixOutInChild } from './fix-out.mjs'
 import { isProcessAlive, trackFocusPid, trackIde } from './lifecycle.mjs'
 import { ideLaunchEnv, loadScrubbedParentEnv } from './scrub-env.mjs'
 
@@ -93,13 +90,16 @@ export async function launchVSCode({
 	return { pid: started.pid, exe, args, parentPid, earlyExit: started.earlyExit }
 }
 
-export function prepare({ root, version, appDir }) {
+/**
+ * Materialize runtime + app junction (+ borrow / fixOut on cold start).
+ * Focusing a live IDE skips borrow + fixOut — first cold launch already did both.
+ * fixOut runs in a child process so the Host door stays responsive.
+ */
+export async function prepare({ root, version, appDir, skipOutFix = false }) {
 	const runtime = ensureRuntime({ root, version })
 	const app = ensureVSCodeApp(runtime.dir, appDir)
-	const borrowed = borrowBinaries({ root, appDir })
-	// Repair the compiled `out` tree (css aggregation, missing modules/exports,
-	// policy downgrade) so a fresh compile cannot regress into a blank window.
-	const outFixes = fixOut({ appDir })
+	const borrowed = skipOutFix ? [] : borrowBinaries({ root, appDir })
+	const outFixes = skipOutFix ? [] : await fixOutInChild({ appDir })
 	return {
 		runtime,
 		app,
@@ -124,34 +124,12 @@ export async function launch({
 	parentPid = process.pid,
 	watchMs = DEFAULT_LAUNCH_WATCH_MS,
 }) {
-	const prepared = prepare({ root, version, appDir })
-
-	// A live IDE from this Host: spawn again so the single-instance lock focuses
-	// the existing window. Keep tracking the original root pid when possible.
-	if (existingIdePid && isProcessAlive(existingIdePid)) {
-		const focused = await launchVSCode({
-			runtimeDir: prepared.runtime.dir,
-			userDataDir: prepared.userDataDir,
-			extensionsDir: prepared.extensionsDir,
-			extraArgs,
-			parentPid,
-			watchMs,
-		})
-		trackIde(existingIdePid)
-		trackFocusPid(focused.pid)
-		return {
-			...prepared,
-			...focused,
-			pid: existingIdePid,
-			focusPid: focused.pid,
-			reused: true,
-		}
-	}
-
-	if (existingIdePid && !isProcessAlive(existingIdePid)) {
+	const reuse = !!(existingIdePid && isProcessAlive(existingIdePid))
+	if (existingIdePid && !reuse) {
 		trackIde(null)
 	}
 
+	const prepared = await prepare({ root, version, appDir, skipOutFix: reuse })
 	const started = await launchVSCode({
 		runtimeDir: prepared.runtime.dir,
 		userDataDir: prepared.userDataDir,
@@ -160,6 +138,19 @@ export async function launch({
 		parentPid,
 		watchMs,
 	})
+
+	if (reuse) {
+		trackIde(existingIdePid)
+		trackFocusPid(started.pid)
+		return {
+			...prepared,
+			...started,
+			pid: existingIdePid,
+			focusPid: started.pid,
+			reused: true,
+		}
+	}
+
 	return { ...prepared, ...started, reused: false }
 }
 

@@ -3,16 +3,16 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { dshTrustedPolicy } from './dshBootReplay.js';
+import { dshTrustedPolicy } from './dshTrustedTypes.js';
 
 /**
  * The IDE-owned shell scaffold around the official DSH AppEntry.
  *
  * Layers, from the outside in:
  *
- *   surface  IDE chat container / clipping and stacking boundary
- *   frame    the three-column DSH application frame (AppFrame's root slot)
- *   blocks   the official DSH slot tree (`sidebar` adopted out,
+ *   surface  parked shell / clipping and stacking boundary (boot before canvases)
+ *   frame    compose parking root (`#root`); sidebar/main portal into ViewPanes
+ *   blocks   official DSH slot tree (`sidebar` / `main` on canvases,
  *            `main.conversation`, `conversation.composer`, `rightbar`, …)
  *
  * Connection chrome (ConnectionIndicator + reconnect) lives on the window-level
@@ -26,14 +26,15 @@ export interface IDshShellChrome {
 	readonly frame: HTMLElement;
 	readonly root: HTMLElement;
 	readonly skeleton: HTMLElement;
-	/** Official `[data-slot]` names currently under `root` (and adopted hosts). */
+	/** Official `[data-slot]` names currently under `root` / canvas hosts. */
 	listBlocks(): readonly string[];
 	getBlock(slot: string): HTMLElement | undefined;
 	/**
-	 * Called whenever the tagged block set changes. Consumers may re-adopt
-	 * slots that AppFrame recreated after a layout pass.
+	 * Called whenever the tagged block set changes (including canvas portals).
 	 */
 	readonly onDidChangeBlocks: (listener: (blocks: readonly string[]) => void) => { dispose(): void };
+	/** Observe a CanvasHost container for `[data-slot]` changes (portaled parts). */
+	observeCanvas(container: HTMLElement): void;
 	reveal(): void;
 	dispose(): void;
 }
@@ -93,22 +94,23 @@ export function createDshShellChrome(host: HTMLElement): IDshShellChrome {
 
 	const collectBlocks = (): string[] => {
 		const blocks = new Set<string>();
-		for (const element of root.querySelectorAll<HTMLElement>('[data-slot]')) {
-			const slot = element.getAttribute('data-slot');
-			if (slot === null || slot === '') {
-				continue;
-			}
-			// Tag once — rewriting dataset on every scan forces style/attr work during resize.
-			if (element.dataset.dshBlock !== slot) {
-				element.dataset.dshBlock = slot;
-			}
-			blocks.add(slot);
-		}
-		for (const element of doc.querySelectorAll<HTMLElement>('[data-dsh-adopted-slot]')) {
-			const slot = element.getAttribute('data-dsh-adopted-slot');
-			if (slot) {
+		const scan = (scope: ParentNode): void => {
+			for (const element of scope.querySelectorAll<HTMLElement>('[data-slot]')) {
+				const slot = element.getAttribute('data-slot');
+				if (slot === null || slot === '') {
+					continue;
+				}
+				// Tag once — rewriting dataset on every scan forces style/attr work during resize.
+				if (element.dataset.dshBlock !== slot) {
+					element.dataset.dshBlock = slot;
+				}
 				blocks.add(slot);
 			}
+		};
+		scan(root);
+		// CanvasHost portals: slots live under ViewPane canvases, not only #root.
+		for (const canvas of doc.querySelectorAll('[data-dsh-canvas]')) {
+			scan(canvas);
 		}
 		return [...blocks].sort();
 	};
@@ -145,15 +147,14 @@ export function createDshShellChrome(host: HTMLElement): IDshShellChrome {
 	};
 
 	const getBlock = (slot: string): HTMLElement | undefined => {
-		const adopted = doc.querySelector<HTMLElement>(`[data-dsh-adopted-slot="${CSS.escape(slot)}"]`);
-		if (adopted) {
-			return adopted;
+		// Prefer live portal targets under ViewPane canvases; fall back to parked root.
+		for (const canvas of doc.querySelectorAll(`[data-dsh-canvas]`)) {
+			const inCanvas = canvas.querySelector<HTMLElement>(`[data-slot="${CSS.escape(slot)}"]`);
+			if (inCanvas) {
+				return inCanvas;
+			}
 		}
-		const inRoot = root.querySelector<HTMLElement>(`[data-slot="${CSS.escape(slot)}"]:not([data-dsh-sidebar-sentinel])`);
-		if (inRoot?.hasAttribute('data-dsh-sidebar-sentinel')) {
-			return undefined;
-		}
-		return inRoot ?? undefined;
+		return root.querySelector<HTMLElement>(`[data-slot="${CSS.escape(slot)}"]`) ?? undefined;
 	};
 
 	const observer = new MutationObserver(scheduleTagBlocks);
@@ -162,6 +163,10 @@ export function createDshShellChrome(host: HTMLElement): IDshShellChrome {
 	// whole workbench on every Host chat reflow during aux-bar sash drag.
 	const documentObserver = new MutationObserver(scheduleTagBlocks);
 	documentObserver.observe(doc.body, { childList: true, subtree: false });
+	// Observe already-registered canvases; surface service also fires block events.
+	for (const canvas of doc.querySelectorAll('[data-dsh-canvas]')) {
+		observer.observe(canvas, { childList: true, subtree: true });
+	}
 	tagBlocks();
 
 	return {
@@ -172,6 +177,13 @@ export function createDshShellChrome(host: HTMLElement): IDshShellChrome {
 		skeleton,
 		listBlocks: () => collectBlocks(),
 		getBlock,
+		observeCanvas: (container: HTMLElement) => {
+			if (disposed) {
+				return;
+			}
+			observer.observe(container, { childList: true, subtree: true });
+			scheduleTagBlocks();
+		},
 		onDidChangeBlocks: (listener) => {
 			blockListeners.add(listener);
 			return {

@@ -13,7 +13,6 @@
 import {
 	DSH_SETTINGS_OPEN_COMMAND_ID,
 	invokeDshShortcutCommandWhenReady,
-	isDshShortcutBridgeReady,
 } from '../../../../services/dshShell/common/dshShortcutInvoke.js';
 import { DSH_PORTAL_ADOPTED_ATTR, IDshSurfaceService } from '../../../../services/dshSurface/common/dshSurface.js';
 
@@ -66,11 +65,6 @@ export async function requestOpenHostSettings(): Promise<boolean> {
 		modal: null,
 		source: 'menu',
 	});
-}
-
-/** Sync probe used by poll loops (does not wait). */
-export function canOpenHostSettingsNow(): boolean {
-	return !!findSettingsModal() || isDshShortcutBridgeReady();
 }
 
 /** Close the Host settings panel via its close control (keeps React store in sync). */

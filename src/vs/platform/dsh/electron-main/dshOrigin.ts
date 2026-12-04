@@ -6,8 +6,9 @@
 import { createServer, request as httpRequest, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 
 import type { IDshBootPayload, IDshRouteTable } from '../common/dshProtocol.js';
-import { DSH_DOOR } from '../common/dshProtocol.js';
-import { extractBootSteps, extractDshBootManifest, extractDshShellBoot, filterDshBootHtml } from './dshBootHtml.js';
+import { DSH_DOOR, DSH_DOOR_ROOT, dshIdeAuthorization } from '../common/dshProtocol.js';
+import { DSH_REMOTE_STREAM_MUX_PATH } from '../common/dshConnectionRecovery.js';
+import { extractDshBootManifest, extractDshShellBoot, filterDshBootHtml } from './dshBootHtml.js';
 import { dshLink } from './dshLink.js';
 
 /**
@@ -38,7 +39,6 @@ export class DshOrigin {
 			baseUrl,
 			apiBase: '/api',
 			wsPath: endpoint?.wsPath ?? DSH_DOOR.ws,
-			steps: extractBootSteps(html, baseUrl),
 			...(shell === undefined ? {} : { shell: { ...shell, ...(routes === undefined ? {} : { routes }) } }),
 		};
 	}
@@ -171,7 +171,7 @@ export class DshOrigin {
 			// Door control paths are kept reachable for diagnostics and the route
 			// table; page traffic itself only uses `/api`, `/plugins`, `/assets`
 			// and plugin web routes.
-			if (pathname.startsWith('/dsh-ide/')) {
+			if (pathname.startsWith(`${DSH_DOOR_ROOT}/`)) {
 				await this.forwardDoor(req, res, url);
 				return;
 			}
@@ -210,7 +210,7 @@ export class DshOrigin {
 			headers[key] = value;
 		}
 		headers.host = `${endpoint.host}:${endpoint.port}`;
-		headers.authorization = `DshIde ${endpoint.ticket}`;
+		headers.authorization = dshIdeAuthorization(endpoint.ticket);
 
 		const upstream = httpRequest({
 			host: endpoint.host,
@@ -266,9 +266,9 @@ export class DshOrigin {
 		// upgrade path is a plugin route and goes to the Host's real upgrade
 		// table, not through the door's single mux.
 		const target = pathname === endpoint.wsPath
-			? '/api/remote.mux'
+			? DSH_REMOTE_STREAM_MUX_PATH
 			: url;
-		if (target.startsWith('/dsh-ide/')) {
+		if (target.startsWith(`${DSH_DOOR_ROOT}/`)) {
 			socket.destroy();
 			return;
 		}
@@ -286,8 +286,8 @@ export class DshOrigin {
 		// renderer's origin is vscode-file://, which never matches it, so speak
 		// as the Host origin on the loopback hop.
 		headers.origin = `http://${endpoint.host}:${endpoint.port}`;
-		// Ticket only in Authorization �?never in the URL query.
-		headers.authorization = `DshIde ${endpoint.ticket}`;
+		// Ticket only in Authorization — never in the URL query.
+		headers.authorization = dshIdeAuthorization(endpoint.ticket);
 
 		const upstream = httpRequest({
 			host: endpoint.host,

@@ -4,11 +4,11 @@
  *--------------------------------------------------------------------------------------------*/
 
 import assert from 'assert';
-import { filterDshBootManifest, removeModuleFromBatchUrl } from '../../common/dshBootManifest.js';
+import { filterDshBootManifest } from '../../common/dshBootManifest.js';
 
 suite('DSH boot manifest filter', () => {
 
-	test('keeps shortcuts core; removes UI shortcuts and Host bottom-panel leaves', () => {
+	test('keeps shortcuts core; removes UI shortcuts and Host bottom-panel entries', () => {
 		const manifest = {
 			rev: 'test',
 			entries: [
@@ -39,41 +39,29 @@ suite('DSH boot manifest filter', () => {
 			'@deepseek-ai/dsh-client-ui-layout',
 			'@deepseek-ai/dsh-client-shortcuts',
 		]);
+		// Combo URLs are exact Host resources: never edit them, or the whole
+		// batch 404s and healthy siblings never load. Only the entry list is
+		// filtered, because the module system validates it against the table.
+		assert.strictEqual(filtered.batches[0].url, manifest.batches[0].url);
 		assert.deepStrictEqual(filtered.batches[0].entries, [
 			'@deepseek-ai/dsh-client-ui-layout',
 			'@deepseek-ai/dsh-client-shortcuts',
 		]);
-		assert.strictEqual(
-			filtered.batches[0].url,
-			'plugins/??@deepseek-ai/dsh-client-ui-layout/client.js,@deepseek-ai/dsh-client-shortcuts/client.js&rev=a',
-		);
 	});
 
-	test('keeps the double question mark when the first module is removed', () => {
-		assert.strictEqual(
-			removeModuleFromBatchUrl('plugins/??@deepseek-ai/dsh-client-ui-shortcuts/client.js,@deepseek-ai/dsh-client-ui-layout/client.js&rev=a', '@deepseek-ai/dsh-client-ui-shortcuts'),
-			'plugins/??@deepseek-ai/dsh-client-ui-layout/client.js&rev=a',
-		);
-	});
-
-	test('keeps the double question mark when the last module is removed', () => {
-		assert.strictEqual(
-			removeModuleFromBatchUrl('plugins/??@deepseek-ai/dsh-client-ui-layout/client.js,@deepseek-ai/dsh-client-ui-shortcuts/client.js&rev=a', '@deepseek-ai/dsh-client-ui-shortcuts'),
-			'plugins/??@deepseek-ai/dsh-client-ui-layout/client.js&rev=a',
-		);
-	});
-
-	test('drops a batch whose only entry was removed', () => {
+	test('keeps a batch whose only module was removed (URL must stay exact)', () => {
+		const batch = {
+			phase: 'application',
+			url: 'plugins/??@deepseek-ai/dsh-client-ui-shortcuts/client.js&rev=a',
+			rev: 'a',
+			entries: ['@deepseek-ai/dsh-client-ui-shortcuts'],
+		};
 		const filtered = filterDshBootManifest({
 			entries: [{ id: '@deepseek-ai/dsh-client-ui-shortcuts' }],
-			batches: [{
-				phase: 'application',
-				url: 'plugins/??@deepseek-ai/dsh-client-ui-shortcuts/client.js&rev=a',
-				rev: 'a',
-				entries: ['@deepseek-ai/dsh-client-ui-shortcuts'],
-			}],
-		}) as { batches: unknown[] };
-		assert.deepStrictEqual(filtered.batches, []);
+			batches: [batch],
+		}) as { batches: { url: string; entries: string[] }[] };
+		assert.strictEqual(filtered.batches[0].url, batch.url);
+		assert.deepStrictEqual(filtered.batches[0].entries, []);
 	});
 
 	test('leaves malformed input untouched', () => {

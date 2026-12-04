@@ -23,11 +23,13 @@ interface IDshBootManifestRecord {
 }
 
 /**
- * Remove a module from both halves of the DSH boot manifest.
+ * Remove modules from the module table (`entries`).
  *
- * `entries` is the module table. `batches` lists the physical bundle URLs that
- * the bootstrap loader executes; removing only the entry would still download
- * and run the plugin script, so the batch URL has to lose its path as well.
+ * Batch URLs must stay byte-identical to the Host's advertised combos: the Host
+ * serves combo resources by exact URL, so editing a batch list makes the whole
+ * bundle 404 and takes its healthy modules down with it. Removed modules that
+ * remain in a batch are dropped when the script calls `__ModuleLoader__.load`
+ * (`dshBootModuleDrop`); only the bytes are wasted, never the registration.
  */
 export function filterDshBootManifest(
 	manifest: unknown,
@@ -45,74 +47,21 @@ export function filterDshBootManifest(
 		});
 	}
 
+	// The module system validates `batch.entries` against the module table, so
+	// drop removed ids there too. The batch `url` stays byte-identical.
 	if (Array.isArray(manifest.batches)) {
-		result.batches = manifest.batches
-			.map(batch => sanitizeBatch(batch, removedModules))
-			.filter(batch => batch !== undefined);
+		result.batches = manifest.batches.map(batch => {
+			if (!isRecord(batch) || !Array.isArray(batch.entries)) {
+				return batch;
+			}
+			return {
+				...batch,
+				entries: batch.entries.filter(entry => typeof entry !== 'string' || !removedModules.includes(entry)),
+			};
+		});
 	}
 
 	return result;
-}
-
-/**
- * Drop a module path from a `plugins/??a/client.js,b/client.js&rev=…` URL.
- * Returns the original string when the module is absent or the URL has no
- * recognizable query list.
- */
-export function removeModuleFromBatchUrl(url: string, moduleId: string): string {
-	const queryIndex = url.indexOf('?');
-	if (queryIndex === -1) {
-		return url;
-	}
-
-	const suffixIndex = url.indexOf('&', queryIndex);
-	const listStart = queryIndex + 1;
-	const listEnd = suffixIndex === -1 ? url.length : suffixIndex;
-	const list = url.slice(listStart, listEnd);
-	const prefix = /^\?+/u.exec(list)?.[0] ?? '';
-	const modules = list.slice(prefix.length).split(',');
-
-	const filtered = modules.filter(module => module !== `${moduleId}/client.js`);
-	if (filtered.length === modules.length) {
-		return url;
-	}
-
-	if (filtered.length === 0) {
-		return '';
-	}
-
-	const suffix = suffixIndex === -1 ? '' : url.slice(suffixIndex);
-	return `${url.slice(0, listStart)}${prefix}${filtered.join(',')}${suffix}`;
-}
-
-function sanitizeBatch(batch: unknown, removedModules: readonly string[]): unknown | undefined {
-	if (!isRecord(batch)) {
-		return batch;
-	}
-
-	const next: IDshBootManifestRecord = { ...batch };
-	let emptied = false;
-
-	if (typeof batch.url === 'string') {
-		let url = batch.url;
-		for (const moduleId of removedModules) {
-			url = removeModuleFromBatchUrl(url, moduleId);
-		}
-		if (url.length === 0) {
-			emptied = true;
-		} else {
-			next.url = url;
-		}
-	}
-
-	if (Array.isArray(batch.entries)) {
-		next.entries = batch.entries.filter(entry => typeof entry !== 'string' || !removedModules.includes(entry));
-		if (Array.isArray(next.entries) && next.entries.length === 0) {
-			emptied = true;
-		}
-	}
-
-	return emptied ? undefined : next;
 }
 
 function isRecord(value: unknown): value is IDshBootManifestRecord {

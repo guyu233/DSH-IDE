@@ -12,11 +12,35 @@ DSH 的一个插件，做两件事：
 ## 结构
 
 ```
-index.js          装配：解析 IDE 程序位置、拿到 webServer/connection、把门挂上、发布端点文件
-client.js         浏览器半边：向 Session Header 的 `sessionHeader` 上下文菜单注册「编辑器」行，并暴露 window.__DSH_IDE__
-host/door.js      门：路由、验票、转发、发布端点文件
-host/bridge.js    身份：本插件唯一的 owner Peer + 票据认证
-lib/*.mjs         运行时发现、IDE 程序拷贝、编译产物修补、进程拉起
+index.js            装配：解析 IDE 程序位置、挂门、发布端点、拉起 IDE
+client.js           浏览器半边：Session/Workspace「编辑器」+ window.__DSH_IDE__
+locale/*.json       插件 catalog/meta（runtime 文案在 client.js DICT，两边由 probe 同步）
+host/paths.mjs      门路径表（唯一权威）
+host/door.js        门：路由注册与转发（验票 / render / api / ws / launch）
+host/open-routes.mjs  open-in-app 同形 apps/launch
+host/bridge.js      身份：唯一 owner Peer + 票据认证
+host/ticket.mjs     票据生成与 Authorization 解析
+host/http.mjs       JSON 回复与 Fetch 响应管道
+host/dist-fallback.mjs  可选 Host index.html 磁盘回退（默认关闭）
+lib/endpoint.mjs    $DSH_HOME/dsh-ide-endpoint.json（默认 ~/.dsh）唯一读写点
+lib/scrub-env.mjs   scrub + 去 ELECTRON_* + DSH_PARENT_PID
+lib/*.mjs           运行时发现、IDE 程序拷贝、编译产物修补、进程拉起
+```
+
+## 数据链路
+
+```
+菜单 / IDE launch
+  → POST /dsh-ide/launch  { app: "dsh-ide", path? }
+  → door（owner Peer 或 DshIde 票据）
+  → start → discoverDsh → scrub env → spawn IDE[…, path]
+  → 复用已有 IDE 时跳过 borrow+fixOut；冷启动在子进程修补 out（不堵 Host 事件循环）+ out-stamp 跳过重复走树
+  → 写 endpoint.json（$DSH_HOME 或 ~/.dsh；port/ticket/paths/pid/idePid）
+
+IDE 主进程 DshLink
+  → 读同一 endpoint.json
+  → /dsh-ide/{render,api,asset,web,ws,routes,hello} + Authorization: DshIde <ticket>
+  → hello.state 仅 phase/at/reason/pid/error（IDshLaunchState）
 ```
 
 ## 门上的路由
@@ -38,7 +62,7 @@ lib/*.mjs         运行时发现、IDE 程序拷贝、编译产物修补、进�
 
 ## 票据与端点文件
 
-插件启动时生成一张票，写到 `~/.dsh/dsh-ide-endpoint.json`：
+插件启动时生成一张票，写到 `$DSH_HOME/dsh-ide-endpoint.json`（默认 `~/.dsh/…`，与 IDE 侧一致）：
 
 ```json
 {
@@ -68,6 +92,7 @@ lib/*.mjs         运行时发现、IDE 程序拷贝、编译产物修补、进�
 IDE 由本插件 `lib/launch.mjs` 拉起，并带上：
 
 - 环境变量 `DSH_PARENT_PID=<HarnessPid>`
+- 环境变量 `VSCODE_DEV=1`：产物是源码 `out/` 树，必须按开发态解析 `node_modules` 与 per-file CSS import map；否则 TextMate 会去找不存在的 `node_modules.asar`，布局 CSS 也会退化
 - 参数 `--dsh-parent-pid=<HarnessPid>`
 
 双保险：
@@ -105,11 +130,20 @@ selectSessionDirectory(session)
 |---|---|---|
 | 会话工作目录 | `@deepseek-ai/dsh-api-session-controller/client/directories`（`selectSessionDirectory` / `sessionDirectory`） | 仅保留 fallback；Workspace `sessionIds→path` |
 | 打开文件夹 / 聚焦 | VS Code 单实例 + CLI 末尾 `path`（≈ `code <folder>`） | 不维护 HWND |
-| 凭据 scrub + 去 `ELECTRON_RUN_AS_NODE` | `@deepseek-ai/dsh-subprocess.scrubbedParentEnv`（可解析时） | 同规则本地 fallback；另打 `DSH_PARENT_PID` |
+| 凭据 scrub | `@deepseek-ai/dsh-subprocess.scrubbedParentEnv`（可解析时） | 本地同规则；另剥 `ELECTRON_*` 身份标记并打 `DSH_PARENT_PID`（上游 open-in-app 仍会泄漏 `ELECTRON_RUN_AS_NODE`） |
 | launch body / 目录校验 | open-in-app 同形 `{ app, path }` + 绝对目录 `stat` + 64KiB body | 路由挂在 `/dsh-ide/*`（catalog 写死挂不进官方） |
 | 应用探测 / 图标 /「在应用中打开」子菜单 | **不复刻** — 官方 `open-in-app` 已有 | 单行「编辑器」直达本 IDE |
 | Door / Peer / 生命周期绑 Host | 本插件职责 | 无法用 open-in-app 替代（IDE 要 ticket + parent 退出） |
 | runtime 拷贝 / `fix-out` | 本插件职责 | Code-OSS 挂到 DSH Electron 的专有路径 |
+
+## 文案双源
+
+| 源 | 用途 |
+|---|---|
+| `locale/*.json` | **catalog**：Host 插件目录/meta（`title` / `description` + 菜单字符串） |
+| `client.js` `DICT` | **runtime**：ModuleLoader 浏览器半边注册给 `locale`；无法 `require` 包内 JSON |
+
+两边字符串必须一致；`scripts/probe-locale-sync.test.mjs` 校验 en/zh 全量键值。
 
 ## 浏览器半边对外接口
 
@@ -121,7 +155,8 @@ selectSessionDirectory(session)
 ```js
 __DSH_IDE__.compose(text)      // 把文本放进 DSH 输入框，返回是否成功
 __DSH_IDE__.focus()            // 聚焦输入框
-__DSH_IDE__.setWorkspace(path) // 当前 IDE 目录契约的兼容入口；菜单路径由会话/Workspace 数据决定
+__DSH_IDE__.setWorkspace(path) // IDE → DSH 投影当前 workbench 目录；派发 dsh-ide:workspace
+__DSH_IDE__.getWorkspace()     // 读取最近一次 setWorkspace 的路径（无则 null）
 ```
 
 DSH-IDE 的三条命令（发送选中内容 / 发送当前文件 / 发送当前文件的问题）
@@ -137,12 +172,30 @@ DSH-IDE 的三条命令（发送选中内容 / 发送当前文件 / 发送当前
 
 ## 自检
 
+探测脚本留在仓库、**不打进插件包**（`package.json` `files` 仅含 `scripts/dsh-ide-open.mjs`）。在插件根目录执行：
+
 ```powershell
+node scripts/probe-open-path.test.mjs
+node scripts/probe-auth-header.test.mjs
+node scripts/probe-endpoint-path.test.mjs
+node scripts/probe-endpoint-mode.test.mjs
+node scripts/probe-locale-sync.test.mjs
+node scripts/probe-scrub-env.test.mjs
+node scripts/probe-launch-reuse.test.mjs
+node scripts/probe-out-stamp.test.mjs
+node scripts/probe-door-paths.test.mjs
+# 改 locale/*.json 后同步进 client.js DICT：
+node scripts/sync-client-locale.mjs
+# Host 已发布 endpoint 时：
 node scripts/probe-bridge.mjs
+node scripts/probe-apps.test.mjs
+# 可选（会拉起/聚焦 IDE；冷启动慢时设 DSH_IDE_PROBE_LAUNCH=0 跳过）：
+node scripts/probe-launch-focus.test.mjs
 ```
 
-读取端点文件，依次验证 `hello`、`render`、一次 `session/list` 调用。
-不再需要手工猜端口或票。
+离线 probe 不依赖 Host；`probe-bridge` 验证 `hello` → `render` → `session/list` → WS 101；`probe-apps` 验 catalog。
+`probe-launch-focus` 会打真实 launch（20s 超时）；重构后需重载 Host 插件才能吃到 skipOutFix / out-stamp。
+locale：`locale/*.json` 为 catalog 真相源，`client.js` DICT 为浏览器运行时副本（`sync-client-locale.mjs` 生成）。
 
 ## 边界
 

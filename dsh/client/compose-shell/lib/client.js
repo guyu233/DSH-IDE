@@ -268,41 +268,215 @@ var pt = { toggle: "Alternar barra lateral esquerda" };
 
 // dsh/client/compose-shell/src/client/ComposeShell.tsx
 var import_react = require("react");
+var import_react_dom = require("react-dom");
 var import_jsx_runtime = require("react/jsx-runtime");
-var SIDEBAR_OWNER = { collapsed: false, width: 280, drawer: false, animating: false };
-var RIGHTBAR_OWNER = { width: 0, viewportWidth: 1200, canShow: false };
+var DSH_CANVAS_GLOBAL = "__DSH_IDE_CANVAS__";
+function getBridge() {
+  const value = globalThis[DSH_CANVAS_GLOBAL];
+  if (value && typeof value === "object" && "subscribe" in value) {
+    return value;
+  }
+  return void 0;
+}
+function useIdeCanvas(kind) {
+  const [target, setTarget] = (0, import_react.useState)(() => getBridge()?.[kind] ?? null);
+  (0, import_react.useEffect)(() => {
+    let unsubscribe;
+    let poll;
+    const sync = () => {
+      const bridge = getBridge();
+      setTarget(bridge?.[kind] ?? null);
+      if (bridge && unsubscribe === void 0) {
+        unsubscribe = bridge.subscribe(() => setTarget(bridge[kind] ?? null));
+        if (poll !== void 0) {
+          window.clearInterval(poll);
+          poll = void 0;
+        }
+      }
+    };
+    sync();
+    poll = window.setInterval(sync, 100);
+    return () => {
+      unsubscribe?.();
+      if (poll !== void 0) {
+        window.clearInterval(poll);
+      }
+    };
+  }, [kind]);
+  return target;
+}
+function useCanvasWidth(el, fallback) {
+  const [width, setWidth] = (0, import_react.useState)(fallback);
+  const lastWidth = (0, import_react.useRef)(0);
+  (0, import_react.useLayoutEffect)(() => {
+    if (!el) {
+      lastWidth.current = fallback;
+      setWidth(fallback);
+      return;
+    }
+    let timer;
+    let pending;
+    const publish = (next) => {
+      lastWidth.current = next;
+      setWidth(next);
+    };
+    const flush = () => {
+      timer = void 0;
+      const next = pending;
+      pending = void 0;
+      if (next === void 0 || !el.isConnected) {
+        return;
+      }
+      publish(next);
+    };
+    const schedule = (next) => {
+      if (next <= 0) {
+        lastWidth.current = 0;
+        pending = void 0;
+        setWidth(0);
+        return;
+      }
+      if (Math.abs(next - lastWidth.current) < 1 && timer === void 0) {
+        return;
+      }
+      if (timer === void 0) {
+        publish(next);
+        timer = window.setTimeout(flush, 80);
+        return;
+      }
+      pending = next;
+    };
+    const initial = el.clientWidth;
+    if (initial > 0) {
+      lastWidth.current = initial;
+      setWidth(initial);
+    } else {
+      lastWidth.current = 0;
+      setWidth(0);
+    }
+    if (typeof ResizeObserver === "undefined") {
+      return;
+    }
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries.at(-1);
+      if (entry !== void 0) {
+        schedule(entry.contentRect.width);
+      }
+    });
+    observer.observe(el);
+    return () => {
+      if (timer !== void 0) {
+        window.clearTimeout(timer);
+      }
+      observer.disconnect();
+    };
+  }, [el, fallback]);
+  return width;
+}
+var canvasFillStyle = {
+  width: "100%",
+  height: "100%",
+  minWidth: 0,
+  minHeight: 0,
+  display: "flex",
+  flexDirection: "column",
+  overflow: "hidden",
+  boxSizing: "border-box"
+};
 function MainPanel(props) {
   const panelId = props.usePanelInfo((info) => info.activePanelId);
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { "data-dsh-compose-main": "", style: { display: "contents" }, children: props.renderSlot("main", {}, { entryKey: panelId ?? "conversation" }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { "data-dsh-compose-main": "", style: canvasFillStyle, children: props.renderSlot("main", {}, { entryKey: panelId ?? "conversation" }) });
 }
 function ComposeShell(props) {
   const { renderSlot, usePanelInfo, actions } = props;
+  const sidebarTarget = useIdeCanvas("sidebar");
+  const mainTarget = useIdeCanvas("main");
+  const mainWidth = useCanvasWidth(mainTarget, 0);
+  const measuredSidebarWidth = useCanvasWidth(sidebarTarget, -1);
+  const sidebarWidth = measuredSidebarWidth > 0 ? measuredSidebarWidth : 280;
+  const viewportWidth = Math.max(mainWidth > 0 ? mainWidth : 320, 320);
   (0, import_react.useEffect)(() => {
-    actions.setViewportWidth(Math.max(typeof window !== "undefined" ? window.innerWidth : 1200, 1200));
-    actions.setSidebar(280);
-  }, [actions]);
+    actions.setViewportWidth(viewportWidth);
+    actions.setSidebar(Math.max(sidebarWidth, 200));
+  }, [actions, sidebarWidth, viewportWidth]);
+  const sidebarOwner = (0, import_react.useMemo)(
+    () => ({ collapsed: false, width: Math.max(sidebarWidth, 200), drawer: false, animating: false }),
+    [sidebarWidth]
+  );
+  const rightbarOwner = (0, import_react.useMemo)(
+    () => ({ width: 0, viewportWidth: 1200, canShow: false }),
+    []
+  );
   const sidebar = (0, import_react.useMemo)(
-    () => renderSlot("sidebar", SIDEBAR_OWNER),
-    [renderSlot]
+    () => renderSlot("sidebar", sidebarOwner),
+    [renderSlot, sidebarOwner]
   );
   const main = (0, import_react.useMemo)(
     () => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MainPanel, { usePanelInfo, renderSlot }),
     [usePanelInfo, renderSlot]
   );
   const rightbar = (0, import_react.useMemo)(
-    () => renderSlot("rightbar", RIGHTBAR_OWNER),
-    [renderSlot]
+    () => renderSlot("rightbar", rightbarOwner),
+    [renderSlot, rightbarOwner]
   );
   const leading = (0, import_react.useMemo)(() => renderSlot("shell.leading", {}), [renderSlot]);
   const bottom = (0, import_react.useMemo)(() => renderSlot("shell.bottom", {}), [renderSlot]);
   const overlays = (0, import_react.useMemo)(() => renderSlot("shell.overlay", {}), [renderSlot]);
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { "data-dsh-compose-shell": "", style: { display: "contents" }, children: [
-    sidebar,
-    main,
-    rightbar,
-    leading,
-    bottom,
-    overlays
+  const parkStyle = {
+    position: "fixed",
+    left: 0,
+    top: 0,
+    width: 0,
+    height: 0,
+    overflow: "hidden",
+    visibility: "hidden",
+    pointerEvents: "none",
+    zIndex: -1
+  };
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+    sidebarTarget ? (0, import_react_dom.createPortal)(
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { "data-dsh-canvas-slot": "sidebar", style: { ...canvasFillStyle, width: measuredSidebarWidth > 0 ? measuredSidebarWidth : "100%" }, children: sidebar }),
+      sidebarTarget
+    ) : null,
+    mainTarget ? (0, import_react_dom.createPortal)(
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+        "div",
+        {
+          "data-dsh-canvas-slot": "main",
+          style: { ...canvasFillStyle, position: "relative", width: mainWidth > 0 ? mainWidth : "100%" },
+          onPointerOverCapture: (event) => {
+            const trigger = event.target?.closest("[data-sidebar-right-expand]");
+            if (trigger === null || trigger === void 0) {
+              return;
+            }
+            const label = "Open conversation sidebar";
+            if (trigger.getAttribute("aria-label") !== label) {
+              trigger.setAttribute("aria-label", label);
+              trigger.setAttribute("title", label);
+            }
+          },
+          onClickCapture: (event) => {
+            const trigger = event.target?.closest("[data-sidebar-right-expand]");
+            if (trigger === null || trigger === void 0) {
+              return;
+            }
+            event.preventDefault();
+            event.stopPropagation();
+            window.dispatchEvent(new CustomEvent("dsh-ide:toggle-sidebar-panel"));
+          },
+          children: main
+        }
+      ),
+      mainTarget
+    ) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { "data-dsh-compose-shell": "", "data-dsh-compose-park": "", style: parkStyle, children: [
+      !sidebarTarget ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { "data-dsh-canvas-slot": "sidebar-park", children: sidebar }) : null,
+      !mainTarget ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { "data-dsh-canvas-slot": "main-park", children: main }) : null,
+      rightbar,
+      leading,
+      bottom,
+      overlays
+    ] })
   ] });
 }
 

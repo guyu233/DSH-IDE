@@ -13,9 +13,22 @@ const LAUNCH_TIMEOUT_MS = 20_000;
 let React;
 let launchBusy = false;
 let launchRevision = 0;
-let launchListeners;
-let pendingControllers;
 
+const launchListeners = new Set();
+const pendingControllers = new Set();
+const launchStore = {
+  getSnapshot: () => launchRevision,
+  subscribe(listener) {
+    launchListeners.add(listener);
+    return () => launchListeners.delete(listener);
+  },
+  publish() {
+    for (const listener of [...launchListeners]) listener();
+  },
+};
+
+// Runtime strings (ModuleLoader browser half cannot require package JSON).
+// Catalog/meta truth stays in locale/*.json — regenerate via scripts/sync-client-locale.mjs.
 const DICT = {
   zh: {
     menu: '编辑器',
@@ -45,36 +58,6 @@ const DICT = {
   },
 };
 
-function launchStore() {
-  if (launchListeners === undefined) {
-    const listeners = new Set();
-    let snapshot = launchRevision;
-    launchListeners = {
-      getSnapshot: () => snapshot,
-      subscribe(listener) {
-        listeners.add(listener);
-        return () => listeners.delete(listener);
-      },
-      publish() {
-        snapshot = launchRevision;
-        for (const listener of [...listeners]) listener();
-      },
-    };
-  }
-  return launchListeners;
-}
-
-const EXTRA_DICTIONARIES = Object.freeze({
-  ja: DICT.en, es: DICT.en, fr: DICT.en, de: DICT.en, ru: DICT.en, pt: DICT.en,
-});
-
-function launchController() {
-  if (pendingControllers === undefined) {
-    pendingControllers = new Set();
-  }
-  return pendingControllers;
-}
-
 function localizedFailure(t, status, code, reason) {
   if (status === 401 || status === 403 || code === 'forbidden') return t('failureForbidden');
   if (code === 'not-found' || code === 'bad-request' || code === 'unsupported-media-type'
@@ -85,7 +68,12 @@ function localizedFailure(t, status, code, reason) {
 }
 
 function registerDictionaries(locale) {
-  return locale.register(NS, Object.freeze({ zh: DICT.zh, en: DICT.en, ...EXTRA_DICTIONARIES }));
+  return locale.register(NS, Object.freeze({
+    zh: DICT.zh,
+    en: DICT.en,
+    // Non-zh locales fall back to English until locale/*.json grows.
+    ja: DICT.en, es: DICT.en, fr: DICT.en, de: DICT.en, ru: DICT.en, pt: DICT.en,
+  }));
 }
 
 function projectedString(values, key) {
@@ -94,7 +82,7 @@ function projectedString(values, key) {
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
-/** Local fallback if the Host module table does not expose client/directories. */
+/** Local fallback if Host omits client/directories. */
 function selectSessionDirectoryFallback(state, sessionId) {
   if (!state || !sessionId) return undefined;
   return projectedString(state.projectionsBySession?.[sessionId]?.values, 'workingDirectory')
@@ -120,8 +108,7 @@ function normalizeWorkspacePath(path) {
 }
 
 /**
- * Same handoff as open-in-app: one busy gate, JSON `{ app, path }`, and a
- * localized, retryable failure notice. Every early failure uses the same path.
+ * Same handoff as open-in-app: one busy gate, JSON `{ app, path }`, retryable notice.
  */
 async function launchEditor(path, t, notify) {
   if (!path) {
@@ -134,13 +121,12 @@ async function launchEditor(path, t, notify) {
   }
   launchBusy = true;
   launchRevision += 1;
-  launchStore().publish();
+  launchStore.publish();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), LAUNCH_TIMEOUT_MS);
-  launchController().add(controller);
+  pendingControllers.add(controller);
   let failed = false;
   try {
-    // Same-origin session auth like open-in-app (owner Peer). No custom UI header.
     const response = await fetch(LAUNCH_ROUTE, {
       method: 'POST',
       credentials: 'same-origin',
@@ -177,10 +163,10 @@ async function launchEditor(path, t, notify) {
     });
   } finally {
     clearTimeout(timeout);
-    launchController().delete(controller);
+    pendingControllers.delete(controller);
     launchBusy = false;
     launchRevision += 1;
-    launchStore().publish();
+    launchStore.publish();
   }
   if (!failed) notify(t('menu'), true);
 }
@@ -191,10 +177,8 @@ function EditorMenuIcon() {
     viewBox: '0 0 64 64', width: 16, height: 16, 'aria-hidden': true,
     focusable: false, fill: 'none', style: { display: 'block', flex: 'none' },
   },
-    // Laptop shell
     React.createElement('rect', { x: 6, y: 10, width: 40, height: 30, rx: 3.5, fill: '#3D5A80' }),
     React.createElement('rect', { x: 9, y: 13, width: 34, height: 22, rx: 1.5, fill: '#E8F1FF' }),
-    // Code glyphs
     React.createElement('path', {
       d: 'M14 18.5 L17.5 22 L14 25.5', stroke: '#4D6BFE', strokeWidth: 1.8,
       strokeLinecap: 'round', strokeLinejoin: 'round',
@@ -211,7 +195,6 @@ function EditorMenuIcon() {
       d: 'M4 40.5 H48 C49.2 40.5 50 41.3 50 42.2 C50 43.3 49 44 47.6 44 H6.4 C5 44 4 43.3 4 42.2 C4 41.3 4.8 40.5 6 40.5 Z',
       fill: '#2F4566',
     }),
-    // Orca
     React.createElement('path', {
       d: 'M38.2 28.5 C42.8 25.2 49.5 26.8 54.2 30.6 C56.4 32.4 57.8 35.1 58.2 38.1 C58.5 40.6 57.6 43.1 55.8 44.7 C53.2 47 49.4 47.6 46 46.4 C42.8 45.3 40.4 43 38.2 40.1 C36.5 37.8 35.4 35.1 35.8 32.2 C36.1 30.6 36.8 29.3 38.2 28.5 Z',
       fill: '#0B1220',
@@ -238,13 +221,7 @@ function EditorMenuIcon() {
 
 /**
  * The one seam the IDE is allowed to touch on this side.
- *
- * It is a plain object on `window`, set once when the client half loads:
- *   compose(text)     -> drop text into the DSH composer (used by `dsh.send*`)
- *   focus()           -> put the caret in the composer
- *   setWorkspace(path)-> tell DSH which folder the IDE is showing
- *
- * No DOM is exposed, no URL is exposed, and nothing here holds a credential.
+ *   compose(text) / focus() / setWorkspace(path) / getWorkspace()
  */
 const COMPOSER_SELECTOR = [
   '[data-dsh-composer] textarea',
@@ -283,6 +260,7 @@ function writeComposer(element, text) {
 }
 
 function installBridge() {
+  let workspacePath = null;
   const api = {
     compose(text) {
       const element = visibleComposer();
@@ -295,7 +273,14 @@ function installBridge() {
       return element !== null;
     },
     setWorkspace(path) {
-      return typeof path === 'string' && path.length > 0;
+      if (typeof path !== 'string' || path.length === 0) return false;
+      if (workspacePath === path) return true;
+      workspacePath = path;
+      window.dispatchEvent(new CustomEvent('dsh-ide:workspace', { detail: { path } }));
+      return true;
+    },
+    getWorkspace() {
+      return workspacePath;
     },
   };
   window.__DSH_IDE__ = Object.freeze(api);
@@ -308,7 +293,6 @@ window.__ModuleLoader__.load({
   id: 'dsh-ide',
   factory(require) {
     React = require('react');
-    // Reuse official open-in-app directory helpers (same package inject).
     let selectSessionDirectory = selectSessionDirectoryFallback;
     let sessionDirectory;
     try {
@@ -328,13 +312,12 @@ window.__ModuleLoader__.load({
         pluginCtx.effect(installBridge, 'dsh-ide: bridge');
         pluginCtx.effect(() => registerDictionaries(pluginCtx.locale), 'dsh-ide: locale');
         const t = pluginCtx.locale.bind(NS);
-        const launchState = launchStore();
         const notify = (...args) => pluginCtx.contextMenus.notify(...args);
         const launchWithFeedback = path => launchEditor(path, t, notify);
         const workspacesList = pluginCtx.workspaces?.list;
         pluginCtx.effect(() => () => {
-          for (const controller of launchController()) controller.abort();
-          launchController().clear();
+          for (const controller of pendingControllers) controller.abort();
+          pendingControllers.clear();
         }, 'dsh-ide: abort pending launches');
 
         // Same as ui-open-in-app: list snapshot for menu visibility; live face at click.
@@ -343,8 +326,9 @@ window.__ModuleLoader__.load({
           if (live && sessionDirectory && pluginCtx.sessions) {
             fromSession = normalizeWorkspacePath(sessionDirectory(pluginCtx.sessions, sessionId));
           } else {
-            const sessionsSnap = pluginCtx.sessions?.list?.getSnapshot?.();
-            fromSession = normalizeWorkspacePath(selectSessionDirectory(sessionsSnap, sessionId));
+            fromSession = normalizeWorkspacePath(
+              selectSessionDirectory(pluginCtx.sessions?.list?.getSnapshot?.(), sessionId),
+            );
           }
           if (fromSession) return fromSession;
           return normalizeWorkspacePath(selectWorkspacePathForSession(workspacesList?.getSnapshot?.(), sessionId));
@@ -354,14 +338,12 @@ window.__ModuleLoader__.load({
           name: 'contextMenu.icon', key: 'dsh-ide.editor',
         }, EditorMenuIcon)), 'dsh-ide: menu icon');
 
-        // Keep the same open action beside the official "Open In" group on both
-        // Session surfaces. Workspace keeps its own native-opening group.
         for (const target of ['session', 'sessionHeader']) {
           pluginCtx.effect(() => pluginCtx.contextMenus.register({
             id: 'dsh-ide.editor',
             target,
             order: 500,
-            observe: () => [pluginCtx.locale, pluginCtx.sessions.list, workspacesList, launchState]
+            observe: () => [pluginCtx.locale, pluginCtx.sessions.list, workspacesList, launchStore]
               .filter(source => source && typeof source.subscribe === 'function'),
             resolve: ({ sessionId }) => {
               const path = resolveWorkspaceForSession(sessionId);
@@ -383,7 +365,7 @@ window.__ModuleLoader__.load({
 
         pluginCtx.effect(() => pluginCtx.contextMenus.register({
           id: 'dsh-ide.editor', target: 'workspace', order: 210,
-          observe: () => [pluginCtx.locale, launchState],
+          observe: () => [pluginCtx.locale, launchStore],
           resolve: ({ path: workspacePath }) => {
             const path = normalizeWorkspacePath(workspacePath);
             if (!path) return [];

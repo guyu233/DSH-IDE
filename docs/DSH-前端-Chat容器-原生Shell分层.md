@@ -10,7 +10,7 @@
 | 层 | 归属 | 代码 | 说明 |
 |---|---|---|---|
 | L0 · Boot 契约 | main process | `platform/dsh/` | 过滤后的 `__DSH_BOOT__`、injections、官方 shell JS/CSS / bootstrap URL |
-| L1 · Runtime API | workbench **services** | `services/dshSurface/` | 每窗口唯一 Runtime API：`ensureBooted`、attach / adopt / park / portal |
+| L1 · Runtime API | workbench **services** | `services/dshSurface/` | 每窗口唯一 Runtime API：`ensureBooted`、CanvasHost `mount*Canvas`、portal（Settings）；无 SlotHost / SurfaceHost `attach` |
 | L1b · Connection | workbench **services** | `services/dshConnection/` | 连接状态机 + IDE ConnectionIndicator；官方 chrome 起来后让位 Host |
 | L2–L5 · Shell | workbench **services** | `services/dshShell/` | frame/#root、骨架、transport、ModuleLoader/AppWebEntry、shortcuts 桥、AppFrame 左栏策略 |
 | L4 · Blocks | DSH plugins | Host plugins | ~48 个官方 slot（`sidebar`、`main.conversation`、`settings.launcher`…） |
@@ -24,13 +24,17 @@
 
 | 宿主 | API | 产品 |
 |---|---|---|
-| SurfaceHost | `attach` / detach→park | `DshChatViewPane`（会话） |
-| SlotHost | `adoptBlock` / `parkBlock` / `releaseBlock` | `DshSidebarViewPane`（侧栏） |
+| CanvasHost | `mountMainCanvas` / `unmountMainCanvas` | `DshChatViewPane`（会话主栏） |
+| CanvasHost | `mountSidebarCanvas` / `unmountSidebarCanvas` | `DshSidebarViewPane`（侧栏） |
 | PortalHost | `findDocumentPortal` / `adoptPortal` | `DshSettingsEditor`（设置标签页） |
 
-工作台 `AfterRestored` 调用 `ensureBooted()`：无面板时 shell 停在隐藏 **surface parking**；Chat `attach` 只做 re-parent；关闭 Chat **不**卸载 Cordis 树。
+工作台 `AfterRestored` 调用 `ensureBooted()`：无面板时 shell 停在隐藏 **surface parking**；ViewPane 注册画布后，`compose-shell` 用 `createPortal` 把 `sidebar`/`main` 渲进对应容器。关闭面板只注销画布，**不**卸载 Cordis 树。
 
-没有 iframe，没有第二份 `__ModuleLoader__`。`#root` 在共享 `.dsh-surface-host` 上，可挂在 parking 或会话面板里。
+没有 iframe，没有第二份 `__ModuleLoader__`。`#root` 在共享 `.dsh-surface-host` 上（boot 前骨架 / 非画布槽位停泊）；产品 UI 在 AuxBar ViewPane 画布上。
+
+### 1.2 开发态 CSS 硬前置
+
+`VSCODE_DEV=1` + workbench `cssModules` import map 是开发态硬前置：`out/**/*.js` 里的 side-effect `import "./xxx.css"` 必须存活，否则 AuxBar composite/splitview/sash 高度链塌成 0。`build/next/transpile.ts` 会校验并回填被掏空的 CSS import。
 
 ---
 
@@ -48,7 +52,7 @@ interface IDshShellBoot {
 }
 ```
 
-`IDshBootPayload.shell` 是可选字段。没有官方 shell 资产时，`dshSurfaceService` 仍保留旧的 ordered-step replay 作为兼容路径；当前 Host 有 `assets/index-*.js`，走原生 shell。
+`IDshBootPayload.shell` 是可选字段，但**原生 shell 是唯一路径**：`dshSurfaceService` 在缺少 `assets/index-*.js` 时直接进入 Error（保留骨架与重连），不再回放 Host HTML，也不存在第二套 ordered-step replay。当前 Host 有 `assets/index-*.js`，走原生 shell。
 
 ### 2.1 `__ModuleLoader__` 的顺序
 
@@ -60,6 +64,8 @@ interface IDshShellBoot {
 4. `create` 里切到 `mode: 'live'`，后续 bundle 走 `loadBundle`。
 
 `patchDshBootModuleDrop` 在 facade 安装后立即包上：boot 剔除列表（`ui-shortcuts` 等）再注册会被丢弃；核心 `dsh-client-shortcuts` 保留并套上 dispatch 围栏。
+
+运行时把 multi-module combo 当作**模块清单**处理：`loadBundle` 读取条目后逐包加载——本地 `dsh/client/*/lib` 优先，第三方走 Host 的单包 combo（`plugins/??<id>/client.js&rev=…`），ui-layout 单包重映射到 compose-shell。这样 in-tree 源码是唯一实际运行的 DSH 客户端，collapsed process 组的惰性挂载与后续性能修复才能真正生效。
 
 ### 2.2 `__DSH_TRANSPORT__` 与 fetch
 
@@ -73,26 +79,38 @@ interface IDshShellBoot {
 ## 三、DOM 三层
 
 ```
-.dsh-surface-host            (workbench 唯一 host)
+.dsh-surface-host            (workbench 唯一 host；boot 前停泊)
 └── .dsh-shell-surface       [data-dsh-layer="surface"]
     └── .dsh-shell-frame     [data-dsh-layer="frame"]
-        └── #root            [data-dsh-layer="root"]
-            └── AppFrame
-                ├── [data-slot="root"]        [data-dsh-block="root"]
-                ├── [data-slot="sidebar"]     [data-dsh-block="sidebar"]
-                ├── [data-slot="main"]        [data-dsh-block="main"]
-                │   └── [data-slot="main.conversation"]
-                │       ├── [data-slot="conversation.session"]
-                │       └── [data-slot="conversation.composer"]
-                ├── [data-slot="rightbar"]
-                └── [data-slot="shell.bottom"]
+        └── #root            [data-dsh-layer="root"]  compose 停泊根
+            └── ComposeShell park + rightbar / shell.* overlays
+
+AuxBar CanvasHosts:
+  .dsh-main-canvas[data-dsh-canvas=main]       ← createPortal(main)
+  .dsh-sidebar-canvas[data-dsh-canvas=sidebar] ← createPortal(sidebar)
+      └── [data-slot="sidebar"] / [data-slot="main"] …
+            └── [data-slot="main.conversation"] …
 ```
 
 ### 3.1 三层各自负责什么
 
-- **surface**：Runtime 唯一 `.dsh-surface-host`；挂在 SurfaceHost 时吃面板宽高，挂在 parking 时保持最小可布局盒。`overflow: hidden` / contain 限制 fixed 浮层。
-- **frame**：DSH AppFrame 的宿主，100% 宽高，official shell CSS 与 `#root` 落位。
-- **root**：官方 `AppWebEntry` 挂载点；AppFrame 与 slot 树在此。
+- **surface**：Runtime 唯一 `.dsh-surface-host`；默认停泊在 surface parking，保持最小可布局盒。`overflow: hidden` / contain 限制 fixed 浮层。
+- **frame**：compose 停泊宿主，100% 宽高，official shell CSS 与 `#root` 落位。
+- **root**：官方 `AppWebEntry` 挂载点；ComposeShell 在此 mount，再 portal 进 ViewPane 画布。
+
+窄画布时 `dshLayoutPolicy` 把 `--dsh-chat-content-width` 改为跟随画布宽度（embedded 语义），避免 DSH 独立页的 680px 最小内容列在 IDE AuxBar 里溢出；DSH 会话/侧栏 ViewPane 同时设置 `minimumBodySize`，旧布局或窗口缩放不会把聊天压到 170px。
+
+会话侧栏的唯一入口是 DSH 会话头部自带的右侧面板按钮（`[data-sidebar-right-expand]`）：右侧栏在本产品里已删除，compose-shell 拦截该按钮，改为切换 DSH Sidebar ViewPane（悬停时把提示改为 “Open conversation sidebar”）。窗口足够宽（≥1140px）时左右并排；不够宽时改为**互换**——侧栏占满 AuxBar、会话暂时隐藏，点 DSH 侧栏自己的折叠按钮（`[data-sidebar-toggle]`）回到会话。不再有 IDE 私有按钮或第二套 rail。
+
+性能：拖拽 sash 时 ComposeShell 不逐帧发布画布宽度，静默 80ms 后只发布一次；画布本身固定为已发布宽度，DSH 转录在拖动过程中不重排。AuxBar 工具栏 `ActionBar.getWidth` 做 100ms 宽度缓存，避免每个 action 的 `clientWidth` 在拖动帧里反复强制全文档 layout；sash `.active` 期间 DSH canvas 关闭 pointer-events，避免每次 mousemove 对转录 DOM 做完整 hit-test/style 重算。恢复的 stock Welcome 标签由布局贡献在首次打开 DSH 会话时关闭（产品启动面是 DSH）。
+
+`dsh/client/ui-chat` 的 process group 在折叠后只保留 group shell，成员子树最多延迟 220ms 卸载；历史会话因此不再为几千个不可见过程行支付每帧 style/hit-test 成本（实测 DOM 6.7k→4.6k，20 步 sash trace 的 `RunTask` 3.9s→0.6s；50 步 CPU 探针约 1.2s）。DSH Settings 编辑器在窄 editor group 内以 720px 最小阅读宽度横向滚动，避免设置控件被裁切。
+
+可复核探针：`node scripts/dsh-perf-resize.mjs --port 9229 --sash-x <x>`（IDE 需以 `--remote-debugging-port` 启动）；输出各函数自耗时与 `.build/dsh-perf-resize.cpuprofile`。
+
+自适应探针：`node scripts/dsh-adaptive-audit.mjs --port 9229` 在 720/900/1100/1400px 下逐个切换 Chat / Trajectory / Context，检查文档与画布是否横向溢出、是否存在没有任何裁剪祖先的越界节点；结果 12/12 clean 才算通过。探针等待画布几何稳定（sash 动画结束）再测量，避免把过渡帧误判为缺陷。
+
+Settings 探针：`node scripts/dsh-settings-audit.mjs --port 9229`（先 Ctrl/Cmd+Shift+J 打开 DSH Settings）在 600/900/1400px 下切换 Account / General / Models / Agent presets / Skills / Remote connection / Archived sessions / Browser；每个分节要求 host 可横向滚动到 720px 内容且 document 不溢出。`Plugins` 是官方独立页面（选中会关闭 Settings 并打开发布页），不属于 settings section。
 
 ### 3.2 块标记
 
@@ -101,7 +119,7 @@ interface IDshShellBoot {
 1. 给每个 `[data-slot]` 元素加 `data-dsh-block="<slot>"`；
 2. 在 host 上写 `data-dsh-blocks="<数量>"` 和 `data-dsh-block-names="<排序后的 slot 列表>"`。
 
-当前真机 48 个块，包括：
+当前真机 47 个块（随 Host 插件启停浮动），包括：
 
 ```text
 root
@@ -149,9 +167,9 @@ IDE 侧后续要接自己的状态条、命令、设置入口时，优先按 `[d
 ## 五、生命周期
 
 - `ensureBooted()`（工作台 AfterRestored / 设置打开）：创建 parking host（若需要）并 `startBoot`；不依赖 Chat 已打开。
-- `attach(container)`（会话 SurfaceHost）：把已有 host **re-parent** 到面板；`detach` 时 park 回服务，**不** dispose Cordis。
+- `mountMainCanvas` / `mountSidebarCanvas`（CanvasHost）：登记 ViewPane 画布；compose-shell `createPortal` 渲入；`unmount*Canvas` 只注销画布，**不** dispose Cordis。
 - `mountDshNativeShell()`：chrome → globals / ModuleLoader / transport → bootstrap → 官方 shell。
-- Ready 后 SlotHost / PortalHost 可 adopt；设置页打开走 `dsh.openSettings`，portal 收养进 Editor，Chat 不显示设置。
+- Ready 后 CanvasHost 已登记则 compose 门户渲染零件；设置页打开走 `dsh.openSettings`，portal 收养进 Editor，Chat 不显示设置。
 - `dispose`（窗口销毁）：回收 chrome、plugin styles、document portals、globals。
 
 ---
@@ -164,8 +182,8 @@ IDE 侧后续要接自己的状态条、命令、设置入口时，优先按 `[d
 | `__DSH_TRANSPORT__.loadBundle` | `function` |
 | `__DSH_TRANSPORT__.resolveAsset` | `function` |
 | `globalThis.fetch` | 已被 IDE bridge 替换 |
-| Chat 容器 DOM | `.dsh-shell-surface` → `.dsh-shell-frame` → `#root` 三层都在，尺寸 300 × 731 |
-| DSH block | `data-dsh-blocks=48`；`data-dsh-block-names` 含 `main.conversation`、`conversation.composer`、`sidebar`、`rightbar` |
+| Chat 容器 DOM | `.dsh-shell-surface` → `.dsh-shell-frame` → `#root` 三层都在；会话画布实测 409 × 699（AuxBar 最小 420 策略） |
+| DSH block | `data-dsh-blocks=47`；`data-dsh-block-names` 含 `main.conversation`、`conversation.composer`、`sidebar`、`rightbar` |
 | 骨架屏 | 启动后已 `is-revealed` 并移除；最终界面是官方 DSH UI |
 | 渲染方式 | 无 iframe；`#root` 直接在工作台文档里；无 Host HTML 重放 |
 | 输入框 | `[data-slot="conversation.composer"]` 存在，内部 `div[contenteditable=true]` 尺寸正常 |
@@ -178,7 +196,7 @@ IDE 侧后续要接自己的状态条、命令、设置入口时，优先按 `[d
 1. **只改 DSH-IDE**。独立 DSH webapp / 桌面端未改；它们仍走自己的 `apps/web/src/main.ts`。
 2. **官方 shell 资产来自 Host**，不在 DSH-IDE 里复制 React/Cordis 依赖；这样版本和 Host 完全一致。
 3. **快捷键混合模型**：保留核心 `@deepseek-ai/dsh-client-shortcuts`（inject + `invoke`），`dispatch` 围栏永久 pass；boot 只删 `ui-shortcuts`。权威说明见 `DSH-快捷键恢复与重叠清单.md`。
-4. **少数第三方插件端点仍 404**：`dsh-market/update-notifications`、`dsh-context/facts`、`timeline/locale`、`open-in-app/apps`、`michengai/...` 等在原生 shell 里仍会打向 `vscode-file://…/workbench.html/...`，说明这些请求不是走 `fetch`，而是插件自己的 realm / XHR / 资源加载路径。核心会话、composer、侧栏可用；这些非核心端点需要按插件逐个补，不能靠一个全局 fetch 桥全部解决。
+4. **第三方端点已收口到单 origin**：`fetch` 与 `XMLHttpRequest` 都经过 `rewriteDshFetchTarget` 的 loopback 改写；路由表实测 `/api/michengai/dsh-archive-manager/sidebar-entry` 返回 200，`/dsh-builtin-browser/bridge-status` 返回 200，`reference/deliveries` 在缺参数时返回 400（不再是 `net::ERR_FAILED`）。插件 UI 级逐页回归仍待补。
 5. **`__dshSidebarModuleSystem__` 的 graphRows 仍可能保留 removed leaf 的一行**；boot 表已剔除，loader 层会丢弃 registration，UI 不激活。属于 DSH 页内第二份图的控制台噪音。
 6. **官方 shell 的 CSS 仍进工作台 document.head**；`DshSurfaceService` 已保存/恢复 body 背景，但更细的全局 token 还没有做 shadow DOM 隔离。
 

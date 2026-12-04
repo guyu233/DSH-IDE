@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 /** Handle of one shell mount: only reclaims what this layer added to the document. */
-export interface IDshReplayAttachment {
+export interface IDshShellAttachment {
 	dispose(): void;
 	/** Present when the official native shell chrome was created for this boot. */
 	readonly chrome?: import('./dshShellChrome.js').IDshShellChrome;

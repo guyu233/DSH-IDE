@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { Emitter } from '../../../base/common/event.js';
 
-import type { IDshEndpoint, IDshEndpointInfo, IDshHello, IDshLaunchResult, IDshStatus } from '../common/dshProtocol.js';
+import { DSH_DOOR, dshIdeAuthorization, type IDshEndpoint, type IDshEndpointInfo, type IDshHello, type IDshLaunchResult, type IDshStatus } from '../common/dshProtocol.js';
 
 const ENDPOINT_FILE = join(process.env['DSH_HOME'] ?? join(homedir(), '.dsh'), 'dsh-ide-endpoint.json');
 const REQUEST_TIMEOUT_MS = 60_000;
@@ -112,10 +112,10 @@ export class DshLink {
 				host,
 				port: parsed.port,
 				ticket: parsed.ticket,
-				renderPath: parsed.renderPath ?? '/dsh-ide/render',
-				apiBase: parsed.apiBase ?? '/dsh-ide/api',
-				assetBase: parsed.assetBase ?? '/dsh-ide/asset',
-				wsPath: parsed.wsPath ?? '/dsh-ide/ws',
+				renderPath: parsed.renderPath ?? DSH_DOOR.render,
+				apiBase: parsed.apiBase ?? DSH_DOOR.api,
+				assetBase: parsed.assetBase ?? DSH_DOOR.asset,
+				wsPath: parsed.wsPath ?? DSH_DOOR.ws,
 				pid: parsed.pid ?? -1,
 				idePid: typeof parsed.idePid === 'number' ? parsed.idePid : null,
 				updatedAt: parsed.updatedAt ?? '',
@@ -128,11 +128,6 @@ export class DshLink {
 			this.cachedStamp = '';
 			return undefined;
 		}
-	}
-
-	baseUrl(): string | undefined {
-		const endpoint = this.endpoint();
-		return endpoint === undefined ? undefined : `http://${endpoint.host}:${endpoint.port}`;
 	}
 
 	async status(): Promise<IDshStatus> {
@@ -164,7 +159,7 @@ export class DshLink {
 		if (!force && this.helloCache !== undefined && Date.now() - this.helloCache.at < 5_000) {
 			return this.helloCache.value;
 		}
-		const response = await this.fetchDoor('/dsh-ide/hello', { method: 'GET' }, HELLO_TIMEOUT_MS);
+		const response = await this.fetchDoor(DSH_DOOR.hello, { method: 'GET' }, HELLO_TIMEOUT_MS);
 		if (!response.ok) {
 			throw new Error(`dsh door hello failed (${response.status})`);
 		}
@@ -224,7 +219,7 @@ export class DshLink {
 			if (typeof workspacePath === 'string' && workspacePath.trim().length > 0) {
 				payload.path = workspacePath.trim();
 			}
-			const response = await this.fetchDoor('/dsh-ide/launch', {
+			const response = await this.fetchDoor(DSH_DOOR.launch, {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify(payload),
@@ -246,7 +241,7 @@ export class DshLink {
 			throw new Error(`dsh door not published (${ENDPOINT_FILE} is missing)`);
 		}
 		const headers = new Headers(init.headers);
-		headers.set('authorization', `DshIde ${endpoint.ticket}`);
+		headers.set('authorization', dshIdeAuthorization(endpoint.ticket));
 		return fetch(`http://${endpoint.host}:${endpoint.port}${path}`, {
 			...init,
 			headers,

@@ -9,13 +9,9 @@
  * No port guessing, no ticket guessing. Ticket never logged in full.
  */
 
-import { readFileSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
-import { homedir } from 'node:os'
-import { join } from 'node:path'
 import { request as httpRequest } from 'node:http'
-
-const ENDPOINT_FILE = join(homedir(), '.dsh', 'dsh-ide-endpoint.json')
+import { ENDPOINT_FILE, readEndpoint as loadEndpoint } from '../lib/endpoint.mjs'
 
 function fail(message) {
 	console.error(`FAIL ${message}`)
@@ -23,12 +19,12 @@ function fail(message) {
 }
 
 function readEndpoint() {
-	try {
-		return JSON.parse(readFileSync(ENDPOINT_FILE, 'utf8'))
-	} catch (error) {
-		fail(`no endpoint file at ${ENDPOINT_FILE}: ${error.message}`)
+	const endpoint = loadEndpoint()
+	if (!endpoint) {
+		fail(`no endpoint file at ${ENDPOINT_FILE}`)
 		return null
 	}
+	return endpoint
 }
 
 function probeWebSocket(endpoint) {

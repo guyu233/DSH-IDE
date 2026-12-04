@@ -14,13 +14,6 @@
 /** Agents / sessions window is not a product surface in DSH-IDE. */
 export const DSH_AGENTS_WINDOW_DISABLED = true;
 
-/**
- * Stock VS Code Chat Editor / IChatWidget sessions are not a product surface.
- * All open/new/move chat entrypoints must reveal DSH Conversation instead.
- * (Accounts + VS Code Settings remain dual by product requirement.)
- */
-export const DSH_STOCK_CHAT_EDITOR_DISABLED = true;
-
 /** Modern UI floating panels are the only chrome; classic layout is abandoned. */
 export const DSH_FORCE_MODERN_UI = true;
 

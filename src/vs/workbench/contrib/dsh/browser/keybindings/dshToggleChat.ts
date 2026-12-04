@@ -9,15 +9,14 @@ import { ServicesAccessor } from '../../../../../platform/instantiation/common/i
 import { IViewsService } from '../../../../services/views/common/viewsService.js';
 import { IViewDescriptorService, ViewContainerLocation } from '../../../../common/views.js';
 import { IWorkbenchLayoutService, Parts } from '../../../../services/layout/browser/layoutService.js';
-import { ChatViewId } from '../../../chat/browser/chat.js';
+import { ChatViewContainerId, ChatViewId } from '../../../chat/browser/chat.js';
+import { getDshClientBridge } from '../../../../services/dshSurface/common/dshClientBridge.js';
 import { IDshSurfaceService } from '../../../../services/dshSurface/common/dshSurface.js';
 import { revealDshProductChat } from '../hosts/dshChatHost.js';
+import { DshSidebarViewId } from '../hosts/dshViews.js';
 
 export const DSH_TOGGLE_CHAT_COMMAND_ID = 'dsh.toggleChat';
-
-interface IDshClientBridge {
-	focus(): boolean;
-}
+export const DSH_TOGGLE_SIDEBAR_COMMAND_ID = 'dsh.toggleSidebar';
 
 /**
  * Toggle the DSH chat surface (aux bar / panel hosting DshChatViewPane) and
@@ -48,8 +47,40 @@ export class DshToggleChatAction extends Action2 {
 
 		setPartVisible(layoutService, location, true);
 		await revealDshProductChat(viewsService, dshSurface, true);
-		const api = (globalThis as { __DSH_IDE__?: IDshClientBridge }).__DSH_IDE__;
-		api?.focus?.();
+		getDshClientBridge()?.focus();
+	}
+}
+
+/**
+ * Toggle the DSH sidebar (sessions / workspaces). It lives in the same
+ * Auxiliary Bar container; the layout contribution widens that part when the
+ * user opens it below the side-by-side breakpoint.
+ */
+export class DshToggleSidebarAction extends Action2 {
+	constructor() {
+		super({
+			id: DSH_TOGGLE_SIDEBAR_COMMAND_ID,
+			title: localize2('dsh.toggleSidebar', 'Toggle Sidebar'),
+			category: localize2('dsh.category', 'DSH'),
+			f1: true,
+		});
+	}
+
+	override async run(accessor: ServicesAccessor): Promise<void> {
+		const viewsService = accessor.get(IViewsService);
+		const viewDescriptorService = accessor.get(IViewDescriptorService);
+		const container = viewDescriptorService.getViewContainerById(ChatViewContainerId);
+		if (!container) {
+			return;
+		}
+		const model = viewDescriptorService.getViewContainerModel(container);
+		const visible = model.isVisible(DshSidebarViewId);
+		if (visible) {
+			model.setVisible(DshSidebarViewId, false);
+			return;
+		}
+		model.setVisible(DshSidebarViewId, true);
+		await viewsService.openView(DshSidebarViewId, true);
 	}
 }
 

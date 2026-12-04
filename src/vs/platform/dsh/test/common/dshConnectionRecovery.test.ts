@@ -1,0 +1,73 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) DSH-IDE contributors. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+import assert from 'assert';
+import {
+	DSH_CONNECTION_LABELS_ZH,
+	DSH_CONNECTION_RECOVERY_DEFAULTS,
+	DSH_REMOTE_STREAM_MUX_PATH,
+	dshConnectionBackoffCap,
+	dshConnectionBackoffDelay,
+	isDshRemoteMuxUrl,
+	resolveDshConnectionConfig,
+} from '../../common/dshConnectionRecovery.js';
+import { DSH_DOOR } from '../../common/dshProtocol.js';
+
+suite('DSH connection recovery policy', () => {
+
+	test('keeps the Host defaults when nothing is configured', () => {
+		assert.deepStrictEqual(resolveDshConnectionConfig(), DSH_CONNECTION_RECOVERY_DEFAULTS);
+		assert.deepStrictEqual(resolveDshConnectionConfig(undefined), DSH_CONNECTION_RECOVERY_DEFAULTS);
+	});
+
+	test('replaces invalid values with defaults instead of failing at runtime', () => {
+		const resolved = resolveDshConnectionConfig({
+			backoffBaseMs: 0,
+			backoffFactor: 0.5,
+			backoffMaxMs: Number.NaN,
+			generationReadyWarnMs: -1,
+			generationReadyTimeoutMs: 0,
+		});
+		assert.deepStrictEqual(resolved, DSH_CONNECTION_RECOVERY_DEFAULTS);
+	});
+
+	test('accepts an explicit factor of 1 for a fixed cap', () => {
+		const resolved = resolveDshConnectionConfig({ backoffFactor: 1, backoffBaseMs: 250 });
+		assert.strictEqual(resolved.backoffFactor, 1);
+		assert.strictEqual(dshConnectionBackoffCap(5, resolved), 250);
+	});
+
+	test('doubles the cap per attempt and stops at the maximum', () => {
+		assert.strictEqual(dshConnectionBackoffCap(1), 500);
+		assert.strictEqual(dshConnectionBackoffCap(2), 1_000);
+		assert.strictEqual(dshConnectionBackoffCap(3), 2_000);
+		assert.strictEqual(dshConnectionBackoffCap(20), 10_000);
+	});
+
+	test('treats attempt 0 as the first attempt', () => {
+		assert.strictEqual(dshConnectionBackoffCap(0), 500);
+	});
+
+	test('jitters the delay inside 50–100% of the cap', () => {
+		assert.strictEqual(dshConnectionBackoffDelay(3, DSH_CONNECTION_RECOVERY_DEFAULTS, () => 0), 1_000);
+		assert.strictEqual(dshConnectionBackoffDelay(3, DSH_CONNECTION_RECOVERY_DEFAULTS, () => 1), 2_000);
+		assert.strictEqual(dshConnectionBackoffDelay(3, DSH_CONNECTION_RECOVERY_DEFAULTS, () => 0.5), 1_500);
+	});
+
+	test('recognizes the official mux path and the IDE door alias only', () => {
+		assert.strictEqual(isDshRemoteMuxUrl(DSH_REMOTE_STREAM_MUX_PATH), true);
+		assert.strictEqual(isDshRemoteMuxUrl(`ws://127.0.0.1:1234${DSH_REMOTE_STREAM_MUX_PATH}`), true);
+		assert.strictEqual(isDshRemoteMuxUrl(DSH_DOOR.ws), true);
+		assert.strictEqual(isDshRemoteMuxUrl('/dsh-market/status'), false);
+		assert.strictEqual(isDshRemoteMuxUrl('ws://127.0.0.1:1234/sidebar/ws/sidechat'), false);
+	});
+
+	test('keeps the Host Chinese connection labels verbatim', () => {
+		assert.deepStrictEqual(Object.keys(DSH_CONNECTION_LABELS_ZH).sort(), [
+			'connected', 'connecting', 'error', 'reconnect', 'restart',
+		]);
+		assert.strictEqual(DSH_CONNECTION_LABELS_ZH.error, '连接异常，刷新重试');
+	});
+});

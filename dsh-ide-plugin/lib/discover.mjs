@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
+import { EXE_NAME } from './runtime.mjs'
 
-const EXE_NAME = 'DeepSeek Harness.exe'
 const VERSION_FILE = 'version'
 
 /** Walk up from any path until a directory looks like a DSH install root. */

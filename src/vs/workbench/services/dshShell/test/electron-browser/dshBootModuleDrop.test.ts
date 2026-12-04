@@ -92,4 +92,29 @@ suite('DSH boot module drop', () => {
 		clearDshShortcutsRegistry();
 		assert.ok(!isDshShortcutBridgeReady());
 	});
+
+	test('fences a direct function export (the shipped shortcuts bundle)', () => {
+		captureDshShortcutsRegistry(undefined);
+		class DirectShortcutsService {
+			readonly registry = {
+				dispatch() {
+					return { status: 'handled' };
+				},
+				invoke() {
+					// captured by the fence
+				},
+			};
+		}
+
+		const registration = wrapDshShortcutsCoreRegistration({
+			id: '@deepseek-ai/dsh-client-shortcuts',
+			factory: () => DirectShortcutsService,
+		}) as { factory: () => new (...args: unknown[]) => DirectShortcutsService };
+
+		const Fenced = registration.factory();
+		new Fenced();
+		assert.ok(isDshShortcutBridgeReady());
+		assert.deepStrictEqual(getCapturedDshShortcutsRegistry()!.dispatch?.({}, {}, () => undefined), { status: 'pass' });
+		clearDshShortcutsRegistry();
+	});
 });

@@ -26,6 +26,47 @@ const transformOptions: esbuild.TransformOptions = {
 	}),
 };
 
+/**
+ * Side-effect CSS imports (`import './x.css'`) must survive transpile. Dev workbench
+ * loads layout CSS via these statements + VSCODE_DEV cssModules import map; blanking
+ * them collapses AuxBar composite/splitview/sash height to 0.
+ *
+ * Historically some full-watch runs left the import *line* as an empty string while
+ * keeping sourcemap line numbers (blank-in-place). Re-inject any missing CSS imports.
+ */
+export function preserveSideEffectCssImports(source: string, code: string): string {
+	const cssImports = [...source.matchAll(/^\s*import\s+(['"])([^'"]+\.css)\1\s*;?\s*$/gm)]
+		.map(match => `import ${match[1]}${match[2]}${match[1]};`);
+	if (cssImports.length === 0) {
+		return code;
+	}
+
+	const missing = cssImports.filter(statement => {
+		const spec = statement.match(/import\s+(['"])([^'"]+\.css)\1/)?.[2];
+		return !spec || !new RegExp(`import\\s+['"]${escapeRegExp(spec)}['"]`).test(code);
+	});
+	if (missing.length === 0) {
+		return code;
+	}
+
+	// Prefer filling blank-in-place holes (empty lines that used to be CSS imports).
+	const lines = code.split('\n');
+	let missingIndex = 0;
+	for (let i = 0; i < lines.length && missingIndex < missing.length; i++) {
+		if (lines[i] === '') {
+			lines[i] = missing[missingIndex++]!;
+		}
+	}
+	if (missingIndex < missing.length) {
+		return `${missing.slice(missingIndex).join('\n')}\n${lines.join('\n')}`;
+	}
+	return lines.join('\n');
+}
+
+function escapeRegExp(value: string): string {
+	return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 export async function transpileFile(srcPath: string, destPath: string): Promise<void> {
 	const source = await fs.promises.readFile(srcPath, 'utf-8');
 	const result = await esbuild.transform(source, {
@@ -33,8 +74,9 @@ export async function transpileFile(srcPath: string, destPath: string): Promise<
 		sourcefile: srcPath,
 	});
 
+	const code = preserveSideEffectCssImports(source, adjustEsmUrl(result.code));
 	await fs.promises.mkdir(path.dirname(destPath), { recursive: true });
-	await fs.promises.writeFile(destPath, adjustEsmUrl(result.code));
+	await fs.promises.writeFile(destPath, code);
 }
 
 export async function copyFile(srcPath: string, destPath: string): Promise<void> {

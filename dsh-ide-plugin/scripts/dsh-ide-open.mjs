@@ -4,12 +4,11 @@
  *
  * Usage: dsh-ide-open <absolute-directory>
  */
-import { readFileSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { dirname, isAbsolute, join, resolve } from 'node:path'
+import { dirname, isAbsolute, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { resolveAppDir } from '../lib/app-dir.mjs'
 import { discoverDsh } from '../lib/discover.mjs'
+import { readEndpoint } from '../lib/endpoint.mjs'
 import { isProcessAlive } from '../lib/lifecycle.mjs'
 import { launch } from '../lib/launch.mjs'
 
@@ -35,13 +34,9 @@ if (!appDir) {
 
 /** Prefer the live Host pid so the IDE does not self-exit when this CLI exits. */
 function resolveHostParentPid() {
-	try {
-		const endpoint = JSON.parse(readFileSync(join(homedir(), '.dsh', 'dsh-ide-endpoint.json'), 'utf8'))
-		if (typeof endpoint.pid === 'number' && isProcessAlive(endpoint.pid)) {
-			return endpoint.pid
-		}
-	} catch {
-		/* door not published yet */
+	const endpoint = readEndpoint()
+	if (endpoint && typeof endpoint.pid === 'number' && isProcessAlive(endpoint.pid)) {
+		return endpoint.pid
 	}
 	return process.pid
 }

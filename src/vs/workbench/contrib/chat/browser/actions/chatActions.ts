@@ -1335,7 +1335,7 @@ export interface IClearEditingSessionConfirmationOptions {
 }
 
 /**
- * Product chat is DSH SlotHost — reveal Conversation instead of clearing a stock widget.
+ * Product chat is DSH CanvasHost — reveal Conversation instead of clearing a stock widget.
  */
 export async function clearChatSessionPreservingType(accessor: ServicesAccessor, _widget: IChatWidget, _sessionType: string | undefined): Promise<void> {
 	await revealDshProductChat(accessor.get(IViewsService), accessor.get(IDshSurfaceService), true);

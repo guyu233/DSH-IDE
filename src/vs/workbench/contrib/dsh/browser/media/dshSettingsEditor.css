@@ -27,7 +27,9 @@ body > [data-document-portal]:has([data-shortcut-modal="settings"]) {
 .dsh-settings-editor-host {
 	position: absolute;
 	inset: 0;
-	overflow: hidden;
+	/* DSH Settings is a desktop panel with a fixed minimum reading width. In a
+	   narrow editor group, scroll horizontally instead of clipping controls. */
+	overflow: auto;
 	min-width: 0;
 	min-height: 0;
 }
@@ -52,6 +54,7 @@ body > [data-document-portal]:has([data-shortcut-modal="settings"]) {
 	position: absolute !important;
 	inset: 0 !important;
 	width: 100% !important;
+	min-width: 720px !important;
 	height: 100% !important;
 	max-width: none !important;
 	max-height: none !important;

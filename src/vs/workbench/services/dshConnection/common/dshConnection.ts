@@ -42,6 +42,9 @@ export interface IDshConnectionState {
  * Control-plane path: HostDown → DoorUp → OriginUp → SurfaceBooted → MuxLive.
  * Recovery timing comes from Host `dshConnectionRecovery` (ported recovery-config).
  * After Cordis mounts, reconnect / wait / validate belong to Host ConnectionHandle.
+ *
+ * Disconnect only affects data / indicator ownership — CanvasHost skeletons stay
+ * mounted; surface chrome is not torn down for a door/mux drop.
  */
 export interface IDshConnectionService {
 	readonly _serviceBrand: undefined;

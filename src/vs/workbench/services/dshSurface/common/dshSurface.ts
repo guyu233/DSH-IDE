@@ -10,7 +10,7 @@ export const IDshSurfaceService = createDecorator<IDshSurfaceService>('dshSurfac
 
 /** Where the DSH client runtime currently is. */
 export const enum DshSurfaceStatus {
-	/** Fetching the boot table and replaying it. */
+	/** Fetching the boot table and mounting the official shell. */
 	Booting = 'booting',
 	/** The client owns the container. */
 	Ready = 'ready',
@@ -23,19 +23,13 @@ export interface IDshSurfaceState {
 	readonly message?: string;
 }
 
-/** Handle of one SurfaceHost mount. The pane gets this and nothing else. */
-export interface IDshSurfaceAttachment {
-	layout(width: number, height: number): void;
-	detach(): void;
-}
-
 /**
- * Official DSH slot names that the IDE adopts into workbench views.
- * Matches AppFrame columns from `@deepseek-ai/dsh-client-ui-layout`.
+ * Official DSH slot names mounted into conversation / sidebar ViewPanes.
+ * Matches compose-shell columns from `@deepseek-ai/dsh-client-ui-layout`.
  */
 export const DSH_SIDEBAR_SLOT = 'sidebar';
 
-/** AppFrame `main` column (conversation / composer); Chat ViewPane compose root. */
+/** Conversation column (`main`); Chat ViewPane host. */
 export const DSH_MAIN_SLOT = 'main';
 
 /** Mark on an IDE host that currently parents an adopted document portal. */
@@ -44,14 +38,9 @@ export const DSH_PORTAL_ADOPTED_ATTR = 'data-dsh-portal-adopted';
 /**
  * Window-level DSH frontend runtime (ModuleLoader / Cordis / slots / React shell).
  *
- * Same class of infrastructure as views/layout: one instance per window.
- * Product shells (Chat conversation, Chat sidebar, Settings editor) are thin
- * hosts — they do not own globals or boot.
- *
- * Host kinds:
- * - SurfaceHost — parked shell via `ensureBooted` / optional `attach`
- * - SlotHost — `adoptBlock` / `parkBlock` / `releaseBlock` (`main` / `sidebar`)
- * - PortalHost — `findDocumentPortal` / `adoptPortal`
+ * Product ViewPanes (conversation, sidebar, settings) are thin hosts: they
+ * register a DOM node or adopt a settings portal. They do not own boot or
+ * invent a separate data plane.
  */
 export interface IDshSurfaceService {
 	readonly _serviceBrand: undefined;
@@ -60,55 +49,45 @@ export interface IDshSurfaceService {
 	readonly onDidChangeState: Event<IDshSurfaceState>;
 
 	/**
-	 * Fires when the set of `[data-slot]` blocks under the shell root changes
-	 * (including when AppFrame recreates the sidebar after a layout pass).
+	 * Fires when the set of `[data-slot]` blocks under the shell / panel hosts changes.
 	 */
 	readonly onDidChangeBlocks: Event<readonly string[]>;
 
-	/**
-	 * Local origin of the surface (`http://127.0.0.1:<port>`), for media and
-	 * links a frontend wants to render. `undefined` until the first boot.
-	 */
-	readonly baseUrl: string | undefined;
+	/** Fires when conversation/sidebar canvas registration changes. */
+	readonly onDidChangeCanvases: Event<void>;
 
 	/**
 	 * Ensure the window-level runtime exists and boot has been started.
-	 * Creates a hidden parking host when no SurfaceHost has attached yet.
+	 * Creates a hidden parking host when no product panel has mounted yet.
 	 * Resolves when status is Ready or Error (does not throw on Error).
 	 */
 	ensureBooted(): Promise<IDshSurfaceState>;
 
-	/**
-	 * Mount / re-parent the client into `container` (SurfaceHost).
-	 * Boot is started if needed; later calls only re-parent. Detach parks the
-	 * host back under the service — it does not tear down Cordis/React.
-	 */
-	attach(container: HTMLElement): IDshSurfaceAttachment;
-
-	/** Current official slot names present under the shell root. */
+	/** Current official slot names present under the shell root / panel hosts. */
 	listBlocks(): readonly string[];
 
 	/** Live DOM for an official slot, or `undefined` if it is not mounted yet. */
 	getBlock(slot: string): HTMLElement | undefined;
 
 	/**
-	 * Move a live slot node into `target` (keeps React ownership). Leaves a
-	 * sentinel in the AppFrame so re-renders can be detected and re-adopted.
+	 * Register the conversation ViewPane canvas. ComposeShell portals `main` here.
 	 */
-	adoptBlock(slot: string, target: HTMLElement): boolean;
+	mountMainCanvas(container: HTMLElement): void;
+
+	/** Clear conversation canvas registration (React tree may stay alive). */
+	unmountMainCanvas(container?: HTMLElement): void;
 
 	/**
-	 * Move an adopted slot into a durable parking node under the surface host
-	 * so ViewPane collapse / body remount does not destroy the React tree.
+	 * Register the sidebar ViewPane canvas. ComposeShell portals `sidebar` here.
 	 */
-	parkBlock(slot: string): void;
+	mountSidebarCanvas(container: HTMLElement): void;
 
-	/** Return an adopted slot to its AppFrame sentinel (or remove the sentinel). */
-	releaseBlock(slot: string): void;
+	/** Clear sidebar canvas registration. */
+	unmountSidebarCanvas(container?: HTMLElement): void;
 
 	/**
 	 * Find a Host `[data-document-portal]` matching `filter`
-	 * (PortalHost — e.g. settings modal).
+	 * (e.g. settings modal).
 	 */
 	findDocumentPortal(filter: (portal: HTMLElement) => boolean): HTMLElement | undefined;
 

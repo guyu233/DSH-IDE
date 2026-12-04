@@ -3,7 +3,8 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import type { IDshRouteTable } from '../../../../platform/dsh/common/dshProtocol.js';
+import { DSH_REMOTE_STREAM_MUX_PATH } from '../../../../platform/dsh/common/dshConnectionRecovery.js';
+import { DSH_DOOR, type IDshRouteTable } from '../../../../platform/dsh/common/dshProtocol.js';
 export function rewriteDshFetchTarget(input: RequestInfo | URL, dshOrigin: string, routes?: IDshRouteTable): string | undefined {
 	let raw: string | undefined;
 	if (typeof input === 'string') {
@@ -14,6 +15,21 @@ export function rewriteDshFetchTarget(input: RequestInfo | URL, dshOrigin: strin
 		raw = input.url;
 	}
 	if (raw === undefined) {
+		return undefined;
+	}
+	// Absolute loopback URLs from third-party plugins bypass the workbench
+	// origin and hit CORS. Keep the path but re-anchor it to the one DSH origin
+	// that owns the ticket and route table.
+	if (/^https?:/i.test(raw)) {
+		try {
+			const absolute = new URL(raw);
+			if ((absolute.hostname === '127.0.0.1' || absolute.hostname === 'localhost' || absolute.hostname === '[::1]')
+				&& isDshRequestPath(absolute.pathname, routes)) {
+				return new URL(`${absolute.pathname}${absolute.search}${absolute.hash}`, dshOrigin).href;
+			}
+		} catch {
+			// fall through to the existing relative/vscode-file handling
+		}
 		return undefined;
 	}
 	if (isDshRequestPath(raw, routes)) {
@@ -100,7 +116,7 @@ export function rewriteDshWebSocketTarget(input: string | URL, dshOrigin: string
 }
 
 function isDshWebSocketPath(path: string, routes?: IDshRouteTable): boolean {
-	if (path === '/dsh-ide/ws' || path === '/api/remote.mux' || path.startsWith('/sidebar/ws/')) {
+	if (path === DSH_DOOR.ws || path === DSH_REMOTE_STREAM_MUX_PATH || path.startsWith('/sidebar/ws/')) {
 		return true;
 	}
 	if (routes !== undefined && routes.upgrades.some(route => normalizeRoutePath(route.path) === path)) {

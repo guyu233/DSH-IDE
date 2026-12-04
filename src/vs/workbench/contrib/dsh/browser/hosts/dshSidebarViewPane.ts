@@ -19,19 +19,16 @@ import { IViewPaneOptions, ViewPane } from '../../../../browser/parts/views/view
 import { DSH_SIDEBAR_SLOT, DshSurfaceStatus, IDshSurfaceService } from '../../../../services/dshSurface/common/dshSurface.js';
 
 /**
- * SlotHost for the official DSH `sidebar` slot.
- *
- * Adopts `[data-slot="sidebar"]` out of the shared AppFrame via
- * `IDshSurfaceService` (window runtime). Does not boot or own Cordis/React.
+ * Sidebar CanvasHost: registers a document-flow mount for compose `sidebar`.
+ * Parts portal in via compose-shell; no SlotHost adopt / absolute !important.
  */
 export class DshSidebarViewPane extends ViewPane {
 
 	private host: HTMLElement | undefined;
 	private blocksListener: IDisposable | undefined;
 	private stateListener: IDisposable | undefined;
-	private adopted = false;
-	private lastLayoutW = -1;
-	private lastLayoutH = -1;
+	private canvasListener: IDisposable | undefined;
+	private canvasMounted = false;
 
 	constructor(
 		options: IViewPaneOptions,
@@ -47,72 +44,56 @@ export class DshSidebarViewPane extends ViewPane {
 		@IDshSurfaceService private readonly dshSurfaceService: IDshSurfaceService,
 	) {
 		super(options, keybindingService, contextMenuService, configurationService, contextKeyService, viewDescriptorService, instantiationService, openerService, themeService, hoverService);
+		this.minimumBodySize = 240;
 	}
 
 	protected override renderBody(parent: HTMLElement): void {
 		super.renderBody(parent);
-		// Park before clearing so a remount does not destroy the React sidebar tree.
-		if (this.adopted) {
-			this.dshSurfaceService.parkBlock(DSH_SIDEBAR_SLOT);
+		if (this.canvasMounted && this.host) {
+			this.dshSurfaceService.unmountSidebarCanvas(this.host);
+			this.canvasMounted = false;
 		}
 		clearNode(parent);
-		parent.classList.add('dsh-sidebar-viewpane');
-		parent.style.position = 'relative';
-		parent.style.padding = '0';
-		parent.style.overflow = 'hidden';
+		parent.classList.add('dsh-sidebar-viewpane', 'dsh-canvas-host');
+		parent.style.cssText = 'position:relative;padding:0;overflow:hidden;height:100%;min-height:0;display:flex;flex-direction:column;';
 
-		const host = append(parent, $('.dsh-sidebar-adopt-host'));
-		host.style.cssText = 'position:absolute;inset:0;overflow:hidden;min-width:0;min-height:0;';
+		const host = append(parent, $('.dsh-sidebar-canvas'));
+		host.style.cssText = 'width:100%;height:100%;min-width:0;min-height:0;flex:1 1 auto;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box;contain:strict;';
 		this.host = host;
 
 		this.stateListener?.dispose();
 		this.blocksListener?.dispose();
-		this.stateListener = this.dshSurfaceService.onDidChangeState(() => this.tryAdopt());
-		this.blocksListener = this.dshSurfaceService.onDidChangeBlocks(() => this.tryAdopt());
+		this.canvasListener?.dispose();
+		this.stateListener = this.dshSurfaceService.onDidChangeState(() => this.renderPlaceholder());
+		this.blocksListener = this.dshSurfaceService.onDidChangeBlocks(() => this.renderPlaceholder());
+		this.canvasListener = this.dshSurfaceService.onDidChangeCanvases(() => this.renderPlaceholder());
 		this._register(this.onDidChangeBodyVisibility(visible => {
 			if (visible) {
-				this.tryAdopt();
-			} else if (this.adopted) {
-				this.dshSurfaceService.parkBlock(DSH_SIDEBAR_SLOT);
+				this.mountCanvas();
+			} else {
+				this.unmountCanvas();
 			}
 		}));
-		this.tryAdopt();
+		this.mountCanvas();
 		this.renderPlaceholder();
 	}
 
-	protected override layoutBody(height: number, width: number): void {
-		super.layoutBody(height, width);
-		if (width === this.lastLayoutW && height === this.lastLayoutH) {
+	private mountCanvas(): void {
+		const host = this.host;
+		if (!host || this.canvasMounted) {
 			return;
 		}
-		this.lastLayoutW = width;
-		this.lastLayoutH = height;
-		if (this.host) {
-			this.host.style.setProperty('width', `${width}px`, 'important');
-			this.host.style.setProperty('height', `${height}px`, 'important');
-		}
-		const block = this.dshSurfaceService.getBlock(DSH_SIDEBAR_SLOT);
-		if (block && this.host?.contains(block)) {
-			// Host SidebarRoot writes inline width from AppFrame on every React
-			// render; !important keeps the adopted node matched to ViewPane.
-			block.style.setProperty('width', `${width}px`, 'important');
-			block.style.setProperty('height', `${height}px`, 'important');
-			block.style.setProperty('max-width', 'none', 'important');
-			block.style.setProperty('max-height', 'none', 'important');
-		}
+		this.dshSurfaceService.mountSidebarCanvas(host);
+		this.canvasMounted = true;
+		this.renderPlaceholder();
 	}
 
-	private tryAdopt(): void {
-		const host = this.host;
-		if (!host) {
+	private unmountCanvas(): void {
+		if (!this.canvasMounted || !this.host) {
 			return;
 		}
-		if (this.dshSurfaceService.adoptBlock(DSH_SIDEBAR_SLOT, host)) {
-			this.adopted = true;
-			this.renderPlaceholder();
-			return;
-		}
-		this.adopted = false;
+		this.dshSurfaceService.unmountSidebarCanvas(this.host);
+		this.canvasMounted = false;
 		this.renderPlaceholder();
 	}
 
@@ -122,11 +103,11 @@ export class DshSidebarViewPane extends ViewPane {
 			return;
 		}
 		host.querySelector('.dsh-sidebar-placeholder')?.remove();
-		if (this.adopted || this.dshSurfaceService.getBlock(DSH_SIDEBAR_SLOT)) {
+		if (this.dshSurfaceService.getBlock(DSH_SIDEBAR_SLOT)) {
 			return;
 		}
 		const placeholder = append(host, $('.dsh-sidebar-placeholder'));
-		placeholder.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;padding:12px;box-sizing:border-box;background:var(--vscode-sideBar-background);color:var(--vscode-descriptionForeground);font-family:var(--vscode-font-family);';
+		placeholder.style.cssText = 'flex:1 1 auto;display:flex;flex-direction:column;gap:10px;padding:12px;box-sizing:border-box;background:var(--vscode-sideBar-background);color:var(--vscode-descriptionForeground);font-family:var(--vscode-font-family);';
 		const status = this.dshSurfaceService.state.status;
 		const rail = append(placeholder, $('div'));
 		rail.style.cssText = 'display:flex;flex-direction:column;gap:8px;';
@@ -140,7 +121,6 @@ export class DshSidebarViewPane extends ViewPane {
 		if (status === DshSurfaceStatus.Booting) {
 			banner.textContent = localize('dsh.sidebar.booting', 'Loading Sidebar...');
 		} else if (status === DshSurfaceStatus.Error) {
-			// Keep a visible pane chrome; disconnect must not feel like “no page”.
 			banner.textContent = localize('dsh.sidebar.offline', 'Sidebar offline — reconnecting...');
 		} else {
 			banner.textContent = localize('dsh.sidebar.waiting', 'Waiting for sidebar parts...');
@@ -152,11 +132,9 @@ export class DshSidebarViewPane extends ViewPane {
 		this.blocksListener = undefined;
 		this.stateListener?.dispose();
 		this.stateListener = undefined;
-		if (this.adopted) {
-			// Park (don't release) so a remount can re-adopt; surface teardown releases.
-			this.dshSurfaceService.parkBlock(DSH_SIDEBAR_SLOT);
-			this.adopted = false;
-		}
+		this.canvasListener?.dispose();
+		this.canvasListener = undefined;
+		this.unmountCanvas();
 		this.host = undefined;
 		super.dispose();
 	}

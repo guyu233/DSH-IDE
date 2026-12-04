@@ -5,7 +5,8 @@ import { discoverDsh } from './lib/discover.mjs'
 import { launch } from './lib/launch.mjs'
 import { getIdePid, installHostExitHooks, isProcessAlive, killIdeTree, trackIde } from './lib/lifecycle.mjs'
 import { createBridge } from './host/bridge.js'
-import { clearEndpoint, createDoor, createTicket, DOOR_PATHS, writeEndpoint } from './host/door.js'
+import { clearEndpoint, createDoor, createTicket, writeEndpoint } from './host/door.js'
+import { DOOR_PATHS } from './host/paths.mjs'
 import { trace } from './lib/trace.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -21,6 +22,7 @@ export function apply(ctx, config = {}) {
 
 	const bridge = createBridge(ctx, trace, ticket)
 
+	// Internal bookkeeping may carry runtime paths; hello only projects phase/pid/error.
 	let state = {
 		phase: 'idle',
 		at: null,
@@ -36,22 +38,17 @@ export function apply(ctx, config = {}) {
 
 	function mark(phase, reason, extra = {}) {
 		state = {
+			...state,
 			phase,
 			at: new Date().toISOString(),
 			reason,
-			pid: state.pid,
-			error: state.error,
-			runtime: state.runtime,
-			userDataDir: state.userDataDir,
 			...extra,
 		}
 		return state
 	}
 
 	function publishEndpoint(port) {
-		if (typeof port !== 'number' || port <= 0) {
-			return false
-		}
+		if (typeof port !== 'number' || port <= 0) return false
 		writeEndpoint({
 			version: 1,
 			port,
@@ -76,20 +73,15 @@ export function apply(ctx, config = {}) {
 		killIdeTree(getIdePid() ?? state.pid, reason)
 		trackIde(null)
 		state = { ...state, pid: null, phase: state.phase === 'launched' ? 'stopped' : state.phase }
-		if (lastPublishedPort !== undefined) {
-			clearEndpoint(lastPublishedPort)
-			lastPublishedPort = undefined
-		} else {
-			clearEndpoint()
-		}
+		clearEndpoint(lastPublishedPort)
+		lastPublishedPort = undefined
 	}
 
 	ctx.effect(() => installHostExitHooks(() => teardown('host-exit')), 'dsh-ide: host exit hook')
-	ctx.effect(() => () => { disposed = true }, 'dsh-ide: lifetime')
 
 	/**
 	 * Open-in-app shaped start: optional absolute workspace `path` is appended
-	 * to the IDE argv (same as open-in-app `launchArgs`). Legacy `workspace` is accepted.
+	 * to the IDE argv (same as open-in-app `launchArgs`).
 	 */
 	async function start(reason, options = {}) {
 		if (disposed) return { ok: false, ...mark('failed', reason, { error: 'plugin is unloading' }) }
@@ -109,13 +101,10 @@ export function apply(ctx, config = {}) {
 
 		const path = typeof options.path === 'string' && options.path.trim()
 			? options.path.trim()
-			: typeof options.workspace === 'string' && options.workspace.trim()
-				? options.workspace.trim()
-				: undefined
+			: undefined
 
 		try {
 			const existingIdePid = getIdePid() ?? state.pid
-			// Folder as trailing CLI arg → VS Code single-instance focuses or creates.
 			const extraArgs = path ? [path] : []
 			const result = await launch({
 				root: found.root,
@@ -129,16 +118,10 @@ export function apply(ctx, config = {}) {
 				pid: result.pid,
 				runtime: result.runtime?.dir ?? state.runtime,
 				userDataDir: result.userDataDir ?? state.userDataDir,
-				exe: result.exe,
-				source: found.source,
-				path: path ?? null,
-				workspace: path ?? null,
 				error: null,
 			})
-			if (lastPublishedPort !== undefined) {
-				publishEndpoint(lastPublishedPort)
-			}
-			return { ok: true, reused: !!result.reused, path: path ?? null, workspace: path ?? null, ...next }
+			if (lastPublishedPort !== undefined) publishEndpoint(lastPublishedPort)
+			return { ok: true, reused: !!result.reused, path: path ?? null, ...next }
 		} catch (error) {
 			trace(`start failed: ${error}`)
 			return { ok: false, ...mark('failed', reason, { error: String(error?.message ?? error) }) }
@@ -164,7 +147,6 @@ export function apply(ctx, config = {}) {
 			autoLaunch,
 			getState: () => state,
 			start,
-			connection,
 			webServer,
 			ticketMatches: bridge.ticketMatches,
 			ensurePeer: () => bridge.ensurePeer(connection),
@@ -179,29 +161,25 @@ export function apply(ctx, config = {}) {
 			let published = false
 			let attempts = 0
 			let timer
-			const publish = () => {
+			const schedulePublish = () => {
 				const port = webServer.port
 				if (typeof port === 'number' && port > 0) {
-					publishEndpoint(port)
-					published = true
+					published = publishEndpoint(port)
 					return
 				}
-				// Keep trying until unload — Host listener can appear late.
 				attempts += 1
 				if (attempts === 40 || attempts % 120 === 0) {
 					trace(`endpoint publish still waiting (attempt ${attempts}): webServer.port undefined`)
 				}
-				timer = setTimeout(publish, attempts < 40 ? 250 : 1000)
+				timer = setTimeout(schedulePublish, attempts < 40 ? 250 : 1000)
 				timer.unref?.()
 			}
-			publish()
+			schedulePublish()
 
 			return () => {
 				disposeAuthProvider?.()
 				if (timer) clearTimeout(timer)
 				door.dispose()
-				// Plugin unload: kill IDE tree + drop endpoint so nothing holds
-				// runtime/user-data files after Harness is gone.
 				teardown(published ? 'plugin-unload' : 'plugin-unload-unpublished')
 			}
 		})

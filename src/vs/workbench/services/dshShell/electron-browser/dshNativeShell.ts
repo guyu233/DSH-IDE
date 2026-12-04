@@ -7,10 +7,9 @@ import { FileAccess } from '../../../../base/common/network.js';
 import { dirname, join } from '../../../../base/common/path.js';
 import { URI } from '../../../../base/common/uri.js';
 import { isDshRemoteMuxUrl } from '../../../../platform/dsh/common/dshConnectionRecovery.js';
-import { isDshUiLayoutPluginUrl, stripUiLayoutFromBootBatches } from '../../../../platform/dsh/common/dshComposeLayout.js';
-import type { DshIndexInjection, IDshBootPayload, IDshRouteTable } from '../../../../platform/dsh/common/dshProtocol.js';
-import type { IDshReplayAttachment } from './dshBootReplay.js';
-import { dshTrustedPolicy } from './dshBootReplay.js';
+import { DSH_DOOR, type DshIndexInjection, type IDshBootPayload, type IDshRouteTable } from '../../../../platform/dsh/common/dshProtocol.js';
+import type { IDshShellAttachment } from './dshTrustedTypes.js';
+import { dshTrustedPolicy } from './dshTrustedTypes.js';
 import { patchDshBootModuleDrop } from './dshBootModuleDrop.js';
 import { createDshShellChrome } from './dshShellChrome.js';
 import { rewriteDshFetchTarget, rewriteDshWebSocketTarget } from './dshTransportRewrite.js';
@@ -24,10 +23,11 @@ import {
 /**
  * Native DSH shell: load client bundles into the workbench document.
  *
- * - Assets: always in-tree `dsh/client/*/lib` (see `scripts/build-dsh-client.mjs`).
- * - Layout: ViewPanes adopt `main` / `sidebar`; Host AppFrame is replaced by
- *   `compose-shell` (same `@deepseek-ai/dsh-client-ui-layout` id) after
- *   stripping ui-layout from boot combo batches.
+ * - Assets: always in-tree dsh/client/<pkg>/lib (see scripts/build-dsh-client.mjs).
+ * - Layout: ViewPanes register CanvasHosts; compose-shell portals main/sidebar
+ *   into those canvases (same @deepseek-ai/dsh-client-ui-layout id). The Host
+ *   batch keeps its exact combo URL; ui-layout's registration is suppressed
+ *   during that script and its single-package entry resolves to compose-shell.
  */
 
 interface IModuleRegistration {
@@ -89,7 +89,7 @@ export async function mountDshNativeShell(
 	payload: IDshBootPayload,
 	onFailure?: (reason: unknown) => void,
 	onMuxState?: (state: 'connected' | 'disconnected' | 'connecting') => void,
-): Promise<IDshReplayAttachment> {
+): Promise<IDshShellAttachment> {
 	if (payload.shell === undefined) {
 		throw new Error('dsh native shell: the Host did not publish the official shell assets');
 	}
@@ -101,8 +101,20 @@ export async function mountDshNativeShell(
 	container.dataset.dshComposeRoots = '1';
 	const clientRoot = resolveDshClientRoot();
 	const composeShellClientJs = join(clientRoot, 'compose-shell', 'lib', 'client.js');
-	// Drop AppFrame from combo batches; keep the ui-layout entry for boot audit.
-	const bootManifest = stripUiLayoutFromBootBatches(payload.shell.manifest);
+	// Batch URLs are served only as the exact Host-advertised combos; ui-layout
+	// is suppressed during the batch script instead (`dshBootModuleDrop`).
+	const bootManifest = payload.shell.manifest;
+	const entryUrlById = new Map<string, string>();
+	if (bootManifest !== null && typeof bootManifest === 'object' && Array.isArray((bootManifest as { entries?: unknown }).entries)) {
+		for (const entry of (bootManifest as { entries: unknown[] }).entries) {
+			if (entry !== null && typeof entry === 'object') {
+				const row = entry as { id?: unknown; url?: unknown };
+				if (typeof row.id === 'string' && typeof row.url === 'string') {
+					entryUrlById.set(row.id, row.url);
+				}
+			}
+		}
+	}
 	const inTreeClientRoot = clientRoot;
 	const inTreePackages = await loadInTreePackageManifest(inTreeClientRoot);
 	const scripts: HTMLScriptElement[] = [];
@@ -128,7 +140,12 @@ export async function mountDshNativeShell(
 
 	/** Compose: serve thin shell that registers as ui-layout. */
 	const tryComposeLayoutUrl = (reference: string): string | undefined => {
-		if (!isDshUiLayoutPluginUrl(reference)) {
+		// Multi-module combos are Host resources keyed by their exact list; only
+		// a single-package ui-layout request may be replaced by compose-shell.
+		if (isMultiModuleCombo(reference)) {
+			return undefined;
+		}
+		if (!isUiLayoutReference(reference)) {
 			return undefined;
 		}
 		return toBrowserFileUrl(composeShellClientJs);
@@ -144,7 +161,7 @@ export async function mountDshNativeShell(
 		if (compose !== undefined) {
 			return compose;
 		}
-		const ref = parseDshInTreePluginUrl(reference);
+		const ref = parseDshInTreePluginUrl(singlePackageComboReference(reference) ?? reference);
 		if (ref === undefined || !hasInTreePackage(ref.dirName)) {
 			return undefined;
 		}
@@ -158,7 +175,7 @@ export async function mountDshNativeShell(
 		if (compose !== undefined) {
 			return [compose];
 		}
-		const ref = parseDshInTreePluginUrl(reference);
+		const ref = parseDshInTreePluginUrl(singlePackageComboReference(reference) ?? reference);
 		if (ref === undefined || !hasInTreePackage(ref.dirName)) {
 			return [];
 		}
@@ -182,30 +199,31 @@ export async function mountDshNativeShell(
 	};
 
 	const waitForConversationBlocks = (timeoutMs = 5000): Promise<boolean> => {
-		const hasConversation = (): boolean => Boolean(
-			container.querySelector('[data-slot="main.conversation"]') &&
-			container.querySelector('[data-slot="conversation.composer"]')
-		);
-		if (hasConversation()) {
+		// Conversation slots are portaled into ViewPane canvases, not kept under
+		// the parked surface host; ask the chrome's block registry (which scans
+		// canvases) instead of querying only `container`.
+		const hasConversation = (blocks: readonly string[]): boolean =>
+			blocks.includes('main.conversation') && blocks.includes('conversation.composer');
+		if (hasConversation(chrome.listBlocks())) {
 			return Promise.resolve(true);
 		}
 		return new Promise<boolean>(resolve => {
-			let timer: number | undefined;
-			const observer = new MutationObserver(() => {
-				if (!hasConversation()) {
+			let settled = false;
+			const finish = (ready: boolean): void => {
+				if (settled) {
 					return;
 				}
-				observer.disconnect();
-				if (timer !== undefined) {
-					clearTimeout(timer);
+				settled = true;
+				window.clearTimeout(timer);
+				listener.dispose();
+				resolve(ready);
+			};
+			const listener = chrome.onDidChangeBlocks(blocks => {
+				if (hasConversation(blocks)) {
+					finish(true);
 				}
-				resolve(true);
 			});
-			observer.observe(container, { childList: true, subtree: true });
-			timer = window.setTimeout(() => {
-				observer.disconnect();
-				resolve(false);
-			}, timeoutMs);
+			const timer = window.setTimeout(() => finish(false), timeoutMs);
 		});
 	};
 
@@ -230,6 +248,27 @@ export async function mountDshNativeShell(
 	const loadBundle = async (url: string): Promise<void> => {
 		ensureAlive();
 		patchModuleLoader();
+		const comboEntries = multiModuleComboEntries(url);
+		if (comboEntries !== undefined) {
+			// The Host advertises one exact combo URL per batch. Split it into
+			// per-entry single-package loads so local dsh/client libs (single
+			// source of truth) and Host single-package routes can be used.
+			const loads: Promise<void>[] = [];
+			for (const id of comboEntries) {
+				const entryUrl = entryUrlById.get(id);
+				if (entryUrl === undefined) {
+					continue;
+				}
+				const candidates = tryInTreeUrlCandidates(entryUrl);
+				if (candidates.length > 0) {
+					loads.push(loadFirstCandidate(candidates, entryUrl));
+				} else {
+					loads.push(loadScript(toHostAbsolute(entryUrl), false));
+				}
+			}
+			await Promise.all(loads);
+			return;
+		}
 		const candidates = tryInTreeUrlCandidates(url);
 		if (candidates.length > 0) {
 			let lastError: unknown;
@@ -250,6 +289,23 @@ export async function mountDshNativeShell(
 			}
 		}
 		await loadScript(toHostAbsolute(url), false);
+	};
+
+	const loadFirstCandidate = async (candidates: readonly string[], originalUrl: string): Promise<void> => {
+		let lastError: unknown;
+		for (const candidate of candidates) {
+			try {
+				await loadScript(candidate, false);
+				return;
+			} catch (error) {
+				lastError = error;
+			}
+		}
+		try {
+			await loadScript(toHostAbsolute(originalUrl), false);
+		} catch {
+			throw lastError instanceof Error ? lastError : new Error(`dsh native shell: in-tree bundle failed for ${originalUrl}`);
+		}
 	};
 
 	const resolveAsset = (url: string): string => toAbsolute(url);
@@ -288,6 +344,21 @@ export async function mountDshNativeShell(
 		};
 		globalThis.fetch = bridge;
 
+		// Some third-party plugins use XMLHttpRequest instead of fetch. Apply the
+		// same one-origin rewrite so their API calls cannot escape to a CORS
+		// surface or a stale plugin port.
+		const OriginalXMLHttpRequest = globalThis.XMLHttpRequest;
+		if (OriginalXMLHttpRequest !== undefined) {
+			const xhrBridge = class extends OriginalXMLHttpRequest {
+				override open(method: string, url: string | URL, async = true, user?: string | null, password?: string | null): void {
+					const raw = typeof url === 'string' ? url : url.href;
+					const rewritten = rewriteDshFetchTarget(raw, payload.baseUrl, routes);
+					super.open(method, rewritten ?? url, async, user, password);
+				}
+			};
+			globalThis.XMLHttpRequest = xhrBridge as unknown as typeof XMLHttpRequest;
+		}
+
 		// WebSocket/EventSource do not go through fetch. Patch them at the constructor
 		// so a plugin's relative URL is resolved against the DSH origin, not the
 		// workbench's `vscode-file://` document base.
@@ -324,7 +395,7 @@ export async function mountDshNativeShell(
 		// path is still recognized without hard-coding its package name.
 		const refreshRoutes = async (): Promise<void> => {
 			try {
-				const response = await original.call(globalThis, new URL('/dsh-ide/routes', payload.baseUrl).href);
+				const response = await original.call(globalThis, new URL(DSH_DOOR.routes, payload.baseUrl).href);
 				if (!response.ok) {
 					return;
 				}
@@ -551,6 +622,51 @@ function restoreGlobal(target: Record<string, unknown>, name: string, value: unk
 	} else {
 		target[name] = value;
 	}
+}
+
+/** A ModuleLoader reference to the official AppFrame package. */
+function isUiLayoutReference(raw: string): boolean {
+	return /\/plugins\/@deepseek-ai\/dsh-client-ui-layout(?:\/|$|\?)/i.test(raw)
+		|| /@deepseek-ai\/dsh-client-ui-layout\/(?:lib\/)?client\.js/i.test(raw);
+}
+
+/** True when a `/plugins/??a,b&rev=…` reference lists more than one module. */
+function isMultiModuleCombo(reference: string): boolean {
+	const marker = reference.indexOf('??');
+	if (marker < 0) {
+		return false;
+	}
+	const query = reference.slice(marker + 2);
+	const end = query.indexOf('&');
+	const list = end < 0 ? query : query.slice(0, end);
+	return list.includes(',');
+}
+
+/** Module ids in a `/plugins/??a/client.js,b/client.js&rev=…` combo. */
+export function multiModuleComboEntries(reference: string): readonly string[] | undefined {
+	const marker = reference.indexOf('??');
+	if (marker < 0) {
+		return undefined;
+	}
+	const query = reference.slice(marker + 2);
+	const end = query.indexOf('&');
+	const list = end < 0 ? query : query.slice(0, end);
+	if (!list.includes(',')) {
+		return undefined;
+	}
+	return list.split(',').map(entry => entry.endsWith('/client.js') ? entry.slice(0, -'/client.js'.length) : entry);
+}
+
+/** `plugins/??@scope/name/client.js&rev=…` → `/plugins/@scope/name/client.js`. */
+export function singlePackageComboReference(reference: string): string | undefined {
+	const marker = reference.indexOf('??');
+	if (marker < 0) {
+		return undefined;
+	}
+	const query = reference.slice(marker + 2);
+	const end = query.indexOf('&');
+	const entry = end < 0 ? query : query.slice(0, end);
+	return entry.includes(',') ? undefined : `/plugins/${entry}`;
 }
 
 function deferred<T>(): IDeferred<T> {

@@ -23,17 +23,20 @@ import {
 } from '../../../../services/dshSurface/common/dshSurface.js';
 
 /**
- * Chat host: SlotHost adopting AppFrame `[data-slot="main"]`.
- * The shell stays parked; offline UX lives in shell chrome.
+ * Chat CanvasHost: registers a document-flow mount for compose `main`.
+ * Parts portal in via compose-shell; no SlotHost adopt / absolute !important.
+ *
+ * The conversation sidebar is opened from the DSH header's own right-panel
+ * toggle (`[data-sidebar-right-expand]`), repurposed by compose-shell; this pane
+ * adds no private chrome.
  */
 export class DshChatViewPane extends ViewPane {
 
 	private container: HTMLElement | undefined;
 	private stateListener: IDisposable | undefined;
 	private blocksListener: IDisposable | undefined;
-	private adopted = false;
-	private lastLayoutW = -1;
-	private lastLayoutH = -1;
+	private canvasListener: IDisposable | undefined;
+	private canvasMounted = false;
 
 	constructor(
 		options: IViewPaneOptions,
@@ -49,74 +52,61 @@ export class DshChatViewPane extends ViewPane {
 		@IDshSurfaceService private readonly dshSurfaceService: IDshSurfaceService,
 	) {
 		super(options, keybindingService, contextMenuService, configurationService, contextKeyService, viewDescriptorService, instantiationService, openerService, themeService, hoverService);
+		// SplitView enforces this even when a saved layout or a window resize
+		// leaves the Auxiliary Bar at its old 170px minimum.
+		this.minimumBodySize = 420;
 	}
 
 	protected override renderBody(parent: HTMLElement): void {
 		super.renderBody(parent);
 
-		if (this.adopted) {
-			this.dshSurfaceService.parkBlock(DSH_MAIN_SLOT);
+		if (this.canvasMounted && this.container) {
+			this.dshSurfaceService.unmountMainCanvas(this.container);
+			this.canvasMounted = false;
 		}
 		clearNode(parent);
-		parent.classList.add('chat-viewpane', 'dsh-hosted', 'dsh-compose');
-		parent.style.position = 'relative';
-		parent.style.padding = '0';
-		parent.style.overflow = 'hidden';
+		parent.classList.add('chat-viewpane', 'dsh-hosted', 'dsh-compose', 'dsh-canvas-host');
+		parent.style.cssText = 'position:relative;padding:0;overflow:hidden;height:100%;min-height:0;display:flex;flex-direction:column;';
 
-		const host = append(parent, $('.dsh-main-adopt-host'));
-		host.style.cssText = 'position:absolute;inset:0;overflow:hidden;min-width:0;min-height:0;';
+		const host = append(parent, $('.dsh-main-canvas'));
+		host.style.cssText = 'width:100%;height:100%;min-width:0;min-height:0;flex:1 1 auto;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box;contain:strict;';
 		this.container = host;
 
 		void this.dshSurfaceService.ensureBooted();
 
 		this.stateListener?.dispose();
 		this.blocksListener?.dispose();
-		this.stateListener = this.dshSurfaceService.onDidChangeState(() => this.tryAdoptMain());
-		this.blocksListener = this.dshSurfaceService.onDidChangeBlocks(() => this.tryAdoptMain());
+		this.canvasListener?.dispose();
+		this.stateListener = this.dshSurfaceService.onDidChangeState(() => this.renderComposePlaceholder());
+		this.blocksListener = this.dshSurfaceService.onDidChangeBlocks(() => this.renderComposePlaceholder());
+		this.canvasListener = this.dshSurfaceService.onDidChangeCanvases(() => this.renderComposePlaceholder());
 		this._register(this.onDidChangeBodyVisibility(visible => {
 			if (visible) {
-				this.tryAdoptMain();
-			} else if (this.adopted) {
-				this.dshSurfaceService.parkBlock(DSH_MAIN_SLOT);
+				this.mountCanvas();
+			} else {
+				this.unmountCanvas();
 			}
 		}));
-		this.tryAdoptMain();
+		this.mountCanvas();
 		this.renderComposePlaceholder();
 	}
 
-	protected override layoutBody(height: number, width: number): void {
-		super.layoutBody(height, width);
-		if (width === this.lastLayoutW && height === this.lastLayoutH) {
+	private mountCanvas(): void {
+		const host = this.container;
+		if (!host || this.canvasMounted) {
 			return;
 		}
-		this.lastLayoutW = width;
-		this.lastLayoutH = height;
-		const host = this.container;
-		if (host) {
-			host.style.setProperty('width', `${width}px`, 'important');
-			host.style.setProperty('height', `${height}px`, 'important');
-		}
-		const block = this.dshSurfaceService.getBlock(DSH_MAIN_SLOT);
-		if (block && host?.contains(block)) {
-			block.style.setProperty('width', `${width}px`, 'important');
-			block.style.setProperty('height', `${height}px`, 'important');
-			block.style.setProperty('max-width', 'none', 'important');
-			block.style.setProperty('max-height', 'none', 'important');
-			block.style.setProperty('flex', '1 1 auto', 'important');
-		}
+		this.dshSurfaceService.mountMainCanvas(host);
+		this.canvasMounted = true;
+		this.renderComposePlaceholder();
 	}
 
-	private tryAdoptMain(): void {
-		const host = this.container;
-		if (!host) {
+	private unmountCanvas(): void {
+		if (!this.canvasMounted || !this.container) {
 			return;
 		}
-		if (this.dshSurfaceService.adoptBlock(DSH_MAIN_SLOT, host)) {
-			this.adopted = true;
-			this.renderComposePlaceholder();
-			return;
-		}
-		this.adopted = false;
+		this.dshSurfaceService.unmountMainCanvas(this.container);
+		this.canvasMounted = false;
 		this.renderComposePlaceholder();
 	}
 
@@ -126,11 +116,11 @@ export class DshChatViewPane extends ViewPane {
 			return;
 		}
 		host.querySelector('.dsh-main-placeholder')?.remove();
-		if (this.adopted || this.dshSurfaceService.getBlock(DSH_MAIN_SLOT)) {
+		if (this.dshSurfaceService.getBlock(DSH_MAIN_SLOT)) {
 			return;
 		}
 		const placeholder = append(host, $('.dsh-main-placeholder'));
-		placeholder.style.cssText = 'position:absolute;inset:0;display:flex;align-items:flex-end;padding:16px;box-sizing:border-box;background:var(--vscode-editor-background);color:var(--vscode-descriptionForeground);font-family:var(--vscode-font-family);font-size:12px;';
+		placeholder.style.cssText = 'flex:1 1 auto;display:flex;align-items:flex-end;padding:16px;box-sizing:border-box;background:var(--vscode-editor-background);color:var(--vscode-descriptionForeground);font-family:var(--vscode-font-family);font-size:12px;';
 		const status = this.dshSurfaceService.state.status;
 		if (status === DshSurfaceStatus.Booting) {
 			placeholder.textContent = localize('dsh.chat.booting', 'Loading conversation...');
@@ -146,10 +136,9 @@ export class DshChatViewPane extends ViewPane {
 		this.stateListener = undefined;
 		this.blocksListener?.dispose();
 		this.blocksListener = undefined;
-		if (this.adopted) {
-			this.dshSurfaceService.parkBlock(DSH_MAIN_SLOT);
-			this.adopted = false;
-		}
+		this.canvasListener?.dispose();
+		this.canvasListener = undefined;
+		this.unmountCanvas();
 		this.container = undefined;
 		super.dispose();
 	}

@@ -6,6 +6,7 @@
  * no second identity and no borrowed cookie.
  */
 import { timingSafeEqual } from 'node:crypto'
+import { presentedTicket } from './ticket.mjs'
 
 export function createBridge(ctx, trace, ticket) {
 	let peer = null
@@ -55,10 +56,8 @@ export function createBridge(ctx, trace, ticket) {
 			const auth = authentication ?? connection.authentication
 			const disposeProvider = auth.register({
 				authenticate(request) {
-					const header = request?.headers?.authorization ?? request?.headers?.Authorization
-					if (typeof header !== 'string') return undefined
-					if (!header.startsWith('DshIde ')) return undefined
-					if (!ticketMatches(header.slice('DshIde '.length))) return undefined
+					const presented = presentedTicket(request)
+					if (!ticketMatches(presented)) return undefined
 					return ensurePeer(connection) ?? undefined
 				},
 			})

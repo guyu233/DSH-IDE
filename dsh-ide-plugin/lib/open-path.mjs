@@ -1,16 +1,15 @@
 /**
- * Open-in-app shaped wire helpers for the Editor button.
+ * Open-in-app shaped wire helpers for `/dsh-ide/launch`.
  *
- * Official `@deepseek-ai/dsh-host-open-in-app` posts `{ app, path }` to
- * `/open-in-app/open` after `selectSessionDirectory`. We cannot inject into
- * that compile-time catalog from a plugin, so the Editor row speaks the same
- * payload shape on `/dsh-ide/launch` and opens **this** plugin's IDE.
+ * Official catalog posts `{ app, path }` to `/open-in-app/open`. This plugin
+ * cannot inject into that catalog, so Editor speaks the same body on
+ * `/dsh-ide/launch` and opens this IDE only.
  */
 
 import { isAbsolute } from 'node:path'
 import { stat } from 'node:fs/promises'
 
-/** Catalog id for this plugin's IDE (mirrors open-in-app app ids). */
+/** Catalog id for this plugin's IDE. */
 export const DSH_IDE_APP_ID = 'dsh-ide'
 
 /** Max launch body size (open-in-app uses 64 KiB). */
@@ -36,8 +35,7 @@ export async function readBoundedBodyFromRequest(req, maxBytes = MAX_OPEN_BODY_B
 }
 
 /**
- * Parse an open-in-app-shaped body. Accepts legacy `{ workspace }` as `path`.
- * Empty `path` means focus-only (reuse / bring IDE forward without opening a folder).
+ * Parse `{ app, path }`. Empty `path` = focus-only.
  * @returns {{ app: string, path: string } | null}
  */
 export function parseOpenBody(text) {
@@ -53,9 +51,7 @@ export function parseOpenBody(text) {
 		: DSH_IDE_APP_ID
 	const path = typeof body.path === 'string' && body.path.trim()
 		? body.path.trim()
-		: typeof body.workspace === 'string' && body.workspace.trim()
-			? body.workspace.trim()
-			: ''
+		: ''
 	return { app, path }
 }
 
@@ -76,8 +72,7 @@ export async function assertOpenDirectory(path) {
 }
 
 /**
- * Same bounded body read as open-in-app's host route: UTF-8 text, or null when
- * past the ceiling (remainder drained so the socket stays usable).
+ * Bounded UTF-8 body text, or null when past the ceiling.
  * @param {import('node:http').IncomingMessage} req
  */
 export async function readBoundedBody(req, maxBytes = MAX_OPEN_BODY_BYTES) {

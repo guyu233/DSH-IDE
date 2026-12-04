@@ -13,6 +13,7 @@
 |------|------|
 | 编辑 / 两段 chord | `Ctrl/Cmd+R …`（如打开快捷键表 `R`+`S`） |
 | 开/关 DSH Chat | `Ctrl/Cmd+K` / `L` / `I` |
+| 开/关 DSH 侧栏 | `Ctrl/Cmd+Alt+J`（命令 `dsh.toggleSidebar`） |
 | 选区发给 DSH | `Ctrl/Cmd+Shift+L` |
 | DSH Settings | `Ctrl/Cmd+Shift+J` 或 Accounts → DSH Settings |
 | 语音 | `Ctrl/Cmd+Shift+Space`（不再占 `I`） |
