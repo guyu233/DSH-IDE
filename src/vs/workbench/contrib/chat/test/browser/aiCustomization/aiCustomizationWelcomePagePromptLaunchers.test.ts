@@ -93,7 +93,6 @@ suite('aiCustomizationWelcomePagePromptLaunchers', () => {
 				isSessionsWindow: true,
 				managementSections: [
 					AICustomizationManagementSection.Plugins,
-					AICustomizationManagementSection.McpServers,
 					AICustomizationManagementSection.Skills,
 					AICustomizationManagementSection.Instructions,
 					AICustomizationManagementSection.Agents,
@@ -111,7 +110,6 @@ suite('aiCustomizationWelcomePagePromptLaunchers', () => {
 				AICustomizationManagementSection.Skills,
 				AICustomizationManagementSection.Instructions,
 				AICustomizationManagementSection.Hooks,
-				AICustomizationManagementSection.McpServers,
 				AICustomizationManagementSection.Plugins,
 				AICustomizationManagementSection.Tools,
 			]));
@@ -124,7 +122,7 @@ suite('aiCustomizationWelcomePagePromptLaunchers', () => {
 				nestedButtons: card?.querySelectorAll('button').length,
 				selectedSections,
 			}, {
-				cardLabels: ['Plugins', 'MCP Servers', 'Skills', 'Instructions', 'Agents', 'Hooks', 'Tools'],
+				cardLabels: ['Plugins', 'Skills', 'Instructions', 'Agents', 'Hooks', 'Tools'],
 				tagName: 'BUTTON',
 				nestedButtons: 0,
 				selectedSections: [AICustomizationManagementSection.Agents],

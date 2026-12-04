@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { isObject, isString } from '../../../base/common/types.js';
+import { rebrandProductName } from '../../../base/common/productBrand.js';
 import { ILocalizedString } from '../../action/common/action.js';
 import { IExtensionManifest } from '../../extensions/common/extensions.js';
 import { localize } from '../../../nls.js';
@@ -41,11 +42,11 @@ function replaceNLStrings(logger: ILogger, extensionManifest: IExtensionManifest
 				if (translated === undefined && originalMessages) {
 					translated = originalMessages[messageKey];
 				}
-				const message: string | undefined = typeof translated === 'string' ? translated : translated?.message;
+				const message: string | undefined = rebrandProductName(typeof translated === 'string' ? translated : translated?.message ?? '');
 
 				// This branch returns ILocalizedString's instead of Strings so that the Command Palette can contain both the localized and the original value.
 				const original = originalMessages?.[messageKey];
-				const originalMessage: string | undefined = typeof original === 'string' ? original : original?.message;
+				const originalMessage: string | undefined = rebrandProductName(typeof original === 'string' ? original : original?.message ?? '');
 
 				if (!message) {
 					if (!originalMessage) {

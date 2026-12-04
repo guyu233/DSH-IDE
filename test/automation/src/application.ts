@@ -45,10 +45,6 @@ export class Application {
 		return !!this.options.remote;
 	}
 
-	get web(): boolean {
-		return !!this.options.web;
-	}
-
 	private _workspacePathOrFolder: string | undefined;
 	get workspacePathOrFolder(): string {
 		if (!this._workspacePathOrFolder) {

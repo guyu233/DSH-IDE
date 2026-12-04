@@ -161,11 +161,7 @@ export class OnboardingTryoutService extends Disposable implements IOnboardingTr
 			})) {
 				return {
 					kind: 'unavailable',
-					message: localize('onboarding.tryout.chatSetupRequired', "Set up Chat before trying this example."),
-					action: {
-						label: localize('onboarding.tryout.setUpChat', "Set Up Chat"),
-						command: { id: 'workbench.action.chat.triggerSetup' },
-					},
+					message: localize('onboarding.tryout.chatSetupRequiredDsh', "Connect to DSH Host before trying this example."),
 				};
 			}
 		}

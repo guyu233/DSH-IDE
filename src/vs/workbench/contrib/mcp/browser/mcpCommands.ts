@@ -75,7 +75,8 @@ import { McpAddConfigurationCommand, McpInstallFromManifestCommand } from './mcp
 import { McpConfigurationDestination } from './mcpConfigurationDestination.js';
 import { McpResourceQuickAccess, McpResourceQuickPick } from './mcpResourceQuickAccess.js';
 import './media/mcpServerAction.css';
-import { openPanelChatAndGetWidget } from './openPanelChatAndGetWidget.js';
+import { revealDshProductChat } from '../../dsh/browser/hosts/dshChatHost.js';
+import { IDshSurfaceService } from '../../../services/dshSurface/common/dshSurface.js';
 
 // acroynms do not get localized
 const category: ILocalizedString = {
@@ -798,46 +799,20 @@ export class McpServerOptionsCommand extends Action2 {
 	}
 
 	private _getAuthActions(
-		authenticationQueryService: IAuthenticationQueryService,
-		serverId: string
+		_authenticationQueryService: IAuthenticationQueryService,
+		_serverId: string
 	): AuthActionItem[] {
-		const result: AuthActionItem[] = [];
-		// Really, this should only ever have one entry.
-		for (const [providerId, accountName] of authenticationQueryService.mcpServer(serverId).getAllAccountPreferences()) {
-
-			const accountQuery = authenticationQueryService.provider(providerId).account(accountName);
-			if (!accountQuery.mcpServer(serverId).isAccessAllowed()) {
-				continue; // skip accounts that are not allowed
-			}
-			// If there are multiple allowed servers/extensions, other things are using this provider
-			// so we show a disconnect action, otherwise we show a sign out action.
-			if (accountQuery.entities().getEntityCount().total > 1) {
-				result.push({
-					action: 'disconnect',
-					label: localize('mcp.disconnect', 'Disconnect Account'),
-					description: `(${accountName})`,
-					accountQuery
-				});
-			} else {
-				result.push({
-					action: 'signout',
-					label: localize('mcp.signOut', 'Sign Out'),
-					description: `(${accountName})`,
-					accountQuery
-				});
-			}
-		}
-		return result;
+		// DSH-IDE: VS Code MCP auth query paths removed; Host owns MCP.
+		return [];
 	}
 
 	private async _handleAuth(
 		authenticationService: IAuthenticationService,
 		accountQuery: IAccountQuery,
-		definition: McpDefinitionReference,
+		_definition: McpDefinitionReference,
 		signOut: boolean
 	) {
 		const { providerId, accountName } = accountQuery;
-		accountQuery.mcpServer(definition.id).setAccessAllowed(false, definition.label);
 		if (signOut) {
 			const accounts = await authenticationService.getAccounts(providerId);
 			const account = accounts.find(a => a.label === accountName);
@@ -1710,25 +1685,8 @@ export class McpStartPromptingServerCommand extends Action2 {
 		});
 	}
 
-	async run(accessor: ServicesAccessor, server: IMcpServer): Promise<void> {
-		const widget = await openPanelChatAndGetWidget(accessor.get(IViewsService), accessor.get(IChatWidgetService));
-		if (!widget) {
-			return;
-		}
-
-		const editor = widget.inputEditor;
-		const model = editor.getModel();
-		if (!model) {
-			return;
-		}
-
-		const range = (editor.getSelection() || model.getFullModelRange()).collapseToEnd();
-		const text = mcpPromptPrefix(server.definition) + '.';
-
-		model.applyEdits([{ range, text }]);
-		editor.setSelection(Range.fromPositions(range.getEndPosition().delta(0, text.length)));
-		widget.focusInput();
-		SuggestController.get(editor)?.triggerSuggest();
+	async run(accessor: ServicesAccessor, _server: IMcpServer): Promise<void> {
+		await revealDshProductChat(accessor.get(IViewsService), accessor.get(IDshSurfaceService), true);
 	}
 }
 

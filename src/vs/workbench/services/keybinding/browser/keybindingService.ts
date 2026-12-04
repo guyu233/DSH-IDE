@@ -54,6 +54,8 @@ import { ExtensionMessageCollector, ExtensionsRegistry } from '../../extensions/
 import { IHostService } from '../../host/browser/host.js';
 import { IUserDataProfileService } from '../../userDataProfile/common/userDataProfile.js';
 import { IUserKeybindingItem, KeybindingIO, OutputBuilder } from '../common/keybindingIO.js';
+import { createDshProductKeybindingOverrides } from '../common/dshKeybindingPolicy.js';
+import { applyKeychordLeaderToDefaultKeybindings, resolveKeychordLeaderChord } from '../common/keychordLeader.js';
 import { IKeyboard, INavigatorWithKeyboard } from './navigatorKeyboard.js';
 import { getAllUnboundCommands } from './unboundCommands.js';
 import { EditorContextKeys } from '../../../../editor/common/editorContextKeys.js';
@@ -441,8 +443,24 @@ export class WorkbenchKeybindingService extends AbstractKeybindingService {
 
 	protected _getResolver(): KeybindingResolver {
 		if (!this._cachedResolver) {
-			const defaults = this._resolveKeybindingItems(KeybindingsRegistry.getDefaultKeybindings(), true);
-			const overrides = this._resolveUserKeybindingItems(this.userKeybindings.keybindings, false);
+			// DSH-IDE product keybinding layer (Cursor-style sole keyboard owner):
+			// 1) Rewrite default Ctrl/Cmd+K multi-chords onto keychord.leader (Ctrl/Cmd+R)
+			// 2) Inject catalog removals that free product keys from VS Code defaults
+			// 3) Append real user keybindings.json (last wins)
+			// Host shortcuts core is dispatch-fenced separately; not rewritten here.
+			const keychordLeader = resolveKeychordLeaderChord(this.userKeybindings.keybindings, OS);
+			const defaultItems = applyKeychordLeaderToDefaultKeybindings(
+				KeybindingsRegistry.getDefaultKeybindings(),
+				keychordLeader,
+				OS,
+			);
+			const productOverrides = createDshProductKeybindingOverrides(OS);
+			const userItems = productOverrides.concat(this.userKeybindings.keybindings);
+			const { defaults, overrides } = KeybindingResolver.applyAliases(
+				this._resolveKeybindingItems(defaultItems, true),
+				this._resolveUserKeybindingItems(userItems, false),
+				KeybindingsRegistry.getKeybindingAliases()
+			);
 			this._cachedResolver = new KeybindingResolver(defaults, overrides, (str) => this._log(str));
 		}
 		return this._cachedResolver;
@@ -472,7 +490,7 @@ export class WorkbenchKeybindingService extends AbstractKeybindingService {
 				const resolvedKeybindings = this._keyboardMapper.resolveKeybinding(keybinding);
 				for (let i = resolvedKeybindings.length - 1; i >= 0; i--) {
 					const resolvedKeybinding = resolvedKeybindings[i];
-					result[resultLen++] = new ResolvedKeybindingItem(resolvedKeybinding, item.command, item.commandArgs, when, isDefault, item.extensionId, item.isBuiltinExtension);
+					result[resultLen++] = new ResolvedKeybindingItem(resolvedKeybinding, item.command, item.commandArgs, when, isDefault, item.extensionId, item.isBuiltinExtension, item.systemWide);
 				}
 			}
 		}

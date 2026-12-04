@@ -8,7 +8,7 @@
 	const { ipcRenderer, webFrame, contextBridge } = require('electron');
 
 	function validateIPC(channel: string): true | never {
-		if (!channel?.startsWith('vscode:')) {
+		if (!channel?.startsWith('vscode:') && channel !== 'dsh-ide:boot' && channel !== 'dsh-ide:launch' && channel !== 'dsh-ide:endpoint') {
 			throw new Error(`Unsupported event IPC channel '${channel}'`);
 		}
 

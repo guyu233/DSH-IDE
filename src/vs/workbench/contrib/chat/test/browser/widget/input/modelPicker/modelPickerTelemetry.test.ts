@@ -392,16 +392,10 @@ suite('ModelPickerTelemetry', () => {
 	});
 
 	for (const entitlement of [ChatEntitlement.Free, ChatEntitlement.Pro]) {
-		test(`without Auto or models, ${ChatEntitlement[entitlement]} plans are told no models are available${entitlement === ChatEntitlement.Free ? ' and offered an upgrade' : ''}`, () => {
+		test(`without Auto or models, ${ChatEntitlement[entitlement]} plans are told no models are available`, () => {
 			const result = createPicker(model, undefined, [], entitlement, true, false);
 			const welcome = result.welcome();
-			welcome?.runAction();
-			assert.deepStrictEqual({ welcome: welcome?.text, visible: result.visible, events: result.events, openedLinks: result.openedLinks }, entitlement === ChatEntitlement.Free ? {
-				welcome: ['Copilot', 'No models are available. Upgrade to GitHub Copilot Pro to use the best models.', 'Upgrade'],
-				visible: false,
-				events: [{ name: 'chat.modelPickerInteraction', data: { interaction: 'premiumModelUpgradePlanClicked' } }],
-				openedLinks: ['command:workbench.action.chat.upgradePlan'],
-			} : {
+			assert.deepStrictEqual({ welcome: welcome?.text, visible: result.visible, events: result.events, openedLinks: result.openedLinks }, {
 				welcome: ['Copilot', 'No models are available.'],
 				visible: true,
 				events: [],

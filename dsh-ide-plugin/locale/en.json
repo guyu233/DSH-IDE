@@ -1,0 +1,17 @@
+{
+  "meta": {
+    "title": "DSH IDE",
+    "description": "Adds Editor to Session, Session header, and Workspace menus to open this plugin's Code-OSS IDE for the selected directory."
+  },
+  "menu": "Editor",
+  "opening": "Opening the editor…",
+  "failure": "Could not open the editor",
+  "failureTransport": "Could not open the editor. Check the connection and try again.",
+  "failureWithReason": "Could not open the editor: {reason}",
+  "failureNoDirectory": "The selected item has no workspace directory to open.",
+  "failureBusy": "The editor is already opening.",
+  "failureForbidden": "Access was refused. Reconnect to DeepSeek Harness and try again.",
+  "failureInvalidRequest": "The editor could not open that directory.",
+  "failureLaunch": "The editor window could not be started.",
+  "retry": "Retry"
+}

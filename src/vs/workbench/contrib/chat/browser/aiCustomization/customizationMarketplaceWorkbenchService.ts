@@ -14,10 +14,10 @@ import { URI } from '../../../../../base/common/uri.js';
 import { localize } from '../../../../../nls.js';
 import { IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
 import { IPlatformCustomizationMarketplaceService } from '../../../../../platform/customizationMarketplace/common/platformCustomizationMarketplaceService.js';
-import { createLazyCustomizationMarketplaceProvider, CustomizationMarketplaceRecoveryGroup, CustomizationMarketplaceService, ICustomizationMarketplacePage, ICustomizationMarketplaceQuery, ICustomizationMarketplaceService, ICustomizationMarketplaceSourceInfo, ICustomizationMarketplaceSourceRecoveryAction } from '../../../../../platform/customizationMarketplace/common/customizationMarketplaceService.js';
+import { createLazyCustomizationMarketplaceProvider, CustomizationMarketplaceQueryProgressCallback, CustomizationMarketplaceRecoveryGroup, CustomizationMarketplaceService, ICustomizationMarketplacePage, ICustomizationMarketplaceQuery, ICustomizationMarketplaceService, ICustomizationMarketplaceSourceInfo, ICustomizationMarketplaceSourceRecoveryAction, ICustomizationMarketplaceSourcesChangeEvent } from '../../../../../platform/customizationMarketplace/common/customizationMarketplaceService.js';
 import { CustomizationMarketplaceConfiguration, CustomizationMarketplaceSources, queryEnabledCustomizationMarketplaceSources } from '../../../../../platform/customizationMarketplace/common/customizationMarketplaceSources.js';
-import { createMcpGalleryMarketplaceProviders, getAllMcpGalleryMarketplaceSourceInfos, getCustomizationMarketplaceSourceInfos } from '../../../../../platform/customizationMarketplace/common/mcpGalleryMarketplaceProvider.js';
 import { IInstantiationService } from '../../../../../platform/instantiation/common/instantiation.js';
+import { IProductService } from '../../../../../platform/product/common/productService.js';
 import { ChatConfiguration } from '../../common/constants.js';
 import { ICustomizationHarnessService, ICustomizationMarketplaceInfo, ICustomizationMarketplaceManagementProvider, ICustomizationMarketplaceSearchProvider } from '../../common/customizationHarnessService.js';
 import { IPluginMarketplaceService } from '../../common/plugins/pluginMarketplaceService.js';
@@ -33,26 +33,29 @@ function sortMarketplaceSources(sources: readonly ICustomizationMarketplaceSourc
 	return [...sources].sort((first, second) => compareIgnoreCase(first.displayName ?? first.id, second.displayName ?? second.id));
 }
 
+/** DSH-IDE: VS Code MCP Gallery marketplace provider removed. */
 export class PlatformCustomizationMarketplaceWorkbenchService implements ICustomizationMarketplaceService {
 	declare readonly _serviceBrand: undefined;
-	readonly allSources = getAllMcpGalleryMarketplaceSourceInfos();
-	readonly onDidChangeSources = Event.None;
-	get sources() { return getCustomizationMarketplaceSourceInfos(); }
+	readonly allSources = [
+		CustomizationMarketplaceSources.PluginMarketplaces,
+		CustomizationMarketplaceSources.AgentFinderPublicFeed,
+		CustomizationMarketplaceSources.CopilotConnectors,
+	];
+	readonly onDidChangeSources: Event<ICustomizationMarketplaceSourcesChangeEvent> = Event.None;
+	get sources() { return this.allSources; }
 	private readonly service: Lazy<CustomizationMarketplaceService>;
 
 	constructor(
 		@IConfigurationService private readonly configurationService: IConfigurationService,
-		@IInstantiationService instantiationService: IInstantiationService,
 	) {
-		this.service = new Lazy(() => new CustomizationMarketplaceService([
-			...createMcpGalleryMarketplaceProviders(instantiationService),
-		]));
+		this.service = new Lazy(() => new CustomizationMarketplaceService([]));
 	}
 
-	query(options: ICustomizationMarketplaceQuery, token: CancellationToken): Promise<ICustomizationMarketplacePage> {
+	query(options: ICustomizationMarketplaceQuery, token: CancellationToken, onProgress?: CustomizationMarketplaceQueryProgressCallback): Promise<ICustomizationMarketplacePage> {
 		return queryEnabledCustomizationMarketplaceSources(
 			this.configurationService, this.sources, options, token,
-			(request, token) => this.service.value.query(request, token),
+			(request, token, onProgress) => this.service.value.query(request, token, onProgress),
+			onProgress,
 		);
 	}
 }
@@ -73,7 +76,7 @@ export class CustomizationMarketplaceWorkbenchService extends Disposable impleme
 			]),
 		];
 	}
-	readonly onDidChangeSources: Event<void>;
+	readonly onDidChangeSources: Event<ICustomizationMarketplaceSourcesChangeEvent>;
 	get sources(): readonly ICustomizationMarketplaceSourceInfo[] {
 		const githubFeedAvailable = this.isGitHubFeedAvailable();
 		const pluginSources = this.marketplaceManagementProvider
@@ -125,7 +128,7 @@ export class CustomizationMarketplaceWorkbenchService extends Disposable impleme
 				descriptor?.marketplaceManagementProvider,
 			);
 		}));
-		this.onDidChangeSources = Event.any(
+		this.onDidChangeSources = Event.map(Event.any(
 			this._onDidChangeSources.event,
 			pluginMarketplaceService.onDidChangeMarketplaces,
 			Event.filter(configurationService.onDidChangeConfiguration, event =>
@@ -133,7 +136,7 @@ export class CustomizationMarketplaceWorkbenchService extends Disposable impleme
 			platformService.onDidChangeSources ?? Event.None,
 			Event.fromObservableLight(this.harnessService.activeHarness),
 			Event.fromObservableLight(this.harnessService.activeSessionResource),
-		);
+		), (): ICustomizationMarketplaceSourcesChangeEvent => ({}));
 	}
 
 	private getProviderMarketplaceSources(includeUnavailable: boolean): readonly ICustomizationMarketplaceSourceInfo[] {
@@ -297,7 +300,7 @@ export class CustomizationMarketplaceWorkbenchService extends Disposable impleme
 		};
 	}
 
-	async query(options: ICustomizationMarketplaceQuery, token: CancellationToken): Promise<ICustomizationMarketplacePage> {
+	async query(options: ICustomizationMarketplaceQuery, token: CancellationToken, onProgress?: CustomizationMarketplaceQueryProgressCallback): Promise<ICustomizationMarketplacePage> {
 		const store = new DisposableStore();
 		const cancellation = store.add(new CancellationTokenSource(token));
 		const sources = this.sources;
@@ -314,7 +317,8 @@ export class CustomizationMarketplaceWorkbenchService extends Disposable impleme
 		try {
 			return await queryEnabledCustomizationMarketplaceSources(
 				this.configurationService, sources, options, cancellation.token,
-				(request, token) => this.getService().query(request, token),
+				(request, token, onProgress) => this.getService().query(request, token, onProgress),
+				onProgress,
 			);
 		} finally {
 			store.dispose();

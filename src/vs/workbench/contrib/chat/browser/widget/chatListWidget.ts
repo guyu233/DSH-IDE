@@ -431,12 +431,24 @@ export class ChatListWidget extends Disposable {
 	 * 前插完成后把它放回原屏幕位置。
 	 */
 	captureScrollAnchor(): { readonly element: ChatTreeItem; readonly offset: number } | undefined {
-		return this._tree.captureScrollAnchor();
+		for (const element of this.getItems()) {
+			if (!this._tree.hasElement(element)) {
+				continue;
+			}
+			const relativeTop = this._tree.getRelativeTop(element);
+			if (relativeTop !== null) {
+				return { element, offset: relativeTop };
+			}
+		}
+		return undefined;
 	}
 
 	/** 前插完成后恢复锚点位置（见 `captureScrollAnchor`）。 */
 	restoreScrollAnchor(anchor: { readonly element: ChatTreeItem; readonly offset: number }): void {
-		this._tree.restoreScrollAnchor(anchor);
+		if (!this._tree.hasElement(anchor.element)) {
+			return;
+		}
+		this._tree.reveal(anchor.element, anchor.offset);
 	}
 
 	get scrollHeight(): number {

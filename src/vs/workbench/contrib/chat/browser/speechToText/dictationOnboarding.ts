@@ -22,7 +22,6 @@ import { ILogService } from '../../../../../platform/log/common/log.js';
 import { IStorageService, StorageScope, StorageTarget } from '../../../../../platform/storage/common/storage.js';
 import { ITelemetryService } from '../../../../../platform/telemetry/common/telemetry.js';
 import { defaultSelectBoxStyles } from '../../../../../platform/theme/browser/defaultStyles.js';
-import { AgentsVoiceStorageKeys } from '../../../agentsVoice/common/agentsVoice.js';
 import { CONFIGURE_DICTATION_INSTRUCTIONS_ACTION_ID } from '../actions/configureVoiceInstructionsAction.js';
 import { ChatInputOnboarding, IChatInputOnboardingBanner, IChatInputOnboardingHostOptions } from '../widget/input/chatInputOnboarding.js';
 import { ChatInputNoticeVariant, ChatInputNoticeWidget } from '../widget/input/chatInputNoticeWidget.js';
@@ -34,6 +33,9 @@ import './media/dictationOnboarding.css';
  * other's.
  */
 const DICTATION_INTRO_SHOWN_KEY = 'chat.dictation.introShown';
+
+/** Keep the historical key so an already-chosen microphone survives this slim-down. */
+const DICTATION_MICROPHONE_DEVICE_KEY = 'agentsVoice.microphoneDevice';
 
 export const SHOW_DICTATION_ONBOARDING_COMMAND = 'workbench.action.chat.showSpeechToTextIntroduction';
 export const RESET_DICTATION_ONBOARDING_COMMAND = 'workbench.action.chat.resetSpeechToTextIntroduction';
@@ -709,7 +711,7 @@ export class DictationOnboardingBanner extends ChatInputNoticeWidget implements 
 	}
 
 	private currentDeviceId(): string {
-		return this.storageService.get(AgentsVoiceStorageKeys.MicrophoneDevice, StorageScope.APPLICATION, SYSTEM_DEFAULT_DEVICE_ID);
+		return this.storageService.get(DICTATION_MICROPHONE_DEVICE_KEY, StorageScope.APPLICATION, SYSTEM_DEFAULT_DEVICE_ID);
 	}
 
 	async refreshMicrophones(analyserNode?: AnalyserNode, switchMicrophone?: SwitchMicrophone): Promise<void> {
@@ -795,9 +797,9 @@ export class DictationOnboardingBanner extends ChatInputNoticeWidget implements 
 		// Shared with Voice Mode and with the "Select Microphone" quick pick, so
 		// the choice made here is the one dictation actually records from.
 		if (option.deviceId) {
-			this.storageService.store(AgentsVoiceStorageKeys.MicrophoneDevice, option.deviceId, StorageScope.APPLICATION, StorageTarget.MACHINE);
+			this.storageService.store(DICTATION_MICROPHONE_DEVICE_KEY, option.deviceId, StorageScope.APPLICATION, StorageTarget.MACHINE);
 		} else {
-			this.storageService.remove(AgentsVoiceStorageKeys.MicrophoneDevice, StorageScope.APPLICATION);
+			this.storageService.remove(DICTATION_MICROPHONE_DEVICE_KEY, StorageScope.APPLICATION);
 		}
 
 		status(localize('dictation.onboarding.microphoneSelected', "{0} selected.", option.label));

@@ -104,7 +104,7 @@ class ValidatedIpcMain implements Event.NodeEventEmitter {
 	}
 
 	private validateEvent(channel: string, event: electron.IpcMainEvent | electron.IpcMainInvokeEvent): boolean {
-		if (!channel?.startsWith('vscode:')) {
+		if (!channel?.startsWith('vscode:') && channel !== 'dsh-ide:boot' && channel !== 'dsh-ide:launch' && channel !== 'dsh-ide:endpoint') {
 			onUnexpectedError(`Refused to handle ipcMain event for channel '${channel}' because the channel is unknown.`);
 			return false; // unexpected channel
 		}

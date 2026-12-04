@@ -19,7 +19,6 @@ import { ActionType, NotificationType, type ActionEnvelope, type ChatUsageAction
 import { isAhpChatChannel, type Customization } from '../../../../../platform/chatContracts/common/state/sessionState.js';
 import { getCopilotCliSessionRawId } from '../copilotCliEventsUri.js';
 import { agentModelCallMetaKey, readAgentModelCallDetail, readAgentModelCallDiagnostics, type IAgentModelCallDiagnostics } from '../../../../../platform/chatContracts/common/meta/agentModelCallMeta.js';
-import { findChatOwnerInSessionRecords, findChatOwnerInSubscribedState, type AgentHostChatOwnerSource } from '../agentSessions/agentHost/agentHostChatOwner.js';
 
 /**
  * Directory (under the client's user data home) that holds the per-session
@@ -106,6 +105,9 @@ export async function readAgentHostUsageRecords(fileService: IFileService, uri: 
 	}
 	return records;
 }
+
+/** Opaque host identity used as a map key after Agent Host chat-owner helpers were removed. */
+type AgentHostChatOwnerSource = object;
 
 /**
  * The minimal agent-host surface the recorders observe: a stream of protocol
@@ -391,25 +393,8 @@ export class AgentHostUsageRecorder extends AgentHostActionRecorder {
 	 * a non-default chat. A chat no session names yet, or a lookup that fails,
 	 * is not remembered, so a later action looks it up again.
 	 */
-	private async _resolveDefaultChatOwner(catalog: IAgentHostSessionCatalog, chat: string): Promise<string | undefined> {
-		let owner = findChatOwnerInSubscribedState(catalog, chat);
-		if (owner === undefined) {
-			try {
-				owner = await findChatOwnerInSessionRecords(catalog, chat);
-			} catch (err) {
-				this._logService.trace(`[${this.constructor.name}] failed to read session records: ${toErrorMessage(err)}`);
-			}
-		}
-		if (owner === undefined) {
-			return undefined;
-		}
-		if (!owner.isDefaultChat) {
-			this._nonDefaultChats.set(chat, true);
-			return undefined;
-		}
-		this._nonDefaultChats.delete(chat);
-		this._defaultChatOwners.set(chat, owner.session);
-		return owner.session;
+	private async _resolveDefaultChatOwner(_catalog: IAgentHostSessionCatalog, _chat: string): Promise<string | undefined> {
+		return undefined;
 	}
 
 	/**
@@ -490,7 +475,7 @@ export async function readAgentHostCustomizationsSnapshot(fileService: IFileServ
  * Captures each session's loaded customizations (skills/hooks/agents/MCP) to a
  * stable client-local snapshot so the debug view can surface them even for
  * historical/closed sessions. This is necessary because the live
- * {@link IAgentHostCustomizationService} only knows the customizations of
+ * Live Agent Host customization state only knows the customizations of
  * sessions with an active state subscription, and the SDK's `session.*_loaded`
  * events are ephemeral (never written to `events.jsonl`).
  *

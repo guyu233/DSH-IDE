@@ -6,7 +6,7 @@
 import { localize } from '../../../../../../../nls.js';
 import { IStringDictionary } from '../../../../../../../base/common/collections.js';
 import { COPILOT_HYDRA_FUSION_MAX_MODEL_ID, COPILOT_HYDRA_FUSION_MODEL_ID, isCopilotHydraFusionModelId } from '../../../../../../../platform/chatContracts/common/copilotCliConfig.js';
-import { COPILOT_CLI_AGENT_PROVIDER_ID } from '../../../../../../../platform/chatContracts/common/agent.js';
+import { DSH_AGENT_PROVIDER_ID } from '../../../../../../../platform/chatContracts/common/agent.js';
 import { getFusionAutoModeTierLabel, type AutoModeTier } from '../../../../../../../platform/chatContracts/common/autoModeTiers.js';
 import { ILanguageModelChatMetadata, ILanguageModelChatMetadataAndIdentifier, ILanguageModelsService, IModelControlEntry, isAutoLanguageModel, isUserProvidedModel } from '../../../../common/languageModels.js';
 import { ChatEntitlement } from '../../../../../../services/chat/common/chatEntitlementService.js';
@@ -45,7 +45,7 @@ export function getInlineFusionTierDetail(value: unknown, choice?: { readonly de
  * HydraFusion Max as its Max tier.
  */
 export function isHydraFusionModel(model: ILanguageModelChatMetadataAndIdentifier): boolean {
-	return model.metadata.modelGroup?.id === COPILOT_CLI_AGENT_PROVIDER_ID && isCopilotHydraFusionModelId(model.metadata.id);
+	return model.metadata.modelGroup?.id === DSH_AGENT_PROVIDER_ID && isCopilotHydraFusionModelId(model.metadata.id);
 }
 
 /** The label of a HydraFusion model as one of HydraFusion's own tiers, outside Fusion. */

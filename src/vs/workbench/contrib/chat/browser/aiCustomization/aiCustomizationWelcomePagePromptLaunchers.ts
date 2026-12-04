@@ -19,7 +19,7 @@ import { PromptsType } from '../../common/promptSyntax/promptTypes.js';
 import type { IAICustomizationWelcomePageImplementation, ICustomizationMigrationCategorySummary, IWelcomePageCallbacks } from './aiCustomizationWelcomePage.js';
 import { IHoverService } from '../../../../../platform/hover/browser/hover.js';
 import { getDefaultHoverDelegate } from '../../../../../base/browser/ui/hover/hoverDelegateFactory.js';
-import { CONFIGURE_DICTATION_INSTRUCTIONS_ACTION_ID, CONFIGURE_VOICE_INSTRUCTIONS_ACTION_ID } from '../actions/configureVoiceInstructionsAction.js';
+import { CONFIGURE_DICTATION_INSTRUCTIONS_ACTION_ID } from '../actions/configureVoiceInstructionsAction.js';
 
 const $ = DOM.$;
 
@@ -91,12 +91,6 @@ export class PromptLaunchersAICustomizationWelcomePage extends Disposable implem
 			promptType: PromptsType.hook,
 		},
 		{
-			id: AICustomizationManagementSection.McpServers,
-			label: localize('mcpServers', "MCP Servers"),
-			icon: Codicon.server,
-			description: localize('mcpServersDesc', "Connect agents to external tools and data through MCP servers. Manage the servers available to your agent."),
-		},
-		{
 			id: AICustomizationManagementSection.Plugins,
 			label: localize('plugins', "Plugins"),
 			icon: pluginIcon,
@@ -111,12 +105,6 @@ export class PromptLaunchersAICustomizationWelcomePage extends Disposable implem
 	];
 
 	private readonly standaloneCustomizations: IStandaloneCustomizationDescription[] = [
-		{
-			label: localize('voiceModeInstructions', "Voice Mode Instructions"),
-			icon: Codicon.voiceMode,
-			description: localize('voiceModeInstructionsDesc', "Customize Voice Mode behavior and terminology with voice.md."),
-			commandId: CONFIGURE_VOICE_INSTRUCTIONS_ACTION_ID,
-		},
 		{
 			label: localize('dictationInstructions', "Dictation Instructions"),
 			icon: Codicon.mic,

@@ -8,3 +8,4 @@
  * Past this, the host trims the terminal's oldest output.
  */
 export const AGENT_HOST_TERMINAL_MAX_CONTENT_LENGTH = 100_000;
+export const AGENT_HOST_TERMINAL_TRIMMED_CONTENT_LENGTH = 50_000;

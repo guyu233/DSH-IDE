@@ -1,0 +1,1 @@
+{"version":3,"file":"PanelFold.d.ts","sourceRoot":"","sources":["../../../src/client/PanelFold.tsx"],"names":[],"mappings":"AAAA;;;;;GAKG;AACH,OAAO,KAAK,EAAE,SAAS,EAAE,MAAM,OAAO,CAAA;AAEtC,OAAO,KAAK,EAAE,uBAAuB,EAAE,MAAM,yCAAyC,CAAA;AAItF;;;;;;GAMG;AACH,wBAAgB,SAAS,CAAC,EAAE,QAAQ,EAAE,KAAK,EAAE,IAAI,EAAE,QAAQ,EAAE,EAAE,uBAAuB,CAAC,iCAAiC,CAAC,GAAG,SAAS,CAWpI"}

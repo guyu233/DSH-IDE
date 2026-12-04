@@ -1,0 +1,47 @@
+/*---------------------------------------------------------------------------------------------
+ *  DSH branded icons — colored laptop+orca mark; kill Codicon layout-sidebar residuals.
+ *--------------------------------------------------------------------------------------------*/
+
+/* Activity / composite bar: URI icons are CSS-masked (mono). Force the colored SVG instead. */
+.monaco-workbench .activitybar .action-label.uri-icon[class*="activity-workbench-panel-chat"],
+.monaco-workbench .part.auxiliarybar .action-label.uri-icon[class*="activity-workbench-panel-chat"],
+.monaco-workbench .composite-bar .action-label.uri-icon[class*="activity-workbench-panel-chat"],
+.monaco-workbench .pane-composite-part .composite-bar .action-label.uri-icon[class*="activity-workbench-panel-chat"] {
+	background-image: url('./dsh-whale.svg') !important;
+	background-position: center !important;
+	background-repeat: no-repeat !important;
+	background-size: var(--activity-bar-icon-size, 24px) !important;
+	background-color: transparent !important;
+	mask: none !important;
+	-webkit-mask: none !important;
+	mask-image: none !important;
+	-webkit-mask-image: none !important;
+}
+
+/* View pane header icons (class is view-<id>, also CSS-masked). */
+.monaco-workbench .pane-header .icon[class*="view-workbench-panel-chat"],
+.monaco-workbench .pane-header .icon[class*="view-workbench-view-dsh"] {
+	background-image: url('./dsh-whale.svg') !important;
+	background-position: center !important;
+	background-repeat: no-repeat !important;
+	background-size: 16px !important;
+	background-color: transparent !important;
+	mask: none !important;
+	-webkit-mask: none !important;
+	mask-image: none !important;
+	-webkit-mask-image: none !important;
+}
+
+/* Title-bar layout toggles: replace residual layout-sidebar-* Codicons with the DSH mark. */
+.monaco-workbench .codicon-auxiliarybar-right-layout-icon::before,
+.monaco-workbench .codicon-auxiliarybar-right-off-layout-icon::before,
+.monaco-workbench .codicon-auxiliarybar-left-layout-icon::before,
+.monaco-workbench .codicon-auxiliarybar-left-off-layout-icon::before {
+	content: '' !important;
+	display: block !important;
+	width: 100% !important;
+	height: 100% !important;
+	background-color: currentColor !important;
+	-webkit-mask: url('./dsh-whale-mask.svg') center / contain no-repeat !important;
+	mask: url('./dsh-whale-mask.svg') center / contain no-repeat !important;
+}

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { LANGUAGE_DEFAULT } from '../../../base/common/platform.js';
+import { rebrandProductName } from '../../../base/common/productBrand.js';
 import { format2 } from '../../../base/common/strings.js';
 import { URI } from '../../../base/common/uri.js';
 import { IExtensionDescription } from '../../../platform/extensions/common/extensions.js';
@@ -35,7 +36,7 @@ export class ExtHostLocalizationService implements ExtHostLocalizationShape {
 	getMessage(extensionId: string, details: IStringDetails): string {
 		const { message, args, comment } = details;
 		if (this.isDefaultLanguage) {
-			return format2(message, (args ?? {}));
+			return rebrandProductName(format2(message, (args ?? {})));
 		}
 
 		let key = message;
@@ -46,7 +47,7 @@ export class ExtHostLocalizationService implements ExtHostLocalizationShape {
 		if (!str) {
 			this.logService.warn(`Using default string since no string found in i18n bundle that has the key: ${key}`);
 		}
-		return format2(str ?? message, (args ?? {}));
+		return rebrandProductName(format2(str ?? message, (args ?? {})));
 	}
 
 	getBundle(extensionId: string): { [key: string]: string } | undefined {

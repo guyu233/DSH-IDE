@@ -3,7 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { ok, strictEqual } from 'assert';
+import { deepStrictEqual, ok, strictEqual } from 'assert';
 import { Separator } from '../../../../../../base/common/actions.js';
 import { DeferredPromise } from '../../../../../../base/common/async.js';
 import { CancellationToken } from '../../../../../../base/common/cancellation.js';
@@ -37,12 +37,13 @@ import { TestIPCFileSystemProvider } from '../../../../../test/electron-browser/
 import { TerminalToolConfirmationStorageKeys } from '../../../../chat/browser/widget/chatContentParts/toolInvocationParts/chatTerminalToolConfirmationSubPart.js';
 import { IChatService, type IChatSendRequestOptions, type IChatTerminalToolInvocationData } from '../../../../chat/common/chatService/chatService.js';
 import { IChatWidgetService } from '../../../../chat/browser/chat.js';
-import { ChatAgentLocation, ChatModeKind, ChatPermissionLevel } from '../../../../chat/common/constants.js';
+import { ChatAgentLocation, ChatConfiguration, ChatModeKind, ChatPermissionLevel } from '../../../../chat/common/constants.js';
 import { ChatModel, type IChatRequestModeInfo } from '../../../../chat/common/model/chatModel.js';
 import { LocalChatSessionUri } from '../../../../chat/common/model/chatUri.js';
 import { ChatRequestTextPart } from '../../../../chat/common/requestParser/chatParserTypes.js';
 import { ITerminalSandboxService, TerminalSandboxPrerequisiteCheck, TerminalSandboxPreCheckRemediation, type ITerminalSandboxCommand, type ITerminalSandboxPrecheckInputs, type ITerminalSandboxPrerequisiteCheckResult } from '../../common/terminalSandboxService.js';
 import { ILanguageModelToolsService, IPreparedToolInvocation, IToolData, IToolImpl, IToolInvocation, IToolInvocationPreparationContext, IToolResult, ToolDataSource, ToolProgress, ToolSet, type ToolConfirmationAction } from '../../../../chat/common/tools/languageModelToolsService.js';
+import { ILanguageModelToolsConfirmationService } from '../../../../chat/common/tools/languageModelToolsConfirmationService.js';
 import { IToolResultCompressor } from '../../../../chat/common/tools/toolResultCompressor.js';
 import { ITerminalChatService, ITerminalService, type ITerminalInstance } from '../../../../terminal/browser/terminal.js';
 import { ITerminalProfileResolverService } from '../../../../terminal/common/terminal.js';
@@ -54,8 +55,6 @@ import { AgentNetworkDomainSettingId } from '../../../../../../platform/networkF
 import { AgentSandboxEnabledValue, AgentSandboxSettingId } from '../../../../../../platform/sandbox/common/settings.js';
 import { TerminalChatService } from '../../../chat/browser/terminalChatService.js';
 import type { IMarkdownString } from '../../../../../../base/common/htmlContent.js';
-import { IAgentSessionsService } from '../../../../chat/browser/agentSessions/agentSessionsService.js';
-import { IAgentSession } from '../../../../chat/browser/agentSessions/agentSessionsModel.js';
 import { isDisposable, toDisposable } from '../../../../../../base/common/lifecycle.js';
 import { ChatAgentToolsContribution } from '../../browser/terminal.chatAgentTools.contribution.js';
 import { TerminalToolId } from '../../browser/tools/toolIds.js';
@@ -93,12 +92,13 @@ suite('RunInTerminalTool', () => {
 	let workspaceContextService: TestContextService;
 	let terminalServiceDisposeEmitter: Emitter<ITerminalInstance>;
 	let chatServiceDisposeEmitter: Emitter<{ sessionResources: URI[]; reason: 'cleared' }>;
-	let chatSessionArchivedEmitter: Emitter<IAgentSession>;
 	let capturedSteeringRequests: { sessionResource: URI; message: string; options?: IChatSendRequestOptions }[];
 	let sandboxEnabled: boolean;
 	let sandboxPrereqResult: ITerminalSandboxPrerequisiteCheckResult;
 	let terminalSandboxService: ITerminalSandboxService;
 	let createdTerminalInstance: ITerminalInstance;
+	let onDataEmitter: Emitter<string>;
+	let onDidInputDataEmitter: Emitter<string>;
 	let createTerminalCallCount: number;
 	let chatSessions: Map<string, ChatModel>;
 	let chatSessionContribution: ReturnType<IChatSessionsService['getChatSessionContribution']>;
@@ -134,8 +134,8 @@ suite('RunInTerminalTool', () => {
 		const onDisposedEmitter = new Emitter<ITerminalInstance>();
 		const onExitEmitter = new Emitter<number | undefined>();
 		const onDidAddCapabilityEmitter = new Emitter<{ id: TerminalCapability }>();
-		const onDidInputDataEmitter = new Emitter<string>();
-		const onDataEmitter = new Emitter<string>();
+		onDidInputDataEmitter = new Emitter<string>();
+		onDataEmitter = new Emitter<string>();
 		const marker = {
 			line: 0,
 			dispose: () => { },
@@ -192,7 +192,6 @@ suite('RunInTerminalTool', () => {
 		} as unknown as ITerminalInstance;
 		terminalServiceDisposeEmitter = new Emitter<ITerminalInstance>();
 		chatServiceDisposeEmitter = new Emitter<{ sessionResources: URI[]; reason: 'cleared' }>();
-		chatSessionArchivedEmitter = new Emitter<IAgentSession>();
 		capturedSteeringRequests = [];
 		chatSessions = new Map<string, ChatModel>();
 		chatSessionContribution = undefined;
@@ -219,12 +218,6 @@ suite('RunInTerminalTool', () => {
 			}) as unknown as NonNullable<ReturnType<IChatService['acquireExistingSession']>>,
 		} as unknown as IChatService;
 		instantiationService.stub(IChatService, chatServiceStub);
-		instantiationService.stub(IAgentSessionsService, {
-			onDidChangeSessionArchivedState: chatSessionArchivedEmitter.event,
-			model: {
-				onDidChangeSessionArchivedState: chatSessionArchivedEmitter.event,
-			} as IAgentSessionsService['model']
-		});
 		instantiationService.stub(IChatSessionsService, {
 			getChatSessionContribution: () => chatSessionContribution,
 		});
@@ -2498,17 +2491,14 @@ suite('RunInTerminalTool', () => {
 			processId
 		} as unknown as ITerminalInstance);
 
-		test('should restore all terminals into the session terminal map and dispose them when archived', () => {
-			const sessionId = 'test-session-restored-archive';
+		test('should restore all terminals into the session terminal map', () => {
+			const sessionId = 'test-session-restored';
 			const sessionResource = LocalChatSessionUri.forSession(sessionId);
 
-			let terminal1Disposed = false;
-			let terminal2Disposed = false;
 			const terminal1DisposedEmitter = new Emitter<void>();
 			const terminal2DisposedEmitter = new Emitter<void>();
 			const mockTerminal1 = {
 				dispose: () => {
-					terminal1Disposed = true;
 					terminal1DisposedEmitter.fire();
 				},
 				onDisposed: terminal1DisposedEmitter.event,
@@ -2516,7 +2506,6 @@ suite('RunInTerminalTool', () => {
 			} as unknown as ITerminalInstance;
 			const mockTerminal2 = {
 				dispose: () => {
-					terminal2Disposed = true;
 					terminal2DisposedEmitter.fire();
 				},
 				onDisposed: terminal2DisposedEmitter.event,
@@ -2548,65 +2537,7 @@ suite('RunInTerminalTool', () => {
 			const restoredRunInTerminalTool = store.add(instantiationService.createInstance(TestRunInTerminalTool));
 			const restoredSessionTerminals = restoredRunInTerminalTool.sessionTerminalInstances.get(sessionResource);
 			strictEqual(restoredSessionTerminals?.size, 2, 'Both restored terminals should be tracked for the session');
-
-			chatSessionArchivedEmitter.fire({
-				resource: sessionResource,
-				isArchived: () => true,
-			} as unknown as IAgentSession);
-
-			strictEqual(terminal1Disposed, true, 'Restored background terminal should have been disposed');
-			strictEqual(terminal2Disposed, true, 'Restored foreground terminal should have been disposed');
-			ok(!restoredRunInTerminalTool.sessionTerminalAssociations.has(sessionResource), 'Foreground terminal association should be removed after archive');
-			ok(!restoredRunInTerminalTool.sessionTerminalInstances.has(sessionResource), 'All restored terminals for the session should be removed after archive');
-		});
-
-		test('should dispose all terminals associated with a single chat session when archived', () => {
-			const sessionId = 'test-session-archive';
-			const sessionResource = LocalChatSessionUri.forSession(sessionId);
-			const mockTerminal1 = { dispose: () => { /* Mock dispose */ }, processId: 33333 } as unknown as ITerminalInstance;
-			const mockTerminal2 = { dispose: () => { /* Mock dispose */ }, processId: 44444 } as unknown as ITerminalInstance;
-
-			let terminal1Disposed = false;
-			let terminal2Disposed = false;
-			mockTerminal1.dispose = () => { terminal1Disposed = true; };
-			mockTerminal2.dispose = () => { terminal2Disposed = true; };
-
-			runInTerminalTool.sessionTerminalAssociations.set(sessionResource, {
-				instance: mockTerminal2,
-				shellIntegrationQuality: ShellIntegrationQuality.None
-			});
-			runInTerminalTool.sessionTerminalInstances.set(sessionResource, new Set([mockTerminal1, mockTerminal2]));
-
-			// Initialize lazy archive listener before firing the archive event.
-			const ensureArchivedSessionListener = (runInTerminalTool as unknown as Record<string, () => void>)['_ensureArchivedSessionListener'];
-			ensureArchivedSessionListener.call(runInTerminalTool);
-
-			chatSessionArchivedEmitter.fire({
-				resource: sessionResource,
-				isArchived: () => true,
-			} as unknown as IAgentSession);
-
-			strictEqual(terminal1Disposed, true, 'Terminal 1 should have been disposed');
-			strictEqual(terminal2Disposed, true, 'Terminal 2 should have been disposed');
-			ok(!runInTerminalTool.sessionTerminalAssociations.has(sessionResource), 'Terminal association should be removed after archive');
-			ok(!runInTerminalTool.sessionTerminalInstances.has(sessionResource), 'All tracked terminals for the session should be removed after archive');
-		});
-
-		test('should not access agent sessions model when initializing archive listener', () => {
-			let modelAccessed = false;
-			instantiationService.stub(IAgentSessionsService, {
-				onDidChangeSessionArchivedState: chatSessionArchivedEmitter.event,
-				get model() {
-					modelAccessed = true;
-					throw new Error('model should not be accessed when wiring archive listener');
-				},
-			} as unknown as IAgentSessionsService);
-
-			const noModelAccessRunInTerminalTool = store.add(instantiationService.createInstance(TestRunInTerminalTool));
-			const ensureArchivedSessionListener = (noModelAccessRunInTerminalTool as unknown as Record<string, () => void>)['_ensureArchivedSessionListener'];
-			ensureArchivedSessionListener.call(noModelAccessRunInTerminalTool);
-
-			strictEqual(modelAccessed, false, 'Agent sessions model should not be accessed when initializing archive listener');
+			ok(restoredRunInTerminalTool.sessionTerminalAssociations.has(sessionResource), 'Foreground terminal association should be restored');
 		});
 
 		test('should dispose all terminals associated with a single chat session', () => {
@@ -2809,7 +2740,7 @@ suite('RunInTerminalTool', () => {
 		});
 
 		const toolSpecificData = { kind: 'terminal', commandLine: { original: 'npm test' }, language: 'bash' } as IChatTerminalToolInvocationData;
-		// eslint-disable-next-line @typescript-eslint/naming-convention
+		// eslint-disable-next-line ts-eslint-js/naming-convention
 		(runInTerminalTool as unknown as { _registerCompletionNotification: (terminal: ITerminalInstance, termId: string, session: URI, commandName: string, toolSpecificData: IChatTerminalToolInvocationData) => void })
 			._registerCompletionNotification(terminalInstance, termId, sessionResource, 'npm test', toolSpecificData);
 		await new Promise<void>(resolve => setTimeout(resolve, 0));
@@ -2867,7 +2798,7 @@ suite('RunInTerminalTool', () => {
 			getOutput: () => output,
 		});
 
-		// eslint-disable-next-line @typescript-eslint/naming-convention
+		// eslint-disable-next-line ts-eslint-js/naming-convention
 		(runInTerminalTool as unknown as { _registerCompletionNotification: (terminal: ITerminalInstance, termId: string, session: URI, commandName: string, toolSpecificData: IChatTerminalToolInvocationData, outputMonitor: { onDidDetectInputNeeded: Event<void>; onDidDetectSensitiveInputNeeded: Event<void>; continueMonitoringAsync: () => void; dispose: () => void }) => void })
 			._registerCompletionNotification(terminalInstance, termId, sessionResource, 'npm init', toolSpecificData, outputMonitor);
 
@@ -2914,7 +2845,7 @@ suite('RunInTerminalTool', () => {
 			getOutput: () => output,
 		});
 
-		// eslint-disable-next-line @typescript-eslint/naming-convention
+		// eslint-disable-next-line ts-eslint-js/naming-convention
 		(runInTerminalTool as unknown as { _registerCompletionNotification: (terminal: ITerminalInstance, termId: string, session: URI, commandName: string, toolSpecificData: IChatTerminalToolInvocationData, outputMonitor: { onDidDetectInputNeeded: Event<void>; onDidDetectSensitiveInputNeeded: Event<void>; continueMonitoringAsync: () => void; dispose: () => void }) => void })
 			._registerCompletionNotification(terminalInstance, termId, sessionResource, 'git --no-pager diff -- foo.ts', toolSpecificData, outputMonitor);
 
@@ -2967,7 +2898,7 @@ suite('RunInTerminalTool', () => {
 		// the agent has already received `output` as the tool result, so the BG
 		// monitor's first re-detection of the same prompt must not fire a steering
 		// message that would yield the agent's in-flight `send_to_terminal` reply.
-		// eslint-disable-next-line @typescript-eslint/naming-convention
+		// eslint-disable-next-line ts-eslint-js/naming-convention
 		(runInTerminalTool as unknown as { _registerCompletionNotification: (terminal: ITerminalInstance, termId: string, session: URI, commandName: string, toolSpecificData: IChatTerminalToolInvocationData, outputMonitor: { onDidDetectInputNeeded: Event<void>; onDidDetectSensitiveInputNeeded: Event<void>; continueMonitoringAsync: () => void; dispose: () => void }, alreadyNotifiedInputNeededOutput?: string) => void })
 			._registerCompletionNotification(terminalInstance, termId, sessionResource, 'mkdir -p foo && cd foo && npm init', toolSpecificData, outputMonitor, output);
 
@@ -3023,7 +2954,7 @@ suite('RunInTerminalTool', () => {
 			dispose: () => { },
 		});
 
-		// eslint-disable-next-line @typescript-eslint/naming-convention
+		// eslint-disable-next-line ts-eslint-js/naming-convention
 		(runInTerminalTool as unknown as { _registerCompletionNotification: (terminal: ITerminalInstance, termId: string, session: URI, commandName: string, toolSpecificData: IChatTerminalToolInvocationData, outputMonitor: { onDidDetectInputNeeded: Event<void>; onDidDetectSensitiveInputNeeded: Event<void>; continueMonitoringAsync: () => void; dispose: () => void }) => void })
 			._registerCompletionNotification(terminalInstance, termId, sessionResource, 'ssh host', toolSpecificData, outputMonitor);
 
@@ -3042,6 +2973,24 @@ suite('RunInTerminalTool', () => {
 		ok(!capturedSteeringRequests[1].message.includes('exit code 0'), 'Successful completion should not print exit code 0 to chat');
 		ok(runInTerminalTool.sessionTerminalAssociations.has(sessionResource), 'Session terminal association should still be preserved after command finishes');
 		strictEqual(runInTerminalTool.sessionTerminalAssociations.get(sessionResource)!.isBackground, false, 'Terminal should still be foreground after command finishes');
+	});
+
+	test('should only treat data written to the terminal as pending input, not shell output', async () => {
+		runInTerminalTool.disableProcessIdAssociation();
+		// The mocked command finishes immediately; don't wait a real second per idle poll.
+		setConfig(TerminalChatAgentToolsSettingId.IdlePollInterval, 1);
+		await invokeToolTest({ command: 'echo hello' });
+		const toolTerminal = runInTerminalTool.sessionTerminalAssociations.get(LocalChatSessionUri.forSession('run-in-terminal-test'));
+		ok(toolTerminal, 'Expected the tool terminal to be associated with the session');
+
+		// A shell printing its prompt must not make the next command clear the prompt first
+		onDataEmitter.fire('PS C:\\> ');
+		const afterShellOutput = toolTerminal.receivedUserInput;
+		onDidInputDataEmitter.fire('partial input');
+		const afterInput = toolTerminal.receivedUserInput;
+		createdTerminalInstance.dispose();
+
+		deepStrictEqual({ afterShellOutput, afterInput }, { afterShellOutput: false, afterInput: true });
 	});
 
 	suite('auto approve warning acceptance mechanism', () => {
@@ -3096,7 +3045,7 @@ suite('RunInTerminalTool', () => {
 	suite('input-needed steering text', () => {
 		function buildSteeringText(hungHint: 'none' | 'timeout' | 'idleSilence'): string {
 			const sessionResource = LocalChatSessionUri.forSession('input-needed-steering-session');
-			// eslint-disable-next-line @typescript-eslint/naming-convention
+			// eslint-disable-next-line ts-eslint-js/naming-convention
 			return (runInTerminalTool as unknown as { _buildInputNeededSteeringText(s: URI, t: string, h: 'none' | 'timeout' | 'idleSilence'): string })
 				._buildInputNeededSteeringText(sessionResource, 'test-term-id', hungHint);
 		}
@@ -3461,7 +3410,6 @@ suite('ChatAgentToolsContribution - tool registration refresh', () => {
 
 		const terminalServiceDisposeEmitter = store.add(new Emitter<ITerminalInstance>());
 		const chatServiceDisposeEmitter = store.add(new Emitter<{ sessionResources: URI[]; reason: 'cleared' }>());
-		const chatSessionArchivedEmitter = store.add(new Emitter<IAgentSession>());
 
 		instantiationService = workbenchInstantiationService({
 			configurationService: () => configurationService,
@@ -3471,12 +3419,6 @@ suite('ChatAgentToolsContribution - tool registration refresh', () => {
 		instantiationService.stub(IChatService, {
 			onDidDisposeSession: chatServiceDisposeEmitter.event,
 			getSession: () => undefined,
-		});
-		instantiationService.stub(IAgentSessionsService, {
-			onDidChangeSessionArchivedState: chatSessionArchivedEmitter.event,
-			model: {
-				onDidChangeSessionArchivedState: chatSessionArchivedEmitter.event,
-			} as IAgentSessionsService['model']
 		});
 		const terminalInstancesChangedEmitter = store.add(new Emitter<void>());
 		instantiationService.stub(ITerminalService, {
@@ -3551,6 +3493,7 @@ suite('ChatAgentToolsContribution - tool registration refresh', () => {
 			readToolSet: new ToolSet('read', 'read', Codicon.book, ToolDataSource.Internal, undefined, undefined, undefined, undefined, undefined, contextKeyService),
 		};
 		instantiationService.stub(ILanguageModelToolsService, mockToolsService as ILanguageModelToolsService);
+		instantiationService.stub(ILanguageModelToolsConfirmationService, { registerConfirmationContribution: () => toDisposable(() => { }) });
 
 		instantiationService.stub(IToolResultCompressor, {
 			_serviceBrand: undefined,
@@ -3584,6 +3527,38 @@ suite('ChatAgentToolsContribution - tool registration refresh', () => {
 		await createContribution();
 		ok(registeredToolData.has(TerminalToolId.RunInTerminal), 'Expected run_in_terminal tool to be registered');
 	});
+
+	for (const { key, enabledValue, disabledValue, source } of [
+		{ key: TerminalChatAgentToolsSettingId.EnableAutoApprove, enabledValue: true, disabledValue: false, source: ConfigurationTarget.USER },
+		{ key: ChatConfiguration.GlobalAutoApprove, enabledValue: true, disabledValue: false, source: ConfigurationTarget.USER },
+		{ key: ChatConfiguration.DefaultPermissionLevel, enabledValue: ChatPermissionLevel.AutoApprove, disabledValue: ChatPermissionLevel.Default, source: ConfigurationTarget.USER },
+		{ key: ChatConfiguration.DefaultPermissionLevel, enabledValue: ChatPermissionLevel.Autopilot, disabledValue: ChatPermissionLevel.Default, source: ConfigurationTarget.USER },
+		{ key: ChatConfiguration.DefaultPermissionLevel, enabledValue: ChatPermissionLevel.AutoApprove, disabledValue: ChatPermissionLevel.Default, source: ConfigurationTarget.WORKSPACE },
+	]) {
+		test(`should refresh elevation guidance when ${key} changes to ${enabledValue} and back (source ${source})`, async () => {
+			await configurationService.setUserConfiguration(TerminalChatAgentToolsSettingId.EnableAutoApprove, false);
+			await configurationService.setUserConfiguration(ChatConfiguration.GlobalAutoApprove, false);
+			await configurationService.setUserConfiguration(ChatConfiguration.DefaultPermissionLevel, ChatPermissionLevel.Default);
+			await createContribution();
+
+			const hasElevationGuidance = () => registeredToolData.get(TerminalToolId.RunInTerminal)?.modelDescription.includes('sudo');
+			const guidanceStates = [hasElevationGuidance()];
+			for (const value of [enabledValue, disabledValue]) {
+				await configurationService.setUserConfiguration(key, value);
+				await waitForToolDataRegistration(() => {
+					configurationService.onDidChangeConfigurationEmitter.fire({
+						affectsConfiguration: candidate => candidate === key,
+						affectedKeys: new Set([key]),
+						source,
+						change: null!,
+					});
+				});
+				guidanceStates.push(hasElevationGuidance());
+			}
+
+			deepStrictEqual(guidanceStates, [false, true, false]);
+		});
+	}
 
 	test('should refresh run_in_terminal tool data when sandbox setting changes', async () => {
 		await createContribution();

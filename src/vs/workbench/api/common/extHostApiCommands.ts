@@ -382,6 +382,12 @@ const newCommands: ApiCommand[] = [
 			return undefined;
 		})
 	),
+	// --- structural diff
+	new ApiCommand(
+		'vscode.executeStructuralDiffProvider', '_executeStructuralDiffProvider', 'Execute structural diff provider.',
+		[ApiCommandArgument.Uri.with('original', 'Uri of the original text document'), ApiCommandArgument.Uri.with('modified', 'Uri of the modified text document')],
+		new ApiCommandResult<languages.StructuralDiffResult | undefined, vscode.StructuralDiffResult | undefined>('A promise that resolves to a StructuralDiffResult, or undefined when no provider supplies a result.', result => result ? typeConverters.StructuralDiff.to(result) : undefined)
+	),
 
 	// --- notebooks
 	new ApiCommand(
@@ -443,7 +449,7 @@ const newCommands: ApiCommand[] = [
 		'vscode.openWith', '_workbench.openWith', 'Opens the provided resource with a specific editor.',
 		[
 			ApiCommandArgument.Uri.with('resource', 'Resource to open'),
-			ApiCommandArgument.String.with('viewId', 'Custom editor view id. This should be the viewType string for custom editors or the notebookType string for notebooks. Use \'default\' to use VS Code\'s default text editor'),
+			ApiCommandArgument.String.with('viewId', 'Custom editor view id. This should be the viewType string for custom editors or the notebookType string for notebooks. Use \'default\' to use DSH-IDE\'s default text editor'),
 			new ApiCommandArgument<vscode.ViewColumn | typeConverters.TextEditorOpenOptions | undefined, [vscode.ViewColumn?, ITextEditorOptions?] | undefined>('columnOrOptions', 'Either the column in which to open or editor options, see vscode.TextDocumentShowOptions',
 				v => v === undefined || typeof v === 'number' || typeof v === 'object',
 				v => !v ? v : typeof v === 'number' ? [typeConverters.ViewColumn.from(v), undefined] : [typeConverters.ViewColumn.from(v.viewColumn), typeConverters.TextEditorOpenOptions.from(v)],

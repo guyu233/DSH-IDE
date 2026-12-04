@@ -36,7 +36,6 @@ import { OffsetRange } from '../../../../../editor/common/core/ranges/offsetRang
 import { Range } from '../../../../../editor/common/core/range.js';
 import { localize } from '../../../../../nls.js';
 import { IAccessibilityService } from '../../../../../platform/accessibility/common/accessibility.js';
-import { IUriIdentityService } from '../../../../../platform/uriIdentity/common/uriIdentity.js';
 import { MenuId } from '../../../../../platform/actions/common/actions.js';
 import { IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
 import { IContextKey, IContextKeyService } from '../../../../../platform/contextkey/common/contextkey.js';
@@ -56,14 +55,13 @@ import { SaveReason } from '../../../../common/editor.js';
 import { ChatEntitlementContextKeys, IChatEntitlementService } from '../../../../services/chat/common/chatEntitlementService.js';
 import { ACTIVE_GROUP, IEditorService } from '../../../../services/editor/common/editorService.js';
 import { IWorkbenchLayoutService } from '../../../../services/layout/browser/layoutService.js';
-import { IWorkspaceContextService } from '../../../../../platform/workspace/common/workspace.js';
 import { ILifecycleService } from '../../../../services/lifecycle/common/lifecycle.js';
 import { checkModeOption } from '../../common/chat.js';
 import { IChatAgentAttachmentCapabilities, IChatAgentCommand, IChatAgentData, IChatAgentService, UserSelectedTools } from '../../common/participants/chatAgents.js';
 import { ChatContextKeys } from '../../common/actions/chatContextKeys.js';
 import { applyingChatEditsFailedContextKey, decidedChatEditingResourceContextKey, hasAppliedChatEditsContextKey, hasUndecidedChatEditingResourceContextKey, IChatEditingService, IChatEditingSession, inChatEditingSessionContextKey, ModifiedFileEntryState } from '../../common/editing/chatEditingService.js';
 import { IChatLayoutService } from '../../common/widget/chatLayoutService.js';
-import { IChatModel, IChatModelInputState, IChatResponseModel, IInputModel, logChangesToStateModel } from '../../common/model/chatModel.js';
+import { IChatModel, IChatModelInputState, IChatResponseModel, logChangesToStateModel } from '../../common/model/chatModel.js';
 import { isChatModelIdle } from '../../common/model/chatModelIdle.js';
 import { ChatMode, getModeNameForTelemetry, IChatMode } from '../../common/chatModes.js';
 import { chatAgentLeader, ChatRequestAgentPart, ChatRequestDynamicVariablePart, ChatRequestSlashCommandPart, ChatRequestSlashPromptPart, ChatRequestToolPart, ChatRequestToolSetPart, chatSubcommandLeader, formatChatQuestion, IParsedChatRequest } from '../../common/requestParser/chatParserTypes.js';
@@ -74,7 +72,6 @@ import { ChatRequestQueueKind, ChatSendResult, ChatSendResultSent, IChatLocation
 import { getChatSessionTelemetryContext } from '../../common/chatService/chatServiceTelemetry.js';
 import { getAgentHostProviderForTelemetry, IChatSessionsService, isAgentHostTarget, localChatSessionType } from '../../common/chatSessionsService.js';
 import { IChatSessionHistoryStatus } from '../../../../../platform/chat/common/chatSessionHistory.js';
-import { IAgentHostPolicyContinuationService } from '../agentSessions/agentHost/agentHostPolicyContinuation.js';
 import { IChatSlashCommandService } from '../../common/participants/chatSlashCommands.js';
 import { IChatTodoListService } from '../../common/tools/chatTodoListService.js';
 import { ChatRequestVariableSet, IChatRequestTranscriptContextVariableEntry, IChatRequestVariableEntry, isPastedTextArtifact, isPromptFileVariableEntry, isPromptTextVariableEntry, isWorkspaceVariableEntry, PromptFileVariableKind, toPromptFileVariableEntry } from '../../common/attachments/chatVariableEntries.js';
@@ -91,7 +88,7 @@ import { PromptsStorage } from '../../common/promptSyntax/service/promptsService
 import { handleModeSwitch } from '../actions/chatActions.js';
 import { ChatTreeItem, ChatViewPaneTarget, IChatAcceptInputOptions, IChatAccessibilityService, IChatCodeBlockInfo, IChatFileTreeInfo, IChatFindController, IChatListItemRendererOptions, IChatPasteTargetService, IChatWidget, IChatWidgetService, IChatWidgetViewContext, IChatWidgetViewModelChangeEvent, IChatWidgetViewOptions, IChatWidgetViewState, isIChatResourceViewContext, isIChatViewViewContext } from '../chat.js';
 import { ChatAttachmentModel } from '../attachments/chatAttachmentModel.js';
-import { clearOwnedDraft, isOwnedDraftUnchanged } from './input/draftOwnership.js';
+import { clearOwnedDraft } from './input/draftOwnership.js';
 import { IChatAttachmentResolveService } from '../attachments/chatAttachmentResolveService.js';
 import { ChatDynamicVariableModel } from '../attachments/chatDynamicVariables.js';
 import { ChatAttachmentsContentPart } from './chatContentParts/chatAttachmentsContentPart.js';
@@ -105,13 +102,10 @@ import { ChatFindWidget, IChatFindHost } from './chatFind/chatFindWidget.js';
 import { ChatEditorOptions, SESSIONS_CHAT_CONTENT_HORIZONTAL_PADDING } from './chatOptions.js';
 import { ChatViewWelcomePart, IChatViewWelcomeContent } from '../viewsWelcome/chatViewWelcomeController.js';
 import { ChatCustomizationMigrationNotice, IChatCustomizationMigrationNoticeContext } from '../aiCustomization/chatCustomizationMigrationNotice.js';
-import { hasImmutablePrimaryWorkingDirectory, resolveFolderPickerDecisionUpdate, IAgentHostNewSessionFolderService } from '../agentSessions/agentHost/agentHostNewSessionFolderService.js';
-import { IAgentHostCustomizationService } from '../agentSessions/agentHost/agentHostCustomizationService.js';
 import { IChatTipService } from '../chatTipService.js';
 import { ChatInputTipPresenter } from './input/chatInputTipPresenter.js';
 import { ChatProgressSubPart } from './chatContentParts/chatProgressContentPart.js';
 import { animateChatProgress } from './chatProgressAnimation.js';
-import { IAgentSessionsService } from '../agentSessions/agentSessionsService.js';
 import { IChatDebugService } from '../../common/chatDebugService.js';
 import { getChatSessionType } from '../../common/model/chatUri.js';
 import { ICustomizationHarnessService } from '../../common/customizationHarnessService.js';
@@ -121,10 +115,6 @@ import { getChatPetListPadding } from './chatPetWidget.js';
 import { IChatPetWidgetService } from './chatPetWidgetService.js';
 import { IChatPetService } from '../chatPetService.js';
 import { ChatPetAchievementIds, hasChatPetImageAttachment } from '../chatPetAchievements.js';
-import type { DshIdeImageAttachmentRef } from '../../../../../platform/dshClient/protocol/dshIdeProtocol.js';
-import { dshImagePayload, dshUnsentAttachmentNames } from '../../../dsh/browser/vscode/dshImagePayload.js';
-import { projectDshReferences } from '../../../dsh/browser/vscode/dshReferences.js';
-import { INotificationService } from '../../../../../platform/notification/common/notification.js';
 import { stopDictationForEditor } from '../speechToText/dictationSession.js';
 import { ChatUserInteraction } from '../chatUserInteractionTelemetry.js';
 import { ChatContentMarkdownRenderer } from './chatContentMarkdownRenderer.js';
@@ -210,70 +200,6 @@ export async function saveAllBeforeChatSend(configurationService: IConfiguration
  * potentially long before it runs — so {@link onRequestAccepted} fires before the queued request
  * settles. Resolves with the request once it has actually been sent, or `undefined` if it never was.
  */
-/** 这条会话的发送目标。三种结果互斥，见 `_dshSubmitTarget`。 */
-type DshSubmitTarget =
-	| { readonly kind: 'native' }
-	| { readonly kind: 'unavailable' }
-	| { readonly kind: 'provider'; readonly session: IDshSubmitSession };
-
-/** content provider 产出的会话对象里，本文件真正用到的那一个方法。 */
-interface IDshSubmitSession {
-	submit(text: string, attachments?: readonly DshIdeImageAttachmentRef[], requestId?: string): Promise<boolean>;
-	/** 这条 DSH 会话当前是否在生成。原生面板不订阅 DSH 帧，排队提示要靠它。 */
-	running?(): boolean;
-	/** 最近一次发送失败的原因。没有失败时为 undefined。 */
-	submitFailure?(): string | undefined;
-	/** 最近一次图片入库失败的原因。 */
-	imageFailure?(): string | undefined;
-	/** 把尚未入库的图片交给 Host 入库；不支持时返回 undefined。 */
-	saveImage?(data: Uint8Array, mediaType: string, name?: string): Promise<DshIdeImageAttachmentRef | undefined>;
-}
-
-/**
- * 把原生输入框里的图片条目分成「可交给 DSH 的」与「不能交的」。
- *
- * DSH 只承认已入库的图片（`ImageAttachmentRef`：attachmentId + 尺寸 + 字节数）。
- * 原生条目只有 URI/字节，没有入库 id，因此**不能**在这里伪造一个 id：
- * 那会把一张未入库的图当成已入库提交。只有条目自己带了完整 DSH 引用时才放行，
- * 其余一律进 `rejected`，由调用方明确拒绝并保留草稿。
- */
-function collectDshImageAttachments(entries: readonly { readonly kind: string; readonly _meta?: Record<string, unknown> }[]): {
-	readonly refs: readonly DshIdeImageAttachmentRef[];
-	readonly rejected: readonly { readonly kind: string }[];
-} {
-	const refs: DshIdeImageAttachmentRef[] = [];
-	const rejected: { readonly kind: string }[] = [];
-	for (const entry of entries) {
-		if (entry.kind !== 'image') {
-			continue;
-		}
-		const candidate = entry._meta?.['dshImageAttachment'];
-		if (isDshImageAttachmentRef(candidate)) {
-			refs.push(candidate);
-		} else {
-			rejected.push(entry);
-		}
-	}
-	return { refs, rejected };
-}
-
-/** 从聊天条目里取出原始图片字节和媒体类型；不是图片或没有字节时返回 undefined。 */
-function imageBytesOf(entry: { readonly value?: unknown; readonly mimeType?: string; readonly name?: string }): { readonly data: Uint8Array; readonly mediaType: string } | undefined {
-	// 拖入和从磁盘选择的图片经常没有 mimeType。识别规则在 dshImagePayload，不在这里再写一套。
-	return dshImagePayload(entry);
-}
-
-function isDshImageAttachmentRef(value: unknown): value is DshIdeImageAttachmentRef {
-	if (value === null || typeof value !== 'object' || Array.isArray(value)) {
-		return false;
-	}
-	const record = value as Record<string, unknown>;
-	const mediaType = record['mediaType'];
-	return typeof record['attachmentId'] === 'string' && record['attachmentId'] !== ''
-		&& typeof record['bytes'] === 'number' && typeof record['width'] === 'number' && typeof record['height'] === 'number'
-		&& (mediaType === 'image/png' || mediaType === 'image/jpeg' || mediaType === 'image/webp' || mediaType === 'image/gif');
-}
-
 export async function acceptAndAwaitSentRequest(result: ChatSendResult, onRequestAccepted?: () => void): Promise<ChatSendResultSent | undefined> {
 	if (ChatSendResult.isRejected(result)) {
 		return undefined;
@@ -291,30 +217,6 @@ export function shouldUnlockChatPetRequestRevision(isEditing: boolean, isUserQue
 
 export function shouldUnlockChatPetQueueOrSteeringMessage(isUserQuery: boolean, queue: ChatRequestQueueKind | undefined): boolean {
 	return isUserQuery && queue !== undefined;
-}
-
-/**
- * 生成一次 DSH 提交的关联标识。
- *
- * 它同时是内核请求 id：断线重连后核对同一次提交、或用户确认后重试时都复用同一个值。
- * 只要求进程内唯一，不用于安全用途。
- */
-export function nextDshSubmitId(): string {
-	try {
-		return globalThis.crypto.randomUUID();
-	} catch {
-		return `dsh-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-	}
-}
-
-/**
- * 提交结果无法确认时的说明文案。
- *
- * 「不知道有没有发出去」不能渲染成「发送失败」：后者会让用户直接再发一次，
- * 同一句话就可能进队列两遍。文案只陈述事实与下一步可核对的对象。
- */
-export function dshSubmitUnconfirmedText(requestId: string): string {
-	return `发送结果待确认（请求 ${requestId}）：连接在 Host 应答前中断。内容已保留；恢复连接后请先核对原会话，再决定是否重发。`;
 }
 
 type ChatHandoffClickEvent = {
@@ -431,16 +333,6 @@ export class ChatWidget extends Disposable implements IChatWidget {
 	private readonly _onDidSubmitAgent = this._register(new Emitter<{ agent: IChatAgentData; slashCommand?: IChatAgentCommand }>());
 	readonly onDidSubmitAgent = this._onDidSubmitAgent.event;
 	private _submitHandlerInFlight = false;
-	/**
-	 * DSH 提交锁：从附件入库之前生效，直到 Host 给出「已接受 / 未接受」为止。
-	 * 只保护 DSH provider 分支，不改变原生 chatService 的既有并发语义。
-	 */
-	private _dshSubmitInFlight = false;
-	/**
-	 * 结果未确认的提交：requestId → 发起时间。连接恢复后据此提示核对原会话。
-	 * 只保留最近若干条，避免长期运行攒下无界表。
-	 */
-	private readonly dshUnconfirmedSubmits = new Map<string, number>();
 	private _participantRedirectInFlight = false;
 
 	private _onDidChangeAgent = this._register(new Emitter<{ agent: IChatAgentData; slashCommand?: IChatAgentCommand }>());
@@ -601,8 +493,6 @@ export class ChatWidget extends Disposable implements IChatWidget {
 	private readonly _chatAgentHostProviderIdContextKey: IContextKey<string>;
 	private readonly _chatAgentHostHasImmutablePrimaryWorkingDirectoryContextKey: IContextKey<boolean>;
 	private readonly _chatAgentHostFolderPickerVisibleContextKey: IContextKey<boolean>;
-	/** The session resource the {@link _chatAgentHostFolderPickerVisibleContextKey} value currently reflects, so a transient `undefined` decision during provisional recreation retains the value instead of flashing the chip. */
-	private _folderPickerDecisionSessionResource: URI | undefined;
 	private readonly _chatSessionSupportsForkContextKey: IContextKey<boolean>;
 	private readonly _chatSessionSupportsRenameContextKey: IContextKey<boolean>;
 	private readonly _agentSupportsAttachmentsContextKey: IContextKey<boolean>;
@@ -726,7 +616,6 @@ export class ChatWidget extends Disposable implements IChatWidget {
 		@IChatLayoutService private readonly chatLayoutService: IChatLayoutService,
 		@IChatEntitlementService private readonly chatEntitlementService: IChatEntitlementService,
 		@IChatSessionsService private readonly chatSessionsService: IChatSessionsService,
-		@IAgentSessionsService private readonly agentSessionsService: IAgentSessionsService,
 		@IChatTodoListService private readonly chatTodoListService: IChatTodoListService,
 		@ILifecycleService private readonly lifecycleService: ILifecycleService,
 		@IChatAttachmentResolveService private readonly chatAttachmentResolveService: IChatAttachmentResolveService,
@@ -734,19 +623,13 @@ export class ChatWidget extends Disposable implements IChatWidget {
 		@IChatDebugService private readonly chatDebugService: IChatDebugService,
 		@IAccessibilityService private readonly accessibilityService: IAccessibilityService,
 		@IChatGoalSummaryService private readonly chatGoalSummaryService: IChatGoalSummaryService,
-		@INotificationService private readonly notificationService: INotificationService,
 		@IChatSubmitRequestHandlerService private readonly chatSubmitRequestHandlerService: IChatSubmitRequestHandlerService,
 		@IChatPetService private readonly chatPetService: IChatPetService,
 		@IChatPetWidgetService private readonly chatPetWidgetService: IChatPetWidgetService,
 		@IAgentHostService private readonly _agentHostService: IAgentHostService,
-		@IAgentHostCustomizationService private readonly _agentHostCustomizationService: IAgentHostCustomizationService,
-		@IAgentHostNewSessionFolderService private readonly _agentHostNewSessionFolderService: IAgentHostNewSessionFolderService,
-		@IUriIdentityService private readonly _uriIdentityService: IUriIdentityService,
 		@IWorkbenchLayoutService private readonly layoutService: IWorkbenchLayoutService,
-		@IWorkspaceContextService private readonly workspaceContextService: IWorkspaceContextService,
 		@IManagedSettingsService managedSettingsService: IManagedSettingsService,
 		@ICommandService private readonly commandService: ICommandService,
-		@IAgentHostPolicyContinuationService private readonly policyContinuationService: IAgentHostPolicyContinuationService,
 		@IChatOpenDiagnosticsService private readonly chatOpenDiagnosticsService: IChatOpenDiagnosticsService,
 	) {
 		super();
@@ -783,32 +666,9 @@ export class ChatWidget extends Disposable implements IChatWidget {
 			}
 		}));
 
-		// The folder picker's visibility depends on whether the locked Agent Host
-		// provider pins an immutable primary working directory. That capability
-		// hydrates after the agent host connects (and can reset on restart), and
-		// `rootState` is a placeholder subscription whose `onDidChange` is
-		// `Event.None` until then — so (re)bind on every start and listen for both
-		// value and error transitions, mirroring agentHostSignedOutModelsNotification.
-		const rootStateListeners = this._register(new DisposableStore());
-		const bindRootState = () => {
-			rootStateListeners.clear();
-			const rootState = this._agentHostService.rootState;
-			rootStateListeners.add(rootState.onDidChange(() => this._updateAgentHostWorkingDirectoryContextKeys(this._lockedAgent?.agentHostProviderId)));
-			if (rootState.onDidError) {
-				rootStateListeners.add(rootState.onDidError(() => this._updateAgentHostWorkingDirectoryContextKeys(this._lockedAgent?.agentHostProviderId)));
-			}
-			this._updateAgentHostWorkingDirectoryContextKeys(this._lockedAgent?.agentHostProviderId);
-		};
-		bindRootState();
-		this._register(this._agentHostService.onAgentHostStart(bindRootState));
-
-		// The harness may hide the Folder picker (and pin a primary) via a
-		// per-session decision in `_meta` — e.g. Copilot auto-selects the sole
-		// workspace folder carrying hooks. Read it from the customization service
-		// (which already subscribes to the session's state) and recompute when it
-		// changes or the widget rebinds to another session.
-		this._register(this._agentHostCustomizationService.onDidChangeCustomizations(() => this._updateFolderPickerDecision()));
-		this._register(this.onDidChangeViewModel(() => this._updateFolderPickerDecision()));
+		// Agent Host folder-picker / working-directory gates stay off in DSH-IDE.
+		this._chatAgentHostHasImmutablePrimaryWorkingDirectoryContextKey.set(false);
+		this._chatAgentHostFolderPickerVisibleContextKey.set(false);
 
 		this.viewContext = viewContext ?? {};
 
@@ -1029,56 +889,12 @@ export class ChatWidget extends Disposable implements IChatWidget {
 		this._agentSupportsAttachmentsContextKey.set(supportsAttachments);
 	}
 
-	/**
-	 * Updates the context key that gates the multi-root folder picker: it is set
-	 * only when the locked Agent Host provider pins an immutable primary working
-	 * directory. Defaults to (and falls back to) `false`, so the picker stays
-	 * hidden until the provider's capabilities are known.
-	 */
-	private _updateAgentHostWorkingDirectoryContextKeys(agentHostProviderId: string | undefined): void {
-		this._chatAgentHostHasImmutablePrimaryWorkingDirectoryContextKey.set(
-			!!agentHostProviderId && hasImmutablePrimaryWorkingDirectory(this._agentHostService.rootState.value, agentHostProviderId));
+	private _updateAgentHostWorkingDirectoryContextKeys(_agentHostProviderId: string | undefined): void {
+		this._chatAgentHostHasImmutablePrimaryWorkingDirectoryContextKey.set(false);
 	}
 
-	/**
-	 * Applies the harness-owned Folder-picker decision for the current session:
-	 * it sets the visibility context key from the decision and, when the decision
-	 * pins a primary and the session is still empty, auto-selects that folder. The
-	 * decision lives in the session's `_meta` and is surfaced by
-	 * {@link IAgentHostCustomizationService}; the resolution itself lives in the
-	 * pure {@link resolveFolderPickerDecisionUpdate} so it stays testable.
-	 *
-	 * The picker is hidden by default and only revealed once a decision says so,
-	 * so it never flashes visible-then-hidden. A transient `undefined` decision
-	 * for the *same* session is retained rather than reset, so the chip does not
-	 * flicker while a folder change recreates the provisional session.
-	 */
 	private _updateFolderPickerDecision(): void {
-		const sessionResource = this.viewModel?.sessionResource;
-		const agentHostProviderId = this._lockedAgent?.agentHostProviderId;
-		const decision = sessionResource && agentHostProviderId
-			? this._agentHostCustomizationService.getFolderPickerDecision(sessionResource)
-			: undefined;
-		const update = resolveFolderPickerDecisionUpdate(
-			sessionResource,
-			agentHostProviderId,
-			decision,
-			this._folderPickerDecisionSessionResource,
-			!!this.viewOptions.isSessionsWindow,
-			(this.viewModel?.model.getRequests().length ?? 0) === 0,
-			sessionResource ? this._agentHostNewSessionFolderService.getFolder(sessionResource) : undefined,
-			this._uriIdentityService.extUri,
-		);
-		if (update.kind === 'noop') {
-			return;
-		}
-		this._chatAgentHostFolderPickerVisibleContextKey.set(update.visible);
-		this._folderPickerDecisionSessionResource = update.trackedSessionResource;
-		// `setFolder` deliberately overrides any prior selection, since a hidden
-		// picker leaves the user no way to choose.
-		if (update.selectPrimary && sessionResource) {
-			this._agentHostNewSessionFolderService.setFolder(sessionResource, update.selectPrimary);
-		}
+		this._chatAgentHostFolderPickerVisibleContextKey.set(false);
 	}
 
 	get supportsFileReferences(): boolean {
@@ -2104,8 +1920,7 @@ export class ChatWidget extends Disposable implements IChatWidget {
 		};
 
 		if (checkIfShouldClear()) {
-			this.logService.debug('[Delegation] Response complete, archiving session before clearing');
-			// Archive BEFORE clearing to ensure session still exists in agentSessionsService
+			this.logService.debug('[Delegation] Response complete, accepting edits before clearing');
 			await this.archiveLocalParentSession(parentSessionResource);
 			await this.clear();
 			return;
@@ -2132,7 +1947,7 @@ export class ChatWidget extends Disposable implements IChatWidget {
 		});
 
 		if (shouldClear) {
-			this.logService.debug('[Delegation] Response completed, archiving session before clearing');
+			this.logService.debug('[Delegation] Response completed, accepting edits before clearing');
 			await this.archiveLocalParentSession(parentSessionResource);
 			await this.clear();
 		} else {
@@ -2141,24 +1956,16 @@ export class ChatWidget extends Disposable implements IChatWidget {
 	}
 
 	private async archiveLocalParentSession(sessionResource: URI): Promise<void> {
-		// In the regular workbench, only archive local chat sessions.
-		// In the sessions window, allow archiving any session type after delegation.
+		// In the regular workbench, only accept edits for local chat sessions.
+		// In the sessions window, allow any session type after delegation.
 		if (getChatSessionType(sessionResource) !== localChatSessionType && !IsSessionsWindowContext.getValue(this.contextKeyService)) {
 			return;
 		}
 
-		this.logService.debug(`[Delegation] archiveLocalParentSession: archiving session ${sessionResource.toString()}`);
+		this.logService.debug(`[Delegation] archiveLocalParentSession: accepting edits for ${sessionResource.toString()}`);
 
 		// Implicitly keep parent session's changes as they've now been delegated to the new agent.
 		await this.chatService.getSession(sessionResource)?.editingSession?.accept();
-
-		const session = this.agentSessionsService.getSession(sessionResource);
-		if (session) {
-			session.setArchived(true);
-			this.logService.debug('[Delegation] archiveLocalParentSession: session archived successfully');
-		} else {
-			this.logService.warn(`[Delegation] archiveLocalParentSession: session not found in agentSessionsService for ${sessionResource.toString()}`);
-		}
 	}
 
 	/**
@@ -2237,10 +2044,8 @@ export class ChatWidget extends Disposable implements IChatWidget {
 		}
 	}
 
-	private observeSessionArchived(model: IChatModel): IObservable<boolean> {
-		return isLocalChatSessionSubjectToManagedPolicy(model.sessionResource, model.initialLocation) || model.sessionResource.scheme === 'agent-host-claude' || model.sessionResource.scheme === 'agent-host-codex'
-			? observableFromEvent(this, this.agentSessionsService.model.onDidChangeSessions, () => this.agentSessionsService.getSession(model.sessionResource)?.isArchived() === true)
-			: constObservable(false);
+	private observeSessionArchived(_model: IChatModel): IObservable<boolean> {
+		return constObservable(false);
 	}
 
 	private updateReadOnlyState(model: IChatModel, archived: boolean, reader: IReader): void {
@@ -2276,12 +2081,7 @@ export class ChatWidget extends Disposable implements IChatWidget {
 					status(movingMessage);
 				}
 				try {
-					if (provider) {
-						const run = () => this.policyContinuationService.continueInCopilot(model.sessionResource, 'automatic');
-						await (this.readOnlyBanner ? this.readOnlyBanner.runAction(run) : run());
-					} else {
-						await this.readOnlyBanner?.runAction();
-					}
+					await this.readOnlyBanner?.runAction();
 				} catch (error) {
 					if (isCancellationError(error)) {
 						if (this.viewModel?.model === model) {
@@ -3210,10 +3010,6 @@ export class ChatWidget extends Disposable implements IChatWidget {
 				// Only show if response wasn't canceled
 				this.renderChatSuggestNextWidget();
 
-				// Mark the session as read when the request completes and the widget is visible
-				if (this.visible && this.viewModel?.sessionResource) {
-					this.agentSessionsService.getSession(this.viewModel.sessionResource)?.setRead(true);
-				}
 			}
 		}));
 
@@ -3341,7 +3137,6 @@ export class ChatWidget extends Disposable implements IChatWidget {
 		this._chatAgentHostProviderIdContextKey.set('');
 		this._chatAgentHostHasImmutablePrimaryWorkingDirectoryContextKey.set(false);
 		this._chatAgentHostFolderPickerVisibleContextKey.set(false);
-		this._folderPickerDecisionSessionResource = undefined;
 		this._chatSessionSupportsForkContextKey.set(false);
 		this._chatSessionSupportsRenameContextKey.set(false);
 		this._updateAgentCapabilitiesContextKeys(undefined);
@@ -3529,97 +3324,6 @@ export class ChatWidget extends Disposable implements IChatWidget {
 		}
 	}
 
-	/**
-	 * 这条会话的发送目标。
-	 *
-	 * 三种结果是互斥的，不能合并成 `undefined`：
-	 * - `native`：没有 content provider，走原有 `chatService.sendRequest`。
-	 * - `provider`：由 content provider 的会话对象发送（最终走 `DshChatSession.submit`）。
-	 * - `unavailable`：本该由 provider 发送，但拿不到它的会话对象。此时**不能**改走原生链路：
-	 *   那等于把一次发送交给另一个内核，用户会以为消息发到了当前会话。
-	 */
-	private async _dshSubmitTarget(sessionResource: URI): Promise<DshSubmitTarget> {
-		const sessionType = getChatSessionType(sessionResource);
-		if (!this.chatSessionsService.getContentProviderSchemes().includes(sessionType)) {
-			return { kind: 'native' };
-		}
-		let session: Awaited<ReturnType<IChatSessionsService['getOrCreateChatSession']>>;
-		try {
-			session = await this.chatSessionsService.getOrCreateChatSession(sessionResource, CancellationToken.None);
-		} catch (error) {
-			this.logService.warn('[chat] DSH session content is unavailable for this send', toErrorMessage(error));
-			return { kind: 'unavailable' };
-		}
-		const candidate = session as unknown as { submit?: unknown };
-		if (typeof candidate.submit !== 'function') {
-			this.logService.warn('[chat] DSH session content has no submit()');
-			return { kind: 'unavailable' };
-		}
-		return { kind: 'provider', session: session as unknown as IDshSubmitSession };
-	}
-
-	/**
-	 * DSH 会话被接受之后的收尾。
-	 *
-	 * 与原生成功路径保持一致：隐藏欢迎页、走一次 `acceptInput`（写入输入历史并清空草稿）、
-	 * 接受回调与目标摘要。DSH 没有原生 `ChatSendResult`，所以这里不产出 response，
-	 * 内容由 provider 的 history 推送。
-	 */
-	private _acceptDshSubmission(
-		requestInput: string,
-		isUserQuery: boolean,
-		submittedWithImage: boolean,
-		options: IChatAcceptInputOptions | undefined,
-		ownedInputModel: IInputModel | undefined,
-		ownedText: string,
-		ownedAttachments: readonly IChatRequestVariableEntry[],
-		ownedSessionResource: URI | undefined,
-	): void {
-		this.updateChatViewVisibility();
-		// Host 已接受本次提交：只清「这一次」的草稿。
-		// 发送期间用户改了文本或附件，说明当前编辑器里是新草稿，必须原样保留。
-		// 发送期间切到别的会话时，当前控件里的草稿属于那个会话，绝不能在这里清掉。
-		const stillSameSession = ownedSessionResource === undefined
-			|| isEqual(this.viewModel?.sessionResource, ownedSessionResource);
-		if (!stillSameSession) {
-			options?.onRequestAccepted?.();
-			return;
-		}
-		// 复用同一份「仍是原稿」判定；真正清稿仍由 acceptInput 完成（它同时写历史、清编辑器）。
-		if (isOwnedDraftUnchanged(ownedInputModel, ownedText, ownedAttachments)) {
-			this.input.acceptInput(options?.storeToHistory ?? isUserQuery, options?.preserveFocus);
-		}
-		if (!options?.preserveInput) {
-			this._maybeStartGoalSummary(requestInput);
-		}
-		options?.onRequestAccepted?.();
-		if (isUserQuery) {
-			this.chatPetService.unlockAchievement(ChatPetAchievementIds.FirstChatMessage);
-		}
-		if (submittedWithImage) {
-			this.chatPetService.unlockAchievement(ChatPetAchievementIds.ImageRequest);
-		}
-	}
-
-	/**
-	 * 提交结果无法确认：保留草稿与附件，记录待核对的关联标识。
-	 *
-	 * 只提示，不改输入框内容，也不把 `_submitFailure` 写成「失败」——
-	 * 「不知道发没发出去」和「明确没发出去」是两种状态，用户动作不同。
-	 */
-	private reportDshSubmitUnconfirmed(requestId: string, error: unknown): void {
-		this.logService.warn('[chat] DSH submit result is unconfirmed', requestId, toErrorMessage(error));
-		this.dshUnconfirmedSubmits.set(requestId, Date.now());
-		// 只留最近 20 条：这张表只用于恢复后提醒核对，不是审计账本。
-		while (this.dshUnconfirmedSubmits.size > 20) {
-			const oldest = this.dshUnconfirmedSubmits.keys().next().value;
-			if (oldest === undefined) {
-				break;
-			}
-			this.dshUnconfirmedSubmits.delete(oldest);
-		}
-		this.notificationService.warn(dshSubmitUnconfirmedText(requestId));
-	}
 
 	async rerunLastRequest(): Promise<void> {
 		if (this._readOnly || this.isTranscriptProgressActive || !this.viewModel || this.viewModel.model.isInputBlocked.get()) {
@@ -4041,120 +3745,6 @@ export class ChatWidget extends Disposable implements IChatWidget {
 		}
 		let result: ChatSendResult;
 		try {
-			// DSH 会话不走原生 chatService 的本地 agent 链路：它的内容由 `dsh` content provider
-			// 提供，发送必须交给该 provider 的会话对象（最终走 `DshChatSession.submit`）。
-			const target = await this._dshSubmitTarget(this.viewModel.sessionResource);
-			if (target.kind === 'unavailable') {
-				// 本该由 provider 发送却拿不到会话对象：保留草稿，明确报错，绝不改走原生链路。
-				if (transcriptContext) {
-					this.setTranscriptContext(transcriptContext);
-				}
-				this.notificationService.error(localize('chat.dsh.sessionUnavailable', "Cannot send: DSH session content is unavailable. The input was kept."));
-				return undefined;
-			}
-			if (target.kind === 'provider') {
-				// 一次提交从附件入库前就锁定：附件编码/上传、RPC 往返期间再按一次发送直接拒绝，
-				// 不会把同一份草稿发两遍。锁只覆盖 DSH 分支，释放前不会清空任何输入。
-				if (this._dshSubmitInFlight) {
-					return undefined;
-				}
-				this._dshSubmitInFlight = true;
-				// 这次发送发生时当前回合是否还在生成：Host 一律排队，界面据此给出「已入队」。
-				const wasGenerating = target.session.running?.() ?? this.viewModel.model.requestInProgress.get();
-				try {
-					// 本次提交归属：原始输入模型 + 发送时的文本 + 附件快照。
-					// Host 接受后只清这一份；期间用户改了草稿就保留用户的修改。
-					const ownedInputModel = this.viewModel?.model.inputModel;
-					const ownedSessionResource = this.viewModel?.sessionResource;
-					const ownedText = requestInputs.input;
-					const ownedAttachments = [...this.input.attachmentModel.attachments];
-					// 工作区 file/directory 条目改写成 DSH 的 `@path` mention，随提示文本下发。
-					// 它们不是附件：DSH 按引用语法解析，Host 不接收「原生文件对象」。
-					const roots = this.workspaceContextService.getWorkspace().folders.map(folder => folder.uri.fsPath);
-					const projected = projectDshReferences([...requestInputs.attachedContext.asArray(), ...resolvedImageVariables], roots);
-					const entries = projected.remaining;
-					const unsent = dshUnsentAttachmentNames(entries);
-					if (unsent.length > 0) {
-						if (transcriptContext) {
-							this.setTranscriptContext(transcriptContext);
-						}
-						this.notificationService.warn(localize(
-							'chat.dsh.unsentAttachments',
-							"DeepSeek Harness cannot carry these attachments: {0}. The input was kept and nothing was sent.",
-							unsent.join('、'),
-						));
-						return undefined;
-					}
-					const images = collectDshImageAttachments(entries);
-					const refs: DshIdeImageAttachmentRef[] = [...images.refs];
-					if (images.rejected.length > 0) {
-						// 尚未入库的图片先交给 Host 用官方 saveImages 入库，再随本条消息提交。
-						if (typeof target.session.saveImage !== 'function') {
-							if (transcriptContext) {
-								this.setTranscriptContext(transcriptContext);
-							}
-							this.notificationService.warn(localize(
-								'chat.dsh.unsupportedAttachments',
-								"This session can only send stored image attachments; the input was kept and nothing was sent.",
-							));
-							return undefined;
-						}
-						for (const entry of images.rejected) {
-							const bytes = imageBytesOf(entry as { readonly value?: unknown; readonly mimeType?: string; readonly name?: string });
-							const ref = bytes === undefined ? undefined : await target.session.saveImage(bytes.data, bytes.mediaType, (entry as { readonly name?: string }).name);
-							if (ref === undefined) {
-								if (transcriptContext) {
-									this.setTranscriptContext(transcriptContext);
-								}
-								const imageReason = target.session.imageFailure?.();
-								this.notificationService.warn(imageReason !== undefined && imageReason !== '' ? imageReason : localize(
-									'chat.dsh.imageNotStored',
-									"This image could not be stored in DeepSeek Harness; the input was kept and nothing was sent.",
-								));
-								return undefined;
-							}
-							refs.push(ref);
-						}
-					}
-					// 关联标识在附件入库前生成：重试/核对复用同一个值，Host 用同一个内核请求 id 结算。
-					const submitId = nextDshSubmitId();
-					let accepted: boolean;
-					try {
-						const submitText = projected.mentions.length === 0
-							? requestInputs.input
-							: `${requestInputs.input}${requestInputs.input === '' ? '' : '\n'}${projected.mentions.join(' ')}`;
-						accepted = await target.session.submit(submitText, refs, submitId);
-					} catch (error) {
-						// 断线/超时这类「不知道 Host 有没有收到」的失败：保留草稿，明确标记待确认。
-						// 不能当成「没发出」静默重试，否则同一句话可能进队列两次。
-						this.reportDshSubmitUnconfirmed(submitId, error);
-						return undefined;
-					}
-					if (!accepted) {
-						if (transcriptContext) {
-							this.setTranscriptContext(transcriptContext);
-						}
-						const reason = target.session.submitFailure?.();
-						this.notificationService.warn(reason !== undefined && reason !== ''
-							? reason
-							: localize('chat.dsh.submitFailed', "Send failed. The input was kept."));
-						return undefined;
-					}
-					this._acceptDshSubmission(requestInputs.input, isUserQuery, submittedWithImage, options, ownedInputModel, ownedText, ownedAttachments, ownedSessionResource);
-					// Host 的 submit 固定走 queue：生成期间再发一条是排队，不是打断。
-					// 原生面板没有 DSH 队列条目，所以在这里明确说一句，避免「按下去了没反应」。
-					if (wasGenerating) {
-						this.notificationService.info(localize(
-							'chat.dsh.queued',
-							"已加入队列：当前回合结束后发送。",
-						));
-					}
-					// 内容由 provider 的 history 推送，这里不再产出原生 response。
-					return undefined;
-				} finally {
-					this._dshSubmitInFlight = false;
-				}
-			}
 			result = await this.chatService.sendRequest(this.viewModel.sessionResource, requestInputs.input, {
 				onDidCreateResponse,
 				onDidExecuteSlashCommand: clearOwnedForkPromptInput,

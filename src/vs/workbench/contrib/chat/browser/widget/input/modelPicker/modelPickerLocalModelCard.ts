@@ -27,8 +27,8 @@ import { IAccessibilityService } from '../../../../../../../platform/accessibili
 import { getLocalModelSafetyDisclosure, ILocalModelContextV1, ILocalModelFamilyV1, ILocalModelLoadV1, ILocalModelMemoryWarningV1, ILocalModelOperationV1, ILocalModelStatusV1 } from '../../../../../../../platform/chatContracts/common/localModel.js';
 import { IOpenerService } from '../../../../../../../platform/opener/common/opener.js';
 import { defaultButtonStyles } from '../../../../../../../platform/theme/browser/defaultStyles.js';
-import { getLocalModelErrorActionLabel } from '../../../agentSessions/agentHost/localModelErrorActions.js';
-import { buildLocalModelSetUpConsent, formatLocalModelBytes, formatLocalModelDuration, getLocalModelDrainingStreams, getLocalModelLoad, getLocalModelLoadProgress, getLocalModelLoadStepKey, getLocalModelSetUpAgreement, ILocalModelLicenseLink, ILocalModelSetUpConsent, isLocalModelReload, LocalModelEntryPath, LocalModelLoadTicker } from '../../../agentSessions/agentHost/localModelSetupFlow.js';
+import { getLocalModelErrorActionLabel } from './localModelErrorActions.js';
+import { buildLocalModelSetUpConsent, formatLocalModelBytes, formatLocalModelDuration, getLocalModelDrainingStreams, getLocalModelLoad, getLocalModelLoadProgress, getLocalModelLoadStepKey, getLocalModelSetUpAgreement, ILocalModelLicenseLink, ILocalModelSetUpConsent, isLocalModelReload, LocalModelEntryPath, LocalModelLoadTicker } from './localModelSetupFlow.js';
 import { getLocalModelServerStopId } from '../../../../../../services/agentHost/common/localModelService.js';
 import { createModelCardChoiceControl, IModelCardChoice } from './modelPickerCard.js';
 import { createMessageBanner } from './modelPickerHover.js';

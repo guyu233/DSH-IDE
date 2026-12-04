@@ -54,10 +54,8 @@ import { AICustomizationListWidget } from './aiCustomizationListWidget.js';
 import { IAICustomizationListItem } from './aiCustomizationItemSource.js';
 import { IAICustomizationItemsModel, ITEMS_MODEL_SECTIONS } from './aiCustomizationItemsModel.js';
 import { renderCustomizationMarketplaceIcon } from './aiCustomizationPresentation.js';
-import { McpListWidget } from './mcpListWidget.js';
 import { PluginListWidget } from './pluginListWidget.js';
 import { ToolsListWidget } from './toolsListWidget.js';
-import { AGENT_HOST_COPILOT_CLI_SESSION_TYPE } from '../agentSessions/agentHost/agentHostToolSetEnablementService.js';
 import {
 	AI_CUSTOMIZATION_MANAGEMENT_EDITOR_ID,
 	AI_CUSTOMIZATION_MANAGEMENT_SIDEBAR_WIDTH_KEY,
@@ -75,7 +73,7 @@ import {
 import { skillIcon } from './aiCustomizationIcons.js';
 import { ChatModelsWidget } from '../chatManagement/chatModelsWidget.js';
 import { IChatWidgetService } from '../chat.js';
-import { AgentSessionProviders } from '../agentSessions/agentSessions.js';
+import { AgentSessionProviders } from '../../common/agentSessionProviders.js';
 import { PromptsType, Target } from '../../common/promptSyntax/promptTypes.js';
 import { CustomizationMigration, CustomizationMigrationCandidate, CustomizationMigrationType, FileCustomizationMigrationFailureReason, getCustomizationMigrationTargetType, getMcpServerCustomizationMigrationCandidateKey, ICustomizationMigrationService, IMcpServerCustomizationMigrationCandidate, IMcpServerCustomizationMigrationExclusion, IMcpServerCustomizationMigrationResult, IPluginMarketplaceCustomizationMigrationCandidate, IPluginMarketplaceCustomizationMigrationResult, isFileCustomizationMigrationCandidate, isMcpServerCustomizationMigrationCandidate, isPluginMarketplaceCustomizationMigrationCandidate, MigratableConfiguration } from '../../common/promptSyntax/service/customizationMigrationService.js';
 import { ICustomizationMigrationTelemetryService } from '../../common/promptSyntax/service/customizationMigrationTelemetryService.js';
@@ -89,7 +87,7 @@ import { showConfigureHooksQuickPick } from '../promptSyntax/hookActions.js';
 import { resolveWorkspaceTargetDirectory, resolveUserTargetDirectory, CustomizationLocationPicker } from './customizationCreatorService.js';
 import { ICommandService } from '../../../../../platform/commands/common/commands.js';
 import { AICustomizationSources, IAICustomizationWorkspaceService } from '../../common/aiCustomizationWorkspaceService.js';
-import { isAgentHostTarget, isRemoteAgentHostTarget } from '../../common/chatSessionsService.js';
+import { isAgentHostTarget, isRemoteAgentHostTarget, SessionType } from '../../common/chatSessionsService.js';
 import { hasReadableCustomizationContent } from '../../../../../platform/chatContracts/common/agentHostCustomizationUri.js';
 import { CodeEditorWidget } from '../../../../../editor/browser/widget/codeEditor/codeEditorWidget.js';
 import { DomScrollableElement } from '../../../../../base/browser/ui/scrollbar/scrollableElement.js';
@@ -111,13 +109,10 @@ import { getDefaultHoverDelegate } from '../../../../../base/browser/ui/hover/ho
 import { ScrollbarVisibility } from '../../../../../base/common/scrollable.js';
 import { AgentPluginItemKind, IAgentPluginItem } from '../agentPluginEditor/agentPluginItems.js';
 import { IAgentPluginService } from '../../common/plugins/agentPluginService.js';
-import { createWorkbenchMcpServerDetailInput, EmbeddedMcpServerDetail, IMcpServerDetailInput, isMcpServerDetailMigratable } from './embeddedMcpServerDetail.js';
 import { EmbeddedAgentPluginDetail } from './embeddedAgentPluginDetail.js';
 import { EmbeddedConnectorDetail } from './embeddedConnectorDetail.js';
 import { ICopilotConnector, ICopilotConnectorsService } from './copilotConnectorsService.js';
 import { EmbeddedMarketplaceDetail } from './embeddedMarketplaceDetail.js';
-import { IMcpService, IMcpWorkbenchService, type IWorkbenchMcpServer, McpServerInstallState } from '../../../mcp/common/mcpTypes.js';
-import { IAgentHostCustomizationService } from '../agentSessions/agentHost/agentHostCustomizationService.js';
 import { ICustomizationHarnessService, type ICustomizationSourceFolder } from '../../common/customizationHarnessService.js';
 import { ChatConfiguration } from '../../common/constants.js';
 import { AICustomizationWelcomePage, type ICustomizationMarketplaceOrigin, type ICustomizationMigrationCategorySummary, type IInstalledCustomizationTarget } from './aiCustomizationWelcomePage.js';
@@ -362,12 +357,10 @@ export class AICustomizationManagementEditor extends EditorPane {
 	private contentContainer!: HTMLElement;
 	private listWidget!: AICustomizationListWidget;
 	private listWidgetSectionLoad: Promise<void> = Promise.resolve();
-	private mcpListWidget: McpListWidget | undefined;
 	private pluginListWidget: PluginListWidget | undefined;
 	private modelsWidget: ChatModelsWidget | undefined;
 	private toolsListWidget: ToolsListWidget | undefined;
 	private promptsContentContainer!: HTMLElement;
-	private mcpContentContainer: HTMLElement | undefined;
 	private pluginContentContainer: HTMLElement | undefined;
 	private modelsContentContainer: HTMLElement | undefined;
 	private toolsContentContainer: HTMLElement | undefined;
@@ -419,7 +412,7 @@ export class AICustomizationManagementEditor extends EditorPane {
 	private editorReturnViewMode: 'list' | 'migration' = 'list';
 	private customizationDetailOrigin: CustomizationDetailOrigin | undefined;
 	private currentModelRef: IReference<IResolvedTextEditorModel> | undefined;
-	private viewMode: 'list' | 'migration' | 'editor' | 'marketplaceDetail' | 'mcpDetail' | 'connectorDetail' | 'pluginDetail' = 'list';
+	private viewMode: 'list' | 'migration' | 'editor' | 'marketplaceDetail' | 'connectorDetail' | 'pluginDetail' = 'list';
 	private migrationContentContainer: HTMLElement | undefined;
 	private migrationDashboardContainer: HTMLElement | undefined;
 	private migrationDashboardScrollable: DomScrollableElement | undefined;
@@ -435,18 +428,6 @@ export class AICustomizationManagementEditor extends EditorPane {
 	private readonly recentlyMigratedCustomizationItems = new Set<string>();
 	private selectedCustomizationMigrationTargets = new Map<string, ICustomizationSourceFolder>();
 	private readonly explicitlySelectedCustomizationMigrationTargets = new Set<string>();
-
-	// Embedded MCP server detail view
-	private mcpDetailContainer: HTMLElement | undefined;
-	private embeddedMcpDetail: EmbeddedMcpServerDetail | undefined;
-	private mcpDetailScrollable: DomScrollableElement | undefined;
-	private mcpDetailInput: IMcpServerDetailInput | undefined;
-	private mcpDetailBackButton: HTMLButtonElement | undefined;
-	private mcpDetailBackHover: IManagedHover | undefined;
-	private mcpDetailOrigin: CustomizationDetailBaseOrigin | undefined;
-	private mcpMigrationDetailActions: IMigrationDetailActions | undefined;
-	private readonly mcpDetailDisposables = this._register(new DisposableStore());
-	private readonly mcpDetailScrollUpdate = this._register(new MutableDisposable());
 
 	// Embedded connector detail view
 	private connectorDetailContainer: HTMLElement | undefined;
@@ -538,9 +519,6 @@ export class AICustomizationManagementEditor extends EditorPane {
 		@IViewsService private readonly viewsService: IViewsService,
 		@ILabelService private readonly labelService: ILabelService,
 		@IAICustomizationItemsModel private readonly itemsModel: IAICustomizationItemsModel,
-		@IMcpService private readonly mcpService: IMcpService,
-		@IMcpWorkbenchService private readonly mcpWorkbenchService: IMcpWorkbenchService,
-		@IAgentHostCustomizationService private readonly agentHostCustomizationService: IAgentHostCustomizationService,
 		@ICustomizationMigrationTelemetryService private readonly customizationMigrationTelemetryService: ICustomizationMigrationTelemetryService,
 		@IEditorService private readonly editorService: IEditorService,
 		@ICustomizationMarketplaceService private readonly marketplaceService: ICustomizationMarketplaceService,
@@ -581,7 +559,6 @@ export class AICustomizationManagementEditor extends EditorPane {
 			[AICustomizationManagementSection.Instructions]: { label: localize('instructions', "Instructions"), description: localize('instructionsDesc', "Set always-on instructions that guide AI behavior across your workspace or user profile.") },
 			[AICustomizationManagementSection.Prompts]: { label: localize('prompts', "Prompts"), description: localize('promptsDesc', "Reusable prompt templates that can be invoked as slash commands.") },
 			[AICustomizationManagementSection.Hooks]: { label: localize('hooks', "Hooks"), description: localize('hooksDesc', "Configure automated actions triggered by events like saving files or running tasks.") },
-			[AICustomizationManagementSection.McpServers]: { label: localize('mcpServers', "MCP Servers"), description: localize('mcpServersDesc', "Connect external tool servers that extend AI capabilities with custom tools and data sources.") },
 			[AICustomizationManagementSection.Plugins]: { label: localize('plugins', "Plugins"), description: localize('pluginsDesc', "Install and manage agent plugins that add additional tools, skills, and integrations.") },
 			[AICustomizationManagementSection.Models]: { label: localize('models', "Models"), description: localize('modelsDesc', "Configure and manage language models available for use.") },
 			[AICustomizationManagementSection.Tools]: { label: localize('tools', "Tools"), description: localize('toolsDesc', "Enable or disable groups of language model tools available to chat.") },
@@ -657,9 +634,6 @@ export class AICustomizationManagementEditor extends EditorPane {
 				if (height !== undefined) {
 					if (this.promptsContentContainer?.style.display !== 'none') {
 						this.listWidget.layout(height - 8, width - 16);
-					}
-					if (this.mcpContentContainer?.style.display !== 'none') {
-						this.mcpListWidget?.layout(height - 8, width - 16);
 					}
 					if (this.pluginContentContainer?.style.display !== 'none') {
 						this.pluginListWidget?.layout(height - 8, width - 16);
@@ -1134,16 +1108,7 @@ export class AICustomizationManagementEditor extends EditorPane {
 			this.promptsService.onDidChangeInstructions,
 			this.promptsService.onDidChangeAgentInstructions,
 		)(() => this.refreshCustomizationMigrationInfoFromPromptChange()));
-		this.editorDisposables.add(this.agentHostCustomizationService.onDidChangeCustomizations(() => this.refreshCustomizationMigrationInfoFromMcpChange()));
-		this.editorDisposables.add(Event.any(this.mcpWorkbenchService.onChange, this.mcpWorkbenchService.onReset)(() => this.refreshCustomizationMigrationInfoFromMcpChange()));
 		this.editorDisposables.add(this.customizationMigrationService.onDidChangePluginMarketplaces(() => this.refreshCustomizationMigrationInfoFromPromptChange()));
-		this.editorDisposables.add(autorun(reader => {
-			for (const server of this.mcpService.servers.read(reader)) {
-				server.enablement.read(reader);
-				server.readDefinitions().read(reader);
-			}
-			this.refreshCustomizationMigrationInfoFromMcpChange();
-		}));
 		this.registerCustomizationMigrationSessionRefresh();
 
 		// Container for prompts-based content (Agents, Skills, Instructions, Prompts)
@@ -1196,44 +1161,9 @@ export class AICustomizationManagementEditor extends EditorPane {
 			}));
 		}
 
-		// Container for MCP content
-		if (hasSections.has(AICustomizationManagementSection.McpServers)) {
-			this.mcpContentContainer = DOM.append(contentInner, $('.mcp-content-container'));
-			this.mcpListWidget = this.editorDisposables.add(this.instantiationService.createInstance(McpListWidget));
-			this.mcpListWidget.setMcpServerMigrationCandidates(this.getMcpServerMigrationCandidates());
-			this.mcpListWidget.setCloseCustomizationEditor(async () => {
-				if (this.input) {
-					await this.group.closeEditor(this.input);
-				}
-			});
-			this.mcpContentContainer.appendChild(this.mcpListWidget.element);
-
-			// Embedded MCP server detail view
-			this.mcpDetailContainer = DOM.append(contentInner, $('.mcp-detail-container'));
-
-			this.editorDisposables.add(this.mcpListWidget.onDidSelectServer(server => {
-				this.showEmbeddedMcpDetail(server);
-			}));
-
-			this.editorDisposables.add(this.mcpListWidget.onDidUpdateServerDetail(() => this.refreshEmbeddedMcpDetail()));
-
-			this.editorDisposables.add(this.mcpListWidget.onDidRequestShowPlugin(item => {
-				this.showPluginDetail(item);
-			}));
-
-			this.connectorDetailContainer = DOM.append(contentInner, $('.connector-detail-container'));
-			this.createEmbeddedConnectorDetail();
-			this.editorDisposables.add(this.mcpListWidget.onDidSelectConnector(connector => {
-				this.showEmbeddedConnectorDetail(connector);
-			}));
-
-			this.editorDisposables.add(this.mcpListWidget.onDidRequestOpenMigrations(() => {
-				void this.startCustomizationMigration(CustomizationMigrationCategoryId.McpServers);
-			}));
-			this.editorDisposables.add(this.mcpListWidget.onDidRequestBrowse(() => {
-				this.selectSection(AICustomizationManagementSection.McpServers, { showMarketplace: true });
-			}));
-		}
+		// Connector detail (MCP Servers list UI removed; Host owns MCP).
+		this.connectorDetailContainer = DOM.append(contentInner, $('.connector-detail-container'));
+		this.createEmbeddedConnectorDetail();
 
 		// Container for Plugins content
 		if (hasSections.has(AICustomizationManagementSection.Plugins)) {
@@ -1257,16 +1187,10 @@ export class AICustomizationManagementEditor extends EditorPane {
 		if (hasSections.has(AICustomizationManagementSection.Tools)) {
 			this.toolsContentContainer = DOM.append(contentInner, $('.tools-content-container'));
 			// Tools customizations only target the agent host (Copilot CLI), in both windows.
-			this.toolsListWidget = this.editorDisposables.add(this.instantiationService.createInstance(ToolsListWidget, AGENT_HOST_COPILOT_CLI_SESSION_TYPE));
+			this.toolsListWidget = this.editorDisposables.add(this.instantiationService.createInstance(ToolsListWidget, SessionType.AgentHostCopilot));
 			this.toolsListWidget.setCloseCustomizationEditor(() => this.closeCustomizationEditor());
 			this.toolsContentContainer.appendChild(this.toolsListWidget.element);
 
-			this.editorDisposables.add(this.toolsListWidget.onDidSelectServer(server => {
-				this.showEmbeddedMcpDetail(server);
-			}));
-			this.editorDisposables.add(this.toolsListWidget.onDidRequestShowPlugin(item => {
-				this.showPluginDetail(item);
-			}));
 		}
 
 		for (const section of this.workspaceService.managementSections) {
@@ -1292,12 +1216,6 @@ export class AICustomizationManagementEditor extends EditorPane {
 				this.updateSectionCount(this.selectedSection, count);
 			}
 		}));
-		if (this.mcpListWidget) {
-			this.editorDisposables.add(this.mcpListWidget.onDidChangeItemCount(count => {
-				this.updateSectionCount(AICustomizationManagementSection.McpServers, count);
-			}));
-			this.mcpListWidget.fireItemCount();
-		}
 		if (this.pluginListWidget) {
 			const pluginCount = this.itemsModel.getPluginCount();
 			this.editorDisposables.add(autorun(reader => {
@@ -1343,12 +1261,6 @@ export class AICustomizationManagementEditor extends EditorPane {
 	}
 
 	private refreshCustomizationMigrationInfoFromPromptChange(): void {
-		if (!this.customizationMigrationWritesInProgress) {
-			void this.refreshCustomizationMigrationInfo();
-		}
-	}
-
-	private refreshCustomizationMigrationInfoFromMcpChange(): void {
 		if (!this.customizationMigrationWritesInProgress) {
 			void this.refreshCustomizationMigrationInfo();
 		}
@@ -1524,8 +1436,6 @@ export class AICustomizationManagementEditor extends EditorPane {
 		this.mcpServerMigrationExclusions = mcpServerMigrationExclusions;
 		this.pluginMarketplaceMigrationDiscoveryError = pluginMarketplaceMigrationDiscoveryError;
 		this.customizationMigrationTargetFoldersByType = targetFoldersByType;
-		this.mcpListWidget?.setMcpServerMigrationCandidates(this.getMcpServerMigrationCandidates());
-		this.refreshMcpDetailMigrationState();
 		this.customizationMigrationResultsSettled = true;
 		this.reconcileCustomizationMigrationTargets();
 		this.refreshCustomizationMigrationUi();
@@ -2206,30 +2116,7 @@ export class AICustomizationManagementEditor extends EditorPane {
 			);
 			return;
 		}
-		if (!item.mcpServerId) {
-			return;
-		}
-
-		const workbenchServer = this.mcpWorkbenchService.local.find(server =>
-			server.name === item.label
-			&& server.local !== undefined
-			&& isEqual(server.local.mcpResource, item.resource)
-		);
-		const detail: IMcpServerDetailInput = workbenchServer
-			? {
-				...createWorkbenchMcpServerDetailInput(workbenchServer),
-				compatibilityId: item.mcpServerId,
-				source: { uri: item.resource },
-			}
-			: {
-				id: item.mcpServerId,
-				name: item.label,
-				label: item.label,
-				installState: McpServerInstallState.Installed,
-				compatibilityId: item.mcpServerId,
-				source: { uri: item.resource },
-			};
-		await this.showEmbeddedMcpDetail(detail, { kind: 'migration' }, { item, storage });
+		// DSH-IDE: MCP detail editor removed; Host owns MCP.
 	}
 
 	private setMigrationDashboardItemSelected(item: ICustomizationMigrationDashboardItem, selected: boolean): void {
@@ -2287,7 +2174,7 @@ export class AICustomizationManagementEditor extends EditorPane {
 		return {
 			isMigratable: match !== undefined,
 			canMigrate: match !== undefined && !this.customizationMigrationInProgress,
-			canDelete: (match !== undefined && isFileCustomizationMigrationCandidate(match.candidate)) || this.findMigrationMcpWorkbenchServer(item) !== undefined,
+			canDelete: match !== undefined && isFileCustomizationMigrationCandidate(match.candidate),
 		};
 	}
 
@@ -2305,34 +2192,7 @@ export class AICustomizationManagementEditor extends EditorPane {
 		if (match && isFileCustomizationMigrationCandidate(match.candidate)) {
 			return this.deleteCustomizationFile(match.candidate);
 		}
-		const mcpServer = this.findMigrationMcpWorkbenchServer(item);
-		return mcpServer ? this.deleteMigrationMcpServer(item.label, mcpServer) : false;
-	}
-
-	private findMigrationMcpWorkbenchServer(item: ICustomizationMigrationDashboardItem) {
-		if (!item.mcpServerId || !item.resource) {
-			return undefined;
-		}
-		return this.mcpWorkbenchService.local.find(server =>
-			server.name === item.label
-			&& server.local !== undefined
-			&& isEqual(server.local.mcpResource, item.resource)
-		);
-	}
-
-	private async deleteMigrationMcpServer(label: string, server: IWorkbenchMcpServer): Promise<boolean> {
-		const confirmation = await this.dialogService.confirm({
-			message: localize('confirmDeleteMigrationMcpServer', "Delete MCP server '{0}'?", label),
-			detail: localize('confirmDeleteMigrationMcpServerDetail', "This removes the server from its current MCP configuration. This action cannot be undone."),
-			primaryButton: localize('delete', "Delete"),
-			type: 'warning',
-		});
-		if (!confirmation.confirmed) {
-			return false;
-		}
-		await this.mcpWorkbenchService.uninstall(server);
-		await this.refreshCustomizationMigrationInfo();
-		return true;
+		return false;
 	}
 
 	private async deleteCustomizationFile(customization: MigratableConfiguration): Promise<boolean> {
@@ -3143,8 +3003,6 @@ export class AICustomizationManagementEditor extends EditorPane {
 		}
 		if (this.isPromptsSection(origin.section)) {
 			this.listWidget?.focusSearch();
-		} else if (origin.section === AICustomizationManagementSection.McpServers) {
-			this.mcpListWidget?.focusSearch();
 		} else if (origin.section === AICustomizationManagementSection.Plugins) {
 			this.pluginListWidget?.focusSearch();
 		} else if (origin.section === AICustomizationManagementSection.Tools) {
@@ -3182,9 +3040,6 @@ export class AICustomizationManagementEditor extends EditorPane {
 		}
 		if (this.viewMode === 'migration') {
 			this.viewMode = 'list';
-		}
-		if (this.viewMode === 'mcpDetail') {
-			this.goBackFromMcpDetail();
 		}
 		if (this.viewMode === 'connectorDetail') {
 			this.goBackFromConnectorDetail();
@@ -3229,9 +3084,6 @@ export class AICustomizationManagementEditor extends EditorPane {
 		if (this.viewMode === 'migration') {
 			this.viewMode = 'list';
 		}
-		if (this.viewMode === 'mcpDetail') {
-			this.goBackFromMcpDetail();
-		}
 		if (this.viewMode === 'connectorDetail') {
 			this.goBackFromConnectorDetail();
 		}
@@ -3272,9 +3124,7 @@ export class AICustomizationManagementEditor extends EditorPane {
 
 		// Move focus to the search input so keyboard users can immediately
 		// filter without extra Tab traversal (parity with mouse-click flow).
-		if (section === AICustomizationManagementSection.McpServers) {
-			this.mcpListWidget?.focusSearch();
-		} else if (section === AICustomizationManagementSection.Plugins) {
+		if (section === AICustomizationManagementSection.Plugins) {
 			this.pluginListWidget?.focusSearch();
 		} else if (section === AICustomizationManagementSection.Models) {
 			this.modelsWidget?.focusSearch();
@@ -3320,14 +3170,12 @@ export class AICustomizationManagementEditor extends EditorPane {
 		const isEditorMode = this.viewMode === 'editor';
 		const isMigrationMode = this.viewMode === 'migration';
 		const isMarketplaceDetailMode = this.viewMode === 'marketplaceDetail';
-		const isMcpDetailMode = this.viewMode === 'mcpDetail';
 		const isConnectorDetailMode = this.viewMode === 'connectorDetail';
 		const isPluginDetailMode = this.viewMode === 'pluginDetail';
-		const isDetailMode = isMarketplaceDetailMode || isMcpDetailMode || isConnectorDetailMode || isPluginDetailMode;
+		const isDetailMode = isMarketplaceDetailMode || isConnectorDetailMode || isPluginDetailMode;
 		const isWelcome = this.selectedSection === undefined;
 		const isPromptsSection = this.selectedSection !== undefined && this.isPromptsSection(this.selectedSection);
 		const isModelsSection = this.selectedSection === AICustomizationManagementSection.Models;
-		const isMcpSection = this.selectedSection === AICustomizationManagementSection.McpServers;
 		const isPluginsSection = this.selectedSection === AICustomizationManagementSection.Plugins;
 		const isToolsSection = this.selectedSection === AICustomizationManagementSection.Tools;
 
@@ -3358,13 +3206,6 @@ export class AICustomizationManagementEditor extends EditorPane {
 		}
 		if (this.modelsContentContainer) {
 			this.modelsContentContainer.style.display = !isEditorMode && !isMigrationMode && !isDetailMode && isModelsSection ? '' : 'none';
-		}
-		if (this.mcpContentContainer) {
-			this.mcpContentContainer.style.display = !isEditorMode && !isMigrationMode && !isDetailMode && isMcpSection ? '' : 'none';
-		}
-		this.mcpListWidget?.setVisible(!isEditorMode && !isMigrationMode && !isDetailMode && isMcpSection);
-		if (this.mcpDetailContainer) {
-			this.mcpDetailContainer.style.display = isMcpDetailMode ? '' : 'none';
 		}
 		if (this.connectorDetailContainer) {
 			this.connectorDetailContainer.style.display = isConnectorDetailMode ? '' : 'none';
@@ -3623,9 +3464,6 @@ export class AICustomizationManagementEditor extends EditorPane {
 		if (this.viewMode === 'migration') {
 			this.viewMode = 'list';
 		}
-		if (this.viewMode === 'mcpDetail') {
-			this.goBackFromMcpDetail();
-		}
 		if (this.viewMode === 'connectorDetail') {
 			this.goBackFromConnectorDetail();
 		}
@@ -3675,7 +3513,6 @@ export class AICustomizationManagementEditor extends EditorPane {
 			this.marketplaceDetailContainer.classList.toggle('narrow', width < 600);
 		}
 		this.scheduleDetailScrollableScan(this.marketplaceDetailScrollable, this.marketplaceDetailScrollUpdate);
-		this.scheduleDetailScrollableScan(this.mcpDetailScrollable, this.mcpDetailScrollUpdate);
 		this.scheduleDetailScrollableScan(this.pluginDetailScrollable, this.pluginDetailScrollUpdate);
 	}
 
@@ -3705,9 +3542,7 @@ export class AICustomizationManagementEditor extends EditorPane {
 			this.welcomePage?.focus();
 			return;
 		}
-		if (this.selectedSection === AICustomizationManagementSection.McpServers) {
-			this.mcpListWidget?.focusSearch();
-		} else if (this.selectedSection === AICustomizationManagementSection.Plugins) {
+		if (this.selectedSection === AICustomizationManagementSection.Plugins) {
 			this.pluginListWidget?.focusSearch();
 		} else if (this.selectedSection === AICustomizationManagementSection.Models) {
 			this.modelsWidget?.focusSearch();
@@ -3740,9 +3575,6 @@ export class AICustomizationManagementEditor extends EditorPane {
 			}
 			if (this.viewMode === 'migration') {
 				this.viewMode = 'list';
-			}
-			if (this.viewMode === 'mcpDetail') {
-				this.goBackFromMcpDetail();
 			}
 			if (this.viewMode === 'connectorDetail') {
 				this.goBackFromConnectorDetail();
@@ -3782,8 +3614,7 @@ export class AICustomizationManagementEditor extends EditorPane {
 		}
 		const type = section === AICustomizationManagementSection.Skills ? 'skill'
 			: section === AICustomizationManagementSection.Plugins ? 'plugin'
-				: section === AICustomizationManagementSection.McpServers ? 'mcp'
-					: undefined;
+				: undefined;
 		if (!type) {
 			return false;
 		}
@@ -3798,9 +3629,6 @@ export class AICustomizationManagementEditor extends EditorPane {
 		}
 		if (this.viewMode === 'editor') {
 			this.goBackToList();
-		}
-		if (this.viewMode === 'mcpDetail') {
-			this.goBackFromMcpDetail();
 		}
 		if (this.viewMode === 'connectorDetail') {
 			this.goBackFromConnectorDetail();
@@ -3846,8 +3674,6 @@ export class AICustomizationManagementEditor extends EditorPane {
 	public setSearchQuery(query: string): void {
 		if (this.selectedSection === undefined) {
 			this.welcomePage?.setSearchQuery(query);
-		} else if (this.selectedSection === AICustomizationManagementSection.McpServers) {
-			this.mcpListWidget?.setSearchQuery(query);
 		} else if (this.selectedSection === AICustomizationManagementSection.Plugins) {
 			this.pluginListWidget?.setSearchQuery(query);
 		} else if (this.selectedSection === AICustomizationManagementSection.Models) {
@@ -3882,6 +3708,9 @@ export class AICustomizationManagementEditor extends EditorPane {
 	}
 
 	public async revealInstalledCustomization(target: IInstalledCustomizationTarget): Promise<void> {
+		if (!target.section) {
+			return;
+		}
 		this.selectSection(target.section);
 		await this.listWidgetSectionLoad;
 		if (this.isPromptsSection(target.section) && target.uri) {
@@ -3889,16 +3718,14 @@ export class AICustomizationManagementEditor extends EditorPane {
 			return;
 		}
 
-		for (let attempt = 0; attempt < 10; attempt++) {
-			const revealed = target.section === AICustomizationManagementSection.Plugins && target.uri
-				? await this.pluginListWidget?.revealAndSelectItemByUri(target.uri)
-				: target.section === AICustomizationManagementSection.McpServers
-					? this.mcpListWidget?.revealAndSelectServer(target.mcpServerId, target.name, target.mcpConnectorName)
-					: true;
-			if (revealed !== false) {
-				return;
+		if (target.section === AICustomizationManagementSection.Plugins && target.uri) {
+			for (let attempt = 0; attempt < 10; attempt++) {
+				const revealed = await this.pluginListWidget?.revealAndSelectItemByUri(target.uri);
+				if (revealed !== false) {
+					return;
+				}
+				await timeout(100);
 			}
-			await timeout(100);
 		}
 	}
 
@@ -3913,7 +3740,6 @@ export class AICustomizationManagementEditor extends EditorPane {
 		if (!connector) {
 			return CopilotConnectorDetailOpenResult.NotFound;
 		}
-		this.selectSectionById(AICustomizationManagementSection.McpServers);
 		this.showEmbeddedConnectorDetail(connector);
 		return CopilotConnectorDetailOpenResult.Opened;
 	}
@@ -3922,9 +3748,7 @@ export class AICustomizationManagementEditor extends EditorPane {
 	 * Scrolls the active list widget so the last item is visible.
 	 */
 	public revealLastItem(): void {
-		if (this.selectedSection === AICustomizationManagementSection.McpServers) {
-			this.mcpListWidget?.revealLastItem();
-		} else if (this.selectedSection === AICustomizationManagementSection.Plugins) {
+		if (this.selectedSection === AICustomizationManagementSection.Plugins) {
 			this.pluginListWidget?.revealLastItem();
 		} else {
 			this.listWidget.revealLastItem();
@@ -5048,123 +4872,6 @@ export class AICustomizationManagementEditor extends EditorPane {
 
 	//#endregion
 
-	//#region Embedded MCP Server Detail
-
-	private createEmbeddedMcpDetail(): void {
-		if (!this.mcpDetailContainer) {
-			return;
-		}
-
-		const detailBody = $('.mcp-detail-editor-container');
-		this.mcpDetailScrollable = this.editorDisposables.add(new DomScrollableElement(detailBody, {
-			horizontal: ScrollbarVisibility.Hidden,
-			vertical: ScrollbarVisibility.Auto,
-			useShadows: false,
-		}));
-		const scrollableNode = this.mcpDetailScrollable.getDomNode();
-		scrollableNode.classList.add('mcp-detail-editor-scrollable');
-		this.mcpDetailContainer.appendChild(scrollableNode);
-		const resizeObserver = this.editorDisposables.add(new DOM.DisposableResizeObserver(
-			'AICustomizationManagementEditor.mcpDetailScrollable',
-			() => this.scheduleDetailScrollableScan(this.mcpDetailScrollable, this.mcpDetailScrollUpdate),
-			DOM.getWindow(scrollableNode),
-		));
-		this.editorDisposables.add(resizeObserver.observe(scrollableNode));
-
-		this.embeddedMcpDetail = this.editorDisposables.add(this.instantiationService.createInstance(EmbeddedMcpServerDetail, detailBody, {
-			openMigrationPage: () => void this.startCustomizationMigration(CustomizationMigrationCategoryId.McpServers),
-		}));
-		const firstTitleAction = this.embeddedMcpDetail.titleActions.firstChild;
-		this.mcpMigrationDetailActions = this.createMigrationDetailActions(this.embeddedMcpDetail.titleActions);
-		if (firstTitleAction) {
-			this.embeddedMcpDetail.titleActions.insertBefore(this.mcpMigrationDetailActions.delete.element, firstTitleAction);
-			this.embeddedMcpDetail.titleActions.insertBefore(this.mcpMigrationDetailActions.migrate.element, firstTitleAction);
-		}
-		this.editorDisposables.add(this.embeddedMcpDetail.onDidChangeContent(() => {
-			this.scheduleDetailScrollableScan(this.mcpDetailScrollable, this.mcpDetailScrollUpdate);
-		}));
-
-		// Back button rendered into the detail's leading slot
-		const backButton = DOM.append(this.embeddedMcpDetail.leadingSlot, $<HTMLButtonElement>('button.editor-back-button'));
-		this.mcpDetailBackButton = backButton;
-		backButton.setAttribute('type', 'button');
-		backButton.setAttribute('aria-label', localize('backToCustomizationDiscovery', "Back to Browse"));
-		this.mcpDetailBackHover = this.editorDisposables.add(this.hoverService.setupManagedHover(getDefaultHoverDelegate('element'), backButton, localize('backToCustomizationDiscoveryTooltip', "Back to Browse")));
-		const backIconEl = DOM.append(backButton, $(`.codicon.codicon-${Codicon.arrowLeft.id}.editor-action-button-icon`));
-		backIconEl.setAttribute('aria-hidden', 'true');
-		this.editorDisposables.add(DOM.addDisposableListener(backButton, 'click', () => {
-			this.goBackFromMcpDetail();
-		}));
-	}
-
-	private async showEmbeddedMcpDetail(server: IMcpServerDetailInput, origin: CustomizationDetailBaseOrigin = this.getCurrentDetailBaseOrigin(), migrationDetail?: IMigrationDetailContext): Promise<void> {
-		if (!this.embeddedMcpDetail) {
-			this.createEmbeddedMcpDetail();
-		}
-		if (!this.embeddedMcpDetail) {
-			return;
-		}
-
-		this.mcpDetailOrigin = origin;
-		this.currentMigrationDetail = migrationDetail;
-		this.viewMode = 'mcpDetail';
-		this.mcpDetailInput = server;
-		this.updateContentVisibility();
-
-		this.mcpDetailDisposables.clear();
-		this.embeddedMcpDetail.setInput(server);
-		this.mcpDetailScrollable?.setScrollPosition({ scrollTop: 0 });
-		this.mcpDetailScrollable?.scanDomNode();
-		const label = this.getDetailOriginLabel(origin);
-		this.mcpDetailBackButton?.setAttribute('aria-label', label);
-		this.mcpDetailBackHover?.update(label);
-		this.refreshMcpDetailMigrationState();
-		this.updateMigrationDetailActions();
-		void this.refreshCustomizationMigrationInfo();
-
-		if (this.dimension) {
-			this.layout(this.dimension);
-		}
-		this.mcpDetailBackButton?.focus();
-	}
-
-	private goBackFromMcpDetail(): void {
-		const origin = this.mcpDetailOrigin;
-		this.mcpDetailOrigin = undefined;
-		this.currentMigrationDetail = undefined;
-		this.mcpDetailDisposables.clear();
-		this.mcpDetailInput = undefined;
-		this.embeddedMcpDetail?.clearInput();
-		this.updateMigrationDetailActions();
-		void this.restoreDetailOrigin(origin);
-	}
-
-	/** Keeps an open MCP detail in sync when the agent host reports new metadata for its server. */
-	private refreshEmbeddedMcpDetail(): void {
-		const current = this.mcpDetailInput;
-		if (!current || !this.embeddedMcpDetail || this.viewMode !== 'mcpDetail') {
-			return;
-		}
-		const updated = this.mcpListWidget?.getUpdatedServerDetail(current.id);
-		if (!updated) {
-			return;
-		}
-		this.mcpDetailInput = updated;
-		this.embeddedMcpDetail.updateInput(updated);
-	}
-
-	private refreshMcpDetailMigrationState(): void {
-		if (!this.mcpDetailInput || !this.embeddedMcpDetail || this.viewMode !== 'mcpDetail') {
-			return;
-		}
-		this.embeddedMcpDetail.setMigratable(isMcpServerDetailMigratable(this.mcpDetailInput, this.getMcpServerMigrationCandidates()));
-	}
-
-	private getMcpServerMigrationCandidates(): readonly IMcpServerCustomizationMigrationCandidate[] {
-		return (this.customizationsByMigrationCategory.get(CustomizationMigrationCategoryId.McpServers) ?? [])
-			.filter(isMcpServerCustomizationMigrationCandidate);
-	}
-
 	private createMigrationDetailActions(parent: HTMLElement): IMigrationDetailActions {
 		const deleteAction = this.editorDisposables.add(new Button(parent, {
 			...defaultButtonStyles,
@@ -5202,7 +4909,6 @@ export class AICustomizationManagementEditor extends EditorPane {
 
 	private updateMigrationDetailActions(): void {
 		this.updateMigrationDetailActionButtons(this.editorMigrationDetailActions, this.viewMode === 'editor' ? this.currentMigrationDetail : undefined);
-		this.updateMigrationDetailActionButtons(this.mcpMigrationDetailActions, this.viewMode === 'mcpDetail' ? this.currentMigrationDetail : undefined);
 	}
 
 	private updateMigrationDetailWarning(): void {
@@ -5267,8 +4973,8 @@ export class AICustomizationManagementEditor extends EditorPane {
 		const backButton = DOM.append(this.embeddedConnectorDetail.leadingSlot, $<HTMLButtonElement>('button.editor-back-button'));
 		this.connectorDetailBackButton = backButton;
 		backButton.type = 'button';
-		backButton.setAttribute('aria-label', localize('backToMcpServersList', "Back to MCP servers"));
-		this.editorDisposables.add(this.hoverService.setupManagedHover(getDefaultHoverDelegate('element'), backButton, localize('backToMcpServersListTooltip', "Back to MCP servers")));
+		backButton.setAttribute('aria-label', localize('backToBrowse', "Back to Browse"));
+		this.editorDisposables.add(this.hoverService.setupManagedHover(getDefaultHoverDelegate('element'), backButton, localize('backToBrowseTooltip', "Back to Browse")));
 		const backIcon = DOM.append(backButton, $(`.codicon.codicon-${Codicon.arrowLeft.id}`));
 		backIcon.setAttribute('aria-hidden', 'true');
 		this.editorDisposables.add(DOM.addDisposableListener(backButton, 'click', () => this.goBackFromConnectorDetail()));
@@ -5294,7 +5000,6 @@ export class AICustomizationManagementEditor extends EditorPane {
 		if (this.dimension) {
 			this.layout(this.dimension);
 		}
-		this.mcpListWidget?.focusSearch();
 	}
 
 	//#endregion

@@ -16,6 +16,7 @@ import { IInstantiationService, ServicesAccessor } from '../../../../platform/in
 import { IWorkbenchContribution } from '../../../common/contributions.js';
 import { IChatWidget, IChatWidgetService } from '../../chat/browser/chat.js';
 import { ChatContextPick, IChatContextPicker, IChatContextPickerItem, IChatContextPickService } from '../../chat/browser/attachments/chatContextPickService.js';
+import { ChatContextKeys } from '../../chat/common/actions/chatContextKeys.js';
 import { IChatRequestFileEntry, IChatRequestVariableEntry, IDebugVariableEntry } from '../../chat/common/attachments/chatVariableEntries.js';
 import { IDebugService, IExpression, IScope, IStackFrame, State } from '../common/debug.js';
 import { Variable } from '../common/debugModel.js';
@@ -275,10 +276,30 @@ function createDebugVariableEntry(expression: IExpression): IDebugVariableEntry 
 	};
 }
 
-function createPausedLocationEntry(stackFrame: IStackFrame): IChatRequestFileEntry {
+/**
+ * Creates the chat attachment for the location the debugger is paused at.
+ */
+export function createPausedLocationEntry(stackFrame: IStackFrame): IChatRequestFileEntry {
 	const uri = stackFrame.source.uri;
+	if (stackFrame.range.startLineNumber < 1) {
+		// Debug adapters report line 0 when they don't know where the frame is paused.
+		// Attach the file without a range so the model isn't pointed at the wrong line.
+		const frameDescription = stackFrame.name ? ` in "${stackFrame.name}"` : '';
+		return {
+			kind: 'file',
+			value: uri,
+			id: `debug-paused-location:${uri.toString()}`,
+			name: basename(uri),
+			modelDescription: `The debugger is currently paused somewhere in this file${frameDescription}. The debug adapter did not report the line it is paused on.`,
+		};
+	}
+
 	let range = Range.lift(stackFrame.range);
-	if (range.isEmpty()) {
+	if (range.startColumn < 1) {
+		// Debug adapters report column 0 when they don't know it. Attach the whole line
+		// instead, since chat participants can't handle a range with a zero position.
+		range = new Range(range.startLineNumber, 1, range.startLineNumber + 1, 1);
+	} else if (range.isEmpty()) {
 		range = range.setEndPosition(range.startLineNumber + 1, 1);
 	}
 
@@ -361,6 +382,7 @@ registerAction2(class extends Action2 {
 				id: MenuId.DebugVariablesContext,
 				group: 'z_commands',
 				order: 110,
+				when: ChatContextKeys.enabled
 			}
 		});
 	}
@@ -396,6 +418,7 @@ registerAction2(class extends Action2 {
 				id: MenuId.DebugWatchContext,
 				group: 'z_commands',
 				order: 110,
+				when: ChatContextKeys.enabled
 			}
 		});
 	}
@@ -428,6 +451,7 @@ registerAction2(class extends Action2 {
 				id: MenuId.DebugScopesContext,
 				group: 'z_commands',
 				order: 1,
+				when: ChatContextKeys.enabled
 			}
 		});
 	}

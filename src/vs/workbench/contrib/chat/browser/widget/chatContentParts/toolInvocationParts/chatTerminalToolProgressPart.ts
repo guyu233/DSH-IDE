@@ -67,7 +67,7 @@ import { asCssVariable } from '../../../../../../../platform/theme/common/colorU
 import { CommandsRegistry } from '../../../../../../../platform/commands/common/commands.js';
 import { IEditorService } from '../../../../../../services/editor/common/editorService.js';
 import { Link } from '../../../../../../../platform/opener/browser/link.js';
-import { ChatTerminalOutputResource, IChatTerminalOutputTextModelService } from '../../../agentSessions/agentHost/chatTerminalOutputTextModelContentProvider.js';
+import { ChatTerminalOutputResource, IChatTerminalOutputTextModelService } from '../../../accessibility/chatTerminalOutputTextModelContentProvider.js';
 
 /**
  * Minimum number of rows to display in the terminal output view.

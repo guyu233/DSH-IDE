@@ -2,6 +2,21 @@
 **/extensions/**/*.d.ts
 **/extensions/**/build/**
 **/extensions/**/colorize-fixtures/**
+**/extensions/copilot/coverage/**
+**/extensions/copilot/.esbuild/**
+**/extensions/copilot/.simulation/**
+**/extensions/copilot/.eslintplugin/**
+**/extensions/copilot/chat-lib/**
+**/extensions/copilot/test/simulation/fixtures/**
+**/extensions/copilot/src/util/vs/**
+**/extensions/copilot/src/platform/parser/test/node/fixtures/**
+**/extensions/copilot/src/extension/test/node/fixtures/**
+**/extensions/copilot/src/extension/prompts/node/test/fixtures/**
+**/extensions/copilot/src/extension/typescriptContext/serverPlugin/fixtures/**
+**/extensions/copilot/src/extension/typescriptContext/serverPlugin/lib/**
+**/extensions/copilot/src/extension/typescriptContext/serverPlugin/dist/**
+**/extensions/copilot/src/extension/completions-core/**/testdata/*
+**/extensions/copilot/.vscode/extensions/test-extension/dist/**
 **/extensions/css-language-features/server/test/pathCompletionFixtures/**
 **/extensions/html-language-features/server/lib/jquery.d.ts
 **/extensions/html-language-features/server/src/test/pathCompletionFixtures/**
@@ -33,6 +48,7 @@
 **/src/typings/**/*.d.ts
 **/src/vs/*/**/*.d.ts
 **/src/vs/base/test/common/filters.perf.data.js
+**/src/vs/platform/agentHost/node/codex/protocol/generated/**
 **/test/unit/assert.js
 **/test/automation/out/**
 **/typings/**
@@ -41,11 +57,5 @@
 !.vscode
 
 # Vendored third-party libraries
-
-# DSH-IDE plain-JS halves (Host plugin + DSH client module).
-# They are shipped as-is (no TS compile step for the plain JS), so upstream lint rules
-# (TS-only) do not apply.
-src/vs/platform/dshClient/host/**
-src/vs/platform/dshClient/client/**
-src/vs/platform/dshClient/index.js
-src/vs/platform/dshClient/common/env.js
+src/vs/base/common/lit-html/**
+src/vs/base/common/signals-core/**

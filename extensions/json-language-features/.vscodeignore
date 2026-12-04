@@ -7,6 +7,8 @@ client/out/**
 server/out/**
 **/tsconfig*.json
 **/*.tsbuildinfo
+**/*.js.map
+**/*.css.map
 server/test/**
 server/bin/**
 server/build/**

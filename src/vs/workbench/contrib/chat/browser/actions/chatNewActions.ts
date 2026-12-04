@@ -5,7 +5,6 @@
 
 import { Codicon } from '../../../../../base/common/codicons.js';
 import { KeyCode, KeyMod } from '../../../../../base/common/keyCodes.js';
-import { isEqual } from '../../../../../base/common/resources.js';
 import { ServicesAccessor } from '../../../../../editor/browser/editorExtensions.js';
 import { localize, localize2 } from '../../../../../nls.js';
 import { IAccessibilityService } from '../../../../../platform/accessibility/common/accessibility.js';
@@ -21,13 +20,12 @@ import { IChatEditingSession } from '../../common/editing/chatEditingService.js'
 import { IChatService } from '../../common/chatService/chatService.js';
 import { ChatAgentLocation, ChatModeKind } from '../../common/constants.js';
 import { ChatViewId, IChatWidgetService, unwrapChatContextMenuActionContext } from '../chat.js';
-import { IVoiceSessionController } from '../voiceClient/voiceSessionController.js';
-import { ChatViewPane } from '../widgetHosts/viewPane/chatViewPane.js';
+import { revealDshProductChat } from '../../../dsh/browser/hosts/dshChatHost.js';
+import { IDshSurfaceService } from '../../../../services/dshSurface/common/dshSurface.js';
 import { EditingSessionAction, EditingSessionActionContext, getEditingSessionContext } from '../chatEditing/chatEditingActions.js';
 import { ACTION_ID_NEW_CHAT, ACTION_ID_NEW_EDIT_SESSION, CHAT_CATEGORY, clearChatSessionPreservingType, handleCurrentEditingSession } from './chatActions.js';
 import { clearChatEditor } from './chatClear.js';
-import { AgentSessionProviders, AgentSessionsViewerOrientation } from '../agentSessions/agentSessions.js';
-
+import { AgentSessionProviders, AgentSessionsViewerOrientation } from '../../common/agentSessionProviders.js';
 export interface INewEditSessionActionContext {
 
 	/**
@@ -69,7 +67,7 @@ export class NewChatAction extends Action2 {
 	constructor() {
 		super({
 			id: ACTION_ID_NEW_CHAT,
-			title: localize2('chat.newEdits.label', "New Chat"),
+			title: localize2('chat.newEdits.label', "New Conversation"),
 			category: CHAT_CATEGORY,
 			icon: Codicon.plus,
 			precondition: ContextKeyExpr.and(ChatContextKeys.enabled, ChatContextKeys.location.isEqualTo(ChatAgentLocation.Chat)),
@@ -103,13 +101,8 @@ export class NewChatAction extends Action2 {
 		});
 	}
 
-	async run(accessor: ServicesAccessor, ...args: unknown[]) {
-		const actionContext = unwrapChatContextMenuActionContext(args[0]);
-		const executeCommandContext = isNewEditSessionActionContext(actionContext) ? actionContext : undefined;
-
-		// Context from toolbar or lastFocusedWidget
-		const context = getEditingSessionContext(accessor, [actionContext, ...args.slice(1)]);
-		await runNewChatAction(accessor, context, executeCommandContext);
+	async run(accessor: ServicesAccessor) {
+		await revealDshProductChat(accessor.get(IViewsService), accessor.get(IDshSurfaceService), true);
 	}
 }
 
@@ -118,7 +111,7 @@ export function registerNewChatActions() {
 	// Add "New Chat" submenu to Chat view menu
 	MenuRegistry.appendMenuItem(MenuId.ViewTitle, {
 		submenu: MenuId.ChatNewMenu,
-		title: localize2('chat.newEdits.label', "New Chat"),
+		title: localize2('chat.newEdits.label', "New Conversation"),
 		icon: Codicon.plus,
 		when: ContextKeyExpr.equals('view', ChatViewId),
 		group: 'navigation',
@@ -130,7 +123,7 @@ export function registerNewChatActions() {
 		constructor() {
 			super({
 				id: 'workbench.action.chatEditor.newChat',
-				title: localize2('chat.newChat.label', "New Chat"),
+				title: localize2('chat.newChat.label', "New Conversation"),
 				icon: Codicon.plus,
 				f1: false,
 				precondition: ChatContextKeys.enabled,
@@ -154,7 +147,7 @@ export function registerNewChatActions() {
 			constructor() {
 				super({
 					id: ACTION_ID_NEW_CHAT + variant.idSuffix,
-					title: localize2('chat.newEdits.label', "New Chat"),
+					title: localize2('chat.newEdits.label', "New Conversation"),
 					category: CHAT_CATEGORY,
 					icon: variant.icon,
 					precondition: ContextKeyExpr.and(ChatContextKeys.enabled, ChatContextKeys.location.isEqualTo(ChatAgentLocation.Chat)),
@@ -202,9 +195,7 @@ export function registerNewChatActions() {
 			// `startNewLocalSession` cancels that in-flight default resolution so
 			// the local request is honored without waiting for the agent host.
 			if (!context?.chatWidget) {
-				const view = await accessor.get(IViewsService).openView(ChatViewId, true) as ChatViewPane | null;
-				await view?.startNewLocalSession();
-				view?.focusInput();
+				await revealDshProductChat(accessor.get(IViewsService), accessor.get(IDshSurfaceService), true);
 				return;
 			}
 
@@ -226,7 +217,7 @@ export function registerNewChatActions() {
 	MenuRegistry.appendMenuItem(MenuId.ChatTitleBarMenu, {
 		command: {
 			id: ACTION_ID_NEW_CHAT,
-			title: localize2('chat.newEdits.label', "New Chat"),
+			title: localize2('chat.newEdits.label', "New Conversation"),
 		},
 		when: ChatContextKeys.enabled,
 		group: 'b_new',
@@ -338,9 +329,6 @@ async function runNewChatAction(
 		return;
 	}
 
-	const voiceSessionController = accessor.get(IVoiceSessionController);
-	const voiceTarget = voiceSessionController.targetSession.get();
-	const currentSession = widget.viewModel?.sessionResource;
 	const dialogService = accessor.get(IDialogService);
 
 	const model = widget.viewModel?.model;
@@ -352,13 +340,6 @@ async function runNewChatAction(
 
 	// Create a new session, preserving the session type (or using the specified one)
 	await instantiationService.invokeFunction(clearChatSessionPreservingType, widget, sessionType);
-
-	const newSession = widget.viewModel?.sessionResource;
-	if ((voiceSessionController.isConnected.get() || voiceSessionController.isConnecting.get())
-		&& (!voiceTarget || (!!currentSession && isEqual(voiceTarget, currentSession)))
-		&& newSession) {
-		voiceSessionController.setTargetSession(newSession);
-	}
 
 	widget.attachmentModel.clear(true);
 	widget.focusInput();

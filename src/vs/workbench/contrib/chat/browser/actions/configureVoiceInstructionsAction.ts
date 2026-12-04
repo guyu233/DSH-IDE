@@ -15,9 +15,8 @@ import { IWorkspaceTrustManagementService } from '../../../../../platform/worksp
 import { IEditorService } from '../../../../services/editor/common/editorService.js';
 import { IPathService } from '../../../../services/path/common/pathService.js';
 import { ChatContextKeys } from '../../common/actions/chatContextKeys.js';
-import { COPILOT_CONFIG_FOLDER, DICTATION_INSTRUCTIONS_FILENAME, GITHUB_CONFIG_FOLDER, VOICE_INSTRUCTIONS_FILENAME } from '../../common/promptSyntax/config/promptFileLocations.js';
+import { COPILOT_CONFIG_FOLDER, DICTATION_INSTRUCTIONS_FILENAME, GITHUB_CONFIG_FOLDER } from '../../common/promptSyntax/config/promptFileLocations.js';
 
-export const CONFIGURE_VOICE_INSTRUCTIONS_ACTION_ID = 'workbench.action.chat.configureVoiceInstructions';
 export const CONFIGURE_DICTATION_INSTRUCTIONS_ACTION_ID = 'workbench.action.chat.configureDictationInstructions';
 
 interface IVoiceInstructionsQuickPickItem extends IQuickPickItem {
@@ -89,15 +88,6 @@ class ConfigureSpeechInstructionsAction extends Action2 {
 }
 
 export function registerConfigureSpeechInstructionsActions(): void {
-	registerAction2(class extends ConfigureSpeechInstructionsAction {
-		constructor() {
-			super(
-				CONFIGURE_VOICE_INSTRUCTIONS_ACTION_ID,
-				localize2('configureVoiceInstructions', "Voice: Configure Voice Mode Instructions"),
-				VOICE_INSTRUCTIONS_FILENAME,
-			);
-		}
-	});
 	registerAction2(class extends ConfigureSpeechInstructionsAction {
 		constructor() {
 			super(

@@ -17,7 +17,6 @@ import { TestInstantiationService } from '../../../../../../platform/instantiati
 import { INotificationService, IPromptChoice } from '../../../../../../platform/notification/common/notification.js';
 import { TestNotificationService } from '../../../../../../platform/notification/test/common/testNotificationService.js';
 import { IWorkbenchEnvironmentService } from '../../../../../services/environment/common/environmentService.js';
-import { IAgentSessionsService } from '../../../browser/agentSessions/agentSessionsService.js';
 import { ForkConversationAction, IForkConversationOptions } from '../../../browser/actions/chatForkActions.js';
 import { ChatViewPaneTarget, IChatWidget, IChatWidgetService } from '../../../browser/chat.js';
 import { IChatPetService } from '../../../browser/chatPetService.js';
@@ -95,7 +94,7 @@ suite('ForkConversationAction', () => {
 		const configurationService = new TestConfigurationService();
 		disposables.add(new ChatSlashCommandsContribution(
 			slashCommandService, commandService, new class extends mock<IChatAgentService>() { }(),
-			disposables.add(new TestInstantiationService()), new class extends mock<IAgentSessionsService>() { }(),
+			disposables.add(new TestInstantiationService()),
 			new class extends mock<IChatService>() { }(), configurationService, new class extends mock<IChatWidgetService>() { }(),
 			new class extends mock<IChatPetService>() { }(), new class extends mock<IWorkbenchEnvironmentService>() { override readonly isSessionsWindow = false; }(),
 		));
@@ -273,7 +272,6 @@ suite('ForkConversationAction', () => {
 			commandService,
 			new class extends mock<IChatAgentService>() { }(),
 			disposables.add(new TestInstantiationService()),
-			new class extends mock<IAgentSessionsService>() { }(),
 			new class extends mock<IChatService>() { }(),
 			configurationService,
 			new class extends mock<IChatWidgetService>() { }(),

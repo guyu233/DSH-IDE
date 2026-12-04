@@ -32,7 +32,7 @@ export function setup(options?: { skipSuite: boolean }) {
 				it(`restores completed output exactly once and in order after ${reconnect}`, async function () {
 					this.timeout(60000);
 					const app = this.app as Application;
-					if (app.remote || app.web) {
+					if (app.remote) {
 						this.skip();
 					}
 

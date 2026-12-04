@@ -1,0 +1,397 @@
+window.__ModuleLoader__.load({id:`@deepseek-ai/dsh-client-ui-layout`,factory:require=>{var module={exports:{}};var exports=module.exports;var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+// dsh/client/compose-shell/src/client/index.ts
+var index_exports = {};
+__export(index_exports, {
+  ComposeShell: () => ComposeShell,
+  LayoutController: () => LayoutController,
+  apply: () => apply,
+  inject: () => inject
+});
+module.exports = __toCommonJS(index_exports);
+
+// dsh/client/ui-layout/src/client/stores.ts
+var import_dsh_client_store = require("@deepseek-ai/dsh-client-store");
+
+// dsh/client/ui-layout/src/client/columns.ts
+var SIDEBAR_MIN = 264;
+var SIDEBAR_MAX = 420;
+var SIDEBAR_DEFAULT = 280;
+var SIDEBAR_DRAWER_BREAKPOINT = 768;
+var SIDEBAR_AUTO_COLLAPSE = 1024;
+var RIGHTBAR_MIN = 300;
+var RIGHTBAR_MAX_RATIO = 0.7;
+var RIGHTBAR_DEFAULT_RATIO = 0.45;
+function clampWidth(px, min, max) {
+  return Math.min(max, Math.max(min, Math.round(px)));
+}
+
+// dsh/client/ui-layout/src/client/stores.ts
+function createLayoutStore() {
+  const handle = (0, import_dsh_client_store.defineStore)({
+    init: () => ({
+      panelInfo: { activePanelId: null },
+      layoutInfo: {
+        sidebar: SIDEBAR_DEFAULT,
+        viewportWidth: window.innerWidth,
+        narrowExpanded: false,
+        rightbar: null,
+        rightbarShown: false,
+        rightbarTrack: false,
+        rightbarFullscreen: false,
+        rightbarInstant: false
+      }
+    }),
+    actions: {
+      selectPanel: (d, panelId) => {
+        d.panelInfo.activePanelId = panelId;
+        if (d.layoutInfo.viewportWidth < SIDEBAR_DRAWER_BREAKPOINT) d.layoutInfo.narrowExpanded = false;
+      },
+      retainMainPanels: (d, panelIds) => {
+        if (d.panelInfo.activePanelId !== null && !panelIds.includes(d.panelInfo.activePanelId)) {
+          d.panelInfo.activePanelId = null;
+        }
+      },
+      setSidebar: (d, px) => {
+        d.layoutInfo.rightbarInstant = false;
+        d.layoutInfo.sidebar = clampWidth(px, SIDEBAR_MIN, SIDEBAR_MAX);
+      },
+      // Narrow toggles flip only the override: the width preference survives
+      // untouched, so re-widening restores the pre-squeeze layout.
+      toggleSidebar: (d) => {
+        d.layoutInfo.rightbarInstant = false;
+        if (d.layoutInfo.viewportWidth < SIDEBAR_AUTO_COLLAPSE) d.layoutInfo.narrowExpanded = !d.layoutInfo.narrowExpanded;
+        else d.layoutInfo.sidebar = d.layoutInfo.sidebar === 0 ? SIDEBAR_DEFAULT : 0;
+      },
+      // Crossing the breakpoint in either direction drops the override: the
+      // narrow default is auto-collapsed, the wide state is the preference.
+      setViewportWidth: (d, width) => {
+        if (d.layoutInfo.viewportWidth === width) return;
+        d.layoutInfo.rightbarInstant = false;
+        if (d.layoutInfo.viewportWidth < SIDEBAR_AUTO_COLLAPSE !== width < SIDEBAR_AUTO_COLLAPSE || d.layoutInfo.viewportWidth < SIDEBAR_DRAWER_BREAKPOINT !== width < SIDEBAR_DRAWER_BREAKPOINT) {
+          d.layoutInfo.narrowExpanded = false;
+        }
+        d.layoutInfo.viewportWidth = width;
+      },
+      setRightbar: (d, px) => {
+        d.layoutInfo.rightbarInstant = false;
+        d.layoutInfo.rightbar = clampWidth(px, RIGHTBAR_MIN, Math.max(RIGHTBAR_MIN, d.layoutInfo.viewportWidth * RIGHTBAR_MAX_RATIO));
+      },
+      openRightbar: (d, track, fullscreen) => {
+        if (!d.layoutInfo.rightbarShown || d.layoutInfo.rightbarTrack !== track || d.layoutInfo.rightbarFullscreen !== fullscreen) {
+          d.layoutInfo.rightbarInstant = d.layoutInfo.rightbarFullscreen && !fullscreen;
+        }
+        if (!d.layoutInfo.rightbarShown && d.layoutInfo.viewportWidth < SIDEBAR_AUTO_COLLAPSE) d.layoutInfo.narrowExpanded = false;
+        d.layoutInfo.rightbar ??= Math.max(RIGHTBAR_MIN, Math.round(d.layoutInfo.viewportWidth * RIGHTBAR_DEFAULT_RATIO));
+        d.layoutInfo.rightbarShown = true;
+        d.layoutInfo.rightbarTrack = track;
+        d.layoutInfo.rightbarFullscreen = fullscreen;
+      },
+      closeRightbar: (d) => {
+        if (d.layoutInfo.rightbarShown) d.layoutInfo.rightbarInstant = d.layoutInfo.rightbarFullscreen;
+        d.layoutInfo.rightbarShown = false;
+        d.layoutInfo.rightbarTrack = false;
+        d.layoutInfo.rightbarFullscreen = false;
+      }
+    }
+  });
+  return handle;
+}
+
+// dsh/client/ui-layout/src/client/service.ts
+var LayoutController = class {
+  /**
+   * @param panels - actions of the instance shared with the root entry.
+   * @param hasMainPanel - checks the live main-slot registry for a panel id.
+   * @param panelInfo - root store's shared central-panel selection source.
+   */
+  constructor(panels, hasMainPanel, panelInfo) {
+    this.panels = panels;
+    this.hasMainPanel = hasMainPanel;
+    this.panelInfo = panelInfo;
+  }
+  panels;
+  hasMainPanel;
+  panelInfo;
+  navigation = new AbortController();
+  /** Select a global panel or return to the Conversation. */
+  selectPanel(panelId) {
+    if (panelId !== null && !this.hasMainPanel(panelId)) {
+      throw new Error(`layout.selectPanel: main panel "${panelId}" is not registered`);
+    }
+    this.navigation.abort();
+    this.panels.selectPanel(panelId);
+  }
+  /** @returns the new pending navigation's cancellation signal. */
+  beginNavigation() {
+    this.navigation.abort();
+    this.navigation = new AbortController();
+    return this.navigation.signal;
+  }
+  /** Invalidate pending navigations when the layout owner is unloaded. */
+  dispose() {
+    this.navigation.abort();
+  }
+  /** Toggle the sidebar panel (closed ⟷ contract default width). */
+  toggleSidebar() {
+    this.panels.toggleSidebar();
+  }
+  /** Report the right panel's track and fullscreen presentation. */
+  openRightbar(track, fullscreen) {
+    this.panels.openRightbar(track, fullscreen);
+  }
+  /** Report the right panel as hidden: no track, no handle. */
+  closeRightbar() {
+    this.panels.closeRightbar();
+  }
+};
+
+// dsh/client/ui-layout/src/client/theme-presenter.ts
+var DARK_ATTRIBUTE = "data-ds-dark-theme";
+var THEME_SOURCE_ATTRIBUTE = "data-ds-theme-source";
+var CONTENT_FONT_SIZE_VARIABLE = "--dsh-content-font-size";
+var FONT_SIZE_VARIABLES = {
+  text: CONTENT_FONT_SIZE_VARIABLE,
+  code: "--dsh-code-font-size",
+  terminal: "--dsh-terminal-font-size"
+};
+var FONT_FAMILY_VARIABLES = {
+  text: "--dsh-font-family-text",
+  code: "--dsh-font-family-code",
+  terminal: "--dsh-font-family-terminal"
+};
+var ThemePresenter = class {
+  /** Token names this presenter wrote in the last apply (its retraction set). */
+  appliedTokens = [];
+  /** The single metadata node this presenter inserts and removes. */
+  themeColorMeta;
+  styleObserver;
+  /** Create the presenter-owned metadata node before the first snapshot arrives. */
+  constructor() {
+    this.themeColorMeta = document.createElement("meta");
+    this.themeColorMeta.name = "theme-color";
+  }
+  /** Observe stylesheet installation and replacement after theme initialization. */
+  start() {
+    if (this.styleObserver !== void 0) return;
+    this.styleObserver = new MutationObserver((changes) => {
+      const isStyle = (node) => node.nodeName === "STYLE";
+      if (changes.some((change) => isStyle(change.target) || change.target.parentNode?.nodeName === "STYLE" || [...change.addedNodes, ...change.removedNodes].some(isStyle))) this.refreshThemeColor();
+    });
+    this.styleObserver.observe(document.head, { childList: true, subtree: true, characterData: true });
+  }
+  /**
+   * Project a snapshot onto the document: set root `color-scheme` and the body
+   * palette attribute from `active.colorScheme` (never the id — `system` is
+   * resolved upstream), publish the font sizes and font lists, then replace the
+   * previously applied token variables with `active.tokens`. Browser
+   * theme-color metadata follows the computed body background after those
+   * writes, so the rendered palette remains the color authority.
+   * @param snapshot - resolved theme snapshot from ctx.theme.
+   */
+  apply(snapshot) {
+    const scheme = snapshot.active.colorScheme;
+    document.documentElement.style.colorScheme = scheme;
+    document.documentElement.setAttribute(
+      THEME_SOURCE_ATTRIBUTE,
+      snapshot.preference === "system" ? "system" : scheme
+    );
+    const body = document.body;
+    if (scheme === "dark") body.setAttribute(DARK_ATTRIBUTE, "");
+    else body.removeAttribute(DARK_ATTRIBUTE);
+    for (const [role, name] of Object.entries(FONT_SIZE_VARIABLES)) {
+      body.style.setProperty(name, `${snapshot.fontSizes[role]}px`);
+    }
+    for (const [kind, name] of Object.entries(FONT_FAMILY_VARIABLES)) {
+      const list = snapshot.fontFamilies[kind];
+      if (list === "") body.style.removeProperty(name);
+      else body.style.setProperty(name, list);
+    }
+    for (const name of this.appliedTokens) body.style.removeProperty(name);
+    this.appliedTokens = [];
+    for (const [name, value] of Object.entries(snapshot.active.tokens)) {
+      body.style.setProperty(name, value);
+      this.appliedTokens.push(name);
+    }
+    this.refreshThemeColor();
+  }
+  refreshThemeColor() {
+    this.themeColorMeta.content = getComputedStyle(document.body).backgroundColor;
+    if (!this.themeColorMeta.isConnected) document.head.append(this.themeColorMeta);
+  }
+  /**
+   * Retract root color-scheme, the theme-source attribute, the palette
+   * attribute, token variables, the font sizes, font lists, and the owned metadata node.
+   */
+  dispose() {
+    this.styleObserver?.disconnect();
+    this.styleObserver = void 0;
+    document.documentElement.style.removeProperty("color-scheme");
+    document.documentElement.removeAttribute(THEME_SOURCE_ATTRIBUTE);
+    const body = document.body;
+    body.removeAttribute(DARK_ATTRIBUTE);
+    for (const name of Object.values(FONT_SIZE_VARIABLES)) body.style.removeProperty(name);
+    for (const name of Object.values(FONT_FAMILY_VARIABLES)) body.style.removeProperty(name);
+    for (const name of this.appliedTokens) body.style.removeProperty(name);
+    this.appliedTokens = [];
+    this.themeColorMeta.remove();
+  }
+};
+
+// dsh/client/ui-layout/src/client/shortcut-locales.ts
+var zh = { toggle: "\u5C55\u5F00\uFF0F\u6536\u8D77\u5DE6\u4FA7\u680F" };
+var en = { toggle: "Toggle left sidebar" };
+var ja = {
+  "toggle": "\u5DE6\u30B5\u30A4\u30C9\u30D0\u30FC\u3092\u5207\u308A\u66FF\u3048"
+};
+var es = { toggle: "Alternar barra lateral izquierda" };
+var fr = { toggle: "Basculer la barre lat\xE9rale gauche" };
+var de = { toggle: "Linke Seitenleiste umschalten" };
+var ru = { toggle: "\u041F\u0435\u0440\u0435\u043A\u043B\u044E\u0447\u0438\u0442\u044C \u043B\u0435\u0432\u0443\u044E \u0431\u043E\u043A\u043E\u0432\u0443\u044E \u043F\u0430\u043D\u0435\u043B\u044C" };
+var pt = { toggle: "Alternar barra lateral esquerda" };
+
+// dsh/client/compose-shell/src/client/ComposeShell.tsx
+var import_react = require("react");
+var import_jsx_runtime = require("react/jsx-runtime");
+var SIDEBAR_OWNER = { collapsed: false, width: 280, drawer: false, animating: false };
+var RIGHTBAR_OWNER = { width: 0, viewportWidth: 1200, canShow: false };
+function MainPanel(props) {
+  const panelId = props.usePanelInfo((info) => info.activePanelId);
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { "data-dsh-compose-main": "", style: { display: "contents" }, children: props.renderSlot("main", {}, { entryKey: panelId ?? "conversation" }) });
+}
+function ComposeShell(props) {
+  const { renderSlot, usePanelInfo, actions } = props;
+  (0, import_react.useEffect)(() => {
+    actions.setViewportWidth(Math.max(typeof window !== "undefined" ? window.innerWidth : 1200, 1200));
+    actions.setSidebar(280);
+  }, [actions]);
+  const sidebar = (0, import_react.useMemo)(
+    () => renderSlot("sidebar", SIDEBAR_OWNER),
+    [renderSlot]
+  );
+  const main = (0, import_react.useMemo)(
+    () => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MainPanel, { usePanelInfo, renderSlot }),
+    [usePanelInfo, renderSlot]
+  );
+  const rightbar = (0, import_react.useMemo)(
+    () => renderSlot("rightbar", RIGHTBAR_OWNER),
+    [renderSlot]
+  );
+  const leading = (0, import_react.useMemo)(() => renderSlot("shell.leading", {}), [renderSlot]);
+  const bottom = (0, import_react.useMemo)(() => renderSlot("shell.bottom", {}), [renderSlot]);
+  const overlays = (0, import_react.useMemo)(() => renderSlot("shell.overlay", {}), [renderSlot]);
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { "data-dsh-compose-shell": "", style: { display: "contents" }, children: [
+    sidebar,
+    main,
+    rightbar,
+    leading,
+    bottom,
+    overlays
+  ] });
+}
+
+// dsh/client/compose-shell/src/client/index.ts
+var inject = ["slots", "theme", "locale", "shortcuts"];
+function apply(ctx) {
+  ctx.effect(() => ctx.locale.register("shortcuts.layout", { zh, en, ja, es, fr, de, ru, pt }), "compose-shell: command labels");
+  const t = ctx.locale.bind("shortcuts.layout");
+  ctx.effect(() => {
+    const query = typeof matchMedia === "function" ? matchMedia("(device-posture: folded) and (orientation: landscape)") : void 0;
+    const foldedLandscape = {
+      getSnapshot: () => query?.matches ?? false,
+      subscribe: (listener) => {
+        query?.addEventListener("change", listener);
+        return () => {
+          query?.removeEventListener("change", listener);
+        };
+      }
+    };
+    const handle = createLayoutStore();
+    const instance = handle.create();
+    const store = { ...handle, create: () => instance };
+    const retainMainPanels = () => {
+      instance.actions.retainMainPanels(ctx.slots.entries("main").flatMap((entry) => entry.options.key === void 0 ? [] : [entry.options.key]));
+    };
+    const panelInfo = {
+      getSnapshot: () => instance.getSnapshot().panelInfo,
+      subscribe: (listener) => instance.subscribe(listener)
+    };
+    const layout = new LayoutController(
+      instance.actions,
+      (id) => ctx.slots.entries("main").some((entry) => entry.options.key === id),
+      panelInfo
+    );
+    const disposePanelInfo = ctx.slots.provideRoot({ hooks: { panelInfo: layout.panelInfo } });
+    const disposeService = ctx.reflect.provide("layout", layout);
+    const disposeRegistration = ctx.slots.register({
+      name: "root",
+      locale: "common",
+      children: {
+        "sidebar": { kind: "single", scope: "root" },
+        "main": { kind: "keyed", scope: "root" },
+        "rightbar": { kind: "single", scope: "root" },
+        "shell.bottom": { kind: "single", scope: "root" },
+        "shell.overlay": { kind: "list", scope: "root" },
+        "shell.leading": { kind: "single", scope: "root" }
+      },
+      store,
+      inject: () => ({ hooks: { foldedLandscape } })
+    }, ComposeShell);
+    const disposeShortcut = ctx.shortcuts.register({
+      id: "sidebar.left.toggle",
+      label: () => t("toggle"),
+      aliases: ["sidebar", "toggle left sidebar"],
+      defaults: {
+        "desktop:macos": { code: "KeyB", modifiers: ["primary"] },
+        "desktop:windows": { code: "KeyB", modifiers: ["primary"] },
+        "desktop:linux": { code: "KeyB", modifiers: ["primary"] },
+        "web:macos": { code: "KeyB", modifiers: ["primary", "alt"] },
+        "web:windows": { code: "KeyB", modifiers: ["primary", "alt"] }
+      },
+      regions: ["page", "editable"],
+      modals: ["sidebar"],
+      resolve: ({ modal }) => modal !== null && modal !== "sidebar" ? { status: "pass" } : { status: "handled", run: () => {
+        layout.toggleSidebar();
+      } }
+    });
+    const disposePanels = ctx.slots.subscribe("main", retainMainPanels);
+    retainMainPanels();
+    return () => {
+      disposeShortcut();
+      layout.dispose();
+      disposePanels();
+      disposeRegistration();
+      disposePanelInfo();
+      void disposeService();
+    };
+  }, "compose-shell: service + root registration");
+  ctx.effect(() => {
+    const presenter = new ThemePresenter();
+    presenter.start();
+    presenter.apply(ctx.theme.getTheme());
+    const off = ctx.on("theme/change", (snapshot) => {
+      presenter.apply(snapshot);
+    });
+    return () => {
+      off();
+      presenter.dispose();
+    };
+  }, "compose-shell: theme presenter");
+}
+if(module.exports.apply===undefined&&typeof exports.apply==="function"){module.exports=exports}return module.exports},meta:()=>({stylesheets:{}})});

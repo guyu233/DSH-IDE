@@ -31,7 +31,13 @@ import { IStorageService } from '../../../../../../platform/storage/common/stora
 import { maybeConfirmElevatedPermissionLevel } from '../../../common/chatPermissionWarnings.js';
 import { AgentSandboxEnabledSettingValue, AgentSandboxEnabledValue, AgentSandboxSettingId, isAgentSandboxEnabledValue } from '../../../../../../platform/sandbox/common/settings.js';
 import { getCompactCodicon } from '../../chatIcons.js';
-import { getPermissionLevelBadge } from '../../agentSessions/agentHost/agentHostModePickerPresentation.js';
+
+function getPermissionLevelBadge(level: string): { readonly badge?: string; readonly className?: string } {
+	return level === ChatPermissionLevel.Assisted ? {
+		badge: localize('agentHostModePicker.new', "New"),
+		className: 'agent-host-assisted-permissions',
+	} : {};
+}
 
 export interface IExtensionPermissionState {
 	/** Stable identifier for the contributing chat session type, used to namespace action ids. */

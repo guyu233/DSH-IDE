@@ -29,7 +29,7 @@ import { ChatInputPart } from '../../../../browser/widget/input/chatInputPart.js
 import { ChatSessionWorkingSetKeptChanges } from '../../../../browser/widget/input/chatSessionWorkingSet.js';
 import { CollapsibleListPool } from '../../../../browser/widget/chatContentParts/chatReferencesContentPart.js';
 import { ChatConfiguration } from '../../../../common/constants.js';
-import { IChatSessionFileChange2, IChatSessionsService, SessionType } from '../../../../common/chatSessionsService.js';
+import { IChatSessionsService, SessionType } from '../../../../common/chatSessionsService.js';
 import { ChatContextKeys } from '../../../../common/actions/chatContextKeys.js';
 import { emptySessionEntryDiff, hasUndecidedChatEditingResourceContextKey, IChatEditingSession, IEditSessionEntryDiff, IModifiedFileEntry, IModifiedFileEntryEditorIntegration, ModifiedFileEntryState } from '../../../../common/editing/chatEditingService.js';
 import { LocalChatSessionUri } from '../../../../common/model/chatUri.js';
@@ -102,8 +102,6 @@ suite('ChatInputPart', () => {
 		const container = dom.$('.chat-editing-session');
 		document.body.appendChild(container);
 		store.add(toDisposable(() => container.remove()));
-		let sessionChanges: readonly IChatSessionFileChange2[] | undefined;
-		const sessionsChanged = store.add(new Emitter<void>());
 		const model: { sessionResource: URI; editingSession?: IChatEditingSession } = { sessionResource };
 		const legacyCollapsed = observableValue('legacyCollapsed', true);
 		const keptChanges = new Lazy(() => store.add(instantiationService.createInstance(ChatSessionWorkingSetKeptChanges)));
@@ -131,7 +129,6 @@ suite('ChatInputPart', () => {
 			_chatEditsDisposables: store.add(new DisposableStore()),
 			_renderingChatEdits: store.add(new MutableDisposable()),
 			_onDidFocus: store.add(new Emitter<void>()),
-			agentSessionsService: { model: { onDidChangeSessions: sessionsChanged.event }, getSession: () => ({ changes: sessionChanges }) },
 			focus: () => { inputFocusCalls++; },
 			hasFocus: () => false,
 		}) as ChatInputPart;
@@ -145,10 +142,6 @@ suite('ChatInputPart', () => {
 			get inputFocusCalls() { return inputFocusCalls; },
 			/** Whether the input created the store of kept changes, which only the session working set uses. */
 			get keptChangesCreated() { return keptChanges.hasValue; },
-			setSessionChanges(changes: readonly IChatSessionFileChange2[]) {
-				sessionChanges = changes;
-				sessionsChanged.fire();
-			},
 			async setEnabled(enabled: boolean) {
 				await configurationService.setUserConfiguration(ChatConfiguration.EditorWorkingSetEnabled, enabled);
 				configurationService.onDidChangeConfigurationEmitter.fire(upcastPartial<IConfigurationChangeEvent>({
@@ -277,42 +270,6 @@ suite('ChatInputPart', () => {
 		});
 	}
 
-	test('leaves metadata-backed providers on their existing working-set presentation', async () => {
-		const { inputPart, container, sessionResource, setEnabled, setSessionChanges } = createWorkingSetInput(false, URI.parse('copilot-cloud-agent:/session'));
-		const editingSession = new class extends mock<IChatEditingSession>() {
-			override readonly chatSessionResource = sessionResource;
-			override readonly entries = constObservable([]);
-			override getDiffsForFilesInSession() { return constObservable([]); }
-		}();
-		await setEnabled(true);
-		inputPart.renderChatEditingSessionState(editingSession);
-		const initiallyVisible = container.style.display !== 'none';
-		setSessionChanges([{
-			uri: URI.file('/repo/cloud.ts'),
-			originalUri: URI.parse('snapshot:/before/cloud.ts'),
-			modifiedUri: URI.parse('snapshot:/after/cloud.ts'),
-			insertions: 5,
-			deletions: 2,
-		}]);
-		const files = [...container.querySelectorAll('.monaco-list-row')].map(row => row.getAttribute('aria-label'));
-		setSessionChanges([]);
-		assert.deepStrictEqual({ initiallyVisible, files, visibleAfterRemoval: container.style.display !== 'none', newWorkingSet: inputPart.hasSessionWorkingSet }, {
-			initiallyVisible: false,
-			files: ['cloud.ts'],
-			visibleAfterRemoval: false,
-			newWorkingSet: false,
-		});
-	});
-
-	test('does not replace authoritative empty provider changes with session metadata', async () => {
-		const { inputPart, container, setEnabled, setSessionChanges } = createWorkingSetInput();
-		setSessionChanges([{ uri: URI.file('/stale.ts'), modifiedUri: URI.file('/stale.ts'), insertions: 1, deletions: 0 }]);
-		store.add(inputPart.registerSessionFileChanges(constObservable([])));
-		await setEnabled(true);
-		inputPart.renderChatEditingSessionState(null);
-		assert.deepStrictEqual({ visible: container.style.display !== 'none', rows: container.querySelectorAll('.monaco-list-row').length }, { visible: false, rows: 0 });
-	});
-
 	test('keeps the file list and focus while editing-session state is refreshed', async () => {
 		const harness = createWorkingSetInput();
 		const diffs = observableValue<readonly IEditSessionEntryDiff[]>('diffs', [
@@ -338,29 +295,6 @@ suite('ChatInputPart', () => {
 			inputFocusCalls: harness.inputFocusCalls,
 			rows: list.querySelectorAll('.monaco-list-row').length,
 		}, { sameList: true, focused: true, inputFocusCalls: 0, rows: 2 });
-	});
-
-	test('preserves regular-editor opening for other providers without original metadata', async () => {
-		const { inputPart, container, opened, setEnabled, setSessionChanges } = createWorkingSetInput(false, URI.parse('copilot-cloud-agent:/session'));
-		setSessionChanges([{
-			uri: URI.file('/repo/existing.ts'),
-			modifiedUri: URI.parse('snapshot:/after/existing.ts'),
-			insertions: 5,
-			deletions: 2,
-		}]);
-		await setEnabled(true);
-		inputPart.renderChatEditingSessionState(null);
-		const row = container.querySelector<HTMLElement>('.monaco-list-row')!;
-		row.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
-		assert.deepStrictEqual({
-			label: row.getAttribute('aria-label'),
-			editors: opened.map(input => isResourceEditorInput(input) ? input.resource.toString() : undefined),
-			newWorkingSet: inputPart.hasSessionWorkingSet,
-		}, {
-			label: 'existing.ts',
-			editors: ['snapshot:/after/existing.ts'],
-			newWorkingSet: false,
-		});
 	});
 
 	test('leaves the new presentation when the registered source becomes ineligible', async () => {

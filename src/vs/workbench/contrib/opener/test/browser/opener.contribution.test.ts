@@ -39,7 +39,7 @@ suite('WorkbenchOpenerContribution', () => {
 			},
 		}));
 		instantiation.stub(ICommandService, upcastPartial<ICommandService>({
-			executeCommand: async <R = unknown>(id: string, uri: URI): Promise<R | undefined> => { calls.push({ command: id, uri: uri.toString() }); return undefined; },
+			executeCommand: async (id, uri: URI) => { calls.push({ command: id, uri: uri.toString() }); },
 		}));
 		instantiation.stub(IWorkbenchEnvironmentService, upcastPartial<IWorkbenchEnvironmentService>({ isSessionsWindow: options.sessions ?? true }));
 		instantiation.stub(IWorkspaceContextService, upcastPartial<IWorkspaceContextService>({

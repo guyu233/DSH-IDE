@@ -17,7 +17,7 @@ import { localize, localize2 } from '../../../../../nls.js';
 import { IActionViewItemService } from '../../../../../platform/actions/browser/actionViewItemService.js';
 import { MenuEntryActionViewItem } from '../../../../../platform/actions/browser/menuEntryActionViewItem.js';
 import { Action2, MenuId, MenuItemAction, registerAction2 } from '../../../../../platform/actions/common/actions.js';
-import { AMBIENT_AGENT_HOST_AUTHORITY, IAgentHostConnectionsService } from '../../../../../platform/chatContracts/common/agentHostConnectionsService.js';
+import { IAgentHostConnectionsService } from '../../../../../platform/chatContracts/common/agentHostConnectionsService.js';
 import { buildOpenSessionLinkUri } from '../../../../../platform/chatContracts/common/openSessionLink.js';
 import { IClipboardService } from '../../../../../platform/clipboard/common/clipboardService.js';
 import { ContextKeyExpr } from '../../../../../platform/contextkey/common/contextkey.js';
@@ -39,7 +39,6 @@ import { IChatWidgetService, isChatContextMenuActionContext, unwrapChatContextMe
 import { CHAT_CATEGORY, stringifyItem } from './chatActions.js';
 import { toPortableMarkdown } from '../widget/chatClipboard.js';
 import { ChatEditorInput } from '../widgetHosts/editor/chatEditorInput.js';
-import { IAgentHostUntitledProvisionalSessionService } from '../agentSessions/agentHost/agentHostUntitledProvisionalSessionService.js';
 import { isUntitledChatSession } from '../../common/model/chatUri.js';
 
 const CopyItemActionId = 'workbench.action.chat.copyItem';
@@ -179,7 +178,6 @@ export class CopyChatSessionLinkAction extends Action2 {
 	override async run(accessor: ServicesAccessor, ...args: unknown[]): Promise<void> {
 		const context = resolveCommandsContext(args, accessor.get(IEditorService), accessor.get(IEditorGroupsService), accessor.get(IListService));
 		const connectionsService = accessor.get(IAgentHostConnectionsService);
-		const provisionalService = accessor.get(IAgentHostUntitledProvisionalSessionService);
 		const clipboardService = accessor.get(IClipboardService);
 		const links = await Promise.all(context.groupedEditors.flatMap(group => group.editors)
 			.filter((editor): editor is ChatEditorInput => editor instanceof ChatEditorInput)
@@ -189,10 +187,7 @@ export class CopyChatSessionLinkAction extends Action2 {
 				if (!resource || !identity) {
 					throw new Error(localize('chat.copySessionLink.unavailable', "This chat does not have an Agent Host session link."));
 				}
-				const provisionalBackend = identity.connectionAuthority === AMBIENT_AGENT_HOST_AUTHORITY
-					? await provisionalService.waitForPending(resource)
-					: undefined;
-				const backend = provisionalBackend ?? identity.backendSession;
+				const backend = identity.backendSession;
 				if (isUntitledChatSession(backend)) {
 					throw new Error(localize('chat.copySessionLink.notCreated', "Send a message in this chat before copying its link."));
 				}

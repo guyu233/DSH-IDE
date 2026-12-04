@@ -4,7 +4,6 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { Codicon } from '../../../../../base/common/codicons.js';
-import { CancellationToken } from '../../../../../base/common/cancellation.js';
 import { CancellationError, isCancellationError } from '../../../../../base/common/errors.js';
 import { h } from '../../../../../base/browser/dom.js';
 import { Disposable, IDisposable, markAsSingleton } from '../../../../../base/common/lifecycle.js';
@@ -26,7 +25,6 @@ import { IActionWidgetDropdownAction, IActionWidgetDropdownActionProvider } from
 import { ICommandService } from '../../../../../platform/commands/common/commands.js';
 import { ContextKeyExpr, IContextKeyService } from '../../../../../platform/contextkey/common/contextkey.js';
 import { IInstantiationService } from '../../../../../platform/instantiation/common/instantiation.js';
-import { COPILOT_CLI_AGENT_PROVIDER_ID } from '../../../../../platform/chatContracts/common/agent.js';
 import { IAgentHostService } from '../../../../../platform/chatContracts/common/agentService.js';
 import { IKeybindingService } from '../../../../../platform/keybinding/common/keybinding.js';
 import { ITelemetryService } from '../../../../../platform/telemetry/common/telemetry.js';
@@ -42,26 +40,18 @@ import { ChatModel } from '../../common/model/chatModel.js';
 import { ChatRequestParser } from '../../common/requestParser/chatRequestParser.js';
 import { getDynamicVariablesForWidget, getSelectedToolAndToolSetsForWidget } from '../attachments/chatVariables.js';
 import { ChatSendResult, IChatService } from '../../common/chatService/chatService.js';
-import { ResolvedChatSessionsExtensionPoint, IChatSessionsService, SessionType } from '../../common/chatSessionsService.js';
+import { ResolvedChatSessionsExtensionPoint, IChatSessionsService, SessionType, isAgentHostTarget } from '../../common/chatSessionsService.js';
 import { ChatAgentLocation, CONTINUE_CHAT_IN_COPILOT_ACTION_ID } from '../../common/constants.js';
 import { isChatViewTitleActionContext } from '../../common/actions/chatActions.js';
 import { PROMPT_LANGUAGE_ID } from '../../common/promptSyntax/promptTypes.js';
-import { AgentSessionProviders, AgentSessionTarget, CHAT_DELEGATE_TO_AGENT_HOST_SESSION_COMMAND_ID, getAgentSessionProvider, getAgentSessionProviderIcon, getAgentSessionProviderName, IAgentHostDelegationRequest, isAgentHostTarget } from '../agentSessions/agentSessions.js';
+import { AgentSessionProviders, AgentSessionTarget, CHAT_DELEGATE_TO_AGENT_HOST_SESSION_COMMAND_ID, getAgentSessionProvider, getAgentSessionProviderIcon, getAgentSessionProviderName, type IAgentHostDelegationRequest } from '../../common/agentSessionProviders.js';
 import { ISCMService } from '../../../scm/common/scm.js';
 import { IWorkspaceContextService } from '../../../../../platform/workspace/common/workspace.js';
-import { IAgentSessionsService } from '../agentSessions/agentSessionsService.js';
 import { IChatWidget, IChatWidgetService, isIChatViewViewContext } from '../chat.js';
 import { ctxHasEditorModification } from '../chatEditing/chatEditingEditorContextKeys.js';
-import { CHAT_SETUP_ACTION_ID } from './chatActions.js';
 import { IChatRequestPasteVariableEntry, PromptFileVariableKind, toPasteVariableEntry, toPromptFileVariableEntry } from '../../common/attachments/chatVariableEntries.js';
 import { getChatSessionType } from '../../common/model/chatUri.js';
 import { ChatSessionPosition, getResourceForNewChatSession, openChatSession } from '../chatSessions/chatSessions.contribution.js';
-import { importedTurnsFromChatModel } from '../agentSessions/agentHost/importLocalConversationToAgentSession.js';
-import { IAgentHostImportConversationStore } from '../agentSessions/agentHost/agentHostImportConversationStore.js';
-import { IAgentHostUntitledProvisionalSessionService } from '../agentSessions/agentHost/agentHostUntitledProvisionalSessionService.js';
-import { IAgentHostNewSessionFolderService } from '../agentSessions/agentHost/agentHostNewSessionFolderService.js';
-import type { ModelSelection } from '../../../../../platform/chatContracts/common/state/protocol/state.js';
-
 /**
  * Extracts the "owner/repo" name-with-owner from a git remote URL.
  * Supports HTTPS (https://github.com/owner/repo.git) and SSH (git@github.com:owner/repo.git) formats.
@@ -121,6 +111,7 @@ async function resolveGitRemoteNwo(repoPath: string, fileService: IFileService):
 	return undefined;
 }
 
+
 export const enum ActionLocation {
 	ChatWidget = 'chatWidget',
 	Editor = 'editor'
@@ -174,10 +165,6 @@ function continueInCopilotFailedMessage(): string {
 	return localize('chat.continueInCopilot.failed', "Couldn't move this chat to Copilot. Your original conversation is still available.");
 }
 
-function continueInCopilotHistoryMissingMessage(): string {
-	return localize('chat.continueInCopilot.historyMissing', "Copilot didn't load the moved conversation. Your original conversation is still available.");
-}
-
 type ChatEnterprisePolicyRecoveryEvent = {
 	action: 'migrate' | 'transcript' | 'newChat';
 	location: 'panel' | 'editor';
@@ -219,25 +206,16 @@ export class ContinueChatInCopilotAction extends Action2 {
 		if (pending) {
 			return pending;
 		}
-		const sessionsService = accessor.get(IAgentSessionsService);
 		const telemetryService = accessor.get(ITelemetryService);
 		const chatService = accessor.get(IChatService);
-		const imports = accessor.get(IAgentHostImportConversationStore);
-		const provisional = accessor.get(IAgentHostUntitledProvisionalSessionService);
-		const folders = accessor.get(IAgentHostNewSessionFolderService);
-		const agentHostService = accessor.get(IAgentHostService);
 		const sourceModel = widget.viewModel.model;
 		const ensureSourceVisible = () => {
 			if (!widget.visible || widget.viewModel?.model !== sourceModel) {
 				throw new CancellationError();
 			}
 		};
-		const sourceTurns = importedTurnsFromChatModel(sourceModel);
-		// A host that cannot import history gets the conversation as an attached
-		// transcript instead. That is not a move, so the source is not archived.
-		const transcriptOnly = sourceTurns.length > 0 && !agentHostService.supportsConversationImport;
-		const turns = transcriptOnly ? [] : sourceTurns;
-		const transcript = transcriptOnly ? createDelegationTranscriptAttachment(buildDelegationTranscript(sourceModel.getRequests()), getAgentSessionProviderName(AgentSessionProviders.Local)) : undefined;
+		// Agent Host session import was removed with agentSessions/; always attach a transcript.
+		const transcript = createDelegationTranscriptAttachment(buildDelegationTranscript(sourceModel.getRequests()), getAgentSessionProviderName(AgentSessionProviders.Local));
 		const input = widget.getInputState();
 		const draft = { inputText: widget.getInput(), attachments: [...(transcript ? [transcript] : []), ...(input?.attachments ?? [])], selections: input?.selections ?? [] };
 		const sidebar = isIChatViewViewContext(widget.viewContext);
@@ -247,10 +225,9 @@ export class ContinueChatInCopilotAction extends Action2 {
 			position: sidebar ? ChatSessionPosition.Sidebar : ChatSessionPosition.Editor,
 			replaceEditorForResource: sidebar ? undefined : context.sessionResource,
 		};
-		const untitledResource = getResourceForNewChatSession(openOptions);
-		let sessionResource = untitledResource;
+		const sessionResource = getResourceForNewChatSession(openOptions);
 		const logOutcome = (outcome: ChatEnterprisePolicyRecoveryEvent['outcome']) => telemetryService.publicLog2<ChatEnterprisePolicyRecoveryEvent, ChatEnterprisePolicyRecoveryClassification>('chat.enterprisePolicyRecovery', {
-			action: transcriptOnly ? 'transcript' : turns.length ? 'migrate' : 'newChat',
+			action: 'transcript',
 			location: sidebar ? 'panel' : 'editor',
 			outcome,
 		});
@@ -259,68 +236,17 @@ export class ContinueChatInCopilotAction extends Action2 {
 			if (sourceModel.requestInProgress.get()) {
 				throw new Error(continueInCopilotFailedMessage());
 			}
-			let sourceSession = sessionsService.getSession(context.sessionResource);
-			if (turns.length && !sourceSession) {
-				await sessionsService.model.resolve(getChatSessionType(context.sessionResource));
-				sourceSession = sessionsService.getSession(context.sessionResource);
-				if (!sourceSession) {
-					throw new Error(continueInCopilotFailedMessage());
-				}
-			}
-			if (sourceSession?.isArchived()) {
-				throw new Error(continueInCopilotFailedMessage());
-			}
 			if (!await sessions.canResolveChatSession(SessionType.AgentHostCopilot)) {
 				throw new Error(continueInCopilotFailedMessage());
 			}
 			ensureSourceVisible();
-			if (turns.length) {
-				imports.set(untitledResource, { turns, title: sourceModel.title });
-				try {
-					if (!await provisional.getOrCreate(untitledResource, COPILOT_CLI_AGENT_PROVIDER_ID, folders.resolveNewSessionPrimary(untitledResource))) {
-						throw new Error(continueInCopilotFailedMessage());
-					}
-					ensureSourceVisible();
-					const item = await sessions.createNewChatSessionItem(openOptions.type, { prompt: '', untitledResource }, CancellationToken.None);
-					if (item) {
-						sessionResource = item.resource;
-					}
-					if (!item || !provisional.get(sessionResource)) {
-						throw new Error(continueInCopilotFailedMessage());
-					}
-				} finally {
-					await provisional.disposeSession(untitledResource);
-				}
-			}
-			try {
-				ensureSourceVisible();
-			} catch (error) {
-				if (turns.length) {
-					await sessions.deleteChatSessionItem(sessionResource, CancellationToken.None);
-					provisional.releaseSession(sessionResource);
-				}
-				throw error;
-			}
-			if (turns.length) {
-				sessions.registerSessionResourceAlias(untitledResource, sessionResource);
-				sessions.notifySessionMaterialized?.(sessionResource);
-			}
 			const opened = await instantiationService.invokeFunction(innerAccessor => openChatSession(innerAccessor, { ...openOptions, sessionResource }));
 			const destination = opened && chatService.getSession(opened);
 			if (!opened || !destination || !widgets.getWidgetBySessionResource(opened)) {
 				throw new Error(continueInCopilotFailedMessage());
 			}
-			// Only archive the source once the destination actually holds the moved
-			// history. System-initiated requests are not moved turns: a failed load
-			// renders as one, which would otherwise satisfy a one-turn source.
-			if (destination.getRequests().filter(request => !request.isSystemInitiated).length < turns.length) {
-				throw new Error(continueInCopilotHistoryMissingMessage());
-			}
 			destination.inputModel.setState(draft);
-			if (turns.length && sourceSession) {
-				provisional.releaseSession(sessionResource);
-				sourceSession.setArchived(true);
-			}
+
 		})();
 		this.pending.set(context.sessionResource, work);
 		try {
@@ -330,8 +256,6 @@ export class ContinueChatInCopilotAction extends Action2 {
 			logOutcome(isCancellationError(error) ? 'cancelled' : 'failed');
 			throw error;
 		} finally {
-			imports.take(untitledResource);
-			imports.take(sessionResource);
 			this.pending.delete(context.sessionResource);
 		}
 	}
@@ -408,12 +332,6 @@ export class ChatContinueInSessionActionItem extends ActionWidgetDropdownActionV
 					}
 				}
 
-				// Offer actions to enter setup if we have no contributions
-				if (actions.length === 0) {
-					actions.push(this.toSetupAction(AgentSessionProviders.Background, instantiationService));
-					actions.push(this.toSetupAction(AgentSessionProviders.Cloud, instantiationService));
-				}
-
 				return actions;
 			}
 		};
@@ -438,22 +356,6 @@ export class ChatContinueInSessionActionItem extends ActionWidgetDropdownActionV
 					return new CreateRemoteAgentJobFromEditorAction().run(accessor, contrib);
 				}
 				return new CreateRemoteAgentJobAction().run(accessor, contrib);
-			})
-		};
-	}
-
-	private static toSetupAction(provider: AgentSessionProviders, instantiationService: IInstantiationService): IActionWidgetDropdownAction {
-		return {
-			id: provider,
-			enabled: true,
-			icon: getAgentSessionProviderIcon(provider),
-			class: undefined,
-			label: getAgentSessionProviderName(provider),
-			tooltip: localize('continueSessionIn', "Continue in {0}", getAgentSessionProviderName(provider)),
-			category: { label: localize('continueIn', "Continue In"), order: 0, showHeader: true },
-			run: () => instantiationService.invokeFunction(accessor => {
-				const commandService = accessor.get(ICommandService);
-				return commandService.executeCommand(CHAT_SETUP_ACTION_ID);
 			})
 		};
 	}
@@ -535,9 +437,9 @@ export class CreateRemoteAgentJobAction {
 
 	/**
 	 * Extracts the GitHub "owner/repo" NWO from the source session by checking
-	 * multiple data sources: chat model repoData, session metadata, and session options.
+	 * chat model repoData and session options.
 	 */
-	private async extractRepoNwoFromSession(agentSessionsService: IAgentSessionsService, chatSessionsService: IChatSessionsService, fileService: IFileService, sessionResource: URI, chatModel: ChatModel): Promise<string | undefined> {
+	private async extractRepoNwoFromSession(chatSessionsService: IChatSessionsService, fileService: IFileService, sessionResource: URI, chatModel: ChatModel): Promise<string | undefined> {
 		// 1. Try chat model's repoData (populated when local git repo exists)
 		const repoData = chatModel.repoData;
 		if (repoData?.remoteUrl) {
@@ -547,44 +449,7 @@ export class CreateRemoteAgentJobAction {
 			}
 		}
 
-		// 2. Try agent session metadata (populated by session providers)
-		const agentSession = agentSessionsService.getSession(sessionResource);
-		if (agentSession?.metadata) {
-			const metadata = agentSession.metadata;
-
-			// Cloud sessions set name/owner in metadata
-			const owner = metadata.owner as string | undefined;
-			const name = metadata.name as string | undefined;
-			if (owner && name) {
-				return `${owner}/${name}`;
-			}
-
-			// Background sessions may set repositoryNwo directly
-			const repositoryNwo = metadata.repositoryNwo as string | undefined;
-			if (repositoryNwo?.includes('/')) {
-				return repositoryNwo;
-			}
-
-			// Background sessions may set repositoryUrl
-			const repositoryUrl = metadata.repositoryUrl as string | undefined;
-			if (repositoryUrl) {
-				const nwo = extractNwoFromRemoteUrl(repositoryUrl);
-				if (nwo) {
-					return nwo;
-				}
-			}
-
-			// Background sessions set workingDirectoryPath — resolve git remote from it
-			const workingDir = (metadata.workingDirectoryPath ?? metadata.repositoryPath ?? metadata.worktreePath) as string | undefined;
-			if (workingDir) {
-				const nwo = await resolveGitRemoteNwo(workingDir, fileService);
-				if (nwo) {
-					return nwo;
-				}
-			}
-		}
-
-		// 3. Try session options (repository picker selection)
+		// 2. Try session options (repository picker selection)
 		// Cloud sessions use 'repositories', sessions window uses 'repository'
 		for (const optionId of ['repositories', 'repository']) {
 			const repoOption = chatSessionsService.getSessionOption(sessionResource, optionId);
@@ -632,7 +497,6 @@ export class CreateRemoteAgentJobAction {
 		const chatAgentService = accessor.get(IChatAgentService);
 		const chatService = accessor.get(IChatService);
 		const editorService = accessor.get(IEditorService);
-		const agentSessionsService = accessor.get(IAgentSessionsService);
 		const chatSessionsService = accessor.get(IChatSessionsService);
 		const fileService = accessor.get(IFileService);
 		const instantiationService = accessor.get(IInstantiationService);
@@ -727,14 +591,12 @@ export class CreateRemoteAgentJobAction {
 				// config chips, etc.) is unchanged. Hosts that cannot import fall
 				// back to the transcript attachment.
 				const importConversationTurns = (continuationTargetType === SessionType.AgentHostCopilot && !isSessionsWindow && agentHostService.supportsConversationImport)
-					? importedTurnsFromChatModel(chatModel)
+					? [] /* agent host import removed */
 					: undefined;
 				// Carry the source session's selected model so the imported session
 				// resumes on the same model rather than the host default. The raw
 				// model id (`metadata.id`) matches the Copilot catalog shared by the
 				// local models and Copilot CLI.
-				const importConversationModelId = importConversationTurns ? widget.input.selectedLanguageModel.get()?.metadata.id : undefined;
-				const importConversationModel: ModelSelection | undefined = importConversationModelId ? { id: importConversationModelId } : undefined;
 				if (transcript && !importConversationTurns) {
 					if (isAgentHostTarget(continuationTargetType)) {
 						const transcriptAttachment = createDelegationTranscriptAttachment(transcript, sourceName);
@@ -748,7 +610,7 @@ export class CreateRemoteAgentJobAction {
 
 				// Extract repository info from the source session to pass to the target session
 				const initialSessionOptions = new Map<string, string>();
-				const repoNwo = await this.extractRepoNwoFromSession(agentSessionsService, chatSessionsService, fileService, sessionResource, chatModel);
+				const repoNwo = await this.extractRepoNwoFromSession(chatSessionsService, fileService, sessionResource, chatModel);
 				if (repoNwo) {
 					initialSessionOptions.set('repositories', repoNwo);
 				}
@@ -787,7 +649,7 @@ export class CreateRemoteAgentJobAction {
 								prompt: handoffPrompt,
 								attachedContext: continuationContext,
 								initialSessionOptions: initialSessionOptions.size > 0 ? initialSessionOptions : undefined,
-								importConversation: importConversationTurns ? { turns: importConversationTurns, model: importConversationModel, title: chatModel.title } : undefined,
+								importConversation: importConversationTurns ? { turns: importConversationTurns, title: chatModel.title } : undefined,
 							}
 						));
 					}

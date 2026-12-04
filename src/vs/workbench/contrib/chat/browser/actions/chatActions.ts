@@ -3,19 +3,9 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { isAncestorOfActiveElement } from '../../../../../base/browser/dom.js';
 import { alert } from '../../../../../base/browser/ui/aria/aria.js';
-import { WorkbenchActionExecutedClassification, WorkbenchActionExecutedEvent } from '../../../../../base/common/actions.js';
-import { coalesce } from '../../../../../base/common/arrays.js';
-import { timeout } from '../../../../../base/common/async.js';
 import { Codicon } from '../../../../../base/common/codicons.js';
-import { safeIntl } from '../../../../../base/common/date.js';
-import { Event } from '../../../../../base/common/event.js';
-import { MarkdownString } from '../../../../../base/common/htmlContent.js';
 import { KeyCode, KeyMod } from '../../../../../base/common/keyCodes.js';
-import { language } from '../../../../../base/common/platform.js';
-import { basename } from '../../../../../base/common/resources.js';
-import { ThemeIcon } from '../../../../../base/common/themables.js';
 import { URI } from '../../../../../base/common/uri.js';
 import { ICodeEditor } from '../../../../../editor/browser/editorBrowser.js';
 import { EditorAction2 } from '../../../../../editor/browser/editorExtensions.js';
@@ -27,52 +17,35 @@ import { IConfigurationService } from '../../../../../platform/configuration/com
 import { ContextKeyExpr } from '../../../../../platform/contextkey/common/contextkey.js';
 import { IsLinuxContext, IsWindowsContext } from '../../../../../platform/contextkey/common/contextkeys.js';
 import { IDialogService } from '../../../../../platform/dialogs/common/dialogs.js';
-import { IFileService } from '../../../../../platform/files/common/files.js';
 import { IInstantiationService, ServicesAccessor } from '../../../../../platform/instantiation/common/instantiation.js';
 import { KeybindingWeight } from '../../../../../platform/keybinding/common/keybindingsRegistry.js';
-import { ILogService } from '../../../../../platform/log/common/log.js';
 import { INotificationService } from '../../../../../platform/notification/common/notification.js';
-import { IOpenerService } from '../../../../../platform/opener/common/opener.js';
-import product from '../../../../../platform/product/common/product.js';
-import { GitHubPaths, IDefaultAccountService } from '../../../../../platform/defaultAccount/common/defaultAccount.js';
-import { ITelemetryService } from '../../../../../platform/telemetry/common/telemetry.js';
 import { ActiveEditorContext } from '../../../../common/contextkeys.js';
 import { IViewDescriptorService, ViewContainerLocation } from '../../../../common/views.js';
-import { ChatEntitlement, IChatEntitlementService } from '../../../../services/chat/common/chatEntitlementService.js';
-import { ACTIVE_GROUP, AUX_WINDOW_GROUP, SIDE_GROUP } from '../../../../services/editor/common/editorService.js';
-import { IHostService } from '../../../../services/host/browser/host.js';
 import { IWorkbenchLayoutService, Parts } from '../../../../services/layout/browser/layoutService.js';
-import { IPreferencesService } from '../../../../services/preferences/common/preferences.js';
 import { IViewsService } from '../../../../services/views/common/viewsService.js';
-import { EXTENSIONS_CATEGORY, IExtensionsWorkbenchService } from '../../../extensions/common/extensions.js';
-import { SCMHistoryItemChangeRangeContentProvider, ScmHistoryItemChangeRangeUriFields } from '../../../scm/browser/scmHistoryChatContext.js';
-import { ISCMService } from '../../../scm/common/scm.js';
-import { IChatAgentResult, IChatAgentService } from '../../common/participants/chatAgents.js';
+import { IChatAgentResult } from '../../common/participants/chatAgents.js';
 import { ChatContextKeys } from '../../common/actions/chatContextKeys.js';
 import { IChatInputNoticeHubService } from '../widget/input/chatInputNoticeHub.js';
 import { ModifiedFileEntryState } from '../../common/editing/chatEditingService.js';
 import { IChatModel, IChatResponseModel } from '../../common/model/chatModel.js';
 import { ChatMode, IChatMode } from '../../common/chatModes.js';
-import { ElicitationState, IChatService, IChatToolInvocation } from '../../common/chatService/chatService.js';
-import { ISCMHistoryItemChangeRangeVariableEntry, ISCMHistoryItemChangeVariableEntry } from '../../common/attachments/chatVariableEntries.js';
+import { ElicitationState, IChatToolInvocation } from '../../common/chatService/chatService.js';
 import { IChatRequestViewModel, IChatResponseViewModel, isRequestVM } from '../../common/model/chatViewModel.js';
 import { IChatWidgetHistoryService } from '../../common/widget/chatWidgetHistoryService.js';
-import { ChatAgentLocation, ChatConfiguration, ChatModeKind, getDefaultNewChatSessionTypeAndReason } from '../../common/constants.js';
+import { ChatConfiguration, ChatModeKind, getDefaultNewChatSessionTypeAndReason } from '../../common/constants.js';
 import { AICustomizationManagementCommands } from '../aiCustomization/aiCustomizationManagement.js';
-import { ILanguageModelChatSelector, ILanguageModelsService } from '../../common/languageModels.js';
-import { CopilotUsageExtensionFeatureId } from '../../common/languageModelStats.js';
+import { ILanguageModelChatSelector } from '../../common/languageModels.js';
 import { ILanguageModelToolsConfirmationService } from '../../common/tools/languageModelToolsConfirmationService.js';
 import { ILanguageModelToolsService, IToolData, IToolSet, isToolSet, ToolAndToolSetEnablementMap } from '../../common/tools/languageModelToolsService.js';
-import { ChatViewId, IChatWidget, IChatWidgetService, isIChatViewViewContext } from '../chat.js';
+import { ChatViewId, IChatWidget, IChatWidgetService } from '../chat.js';
 import { IChatEditorOptions } from '../widgetHosts/editor/chatEditor.js';
 import { ChatEditorInput, showClearEditingSessionConfirmation } from '../widgetHosts/editor/chatEditorInput.js';
-import { convertBufferToScreenshotVariable } from '../attachments/chatScreenshotContext.js';
-import { getChatSessionType, getNewChatSessionResource } from '../../common/model/chatUri.js';
-import { localChatSessionType } from '../../common/chatSessionsService.js';
-import { generateUuid } from '../../../../../base/common/uuid.js';
-import { ChatViewPane } from '../widgetHosts/viewPane/chatViewPane.js';
+import { getNewChatSessionResource } from '../../common/model/chatUri.js';
+import { revealDshProductChat } from '../../../dsh/browser/hosts/dshChatHost.js';
+import { IDshSurfaceService } from '../../../../services/dshSurface/common/dshSurface.js';
 
-export const CHAT_CATEGORY = localize2('chat.category', 'Chat');
+export const CHAT_CATEGORY = localize2('chat.category', 'DSH');
 
 const COPILOT_CLI_AGENT_HOST_PROVIDER_ID = 'copilotcli';
 
@@ -80,8 +53,6 @@ export const ACTION_ID_NEW_CHAT = `workbench.action.chat.newChat`;
 export const ACTION_ID_NEW_EDIT_SESSION = `workbench.action.chat.newEditSession`;
 export const ACTION_ID_OPEN_CHAT = 'workbench.action.openChat';
 export const CHAT_OPEN_ACTION_ID = 'workbench.action.chat.open';
-export const CHAT_SETUP_ACTION_ID = 'workbench.action.chat.triggerSetup';
-export const CHAT_SETUP_SUPPORT_ANONYMOUS_ACTION_ID = 'workbench.action.chat.triggerSetupSupportAnonymousAction';
 const TOGGLE_CHAT_ACTION_ID = 'workbench.action.chat.toggle';
 
 export const GENERATE_AGENT_INSTRUCTIONS_COMMAND_ID = 'workbench.action.chat.generateAgentInstructions';
@@ -92,12 +63,6 @@ export const GENERATE_AGENT_COMMAND_ID = 'workbench.action.chat.generateAgent';
 export const GENERATE_HOOK_COMMAND_ID = 'workbench.action.chat.generateHook';
 export const INSERT_FORK_CONVERSATION_COMMAND_ID = 'workbench.action.chat.insertForkConversationCommand';
 export const INSERT_TROUBLESHOOT_COMMAND_ID = 'workbench.action.chat.insertTroubleshootCommand';
-
-const defaultChat = {
-	provider: product.defaultChatAgent?.provider ?? { enterprise: { id: '' } },
-	completionsAdvancedSetting: product.defaultChatAgent?.completionsAdvancedSetting ?? '',
-	completionsMenuCommand: product.defaultChatAgent?.completionsMenuCommand ?? '',
-};
 
 export interface IChatViewOpenOptions {
 	/**
@@ -207,14 +172,12 @@ export interface IChatViewOpenRequestEntry {
 	response: string;
 }
 
-const OPEN_CHAT_QUOTA_EXCEEDED_DIALOG = 'workbench.action.chat.openQuotaExceededDialog';
-
 abstract class OpenChatGlobalAction extends Action2 {
-	constructor(overrides: Pick<ICommandPaletteOptions, 'keybinding' | 'title' | 'id' | 'menu'>, private readonly mode?: IChatMode) {
+	constructor(overrides: Pick<ICommandPaletteOptions, 'keybinding' | 'title' | 'id' | 'menu' | 'f1'>, private readonly mode?: IChatMode) {
 		super({
 			...overrides,
 			icon: Codicon.chatSparkle,
-			f1: true,
+			f1: overrides.f1 ?? true,
 			category: CHAT_CATEGORY,
 			precondition: ContextKeyExpr.and(
 				ChatContextKeys.Setup.hidden.negate(),
@@ -223,272 +186,10 @@ abstract class OpenChatGlobalAction extends Action2 {
 		});
 	}
 
-	override async run(accessor: ServicesAccessor, opts?: string | IChatViewOpenOptions): Promise<IChatAgentResult & { type?: 'confirmation' } | undefined> {
-		opts = typeof opts === 'string' ? { query: opts } : opts;
-
-		const chatService = accessor.get(IChatService);
-		const widgetService = accessor.get(IChatWidgetService);
-		const toolsService = accessor.get(ILanguageModelToolsService);
-		const hostService = accessor.get(IHostService);
-		const chatAgentService = accessor.get(IChatAgentService);
-		const instaService = accessor.get(IInstantiationService);
-		const commandService = accessor.get(ICommandService);
-		const fileService = accessor.get(IFileService);
-		const languageModelService = accessor.get(ILanguageModelsService);
-		const scmService = accessor.get(ISCMService);
-		const logService = accessor.get(ILogService);
-		const configurationService = accessor.get(IConfigurationService);
-
-		let chatWidget = widgetService.lastFocusedWidget;
-		// When this was invoked to switch to a mode via keybinding, and some chat widget is focused, use that one.
-		// Otherwise, open the view.
-		if (!this.mode || !chatWidget || !isAncestorOfActiveElement(chatWidget.domNode)) {
-			chatWidget = await widgetService.revealWidget();
-		}
-
-		if (!chatWidget) {
-			return;
-		}
-
-		const switchToMode = opts?.mode ? chatWidget.input.currentChatModesObs.get().findModeByName(opts.mode) : this.mode;
-		if (switchToMode) {
-			await this.handleSwitchToMode(switchToMode, chatWidget, instaService, commandService);
-		}
-
-		if (opts?.modelSelector) {
-			const ids = await languageModelService.selectLanguageModels(opts.modelSelector);
-			const id = ids.sort().at(0);
-			if (!id) {
-				throw new Error(`No language models found matching selector: ${JSON.stringify(opts.modelSelector)}.`);
-			}
-
-			const model = languageModelService.lookupLanguageModel(id);
-			if (!model) {
-				throw new Error(`Language model not loaded: ${id}.`);
-			}
-
-			chatWidget.input.setCurrentLanguageModel({ metadata: model, identifier: id }, true);
-		}
-
-		if (opts?.toolsInclude || opts?.toolsExclude) {
-			const model = chatWidget.input.selectedLanguageModel.get()?.metadata;
-			const allTools = Array.from(toolsService.getTools(model));
-			const allToolSets = Array.from(toolsService.getToolSetsForModel(model));
-
-			const result = computeToolEnablementMap({
-				allTools,
-				allToolSets,
-				toolsInclude: opts.toolsInclude,
-				toolsExclude: opts.toolsExclude,
-			});
-
-			for (const identifier of result.unknownIdentifiers) {
-				logService.warn(`Tool filtering: Unknown identifier '${identifier}' - no matching tool or toolset found.`);
-			}
-
-			chatWidget.input.selectedToolsModel.set(result.enablementMap, true);
-		}
-
-		if (opts?.previousRequests?.length && chatWidget.viewModel) {
-			for (const { request, response } of opts.previousRequests) {
-				chatService.addCompleteRequest(chatWidget.viewModel.sessionResource, request, undefined, 0, { message: response });
-			}
-		}
-		if (opts?.attachScreenshot) {
-			const screenshot = await hostService.getScreenshot();
-			if (screenshot) {
-				chatWidget.attachmentModel.addContext(convertBufferToScreenshotVariable(screenshot));
-			}
-		}
-		if (opts?.attachFiles) {
-			for (const file of opts.attachFiles) {
-				const uri = file instanceof URI ? file : file.uri;
-				const range = file instanceof URI ? undefined : file.range;
-
-				if (await fileService.exists(uri)) {
-					chatWidget.attachmentModel.addFile(uri, range);
-				}
-			}
-		}
-		if (opts?.attachHistoryItemChanges) {
-			for (const historyItemChange of opts.attachHistoryItemChanges) {
-				const repository = scmService.getRepository(URI.file(historyItemChange.uri.path));
-				const historyProvider = repository?.provider.historyProvider.get();
-				if (!historyProvider) {
-					continue;
-				}
-
-				const historyItem = await historyProvider.resolveHistoryItem(historyItemChange.historyItemId);
-				if (!historyItem) {
-					continue;
-				}
-
-				chatWidget.attachmentModel.addContext({
-					id: historyItemChange.uri.toString(),
-					name: `${basename(historyItemChange.uri)}`,
-					value: historyItemChange.uri,
-					historyItem: historyItem,
-					kind: 'scmHistoryItemChange'
-				} satisfies ISCMHistoryItemChangeVariableEntry);
-			}
-		}
-		if (opts?.attachHistoryItemChangeRanges) {
-			for (const historyItemChangeRange of opts.attachHistoryItemChangeRanges) {
-				const repository = scmService.getRepository(URI.file(historyItemChangeRange.end.uri.path));
-				const historyProvider = repository?.provider.historyProvider.get();
-				if (!repository || !historyProvider) {
-					continue;
-				}
-
-				const [historyItemStart, historyItemEnd] = await Promise.all([
-					historyProvider.resolveHistoryItem(historyItemChangeRange.start.historyItemId),
-					historyProvider.resolveHistoryItem(historyItemChangeRange.end.historyItemId),
-				]);
-				if (!historyItemStart || !historyItemEnd) {
-					continue;
-				}
-
-				const uri = historyItemChangeRange.end.uri.with({
-					scheme: SCMHistoryItemChangeRangeContentProvider.scheme,
-					query: JSON.stringify({
-						repositoryId: repository.id,
-						start: historyItemStart.id,
-						end: historyItemChangeRange.end.historyItemId
-					} satisfies ScmHistoryItemChangeRangeUriFields)
-				});
-
-				chatWidget.attachmentModel.addContext({
-					id: uri.toString(),
-					name: `${basename(uri)}`,
-					value: uri,
-					historyItemChangeStart: {
-						uri: historyItemChangeRange.start.uri,
-						historyItem: historyItemStart
-					},
-					historyItemChangeEnd: {
-						uri: historyItemChangeRange.end.uri,
-						historyItem: {
-							...historyItemEnd,
-							displayId: historyItemChangeRange.end.historyItemId
-						}
-					},
-					kind: 'scmHistoryItemChangeRange'
-				} satisfies ISCMHistoryItemChangeRangeVariableEntry);
-			}
-		}
-
-		let resp: Promise<IChatResponseModel | undefined> | undefined;
-
-		if (opts?.query) {
-
-			if (opts.isPartialQuery) {
-				chatWidget.input.showScrollbarUntilAccept();
-				chatWidget.setInput(opts.query);
-			} else {
-				if (!chatWidget.viewModel) {
-					await Event.toPromise(chatWidget.onDidChangeViewModel);
-				}
-				await waitForDefaultAgent(chatAgentService, chatWidget.input.currentModeKind);
-				if (opts.preserveInput) {
-					// Submit the query directly so the user's draft is never overwritten.
-					resp = chatWidget.acceptInput(opts.query, { preserveInput: true });
-				} else {
-					chatWidget.setInput(opts.query); // wait until the model is restored before setting the input, or it will be cleared when the model is restored
-					resp = chatWidget.acceptInput();
-				}
-			}
-		}
-
-		if (opts?.toolIds && opts.toolIds.length > 0) {
-			for (const toolId of opts.toolIds) {
-				const tool = toolsService.getTool(toolId);
-				if (tool) {
-					chatWidget.attachmentModel.addContext({
-						id: tool.id,
-						name: tool.displayName,
-						fullName: tool.displayName,
-						value: undefined,
-						icon: ThemeIcon.isThemeIcon(tool.icon) ? tool.icon : undefined,
-						kind: 'tool'
-					});
-				}
-			}
-		}
-
-		chatWidget.focusInput();
-
-		if (opts?.blockOnResponse) {
-			const response = await resp;
-			if (response) {
-				const autoReplyEnabled = configurationService.getValue<boolean>(ChatConfiguration.AutoReply);
-				await new Promise<void>(resolve => {
-					const d = response.onDidChange(async () => {
-						if (response.isComplete) {
-							d.dispose();
-							resolve();
-							return;
-						}
-
-						const pendingConfirmation = response.isPendingConfirmation.get();
-						if (pendingConfirmation) {
-							// Check if the pending confirmation is a question carousel that will be auto-replied.
-							// Only question carousels are auto-replied; other confirmation types (tool approvals,
-							// elicitations, etc.) should cause us to resolve immediately.
-							const hasPendingQuestionCarousel = response.response.value.some(
-								part => part.kind === 'questionCarousel' && !part.isUsed
-							);
-							if (autoReplyEnabled && hasPendingQuestionCarousel) {
-								// Auto-reply will handle this question carousel, keep waiting
-								return;
-							}
-							d.dispose();
-							resolve();
-						}
-					});
-				});
-
-				const confirmationInfo = getPendingConfirmationInfo(response);
-				if (confirmationInfo) {
-					return { ...response.result, ...confirmationInfo };
-				}
-				return { ...response.result };
-			}
-		}
-
+	override async run(accessor: ServicesAccessor, _opts?: string | IChatViewOpenOptions): Promise<IChatAgentResult & { type?: 'confirmation' } | undefined> {
+		await revealDshProductChat(accessor.get(IViewsService), accessor.get(IDshSurfaceService), true);
 		return undefined;
 	}
-
-	private async handleSwitchToMode(switchToMode: IChatMode, chatWidget: IChatWidget, instaService: IInstantiationService, commandService: ICommandService): Promise<void> {
-		const currentMode = chatWidget.input.currentModeKind;
-
-		if (switchToMode) {
-			const model = chatWidget.viewModel?.model;
-			const chatModeCheck = model ? await instaService.invokeFunction(handleModeSwitch, currentMode, switchToMode.kind, model.getRequests().length, model) : { needToClearSession: false };
-			if (!chatModeCheck) {
-				return;
-			}
-			chatWidget.input.setChatMode(switchToMode.id, true, true);
-
-			if (chatModeCheck.needToClearSession) {
-				await commandService.executeCommand(ACTION_ID_NEW_CHAT);
-			}
-		}
-	}
-}
-
-async function waitForDefaultAgent(chatAgentService: IChatAgentService, mode: ChatModeKind): Promise<void> {
-	const defaultAgent = chatAgentService.getDefaultAgent(ChatAgentLocation.Chat, mode);
-	if (defaultAgent) {
-		return;
-	}
-
-	await Promise.race([
-		Event.toPromise(Event.filter(chatAgentService.onDidChangeAgents, () => {
-			const defaultAgent = chatAgentService.getDefaultAgent(ChatAgentLocation.Chat, mode);
-			return Boolean(defaultAgent);
-		})),
-		timeout(60_000).then(() => { throw new Error('Timed out waiting for default agent'); })
-	]);
 }
 
 /**
@@ -555,7 +256,7 @@ class PrimaryOpenChatGlobalAction extends OpenChatGlobalAction {
 	constructor() {
 		super({
 			id: CHAT_OPEN_ACTION_ID,
-			title: localize2('openChat', "Open Chat"),
+			title: localize2('openChat', "Open Conversation"),
 			keybinding: {
 				weight: KeybindingWeight.WorkbenchContrib,
 				primary: KeyMod.CtrlCmd | KeyMod.Alt | KeyCode.KeyI,
@@ -580,8 +281,10 @@ export abstract class ModeOpenChatGlobalAction extends OpenChatGlobalAction {
 	constructor(mode: IChatMode, keybinding?: ICommandPaletteOptions['keybinding']) {
 		super({
 			id: getOpenChatActionIdForMode(mode),
-			title: localize2('openChatMode', "Open Chat ({0})", mode.label.get()),
-			keybinding
+			title: localize2('openChatMode', "Open Conversation ({0})", mode.label.get()),
+			keybinding,
+			// Product chat is one DSH Conversation surface — mode-specific open stays off F1.
+			f1: false,
 		}, mode);
 	}
 }
@@ -623,7 +326,7 @@ export function registerChatActions() {
 		constructor() {
 			super({
 				id: TOGGLE_CHAT_ACTION_ID,
-				title: localize2('toggleChat', "Toggle Chat"),
+				title: localize2('toggleChat', "Toggle Conversation"),
 				category: CHAT_CATEGORY
 			});
 		}
@@ -632,15 +335,13 @@ export function registerChatActions() {
 			const layoutService = accessor.get(IWorkbenchLayoutService);
 			const viewsService = accessor.get(IViewsService);
 			const viewDescriptorService = accessor.get(IViewDescriptorService);
-			const widgetService = accessor.get(IChatWidgetService);
-
 			const chatLocation = viewDescriptorService.getViewLocationById(ChatViewId);
 			const chatVisible = viewsService.isViewVisible(ChatViewId);
 			if (chatVisible) {
 				this.updatePartVisibility(layoutService, chatLocation, false);
 			} else {
 				this.updatePartVisibility(layoutService, chatLocation, true);
-				(await widgetService.revealWidget())?.focusInput();
+				await revealDshProductChat(viewsService, accessor.get(IDshSurfaceService), true);
 			}
 		}
 
@@ -671,7 +372,7 @@ export function registerChatActions() {
 				id: ACTION_ID_OPEN_CHAT,
 				title: localize2('interactiveSession.open', "New Chat Editor"),
 				icon: Codicon.plus,
-				f1: true,
+				f1: false,
 				category: CHAT_CATEGORY,
 				precondition: ChatContextKeys.enabled,
 				keybinding: {
@@ -697,9 +398,7 @@ export function registerChatActions() {
 		}
 
 		async run(accessor: ServicesAccessor) {
-			const widgetService = accessor.get(IChatWidgetService);
-			const input = getNewChatEditorInput(accessor);
-			await widgetService.openSession(input.resource, ACTIVE_GROUP, input.options);
+			await revealDshProductChat(accessor.get(IViewsService), accessor.get(IDshSurfaceService), true);
 		}
 	});
 
@@ -722,9 +421,7 @@ export function registerChatActions() {
 		}
 
 		async run(accessor: ServicesAccessor) {
-			const widgetService = accessor.get(IChatWidgetService);
-			const input = getNewChatEditorInput(accessor);
-			await widgetService.openSession(input.resource, ACTIVE_GROUP, input.options);
+			await revealDshProductChat(accessor.get(IViewsService), accessor.get(IDshSurfaceService), true);
 		}
 	});
 
@@ -747,9 +444,7 @@ export function registerChatActions() {
 		}
 
 		async run(accessor: ServicesAccessor) {
-			const widgetService = accessor.get(IChatWidgetService);
-			const input = getNewChatEditorInput(accessor);
-			await widgetService.openSession(input.resource, ACTIVE_GROUP, input.options);
+			await revealDshProductChat(accessor.get(IViewsService), accessor.get(IDshSurfaceService), true);
 		}
 	});
 
@@ -772,9 +467,7 @@ export function registerChatActions() {
 		}
 
 		async run(accessor: ServicesAccessor) {
-			const widgetService = accessor.get(IChatWidgetService);
-			const input = getNewChatEditorInput(accessor);
-			await widgetService.openSession(input.resource, ACTIVE_GROUP, input.options);
+			await revealDshProductChat(accessor.get(IViewsService), accessor.get(IDshSurfaceService), true);
 		}
 	});
 
@@ -783,16 +476,14 @@ export function registerChatActions() {
 			super({
 				id: 'workbench.action.openChatToSide',
 				title: localize2('interactiveSession.openToSide', "New Chat Editor to the Side"),
-				f1: true,
+				f1: false,
 				category: CHAT_CATEGORY,
 				precondition: ChatContextKeys.enabled,
 			});
 		}
 
 		async run(accessor: ServicesAccessor) {
-			const widgetService = accessor.get(IChatWidgetService);
-			const input = getNewChatEditorInput(accessor);
-			await widgetService.openSession(input.resource, SIDE_GROUP, input.options);
+			await revealDshProductChat(accessor.get(IViewsService), accessor.get(IDshSurfaceService), true);
 		}
 	});
 
@@ -801,7 +492,7 @@ export function registerChatActions() {
 			super({
 				id: `workbench.action.newChatWindow`,
 				title: localize2('interactiveSession.newChatWindow', "New Chat Window"),
-				f1: true,
+				f1: false,
 				category: CHAT_CATEGORY,
 				precondition: ChatContextKeys.enabled,
 				menu: [{
@@ -817,9 +508,7 @@ export function registerChatActions() {
 		}
 
 		async run(accessor: ServicesAccessor) {
-			const widgetService = accessor.get(IChatWidgetService);
-			const input = getNewChatEditorInput(accessor);
-			await widgetService.openSession(input.resource, AUX_WINDOW_GROUP, { ...input.options, auxiliary: { compact: true, bounds: { width: 640, height: 640 } } });
+			await revealDshProductChat(accessor.get(IViewsService), accessor.get(IDshSurfaceService), true);
 		}
 	});
 
@@ -1171,150 +860,6 @@ export function registerChatActions() {
 		}
 	});
 
-	const nonEnterpriseCopilotUsers = ContextKeyExpr.and(ChatContextKeys.enabled, ContextKeyExpr.notEquals(`config.${defaultChat.completionsAdvancedSetting}.authProvider`, defaultChat.provider.enterprise.id));
-	registerAction2(class extends Action2 {
-		constructor() {
-			super({
-				id: 'workbench.action.chat.manageSettings',
-				title: localize2('manageChat', "Manage Copilot Settings"),
-				category: CHAT_CATEGORY,
-				f1: true,
-				precondition: ContextKeyExpr.and(
-					ContextKeyExpr.or(
-						ChatContextKeys.Entitlement.planFree,
-						ChatContextKeys.Entitlement.planEdu,
-						ChatContextKeys.Entitlement.planPro,
-						ChatContextKeys.Entitlement.planProPlus,
-						ChatContextKeys.Entitlement.planMax
-					),
-					nonEnterpriseCopilotUsers
-				),
-				menu: {
-					id: MenuId.ChatTitleBarMenu,
-					group: 'y_manage',
-					order: 1,
-					when: nonEnterpriseCopilotUsers
-				}
-			});
-		}
-
-		override async run(accessor: ServicesAccessor): Promise<void> {
-			const openerService = accessor.get(IOpenerService);
-			const defaultAccountService = accessor.get(IDefaultAccountService);
-			const settingsUrl = defaultAccountService.resolveGitHubUrl(GitHubPaths.copilotSettings);
-			if (!settingsUrl) {
-				throw new Error(localize('githubUrlUnavailable', "The GitHub Enterprise URL is unavailable. Sign in and try again."));
-			}
-			openerService.open(URI.parse(settingsUrl));
-		}
-	});
-
-	registerAction2(class ShowExtensionsUsingCopilot extends Action2 {
-
-		constructor() {
-			super({
-				id: 'workbench.action.chat.showExtensionsUsingCopilot',
-				title: localize2('showCopilotUsageExtensions', "Show Extensions using Copilot"),
-				f1: true,
-				category: EXTENSIONS_CATEGORY,
-				precondition: ChatContextKeys.enabled
-			});
-		}
-
-		override async run(accessor: ServicesAccessor): Promise<void> {
-			const extensionsWorkbenchService = accessor.get(IExtensionsWorkbenchService);
-			extensionsWorkbenchService.openSearch(`@contribute:${CopilotUsageExtensionFeatureId}`);
-		}
-	});
-
-	registerAction2(class ConfigureCopilotCompletions extends Action2 {
-
-		constructor() {
-			super({
-				id: 'workbench.action.chat.configureCodeCompletions',
-				title: localize2('configureCompletions', "Configure Inline Suggestions..."),
-				precondition: ContextKeyExpr.and(
-					ChatContextKeys.Setup.installed,
-					ChatContextKeys.Setup.disabled.negate(),
-					ChatContextKeys.Setup.untrusted.negate()
-				),
-				menu: {
-					id: MenuId.ChatTitleBarMenu,
-					group: 'f_completions',
-					order: 10,
-				}
-			});
-		}
-
-		override async run(accessor: ServicesAccessor): Promise<void> {
-			const commandService = accessor.get(ICommandService);
-			commandService.executeCommand(defaultChat.completionsMenuCommand);
-		}
-	});
-
-	registerAction2(class ShowQuotaExceededDialogAction extends Action2 {
-
-		constructor() {
-			super({
-				id: OPEN_CHAT_QUOTA_EXCEEDED_DIALOG,
-				title: localize('upgradeChat', "Upgrade GitHub Copilot Plan")
-			});
-		}
-
-		override async run(accessor: ServicesAccessor) {
-			const chatEntitlementService = accessor.get(IChatEntitlementService);
-			const commandService = accessor.get(ICommandService);
-			const dialogService = accessor.get(IDialogService);
-			const telemetryService = accessor.get(ITelemetryService);
-
-			let message: string;
-			const chatQuotaExceeded = chatEntitlementService.quotas.chat?.percentRemaining === 0;
-			const completionsQuotaExceeded = chatEntitlementService.quotas.completions?.percentRemaining === 0;
-			if (chatQuotaExceeded && !completionsQuotaExceeded) {
-				message = localize('chatQuotaExceeded', "You've reached your monthly chat messages quota. You still have free inline suggestions available.");
-			} else if (completionsQuotaExceeded && !chatQuotaExceeded) {
-				message = localize('completionsQuotaExceeded', "You've reached your monthly inline suggestions quota. You still have free chat messages available.");
-			} else {
-				message = localize('chatAndCompletionsQuotaExceeded', "You've reached your monthly chat messages and inline suggestions quota.");
-			}
-
-			if (chatEntitlementService.quotas.resetDate) {
-				const dateFormatter = chatEntitlementService.quotas.resetDateHasTime ? safeIntl.DateTimeFormat(language, { year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: 'numeric' }) : safeIntl.DateTimeFormat(language, { year: 'numeric', month: 'long', day: 'numeric' });
-				const quotaResetDate = new Date(chatEntitlementService.quotas.resetDate);
-				message = [message, localize('quotaResetDate', "The allowance will reset on {0}.", dateFormatter.value.format(quotaResetDate))].join(' ');
-			}
-
-			const free = chatEntitlementService.entitlement === ChatEntitlement.Free;
-			const upgradeToPro = free ? localize('upgradeToPro', "Upgrade to GitHub Copilot Pro for:\n- Unlimited inline suggestions\n- Unlimited chat messages\n- Access to premium models") : undefined;
-
-			await dialogService.prompt({
-				type: 'none',
-				message: localize('copilotQuotaReached', "GitHub Copilot Quota Reached"),
-				cancelButton: {
-					label: localize('dismiss', "Dismiss"),
-					run: () => { /* noop */ }
-				},
-				buttons: [
-					{
-						label: free ? localize('upgradePro', "Upgrade to GitHub Copilot Pro") : localize('upgradePlan', "Upgrade GitHub Copilot Plan"),
-						run: () => {
-							const commandId = 'workbench.action.chat.upgradePlan';
-							telemetryService.publicLog2<WorkbenchActionExecutedEvent, WorkbenchActionExecutedClassification>('workbenchActionExecuted', { id: commandId, from: 'chat-dialog' });
-							commandService.executeCommand(commandId);
-						}
-					},
-				],
-				custom: {
-					icon: Codicon.copilotWarningLarge,
-					markdownDetails: coalesce([
-						{ markdown: new MarkdownString(message, true) },
-						upgradeToPro ? { markdown: new MarkdownString(upgradeToPro, true) } : undefined
-					])
-				}
-			});
-		}
-	});
-
 	registerAction2(class ResetTrustedToolsAction extends Action2 {
 		constructor() {
 			super({
@@ -1519,10 +1064,11 @@ export function registerChatActions() {
 		constructor() {
 			super({
 				id: 'workbench.action.chat.openFeatureSettings',
-				title: localize2('openChatFeatureSettings', "Chat Settings"),
-				shortTitle: localize('openChatFeatureSettings.short', "Chat Settings"),
+				title: localize2('openChatFeatureSettings', "DSH Settings"),
+				shortTitle: localize('openChatFeatureSettings.short', "DSH Settings"),
 				category: CHAT_CATEGORY,
-				f1: true,
+				// Product F1 entry is `dsh.openSettings`; keep this id for menus only.
+				f1: false,
 				precondition: ChatContextKeys.enabled,
 				menu: [{
 					id: MenuId.ChatWelcomeContext,
@@ -1539,8 +1085,7 @@ export function registerChatActions() {
 		}
 
 		override async run(accessor: ServicesAccessor): Promise<void> {
-			const preferencesService = accessor.get(IPreferencesService);
-			preferencesService.openSettings({ query: '@feature:chat ' });
+			await accessor.get(ICommandService).executeCommand('dsh.openSettings');
 		}
 	});
 
@@ -1790,33 +1335,12 @@ export interface IClearEditingSessionConfirmationOptions {
 }
 
 /**
- * Clears the current chat session and starts a new one using the shared
- * new-session harness resolver.
+ * Product chat is DSH SlotHost — reveal Conversation instead of clearing a stock widget.
  */
-export async function clearChatSessionPreservingType(accessor: ServicesAccessor, widget: IChatWidget, sessionType: string | undefined): Promise<void> {
-	const viewsService = accessor.get(IViewsService);
-	const currentResource = widget.viewModel?.model.sessionResource;
-	const currentSessionType = currentResource ? getChatSessionType(currentResource) : undefined;
-	const resolvedSessionType = getDefaultNewChatSessionTypeAndReason(accessor, { explicitOverride: sessionType, currentSessionType });
-	const newSessionType = resolvedSessionType.sessionType;
-	if (isIChatViewViewContext(widget.viewContext)) {
-		const view = await viewsService.openView(ChatViewId) as ChatViewPane;
-		if (newSessionType !== localChatSessionType) {
-			// Load a session of the resolved type in the sidebar.
-			await view.loadSession(URI.from({ scheme: newSessionType, path: `/untitled-${generateUuid()}` }), resolvedSessionType.selectionReason);
-		} else {
-			// The resolved type is local (an explicit request or session
-			// preservation). A plain `widget.clear()` re-acquires the computed
-			// default (a non-local harness when the agent host is enabled), so
-			// start a local session explicitly to honor the resolved type.
-			await view.startNewLocalSession(resolvedSessionType.selectionReason);
-		}
-	} else {
-		// For the editor, thread the resolution through the clear path so
-		// clearChatEditor does not recompute the type or its selection reason.
-		await widget.clear(resolvedSessionType);
-	}
+export async function clearChatSessionPreservingType(accessor: ServicesAccessor, _widget: IChatWidget, _sessionType: string | undefined): Promise<void> {
+	await revealDshProductChat(accessor.get(IViewsService), accessor.get(IDshSurfaceService), true);
 }
+
 
 
 // --- Chat Submenus in various Components

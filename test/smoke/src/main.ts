@@ -9,10 +9,10 @@ import * as cp from 'child_process';
 import * as path from 'path';
 import * as os from 'os';
 import minimist from 'minimist';
-import * as vscodetest from '@vscode/test-electron';
-import fetch from 'node-fetch';
 import { Quality, MultiLogger, Logger, ConsoleLogger, FileLogger, measureAndLog, getDevElectronPath, getBuildElectronPath, getBuildVersion, ApplicationOptions } from '../../automation';
 import { retry } from './utils';
+import { fetchFromUpdateServer } from './updateServer';
+import { downloadStableCode } from './stableCodeDownload';
 import { parseShard, selectShardSuites, Shard } from './shard';
 
 import { setup as setupDataLossTests } from './areas/workbench/data-loss.test';
@@ -29,7 +29,6 @@ import { setup as setupLaunchTests } from './areas/workbench/launch.test';
 import { setup as setupTerminalTests } from './areas/terminal/terminal.test';
 import { setup as setupTaskTests } from './areas/task/task.test';
 import { setup as setupChatTests } from './areas/chat/chatDisabled.test';
-import { setup as setupCopilotCliTests } from './areas/chat/copilotCli.test';
 import { setup as setupChatSandboxTests } from './areas/chat/chatSandbox.test';
 import { setup as setupChatSessionsTests } from './areas/chat/chatSessions.test';
 import { setup as setupChatModelConfigTests } from './areas/chat/chatModelConfig.test';
@@ -42,7 +41,6 @@ const rootPath = path.join(__dirname, '..', '..', '..');
 const [, , ...args] = process.argv;
 const opts = minimist(args, {
 	string: [
-		'browser',
 		'build',
 		'stable-build',
 		'wait-time',
@@ -53,8 +51,6 @@ const opts = minimist(args, {
 	boolean: [
 		'verbose',
 		'remote',
-		'web',
-		'headless',
 		'tracing',
 		'skip-stable-build'
 	],
@@ -64,13 +60,10 @@ const opts = minimist(args, {
 }) as {
 	verbose?: boolean;
 	remote?: boolean;
-	headless?: boolean;
-	web?: boolean;
 	tracing?: boolean;
 	'skip-stable-build'?: boolean;
 	build?: string;
 	'stable-build'?: string;
-	browser?: 'chromium' | 'webkit' | 'firefox' | 'chromium-msedge' | 'chromium-chrome';
 	electronArgs?: string;
 	shard?: string;
 };
@@ -78,14 +71,7 @@ const opts = minimist(args, {
 const logsRootPath = (() => {
 	const logsParentPath = path.join(rootPath, '.build', 'logs');
 
-	let logsName: string;
-	if (opts.web) {
-		logsName = 'smoke-tests-browser';
-	} else if (opts.remote) {
-		logsName = 'smoke-tests-remote';
-	} else {
-		logsName = 'smoke-tests-electron';
-	}
+	const logsName = opts.remote ? 'smoke-tests-remote' : 'smoke-tests-electron';
 
 	return path.join(logsParentPath, logsName);
 })();
@@ -93,14 +79,7 @@ const logsRootPath = (() => {
 const crashesRootPath = (() => {
 	const crashesParentPath = path.join(rootPath, '.build', 'crashes');
 
-	let crashesName: string;
-	if (opts.web) {
-		crashesName = 'smoke-tests-browser';
-	} else if (opts.remote) {
-		crashesName = 'smoke-tests-remote';
-	} else {
-		crashesName = 'smoke-tests-electron';
-	}
+	const crashesName = opts.remote ? 'smoke-tests-remote' : 'smoke-tests-electron';
 
 	return path.join(crashesParentPath, crashesName);
 })();
@@ -132,13 +111,7 @@ try {
 }
 
 function getTestTypeSuffix(): string {
-	if (opts.web) {
-		return 'browser';
-	} else if (opts.remote) {
-		return 'remote';
-	} else {
-		return 'electron';
-	}
+	return opts.remote ? 'remote' : 'electron';
 }
 
 function getTmpDir(): string {
@@ -220,57 +193,30 @@ function parseQuality(): Quality {
 //
 // #### Electron Smoke Tests ####
 //
-if (!opts.web) {
-	let testCodePath = opts.build;
-	let electronPath: string | undefined;
+let testCodePath = opts.build;
+let electronPath: string | undefined;
 
-	if (testCodePath) {
-		electronPath = getBuildElectronPath(testCodePath);
-		version = getBuildVersion(testCodePath);
-	} else {
-		testCodePath = getDevElectronPath();
-		electronPath = testCodePath;
-		process.env.VSCODE_REPOSITORY = rootPath;
-		process.env.VSCODE_DEV = '1';
-		process.env.VSCODE_CLI = '1';
-	}
-
-	if (!fs.existsSync(electronPath || '')) {
-		fail(`Cannot find VSCode at ${electronPath}. Please run VSCode once first (scripts/code.sh, scripts\\code.bat) and try again.`);
-	}
-
-	quality = parseQuality();
-
-	if (opts.remote) {
-		logger.log(`Running desktop remote smoke tests against ${electronPath}`);
-	} else {
-		logger.log(`Running desktop smoke tests against ${electronPath}`);
-	}
+if (testCodePath) {
+	electronPath = getBuildElectronPath(testCodePath);
+	version = getBuildVersion(testCodePath);
+} else {
+	testCodePath = getDevElectronPath();
+	electronPath = testCodePath;
+	process.env.VSCODE_REPOSITORY = rootPath;
+	process.env.VSCODE_DEV = '1';
+	process.env.VSCODE_CLI = '1';
 }
 
-//
-// #### Web Smoke Tests ####
-//
-else {
-	const testCodeServerPath = opts.build || process.env.VSCODE_REMOTE_SERVER_PATH;
+if (!fs.existsSync(electronPath || '')) {
+	fail(`Cannot find VSCode at ${electronPath}. Please run VSCode once first (scripts/code.sh, scripts\\code.bat) and try again.`);
+}
 
-	if (typeof testCodeServerPath === 'string') {
-		if (!fs.existsSync(testCodeServerPath)) {
-			fail(`Cannot find Code server at ${testCodeServerPath}.`);
-		} else {
-			logger.log(`Running web smoke tests against ${testCodeServerPath}`);
-		}
-	}
+quality = parseQuality();
 
-	if (!testCodeServerPath) {
-		process.env.VSCODE_REPOSITORY = rootPath;
-		process.env.VSCODE_DEV = '1';
-		process.env.VSCODE_CLI = '1';
-
-		logger.log(`Running web smoke out of sources`);
-	}
-
-	quality = parseQuality();
+if (opts.remote) {
+	logger.log(`Running desktop remote smoke tests against ${electronPath}`);
+} else {
+	logger.log(`Running desktop smoke tests against ${electronPath}`);
 }
 
 logger.log(`VS Code product quality: ${quality}.`);
@@ -318,10 +264,9 @@ async function ensureStableCode(): Promise<void> {
 	let stableCodePath = opts['stable-build'];
 	if (!stableCodePath) {
 		const current = parseVersion(version!);
-		const versionsReq = await retry(() => measureAndLog(() => fetch('https://update.code.visualstudio.com/api/releases/stable'), 'versionReq', logger), 1000, 20);
-
+		const versionsReq = await measureAndLog(() => fetchFromUpdateServer('https://update.code.visualstudio.com/api/releases/stable', { log: message => logger.log(message) }), 'versionReq', logger);
 		if (!versionsReq.ok) {
-			throw new Error('Could not fetch releases from update server');
+			throw new Error(`Could not fetch releases from update server: HTTP ${versionsReq.status}`);
 		}
 
 		const versions: string[] = await measureAndLog(() => versionsReq.json(), 'versionReq.json()', logger);
@@ -339,27 +284,24 @@ async function ensureStableCode(): Promise<void> {
 		let lastProgressMessage: string | undefined = undefined;
 		let lastProgressReportedAt = 0;
 		const stableCodeDestination = path.join(testDataPath, 's');
-		const stableCodeExecutable = await retry(() => measureAndLog(() => vscodetest.download({
+		const stableCodeExecutable = await retry(() => measureAndLog(() => downloadStableCode({
 			cachePath: stableCodeDestination,
 			version: stableVersion,
-			extractSync: true,
-			reporter: {
-				report: report => {
-					let progressMessage = `download stable code progress: ${report.stage}`;
-					const now = Date.now();
-					if (progressMessage !== lastProgressMessage || now - lastProgressReportedAt > 10000) {
-						lastProgressMessage = progressMessage;
-						lastProgressReportedAt = now;
+			onProgress: report => {
+				let progressMessage = `download stable code progress: ${report.stage}`;
+				const now = Date.now();
+				if (progressMessage !== lastProgressMessage || now - lastProgressReportedAt > 10000) {
+					lastProgressMessage = progressMessage;
+					lastProgressReportedAt = now;
 
-						if (report.stage === 'downloading') {
-							progressMessage += ` (${report.bytesSoFar}/${report.totalBytes})`;
-						}
-
-						logger.log(progressMessage);
+					if (report.stage === 'downloading') {
+						progressMessage += ` (${report.bytesSoFar}/${report.totalBytes})`;
 					}
-				},
-				error: error => logger.log(`download stable code error: ${error}`)
-			}
+
+					logger.log(progressMessage);
+				}
+			},
+			onStall: message => logger.log(`download stable code ${message}`),
 		}), 'download stable code', logger), 1000, 3, async () => {
 			fs.rmSync(stableCodeDestination, { recursive: true, force: true, maxRetries: 10, retryDelay: 1000 });
 		});
@@ -388,13 +330,13 @@ async function setup(): Promise<void> {
 	logger.log('Test data path:', testDataPath);
 	logger.log('Preparing smoketest setup...');
 
-	if (!opts.web && !opts.remote && opts.build && !opts['skip-stable-build']) {
-		// only enabled when running with --build and not in web or remote
+	if (!opts.remote && opts.build && !opts['skip-stable-build']) {
+		// only enabled when running with --build and not in remote
 		await measureAndLog(() => ensureStableCode(), 'ensureStableCode', logger);
 	}
 	await measureAndLog(() => setupRepository(), 'setupRepository', logger);
 
-	if (!opts.web && !opts.remote) {
+	if (!opts.remote) {
 		for (const extension of ['vscode-smoketest-ext-host', 'vscode-smoketest-language-pack-de']) {
 			const smokeExtensionPath = path.join(rootPath, 'test', 'smoke', 'extensions', extension);
 			const destination = path.join(extensionsPath, extension);
@@ -425,10 +367,7 @@ before(async function () {
 		crashesPath: path.join(crashesRootPath, 'suite_unknown'),
 		verbose: opts.verbose,
 		remote: opts.remote,
-		web: opts.web,
 		tracing: opts.tracing || !!process.env.BUILD_ARTIFACTSTAGINGDIRECTORY || !!process.env.GITHUB_WORKSPACE,
-		headless: opts.headless,
-		browser: opts.browser,
 		extraArgs: (opts.electronArgs || '').split(' ').map(arg => arg.trim()).filter(arg => !!arg)
 	};
 	this.defaultOptions = options;
@@ -447,29 +386,28 @@ after(async function () {
 	}
 });
 
-const smokeTestSuite = describe(`VSCode Smoke Tests (${opts.web ? 'Web' : 'Electron'})`, () => {
-	if (!opts.web) { setupDataLossTests(() => { return { stableCodePath: opts['stable-build'], stableCodeVersion: opts['stable-version'] } /* Do not change, deferred for a reason! */; }, logger); }
+const smokeTestSuite = describe('VSCode Smoke Tests (Electron)', () => {
+	setupDataLossTests(() => { return { stableCodePath: opts['stable-build'], stableCodeVersion: opts['stable-version'] } /* Do not change, deferred for a reason! */; }, logger);
 	setupPreferencesTests(logger);
 	setupSearchTests(logger);
-	if (!opts.web) { setupNotebookTests(logger); }
+	setupNotebookTests(logger);
 	setupLanguagesTests(logger);
 	setupTerminalTests(logger);
 	setupTaskTests(logger);
 	setupStatusbarTests(logger);
 	if (quality !== Quality.Dev && quality !== Quality.OSS) { setupExtensionTests(logger); }
-	if (!opts.web && !opts.remote) { setupExtensionHostRestartTests(logger); }
-	if (!(opts.web && process.platform === 'win32' /* TODO@bpasero flaky */)) { setupMultirootTests(logger); }
-	if (!opts.web && !opts.remote && quality !== Quality.Dev && quality !== Quality.OSS) { setupLocalizationTests(logger); }
-	if (!opts.web && !opts.remote) { setupLaunchTests(logger); }
-	if (!opts.web) { setupChatTests(logger); }
-	if (!opts.web && !opts.remote && quality !== Quality.Dev && quality !== Quality.OSS) { setupCopilotCliTests(logger); }
-	if (!opts.web && !opts.remote) { setupChatSandboxTests(logger); }
-	if (!opts.web && !opts.remote) { setupChatSessionsTests(logger); }
-	if (!opts.web && !opts.remote) { setupChatModelConfigTests(logger); }
-	if (!opts.web && !opts.remote) { setupBrowserViewTests(logger); }
+	if (!opts.remote) { setupExtensionHostRestartTests(logger); }
+	setupMultirootTests(logger);
+	if (!opts.remote && quality !== Quality.Dev && quality !== Quality.OSS) { setupLocalizationTests(logger); }
+	if (!opts.remote) { setupLaunchTests(logger); }
+	setupChatTests(logger);
+	if (!opts.remote) { setupChatSandboxTests(logger); }
+	if (!opts.remote) { setupChatSessionsTests(logger); }
+	if (!opts.remote) { setupChatModelConfigTests(logger); }
+	if (!opts.remote) { setupBrowserViewTests(logger); }
 	// Native policy fixtures modify OS state outside the test profile; opt in only on disposable runners so you don't break your own machine.
-	if (!opts.web && !opts.remote && process.env.VSCODE_SMOKE_TEST_POLICY === '1') { setupPolicyTests(logger); }
-	setupAccessibilityTests(logger, opts, quality);
+	if (!opts.remote && process.env.VSCODE_SMOKE_TEST_POLICY === '1') { setupPolicyTests(logger); }
+	setupAccessibilityTests(logger, quality);
 });
 
 if (shard && shard.total > 1) {

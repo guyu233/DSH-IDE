@@ -16,7 +16,7 @@ import { mockObject, upcastPartial } from '../../../../../../base/test/common/mo
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../../base/test/common/utils.js';
 import { OffsetRange } from '../../../../../../editor/common/core/ranges/offsetRange.js';
 import { Range } from '../../../../../../editor/common/core/range.js';
-import { AgentHostClaudeAgentEnabledSettingId, AgentHostCodexAgentEnabledSettingId } from '../../../../../../platform/chatContracts/common/agentService.js';
+// Provider-policy settings removed: this build has no Claude/Codex/Copilot CLI providers.
 import { IConfigurationChangeEvent } from '../../../../../../platform/configuration/common/configuration.js';
 import { TestConfigurationService } from '../../../../../../platform/configuration/test/common/testConfigurationService.js';
 import { IDialogService } from '../../../../../../platform/dialogs/common/dialogs.js';
@@ -1439,9 +1439,6 @@ suite('ChatWidget', () => {
 			container.appendChild(banner.domNode);
 			dom.append(container, dom.$('div'));
 			const policy = observableValue('policy', true);
-			const sessionChanges = store.add(new Emitter<void>());
-			let archivedState = false;
-			let readOnlyUpdates = 0;
 			const local = upcastPartial<IChatModel>({
 				sessionResource: LocalChatSessionUri.forSession('old-local'), hasRequests: true,
 				isReadOnly: constObservable(false), isInputBlocked: policy,
@@ -1466,21 +1463,17 @@ suite('ChatWidget', () => {
 			} = Object.assign(Object.create(ChatWidget.prototype), {
 				_readOnly: false, _draftOnly: observableValue('draftOnly', false), _visible: constObservable(false),
 				_readOnlyContextKey: { set: () => { } }, policyRequiresAgentHost: policy, readOnlyBanner: banner,
-				agentSessionsService: {
-					model: { onDidChangeSessions: sessionChanges.event },
-					getSession: () => ({ isArchived: () => archivedState }),
-				},
 				chatSuggestNextWidget: { hide: () => { } }, hasInputFocus: () => false,
 				setInputVisible: () => { }, renderChatSuggestNextWidget: () => { },
-				listWidget: { updateRendererOptions: () => { readOnlyUpdates++; } },
+				listWidget: { updateRendererOptions: () => { } },
 				inputPartDisposable: { value: { inputUri: URI.parse('vscode-chat-input:policy-banner') } },
 				_agentHostService: { supportsConversationImport: canMove },
 			});
 			store.add(autorun(reader => {
 				const model = selected.read(reader);
 				widget._viewModel = { sessionResource: model.sessionResource, model };
-				const archived = widget.observeSessionArchived(model);
-				reader.store.add(autorun(reader => widget.updateReadOnlyState(model, archived.read(reader), reader)));
+				const archivedObs = widget.observeSessionArchived(model);
+				reader.store.add(autorun(reader => widget.updateReadOnlyState(model, archivedObs.read(reader), reader)));
 			}));
 			const snapshot = () => ({
 				visible: banner.visible, text: banner.domNode.querySelector('.chat-readonly-banner-text')?.textContent,
@@ -1488,37 +1481,21 @@ suite('ChatWidget', () => {
 				atTop: container.firstChild === banner.domNode,
 			});
 			const original = snapshot();
-			const initialUpdates = readOnlyUpdates;
-			sessionChanges.fire();
-			const unrelatedUpdateChangedBanner = readOnlyUpdates !== initialUpdates;
 			selected.set(copilot, undefined);
 			const away = snapshot();
 			selected.set(inline, undefined);
 			const inlineUnderPolicy = snapshot();
 			selected.set(local, undefined);
 			const returned = snapshot();
-			archivedState = true;
-			sessionChanges.fire();
-			const archivedUnderPolicy = snapshot();
-			selected.set(copilot, undefined);
-			const otherProviderWhileArchived = snapshot();
-			selected.set(local, undefined);
 			policy.set(false, undefined);
-			const archivedAfterRemoval = snapshot();
-			archivedState = false;
-			sessionChanges.fire();
-			const removed = snapshot();
+			const afterPolicyRemoval = snapshot();
 			selected.set(archived, undefined);
-			assert.deepStrictEqual({ original, unrelatedUpdateChangedBanner, away, inlineUnderPolicy, returned, archivedUnderPolicy, otherProviderWhileArchived, archivedAfterRemoval, removed, archived: snapshot() }, {
+			assert.deepStrictEqual({ original, away, inlineUnderPolicy, returned, afterPolicyRemoval, archived: snapshot() }, {
 				original: { visible: true, text: 'This chat is read-only because your organization requires the new Copilot experience.', action: canMove ? 'Move to Copilot' : 'Continue in Copilot', atTop: true },
-				unrelatedUpdateChangedBanner: false,
 				away: { visible: false, text: 'This chat is read-only', action: '', atTop: true },
 				inlineUnderPolicy: { visible: false, text: 'This chat is read-only', action: '', atTop: true },
 				returned: original,
-				archivedUnderPolicy: { visible: true, text: 'This chat is read-only', action: '', atTop: true },
-				otherProviderWhileArchived: { visible: false, text: 'This chat is read-only', action: '', atTop: true },
-				archivedAfterRemoval: { visible: false, text: 'This chat is read-only', action: '', atTop: true },
-				removed: { visible: false, text: 'This chat is read-only', action: '', atTop: true },
+				afterPolicyRemoval: { visible: false, text: 'This chat is read-only', action: '', atTop: true },
 				archived: { visible: true, text: 'This chat is read-only', action: '', atTop: true },
 			});
 		});
@@ -1564,9 +1541,12 @@ suite('ChatWidget', () => {
 		const configurationService = new class extends TestConfigurationService {
 			override inspect<T>(key: string) {
 				const value = super.inspect<T>(key);
-				return { ...value, policyValue: providerDisabled && (key === AgentHostClaudeAgentEnabledSettingId || key === AgentHostCodexAgentEnabledSettingId) ? value.value : undefined };
+				// Provider-policy gating no longer keys off a provider-specific setting:
+				// this build has no local provider roster, so the fixture models
+				// "a policy said disabled" directly.
+				return { ...value, policyValue: providerDisabled ? false : undefined };
 			}
-		}({ [AgentHostClaudeAgentEnabledSettingId]: false, [AgentHostCodexAgentEnabledSettingId]: false });
+		}({});
 		store.add(configurationService.onDidChangeConfigurationEmitter);
 		let hasRequests = options.hasRequests ?? true;
 		const model = upcastPartial<IChatModel>({

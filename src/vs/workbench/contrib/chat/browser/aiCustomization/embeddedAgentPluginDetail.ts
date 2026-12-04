@@ -726,12 +726,6 @@ export class EmbeddedAgentPluginDetail extends Disposable {
 					button.textContent = contribution.name;
 					button.setAttribute('aria-label', localize('openAgentContribution', "Open agent {0}", contribution.name));
 					this.renderDisposables.add(DOM.addDisposableListener(button, 'click', () => this._onDidRequestOpenAgent.fire(contribution.uri!)));
-				} else if (interactive && entry.kind === 'mcp') {
-					const button = DOM.append(row, $('button.plugin-detail-contribution-name.plugin-detail-contribution-link')) as HTMLButtonElement;
-					button.type = 'button';
-					button.textContent = contribution.name;
-					button.setAttribute('aria-label', localize('openMcpSectionForContribution', "Open MCP Servers"));
-					this.renderDisposables.add(DOM.addDisposableListener(button, 'click', () => this._onDidRequestOpenSection.fire(AICustomizationManagementSection.McpServers)));
 				} else {
 					const name = DOM.append(row, $('.plugin-detail-contribution-name'));
 					name.textContent = contribution.name;

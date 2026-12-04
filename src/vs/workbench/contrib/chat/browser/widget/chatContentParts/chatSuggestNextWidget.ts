@@ -17,7 +17,7 @@ import { ChatConfiguration } from '../../../common/constants.js';
 import { IChatMode } from '../../../common/chatModes.js';
 import { IChatSessionsService } from '../../../common/chatSessionsService.js';
 import { IHandOff } from '../../../common/promptSyntax/promptFileParser.js';
-import { getAgentCanContinueIn, getAgentSessionProvider, getAgentSessionProviderIcon, getAgentSessionProviderName } from '../../agentSessions/agentSessions.js';
+import { getAgentCanContinueIn, getAgentSessionProvider, getAgentSessionProviderIcon, getAgentSessionProviderName } from '../../../common/agentSessionProviders.js';
 
 export interface INextPromptSelection {
 	readonly handoff: IHandOff;
@@ -193,7 +193,6 @@ export class ChatSuggestNextWidget extends Disposable {
 				this.contextMenuService.showContextMenu({
 					getAnchor: () => anchor || dropdownContainer,
 					getActions: () => actions,
-					autoSelectFirstItem: true,
 				});
 			};
 

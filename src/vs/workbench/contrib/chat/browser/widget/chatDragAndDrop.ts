@@ -119,7 +119,11 @@ export class ChatDragAndDrop extends Themable {
 		overlayContainer.appendChild(overlay);
 
 		const disposable = new DisposableStore();
-		disposable.add(registerInputDropTarget(inputTarget));
+		disposable.add(registerInputDropTarget(inputTarget, {
+			accepts: e => this.isDragEventSupported(e),
+			getHint: () => localize('chatInputDropHint', "Attach as Context"),
+			area: target,
+		}));
 		disposable.add(new DragAndDropObserver(target, {
 			onDragOver: (e) => {
 				if (this.disableOverlay) {

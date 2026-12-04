@@ -1,0 +1,166 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) DSH-IDE contributors. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+import type { IDshRouteTable } from '../../../../platform/dsh/common/dshProtocol.js';
+export function rewriteDshFetchTarget(input: RequestInfo | URL, dshOrigin: string, routes?: IDshRouteTable): string | undefined {
+	let raw: string | undefined;
+	if (typeof input === 'string') {
+		raw = input;
+	} else if (input instanceof URL) {
+		raw = input.href;
+	} else if (input instanceof Request) {
+		raw = input.url;
+	}
+	if (raw === undefined) {
+		return undefined;
+	}
+	if (isDshRequestPath(raw, routes)) {
+		return new URL(raw, dshOrigin).href;
+	}
+	// A DSH plugin often builds its URL with `new URL(relative, document.baseURI)`
+	// and passes only the pathname to fetch. In the workbench document that path is
+	// `/d:/...workbench/dsh-market/...`, not `/dsh-market/...`; the browser then
+	// resolves it to `vscode-file://…`. Normalize that workbench path first.
+	if (!/^(?:https?:|data:|blob:)/i.test(raw)) {
+		const workbenchPath = extractWorkbenchPath(raw);
+		if (workbenchPath !== undefined && isDshRequestPath(workbenchPath, routes)) {
+			return new URL(workbenchPath, dshOrigin).href;
+		}
+	}
+	let absolute: URL;
+	try {
+		absolute = new URL(raw, dshOrigin);
+	} catch {
+		return undefined;
+	}
+	if (absolute.protocol !== 'vscode-file:') {
+		return undefined;
+	}
+	const path = absolute.pathname;
+	const requestPath = extractWorkbenchPath(path) ?? path;
+	if (!isDshRequestPath(requestPath, routes)) {
+		return undefined;
+	}
+	return new URL(`${requestPath}${absolute.search}${absolute.hash}`, dshOrigin).href;
+}
+
+/**
+ * WebSocket/EventSource URLs are not covered by the fetch rewrite. Plugins often
+ * pass a relative path or a `vscode-file://` URL; both must be resolved against
+ * the one DSH origin so the origin can attach the ticket and the door can
+ * forward the upgrade to the Host's real upgrade table.
+ */
+export function rewriteDshWebSocketTarget(input: string | URL, dshOrigin: string, routes?: IDshRouteTable): string | undefined {
+	const raw = typeof input === 'string' ? input : input.href;
+	if (raw === '' || /^(?:data:|blob:)/i.test(raw)) {
+		return undefined;
+	}
+	const origin = new URL(dshOrigin);
+	const originWs = `ws://${origin.host}`;
+	let parsed: URL;
+	try {
+		parsed = new URL(raw, dshOrigin);
+	} catch {
+		return undefined;
+	}
+	if (parsed.protocol === 'ws:' || parsed.protocol === 'wss:') {
+		if (parsed.host === origin.host) {
+			return undefined;
+		}
+		if (parsed.hostname !== '127.0.0.1' && parsed.hostname !== 'localhost' && parsed.hostname !== '[::1]') {
+			return undefined;
+		}
+		if (!isDshWebSocketPath(parsed.pathname, routes)) {
+			return undefined;
+		}
+		return `${originWs}${parsed.pathname}${parsed.search}${parsed.hash}`;
+	}
+	let path: string | undefined;
+	if (parsed.protocol === 'vscode-file:' || parsed.protocol === 'file:') {
+		path = extractWorkbenchPath(parsed.pathname) ?? parsed.pathname;
+	} else if (parsed.origin === origin.origin) {
+		path = parsed.pathname;
+	} else if (raw.startsWith('/') || raw.startsWith('./')) {
+		path = parsed.pathname;
+	}
+	if (path === undefined) {
+		const workbenchPath = extractWorkbenchPath(raw);
+		if (workbenchPath === undefined) {
+			return undefined;
+		}
+		path = workbenchPath;
+	}
+	path = normalizeRoutePath(path);
+	if (!isDshWebSocketPath(path, routes)) {
+		return undefined;
+	}
+	return `${originWs}${path}${parsed.search}${parsed.hash}`;
+}
+
+function isDshWebSocketPath(path: string, routes?: IDshRouteTable): boolean {
+	if (path === '/dsh-ide/ws' || path === '/api/remote.mux' || path.startsWith('/sidebar/ws/')) {
+		return true;
+	}
+	if (routes !== undefined && routes.upgrades.some(route => normalizeRoutePath(route.path) === path)) {
+		return true;
+	}
+	return false;
+}
+
+function extractWorkbenchPath(raw: string): string | undefined {
+	const htmlAt = raw.indexOf('.html/');
+	if (htmlAt >= 0) {
+		return raw.slice(htmlAt + '.html'.length);
+	}
+	const workbenchAt = raw.indexOf('/workbench/');
+	if (workbenchAt >= 0) {
+		return raw.slice(workbenchAt + '/workbench'.length);
+	}
+	return undefined;
+}
+
+/**
+ * DSH plugins are not all under `/api`: some use package-root routes such as
+ * `dsh-market/...`, `timeline/...`, `open-in-app/...` and `dsh-context/...`.
+ * The Host route table is authoritative when published; otherwise match these
+ * known DSH request prefixes.
+ */
+const DSH_FETCH_PREFIXES = [
+	'api',
+	'sidebar/api',
+	'plugins',
+	'assets',
+	'dsh-market',
+	'dsh-context',
+	'dsh-free-search-settings',
+	'timeline',
+	'open-in-app',
+	'michengai',
+	'dsh-session-log-export',
+	'dsh-builtin-browser',
+];
+
+function isDshRequestPath(raw: string, routes?: IDshRouteTable): boolean {
+	if (/^(?:data:|blob:|https?:|vscode-file:|file:)/i.test(raw)) {
+		return false;
+	}
+	const path = `/${raw.replace(/^\.\//, '').replace(/^\//, '')}`;
+	if (routes !== undefined) {
+		if (routes.exact.some(route => normalizeRoutePath(route.path) === path)) {
+			return true;
+		}
+		if (routes.prefixes.some(route => {
+			const prefix = normalizeRoutePath(route.path);
+			return path === prefix || path.startsWith(`${prefix}/`);
+		})) {
+			return true;
+		}
+	}
+	return DSH_FETCH_PREFIXES.some(prefix => path === `/${prefix}` || path.startsWith(`/${prefix}/`));
+}
+
+function normalizeRoutePath(path: string): string {
+	return path.startsWith('/') ? path : `/${path}`;
+}

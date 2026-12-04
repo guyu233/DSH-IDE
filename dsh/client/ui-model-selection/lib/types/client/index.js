@@ -1,0 +1,158 @@
+import { IconDataOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import { modelSelectable } from "./directory.js";
+import { ModelDirectoryResolver } from "./service.js";
+import { ModelSelect } from "./ModelSelect.js";
+import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
+import { orderModelProviders } from "./provider-order.js";
+export { ModelDirectory } from "./directory.js";
+export { ModelDirectoryResolver } from "./service.js";
+/** One selectable row's id: an opaque row key (resolved by lookup, never parsed). */
+function rowId(providerId, modelId) {
+    return `${providerId}/${modelId}`;
+}
+/** Flatten the directory into popup rows; failure rows are listed for visibility but never selectable. */
+function optionsOf(directory, t) {
+    const rows = [];
+    for (const group of orderModelProviders(directory.groups)) {
+        const name = group.id === 'deepseek-account' ? t('provider.account') : group.name;
+        for (const model of group.models) {
+            rows.push({
+                id: rowId(group.id, model.id),
+                label: model.name,
+                group: { name: group.id, label: name },
+                ...(directory.current !== null
+                    && directory.current.provider === group.id
+                    && directory.current.model === model.id
+                    ? { active: true } : {}),
+            });
+        }
+    }
+    for (const failure of directory.failures) {
+        rows.push({
+            id: `failure/${failure.id}`,
+            label: failure.id === 'deepseek-account' ? t('provider.account') : failure.name,
+            detail: t('option.loadError', { message: failure.message }),
+        });
+    }
+    return rows;
+}
+/**
+ * Resolve a picked row back to its model selection by matching against the loaded
+ * groups (the same data the rows were built from — ids stay opaque).
+ * @param state - the session's directory snapshot.
+ * @param id - the picked row id.
+ * @returns the row's model selection, or undefined for failure rows / stale ids.
+ */
+function selectionOf(state, id) {
+    for (const group of state.groups) {
+        for (const model of group.models) {
+            if (rowId(group.id, model.id) !== id)
+                continue;
+            const sameRoute = state.current?.provider === group.id && state.current.model === model.id;
+            const reasoningEffort = sameRoute
+                ? state.current?.reasoningEffort ?? model.reasoning?.defaultEffort
+                : model.reasoning?.defaultEffort;
+            return {
+                provider: group.id,
+                model: model.id,
+                ...reasoningEffort === undefined ? {} : { reasoningEffort },
+            };
+        }
+    }
+    return undefined;
+}
+/** Dictionary namespace owned by this plugin. */
+const NS = 'model';
+/**
+ * Required services: the contribution registry, the seat's slot registry, locale, the service's own faces, and the
+ * `uiResponsive` owner of the seat's `useMobile` prop.
+ */
+export const inject = ['commandUi', 'locale', 'sessions', 'slots', 'remote', 'remote.session', 'remote.subagents', 'uiResponsive'];
+/**
+ * Client plugin body: mount ModelDirectoryResolver, register the `model` dictionaries,
+ * then register the /model popup contribution and the composer model seat
+ * over the service.
+ * @param ctx - client root context.
+ */
+export function apply(ctx) {
+    ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-model-selection: dictionaries');
+    // Non-slot faces (the command description, the popup option builder) read
+    // through the bound translate; the seat component reads the standard seat.
+    const t = ctx.locale.bind(NS);
+    ctx.plugin(ModelDirectoryResolver);
+    // Entry 1: the /model popupSelect over the shared directory.
+    ctx.inject(['commandUi', 'modelDirectories'], (scope) => {
+        const command = scope.get('commandUi');
+        const models = scope.modelDirectories;
+        const sessions = scope.sessions;
+        const available = (sessionId) => modelSelectable(sessions.subagentAddress(sessionId));
+        scope.effect(() => command.register({
+            name: 'model',
+            label: () => t('command.label'),
+            description: () => t('command.description'),
+            icon: IconDataOutlineRegular,
+            available: session => available(session.sessionId),
+            ui: {
+                kind: 'popupSelect',
+                searchLabels: () => ({
+                    placeholder: t('search.placeholder'),
+                    empty: t('empty.models'),
+                    noResults: t('search.empty'),
+                }),
+                options: async (session) => {
+                    if (!available(session.sessionId)) {
+                        throw new Error('model selection is unavailable for addressed subagent sessions');
+                    }
+                    return optionsOf(await models.directoryFor(session.sessionId).load(), t);
+                },
+                onSelect: async (option, session) => {
+                    if (!available(session.sessionId)) {
+                        throw new Error('model selection is unavailable for addressed subagent sessions');
+                    }
+                    const directory = models.directoryFor(session.sessionId);
+                    const selection = selectionOf(directory.store.getSnapshot(), option.id);
+                    if (selection === undefined) {
+                        throw new Error('this provider\'s catalog failed to load — pick a model from a loaded group');
+                    }
+                    const result = await directory.select(selection);
+                    if (!result.ok) {
+                        if (result.error.code === 'session/writer-held')
+                            throw new Error(t('error.sessionInUse'));
+                        throw result.error;
+                    }
+                },
+            },
+        }), 'ui-model-selection: /model contribution');
+    });
+    // Entry 2: the composer's named model seat over the SAME directory.
+    ctx.inject(['slots', 'modelDirectories'], (scope) => {
+        const models = scope.modelDirectories;
+        const sessions = scope.sessions;
+        scope.slots.inject('conversation.input.model', () => scope.slots.register({
+            name: 'conversation.input.model',
+            locale: NS,
+            children: {
+                'conversation.input.model.label': { kind: 'single', scope: 'session', inline: true },
+                'conversation.input.model.options': { kind: 'list', scope: 'session' },
+                'conversation.input.model.pane': { kind: 'keyed', scope: 'session' },
+            },
+            inject: (sessionId) => {
+                const directory = models.directoryFor(sessionId);
+                const available = modelSelectable(sessions.subagentAddress(sessionId));
+                return {
+                    available,
+                    directory: directory.store,
+                    load: () => {
+                        if (available)
+                            directory.load().catch(() => { });
+                    },
+                    resolveText: text => ctx.locale.resolveText(text),
+                    select: (selection) => available
+                        ? directory.select(selection)
+                        : Promise.resolve(undefined),
+                };
+            },
+        }, ModelSelect));
+    });
+}
+//# sourceMappingURL=index.js.map

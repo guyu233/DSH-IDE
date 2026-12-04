@@ -26,6 +26,7 @@ import { IChatContextPicker, IChatContextPickerItem, IChatContextPickerPickItem,
 import { ChatDynamicVariableModel } from '../../../../chat/browser/attachments/chatDynamicVariables.js';
 import { computeCompletionRanges } from '../../../../chat/browser/widget/input/editor/chatInputCompletionUtils.js';
 import { IChatAgentService } from '../../../../chat/common/participants/chatAgents.js';
+import { ChatContextKeys } from '../../../../chat/common/actions/chatContextKeys.js';
 import { chatVariableLeader } from '../../../../chat/common/requestParser/chatParserTypes.js';
 import { ChatAgentLocation } from '../../../../chat/common/constants.js';
 import { NOTEBOOK_CELL_HAS_OUTPUTS, NOTEBOOK_CELL_OUTPUT_MIME_TYPE_LIST_FOR_CHAT, NOTEBOOK_CELL_OUTPUT_MIMETYPE } from '../../../common/notebookContextKeys.js';
@@ -322,6 +323,7 @@ registerAction2(class AddCellOutputToChatAction extends Action2 {
 			},
 			category: NOTEBOOK_ACTIONS_CATEGORY,
 			icon: icons.copyIcon,
+			precondition: ChatContextKeys.enabled
 		});
 	}
 

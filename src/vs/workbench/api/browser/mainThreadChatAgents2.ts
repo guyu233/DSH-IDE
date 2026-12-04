@@ -27,7 +27,7 @@ import { ILogService } from '../../../platform/log/common/log.js';
 import { ITelemetryService } from '../../../platform/telemetry/common/telemetry.js';
 import { IUriIdentityService } from '../../../platform/uriIdentity/common/uriIdentity.js';
 import { IChatWidget, IChatWidgetService } from '../../contrib/chat/browser/chat.js';
-import { AgentSessionProviders, getAgentSessionProvider } from '../../contrib/chat/browser/agentSessions/agentSessions.js';
+import { AgentSessionProviders, getAgentSessionProvider } from '../../contrib/chat/common/agentSessionProviders.js';
 import { AddDynamicVariableAction, IAddDynamicVariableContext } from '../../contrib/chat/browser/attachments/chatDynamicVariables.js';
 import { IChatAgentHistoryEntry, IChatAgentImplementation, IChatAgentRequest, IChatAgentService } from '../../contrib/chat/common/participants/chatAgents.js';
 import { IAgentSkill, IChatPromptSlashCommand, ICustomAgent, IInstructionFile, IPromptFileContext, IPromptPath, IPromptsService, PromptsStorage } from '../../contrib/chat/common/promptSyntax/service/promptsService.js';
@@ -504,19 +504,25 @@ export class MainThreadChatAgents2 extends Disposable implements MainThreadChatA
 
 			if (progress.kind === 'beginToolInvocation') {
 				// Begin a streaming tool invocation
-				this._languageModelToolsService.beginToolCall({
-					toolCallId: progress.toolCallId,
-					toolId: progress.toolName,
-					chatRequestId: requestId,
-					sessionResource: chatSession?.sessionResource,
-					subagentInvocationId: progress.subagentInvocationId,
-				});
+				try {
+					this._languageModelToolsService.beginToolCall({
+						toolCallId: progress.toolCallId,
+						toolId: progress.toolName,
+						chatRequestId: requestId,
+						sessionResource: chatSession?.sessionResource,
+						subagentInvocationId: progress.subagentInvocationId,
+					});
+				} catch (error) {
+					this._logService.error(`MainThreadChatAgents2#$handleProgressChunk: Failed to begin tool invocation ${progress.toolCallId}`, error);
+				}
 				continue;
 			}
 
 			if (progress.kind === 'updateToolInvocation') {
 				// Update the streaming data for an existing tool invocation
-				this._languageModelToolsService.updateToolStream(progress.toolCallId, progress.streamData?.partialInput, CancellationToken.None);
+				this._languageModelToolsService.updateToolStream(progress.toolCallId, progress.streamData?.partialInput, CancellationToken.None).catch(error => {
+					this._logService.error(`MainThreadChatAgents2#$handleProgressChunk: Failed to update tool invocation ${progress.toolCallId}`, error);
+				});
 				continue;
 			}
 

@@ -220,12 +220,6 @@ export class ChatTipService extends Disposable implements IChatTipService {
 		super();
 		this._tracker = this._register(instantiationService.createInstance(TipEligibilityTracker, TIP_CATALOG));
 		this._createSlashCommandsUsageTracker = this._register(new CreateSlashCommandsUsageTracker(this._chatService, this._storageService, () => this._contextKeyService));
-		this._register(this._chatEntitlementService.onDidChangeQuotaExceeded(() => {
-			if (this._chatEntitlementService.quotas.chat?.percentRemaining === 0 && this._shownTip) {
-				this.hideTip();
-			}
-		}));
-
 		this._register(this._chatService.onDidSubmitRequest(e => {
 			const message = e.message ?? this._chatService.getSession(e.chatSessionResource)?.lastRequest?.message;
 			if (!message) {
@@ -460,11 +454,6 @@ export class ChatTipService extends Disposable implements IChatTipService {
 		}
 
 		if (!this._hasSingleForegroundChatSurface(contextKeyService)) {
-			return undefined;
-		}
-
-		// Don't show tips when chat quota is exceeded, the upgrade widget is more relevant
-		if (this._isChatQuotaExceeded(contextKeyService)) {
 			return undefined;
 		}
 
@@ -843,10 +832,6 @@ export class ChatTipService extends Disposable implements IChatTipService {
 	private _isChatLocation(contextKeyService: IContextKeyService): boolean {
 		const location = contextKeyService.getContextKeyValue<ChatAgentLocation>(ChatContextKeys.location.key);
 		return !location || location === ChatAgentLocation.Chat;
-	}
-
-	private _isChatQuotaExceeded(contextKeyService: IContextKeyService): boolean {
-		return contextKeyService.getContextKeyValue<boolean>(ChatContextKeys.chatQuotaExceeded.key) === true;
 	}
 
 	private _isCopilotEnabled(): boolean {

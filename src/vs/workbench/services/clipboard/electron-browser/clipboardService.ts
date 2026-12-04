@@ -31,6 +31,10 @@ export class NativeClipboardService implements IClipboardService {
 		return this.nativeHostService.readImage();
 	}
 
+	async writeImage(data: Uint8Array | Promise<Uint8Array>): Promise<void> {
+		return this.nativeHostService.writeImage(VSBuffer.wrap(await data));
+	}
+
 	async writeText(text: string, type?: 'selection' | 'clipboard'): Promise<void> {
 		this.logService.trace('NativeClipboardService#writeText called with type:', type, ' with text.length:', text.length);
 		return this.nativeHostService.writeClipboardText(text, type);
@@ -62,15 +66,7 @@ export class NativeClipboardService implements IClipboardService {
 	}
 
 	async readResources(): Promise<URI[]> {
-		// 某些 Electron 运行时（DSH 自带 0.2.1-rc.5 外壳）没有 clipboard.readBuffer，
-		// 直接调用会抛 "clipboard.readBuffer is not a function" 并冒泡成粘贴失败提示。
-		// 这里做能力探测 + 降级：拿不到自定义 FILE_FORMAT 就当作「剪贴板没有文件资源」。
-		try {
-			const buffer = await this.nativeHostService.readClipboardBuffer(NativeClipboardService.FILE_FORMAT);
-			return this.bufferToResources(buffer);
-		} catch {
-			return [];
-		}
+		return this.bufferToResources(await this.nativeHostService.readClipboardBuffer(NativeClipboardService.FILE_FORMAT));
 	}
 
 	async hasResources(): Promise<boolean> {

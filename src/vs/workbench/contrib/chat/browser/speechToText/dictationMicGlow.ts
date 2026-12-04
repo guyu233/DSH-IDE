@@ -14,8 +14,8 @@ import { IColorTheme, IThemeService } from '../../../../../platform/theme/common
 import { isDark } from '../../../../../platform/theme/common/theme.js';
 import { inputBackground } from '../../../../../platform/theme/common/colors/inputColors.js';
 import { chatDictationActiveMicGlow } from '../../common/widget/chatColors.js';
-import { readVoiceGlowIntensity } from '../voiceClient/voiceGlow.js';
-import { createVoiceRimLight, IVoiceRimLight } from '../voiceClient/voiceGlowController.js';
+import { readVoiceGlowIntensity } from './voiceGlow.js';
+import { createVoiceRimLight, IVoiceRimLight } from './voiceGlowController.js';
 import { ChatSpeechToTextState, IChatSpeechToTextService, isDictationActiveOnSurface } from './chatSpeechToTextService.js';
 
 export type DictationMicGlowPhase = 'off' | 'live' | 'settling';

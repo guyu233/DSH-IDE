@@ -1023,7 +1023,10 @@ class CachedExtensionsScanner extends ExtensionsScanner {
 		}
 
 		try {
-			this.logService.info('Invalidating Cache', actual, expected);
+			// Do not dump full manifests — that was ~1MB/line and stalled startup I/O.
+			const actualIds = Array.isArray(actual) ? actual.map((e: { identifier?: { id?: string } }) => e?.identifier?.id).filter(Boolean) : [];
+			const expectedIds = Array.isArray(expected) ? expected.map((e: { identifier?: { id?: string } }) => e?.identifier?.id).filter(Boolean) : [];
+			this.logService.info(`Invalidating Cache cacheFile=${cacheFile.path} actual=${actualIds.length} expected=${expectedIds.length}`);
 			// Cache is invalid, delete it
 			await this.fileService.del(cacheFile);
 			this._onDidChangeCache.fire();

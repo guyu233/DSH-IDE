@@ -209,7 +209,7 @@ export class PolicyExportContribution extends Disposable implements IWorkbenchCo
 				for (const policy of policyData.policies) {
 					const support = Object.hasOwn(agentHostPolicySupport, policy.name) ? agentHostPolicySupport[policy.name] : undefined;
 					if (!support) {
-						throw new Error(`Policy '${policy.name}' has no Agent Host support status. Add it to 'agentHostPolicySupport' in 'src/vs/platform/chatContracts/common/agentHostPolicySupport.ts'.`);
+						throw new Error(`Policy '${policy.name}' has no Agent Host support status. Add it to 'agentHostPolicySupport' in 'src/vs/platform/agentHost/common/agentHostPolicySupport.ts'.`);
 					}
 					policy.agentHost = { status: support.status };
 				}

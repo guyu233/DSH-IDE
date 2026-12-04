@@ -7,7 +7,6 @@ import { Codicon } from '../../../../../../../base/common/codicons.js';
 import { MarkdownString } from '../../../../../../../base/common/htmlContent.js';
 import { localize } from '../../../../../../../nls.js';
 import { IInstantiationService } from '../../../../../../../platform/instantiation/common/instantiation.js';
-import { getMcpServerDisplayLabel, IAgentHostCustomizationService } from '../../../agentSessions/agentHost/agentHostCustomizationService.js';
 import { IChatToolInvocation } from '../../../../common/chatService/chatService.js';
 import { IChatWidgetService } from '../../../chat.js';
 import { ChatCustomConfirmationWidget } from '../chatConfirmationWidget.js';
@@ -22,7 +21,6 @@ export class ChatToolAuthenticationSubPart extends BaseChatToolInvocationSubPart
 		toolInvocation: IChatToolInvocation,
 		context: IChatContentPartRenderContext,
 		@IInstantiationService instantiationService: IInstantiationService,
-		@IAgentHostCustomizationService customizationService: IAgentHostCustomizationService,
 		@IChatWidgetService chatWidgetService: IChatWidgetService,
 	) {
 		super(toolInvocation);
@@ -30,8 +28,7 @@ export class ChatToolAuthenticationSubPart extends BaseChatToolInvocationSubPart
 		if (state.type !== IChatToolInvocation.StateKind.WaitingForAuthentication) {
 			throw new Error('Tool authentication state is missing');
 		}
-		const mcpServer = customizationService.getMcpServers(context.element.sessionResource).find(server => server.id === state.server.id);
-		const serverName = mcpServer ? getMcpServerDisplayLabel(mcpServer) : state.server.name;
+		const serverName = state.server.name;
 
 		const widget = this._register(instantiationService.createInstance(
 			ChatCustomConfirmationWidget<() => Promise<void>>,
@@ -44,7 +41,8 @@ export class ChatToolAuthenticationSubPart extends BaseChatToolInvocationSubPart
 					{
 						label: localize('chat.toolAuthentication.authenticate', "Authenticate"),
 						data: async () => {
-							await customizationService.authenticateMcpServer(context.element.sessionResource, state.server.id);
+							// Agent Host MCP authentication is unavailable; cancel the waiting state.
+							state.cancel();
 						},
 					},
 					{
@@ -54,14 +52,6 @@ export class ChatToolAuthenticationSubPart extends BaseChatToolInvocationSubPart
 						},
 						isSecondary: true,
 					},
-					...(mcpServer ? [{
-						label: localize('chat.toolAuthentication.disableForSession', "Disable for This Session"),
-						data: async () => {
-							mcpServer.setEnabled(false);
-							state.cancel();
-						},
-						isSecondary: true,
-					}] : []),
 				],
 				message: new MarkdownString().appendText(localize('chat.toolAuthentication.message', "The MCP server {0} requires authentication to continue this tool call.", serverName)),
 				toolbarData: {

@@ -1,0 +1,81 @@
+import type { TrackProductEvent } from '@deepseek-ai/dsh-client-product-analytics/client';
+import type { ModelCatalogFailure, ModelProviderGroup, ModelSelection, SessionSelectModelValue } from '@deepseek-ai/dsh-api-session-controller/types';
+import type { SubagentAddress } from '@deepseek-ai/dsh-subagent/client';
+import type { SessionId } from '@deepseek-ai/dsh-api-remotes/client';
+import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol';
+import type { ObservableSnapshot, SnapshotStore } from '@deepseek-ai/dsh-client-store';
+import type { ModelCatalogDirectory } from './catalog.ts';
+/** Directory snapshot both entries render from. */
+export interface ModelDirectoryState {
+    /** Saved selection, retained even when its provider or model leaves the catalog. */
+    current: ModelSelection | null;
+    /** Saved effort caption retained when the selected model is unavailable. */
+    retainedEffort?: string;
+    /** Whether the current selection is present in the available catalog; null while unresolved. */
+    routable: boolean | null;
+    /** Successfully loaded provider groups (last good load). */
+    groups: readonly ModelProviderGroup[];
+    /** Provider-local failures from the last load; usable groups stay usable. */
+    failures: readonly ModelCatalogFailure[];
+    /** Lifecycle of the in-flight operation. */
+    status: 'idle' | 'loading' | 'ready' | 'selecting' | 'error';
+    /** Selection submitted by the latest `select` until it settles; null otherwise. */
+    pending: ModelSelection | null;
+    /** Whole-request or selection failure text; null when none. */
+    error: string | null;
+}
+/**
+ * Whether a Session offers model selection: ordinary Sessions and continuable subagents do.
+ * @param address - direct-parent address for a child, absent for an ordinary Session.
+ * @returns whether the /model popup and composer seat may load and submit choices.
+ */
+export declare function modelSelectable(address: SubagentAddress | undefined): boolean;
+/** One session's shared directory controller; disposed with the session scope. */
+export declare class ModelDirectory {
+    private readonly selectModel;
+    private readonly sessionId;
+    private readonly address;
+    private readonly catalog;
+    private readonly projected;
+    private readonly isBlank;
+    private readonly track?;
+    /** The shared snapshot both entries render from (uSES-safe store). */
+    readonly store: SnapshotStore<ModelDirectoryState>;
+    /** Latest selection operation wins; an older response never overwrites a newer one. */
+    private generation;
+    private disposed;
+    private readonly unsubscribeCatalog;
+    private readonly unsubscribeSelection;
+    /**
+     * @param selectModel - submit a choice through this Session's owning Remote service.
+     * @param sessionId - the owning session.
+     * @param address - direct-parent address for a child, absent for an ordinary Session.
+     * @param catalog - Host-generation catalog shared by every Session.
+     * @param projected - durable model selection projected from Session history.
+     * @param isBlank - whether this Session has no first message yet.
+     * @param track - desktop-only callback after a successful user selection.
+     */
+    constructor(selectModel: (selection: ModelSelection) => Promise<RemoteResult<SessionSelectModelValue>>, sessionId: SessionId, address: () => SubagentAddress | undefined, catalog: ModelCatalogDirectory, projected: ObservableSnapshot<unknown>, isBlank: () => boolean, track?: TrackProductEvent | undefined);
+    /**
+     * Ensure the Host generation's shared available catalog is loaded.
+     * @returns the fresh directory value.
+     */
+    load(): Promise<ModelDirectoryState>;
+    /**
+     * Select the complete provider/model/reasoning selection. Projection updates
+     * carry the saved choice; failures surface on the store
+     * and return with the operation so each entry can present its own failure.
+     * @param selection - provider, provider-owned model id, and optional adapter-owned effort.
+     * @returns the selection outcome, including the original Remote failure.
+     */
+    select(selection: ModelSelection): Promise<RemoteResult<void>>;
+    /**
+     * Invalidate an in-flight selection response from the previous Host generation.
+     */
+    resetConnected(): void;
+    /** Scope teardown: late settlements lose write access to the store. */
+    dispose(): void;
+    private assertAvailable;
+    private syncInputs;
+}
+//# sourceMappingURL=directory.d.ts.map

@@ -16,12 +16,12 @@ export const enum AgentHostClientType {
 
 export const editorWindowAgentHostClientInfo: Readonly<Implementation> = Object.freeze({
 	name: EDITOR_WINDOW_CLIENT_NAME,
-	title: 'VS Code',
+	title: 'DSH-IDE',
 });
 
 export const agentsWindowAgentHostClientInfo: Readonly<Implementation> = Object.freeze({
 	name: AGENTS_WINDOW_CLIENT_NAME,
-	title: 'VS Code Agents Window',
+	title: 'DSH-IDE Agents Window',
 });
 
 export function getAgentHostClientType(clientInfo: Implementation | undefined): AgentHostClientType {

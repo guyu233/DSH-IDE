@@ -745,7 +745,7 @@ export function setPluginEnablementAndReadEffective(model: IEnablementModel, key
 
 /**
  * Widget that displays a list of agent plugins with marketplace browsing.
- * Follows the same patterns as {@link McpListWidget}.
+ * Follows the shared AI customization list widget patterns.
  */
 export class PluginListWidget extends Disposable {
 

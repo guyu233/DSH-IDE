@@ -54,9 +54,12 @@ export interface NativeParsedArgs {
 	goto?: boolean;
 	'new-window'?: boolean;
 	'reuse-window'?: boolean;
+	'agents'?: boolean;
 	'session-title-base64'?: string;
 	locale?: string;
 	'user-data-dir'?: string;
+	/** DeepSeek Harness host pid; IDE exits when this process disappears. */
+	'dsh-parent-pid'?: string;
 	'prof-startup'?: boolean;
 	'prof-startup-prefix'?: string;
 	'prof-append-timers'?: string;
@@ -81,6 +84,7 @@ export interface NativeParsedArgs {
 	'agents-extensions-dir'?: string;
 	extensionDevelopmentPath?: string[]; // undefined or array of 1 or more local paths or URIs
 	extensionTestsPath?: string; // either a local path or a URI
+	'hidden-window'?: boolean; // only honored together with `extensionTestsPath`
 	extensionDevelopmentKind?: string[];
 	extensionEnvironment?: string; // JSON-stringified Record<string, string> object
 	'inspect-extensions'?: string;

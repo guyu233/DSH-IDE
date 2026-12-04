@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { sep } from '../../../../../base/common/path.js';
-import { AsyncIterableProducer, DeferredPromise, raceCancellation, raceCancellationError } from '../../../../../base/common/async.js';
+import { AsyncIterableProducer, raceCancellation, raceCancellationError } from '../../../../../base/common/async.js';
 import { CancellationToken, CancellationTokenSource } from '../../../../../base/common/cancellation.js';
 import { Codicon } from '../../../../../base/common/codicons.js';
 import { Emitter, Event } from '../../../../../base/common/event.js';
@@ -22,7 +22,6 @@ import { InstantiationType, registerSingleton } from '../../../../../platform/in
 import { IInstantiationService, ServicesAccessor } from '../../../../../platform/instantiation/common/instantiation.js';
 import { ILabelService } from '../../../../../platform/label/common/label.js';
 import { ILogService } from '../../../../../platform/log/common/log.js';
-import { IProgressService } from '../../../../../platform/progress/common/progress.js';
 import { Registry } from '../../../../../platform/registry/common/platform.js';
 import { isDark } from '../../../../../platform/theme/common/theme.js';
 import { IThemeService } from '../../../../../platform/theme/common/themeService.js';
@@ -35,30 +34,20 @@ import { ChatContextKeys } from '../../common/actions/chatContextKeys.js';
 import { ChatSessionOptionsMap, ChatSessionStatus, ChatSessionsExtensions, IAsyncChatSessionActivationRegistry, IChatNewSessionRequest, IChatSession, IChatSessionCommitEvent, IChatSessionContentProvider, IChatSessionCustomizationItemGroup, IChatSessionCustomizationsProvider, IChatSessionForkOptions, IChatSessionHistoryItem, IChatSessionItem, IChatSessionItemController, IChatSessionItemsDelta, IChatSessionOptionsChangeEvent, IChatSessionProviderOptionGroup, IChatSessionProviderOptionItem, IChatSessionRequestHistoryItem, IChatSessionsExtensionPoint, IChatSessionsService, IChatInputCompletionsParams, IChatInputCompletionsResult, isSessionInProgressStatus, localChatSessionType, ReadonlyChatSessionOptionsMap, ResolvedChatSessionsExtensionPoint, SessionType } from '../../common/chatSessionsService.js';
 import { ChatAgentLocation, ChatModeKind } from '../../common/constants.js';
 import { CHAT_CATEGORY } from '../actions/chatActions.js';
-import { IChatEditorOptions } from '../widgetHosts/editor/chatEditor.js';
 import { IChatService, ResponseModelState } from '../../common/chatService/chatService.js';
 import { autorun, observableFromEvent } from '../../../../../base/common/observable.js';
-import { IChatRequestVariableEntry, PromptFileVariableKind, toPromptFileVariableEntry } from '../../common/attachments/chatVariableEntries.js';
+import { IChatRequestVariableEntry } from '../../common/attachments/chatVariableEntries.js';
 import { IViewsService } from '../../../../services/views/common/viewsService.js';
-import { ChatViewId } from '../chat.js';
-import { ChatViewPane } from '../widgetHosts/viewPane/chatViewPane.js';
-import { AgentSessionProviders, getAgentSessionProvider, getAgentSessionProviderName } from '../agentSessions/agentSessions.js';
-import { IAgentHostImportConversationStore, type IAgentHostImportConversation } from '../agentSessions/agentHost/agentHostImportConversationStore.js';
+import { revealDshProductChat } from '../../../dsh/browser/hosts/dshChatHost.js';
+import { IDshSurfaceService } from '../../../../services/dshSurface/common/dshSurface.js';
+import { AgentSessionProviders, getAgentSessionProvider, getAgentSessionProviderName } from '../../common/agentSessionProviders.js';
 import { BugIndicatingError, CancellationError, isCancellationError } from '../../../../../base/common/errors.js';
 import { IEditorGroupsService } from '../../../../services/editor/common/editorGroupsService.js';
 import { getChatSessionType, isUntitledChatSession, LocalChatSessionUri } from '../../common/model/chatUri.js';
-import { assertNever } from '../../../../../base/common/assert.js';
 import { ICommandService } from '../../../../../platform/commands/common/commands.js';
 import { Target } from '../../common/promptSyntax/promptTypes.js';
-import { slashReg } from '../../common/requestParser/chatRequestParser.js';
-import { OffsetRange } from '../../../../../editor/common/core/ranges/offsetRange.js';
-import { ILanguageModelToolsService } from '../../common/tools/languageModelToolsService.js';
 import { IChatModel } from '../../common/model/chatModel.js';
-import { ICustomizationHarnessService } from '../../common/customizationHarnessService.js';
 import { generateUuid } from '../../../../../base/common/uuid.js';
-import { AGENT_HOST_ENABLED_CONTEXT_KEY } from '../../../../../platform/chatContracts/common/agentHostEnablementService.js';
-import { AgentHostCodexAgentEnabledSettingId } from '../../../../../platform/chatContracts/common/agentService.js';
-import { IsSessionsWindowContext } from '../../../../common/contextkeys.js';
 
 const extensionPoint = ExtensionsRegistry.registerExtensionPoint<IChatSessionsExtensionPoint[]>({
 	extensionPoint: 'chatSessions',
@@ -256,13 +245,8 @@ const extensionPoint = ExtensionsRegistry.registerExtensionPoint<IChatSessionsEx
 	}
 });
 
-const codexExtensionHostAvailableWhen = ContextKeyExpr.and(
-	IsSessionsWindowContext.negate(),
-	ContextKeyExpr.or(
-		AGENT_HOST_ENABLED_CONTEXT_KEY.negate(),
-		ContextKeyExpr.not(`config.${AgentHostCodexAgentEnabledSettingId}`),
-	),
-)!;
+// Codex 已从这份构建里移除：没有任何实现能应�?Codex 会话，所以让它恒不可用，
+// 而不是继续挂在某个设置项上�?const codexExtensionHostAvailableWhen = ContextKeyExpr.false()!;
 
 export function applyCodexAgentHostPreference(contribution: IChatSessionsExtensionPoint): IChatSessionsExtensionPoint {
 	if (contribution.type !== SessionType.Codex) {
@@ -414,11 +398,11 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
 				// TODO: Remove hardcoded providers from core
 				const knownProvider = getAgentSessionProvider(type);
 				if (knownProvider) {
-					// Well-known provider — use hardcoded name
+					// Well-known provider �?use hardcoded name
 					const label = getAgentSessionProviderName(knownProvider);
 					reader.store.add(registerNewSessionInPlaceAction(type, label));
 				} else {
-					// Extension-contributed — use contribution metadata
+					// Extension-contributed �?use contribution metadata
 					const contrib = this._contributions.get(type);
 					if (contrib) {
 						reader.store.add(registerNewSessionInPlaceAction(type, contrib.contribution.displayName ?? contrib.contribution.name ?? type));
@@ -685,33 +669,8 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
 					});
 				}
 
-				async run(accessor: ServicesAccessor, chatOptions?: { resource: UriComponents; prompt: string; attachedContext?: IChatRequestVariableEntry[] }): Promise<void> {
-					const chatService = accessor.get(IChatService);
-					const customizationHarnessService = accessor.get(ICustomizationHarnessService);
-					const toolsService = accessor.get(ILanguageModelToolsService);
-					const { type } = contribution;
-
-					if (chatOptions) {
-						let attachedContext = chatOptions.attachedContext;
-
-						const sessionResource = URI.revive(chatOptions.resource);
-						const ref = await chatService.acquireOrLoadSession(sessionResource, ChatAgentLocation.Chat, CancellationToken.None, 'ChatSessionsContribution#sendPrompt');
-						try {
-							const promptFile = await resolvePromptSlashCommand(chatOptions.prompt, sessionResource, customizationHarnessService, toolsService);
-							if (promptFile) {
-								attachedContext = [promptFile, ...(attachedContext ?? [])];
-							}
-
-							const result = await chatService.sendRequest(sessionResource, chatOptions.prompt, { agentIdSilent: type, attachedContext });
-							if (result.kind === 'queued') {
-								await result.deferred;
-							} else if (result.kind === 'sent') {
-								await result.data.responseCompletePromise;
-							}
-						} finally {
-							ref?.dispose();
-						}
-					}
+				async run(accessor: ServicesAccessor, _chatOptions?: { resource: UriComponents; prompt: string; attachedContext?: IChatRequestVariableEntry[] }): Promise<void> {
+					await revealDshProductChat(accessor.get(IViewsService), accessor.get(IDshSurfaceService), true);
 				}
 			}),
 			// Creates a chat editor
@@ -878,8 +837,7 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
 	}
 
 	private _updateHasCanDelegateProvidersContextKey(): void {
-		// DSH 集成：只有一个 harness，禁用委托，"Continue In / Move to ..." 一律不出现。
-		this._hasCanDelegateProvidersKey.set(false);
+		// DSH 集成：只有一�?harness，禁用委托，"Continue In / Move to ..." 一律不出现�?		this._hasCanDelegateProvidersKey.set(false);
 	}
 
 	getChatSessionContribution(chatSessionType: string): ResolvedChatSessionsExtensionPoint | undefined {
@@ -952,7 +910,7 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
 		this._contributionDisposables.set(contribution.type, disposables);
 		// A programmatic contribution can derive its availability (e.g. a functional
 		// `requiresCopilotSignIn`) and signal when it changes; re-fire the aggregate
-		// availability event so consumers re-evaluate. Generic — no per-provider
+		// availability event so consumers re-evaluate. Generic �?no per-provider
 		// knowledge lives here.
 		if (contribution.onDidChangeRequiresCopilotSignIn) {
 			disposables.add(contribution.onDidChangeRequiresCopilotSignIn(() => this._onDidChangeAvailability.fire()));
@@ -1579,9 +1537,9 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
 	}
 
 	public clearMaterializedSessionResource(sessionResource: URI): void {
-		// Drop the forward `untitled → real` mapping for the disposed session,
+		// Drop the forward `untitled �?real` mapping for the disposed session,
 		// whether it was passed the untitled key or the real value. The inverse
-		// `real → untitled` alias is intentionally left in place (see
+		// `real �?untitled` alias is intentionally left in place (see
 		// `registerSessionResourceAlias`), so this does not touch `_resourceAliases`.
 		this._realResources.delete(sessionResource);
 		const untitled = this._resourceAliases.get(sessionResource);
@@ -1664,8 +1622,7 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
 	}
 
 	public supportsDelegationForSessionType(chatSessionType: string): boolean {
-		// DSH 集成：本 IDE 只有一个 harness（DSH），不存在"移交/委托到别的 agent"业务，一律不支持委托。
-		return false;
+		// DSH 集成：本 IDE 只有一�?harness（DSH），不存�?移交/委托到别�?agent"业务，一律不支持委托�?		return false;
 	}
 
 	public requiresCopilotSignInForSessionType(chatSessionType: string): boolean {
@@ -1675,7 +1632,7 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
 		}
 		// The requirement may be a static boolean or, for programmatically-registered
 		// types (e.g. agent host), a function the contribution owns that derives it
-		// dynamically — for instance from the agent's currently-advertised protected
+		// dynamically �?for instance from the agent's currently-advertised protected
 		// resources, so a session type usable without GitHub (Claude native, Codex on
 		// OpenAI) reports `false` while it is. Re-evaluated whenever the contribution's
 		// availability notifier fires.
@@ -1792,10 +1749,9 @@ type NewChatSessionSendOptions = {
 	readonly initialSessionOptions?: ReadonlyChatSessionOptionsMap;
 	/**
 	 * A prior conversation to seed into the new session as real, editable turns
-	 * ("Continue in…" migration). Consumed once when the backend session is
-	 * created; see {@link IAgentHostImportConversationStore}.
+	 * ("Continue in�? migration). Consumed once when the backend session is created.
 	 */
-	readonly importConversation?: IAgentHostImportConversation;
+	readonly importConversation?: { readonly turns: readonly unknown[]; readonly title?: string };
 };
 
 export type NewChatSessionOpenOptions = {
@@ -1815,195 +1771,13 @@ export type NewChatSessionOpenOptions = {
 	readonly beforeOpen?: () => void;
 };
 
-export async function openChatSession(accessor: ServicesAccessor, openOptions: NewChatSessionOpenOptions, chatSendOptions?: NewChatSessionSendOptions): Promise<URI | undefined> {
-	const viewsService = accessor.get(IViewsService);
-	const chatService = accessor.get(IChatService);
-	const chatSessionService = accessor.get(IChatSessionsService);
-	const logService = accessor.get(ILogService);
-	const editorGroupService = accessor.get(IEditorGroupsService);
-	const editorService = accessor.get(IEditorService);
-	const customizationHarnessService = accessor.get(ICustomizationHarnessService);
-	const toolsService = accessor.get(ILanguageModelToolsService);
-	const importConversationStore = accessor.get(IAgentHostImportConversationStore);
-	const progressService = accessor.get(IProgressService);
-
-	// Determine resource to open
-	const sessionResource = openOptions.sessionResource ?? getResourceForNewChatSession(openOptions);
-	let openedSessionResource = sessionResource;
-
-	// Stash any imported ("Continue in…") conversation before the session is
-	// opened: opening can eagerly pre-create the backend session (via the chat
-	// input picker), which consumes this to seed the turns as editable history.
-	if (chatSendOptions?.importConversation && chatSendOptions.importConversation.turns.length > 0) {
-		importConversationStore.set(sessionResource, chatSendOptions.importConversation);
-	}
-
-	// Open chat session. For a sidebar "Continue in…" migration the transition
-	// spans multiple async phases (load → materializing send → untitled→real
-	// rebind), during which the chat widget is transiently empty. Hold the
-	// sessions list suppressed across the whole transition so it never flashes.
-	let sessionsListSuppression: IDisposable | undefined;
-	let transitionProgress: DeferredPromise<void> | undefined;
-	try {
-		openOptions.beforeOpen?.();
-		switch (openOptions.position) {
-			case ChatSessionPosition.Sidebar: {
-				const view = await viewsService.openView(ChatViewId) as ChatViewPane;
-				openOptions.beforeOpen?.();
-				if (chatSendOptions?.importConversation) {
-					sessionsListSuppression = view.beginSessionsListSuppression();
-					// Show the chat view's working indicator for the whole transition (the
-					// widget is blank while the backend session materializes) so it does not
-					// look hung. Completed once the migration finishes below.
-					transitionProgress = new DeferredPromise<void>();
-					progressService.withProgress({ location: ChatViewId }, () => transitionProgress!.p);
-				}
-				if (openOptions.type === AgentSessionProviders.Local) {
-					await view.startNewLocalSession();
-				} else {
-					await view.loadSession(sessionResource, 'explicitOverride');
-				}
-				view.focus();
-				break;
-			}
-			case ChatSessionPosition.Editor: {
-				const options: IChatEditorOptions = {
-					override: ChatEditorInput.EditorID,
-					pinned: true,
-					sessionTypeSelectionReason: 'explicitOverride',
-					...(openOptions.type === AgentSessionProviders.Local ? { explicitSessionType: localChatSessionType } : {}),
-					title: {
-						fallback: localize('chatEditorContributionName', "{0}", openOptions.displayName),
-					}
-				};
-				if (openOptions.replaceEditorForResource) {
-					// Replace the specific source chat editor, identified by its
-					// session resource — not whatever happens to be active now. The
-					// repository extraction and other awaits above may have run while
-					// the user activated a different chat editor, so consulting the
-					// active editor could replace an unrelated tab.
-					const sourceResource = openOptions.replaceEditorForResource;
-					let replaced = false;
-					for (const group of editorGroupService.groups) {
-						const editor = group.editors.find(e => e instanceof ChatEditorInput && resources.isEqual(e.sessionResource, sourceResource));
-						if (editor) {
-							await editorService.replaceEditors([{ editor, replacement: { resource: sessionResource, options } }], group);
-							replaced = true;
-							break;
-						}
-					}
-					if (!replaced) {
-						// No chat editor to replace in place — fall back to opening a
-						// new editor so the session (and the user's pending send) is
-						// never lost.
-						await editorService.openEditor({ resource: sessionResource, options });
-					}
-				} else {
-					await editorService.openEditor({ resource: sessionResource, options });
-				}
-				break;
-			}
-			default: assertNever(openOptions.position, `Unknown chat session position: ${openOptions.position}`);
-		}
-	} catch (e) {
-		sessionsListSuppression?.dispose();
-		transitionProgress?.complete();
-		if (openOptions.beforeOpen && isCancellationError(e)) {
-			throw e;
-		}
-		logService.error(`Failed to open '${openOptions.type}' chat session`, e);
-		return undefined;
-	}
-
-	// Send initial prompt if provided
-	if (chatSendOptions) {
-		try {
-			// Set initial session options on the model before sending the request,
-			// so that the contributed session provider can read them.
-			if (chatSendOptions.initialSessionOptions) {
-				chatSessionService.updateSessionOptions(sessionResource, normalizeSessionOptions(chatSendOptions.initialSessionOptions));
-			}
-
-			let attachedContext = chatSendOptions.attachedContext;
-			const promptFile = await resolvePromptSlashCommand(chatSendOptions.prompt, sessionResource, customizationHarnessService, toolsService);
-			if (promptFile) {
-				attachedContext = [promptFile, ...(attachedContext ?? [])];
-			}
-			const result = await chatService.sendRequest(sessionResource, chatSendOptions.prompt, { agentIdSilent: openOptions.type, attachedContext });
-			const newSessionResource = result.kind === 'sent' || result.kind === 'rejected' ? result.newSessionResource : undefined;
-			if (newSessionResource && !resources.isEqual(newSessionResource, sessionResource)) {
-				openedSessionResource = newSessionResource;
-				switch (openOptions.position) {
-					case ChatSessionPosition.Sidebar: {
-						const view = await viewsService.openView(ChatViewId) as ChatViewPane;
-						await view.loadSession(newSessionResource);
-						break;
-					}
-					case ChatSessionPosition.Editor: {
-						for (const group of editorGroupService.groups) {
-							const editor = group.editors.find(e => e instanceof ChatEditorInput && resources.isEqual(e.sessionResource, sessionResource));
-							if (editor) {
-								await editorService.replaceEditors([{ editor, replacement: { resource: newSessionResource, options: { override: ChatEditorInput.EditorID, pinned: true } } }], group);
-								break;
-							}
-						}
-						break;
-					}
-					default: assertNever(openOptions.position, `Unknown chat session position: ${openOptions.position}`);
-				}
-			}
-		} catch (e) {
-			logService.error(`Failed to send initial request to '${openOptions.type}' chat session with contextOptions: ${JSON.stringify(chatSendOptions)}`, e);
-		}
-	}
-
-	// The migration transition is complete (session loaded, request sent and any
-	// untitled→real rebind done); allow the sessions list again and stop the
-	// working indicator.
-	sessionsListSuppression?.dispose();
-	transitionProgress?.complete();
-	return openedSessionResource;
-}
-
 /**
- * Normalizes session options that may arrive in one of three runtime shapes
- * into a proper `ReadonlyChatSessionOptionsMap`:
- *
- * - **Map** — returned as-is.
- * - **Array** of `{optionId, value}` objects — e.g. from command arguments
- *   that bypass static type checking.
- * - **Plain record** (`Record<string, string | IChatSessionProviderOptionItem>`)
- *   — e.g. from JSON deserialization across process boundaries where a Map
- *   loses its prototype.
+ * Open product chat. Session traffic is Host Cordis → Door/Mux/RPC; this never
+ * creates stock ChatService sessions or ChatEditorInput.
  */
-function normalizeSessionOptions(options: ReadonlyChatSessionOptionsMap | ReadonlyArray<{ optionId: string; value: string | IChatSessionProviderOptionItem }>): ReadonlyChatSessionOptionsMap {
-	if (options instanceof Map) {
-		return options;
-	}
-	if (Array.isArray(options)) {
-		return new Map(options.map(o => [o.optionId, o.value]));
-	}
-	// Plain object fallback (e.g. from JSON deserialization)
-	return ChatSessionOptionsMap.fromRecord(options as unknown as Record<string, string | IChatSessionProviderOptionItem>);
-}
-
-/**
- * Returns the variable entry for a slash command if the prompt starts with a slash command that can be resolved to a prompt file, otherwise returns undefined.
- */
-async function resolvePromptSlashCommand(prompt: string, sessionResource: URI, customizationHarnessService: ICustomizationHarnessService, toolsService: ILanguageModelToolsService): Promise<IChatRequestVariableEntry | undefined> {
-	const slashMatch = prompt.match(slashReg);
-	// starts with a slash command, add the corresponding prompt file to the context if it exists
-	if (slashMatch) {
-		// need to resolve the slash command to get the prompt file
-		const slashCommand = await customizationHarnessService.resolvePromptSlashCommand(slashMatch[1], sessionResource, CancellationToken.None);
-		const parseResult = slashCommand?.parsedPromptFile;
-		if (parseResult) {
-			// add the prompt file to the context
-			const refs = parseResult.body?.variableReferences.map(({ name, offset, fullLength }) => ({ name, range: new OffsetRange(offset, offset + fullLength) })) ?? [];
-			const toolReferences = toolsService.toToolReferences(refs);
-			return toPromptFileVariableEntry(parseResult.uri, PromptFileVariableKind.PromptFile, undefined, true, toolReferences);
-		}
-	}
+export async function openChatSession(accessor: ServicesAccessor, openOptions: NewChatSessionOpenOptions, _chatSendOptions?: NewChatSessionSendOptions): Promise<URI | undefined> {
+	openOptions.beforeOpen?.();
+	await revealDshProductChat(accessor.get(IViewsService), accessor.get(IDshSurfaceService), true);
 	return undefined;
 }
 

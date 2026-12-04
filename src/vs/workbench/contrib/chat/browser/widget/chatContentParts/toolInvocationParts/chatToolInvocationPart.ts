@@ -7,8 +7,8 @@ import * as dom from '../../../../../../../base/browser/dom.js';
 import { equals } from '../../../../../../../base/common/arrays.js';
 import { Codicon } from '../../../../../../../base/common/codicons.js';
 import { Emitter } from '../../../../../../../base/common/event.js';
-import { Disposable, DisposableStore, IDisposable, MutableDisposable } from '../../../../../../../base/common/lifecycle.js';
-import { autorun, constObservable, derivedOpts, IObservable, IReader, observableValue } from '../../../../../../../base/common/observable.js';
+import { Disposable, DisposableStore, IDisposable } from '../../../../../../../base/common/lifecycle.js';
+import { autorun, IObservable, IReader, observableValue } from '../../../../../../../base/common/observable.js';
 import { ThemeIcon } from '../../../../../../../base/common/themables.js';
 import { localize } from '../../../../../../../nls.js';
 import { IConfigurationService } from '../../../../../../../platform/configuration/common/configuration.js';
@@ -26,7 +26,6 @@ import { IChatContentPart, IChatContentPartRenderContext } from '../chatContentP
 import { CollapsibleListPool } from '../chatReferencesContentPart.js';
 import { ExtensionsInstallConfirmationWidgetSubPart } from './chatExtensionsInstallToolSubPart.js';
 import { ChatInputOutputMarkdownProgressPart } from './chatInputOutputMarkdownProgressPart.js';
-import { ChatMcpAppSubPart, IMcpAppRenderData } from './chatMcpAppSubPart.js';
 import { ChatResultListSubPart } from './chatResultListSubPart.js';
 import { ChatAutomationConfiguredResultSubPart } from './chatAutomationConfiguredResultSubPart.js';
 import { ChatGeneratedImageResultSubPart, getGeneratedImageResultCount, getGeneratedImageResultSnapshot, getLastGeneratedImageToolCallId } from './chatGeneratedImageResultSubPart.js';
@@ -48,32 +47,6 @@ import { ChatToolStreamingSubPart } from './chatToolStreamingSubPart.js';
 import { ChatOtherClientToolProgressPart } from './chatOtherClientToolProgressPart.js';
 import { createImageGenerationLabel, getImageGenerationBatch, getToolInvocationIcon, hasToolInvocationError, isCarouselToolConfirmation, isImageGenerationToolInProgress, isImageGenerationToolInvocation } from './chatToolPartUtilities.js';
 
-/**
- * Value equality for {@link IMcpAppRenderData}, used so the App's derived
- * render data stays stable across state ticks that don't actually change what
- * the webview renders — otherwise re-reading `state` (to react to in-place
- * `toolSpecificData` mutations) would recreate the webview on every progress
- * update.
- */
-function mcpAppRenderDataEquals(a: IMcpAppRenderData | undefined, b: IMcpAppRenderData | undefined): boolean {
-	if (a === b) {
-		return true;
-	}
-	if (!a || !b) {
-		return false;
-	}
-	if (a.kind !== b.kind || a.resourceUri !== b.resourceUri || a.input !== b.input || a.sessionResource.toString() !== b.sessionResource.toString()) {
-		return false;
-	}
-	if (a.kind === 'agentHost' && b.kind === 'agentHost') {
-		return a.serverId === b.serverId && a.channel === b.channel && a.connectionAuthority === b.connectionAuthority;
-	}
-	if (a.kind === 'local' && b.kind === 'local') {
-		return a.serverDefinitionId === b.serverDefinitionId && a.collectionId === b.collectionId;
-	}
-	return false;
-}
-
 export function shouldRenderSessionTargetResultPill(toolSpecificDataKind: string | undefined, isResponseComplete: boolean): boolean {
 	return toolSpecificDataKind === 'sessionCreated' && isResponseComplete;
 }
@@ -92,11 +65,7 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
 	}
 
 	public get codeblocks(): IChatCodeBlockInfo[] {
-		const codeblocks = this.subPart?.codeblocks ?? [];
-		if (this.mcpAppPart) {
-			codeblocks.push(...this.mcpAppPart.value?.codeblocks ?? []);
-		}
-		return codeblocks;
+		return this.subPart?.codeblocks ?? [];
 	}
 
 	public get codeblocksPartId(): string | undefined {
@@ -110,7 +79,6 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
 	}
 
 	private subPart: BaseChatToolInvocationSubPart | undefined;
-	private readonly mcpAppPart = this._register(new MutableDisposable<ChatMcpAppSubPart>());
 	private readonly renderedSessionTargetResultPill: boolean;
 	private renderedGeneratedImageResult: boolean;
 	private renderedLastGeneratedImageToolCallId: string | undefined;
@@ -178,59 +146,6 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
 			this.chatTodoListService.setTodos(sessionResource, todos);
 		}
 
-		let appData: IObservable<IMcpAppRenderData | undefined> = constObservable(undefined);
-		if (toolInvocation.kind === 'toolInvocation') {
-			let previousState = toolInvocation.state.get();
-			let previousDataKind = toolInvocation.toolSpecificDataKind.get();
-			let previousToolSpecificData = toolInvocation.toolSpecificData;
-			this._register(autorun(reader => {
-				const state = toolInvocation.state.read(reader);
-				const dataKind = toolInvocation.toolSpecificDataKind.read(reader);
-				const toolSpecificData = toolInvocation.toolSpecificData;
-				const imageGenerationProgressSuppressed = this.shouldSuppressImageGenerationProgress(reader);
-				const stateChanged = state.type !== previousState.type;
-				const dataKindChanged = dataKind !== previousDataKind;
-				const dataChanged = state !== previousState && toolSpecificData !== previousToolSpecificData;
-				const confirmationMessagesChanged = state.type === IChatToolInvocation.StateKind.WaitingForConfirmation
-					&& previousState.type === IChatToolInvocation.StateKind.WaitingForConfirmation
-					&& state.confirmationMessages !== previousState.confirmationMessages;
-				previousState = state;
-				previousDataKind = dataKind;
-				previousToolSpecificData = toolSpecificData;
-				if (stateChanged || dataKindChanged || dataChanged || confirmationMessagesChanged || imageGenerationProgressSuppressed !== this.imageGenerationProgressSuppressed) {
-					render();
-				}
-			}));
-
-			appData = derivedOpts<IMcpAppRenderData | undefined>({
-				owner: this,
-				equalsFn: mcpAppRenderDataEquals,
-			}, reader => {
-				// Read `state` alongside `toolSpecificDataKind` so the App
-				// re-derives when `toolSpecificData` is mutated in place — e.g.
-				// `mcpAppData` attached on the confirmation -> running
-				// transition, which bumps `state` via
-				// `notifyToolSpecificDataChanged()` but leaves the kind (`input`)
-				// unchanged. `equalsFn` keeps the webview stable across state
-				// ticks that don't change the render data.
-				reader.readObservable(toolInvocation.state);
-				reader.readObservable(toolInvocation.toolSpecificDataKind);
-				const data = this.getMcpAppRenderData();
-				if (!data) {
-					return undefined;
-				}
-
-				const outcome = IChatToolInvocation.executionConfirmedOrDenied(toolInvocation, reader);
-				return !!outcome && outcome.type !== ToolConfirmKind.Denied && outcome.type !== ToolConfirmKind.Skipped ? data : undefined;
-			});
-		} else {
-			const data = this.getMcpAppRenderData();
-			if (data) {
-				const outcome = IChatToolInvocation.executionConfirmedOrDenied(toolInvocation, undefined);
-				appData = constObservable(!!outcome && outcome.type !== ToolConfirmKind.Denied && outcome.type !== ToolConfirmKind.Skipped ? data : undefined);
-			}
-		}
-
 		// This part is a bit different, since IChatToolInvocation is not an immutable model object. So this part is able to rerender itself.
 		// If this turns out to be a typical pattern, we could come up with a more reusable pattern, like telling the list to rerender an element
 		// when the model changes, or trying to make the model immutable and swap out one content part for a new one based on user actions in the view.
@@ -271,7 +186,7 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
 				partStore.add(subPart.onDidChangeHeight(() => this._onDidChangeHeight.fire()));
 			}
 			partStore.add(autorun(reader => {
-				this._isVisible.set(!this.defersConfirmationToCarousel() && (!subPart.isHidden.read(reader) || !!appData.read(reader)), undefined);
+				this._isVisible.set(!this.defersConfirmationToCarousel() && !subPart.isHidden.read(reader), undefined);
 			}));
 			subPartDomNode.replaceWith(this.subPart.domNode);
 			subPartDomNode = this.subPart.domNode;
@@ -314,29 +229,6 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
 				this._onDidChangeHeight.fire();
 			}
 		};
-
-		let appDomNode: HTMLElement = document.createElement('div');
-		this.domNode.appendChild(appDomNode);
-
-		this._register(autorun(r => {
-			const data = appData.read(r);
-			if (!data) {
-				this.mcpAppPart.clear();
-				dom.clearNode(appDomNode);
-				return;
-			}
-
-			this.mcpAppPart.value = this.instantiationService.createInstance(
-				ChatMcpAppSubPart,
-				this.toolInvocation,
-				this._onDidRemount.event,
-				context,
-				data,
-			);
-
-			appDomNode.replaceWith(this.mcpAppPart.value.domNode);
-			appDomNode = this.mcpAppPart.value.domNode;
-		}));
 
 		render();
 	}
@@ -528,29 +420,6 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
 		}
 
 		return this.instantiationService.createInstance(ChatToolProgressSubPart, this.toolInvocation, this.context, this.renderer, this.announcedToolProgressKeys);
-	}
-
-	/**
-	 * Gets MCP App render data if this tool invocation has MCP App UI.
-	 * Returns data from either:
-	 * - toolSpecificData.mcpAppData (for in-progress tools)
-	 * - result details mcpOutput (for completed tools)
-	 */
-	private getMcpAppRenderData(): IMcpAppRenderData | undefined {
-		const toolSpecificData = this.toolInvocation.toolSpecificData;
-		if (toolSpecificData?.kind === 'input' && toolSpecificData.mcpAppData) {
-			const rawInput = typeof toolSpecificData.rawInput === 'string'
-				? toolSpecificData.rawInput
-				: JSON.stringify(toolSpecificData.rawInput, null, 2);
-
-			return {
-				...toolSpecificData.mcpAppData,
-				input: rawInput,
-				sessionResource: this.context.element.sessionResource,
-			};
-		}
-
-		return undefined;
 	}
 
 	onDidRemount(): void {

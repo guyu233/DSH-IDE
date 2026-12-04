@@ -41,7 +41,7 @@ suite('StatusbarEntryItem', () => {
 		});
 		const commands: { id: string; args: string[] }[] = [];
 		instantiationService.stub(ICommandService, {
-			executeCommand: async <R = unknown>(id: string, ...args: string[]): Promise<R | undefined> => { commands.push({ id, args }); return undefined; },
+			executeCommand: async (id: string, ...args: string[]) => { commands.push({ id, args }); },
 		});
 		const hoverService = store.add(instantiationService.createInstance(HoverService));
 		instantiationService.stub(IHoverService, hoverService);
@@ -193,6 +193,23 @@ suite('StatusbarEntryItem', () => {
 			visibility: [true, false, true, false],
 			focusRestored: true,
 		});
+	}));
+
+	test('Enter and Space activation does not reach listeners further up', () => runWithFakedTimers({ useFakeTimers: true }, async () => {
+		const { item } = createItem();
+		const reached: number[] = [];
+		const listener = (e: KeyboardEvent) => reached.push(e.keyCode);
+		mainWindow.addEventListener('keydown', listener);
+		try {
+			for (const keyCode of [13, 32, 27]) {
+				item.labelContainer.focus();
+				item.labelContainer.dispatchEvent(new KeyboardEvent('keydown', { keyCode, bubbles: true, cancelable: true }));
+				await timeout(0);
+			}
+		} finally {
+			mainWindow.removeEventListener('keydown', listener);
+		}
+		assert.deepStrictEqual(reached, [27]);
 	}));
 
 	test('touch activation toggles the tooltip', () => runWithFakedTimers({ useFakeTimers: true }, async () => {

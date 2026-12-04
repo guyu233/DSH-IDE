@@ -1719,8 +1719,8 @@ begin
 
   Command :=
     '-NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -Command "' +
-    'Get-CimInstance Win32_Process -Filter ""Name = ''dllhost.exe''"" | ' +
-    'Where-Object { $_.CommandLine -like ''*/Processid:{#FileExplorerContextMenuCLSID}*'' } | ' +
+    'Get-CimInstance Win32_Process -Filter \"Name = ''dllhost.exe''\" | ' +
+    'Where-Object { $_.CommandLine -like ''*{#FileExplorerContextMenuCLSID}*'' } | ' +
     'ForEach-Object { try { Stop-Process -Id $_.ProcessId -Force -ErrorAction Stop } catch {} }"';
 
   if not ShellExec('', 'powershell.exe', Command, '', SW_HIDE, ewWaitUntilTerminated, KillErrorCode) then
@@ -1805,8 +1805,6 @@ begin
 end;
 #endif
 
-
-
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   UpdateResultCode: Integer;
@@ -1883,7 +1881,6 @@ begin
       ShouldRestartTunnelService := False
     end;
 
-
   end;
 end;
 
@@ -1946,7 +1943,6 @@ begin
 #ifdef AppxPackageName
   RemoveAppxPackage();
 #endif
-
   if not RegQueryStringValue({#EnvironmentRootKey}, '{#EnvironmentKey}', 'Path', Path)
   then begin
     exit;

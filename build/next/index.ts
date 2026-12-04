@@ -4,7 +4,6 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as esbuild from 'esbuild';
-import { spawnSync } from 'node:child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { promisify } from 'util';
@@ -19,12 +18,12 @@ import { getGitCommitDate } from '../lib/date.ts';
 import { getBootstrapEntryPointsForTarget, type BuildTarget } from '../lib/esbuild.ts';
 import product from '../../product.json' with { type: 'json' };
 import packageJson from '../../package.json' with { type: 'json' };
-import { isWebExtension, type IScannedBuiltinExtension } from '../lib/extensions.ts';
 import { runBuildFast } from './build-fast.ts';
+import { agentHostCryptoOutDir, bundleAgentHostCrypto } from './agentHostCrypto.ts';
 import { copyFile, mapWithConcurrency, MAX_CONCURRENT_FILE_OPERATIONS, transpileFile } from './transpile.ts';
 import { copyResources } from './resources.ts';
 import { optimizeSvgFiles } from './svg.ts';
-import { getBundleOptions } from './bundle.ts';
+import { assertOneByteStartupBundle, bundleAssetLoaders, desktopWorkbenchEntryPoint, getBundleOptions } from './bundle.ts';
 import { compileStandaloneFiles } from './standalone.ts';
 
 const globAsync = promisify(glob);
@@ -58,7 +57,6 @@ const options = {
 	force: process.argv.includes('--force'),
 	clientOnly: process.argv.includes('--client-only'),
 	out: getArgValue('--out'),
-	target: getArgValue('--target') ?? 'desktop', // 'desktop' | 'server' | 'web'
 	sourceMapBaseUrl: getArgValue('--source-map-base-url'),
 };
 
@@ -90,6 +88,7 @@ const workerEntryPoints = [
 	'vs/workbench/services/languageDetection/browser/languageDetectionWebWorkerMain',
 	'vs/workbench/services/search/worker/localFileSearchMain',
 	'vs/workbench/contrib/output/common/outputLinkComputerMain',
+	'vs/workbench/contrib/mediaPreview/browser/imageEncoderWorkerMain',
 	'vs/workbench/services/textMate/browser/backgroundTokenization/worker/textMateTokenizationWorker.workerMain',
 ];
 
@@ -100,15 +99,12 @@ const desktopWorkerEntryPoints = [
 
 // Desktop workbench and code entry points
 const desktopEntryPoints = [
-	'vs/workbench/workbench.desktop.main',
+	desktopWorkbenchEntryPoint,
 	'vs/workbench/contrib/debug/node/telemetryApp',
 	'vs/platform/files/node/watcher/watcherMain',
-	'vs/workbench/api/node/extensionHostProcess',
-	// D20：Electron 主进程的终端宿主入口。`electronPtyHostStarter` 以
-	// `entryPoint: 'vs/platform/terminal/node/ptyHostMain'` 启动子进程，
-	// 但该入口原先只列在 serverEntryPoints 里，desktop 构建因此缺这个文件、
-	// 终端无法启动。它与 extensionHostProcess / watcherMain 同属桌面进程入口。
+	'vs/platform/localTranscription/node/localTranscriptionMain',
 	'vs/platform/terminal/node/ptyHostMain',
+	'vs/workbench/api/node/extensionHostProcess',
 ];
 
 const codeEntryPoints = [
@@ -117,69 +113,26 @@ const codeEntryPoints = [
 	'vs/code/electron-browser/workbench/workbench',
 ];
 
-// Additional web-only entry points (only used by the 'web' CDN target)
-const webOnlyEntryPoints: string[] = [];
-
-const keyboardMapEntryPoints = [
-	'vs/workbench/services/keybinding/browser/keyboardLayouts/layout.contribution.linux',
-	'vs/workbench/services/keybinding/browser/keyboardLayouts/layout.contribution.darwin',
-	'vs/workbench/services/keybinding/browser/keyboardLayouts/layout.contribution.win',
-];
-
-// Server entry points (reh)
-const serverEntryPoints = [
-	'vs/workbench/api/node/extensionHostProcess',
-	'vs/platform/files/node/watcher/watcherMain',
-	'vs/platform/terminal/node/ptyHostMain',
-];
-
 /**
  * Get entry points for a build target.
  */
-function getEntryPointsForTarget(target: BuildTarget): string[] {
-	switch (target) {
-		case 'desktop':
-			return [
-				...workerEntryPoints,
-				...desktopWorkerEntryPoints,
-				...desktopEntryPoints,
-				...codeEntryPoints,
-			];
-		case 'server':
-			return [
-				...serverEntryPoints,
-			];
-		case 'web':
-			return [
-				...workerEntryPoints,
-				...webOnlyEntryPoints,
-				'vs/workbench/workbench.web.main.internal', // web workbench only (no browser shell)
-				...keyboardMapEntryPoints,
-			];
-		default:
-			throw new Error(`Unknown target: ${target}`);
-	}
+function getEntryPointsForTarget(_target: BuildTarget): string[] {
+	return [
+		...workerEntryPoints,
+		...desktopWorkerEntryPoints,
+		...desktopEntryPoints,
+		...codeEntryPoints,
+	];
 }
 
 /**
  * Get entry points that should bundle CSS (workbench mains).
  */
-function getCssBundleEntryPointsForTarget(target: BuildTarget): Set<string> {
-	switch (target) {
-		case 'desktop':
-			return new Set([
-				'vs/workbench/workbench.desktop.main',
-				'vs/code/electron-browser/workbench/workbench',
-			]);
-		case 'server':
-			return new Set(); // Server has no UI
-		case 'web':
-			return new Set([
-				'vs/workbench/workbench.web.main.internal',
-			]);
-		default:
-			throw new Error(`Unknown target: ${target}`);
-	}
+function getCssBundleEntryPointsForTarget(_target: BuildTarget): Set<string> {
+	return new Set([
+		desktopWorkbenchEntryPoint,
+		'vs/code/electron-browser/workbench/workbench',
+	]);
 }
 
 // ============================================================================
@@ -194,49 +147,6 @@ async function cleanDir(dir: string): Promise<void> {
 }
 
 /**
- * Scan for built-in extensions in the given directory.
- * Returns an array of extension entries for the builtinExtensionsScannerService.
- */
-function scanBuiltinExtensions(extensionsRoot: string): Array<IScannedBuiltinExtension> {
-	const scannedExtensions: Array<IScannedBuiltinExtension> = [];
-	const extensionsPath = path.join(REPO_ROOT, extensionsRoot);
-
-	if (!fs.existsSync(extensionsPath)) {
-		return scannedExtensions;
-	}
-
-	for (const extensionFolder of fs.readdirSync(extensionsPath)) {
-		const packageJSONPath = path.join(extensionsPath, extensionFolder, 'package.json');
-		if (!fs.existsSync(packageJSONPath)) {
-			continue;
-		}
-		try {
-			const packageJSON = JSON.parse(fs.readFileSync(packageJSONPath, 'utf8'));
-			if (!isWebExtension(packageJSON)) {
-				continue;
-			}
-			const children = fs.readdirSync(path.join(extensionsPath, extensionFolder));
-			const packageNLSPath = children.filter(child => child === 'package.nls.json')[0];
-			const packageNLS = packageNLSPath ? JSON.parse(fs.readFileSync(path.join(extensionsPath, extensionFolder, packageNLSPath), 'utf8')) : undefined;
-			const readme = children.filter(child => /^readme(\.txt|\.md|)$/i.test(child))[0];
-			const changelog = children.filter(child => /^changelog(\.txt|\.md|)$/i.test(child))[0];
-
-			scannedExtensions.push({
-				extensionPath: extensionFolder,
-				packageJSON,
-				packageNLS,
-				readmePath: readme ? path.join(extensionFolder, readme) : undefined,
-				changelogPath: changelog ? path.join(extensionFolder, changelog) : undefined,
-			});
-		} catch (e) {
-			// Skip invalid extensions
-		}
-	}
-
-	return scannedExtensions;
-}
-
-/**
  * Get the date from the out directory date file, or return the git commit date.
  */
 function readISODate(outDir: string): string {
@@ -246,6 +156,10 @@ function readISODate(outDir: string): string {
 		return getGitCommitDate();
 	}
 }
+
+// Workspace members inside src (such as src/vs/sessions/test/e2e) install their
+// own node_modules there; those dependencies are not part of the compiled output.
+const SRC_NODE_MODULES = '**/node_modules/**';
 
 /**
  * Copy ALL non-TypeScript files from src/ to the output directory.
@@ -260,6 +174,7 @@ async function copyAllNonTsFiles(outDir: string, excludeTests: boolean): Promise
 	const ignorePatterns = [
 		// Exclude .ts files but keep .d.ts files (they're needed at runtime for type references)
 		'**/*.ts',
+		SRC_NODE_MODULES,
 	];
 	if (excludeTests) {
 		ignorePatterns.push('**/test/**');
@@ -274,7 +189,7 @@ async function copyAllNonTsFiles(outDir: string, excludeTests: boolean): Promise
 	// Re-include .d.ts files that were excluded by the *.ts ignore
 	const dtsFiles = await globAsync('**/*.d.ts', {
 		cwd: path.join(REPO_ROOT, SRC_DIR),
-		ignore: excludeTests ? ['**/test/**'] : [],
+		ignore: excludeTests ? [SRC_NODE_MODULES, '**/test/**'] : [SRC_NODE_MODULES],
 	});
 
 	const allFiles = [...new Set([...files, ...dtsFiles])];
@@ -336,10 +251,9 @@ function mainImplExternalPlugin(): esbuild.Plugin {
  * ensuring placeholders like `/*BUILD->INSERT_PRODUCT_CONFIGURATION* /` are replaced
  * before esbuild strips them as non-legal comments.
  */
-function fileContentMapperPlugin(outDir: string, target: BuildTarget): esbuild.Plugin {
+function fileContentMapperPlugin(outDir: string): esbuild.Plugin {
 	// Cache the replacement strings (computed once)
 	let productConfigReplacement: string | undefined;
-	let builtinExtensionsReplacement: string | undefined;
 
 	return {
 		name: 'file-content-mapper',
@@ -356,9 +270,8 @@ function fileContentMapperPlugin(outDir: string, target: BuildTarget): esbuild.P
 				// Inject product configuration
 				if (contents.includes('/*BUILD->INSERT_PRODUCT_CONFIGURATION*/')) {
 					if (productConfigReplacement === undefined) {
-						const productForTarget = product;
 						const productConfiguration = JSON.stringify({
-							...productForTarget,
+							...product,
 							version,
 							commit,
 							date: readISODate(outDir)
@@ -370,21 +283,9 @@ function fileContentMapperPlugin(outDir: string, target: BuildTarget): esbuild.P
 					modified = true;
 				}
 
-				// Inject built-in extensions list
+				// Native targets never consume the web-only bundled extension list.
 				if (contents.includes('/*BUILD->INSERT_BUILTIN_EXTENSIONS*/')) {
-					if (builtinExtensionsReplacement === undefined) {
-						if (target === 'web') {
-							// Web target uses .build/web/extensions (from compileWebExtensionsBuildTask)
-							const extensionsRoot = '.build/web/extensions';
-							const builtinExtensions = JSON.stringify(scanBuiltinExtensions(extensionsRoot));
-							// Remove the outer brackets since the placeholder is inside an array literal
-							builtinExtensionsReplacement = builtinExtensions.substring(1, builtinExtensions.length - 1);
-						} else {
-							// Native targets never consume the web-only bundled extension list.
-							builtinExtensionsReplacement = '';
-						}
-					}
-					contents = contents.replace('/*BUILD->INSERT_BUILTIN_EXTENSIONS*/', () => builtinExtensionsReplacement!);
+					contents = contents.replace('/*BUILD->INSERT_BUILTIN_EXTENSIONS*/', '');
 					modified = true;
 				}
 
@@ -403,12 +304,9 @@ function fileContentMapperPlugin(outDir: string, target: BuildTarget): esbuild.P
 // Transpile (Goal 1: TS → JS using esbuild.transform for maximum speed)
 // ============================================================================
 
-// transpile 只处理 src/**；DSH 聊天内容由 `dshChatSessionContent` 的 content provider 提供，
-// 不再有需要单独 stage 的 sidecar 产物。
-
 async function transpile(outDir: string, excludeTests: boolean): Promise<void> {
 	// Find all .ts files
-	const ignorePatterns = ['**/*.d.ts'];
+	const ignorePatterns = ['**/*.d.ts', SRC_NODE_MODULES];
 	if (excludeTests) {
 		ignorePatterns.push('**/test/**');
 	}
@@ -432,6 +330,10 @@ async function transpile(outDir: string, excludeTests: boolean): Promise<void> {
 // ============================================================================
 
 async function bundle(outDir: string, doMinify: boolean, doNls: boolean, doManglePrivates: boolean, target: BuildTarget, sourceMapBaseUrl?: string): Promise<void> {
+	return bundleToOutput(outDir, doMinify, doNls, doManglePrivates, target, sourceMapBaseUrl);
+}
+
+async function bundleToOutput(outDir: string, doMinify: boolean, doNls: boolean, doManglePrivates: boolean, target: BuildTarget, sourceMapBaseUrl?: string): Promise<void> {
 	await cleanDir(outDir);
 
 	// Write build date file (used by packaging to embed in product.json).
@@ -464,10 +366,10 @@ async function bundle(outDir: string, doMinify: boolean, doNls: boolean, doMangl
 	const buildResults: { outPath: string; result: esbuild.BuildResult }[] = [];
 
 	// Create the file content mapper plugin (injects product config, builtin extensions)
-	const contentMapperPlugin = fileContentMapperPlugin(outDir, target);
+	const contentMapperPlugin = fileContentMapperPlugin(outDir);
 
 	// Bundle each entry point directly from TypeScript source
-	await Promise.all(allEntryPoints.map(async (entryPoint) => {
+	const bundleEntryPoint = async (entryPoint: string) => {
 		const entryPath = path.join(REPO_ROOT, SRC_DIR, `${entryPoint}.ts`);
 		const outPath = path.join(REPO_ROOT, outDir, `${entryPoint}.js`);
 
@@ -494,12 +396,7 @@ async function bundle(outDir: string, doMinify: boolean, doNls: boolean, doMangl
 			...(needsCssBundling
 				? { outdir: path.join(REPO_ROOT, outDir) }
 				: { outfile: outPath }),
-			loader: {
-				'.ttf': 'file',
-				'.svg': 'file',
-				'.png': 'file',
-				'.sh': 'file',
-			},
+			loader: bundleAssetLoaders,
 			assetNames: 'media/[name]',
 			plugins,
 		};
@@ -507,7 +404,8 @@ async function bundle(outDir: string, doMinify: boolean, doNls: boolean, doMangl
 		const result = await esbuild.build(buildOptions);
 
 		buildResults.push({ outPath, result });
-	}));
+	};
+	await Promise.all(allEntryPoints.map(bundleEntryPoint));
 
 	// Bundle bootstrap files (with minimist inlined) directly from TypeScript source
 	for (const entry of bootstrapEntryPoints) {
@@ -618,12 +516,7 @@ async function bundle(outDir: string, doMinify: boolean, doNls: boolean, doMangl
 		const nls = nlsEdits.get(jsPath);
 
 		if (mangle || nls) {
-			let mapJson;
-			try {
-				mapJson = JSON.parse(mapFile.text);
-			} catch (error) {
-				throw new Error(`无法解析 source map ${mapFile.path}：${error instanceof Error ? error.message : String(error)}`);
-			}
+			let mapJson = JSON.parse(mapFile.text);
 			if (mangle) {
 				mapJson = adjustSourceMap(mapJson, mangle.preMangleCode, mangle.edits);
 			}
@@ -636,35 +529,30 @@ async function bundle(outDir: string, doMinify: boolean, doNls: boolean, doMangl
 		}
 	}
 
+	if (doMinify) {
+		const file = path.join(outDirPath, `${desktopWorkbenchEntryPoint}.js`);
+		assertOneByteStartupBundle(file, await fs.promises.readFile(file, 'utf8'), () => fs.readFileSync(`${file}.map`, 'utf8'));
+	}
+
 	// Syntax-check JS files that were post-processed (mangle-privates, NLS).
 	// These steps do raw string surgery on bundled JS so a bug could silently
 	// produce syntactically broken output. Catch it here at build time.
+	// Uses esbuild.transform() as a parser since the bundles are ESM.
 	const postProcessedFiles = new Set([...mangleEdits.keys(), ...nlsEdits.keys()]);
 	if (postProcessedFiles.size > 0) {
-		// Node 从标准输入严格解析 ESM，不使用 esbuild 的大文件临时通道；读失败也不能当作通过。
-		const errors: { rel: string; message: string }[] = [];
-		for (const jsPath of postProcessedFiles) {
+		const errors = (await Promise.all([...postProcessedFiles].map(async jsPath => {
 			try {
-				const result = spawnSync(process.execPath, ['--check', '--input-type=module'], {
-					input: await fs.promises.readFile(jsPath),
-					encoding: 'utf8',
-					windowsHide: true,
-				});
-				if (result.error) {
-					throw result.error;
-				}
-				if (result.status !== 0) {
-					throw new Error(result.stderr.trim() || `Node syntax checker exited with ${result.signal ?? result.status}`);
-				}
-			} catch (error) {
+				const src = await fs.promises.readFile(jsPath, 'utf-8');
+				await esbuild.transform(src, { loader: 'js', format: 'esm' });
+				return undefined;
+			} catch (e: unknown) {
 				const rel = path.relative(path.join(REPO_ROOT, outDir), jsPath);
-				const message = error instanceof Error ? error.message : String(error);
-				errors.push({ rel, message });
+				const message = e instanceof Error ? e.message : String(e);
+				return { rel, message };
 			}
-		}
-		errors.sort((a, b) => a.rel.localeCompare(b.rel));
+		}))).filter(error => error !== undefined).sort((a, b) => a.rel.localeCompare(b.rel));
 		if (errors.length > 0) {
-			throw new Error(`[bundle] Could not validate post-processed JS files:\n${errors.map(e => `${e.rel}: ${e.message}`).join('\n')}`);
+			throw new Error(`[bundle] Syntax errors in post-processed JS files:\n${errors.map(e => `${e.rel}: ${e.message}`).join('\n')}`);
 		}
 		console.log(`[bundle] Syntax check passed for ${postProcessedFiles.size} post-processed JS files`);
 	}
@@ -688,6 +576,12 @@ async function bundle(outDir: string, doMinify: boolean, doNls: boolean, doMangl
 	// Compile standalone TypeScript files (like Electron preload scripts) that cannot be bundled
 	await compileStandaloneFiles(path.join(REPO_ROOT, SRC_DIR), outDirPath, target, doMinify, sourceMapBaseUrl);
 
+	await bundleAgentHostCrypto({
+		minify: doMinify,
+		outDir: path.join(outDir, agentHostCryptoOutDir),
+		sourceMapBaseUrl: sourceMapBaseUrl ? `${sourceMapBaseUrl}/${agentHostCryptoOutDir}` : undefined,
+	});
+
 	// Finish emitted assets and copied resources before packaging computes integrity data.
 	await optimizeSvgFiles(outDirPath, doMinify);
 
@@ -698,27 +592,21 @@ async function bundle(outDir: string, doMinify: boolean, doNls: boolean, doMangl
 // Watch Mode
 // ============================================================================
 
-/**
- * 监听源码并增量重建。
- *
- * 与一次性 `transpile` 保持同一套参数语义：`--out` 与 `--exclude-tests` 在 watch 模式下
- * 同样生效。原来固定用 `OUT_DIR` 并忽略这两个参数，导致「文档说的输出目录」和
- * 「实际写入的目录」不一致——用 `--out` 指定临时目录时会悄悄写进 `out/`。
- * @param outDir 输出目录（相对仓库根）
- * @param excludeTests 是否排除测试文件
- */
-async function watch(outDir: string, excludeTests: boolean): Promise<void> {
+async function watch(): Promise<void> {
 	console.log('Starting transpilation...');
+
+	const outDir = OUT_DIR;
 
 	// Initial setup
 	await cleanDir(outDir);
-	console.log(`[transpile] ${SRC_DIR} → ${outDir}${excludeTests ? ' (excluding tests)' : ''}`);
+	console.log(`[transpile] ${SRC_DIR} → ${outDir}`);
 
 	// Initial full build
 	const t1 = Date.now();
 	try {
-		await transpile(outDir, excludeTests);
-		await copyAllNonTsFiles(outDir, excludeTests);
+		await transpile(outDir, false);
+		await copyAllNonTsFiles(outDir, false);
+		await bundleAgentHostCrypto({ outDir: path.join(outDir, agentHostCryptoOutDir) });
 		console.log(`Finished transpilation with 0 errors after ${Date.now() - t1} ms`);
 	} catch (err) {
 		console.error('[watch] Initial build failed:', err);
@@ -779,10 +667,7 @@ async function watch(outDir: string, excludeTests: boolean): Promise<void> {
 	// Watch src directory using existing gulp-watch based watcher
 	let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 	const srcDir = path.join(REPO_ROOT, SRC_DIR);
-	// glob 用绝对路径 + 绝对 cwd/base：相对 glob 会按**进程 cwd** 解析，
-	// 从仓库外的目录启动时就会盯错地方（或什么都盯不到）。
-	// 只传底层 watcher 真正支持的选项（`cwd` / `base` / `dot`）。
-	const watchStream = gulpWatch(path.join(srcDir, '**'), { base: srcDir, cwd: srcDir });
+	const watchStream = gulpWatch('src/**', { base: srcDir, readDelay: 200 });
 
 	watchStream.on('data', (file: { path: string }) => {
 		if (file.path.endsWith('.ts') && !file.path.endsWith('.d.ts')) {
@@ -822,7 +707,7 @@ Commands:
 
 Options for 'build-fast':
 	--force            Ignore incremental state and rebuild selected lanes
-	--client-only      Only refresh client output; skip extensions and Copilot
+	--client-only      Only refresh client output; skip extensions
 
 Options for 'transpile':
 	--watch            Watch for changes and rebuild incrementally
@@ -834,7 +719,6 @@ Options for 'bundle':
 	--nls              Process NLS (localization) strings
 	--mangle-privates  Convert native #private fields to regular properties
 	--out <dir>        Output directory (default: out-vscode)
-	--target <target>  Build target: desktop (default), server, web
 	--source-map-base-url <url>  Rewrite sourceMappingURL to CDN URL
 
 Examples:
@@ -848,7 +732,6 @@ Examples:
 	npx tsx build/next/index.ts bundle
 	npx tsx build/next/index.ts bundle --minify --nls
 	npx tsx build/next/index.ts bundle --nls --out out-vscode-min
-	npx tsx build/next/index.ts bundle --minify --nls --target server --out out-vscode-reh-min
 `);
 }
 
@@ -862,7 +745,7 @@ async function main(): Promise<void> {
 				break;
 			case 'transpile':
 				if (options.watch) {
-					await watch(options.out ?? OUT_DIR, options.excludeTests);
+					await watch();
 				} else {
 					const outDir = options.out ?? OUT_DIR;
 					await cleanDir(outDir);
@@ -876,12 +759,13 @@ async function main(): Promise<void> {
 					const t1 = Date.now();
 					await transpile(outDir, options.excludeTests);
 					await copyAllNonTsFiles(outDir, options.excludeTests);
+					await bundleAgentHostCrypto({ outDir: path.join(outDir, agentHostCryptoOutDir) });
 					console.log(`[transpile] Done in ${Date.now() - t1}ms`);
 				}
 				break;
 
 			case 'bundle':
-				await bundle(options.out ?? OUT_VSCODE_DIR, options.minify, options.nls, options.manglePrivates, options.target as BuildTarget, options.sourceMapBaseUrl);
+				await bundle(options.out ?? OUT_VSCODE_DIR, options.minify, options.nls, options.manglePrivates, 'desktop', options.sourceMapBaseUrl);
 				break;
 
 			default:

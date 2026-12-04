@@ -33,7 +33,7 @@ import { imageToHash, isImage } from '../widget/input/editor/chatPasteProviders.
 import { convertBufferToScreenshotVariable } from '../attachments/chatScreenshotContext.js';
 import { ChatInstructionsPickerPick } from '../promptSyntax/attachInstructionsAction.js';
 import { IChatSessionsService, isAgentHostTarget } from '../../common/chatSessionsService.js';
-import { getAgentSessionProviderIcon, AgentSessionProviders } from '../agentSessions/agentSessions.js';
+import { getAgentSessionProviderIcon, AgentSessionProviders } from '../../common/agentSessionProviders.js';
 import { ITerminalService } from '../../../terminal/browser/terminal.js';
 import { URI } from '../../../../../base/common/uri.js';
 import { ITerminalCommand, TerminalCapability } from '../../../../../platform/terminal/common/capabilities/capabilities.js';

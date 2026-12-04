@@ -53,7 +53,7 @@ import { IChatTerminalToolProgressPart, ITerminalChatService, ITerminalConfigura
 import type { ITerminalFont } from '../../../../../terminal/common/terminal.js';
 import type { XtermTerminal } from '../../../../../terminal/browser/xterm/xtermTerminal.js';
 import { createFakeDetachedTerminal } from '../../../../../terminal/test/browser/chatTerminalMirrorTestUtils.js';
-import { ChatTerminalOutputResource, IChatTerminalOutputTextModelService } from '../../../../browser/agentSessions/agentHost/chatTerminalOutputTextModelContentProvider.js';
+import { ChatTerminalOutputResource, IChatTerminalOutputTextModelService } from '../../../../browser/accessibility/chatTerminalOutputTextModelContentProvider.js';
 import '../../../../../../browser/media/style.css';
 
 function listenerCount<T>(emitter: Emitter<T>): number {

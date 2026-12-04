@@ -18,8 +18,6 @@ import { ConfirmResult, IDialogService } from '../../../../../../platform/dialog
 import { IConfigurationService } from '../../../../../../platform/configuration/common/configuration.js';
 import { IInstantiationService } from '../../../../../../platform/instantiation/common/instantiation.js';
 import { ILogService } from '../../../../../../platform/log/common/log.js';
-import { ITelemetryService } from '../../../../../../platform/telemetry/common/telemetry.js';
-import { IProgressService, ProgressLocation } from '../../../../../../platform/progress/common/progress.js';
 import { IStorageService } from '../../../../../../platform/storage/common/storage.js';
 import { registerIcon } from '../../../../../../platform/theme/common/iconRegistry.js';
 import { IWorkspaceContextService } from '../../../../../../platform/workspace/common/workspace.js';
@@ -35,9 +33,6 @@ import { ChatAgentLocation, ChatEditorTitleMaxLength, SessionTypeSelectionReason
 import { IChatEditingSession, ModifiedFileEntryState } from '../../../common/editing/chatEditingService.js';
 import { IChatModel } from '../../../common/model/chatModel.js';
 import { LocalChatSessionUri, getChatSessionType, getNewChatSessionResource, isUntitledChatSession } from '../../../common/model/chatUri.js';
-import { IAgentHostConnectionsService } from '../../../../../../platform/chatContracts/common/agentHostConnectionsService.js';
-import { adoptLegacyCopilotCliResource, isLegacyMigrationEnabledAtStartup, LEGACY_MIGRATION_RESTORE_TIMEOUT_MS, reportLegacyMigrationOpen } from '../../agentSessions/agentHost/agentHostLegacyMigration.js';
-import { migratedCopilotCliResource } from '../../copilotCliEventsUri.js';
 import { IClearEditingSessionConfirmationOptions } from '../../actions/chatActions.js';
 import type { IChatEditorOptions } from './chatEditor.js';
 
@@ -88,9 +83,6 @@ export class ChatEditorInput extends EditorInput implements IEditorCloseHandler 
 		@ILogService private readonly logService: ILogService,
 		@IWorkspaceContextService private readonly workspaceContextService: IWorkspaceContextService,
 		@IAgentHostEnablementService private readonly agentHostEnablementService: IAgentHostEnablementService,
-		@IAgentHostConnectionsService private readonly agentHostConnectionsService: IAgentHostConnectionsService,
-		@ITelemetryService private readonly telemetryService: ITelemetryService,
-		@IProgressService private readonly progressService: IProgressService,
 		@IManagedSettingsService private readonly managedSettingsService: IManagedSettingsService,
 		@IAccountPolicyGateService private readonly accountPolicyGateService: IAccountPolicyGateService,
 	) {
@@ -289,47 +281,11 @@ export class ChatEditorInput extends EditorInput implements IEditorCloseHandler 
 		const inputType = chatSessionType ?? this.resource.authority;
 
 		if (this._sessionResource) {
-			let migratedResource: URI | undefined;
-			// Restore addresses a session by URI, which for a legacy Copilot CLI
-			// session names the extension-host provider. Redirect (and adopt) here,
-			// since `deserialize` is synchronous and cannot. Only a legacy resource can
-			// redirect, so the progress wrapper is skipped for every normal restore.
-			// Migration is invisible to the user, so the adopt runs under a subtle
-			// status-bar hint rather than a silent wait while the (cold) host settles.
-			const twin = migratedCopilotCliResource(this._sessionResource);
-			if (twin) {
-				const migrated = await this.progressService.withProgress(
-					{ location: ProgressLocation.Window, title: nls.localize('chat.openingSession', "Opening chat…") },
-					() => adoptLegacyCopilotCliResource(
-						this.agentHostConnectionsService.ambientConnection,
-						this._sessionResource!,
-						this.logService,
-						this.configurationService,
-						this.telemetryService,
-						'restore',
-						LEGACY_MIGRATION_RESTORE_TIMEOUT_MS,
-					),
-				);
-				if (migrated) {
-					this._sessionResource = migrated;
-					migratedResource = migrated;
-				} else if (isLegacyMigrationEnabledAtStartup(this.configurationService)
-					&& this.chatSessionsService.getChatSessionContribution
-					&& !this.chatSessionsService.getChatSessionContribution(this._sessionResource.scheme)) {
-					this._sessionResource = twin;
-				}
-			}
 			try {
 				this.modelRef.value = await acquireSession(this._sessionResource, 'ChatEditorInput#resolve', this.options.sessionTypeSelectionReason);
-				if (migratedResource) {
-					reportLegacyMigrationOpen(this.telemetryService, 'restore', migratedResource, !!this.model);
-				}
 			} catch (error) {
 				if (isCancellationError(error) || token.isCancellationRequested) {
 					return null;
-				}
-				if (migratedResource) {
-					reportLegacyMigrationOpen(this.telemetryService, 'restore', migratedResource, false, error);
 				}
 				this.logService.warn(`[ChatEditorInput] Failed to acquire session ${this._sessionResource.toString()}`, error);
 			}

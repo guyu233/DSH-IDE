@@ -36,9 +36,8 @@ import { COPILOT_VENDOR_ID, getLanguageModelProviderDisplayName, IModelControlEn
 import { SessionType } from '../../../../common/chatSessionsService.js';
 import { ChatConfiguration } from '../../../../common/constants.js';
 import { getLanguageModelDisplayNameWithSubscriptionSource } from '../../../../common/languageModelSourcePresentation.js';
-import { ChatEntitlement, IChatEntitlementService } from '../../../../../../services/chat/common/chatEntitlementService.js';
+import { IChatEntitlementService } from '../../../../../../services/chat/common/chatEntitlementService.js';
 import { IModelPickerDelegate } from './modelPickerActionItem.js';
-import { CHAT_SETUP_ACTION_ID } from '../../../actions/chatActions.js';
 import { IUriIdentityService } from '../../../../../../../platform/uriIdentity/common/uriIdentity.js';
 import { GitHubPaths, IDefaultAccountService } from '../../../../../../../platform/defaultAccount/common/defaultAccount.js';
 import { IUpdateService } from '../../../../../../../platform/update/common/update.js';
@@ -472,15 +471,6 @@ export class ModelPickerWidget extends Disposable {
 		});
 	}
 
-	/**
-	 * Starts the Chat setup / sign-in flow (same command as the title-bar Sign In
-	 * affordance). On completion the entitlement and model registry change, which
-	 * refreshes the picker.
-	 */
-	private _requestSetup(): void {
-		this._commandService.executeCommand(CHAT_SETUP_ACTION_ID);
-	}
-
 	render(container: HTMLElement): void {
 		this._domNode = dom.append(container, dom.$('div.action-label.model-picker-split'));
 		const { primaryButton, secondaryButton } = renderChatInputPickerSplit(this._domNode);
@@ -607,11 +597,11 @@ export class ModelPickerWidget extends Disposable {
 			}];
 		}
 		if (reason === ModelPickerUnavailableReason.SetupRequired) {
+			// DSH-IDE: no Copilot sign-in CTA from the model picker.
 			return [{
 				vendor,
 				label,
-				message: localize('chat.modelPicker.signInMessage', "Sign in to see available models."),
-				action: { label: localize('chat.modelPicker.signIn', "Sign in"), run: () => this._requestSetup() },
+				message: localize('chat.modelPicker.connectDshMessage', "Connect to DSH Host to see available models."),
 			}];
 		}
 		if (models.length > 0) {
@@ -623,21 +613,10 @@ export class ModelPickerWidget extends Disposable {
 		if (this._delegate.getPresentationOptions().showAutoModel) {
 			return [{ vendor, label, message: localize('chat.modelPicker.modelsPending', "Models will appear here once they are available.") }];
 		}
-		const entitlement = this._entitlementService.entitlement;
-		const canUpgrade = entitlement === ChatEntitlement.Free || entitlement === ChatEntitlement.EDU;
 		return [{
 			vendor,
 			label,
-			message: canUpgrade
-				? localize('chat.modelPicker.noModelsUpgradeMessage', "No models are available. Upgrade to GitHub Copilot Pro to use the best models.")
-				: localize('chat.modelPicker.noModelsMessage', "No models are available."),
-			action: canUpgrade ? {
-				label: localize('chat.modelPicker.upgrade', "Upgrade"),
-				run: () => {
-					this._tabbedPicker.value?.hide();
-					onLinkClick(URI.parse('command:workbench.action.chat.upgradePlan'));
-				},
-			} : undefined,
+			message: localize('chat.modelPicker.noModelsMessage', "No models are available."),
 		}];
 	}
 
@@ -775,9 +754,7 @@ export class ModelPickerWidget extends Disposable {
 		};
 		const manageSettingsUrl = this._defaultAccountService.resolveGitHubUrl(GitHubPaths.copilotSettings);
 		const onLinkClick = (uri: URI) => {
-			if (uri.scheme === 'command' && uri.path === 'workbench.action.chat.upgradePlan') {
-				logModelPickerInteraction('premiumModelUpgradePlanClicked');
-			} else if (manageSettingsUrl && this._uriIdentityService.extUri.isEqual(uri, URI.parse(manageSettingsUrl))) {
+			if (manageSettingsUrl && this._uriIdentityService.extUri.isEqual(uri, URI.parse(manageSettingsUrl))) {
 				logModelPickerInteraction('disabledModelContactAdminClicked');
 			}
 			void this._openerService.open(uri, { allowCommands: true });

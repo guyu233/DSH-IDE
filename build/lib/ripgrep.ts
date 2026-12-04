@@ -3,7 +3,29 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-/** Platforms shipped by @vscode/ripgrep-universal, using Node.js platform and architecture names. */
+/**
+ * Maps VS Code build platform/arch names to the values Node reports at runtime.
+ */
+function toNodePlatformArch(platform: string, arch: string): { nodePlatform: string; nodeArch: string } {
+	// alpine is musl-linux; Node still reports process.platform === 'linux'
+	let nodePlatform = platform === 'alpine' ? 'linux' : platform;
+	let nodeArch = arch;
+
+	if (arch === 'armhf') {
+		// VS Code build uses 'armhf'; Node reports process.arch === 'arm'
+		nodeArch = 'arm';
+	} else if (arch === 'alpine') {
+		// Legacy: { platform: 'linux', arch: 'alpine' } means alpine-x64
+		nodePlatform = 'linux';
+		nodeArch = 'x64';
+	}
+
+	return { nodePlatform, nodeArch };
+}
+
+/**
+ * The platform-arch directories shipped by @vscode/ripgrep-universal.
+ */
 const ripgrepUniversalPlatforms = [
 	'darwin-arm64', 'darwin-x64',
 	'linux-arm', 'linux-arm64', 'linux-ia32', 'linux-x64',
@@ -11,29 +33,16 @@ const ripgrepUniversalPlatforms = [
 	'win32-arm64', 'win32-ia32', 'win32-x64',
 ];
 
-/** Returns a glob filter excluding ripgrep binaries for other targets. */
+/**
+ * Returns a glob filter that strips @vscode/ripgrep-universal bin directories
+ * for architectures other than the build target.
+ */
 export function getRipgrepExcludeFilter(platform: string, arch: string): string[] {
-	let nodePlatform = platform === 'alpine' ? 'linux' : platform;
-	let nodeArch = arch;
-	if (arch === 'armhf') {
-		nodeArch = 'arm';
-	} else if (arch === 'alpine') {
-		nodePlatform = 'linux';
-		nodeArch = 'x64';
-	}
+	const { nodePlatform, nodeArch } = toNodePlatformArch(platform, arch);
 	const target = `${nodePlatform}-${nodeArch}`;
 	const nonTargetPlatforms = ripgrepUniversalPlatforms.filter(p => p !== target);
-	return ['**', ...nonTargetPlatforms.map(p => `!**/node_modules/@vscode/ripgrep-universal/bin/${p}/**`)];
-}
 
-/** DSH Windows 桌面保留 ASAR 索引和兼容包，只不分发由 Host 提供的 unpacked 二进制。 */
-export function getDshRipgrepPayloadFilter(arch: string): string[] {
-	return ['**', `!node_modules.asar.unpacked/@vscode/ripgrep-universal/bin/win32-${arch}/rg.exe`];
-}
+	const excludes = nonTargetPlatforms.map(p => `!**/node_modules/@vscode/ripgrep-universal/bin/${p}/**`);
 
-/** DSH Windows 桌面：终端原生绑定由 Host 提供，载荷只保留 JS 与 ASAR 索引。 */
-export function getDshNodePtyPayloadFilter(): string[] {
-	const platforms = ['darwin-arm64', 'darwin-x64', 'linux-arm64', 'linux-x64', 'win32-arm64', 'win32-x64'];
-
-	return ['**', ...platforms.map(p => `!**/node_modules.asar.unpacked/node-pty/prebuilds/${p}/**`)];
+	return ['**', ...excludes];
 }

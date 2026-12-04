@@ -31,7 +31,7 @@ import { IProductService } from '../../product/common/productService.js';
 import { ITelemetryService } from '../../telemetry/common/telemetry.js';
 import { IUriIdentityService } from '../../uriIdentity/common/uriIdentity.js';
 import { IUserDataProfilesService } from '../../userDataProfile/common/userDataProfile.js';
-import { IMarkdownString, MarkdownString } from '../../../base/common/htmlContent.js';
+import { escapeUntrustedMarkdown, IMarkdownString, MarkdownString } from '../../../base/common/htmlContent.js';
 
 export type InstallableExtension = { readonly manifest: IExtensionManifest; extension: IGalleryExtension | URI; options: InstallOptions };
 
@@ -83,8 +83,10 @@ export abstract class CommontExtensionManagementService extends Disposable imple
 
 		if (!(await this.isExtensionPlatformCompatible(extension))) {
 			const learnLink = isWeb ? 'https://aka.ms/vscode-web-extensions-guide' : 'https://aka.ms/vscode-platform-specific-extensions';
-			return new MarkdownString(`${nls.localize('incompatible platform', "The '{0}' extension is not available in {1} for the {2} platform.",
-				extension.displayName ?? extension.identifier.id, this.productService.nameLong, TargetPlatformToString(await this.getTargetPlatform()))} [${nls.localize('learn why', "Learn Why")}](${learnLink})`);
+			return new MarkdownString()
+				.appendMarkdown(nls.localize('incompatible platform', "The '{0}' extension is not available in {1} for the {2} platform.",
+					escapeUntrustedMarkdown(extension.displayName ?? extension.identifier.id), this.productService.nameLong, TargetPlatformToString(await this.getTargetPlatform())))
+				.appendMarkdown(` [${nls.localize('learn why', "Learn Why")}](${learnLink})`);
 		}
 
 		return true;
@@ -742,6 +744,10 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 			}
 		}
 
+		if (compatibleExtension.blockingInfo) {
+			throw new ExtensionManagementError(getExtensionBlockedMessage(compatibleExtension.blockingInfo).value, ExtensionManagementErrorCode.NotAllowed);
+		}
+
 		this.logService.info('Getting Manifest...', compatibleExtension.identifier.id);
 		const manifest = await this.galleryService.getManifest(compatibleExtension, CancellationToken.None);
 		if (manifest === null) {
@@ -992,8 +998,7 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 		if (checked.indexOf(extension) !== -1) {
 			return [];
 		}
-		const defaultChatAgent = this.productService.defaultChatAgent;
-		if (defaultChatAgent && areSameExtensions(extension.identifier, { id: defaultChatAgent.extensionId })) {
+		if (areSameExtensions(extension.identifier, { id: this.productService.defaultChatAgent.extensionId })) {
 			return [];
 		}
 		checked.push(extension);

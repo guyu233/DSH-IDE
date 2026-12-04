@@ -68,6 +68,16 @@ export interface IManagedSettingsResponse {
 	readonly allowManagedMcpServersOnly?: boolean;
 	readonly allowManagedHooksOnly?: boolean;
 	readonly forceRemoteSettingsRefresh?: boolean;
+	/** VS Code-specific managed preferences, which the Copilot runtime preserves without interpreting. */
+	readonly vscode?: {
+		/**
+		 * Third-party harnesses (`claude`, `codex`) permitted while managed settings are present. A
+		 * present list denies the harnesses it does not name, so `[]` denies both. Other entries
+		 * are ignored.
+		 */
+		readonly allowedHarnesses?: readonly string[];
+		readonly [key: string]: unknown;
+	};
 	readonly telemetry?: {
 		readonly enabled?: boolean;
 		readonly endpoint?: string;
@@ -95,7 +105,7 @@ export interface IManagedSettingsResponse {
  * travels in the query string because neither header channel reaches the service; see the PR and
  * ADR for that rationale.
  */
-export function appendManagedSettingsClientIdentity(url: string, product: Pick<IProductConfiguration, 'version' | 'copilotVersions'>): string {
+export function appendManagedSettingsClientIdentity(url: string, product: Pick<IProductConfiguration, 'version'>): string {
 	let parsed: URL;
 	try {
 		parsed = new URL(url);
@@ -105,13 +115,8 @@ export function appendManagedSettingsClientIdentity(url: string, product: Pick<I
 
 	parsed.searchParams.set('client_id', MANAGED_SETTINGS_CLIENT_ID);
 	parsed.searchParams.set('client_version', product.version);
-	const runtimeVersion = product.copilotVersions?.runtime;
-	if (runtimeVersion) {
-		parsed.searchParams.set('copilot_runtime_version', runtimeVersion);
-	} else {
-		// Never let a value configured on the endpoint URL stand in for a runtime we did not bundle.
-		parsed.searchParams.delete('copilot_runtime_version');
-	}
+	// Never let a value configured on the endpoint URL stand in for a runtime we did not bundle.
+	parsed.searchParams.delete('copilot_runtime_version');
 	return parsed.toString();
 }
 

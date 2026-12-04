@@ -17,7 +17,6 @@ import { URI } from '../../../../../base/common/uri.js';
 import { AICustomizationDiscoveryPage } from './aiCustomizationDiscoveryPage.js';
 import { PromptLaunchersAICustomizationWelcomePage } from './aiCustomizationWelcomePagePromptLaunchers.js';
 import { IAgentPluginItem } from '../agentPluginEditor/agentPluginItems.js';
-import { IMcpServerDetailInput } from './embeddedMcpServerDetail.js';
 import { IAICustomizationListItem } from './aiCustomizationItemSource.js';
 import { affectsCustomizationDiscoveryAvailability, isCustomizationDiscoveryAvailable } from './customizationMarketplaceConfiguration.js';
 
@@ -53,14 +52,13 @@ export interface IWelcomePageCallbacks {
 }
 
 export interface IInstalledCustomizationTarget {
-	readonly section: AICustomizationManagementSection;
+	readonly section?: AICustomizationManagementSection;
 	readonly name: string;
 	readonly uri?: URI;
 	readonly mcpServerId?: string;
 	readonly mcpConnectorName?: string;
 	readonly promptDetail?: IAICustomizationListItem;
 	readonly pluginDetail?: IAgentPluginItem;
-	readonly mcpDetail?: IMcpServerDetailInput;
 }
 
 export interface ICustomizationMarketplaceOrigin {

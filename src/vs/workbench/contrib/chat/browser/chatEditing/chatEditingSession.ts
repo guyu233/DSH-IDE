@@ -54,7 +54,7 @@ import { IChatEditingExplanationModelManager, IExplanationDiffInfo, IExplanation
 import { ChatEditingSessionStorage, IChatEditingSessionStop, StoredSessionState } from './chatEditingSessionStorage.js';
 import { ChatEditingTextModelContentProvider } from './chatEditingTextModelContentProviders.js';
 import { getChatSessionType } from '../../common/model/chatUri.js';
-import { AgentSessionProviders } from '../agentSessions/agentSessions.js';
+import { AgentSessionProviders } from '../../common/agentSessionProviders.js';
 
 const enum NotExistBehavior {
 	Create,

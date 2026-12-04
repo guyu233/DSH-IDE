@@ -12,11 +12,11 @@ const minimist = require('minimist');
 
 const [, , ...args] = process.argv;
 const opts = minimist(args, {
-	boolean: ['web', 'fail-zero'],
+	boolean: ['fail-zero'],
 	string: ['f', 'g']
 });
 
-const suite = opts.web ? 'Browser Smoke Tests' : 'Desktop Smoke Tests';
+const suite = 'Desktop Smoke Tests';
 
 const options = {
 	color: true,

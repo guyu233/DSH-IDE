@@ -1,0 +1,22 @@
+{
+  "name": "@deepseek-ai/dsh-client-compose-shell",
+  "description": "IDE thin root shell: declare sidebar/main slots without AppFrame chrome",
+  "version": "0.0.0-ide",
+  "private": true,
+  "type": "module",
+  "dsh": {
+    "client": {
+      "inject": ["slots", "theme", "locale", "shortcuts"],
+      "platform": "web",
+      "immediately": true
+    }
+  },
+  "exports": {
+    "./client": "./src/client/index.ts",
+    "./package.json": "./package.json"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "*",
+    "react": "*"
+  }
+}

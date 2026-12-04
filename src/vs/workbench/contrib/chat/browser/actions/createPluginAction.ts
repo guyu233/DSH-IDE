@@ -1,4 +1,4 @@
-/*---------------------------------------------------------------------------------------------
+﻿/*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
@@ -13,7 +13,7 @@ import { ThemeIcon } from '../../../../../base/common/themables.js';
 import { isUriComponents, URI } from '../../../../../base/common/uri.js';
 import { localize, localize2 } from '../../../../../nls.js';
 import { Action2, MenuId, registerAction2 } from '../../../../../platform/actions/common/actions.js';
-import { AGENT_PLUGIN_MCP_SCHEMA, AGENT_PLUGIN_SCHEMA } from '../../../../../platform/agentPlugins/common/agentPluginParser.js';
+import { AGENT_PLUGIN_SCHEMA } from '../../../../../platform/agentPlugins/common/agentPluginParser.js';
 import { ICommandService } from '../../../../../platform/commands/common/commands.js';
 import { IFileDialogService } from '../../../../../platform/dialogs/common/dialogs.js';
 import { IFileService } from '../../../../../platform/files/common/files.js';
@@ -25,8 +25,6 @@ import { InstalledAgentPluginsViewId } from '../chat.js';
 import { ChatContextKeys } from '../../common/actions/chatContextKeys.js';
 import { PromptsType } from '../../common/promptSyntax/promptTypes.js';
 import { IPromptPath, IPromptsService, PromptsStorage } from '../../common/promptSyntax/service/promptsService.js';
-import { IMcpRegistry } from '../../../mcp/common/mcpRegistryTypes.js';
-import { McpCollectionDefinition, McpCollectionSortOrder, McpServerDefinition, McpServerTransportType } from '../../../mcp/common/mcpTypes.js';
 import { CHAT_CATEGORY } from './chatActions.js';
 
 const VALID_PLUGIN_NAME = /^[a-z0-9]([a-z0-9\-.]*[a-z0-9])?$/;
@@ -48,7 +46,7 @@ export function validatePluginName(name: string): string | undefined {
 	return undefined;
 }
 
-type ResourceType = 'instruction' | 'prompt' | 'agent' | 'skill' | 'hook' | 'mcp';
+type ResourceType = 'instruction' | 'prompt' | 'agent' | 'skill' | 'hook';
 
 export const enum PluginCreationFormat {
 	AgentPlugin,
@@ -62,7 +60,6 @@ interface IPluginCreationFormatPick extends IQuickPickItem {
 export interface IResourceTreeItem extends IQuickTreeItem {
 	readonly resourceType: ResourceType;
 	readonly promptPath?: IPromptPath;
-	readonly mcpServer?: { collection: McpCollectionDefinition; definition: McpServerDefinition };
 	children?: readonly IResourceTreeItem[];
 }
 
@@ -75,12 +72,6 @@ function isUserDefined(storage: PromptsStorage): boolean {
 	return storage === PromptsStorage.local || storage === PromptsStorage.user;
 }
 
-function isUserDefinedMcpCollection(collection: McpCollectionDefinition): boolean {
-	const order = collection.order;
-	return order === McpCollectionSortOrder.User
-		|| order === McpCollectionSortOrder.WorkspaceFolder
-		|| order === McpCollectionSortOrder.Workspace;
-}
 
 /**
  * Gets a display label for a prompt resource. Skills need special handling
@@ -134,7 +125,6 @@ class CreatePluginAction extends Action2 {
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const quickInputService = accessor.get(IQuickInputService);
 		const promptsService = accessor.get(IPromptsService);
-		const mcpRegistry = accessor.get(IMcpRegistry);
 		const fileDialogService = accessor.get(IFileDialogService);
 		const fileService = accessor.get(IFileService);
 		const commandService = accessor.get(ICommandService);
@@ -156,7 +146,6 @@ class CreatePluginAction extends Action2 {
 			}
 		})();
 
-		const mcpCollections = mcpRegistry.collections.get();
 
 		// Step 2: Build tree items grouped by resource type
 		let showAll = false;
@@ -196,34 +185,6 @@ class CreatePluginAction extends Action2 {
 			addGroup(agents, 'agent', localize('agents', "Agents"), Codicon.copilot);
 			addGroup(skills, 'skill', localize('skills', "Skills"), Codicon.lightbulb);
 			addGroup(hooks, 'hook', localize('hooks', "Hooks"), Codicon.zap);
-
-			// MCP servers
-			const mcpChildren: IResourceTreeItem[] = [];
-			for (const collection of mcpCollections) {
-				if (!showAll && !isUserDefinedMcpCollection(collection)) {
-					continue;
-				}
-				const defs = collection.serverDefinitions.get();
-				for (const def of defs) {
-					mcpChildren.push({
-						label: def.label,
-						description: collection.label,
-						resourceType: 'mcp',
-						mcpServer: { collection, definition: def },
-						checked: false,
-					});
-				}
-			}
-			if (mcpChildren.length > 0) {
-				groups.push({
-					label: localize('mcpServers', "MCP Servers"),
-					iconClass: ThemeIcon.asClassName(Codicon.mcp),
-					checked: undefined,
-					collapsed: false,
-					pickable: false,
-					children: mcpChildren,
-				});
-			}
 
 			return groups;
 		};
@@ -359,16 +320,7 @@ export async function writePluginToDisk(
 		agent: selected.filter(i => i.resourceType === 'agent'),
 		skill: selected.filter(i => i.resourceType === 'skill'),
 		hook: selected.filter(i => i.resourceType === 'hook'),
-		mcp: selected.filter(i => i.resourceType === 'mcp'),
 	};
-	const mcpServers: Record<string, object> = {};
-	for (const item of byType.mcp) {
-		if (item.mcpServer) {
-			const definition = item.mcpServer.definition;
-			mcpServers[definition.label] = serializeMcpLaunch(definition.launch, definition.label);
-		}
-	}
-
 	await fileService.createFolder(pluginRoot);
 
 	const manifest = {
@@ -502,26 +454,6 @@ export async function writePluginToDisk(
 		await Promise.all(hooksDirs.map(dir => fileService.writeFile(joinPath(dir, 'hooks.json'), hooksContent)));
 	}
 
-	if (Object.keys(mcpServers).length > 0) {
-		const mcpJson = { $schema: AGENT_PLUGIN_MCP_SCHEMA, mcpServers };
-		await fileService.writeFile(
-			joinPath(pluginRoot, 'mcp.json'),
-			VSBuffer.fromString(JSON.stringify(mcpJson, null, '\t'))
-		);
-		if (format === PluginCreationFormat.AgentPluginWithLegacyCompatibility) {
-			const legacyMcpServers: Record<string, object> = {};
-			for (const item of byType.mcp) {
-				if (item.mcpServer) {
-					const definition = item.mcpServer.definition;
-					legacyMcpServers[definition.label] = serializeLegacyMcpLaunch(definition.launch, definition.label);
-				}
-			}
-			await fileService.writeFile(
-				joinPath(pluginRoot, '.mcp.json'),
-				VSBuffer.fromString(JSON.stringify({ mcpServers: legacyMcpServers }, null, '\t'))
-			);
-		}
-	}
 }
 
 export function serializeHookCommand(cmd: Record<string, unknown>): Record<string, unknown> {
@@ -550,108 +482,7 @@ export function serializeHookCommand(cmd: Record<string, unknown>): Record<strin
 	return result;
 }
 
-export function serializeMcpLaunch(launch: McpServerDefinition['launch'], serverLabel = ''): object {
-	if (launch.type === McpServerTransportType.Stdio) {
-		if (!isPortableMcpCommand(launch.command)) {
-			throw new Error(localize('pluginMcpCommandNotPortable', "MCP server '{0}' cannot be exported because its command is not a bare executable name or a plugin-relative path.", serverLabel));
-		}
 
-		if (launch.cwd && !isPortableMcpWorkingDirectory(launch.cwd)) {
-			throw new Error(localize('pluginMcpCwdNotPortable', "MCP server '{0}' cannot be exported because its working directory is not plugin-relative.", serverLabel));
-		}
-		if (launch.envFile) {
-			throw new Error(localize('pluginMcpEnvFileNotPortable', "MCP server '{0}' cannot be exported because Agent Plugins do not support environment files.", serverLabel));
-		}
-		if (launch.sandbox) {
-			throw new Error(localize('pluginMcpSandboxNotPortable', "MCP server '{0}' cannot be exported because Agent Plugins do not support sandbox configuration.", serverLabel));
-		}
-		const env: Record<string, string> = {};
-		for (const [key, value] of Object.entries(launch.env)) {
-			if (typeof value !== 'string' || key.toUpperCase() === 'PLUGIN_ROOT' || key.toUpperCase() === 'PLUGIN_DATA') {
-				throw new Error(localize('pluginMcpEnvNotPortable', "MCP server '{0}' cannot be exported because its environment contains values that Agent Plugins do not support.", serverLabel));
-			}
-			env[key] = value;
-		}
-		const result: Record<string, unknown> = {
-			type: 'stdio',
-			command: launch.command,
-		};
-		if (launch.args.length > 0) {
-			result['args'] = [...launch.args];
-		}
-		if (launch.cwd) {
-			result['cwd'] = launch.cwd;
-		}
-		if (Object.keys(env).length > 0) {
-			result['env'] = env;
-		}
-		return result;
-	} else {
-		if (launch.headers.length > 0) {
-			throw new Error(localize('pluginMcpHeadersNotPortable', "MCP server '{0}' cannot be exported because portable plugins cannot include HTTP headers.", serverLabel));
-		}
-		const result: Record<string, unknown> = {
-			type: launch.transport ?? 'streamable-http',
-			url: launch.uri.toString(true),
-		};
-		return result;
-	}
-}
-
-export function serializeLegacyMcpLaunch(launch: McpServerDefinition['launch'], serverLabel = ''): object {
-	const portableLaunch = serializeMcpLaunch(launch, serverLabel);
-	if (launch.type === McpServerTransportType.Stdio) {
-		return portableLaunch;
-	}
-	return {
-		type: 'http',
-		...(launch.transport === 'sse' ? { transport: 'sse' } : {}),
-		url: launch.uri.toString(true),
-	};
-}
-
-function isPortableMcpCommand(command: string): boolean {
-	if (!command) {
-		return false;
-	}
-	return command.startsWith('./') ? command.length > 2 && isContainedRelativePath(command.slice(2)) : !/[\\/\s]/.test(command);
-}
-
-function isPortableMcpWorkingDirectory(cwd: string): boolean {
-	if (cwd.startsWith('./')) {
-		return isContainedRelativePath(cwd.slice(2));
-	}
-	for (const root of ['${PLUGIN_ROOT}', '${PLUGIN_DATA}']) {
-		if (cwd === root) {
-			return true;
-		}
-
-		if (cwd.startsWith(`${root}/`)) {
-			return isContainedRelativePath(cwd.slice(root.length + 1));
-		}
-	}
-	return false;
-}
-
-function isContainedRelativePath(path: string): boolean {
-	let depth = 0;
-	for (const segment of path.split('/')) {
-		if (!segment || segment === '.') {
-			continue;
-		}
-		if (segment === '..') {
-			if (depth === 0) {
-				return false;
-			}
-			depth--;
-		} else if (segment.includes('\\')) {
-			return false;
-		} else {
-			depth++;
-		}
-	}
-	return true;
-}
 
 export async function copyDirectory(fileService: IFileService, source: URI, target: URI): Promise<void> {
 	const stat = await fileService.resolve(source);

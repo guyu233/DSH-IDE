@@ -25,7 +25,6 @@ import { IWorkbenchContribution } from '../../../../common/contributions.js';
 import { IWorkbenchEnvironmentService } from '../../../../services/environment/common/environmentService.js';
 import { ICopilotHomeService } from '../../../../services/environment/common/copilotHomeService.js';
 import { ChatDebugHookResult, ChatDebugLogLevel, IChatDebugCustomizationLogEntry, IChatDebugEvent, IChatDebugFileEntry, IChatDebugLogProvider, IChatDebugMessageSection, IChatDebugModelTurnEvent, IChatDebugResolvedEventContent, IChatDebugService } from '../../common/chatDebugService.js';
-import { IAgentHostCustomizationService } from '../agentSessions/agentHost/agentHostCustomizationService.js';
 import { AgentHostAgentDebugLogEnabledSettingId, AgentHostAgentDebugLogMaxEventsSettingId } from '../../common/promptSyntax/promptTypes.js';
 import { buildLocalSessionStateUri, COPILOT_CLI_EH_SCHEME, COPILOT_CLI_LOCAL_AH_SCHEME, getCopilotCliSessionRawId, resolveEventsUri } from '../copilotCliEventsUri.js';
 import { AgentHostCustomizationRecorder, AgentHostUsageRecorder, buildAgentHostCustomizationsUri, buildAgentHostUsageUri, readAgentHostCustomizationsSnapshot, readAgentHostUsageRecords, type IAgentHostUsageRecord } from './agentHostUsageSidecar.js';
@@ -116,7 +115,6 @@ export class AgentHostChatDebugContribution extends Disposable implements IWorkb
 		@IConfigurationService private readonly _configurationService: IConfigurationService,
 		@ILogService private readonly _logService: ILogService,
 		@IWorkbenchEnvironmentService private readonly _environmentService: IWorkbenchEnvironmentService,
-		@IAgentHostCustomizationService private readonly _customizationService: IAgentHostCustomizationService,
 	) {
 		super();
 
@@ -296,10 +294,6 @@ export class AgentHostChatDebugContribution extends Disposable implements IWorkb
 			bindDefaultChat();
 		}
 
-		// The set of loaded customizations (skills/hooks/agents/MCP) is sourced
-		// from live session state, not events.jsonl, so re-read when it changes.
-		store.add(this._customizationService.onDidChangeCustomizations(() => scheduler.schedule()));
-
 		this._liveRefresh.value = store; // disposes any previously-watched session
 	}
 
@@ -442,18 +436,11 @@ export class AgentHostChatDebugContribution extends Disposable implements IWorkb
 			return undefined;
 		}
 
-		// Loaded customizations (skills/hooks/agents/MCP) come from live session
-		// state — the SDK's `session.*_loaded` events are ephemeral and never
-		// written to events.jsonl — so surface them as discovery events, mirroring
-		// the local `PromptsDebugContribution`. Live state is empty for
-		// historical/closed sessions, so fall back to the client-local snapshot
-		// captured by `AgentHostCustomizationRecorder`.
-		let customizations = this._customizationService.getCustomizations(sessionResource);
-		if (customizations.length === 0) {
-			customizations = await this._readCustomizationsSnapshot(sessionResource) ?? customizations;
-			if (token.isCancellationRequested) {
-				return undefined;
-			}
+		// Loaded customizations come from the client-local snapshot captured by
+		// `AgentHostCustomizationRecorder` (live Agent Host customization DI is gone).
+		const customizations = await this._readCustomizationsSnapshot(sessionResource) ?? [];
+		if (token.isCancellationRequested) {
+			return undefined;
 		}
 
 		const { events, resolved } = convertAgentHostEventsToDebugEvents(records, sessionResource, liveUsageTotals, usageRecords, customizations);

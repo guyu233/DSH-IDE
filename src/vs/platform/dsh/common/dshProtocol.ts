@@ -1,0 +1,243 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) DSH-IDE contributors. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+import { createDecorator } from '../../instantiation/common/instantiation.js';
+
+/**
+ * The whole DSH-IDE ↔ DSH contract lives in this file.
+ *
+ * There is exactly one entrance (the Version 1 door in the DSH plugin), one
+ * credential (a ticket the plugin writes into an endpoint file), and one shape
+ * for every call. If something here changes, it changes for both sides at once.
+ */
+
+/** Main-process channel that the workbench calls for DSH traffic. */
+export const DSH_CHANNEL_NAME = 'dsh';
+
+/** Channel that hands the renderer a replayable boot table. */
+export const DSH_BOOT_CHANNEL = 'dsh-ide:boot';
+
+/**
+ * Channel the renderer uses to ask the main process to bring the IDE window
+ * up. Renderers do not hold the endpoint, so they cannot call the door
+ * directly; this is the one exception, and it only launches.
+ */
+export const DSH_LAUNCH_CHANNEL = 'dsh-ide:launch';
+
+/**
+ * Main → renderer: endpoint file appeared / changed / vanished.
+ * Payload: `{ reachable: boolean }` (no ticket).
+ */
+export const DSH_ENDPOINT_CHANNEL = 'dsh-ide:endpoint';
+
+/** Door paths, mirrored from `dsh-ide-plugin/host/door.js`. */
+export const DSH_DOOR = {
+	hello: '/dsh-ide/hello',
+	render: '/dsh-ide/render',
+	asset: '/dsh-ide/asset',
+	api: '/dsh-ide/api',
+	web: '/dsh-ide/web',
+	routes: '/dsh-ide/routes',
+	ws: '/dsh-ide/ws',
+	launch: '/dsh-ide/launch',
+} as const;
+
+/** One exact or prefix route registered on the Host web server. */
+export interface IDshWebRoute {
+	readonly path: string;
+	readonly kind: 'exact' | 'prefix';
+	readonly resource: boolean;
+}
+
+/** Host route tables, published by the door and consumed by the native shell. */
+export interface IDshRouteTable {
+	readonly exact: readonly IDshWebRoute[];
+	readonly prefixes: readonly IDshWebRoute[];
+	readonly upgrades: readonly { readonly path: string }[];
+	readonly fallback: boolean;
+}
+
+/** RPC method names the Host answers on `/api`. One table, both sides. */
+export const DSH_RPC = {
+	sessionList: 'session/list',
+	sessionCreate: 'session/create',
+	sessionPrompt: 'session/prompt',
+	sessionWait: 'session/wait',
+	/** DeepSeek account projection (Host `/api/account/*`). */
+	accountGetState: 'account/getState',
+	accountGetProfile: 'account/getProfile',
+	accountStartSignIn: 'account/startSignIn',
+	accountCancelSignIn: 'account/cancelSignIn',
+} as const;
+
+/**
+ * Official AccountClientMetadata — caller identity for Host Platform headers.
+ * Credentials stay on Host; IDE only sends version / locale / timezone.
+ */
+export interface IDshAccountClientMetadata {
+	readonly version: string;
+	readonly locale: string;
+	readonly timezoneOffsetSeconds: number;
+}
+
+const DSH_IDE_FALLBACK_CLIENT_VERSION = 'dsh-ide';
+
+/** Build AccountClientMetadata for account RPCs. */
+export function dshAccountClientMetadata(locale?: string, version?: string): IDshAccountClientMetadata {
+	return {
+		version: typeof version === 'string' && version !== '' ? version : DSH_IDE_FALLBACK_CLIENT_VERSION,
+		locale: typeof locale === 'string' && locale !== '' ? locale : 'zh-CN',
+		// Platform wants seconds east of UTC; Date.getTimezoneOffset is minutes west of UTC.
+		timezoneOffsetSeconds: -new Date().getTimezoneOffset() * 60,
+	};
+}
+
+/** What the plugin writes to `~/.dsh/dsh-ide-endpoint.json`. */
+export interface IDshEndpoint {
+	readonly version: number;
+	readonly host: string;
+	readonly port: number;
+	readonly ticket: string;
+	readonly renderPath: string;
+	readonly apiBase: string;
+	readonly assetBase: string;
+	readonly wsPath: string;
+	/** DeepSeek Harness (plugin host) process id. */
+	readonly pid: number;
+	/** IDE Electron root process id, when a window has been launched. */
+	readonly idePid?: number | null;
+	readonly updatedAt: string;
+}
+
+/** Answer of `GET /dsh-ide/hello`. */
+export interface IDshHello {
+	readonly ok: boolean;
+	readonly version: number;
+	readonly appDir: string;
+	readonly autoLaunch: boolean;
+	readonly state: IDshLaunchState;
+	readonly port: number | null;
+	readonly renderPath: string;
+	readonly apiBase: string;
+	readonly wsPath: string;
+}
+
+export interface IDshLaunchState {
+	readonly phase: string;
+	readonly at?: string | null;
+	readonly reason?: string | null;
+	readonly pid?: number | null;
+	readonly error?: string | null;
+}
+
+/** Endpoint facts minus the ticket; safe to hand to a renderer or a log. */
+export interface IDshEndpointInfo {
+	readonly version: number;
+	readonly host: string;
+	readonly port: number;
+	readonly renderPath: string;
+	readonly apiBase: string;
+	readonly assetBase: string;
+	readonly wsPath: string;
+	readonly pid: number;
+	readonly idePid?: number | null;
+	readonly updatedAt: string;
+}
+
+/** Reachability summary, used by diagnostics. */
+export interface IDshStatus {
+	readonly endpoint: IDshEndpointInfo | undefined;
+	readonly reachable: boolean;
+	readonly detail?: string;
+}
+
+/** Outcome of a launch request. The plugin reports the state fields flat. */
+export interface IDshLaunchResult {
+	readonly ok: boolean;
+	readonly phase?: string;
+	readonly at?: string | null;
+	readonly reason?: string | null;
+	readonly pid?: number | null;
+	readonly runtime?: string | null;
+	readonly userDataDir?: string | null;
+	readonly error?: string;
+	readonly state?: IDshLaunchState;
+}
+
+/** One step of the Host's index.html, replayed in order by the renderer. */
+export type DshBootStep =
+	| { readonly kind: 'inline'; readonly text: string; readonly module: boolean }
+	| { readonly kind: 'script'; readonly url: string; readonly module: boolean }
+	| { readonly kind: 'style'; readonly url: string }
+	| { readonly kind: 'style-text'; readonly text: string };
+
+/**
+ * One row of the Host's index-injection table.
+ *
+ * The official DSH shell consumes this format before it creates the Cordis
+ * loader. The IDE passes the rows through unchanged; it does not interpret
+ * DSH plugin globals beyond setting them on the workbench document.
+ */
+export type DshIndexInjection =
+	| { readonly kind: 'global'; readonly name: string; readonly value: unknown }
+	| { readonly kind: 'script'; readonly text: string; readonly placement?: 'head' | 'body' }
+	| { readonly kind: 'script-src'; readonly src: string }
+	| { readonly kind: 'script-preload'; readonly src: string }
+	| { readonly kind: 'style'; readonly text: string }
+	| { readonly kind: 'html'; readonly html: string; readonly placement?: 'head' | 'body' };
+
+/**
+ * Assets and data for the native shell.
+ *
+ * `manifest` is the filtered `__DSH_BOOT__` object. `bootstrapUrl` is the
+ * `@deepseek-ai/dsh-client-modules` bundle that registers the module-system
+ * factory with `__ModuleLoader__`. `scriptUrl`/`styleUrl` point at the official
+ * web shell emitted by the Host. The renderer loads the shell directly instead
+ * of replaying the Host's index.html.
+ */
+export interface IDshShellBoot {
+	readonly manifest: unknown;
+	readonly injections: readonly DshIndexInjection[];
+	readonly bootstrapUrl: string;
+	readonly scriptUrl: string;
+	readonly styleUrl?: string;
+	/** Host HTTP/WS route snapshot; lets the shell match every plugin path. */
+	readonly routes?: IDshRouteTable;
+}
+
+export interface IDshBootPayload {
+	/** Local origin (random port on 127.0.0.1) the renderer may talk to. */
+	readonly baseUrl: string;
+	/** Path prefix for RPC on that origin (`/api`). */
+	readonly apiBase: string;
+	/** WebSocket path on that origin (`/dsh-ide/ws`). */
+	readonly wsPath: string;
+	/** Ordered Host index steps; retained for the replay fallback. */
+	readonly steps: readonly DshBootStep[];
+	/** Native shell inputs, present when the Host emitted the official shell assets. */
+	readonly shell?: IDshShellBoot;
+}
+
+/**
+ * Chrome-side door (pre-boot / accounts). Page traffic after boot uses Origin only.
+ * Session CRUD is not here — the official DSH client owns sessions.
+ */
+export interface IDshMainService {
+	readonly _serviceBrand: undefined;
+
+	/** Read the published endpoint and check that it answers. */
+	status(): Promise<IDshStatus>;
+
+	/** One unary call through the door (account chrome, diagnostics). */
+	request(method: string, args: unknown, timeoutMs?: number): Promise<unknown>;
+
+	/**
+	 * Ask the Host to bring up (or focus) its IDE window.
+	 * Optional absolute workspace folder; omit for focus-only. Never pass appDir.
+	 */
+	launch(workspacePath?: string): Promise<IDshLaunchResult>;
+}
+
+export const IDshMainService = createDecorator<IDshMainService>('dshMainService');

@@ -20,8 +20,9 @@ import { overviewRulerRangeHighlight } from '../../../../../editor/common/core/e
 import { IEditorDecorationsCollection } from '../../../../../editor/common/editorCommon.js';
 import { OverviewRulerLane } from '../../../../../editor/common/model.js';
 import { themeColorFromId } from '../../../../../platform/theme/common/themeService.js';
-import { ChatViewId, IChatWidget, IChatWidgetService } from '../chat.js';
+import { IChatWidget, IChatWidgetService } from '../chat.js';
 import { IViewsService } from '../../../../services/views/common/viewsService.js';
+import { revealDshProductChat } from '../../../dsh/browser/hosts/dshChatHost.js';
 import * as nls from '../../../../../nls.js';
 import { IExplanationDiffInfo, IChangeExplanation as IChangeExplanationModel, IChatEditingExplanationModelManager } from './chatEditingExplanationModelManager.js';
 import { autorun } from '../../../../../base/common/observable.js';
@@ -355,7 +356,7 @@ export class ChatEditingExplanationWidget extends Disposable implements IOverlay
 				if (this._chatSessionResource) {
 					chatWidget = await this._chatWidgetService.openSession(this._chatSessionResource);
 				} else {
-					await this._viewsService.openView(ChatViewId, true);
+					await revealDshProductChat(this._viewsService, undefined, true);
 					chatWidget = this._chatWidgetService.lastFocusedWidget;
 				}
 				if (chatWidget) {

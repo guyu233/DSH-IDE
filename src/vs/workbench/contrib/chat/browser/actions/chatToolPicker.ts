@@ -22,10 +22,6 @@ import { ITelemetryService } from '../../../../../platform/telemetry/common/tele
 import { IEditorService } from '../../../../services/editor/common/editorService.js';
 import { ITextFileService } from '../../../../services/textfile/common/textfiles.js';
 import { ExtensionEditorTab, IExtensionsWorkbenchService } from '../../../extensions/common/extensions.js';
-import { McpCommandIds } from '../../../mcp/common/mcpCommandIds.js';
-import { IMcpRegistry } from '../../../mcp/common/mcpRegistryTypes.js';
-import { IMcpServer, IMcpService, IMcpWorkbenchService, McpConnectionState, McpServerCacheState, McpServerEditorTab } from '../../../mcp/common/mcpTypes.js';
-import { startServerAndWaitForLiveTools } from '../../../mcp/common/mcpTypesUtils.js';
 import { ILanguageModelChatMetadata } from '../../common/languageModels.js';
 import { ILanguageModelToolsConfirmationService } from '../../common/tools/languageModelToolsConfirmationService.js';
 import { ILanguageModelToolsService, IToolData, IToolSet, ToolAndToolSetEnablementMap, ToolDataSource, ToolSet } from '../../common/tools/languageModelToolsService.js';
@@ -209,12 +205,9 @@ export async function showToolsPicker(
 ): Promise<ToolAndToolSetEnablementMap | undefined> {
 
 	const quickPickService = accessor.get(IQuickInputService);
-	const mcpService = accessor.get(IMcpService);
-	const mcpRegistry = accessor.get(IMcpRegistry);
 	const commandService = accessor.get(ICommandService);
 	const extensionsWorkbenchService = accessor.get(IExtensionsWorkbenchService);
 	const editorService = accessor.get(IEditorService);
-	const mcpWorkbenchService = accessor.get(IMcpWorkbenchService);
 	const toolsService = accessor.get(ILanguageModelToolsService);
 	const confirmationService = accessor.get(ILanguageModelToolsConfirmationService);
 	const telemetryService = accessor.get(ITelemetryService);
@@ -258,12 +251,7 @@ export async function showToolsPicker(
 		}
 	};
 
-	const mcpServerByTool = new Map<string, IMcpServer>();
-	for (const server of mcpService.servers.get()) {
-		for (const tool of server.tools.get()) {
-			mcpServerByTool.set(tool.id, server);
-		}
-	}
+	const mcpServerByTool = new Map<string, { readonly id: string }>();
 
 	function computeItems(previousToolsEntries?: ToolAndToolSetEnablementMap) {
 		// Create default entries if none provided
@@ -293,13 +281,14 @@ export async function showToolsPicker(
 
 		const getKey = (source: ToolDataSource): string => {
 			switch (source.type) {
-				case 'mcp':
 				case 'extension':
 					return ToolDataSource.toKey(source);
 				case 'internal':
 					return BucketOrdinal.BuiltIn.toString();
 				case 'user':
 					return BucketOrdinal.User.toString();
+				case 'mcp':
+					throw new Error('MCP tools are not shown in the picker');
 				case 'external':
 					throw new Error('should not be reachable');
 				default:
@@ -307,85 +296,8 @@ export async function showToolsPicker(
 			}
 		};
 
-		const mcpServers = new Map(mcpService.servers.get().map(s => [s.definition.id, { server: s, seen: false }]));
-		const createBucket = (source: ToolDataSource, key: string): IBucketTreeItem | undefined => {
-			if (source.type === 'mcp') {
-				const mcpServerEntry = mcpServers.get(source.definitionId);
-				if (!mcpServerEntry) {
-					return undefined;
-				}
-				mcpServerEntry.seen = true;
-				const mcpServer = mcpServerEntry.server;
-				const buttons: ActionableButton[] = [];
-				const collection = mcpRegistry.collections.get().find(c => c.id === mcpServer.collection.id);
-				if (collection?.source) {
-					buttons.push({
-						iconClass: ThemeIcon.asClassName(Codicon.settingsGear),
-						tooltip: localize('configMcpCol', "Configure {0}", collection.label),
-						action: () => collection.source ? collection.source instanceof ExtensionIdentifier ? extensionsWorkbenchService.open(collection.source.value, { tab: ExtensionEditorTab.Features, feature: 'mcp' }) : mcpWorkbenchService.open(collection.source, { tab: McpServerEditorTab.Configuration }) : undefined
-					});
-				} else if (collection?.presentation?.origin) {
-					buttons.push({
-						iconClass: ThemeIcon.asClassName(Codicon.settingsGear),
-						tooltip: localize('configMcpCol', "Configure {0}", collection.label),
-						action: () => editorService.openEditor({
-							resource: collection!.presentation!.origin,
-						})
-					});
-				}
-				if (mcpServer.connectionState.get().state === McpConnectionState.Kind.Error) {
-					buttons.push({
-						iconClass: ThemeIcon.asClassName(Codicon.warning),
-						tooltip: localize('mcpShowOutput', "Show Output"),
-						action: () => mcpServer.showOutput(),
-					});
-				}
-				const cacheState = mcpServer.cacheState.get();
-				const children: AnyTreeItem[] = [];
-				let collapsed = true;
-				if (cacheState === McpServerCacheState.Unknown || cacheState === McpServerCacheState.Outdated) {
-					collapsed = false;
-					children.push({
-						itemType: 'callback',
-						iconClass: ThemeIcon.asClassName(Codicon.sync),
-						label: localize('mcpUpdate', "Update Tools"),
-						pickable: false,
-						run: () => {
-							treePicker.busy = true;
-							(async () => {
-								const ok = await startServerAndWaitForLiveTools(mcpServer, { promptType: 'all-untrusted' });
-								if (!ok) {
-									mcpServer.showOutput();
-									treePicker.hide();
-									return;
-								}
-								treePicker.busy = false;
-								computeItems(collectResults());
-							})();
-							return false;
-						},
-					});
-				}
-				const bucket: IBucketTreeItem = {
-					itemType: 'bucket',
-					ordinal: BucketOrdinal.Mcp,
-					id: key,
-					label: source.serverLabel || source.label,
-					description: source.serverLabel && source.serverLabel !== source.label ? source.label : undefined,
-					checked: undefined,
-					collapsed,
-					children,
-					buttons,
-					sortOrder: 2,
-				};
-				const iconPath = mcpServer.serverMetadata.get()?.icons.getUrl(22);
-				if (iconPath) {
-					bucket.iconPath = iconPath;
-				} else {
-					bucket.iconClass = ThemeIcon.asClassName(Codicon.mcp);
-				}
-				return bucket;
-			} else if (source.type === 'extension') {
+		const createBucket = (source: ToolDataSource, key: string): IBucketTreeItem => {
+			if (source.type === 'extension') {
 				return {
 					itemType: 'bucket',
 					ordinal: BucketOrdinal.Extension,
@@ -425,19 +337,20 @@ export async function showToolsPicker(
 			}
 		};
 
-		const getBucket = (source: ToolDataSource): IBucketTreeItem | undefined => {
+		const getBucket = (source: ToolDataSource): IBucketTreeItem => {
 			const key = getKey(source);
 			let bucket = bucketMap.get(key);
 			if (!bucket) {
 				bucket = createBucket(source, key);
-				if (bucket) {
-					bucketMap.set(key, bucket);
-				}
+				bucketMap.set(key, bucket);
 			}
 			return bucket;
 		};
 
 		for (const toolSet of toolsService.getToolSetsForModel(model)) {
+			if (toolSet.source.type === 'mcp') {
+				continue;
+			}
 			if (toolSet.hiddenInToolsPicker) {
 				continue;
 			}
@@ -445,52 +358,34 @@ export async function showToolsPicker(
 				continue;
 			}
 			const bucket = getBucket(toolSet.source);
-			if (!bucket) {
-				continue;
-			}
 			const toolSetChecked = toolsEntries.get(toolSet.id) === true;
-			if (toolSet.source.type === 'mcp') {
-				// bucket represents the toolset
-				bucket.toolset = toolSet;
-				if (toolSetChecked) {
-					bucket.checked = toolSetChecked;
-				}
-				// all mcp tools are part of toolsService.getTools()
-			} else {
-				const treeItem = createToolSetTreeItem(toolSet, toolSetChecked, editorService, toolSet => void removeToolSet(toolSet));
-				bucket.children.push(treeItem);
-				const children = [];
-				for (const tool of toolSet.getTools()) {
-					const toolChecked = toolSetChecked || toolsEntries.get(tool.id) === true;
-					const toolTreeItem = createToolTreeItemFromData(tool, toolChecked);
-					children.push(toolTreeItem);
-				}
-				if (children.length > 0) {
-					treeItem.children = children;
-				}
+			const treeItem = createToolSetTreeItem(toolSet, toolSetChecked, editorService, toolSet => void removeToolSet(toolSet));
+			bucket.children.push(treeItem);
+			const children = [];
+			for (const tool of toolSet.getTools()) {
+				const toolChecked = toolSetChecked || toolsEntries.get(tool.id) === true;
+				const toolTreeItem = createToolTreeItemFromData(tool, toolChecked);
+				children.push(toolTreeItem);
+			}
+			if (children.length > 0) {
+				treeItem.children = children;
 			}
 		}
 		// getting potentially disabled tools is fine here because we filter `toolsEntries.has`
 		for (const tool of toolsService.getAllToolsIncludingDisabled()) {
+			if (tool.source.type === 'mcp') {
+				continue;
+			}
 			if (!tool.canBeReferencedInPrompt || !toolsEntries.has(tool.id)) {
 				continue;
 			}
 			const bucket = getBucket(tool.source);
-			if (!bucket) {
-				continue;
-			}
 			const toolChecked = bucket.checked === true || toolsEntries.get(tool.id) === true;
 			const toolTreeItem = createToolTreeItemFromData(tool, toolChecked);
 			bucket.children.push(toolTreeItem);
 		}
 
 		// Show entries for MCP servers that don't have any tools in them and might need to be started.
-		for (const { server, seen } of mcpServers.values()) {
-			const cacheState = server.cacheState.get();
-			if (!seen && (cacheState === McpServerCacheState.Unknown || cacheState === McpServerCacheState.Outdated)) {
-				getBucket({ type: 'mcp', definitionId: server.definition.id, label: server.definition.label, instructions: '', serverLabel: '', collectionId: server.collection.id });
-			}
-		}
 
 		// Convert bucket map to sorted tree items
 		const sortedBuckets = Array.from(bucketMap.values()).sort((a, b) => {
@@ -625,10 +520,6 @@ export async function showToolsPicker(
 		}
 	}));
 
-	const addMcpServerButton = {
-		iconClass: ThemeIcon.asClassName(Codicon.mcp),
-		tooltip: localize('addMcpServer', 'Add MCP Server...')
-	};
 	const installExtension = {
 		iconClass: ThemeIcon.asClassName(Codicon.extensions),
 		tooltip: localize('addExtensionButton', 'Install Extension...')
@@ -638,11 +529,9 @@ export async function showToolsPicker(
 		tooltip: localize('configToolSets', 'Configure Tool Sets...')
 	};
 	treePicker.title = localize('configureTools', "Configure Tools");
-	treePicker.buttons = [addMcpServerButton, installExtension, configureToolSets];
+	treePicker.buttons = [installExtension, configureToolSets];
 	store.add(treePicker.onDidTriggerButton(button => {
-		if (button === addMcpServerButton) {
-			commandService.executeCommand(McpCommandIds.AddConfiguration);
-		} else if (button === installExtension) {
+		if (button === installExtension) {
 			extensionsWorkbenchService.openSearch('@tag:language-model-tools');
 		} else if (button === configureToolSets) {
 			commandService.executeCommand(ConfigureToolSets.ID, { selection: collectResults() });
@@ -665,7 +554,7 @@ export async function showToolsPicker(
 	await Promise.race([Event.toPromise(Event.any(treePicker.onDidHide, didAcceptFinalItem.event), store)]);
 
 	// Send telemetry about tool selection changes
-	sendDidChangeEvent(source, telemetryService, initialState, collectResults(), mcpRegistry);
+	sendDidChangeEvent(source, telemetryService, initialState, collectResults());
 
 	store.dispose();
 
@@ -680,7 +569,7 @@ export async function showToolsPicker(
  * @param item - The tool or toolset to categorize
  * @param mcpRegistry - The MCP registry to look up collection sources for MCP tools
  */
-function categorizeTool(item: IToolData | IToolSet, mcpRegistry: IMcpRegistry): { category: 'builtin' | 'extension' | 'extension-mcp' | 'user-mcp' | 'user-toolset'; name?: string; extensionId?: string } {
+function categorizeTool(item: IToolData | IToolSet): { category: 'builtin' | 'extension' | 'extension-mcp' | 'user-mcp' | 'user-toolset'; name?: string; extensionId?: string } {
 	const source = item.source;
 	switch (source.type) {
 		case 'internal':
@@ -689,16 +578,8 @@ function categorizeTool(item: IToolData | IToolSet, mcpRegistry: IMcpRegistry): 
 		case 'extension':
 			// Extension tools are public, safe to include name and extension ID
 			return { category: 'extension', name: item.id, extensionId: source.extensionId.value };
-		case 'mcp': {
-			// MCP tools: check if the collection comes from an extension
-			// Never include tool names for privacy, but include extension ID if from an extension
-			const collection = mcpRegistry.collections.get().find(c => c.id === source.collectionId);
-			if (collection?.source instanceof ExtensionIdentifier) {
-				return { category: 'extension-mcp', extensionId: collection.source.value };
-			}
-			// User-configured MCP server - don't include any identifying info
+		case 'mcp':
 			return { category: 'user-mcp' };
-		}
 		case 'user':
 			// User-defined tool sets: don't include names for privacy
 			return { category: 'user-toolset' };
@@ -737,8 +618,7 @@ interface IToolToggleSummary {
 
 function computeToolToggleSummary(
 	initialState: ToolAndToolSetEnablementMap,
-	finalState: ToolAndToolSetEnablementMap,
-	mcpRegistry: IMcpRegistry
+	finalState: ToolAndToolSetEnablementMap
 ): IToolToggleSummary {
 	const summary: IToolToggleSummary = {
 		builtinEnabled: 0,
@@ -763,7 +643,7 @@ function computeToolToggleSummary(
 			continue; // No change
 		}
 
-		const categorized = categorizeTool(item, mcpRegistry);
+		const categorized = categorizeTool(item);
 		const enabled = finalEnabled;
 
 		switch (categorized.category) {
@@ -801,10 +681,8 @@ function sendDidChangeEvent(
 	source: string,
 	telemetryService: ITelemetryService,
 	initialState: ToolAndToolSetEnablementMap,
-	finalState: ToolAndToolSetEnablementMap,
-	mcpRegistry: IMcpRegistry
-): void {
-	const summary = computeToolToggleSummary(initialState, finalState, mcpRegistry);
+	finalState: ToolAndToolSetEnablementMap): void {
+	const summary = computeToolToggleSummary(initialState, finalState);
 	const changed = summary.builtinEnabled > 0 || summary.builtinDisabled > 0 ||
 		summary.extensionEnabled > 0 || summary.extensionDisabled > 0 ||
 		summary.extensionMcpEnabled > 0 || summary.extensionMcpDisabled > 0 ||

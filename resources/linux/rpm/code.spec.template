@@ -49,7 +49,6 @@ cp usr/share/bash-completion/completions/%{name} %{buildroot}%{_datadir}/bash-co
 cp usr/share/zsh/site-functions/_%{name} %{buildroot}%{_datadir}/zsh/site-functions/_%{name}
 
 %post
-
 # Remove the legacy bin command if this is the stable build
 if [ "%{name}" = "code" ]; then
 	rm -f /usr/local/bin/code
@@ -72,7 +71,6 @@ update-desktop-database &> /dev/null || :
 update-mime-database %{_datadir}/mime &> /dev/null || :
 
 %postun
-
 # Uninstall the desktop entry
 update-desktop-database &> /dev/null || :
 

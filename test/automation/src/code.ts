@@ -5,10 +5,9 @@
 
 import * as cp from 'child_process';
 import * as os from 'os';
-import * as playwright from 'playwright';
+import * as playwright from '@playwright/test';
 import { IElement, ILocaleInfo, ILocalizedStrings, ILogFile } from './driver';
 import { Logger, measureAndLog } from './logger';
-import { launch as launchPlaywrightBrowser } from './playwrightBrowser';
 import { PlaywrightDriver } from './playwrightDriver';
 import { launch as launchPlaywrightElectron } from './playwrightElectron';
 import { teardown } from './processes';
@@ -31,11 +30,10 @@ export interface LaunchOptions {
 	useInMemorySecretStorage?: boolean;
 	readonly extraArgs?: string[];
 	readonly remote?: boolean;
-	readonly web?: boolean;
+	/** The authority a `remote` window opens its workspace with, `test+test` by default. */
+	readonly remoteAuthority?: string;
 	readonly tracing?: boolean;
 	snapshots?: boolean;
-	readonly headless?: boolean;
-	readonly browser?: 'chromium' | 'webkit' | 'firefox' | 'chromium-msedge' | 'chromium-chrome';
 	readonly quality: Quality;
 	version: { major: number; minor: number; patch: number };
 	readonly extensionDevelopmentPath?: string;
@@ -55,7 +53,7 @@ interface ICodeInstance {
 
 const instances = new Set<ICodeInstance>();
 
-function registerInstance(process: cp.ChildProcess, logger: Logger, type: 'electron' | 'server'): { safeToKill: Promise<void> } {
+function registerInstance(process: cp.ChildProcess, logger: Logger, type: 'electron'): { safeToKill: Promise<void> } {
 	const instance = { kill: () => teardown(process, logger) };
 	instances.add(instance);
 
@@ -101,21 +99,11 @@ export async function launch(options: LaunchOptions): Promise<Code> {
 		throw new Error('Smoke test process has terminated, refusing to spawn Code');
 	}
 
-	// Browser smoke tests
-	if (options.web) {
-		const { serverProcess, driver } = await measureAndLog(() => launchPlaywrightBrowser(options), 'launch playwright (browser)', options.logger);
-		registerInstance(serverProcess, options.logger, 'server');
-
-		return new Code(driver, options.logger, serverProcess, undefined, options.quality, options.version);
-	}
-
 	// Electron smoke tests (playwright)
-	else {
-		const { electronProcess, driver } = await measureAndLog(() => launchPlaywrightElectron(options), 'launch playwright (electron)', options.logger);
-		const { safeToKill } = registerInstance(electronProcess, options.logger, 'electron');
+	const { electronProcess, driver } = await measureAndLog(() => launchPlaywrightElectron(options), 'launch playwright (electron)', options.logger);
+	const { safeToKill } = registerInstance(electronProcess, options.logger, 'electron');
 
-		return new Code(driver, options.logger, electronProcess, safeToKill, options.quality, options.version);
-	}
+	return new Code(driver, options.logger, electronProcess, safeToKill, options.quality, options.version);
 }
 
 export class Code {
@@ -206,7 +194,7 @@ export class Code {
 
 					if (safeToKill) {
 						this.logger.log('Smoke test exit(): call did not terminate the process yet, but safeToKill is true, so we can kill it');
-						this.kill(pid);
+						await this.kill(pid);
 					}
 
 					switch (retries) {
@@ -214,14 +202,14 @@ export class Code {
 						// after 10 seconds: forcefully kill
 						case 20: {
 							this.logger.log('Smoke test exit(): call did not terminate process after 10s, forcefully exiting the application...');
-							this.kill(pid);
+							await this.kill(pid);
 							break;
 						}
 
 						// after 20 seconds: give up
 						case 40: {
 							this.logger.log('Smoke test exit(): call did not terminate process after 20s, giving up');
-							this.kill(pid);
+							await this.kill(pid);
 							done = true;
 							resolve();
 							break;
@@ -242,11 +230,23 @@ export class Code {
 		}), 'Code#exit()', this.logger);
 	}
 
-	private kill(pid: number): void {
+	private async kill(pid: number): Promise<void> {
 		try {
 			process.kill(pid, 0); // throws an exception if the process doesn't exist anymore.
 		} catch (e) {
 			this.logger.log('Smoke test kill(): returning early because process does not exist anymore');
+			return;
+		}
+
+		// On Windows, Playwright launches Electron through a shell, so the launched process is
+		// `cmd.exe`. Killing only that leaves the application running, and the next launch then
+		// hands off to it through the single-instance lock and exits, so kill the whole tree
+		// (https://github.com/microsoft/vscode/issues/344456). Elsewhere, only SIGTERM the main
+		// process: Electron quits gracefully on it, while killing the tree would also kill the
+		// windows before they can save their state.
+		if (process.platform === 'win32') {
+			this.logger.log(`Smoke test kill(): Trying to kill process tree: ${pid}`);
+			await teardown(this.mainProcess, this.logger);
 			return;
 		}
 
@@ -374,6 +374,7 @@ export class Code {
 	): Promise<T> {
 		let trial = 1;
 		let lastError: string = '';
+		let lastResult: string | undefined;
 
 		while (true) {
 			if (trial > retryCount) {
@@ -381,7 +382,7 @@ export class Code {
 				this.logger.log(lastError);
 				this.logger.log(`Timeout: ${timeoutMessage} after ${(retryCount * retryInterval) / 1000} seconds.`);
 
-				throw new Error(`Timeout: ${timeoutMessage} after ${(retryCount * retryInterval) / 1000} seconds.`);
+				throw new Error(`Timeout: ${timeoutMessage} after ${(retryCount * retryInterval) / 1000} seconds.${lastResult !== undefined ? ` Last result: ${lastResult}` : ''}`);
 			}
 
 			let result;
@@ -390,9 +391,11 @@ export class Code {
 				if (acceptFn(result)) {
 					return result;
 				} else {
-					lastError = 'Did not pass accept function';
+					lastResult = describePollResult(result);
+					lastError = `Did not pass accept function, last result: ${lastResult}`;
 				}
 			} catch (e: any) {
+				lastResult = undefined;
 				lastError = Array.isArray(e.stack) ? e.stack.join(os.EOL) : e.stack;
 			}
 
@@ -400,6 +403,18 @@ export class Code {
 			trial++;
 		}
 	}
+}
+
+const MAX_POLL_RESULT_LENGTH = 500;
+
+function describePollResult(result: unknown): string {
+	let text: string;
+	try {
+		text = JSON.stringify(result) ?? String(result);
+	} catch {
+		text = String(result);
+	}
+	return text.length > MAX_POLL_RESULT_LENGTH ? `${text.slice(0, MAX_POLL_RESULT_LENGTH)}… (${text.length} characters)` : text;
 }
 
 export function findElement(element: IElement, fn: (element: IElement) => boolean): IElement | null {

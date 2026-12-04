@@ -66,7 +66,6 @@ import { ChatEditPillElement, isResourceContentEmpty } from './chatEditPillEleme
 import { ChatExtensionsContentPart } from './chatExtensionsContentPart.js';
 import { ChatProgressSubPart } from './chatProgressContentPart.js';
 import { IncrementalDOMMorpher } from './chatIncrementalRendering/chatIncrementalRendering.js';
-import { dshMarkdownFenceOverride } from '../../../../dsh/browser/vscode/dshChatSlots.js';
 import { IChatOutputPartStateCache, IOutputPartState } from './chatOutputPartStateCache.js';
 import './media/chatMarkdownPart.css';
 
@@ -289,16 +288,6 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
 					if (languageId === 'vscode-extensions') {
 						const chatExtensions = store.add(instantiationService.createInstance(ChatExtensionsContentPart, { kind: 'extensions', extensions: text.split(',') }));
 						return chatExtensions.domNode;
-					}
-					// 官方 `conversation.chat.markdown.fence` 是 hoc 槽：occupant 可按围栏语言接管这一段。
-					// 官方 owner props 是 `lang` / `code` / `streaming` / `meta`——插件需要正文与流式状态
-					// 才能在流式时退回原生渲染；只给语言会让它拿到一段空壳。
-					const fenceStreaming = isResponseVM(context.element) ? !context.element.isComplete : false;
-					const fenceReplacement = dshMarkdownFenceOverride(element.sessionResource?.toString(), raw ?? languageId, text, fenceStreaming);
-					if (fenceReplacement !== undefined) {
-						const replaced = $('div');
-						replaced.textContent = fenceReplacement;
-						return replaced;
 					}
 					const globalIndex = globalCodeBlockIndexStart++;
 					let codeBlockText = text;

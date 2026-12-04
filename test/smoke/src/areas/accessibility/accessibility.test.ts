@@ -6,7 +6,7 @@
 import { Application, Logger, Quality } from '../../../../automation';
 import { installAllHandlers } from '../../utils';
 
-export function setup(logger: Logger, opts: { web?: boolean }, quality: Quality) {
+export function setup(logger: Logger, quality: Quality) {
 	describe('Accessibility', function () {
 
 		// Increase timeout for accessibility scans
@@ -26,7 +26,7 @@ export function setup(logger: Logger, opts: { web?: boolean }, quality: Quality)
 
 		describe('Workbench', function () {
 
-			(opts.web ? it.skip : it)('workbench has no accessibility violations', async function () {
+			it('workbench has no accessibility violations', async function () {
 				// Wait for workbench to be fully loaded
 				await app.code.waitForElement('.monaco-workbench');
 
@@ -70,9 +70,7 @@ export function setup(logger: Logger, opts: { web?: boolean }, quality: Quality)
 			});
 		});
 
-		// Chat is not available in web mode
-		if (!opts.web) {
-			describe('Chat', function () {
+		describe('Chat', function () {
 
 				it('chat panel has no accessibility violations', async function () {
 					// Open chat panel
@@ -93,8 +91,9 @@ export function setup(logger: Logger, opts: { web?: boolean }, quality: Quality)
 					});
 				});
 
-				// Chat response test requires gallery service which is only available in non-Dev/OSS builds
-				it('chat response has no accessibility violations', async function () {
+				// Chat response test requires gallery service which is only available in non-Dev/OSS builds.
+				// Without it, the test would wait 150 seconds for a response before skipping itself.
+				(quality === Quality.Dev || quality === Quality.OSS ? it.skip : it)('chat response has no accessibility violations', async function () {
 					// Disable retries for this test - it modifies settings and retries cause issues
 					this.retries(0);
 					// Extend timeout for this test since AI responses can take a while
@@ -181,7 +180,6 @@ export function setup(logger: Logger, opts: { web?: boolean }, quality: Quality)
 						}
 					});
 				});
-			});
-		}
+		});
 	});
 }

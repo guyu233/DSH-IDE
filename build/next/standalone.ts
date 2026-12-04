@@ -18,11 +18,7 @@ const desktopStandaloneFiles = [
 	'vs/platform/browserView/electron-browser/preload-browserView.ts',
 ];
 
-export async function compileStandaloneFiles(srcDir: string, outDir: string, target: BuildTarget, minify: boolean, sourceMapBaseUrl?: string): Promise<void> {
-	if (target !== 'desktop') {
-		return;
-	}
-
+export async function compileStandaloneFiles(srcDir: string, outDir: string, _target: BuildTarget, minify: boolean, sourceMapBaseUrl?: string): Promise<void> {
 	console.log(`[standalone] Compiling ${desktopStandaloneFiles.length} standalone files...`);
 
 	const banner = `/*!--------------------------------------------------------

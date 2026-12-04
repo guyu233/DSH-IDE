@@ -11,7 +11,6 @@ import { isCancellationError } from '../../../../base/common/errors.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import { URI } from '../../../../base/common/uri.js';
 import { localize } from '../../../../nls.js';
-import { COPILOT_CLI_AGENT_PROVIDER_ID } from '../../../../platform/chatContracts/common/agent.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { IDialogService } from '../../../../platform/dialogs/common/dialogs.js';
@@ -20,17 +19,13 @@ import { INotificationService } from '../../../../platform/notification/common/n
 import { IURLHandler, IURLService } from '../../../../platform/url/common/url.js';
 import { IChatEntitlementService } from '../../../services/chat/common/chatEntitlementService.js';
 import { IHostService } from '../../../services/host/browser/host.js';
-import { IWorkbenchEnvironmentService } from '../../../services/environment/common/environmentService.js';
 import { IWorkbenchContribution } from '../../../common/contributions.js';
 import { AICustomizationManagementCommands } from '../common/aiCustomizationWorkspaceService.js';
-import { IChatSessionsService, INewSessionInAgentsWindowOptions, NEW_SESSION_IN_AGENTS_WINDOW_COMMAND_ID, SessionType } from '../common/chatSessionsService.js';
+import { SessionType } from '../common/chatSessionsService.js';
 import { ChatConfiguration } from '../common/constants.js';
 import { ICustomizationHarnessService } from '../common/customizationHarnessService.js';
 import { isUntitledChatSession } from '../common/model/chatUri.js';
 import { MarketplaceReferenceKind, parseMarketplaceReference, parseProviderMarketplaceReference } from '../common/plugins/marketplaceReference.js';
-import { IAgentSessionsService } from './agentSessions/agentSessionsService.js';
-import { IAgentHostNewSessionFolderService } from './agentSessions/agentHost/agentHostNewSessionFolderService.js';
-import { IAgentHostUntitledProvisionalSessionService } from './agentSessions/agentHost/agentHostUntitledProvisionalSessionService.js';
 import { getProviderMarketplaceSourceId } from './aiCustomization/customizationMarketplaceWorkbenchService.js';
 
 /**
@@ -44,10 +39,6 @@ export class PluginUrlHandler extends Disposable implements IWorkbenchContributi
 	constructor(
 		@IURLService urlService: IURLService,
 		@ICustomizationHarnessService private readonly harnessService: ICustomizationHarnessService,
-		@IAgentSessionsService private readonly sessionsService: IAgentSessionsService,
-		@IChatSessionsService private readonly chatSessionsService: IChatSessionsService,
-		@IAgentHostUntitledProvisionalSessionService private readonly provisionalSessionService: IAgentHostUntitledProvisionalSessionService,
-		@IAgentHostNewSessionFolderService private readonly newSessionFolderService: IAgentHostNewSessionFolderService,
 		@IDialogService private readonly dialogService: IDialogService,
 		@IConfigurationService private readonly configurationService: IConfigurationService,
 		@IChatEntitlementService private readonly entitlementService: IChatEntitlementService,
@@ -55,7 +46,6 @@ export class PluginUrlHandler extends Disposable implements IWorkbenchContributi
 		@IHostService private readonly hostService: IHostService,
 		@ILogService private readonly logService: ILogService,
 		@INotificationService private readonly notificationService: INotificationService,
-		@IWorkbenchEnvironmentService private readonly environmentService: IWorkbenchEnvironmentService,
 	) {
 		super();
 		this._register(urlService.registerHandler(this));
@@ -152,52 +142,11 @@ export class PluginUrlHandler extends Disposable implements IWorkbenchContributi
 	}
 
 	private async resolveSession(): Promise<{ resource: URI; backendResource: URI } | undefined> {
-		let resource = this.harnessService.activeSessionResource.get();
-		if (resource.scheme === SessionType.AgentHostCopilot) {
-			const provisional = this.provisionalSessionService.get(resource);
-			if (provisional) {
-				return { resource, backendResource: provisional };
-			}
-			if (!isUntitledChatSession(resource)) {
-				return { resource, backendResource: resource };
-			}
-		}
-
-		if (!await this.chatSessionsService.canResolveChatSession(SessionType.AgentHostCopilot)) {
-			throw new Error(localize('pluginLinkCopilotUnavailable', "Plugin links require Copilot on the Agent Host."));
-		}
-		await this.sessionsService.model.resolve(SessionType.AgentHostCopilot, error => { throw error; });
-		const existing = this.sessionsService.model.sessions.find(session => session.providerType === SessionType.AgentHostCopilot && !session.isArchived());
-		if (existing) {
-			return { resource: existing.resource, backendResource: existing.resource };
-		}
-
-		const { confirmed } = await this.dialogService.confirm({
-			type: 'question',
-			message: localize('createPluginLinkSession', "Create a Copilot Agent Host Session for This Link?"),
-			detail: localize('createPluginLinkSessionDetail', "Adding a marketplace requires a Copilot Agent Host session. No existing session is available."),
-			primaryButton: localize('createPluginLinkSessionButton', "&&Create Session"),
-		});
-		if (!confirmed) {
-			return undefined;
-		}
-		const options: INewSessionInAgentsWindowOptions = { noWorkspace: true, agentHostProvider: COPILOT_CLI_AGENT_PROVIDER_ID };
-		const created = this.environmentService.isSessionsWindow
-			? await this.commandService.executeCommand<URI | undefined>(NEW_SESSION_IN_AGENTS_WINDOW_COMMAND_ID, options)
-			: await this.commandService.executeCommand<URI | undefined>(`workbench.action.chat.openNewSessionEditor.${SessionType.AgentHostCopilot}`);
-		if (!URI.isUri(created) || created.scheme !== SessionType.AgentHostCopilot) {
-			throw new Error(localize('pluginLinkSessionCreationFailed', "Could not create a Copilot Agent Host session for this link."));
-		}
-		resource = created;
-		if (this.environmentService.isSessionsWindow) {
-			// Agents-window drafts already own their backend session; do not create a second provisional one.
+		const resource = this.harnessService.activeSessionResource.get();
+		if (resource.scheme === SessionType.AgentHostCopilot && !isUntitledChatSession(resource)) {
 			return { resource, backendResource: resource };
 		}
-		const backendResource = await this.provisionalSessionService.getOrCreate(resource, COPILOT_CLI_AGENT_PROVIDER_ID, this.newSessionFolderService.resolveNewSessionPrimary(resource));
-		if (!backendResource) {
-			throw new Error(localize('pluginLinkSessionCreationFailed', "Could not create a Copilot Agent Host session for this link."));
-		}
-		return { resource, backendResource };
+		throw new Error(localize('pluginLinkCopilotUnavailable', "Plugin links require Copilot on the Agent Host."));
 	}
 
 	private parseReference(raw: string) {

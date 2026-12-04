@@ -44,7 +44,6 @@ import { IThemeService } from '../../../../../platform/theme/common/themeService
 import { IChatEntitlementService } from '../../../../services/chat/common/chatEntitlementService.js';
 import { AccessibilityVerbositySettingId } from '../../../accessibility/browser/accessibilityConfiguration.js';
 import { SuggestEnabledInput } from '../../../codeEditor/browser/suggestEnabledInput/suggestEnabledInput.js';
-import { IMcpWorkbenchService, McpServerInstallState } from '../../../mcp/common/mcpTypes.js';
 import { CustomizationMarketplaceInstallationTarget, CustomizationMarketplaceInstallState, ICustomizationMarketplaceInstallationSnapshot, ICustomizationMarketplaceInstallService, IRecordedCustomizationMarketplaceResource, RecordedCustomizationMarketplaceInstallState } from '../../common/customizationMarketplaceInstallService.js';
 import { AICustomizationManagementSection, IAICustomizationWorkspaceService, IWelcomePageFeatures } from '../../common/aiCustomizationWorkspaceService.js';
 import { isPluginCustomizationItem } from '../../common/customizationHarnessService.js';
@@ -60,7 +59,6 @@ import { renderCustomizationMarketplaceIcon } from './aiCustomizationPresentatio
 import { IAICustomizationWelcomePageImplementation, ICustomizationMarketplaceOrigin, IWelcomePageCallbacks } from './aiCustomizationWelcomePage.js';
 import { CustomizationMarketplaceSourceWarnings } from './customizationMarketplaceSourceWarnings.js';
 import { createCustomizationCardPrimaryAction } from './customizationCardList.js';
-import { createWorkbenchMcpServerDetailInput, IMcpServerDetailInput } from './embeddedMcpServerDetail.js';
 
 const $ = DOM.$;
 const searchDelay = 300;
@@ -116,7 +114,7 @@ interface IInstalledDiscoveryItem {
 	readonly description: string;
 	readonly sourceLabel?: string;
 	readonly type: DiscoveryItemType;
-	readonly section: AICustomizationManagementSection;
+	readonly section?: AICustomizationManagementSection;
 	readonly uri?: URI;
 	readonly source?: IAICustomizationListItem['source'];
 	readonly promptType?: PromptsType;
@@ -128,7 +126,6 @@ interface IInstalledDiscoveryItem {
 	readonly catalogResource?: ICustomizationMarketplaceResource;
 	readonly promptDetail?: IAICustomizationListItem;
 	readonly pluginDetail?: IAgentPluginItem;
-	readonly mcpDetail?: IMcpServerDetailInput;
 }
 
 interface ICatalogDiscoveryItem {
@@ -198,10 +195,10 @@ function getCatalogType(resource: ICustomizationMarketplaceResource): 'skill' | 
 	}
 }
 
-function getSectionForCatalogType(type: 'skill' | 'mcp' | 'plugin'): AICustomizationManagementSection {
+function getSectionForCatalogType(type: 'skill' | 'mcp' | 'plugin'): AICustomizationManagementSection | undefined {
 	switch (type) {
 		case 'skill': return AICustomizationManagementSection.Skills;
-		case 'mcp': return AICustomizationManagementSection.McpServers;
+		case 'mcp': return undefined;
 		case 'plugin': return AICustomizationManagementSection.Plugins;
 	}
 }
@@ -659,7 +656,6 @@ export class AICustomizationDiscoveryPage extends Disposable implements IAICusto
 		@ICustomizationMarketplaceInstallService private readonly installService: ICustomizationMarketplaceInstallService,
 		@IAICustomizationItemsModel private readonly itemsModel: IAICustomizationItemsModel,
 		@IAgentPluginService private readonly pluginService: IAgentPluginService,
-		@IMcpWorkbenchService private readonly mcpWorkbenchService: IMcpWorkbenchService,
 		@IAICustomizationWorkspaceService private readonly workspaceService: IAICustomizationWorkspaceService,
 		@IAccessibilitySignalService private readonly accessibilitySignalService: IAccessibilitySignalService,
 		@IThemeService private readonly themeService: IThemeService,
@@ -802,13 +798,6 @@ export class AICustomizationDiscoveryPage extends Disposable implements IAICusto
 			this.pluginService.plugins.read(reader);
 			this.refreshInstalledItems();
 		}));
-		this._register(this.mcpWorkbenchService.onChange(() => this.refreshInstalledItems()));
-		this._register(this.mcpWorkbenchService.onReset(() => this.refreshInstalledItems()));
-		void this.mcpWorkbenchService.whenInitialLocalMcpServersLoaded.then(() => {
-			if (!this._store.isDisposed) {
-				this.refreshInstalledItems();
-			}
-		});
 		this._register(this.installService.onDidChange(() => this.render()));
 		this._register(this.themeService.onDidColorThemeChange(() => this.render()));
 		if (this.marketplaceService.onDidChangeSources) {
@@ -927,9 +916,6 @@ export class AICustomizationDiscoveryPage extends Disposable implements IAICusto
 			if (this.visibleSectionIds.has(AICustomizationManagementSection.Prompts)) {
 				actions.push(disposables.add(new Action('customizationDiscovery.newPrompt', localize('customizationDiscovery.newPrompt', "New Prompt"), undefined, true, () => this.createCustomization(PromptsType.prompt))));
 			}
-			if (this.visibleSectionIds.has(AICustomizationManagementSection.McpServers)) {
-				actions.push(disposables.add(new Action('customizationDiscovery.addMcp', localize('customizationDiscovery.addMcp', "Add MCP Server"), undefined, true, () => this.callbacks.selectSection(AICustomizationManagementSection.McpServers))));
-			}
 			if (this.visibleSectionIds.has(AICustomizationManagementSection.Plugins)) {
 				actions.push(disposables.add(new Action('customizationDiscovery.addPlugin', localize('customizationDiscovery.addPlugin', "Add Plugin"), undefined, true, () => this.callbacks.selectSection(AICustomizationManagementSection.Plugins))));
 			}
@@ -954,7 +940,6 @@ export class AICustomizationDiscoveryPage extends Disposable implements IAICusto
 		this.descriptionDisposables.clear();
 		const sections = [
 			AICustomizationManagementSection.Plugins,
-			AICustomizationManagementSection.McpServers,
 			AICustomizationManagementSection.Skills,
 			AICustomizationManagementSection.Instructions,
 			AICustomizationManagementSection.Agents,
@@ -963,9 +948,9 @@ export class AICustomizationDiscoveryPage extends Disposable implements IAICusto
 		const description = localize({
 			key: 'customizationDiscovery.description',
 			comment: [
-				'Preserve the double square brackets: they mark the customization types that become links. Keep all six links in this order: Plugins, MCP Servers, Skills, Instructions, Agents, and Hooks.',
+				'Preserve the double square brackets: they mark the customization types that become links. Keep all five links in this order: Plugins, Skills, Instructions, Agents, and Hooks.',
 			],
-		}, "Find new ways to extend your agent with [[Plugins]], [[MCP Servers]], [[Skills]], [[Instructions]], [[Agents]], and [[Hooks]].");
+		}, "Find new ways to extend your agent with [[Plugins]], [[Skills]], [[Instructions]], [[Agents]], and [[Hooks]].");
 		renderFormattedText(description, {
 			actionHandler: {
 				callback: (index, event) => {
@@ -1054,15 +1039,6 @@ export class AICustomizationDiscoveryPage extends Disposable implements IAICusto
 		));
 		installed.checked = this.query.installed;
 
-		const mcp = this.searchActionDisposables.add(new Action(
-			'customizationDiscovery.filter.mcp',
-			localize('customizationDiscovery.filterMcpServers', "MCP Servers"),
-			undefined,
-			true,
-			() => this.setQuery(this.query.withType('mcp', !this.query.types.has('mcp'))),
-		));
-		mcp.checked = this.query.types.has('mcp');
-
 		const plugins = this.searchActionDisposables.add(new Action(
 			'customizationDiscovery.filter.plugin',
 			localize('customizationDiscovery.filterPlugins', "Plugins"),
@@ -1084,7 +1060,7 @@ export class AICustomizationDiscoveryPage extends Disposable implements IAICusto
 		actions.push(new SubmenuAction(
 			'customizationDiscovery.filter',
 			localize('customizationDiscovery.filter', "Filter Customizations..."),
-			[installed, new Separator(), mcp, plugins, skills],
+			[installed, new Separator(), plugins, skills],
 			ThemeIcon.asClassName(Codicon.filter),
 		));
 		this.searchToolbar.setActions(actions);
@@ -1158,25 +1134,6 @@ export class AICustomizationDiscoveryPage extends Disposable implements IAICusto
 						marketplace: source?.marketplace,
 						plugin,
 					},
-				});
-			}
-		}
-
-		if (this.visibleSectionIds.has(AICustomizationManagementSection.McpServers)) {
-			for (const server of this.mcpWorkbenchService.local) {
-				if (server.installState !== McpServerInstallState.Installed || !server.local) {
-					continue;
-				}
-				items.push({
-					kind: 'installed',
-					id: `installed:mcp:${server.id}`,
-					name: server.label,
-					description: server.description,
-					type: 'mcp',
-					section: AICustomizationManagementSection.McpServers,
-					removable: true,
-					mcpServerId: server.id,
-					mcpDetail: createWorkbenchMcpServerDetailInput(server),
 				});
 			}
 		}
@@ -1465,6 +1422,10 @@ export class AICustomizationDiscoveryPage extends Disposable implements IAICusto
 						catalogResource: resource,
 					};
 				} else {
+					const section = getSectionForCatalogType(type);
+					if (!section) {
+						continue;
+					}
 					installedCatalog.push({
 						kind: 'installed',
 						id: `installed:catalog:${getCustomizationMarketplaceResourceKey(resource)}`,
@@ -1472,7 +1433,7 @@ export class AICustomizationDiscoveryPage extends Disposable implements IAICusto
 						description: resource.description,
 						sourceLabel: this.getMarketplaceResourceLabel(resource),
 						type,
-						section: getSectionForCatalogType(type),
+						section,
 						catalogResource: resource,
 						uri: state.target.kind === 'skill' || state.target.kind === 'plugin' ? state.target.uri : undefined,
 						mcpServerId: state.target.kind === 'mcp' ? state.target.id : undefined,
@@ -1811,11 +1772,6 @@ export class AICustomizationDiscoveryPage extends Disposable implements IAICusto
 					if (plugin?.remove) {
 						await plugin.remove();
 					}
-				} else if (item.type === 'mcp' && item.mcpServerId) {
-					const server = this.mcpWorkbenchService.local.find(server => server.id === item.mcpServerId);
-					if (server) {
-						await this.mcpWorkbenchService.uninstall(server);
-					}
 				} else if (item.uri && item.promptType && item.source) {
 					await this.commandService.executeCommand(DELETE_AI_CUSTOMIZATION_ID, {
 						uri: item.uri,
@@ -1923,9 +1879,10 @@ export class AICustomizationDiscoveryPage extends Disposable implements IAICusto
 	private openCatalogItem(resource: ICustomizationMarketplaceResource, mode: ICustomizationMarketplaceOrigin['mode']): void {
 		const type = getCatalogType(resource);
 		const state = this.getInstallState(resource);
-		if (type && state.kind === 'installed' && this.callbacks.openInstalled) {
+		const section = type ? getSectionForCatalogType(type) : undefined;
+		if (section && state.kind === 'installed' && this.callbacks.openInstalled) {
 			this.callbacks.openInstalled({
-				section: getSectionForCatalogType(type),
+				section,
 				name: resource.displayName,
 				uri: state.target.kind === 'skill' || state.target.kind === 'plugin' ? state.target.uri : undefined,
 				mcpServerId: state.target.kind === 'mcp' ? state.target.id : undefined,
@@ -1937,6 +1894,9 @@ export class AICustomizationDiscoveryPage extends Disposable implements IAICusto
 	}
 
 	private openInstalledItem(item: IInstalledDiscoveryItem): void {
+		if (!item.section) {
+			return;
+		}
 		this.callbacks.openInstalled?.({
 			section: item.section,
 			name: item.name,
@@ -1945,7 +1905,6 @@ export class AICustomizationDiscoveryPage extends Disposable implements IAICusto
 			mcpConnectorName: item.mcpConnectorName,
 			promptDetail: item.promptDetail,
 			pluginDetail: item.pluginDetail,
-			mcpDetail: item.mcpDetail,
 		});
 	}
 

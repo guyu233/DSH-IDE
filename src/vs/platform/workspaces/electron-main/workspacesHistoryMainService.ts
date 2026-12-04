@@ -21,6 +21,7 @@ import { IConfigurationService } from '../../configuration/common/configuration.
 import { createDecorator } from '../../instantiation/common/instantiation.js';
 import { ILifecycleMainService, LifecycleMainPhase } from '../../lifecycle/electron-main/lifecycleMainService.js';
 import { ILogService } from '../../log/common/log.js';
+import { DSH_AGENTS_WINDOW_DISABLED } from '../../dsh/common/dshProductGuards.js';
 import { StorageScope, StorageTarget } from '../../storage/common/storage.js';
 import { IApplicationStorageMainService } from '../../storage/electron-main/storageMainService.js';
 import { IRecent, IRecentFile, IRecentFolder, IRecentlyOpened, IRecentWorkspace, isRecentFile, isRecentFolder, isRecentWorkspace, restoreRecentlyOpened, toStoreData } from '../common/workspaces.js';
@@ -214,6 +215,9 @@ export class WorkspacesHistoryMainService extends Disposable implements IWorkspa
 
 		for (const recent of workspaces) {
 			if (isRecentWorkspace(recent) && this.isAgentSessionsWorkspace(recent.workspace)) {
+				if (DSH_AGENTS_WINDOW_DISABLED) {
+					continue; // product no longer surfaces Agents sessions in Recents
+				}
 				if (!agentsWindowAdded) {
 					agentsWindowAdded = true;
 					result.push({
@@ -396,8 +400,8 @@ export class WorkspacesHistoryMainService extends Disposable implements IWorkspa
 			}
 		];
 
-		// Agents Window (hidden when AI features are disabled)
-		if (this.configurationService.getValue<boolean>(ChatAIDisabledSettingId) !== true) {
+		// Product guard: Agents Window jump-list task (see dshProductGuards).
+		if (!DSH_AGENTS_WINDOW_DISABLED && this.configurationService.getValue<boolean>(ChatAIDisabledSettingId) !== true) {
 			tasks.push({
 				type: 'task',
 				title: localize('agentsWindow', "Agents Window"),

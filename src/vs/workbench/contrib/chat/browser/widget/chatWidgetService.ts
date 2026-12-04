@@ -3,23 +3,20 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import * as dom from '../../../../../base/browser/dom.js';
 import { timeout } from '../../../../../base/common/async.js';
-import { Emitter, Event } from '../../../../../base/common/event.js';
+import { Emitter } from '../../../../../base/common/event.js';
 import { combinedDisposable, Disposable, IDisposable, toDisposable } from '../../../../../base/common/lifecycle.js';
 import { isEqual } from '../../../../../base/common/resources.js';
 import { URI } from '../../../../../base/common/uri.js';
-import { ILayoutService } from '../../../../../platform/layout/browser/layoutService.js';
 import { ILogService } from '../../../../../platform/log/common/log.js';
-import { ACTIVE_GROUP, IEditorService, type PreferredGroup } from '../../../../services/editor/common/editorService.js';
-import { IEditorGroup, IEditorGroupsService, isEditorGroup } from '../../../../services/editor/common/editorGroupsService.js';
+import { type PreferredGroup } from '../../../../services/editor/common/editorService.js';
 import { IViewsService } from '../../../../services/views/common/viewsService.js';
 import { IChatService } from '../../common/chatService/chatService.js';
 import { ChatAgentLocation } from '../../common/constants.js';
-import { ChatViewId, ChatViewPaneTarget, IChatWidget, IChatWidgetService, IQuickChatService, isIChatViewViewContext } from '../chat.js';
-import { ChatEditor, IChatEditorOptions } from '../widgetHosts/editor/chatEditor.js';
-import { ChatEditorInput } from '../widgetHosts/editor/chatEditorInput.js';
-import { ChatViewPane } from '../widgetHosts/viewPane/chatViewPane.js';
+import { ChatViewPaneTarget, IChatWidget, IChatWidgetService, isIChatViewViewContext } from '../chat.js';
+import { IChatEditorOptions } from '../widgetHosts/editor/chatEditor.js';
+import { revealDshProductChat } from '../../../dsh/browser/hosts/dshChatHost.js';
+import { IDshSurfaceService } from '../../../../services/dshSurface/common/dshSurface.js';
 
 export class ChatWidgetService extends Disposable implements IChatWidgetService {
 
@@ -47,13 +44,10 @@ export class ChatWidgetService extends Disposable implements IChatWidgetService 
 	readonly onDidChangeFocusedSession = this._onDidChangeFocusedSession.event;
 
 	constructor(
-		@IEditorGroupsService private readonly editorGroupsService: IEditorGroupsService,
 		@IViewsService private readonly viewsService: IViewsService,
-		@IQuickChatService private readonly quickChatService: IQuickChatService,
-		@ILayoutService private readonly layoutService: ILayoutService,
-		@IEditorService private readonly editorService: IEditorService,
 		@IChatService private readonly chatService: IChatService,
 		@ILogService private readonly logService: ILogService,
+		@IDshSurfaceService private readonly dshSurfaceService: IDshSurfaceService,
 	) {
 		super();
 	}
@@ -84,17 +78,12 @@ export class ChatWidgetService extends Disposable implements IChatWidgetService 
 			return last;
 		}
 
-		return (await this.viewsService.openView<ChatViewPane>(ChatViewId, !preserveFocus))?.widget;
+		// Product sidebar is DshChatViewPane — no IChatWidget.
+		await revealDshProductChat(this.viewsService, this.dshSurfaceService, !preserveFocus);
+		return undefined;
 	}
 
 	async reveal(widget: IChatWidget, preserveFocus?: boolean): Promise<boolean> {
-		if (widget.viewModel?.sessionResource) {
-			const alreadyOpenWidget = await this.revealSessionIfAlreadyOpen(widget.viewModel.sessionResource, { preserveFocus });
-			if (alreadyOpenWidget) {
-				return true;
-			}
-		}
-
 		if (isIChatViewViewContext(widget.viewContext)) {
 			const view = await this.viewsService.openView(widget.viewContext.viewId, !preserveFocus);
 			if (!preserveFocus) {
@@ -111,134 +100,11 @@ export class ChatWidgetService extends Disposable implements IChatWidgetService 
 	 */
 	openSession(sessionResource: URI, target?: typeof ChatViewPaneTarget, options?: IChatEditorOptions): Promise<IChatWidget | undefined>;
 	openSession(sessionResource: URI, target?: PreferredGroup, options?: IChatEditorOptions): Promise<IChatWidget | undefined>;
-	async openSession(sessionResource: URI, target?: typeof ChatViewPaneTarget | PreferredGroup, options?: IChatEditorOptions): Promise<IChatWidget | undefined> {
+	async openSession(sessionResource: URI, _target?: typeof ChatViewPaneTarget | PreferredGroup, options?: IChatEditorOptions): Promise<IChatWidget | undefined> {
 		const t0 = Date.now();
-		const targetKind = target === ChatViewPaneTarget ? 'view' : (typeof target === 'undefined' ? 'undefined' : 'editor');
-		this.logService.trace(`[ChatWidgetService] openSession start uri=${sessionResource.toString()} target=${targetKind}`);
-
-		// Keep the model alive until the destination has acquired its own reference.
-		const modelRef = this.chatService.acquireExistingSession(sessionResource, 'ChatWidgetService#openSession');
-		try {
-			// Reveal if already open unless instructed otherwise
-			if (typeof target === 'undefined' || options?.revealIfOpened) {
-				const alreadyOpenWidget = await this.revealSessionIfAlreadyOpen(sessionResource, options);
-				if (alreadyOpenWidget) {
-					this.logService.trace(`[ChatWidgetService] openSession done total=${Date.now() - t0}ms uri=${sessionResource.toString()} path=reveal`);
-					return alreadyOpenWidget;
-				}
-			} else if (!await this.prepareSessionForMove(sessionResource, target)) {
-				this.logService.trace(`[ChatWidgetService] openSession done total=${Date.now() - t0}ms uri=${sessionResource.toString()} path=move cancelled=true`);
-				return undefined;
-			}
-
-			// Load this session in chat view (preferred)
-			if (target === ChatViewPaneTarget || typeof target === 'undefined') {
-				const chatView = await this.viewsService.openView<ChatViewPane>(ChatViewId, !options?.preserveFocus);
-				if (chatView) {
-					await chatView.loadSession(sessionResource, options?.sessionTypeSelectionReason);
-					if (!options?.preserveFocus) {
-						chatView.focusInput();
-					}
-				}
-				this.logService.trace(`[ChatWidgetService] openSession done total=${Date.now() - t0}ms uri=${sessionResource.toString()} path=view`);
-				return chatView?.widget;
-			}
-
-			// Open in chat editor
-			const pane = await this.editorService.openEditor({
-				resource: sessionResource,
-				options: {
-					...options,
-					revealIfOpened: options?.revealIfOpened ?? true // always try to reveal if already opened unless explicitly told not to
-				}
-			}, target);
-			this.logService.trace(`[ChatWidgetService] openSession done total=${Date.now() - t0}ms uri=${sessionResource.toString()} path=editor`);
-			return pane instanceof ChatEditor ? pane.widget : undefined;
-		} finally {
-			modelRef?.dispose();
-		}
-	}
-
-	private async revealSessionIfAlreadyOpen(sessionResource: URI, options?: IChatEditorOptions): Promise<IChatWidget | undefined> {
-		// Already open in chat view?
-		const chatView = this.viewsService.getViewWithId<ChatViewPane>(ChatViewId);
-		if (chatView?.widget.viewModel?.sessionResource && isEqual(chatView.widget.viewModel.sessionResource, sessionResource)) {
-			const view = await this.viewsService.openView(ChatViewId, !options?.preserveFocus);
-			if (!options?.preserveFocus) {
-				view?.focus();
-			}
-			return chatView.widget;
-		}
-
-		// Already open in an editor?
-		const existingEditor = this.findExistingChatEditorByUri(sessionResource);
-		if (existingEditor) {
-			const existingEditorWindowId = existingEditor.group.windowId;
-
-			// focus transfer to other documents is async. If we depend on the focus
-			// being synchronously transferred in consuming code, this can fail, so
-			// wait for it to propagate
-			const isGroupActive = () => dom.getWindow(this.layoutService.activeContainer).vscodeWindowId === existingEditorWindowId;
-
-			let ensureFocusTransfer: Promise<void> | undefined;
-			if (!isGroupActive() && !options?.preserveFocus) {
-				ensureFocusTransfer = Event.toPromise(Event.once(Event.filter(this.layoutService.onDidChangeActiveContainer, isGroupActive)));
-			}
-
-			const pane = await existingEditor.group.openEditor(existingEditor.editor, options);
-			await ensureFocusTransfer;
-			return pane instanceof ChatEditor ? pane.widget : undefined;
-		}
-
-		// Already open in quick chat?
-		if (isEqual(sessionResource, this.quickChatService.sessionResource)) {
-			this.quickChatService.focus();
-			return undefined;
-		}
-
+		await revealDshProductChat(this.viewsService, this.dshSurfaceService, !options?.preserveFocus);
+		this.logService.trace(`[ChatWidgetService] openSession done total=${Date.now() - t0}ms uri=${sessionResource.toString()} path=dsh-view`);
 		return undefined;
-	}
-
-	private async prepareSessionForMove(sessionResource: URI, target: typeof ChatViewPaneTarget | PreferredGroup | undefined): Promise<boolean> {
-		const existingWidget = this.getWidgetBySessionResource(sessionResource);
-		if (existingWidget) {
-			const existingEditor = isIChatViewViewContext(existingWidget.viewContext) ?
-				undefined :
-				this.findExistingChatEditorByUri(sessionResource);
-
-			if (isIChatViewViewContext(existingWidget.viewContext) && target === ChatViewPaneTarget) {
-				return true;
-			}
-
-			if (!isIChatViewViewContext(existingWidget.viewContext) && target !== ChatViewPaneTarget && existingEditor && this.isSameEditorTarget(existingEditor.group.id, target)) {
-				return true;
-			}
-
-			if (existingEditor) {
-				// widget.clear() on an editor leaves behind an empty chat editor
-				return existingEditor.editor.closeForMove(existingEditor.group);
-			} else {
-				await existingWidget.clear();
-			}
-		}
-		return true;
-	}
-
-	private findExistingChatEditorByUri(sessionUri: URI): { editor: ChatEditorInput; group: IEditorGroup } | undefined {
-		for (const group of this.editorGroupsService.groups) {
-			for (const editor of group.editors) {
-				if (editor instanceof ChatEditorInput && isEqual(editor.sessionResource, sessionUri)) {
-					return { editor, group };
-				}
-			}
-		}
-		return undefined;
-	}
-
-	private isSameEditorTarget(currentGroupId: number, target?: PreferredGroup): boolean {
-		return typeof target === 'number' && target === currentGroupId ||
-			target === ACTIVE_GROUP && this.editorGroupsService.activeGroup?.id === currentGroupId ||
-			isEditorGroup(target) && target.id === currentGroupId;
 	}
 
 	private setLastFocusedWidget(widget: IChatWidget | undefined): void {

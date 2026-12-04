@@ -74,6 +74,9 @@ export type ExtensionVirtualWorkspaceSupport = {
  * `{sdkTarget}` is recognised; the build emits e.g.
  * `https://main.vscode-cdn.net/agent-sdk/claude/0.3.168/{sdkTarget}.tgz`
  * and the runtime substitutes `darwin-arm64`, `linux-x64-musl`, etc.
+ *
+ * See `src/vs/platform/agentHost/node/claude/roadmap.md` Phase 15 for
+ * the rationale (macOS Universal compatibility, trust model).
  */
 export interface IAgentSdkProductConfig {
 	readonly version: string;
@@ -83,7 +86,7 @@ export interface IAgentSdkProductConfig {
 /**
  * Configuration for downloading the on-device dictation native runtime (the
  * Foundry Local addon + core libraries) on demand. Produced per platform build
- * and stamped by the build pipeline; consumed by
+ * and stamped by `build/dictation-runtime/produce.ts`; consumed by
  * `foundryLocalRuntime.ts`, which substitutes `{target}` in `urlTemplate`
  * against the host's `<platform>-<arch>` key. Absent in local dev builds, in
  * which case the runtime falls back to the SDK's own `node_modules` payload.
@@ -153,11 +156,6 @@ export interface IProductConfiguration {
 
 	readonly agentSdks?: { readonly [packageId: string]: IAgentSdkProductConfig };
 
-	readonly copilotVersions?: {
-		readonly runtime: string;
-		readonly sdk: string;
-	};
-
 	readonly dictationRuntime?: IDictationRuntimeProductConfig;
 
 	readonly mcpGallery?: {
@@ -178,6 +176,7 @@ export interface IProductConfiguration {
 		readonly name: string;
 		readonly description: string;
 		readonly iconUrl: string;
+		readonly urls?: readonly string[];
 	}>;
 	readonly configBasedExtensionTips?: IStringDictionary<IConfigBasedExtensionTip>;
 	readonly exeBasedExtensionTips?: IStringDictionary<IExeBasedExtensionTip>;

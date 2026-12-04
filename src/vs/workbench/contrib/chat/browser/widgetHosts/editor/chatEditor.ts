@@ -40,12 +40,14 @@ import { IChatService } from '../../../common/chatService/chatService.js';
 import { IChatSessionsService, localChatSessionType } from '../../../common/chatSessionsService.js';
 import { ChatAgentLocation, ChatModeKind, IResolvedNewChatSessionType, SessionTypeSelectionReason } from '../../../common/constants.js';
 import { clearChatEditor } from '../../actions/chatClear.js';
-import { AgentHostSessionInputPills } from '../../agentSessions/agentHost/agentHostSessionInputPills.js';
 import { ChatEditorInput } from './chatEditorInput.js';
 import { ChatWidget } from '../../widget/chatWidget.js';
 import { IChatWidgetViewState, setModelPreservingInputTypedWhileLoading } from '../../chat.js';
 import { getChatSessionType, isUntitledChatSession } from '../../../common/model/chatUri.js';
 import { IChatOpen, IChatOpenDiagnosticsService } from '../../../common/chatOpenDiagnosticsService.js';
+import { revealDshProductChat } from '../../../../dsh/browser/hosts/dshChatHost.js';
+import { IViewsService } from '../../../../../services/views/common/viewsService.js';
+import { IDshSurfaceService } from '../../../../../services/dshSurface/common/dshSurface.js';
 
 export interface IChatEditorOptions extends IEditorOptions {
 	/**
@@ -251,7 +253,6 @@ export class ChatEditor extends AbstractEditorWithViewState<IChatEditorViewState
 			}
 		}));
 		this.widget.render(parent);
-		this._register(scopedInstantiationService.createInstance(AgentHostSessionInputPills, this.widget, 'auto'));
 		this.widget.setVisible(true);
 	}
 
@@ -327,86 +328,13 @@ export class ChatEditor extends AbstractEditorWithViewState<IChatEditorViewState
 		}
 	}
 
-	override async setInput(input: ChatEditorInput, options: IChatEditorOptions | undefined, context: IEditorOpenContext, token: CancellationToken): Promise<void> {
-		// Capture the input draft before the load window opens so text typed
-		// during loading is preserved when the model binds. See #325323.
-		const inputBeforeLoad = this.widget?.getInput() ?? '';
-
-		// Editors restored with the workbench, and new and imported chats, are not opened by the user.
-		const sessionResource = input.sessionResource;
-		const alreadyShown = input.hasResolvedModel;
-		const open = this._openDiagnostics.value = sessionResource && !isUntitledChatSession(sessionResource) && !options?.target && this.layoutService.isRestored()
-			? this.chatOpenDiagnosticsService.startOpen('editor', sessionResource, token, alreadyShown)
-			: undefined;
-
-		try {
-			// Show loading indicator early for non-local sessions to prevent layout shifts
-			const chatSessionType = input.getSessionType();
-			if (chatSessionType !== localChatSessionType) {
-				const loadingMessage = nls.localize('chatEditor.loadingSession', "Loading...");
-				this.showLoadingInChatWidget(loadingMessage);
-			}
-
-			await super.setInput(input, options, context, token);
-			if (token.isCancellationRequested) {
-				this.hideLoadingInChatWidget();
-				return;
-			}
-			open?.mark('selectionHandled');
-			if (!this.widget) {
-				throw new Error('ChatEditor lifecycle issue: no editor widget');
-			}
-
-			const editorModel = await raceCancellationError(input.resolve(token), token);
-
-			if (!editorModel) {
-				throw new Error(`Failed to get model for chat editor. resource: ${input.sessionResource}`);
-			}
-
-			const resolvedType = getChatSessionType(editorModel.model.sessionResource);
-			let isContributedChatSession = false;
-			if (resolvedType !== localChatSessionType) {
-				await raceCancellationError(this.chatSessionsService.canResolveChatSession(resolvedType), token);
-				const contribution = this.chatSessionsService.getChatSessionContribution(resolvedType);
-				if (contribution) {
-					this.widget.lockToCodingAgent(contribution.name, contribution.displayName, contribution.type, contribution.agentHostProviderId);
-					isContributedChatSession = true;
-				} else {
-					this.widget.unlockFromCodingAgent();
-				}
-			} else {
-				this.widget.unlockFromCodingAgent();
-			}
-
-			// Hide loading state before updating model
-			if (chatSessionType !== localChatSessionType) {
-				this.hideLoadingInChatWidget();
-			}
-
-			if (options?.modelInputState) {
-				editorModel.model.inputModel.setState(options.modelInputState);
-			}
-
-			setModelPreservingInputTypedWhileLoading(this.widget, inputBeforeLoad, () => this.updateModel(editorModel.model));
-
-			const viewState = this.loadEditorViewState(input, context);
-			if (viewState) {
-				this._widget.restoreViewState(viewState);
-			}
-
-			if (isContributedChatSession && options?.title?.preferred && input.sessionResource) {
-				this.chatService.setChatSessionTitle(input.sessionResource, options.title.preferred);
-			}
-
-			// The loading indicator is hidden and the input usable; the editor's own progress ends with this call.
-			open?.complete(this.widget.visible && !this._editorContainer?.ownerDocument.hidden);
-		} catch (error) {
-			this.hideLoadingInChatWidget();
-			open?.fail(error);
-			throw error;
-		} finally {
-			open?.end();
-		}
+	override async setInput(_input: ChatEditorInput, _options: IChatEditorOptions | undefined, _context: IEditorOpenContext, _token: CancellationToken): Promise<void> {
+		const viewsService = this.instantiationService.invokeFunction(accessor => accessor.get(IViewsService));
+		const dshSurface = this.instantiationService.invokeFunction(accessor => accessor.get(IDshSurfaceService));
+		await revealDshProductChat(viewsService, dshSurface, true);
+		queueMicrotask(() => {
+			void this.group.closeEditor(this.input);
+		});
 	}
 
 	private updateModel(model: IChatModel): void {

@@ -19,7 +19,6 @@ import { PromptsType } from '../../common/promptSyntax/promptTypes.js';
 import { CustomizationMigration, CustomizationMigrationType, FileCustomizationMigration, FileCustomizationMigrationType, getCustomizationMigrationTargetType, ICustomizationMigrationHint, ICustomizationMigrationService, IMcpServerCustomizationMigrationCandidate, IMcpServerCustomizationMigrationResult, IPluginMarketplaceCustomizationMigrationCandidate, IPluginMarketplaceCustomizationMigrationResult, isConfiguredLocationMigrationCandidate, isPromptFileMigrationCandidate, isUserDataMigrationCandidate, McpServerCustomizationMigration, McpServerCustomizationMigrationFailureReason, MigratableConfiguration, PluginMarketplaceCustomizationMigration, PluginMarketplaceCustomizationMigrationFailureReason } from '../../common/promptSyntax/service/customizationMigrationService.js';
 import { ChatConfiguration } from '../../common/constants.js';
 import { IPromptsService, PromptsStorage } from '../../common/promptSyntax/service/promptsService.js';
-import { IMcpService } from '../../../mcp/common/mcpTypes.js';
 import { parseMarketplaceReferences } from '../../common/plugins/marketplaceReference.js';
 
 export class CustomizationMigrationService extends Disposable implements ICustomizationMigrationService {
@@ -32,7 +31,6 @@ export class CustomizationMigrationService extends Disposable implements ICustom
 		@IPromptsService private readonly promptsService: IPromptsService,
 		@ICustomizationHarnessService private readonly customizationHarnessService: ICustomizationHarnessService,
 		@IConfigurationService private readonly configurationService: IConfigurationService,
-		@IMcpService mcpService: IMcpService,
 	) {
 		super();
 		const marketplaceProviderListeners = this._register(new DisposableStore());
@@ -51,7 +49,6 @@ export class CustomizationMigrationService extends Disposable implements ICustom
 			promptsService.onDidChangeSkills,
 			customizationHarnessService.onDidChangeCustomAgents,
 			Event.fromObservableLight(customizationHarnessService.availableHarnesses),
-			Event.fromObservableLight(mcpService.servers),
 			Event.filter(configurationService.onDidChangeConfiguration, event => event.affectsConfiguration(ChatConfiguration.PluginMarketplaces)),
 			this.onDidChangePluginMarketplaces,
 		);

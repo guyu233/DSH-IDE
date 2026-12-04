@@ -12,7 +12,6 @@ import { Categories } from '../../../../../platform/action/common/actionCommonCa
 import { Action2, registerAction2 } from '../../../../../platform/actions/common/actions.js';
 import { IInstantiationService } from '../../../../../platform/instantiation/common/instantiation.js';
 import { IEditorService } from '../../../../services/editor/common/editorService.js';
-import { IAgentSessionsService } from '../agentSessions/agentSessionsService.js';
 import { ChatContextKeys } from '../../common/actions/chatContextKeys.js';
 import { IChatService } from '../../common/chatService/chatService.js';
 import { ILanguageModelsService } from '../../common/languageModels.js';
@@ -25,10 +24,7 @@ import { IAgentConnection } from '../../../../../platform/chatContracts/common/a
 import { IAgentHostConnectionsService } from '../../../../../platform/chatContracts/common/agentHostConnectionsService.js';
 import { AGENT_HOST_ENABLED_CONTEXT_KEY } from '../../../../../platform/chatContracts/common/agentHostEnablementService.js';
 import { StateComponents } from '../../../../../platform/chatContracts/common/state/sessionState.js';
-import { AgentHostSandboxNotification } from '../agentSessions/agentHost/agentHostSandboxNotification.js';
-import { IChatInputNotificationService } from '../widget/input/chatInputNotificationService.js';
 import { IDialogService } from '../../../../../platform/dialogs/common/dialogs.js';
-import { IQuickInputService, IQuickPickItem } from '../../../../../platform/quickinput/common/quickInput.js';
 
 function uriReplacer(_key: string, value: unknown): unknown {
 	if (URI.isUri(value)) {
@@ -124,40 +120,12 @@ export class ManageTrustedCAAction extends Action2 {
 
 type CertificateOperation = 'install' | 'rotate' | 'remove';
 
-async function runSandboxCertificateCommand(accessor: ServicesAccessor, operation?: CertificateOperation): Promise<void> {
-	const dialogService = accessor.get(IDialogService);
-	const connectionsService = accessor.get(IAgentHostConnectionsService);
-	const notificationService = accessor.get(IChatInputNotificationService);
-	const sessionResource = accessor.get(IChatWidgetService).lastFocusedWidget?.viewModel?.sessionResource;
-	if (!sessionResource || !connectionsService.resolveSessionResource(sessionResource)
-		|| !AgentHostSandboxNotification.hasCertificateController(sessionResource, notificationService)) {
-		await dialogService.info(localize('agentHost.sandboxCertificate.noAgentHost', "No agent host detected."));
-		return;
-	}
-	if (!operation) {
-		const selected = await accessor.get(IQuickInputService).pick<IQuickPickItem & { operation: CertificateOperation }>([
-			{ label: localize('agentHost.sandboxCertificate.installChoice', "Install"), description: localize('agentHost.sandboxCertificate.installDescription', "Trust the sandbox CA"), operation: 'install' },
-			{ label: localize('agentHost.sandboxCertificate.rotateChoice', "Rotate"), description: localize('agentHost.sandboxCertificate.rotateDescription', "Replace and trust the sandbox CA"), operation: 'rotate' },
-			{ label: localize('agentHost.sandboxCertificate.removeChoice', "Remove"), description: localize('agentHost.sandboxCertificate.removeDescription', "Remove OS trust; keep the certificate"), operation: 'remove' },
-		], {
-			title: localize('agentHost.sandboxCertificate.manageTitle', "Manage Trusted CA"),
-			placeHolder: localize('agentHost.sandboxCertificate.managePlaceholder', "Select an action for this chat's agent host"),
-		});
-		if (!selected) {
-			return;
-		}
-		operation = selected.operation;
-	}
-	const handled = !!connectionsService.resolveSessionResource(sessionResource)
-		&& await AgentHostSandboxNotification.tryRunCertificateOperation(sessionResource, notificationService, operation);
-	if (!handled) {
-		await dialogService.info(localize('agentHost.sandboxCertificate.noAgentHost', "No agent host detected."));
-	}
+async function runSandboxCertificateCommand(accessor: ServicesAccessor, _operation?: CertificateOperation): Promise<void> {
+	await accessor.get(IDialogService).info(localize('agentHost.sandboxCertificate.noAgentHost', "No agent host detected."));
 }
 
 function formatChatModelReferenceInspection(accessor: ServicesAccessor): string {
 	const chatService = accessor.get(IChatService);
-	const agentSessionsService = accessor.get(IAgentSessionsService);
 	const debugInfo = chatService.getChatModelReferenceDebugInfo();
 	const referencedModels = debugInfo.models.filter(model => model.referenceCount > 0);
 	const pendingEditModels = debugInfo.models.filter(model => model.hasPendingEdits);
@@ -178,14 +146,11 @@ function formatChatModelReferenceInspection(accessor: ServicesAccessor): string 
 
 	for (const model of debugInfo.models) {
 		const liveModel = chatService.getSession(model.sessionResource);
-		const agentSession = agentSessionsService.getSession(model.sessionResource);
-		const archived = agentSession ? agentSession.isArchived() : 'unknown';
 		const age = liveModel ? fromNow(liveModel.timing.created, true, true, true) : 'unknown';
 
 		output += `## ${model.title || '(untitled)'}\n\n`;
 		output += `- Session: ${model.sessionResource.toString()}\n`;
 		output += `- Created by: ${model.createdBy}\n`;
-		output += `- Archived: ${archived}\n`;
 		output += `- Age: ${age}\n`;
 		output += `- Initial location: ${model.initialLocation}\n`;
 		output += `- Imported: ${model.isImported}\n`;

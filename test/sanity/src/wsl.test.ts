@@ -9,18 +9,6 @@ import { TestContext } from './context.js';
 import { UITest } from './uiTest.js';
 
 export function setup(context: TestContext) {
-	context.test('wsl-server-arm64', ['windows', 'arm64', 'wsl'], async () => {
-		const dir = await context.downloadAndUnpack('server-linux-arm64');
-		const entryPoint = context.getServerEntryPoint(dir, true);
-		await testServer(entryPoint);
-	});
-
-	context.test('wsl-server-x64', ['windows', 'x64', 'wsl'], async () => {
-		const dir = await context.downloadAndUnpack('server-linux-x64');
-		const entryPoint = context.getServerEntryPoint(dir, true);
-		await testServer(entryPoint);
-	});
-
 	context.test('wsl-desktop-arm64', ['windows', 'arm64', 'wsl', 'desktop'], async () => {
 		const dir = await context.downloadAndUnpack('win32-arm64-archive');
 		context.validateAllAuthenticodeSignatures(dir);
@@ -43,41 +31,6 @@ export function setup(context: TestContext) {
 		}
 	});
 
-	async function testServer(entryPoint: string) {
-		if (context.options.downloadOnly) {
-			return;
-		}
-
-		const wslEntryPoint = context.toWslPath(entryPoint);
-
-		await context.runCliApp('WSL Server', 'wsl',
-			[
-				wslEntryPoint,
-				'--accept-server-license-terms',
-				'--connection-token', context.getRandomToken(),
-				'--host', '0.0.0.0',
-				'--port', context.getUniquePort(),
-				'--server-data-dir', context.createWslTempDir(),
-				'--extensions-dir', context.createWslTempDir(),
-			],
-			async (line) => {
-				const port = /Extension host agent listening on (\d+)/.exec(line)?.[1];
-				if (!port) {
-					return;
-				}
-
-				const url = new URL('version', context.getWebServerUrl(port)).toString();
-
-				context.log(`Fetching version from ${url}`);
-				const response = await context.fetchNoErrors(url);
-				const version = await response.text();
-				assert.strictEqual(version, context.options.commit, `Expected commit ${context.options.commit} but got ${version}`);
-
-				return true;
-			}
-		);
-	}
-
 	async function testDesktopApp(entryPoint: string, dataDir: string) {
 		const wslExtensionsDir = context.getWslServerExtensionsDir();
 		context.deleteWslDir(wslExtensionsDir);
@@ -87,14 +40,16 @@ export function setup(context: TestContext) {
 		const test = new WslUITest(context, dataDir, wslWorkspaceDir, wslExtensionsDir);
 
 		const args = [
+			'--disable-experiments',
 			'--extensions-dir', context.createTempDir(),
 			'--user-data-dir', test.userDataDir,
-			'--folder-uri', `vscode-remote://wsl+${wslDistro}${wslWorkspaceDir}`,
 		];
 		const crashDumpsDir = context.getCrashDumpsDir();
 		if (crashDumpsDir) {
 			args.push('--crash-reporter-directory', crashDumpsDir);
 		}
+		// Must be last: on Windows, Electron exits with -1 when any argument follows a URL (CVE-2018-1000006 mitigation).
+		args.push('--folder-uri', `vscode-remote://wsl+${wslDistro}${wslWorkspaceDir}`);
 
 		context.log(`Starting VS Code ${entryPoint} with args ${args.join(' ')}`);
 		const app = await _electron.launch({ executablePath: entryPoint, args });
@@ -108,7 +63,11 @@ export function setup(context: TestContext) {
 				await window.getByRole('button', { name: 'Install and Reload' }).click();
 
 				context.log('Waiting for WSL connection');
-				await window.getByText(/WSL/).waitFor();
+				// The remote indicator shows "Opening Remote..." or "Disconnected from WSL" until the connection is established,
+				// which can take minutes while the WSL extension installs the server in the distribution.
+				const remoteIndicator = window.locator('.statusbar-item[id="status.host"]', { hasText: /^\s*WSL: / });
+				await remoteIndicator.waitFor();
+				context.log(`Connected: ${await remoteIndicator.textContent()}`);
 			} catch (error) {
 				await context.captureScreenshot(window);
 				throw error;

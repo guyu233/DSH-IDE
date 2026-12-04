@@ -17,10 +17,8 @@ import { ICommandService } from '../../../../platform/commands/common/commands.j
 import { ContextKeyExpr, IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
 import { SyncDescriptor } from '../../../../platform/instantiation/common/descriptors.js';
 import { ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
-import { ILogService } from '../../../../platform/log/common/log.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import { AccessibilityVerbositySettingId } from '../../accessibility/browser/accessibilityConfiguration.js';
-import { IMcpWorkbenchService } from '../../mcp/common/mcpTypes.js';
 import { EditorPaneDescriptor, IEditorPaneRegistry } from '../../../browser/editor.js';
 import { IWorkbenchContribution } from '../../../common/contributions.js';
 import { EditorExtensions } from '../../../common/editor.js';
@@ -243,8 +241,6 @@ export class ChatPetCustomizationAchievementContribution extends Disposable impl
 		@IChatPetService private readonly chatPetService: IChatPetService,
 		@IAICustomizationItemsModel private readonly customizationItemsModel: IAICustomizationItemsModel,
 		@ICustomizationHarnessService private readonly customizationHarnessService: ICustomizationHarnessService,
-		@IMcpWorkbenchService private readonly mcpWorkbenchService: IMcpWorkbenchService,
-		@ILogService private readonly logService: ILogService,
 	) {
 		super();
 
@@ -254,7 +250,6 @@ export class ChatPetCustomizationAchievementContribution extends Disposable impl
 			}
 			this.observationInitializationStarted = true;
 			void this.initializeCustomizationObservation();
-			void this.initializeMcpObservation();
 		}));
 	}
 
@@ -329,40 +324,12 @@ export class ChatPetCustomizationAchievementContribution extends Disposable impl
 		this.customizationBaselineReady = true;
 		return true;
 	}
-
-	private async initializeMcpObservation(): Promise<void> {
-		try {
-			await this.mcpWorkbenchService.queryLocal();
-		} catch (error) {
-			this.logService.error('[ChatPetCustomizationAchievementContribution] Failed to establish the MCP server baseline', error);
-			return;
-		}
-		if (this._store.isDisposed) {
-			return;
-		}
-
-		let observedServerIds = getMcpServerIds(this.mcpWorkbenchService);
-		this._register(this.mcpWorkbenchService.onChange(() => {
-			const currentServerIds = getMcpServerIds(this.mcpWorkbenchService);
-			const serverAdded = hasAddedId(currentServerIds, observedServerIds);
-			observedServerIds = currentServerIds;
-			if (this.chatPetService.enabled.get()
-				&& serverAdded
-				&& !this.chatPetService.unlockedAchievements.get().includes(ChatPetAchievementIds.McpServerPresent)) {
-				this.chatPetService.unlockAchievement(ChatPetAchievementIds.McpServerPresent);
-			}
-		}));
-	}
 }
 
 function getUserCustomizationIds(items: readonly IAICustomizationListItem[]): Set<string> {
 	return new Set(items
 		.filter(item => isUserAuthoredChatPetCustomization(item.source, item.isBuiltin))
 		.map(item => item.id));
-}
-
-function getMcpServerIds(mcpWorkbenchService: IMcpWorkbenchService): Set<string> {
-	return new Set(mcpWorkbenchService.local.map(server => server.id));
 }
 
 function hasAddedId(currentIds: ReadonlySet<string>, previousIds: ReadonlySet<string>): boolean {

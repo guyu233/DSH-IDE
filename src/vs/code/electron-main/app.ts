@@ -63,9 +63,13 @@ import { IKeyboardLayoutMainService, KeyboardLayoutMainService } from '../../pla
 import { ILaunchMainService, LaunchMainService } from '../../platform/launch/electron-main/launchMainService.js';
 import { ILifecycleMainService, LifecycleMainPhase, ShutdownReason } from '../../platform/lifecycle/electron-main/lifecycleMainService.js';
 import { ILoggerService, ILogService } from '../../platform/log/common/log.js';
+import { DSH_CHANNEL_NAME, IDshMainService } from '../../platform/dsh/common/dshProtocol.js';
+import { DshMainService } from '../../platform/dsh/electron-main/dshMainService.js';
 import { IMenubarMainService, MenubarMainService } from '../../platform/menubar/electron-main/menubarMainService.js';
 import type { IOSProxyConfig } from '../../platform/native/common/native.js';
 import { INativeHostMainService, NativeHostMainService } from '../../platform/native/electron-main/nativeHostMainService.js';
+import { ONBOARDING_TRYOUT_CHANNEL } from '../../platform/onboarding/common/onboardingTryoutHandoff.js';
+import { OnboardingTryoutHandoff } from '../../platform/onboarding/electron-main/onboardingTryoutHandoff.js';
 import { GlobalKeybindingsMainService, IGlobalKeybindingsMainService } from '../../platform/globalKeybindings/electron-main/globalKeybindingsMainService.js';
 import { GPUProcessTelemetry } from '../../platform/gpu/electron-main/gpuProcessTelemetry.js';
 import { IMeteredConnectionService } from '../../platform/meteredConnection/common/meteredConnection.js';
@@ -91,6 +95,8 @@ import { DarwinUpdateService } from '../../platform/update/electron-main/updateS
 import { LinuxUpdateService } from '../../platform/update/electron-main/updateService.linux.js';
 import { SnapUpdateService } from '../../platform/update/electron-main/updateService.snap.js';
 import { Win32UpdateService } from '../../platform/update/electron-main/updateService.win32.js';
+import { UnattendedRestartScheduler } from '../../platform/update/electron-main/unattendedRestartScheduler.js';
+import { IUnattendedRestartReadinessProvider, UnattendedRestartChannelName } from '../../platform/lifecycle/common/unattendedRestart.js';
 import { isInnoSetupInstall } from '../../platform/update/electron-main/win32UpdateType.js';
 import { IOpenURLOptions, IURLService } from '../../platform/url/common/url.js';
 import { URLHandlerChannelClient, URLHandlerRouter } from '../../platform/url/common/urlIpc.js';
@@ -98,11 +104,15 @@ import { NativeURLService } from '../../platform/url/common/urlService.js';
 import { ElectronURLListener } from '../../platform/url/electron-main/electronUrlListener.js';
 import { IWebviewManagerService } from '../../platform/webview/common/webviewManagerService.js';
 import { WebviewMainService } from '../../platform/webview/electron-main/webviewMainService.js';
-import { isFolderToOpen, isWorkspaceToOpen, IWindowOpenable } from '../../platform/window/common/window.js';
-import { getAllWindowsExcludingOffscreen, IWindowsMainService, OpenContext } from '../../platform/windows/electron-main/windows.js';
+import { DSH_BOOT_CHANNEL, DSH_ENDPOINT_CHANNEL, DSH_LAUNCH_CHANNEL } from '../../platform/dsh/common/dshProtocol.js';
+import { refuseAgentsWindow } from '../../platform/dsh/common/dshProductGuards.js';
+import { dshOrigin } from '../../platform/dsh/electron-main/dshOrigin.js';
+import { dshLink } from '../../platform/dsh/electron-main/dshLink.js';
+import { ChatSessionToOpen, extractChatSessionToOpen, isFolderToOpen, isWorkspaceToOpen, IWindowOpenable, parseExternalAgentsWindowNewSessionLinkUri } from '../../platform/window/common/window.js';
+import { FolderLocationsMainService, IFolderLocationsMainService } from '../../platform/windows/electron-main/folderLocationsMainService.js';
+import { getAllWindowsExcludingOffscreen, isHiddenWindowMode, IWindowsMainService, OpenContext } from '../../platform/windows/electron-main/windows.js';
 import { ICodeWindow } from '../../platform/window/electron-main/window.js';
 import { WindowsMainService } from '../../platform/windows/electron-main/windowsMainService.js';
-import { findWindowOnWorkspaceOrFolder } from '../../platform/windows/electron-main/windowsFinder.js';
 import { ActiveWindowManager } from '../../platform/windows/node/windowTracker.js';
 import { hasWorkspaceFileExtension } from '../../platform/workspace/common/workspace.js';
 import { IWorkspacesService } from '../../platform/workspaces/common/workspaces.js';
@@ -121,7 +131,6 @@ import { ExtensionsScannerService } from '../../platform/extensionManagement/nod
 import { UserDataProfilesHandler } from '../../platform/userDataProfile/electron-main/userDataProfilesHandler.js';
 import { ProfileStorageChangesListenerChannel } from '../../platform/userDataProfile/electron-main/userDataProfileStorageIpc.js';
 import { Promises, RunOnceScheduler, runWhenGlobalIdle } from '../../base/common/async.js';
-import { CancellationToken } from '../../base/common/cancellation.js';
 import { resolveMachineId, resolveSqmId, resolveDevDeviceId, validateDevDeviceId } from '../../platform/telemetry/electron-main/telemetryUtils.js';
 import { ExtensionsProfileScannerService } from '../../platform/extensionManagement/node/extensionsProfileScannerService.js';
 import { LoggerChannel } from '../../platform/log/electron-main/logIpc.js';
@@ -133,17 +142,13 @@ import { ILocalPtyService, LocalReconnectConstants, TerminalIpcChannels, Termina
 import { createLocalPtyChannel } from '../../platform/terminal/common/localPtyChannel.js';
 import { ElectronPtyHostStarter } from '../../platform/terminal/electron-main/electronPtyHostStarter.js';
 import { PtyHostService } from '../../platform/terminal/node/ptyHostService.js';
+import { parseExternalOpenSessionLinkUri } from '../../platform/chatContracts/common/openSessionLink.js';
 import { NODE_REMOTE_RESOURCE_CHANNEL_NAME, NODE_REMOTE_RESOURCE_IPC_METHOD_NAME, NodeRemoteResourceResponse, NodeRemoteResourceRouter } from '../../platform/remote/common/electronRemoteResources.js';
 import { Lazy } from '../../base/common/lazy.js';
 import { IAuxiliaryWindowsMainService } from '../../platform/auxiliaryWindow/electron-main/auxiliaryWindows.js';
 import { AuxiliaryWindowsMainService } from '../../platform/auxiliaryWindow/electron-main/auxiliaryWindowsMainService.js';
 import { normalizeNFC } from '../../base/common/normalization.js';
 import { ICSSDevelopmentService, CSSDevelopmentService } from '../../platform/cssDev/node/cssDevService.js';
-import { INativeMcpDiscoveryHelperService, NativeMcpDiscoveryHelperChannelName } from '../../platform/mcp/common/nativeMcpDiscoveryHelper.js';
-import { NativeMcpDiscoveryHelperService } from '../../platform/mcp/node/nativeMcpDiscoveryHelperService.js';
-import { IMcpGatewayService, McpGatewayChannelName } from '../../platform/mcp/common/mcpGateway.js';
-import { McpGatewayService } from '../../platform/mcp/node/mcpGatewayService.js';
-import { McpGatewayChannel } from '../../platform/mcp/node/mcpGatewayChannel.js';
 import { IWebContentExtractorService } from '../../platform/webContentExtractor/common/webContentExtractor.js';
 import { NativeWebContentExtractorService } from '../../platform/webContentExtractor/electron-main/webContentExtractorService.js';
 import { AgentNetworkFilterService, IAgentNetworkFilterService } from '../../platform/networkFilter/common/networkFilterService.js';
@@ -151,14 +156,6 @@ import { ITerminalSandboxService, NullTerminalSandboxService } from '../../platf
 import ErrorTelemetry from '../../platform/telemetry/electron-main/errorTelemetry.js';
 import { IProtocolMainService } from '../../platform/protocol/electron-main/protocol.js';
 import { createRemoteResourceRequestHandler } from '../../platform/protocol/electron-main/remoteResourceProtocol.js';
-import { DshIdeChannel, type DshIdeLauncher } from '../../platform/dshClient/ide/main/dshIdeChannel.js';
-import { DSH_IDE_COOKIE_ENV, DSH_IDE_ENDPOINT_ENV, DSH_IDE_LAUNCH_URL_ENV, DSH_IDE_ENDPOINT_FILE_ENV, DSH_IDE_SESSION_ENV, DSH_IDE_COMPOSER_ENV } from '../../platform/dshClient/common/env.js';
-import { readFile as readFileText } from 'node:fs/promises';
-import { DshIdeTransport, authenticateHost } from '../../platform/dshClient/ide/transport/dshIdeTransport.js';
-import { DshIdeLaunchListener } from '../../platform/dshClient/ide/transport/dshIdeLaunchListener.js';
-import { createDshIdeBackendFromEnv, defaultDshIdeEndpointFile } from '../../platform/dshClient/ide/main/dshIdeBackendFactory.js';
-import { DshIdeViewService } from '../../platform/dshClient/ide/main/ide-view-service.js';
-import { DSH_IDE_CHANNEL } from '../../platform/dshClient/protocol/dshIdeProtocol.js';
 import { logNodeCompileCacheStatus, markNodeCompileCacheReady, waitForNodeCompileCacheReady } from '../../base/node/nodeCompileCache.js';
 
 type OSProxyConfigEvent = {
@@ -261,6 +258,8 @@ export class CodeApplication extends Disposable {
 			isMainFrame && requestingUrl === 'about:blank' && !!(webContents && this.auxiliaryWindowsMainService?.getWindowByWebContents(webContents));
 		const isRequestFromWindow = (webContents: Electron.WebContents | null, requestingUrl: string | undefined, isMainFrame: boolean) =>
 			isUrlFromWindow(requestingUrl) || isUrlFromAuxiliaryWindow(webContents, requestingUrl, isMainFrame);
+		const isWindowManagedFullscreen = (webContents: Electron.WebContents | null, permission: string) =>
+			permission === 'fullscreen' && !!webContents && !!this.windowsMainService?.getWindowByWebContents(webContents);
 
 		const alwaysAllowedPermissions = new Set(['pointerLock', 'notifications']);
 
@@ -284,7 +283,7 @@ export class CodeApplication extends Disposable {
 
 		session.defaultSession.setPermissionRequestHandler((webContents, permission, callback, details) => {
 			if (isUrlFromWebview(details.requestingUrl)) {
-				return callback(allowedPermissionsInWebview.has(permission));
+				return callback(allowedPermissionsInWebview.has(permission) || isWindowManagedFullscreen(webContents, permission));
 			}
 			if (isRequestFromWindow(webContents, details.requestingUrl, details.isMainFrame)) {
 				return callback(allowedPermissionsInCore.has(permission));
@@ -294,7 +293,7 @@ export class CodeApplication extends Disposable {
 
 		session.defaultSession.setPermissionCheckHandler((webContents, permission, _origin, details) => {
 			if (isUrlFromWebview(details.requestingUrl)) {
-				return allowedPermissionsInWebview.has(permission);
+				return allowedPermissionsInWebview.has(permission) || isWindowManagedFullscreen(webContents, permission);
 			}
 			if (isRequestFromWindow(webContents, details.requestingUrl, details.isMainFrame)) {
 				return allowedPermissionsInCore.has(permission);
@@ -564,8 +563,10 @@ export class CodeApplication extends Disposable {
 		app.on('activate', async (event, hasVisibleWindows) => {
 			this.logService.trace('app#activate');
 
-			// Mac only event: open new window when we get activated
-			if (!hasVisibleWindows) {
+			// Mac only event: open new window when we get activated.
+			// Hidden windows never count as visible, and a new window
+			// would inherit the extension test arguments.
+			if (!hasVisibleWindows && !isHiddenWindowMode(this.environmentMainService)) {
 				await this.windowsMainService?.openEmptyWindow({ context: OpenContext.DOCK });
 			}
 		});
@@ -598,7 +599,7 @@ export class CodeApplication extends Disposable {
 			// For all other URLs, delegate to the OS.
 			contents.setWindowOpenHandler(details => {
 
-				// about:blank windows can open as window witho our default options
+				// about:blank windows can open with our default options
 				if (details.url === 'about:blank') {
 					this.logService.trace('[aux window] webContents#setWindowOpenHandler: Allowing auxiliary window to open on about:blank');
 
@@ -696,12 +697,28 @@ export class CodeApplication extends Disposable {
 			}
 		});
 
+		validatedIpcMain.handle(DSH_BOOT_CHANNEL, async () => dshOrigin.boot());
+		validatedIpcMain.handle(DSH_LAUNCH_CHANNEL, async (_event, workspacePath?: unknown) => {
+			const path = typeof workspacePath === 'string' && workspacePath.trim().length > 0
+				? workspacePath.trim()
+				: undefined;
+			return dshLink.launch(path);
+		});
+		// Broadcast endpoint reachability (never the ticket) so surfaces can auto-retry.
+		this._register(dshLink.onDidChangeEndpoint(endpoint => {
+			this.windowsMainService?.sendToAll(DSH_ENDPOINT_CHANNEL, { reachable: endpoint !== undefined });
+		}));
+		Event.once(this.lifecycleMainService.onWillShutdown)(() => {
+			dshOrigin.dispose();
+			dshLink.dispose();
+		});
+
 		//#endregion
 	}
 
 	async startup(): Promise<void> {
 		mark('code/willStartCodeApplication');
-		this.logService.debug('Starting VS Code');
+		this.logService.debug('Starting DSH-IDE');
 		this.logService.debug(`from: ${this.environmentMainService.appRoot}`);
 		this.logService.debug('args:', this.environmentMainService.args);
 		logNodeCompileCacheStatus(message => this.logService.info(message));
@@ -709,9 +726,13 @@ export class CodeApplication extends Disposable {
 		// Associate the program with the app user model id so that Windows
 		// matches it with pinned taskbar shortcuts. Use a distinct id in
 		// portable mode to not interfere with a regularly installed version.
+		//
+		// DSH 桌面端的任务栏 Appid 是 `com.deepseek.dsh`（product.json 里
+		// `win32AppUserModelId` 必须写成同一个值），IDE 用同一个 id 才会合并。
 		const win32AppUserModelId = this.productService.win32AppUserModelId;
 		if (isWindows && win32AppUserModelId) {
 			app.setAppUserModelId(this.environmentMainService.isPortable ? `${win32AppUserModelId}.Portable` : win32AppUserModelId);
+			this.logService.info(`[DSH] AppUserModelID = ${win32AppUserModelId}`);
 		}
 
 		// Fix native tabs on macOS 10.13
@@ -761,6 +782,13 @@ export class CodeApplication extends Disposable {
 		// Error telemetry
 		appInstantiationService.invokeFunction(accessor => this._register(new ErrorTelemetry(accessor.get(ILogService), accessor.get(ITelemetryService))));
 
+		// Agent Host
+		// Always instantiate the starter + manager. They are cheap (the
+		// constructors only register an IPC listener and emitters) and the agent
+		// host utility process is spawned lazily on the first window connection
+		// request. The renderer only requests a connection when the runtime is
+		// available and AI features are enabled there, which the main process
+		// cannot fully observe.
 		// Metered connection telemetry
 		appInstantiationService.invokeFunction(accessor => {
 			(accessor.get(IMeteredConnectionService) as MeteredConnectionMainService).setTelemetryService(accessor.get(ITelemetryService));
@@ -795,6 +823,13 @@ export class CodeApplication extends Disposable {
 
 		// Post Open Windows Tasks
 		this.afterWindowOpen(appInstantiationService);
+
+		// Restart to apply updates while the screen is locked
+		this._register(appInstantiationService.createInstance(UnattendedRestartScheduler, {
+			getWindowReadiness: window => ProxyChannel.toService<IUnattendedRestartReadinessProvider>(
+				mainProcessElectronServer.getChannel(UnattendedRestartChannelName, client => client.ctx === `window:${window.id}`)
+			).canRestartUnattended()
+		}));
 
 		const isGeneratingNodeCompileCache = process.env['VSCODE_GENERATE_NODE_COMPILE_CACHE'] === '1';
 		const shouldStartCriticalNodeProcesses = isGeneratingNodeCompileCache || process.env['VSCODE_MEASURE_NODE_COMPILE_CACHE'] === '1';
@@ -839,7 +874,7 @@ export class CodeApplication extends Disposable {
 		const dialogMainService = accessor.get(IDialogMainService);
 		const protocolMainService = accessor.get(IProtocolMainService);
 
-		// Install URL handlers that deal with protocl URLs either
+		// Install URL handlers that deal with protocol URLs either
 		// from this process by opening windows and/or by forwarding
 		// the URLs into a window process to be handled there.
 
@@ -911,6 +946,7 @@ export class CodeApplication extends Disposable {
 		});
 
 		const openables: IWindowOpenable[] = [];
+		const openableChatSessions: (ChatSessionToOpen | undefined)[] = [];
 		const urls: IProtocolUrl[] = [];
 
 		for (const protocolUrl of protocolUrls) {
@@ -918,7 +954,10 @@ export class CodeApplication extends Disposable {
 				continue; // invalid
 			}
 
-			const windowOpenable = this.getWindowOpenableFromProtocolUrl(protocolUrl.uri);
+			// A chat session parameter targets the window that opens, not the openable itself
+			const { uri: openableUri, chatSessionToOpen } = extractChatSessionToOpen(protocolUrl.uri);
+
+			const windowOpenable = this.getWindowOpenableFromProtocolUrl(openableUri);
 			if (windowOpenable) {
 				if (await this.shouldBlockOpenable(windowOpenable, windowsMainService, dialogMainService)) {
 					this.logService.trace('app#resolveInitialProtocolUrls() protocol url was blocked:', protocolUrl.uri.toString(true));
@@ -928,6 +967,7 @@ export class CodeApplication extends Disposable {
 					this.logService.trace('app#resolveInitialProtocolUrls() protocol url will be handled as window to open:', protocolUrl.uri.toString(true), windowOpenable);
 
 					openables.push(windowOpenable); // handled as window to open
+					openableChatSessions.push(chatSessionToOpen);
 				}
 			} else {
 				this.logService.trace('app#resolveInitialProtocolUrls() protocol url will be passed to active window for handling:', protocolUrl.uri.toString(true));
@@ -936,7 +976,11 @@ export class CodeApplication extends Disposable {
 			}
 		}
 
-		return { urls, openables };
+		return {
+			urls,
+			openables,
+			chatSessionToOpen: openables.length === 1 ? openableChatSessions[0] : undefined
+		};
 	}
 
 	private async shouldBlockOpenable(openable: IWindowOpenable, windowsMainService: IWindowsMainService, dialogMainService: IDialogMainService): Promise<boolean> {
@@ -1065,6 +1109,13 @@ export class CodeApplication extends Disposable {
 	private async handleProtocolUrl(windowsMainService: IWindowsMainService, dialogMainService: IDialogMainService, urlService: IURLService, uri: URI, options?: IOpenURLOptions): Promise<boolean> {
 		this.logService.trace('app#handleProtocolUrl():', uri.toString(true), options);
 
+		// Product guard: Agents window is not a DSH-IDE surface (see dshProductGuards).
+		if ((parseExternalOpenSessionLinkUri(uri, this.productService.urlProtocol)
+			|| parseExternalAgentsWindowNewSessionLinkUri(uri, this.productService.urlProtocol))
+			&& refuseAgentsWindow(this.logService, 'app#handleProtocolUrl')) {
+			return false;
+		}
+
 		// Support 'workspace' URLs (https://github.com/microsoft/vscode/issues/124263)
 		if (uri.scheme === this.productService.urlProtocol && uri.path === 'workspace') {
 			uri = uri.with({
@@ -1105,13 +1156,12 @@ export class CodeApplication extends Disposable {
 			this.environmentMainService.continueOn = continueOn ?? undefined;
 		}
 
-		// Extract session parameter to open a specific chat session in the target window
-		const session = params.get('session');
-		if (session !== null) {
-			this.logService.trace(`app#handleProtocolUrl() found 'session' as parameter:`, uri.toString(true));
+		// Extract chat session parameters to open a specific chat session in the target window
+		const { uri: uriWithoutChatSession, chatSessionToOpen } = extractChatSessionToOpen(uri);
+		if (uriWithoutChatSession !== uri) {
+			this.logService.trace(`app#handleProtocolUrl() found chat session parameter:`, uri.toString(true));
 
-			params.delete('session');
-			uri = uri.with({ query: params.toString() });
+			uri = uriWithoutChatSession;
 		}
 
 		// Check if the protocol URL is a window openable to open...
@@ -1129,16 +1179,12 @@ export class CodeApplication extends Disposable {
 					cli: { ...this.environmentMainService.args },
 					urisToOpen: [windowOpenableFromProtocolUrl],
 					forceNewWindow: shouldOpenInNewWindow,
-					gotoLineMode: true
+					gotoLineMode: true,
+					chatSessionToOpen
 					// remoteAuthority: will be determined based on windowOpenableFromProtocolUrl
 				})).at(0);
 
 				window?.focus(); // this should help ensuring that the right window gets focus when multiple are opened
-
-				// Open chat session in the target window if requested
-				if (window && session) {
-					window.sendWhenReady('vscode:openChatSession', CancellationToken.None, session);
-				}
 
 				return true;
 			}
@@ -1215,6 +1261,7 @@ export class CodeApplication extends Disposable {
 
 		// Windows
 		services.set(IWindowsMainService, new SyncDescriptor(WindowsMainService, [machineId, sqmId, devDeviceId, this.userEnv], false));
+		services.set(IFolderLocationsMainService, new SyncDescriptor(FolderLocationsMainService, undefined, true));
 		services.set(IAuxiliaryWindowsMainService, new SyncDescriptor(AuxiliaryWindowsMainService, undefined, false));
 
 		// Dialogs
@@ -1247,6 +1294,9 @@ export class CodeApplication extends Disposable {
 		// Metered Connection
 		const meteredConnectionService = new MeteredConnectionMainService(this.configurationService);
 		services.set(IMeteredConnectionService, meteredConnectionService);
+
+		// DSH: the one AI backend this build talks to (the Host that runs this window)
+		services.set(IDshMainService, new SyncDescriptor(DshMainService, undefined, false /* proxied to other processes */));
 
 		// Web Contents Extractor
 		services.set(ITerminalSandboxService, new SyncDescriptor(NullTerminalSandboxService));
@@ -1328,13 +1378,6 @@ export class CodeApplication extends Disposable {
 		// Proxy Auth
 		services.set(IProxyAuthService, new SyncDescriptor(ProxyAuthService));
 
-		// MCP
-		services.set(INativeMcpDiscoveryHelperService, new SyncDescriptor(NativeMcpDiscoveryHelperService, [
-			process.env,
-			() => this.resolveShellEnvironment(this.environmentMainService.args, process.env, false),
-		]));
-		services.set(IMcpGatewayService, new SyncDescriptor(McpGatewayService));
-
 		// Dev Only: CSS service (for ESM)
 		services.set(ICSSDevelopmentService, new SyncDescriptor(CSSDevelopmentService, undefined, true));
 
@@ -1358,6 +1401,10 @@ export class CodeApplication extends Disposable {
 
 		const launchChannel = ProxyChannel.fromService(accessor.get(ILaunchMainService), disposables, { disableMarshalling: true });
 		this.mainProcessNodeIpcServer.registerChannel('launch', launchChannel);
+
+		// DSH: renderer-facing transport to the Host that owns this window
+		const dshChannel = ProxyChannel.fromService(accessor.get(IDshMainService), disposables);
+		mainProcessElectronServer.registerChannel(DSH_CHANNEL_NAME, dshChannel);
 
 		const diagnosticsChannel = ProxyChannel.fromService(accessor.get(IDiagnosticsMainService), disposables, { disableMarshalling: true });
 		this.mainProcessNodeIpcServer.registerChannel('diagnostics', diagnosticsChannel);
@@ -1438,6 +1485,9 @@ export class CodeApplication extends Disposable {
 		mainProcessElectronServer.registerChannel('nativeHost', nativeHostChannel);
 		sharedProcessClient.then(client => client.registerChannel('nativeHost', nativeHostChannel));
 
+		const tryoutHandoff = disposables.add(accessor.get(IInstantiationService).createInstance(OnboardingTryoutHandoff));
+		mainProcessElectronServer.registerChannel(ONBOARDING_TRYOUT_CHANNEL, ProxyChannel.fromService(tryoutHandoff, disposables));
+
 		// Web Content Extractor
 		const webContentExtractorChannel = ProxyChannel.fromService(accessor.get(IWebContentExtractorService), disposables);
 		mainProcessElectronServer.registerChannel('webContentExtractor', webContentExtractorChannel);
@@ -1445,125 +1495,6 @@ export class CodeApplication extends Disposable {
 		// Workspaces
 		const workspacesChannel = ProxyChannel.fromService(accessor.get(IWorkspacesService), disposables);
 		mainProcessElectronServer.registerChannel('workspaces', workspacesChannel);
-
-		// P3：唯一 DSH-IDE 通道注册点。视图宿主在这里创建，DSH 能力经 `DshIdeBackend` 端口注入。
-		// 端口按环境选择：配置了 Host origin + cookie 时用官方客户端传输适配（本机 loopback 官方端点，
-		// 见第 2 章 §2.2.1）；未配置时退化为 `UnavailableDshIdeBackend`，所有调用以 feature-unavailable
-		// 明确拒绝，绝不伪造事件或快照。
-		// 后端是进程级共享传输：一条 cookie、一个 origin。视图则每窗口一份（见通道 `open`），
-		// 因此这里只建一次后端，由通道在所有窗口释放后关闭它。
-		const dshIdeBackend = createDshIdeBackendFromEnv();
-		// P5 开窗（用户授权先于 K5 实施，见第 3 章 §1 第 3 条例外）：按钮 → 本通道 `launch` 命令
-		// → 主进程开/唤起 IDE 窗口。只开窗，不携带 token、不建第二条通道。
-		// 已有窗口时 userEnv 不会再生效。把会话资源交给渲染进程已有的 openChatSession，
-		// 由 DshChatSessionContentProvider.bind 切到这次点击的会话。
-		const openLaunchedSession = (window: { sendWhenReady(channel: string, token: CancellationToken, ...args: unknown[]): void } | undefined, sessionId: string | undefined): void => {
-			if (window === undefined || sessionId === undefined || sessionId === '') {
-				return;
-			}
-			const sessionResource = URI.from({ scheme: 'dsh', path: `/${encodeURIComponent(sessionId)}` }).toString();
-			window.sendWhenReady('vscode:openChatSession', CancellationToken.None, sessionResource);
-		};
-		const dshIdeLauncher: DshIdeLauncher = {
-			launch: async spec => {
-				try {
-					// 窗口服务由 startup() 在协议处理器阶段注入；未就绪时如实失败，不假装开窗。
-					const windowsMainService = this.windowsMainService;
-					if (windowsMainService === undefined) {
-						return { ok: false, message: 'window service is not ready; retry after DSH-IDE finishes starting' };
-					}
-					// 会话由 DSH 决定（不变量 I4），IDE 不得自己猜：把开窗方给的 sessionId 经
-					// `userEnv` 交给窗口（窗口内读到的是合并后的 env）。
-					// 同时转交 Host 预取的输入框目录：窗口第一帧就能画出模型 / 推理档 /
-					// 权限 / 预设，而不是先空着再等一次往返。
-					const userEnv: Record<string, string> = {};
-					if (spec.sessionId !== undefined) {
-						userEnv[DSH_IDE_SESSION_ENV] = spec.sessionId;
-					}
-					const composerPreset = process.env[DSH_IDE_COMPOSER_ENV];
-					if (typeof composerPreset === 'string' && composerPreset !== '') {
-						userEnv[DSH_IDE_COMPOSER_ENV] = composerPreset;
-					}
-
-					// 「用 DSH-IDE 打开当前工作区」：请求带工作区时按官方窗口 API 打开该文件夹。
-					if (spec.workspace !== undefined) {
-						const folderUri = URI.file(spec.workspace);
-						// 已有同工作区窗口：只聚焦，不重复开窗（与官方 open-in-app 语义一致）。
-						// 聚焦不会把新的 sessionId 写进已存在窗口的 env，必须再让窗口打开该会话。
-						const existing = findWindowOnWorkspaceOrFolder(windowsMainService.getWindows(), folderUri);
-						if (existing !== undefined) {
-							existing.focus();
-							openLaunchedSession(existing, spec.sessionId);
-							return { ok: true };
-						}
-						// 只有空窗口时复用它加载工作区；已有工作区窗口时不覆盖用户当前工作区，另开新窗。
-						const windows = windowsMainService.getWindows();
-						const onlyEmptyWindows = windows.length > 0 && windows.every(window => window.openedWorkspace === undefined);
-						await windowsMainService.open({
-							context: OpenContext.DESKTOP,
-							cli: this.environmentMainService.args,
-							...(Object.keys(userEnv).length === 0 ? {} : { userEnv }),
-							urisToOpen: [{ folderUri }],
-							forceNewWindow: !onlyEmptyWindows,
-							forceReuseWindow: onlyEmptyWindows,
-						});
-						return { ok: true };
-					}
-
-					// 不带工作区：已有窗口时只聚焦，否则开一个空窗口（用户点按钮的语义是「给我看 IDE」）。
-					// 走 `open({ forceEmpty })` 而不是 `openEmptyWindow`：只有前者接受 `userEnv`，
-					// 才能把 DSH 给的 sessionId 交给新窗口（`openEmptyWindow` 会丢弃 userEnv）。
-					if (windowsMainService.getWindowCount() > 0) {
-						const existing = windowsMainService.getWindows()[0];
-						existing?.focus();
-						openLaunchedSession(existing, spec.sessionId);
-						return { ok: true };
-					}
-					await windowsMainService.open({
-						context: OpenContext.DESKTOP,
-						cli: this.environmentMainService.args,
-						forceEmpty: true,
-						forceNewWindow: true,
-						...(Object.keys(userEnv).length === 0 ? {} : { userEnv }),
-					});
-					return { ok: true };
-				} catch (error) {
-					return { ok: false, message: error instanceof Error ? error.message : String(error) };
-				}
-			},
-		};
-		const dshIdeChannel = new DshIdeChannel(
-			() => new DshIdeViewService(dshIdeBackend),
-			dshIdeLauncher,
-			() => dshIdeBackend.close(),
-		);
-		mainProcessElectronServer.registerChannel(DSH_IDE_CHANNEL, dshIdeChannel);
-
-		// P5 开窗接单：IDE 必须自己向 Host 报到，否则 DSH 主窗口的按钮无法跨进程调用本窗口。
-		// 只用官方 Typert Gateway 的两个方法（registerIdeClient / pollLaunch），不建私有管道。
-		// 鉴权是异步的，因此这里不预先判定「能不能接单」，而是把「如何拿到可用 caller」交给
-		// 延迟解析器：拿到之前接单器一直重试，拿到之后自动接单（不阻塞启动、不假装成功）。
-		{
-			const endpointOrigin = process.env[DSH_IDE_ENDPOINT_ENV];
-			const endpointFile = process.env[DSH_IDE_ENDPOINT_FILE_ENV] || defaultDshIdeEndpointFile();
-			// 只要知道「去哪里找端点」就启动接单器。不能只看启动时的 DSH_IDE_ENDPOINT：
-			// IDE 可能在 DSH 重启之后仍然存活，那时旧端点已失效，但端点文件里有新的。
-			const hasEntry = (typeof endpointOrigin === 'string' && endpointOrigin !== '')
-				|| (typeof endpointFile === 'string' && endpointFile !== '');
-			if (hasEntry) {
-				const caller = createLazyLaunchCaller(endpointOrigin ?? '', endpointFile);
-				const listener = new DshIdeLaunchListener(
-					caller,
-					`ide-${process.pid}`,
-					request => { void dshIdeLauncher.launch(request); },
-				);
-				listener.start();
-				disposables.add(listener);
-			}
-		}
-		disposables.add(dshIdeChannel);
-		// 窗口断开时清理该窗口（ctx = `window:<id>`）拥有的连接与订阅，不取消 DSH 会话。
-		disposables.add(mainProcessElectronServer.onDidRemoveConnection(connection => dshIdeChannel.disposeOwner(connection.ctx)));
 
 		// Menubar
 		const menubarChannel = ProxyChannel.fromService(accessor.get(IMenubarMainService), disposables);
@@ -1598,12 +1529,6 @@ export class CodeApplication extends Disposable {
 		const sandboxHelperChannel = ProxyChannel.fromService(accessor.get(ISandboxHelperMainService), disposables);
 		mainProcessElectronServer.registerChannel('sandboxHelper', sandboxHelperChannel);
 
-		// MCP
-		const mcpDiscoveryChannel = ProxyChannel.fromService(accessor.get(INativeMcpDiscoveryHelperService), disposables);
-		mainProcessElectronServer.registerChannel(NativeMcpDiscoveryHelperChannelName, mcpDiscoveryChannel);
-		const mcpGatewayChannel = this._register(new McpGatewayChannel(mainProcessElectronServer, accessor.get(IMcpGatewayService), accessor.get(ILoggerMainService)));
-		mainProcessElectronServer.registerChannel(McpGatewayChannelName, mcpGatewayChannel);
-
 		// Logger
 		const loggerChannel = this._register(new LoggerChannel(accessor.get(ILoggerMainService)));
 		mainProcessElectronServer.registerChannel('logger', loggerChannel);
@@ -1629,8 +1554,20 @@ export class CodeApplication extends Disposable {
 		const context = isLaunchedFromCli(process.env) ? OpenContext.CLI : OpenContext.DESKTOP;
 		const args = this.environmentMainService.args;
 
-		// Then check for windows from protocol links to open
+		// Product guard: --agents / Agents protocol URLs (see dshProductGuards).
+		if (args['agents']) {
+			refuseAgentsWindow(this.logService, 'app#openFirstWindow/--agents');
+		}
 		if (initialProtocolUrls) {
+			const agentsWindowProtocolUrlIndex = initialProtocolUrls.urls.findIndex(protocolUrl =>
+				parseExternalOpenSessionLinkUri(protocolUrl.uri, this.productService.urlProtocol)
+				|| parseExternalAgentsWindowNewSessionLinkUri(protocolUrl.uri, this.productService.urlProtocol));
+			if (agentsWindowProtocolUrlIndex >= 0 && refuseAgentsWindow(this.logService, 'app#openFirstWindow/protocol')) {
+				initialProtocolUrls.urls.splice(agentsWindowProtocolUrlIndex, 1);
+			}
+		}
+		if (initialProtocolUrls) {
+
 			// Openables can open as windows directly
 			if (initialProtocolUrls.openables.length > 0) {
 				return windowsMainService.open({
@@ -1638,7 +1575,8 @@ export class CodeApplication extends Disposable {
 					cli: args,
 					urisToOpen: initialProtocolUrls.openables,
 					gotoLineMode: true,
-					initialStartup: true
+					initialStartup: true,
+					chatSessionToOpen: initialProtocolUrls.chatSessionToOpen
 					// remoteAuthority: will be determined based on openables
 				});
 			}
@@ -2015,120 +1953,5 @@ function getPACScriptStats(content: string): { characterCount: number; lineCount
 		characterCount: content.length,
 		lineCount: content.length === 0 ? 0 : content.split(/\r\n|\r|\n/).length,
 		returnCount: content.match(/\breturn\b/g)?.length ?? 0,
-	};
-}
-
-/**
- * 构造一个「延迟鉴权」的调用器给开窗接单用。
- *
- * `authenticateHost` 是异步的，而 `apply` 阶段不能 await；这里返回一个薄壳：
- * 首次调用时才换取 cookie 并建立 `DshIdeTransport`，之前一律 reject（接单器会重试）。
- * 拿不到鉴权就永远不可用——不伪造、不绕过。
- */
-function createLazyLaunchCaller(origin: string, endpointFile?: string): { call(namespace: string, method: string, args: Record<string, unknown>): Promise<unknown> } {
-	let transport: DshIdeTransport | undefined;
-	let pending: Promise<DshIdeTransport> | undefined;
-	// 当前实际连着的 origin。DSH 每次重启都可能换端口（pid 必变），
-	// 所以它不能是闭包里那个启动时的常量。
-	let currentOrigin = origin;
-	let currentLaunchUrl = process.env[DSH_IDE_LAUNCH_URL_ENV];
-
-	/**
-	 * 重新读一次 Host 端点文件，拿到新的 origin + launchUrl。
-	 *
-	 * 为什么必须有这一步：IDE 进程可能比 DSH 活得久。用户在 IDE 里继续工作，
-	 * DSH 重启后换了端口——若一直沿用启动时那个 origin，接单与聊天都会永久失联，
-	 * 而界面上只表现为「没反应」。这里按端点文件（Host 每次发布都会覆写，含新 pid/port）
-	 * 重新发现，不引入任何私有握手。
-	 * @returns true 表示端点被刷新（可能指向新端口）。
-	 */
-	const refreshEndpoint = async (): Promise<boolean> => {
-		const file = endpointFile ?? process.env[DSH_IDE_ENDPOINT_FILE_ENV];
-		if (file === undefined || file === '') {
-			return false;
-		}
-		try {
-			const raw = await readFileText(file, 'utf8');
-			const parsed: unknown = JSON.parse(raw);
-			if (typeof parsed !== 'object' || parsed === null) {
-				return false;
-			}
-			const endpoint = parsed as { origin?: unknown; launchUrl?: unknown };
-			const nextOrigin = typeof endpoint.origin === 'string' ? endpoint.origin : undefined;
-			const nextLaunchUrl = typeof endpoint.launchUrl === 'string' ? endpoint.launchUrl : undefined;
-			if (nextOrigin === undefined || nextOrigin === '') {
-				return false;
-			}
-			// 启动时没有 origin（空串）也算「变」：那是首次解析，不是无变化。
-			// 同端口换 token 时 origin 不变，但 launchUrl 变了，旧 cookie 不能再用。
-			if (currentOrigin !== '' && nextOrigin === currentOrigin && (nextLaunchUrl === undefined || nextLaunchUrl === currentLaunchUrl)) {
-				return false;
-			}
-			currentLaunchUrl = nextLaunchUrl;
-			// 端口变了：丢掉旧传输与旧 cookie，按新 launchUrl 重新换一次。
-			currentOrigin = nextOrigin;
-			transport?.dispose();
-			transport = undefined;
-			// 进行中的鉴权属于旧端点，必须一起作废，否则新请求会拿到旧端口换来的 cookie。
-			pending = undefined;
-			delete process.env[DSH_IDE_COOKIE_ENV];
-			if (nextLaunchUrl !== undefined && nextLaunchUrl !== '') {
-				process.env[DSH_IDE_LAUNCH_URL_ENV] = nextLaunchUrl;
-			}
-			return true;
-		} catch {
-			// 文件暂不可读（正在被覆写 / 尚未发布）：当作没刷新，由调用方重试。
-			return false;
-		}
-	};
-
-	const resolve = async (): Promise<DshIdeTransport> => {
-		if (transport !== undefined) {
-			return transport;
-		}
-		if (pending !== undefined) {
-			return pending;
-		}
-		// 启动时可能没拿到 origin（IDE 活得比 DSH 久）：先按端点文件补一次。
-		if (currentOrigin === '') {
-			await refreshEndpoint();
-			if (currentOrigin === '') {
-				throw new Error('DSH-IDE launch caller: host endpoint is not known yet');
-			}
-		}
-		const launchUrl = process.env[DSH_IDE_LAUNCH_URL_ENV];
-		const cookie = process.env[DSH_IDE_COOKIE_ENV];
-		if (cookie !== undefined && cookie !== '') {
-			transport = new DshIdeTransport({ origin: currentOrigin, cookie });
-			return transport;
-		}
-		if (launchUrl === undefined || launchUrl === '') {
-			throw new Error('DSH-IDE launch caller: neither cookie nor launch URL is available');
-		}
-		pending = authenticateHost(currentOrigin, launchUrl).then(issued => {
-			// D55：cookie 到手后立刻清掉环境变量里的 launch token，
-			// 避免它继续留在进程环境里（可被子进程 / 崩溃转储 / 诊断读取）。
-			delete process.env[DSH_IDE_LAUNCH_URL_ENV];
-			process.env[DSH_IDE_COOKIE_ENV] = issued;
-			transport = new DshIdeTransport({ origin: currentOrigin, cookie: issued });
-			return transport;
-		}).finally(() => { pending = undefined; });
-		return pending;
-	};
-	return {
-		call: async (namespace, method, args) => {
-			try {
-				const ready = await resolve();
-				return await ready.call(namespace, method, args);
-			} catch (error) {
-				// 第一次失败后再探一次端点：DSH 可能刚重启并换了端口。
-				// 探到新端点时才重试一次，避免对真正的业务失败做无意义重放。
-				if (await refreshEndpoint()) {
-					const ready = await resolve();
-					return await ready.call(namespace, method, args);
-				}
-				throw error;
-			}
-		},
 	};
 }

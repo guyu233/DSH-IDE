@@ -187,11 +187,12 @@ export function createUnavailableModelItem(
 	reason: 'upgrade' | 'update' | 'admin',
 	manageSettingsUrl: string | undefined,
 	updateStateType: StateType,
-	chatEntitlementService: IChatEntitlementService,
+	_chatEntitlementService: IChatEntitlementService,
 ): IActionListItem<IActionWidgetDropdownAction> {
 	let description: string | MarkdownString | undefined;
 	if (reason === 'upgrade') {
-		description = new MarkdownString(localize('chat.modelPicker.upgradeLink', "[Upgrade](command:workbench.action.chat.upgradePlan \" \")"), { isTrusted: true });
+		// DSH-IDE: no Copilot plan upgrade CTA.
+		description = localize('chat.modelPicker.upgradeDsh', "Unavailable");
 	} else if (reason === 'update') {
 		description = localize('chat.modelPicker.updateDescription', "Update VS Code");
 	} else {
@@ -202,12 +203,7 @@ export function createUnavailableModelItem(
 
 	let hoverContent: MarkdownString;
 	if (reason === 'upgrade') {
-		hoverContent = new MarkdownString('', { isTrusted: true, supportThemeIcons: true });
-		if (chatEntitlementService.entitlement === ChatEntitlement.Pro) {
-			hoverContent.appendMarkdown(localize('chat.modelPicker.upgradeHoverProPlus', "[Upgrade to GitHub Copilot Pro+](command:workbench.action.chat.upgradePlan \" \") to use the best models."));
-		} else {
-			hoverContent.appendMarkdown(localize('chat.modelPicker.upgradeHover', "[Upgrade to GitHub Copilot Pro](command:workbench.action.chat.upgradePlan \" \") to use the best models."));
-		}
+		hoverContent = new MarkdownString(localize('chat.modelPicker.upgradeHoverDsh', "This model is not available in the current DSH session."), { supportThemeIcons: true });
 	} else if (reason === 'update') {
 		hoverContent = getUpdateHoverContent(updateStateType);
 	} else {

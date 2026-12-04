@@ -79,18 +79,21 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
 			return await this.resolveUntitledEditorAttachContext(editor);
 		}
 
-		if (!editor.resource) {
+		// After the untitled type-guard, TS may narrow the union to `never` when both
+		// arms are structurally compatible with that predicate — recover resource via cast.
+		const resource = (editor as EditorInput | IDraggedResourceEditorInput).resource;
+		if (!resource) {
 			return undefined;
 		}
 
-		const browser = BrowserViewUri.parse(editor.resource);
+		const browser = BrowserViewUri.parse(resource);
 		if (browser) {
 			return await this.resolveBrowserViewAttachContext(browser.id);
 		}
 
 		let stat;
 		try {
-			stat = await this.fileService.stat(editor.resource);
+			stat = await this.fileService.stat(resource);
 		} catch {
 			return undefined;
 		}
@@ -99,12 +102,12 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
 			return undefined;
 		}
 
-		const imageContext = await this.resolveImageEditorAttachContext(editor.resource);
+		const imageContext = await this.resolveImageEditorAttachContext(resource);
 		if (imageContext) {
 			return this.extensionService.extensions.some(ext => isProposedApiEnabled(ext, 'chatReferenceBinaryData')) ? imageContext : undefined;
 		}
 
-		return await this.resolveResourceAttachContext(editor.resource, stat.isDirectory);
+		return await this.resolveResourceAttachContext(resource, stat.isDirectory);
 	}
 
 	public async resolveUntitledEditorAttachContext(editor: IDraggedResourceEditorInput): Promise<IChatRequestVariableEntry | undefined> {

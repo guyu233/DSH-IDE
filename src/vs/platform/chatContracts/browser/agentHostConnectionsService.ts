@@ -6,6 +6,7 @@
 import { Emitter, Event } from '../../../base/common/event.js';
 import { Disposable, DisposableMap, DisposableStore, IDisposable, toDisposable } from '../../../base/common/lifecycle.js';
 import { Schemas } from '../../../base/common/network.js';
+import { posix, win32 } from '../../../base/common/path.js';
 import { OperatingSystem } from '../../../base/common/platform.js';
 import { URI } from '../../../base/common/uri.js';
 import { localize } from '../../../nls.js';
@@ -51,7 +52,13 @@ export class AgentHostConnectionsService extends Disposable implements IAgentHos
 		super();
 
 		this._register(pathService.registerPathProvider(AGENT_HOST_SCHEME, {
-			getOperatingSystem: resource => this._getOperatingSystem(resource),
+			getPath: async resource => {
+				const os = await this._getOperatingSystem(resource);
+				if (os === undefined) {
+					return undefined;
+				}
+				return os === OperatingSystem.Windows ? win32 : posix;
+			},
 		}));
 		this._register(this._remoteAgentHostService.onDidChangeConnections(() => this._fireConnectionsChanged()));
 		// Ambient (re)start/exit changes whether the ambient connection is ready.

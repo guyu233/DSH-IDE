@@ -38,9 +38,6 @@ export class EditTelemetryContribution extends Disposable {
 			r.store.add(instantiationService.createInstance(EditTrackingFeature, workspace.read(r), annotatedDocuments.read(r)));
 		}));
 
-		// AI 用量统计（右下角额度 UI）已按 DSH-IDE 要求整块移除：IDE 内不显示任何额度/用量。
-		// 移除范围＝状态栏入口 + 悬浮面板 + 图表；此处不再实例化 AiStatsFeature。
-
 		// Register no-op fallbacks so that extensions can always call these
 		// commands even when AiContributionFeature is not active.
 		// AiContributionFeature overrides these with real implementations

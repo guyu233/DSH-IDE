@@ -9,7 +9,7 @@
 		"resolveJsonModule": true,
 		"isolatedModules": false,
 		"skipLibCheck": true,
-		"outDir": "../out/vs",
+		"outDir": "../out",
 		"types": [
 			"@webgpu/types",
 			"mocha",
@@ -34,6 +34,7 @@
 		"./vscode-dts/vscode.d.ts"
 	],
 	"exclude": [
-		"vs/workbench/contrib/webview/browser/pre/service-worker.js"
+		"vs/workbench/contrib/webview/browser/pre/service-worker.js",
+		"vs/**/test/**"
 	]
 }

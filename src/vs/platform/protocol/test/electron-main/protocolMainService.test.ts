@@ -5,7 +5,8 @@
 
 import assert from 'assert';
 import { ipcRenderer } from 'electron';
-import { Schemas } from '../../../../base/common/network.js';
+import { FileAccess, Schemas } from '../../../../base/common/network.js';
+import { join } from '../../../../base/common/path.js';
 import { URI } from '../../../../base/common/uri.js';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../base/test/common/utils.js';
 import { NullLogService } from '../../../log/common/log.js';
@@ -97,4 +98,29 @@ suite('ProtocolMainService', () => {
 			},
 		});
 	});
+
+	test('opts trusted editor and Agents shell documents into JavaScript stack sampling', async () => {
+		const roots = {
+			appRoot: URI.file('/stack-policy-test/app').fsPath,
+			extensionsPath: URI.file('/stack-policy-test/extensions').fsPath,
+			globalStorageHome: URI.file('/stack-policy-test/storage').fsPath,
+			workspaceStorageHome: URI.file('/stack-policy-test/workspaces').fsPath,
+		};
+		const cases = [
+			{ path: join(roots.appRoot, 'out/vs/code/electron-browser/workbench/workbench.html'), expected: true },
+			{ path: join(roots.appRoot, 'out/vs/code/electron-browser/workbench/workbench-dev.html'), expected: true },
+			{ path: join(roots.extensionsPath, 'extension/other.html'), expected: false },
+			{ path: join(roots.globalStorageHome, 'workbench-dev.html'), expected: false },
+			{ path: join(roots.appRoot, 'out/vs/code/electron-browser/workbench/other.html'), expected: false },
+		];
+		const results = await Promise.all(cases.map(async testCase => {
+			const response: { status: number; headers?: Record<string, string>; errors: string[] } = await ipcRenderer.invoke(
+				'vscode:test-file-resource', FileAccess.uriToBrowserUri(URI.file(testCase.path)).toString(true), roots);
+			return { status: response.status, policy: response.headers?.['Document-Policy'], errors: response.errors };
+		}));
+		assert.deepStrictEqual(results, cases.map(testCase => ({
+			status: 200, policy: testCase.expected ? 'include-js-call-stacks-in-crash-reports' : undefined, errors: [],
+		})));
+	});
+
 });

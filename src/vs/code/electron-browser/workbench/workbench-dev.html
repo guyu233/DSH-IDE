@@ -13,12 +13,14 @@
 					'self'
 					data:
 					blob:
+					http://127.0.0.1:*
 					vscode-remote-resource:
 					vscode-managed-remote-resource:
 					https:
 				;
 				media-src
 					'self'
+					http://127.0.0.1:*
 				;
 				frame-src
 					'self'
@@ -28,11 +30,13 @@
 					'self'
 					'unsafe-eval'
 					blob:
+					http://127.0.0.1:*
 					'nonce-0c6a828f1297'
 				;
 				style-src
 					'self'
 					'unsafe-inline'
+					http://127.0.0.1:*
 				;
 				connect-src
 					'self'
@@ -40,9 +44,11 @@
 					ws:
 					http://localhost:*
 					http://127.0.0.1:*
+					ws://127.0.0.1:*
 				;
 				font-src
 					'self'
+					http://127.0.0.1:*
 					vscode-remote-resource:
 					vscode-managed-remote-resource:
 					https://*.vscode-unpkg.net
@@ -70,6 +76,9 @@
 					notebookChatEditController
 					richScreenReaderContent
 					chatDebugTokenizer
+					dshBoot
+					dshBootFallback
+					default
 				;
 		"/>
 	</head>

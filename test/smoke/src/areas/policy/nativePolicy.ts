@@ -38,13 +38,7 @@ export function nativePolicyFixture(options: ApplicationOptions): NativePolicyFi
 		win32RegValueName?: string;
 		darwinBundleIdentifier?: string;
 		parentPolicyConfig?: { win32RegValueName?: string; darwinBundleIdentifier?: string };
-	} = (() => {
-		try {
-			return JSON.parse(fs.readFileSync(productPath, 'utf8'));
-		} catch (error) {
-			throw new Error(`无法解析 ${productPath}：${error instanceof Error ? error.message : String(error)}`);
-		}
-	})();
+	} = JSON.parse(fs.readFileSync(productPath, 'utf8'));
 
 	if (process.platform === 'win32') {
 		const productName = product.parentPolicyConfig?.win32RegValueName ?? product.win32RegValueName;

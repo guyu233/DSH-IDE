@@ -1,4 +1,4 @@
-/*---------------------------------------------------------------------------------------------
+﻿/*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
@@ -18,7 +18,7 @@ import type { IAgentHostCredentialSource } from './agentHostCredentials.js';
 import type { CodexModelProvider, IAgentTurnTelemetryCorrelation, IAgentHostClientTelemetryContext, IAgentProviderSendStageRecorder, IAgentProviderTurnTelemetryContext } from './agentHostTelemetry.js';
 import type { AgentPermissionDecisionSource } from './meta/agentPermissionResponseMeta.js';
 import type { IAgentChatUsage } from './meta/agentUsageMeta.js';
-import type { IMcpServerConfiguration } from '../../mcp/common/mcpPlatformTypes.js';
+import type { IMcpServerConfiguration } from './mcpConfigTypes.js';
 import type { ResolveSessionConfigResult, SessionConfigCompletionsResult } from './state/protocol/commands.js';
 import type { CanvasState } from './state/protocol/channels-canvas/state.js';
 import { subagentChatUri, type ChatUriFormat } from './agentHostChatMinting.js';
@@ -472,14 +472,15 @@ export type IAgentTurnDiagnosticSnapshot = {
 	readonly state: 'missingChat' | 'missingTurn';
 };
 
-/** Well-known agent provider id for the Claude agent-host backend. */
-export const CLAUDE_AGENT_PROVIDER_ID = 'claude' as const;
-
-/** Well-known agent provider id for the Codex agent-host backend. */
-export const CODEX_AGENT_PROVIDER_ID = 'codex' as const;
-
-/** Well-known agent provider id for the Copilot CLI agent-host backend. */
-export const COPILOT_CLI_AGENT_PROVIDER_ID = 'copilotcli' as const;
+/**
+ * The only agent provider this build knows about.
+ *
+ * DSH-IDE ships exactly one AI backend: the DeepSeek Harness Host that runs this
+ * window. Upstream's Claude, Codex and Copilot CLI providers were removed together
+ * with their SDK plumbing, settings and UI affordances, so no string for them
+ * remains in this tree.
+ */
+export const DSH_AGENT_PROVIDER_ID = 'dsh' as const;
 
 /**
  * Static capability facts an agent backend advertises about itself. Each flag

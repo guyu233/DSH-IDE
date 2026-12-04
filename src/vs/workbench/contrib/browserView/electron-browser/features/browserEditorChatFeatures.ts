@@ -26,8 +26,9 @@ import { URI } from '../../../../../base/common/uri.js';
 import { IChatWidget, IChatWidgetService } from '../../../chat/browser/chat.js';
 import { IChatService } from '../../../chat/common/chatService/chatService.js';
 import { IChatRequestVariableEntry } from '../../../chat/common/attachments/chatVariableEntries.js';
+import { ChatContextKeys } from '../../../chat/common/actions/chatContextKeys.js';
 import { BrowserElementSelectionMode, IBrowserElementSelectionOptions, IElementData, IElementAncestor, BrowserViewCommandId } from '../../../../../platform/browserView/common/browserView.js';
-import { IBrowserViewModel, BrowserViewSharingState } from '../../common/browserView.js';
+import { IBrowserViewModel, BrowserViewSharingState } from '../../../browserView/common/browserView.js';
 import { BrowserEditorInput } from '../../common/browserEditorInput.js';
 import { Button } from '../../../../../base/browser/ui/button/button.js';
 import { WorkbenchHoverDelegate } from '../../../../../platform/hover/browser/hover.js';
@@ -41,13 +42,16 @@ import { Extensions as ConfigurationMigrationExtensions, IConfigurationMigration
 import { safeSetInnerHtml } from '../../../../../base/browser/domSanitize.js';
 import { Range } from '../../../../../editor/common/core/range.js';
 import { ChatDynamicVariableModel } from '../../../chat/browser/attachments/chatDynamicVariables.js';
-import { toAttachedContextDynamicVariable } from '../../../chat/common/attachments/chatVariables.js';
+import { IDynamicVariable, toAttachedContextDynamicVariable } from '../../../chat/common/attachments/chatVariables.js';
 import { isEqual } from '../../../../../base/common/resources.js';
 import { AccessibleContentProvider, AccessibleViewProviderId, AccessibleViewType, IAccessibleViewService } from '../../../../../platform/accessibility/browser/accessibleView.js';
 import { AccessibleViewRegistry, IAccessibleViewImplementation } from '../../../../../platform/accessibility/browser/accessibleViewRegistry.js';
 import { AccessibilityVerbositySettingId } from '../../../accessibility/browser/accessibilityConfiguration.js';
 import { ChatPetAchievementIds, shouldUnlockChatPetIntegratedBrowserShare } from '../../../chat/browser/chatPetAchievements.js';
 import { IChatPetService } from '../../../chat/browser/chatPetService.js';
+import { StopWatch } from '../../../../../base/common/stopwatch.js';
+import { generateUuid } from '../../../../../base/common/uuid.js';
+import { createScreenshotToolImage, getScreenshotToolImageData, IScreenshotToolCapture, IScreenshotToolService, ScreenshotToolEntryPoint, ScreenshotToolMode, ScreenshotToolOutcome, ScreenshotToolResult } from '../../../screenshotTool/browser/screenshotTool.js';
 
 // Register tools
 import '../tools/browserTools.contribution.js';
@@ -101,6 +105,15 @@ function createElementContextValue(elementData: IElementData, displayName: strin
 	sections.push(`CSS:\n\`\`\`css\n${elementData.computedStyle}\n\`\`\``);
 
 	return sections.join('\n\n');
+}
+
+/**
+ * The reference in the chat input to the element that a comment is about. It is
+ * text, or a pill when attachments are shown inline, whose range is its anchor.
+ */
+function findCommentReference(_widget: IChatWidget, dynamicVariableModel: ChatDynamicVariableModel | undefined, attachmentId: string): IDynamicVariable | undefined {
+	const isCommentReference = (candidate: IDynamicVariable) => candidate.id === attachmentId && !!candidate.isAttachmentReference;
+	return dynamicVariableModel?.variables.find(isCommentReference);
 }
 
 // Context key expression to check if browser editor is active
@@ -183,6 +196,7 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 		@IAccessibilityService private readonly accessibilityService: IAccessibilityService,
 		@IAccessibleViewService private readonly accessibleViewService: IAccessibleViewService,
 		@IChatPetService private readonly chatPetService: IChatPetService,
+		@IScreenshotToolService private readonly screenshotToolService: IScreenshotToolService,
 	) {
 		super(editor);
 		this._elementSelectionModeContext = CONTEXT_BROWSER_ELEMENT_SELECTION_MODE.bindTo(contextKeyService);
@@ -607,15 +621,16 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 			if (!inputModel || !dynamicVariableModel) {
 				continue;
 			}
-			const variable = dynamicVariableModel.variables.find(candidate => candidate.id === attachmentId && candidate.isAttachmentReference);
+			const variable = findCommentReference(tracked.widget, dynamicVariableModel, attachmentId);
 			if (!variable) {
 				this._deleteCommentAttachments(attachmentId, tracked);
 				continue;
 			}
-			const line = inputModel.getLineContent(variable.range.endLineNumber);
+			const lineNumber = variable.range.endLineNumber;
+			const bodyRange = new Range(lineNumber, variable.range.endColumn, lineNumber, inputModel.getLineMaxColumn(lineNumber));
 			comments.push({
 				elementId: tracked.elementId,
-				body: line.slice(variable.range.endColumn - 1).trimStart()
+				body: inputModel.getValueInRange(bodyRange).trimStart()
 			});
 		}
 		void browserModel.setElementComments({ comments, pendingCommentIdsToDiscard });
@@ -627,7 +642,7 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 				continue;
 			}
 			const dynamicVariableModel = tracked.widget.getContrib<ChatDynamicVariableModel>(ChatDynamicVariableModel.ID);
-			const variable = dynamicVariableModel?.variables.find(candidate => candidate.id === attachmentId && candidate.isAttachmentReference);
+			const variable = findCommentReference(tracked.widget, dynamicVariableModel, attachmentId);
 			const inputModel = tracked.widget.inputEditor.getModel();
 			if (variable && inputModel) {
 				const lineNumber = variable.range.startLineNumber;
@@ -746,36 +761,19 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 			return;
 		}
 
+		const stopWatch = StopWatch.create(false);
+		let result: ScreenshotToolResult = { kind: 'failed', mode: 'page' };
 		try {
 			// Capture the screenshot BEFORE revealing the chat panel or prompting the
 			// user so the image reflects what the user saw when they pressed the button,
 			// not a reflowed version of the page after the panel opens or a later version
 			// after the dialog appears.
 			const screenshotBuffer = await model.captureScreenshot({ quality: 80 });
-
-			if (!await this._confirmContentAttachmentRisk(model.url)) {
-				return;
-			}
-
-			const toAttach: IChatRequestVariableEntry[] = [{
-				id: 'browser-screenshot-' + Date.now(),
-				name: localize('browserScreenshot', 'Browser Screenshot'),
-				fullName: localize('browserScreenshot', 'Browser Screenshot'),
-				kind: 'image',
-				value: screenshotBuffer.buffer,
-				mimeType: 'image/jpeg',
-			}];
-
-			if (!await this._attachToChat(toAttach)) {
-				return;
-			}
-
-			this.telemetryService.publicLog2<IntegratedBrowserAddScreenshotToChatAddedEvent, IntegratedBrowserAddScreenshotToChatAddedClassification>('integratedBrowser.addScreenshotToChat.added', {
-				screenshotType: 'viewport'
-			});
+			result = { kind: 'captured', mode: 'page', image: await createScreenshotToolImage(screenshotBuffer, 'image/jpeg') };
 		} catch (error) {
 			this.logService.error('BrowserEditor.addScreenshotToChat: Failed to capture screenshot', error);
 		}
+		return this._attachScreenshotToolResult(ScreenshotToolEntryPoint.BrowserScreenshot, result, model.url, stopWatch);
 	}
 
 	/**
@@ -796,6 +794,7 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 
 		this.editor.ensureBrowserFocus();
 
+		const stopWatch = StopWatch.create(false);
 		// `onDidPickArea` fires exactly once per session with the user-drawn rectangle
 		// or `undefined` on cancellation, so we don't have to reconcile rect vs.
 		// activation-state events across the IPC boundary.
@@ -803,38 +802,19 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 		void model.toggleAreaSelection(true);
 		const rect = await pickPromise;
 
-		if (!rect) {
-			return;
-		}
-
-		try {
-			// Added awaitNextPaint because the area selection UI (a dashed rectangle) was every so often making its way
-			// into the captured screenshot.
-			const screenshotBuffer = await model.captureScreenshot({ quality: 80, pageRect: rect, awaitNextPaint: true });
-
-			if (!await this._confirmContentAttachmentRisk(model.url)) {
-				return;
+		let result: ScreenshotToolResult = { kind: 'cancelled', mode: 'none' };
+		if (rect) {
+			result = { kind: 'failed', mode: 'area' };
+			try {
+				// Added awaitNextPaint because the area selection UI (a dashed rectangle) was every so often making its way
+				// into the captured screenshot.
+				const screenshotBuffer = await model.captureScreenshot({ quality: 80, pageRect: rect, awaitNextPaint: true });
+				result = { kind: 'captured', mode: 'area', image: await createScreenshotToolImage(screenshotBuffer, 'image/jpeg') };
+			} catch (error) {
+				this.logService.error('BrowserEditor.addAreaScreenshotToChat: Failed to capture area screenshot', error);
 			}
-
-			const toAttach: IChatRequestVariableEntry[] = [{
-				id: 'browser-area-screenshot-' + Date.now(),
-				name: localize('browserAreaScreenshot', 'Browser Area Screenshot'),
-				fullName: localize('browserAreaScreenshot', 'Browser Area Screenshot'),
-				kind: 'image',
-				value: screenshotBuffer.buffer,
-				mimeType: 'image/jpeg',
-			}];
-
-			if (!await this._attachToChat(toAttach)) {
-				return;
-			}
-
-			this.telemetryService.publicLog2<IntegratedBrowserAddScreenshotToChatAddedEvent, IntegratedBrowserAddScreenshotToChatAddedClassification>('integratedBrowser.addScreenshotToChat.added', {
-				screenshotType: 'area'
-			});
-		} catch (error) {
-			this.logService.error('BrowserEditor.addAreaScreenshotToChat: Failed to capture area screenshot', error);
 		}
+		return this._attachScreenshotToolResult(ScreenshotToolEntryPoint.BrowserAreaScreenshot, result, model.url, stopWatch);
 	}
 
 	/**
@@ -846,33 +826,66 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 			return;
 		}
 
+		const stopWatch = StopWatch.create(false);
+		let result: ScreenshotToolResult = { kind: 'failed', mode: 'fullPage' };
 		try {
 			const screenshotBuffer = await model.captureScreenshot({ fullPage: true, format: 'png' });
-
-			if (!await this._confirmContentAttachmentRisk(model.url)) {
-				return;
-			}
-
-			const toAttach: IChatRequestVariableEntry[] = [{
-				id: 'browser-fullpage-screenshot-' + Date.now(),
-				name: localize('browserFullPageScreenshot', 'Browser Full Page Screenshot'),
-				fullName: localize('browserFullPageScreenshot', 'Browser Full Page Screenshot'),
-				kind: 'image',
-				value: screenshotBuffer.buffer,
-				mimeType: 'image/png',
-			}];
-
-			if (!await this._attachToChat(toAttach)) {
-				return;
-			}
-
-			this.telemetryService.publicLog2<IntegratedBrowserAddScreenshotToChatAddedEvent, IntegratedBrowserAddScreenshotToChatAddedClassification>('integratedBrowser.addScreenshotToChat.added', {
-				screenshotType: 'fullPage'
-			});
+			result = { kind: 'captured', mode: 'fullPage', image: await createScreenshotToolImage(screenshotBuffer, 'image/png') };
 		} catch (error) {
 			this.logService.error('BrowserEditor.addFullPageScreenshotToChat: Failed to capture full-page screenshot', error);
 		}
+		return this._attachScreenshotToolResult(ScreenshotToolEntryPoint.BrowserFullPageScreenshot, result, model.url, stopWatch);
 	}
+
+	/**
+	 * Attaches a capture of the page at `url`, after confirming the risk of its content. The attached screenshot can be
+	 * marked up from chat.
+	 */
+	private async _attachScreenshotToolResult(entryPoint: ScreenshotToolEntryPoint, result: ScreenshotToolResult, url: string, stopWatch: StopWatch): Promise<void> {
+		let outcome: ScreenshotToolOutcome = result.kind === 'captured' ? 'failed' : result.kind;
+		try {
+			if (result.kind !== 'captured') {
+				return;
+			}
+			if (!await this._confirmContentAttachmentRisk(url)) {
+				outcome = 'cancelled';
+				return;
+			}
+			const name = getScreenshotToolAttachmentName(result);
+			const { data, mimeType } = getScreenshotToolImageData(result.image);
+			const entry: IChatRequestVariableEntry = { id: `browser-screenshot-${generateUuid()}`, name, fullName: name, kind: 'image', value: data.buffer, mimeType };
+			this.screenshotToolService.registerEditableAttachment(entry, { original: result.image, annotationState: undefined });
+			if (!await this._attachToChat([entry])) {
+				return;
+			}
+			outcome = 'attached';
+
+			this.telemetryService.publicLog2<IntegratedBrowserAddScreenshotToChatAddedEvent, IntegratedBrowserAddScreenshotToChatAddedClassification>('integratedBrowser.addScreenshotToChat.added', {
+				screenshotType: result.mode === 'page' ? 'viewport' : result.mode === 'fullPage' ? 'fullPage' : 'area'
+			});
+		} catch (error) {
+			this.logService.error('BrowserEditor: Failed to attach a screenshot', error);
+		} finally {
+			this._logScreenshotCapture(entryPoint, outcome, result.mode, stopWatch);
+		}
+	}
+
+	private _logScreenshotCapture(entryPoint: ScreenshotToolEntryPoint, outcome: ScreenshotToolOutcome, mode: ScreenshotToolMode, stopWatch: StopWatch): void {
+		this.screenshotToolService.logCapture({ entryPoint, outcome, mode, durationMs: stopWatch.elapsed() });
+	}
+}
+
+/**
+ * Names a capture of a page after what it shows.
+ */
+function getScreenshotToolAttachmentName(capture: IScreenshotToolCapture): string {
+	if (capture.mode === 'page') {
+		return localize('browserScreenshot', 'Browser Screenshot');
+	}
+	if (capture.mode === 'fullPage') {
+		return localize('browserFullPageScreenshot', 'Browser Full Page Screenshot');
+	}
+	return localize('browserAreaScreenshot', 'Browser Area Screenshot');
 }
 
 // Register the contribution
@@ -890,12 +903,13 @@ class AddElementToChatAction extends Action2 {
 			category: BrowserCategory,
 			icon: Codicon.inspect,
 			f1: true,
-			precondition: ContextKeyExpr.and(BROWSER_EDITOR_ACTIVE, CONTEXT_BROWSER_HAS_URL, CONTEXT_BROWSER_HAS_ERROR.negate()),
+			precondition: ContextKeyExpr.and(BROWSER_EDITOR_ACTIVE, CONTEXT_BROWSER_HAS_URL, CONTEXT_BROWSER_HAS_ERROR.negate(), ChatContextKeys.enabled),
 			toggled: CONTEXT_BROWSER_ELEMENT_SELECTION_MODE.isEqualTo(BrowserElementSelectionMode.Select),
 			menu: {
 				id: MenuId.BrowserChatActionsMenu,
 				group: '1_element',
 				order: 1,
+				when: ChatContextKeys.enabled
 			},
 			keybinding: [{
 				weight: KeybindingWeight.WorkbenchContrib + 50, // Priority over terminal
@@ -929,12 +943,13 @@ class AddElementCommentToChatAction extends Action2 {
 			category: BrowserCategory,
 			icon: Codicon.comment,
 			f1: true,
-			precondition: ContextKeyExpr.and(BROWSER_EDITOR_ACTIVE, CONTEXT_BROWSER_HAS_URL, CONTEXT_BROWSER_HAS_ERROR.negate()),
+			precondition: ContextKeyExpr.and(BROWSER_EDITOR_ACTIVE, CONTEXT_BROWSER_HAS_URL, CONTEXT_BROWSER_HAS_ERROR.negate(), ChatContextKeys.enabled),
 			toggled: CONTEXT_BROWSER_ELEMENT_SELECTION_MODE.isEqualTo(BrowserElementSelectionMode.Comment),
 			menu: {
 				id: MenuId.BrowserChatActionsMenu,
 				group: '1_element',
 				order: 2,
+				when: ChatContextKeys.enabled
 			},
 			keybinding: [{
 				weight: KeybindingWeight.WorkbenchContrib + 50,
@@ -990,11 +1005,12 @@ class AddConsoleLogsToChatAction extends Action2 {
 			category: BrowserActionCategory,
 			icon: Codicon.output,
 			f1: true,
-			precondition: ContextKeyExpr.and(BROWSER_EDITOR_ACTIVE, CONTEXT_BROWSER_HAS_URL, CONTEXT_BROWSER_HAS_ERROR.negate()),
+			precondition: ContextKeyExpr.and(BROWSER_EDITOR_ACTIVE, CONTEXT_BROWSER_HAS_URL, CONTEXT_BROWSER_HAS_ERROR.negate(), ChatContextKeys.enabled),
 			menu: {
 				id: MenuId.BrowserChatActionsMenu,
 				group: '2_logs',
 				order: 1,
+				when: ChatContextKeys.enabled
 			}
 		});
 	}
@@ -1016,11 +1032,12 @@ class AddScreenshotToChatAction extends Action2 {
 			category: BrowserActionCategory,
 			icon: Codicon.deviceCamera,
 			f1: true,
-			precondition: ContextKeyExpr.and(BROWSER_EDITOR_ACTIVE, CONTEXT_BROWSER_HAS_URL, CONTEXT_BROWSER_HAS_ERROR.negate()),
+			precondition: ContextKeyExpr.and(BROWSER_EDITOR_ACTIVE, CONTEXT_BROWSER_HAS_URL, CONTEXT_BROWSER_HAS_ERROR.negate(), ChatContextKeys.enabled),
 			menu: {
 				id: MenuId.BrowserChatActionsMenu,
 				group: '3_screenshots',
 				order: 1,
+				when: ChatContextKeys.enabled
 			}
 		});
 	}
@@ -1042,12 +1059,13 @@ class AddAreaScreenshotToChatAction extends Action2 {
 			category: BrowserActionCategory,
 			icon: Codicon.screenFull,
 			f1: true,
-			precondition: ContextKeyExpr.and(BROWSER_EDITOR_ACTIVE, CONTEXT_BROWSER_HAS_URL, CONTEXT_BROWSER_HAS_ERROR.negate()),
+			precondition: ContextKeyExpr.and(BROWSER_EDITOR_ACTIVE, CONTEXT_BROWSER_HAS_URL, CONTEXT_BROWSER_HAS_ERROR.negate(), ChatContextKeys.enabled),
 			toggled: CONTEXT_BROWSER_AREA_SELECTION_ACTIVE,
 			menu: {
 				id: MenuId.BrowserChatActionsMenu,
 				group: '3_screenshots',
 				order: 2,
+				when: ChatContextKeys.enabled
 			}
 		});
 	}
@@ -1070,12 +1088,12 @@ class AddFullPageScreenshotToChatAction extends Action2 {
 			category: BrowserActionCategory,
 			icon: Codicon.deviceCamera,
 			f1: true,
-			precondition: ContextKeyExpr.and(BROWSER_EDITOR_ACTIVE, CONTEXT_BROWSER_HAS_URL, CONTEXT_BROWSER_HAS_ERROR.negate(), enabledSetting),
+			precondition: ContextKeyExpr.and(BROWSER_EDITOR_ACTIVE, CONTEXT_BROWSER_HAS_URL, CONTEXT_BROWSER_HAS_ERROR.negate(), ChatContextKeys.enabled, enabledSetting),
 			menu: {
 				id: MenuId.BrowserChatActionsMenu,
 				group: '3_screenshots',
 				order: 3,
-				when: ContextKeyExpr.and(enabledSetting)
+				when: ContextKeyExpr.and(ChatContextKeys.enabled, enabledSetting)
 			}
 		});
 	}
@@ -1103,6 +1121,7 @@ MenuRegistry.appendMenuItem(MenuId.BrowserActionsToolbar, {
 	icon: Codicon.inspect,
 	group: BrowserActionGroup.Tools,
 	order: 1,
+	when: ChatContextKeys.enabled,
 	isSplitButton: {
 		togglePrimaryAction: true,
 		primaryActionIds: [AddElementToChatAction.ID, AddElementCommentToChatAction.ID]

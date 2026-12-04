@@ -1,3 +1,13 @@
 {
-	"type": "commonjs"
+	"name": "vscode-dev-scripts",
+	"private": true,
+	"type": "commonjs",
+	"devDependencies": {
+		"@playwright/test": "^1.61.1",
+		"@vscode/test-electron": "^2.4.0",
+		"@vscode/vscode-perf": "^0.0.19",
+		"minimist": "^1.2.8",
+		"typescript": "npm:@typescript/typescript6@^6.0.2",
+		"ws": "^8.19.0"
+	}
 }

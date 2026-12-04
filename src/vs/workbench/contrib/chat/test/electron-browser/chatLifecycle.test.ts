@@ -8,14 +8,14 @@ import { upcastPartial } from '../../../../../base/test/common/mock.js';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
 import { IConfirmation, IDialogService } from '../../../../../platform/dialogs/common/dialogs.js';
 import { ShutdownReason } from '../../../../services/lifecycle/common/lifecycle.js';
-import { AgentSessionProviders } from '../../browser/agentSessions/agentSessions.js';
-import { AgentSessionStatus } from '../../browser/agentSessions/agentSessionsModel.js';
+import { AgentSessionProviders } from '../../common/agentSessionProviders.js';
+import { ChatSessionStatus } from '../../common/chatSessionsService.js';
 import { confirmSessionShutdown, getEffectiveSessionShutdownReason, shouldWarnForInFlightSessionShutdown, shouldWarnForSessionShutdown } from '../../electron-browser/chatLifecycle.js';
 
 suite('ChatLifecycle', () => {
 	type TestSession = Parameters<typeof shouldWarnForSessionShutdown>[0];
 
-	function createSession(providerType: string, status = AgentSessionStatus.InProgress, archived = false): TestSession {
+	function createSession(providerType: string, status = ChatSessionStatus.InProgress, archived = false): TestSession {
 		return {
 			providerType,
 			status,
@@ -43,9 +43,9 @@ suite('ChatLifecycle', () => {
 			{ name: 'dynamic local agent host', warnings: warningsByReason(createSession('agent-host-foo')) },
 			{ name: 'remote agent host', warnings: warningsByReason(createSession('remote-host-copilotcli')) },
 			{ name: 'dynamic remote agent host', warnings: warningsByReason(createSession('remote-foo')) },
-			{ name: 'archived', warnings: warningsByReason(createSession(AgentSessionProviders.Local, AgentSessionStatus.InProgress, true)) },
-			{ name: 'completed', warnings: warningsByReason(createSession(AgentSessionProviders.Local, AgentSessionStatus.Completed)) },
-			{ name: 'needs input', warnings: warningsByReason(createSession(AgentSessionProviders.Local, AgentSessionStatus.NeedsInput)) },
+			{ name: 'archived', warnings: warningsByReason(createSession(AgentSessionProviders.Local, ChatSessionStatus.InProgress, true)) },
+			{ name: 'completed', warnings: warningsByReason(createSession(AgentSessionProviders.Local, ChatSessionStatus.Completed)) },
+			{ name: 'needs input', warnings: warningsByReason(createSession(AgentSessionProviders.Local, ChatSessionStatus.NeedsInput)) },
 		], [
 			{ name: 'local', warnings: { close: true, load: true, reload: true, quit: true } },
 			{ name: 'background', warnings: { close: true, load: true, reload: true, quit: true } },

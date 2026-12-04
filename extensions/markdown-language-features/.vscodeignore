@@ -8,6 +8,8 @@ tsconfig*.json
 esbuild*
 out/test/**
 out/**
+**/*.js.map
+**/*.css.map
 cgmanifest.json
 package-lock.json
 preview-src/**

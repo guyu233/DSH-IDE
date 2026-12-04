@@ -7,11 +7,14 @@ import { ShutdownReason } from '../../../services/lifecycle/common/lifecycle.js'
 import { isMacintosh } from '../../../../base/common/platform.js';
 import { localize } from '../../../../nls.js';
 import { IDialogService } from '../../../../platform/dialogs/common/dialogs.js';
-import { AgentSessionProviders } from '../browser/agentSessions/agentSessions.js';
-import { type IAgentSession, isSessionInProgressStatus } from '../browser/agentSessions/agentSessionsModel.js';
-import { isLocalAgentHostTarget, isRemoteAgentHostTarget } from '../common/chatSessionsService.js';
+import { AgentSessionProviders } from '../common/agentSessionProviders.js';
+import { ChatSessionStatus, isLocalAgentHostTarget, isRemoteAgentHostTarget, isSessionInProgressStatus } from '../common/chatSessionsService.js';
 
-type ShutdownWarningSession = Pick<IAgentSession, 'isArchived' | 'providerType' | 'status'>;
+type ShutdownWarningSession = {
+	readonly providerType: string;
+	readonly status: ChatSessionStatus;
+	isArchived(): boolean;
+};
 
 export function getEffectiveSessionShutdownReason(reason: ShutdownReason, windowCount: number, macintosh: boolean): ShutdownReason {
 	return reason === ShutdownReason.CLOSE && !macintosh && windowCount === 1 ? ShutdownReason.QUIT : reason;

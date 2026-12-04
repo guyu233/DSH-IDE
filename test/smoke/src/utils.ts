@@ -5,6 +5,7 @@
 
 import * as sqlite3 from '@vscode/sqlite3';
 import * as fs from 'fs';
+import { Suite, Context } from 'mocha';
 import { dirname, join } from 'path';
 import { Application, ApplicationOptions, IModelConfigSection, Logger } from '../../automation';
 
@@ -13,10 +14,15 @@ export interface MockLlmServer {
 	readonly url: string;
 	requestCount(): number;
 	getRequests(): readonly { readonly path: string; readonly method: string; readonly body: unknown }[];
+	closeConnections(): void;
 	close(): Promise<void>;
 }
 
-/** Checks only the latest user message so scenario tags from earlier turns cannot match. */
+/**
+ * Checks only the latest user message so scenario tags from earlier turns cannot match.
+ * The runtime may append text-only user items that contain only `<system_reminder>` blocks
+ * (for example, when deferred tools are available) after the prompt; those are skipped.
+ */
 export function latestUserInputCarriesTag(body: unknown, scenarioTag: string): boolean {
 	if (!body || typeof body !== 'object') {
 		return false;
@@ -27,18 +33,40 @@ export function latestUserInputCarriesTag(body: unknown, scenarioTag: string): b
 		return false;
 	}
 
-	const message = input.findLast((item: unknown): item is Record<string, unknown> =>
-		!!item && typeof item === 'object' && (item as Record<string, unknown>).role === 'user');
-	const content = message?.content;
-	const text = typeof content === 'string'
-		? content
-		: Array.isArray(content)
-			? content.map((part: unknown) => {
-				const text = part && typeof part === 'object' ? (part as Record<string, unknown>).text : undefined;
-				return typeof text === 'string' ? text : '';
-			}).join('')
-			: '';
-	return text.includes(scenarioTag);
+	for (let i = input.length - 1; i >= 0; i--) {
+		const item: unknown = input[i];
+		if (!item || typeof item !== 'object' || (item as Record<string, unknown>).role !== 'user') {
+			continue;
+		}
+		const content = (item as Record<string, unknown>).content;
+		const text = getMessageText(content);
+		const withoutReminders = text.replace(/<system_reminder>[\s\S]*?<\/system_reminder>/g, '');
+		if (isTextOnly(content) && withoutReminders !== text && !withoutReminders.trim()) {
+			continue;
+		}
+		return text.includes(scenarioTag);
+	}
+	return false;
+}
+
+function getMessageText(content: unknown): string {
+	if (typeof content === 'string') {
+		return content;
+	}
+	if (!Array.isArray(content)) {
+		return '';
+	}
+	return content.map((part: unknown) => {
+		const text = part && typeof part === 'object' ? (part as Record<string, unknown>).text : undefined;
+		return typeof text === 'string' ? text : '';
+	}).join('');
+}
+
+function isTextOnly(content: unknown): boolean {
+	return typeof content === 'string' || (Array.isArray(content) && content.every((part: unknown) => {
+		const record = part && typeof part === 'object' ? part as Record<string, unknown> : undefined;
+		return (record?.type === 'input_text' || record?.type === 'text') && typeof record.text === 'string';
+	}));
 }
 
 /**
@@ -77,6 +105,18 @@ export const MOCK_CONFIG_MODEL_DEFAULT_SECTIONS: readonly IModelConfigSection[] 
 		],
 	},
 ];
+
+export function describeRepeat(n: number, description: string, callback: (this: Suite) => void): void {
+	for (let i = 0; i < n; i++) {
+		describe(`${description} (iteration ${i})`, callback);
+	}
+}
+
+export function itRepeat(n: number, description: string, callback: (this: Context) => any): void {
+	for (let i = 0; i < n; i++) {
+		it(`${description} (iteration ${i})`, callback);
+	}
+}
 
 export function installAllHandlers(logger: Logger, optionsTransform?: (opts: ApplicationOptions) => ApplicationOptions, beforeStart?: (app: Application) => Promise<void> | void) {
 	installDiagnosticsHandler(logger);
@@ -200,10 +240,7 @@ export async function preseedChatExtensionEnablement(userDataDir: string | undef
 	fs.mkdirSync(globalStorageDir, { recursive: true });
 	const dbPath = join(globalStorageDir, 'state.vscdb');
 	const database = await new Promise<sqlite3.Database>((resolve, reject) => {
-		// 回调可能同步触发：若写成 `const instance = new sqlite3.Database(..., () => resolve(instance))`，
-		// 打开失败时 resolve 里的 instance 还处在 TDZ，会抛 ReferenceError 掩盖真实的 ENOENT/EPERM。
-		let instance: sqlite3.Database;
-		instance = new sqlite3.Database(dbPath, error => error ? reject(error) : resolve(instance));
+		const instance = new sqlite3.Database(dbPath, error => error ? reject(error) : resolve(instance));
 	});
 	try {
 		await new Promise<void>((resolve, reject) => database.exec([
@@ -332,6 +369,27 @@ export function timeout(i: number) {
 			resolve();
 		}, i);
 	});
+}
+
+export async function retryWithRestart(app: Application, testFn: () => Promise<unknown>, retries = 3, timeoutMs = 20000): Promise<unknown> {
+	let lastError: Error | undefined = undefined;
+	for (let i = 0; i < retries; i++) {
+		const result = await Promise.race([
+			testFn().then(() => true, error => {
+				lastError = error;
+				return false;
+			}),
+			timeout(timeoutMs).then(() => false)
+		]);
+
+		if (result) {
+			return;
+		}
+
+		await app.restart();
+	}
+
+	throw lastError ?? new Error('retryWithRestart failed with an unknown error');
 }
 
 export interface ITask<T> {

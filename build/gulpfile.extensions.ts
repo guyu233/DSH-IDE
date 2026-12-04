@@ -7,13 +7,12 @@
 import { EventEmitter } from 'events';
 EventEmitter.defaultMaxListeners = 100;
 
-import es from 'event-stream';
+import duplexer from 'duplexer';
+import { through, merge } from './lib/streams.ts';
 import fancyLog from 'fancy-log';
 import * as fs from 'fs';
-import glob from 'glob';
 import { gulp, filter, plumber, sourcemaps } from './lib/gulp/facade.ts';
 import * as path from 'path';
-import * as nodeUtil from 'util';
 import * as ext from './lib/extensions.ts';
 import { getVersion } from './lib/getVersion.ts';
 import { createReporter } from './lib/reporter.ts';
@@ -23,6 +22,7 @@ import { createTsgoStream, spawnTsgo } from './lib/tsgo.ts';
 import { getCompilerOptionsFromTsConfig } from './lib/tsconfigUtils.ts';
 import * as util from './lib/util.ts';
 import watcher from './lib/watch/index.ts';
+import { BuildLifecycle } from './lib/buildEvents.ts';
 
 const root = path.dirname(import.meta.dirname);
 const commit = getVersion(root);
@@ -30,21 +30,10 @@ const commit = getVersion(root);
 // Tracks active extension compilations to emit aggregate
 // "Starting compilation" / "Finished compilation" messages
 // that the problem matcher in tasks.json relies on.
-let activeExtensionCompilations = 0;
-
-function onExtensionCompilationStart(): void {
-	if (activeExtensionCompilations === 0) {
-		fancyLog('Starting compilation');
-	}
-	activeExtensionCompilations++;
-}
-
-function onExtensionCompilationEnd(): void {
-	activeExtensionCompilations--;
-	if (activeExtensionCompilations === 0) {
-		fancyLog('Finished compilation');
-	}
-}
+const extensionCompilation = new BuildLifecycle(
+	() => fancyLog('Starting compilation'),
+	() => fancyLog('Finished compilation'),
+);
 
 // To save 250ms for each gulp startup, we are caching the result here
 // const compilations = glob.sync('**/tsconfig.json', {
@@ -61,6 +50,8 @@ const compilations = [
 	'extensions/extension-editing/tsconfig.json',
 	'extensions/git/tsconfig.json',
 	'extensions/git-base/tsconfig.json',
+	'extensions/github/tsconfig.json',
+	'extensions/github-authentication/tsconfig.json',
 	'extensions/grunt/tsconfig.json',
 	'extensions/gulp/tsconfig.json',
 	'extensions/html-language-features/client/tsconfig.json',
@@ -71,10 +62,10 @@ const compilations = [
 	'extensions/json-language-features/server/tsconfig.json',
 	'extensions/markdown-language-features/tsconfig.json',
 	'extensions/markdown-math/tsconfig.json',
-	'extensions/media-preview/tsconfig.json',
 	'extensions/merge-conflict/tsconfig.json',
 	'extensions/mermaid-markdown-features/tsconfig.json',
 	'extensions/terminal-suggest/tsconfig.json',
+	'extensions/microsoft-authentication/tsconfig.json',
 	'extensions/notebook-renderers/tsconfig.json',
 	'extensions/npm/tsconfig.json',
 	'extensions/php-language-features/tsconfig.json',
@@ -84,13 +75,14 @@ const compilations = [
 	'extensions/tunnel-forwarding/tsconfig.json',
 	'extensions/typescript-language-features/web/tsconfig.json',
 	'extensions/typescript-language-features/tsconfig.json',
+	'extensions/vscode-api-tests/tsconfig.json',
+	'extensions/vscode-colorize-tests/tsconfig.json',
+	'extensions/vscode-colorize-perf-tests/tsconfig.json',
 	'extensions/vscode-test-resolver/tsconfig.json',
 
-	// DSH: 仓库自带的开发用 selfhost 测试扩展，服务端不需要，暂时排除编译（其依赖未完整安装）。
-	// '.vscode/extensions/vscode-selfhost-test-provider/tsconfig.json',
-	// '.vscode/extensions/vscode-selfhost-import-aid/tsconfig.json',
-	// '.vscode/extensions/vscode-extras/tsconfig.json',
-	// '.vscode/extensions/vscode-pr-pinger/tsconfig.json',
+	'.vscode/extensions/vscode-selfhost-test-provider/tsconfig.json',
+	'.vscode/extensions/vscode-selfhost-import-aid/tsconfig.json',
+	'.vscode/extensions/vscode-pr-pinger/tsconfig.json',
 ];
 
 const getBaseUrl = (out: string) => `https://main.vscode-cdn.net/sourcemaps/${commit}/${out}`;
@@ -133,7 +125,7 @@ export function createExtensionTasks(tsconfigFile: string, repoRoot = root) {
 		const compilation = tsb.create(absolutePath, overrideOptions, { verbose: false, transpileOnly, transpileWithEsbuild: true }, err => reporter(err.toString()));
 
 		const pipeline = function () {
-			const input = es.through();
+			const input = through();
 			const tsFilter = filter(['**/*.{ts,mts,cts}', '!**/lib/lib*.d.{ts,mts,cts}', '!**/node_modules/**'], { restore: true, dot: true });
 			const output = input
 				.pipe(plumber({
@@ -146,7 +138,7 @@ export function createExtensionTasks(tsconfigFile: string, repoRoot = root) {
 				.pipe(tsFilter)
 				.pipe(util.loadSourcemaps())
 				.pipe(compilation())
-				.pipe(build ? util.stripSourceMappingURL() : es.through())
+				.pipe(build ? util.stripSourceMappingURL() : through())
 				.pipe(sourcemaps.write('.', {
 					sourceMappingURL: !build ? undefined : f => `${baseUrl}/${f.relative}.map`,
 					addComment: !!build,
@@ -157,7 +149,7 @@ export function createExtensionTasks(tsconfigFile: string, repoRoot = root) {
 				.pipe(tsFilter.restore)
 				.pipe(reporter.end(!!emitError));
 
-			return es.duplex(input, output);
+			return duplexer(input, output);
 		};
 
 		// add src-stream for project files
@@ -177,7 +169,7 @@ export function createExtensionTasks(tsconfigFile: string, repoRoot = root) {
 	const transpileTask = task.define(`transpile-extension:${name}`, task.series(cleanTask, () => {
 		const pipeline = createPipeline(false, true, true);
 		const nonts = gulp.src(src, srcOpts).pipe(filter(['**', '!**/*.{ts,mts,cts}'], { dot: true }));
-		const input = es.merge(nonts, pipeline.tsProjectSrc());
+		const input = merge(nonts, pipeline.tsProjectSrc());
 
 		return input
 			.pipe(pipeline())
@@ -194,28 +186,28 @@ export function createExtensionTasks(tsconfigFile: string, repoRoot = root) {
 
 	const watchTask = task.define(`watch-extension:${name}`, task.series(cleanTask, () => {
 		const nonts = gulp.src(src, srcOpts).pipe(filter(['**', '!**/*.{ts,mts,cts}'], { dot: true }));
-		const watchInput = watcher(src, { ...srcOpts, ...{ readDelay: 200 } });
+		const watchInput = watcher(path.relative(repoRoot, src).split(path.sep).join('/'), { ...srcOpts, ...{ readDelay: 200 } });
 		const watchNonTs = watchInput.pipe(filter(['**', '!**/*.{ts,mts,cts}'], { dot: true })).pipe(gulp.dest(out));
 		const tsgoStream = watchInput.pipe(util.debounce(() => {
-			onExtensionCompilationStart();
+			const onExtensionCompilationEnd = extensionCompilation.start();
 			const stream = createTsgoStream(absolutePath, { taskName: 'extensions' }, () => rewriteTsgoSourceMappingUrlsIfNeeded(false, out, baseUrl));
 			// Wrap in a result stream that always emits 'end' (even on
 			// error) so the debounce resets to idle and can process future
 			// file changes. Errors from tsgo (e.g. type errors causing a
 			// non-zero exit code) are already reported by spawnTsgo's
 			// runReporter, so swallowing the stream error is safe.
-			const result = es.through();
+			const result = through();
 			stream.on('end', () => {
 				onExtensionCompilationEnd();
 				result.emit('end');
 			});
 			stream.on('error', () => {
-				onExtensionCompilationEnd();
+				onExtensionCompilationEnd(true);
 				result.emit('end');
 			});
 			return result;
 		}, 200));
-		const watchStream = es.merge(nonts.pipe(gulp.dest(out)), watchNonTs, tsgoStream);
+		const watchStream = merge(nonts.pipe(gulp.dest(out)), watchNonTs, tsgoStream);
 
 		return watchStream;
 	}));
@@ -295,35 +287,3 @@ task.task(compileAllExtensionsBuildTask);
 
 
 //#endregion
-
-export const compileWebExtensionsTask = task.define('compile-web', () => buildWebExtensions(false));
-task.task(compileWebExtensionsTask);
-
-export const watchWebExtensionsTask = task.define('watch-web', () => buildWebExtensions(true));
-task.task(watchWebExtensionsTask);
-
-async function buildWebExtensions(isWatch: boolean): Promise<void> {
-	const extensionsPath = path.join(root, 'extensions');
-
-	// Find all esbuild.browser.mts files
-	const esbuildConfigLocations = await nodeUtil.promisify(glob)(
-		path.join(extensionsPath, '**', 'esbuild.browser.mts'),
-		{ ignore: ['**/node_modules'] }
-	);
-
-	const promises: Promise<unknown>[] = [];
-
-	// Esbuild for extensions
-	if (esbuildConfigLocations.length > 0) {
-		promises.push(
-			ext.esbuildExtensions('packaging web extension (esbuild)', isWatch, esbuildConfigLocations.map(script => ({ script }))),
-			// Also run type check on extensions
-			...esbuildConfigLocations.flatMap(script => {
-				const roots = ext.getBuildRootsForExtension(path.dirname(script));
-				return roots.map(root => ext.typeCheckExtension(root, true));
-			})
-		);
-	}
-
-	await Promise.all(promises);
-}
