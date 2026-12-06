@@ -7,14 +7,12 @@ import { CancellationToken } from '../../../base/common/cancellation.js';
 import { Event } from '../../../base/common/event.js';
 import { Lazy } from '../../../base/common/lazy.js';
 import { IConfigurationService } from '../../configuration/common/configuration.js';
-import { InstantiationType, registerSingleton } from '../../instantiation/common/extensions.js';
-import { IPlatformCustomizationMarketplaceService } from '../common/platformCustomizationMarketplaceService.js';
 import { CustomizationMarketplaceQueryProgressCallback, CustomizationMarketplaceService, ICustomizationMarketplacePage, ICustomizationMarketplaceQuery, ICustomizationMarketplaceService, ICustomizationMarketplaceSourcesChangeEvent } from '../common/customizationMarketplaceService.js';
 import { CustomizationMarketplaceSources, queryEnabledCustomizationMarketplaceSources } from '../common/customizationMarketplaceSources.js';
 
 /**
- * DSH-IDE: VS Code MCP Gallery marketplace provider removed. Remaining sources
- * (plugins / feeds / connectors) are registered by workbench contributions.
+ * DSH-IDE Wave4 PEEL: product marketplace DI no longer boots from desktop.main.
+ * Runtime uses NullCustomizationMarketplaceService; this class remains for unit tests only.
  */
 export class NativeCustomizationMarketplaceService implements ICustomizationMarketplaceService {
 	declare readonly _serviceBrand: undefined;
@@ -41,5 +39,3 @@ export class NativeCustomizationMarketplaceService implements ICustomizationMark
 		);
 	}
 }
-
-registerSingleton(IPlatformCustomizationMarketplaceService, NativeCustomizationMarketplaceService, InstantiationType.Delayed);

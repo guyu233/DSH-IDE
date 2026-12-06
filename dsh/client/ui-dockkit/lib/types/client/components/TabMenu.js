@@ -16,7 +16,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
  * below remain necessary.
  */
 import { MenuSurface } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { Children, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Children, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { focusWithoutRing, modalSelector, observeComposition } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import css from './dockkit.module.css';
@@ -39,6 +39,9 @@ export function TabMenu({ labels, anchor, onClose, onDismiss, extras }) {
     const self = useRef(null);
     const [position, setPosition] = useState(undefined);
     const hasItems = onClose !== undefined || Children.toArray(extras).some(item => item !== '');
+    const stopPointerDown = useCallback((event) => { event.stopPropagation(); }, []);
+    const stopClick = useCallback((event) => { event.stopPropagation(); }, []);
+    const stopAuxClick = useCallback((event) => { event.stopPropagation(); }, []);
     useLayoutEffect(() => {
         if (self.current === null)
             return;
@@ -90,6 +93,6 @@ export function TabMenu({ labels, anchor, onClose, onDismiss, extras }) {
         style: position ?? { visibility: 'hidden', top: 0, left: 0 }, 
         // Portal events reach the owning chip: a press would start its drag,
         // a click would focus it, and a middle click would close it.
-        onPointerDown: (event) => { event.stopPropagation(); }, onClick: (event) => { event.stopPropagation(); }, onAuxClick: (event) => { event.stopPropagation(); }, children: [onClose !== undefined && (_jsx("button", { type: "button", role: "menuitem", className: css.menuItem, "data-dockkit-menu-close": true, onClick: onClose, children: labels.closeTab })), extras] }), document.body);
+        onPointerDown: stopPointerDown, onClick: stopClick, onAuxClick: stopAuxClick, children: [onClose !== undefined && (_jsx("button", { type: "button", role: "menuitem", className: css.menuItem, "data-dockkit-menu-close": true, onClick: onClose, children: labels.closeTab })), extras] }), document.body);
 }
 //# sourceMappingURL=TabMenu.js.map

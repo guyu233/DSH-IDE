@@ -33,6 +33,8 @@ export async function bridge(req, res, apiHandler, peer, maxRequestBodyBytes = D
     const method = req.method ?? 'GET';
     const headers = Object.fromEntries(Object.entries(req.headers).filter(([, value]) => typeof value === 'string'));
     const bodyMode = apiHandler.requestBodyMode({ method, url });
+    const upperMethod = method.toUpperCase();
+    const streamingBody = bodyMode === 'streaming' && upperMethod !== 'GET' && upperMethod !== 'HEAD';
     let request;
     if (bodyMode === 'buffered') {
         const declaredLength = req.headers['content-length'];
@@ -62,7 +64,7 @@ export async function bridge(req, res, apiHandler, peer, maxRequestBodyBytes = D
             signal: abort.signal,
         });
     }
-    else {
+    else if (streamingBody) {
         request = new Request(url, {
             method,
             headers,
@@ -71,8 +73,15 @@ export async function bridge(req, res, apiHandler, peer, maxRequestBodyBytes = D
             duplex: 'half',
         });
     }
+    else {
+        request = new Request(url, {
+            method,
+            headers,
+            signal: abort.signal,
+        });
+    }
     const response = await apiHandler.fetch(request, peer);
-    const requestUnread = bodyMode === 'streaming' && !req.readableEnded;
+    const requestUnread = streamingBody && !req.readableEnded;
     const responseHeaders = Object.fromEntries(response.headers.entries());
     res.writeHead(response.status, requestUnread ? { ...responseHeaders, connection: 'close' } : responseHeaders);
     if (response.body === null) {

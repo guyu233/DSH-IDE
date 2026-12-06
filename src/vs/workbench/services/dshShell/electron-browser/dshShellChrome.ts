@@ -64,7 +64,7 @@ export function createDshShellChrome(host: HTMLElement): IDshShellChrome {
 		frame.append(root);
 	}
 
-	const skeleton = createSkeleton(doc);
+	const skeleton = createDshBootSkeleton(doc, 'main');
 	surface.append(frame, skeleton);
 	host.dataset.dshSkeleton = 'boot';
 	if (surface.parentElement !== host) {
@@ -241,6 +241,14 @@ function ensureSkeletonStyle(doc: Document): HTMLStyleElement {
 	transition: opacity 200ms ease;
 	pointer-events: none;
 }
+.dsh-boot-skeleton--flow {
+	position: relative;
+	inset: auto;
+	flex: 1 1 auto;
+	width: 100%;
+	height: 100%;
+	min-height: 0;
+}
 .dsh-boot-skeleton.is-revealed { opacity: 0; }
 .dsh-boot-skeleton__body {
 	display: flex; gap: 12px; min-height: 0; flex: 1 1 auto;
@@ -269,6 +277,14 @@ function ensureSkeletonStyle(doc: Document): HTMLStyleElement {
 	background: var(--vscode-editor-foreground, #1f1f1f); opacity: .12;
 	margin-bottom: 4px;
 }
+.dsh-boot-skeleton__rail {
+	display: flex; flex-direction: column; gap: 8px; padding: 12px;
+	box-sizing: border-box; flex: 1 1 auto;
+}
+.dsh-boot-skeleton__rail-dot {
+	width: 28px; height: 28px; border-radius: 8px;
+	background: var(--vscode-editor-foreground, #1f1f1f); opacity: .08;
+}
 .dsh-boot-skeleton__shine {
 	background-image: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.22) 40%, transparent 60%);
 	background-size: 220% 100%;
@@ -286,13 +302,36 @@ function ensureSkeletonStyle(doc: Document): HTMLStyleElement {
 	return style;
 }
 
-function createSkeleton(doc: Document): HTMLElement {
-	const skeleton = doc.createElement('div');
-	skeleton.className = 'dsh-boot-skeleton';
-	skeleton.dataset.dshLayer = 'skeleton';
-	skeleton.setAttribute('role', 'presentation');
+export type DshBootSkeletonKind = 'main' | 'sidebar' | 'rightbar';
 
-	const skeletonHtml = `
+/**
+ * Shared boot / offline skeleton for the parked shell host and visible CanvasHosts.
+ * Connection copy stays in the status bar — this is structure only.
+ * `flow: true` for document-flow ViewPane canvases; omit for absolute overlay on the parked host.
+ */
+export function createDshBootSkeleton(
+	doc: Document,
+	kind: DshBootSkeletonKind,
+	options?: { flow?: boolean },
+): HTMLElement {
+	ensureSkeletonStyle(doc);
+	const skeleton = doc.createElement('div');
+	skeleton.className = options?.flow ? 'dsh-boot-skeleton dsh-boot-skeleton--flow' : 'dsh-boot-skeleton';
+	skeleton.dataset.dshLayer = 'skeleton';
+	skeleton.dataset.dshSkeletonKind = kind;
+	skeleton.setAttribute('role', 'presentation');
+	skeleton.setAttribute('aria-hidden', 'true');
+
+	const skeletonHtml = kind === 'sidebar' || kind === 'rightbar'
+		? `
+		<div class="dsh-boot-skeleton__rail">
+			<div class="dsh-boot-skeleton__rail-dot"></div>
+			<div class="dsh-boot-skeleton__rail-dot"></div>
+			<div class="dsh-boot-skeleton__rail-dot"></div>
+			<div class="dsh-boot-skeleton__rail-dot"></div>
+		</div>
+	`
+		: `
 		<div class="dsh-boot-skeleton__body">
 			<div class="dsh-boot-skeleton__main">
 				<div class="dsh-boot-skeleton__title dsh-boot-skeleton__shine"></div>

@@ -14,7 +14,7 @@ import { IRange } from '../../../../editor/common/core/range.js';
 import { Selection } from '../../../../editor/common/core/selection.js';
 import { EditDeltaInfo } from '../../../../editor/common/textModelEditSource.js';
 import { MenuId } from '../../../../platform/actions/common/actions.js';
-import { IContextKeyService, RawContextKey } from '../../../../platform/contextkey/common/contextkey.js';
+import { IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
 import { createDecorator } from '../../../../platform/instantiation/common/instantiation.js';
 import { PreferredGroup } from '../../../services/editor/common/editorService.js';
 import { IChatRequestVariableEntry } from '../common/attachments/chatVariableEntries.js';
@@ -29,13 +29,22 @@ import { ChatRequestQueueKind, IChatElicitationRequest, IChatLocationData, IChat
 import { IChatRequestViewModel, IChatResponseViewModel, IChatViewModel, IChatPendingDividerViewModel } from '../common/model/chatViewModel.js';
 import { ChatAgentLocation, ChatModeKind, IResolvedNewChatSessionType } from '../common/constants.js';
 import { ChatAttachmentModel } from './attachments/chatAttachmentModel.js';
-import { IChatEditorOptions } from './widgetHosts/editor/chatEditor.js';
 import { ChatInputPart } from './widget/input/chatInputPart.js';
 import { IChatWidgetContrib } from './widget/chatWidget.js';
 import { ICodeBlockActionContext, ICodeBlockRenderOptions } from './widget/chatContentParts/codeBlockPart.js';
 import { AgentSessionTarget } from '../common/agentSessionProviders.js';
 
 export { ChatOutline } from './chatOutline.js';
+
+/**
+ * Options when revealing the product Conversation door (`DshChatViewPane`).
+ * Name is historical (`openSession` used to open a Chat editor); after PEEL it
+ * only carries focus behavior for `revealDshProductChat`.
+ */
+export interface IChatEditorOptions {
+	preserveFocus?: boolean;
+}
+
 
 /**
  * A workspace item that can be selected in the workspace picker.
@@ -290,10 +299,6 @@ export interface IChatWidgetViewOptions {
 	/** Whether to create the toolbar backed by {@link MenuId.ChatInputSecondary}. */
 	renderSecondaryToolbar?: boolean;
 	renderGettingStartedTip?: boolean | (() => boolean);
-	customizationMigrationNotice?: {
-		readonly workspace: IObservable<URI | undefined>;
-		readonly onDidChangeAvailability: (available: boolean) => void;
-	};
 	supportsFileReferences?: boolean;
 	filter?: (item: ChatTreeItem) => boolean;
 	/**
@@ -637,9 +642,6 @@ export interface IChatCodeBlockContextProviderService {
 export const ChatViewId = `workbench.panel.chat.view.${CHAT_PROVIDER_ID}`;
 export const ChatViewContainerId = 'workbench.panel.chat';
 
-export const HasInstalledAgentPluginsContext = new RawContextKey<boolean>('hasInstalledAgentPlugins', false);
-export const InstalledAgentPluginsViewId = 'workbench.views.agentPlugins.installed';
-
 /**
  * A surface that can receive chat context attachments.
  */
@@ -683,8 +685,3 @@ export interface IChatPasteTargetService {
 
 	getTarget(inputUri: URI): IChatPasteTarget | undefined;
 }
-
-export const UpdateAgentPluginsCommandId = 'workbench.agentPlugins.checkForUpdates';
-export const ForceUpdateAgentPluginsCommandId = 'workbench.agentPlugins.forceUpdate';
-export const RefreshAgentPluginMarketplacesCommandId = 'workbench.agentPlugins.refreshMarketplaces';
-export const UpdatingAgentPluginsContext = new RawContextKey<boolean>('agentPluginsUpdating', false);

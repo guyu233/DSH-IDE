@@ -1,0 +1,41 @@
+#!/usr/bin/env node
+/**
+ * System git PATH-first resolve + catalog wiring (align with DSH Host).
+ */
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { PATH_ONLY, resolveSystemExecutable } from '../lib/borrow/index.mjs'
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+
+const gitRow = PATH_ONLY.find((x) => x.id === 'git')
+assert.ok(gitRow, 'catalog has git path-only row')
+assert.equal(gitRow.systemCommand, 'git')
+assert.equal(gitRow.envKey, 'DSH_IDE_BORROWED_GIT')
+assert.equal(gitRow.from, undefined)
+
+const resolved = resolveSystemExecutable('git')
+if (!resolved) {
+	console.log('SKIP system git not on PATH')
+	console.log('OK catalog git row shape')
+	process.exit(0)
+}
+
+assert.ok(existsSync(resolved), `resolved git exists: ${resolved}`)
+assert.match(resolved, /git(\.exe)?$/i)
+
+const shims = readFileSync(join(root, 'lib/borrow/shims.mjs'), 'utf8')
+assert.match(shims, /git\.cmd/)
+assert.match(shims, /tools\.git/)
+
+const materialize = readFileSync(join(root, 'lib/borrow/materialize.mjs'), 'utf8')
+assert.match(materialize, /systemCommand/)
+assert.match(materialize, /resolveSystemExecutable/)
+
+const gitMain = readFileSync(join(root, '..', 'extensions/git/src/main.ts'), 'utf8')
+assert.match(gitMain, /DSH_IDE_BORROWED_GIT/)
+assert.match(gitMain, /pathHints = \[borrowedGit/)
+
+console.log(`OK system git resolve path=${resolved}`)

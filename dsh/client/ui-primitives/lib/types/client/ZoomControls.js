@@ -1,7 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Floating controls shared by every zoomable document renderer. */
 import clsx from 'clsx';
-import { forwardRef, useEffect, useImperativeHandle, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useState } from 'react';
 import { Button } from "./Button.js";
 import { IconChevronDownOutlineRegular, IconPlusOutlineRegular } from "./icons/index.js";
 import { Menu } from "./Menu.js";
@@ -32,6 +32,18 @@ export const ZoomControls = forwardRef(function ZoomControls({ zoom, fit, classN
     const displayZoom = transient ?? zoom;
     useImperativeHandle(ref, () => ({ showZoom: setTransient }), []);
     useEffect(() => { onActiveChange(open || hovered || focused); }, [focused, hovered, onActiveChange, open]);
+    const preventDefault = useCallback((event) => { event.preventDefault(); }, []);
+    const zoomOut = useCallback(() => { onZoom(steppedZoom(displayZoom, -1)); }, [displayZoom, onZoom]);
+    const zoomIn = useCallback(() => { onZoom(steppedZoom(displayZoom, 1)); }, [displayZoom, onZoom]);
+    const toggleOpen = useCallback(() => { setOpen(value => !value); }, []);
+    const closeMenu = useCallback(() => { setOpen(false); }, []);
+    const selectEntry = useCallback((selected) => {
+        setOpen(false);
+        if (selected === 'fit')
+            fit?.onSelect();
+        else
+            onZoom(Number(selected));
+    }, [fit, onZoom]);
     const items = [
         ...(fit === undefined ? [] : [{ id: 'fit', label: fit.label }, { type: 'separator', id: 'fit-scale' }]),
         ...DOCUMENT_ZOOM.presets.map(value => ({ id: String(value), label: labels.value(value * 100) })),
@@ -42,12 +54,6 @@ export const ZoomControls = forwardRef(function ZoomControls({ zoom, fit, classN
             setHovered(true); }, onPointerLeave: () => { setHovered(false); }, onFocusCapture: () => { setFocused(true); }, onBlurCapture: (event) => {
             if (!event.currentTarget.contains(event.relatedTarget))
                 setFocused(false);
-        }, children: [_jsx(Tooltip, { label: labels.out, side: "top", children: _jsx("span", { className: css.controlAnchor, children: _jsx(Button, { size: "sm", className: css.zoomButton, "aria-label": labels.out, disabled: displayZoom <= DOCUMENT_ZOOM.minimum, onMouseDown: (event) => { event.preventDefault(); }, onClick: () => { onZoom(steppedZoom(displayZoom, -1)); }, children: _jsx("svg", { width: "14", height: "14", viewBox: "0 0 16 16", "aria-hidden": "true", children: _jsx("path", { d: "M2 8h12", fill: "none", stroke: "currentColor", strokeWidth: "1.5" }) }) }) }) }), _jsx(Menu, { open: open, side: "top", align: "start", portal: true, compact: true, listClassName: css.zoomMenu, anchor: _jsxs(Button, { size: "sm", className: css.percent, "aria-label": labels.menu, "aria-expanded": open, onMouseDown: (event) => { event.preventDefault(); }, onClick: () => { setOpen(value => !value); }, children: [_jsx("span", { children: labels.value(Math.round(displayZoom * 100)) }), _jsx(IconChevronDownOutlineRegular, { size: 12 })] }), items: items, selectedId: selectedId, onClose: () => { setOpen(false); }, onSelect: (selected) => {
-                    setOpen(false);
-                    if (selected === 'fit')
-                        fit?.onSelect();
-                    else
-                        onZoom(Number(selected));
-                } }), _jsx(Tooltip, { label: labels.into, side: "top", children: _jsx("span", { className: css.controlAnchor, children: _jsx(Button, { size: "sm", className: css.zoomButton, "aria-label": labels.into, disabled: displayZoom >= DOCUMENT_ZOOM.maximum, onMouseDown: (event) => { event.preventDefault(); }, onClick: () => { onZoom(steppedZoom(displayZoom, 1)); }, children: _jsx(IconPlusOutlineRegular, { size: 14 }) }) }) })] });
+        }, children: [_jsx(Tooltip, { label: labels.out, side: "top", children: _jsx("span", { className: css.controlAnchor, children: _jsx(Button, { size: "sm", className: css.zoomButton, "aria-label": labels.out, disabled: displayZoom <= DOCUMENT_ZOOM.minimum, onMouseDown: preventDefault, onClick: zoomOut, children: _jsx("svg", { width: "14", height: "14", viewBox: "0 0 16 16", "aria-hidden": "true", children: _jsx("path", { d: "M2 8h12", fill: "none", stroke: "currentColor", strokeWidth: "1.5" }) }) }) }) }), _jsx(Menu, { open: open, side: "top", align: "start", portal: true, compact: true, listClassName: css.zoomMenu, anchor: _jsxs(Button, { size: "sm", className: css.percent, "aria-label": labels.menu, "aria-expanded": open, onMouseDown: preventDefault, onClick: toggleOpen, children: [_jsx("span", { children: labels.value(Math.round(displayZoom * 100)) }), _jsx(IconChevronDownOutlineRegular, { size: 12 })] }), items: items, selectedId: selectedId, onClose: closeMenu, onSelect: selectEntry }), _jsx(Tooltip, { label: labels.into, side: "top", children: _jsx("span", { className: css.controlAnchor, children: _jsx(Button, { size: "sm", className: css.zoomButton, "aria-label": labels.into, disabled: displayZoom >= DOCUMENT_ZOOM.maximum, onMouseDown: preventDefault, onClick: zoomIn, children: _jsx(IconPlusOutlineRegular, { size: 14 }) }) }) })] });
 });
 //# sourceMappingURL=ZoomControls.js.map

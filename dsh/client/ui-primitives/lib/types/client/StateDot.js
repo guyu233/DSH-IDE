@@ -1,31 +1,32 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import clsx from 'clsx';
+import { useRef } from 'react';
 import css from './StateDot.module.css';
+import { useOngoingLoaderClock } from "./useOngoingLoaderClock.js";
 import { IconCheckOutlineRegular } from "./icons/index.js";
 /**
- * Pin the loader's CSS animations to document time zero. A CSS animation starts
- * when its element is inserted and restarts when the element is moved or shown
- * again, so loaders started at different moments rotate out of phase; one shared
- * start time keeps every visible loader in step. Mount pins the first start; the
- * element's own `animationstart` listener pins each restart.
- * @param element - the mounted loader, or null on unmount.
+ * Render the ongoing loader: a static track behind one arc that turns once per
+ * 1.5 seconds while both of its ends breathe.
+ *
+ * The three animations are compositor-driven CSS transforms. OngoingLoaderClock
+ * gives each visible loader the same frame-aligned negative animation-delay,
+ * so loaders that appear at different moments rotate in phase.
+ * @param props.edge - outer diameter in px.
+ * @param props.className - extra class for layout placement.
+ * @returns the loader, which is `aria-hidden`.
  */
-function syncSpinner(element) {
-    if (element === null)
-        return;
-    pinSpinner(element);
-    element.addEventListener('animationstart', () => { pinSpinner(element); });
-}
-/**
- * Set every CSS animation in the loader's subtree to start at document time zero.
- * @param element - the mounted loader.
- */
-function pinSpinner(element) {
-    // jsdom (the unit lane) implements no Web Animations despite lib.dom's
-    // non-optional typing; the optional call leaves that lane unsynced.
-    const spinner = element;
-    for (const animation of spinner.getAnimations?.({ subtree: true }) ?? [])
-        animation.startTime = 0;
+function OngoingLoader({ edge, className }) {
+    const root = useRef(null);
+    useOngoingLoaderClock(root);
+    // The loader's stroke and its inset keep the spinner SVG's 24-unit
+    // proportions, where the stroke is 2 and the ring's outer edge 10.5.
+    const spinnerStyle = {
+        width: edge,
+        height: edge,
+        '--dsh-state-dot-stroke': `${edge / 12}px`,
+        '--dsh-state-dot-inset': `${edge / 16}px`,
+    };
+    return (_jsxs("span", { ref: root, className: clsx(css.spinner, className), "data-state": "ongoing", style: spinnerStyle, "aria-hidden": "true", children: [_jsx("span", { className: css.spinnerTrack }), _jsxs("span", { className: css.spinnerRotor, children: [_jsx("span", { className: css.spinnerClip, "data-side": "left", children: _jsx("span", { className: css.spinnerArc }) }), _jsx("span", { className: css.spinnerClip, "data-side": "right", children: _jsx("span", { className: css.spinnerArc }) })] })] }));
 }
 /**
  * Render a state dot.
@@ -37,9 +38,8 @@ function pinSpinner(element) {
  */
 export function StateDot({ state, size, className, appearance = 'dot' }) {
     const edge = size ?? (state === 'ongoing' ? 14 : 10);
-    if (state === 'ongoing') {
-        return (_jsx("svg", { ref: syncSpinner, className: clsx(css.spinner, className), "data-state": "ongoing", width: edge, height: edge, viewBox: "0 0 24 24", "aria-hidden": "true", children: _jsxs("g", { className: css.spinnerMotion, children: [_jsx("circle", { className: css.spinnerTrack, cx: "12", cy: "12", r: "9.5" }), _jsx("circle", { className: css.spinnerArc, cx: "12", cy: "12", r: "9.5" })] }) }));
-    }
+    if (state === 'ongoing')
+        return _jsx(OngoingLoader, { edge: edge, className: className });
     return (_jsx("span", { className: clsx(appearance === 'step' ? css.step : css.dot, className), "data-state": state, style: { width: edge, height: edge }, "aria-hidden": "true", children: appearance === 'step' && state === 'done' && _jsx(IconCheckOutlineRegular, { size: edge - 2 }) }));
 }
 //# sourceMappingURL=StateDot.js.map

@@ -90,10 +90,11 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({ nodeKey, groupPart, use
         if (processMember)
             setOpen(true);
     }, [processMember, setOpen]);
+    const truncatedLabel = useCallback((total) => t('json.truncated', { total }), [t]);
     const wrapperRef = useGroupAction(processHidden, revealProcess);
     const [disclosureReset] = useState(() => createSnapshotStore(0));
     const turnData = turnDataOf(routedNode);
-    const hookContext = useMemo(() => ({ turnData, disclosureReset, useGroupAction }), [turnData, disclosureReset, useGroupAction]);
+    const hookContext = useMemo(() => ({ turnData, disclosureReset, useGroupAction, usePresentation }), [turnData, disclosureReset, useGroupAction, usePresentation]);
     useEffect(() => {
         if (processMember && processHidden && wrapperRef.current !== null && hiddenOrCollapsing(wrapperRef.current)) {
             disclosureReset.set(disclosureReset.getSnapshot() + 1);
@@ -129,7 +130,7 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({ nodeKey, groupPart, use
     return (_jsx("div", { ref: wrapperRef, className: css.flowItem, "data-chat-anchor-key": flowKey, "data-chat-flow-key": flowKey, "data-chat-paging-anchor": routedNode.kind !== 'turn-process' || undefined, "data-chat-node-key": routedNode.key, "data-chat-group-part": groupPart, "data-chat-flow-kind": routedNode.kind, "data-chat-turn": turn, "data-turn-process-member": processMember || undefined, "data-turn-process-hidden": processHidden || undefined, children: renderSlot('conversation.chat.node', routedOwner, {
             entryKey: routedNode.kind,
             hookContext,
-            fallback: (_jsx(JsonBlock, { label: t('message.unknownSurface', { type: routedNode.kind }), payload: routedNode.data, truncatedLabel: total => t('json.truncated', { total }) })),
+            fallback: (_jsx(JsonBlock, { label: t('message.unknownSurface', { type: routedNode.kind }), payload: routedNode.data, truncatedLabel: truncatedLabel })),
         }) }));
 });
 //# sourceMappingURL=ChatNodeSeat.js.map

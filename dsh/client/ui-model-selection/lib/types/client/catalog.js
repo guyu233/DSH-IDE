@@ -21,7 +21,7 @@ export class ModelCatalogDirectory {
     generation = 0;
     inflight;
     /**
-     * @param ctx - the providing plugin's context, whose `remote.session`
+     * @param ctx - the providing plugin's context, whose `remote.models`
      * namespace carries the Host-generation catalog.
      */
     constructor(ctx) {
@@ -42,7 +42,7 @@ export class ModelCatalogDirectory {
             draft.status = 'loading';
             draft.error = null;
         });
-        const operation = this.ctx.remote.session.modelCatalog().then((response) => {
+        const operation = this.ctx.remote.models.catalog().then((response) => {
             if (!response.ok) {
                 throw new Error(`${response.error.code}: ${response.error.message}`);
             }

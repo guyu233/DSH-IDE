@@ -20,9 +20,7 @@ import { overviewRulerRangeHighlight } from '../../../../../editor/common/core/e
 import { IEditorDecorationsCollection } from '../../../../../editor/common/editorCommon.js';
 import { OverviewRulerLane } from '../../../../../editor/common/model.js';
 import { themeColorFromId } from '../../../../../platform/theme/common/themeService.js';
-import { IChatWidget, IChatWidgetService } from '../chat.js';
-import { IViewsService } from '../../../../services/views/common/viewsService.js';
-import { revealDshProductChat } from '../../../dsh/browser/hosts/dshChatHost.js';
+import { IChatWidgetService } from '../chat.js';
 import * as nls from '../../../../../nls.js';
 import { IExplanationDiffInfo, IChangeExplanation as IChangeExplanationModel, IChatEditingExplanationModelManager } from './chatEditingExplanationModelManager.js';
 import { autorun } from '../../../../../base/common/observable.js';
@@ -135,7 +133,6 @@ export class ChatEditingExplanationWidget extends Disposable implements IOverlay
 		private _changes: readonly (LineRangeMapping | DetailedLineRangeMapping)[],
 		diffInfo: IExplanationDiffInfo,
 		private readonly _chatWidgetService: IChatWidgetService,
-		private readonly _viewsService: IViewsService,
 		private readonly _chatSessionResource?: URI,
 	) {
 		super();
@@ -352,13 +349,10 @@ export class ChatEditingExplanationWidget extends Disposable implements IOverlay
 			this._eventStore.add(addDisposableListener(replyButton, 'click', async (e) => {
 				e.stopPropagation();
 				const range = new Range(exp.startLineNumber, 1, exp.endLineNumber, 1);
-				let chatWidget: IChatWidget | undefined;
-				if (this._chatSessionResource) {
-					chatWidget = await this._chatWidgetService.openSession(this._chatSessionResource);
-				} else {
-					await revealDshProductChat(this._viewsService, undefined, true);
-					chatWidget = this._chatWidgetService.lastFocusedWidget;
+				if (!this._chatSessionResource) {
+					return;
 				}
+				const chatWidget = await this._chatWidgetService.openSession(this._chatSessionResource);
 				if (chatWidget) {
 					chatWidget.attachmentModel.addContext(
 						chatWidget.attachmentModel.asFileVariableEntry(this._uri, range)
@@ -551,7 +545,6 @@ export class ChatEditingExplanationWidgetManager extends Disposable {
 	constructor(
 		private readonly _editor: ICodeEditor,
 		private readonly _chatWidgetService: IChatWidgetService,
-		private readonly _viewsService: IViewsService,
 		modelManager: IChatEditingExplanationModelManager,
 		private readonly _modelUri: URI,
 	) {
@@ -616,7 +609,6 @@ export class ChatEditingExplanationWidgetManager extends Disposable {
 				group,
 				diffInfo,
 				this._chatWidgetService,
-				this._viewsService,
 				chatSessionResource,
 			);
 			this._widgets.push(widget);

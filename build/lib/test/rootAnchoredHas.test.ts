@@ -5,7 +5,7 @@
 
 import assert from 'assert';
 import { suite, test } from 'node:test';
-import { containsRootAnchoredHas, findClassAttributeSubstringSelector, findRootAnchoredHas } from '../stylelint/validateHasSelectors.ts';
+import { containsRootAnchoredHas, findClassAttributeSubstringSelector, findRootAnchoredHas, findStyleAttributeInHasArgument } from '../stylelint/validateHasSelectors.ts';
 
 suite('stylelint root-anchored :has() check', () => {
 
@@ -112,5 +112,26 @@ suite('stylelint class attribute substring check', () => {
 		assert.strictEqual(findClassAttributeSubstringSelector('.x { -\\-tokens: { [class*=foo] {} }; }'), undefined);
 		assert.ok(findClassAttributeSubstringSelector('.\\110000[class*=x] {}') !== undefined);
 		assert.ok(findClassAttributeSubstringSelector('.\\ffffff[class*=x] {}') !== undefined);
+	});
+});
+
+suite('stylelint :has() style attribute check', () => {
+
+	test('flags a :has() argument that reads the style attribute', () => {
+		assert.ok(findStyleAttributeInHasArgument('.a:has(+ .b:not([style*="display: none"])) {}') !== undefined);
+		assert.ok(findStyleAttributeInHasArgument('.a:has([style]) {}') !== undefined);
+		assert.ok(findStyleAttributeInHasArgument('.a:has([ STYLE = "x" ]) {}') !== undefined);
+		assert.ok(findStyleAttributeInHasArgument('@media (width > 0) { .a:has(> [style*="x"]) {} }') !== undefined);
+		assert.ok(findStyleAttributeInHasArgument('.a { &:has([style="x"]) {} }') !== undefined);
+	});
+
+	test('ignores style attributes outside :has() arguments', () => {
+		assert.strictEqual(findStyleAttributeInHasArgument('.a[style*="display: none"] {}'), undefined);
+		assert.strictEqual(findStyleAttributeInHasArgument('.a:has(.b) [style] {}'), undefined);
+		assert.strictEqual(findStyleAttributeInHasArgument('.a:not([style*="x"]):has(.b) {}'), undefined);
+		assert.strictEqual(findStyleAttributeInHasArgument('/* .a:has([style]) */ .a {}'), undefined);
+		assert.strictEqual(findStyleAttributeInHasArgument('a { --example: .a:has([style]); }'), undefined);
+		assert.strictEqual(findStyleAttributeInHasArgument('.a:has([data-style*="x"]) {}'), undefined);
+		assert.strictEqual(findStyleAttributeInHasArgument('.a:has([style-x]) {}'), undefined);
 	});
 });

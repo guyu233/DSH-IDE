@@ -13,13 +13,12 @@ import { ICommandService } from '../../../../platform/commands/common/commands.j
 import { INotificationService } from '../../../../platform/notification/common/notification.js';
 import { IOpenerService } from '../../../../platform/opener/common/opener.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
-import { ICustomizationMarketplaceInstallService } from '../common/customizationMarketplaceInstallService.js';
 import { IWorkspaceContextService, WorkbenchState } from '../../../../platform/workspace/common/workspace.js';
 import { dirname, joinPath } from '../../../../base/common/resources.js';
 import { ContributionEnablementState, IEnablementModel, isContributionDisabled, isContributionEnabled } from '../common/enablement.js';
 import { IAgentPlugin, IAgentPluginService } from '../common/plugins/agentPluginService.js';
 import { IPluginInstallService } from '../common/plugins/pluginInstallService.js';
-import { IMarketplacePluginItem } from './agentPluginEditor/agentPluginItems.js';
+import { IMarketplacePluginItem } from './agentPluginItems.js';
 import { buildEnablementContextMenuGroup } from './enablementActions.js';
 import { hasKey } from '../../../../base/common/types.js';
 import { URI } from '../../../../base/common/uri.js';
@@ -72,18 +71,6 @@ export function createUninstallPluginAction(plugin: IAgentPlugin, removePlugin?:
 	return isRemovableAgentPlugin(plugin) && getPluginPolicyEnablement(plugin) !== true
 		? new UninstallPluginAction(removePlugin ?? (() => plugin.remove()))
 		: undefined;
-}
-
-export async function removePluginWithMarketplaceOwnership(
-	plugin: IAgentPlugin,
-	marketplaceInstallService: ICustomizationMarketplaceInstallService,
-): Promise<boolean> {
-	const marketplace = marketplaceInstallService.installations.get().findByTarget({ kind: 'plugin', uri: plugin.uri });
-	if (marketplace) {
-		await marketplaceInstallService.uninstall(marketplace.resource);
-		return true;
-	}
-	return await plugin.remove?.() ?? false;
 }
 
 export class OpenPluginFolderAction extends Action {

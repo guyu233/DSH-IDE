@@ -36,6 +36,14 @@ declare module '@deepseek-ai/cordis' {
          * @mode emit
          */
         'workspace/archive-followup-settled'(sessionId: SessionId): void;
+        /**
+         * Announce the Sessions one Workspace archive action archived. The action's own notice reports
+         * only the count; listeners own any per-Session follow-up and report failures through
+         * `workspace/archive-followup-failed`.
+         * @param sessionIds - Sessions this action archived, in Workspace order; never empty.
+         * @mode emit
+         */
+        'workspace/sessions-archived'(sessionIds: readonly SessionId[]): void;
     }
 }
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {

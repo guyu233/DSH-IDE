@@ -140,6 +140,11 @@ function WidthHandle(props) {
     }, []);
     return (_jsx("div", { className: css.widthHandle, "data-side": props.side, "data-width-handle": props.side, onPointerDown: onPointerDown, onPointerMove: onPointerMove, onPointerUp: onPointerUp, onPointerCancel: onPointerCancel, onLostPointerCapture: onPointerCancel, onWheel: onWheel }));
 }
+/** Both drag handles of an active Conversation body, each scaling by that body's layout. */
+function WidthHandles({ container, onStart, onDrag, onCommit, onEnd }) {
+    const scale = useCallback(() => widthPerPixel(container), [container]);
+    return ['left', 'right'].map(side => (_jsx(WidthHandle, { side: side, onStart: onStart, scale: scale, onDrag: onDrag, onCommit: onCommit, onEnd: onEnd }, side)));
+}
 /**
  * Install the main Conversation width axis and render its drag handles.
  * @param props - Mounted Conversation body and current presentation phase.
@@ -189,6 +194,6 @@ export function ConversationWidthControls({ container, phase }) {
     }, [container, publishWidths]);
     if (container === null || phase !== 'active')
         return null;
-    return ['left', 'right'].map(side => (_jsx(WidthHandle, { side: side, onStart: onStart, scale: () => widthPerPixel(container), onDrag: onDrag, onCommit: onCommit, onEnd: onEnd }, side)));
+    return _jsx(WidthHandles, { container: container, onStart: onStart, onDrag: onDrag, onCommit: onCommit, onEnd: onEnd });
 }
 //# sourceMappingURL=ConversationWidthControls.js.map

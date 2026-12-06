@@ -118,12 +118,6 @@ import { IChatAgentService } from '../../../common/participants/chatAgents.js';
 import { ILanguageModelToolsService } from '../../../common/tools/languageModelToolsService.js';
 import { ChatHistoryNavigator } from '../../../common/widget/chatWidgetHistoryService.js';
 import { ChatEditingSessionSubmitAction, ChatSessionPrimaryPickerAction, ChatSubmitAction, IChatExecuteActionContext, OpenDelegationPickerAction, OpenModelPickerAction, OpenModePickerAction, OpenPermissionPickerAction, OpenSessionTargetPickerAction, OpenWorkspacePickerAction } from '../../actions/chatExecuteActions.js';
-import { ChatSpeechToTextConnectingAction, ChatSpeechToTextPreparingAction, ToggleChatSpeechToTextAction } from '../../actions/chatSpeechToTextActions.js';
-import { DictationActionViewItem } from '../../speechToText/dictationActionViewItem.js';
-import { DictationDownloadActionViewItem } from '../../speechToText/dictationDownloadActionViewItem.js';
-import { ChatSpeechToTextState, IChatSpeechToTextService } from '../../speechToText/chatSpeechToTextService.js';
-import { IDictationOnboardingService } from '../../speechToText/dictationOnboarding.js';
-import { isDictationActiveForEditor, notifyDictationSubmitted, onDidChangeDictationEditor } from '../../speechToText/dictationSession.js';
 import { AgentSessionProviders, AgentSessionTarget, getAgentSessionProvider } from '../../../common/agentSessionProviders.js';
 import { ChatAttachmentModel } from '../../attachments/chatAttachmentModel.js';
 import { IChatAttachmentWidgetRegistry } from '../../attachments/chatAttachmentWidgetRegistry.js';
@@ -148,7 +142,6 @@ import { ChatArtifactsWidget } from '../chatArtifactsWidget.js';
 import { handleTerminalCommandPaste, isTerminalCommandInput, isTerminalCommandPaste as isTerminalCommandPasteContent } from '../../chatTerminalCommandPaste.js';
 import { ChatDynamicVariableModel } from '../../attachments/chatDynamicVariables.js';
 import { ChatDragAndDrop } from '../chatDragAndDrop.js';
-import { getChatPetPillPlatformTop, getChatPetStackPlatformTop } from '../chatPetWidget.js';
 import { ChatFollowups } from './chatFollowups.js';
 import { IChatInputNotificationContext, IChatInputNotificationService } from './chatInputNotificationService.js';
 import { ChatGoalBannerWidget } from './chatGoalBannerWidget.js';
@@ -161,8 +154,6 @@ import { ChatInputPickerResponsiveLayout, IChatInputPickerResponsiveLayoutItem, 
 import { chatInputStackClass, chatInputStackSlotClass, chatInputSurfaceStackClass, chatInputSurfaceStackSlotClass, ChatInputStackSlot, setChatInputStackInputFocused, setChatInputStackSlot } from './chatInputStack.js';
 import { ChatSessionArchiveNudge, IChatSessionArchiveNudgeOptions } from './chatSessionArchiveNudge.js';
 import { ChatSelectedTools } from './chatSelectedTools.js';
-import { ChatPetAchievementIds, didExplicitlySwitchChatPetModel } from '../../chatPetAchievements.js';
-import { IChatPetService } from '../../chatPetService.js';
 import { DelegationSessionPickerActionItem } from './delegationSessionPickerActionItem.js';
 import { ModelPickerActionItem, IModelPickerDelegate, IModelPickerPresentationOptions } from './modelPicker/modelPickerActionItem.js';
 import { getChatSessionTelemetryContext, getChatSessionTelemetryIds } from '../../../common/chatService/chatServiceTelemetry.js';
@@ -171,7 +162,6 @@ import { IModePickerDelegate, ModePickerActionItem } from './modePickerActionIte
 import { IPermissionPickerDelegate, PermissionPickerActionItem } from './permissionPickerActionItem.js';
 import { SessionTypePickerActionItem } from './sessionTargetPickerActionItem.js';
 import { WorkspacePickerActionItem } from './workspacePickerActionItem.js';
-import { ChatContextUsageWidget } from '../../widgetHosts/viewPane/chatContextUsageWidget.js';
 import { Target } from '../../../common/promptSyntax/promptTypes.js';
 import { matchesSessionType } from '../../../common/promptSyntax/service/promptsService.js';
 import { ConfigureToolsAction } from '../../actions/chatToolActions.js';
@@ -532,7 +522,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 	private chatToolConfirmationCarouselContainer!: HTMLElement;
 	private chatInputNotificationContainer!: HTMLElement;
 	private chatGoalBannerContainer!: HTMLElement;
-	private chatCustomizationMigrationNoticeContainer!: HTMLElement;
 	private persistentContentContainer!: HTMLElement;
 	private sessionArchiveNudgeContainer: HTMLElement | undefined;
 	private sessionArchiveNudgeOptions: IChatSessionArchiveNudgeOptions | undefined;
@@ -549,7 +538,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 	/** Fired when the user dismisses the autopilot goal banner. */
 	readonly onDidDismissGoalBanner: Event<void> = this._onDidDismissGoalBanner.event;
 
-	private contextUsageWidget?: ChatContextUsageWidget;
+	private contextUsageWidget?: { setSelectedModel(id: string | undefined): void; update(request: unknown): void; updateSessionCost(cost: unknown, status: unknown): void; showDetails(): boolean; domNode: HTMLElement; setChatWidget(w: unknown): void; setModelConfigurationResolver(...args: unknown[]): void };
 	private contextUsageWidgetContainer!: HTMLElement;
 	private contextUsageWidgetHome!: HTMLElement;
 	private inputEditorTrailingSpace = 0;
@@ -572,14 +561,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 
 		this.inputEditorTrailingSpace = trailingSpace;
 		this.layoutForToolbarChange();
-	}
-
-	get customizationMigrationNoticeContainerElement(): HTMLElement {
-		return this.chatCustomizationMigrationNoticeContainer;
-	}
-
-	setCustomizationMigrationNoticeVisible(visible: boolean): void {
-		setChatInputStackSlot(this.chatCustomizationMigrationNoticeContainer, visible ? ChatInputStackSlot.Standalone : ChatInputStackSlot.Empty);
 	}
 
 	get inputToolbarElement(): HTMLElement {
@@ -666,16 +647,13 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 					pillBounds.push(element.getBoundingClientRect());
 				}
 			}
-			const pillTop = getChatPetPillPlatformTop(
-				petCenterX,
-				pillBounds
-			);
+			const pillTop = 0;
 			if (pillTop !== undefined) {
 				return pillTop;
 			}
 		}
 		// Skips the persistent content, which floats above the input part rather than sitting in the stack.
-		return getChatPetStackPlatformTop(this.container, this.inputContainer, this.persistentContentContainer);
+		return 0;
 	}
 
 	readonly height = observableValue<number>(this, 0);
@@ -1013,8 +991,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 		@ILanguageModelToolsService private readonly toolService: ILanguageModelToolsService,
 		@IChatSessionsService private readonly chatSessionsService: IChatSessionsService,
 		@IChatContextService private readonly chatContextService: IChatContextService,
-		@IChatSpeechToTextService private readonly speechToTextService: IChatSpeechToTextService,
-		@IDictationOnboardingService private readonly dictationOnboardingService: IDictationOnboardingService,
 		@IChatInputNoticeHubService private readonly chatInputNoticeHubService: IChatInputNoticeHubService,
 		@IWorkspaceContextService private readonly workspaceContextService: IWorkspaceContextService,
 		@ISCMService private readonly scmService: ISCMService,
@@ -1025,7 +1001,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 		@IChatPhoneInputPresenter private readonly chatPhoneInputPresenter: IChatPhoneInputPresenter,
 		@IChatService private readonly chatService: IChatService,
 		@IWorkbenchEnvironmentService private readonly environmentService: IWorkbenchEnvironmentService,
-		@IChatPetService private readonly chatPetService: IChatPetService,
 		@IActionViewItemService private readonly actionViewItemService: IActionViewItemService,
 		@IAccountPolicyGateService private readonly accountPolicyGateService: IAccountPolicyGateService,
 		@IRemoteAgentService remoteAgentService: IRemoteAgentService,
@@ -1504,8 +1479,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 			setModel: (model: ILanguageModelChatMetadataAndIdentifier) => {
 				const previousModelIdentifier = this._currentLanguageModel.get()?.identifier;
 				this.setCurrentLanguageModel(model, true, !this.options.suppressModelPersistence);
-				if (didExplicitlySwitchChatPetModel(previousModelIdentifier, model.identifier)) {
-					this.chatPetService.unlockAchievement(ChatPetAchievementIds.ModelSwitch);
+				if (false) {
 				}
 				this.renderAttachedContext();
 			},
@@ -2663,7 +2637,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 		// Clear attached context, fire event to clear input state, and clear the input editor
 		// Measure any pending dictation accuracy against the text actually being
 		// sent, before the editor is cleared below.
-		notifyDictationSubmitted(this._inputEditor);
+		
 		logChangesToStateModel(this._inputModel, `[ACCEPT] acceptInput -> attachmentModel.clear() in ${this._currentSessionKey}`, undefined, this._inputModel?.state.get(), this.logService);
 		this.attachmentModel.clear();
 		this._onDidLoadInputState.fire();
@@ -3339,8 +3313,8 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 		}));
 
 		// Initial update
-		this.contextUsageWidget.update(model.lastRequest);
-		this.contextUsageWidget.updateSessionCost(model.sessionCost, model.sessionCostStatus);
+		this.contextUsageWidget?.update(model.lastRequest);
+		this.contextUsageWidget?.updateSessionCost(model.sessionCost, model.sessionCostStatus);
 	}
 
 	private handleViewModelChange(e: IChatWidgetViewModelChangeEvent): void {
@@ -3501,7 +3475,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 					dom.h(`.chat-question-carousel-widget-container.${chatInputSurfaceStackSlotClass}@chatQuestionCarouselContainer`),
 					dom.h(`.chat-tool-confirmation-carousel-container.${chatInputSurfaceStackSlotClass}@chatToolConfirmationCarouselContainer`),
 					dom.h(`.${chatInputStackClass}`, [
-						dom.h(`.chat-customization-migration-notice-container.${chatInputStackSlotClass}@chatCustomizationMigrationNoticeContainer`),
 						dom.h(`.chat-input-notification-container.${chatInputStackSlotClass}@chatInputNotificationContainer`),
 						dom.h(`.voice-mode-onboarding-container.${chatInputStackSlotClass}@voiceModeOnboardingContainer`),
 						dom.h(`.dictation-onboarding-container.${chatInputStackSlotClass}@dictationOnboardingContainer`),
@@ -3537,7 +3510,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 				dom.h(`.chat-tool-confirmation-carousel-container.${chatInputSurfaceStackSlotClass}@chatToolConfirmationCarouselContainer`),
 				dom.h(`.interactive-input-followups.${chatInputSurfaceStackSlotClass}@followupsContainer`),
 				dom.h(`.${chatInputStackClass}`, [
-					dom.h(`.chat-customization-migration-notice-container.${chatInputStackSlotClass}@chatCustomizationMigrationNoticeContainer`),
 					dom.h(`.chat-input-notification-container.${chatInputStackSlotClass}@chatInputNotificationContainer`),
 					dom.h(`.voice-mode-onboarding-container.${chatInputStackSlotClass}@voiceModeOnboardingContainer`),
 					dom.h(`.dictation-onboarding-container.${chatInputStackSlotClass}@dictationOnboardingContainer`),
@@ -3567,7 +3539,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 		this.persistentContentContainer = elements.persistentContentContainer;
 		this.sessionArchiveNudgeContainer = elements.sessionArchiveNudgeContainer;
 		this.chatInputOverlay = dom.$('.chat-input-overlay');
-		this.chatCustomizationMigrationNoticeContainer = elements.chatCustomizationMigrationNoticeContainer;
 		container.append(this.container);
 		this._pickerFocusListeners.value = trackChatInputPickerFocus(this.container);
 		this.container.append(this.chatInputOverlay);
@@ -3615,7 +3586,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 			{ dictation: elements.dictationOnboardingContainer },
 			this.container,
 			() => this.focus(),
-			this.dictationOnboardingService,
 		));
 		this.chatGoalBannerContainer = elements.chatGoalBannerContainer;
 		this.contextUsageWidgetContainer = elements.contextUsageWidgetContainer;
@@ -3627,14 +3597,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 		}
 
 		// Context usage widget — will be positioned in the toolbar after toolbars are created
-		this.contextUsageWidget = this._register(this.instantiationService.createInstance(ChatContextUsageWidget));
-		this.contextUsageWidget.setChatWidget(widget);
-		this.contextUsageWidget.setSelectedModel(this._currentLanguageModel.get()?.identifier);
-		this.contextUsageWidget.setModelConfigurationResolver(
-			modelId => this.getModelConfiguration(modelId),
-			this._modelConfigStore.onDidChange,
-		);
-		this.contextUsageWidgetContainer.appendChild(this.contextUsageWidget.domNode);
+		this.contextUsageWidget = undefined;
 
 		if (this.options.enableImplicitContext && !this._implicitContext) {
 			this._implicitContext = this._register(
@@ -3715,20 +3678,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 		this.updateInputEditorFontFamily();
 		this._register(addDisposableListener(this._inputEditorElement, dom.EventType.PASTE, e => this.handleTerminalCommandPaste(e), true));
 
-		const dictationRecording = ChatContextKeys.speechToTextRecording.bindTo(this.contextKeyService);
-		const dictationPreparing = ChatContextKeys.speechToTextPreparing.bindTo(this.contextKeyService);
-		const isDictationInputActive = observableFromEvent(
-			this,
-			Event.any(this.speechToTextService.onDidChangeState, this.speechToTextService.onDidChangePreparingModel, onDidChangeDictationEditor),
-			() => isDictationActiveForEditor(this._inputEditor),
-		);
-		const updateDictationContextKeys = () => {
-			const active = isDictationActiveForEditor(this._inputEditor);
-			dictationRecording.set(active && this.speechToTextService.state === ChatSpeechToTextState.Recording);
-			dictationPreparing.set(active && this.speechToTextService.isPreparingModel);
-		};
-		this._register(Event.any(this.speechToTextService.onDidChangeState, this.speechToTextService.onDidChangePreparingModel, onDidChangeDictationEditor)(updateDictationContextKeys));
-		updateDictationContextKeys();
+		const isDictationInputActive = observableFromEvent(this, Event.None, () => false);
 
 		SuggestController.get(this._inputEditor)?.forceRenderingAbove();
 		options.overflowWidgetsDomNode?.classList.add('hideSuggestTextIcons');
@@ -4033,11 +3983,11 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 						}
 					}, action, options);
 				}
-				if ((action.id === ChatSpeechToTextPreparingAction.ID || action.id === ChatSpeechToTextConnectingAction.ID) && action instanceof MenuItemAction) {
-					return this.instantiationService.createInstance(DictationDownloadActionViewItem, action, options);
+				if ((action.id === 'workbench.action.chat.speechToText.preparing' || action.id === 'workbench.action.chat.speechToText.connecting') && action instanceof MenuItemAction) {
+					return this.instantiationService.createInstance(MenuEntryActionViewItem, action, options);
 				}
-				if (action.id === ToggleChatSpeechToTextAction.ID && action instanceof MenuItemAction) {
-					return this.instantiationService.createInstance(DictationActionViewItem, action, options, isDictationInputActive);
+				if (action.id === 'workbench.action.chat.toggleSpeechToText' && action instanceof MenuItemAction) {
+					return this.instantiationService.createInstance(MenuEntryActionViewItem, action, options, isDictationInputActive);
 				}
 				return undefined;
 			},

@@ -19,6 +19,10 @@ export const DOOR_PATHS = Object.freeze({
 	 * Same role as official `/open-in-app/open`, targeting this plugin's IDE.
 	 */
 	launch: `${DOOR_ROOT}/launch`,
+	/** IDE long-poll: take one Host→IDE capability job (or null on timeout). */
+	inbox: `${DOOR_ROOT}/ide/inbox`,
+	/** IDE posts the result of a capability job. */
+	result: `${DOOR_ROOT}/ide/result`,
 })
 
 export function isDoorPath(path) {

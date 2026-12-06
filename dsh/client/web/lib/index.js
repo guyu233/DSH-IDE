@@ -2,12 +2,7 @@ import * as Cordis from "@deepseek-ai/cordis";
 import { Context } from "@deepseek-ai/cordis";
 import Loader from "@deepseek-ai/cordis-plugin-loader";
 import css from "./boot-page.module.css";
-import * as React from "react";
-import * as ReactJsxRuntime from "react/jsx-runtime";
-import * as ReactDom from "react-dom";
-import * as ReactDomClient from "react-dom/client";
 import * as Zod from "zod";
-import * as ReactVirtual from "@tanstack/react-virtual";
 import * as ClientStore from "@deepseek-ai/dsh-client-store";
 import "./base.css";
 //#region lib/types/loader-status.js
@@ -267,8 +262,9 @@ async function mountClient(ctx, container) {
 */
 /**
 * Module specifiers every dynamic Client bundle requires from the module table without declaring them: the shell
-* seeds the third-party identities, Cordis, and the `staticLinked` client-store, and each other workspace package in
-* the list is a dynamic Client package with `immediately: true` that registers through its own Client row.
+* seeds Cordis, Zod, and the `staticLinked` client-store; the `immediately` row `@deepseek-ai/dsh-client-ui-react`
+* provides React, React DOM, and TanStack Virtual from its own bundle; and each other workspace package in the list
+* is a dynamic Client package with `immediately: true` that registers through its own Client row.
 */
 const PLATFORM_MODULES = [
 	"react",
@@ -307,18 +303,15 @@ function platform(id, exports) {
 	};
 }
 /**
-* Supply shared third-party identities and package-generated manifests through one protocol.
+* Supply the shell-linked identities and package-generated manifests through one protocol: Cordis, Zod, and the
+* `staticLinked` client-store. Every other `PLATFORM_MODULES` entry is answered by a Client row of the composition,
+* and the shell imports no React.
 * @returns Initial module registrations; JavaScript and metadata factories are not evaluated here.
 */
 function getStaticModules() {
 	return Object.values({
-		"react": platform("react", React),
-		"react/jsx-runtime": platform("react/jsx-runtime", ReactJsxRuntime),
-		"react-dom": platform("react-dom", ReactDom),
-		"react-dom/client": platform("react-dom/client", ReactDomClient),
 		"@deepseek-ai/cordis": platform("@deepseek-ai/cordis", Cordis),
 		"zod": platform("zod", Zod),
-		"@tanstack/react-virtual": platform("@tanstack/react-virtual", ReactVirtual),
 		"@deepseek-ai/dsh-client-store": compiledModule("@deepseek-ai/dsh-client-store", ClientStore)
 	});
 }

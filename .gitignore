@@ -9,6 +9,10 @@ node_modules
 package-lock.json
 !build/agent-sdk/agents/*/package-lock.json
 .tmp/
+.tmp-*.png
+.tmp-*.jpg
+*.vsix
+*.log
 .build/
 /extensionsCG/
 .vscode/extensions/**/out/
@@ -72,16 +76,22 @@ tmp_*.py
 .extract_restore_patch.py
 .parse_errors.py
 scripts/dsh-*-report.json
-scripts/dsh-broken-imports.mjs
-scripts/dsh-reachability.mjs
 scripts/dsh-verify-unreachable.mjs
 scripts/smoke-dsh-keybindings.mts
 scripts/_colorize_whale_icon.py
 scripts/bundle-workbench-one.mjs
 
-# Upstream deepseek-harness sparse checkout used for full tsdown client builds
+# Client rebuild may emit maps; do not commit them (~20MB+).
+dsh/client/**/*.map
+.build-dsh-client.log
+.build-dsh-client.err
+
+# Staged slim IDE tree for Door production (gulp package → plugin/app)
+dsh-ide-plugin/app/
+
+# Forbidden / obsolete: never reintroduce an IDE-side "harness" under dsh/
 /dsh/harness/
 
-# Upstream deepseek-harness sparse checkout used for full tsdown client builds
-/dsh/harness/
+# Accidental literal expansion of Windows env paths into the worktree
+/%SystemDrive%/
 

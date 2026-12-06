@@ -14,6 +14,7 @@ import { ITelemetryService } from '../../telemetry/common/telemetry.js';
 import { WindowUtilityProcess } from '../../utilityProcess/electron-main/utilityProcess.js';
 import { IWindowsMainService } from '../../windows/electron-main/windows.js';
 import { IConfigurationService } from '../../configuration/common/configuration.js';
+import { applyDshBorrowedToolPaths } from '../../dsh/node/dshBorrowPaths.js';
 
 export class ExtensionHostStarter extends Disposable implements IDisposable, IExtensionHostStarter {
 
@@ -110,6 +111,14 @@ export class ExtensionHostStarter extends Disposable implements IDisposable, IEx
 		const args = ['--skipWorkspaceStorageLock'];
 		if (this._configurationService.getValue<boolean>('extensions.supportNodeGlobalNavigator')) {
 			args.push('--supportGlobalNavigator');
+		}
+		// Shell env can overwrite PATH; re-apply Desktop-borrowed Node/Python so
+		// language servers spawned from the Extension Host resolve DSH toolchains.
+		if (opts.env) {
+			const applied = applyDshBorrowedToolPaths(opts.env);
+			if (applied.length) {
+				this._logService.info(`[DSH borrow] extension host PATH tools: ${applied.map(a => `${a.id}=${a.path}`).join(', ')}`);
+			}
 		}
 		extHost.start({
 			...opts,

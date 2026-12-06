@@ -45,12 +45,14 @@ interface Identifier {
 interface SelectorScanResult {
 	readonly containsRootAnchoredHas: boolean;
 	readonly rootAnchoredHasOffset: number | undefined;
+	readonly styleAttributeInHasOffset: number | undefined;
 	readonly subjectContainsRoot: boolean;
 }
 
 interface StylesheetScanResult {
 	readonly next: number;
 	readonly rootAnchoredHasOffset: number | undefined;
+	readonly styleAttributeInHasOffset: number | undefined;
 }
 
 /**
@@ -73,6 +75,18 @@ export function findRootAnchoredHas(css: string): number | undefined {
 		return undefined;
 	}
 	return scanStylesheet(css, 0, css.length, false).rootAnchoredHasOffset;
+}
+
+/**
+ * Returns the offset of the first `style` attribute selector inside a `:has()`
+ * argument. Chromium cannot fast-reject inline style writes for such a rule, so
+ * every style write anywhere in the document pays the full `:has()` invalidation.
+ */
+export function findStyleAttributeInHasArgument(css: string): number | undefined {
+	if (!mayContainHasPseudo(css)) {
+		return undefined;
+	}
+	return scanStylesheet(css, 0, css.length, false).styleAttributeInHasOffset;
 }
 
 /**
@@ -239,6 +253,7 @@ function scanSelector(css: string, start: number, end: number, detectHas: boolea
 	let selectorSubjectContainsRoot = false;
 	let compoundContainsRoot = false;
 	let compoundHasOffset: number | undefined;
+	let styleAttributeInHasOffset: number | undefined;
 
 	for (let index = start; index < end;) {
 		const character = css.charCodeAt(index);
@@ -278,7 +293,7 @@ function scanSelector(css: string, start: number, end: number, detectHas: boolea
 			if (identifier.value === 'monaco-workbench') {
 				compoundContainsRoot = true;
 				if (detectHas && compoundHasOffset !== undefined) {
-					return { subjectContainsRoot: true, containsRootAnchoredHas: true, rootAnchoredHasOffset: compoundHasOffset };
+					return { subjectContainsRoot: true, containsRootAnchoredHas: true, rootAnchoredHasOffset: compoundHasOffset, styleAttributeInHasOffset: undefined };
 				}
 			}
 			index = identifier.end;
@@ -288,7 +303,7 @@ function scanSelector(css: string, start: number, end: number, detectHas: boolea
 		if (character === CharacterCode.Ampersand) {
 			compoundContainsRoot ||= parentSubjectContainsRoot;
 			if (detectHas && compoundContainsRoot && compoundHasOffset !== undefined) {
-				return { subjectContainsRoot: true, containsRootAnchoredHas: true, rootAnchoredHasOffset: compoundHasOffset };
+				return { subjectContainsRoot: true, containsRootAnchoredHas: true, rootAnchoredHasOffset: compoundHasOffset, styleAttributeInHasOffset: undefined };
 			}
 			index++;
 			continue;
@@ -301,7 +316,7 @@ function scanSelector(css: string, start: number, end: number, detectHas: boolea
 				if (identifier.value === 'root') {
 					compoundContainsRoot = true;
 					if (detectHas && compoundHasOffset !== undefined) {
-						return { subjectContainsRoot: true, containsRootAnchoredHas: true, rootAnchoredHasOffset: compoundHasOffset };
+						return { subjectContainsRoot: true, containsRootAnchoredHas: true, rootAnchoredHasOffset: compoundHasOffset, styleAttributeInHasOffset: undefined };
 					}
 				}
 				index = identifier.end;
@@ -311,15 +326,18 @@ function scanSelector(css: string, start: number, end: number, detectHas: boolea
 			const functionEnd = findClosingParenthesis(css, functionStart + 1, end);
 			if (identifier.value === 'has') {
 				if (detectHas && compoundContainsRoot) {
-					return { subjectContainsRoot: true, containsRootAnchoredHas: true, rootAnchoredHasOffset: index };
+					return { subjectContainsRoot: true, containsRootAnchoredHas: true, rootAnchoredHasOffset: index, styleAttributeInHasOffset: undefined };
 				}
 				compoundHasOffset ??= index;
+				if (styleAttributeInHasOffset === undefined) {
+					styleAttributeInHasOffset = findStyleAttributeSelector(css, functionStart + 1, functionEnd);
+				}
 			} else if (identifier.value === 'is' || identifier.value === 'where') {
 				const nestedResult = scanSelector(css, functionStart + 1, functionEnd, false, parentSubjectContainsRoot);
 				if (nestedResult.subjectContainsRoot) {
 					compoundContainsRoot = true;
 					if (detectHas && compoundHasOffset !== undefined) {
-						return { subjectContainsRoot: true, containsRootAnchoredHas: true, rootAnchoredHasOffset: compoundHasOffset };
+						return { subjectContainsRoot: true, containsRootAnchoredHas: true, rootAnchoredHasOffset: compoundHasOffset, styleAttributeInHasOffset: undefined };
 					}
 				}
 			}
@@ -332,7 +350,7 @@ function scanSelector(css: string, start: number, end: number, detectHas: boolea
 			if (identifier.value === 'body' || identifier.value === 'html') {
 				compoundContainsRoot = true;
 				if (detectHas && compoundHasOffset !== undefined) {
-					return { subjectContainsRoot: true, containsRootAnchoredHas: true, rootAnchoredHasOffset: compoundHasOffset };
+					return { subjectContainsRoot: true, containsRootAnchoredHas: true, rootAnchoredHasOffset: compoundHasOffset, styleAttributeInHasOffset: undefined };
 				}
 			}
 			index = identifier.end;
@@ -346,6 +364,7 @@ function scanSelector(css: string, start: number, end: number, detectHas: boolea
 		subjectContainsRoot: selectorSubjectContainsRoot || compoundContainsRoot,
 		containsRootAnchoredHas: false,
 		rootAnchoredHasOffset: undefined,
+		styleAttributeInHasOffset,
 	};
 }
 
@@ -494,6 +513,26 @@ function skipCustomPropertyDeclaration(css: string, start: number, end: number):
 	return end;
 }
 
+function findStyleAttributeSelector(css: string, start: number, end: number): number | undefined {
+	for (let index = start; index < end;) {
+		const character = css.charCodeAt(index);
+		if (character === CharacterCode.LeftSquareBracket) {
+			const bracketEnd = skipBracket(css, index + 1, end);
+			if (readAttributeName(css, index + 1, bracketEnd - 1).value === 'style') {
+				return index;
+			}
+			index = bracketEnd;
+		} else if (character === CharacterCode.SingleQuote || character === CharacterCode.DoubleQuote) {
+			index = skipString(css, index + 1, end, character);
+		} else if (character === CharacterCode.Slash && css.charCodeAt(index + 1) === CharacterCode.Asterisk) {
+			index = skipComment(css, index + 2, end);
+		} else {
+			index++;
+		}
+	}
+	return undefined;
+}
+
 function findClosingParenthesis(css: string, start: number, end: number): number {
 	let depth = 1;
 	for (let index = start; index < end; index++) {
@@ -518,7 +557,7 @@ function scanStylesheet(css: string, start: number, end: number, parentSubjectCo
 	while (index < end) {
 		index = skipWhitespaceAndComments(css, index, end);
 		if (css.charCodeAt(index) === CharacterCode.RightCurlyBracket) {
-			return { next: index + 1, rootAnchoredHasOffset: undefined };
+			return { next: index + 1, rootAnchoredHasOffset: undefined, styleAttributeInHasOffset: undefined };
 		}
 
 		const preludeStart = index;
@@ -529,10 +568,10 @@ function scanStylesheet(css: string, start: number, end: number, parentSubjectCo
 			continue;
 		}
 		if (boundary === CharacterCode.RightCurlyBracket) {
-			return { next: index + 1, rootAnchoredHasOffset: undefined };
+			return { next: index + 1, rootAnchoredHasOffset: undefined, styleAttributeInHasOffset: undefined };
 		}
 		if (boundary !== CharacterCode.LeftCurlyBracket) {
-			return { next: index, rootAnchoredHasOffset: undefined };
+			return { next: index, rootAnchoredHasOffset: undefined, styleAttributeInHasOffset: undefined };
 		}
 
 		const isAtRule = css.charCodeAt(skipWhitespaceAndComments(css, preludeStart, index)) === CharacterCode.At;
@@ -540,7 +579,10 @@ function scanStylesheet(css: string, start: number, end: number, parentSubjectCo
 		if (!isAtRule) {
 			const selectorResult = scanSelector(css, preludeStart, trimTrailingWhitespace(css, preludeStart, index), true, parentSubjectContainsRoot);
 			if (selectorResult.rootAnchoredHasOffset !== undefined) {
-				return { next: index, rootAnchoredHasOffset: selectorResult.rootAnchoredHasOffset };
+				return { next: index, rootAnchoredHasOffset: selectorResult.rootAnchoredHasOffset, styleAttributeInHasOffset: undefined };
+			}
+			if (selectorResult.styleAttributeInHasOffset !== undefined) {
+				return { next: index, rootAnchoredHasOffset: undefined, styleAttributeInHasOffset: selectorResult.styleAttributeInHasOffset };
 			}
 			subjectContainsRoot = selectorResult.subjectContainsRoot;
 		}
@@ -549,9 +591,12 @@ function scanStylesheet(css: string, start: number, end: number, parentSubjectCo
 		if (blockResult.rootAnchoredHasOffset !== undefined) {
 			return blockResult;
 		}
+		if (blockResult.styleAttributeInHasOffset !== undefined) {
+			return blockResult;
+		}
 		index = blockResult.next;
 	}
-	return { next: end, rootAnchoredHasOffset: undefined };
+	return { next: end, rootAnchoredHasOffset: undefined, styleAttributeInHasOffset: undefined };
 }
 
 function skipWhitespaceAndComments(css: string, start: number, end: number): number {

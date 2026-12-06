@@ -9,30 +9,54 @@ import { addDisposableListener, getActiveWindow } from '../../../../../base/brow
 import { localize } from '../../../../../nls.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../../common/contributions.js';
 import { IViewDescriptorService, ViewContainerLocation } from '../../../../common/views.js';
+import type { ViewPane } from '../../../../browser/parts/views/viewPane.js';
 import { ChatViewContainerId, ChatViewId } from '../../../chat/browser/chat.js';
 import { DshSidebarViewId } from '../hosts/dshViews.js';
 import { IWorkbenchLayoutService, Parts } from '../../../../services/layout/browser/layoutService.js';
 import { IEditorService } from '../../../../services/editor/common/editorService.js';
 import { IViewsService } from '../../../../services/views/common/viewsService.js';
+import { IPaneCompositePartService } from '../../../../services/panecomposite/browser/panecomposite.js';
 import { DshSurfaceStatus, IDshSurfaceService } from '../../../../services/dshSurface/common/dshSurface.js';
 import {
 	DSH_AVAILABLE_RESERVE,
 	DSH_CHAT_MIN_WIDTH,
+	DSH_SIDEBAR_DEFAULT_WIDTH,
+	DSH_SIDEBAR_SNAP_WIDTH,
 	DSH_SIDE_BY_SIDE_MIN_WIDTH,
+	computeDshSideBySideSidebarWidth,
 	resolveDshSidebarLayout,
 } from '../../../../services/dshShell/common/dshSidebarLayout.js';
 
+/** Duck type — avoid `instanceof ViewPaneContainer` (duplicate module copies break it). */
+interface IDshDualPaneContainer {
+	getView(id: string): ViewPane | undefined;
+	getPaneSize(pane: ViewPane): number;
+	resizePane(pane: ViewPane, size: number): void;
+	readonly onDidSashChange?: { (listener: (e: number) => void): { dispose(): void } };
+}
+
+function asDualPaneContainer(value: unknown): IDshDualPaneContainer | undefined {
+	if (!value || typeof value !== 'object') {
+		return undefined;
+	}
+	const candidate = value as Record<string, unknown>;
+	if (typeof candidate['getView'] !== 'function'
+		|| typeof candidate['getPaneSize'] !== 'function'
+		|| typeof candidate['resizePane'] !== 'function') {
+		return undefined;
+	}
+	return value as IDshDualPaneContainer;
+}
+
 /**
- * Dual-canvas spacing policy for the DSH ViewContainer (Auxiliary Bar):
- * - keep the container at least `DSH_CHAT_MIN_WIDTH` wide (a 159px chat column
- *   is a layout collapse, not a compact mode);
- * - below `SIDE_BY_SIDE_MIN_WIDTH` hide the chat sidebar so conversation gets the
- *   full width (official AppFrame uses a rail/drawer there; the dual-ViewPane
- *   shell simplifies that to hidden);
- * - above it show the sidebar at its default weight (~30%, official 280px),
- *   unless the user explicitly hid it.
+ * Dual-canvas spacing policy for the DSH ViewContainer (Auxiliary Bar).
  *
- * Ready signal = surface Ready/Error + canvases may mount; no SlotHost adopt priming.
+ * Feel target = stock ChatViewPane sessions linkage:
+ * - protect conversation width; shrink the session column first;
+ * - below the side-by-side band hide the session ViewPane (stock stacks);
+ * - never yank the AuxBar sash back to a fixed width after a user drag;
+ * - inner sash below snap width hides the session column;
+ * - header `[data-sidebar-right-expand]` toggles the session sidebar ViewPane.
  */
 export class DshViewLayoutContribution extends Disposable implements IWorkbenchContribution {
 
@@ -45,12 +69,18 @@ export class DshViewLayoutContribution extends Disposable implements IWorkbenchC
 	private applying = false;
 	private viewsPrimed = false;
 	private priming: Promise<void> | undefined;
+	/** Last preferred session-column width (stock sessionsSidebarWidth analogue). */
+	private preferredSidebarWidth = DSH_SIDEBAR_DEFAULT_WIDTH;
+	private innerSashHooked = false;
+	private innerSashHookPending = false;
 	private readonly evaluateSoon: RunOnceScheduler;
+	private readonly balanceSoon: RunOnceScheduler;
 
 	constructor(
 		@IWorkbenchLayoutService private readonly layoutService: IWorkbenchLayoutService,
 		@IViewDescriptorService private readonly viewDescriptorService: IViewDescriptorService,
 		@IViewsService private readonly viewsService: IViewsService,
+		@IPaneCompositePartService private readonly paneCompositeService: IPaneCompositePartService,
 		@IDshSurfaceService private readonly dshSurfaceService: IDshSurfaceService,
 		@IEditorService private readonly editorService: IEditorService,
 	) {
@@ -59,6 +89,7 @@ export class DshViewLayoutContribution extends Disposable implements IWorkbenchC
 		// 120ms: sash drag emits layout continuously; avoid toggling sidebar
 		// visibility mid-drag more often than needed.
 		this.evaluateSoon = this._register(new RunOnceScheduler(() => this.evaluate(), 120));
+		this.balanceSoon = this._register(new RunOnceScheduler(() => this.balanceSideBySide(), 32));
 
 		this._register(this.layoutService.onDidLayoutMainContainer(() => this.evaluateSoon.schedule()));
 		this._register(this.layoutService.onDidLayoutContainer(() => this.evaluateSoon.schedule()));
@@ -68,7 +99,8 @@ export class DshViewLayoutContribution extends Disposable implements IWorkbenchC
 		this._register(this.dshSurfaceService.onDidChangeBlocks(() => this.evaluateSoon.schedule()));
 
 		this.observeAuxiliaryBar();
-		this.observeSidebarTrigger();
+		this.observePanelTriggers();
+		this.observeInnerSash();
 
 		const container = this.viewDescriptorService.getViewContainerById(ChatViewContainerId);
 		if (container) {
@@ -92,6 +124,7 @@ export class DshViewLayoutContribution extends Disposable implements IWorkbenchC
 
 		this._register(this.viewsService.onDidChangeViewVisibility(e => {
 			if (e.id === DshSidebarViewId) {
+				this.relabelSidebarTrigger();
 				this.evaluateSoon.schedule();
 			}
 		}));
@@ -105,35 +138,96 @@ export class DshViewLayoutContribution extends Disposable implements IWorkbenchC
 		if (!part || typeof ResizeObserver === 'undefined') {
 			return;
 		}
-		const observer = new ResizeObserver(() => this.evaluateSoon.schedule());
+		const observer = new ResizeObserver(() => {
+			this.evaluateSoon.schedule();
+			this.balanceSoon.schedule();
+		});
 		observer.observe(part);
 		this._register({ dispose: () => observer.disconnect() });
 	}
 
 	/**
-	 * The DSH header's right-panel toggle is repurposed as the conversation
-	 * sidebar toggle: the right sidebar is not a product surface here, and the
-	 * conversation sidebar needs one discoverable control in the header row.
+	 * Stock snaps sessions to stacked when the inner sash goes below half min.
+	 * Dual ViewPanes: snap-hide the session ViewPane instead.
 	 */
-	private observeSidebarTrigger(): void {
+	private getDualPaneContainer(): IDshDualPaneContainer | undefined {
+		const active = asDualPaneContainer(this.viewsService.getActiveViewPaneContainerWithId(ChatViewContainerId));
+		if (active) {
+			return active;
+		}
+		// AuxBar may host the chat container without it being the "focused" active
+		// composite yet — fall back to the part's active pane composite.
+		const composite = this.paneCompositeService.getActivePaneComposite(ViewContainerLocation.AuxiliaryBar);
+		if (composite?.getId() === ChatViewContainerId) {
+			return asDualPaneContainer(composite.getViewPaneContainer());
+		}
+		return undefined;
+	}
+
+	private observeInnerSash(): void {
+		if (this.innerSashHooked) {
+			return;
+		}
+		const tryHook = (): boolean => {
+			if (this.innerSashHooked) {
+				return true;
+			}
+			const paneContainer = this.getDualPaneContainer();
+			if (!paneContainer) {
+				return false;
+			}
+			let onDidSashChange: IDshDualPaneContainer['onDidSashChange'];
+			try {
+				onDidSashChange = paneContainer.onDidSashChange;
+			} catch {
+				// Getter asserts paneview; container may not have laid out yet.
+				return false;
+			}
+			if (typeof onDidSashChange !== 'function') {
+				return false;
+			}
+			this._register(onDidSashChange(() => {
+				if (this.applying || this.swapped) {
+					return;
+				}
+				const sidebar = paneContainer.getView(DshSidebarViewId);
+				if (!sidebar) {
+					return;
+				}
+				const size = paneContainer.getPaneSize(sidebar);
+				if (size > 0 && size < DSH_SIDEBAR_SNAP_WIDTH) {
+					this.userHidden = true;
+					this.setSidebarVisible(false);
+					return;
+				}
+				if (size >= DSH_SIDEBAR_SNAP_WIDTH) {
+					this.preferredSidebarWidth = size;
+				}
+				this.balanceSoon.schedule();
+			}));
+			this.innerSashHooked = true;
+			return true;
+		};
+		if (tryHook() || this.innerSashHookPending) {
+			return;
+		}
+		this.innerSashHookPending = true;
+		const listener = this.viewsService.onDidChangeViewVisibility(() => {
+			if (tryHook()) {
+				this.innerSashHookPending = false;
+				listener.dispose();
+			}
+		});
+		this._register(listener);
+	}
+
+	/**
+	 * Conversation header `[data-sidebar-right-expand]` → session sidebar ViewPane.
+	 * In-sidebar `[data-sidebar-toggle]` is CSS-hidden; no click handler needed.
+	 */
+	private observePanelTriggers(): void {
 		const win = getActiveWindow();
 		this._register(addDisposableListener(win, 'dsh-ide:toggle-sidebar-panel', () => this.toggleSidebarPanel()));
-		this._register(addDisposableListener(win.document, 'click', event => {
-			const target = event.target as HTMLElement | null;
-			const collapse = target?.closest('[data-sidebar-toggle]');
-			if (collapse === null || collapse === undefined) {
-				return;
-			}
-			// DSH's own collapse button closes the conversation sidebar pane.
-			event.preventDefault();
-			event.stopPropagation();
-			if (this.swapped) {
-				this.swapToChat();
-			} else {
-				this.userHidden = true;
-				this.setSidebarVisible(false);
-			}
-		}, true));
 	}
 
 	private relabelSidebarTrigger(): void {
@@ -141,7 +235,13 @@ export class DshViewLayoutContribution extends Disposable implements IWorkbenchC
 		if (!button) {
 			return;
 		}
-		const label = localize('dsh.sidebar.toggle', 'Open conversation sidebar');
+		const container = this.viewDescriptorService.getViewContainerById(ChatViewContainerId);
+		const open = container
+			? this.isSidebarVisible(this.viewDescriptorService.getViewContainerModel(container))
+			: false;
+		const label = open
+			? localize('dsh.sidebar.close', 'Close conversation sidebar')
+			: localize('dsh.sidebar.toggle', 'Open conversation sidebar');
 		if (button.getAttribute('aria-label') === label) {
 			return;
 		}
@@ -156,7 +256,7 @@ export class DshViewLayoutContribution extends Disposable implements IWorkbenchC
 		}
 		const model = this.viewDescriptorService.getViewContainerModel(container);
 		const win = getActiveWindow();
-		const available = Math.max(0, win.innerWidth - 480);
+		const available = Math.max(0, win.innerWidth - DSH_AVAILABLE_RESERVE);
 		const width = this.containerWidth();
 
 		if (this.swapped) {
@@ -180,6 +280,7 @@ export class DshViewLayoutContribution extends Disposable implements IWorkbenchC
 			this.layoutService.resizePart(Parts.AUXILIARYBAR_PART, target - width, 0);
 		}
 		this.setSidebarVisible(true);
+		this.balanceSoon.schedule();
 	}
 
 	/** Too narrow for both columns: show the sidebar in place of the chat. */
@@ -302,6 +403,50 @@ export class DshViewLayoutContribution extends Disposable implements IWorkbenchC
 		}
 	}
 
+	/**
+	 * Keep conversation ≥ chat min and let the session column absorb squeeze —
+	 * same role as stock `computeEffectiveSideBySideSessionsSidebarWidth`.
+	 */
+	private balanceSideBySide(): void {
+		if (this.applying || this.swapped) {
+			return;
+		}
+		this.observeInnerSash();
+		const paneContainer = this.getDualPaneContainer();
+		if (!paneContainer) {
+			return;
+		}
+		const chat = paneContainer.getView(ChatViewId);
+		const sidebar = paneContainer.getView(DshSidebarViewId);
+		if (!chat || !sidebar) {
+			return;
+		}
+		const width = this.containerWidth();
+		if (width < DSH_SIDE_BY_SIDE_MIN_WIDTH) {
+			return;
+		}
+		const sidebarSize = computeDshSideBySideSidebarWidth(width, this.preferredSidebarWidth);
+		const chatSize = Math.max(DSH_CHAT_MIN_WIDTH, width - sidebarSize);
+		const currentSidebar = paneContainer.getPaneSize(sidebar);
+		const currentChat = paneContainer.getPaneSize(chat);
+		if (Math.abs(currentSidebar - sidebarSize) < 2 && Math.abs(currentChat - chatSize) < 2) {
+			return;
+		}
+		this.applying = true;
+		try {
+			// Shrink the larger pane first so SplitView does not clip the other.
+			if (currentSidebar > sidebarSize) {
+				paneContainer.resizePane(sidebar, sidebarSize);
+				paneContainer.resizePane(chat, chatSize);
+			} else {
+				paneContainer.resizePane(chat, chatSize);
+				paneContainer.resizePane(sidebar, sidebarSize);
+			}
+		} finally {
+			this.applying = false;
+		}
+	}
+
 	private evaluate(): void {
 		const container = this.viewDescriptorService.getViewContainerById(ChatViewContainerId);
 		if (!container) {
@@ -330,20 +475,14 @@ export class DshViewLayoutContribution extends Disposable implements IWorkbenchC
 		});
 
 		switch (action) {
-			case 'grow-chat':
-				this.layoutService.resizePart(
-					Parts.AUXILIARYBAR_PART,
-					Math.min(DSH_CHAT_MIN_WIDTH, available) - width,
-					0,
-				);
+			case 'grow-chat': {
+				// Only grow — never shrink a user sash position back to a target.
+				const delta = Math.min(DSH_CHAT_MIN_WIDTH, available) - width;
+				if (delta > 0) {
+					this.layoutService.resizePart(Parts.AUXILIARYBAR_PART, delta, 0);
+				}
 				return;
-			case 'grow-side-by-side':
-				this.layoutService.resizePart(
-					Parts.AUXILIARYBAR_PART,
-					Math.min(DSH_SIDE_BY_SIDE_MIN_WIDTH, available) - width,
-					0,
-				);
-				return;
+			}
 			case 'hide-sidebar':
 				this.setSidebarVisible(false);
 				return;
@@ -354,6 +493,7 @@ export class DshViewLayoutContribution extends Disposable implements IWorkbenchC
 					return;
 				}
 				this.setSidebarVisible(true);
+				this.balanceSoon.schedule();
 				return;
 			case 'swap-to-chat':
 				// The window grew enough for both columns: restore the chat and
@@ -362,6 +502,9 @@ export class DshViewLayoutContribution extends Disposable implements IWorkbenchC
 				this.evaluateSoon.schedule();
 				return;
 			case 'none':
+				if (this.isSidebarVisible(model)) {
+					this.balanceSoon.schedule();
+				}
 				return;
 		}
 	}

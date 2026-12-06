@@ -6,7 +6,8 @@
 /**
  * View ids for DSH panels inside the DSH ViewContainer.
  *
- * Conversation pane → Host `@deepseek-ai/dsh-client-ui-conversation`（zh: 会话pane .
- * Sidebar pane → Host `@deepseek-ai/dsh-client-ui-sidebar`（zh: 会话sidebar .
+ * Conversation pane → `main` canvas (Chat).
+ * Sidebar pane → `sidebar` canvas (session list / workspaces).
+ * Rightbar → always-on dock (`dshRightbarDock` hosts `rightbar` canvas).
  */
 export const DshSidebarViewId = 'workbench.panel.chat.view.dshSidebar';

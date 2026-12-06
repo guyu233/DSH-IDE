@@ -29,7 +29,7 @@ import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-run
  * of its check mark.
  */
 import { MenuGroup, MenuSurface, observeStickyMenuGroups } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, } from 'react';
 import clsx from 'clsx';
 import { IconCheckOutlineRegular, IconChevronDownOutlineRegular, IconChevronRightOutlineRegular, IconCloseFillRegular, IconDataOutlineRegular, IconWarningOutlineRegular, Input, StateDot, Tag, Toast, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import css from './ModelSelect.module.css';
@@ -38,6 +38,9 @@ import { orderModelProviders } from "./provider-order.js";
 const ROOT_PANE = { kind: 'root' };
 const MODEL_PANE = { kind: 'model' };
 const EFFORT_PANE = { kind: 'effort' };
+// DeepSeek's own routes accept `off` in requests, but conversations with thinking
+// disabled give poor results, so the seat offers it only as the model's default.
+const OFF_HIDDEN_PROVIDERS = new Set(['deepseek-account', 'deepseek-official']);
 /**
  * Render the composer model seat.
  * @param props - owner share (locked) + injected face (shared directory
@@ -114,18 +117,24 @@ export function ModelSelect({ locked, available, directory, load, select, resolv
             : effectiveEffort === undefined
                 ? t('effort.providerDefault')
                 : reasoning.efforts.find(level => level.id === effectiveEffort)?.name ?? effectiveEffort;
-    const effortChoices = useMemo(() => reasoning === undefined
-        ? []
-        : [
+    const hidesOff = currentChoice !== undefined && OFF_HIDDEN_PROVIDERS.has(currentChoice.selection.provider);
+    const effortChoices = useMemo(() => {
+        if (reasoning === undefined)
+            return [];
+        const offered = hidesOff
+            ? reasoning.efforts.filter(effort => effort.id !== 'off' || effort.id === reasoning.defaultEffort)
+            : reasoning.efforts;
+        return [
             ...reasoning.defaultEffort === undefined
                 ? [{ key: 'provider-default', effort: undefined, label: t('effort.providerDefault') }]
                 : [],
-            ...reasoning.efforts.map((effort) => ({
+            ...offered.map((effort) => ({
                 key: `effort:${effort.id}`,
                 effort: effort.id,
                 label: effort.name,
             })),
-        ], [reasoning, t]);
+        ];
+    }, [reasoning, hidesOff, t]);
     const { pending } = state;
     const busy = pending !== null;
     const reload = () => {
@@ -204,6 +213,14 @@ export function ModelSelect({ locked, available, directory, load, select, resolv
             itemRefs.current[activeModelIndex]?.scrollIntoView({ block: 'nearest' });
         }
     }, [open, pane, activeModelIndex, visibleModels]);
+    const changeQuery = useCallback((next) => {
+        setQuery(next);
+        setHighlightedIndex(0);
+    }, []);
+    const updateQuery = useCallback((event) => {
+        changeQuery(event.target.value);
+    }, [changeQuery]);
+    const dismissToast = useCallback(() => { setToast(null); }, []);
     if (!available)
         return null;
     const show = () => {
@@ -216,10 +233,6 @@ export function ModelSelect({ locked, available, directory, load, select, resolv
         setPane(currentChoice === undefined ? MODEL_PANE : ROOT_PANE);
         setOpen(true);
         reload();
-    };
-    const changeQuery = (next) => {
-        setQuery(next);
-        setHighlightedIndex(0);
     };
     const close = (restoreFocus = false) => {
         setOpen(false);
@@ -445,7 +458,7 @@ export function ModelSelect({ locked, available, directory, load, select, resolv
                         ? _jsx(StateDot, { state: "ongoing" })
                         : _jsx(IconChevronDownOutlineRegular, { className: clsx(css.chevron, open && css.chevronOpen) })] }), open && _jsx(Portal, { children: _jsxs(MenuSurface, { ref: menuRef, "data-model-menu": "", tabIndex: pane.kind === 'detail' ? -1 : undefined, id: `${id}-menu`, className: clsx(css.menu, (pane.kind === 'root' || pane.kind === 'detail') && css.settingsMenu), style: anchorStyle, 
                     // A detail pane holds plugin controls and prose, not menu items.
-                    role: pane.kind === 'model' || pane.kind === 'detail' ? 'group' : 'menu', "aria-label": pane.kind === 'detail' ? pane.pane.title : t('menu.aria'), "aria-busy": state.status === 'loading' || busy, children: [pane.kind === 'root' && (_jsxs(_Fragment, { children: [_jsxs("button", { ref: itemRef(), type: "button", role: "menuitem", className: css.cell, onClick: () => { drill(MODEL_PANE); }, children: [_jsx("span", { className: css.cellLabel, children: t('menu.model') }), _jsx("span", { className: css.cellValue, children: currentChoice === undefined ? modelLabel : renderModelLabel(currentChoice.group.provider, currentChoice.model, 'menu', true) }), _jsx(IconChevronRightOutlineRegular, { className: css.cellChevron })] }), reasoning !== undefined && (_jsxs("button", { ref: itemRef(), type: "button", role: "menuitem", className: css.cell, onClick: () => { drill(EFFORT_PANE); }, children: [_jsx("span", { className: css.cellLabel, children: t('menu.effort') }), _jsx("span", { className: css.cellValue, children: effortLabel }), _jsx(IconChevronRightOutlineRegular, { className: css.cellChevron })] })), renderSlot('conversation.input.model.options', { ...controls, openPane: (pane) => { drill({ kind: 'detail', pane }); } })] })), pane.kind === 'model' && (_jsxs(_Fragment, { children: [showSearch && _jsxs("div", { className: css.searchRow, children: [_jsx(Input, { ref: searchRef, className: clsx(css.search, query !== '' && css.searchWithQuery), type: "text", role: "searchbox", "aria-label": t('search.placeholder'), "aria-controls": `${id}-models`, "aria-activedescendant": activeModelIndex < 0 ? undefined : `${id}-model-${activeModelIndex}`, placeholder: t('search.placeholder'), value: query, readOnly: busy, onChange: (event) => { changeQuery(event.target.value); } }), query !== '' && (_jsx("button", { type: "button", className: css.searchClear, "aria-label": t('search.clear'), disabled: busy, onClick: () => {
+                    role: pane.kind === 'model' || pane.kind === 'detail' ? 'group' : 'menu', "aria-label": pane.kind === 'detail' ? pane.pane.title : t('menu.aria'), "aria-busy": state.status === 'loading' || busy, children: [pane.kind === 'root' && (_jsxs(_Fragment, { children: [_jsxs("button", { ref: itemRef(), type: "button", role: "menuitem", className: css.cell, onClick: () => { drill(MODEL_PANE); }, children: [_jsx("span", { className: css.cellLabel, children: t('menu.model') }), _jsx("span", { className: css.cellValue, children: currentChoice === undefined ? modelLabel : renderModelLabel(currentChoice.group.provider, currentChoice.model, 'menu', true) }), _jsx(IconChevronRightOutlineRegular, { className: css.cellChevron })] }), reasoning !== undefined && (_jsxs("button", { ref: itemRef(), type: "button", role: "menuitem", className: css.cell, onClick: () => { drill(EFFORT_PANE); }, children: [_jsx("span", { className: css.cellLabel, children: t('menu.effort') }), _jsx("span", { className: css.cellValue, children: effortLabel }), _jsx(IconChevronRightOutlineRegular, { className: css.cellChevron })] })), renderSlot('conversation.input.model.options', { ...controls, openPane: (pane) => { drill({ kind: 'detail', pane }); } })] })), pane.kind === 'model' && (_jsxs(_Fragment, { children: [showSearch && _jsxs("div", { className: css.searchRow, children: [_jsx(Input, { ref: searchRef, className: clsx(css.search, query !== '' && css.searchWithQuery), type: "text", role: "searchbox", "aria-label": t('search.placeholder'), "aria-controls": `${id}-models`, "aria-activedescendant": activeModelIndex < 0 ? undefined : `${id}-model-${activeModelIndex}`, placeholder: t('search.placeholder'), value: query, readOnly: busy, onChange: updateQuery }), query !== '' && (_jsx("button", { type: "button", className: css.searchClear, "aria-label": t('search.clear'), disabled: busy, onClick: () => {
                                                 changeQuery('');
                                                 searchRef.current?.focus();
                                             }, children: _jsx(IconCloseFillRegular, {}) }))] }), state.status === 'loading' && (_jsx("div", { className: css.status, children: t('status.loading') })), state.error !== null && lastActionRef.current === 'load' && (_jsxs("div", { className: css.error, children: [_jsx("span", { children: t('error.action', { message: state.error }) }), _jsx("button", { type: "button", className: css.retry, onClick: reload, children: t('retry') })] })), state.failures.map(failure => (_jsxs("div", { className: css.warning, children: [_jsx("span", { children: t('warning.groupLoad', { name: failure.id === 'deepseek-account' ? t('provider.account') : failure.name, message: failure.message }) }), _jsx("button", { type: "button", className: css.retry, onClick: reload, children: t('retry') })] }, failure.id))), _jsx("div", { ref: groupsRef, id: `${id}-models`, className: clsx(css.groups, 'scrollable'), role: "menu", "aria-label": t('menu.model'), hidden: filteredGroups.length === 0, children: filteredGroups.map((group) => {
@@ -466,6 +479,6 @@ export function ModelSelect({ locked, available, directory, load, select, resolv
                                         : effortChoices.map(level => (_jsxs("button", { ref: itemRef(), type: "button", role: "menuitemradio", "aria-checked": effectiveEffort === level.effort, className: clsx(css.option, effectiveEffort === level.effort && css.selected), disabled: busy, onClick: () => { chooseEffort(level.effort); }, children: [_jsx("span", { className: css.optionCopy, children: _jsx("span", { className: css.modelName, children: level.label }) }), _jsx("span", { className: css.check, children: pending !== null && pending.provider === state.current?.provider
                                                         && pending.model === state.current.model && pending.reasoningEffort === level.effort
                                                         ? _jsx(StateDot, { state: "ongoing" })
-                                                        : effectiveEffort === level.effort ? _jsx(IconCheckOutlineRegular, {}) : null })] }, level.key))) })] })), pane.kind === 'detail' && (_jsx("div", { className: clsx(css.groups, 'scrollable'), children: renderSlot('conversation.input.model.pane', controls, { entryKey: pane.pane.key }) }))] }) }), toast !== null && (_jsx(Toast, { text: toast.text, icon: _jsx(IconWarningOutlineRegular, {}), anchor: rootRef.current?.closest('[data-composer-card]') ?? null, onDone: () => { setToast(null); } }, toast.seq))] }));
+                                                        : effectiveEffort === level.effort ? _jsx(IconCheckOutlineRegular, {}) : null })] }, level.key))) })] })), pane.kind === 'detail' && (_jsx("div", { className: clsx(css.groups, 'scrollable'), children: renderSlot('conversation.input.model.pane', controls, { entryKey: pane.pane.key }) }))] }) }), toast !== null && (_jsx(Toast, { text: toast.text, icon: _jsx(IconWarningOutlineRegular, {}), anchor: rootRef.current?.closest('[data-composer-card]') ?? null, onDone: dismissToast }, toast.seq))] }));
 }
 //# sourceMappingURL=ModelSelect.js.map

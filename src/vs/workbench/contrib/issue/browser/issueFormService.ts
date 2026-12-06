@@ -468,7 +468,7 @@ export class IssueFormService extends Disposable implements IIssueFormService {
 		const owner = gitHubDetails?.owner.toLowerCase();
 		const repositoryName = gitHubDetails?.repositoryName.toLowerCase();
 		const needsTemplate = owner === 'microsoft' && (repositoryName === 'vscode'
-			|| (repositoryName === 'vscode-internalbacklog' && (issueSource === IssueSource.VSCode || issueSource === IssueSource.AgentsWindow)));
+			|| (repositoryName === 'vscode-internalbacklog' && (issueSource === IssueSource.VSCode)));
 		if (needsTemplate && !url.searchParams.has('template')) {
 			url.searchParams.set('template', 'bug_report.md');
 		}

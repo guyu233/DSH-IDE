@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 /** Chrome-Network-style overview timeline for focusing the trajectory ledger. */
-import { memo, useEffect, useMemo, useRef, useState, } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, } from 'react';
 import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { deriveTrajectoryTimeline, formatTimelineOffset, } from "./timeline.js";
 import css from './TrajectoryTimeline.module.css';
@@ -106,6 +106,11 @@ function EarlierHistoryBoundary({ loading, onHover, onLoad, t, }) {
                 onHover();
             }, onPointerMove: (event) => { event.stopPropagation(); }, onPointerDown: (event) => { event.stopPropagation(); }, children: "\u2026" }) }));
 }
+/** One projected ledger span, whose tooltip text is built only while the bubble is shown. */
+function TimelineSpanBar({ span, detail, t, style, timing, equalDuration, current, hovered, searchMatch, selected }) {
+    const label = useCallback(() => timelineTooltipLabel(span.kind, detail, t), [detail, span.kind, t]);
+    return (_jsx(Tooltip, { label: label, side: "bottom", delayMs: TIMELINE_TOOLTIP_DELAY_MS, children: _jsx("span", { "aria-hidden": "true", className: css.span, "data-timeline-span": span.kind, "data-timeline-record-index": span.index, "data-assistant-timing": timing === null ? undefined : 'true', "data-error": span.isError || undefined, "data-equal-duration": equalDuration, "data-current": current, "data-hovered": hovered, "data-search-match": searchMatch, "data-selected": selected, style: style }) }));
+}
 /** Overview renderer with drag ranges, click-sized focus, and Escape reset. */
 export const TrajectoryTimeline = memo(function TrajectoryTimeline({ t, turns, mode, range, hasEarlierRecords = false, onLoadEarlier, selectedIndex = null, searchMatchIndexes = null, onRangeChange, onRecordSelect, onRecordFocus, }) {
     const model = useMemo(() => deriveTrajectoryTimeline(turns, mode), [mode, turns]);
@@ -168,12 +173,11 @@ export const TrajectoryTimeline = memo(function TrajectoryTimeline({ t, turns, m
     const showsEarlierBoundary = hasEarlierRecords
         && model !== null
         && domainStart === model.start;
-    const loadEarlier = onLoadEarlier === undefined || loadingEarlier
-        ? undefined
-        : () => {
-            setLoadingEarlier(true);
-            void onLoadEarlier().finally(() => { setLoadingEarlier(false); });
-        };
+    const startLoadEarlier = useCallback(() => {
+        setLoadingEarlier(true);
+        void onLoadEarlier?.().finally(() => { setLoadingEarlier(false); });
+    }, [onLoadEarlier]);
+    const loadEarlier = onLoadEarlier === undefined || loadingEarlier ? undefined : startLoadEarlier;
     const projectedDomainStyle = model === null
         ? undefined
         : {
@@ -212,8 +216,9 @@ export const TrajectoryTimeline = memo(function TrajectoryTimeline({ t, turns, m
         root.addEventListener('wheel', onWheel, { passive: false });
         return () => { root.removeEventListener('wheel', onWheel); };
     }, [domainDuration, domainStart, fullDuration, mode, model]);
+    const handleBoundaryHover = useCallback(() => { setHover(null); }, []);
     if (model === null) {
-        return (_jsx("section", { ref: rootRef, className: css.root, "aria-label": t('timeline.aria'), children: _jsxs("div", { className: css.plot, children: [_jsx(LaneLabels, { t: t }), _jsxs("div", { className: css.track, children: [_jsx("span", { className: css.empty, children: t('timeline.noTimingData') }), hasEarlierRecords && (_jsx(EarlierHistoryBoundary, { loading: loadingEarlier, onHover: () => { setHover(null); }, onLoad: loadEarlier, t: t }))] })] }) }));
+        return (_jsx("section", { ref: rootRef, className: css.root, "aria-label": t('timeline.aria'), children: _jsxs("div", { className: css.plot, children: [_jsx(LaneLabels, { t: t }), _jsxs("div", { className: css.track, children: [_jsx("span", { className: css.empty, children: t('timeline.noTimingData') }), hasEarlierRecords && (_jsx(EarlierHistoryBoundary, { loading: loadingEarlier, onHover: handleBoundaryHover, onLoad: loadEarlier, t: t }))] })] }) }));
     }
     const minimumSelectionDuration = Math.min(domainDuration, fullDuration / model.spans.length);
     const fractionAt = (event) => {
@@ -380,7 +385,7 @@ export const TrajectoryTimeline = memo(function TrajectoryTimeline({ t, turns, m
                         onRangeChange(null);
                     }, onContextMenu: (event) => {
                         event.preventDefault();
-                    }, children: [showsEarlierBoundary && (_jsx(EarlierHistoryBoundary, { loading: loadingEarlier, onHover: () => { setHover(null); }, onLoad: loadEarlier, t: t })), hover !== null && hover.recordIndex === null && draft === null && (_jsx("div", { className: css.hoverLine, "data-timeline-hover-line": true, "aria-hidden": "true", style: {
+                    }, children: [showsEarlierBoundary && (_jsx(EarlierHistoryBoundary, { loading: loadingEarlier, onHover: handleBoundaryHover, onLoad: loadEarlier, t: t })), hover !== null && hover.recordIndex === null && draft === null && (_jsx("div", { className: css.hoverLine, "data-timeline-hover-line": true, "aria-hidden": "true", style: {
                                 '--trajectory-hover-left': `${hover.fraction * 100}%`,
                             } })), visibleRange !== null && (_jsxs(_Fragment, { children: [_jsx("div", { className: css.selection, "data-dragging": draft === null ? undefined : 'true', "aria-hidden": "true", style: {
                                         '--trajectory-selection-left': `${visibleRange.start * 100}%`,
@@ -409,21 +414,21 @@ export const TrajectoryTimeline = memo(function TrajectoryTimeline({ t, turns, m
                                     || ttftMs + decodingMs <= 0
                                     ? null
                                     : ttftMs / (ttftMs + decodingMs);
-                                return (_jsx(Tooltip, { label: () => timelineTooltipLabel(span.kind, detail, t), side: "bottom", delayMs: TIMELINE_TOOLTIP_DELAY_MS, children: _jsx("span", { "aria-hidden": "true", className: css.span, "data-timeline-span": span.kind, "data-timeline-record-index": span.index, "data-assistant-timing": ttftFraction === null ? undefined : 'true', "data-error": span.isError || undefined, "data-equal-duration": mode === 'time' || undefined, "data-current": span.index === selectedIndex || undefined, "data-hovered": hover?.recordIndex === span.index || undefined, "data-search-match": searchMatchIndexes === null
-                                            ? undefined
-                                            : searchMatchIndexes.has(span.index) ? 'true' : 'false', "data-selected": activeRange === null
-                                            ? undefined
-                                            : span.start <= activeRange.end && span.end >= activeRange.start
-                                                ? 'true'
-                                                : 'false', style: {
-                                            '--trajectory-span-left': `${left * 100}%`,
-                                            '--trajectory-span-width': `${widthPercent}%`,
-                                            '--trajectory-span-gap': `min(${widthPercent * 0.08}%, 1px)`,
-                                            '--trajectory-span-lane': span.lane,
-                                            ...(ttftFraction === null
-                                                ? {}
-                                                : { '--trajectory-assistant-ttft': `${ttftFraction * 100}%` }),
-                                        } }) }, span.index));
+                                return (_jsx(TimelineSpanBar, { span: span, detail: detail, t: t, style: {
+                                        '--trajectory-span-left': `${left * 100}%`,
+                                        '--trajectory-span-width': `${widthPercent}%`,
+                                        '--trajectory-span-gap': `min(${widthPercent * 0.08}%, 1px)`,
+                                        '--trajectory-span-lane': span.lane,
+                                        ...(ttftFraction === null
+                                            ? {}
+                                            : { '--trajectory-assistant-ttft': `${ttftFraction * 100}%` }),
+                                    }, timing: ttftFraction, equalDuration: mode === 'time' || undefined, current: span.index === selectedIndex || undefined, hovered: hover?.recordIndex === span.index || undefined, searchMatch: searchMatchIndexes === null
+                                        ? undefined
+                                        : searchMatchIndexes.has(span.index) ? 'true' : 'false', selected: activeRange === null
+                                        ? undefined
+                                        : span.start <= activeRange.end && span.end >= activeRange.start
+                                            ? 'true'
+                                            : 'false' }, span.index));
                             }) })] })] }) }));
 });
 //# sourceMappingURL=TrajectoryTimeline.js.map

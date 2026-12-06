@@ -65,8 +65,8 @@ else {
 	if (Object.keys(product).length === 0) {
 		Object.assign(product, {
 			version: '1.148.0-dev',
-			nameShort: 'DSH-IDE',
-			nameLong: 'DSH-IDE',
+			nameShort: 'DSHIDE',
+			nameLong: 'DSHIDE',
 			applicationName: 'dsh-ide',
 			dataFolderName: '.dsh-ide',
 			urlProtocol: 'dsh-ide',

@@ -4,25 +4,9 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { InstantiationType, registerSingleton } from '../../../../platform/instantiation/common/extensions.js';
-import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
 import { IDshSurfaceService } from '../common/dshSurface.js';
 import { DshSurfaceService } from './dshSurfaceService.js';
 
+// Eager so Door connection / status consumers resolve immediately.
+// Full native-shell + client mount waits for first Chat/Settings ensureBooted().
 registerSingleton(IDshSurfaceService, DshSurfaceService, InstantiationType.Eager);
-
-/**
- * Boots the window-level DSH runtime after the workbench restores, independent
- * of whether Chat or Settings has opened yet.
- */
-class DshSurfaceBootstrapContribution implements IWorkbenchContribution {
-
-	static readonly ID = 'workbench.contrib.dshSurfaceBootstrap';
-
-	constructor(
-		@IDshSurfaceService dshSurfaceService: IDshSurfaceService,
-	) {
-		void dshSurfaceService.ensureBooted();
-	}
-}
-
-registerWorkbenchContribution2(DshSurfaceBootstrapContribution.ID, DshSurfaceBootstrapContribution, WorkbenchPhase.AfterRestored);

@@ -199,6 +199,20 @@ async function main() {
 	if (claudeSkillsLinkType !== 'existing') {
 		log('.', `Created ${claudeSkillsLinkType} .claude/skills -> .agents/skills`);
 	}
+
+	// DSH-IDE: @vscode/deviceid ships no windows.node; rebuild against borrowed Electron
+	// when MSVC is available. getDevDeviceId also falls back to the same HKCU key.
+	if (process.platform === 'win32') {
+		try {
+			log('.', 'Rebuilding @vscode/deviceid for Electron (best-effort)...');
+			child_process.execFileSync(process.execPath, [path.join(root, 'scripts', 'rebuild-deviceid.mjs')], {
+				stdio: 'inherit',
+				cwd: root,
+			});
+		} catch (error) {
+			log('.', `deviceid rebuild skipped: ${error instanceof Error ? error.message : String(error)}`);
+		}
+	}
 }
 
 main().catch(err => {

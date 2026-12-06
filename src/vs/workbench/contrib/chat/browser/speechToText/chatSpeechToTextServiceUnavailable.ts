@@ -6,6 +6,7 @@
 import { Event } from '../../../../../base/common/event.js';
 import { Disposable } from '../../../../../base/common/lifecycle.js';
 import { localize } from '../../../../../nls.js';
+import { InstantiationType, registerSingleton } from '../../../../../platform/instantiation/common/extensions.js';
 import { ChatDictationSurface, ChatSpeechToTextState, IChatSpeechToTextService, IDictationAccuracyMeasurement } from './chatSpeechToTextService.js';
 
 /**
@@ -58,3 +59,5 @@ export class ChatSpeechToTextServiceUnavailable extends Disposable implements IC
 		// No transcripts are produced, so there is nothing to measure.
 	}
 }
+
+registerSingleton(IChatSpeechToTextService, ChatSpeechToTextServiceUnavailable, InstantiationType.Delayed);

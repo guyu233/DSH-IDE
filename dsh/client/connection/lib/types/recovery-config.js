@@ -9,6 +9,7 @@ export const ConnectionRecoveryConfigSchema = z.object({
     backoffMaxMs: z.natural().min(1).max(MAX_TIMER_MS).default(10_000),
     generationReadyWarnMs: z.natural().min(1).max(MAX_TIMER_MS).default(3_000),
     generationReadyTimeoutMs: z.natural().min(1).max(MAX_TIMER_MS).default(15_000),
+    followBrowserNetwork: z.boolean().default(true),
 });
 /**
  * Validate recovery input and supply every timing default before starting work.

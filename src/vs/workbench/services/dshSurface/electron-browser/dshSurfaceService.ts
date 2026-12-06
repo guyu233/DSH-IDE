@@ -14,11 +14,19 @@ import { IDshConnectionService } from '../../dshConnection/common/dshConnection.
 import { getDshClientBridge } from '../common/dshClientBridge.js';
 import { DSH_PORTAL_ADOPTED_ATTR, DshSurfaceStatus, IDshSurfaceService, IDshSurfaceState } from '../common/dshSurface.js';
 import { createDshCanvasBridge, installDshCanvasBridge, type IDshCanvasBridge } from '../common/dshCanvasBridge.js';
+import {
+	decideDshSurfaceBootOutcome,
+	dshSurfaceStateFromBootDecision,
+	hasDshProductChromeBlocks,
+} from '../common/dshSurfaceBootOutcome.js';
 import { clearDshShortcutsRegistry } from '../../dshShell/common/dshShortcutInvoke.js';
 import { type IDshShellAttachment } from '../../dshShell/electron-browser/dshTrustedTypes.js';
 import { installCanvasLayoutPolicy, type IDshLayoutPolicy } from '../../dshShell/electron-browser/dshLayoutPolicy.js';
 import { mountDshNativeShell } from '../../dshShell/electron-browser/dshNativeShell.js';
 import { createDshShellChrome, type IDshShellChrome } from '../../dshShell/electron-browser/dshShellChrome.js';
+import { clearDshThemeBridge, createDshThemeBridge, installDshThemeBridge, type IDshThemeBridge } from '../../dshShell/common/dshThemeBridge.js';
+import { isDark } from '../../../../platform/theme/common/theme.js';
+import { IThemeService } from '../../../../platform/theme/common/themeService.js';
 
 /**
  * Window-level DSH frontend runtime (ModuleLoader / Cordis / slots / React).
@@ -52,39 +60,49 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 	private bootAttachment: IDshShellAttachment | undefined;
 	private bootStarted = false;
 	private readonly canvasBridge: IDshCanvasBridge;
+	private readonly themeBridge: IDshThemeBridge;
+	/** Window-level canvas nodes; panes adopt and park them, never replace them. */
+	private mainCanvas: HTMLElement | undefined;
+	private sidebarCanvas: HTMLElement | undefined;
+	private rightbarCanvas: HTMLElement | undefined;
 
 	private preexistingPluginStyles = new Set<Element>();
 	private preexistingPortals = new Set<Element>();
-	private bodyBackgroundColor = '';
-	private bodyBackgroundImage = '';
 
 	constructor(
 		@IWorkspaceContextService private readonly workspaceService: IWorkspaceContextService,
 		@IDshConnectionService private readonly connectionService: IDshConnectionService,
+		@IThemeService private readonly themeService: IThemeService,
 	) {
 		super();
 		this.canvasBridge = createDshCanvasBridge();
 		installDshCanvasBridge(this.canvasBridge);
+		this.themeBridge = createDshThemeBridge(
+			() => this.collectThemeRoots(),
+			() => isDark(this.themeService.getColorTheme().type) ? 'dark' : 'light',
+		);
+		installDshThemeBridge(this.themeBridge);
 		this._register(toDisposable(() => {
 			const g = globalThis as Record<string, unknown>;
 			if (g.__DSH_IDE_CANVAS__ === this.canvasBridge) {
 				delete g.__DSH_IDE_CANVAS__;
 			}
+			clearDshThemeBridge(this.themeBridge);
 		}));
+		this._register(this.themeService.onDidColorThemeChange(() => this.themeBridge.notify()));
 		this._register(this.workspaceService.onDidChangeWorkspaceFolders(() => this.pushWorkspace()));
 		this.connectionService.bindSurfaceActions({
 			retry: () => this.retry(),
 			open: () => this.open(),
 		});
-		// Door reachability: drop Ready → Error when the door dies; retry when it returns.
+		// Door reachability: keep the mounted shell (Desktop AppFrame stays up).
+		// Outage chrome is the status-bar pill — never Ready → Error for a door drop.
 		const onEndpoint = (_event: unknown, ...args: unknown[]) => {
 			const payload = args[0] as { reachable?: boolean } | undefined;
 			if (payload?.reachable === false && this.state.status === DshSurfaceStatus.Ready) {
-				this.bootStarted = false;
-				this.setState({
-					status: DshSurfaceStatus.Error,
-					message: localize('dshSurface.connectionError', '连接异常，刷新重试'),
-				});
+				this.connectionService.notifyDisconnected(
+					localize('dshSurface.connectionError', '连接异常，刷新重试'),
+				);
 				return;
 			}
 			if (payload?.reachable === true && this.state.status === DshSurfaceStatus.Error && !this.bootStarted) {
@@ -129,7 +147,13 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 	}
 
 	getBlock(slot: string): HTMLElement | undefined {
-		const canvas = slot === 'main' ? this.canvasBridge.main : slot === 'sidebar' ? this.canvasBridge.sidebar : undefined;
+		const canvas = slot === 'main'
+			? this.canvasBridge.main
+			: slot === 'sidebar'
+				? this.canvasBridge.sidebar
+				: slot === 'rightbar'
+					? this.canvasBridge.rightbar
+					: undefined;
 		if (canvas) {
 			const inCanvas = canvas.querySelector<HTMLElement>(`[data-slot="${CSS.escape(slot)}"]`);
 			if (inCanvas) {
@@ -139,40 +163,93 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 		return this.chrome?.getBlock(slot);
 	}
 
-	mountMainCanvas(container: HTMLElement): void {
+	getMainCanvas(): HTMLElement {
+		this.mainCanvas ??= this.createCanvas('main');
+		return this.mainCanvas;
+	}
+
+	getSidebarCanvas(): HTMLElement {
+		this.sidebarCanvas ??= this.createCanvas('sidebar');
+		return this.sidebarCanvas;
+	}
+
+	getRightbarCanvas(): HTMLElement {
+		this.rightbarCanvas ??= this.createCanvas('rightbar');
+		return this.rightbarCanvas;
+	}
+
+	private createCanvas(kind: 'main' | 'sidebar' | 'rightbar'): HTMLElement {
+		const className = kind === 'main'
+			? '.dsh-main-canvas'
+			: kind === 'sidebar'
+				? '.dsh-sidebar-canvas'
+				: '.dsh-rightbar-canvas';
+		const canvas = $(className);
+		canvas.dataset.dshCanvas = kind;
+		canvas.style.cssText = 'width:100%;height:100%;min-width:0;min-height:0;flex:1 1 auto;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box;contain:strict;';
+		return canvas;
+	}
+
+	mountMainCanvas(canvas: HTMLElement): void {
 		this.ensureSurfaceHost();
 		this.startBoot();
-		this.canvasBridge.setMain(container);
-		this.chrome?.observeCanvas(container);
-		this._onDidChangeCanvases.fire();
-		this._onDidChangeBlocks.fire(this.listBlocks());
-	}
-
-	unmountMainCanvas(container?: HTMLElement): void {
-		if (container && this.canvasBridge.main !== container) {
-			return;
+		const changed = this.canvasBridge.main !== canvas;
+		this.canvasBridge.setMain(canvas);
+		this.chrome?.observeCanvas(canvas);
+		this.themeBridge.notify();
+		if (changed) {
+			this._onDidChangeCanvases.fire();
+			this._onDidChangeBlocks.fire(this.listBlocks());
 		}
-		this.canvasBridge.setMain(undefined);
-		this._onDidChangeCanvases.fire();
-		this._onDidChangeBlocks.fire(this.listBlocks());
 	}
 
-	mountSidebarCanvas(container: HTMLElement): void {
+	parkMainCanvas(): void {
+		this.parkCanvas(this.canvasBridge.main);
+	}
+
+	mountSidebarCanvas(canvas: HTMLElement): void {
 		this.ensureSurfaceHost();
 		this.startBoot();
-		this.canvasBridge.setSidebar(container);
-		this.chrome?.observeCanvas(container);
-		this._onDidChangeCanvases.fire();
-		this._onDidChangeBlocks.fire(this.listBlocks());
+		const changed = this.canvasBridge.sidebar !== canvas;
+		this.canvasBridge.setSidebar(canvas);
+		this.chrome?.observeCanvas(canvas);
+		this.themeBridge.notify();
+		if (changed) {
+			this._onDidChangeCanvases.fire();
+			this._onDidChangeBlocks.fire(this.listBlocks());
+		}
 	}
 
-	unmountSidebarCanvas(container?: HTMLElement): void {
-		if (container && this.canvasBridge.sidebar !== container) {
+	parkSidebarCanvas(): void {
+		this.parkCanvas(this.canvasBridge.sidebar);
+	}
+
+	mountRightbarCanvas(canvas: HTMLElement): void {
+		this.ensureSurfaceHost();
+		this.startBoot();
+		const changed = this.canvasBridge.rightbar !== canvas;
+		this.canvasBridge.setRightbar(canvas);
+		this.chrome?.observeCanvas(canvas);
+		this.themeBridge.notify();
+		if (changed) {
+			this._onDidChangeCanvases.fire();
+			this._onDidChangeBlocks.fire(this.listBlocks());
+		}
+	}
+
+	parkRightbarCanvas(): void {
+		this.parkCanvas(this.canvasBridge.rightbar);
+	}
+
+	/** Keep the registered canvas (and the portal mounted in it) alive, just detached from its pane. */
+	private parkCanvas(canvas: HTMLElement | undefined): void {
+		if (!canvas) {
 			return;
 		}
-		this.canvasBridge.setSidebar(undefined);
-		this._onDidChangeCanvases.fire();
-		this._onDidChangeBlocks.fire(this.listBlocks());
+		const parking = this.ensureSurfaceParking();
+		if (canvas.parentElement !== parking) {
+			parking.append(canvas);
+		}
 	}
 
 	findDocumentPortal(filter: (portal: HTMLElement) => boolean): HTMLElement | undefined {
@@ -204,10 +281,12 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 		}
 		if (target.contains(portal)) {
 			target.setAttribute(DSH_PORTAL_ADOPTED_ATTR, 'true');
+			this.themeBridge.notify();
 			return true;
 		}
 		target.setAttribute(DSH_PORTAL_ADOPTED_ATTR, 'true');
 		target.appendChild(portal);
+		this.themeBridge.notify();
 		return true;
 	}
 
@@ -251,6 +330,7 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 			this.connectionService.attachHost(this.host);
 		}
 		this.ensureOfflineChrome();
+		this.themeBridge.notify();
 		return this.host;
 	}
 
@@ -283,8 +363,6 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 		const doc = document;
 		this.preexistingPluginStyles = new Set(doc.head.querySelectorAll('style[data-plugin]'));
 		this.preexistingPortals = new Set(doc.body.querySelectorAll('[data-document-portal]'));
-		this.bodyBackgroundColor = doc.body.style.backgroundColor;
-		this.bodyBackgroundImage = doc.body.style.backgroundImage;
 		this.connectionService.notifyConnecting(localize('dshSurface.connecting', '重新连接中'));
 
 		try {
@@ -308,23 +386,33 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 			this.bindChrome(attachment.chrome);
 			this.layoutPolicy?.dispose();
 			this.layoutPolicy = installCanvasLayoutPolicy(host);
-			if (softOffline !== undefined) {
-				// Assets/connection soft-failed: keep chrome + skeleton visible;
-				// never blank the ViewPane waiting for Mux.
-				this.ensureOfflineChrome();
-				this.bootStarted = false;
-				this.setState({ status: DshSurfaceStatus.Error, message: softOffline });
-				return;
-			}
-
-			this.setState({ status: DshSurfaceStatus.Ready });
-			this.pushWorkspace();
+			this.themeBridge.notify();
+			this.settleBootOutcome(softOffline, attachment.bootFailed === true);
 		} catch (error) {
 			this.bootStarted = false;
 			const message = error instanceof Error ? error.message : String(error);
 			this.ensureOfflineChrome();
-			this.setState({ status: DshSurfaceStatus.Error, message });
+			this.settleBootOutcome(message, !hasDshProductChromeBlocks(this.listBlocks()));
 		}
+	}
+
+	/**
+	 * bootFailed → always Error (no Ready+skeleton papering).
+	 * softOffline with a mounted shell → Ready surface + disconnected status chrome.
+	 */
+	private settleBootOutcome(softOffline: string | undefined, bootFailed: boolean): void {
+		this.ensureOfflineChrome();
+		this.bootStarted = false;
+		const decision = decideDshSurfaceBootOutcome(
+			softOffline,
+			bootFailed,
+			localize('dshSurface.shellBootFailed', 'DSH 前端未能加载，请重试'),
+		);
+		this.setState(dshSurfaceStateFromBootDecision(decision));
+		if (decision.kind === 'ready' && decision.softOffline !== undefined) {
+			this.connectionService.notifyDisconnected(decision.softOffline);
+		}
+		this.pushWorkspace();
 	}
 
 	/** Always keep an IDE-owned shell skeleton so disconnect ≠ blank page. */
@@ -367,6 +455,11 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 		return this.host;
 	}
 
+	/**
+	 * Project workbench folders[0] as this window's DSH workspace identity
+	 * (default session cwd / sidebar scope). Not a filesystem jail — absolute
+	 * @/read outside the folder remains allowed on the capability path.
+	 */
 	private pushWorkspace(): void {
 		const api = getDshClientBridge();
 		if (api === undefined || typeof api.setWorkspace !== 'function') {
@@ -424,12 +517,35 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 			});
 	}
 
+	private collectThemeRoots(): HTMLElement[] {
+		const roots: HTMLElement[] = [];
+		if (this.host) {
+			roots.push(this.host);
+		}
+		if (this.mainCanvas) {
+			roots.push(this.mainCanvas);
+		}
+		if (this.sidebarCanvas) {
+			roots.push(this.sidebarCanvas);
+		}
+		if (this.rightbarCanvas) {
+			roots.push(this.rightbarCanvas);
+		}
+		for (const node of document.querySelectorAll<HTMLElement>(`[${DSH_PORTAL_ADOPTED_ATTR}]`)) {
+			if (!roots.includes(node)) {
+				roots.push(node);
+			}
+		}
+		return roots;
+	}
+
 	private teardownChrome(): void {
 		this.layoutPolicy?.dispose();
 		this.layoutPolicy = undefined;
 		this.chromeBlocksListener?.dispose();
 		this.chromeBlocksListener = undefined;
 		this.chrome = undefined;
+		this.themeBridge.notify();
 	}
 
 	private setState(state: IDshSurfaceState): void {
@@ -467,11 +583,15 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 				portal.remove();
 			}
 		}
-		document.body.style.backgroundColor = this.bodyBackgroundColor;
-		document.body.style.backgroundImage = this.bodyBackgroundImage;
 
 		this.host?.remove();
 		this.host = undefined;
+		this.mainCanvas?.remove();
+		this.mainCanvas = undefined;
+		this.sidebarCanvas?.remove();
+		this.sidebarCanvas = undefined;
+		this.rightbarCanvas?.remove();
+		this.rightbarCanvas = undefined;
 		this.surfaceParking?.remove();
 		this.surfaceParking = undefined;
 

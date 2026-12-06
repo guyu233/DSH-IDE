@@ -37,17 +37,6 @@ const ToolCall = memo(function ToolCall({ renderSlot, callId, toolName, call, op
             fallback: renderFallback(owner),
         });
 });
-/**
- * Render the row of one sub-call for display under its collapsed, running program call.
- * The row is inert, so it neither opens nor takes focus and assistive technology skips it;
- * its container is one row high whatever the dispatched view renders.
- * @param props - The sub-call and the props its dispatch forwards.
- * @returns The inert sub-call row.
- */
-function CurrentSubCall({ block, ...dispatch }) {
-    const call = useMemo(() => toolCallPhase(block), [block]);
-    return (_jsx("div", { className: clsx(css.nested, css.currentSubCall), "data-current-subcall": block.callId, inert: true, children: _jsx(ToolCall, { ...dispatch, callId: block.callId, toolName: callName(call), call: call }) }));
-}
 /** Sub-call count above which a call lists only its first sub-calls, followed by an omission row. */
 const SUB_CALL_LIST_LIMIT = 24;
 /** Sub-calls listed in a list above the limit until the omission row is first activated; each activation doubles the count. */
@@ -77,29 +66,24 @@ function SubCallList({ subCalls, t, ...branch }) {
     return (_jsxs("div", { className: css.rows, "data-subcalls": true, children: [listed.map(child => _jsx(ToolCallBranch, { ...branch, block: child, t: t }, child.callId)), omitted > 0 && (_jsx("div", { className: css.omission, "data-subcalls-omitted": omitted, role: "button", tabIndex: 0, onClick: reveal, onKeyDown: revealFromKeyboard, children: _jsx(DisclosureRow, { icon: OMISSION_ICON, title: t('row.subCallsOmitted', { count: omitted }), open: false, expandable: false, onToggle: noToggle }) }))] }));
 }
 /**
- * Render a program call's row and, while the program runs and that row is closed, one row for the
- * sub-call it is running or ran last. The row's expanded body is `children`.
- * @param props - The program call, its expanded body, and the props each rendered call forwards.
- * @returns The program call's row, followed by its current sub-call row while it runs closed.
+ * Render a program call's row with its expanded body `children`.
+ * @param props - The program call, its expanded body, and the disclosure and locale seats it reads.
+ * @returns The program call's row.
  */
-const ProgramCallBranch = memo(function ProgramCallBranch({ toolName, block, renderSlot, cwd, home, openFile, renderFallback, inspectCall, loadImage, useDisclosure, t, children, }) {
-    const { expanded, toggle } = useDisclosure();
-    const state = useMemo(() => toolRowModel(toolName, block).state, [toolName, block]);
-    // The sub-call under a running, closed row: the last one started that has not settled. Between
-    // two sub-calls it is the last one started, so the rows below do not shift.
-    const currentSubCall = state === 'running' && !expanded
-        ? block.subCalls.findLast(child => !('kind' in child)) ?? block.subCalls.at(-1)
-        : undefined;
-    return (_jsxs(_Fragment, { children: [_jsx(ProgramCallRow, { toolName: toolName, block: block, expanded: expanded, onToggle: toggle, t: t, children: children }), currentSubCall !== undefined && (_jsx(CurrentSubCall, { renderSlot: renderSlot, block: currentSubCall, openFile: openFile, renderFallback: renderFallback, cwd: cwd, home: home, inspectCall: inspectCall, useDisclosure: useDisclosure, loadImage: loadImage }))] }));
+const ProgramCallBranch = memo(function ProgramCallBranch({ toolName, block, useDisclosure, t, programCallsOpen, children, }) {
+    // The reader's own choice persists underneath, so leaving Verbose restores rows the reader opened.
+    const { expanded: opened, toggle } = useDisclosure();
+    const expanded = programCallsOpen || opened;
+    return (_jsx(ProgramCallRow, { toolName: toolName, block: block, expanded: expanded, collapsible: !programCallsOpen, onToggle: toggle, t: t, children: children }));
 });
 /** One call's rows: its dispatched view and its sub-calls, under a header row when the call runs a program. */
-const ToolCallBranch = memo(function ToolCallBranch({ renderSlot, block, cwd, home, openFile, renderFallback, inspectCall, loadImage, useDisclosure, t, }) {
+const ToolCallBranch = memo(function ToolCallBranch({ renderSlot, block, cwd, home, openFile, renderFallback, inspectCall, loadImage, useDisclosure, t, programCallsOpen, }) {
     const call = useMemo(() => toolCallPhase(block), [block]);
     const callId = block.callId;
     const toolName = callName(call);
     const view = (_jsx(ToolCall, { renderSlot: renderSlot, callId: callId, toolName: toolName, call: call, openFile: openFile, renderFallback: renderFallback, cwd: cwd, home: home, inspectCall: inspectCall, useDisclosure: useDisclosure, loadImage: loadImage }));
-    const subCallRows = block.subCalls.length > 0 ? (_jsx(SubCallList, { renderSlot: renderSlot, subCalls: block.subCalls, cwd: cwd, home: home, openFile: openFile, renderFallback: renderFallback, inspectCall: inspectCall, useDisclosure: useDisclosure, loadImage: loadImage, t: t })) : null;
-    return (_jsx("div", { className: css.callRow, "data-chat-anchor-key": `call:${callId}`, "data-chat-call-id": callId, children: classifyTool(toolName) === 'code' ? (_jsx(ProgramCallBranch, { toolName: toolName, block: block, useDisclosure: useDisclosure, t: t, renderSlot: renderSlot, openFile: openFile, renderFallback: renderFallback, cwd: cwd, home: home, inspectCall: inspectCall, loadImage: loadImage, children: _jsxs("div", { className: clsx(css.nested, css.rows), children: [view, subCallRows] }) })) : (_jsxs(_Fragment, { children: [view, subCallRows !== null && _jsx("div", { className: css.nested, children: subCallRows })] })) }));
+    const subCallRows = block.subCalls.length > 0 ? (_jsx(SubCallList, { renderSlot: renderSlot, subCalls: block.subCalls, cwd: cwd, home: home, openFile: openFile, renderFallback: renderFallback, inspectCall: inspectCall, useDisclosure: useDisclosure, loadImage: loadImage, t: t, programCallsOpen: programCallsOpen })) : null;
+    return (_jsx("div", { className: css.callRow, "data-chat-anchor-key": `call:${callId}`, "data-chat-call-id": callId, children: classifyTool(toolName) === 'code' ? (_jsx(ProgramCallBranch, { toolName: toolName, block: block, useDisclosure: useDisclosure, t: t, programCallsOpen: programCallsOpen, children: _jsxs("div", { className: clsx(css.nested, css.rows), children: [view, subCallRows] }) })) : (_jsxs(_Fragment, { children: [view, subCallRows !== null && _jsx("div", { className: css.nested, children: subCallRows })] })) }));
 });
 /**
  * Render one root Tool call and its recursive children through the same
@@ -107,13 +91,14 @@ const ToolCallBranch = memo(function ToolCallBranch({ renderSlot, block, cwd, ho
  * @param props - whole-Tool owner data and the Tool-owned child-slot share.
  * @returns the Tool call tree.
  */
-export function ToolCallTree({ renderSlot, node, cwd, openFile, inspectCall, loadImage, useDisclosure, useHostInfo, t, useContextMenu, sessionId, resolveFilePath, }) {
+export function ToolCallTree({ renderSlot, node, cwd, openFile, inspectCall, loadImage, useDisclosure, usePresentation, useHostInfo, t, useContextMenu, sessionId, resolveFilePath, }) {
     const { getTriggerProps } = useContextMenu();
     const getFileTriggerProps = useCallback((path) => getTriggerProps(() => ({
         kind: 'file', value: { sessionId, path: resolveFilePath(path) },
     })), [getTriggerProps, sessionId, resolveFilePath]);
     const renderFallback = useCallback((owner) => _jsx(GenericToolCard, { ...owner, t: t, getFileTriggerProps: getFileTriggerProps }), [t, getFileTriggerProps]);
     const home = useHostInfo(info => info.home);
-    return (_jsx(ToolCallBranch, { renderSlot: renderSlot, block: node.data.root, cwd: cwd, home: home, openFile: openFile, renderFallback: renderFallback, inspectCall: inspectCall, useDisclosure: useDisclosure, loadImage: loadImage, t: t }));
+    const programCallsOpen = usePresentation(policy => policy.programCallsOpen);
+    return (_jsx(ToolCallBranch, { renderSlot: renderSlot, block: node.data.root, cwd: cwd, home: home, openFile: openFile, renderFallback: renderFallback, inspectCall: inspectCall, useDisclosure: useDisclosure, loadImage: loadImage, t: t, programCallsOpen: programCallsOpen }));
 }
 //# sourceMappingURL=ToolCallTree.js.map

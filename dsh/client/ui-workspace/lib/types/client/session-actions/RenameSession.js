@@ -1,6 +1,6 @@
 import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
 /** Rename dialog shared by Session menus, shortcuts, and title double-clicks. */
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import css from '../rows/WorkspaceBrowser.module.css';
 /**
@@ -27,12 +27,12 @@ function RenameForm({ request, renameSession, onSettle, t }) {
     const composingRef = useRef(false);
     const trimmed = draft.trim();
     const blocked = renaming || trimmed === '';
-    const close = () => {
+    const close = useCallback(() => {
         if (renaming)
             return;
         onSettle();
-    };
-    const confirm = () => {
+    }, [onSettle, renaming]);
+    const confirm = useCallback(() => {
         if (blocked)
             return;
         setRenaming(true);
@@ -44,7 +44,7 @@ function RenameForm({ request, renameSession, onSettle, t }) {
             setRenaming(false);
             setError(reason instanceof Error ? reason.message : String(reason));
         });
-    };
+    }, [blocked, onSettle, renameSession, request.sessionId, trimmed]);
     return (_jsxs(Modal, { open: true, onClose: close, closeLabel: t('close'), title: t('rename.session.title'), footer: (_jsxs(_Fragment, { children: [_jsx(Button, { variant: "outline", disabled: renaming, onClick: close, children: t('cancel') }), _jsx(Button, { variant: "primary", disabled: blocked, onClick: confirm, children: t('rename') })] })), children: [_jsx("input", { className: css.renameInput, value: draft, "aria-label": t('field.sessionName'), "data-modal-autofocus": true, disabled: renaming, onFocus: (e) => { e.target.select(); }, onChange: (e) => { setDraft(e.target.value); setError(null); }, onCompositionStart: () => { composingRef.current = true; }, onCompositionEnd: () => { composingRef.current = false; }, onKeyDown: (e) => {
                     if (e.key === 'Enter' && !composingRef.current) {
                         e.preventDefault();

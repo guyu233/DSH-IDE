@@ -6,7 +6,11 @@
 import assert from 'assert';
 import {
 	DSH_CHAT_MIN_WIDTH,
+	DSH_SIDEBAR_DEFAULT_WIDTH,
+	DSH_SIDEBAR_MIN_WIDTH,
 	DSH_SIDE_BY_SIDE_MIN_WIDTH,
+	DSH_SIDE_BY_SIDE_SHOW_WIDTH,
+	computeDshSideBySideSidebarWidth,
 	resolveDshSidebarLayout,
 } from '../../common/dshSidebarLayout.js';
 
@@ -14,7 +18,7 @@ suite('DSH sidebar layout policy', () => {
 
 	const base = {
 		available: 1006,
-		width: 660,
+		width: DSH_SIDE_BY_SIDE_MIN_WIDTH,
 		sidebarVisible: true,
 		userHidden: false,
 		swapped: false,
@@ -27,45 +31,54 @@ suite('DSH sidebar layout policy', () => {
 		);
 	});
 
-	test('keeps the conversation column when the window cannot host 420px', () => {
+	test('keeps the conversation column when the window cannot host chat min', () => {
 		assert.strictEqual(
 			resolveDshSidebarLayout({ ...base, width: 180, available: DSH_CHAT_MIN_WIDTH - 1 }),
 			'none',
 		);
 	});
 
-	test('shows the sidebar when the part is wide and the user did not hide it', () => {
+	test('shows the sidebar only above the hysteresis band', () => {
 		assert.strictEqual(
-			resolveDshSidebarLayout({ ...base, sidebarVisible: false }),
+			resolveDshSidebarLayout({ ...base, width: DSH_SIDE_BY_SIDE_MIN_WIDTH, sidebarVisible: false }),
+			'none',
+		);
+		assert.strictEqual(
+			resolveDshSidebarLayout({ ...base, width: DSH_SIDE_BY_SIDE_SHOW_WIDTH, sidebarVisible: false }),
 			'show-sidebar',
 		);
 	});
 
 	test('respects an explicit user hide', () => {
 		assert.strictEqual(
-			resolveDshSidebarLayout({ ...base, sidebarVisible: false, userHidden: true }),
+			resolveDshSidebarLayout({
+				...base,
+				width: DSH_SIDE_BY_SIDE_SHOW_WIDTH,
+				sidebarVisible: false,
+				userHidden: true,
+			}),
 			'none',
 		);
 	});
 
-	test('widens the part to fit both columns when the window grew', () => {
+	test('does not yank the sash back to side-by-side when the part is narrow', () => {
 		assert.strictEqual(
 			resolveDshSidebarLayout({ ...base, width: 540, sidebarVisible: false, available: 1006 }),
-			'grow-side-by-side',
+			'none',
 		);
 	});
 
 	test('hides the sidebar when both columns no longer fit', () => {
 		assert.strictEqual(
-			resolveDshSidebarLayout({ ...base, width: 540, available: DSH_SIDE_BY_SIDE_MIN_WIDTH - 1 }),
+			resolveDshSidebarLayout({ ...base, width: DSH_SIDE_BY_SIDE_MIN_WIDTH - 1, sidebarVisible: true }),
 			'hide-sidebar',
 		);
 	});
 
-	test('gives a user-opened sidebar room instead of hiding it', () => {
+	test('keeps a visible sidebar at the hide floor without flapping', () => {
 		assert.strictEqual(
-			resolveDshSidebarLayout({ ...base, width: 540, sidebarVisible: true, available: 1006 }),
-			'grow-side-by-side',
+			resolveDshSidebarLayout({ ...base, width: DSH_SIDE_BY_SIDE_MIN_WIDTH, sidebarVisible: true }),
+			'none',
 		);
 	});
 
@@ -75,8 +88,30 @@ suite('DSH sidebar layout policy', () => {
 			'swap-to-chat',
 		);
 		assert.strictEqual(
-			resolveDshSidebarLayout({ ...base, width: 540, sidebarVisible: true, swapped: true, available: DSH_SIDE_BY_SIDE_MIN_WIDTH - 1 }),
+			resolveDshSidebarLayout({
+				...base,
+				width: 540,
+				sidebarVisible: true,
+				swapped: true,
+				available: DSH_SIDE_BY_SIDE_MIN_WIDTH - 1,
+			}),
 			'none',
+		);
+	});
+
+	test('protects the conversation column when computing side-by-side widths', () => {
+		assert.strictEqual(DSH_SIDE_BY_SIDE_MIN_WIDTH, 660);
+		assert.strictEqual(
+			computeDshSideBySideSidebarWidth(900, DSH_SIDEBAR_DEFAULT_WIDTH),
+			DSH_SIDEBAR_DEFAULT_WIDTH,
+		);
+		assert.strictEqual(
+			computeDshSideBySideSidebarWidth(DSH_SIDE_BY_SIDE_MIN_WIDTH, DSH_SIDEBAR_DEFAULT_WIDTH),
+			DSH_SIDEBAR_DEFAULT_WIDTH,
+		);
+		assert.strictEqual(
+			computeDshSideBySideSidebarWidth(DSH_CHAT_MIN_WIDTH + DSH_SIDEBAR_MIN_WIDTH + 20, 400),
+			DSH_SIDEBAR_MIN_WIDTH + 20,
 		);
 	});
 });

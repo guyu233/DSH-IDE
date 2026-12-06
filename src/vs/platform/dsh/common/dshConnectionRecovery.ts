@@ -30,17 +30,26 @@ export interface IDshConnectionRecoveryConfig {
 	readonly generationReadyWarnMs?: number;
 	/** Deadline in ms for readiness, including physical connection setup. Default: 15000. */
 	readonly generationReadyTimeoutMs?: number;
+	/**
+	 * Whether browser `offline` reports suspend automatic attempts. Host default: true.
+	 * IDE Origin/Door is loopback — default **false** so OS offline does not pause Mux recovery.
+	 */
+	readonly followBrowserNetwork?: boolean;
 }
 
 export type IDshResolvedConnectionRecoveryConfig = Required<IDshConnectionRecoveryConfig>;
 
-/** Host defaults (ConnectionRecoveryConfigSchema). */
+/**
+ * IDE pre-chrome defaults. Timing matches Host `ConnectionRecoveryConfigSchema`;
+ * `followBrowserNetwork` is false for the Origin carrier (Host schema still defaults true).
+ */
 export const DSH_CONNECTION_RECOVERY_DEFAULTS: IDshResolvedConnectionRecoveryConfig = {
 	backoffBaseMs: 500,
 	backoffFactor: 2,
 	backoffMaxMs: 10_000,
 	generationReadyWarnMs: 3_000,
 	generationReadyTimeoutMs: 15_000,
+	followBrowserNetwork: false,
 };
 
 /**
@@ -57,6 +66,9 @@ export function resolveDshConnectionConfig(
 		backoffMaxMs: finitePositive(input.backoffMaxMs, DSH_CONNECTION_RECOVERY_DEFAULTS.backoffMaxMs),
 		generationReadyWarnMs: finitePositive(input.generationReadyWarnMs, DSH_CONNECTION_RECOVERY_DEFAULTS.generationReadyWarnMs),
 		generationReadyTimeoutMs: finitePositive(input.generationReadyTimeoutMs, DSH_CONNECTION_RECOVERY_DEFAULTS.generationReadyTimeoutMs),
+		followBrowserNetwork: typeof input.followBrowserNetwork === 'boolean'
+			? input.followBrowserNetwork
+			: DSH_CONNECTION_RECOVERY_DEFAULTS.followBrowserNetwork,
 	};
 	if (!Number.isFinite(resolved.backoffFactor)) {
 		throw new RangeError('connection recovery backoffFactor must be finite');

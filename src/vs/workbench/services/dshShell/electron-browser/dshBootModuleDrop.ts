@@ -13,6 +13,8 @@
 
 import { DSH_BOOT_MODULES_TO_REMOVE } from '../../../../platform/dsh/common/dshBootManifest.js';
 import { wrapDshShortcutsCoreRegistration } from '../common/dshShortcutServiceFence.js';
+import { wrapDshGeneralSettingsRegistration } from './dshGeneralSettingsStyles.js';
+import { wrapDshShellStylesheetRegistration } from './dshShellStylesheetWrap.js';
 
 const DSH_REMOVED_MODULE_IDS = new Set<string>(DSH_BOOT_MODULES_TO_REMOVE);
 
@@ -51,7 +53,7 @@ export function patchDshBootModuleDrop(facade: unknown): void {
 				loader.pendingQueue.splice(index, 1);
 				continue;
 			}
-			loader.pendingQueue[index] = wrapDshShortcutsCoreRegistration(registration);
+			loader.pendingQueue[index] = wrapRegistration(registration);
 		}
 	}
 
@@ -62,7 +64,7 @@ export function patchDshBootModuleDrop(facade: unknown): void {
 			const staticModules = Array.isArray(createOptions.staticModules)
 				? createOptions.staticModules
 					.filter(module => !isRemovedRegistration(module))
-					.map(module => wrapDshShortcutsCoreRegistration(module))
+					.map(wrapRegistration)
 				: createOptions.staticModules;
 			const result = originalCreate.call(loader, { ...createOptions, staticModules });
 			wrapLoad(loader);
@@ -86,10 +88,18 @@ function wrapLoad(loader: IDshModuleLoaderFacade): void {
 		if (isRemovedRegistration(registration)) {
 			return undefined;
 		}
-		return originalLoad.call(loader, wrapDshShortcutsCoreRegistration(registration));
+		return originalLoad.call(loader, wrapRegistration(registration));
 	};
 	setFlag(wrappedLoad, '__dshIdeBootModuleDropLoadWrapped');
 	loader.load = wrappedLoad;
+}
+
+function wrapRegistration(registration: unknown): unknown {
+	return wrapDshGeneralSettingsRegistration(
+		wrapDshShellStylesheetRegistration(
+			wrapDshShortcutsCoreRegistration(registration),
+		),
+	);
 }
 
 function isRemovedRegistration(registration: unknown): boolean {

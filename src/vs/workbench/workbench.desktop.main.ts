@@ -46,7 +46,8 @@ import './services/host/electron-browser/nativeHostService.js';
 import '../platform/meteredConnection/electron-browser/meteredConnectionService.js';
 import './services/request/electron-browser/requestService.js';
 import './services/github/electron-browser/githubService.js';
-import '../platform/customizationMarketplace/electron-browser/customizationMarketplaceService.js';
+// DSH-IDE Wave4 PEEL: NativeCustomizationMarketplaceService boot removed —
+// Null stub registered from contrib/dsh/browser/stubs/nullCustomizationMarketplaceService.ts
 import './services/clipboard/electron-browser/clipboardService.js';
 import './services/contextmenu/electron-browser/contextmenuService.js';
 import './services/workspaces/electron-browser/workspaceEditingService.js';
@@ -95,9 +96,6 @@ import '../platform/webContentExtractor/electron-browser/webContentExtractorServ
 import './services/browserView/electron-browser/playwrightWorkbenchService.js';
 import './services/process/electron-browser/processService.js';
 import './services/power/electron-browser/powerService.js';
-// DSH-IDE: MCP gallery DI for leftover chatPet / marketplace stock paths.
-import './services/mcp/electron-browser/mcpGalleryManifestService.js';
-
 import { registerSingleton } from '../platform/instantiation/common/extensions.js';
 import { IUserDataInitializationService, UserDataInitializationService } from './services/userData/browser/userDataInit.js';
 import { SyncDescriptor } from '../platform/instantiation/common/descriptors.js';

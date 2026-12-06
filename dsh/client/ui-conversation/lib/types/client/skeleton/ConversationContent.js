@@ -35,12 +35,15 @@ export function ConversationContent(props) {
     // scroll body: the seat's height as --dsh-composer-height, so controls clear
     // the composer as it grows, and the scrollport's own height as
     // --dsh-conversation-viewport-height, so a control can sit in the band the
-    // seat leaves visible. The scrollport's width goes on the body as
-    // --dsh-conversation-viewport-width, where the end reserve's lengths derive
-    // from it for the scrollport and the width handles alike; the width counts
-    // the scrollport's padding, so the inset it sizes does not change it.
-    // Callback ref, not an effect; stable identity prevents observer churn
-    // while the first blank session fills the resident body outlet.
+    // seat leaves visible. Both are registered inheriting properties
+    // (ConversationRoot.module.css) written as computed pixels; readers keep
+    // their 100dvh/152px fallbacks. The transcript and the composer seat reset
+    // them, so only the floating chrome is restyled. The scrollport's width goes
+    // on the body as --dsh-conversation-viewport-width, where the end reserve's
+    // lengths derive from it for the scrollport and the width handles alike; the
+    // width counts the scrollport's padding, so the inset it sizes does not
+    // change it. Callback ref, not an effect; stable identity prevents observer
+    // churn while the first blank session fills the resident body outlet.
     const seatObserver = useRef(null);
     const seatResizeRef = useCallback((seat) => {
         seatObserver.current?.disconnect();
@@ -53,9 +56,20 @@ export function ConversationContent(props) {
         if (content === null)
             return;
         let width;
+        // Each measurement is written only when its own value changes: the observer
+        // reports both boxes whenever either moves, and repeating a value would
+        // restyle every inheritor of it for nothing.
+        let seatHeight;
+        let viewportHeight;
         seatObserver.current = new ResizeObserver(() => {
-            scroller.style.setProperty('--dsh-composer-height', `${seat.offsetHeight}px`);
-            scroller.style.setProperty('--dsh-conversation-viewport-height', `${scroller.clientHeight}px`);
+            if (seat.offsetHeight !== seatHeight) {
+                seatHeight = seat.offsetHeight;
+                scroller.style.setProperty('--dsh-composer-height', `${seatHeight}px`);
+            }
+            if (scroller.clientHeight !== viewportHeight) {
+                viewportHeight = scroller.clientHeight;
+                scroller.style.setProperty('--dsh-conversation-viewport-height', `${viewportHeight}px`);
+            }
             // The body is an ancestor of the whole transcript: write its property only when the width changes,
             // not on every report of the composer's height.
             if (scroller.clientWidth === width)
@@ -102,7 +116,8 @@ export function ConversationContent(props) {
     const chipTitle = storedChipTitle === undefined
         ? undefined
         : workspaceDisplayTitle(storedChipTitle, t('workspace.defaultName'));
-    const heroWorkspaceRow = (_jsxs("div", { className: css.heroWorkspaceRow, children: [_jsx(WorkspaceChip, { buttonRef: pickerAnchor, label: chipTitle, menuOpen: pickerOpen, onClick: () => { setPickerOpen(open => !open); }, t: t }), renderSlot('conversation.hero.workspace', {
+    const toggleWorkspacePicker = useCallback(() => { setPickerOpen(open => !open); }, []);
+    const heroWorkspaceRow = (_jsxs("div", { className: css.heroWorkspaceRow, children: [_jsx(WorkspaceChip, { buttonRef: pickerAnchor, label: chipTitle, menuOpen: pickerOpen, onClick: toggleWorkspacePicker, t: t }), renderSlot('conversation.hero.workspace', {
                 open: pickerOpen,
                 anchorRef: pickerAnchor,
                 selectedId: pendingWorkspaceId ?? sessionWorkspace?.workspaceId,
@@ -149,7 +164,7 @@ export function ConversationContent(props) {
     // on the fallback alone would leave a business-owned takeover at the content
     // end off-screen when the user is not pinned to the floor.
     const composerSeat = (_jsx("div", { ref: seatResizeRef, className: css.composerSeat, "data-composer-seat": "", "data-conversation-region": "composer", children: composer }));
-    return (_jsxs("div", { ref: setBody, className: clsx(css.body, props.variant === 'embedded' && css.embeddedBody), "data-conversation-content": "", "data-conversation-session": sessionId, "data-conversation-region": "chat", "data-content-phase": phase, children: [renderSlot('conversation.hero.frame', { hero: hero && props.variant !== 'embedded' }, {
+    return (_jsxs("div", { ref: setBody, className: clsx(css.body, props.variant === 'embedded' && css.embeddedBody), "data-conversation-content": "", "data-conversation-variant": props.variant, "data-conversation-session": sessionId, "data-conversation-region": "chat", "data-content-phase": phase, children: [renderSlot('conversation.hero.frame', { hero: hero && props.variant !== 'embedded' }, {
                 children: (_jsxs("div", { className: css.scrollBody, "data-conversation-scroll": "", children: [sessionId === undefined ? null : _jsx(Views, {}), composerSeat] })),
             }), _jsx(WidthControls, { container: body, phase: phase })] }));
 }

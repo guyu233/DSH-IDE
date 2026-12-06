@@ -1,5 +1,5 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { useEffect, useId, useMemo, useRef, useState, } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, } from 'react';
 import clsx from 'clsx';
 import { Button, IconCheckOutlineRegular, IconChevronDownOutlineRegular, IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular, IconChevronUpOutlineRegular, IconCloseOutlineRegular, IconEditOutlineRegular, MarkdownText, Tooltip, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { planReviewOf } from "./contract/slots.js";
@@ -11,9 +11,9 @@ const REMOVED_CARD = {
 };
 const NOTHING_EXPANDED = new Set();
 /**
- * Split the conventional recommendation suffix without changing the answer value.
- * @param label - Original option label returned if selected.
- * @returns Display label plus recommendation state.
+ * Split the conventional recommendation suffix from an option label.
+ * @param label - Original option label.
+ * @returns Label without the suffix, which is also the submitted answer value, plus recommendation state.
  */
 export function parseRecommendedLabel(label) {
     const suffix = /\s*(?:\((?:recommended|推荐)\)|（(?:recommended|推荐)）)\s*$/i;
@@ -29,6 +29,37 @@ function recommendedOptions(question) {
     const labels = (question.options ?? []).map(option => option.label);
     const candidates = question.multiSelect === true ? labels : labels.slice(0, 1);
     return candidates.filter(label => parseRecommendedLabel(label).recommended);
+}
+/**
+ * The selection a draft starts with: a recorded answer's own labels, otherwise
+ * the recommended options on a live card and nothing on a settled one.
+ * @param question - the question this draft answers.
+ * @param answer - the recorded answer for it, when the call settled.
+ * @param settled - whether the card shows recorded answers instead of asking.
+ * @returns the labels the draft starts selected with.
+ */
+function initialSelection(question, answer, settled) {
+    if (answer !== undefined)
+        return answer.selected.map(value => recordedOptionLabel(question, value));
+    return settled ? [] : recommendedOptions(question);
+}
+/**
+ * Answer value of one selected option: its label without the recommendation
+ * suffix, unless another option of the question already uses that text.
+ */
+function submittedLabel(question, label) {
+    const stripped = parseRecommendedLabel(label).label;
+    return (question.options ?? []).some(option => option.label === stripped) ? label : stripped;
+}
+/**
+ * Option label a recorded answer value names: an exact label, otherwise the
+ * label whose value without the recommendation suffix was submitted.
+ */
+function recordedOptionLabel(question, value) {
+    const options = question.options ?? [];
+    const option = options.find(item => item.label === value)
+        ?? options.find(item => parseRecommendedLabel(item.label).label === value);
+    return option?.label ?? value;
 }
 /** Accept persisted progress only when it still describes this question batch. */
 function isQuestionDraftProgress(value, questionCount) {
@@ -54,6 +85,15 @@ function isComposing(event) {
     return event.nativeEvent.isComposing || Reflect.get(event.nativeEvent, 'keyCode') === 229;
 }
 /**
+ * The custom answer field of one question, bound to the index its focus marker records.
+ * @param props - the question index, the answered-question marker, and the field's own inputs.
+ * @returns The mirrored field of that question.
+ */
+function CustomAnswerField({ index, answered, ...field }) {
+    const markAnswered = useCallback(() => { answered.current.add(index); }, [answered, index]);
+    return _jsx(AnswerField, { ...field, onFocus: markAnswered });
+}
+/**
  * Auto-growing free-text answer: a textarea, so a long answer soft-wraps and
  * Shift+Enter breaks a line, over a hidden mirror that owns the height.
  *
@@ -71,6 +111,12 @@ function isComposing(event) {
  */
 function AnswerField(props) {
     return (_jsxs("div", { className: clsx(css.field, props.variant === 'inline' ? css.customInline : css.customBlock), children: [_jsx("div", { "aria-hidden": true, className: css.fieldMirror, children: `${props.value}\n` }), _jsx("textarea", { autoFocus: props.autoFocus, className: css.fieldInput, value: props.value, disabled: props.disabled, rows: 1, placeholder: props.placeholder, onFocus: props.onFocus, onChange: props.onChange, onKeyDown: props.onKeyDown })] }));
+}
+/** The custom answer row of a question with options: its selection marker beside the free-text field. */
+function InlineAnswerRow({ custom, selectedCount, multiSelect, locked, onChange, onKeyDown, t }) {
+    return (_jsxs("div", { className: clsx(css.customRow, custom !== '' && css.customRowActive, !multiSelect && selectedCount > 0 && css.customRowYielded), children: [multiSelect
+                ? (_jsx("span", { className: clsx(css.checkbox, custom !== '' && css.checkboxChecked), "aria-hidden": "true", children: custom !== '' && _jsx(IconCheckOutlineRegular, { size: 12 }) }))
+                : (_jsx("span", { className: css.number, "aria-hidden": "true", children: _jsx(IconEditOutlineRegular, { size: 12 }) })), _jsx(AnswerField, { variant: "inline", value: custom, disabled: locked, placeholder: t('custom.placeholder'), onChange: onChange, onKeyDown: onKeyDown })] }));
 }
 /**
  * Composer takeover router. Generic-question drafts live in this entry's
@@ -110,7 +156,7 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions }) {
             const answer = recorded.get(item.id);
             const custom = answer?.custom ?? '';
             return {
-                selected: answer !== undefined ? [...answer.selected] : review === undefined ? recommendedOptions(item) : [],
+                selected: initialSelection(item, answer, review !== undefined),
                 custom,
                 // A recorded answer with no selection and no custom text was skipped.
                 skipped: answer !== undefined && answer.selected.length === 0 && custom === '',
@@ -192,7 +238,7 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions }) {
             copies.add(copy);
         setExpandedCopy({ index, copies });
     };
-    const replaceProgress = (nextIndex, nextDrafts) => {
+    const replaceProgress = useCallback((nextIndex, nextDrafts) => {
         if (nextIndex !== index) {
             // Another question starts at its top with its long copy collapsed.
             if (answerSurface.current !== null)
@@ -204,18 +250,18 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions }) {
             drafts: nextDrafts,
             ...(waitDisposition.current === undefined ? {} : { wait: waitDisposition.current }),
         });
-    };
-    const takeTime = () => {
+    }, [actions, index, pending.key]);
+    const takeTime = useCallback(() => {
         waitDisposition.current = 'waiting';
         pending.takeTime();
         replaceProgress(index, drafts);
-    };
-    const engage = () => {
+    }, [drafts, index, pending, replaceProgress]);
+    const engage = useCallback(() => {
         if (waitDisposition.current !== undefined)
             return;
         waitDisposition.current = 'editing';
         pending.engage();
-    };
+    }, [pending]);
     const focusAnswerSurface = (event) => {
         if (!event.currentTarget.contains(event.relatedTarget))
             pending.holdFocus();
@@ -269,12 +315,12 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions }) {
             setError({ text: cause instanceof Error ? cause.message : String(cause) });
         });
     };
-    const updateDraft = (update, nextIndex = index) => {
+    const updateDraft = useCallback((update, nextIndex = index) => {
         engage();
         const nextDrafts = drafts.map((item, itemIndex) => itemIndex === index ? update(item) : item);
         replaceProgress(nextIndex, nextDrafts);
         setError(null);
-    };
+    }, [drafts, engage, index, replaceProgress]);
     const choose = (label) => {
         updateDraft((current) => {
             if (question.multiSelect === true) {
@@ -286,9 +332,9 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions }) {
             return { selected: [label], custom: '', skipped: false };
         }, question.multiSelect !== true && index < questions.length - 1 ? index + 1 : index);
     };
-    const answered = (item) => item.selected.length > 0 || item.custom.trim() !== '';
-    const completed = (item) => answered(item) || item.skipped;
-    const submitDrafts = (values) => {
+    const answered = useCallback((item) => item.selected.length > 0 || item.custom.trim() !== '', []);
+    const completed = useCallback((item) => answered(item) || item.skipped, [answered]);
+    const submitDrafts = useCallback((values) => {
         const missing = values.findIndex(item => !completed(item));
         if (missing >= 0) {
             replaceProgress(missing, values);
@@ -307,7 +353,9 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions }) {
                 const custom = value.custom.trim();
                 return {
                     id: item.id,
-                    selected: custom === '' || item.multiSelect === true ? value.selected : [],
+                    selected: custom === '' || item.multiSelect === true
+                        ? value.selected.map(label => submittedLabel(item, label))
+                        : [],
                     ...(custom === '' ? {} : { custom }),
                 };
             }),
@@ -332,8 +380,8 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions }) {
             setBusy(null);
             setError({ text: cause instanceof Error ? cause.message : String(cause) });
         });
-    };
-    const continueFlow = () => {
+    }, [canSubmit, completed, pending, questions, replaceProgress]);
+    const continueFlow = useCallback(() => {
         if (!answered(draft)) {
             setError({ key: 'error.unanswered' });
             return;
@@ -344,11 +392,11 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions }) {
             return;
         }
         submitDrafts(drafts);
-    };
+    }, [answered, draft, drafts, index, questions.length, replaceProgress, submitDrafts]);
     // Shared by the inline custom field and the optionless one: a multi-select
     // draft retains checked labels, while a single-select custom answer replaces
     // its selection. Enter continues the flow, Shift+Enter breaks a line.
-    const draftCustom = (event) => {
+    const draftCustom = useCallback((event) => {
         const value = event.target.value;
         updateDraft(current => ({
             ...current,
@@ -356,14 +404,14 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions }) {
             custom: value,
             skipped: false,
         }));
-    };
-    const continueFromCustom = (event) => {
+    }, [question.multiSelect, updateDraft]);
+    const continueFromCustom = useCallback((event) => {
         if (event.key !== 'Enter' || event.shiftKey || isComposing(event))
             return;
         event.preventDefault();
         continueFlow();
-    };
-    const skipQuestion = () => {
+    }, [continueFlow]);
+    const skipQuestion = useCallback(() => {
         engage();
         const nextDrafts = drafts.map((item, itemIndex) => itemIndex === index
             ? { selected: [], custom: '', skipped: true }
@@ -374,7 +422,7 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions }) {
             return;
         }
         submitDrafts(nextDrafts);
-    };
+    }, [drafts, engage, index, questions.length, replaceProgress, submitDrafts]);
     return (_jsx("div", { className: css.frame, "data-question-key": pending.key, children: _jsxs("section", { className: clsx(css.card, minimized && css.cardMinimized), "aria-labelledby": `question-${pending.key}-${String(index)}`, children: [_jsxs("header", { className: css.header, children: [(question.header !== undefined || minimized) && (_jsxs("div", { className: css.headingBlock, children: [question.header !== undefined && _jsx("div", { className: css.eyebrow, children: question.header }), minimized && (_jsx("h2", { className: css.title, id: `question-${pending.key}-${String(index)}`, children: question.question }))] })), _jsxs("div", { className: css.headerActions, children: [countdown !== undefined && card.waitState !== 'waiting' && card.waitState !== 'editing' && card.waitState !== 'continued' && (_jsx("span", { className: css.waitStatus, children: t(countdown.running ? 'wait.countdown' : 'wait.paused', {
                                         seconds: Math.ceil(countdown.remainingMs / 1000),
                                     }) })), countdown !== undefined && card.waitState !== 'waiting' && card.waitState !== 'editing' && card.waitState !== 'continued' && (_jsx(Button, { variant: "outline", className: css.waitButton, onClick: takeTime, children: t('wait.takeTime') })), card.state === 'continued' && _jsx("span", { className: css.waitStatus, children: t('wait.continued') }), countdown !== undefined && (card.waitState === 'waiting' || card.waitState === 'editing') && (_jsx("span", { className: css.waitStatus, children: t('wait.held') })), review !== undefined && _jsx("span", { className: css.waitStatus, children: t('review.status') }), _jsx("button", { type: "button", className: css.iconButton, "aria-label": t(minimized ? 'nav.maximize' : 'nav.minimize'), title: t(minimized ? 'nav.maximize' : 'nav.minimize'), "aria-expanded": !minimized, disabled: busy !== null, onClick: () => { setMinimized(current => !current); }, children: minimized ? _jsx(IconChevronUpOutlineRegular, { size: 18 }) : _jsx(IconChevronDownOutlineRegular, { size: 18 }) }), _jsx("button", { type: "button", className: css.iconButton, "aria-label": t(pending.dismissal === 'hide' ? 'nav.close' : 'nav.cancel'), title: t(pending.dismissal === 'hide' ? 'nav.close' : 'nav.cancel'), disabled: busy !== null, onClick: dismissFlow, children: _jsx(IconCloseOutlineRegular, { size: 15 }) })] })] }), !minimized && (_jsxs(_Fragment, { children: [_jsxs("div", { ref: answerSurface, className: css.body, "data-question-scroll": true, onFocusCapture: focusAnswerSurface, onBlurCapture: blurAnswerSurface, children: [_jsxs("div", { className: css.questionTitle, "data-expanded": expanded.has('question') || undefined, children: [_jsx("h2", { className: clsx(css.title, css.titlePreview), id: `question-${pending.key}-${String(index)}`, children: question.question }), _jsx(Tooltip, { label: questionToggleLabel, side: "top", portal: true, children: _jsx("button", { type: "button", className: clsx(css.iconButton, css.copyToggle, css.questionToggle), "aria-label": questionToggleLabel, "aria-expanded": expanded.has('question'), "aria-controls": `question-${pending.key}-${String(index)}`, "aria-describedby": `question-${pending.key}-${String(index)}`, onClick: () => { toggleCopy('question'); }, children: expanded.has('question') ? _jsx(IconChevronUpOutlineRegular, {}) : _jsx(IconChevronDownOutlineRegular, {}) }) })] }), question.detail !== undefined && (_jsx("div", { className: css.detail, children: _jsx(MarkdownText, { text: question.detail, labels: markdownLabels }) })), _jsxs("div", { className: css.options, role: question.multiSelect === true ? 'group' : 'radiogroup', children: [(question.options ?? []).map((option, optionIndex) => {
@@ -393,16 +441,14 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions }) {
                                                                 ? (_jsx("span", { className: clsx(css.checkbox, selected && css.checkboxChecked), "aria-hidden": "true", children: selected && _jsx(IconCheckOutlineRegular, { size: 12 }) }))
                                                                 : _jsx("span", { className: css.number, children: optionIndex + 1 }), _jsxs("span", { className: css.optionCopy, children: [_jsxs("span", { className: css.optionLine, "data-option-line": true, children: [_jsx("span", { className: css.optionLabel, children: display.label }), display.recommended && (_jsx("span", { className: css.badge, children: t('option.recommended') }))] }), hasDescription && (_jsx("span", { id: descriptionId, className: css.description, "data-option-description": true, children: option.description }))] })] }), hasDescription && (_jsx(Tooltip, { label: descriptionToggleLabel, side: "top", portal: true, children: _jsx("button", { type: "button", className: clsx(css.iconButton, css.copyToggle, css.descriptionToggle), "aria-label": descriptionToggleLabel, "aria-expanded": descriptionExpanded, "aria-controls": descriptionId, "aria-describedby": descriptionId, onClick: () => { toggleCopy(optionIndex); }, children: descriptionExpanded ? _jsx(IconChevronUpOutlineRegular, {}) : _jsx(IconChevronDownOutlineRegular, {}) }) }))] }, `${option.label}-${String(optionIndex)}`));
                                         }), review !== undefined && draft.skipped && (_jsx("p", { className: css.reviewNote, children: t('review.skipped') })), (review === undefined || draft.custom !== '') && (hasOptions
-                                            ? (_jsxs("div", { className: clsx(css.customRow, draft.custom !== '' && css.customRowActive, question.multiSelect !== true && draft.selected.length > 0 && css.customRowYielded), children: [question.multiSelect === true
-                                                        ? (_jsx("span", { className: clsx(css.checkbox, draft.custom !== '' && css.checkboxChecked), "aria-hidden": "true", children: draft.custom !== '' && _jsx(IconCheckOutlineRegular, { size: 12 }) }))
-                                                        : (_jsx("span", { className: css.number, "aria-hidden": "true", children: _jsx(IconEditOutlineRegular, { size: 12 }) })), _jsx(AnswerField, { variant: "inline", value: draft.custom, disabled: locked, placeholder: t('custom.placeholder'), onChange: draftCustom, onKeyDown: continueFromCustom })] }))
-                                            : (_jsx(AnswerField
+                                            ? _jsx(InlineAnswerRow, { custom: draft.custom, selectedCount: draft.selected.length, multiSelect: question.multiSelect === true, locked: locked, onChange: draftCustom, onKeyDown: continueFromCustom, t: t })
+                                            : (_jsx(CustomAnswerField
                                             // A missing countdown does not imply an indefinite request:
                                             // a timed request can still be awaiting its claim's first frame.
                                             , { 
                                                 // A missing countdown does not imply an indefinite request:
                                                 // a timed request can still be awaiting its claim's first frame.
-                                                autoFocus: canSubmit && countdown === undefined && !locked && !focusedQuestions.current.has(index), variant: "block", value: draft.custom, disabled: locked, placeholder: t('custom.placeholder'), onFocus: () => { focusedQuestions.current.add(index); }, onChange: draftCustom, onKeyDown: continueFromCustom })))] })] }), _jsxs("footer", { className: css.footer, children: [_jsxs("div", { className: css.pager, children: [_jsx("button", { type: "button", className: css.iconButton, "aria-label": t('nav.prev'), disabled: index === 0 || busy !== null, onClick: () => { replaceProgress(index - 1, drafts); setError(null); }, children: _jsx(IconChevronLeftOutlineRegular, {}) }), _jsxs("span", { className: css.progress, children: [index + 1, " / ", questions.length] }), _jsx("button", { type: "button", className: css.iconButton, "aria-label": t('nav.next'), disabled: index === questions.length - 1 || busy !== null, onClick: () => { replaceProgress(index + 1, drafts); setError(null); }, children: _jsx(IconChevronRightOutlineRegular, {}) })] }), _jsx("div", { className: css.feedback, role: "status", children: error === null ? null : 'key' in error ? t(error.key) : error.text }), review === undefined && (_jsxs("div", { className: css.footerActions, children: [_jsx(Button, { variant: "outline", disabled: busy !== null, onClick: skipQuestion, children: t('action.skip') }), _jsx(Button, { variant: "primary", disabled: busy !== null || !answered(draft) || (index === questions.length - 1 && !canSubmit), onClick: continueFlow, children: busy === 'answer'
+                                                autoFocus: canSubmit && countdown === undefined && !locked && !focusedQuestions.current.has(index), index: index, answered: focusedQuestions, variant: "block", value: draft.custom, disabled: locked, placeholder: t('custom.placeholder'), onChange: draftCustom, onKeyDown: continueFromCustom })))] })] }), _jsxs("footer", { className: css.footer, children: [_jsxs("div", { className: css.pager, children: [_jsx("button", { type: "button", className: css.iconButton, "aria-label": t('nav.prev'), disabled: index === 0 || busy !== null, onClick: () => { replaceProgress(index - 1, drafts); setError(null); }, children: _jsx(IconChevronLeftOutlineRegular, {}) }), _jsxs("span", { className: css.progress, children: [index + 1, " / ", questions.length] }), _jsx("button", { type: "button", className: css.iconButton, "aria-label": t('nav.next'), disabled: index === questions.length - 1 || busy !== null, onClick: () => { replaceProgress(index + 1, drafts); setError(null); }, children: _jsx(IconChevronRightOutlineRegular, {}) })] }), _jsx("div", { className: css.feedback, role: "status", children: error === null ? null : 'key' in error ? t(error.key) : error.text }), review === undefined && (_jsxs("div", { className: css.footerActions, children: [_jsx(Button, { variant: "outline", disabled: busy !== null, onClick: skipQuestion, children: t('action.skip') }), _jsx(Button, { variant: "primary", disabled: busy !== null || !answered(draft) || (index === questions.length - 1 && !canSubmit), onClick: continueFlow, children: busy === 'answer'
                                                 ? t('submitting')
                                                 : index === questions.length - 1 ? t('submit') : t('action.next') })] }))] })] }))] }) }));
 }

@@ -1,4 +1,4 @@
-import { isAppendSurfaceEvent } from '@deepseek-ai/dsh-session/surface';
+import { isAppendSurfaceEvent } from '@deepseek-ai/dsh-session/types';
 import { chatNode } from "./common.js";
 /** Unclaimed append-surface fallback Definition. */
 export const unknownFallbackDefinition = {

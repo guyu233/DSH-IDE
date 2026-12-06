@@ -18,6 +18,7 @@ import {
 	IDshConnectionState,
 	DshConnectionOwner,
 	DshConnectionPhase,
+	DshConnectionRung,
 } from '../common/dshConnection.js';
 import {
 	DshHostConnectionState,
@@ -26,25 +27,25 @@ import {
 	tryHostConnectionReconnect,
 } from '../common/dshHostConnectionBridge.js';
 
-/** Host slots that imply official chrome (incl. ConnectionIndicator) is mounted. */
+/** Host slots that imply official chrome is mounted (Desktop Settings-side pill). */
 const HOST_CHROME_SLOTS = new Set([
 	'settings.launcher',
 	'conversation.header',
 	'conversation.session.header',
 ]);
 
-const STYLE_ID = 'dsh-connection-indicator-style';
-const EXIT_MS = 150;
-const RECOVERED_HOLD_MS = 1600;
+/** Match Desktop ConnectionIndicator recovered hold (~2s). */
+const RECOVERED_HOLD_MS = 2000;
 
 const L = DSH_CONNECTION_LABELS_ZH;
 const RECOVERY = resolveDshConnectionConfig(DSH_CONNECTION_RECOVERY_DEFAULTS);
 
 /**
- * Window-level connection control plane + IDE-owned ConnectionIndicator.
+ * Window-level connection control plane.
  *
- * Recovery timing is Host `recovery-config` (ported). After Cordis connection
- * exists, reconnect / MuxLive follow Host ConnectionHandle — not surface cold boot.
+ * Product chrome lives in the workbench status bar (`dshStatusBar.contribution`),
+ * not a floating DOM pill on the surface host. First boot stays silent until an
+ * outage; reconnect follows Host ConnectionHandle when Cordis is up.
  */
 export class DshConnectionService extends Disposable implements IDshConnectionService {
 
@@ -53,23 +54,23 @@ export class DshConnectionService extends Disposable implements IDshConnectionSe
 	private readonly _onDidChangeState = this._register(new Emitter<IDshConnectionState>());
 	readonly onDidChangeState = this._onDidChangeState.event;
 
-	private _state: IDshConnectionState = { phase: 'connecting', owner: 'ide' };
+	/** Silent until the first outage — Desktop “首次启动保持静默”. */
+	private _state: IDshConnectionState = { phase: 'live', owner: 'ide', rung: 'hostDown' };
 	get state(): IDshConnectionState { return this._state; }
 
-	private host: HTMLElement | undefined;
-	private layer: HTMLElement | undefined;
-	private indicator: HTMLElement | undefined;
 	private surfaceActions: { retry: () => void; open: () => void } | undefined;
 	private reconnectTimer: number | undefined;
 	private reconnectAttempt = 0;
 	private recoveredTimer: number | undefined;
-	private leaveTimer: number | undefined;
 	private hostChromeLive = false;
 	private surfaceBooted = false;
 	private muxLive = false;
+	/** Highest ladder rung reached this session. */
+	private rung: DshConnectionRung = 'hostDown';
+	/** True after the first disconnect / door failure — recovered flash is allowed. */
+	private hadOutage = false;
 	private hostStateUnsub: (() => void) | undefined;
 	private hostStatePoll: number | undefined;
-	private renderedPhase: DshConnectionPhase | undefined = 'connecting';
 
 	constructor() {
 		super();
@@ -78,10 +79,16 @@ export class DshConnectionService extends Disposable implements IDshConnectionSe
 			if (payload?.reachable === false) {
 				this.hostChromeLive = false;
 				this.muxLive = false;
+				this.advanceRung('hostDown');
 				this.detachHostStateWatch();
 				if (this._state.phase === 'live' || this._state.owner === 'host' || this.surfaceBooted) {
 					this.notifyDisconnected();
 				}
+				return;
+			}
+			if (payload?.reachable === true) {
+				this.advanceRung('doorUp');
+				this.advanceRung('originUp');
 			}
 		};
 		ipcRenderer.on(DSH_ENDPOINT_CHANNEL, onEndpoint);
@@ -90,25 +97,11 @@ export class DshConnectionService extends Disposable implements IDshConnectionSe
 			this.clearReconnectTimer();
 			this.clearUiTimers();
 			this.detachHostStateWatch();
-			this.layer?.remove();
-			this.layer = undefined;
-			this.indicator = undefined;
-			this.host = undefined;
 		}));
 	}
 
-	attachHost(host: HTMLElement): void {
-		if (this.host === host) {
-			this.ensureLayer();
-			this.render();
-			return;
-		}
-		this.host = host;
-		this.layer?.remove();
-		this.layer = undefined;
-		this.indicator = undefined;
-		this.ensureLayer();
-		this.render();
+	attachHost(_host: HTMLElement): void {
+		// Status-bar chrome only — no surface-hosted ConnectionIndicator layer.
 	}
 
 	bindSurfaceActions(actions: { retry: () => void; open: () => void }): void {
@@ -118,33 +111,38 @@ export class DshConnectionService extends Disposable implements IDshConnectionSe
 	notifyConnecting(message?: string): void {
 		this.clearReconnectTimer();
 		this.muxLive = false;
+		this.advanceRung(this.surfaceBooted ? 'surfaceBooted' : 'originUp');
 		this.setState({
 			phase: 'connecting',
 			owner: this.resolveOwner('connecting'),
 			message: message ?? L.connecting,
-			detail: L.restart,
+			detail: this.rungDetail(L.restart),
+			rung: this.rung,
 		});
 	}
 
 	notifySurfaceBooted(): void {
 		this.surfaceBooted = true;
+		this.advanceRung('surfaceBooted');
 		this.clearReconnectTimer();
 		// SurfaceBooted ≠ MuxLive — keep connecting until Host generation ready.
+		// Status bar stays silent until hadOutage (first-boot silence).
 		this.setState({
 			phase: 'connecting',
 			owner: 'ide',
 			message: L.connecting,
-			detail: L.restart,
+			detail: this.rungDetail(L.restart),
+			rung: this.rung,
 		});
 		this.attachHostStateWatch();
-		// Soft warn at Host generationReadyWarnMs if mux still not up.
 		window.setTimeout(() => {
 			if (!this.muxLive && this.surfaceBooted && this._state.phase === 'connecting') {
 				this.setState({
 					phase: 'connecting',
 					owner: 'ide',
 					message: L.connecting,
-					detail: L.restart,
+					detail: this.rungDetail(L.restart),
+					rung: this.rung,
 				});
 			}
 		}, RECOVERY.generationReadyWarnMs);
@@ -153,23 +151,25 @@ export class DshConnectionService extends Disposable implements IDshConnectionSe
 	notifyHostConnectionState(state: DshHostConnectionState): void {
 		if (state === 'connected') {
 			this.muxLive = true;
+			this.advanceRung('muxLive');
 			this.clearReconnectTimer();
 			this.reconnectAttempt = 0;
-			const owner = this.hostChromeLive ? 'host' : 'ide';
-			if (owner === 'host') {
-				this.setState({ phase: 'live', owner: 'host' });
+			if (!this.hadOutage) {
+				// First successful link: go live without a green flash.
+				this.setState({ phase: 'live', owner: this.hostChromeLive ? 'host' : 'ide', rung: this.rung });
 				return;
 			}
 			this.setState({
 				phase: 'recovered',
 				owner: 'ide',
 				message: L.connected,
+				rung: this.rung,
 			});
 			this.clearUiTimers();
 			this.recoveredTimer = window.setTimeout(() => {
 				this.recoveredTimer = undefined;
 				if (this._state.phase === 'recovered') {
-					this.setState({ phase: 'live', owner: this.resolveOwner('live') });
+					this.setState({ phase: 'live', owner: this.resolveOwner('live'), rung: this.rung });
 				}
 			}, RECOVERED_HOLD_MS);
 			return;
@@ -179,23 +179,20 @@ export class DshConnectionService extends Disposable implements IDshConnectionSe
 			this.notifyConnecting();
 			return;
 		}
-		// disconnected
+		// disconnected — IDE status bar owns product chrome (not Desktop Settings pill).
 		this.muxLive = false;
-		if (this.hostChromeLive && tryGetHostConnection()) {
-			// Host ConnectionIndicator owns UX — stay silent / yield.
-			this.setState({ phase: 'live', owner: 'host' });
-			return;
-		}
 		this.notifyDisconnected();
 	}
 
 	notifyDisconnected(message?: string): void {
 		this.muxLive = false;
+		this.hadOutage = true;
 		this.setState({
 			phase: 'disconnected',
 			owner: 'ide',
 			message: message ?? L.error,
-			detail: L.reconnect,
+			detail: this.rungDetail(L.reconnect),
+			rung: this.rung,
 		});
 		this.scheduleReconnect();
 	}
@@ -208,20 +205,20 @@ export class DshConnectionService extends Disposable implements IDshConnectionSe
 		this.hostChromeLive = next;
 		if (next && this.muxLive) {
 			this.clearReconnectTimer();
-			this.setState({ phase: 'live', owner: 'host' });
+			this.setState({ phase: 'live', owner: 'host', rung: this.rung });
 			this.attachHostStateWatch();
 			return;
 		}
 		if (!next && this._state.owner === 'host') {
+			this.hadOutage = true;
 			this.setState({
 				phase: 'disconnected',
 				owner: 'ide',
 				message: L.error,
-				detail: L.reconnect,
+				detail: this.rungDetail(L.reconnect),
+				rung: this.rung,
 			});
 			this.scheduleReconnect();
-		} else {
-			this.render();
 		}
 	}
 
@@ -231,7 +228,6 @@ export class DshConnectionService extends Disposable implements IDshConnectionSe
 		}
 		this.clearReconnectTimer();
 
-		// Prefer Host ConnectionHandle.reconnect (same as settings-general).
 		if (this.surfaceBooted || this.hostChromeLive || this._state.owner === 'host') {
 			if (tryHostConnectionReconnect()) {
 				this.notifyConnecting();
@@ -244,7 +240,6 @@ export class DshConnectionService extends Disposable implements IDshConnectionSe
 		if (!actions) {
 			return;
 		}
-		// Pre-shell / door-down only: cold open. Never cold-boot when waiting on mux.
 		if (!this.surfaceBooted) {
 			actions.open();
 			return;
@@ -270,7 +265,6 @@ export class DshConnectionService extends Disposable implements IDshConnectionSe
 		if (bind()) {
 			return;
 		}
-		// Cordis connection appears after Gateway loader.await — poll briefly.
 		let tries = 0;
 		this.hostStatePoll = window.setInterval(() => {
 			tries += 1;
@@ -304,7 +298,6 @@ export class DshConnectionService extends Disposable implements IDshConnectionSe
 			return;
 		}
 		this.clearReconnectTimer();
-		// Host ConnectionController: attempt++, delay = 50–100% of backoffCap.
 		this.reconnectAttempt = Math.min(this.reconnectAttempt + 1, 32);
 		const delayMs = Math.floor(dshConnectionBackoffDelay(this.reconnectAttempt, RECOVERY));
 		this.reconnectTimer = window.setTimeout(() => {
@@ -328,226 +321,34 @@ export class DshConnectionService extends Disposable implements IDshConnectionSe
 			window.clearTimeout(this.recoveredTimer);
 			this.recoveredTimer = undefined;
 		}
-		if (this.leaveTimer !== undefined) {
-			window.clearTimeout(this.leaveTimer);
-			this.leaveTimer = undefined;
-		}
 	}
 
 	private setState(state: IDshConnectionState): void {
 		if (this._store.isDisposed) {
 			return;
 		}
-		this._state = state;
-		this._onDidChangeState.fire(state);
-		this.render();
+		this._state = { ...state, rung: state.rung ?? this.rung };
+		this._onDidChangeState.fire(this._state);
 	}
 
-	private ensureLayer(): void {
-		const host = this.host;
-		if (!host) {
+	private static readonly RUNG_ORDER: readonly DshConnectionRung[] = [
+		'hostDown', 'doorUp', 'originUp', 'surfaceBooted', 'muxLive',
+	];
+
+	private advanceRung(next: DshConnectionRung): void {
+		const order = DshConnectionService.RUNG_ORDER;
+		const cur = order.indexOf(this.rung);
+		const nxt = order.indexOf(next);
+		if (next === 'hostDown') {
+			this.rung = 'hostDown';
 			return;
 		}
-		ensureStyle(host.ownerDocument);
-		if (this.layer && this.layer.isConnected) {
-			return;
+		if (nxt >= cur) {
+			this.rung = next;
 		}
-		const layer = host.ownerDocument.createElement('div');
-		layer.className = 'dsh-connection-layer';
-		layer.dataset.dshLayer = 'connection';
-		layer.setAttribute('data-dsh-foundation', 'connection');
-		host.append(layer);
-		this.layer = layer;
 	}
 
-	private render(): void {
-		this.ensureLayer();
-		const layer = this.layer;
-		if (!layer) {
-			return;
-		}
-
-		if (this._state.owner === 'host' || this._state.phase === 'live') {
-			this.beginLeave();
-			return;
-		}
-
-		const phase = this._state.phase;
-		this.leaveTimer !== undefined && window.clearTimeout(this.leaveTimer);
-		this.leaveTimer = undefined;
-		layer.hidden = false;
-		layer.classList.remove('is-leaving');
-
-		let indicator = this.indicator;
-		if (!indicator) {
-			indicator = layer.ownerDocument.createElement(phase === 'recovered' ? 'div' : 'button');
-			indicator.className = 'dsh-connection-indicator';
-			if (indicator instanceof HTMLButtonElement) {
-				indicator.type = 'button';
-			}
-			indicator.innerHTML = `
-				<span class="dsh-connection-indicator__icon" aria-hidden="true"></span>
-				<span class="dsh-connection-indicator__label"></span>
-			`;
-			indicator.addEventListener('click', () => {
-				if (this._state.phase === 'recovered') {
-					return;
-				}
-				this.reconnect();
-			});
-			layer.replaceChildren(indicator);
-			this.indicator = indicator;
-		} else if ((phase === 'recovered') !== (indicator.tagName === 'DIV')) {
-			indicator.remove();
-			this.indicator = undefined;
-			this.render();
-			return;
-		}
-
-		indicator.dataset.phase = phase;
-		indicator.classList.toggle('is-success', phase === 'recovered');
-		indicator.classList.toggle('is-warning', phase === 'disconnected' || phase === 'connecting');
-		if (indicator instanceof HTMLButtonElement) {
-			indicator.disabled = phase === 'recovered';
-		}
-		const label = indicator.querySelector('.dsh-connection-indicator__label');
-		const icon = indicator.querySelector('.dsh-connection-indicator__icon');
-		if (label) {
-			if (phase === 'connecting') {
-				label.innerHTML = `${escapeText(this._state.message ?? L.connecting)}<span class="dsh-connection-indicator__dots" aria-hidden="true"><span>.</span><span class="dsh-connection-indicator__dot2">.</span><span class="dsh-connection-indicator__dot3">.</span></span>`;
-			} else {
-				label.textContent = this._state.message
-					?? (phase === 'recovered' ? L.connected : L.error);
-			}
-		}
-		if (icon) {
-			icon.innerHTML = phase === 'recovered'
-				? checkSvg()
-				: phase === 'connecting'
-					? spinnerSvg()
-					: refreshSvg();
-		}
-		indicator.setAttribute(
-			'aria-label',
-			this._state.detail
-			?? (phase === 'connecting'
-				? L.restart
-				: phase === 'recovered'
-					? L.connected
-					: L.reconnect),
-		);
-		this.renderedPhase = phase;
+	private rungDetail(fallback: string): string {
+		return `${fallback} · ${this.rung}`;
 	}
-
-	private beginLeave(): void {
-		const layer = this.layer;
-		if (!layer || layer.hidden) {
-			this.renderedPhase = undefined;
-			return;
-		}
-		if (this.renderedPhase === undefined) {
-			layer.hidden = true;
-			return;
-		}
-		layer.classList.add('is-leaving');
-		this.leaveTimer !== undefined && window.clearTimeout(this.leaveTimer);
-		this.leaveTimer = window.setTimeout(() => {
-			this.leaveTimer = undefined;
-			layer.hidden = true;
-			layer.classList.remove('is-leaving');
-			this.renderedPhase = undefined;
-		}, EXIT_MS);
-	}
-}
-
-function escapeText(value: string): string {
-	return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-function refreshSvg(): string {
-	return `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 1.5a.75.75 0 0 1 .75.75v1.268a4.75 4.75 0 1 1-1.5 0V2.25A.75.75 0 0 1 8 1.5zm0 3a3.25 3.25 0 1 0 3.25 3.25H9.8a.75.75 0 0 1 0-1.5h2.2A.75.75 0 0 1 12.75 7 4.75 4.75 0 1 1 8 2.25z"/></svg>`;
-}
-
-function checkSvg(): string {
-	return `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6.5 11.2 3.3 8l1.05-1.05L6.5 9.1l5.15-5.15L12.7 5 6.5 11.2z"/></svg>`;
-}
-
-function spinnerSvg(): string {
-	return `<svg class="dsh-connection-indicator__spinner" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="3"/><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="40 60"/></svg>`;
-}
-
-function ensureStyle(doc: Document): void {
-	if (doc.getElementById(STYLE_ID)) {
-		return;
-	}
-	const style = doc.createElement('style');
-	style.id = STYLE_ID;
-	style.textContent = `
-.dsh-connection-layer {
-	position: absolute;
-	top: 8px;
-	right: 12px;
-	z-index: 30;
-	pointer-events: none;
-	transition: opacity ${EXIT_MS}ms ease-out;
-}
-.dsh-connection-layer.is-leaving { opacity: 0; }
-.dsh-connection-indicator {
-	pointer-events: auto;
-	appearance: none;
-	flex: none;
-	display: inline-grid;
-	grid-template-columns: 14px max-content;
-	align-items: center;
-	column-gap: 4px;
-	height: 28px;
-	padding: 0 8px;
-	box-sizing: border-box;
-	border: 1px solid transparent;
-	border-radius: 6px;
-	font: 500 12px/18px var(--vscode-font-family, sans-serif);
-	white-space: nowrap;
-	cursor: pointer;
-	animation: dsh-connection-enter ${EXIT_MS}ms ease-out;
-}
-.dsh-connection-indicator.is-warning {
-	background: color-mix(in srgb, var(--vscode-inputValidation-warningBackground, #fff3cd) 70%, transparent);
-	color: var(--vscode-inputValidation-warningForeground, #9a6700);
-	border-color: color-mix(in srgb, var(--vscode-inputValidation-warningBorder, #9a6700) 20%, transparent);
-}
-.dsh-connection-indicator.is-success {
-	background: color-mix(in srgb, var(--vscode-testing-iconPassed, #388a34) 18%, transparent);
-	color: var(--vscode-testing-iconPassed, #388a34);
-	border-color: color-mix(in srgb, var(--vscode-testing-iconPassed, #388a34) 20%, transparent);
-	cursor: default;
-}
-.dsh-connection-indicator.is-warning:hover:not(:disabled) {
-	filter: brightness(1.04);
-}
-.dsh-connection-indicator:focus-visible {
-	outline: 2px solid var(--vscode-focusBorder, #0078d4);
-	outline-offset: 2px;
-}
-.dsh-connection-indicator__icon {
-	display: grid; place-items: center; width: 14px; height: 14px;
-}
-.dsh-connection-indicator__label { text-align: left; }
-.dsh-connection-indicator__dots {
-	display: inline-block; width: 1em; text-align: left;
-}
-.dsh-connection-indicator__dot2 { animation: dsh-dot2 1.5s step-end infinite; }
-.dsh-connection-indicator__dot3 { animation: dsh-dot3 1.5s step-end infinite; }
-.dsh-connection-indicator__spinner { animation: dsh-spin 0.9s linear infinite; }
-@keyframes dsh-connection-enter { from { opacity: 0; } }
-@keyframes dsh-dot2 { 0%, 33.32% { opacity: 0; } 33.33%, 100% { opacity: 1; } }
-@keyframes dsh-dot3 { 0%, 66.65% { opacity: 0; } 66.66%, 100% { opacity: 1; } }
-@keyframes dsh-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) {
-	.dsh-connection-indicator,
-	.dsh-connection-indicator__dot2,
-	.dsh-connection-indicator__dot3,
-	.dsh-connection-indicator__spinner { animation: none; }
-}
-`;
-	doc.head.append(style);
 }

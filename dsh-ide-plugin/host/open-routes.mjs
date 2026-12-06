@@ -77,8 +77,11 @@ export function createOpenRouteHandlers(deps) {
 				}
 				path = directory.path
 			}
-			// Empty path = focus-only (bring IDE forward / reuse window).
-			const outcome = await start('web', path ? { path } : {})
+			// Empty path = ensure running; `focus: true` = intentional bring-to-front.
+			const outcome = await start('web', {
+				...(path ? { path } : {}),
+				forceFocus: parsed.focus === true,
+			})
 			if (outcome.ok) {
 				sendJson(res, 200, {
 					ok: true,

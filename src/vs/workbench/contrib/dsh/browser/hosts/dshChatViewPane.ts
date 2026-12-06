@@ -5,7 +5,6 @@
 
 import { $, append, clearNode } from '../../../../../base/browser/dom.js';
 import { IDisposable } from '../../../../../base/common/lifecycle.js';
-import { localize } from '../../../../../nls.js';
 import { IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
 import { IContextKeyService } from '../../../../../platform/contextkey/common/contextkey.js';
 import { IContextMenuService } from '../../../../../platform/contextview/browser/contextView.js';
@@ -21,14 +20,14 @@ import {
 	DshSurfaceStatus,
 	IDshSurfaceService,
 } from '../../../../services/dshSurface/common/dshSurface.js';
+import { createDshBootSkeleton } from '../../../../services/dshShell/electron-browser/dshShellChrome.js';
 
 /**
  * Chat CanvasHost: registers a document-flow mount for compose `main`.
  * Parts portal in via compose-shell; no SlotHost adopt / absolute !important.
  *
- * The conversation sidebar is opened from the DSH header's own right-panel
- * toggle (`[data-sidebar-right-expand]`), repurposed by compose-shell; this pane
- * adds no private chrome.
+ * Session sidebar lives in the sibling AuxBar ViewPane; official rightbar
+ * opens as a Settings-style editor tab from the header toggle.
  */
 export class DshChatViewPane extends ViewPane {
 
@@ -36,7 +35,6 @@ export class DshChatViewPane extends ViewPane {
 	private stateListener: IDisposable | undefined;
 	private blocksListener: IDisposable | undefined;
 	private canvasListener: IDisposable | undefined;
-	private canvasMounted = false;
 
 	constructor(
 		options: IViewPaneOptions,
@@ -53,23 +51,22 @@ export class DshChatViewPane extends ViewPane {
 	) {
 		super(options, keybindingService, contextMenuService, configurationService, contextKeyService, viewDescriptorService, instantiationService, openerService, themeService, hoverService);
 		// SplitView enforces this even when a saved layout or a window resize
-		// leaves the Auxiliary Bar at its old 170px minimum.
-		this.minimumBodySize = 420;
+		// leaves the Auxiliary Bar at its old 170px minimum. Keep this aligned
+		// with DSH_CHAT_MIN_WIDTH so dual-pane mins do not pin the AuxBar sash.
+		this.minimumBodySize = 360;
 	}
 
 	protected override renderBody(parent: HTMLElement): void {
 		super.renderBody(parent);
 
-		if (this.canvasMounted && this.container) {
-			this.dshSurfaceService.unmountMainCanvas(this.container);
-			this.canvasMounted = false;
-		}
 		clearNode(parent);
 		parent.classList.add('chat-viewpane', 'dsh-hosted', 'dsh-compose', 'dsh-canvas-host');
 		parent.style.cssText = 'position:relative;padding:0;overflow:hidden;height:100%;min-height:0;display:flex;flex-direction:column;';
 
-		const host = append(parent, $('.dsh-main-canvas'));
-		host.style.cssText = 'width:100%;height:100%;min-width:0;min-height:0;flex:1 1 auto;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box;contain:strict;';
+		// The canvas node is window-level: a new pane adopts the same node, so the
+		// compose-shell portal keeps its container and the DSH subtree is not remounted.
+		const host = this.dshSurfaceService.getMainCanvas();
+		append(parent, host);
 		this.container = host;
 
 		void this.dshSurfaceService.ensureBooted();
@@ -83,9 +80,9 @@ export class DshChatViewPane extends ViewPane {
 		this._register(this.onDidChangeBodyVisibility(visible => {
 			if (visible) {
 				this.mountCanvas();
-			} else {
-				this.unmountCanvas();
 			}
+			// A hidden body keeps the canvas mounted: the subtree stays alive and
+			// shows again without a remount.
 		}));
 		this.mountCanvas();
 		this.renderComposePlaceholder();
@@ -93,20 +90,10 @@ export class DshChatViewPane extends ViewPane {
 
 	private mountCanvas(): void {
 		const host = this.container;
-		if (!host || this.canvasMounted) {
+		if (!host) {
 			return;
 		}
 		this.dshSurfaceService.mountMainCanvas(host);
-		this.canvasMounted = true;
-		this.renderComposePlaceholder();
-	}
-
-	private unmountCanvas(): void {
-		if (!this.canvasMounted || !this.container) {
-			return;
-		}
-		this.dshSurfaceService.unmountMainCanvas(this.container);
-		this.canvasMounted = false;
 		this.renderComposePlaceholder();
 	}
 
@@ -119,16 +106,19 @@ export class DshChatViewPane extends ViewPane {
 		if (this.dshSurfaceService.getBlock(DSH_MAIN_SLOT)) {
 			return;
 		}
-		const placeholder = append(host, $('.dsh-main-placeholder'));
-		placeholder.style.cssText = 'flex:1 1 auto;display:flex;align-items:flex-end;padding:16px;box-sizing:border-box;background:var(--vscode-editor-background);color:var(--vscode-descriptionForeground);font-family:var(--vscode-font-family);font-size:12px;';
 		const status = this.dshSurfaceService.state.status;
-		if (status === DshSurfaceStatus.Booting) {
-			placeholder.textContent = localize('dsh.chat.booting', 'Loading conversation...');
-		} else if (status === DshSurfaceStatus.Error) {
-			placeholder.textContent = localize('dsh.chat.offline', 'Conversation offline — reconnecting...');
-		} else {
-			placeholder.textContent = localize('dsh.chat.waiting', 'Waiting for conversation parts...');
+		// Hard Error: stop infinite skeleton — status bar owns reconnect; keep a short cue.
+		if (status === DshSurfaceStatus.Error) {
+			const placeholder = append(host, $('.dsh-main-placeholder'));
+			placeholder.style.cssText = 'position:relative;flex:1 1 auto;min-height:0;width:100%;height:100%;overflow:hidden;display:flex;align-items:center;justify-content:center;opacity:0.55;font-size:12px;';
+			placeholder.textContent = this.dshSurfaceService.state.message ?? 'DSH';
+			return;
 		}
+		// Visible Desktop-shaped shell while compose portals are missing.
+		// Connection outages stay in the status bar — no offline banners here.
+		const placeholder = append(host, $('.dsh-main-placeholder'));
+		placeholder.style.cssText = 'position:relative;flex:1 1 auto;min-height:0;width:100%;height:100%;overflow:hidden;';
+		append(placeholder, createDshBootSkeleton(host.ownerDocument, 'main', { flow: true }));
 	}
 
 	override dispose(): void {
@@ -138,7 +128,8 @@ export class DshChatViewPane extends ViewPane {
 		this.blocksListener = undefined;
 		this.canvasListener?.dispose();
 		this.canvasListener = undefined;
-		this.unmountCanvas();
+		// Park, never unmount: the next pane adopts the same canvas with its subtree.
+		this.dshSurfaceService.parkMainCanvas();
 		this.container = undefined;
 		super.dispose();
 	}

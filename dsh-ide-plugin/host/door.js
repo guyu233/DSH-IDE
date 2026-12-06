@@ -14,7 +14,6 @@ import {
 	readBoundedBodyFromRequest,
 } from '../lib/open-path.mjs'
 import { trace } from '../lib/trace.mjs'
-import { readHostIndexTemplate } from './dist-fallback.mjs'
 import { authorizationHeader, presentedTicket } from './ticket.mjs'
 import { copyInboundHeaders, sendJson, writeFetchResponse } from './http.mjs'
 import { createOpenRouteHandlers } from './open-routes.mjs'
@@ -42,7 +41,7 @@ function pickHeaders(req, names) {
 }
 
 export function createDoor(ctx, options) {
-	const { ticket, appDir, autoLaunch, getState, start, webServer, ticketMatches } = options
+	const { ticket, appDir, autoLaunch, getState, start, webServer, ticketMatches, inbox } = options
 	const disposables = []
 
 	function peer() {
@@ -169,9 +168,7 @@ export function createDoor(ctx, options) {
 	}
 
 	/**
-	 * The Host's index resource rejects with 400 when its page Peer has been
-	 * aborted. Opt-in disk fallback (`DSH_IDE_ALLOW_DIST_FALLBACK=1`) then
-	 * re-renders through `webServer.renderIndex` so the boot table stays official.
+	 * Single path: Host `readResource` for the index. No disk template fallback.
 	 */
 	async function serveRender(req, res) {
 		const scope = peer()
@@ -187,21 +184,14 @@ export function createDoor(ctx, options) {
 				writeFetchResponse(res, response)
 				return
 			}
+			sendJson(res, response.status || 500, {
+				ok: false,
+				error: `host index unavailable (${response.status})`,
+			})
 		} catch (error) {
 			trace(`door render resource failed: ${error}`)
+			sendJson(res, 500, { ok: false, error: String(error?.message ?? error) })
 		}
-
-		const template = readHostIndexTemplate()
-		if (template === undefined) {
-			sendJson(res, 500, { ok: false, error: 'host index template not found' })
-			return
-		}
-		const html = await webServer.renderIndex(template, scope)
-		res.writeHead(200, {
-			'content-type': 'text/html; charset=utf-8',
-			'cache-control': 'no-cache',
-		})
-		res.end(html)
 	}
 
 	async function serveResource(req, res, path) {
@@ -472,6 +462,85 @@ export function createDoor(ctx, options) {
 			path: DOOR_PATHS.launch,
 			auth: 'required',
 			handler: openRoutes.handleLaunch,
+		})
+
+		// Reverse channel: IDE long-polls for Host tool work, then posts results.
+		add({
+			kind: 'exact',
+			path: DOOR_PATHS.inbox,
+			auth: 'anonymous',
+			handler: (req, res) => {
+				if (!guard(req, res)) return
+				if ((req.method ?? 'GET') !== 'GET') {
+					sendJson(res, 405, { ok: false, error: 'method not allowed' })
+					return
+				}
+				if (!inbox) {
+					sendJson(res, 503, { ok: false, error: 'inbox unavailable' })
+					return
+				}
+				let timeoutMs = 25_000
+				try {
+					const url = new URL(req.url ?? '', 'http://127.0.0.1')
+					const raw = url.searchParams.get('timeoutMs')
+					if (raw !== null) {
+						const parsed = Number(raw)
+						if (Number.isFinite(parsed) && parsed >= 1_000 && parsed <= 55_000) {
+							timeoutMs = parsed
+						}
+					}
+				} catch {
+					/* keep default */
+				}
+				catchAsync('inbox', res, async () => {
+					const job = await inbox.take(timeoutMs)
+					if (job === null) {
+						sendJson(res, 200, { ok: true, job: null })
+						return
+					}
+					sendJson(res, 200, {
+						ok: true,
+						job: {
+							id: job.id,
+							capability: job.capability,
+							args: job.args,
+						},
+					})
+				})
+			},
+		})
+
+		add({
+			kind: 'exact',
+			path: DOOR_PATHS.result,
+			auth: 'anonymous',
+			handler: (req, res) => {
+				if (!guard(req, res)) return
+				if ((req.method ?? 'GET') !== 'POST') {
+					sendJson(res, 405, { ok: false, error: 'method not allowed' })
+					return
+				}
+				if (!inbox) {
+					sendJson(res, 503, { ok: false, error: 'inbox unavailable' })
+					return
+				}
+				catchAsync('result', res, async () => {
+					const raw = await readBoundedBodyFromRequest(req, MAX_FORWARDED_BODY_BYTES)
+					if (raw === null) {
+						sendJson(res, 413, { ok: false, error: 'request body is too large' })
+						return
+					}
+					let body
+					try {
+						body = JSON.parse(raw.toString('utf8') || '{}')
+					} catch {
+						sendJson(res, 400, { ok: false, error: 'invalid JSON' })
+						return
+					}
+					const outcome = inbox.complete(body)
+					sendJson(res, outcome.ok ? 200 : 404, outcome)
+				})
+			},
 		})
 
 		disposables.push(webServer.registerUpgrade({

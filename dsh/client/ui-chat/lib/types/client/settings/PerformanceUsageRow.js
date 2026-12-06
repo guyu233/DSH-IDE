@@ -1,4 +1,6 @@
 import { jsx as _jsx } from "react/jsx-runtime";
+/** General Settings row for performance and usage detail. */
+import { useCallback } from 'react';
 import { PreferenceRow } from "./PreferenceRow.js";
 const OPTIONS = [
     { id: 'compact', label: 'settings.performance.compact' },
@@ -11,9 +13,10 @@ const OPTIONS = [
  */
 export function PerformanceUsageRow({ usePerformanceUsage, setPerformanceUsage, t }) {
     const mode = usePerformanceUsage(value => value);
+    const selectMode = useCallback((value) => { setPerformanceUsage(value); }, [setPerformanceUsage]);
     const selectedLabel = mode === 'detailed'
         ? 'settings.performance.detailed'
         : 'settings.performance.compact';
-    return (_jsx(PreferenceRow, { title: t('settings.performance.title'), description: t('settings.performance.description'), value: mode, selectedLabel: t(selectedLabel), options: OPTIONS.map(option => ({ id: option.id, label: t(option.label) })), onSelect: (value) => { setPerformanceUsage(value); } }));
+    return (_jsx(PreferenceRow, { title: t('settings.performance.title'), description: t('settings.performance.description'), value: mode, selectedLabel: t(selectedLabel), options: OPTIONS.map(option => ({ id: option.id, label: t(option.label) })), onSelect: selectMode }));
 }
 //# sourceMappingURL=PerformanceUsageRow.js.map

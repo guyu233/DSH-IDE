@@ -10,7 +10,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
  * `sidebar.workspaces.session.row.action` list. Session and Workspace
  * hover cards are suppressed while their menu is open.
  */
-import { useEffect, useId, useRef } from 'react';
+import { useCallback, useEffect, useId, useRef } from 'react';
 import clsx from 'clsx';
 import { HoverCard, IconArchiveOutlineRegular, MarqueeText, IconFolderCloseRegular, IconFolderOpenRegular, IconNewChatOutlineRegular, IconPinFillRegular, IconTriangleRightFillRegular, IconUnarchiveOutlineRegular, relativeTime, StateDot, Tooltip, useHoverMarquee, useRowDragPreview, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { abbreviateHomePath } from '@deepseek-ai/dsh-util-workspace-path';
@@ -249,7 +249,7 @@ export function SearchResultItem({ result, currentId, onOpen, onUnarchive, useSe
  * @param props.renderSlot - child-seat renderer for the row's action lists
  * (`sidebar.workspaces.session.menu.item` / `sidebar.workspaces.session.row.action`),
  * its leading and trailing decorations, and its hover-card section.
- * @param props.onReveal - scroll this row into view after search navigation, then acknowledge it.
+ * @param props.onReveal - scroll the given row into view after search navigation, then acknowledge it.
  * @param props.drag - optional row-drag target wiring; blank rows, and rows whose access excludes
  * `workspace/insertSessionBefore`, cannot start a drag.
  * @param props.home - host account home for POSIX hover-path abbreviation.
@@ -280,8 +280,8 @@ export function SessionNodeItem({ node, currentId, now, onOpen, onRenameRequest,
     const dragPreview = useRowDragPreview(css.dragPreview, DRAG_PREVIEW_PROPERTIES);
     const rowRef = useRef(null);
     const titleRef = useRef(null);
-    // On macOS the click that activates the window is not delivered, but the
-    // next click arrives with detail 2 and fires dblclick, so rename requires a
+    // A browser or desktop shell may withhold the click that activates the window, and the next
+    // click then arrives with detail 2 and fires dblclick, so rename requires a
     // detail-1 press on this title since the window last lost focus.
     const renameArmed = useRef(false);
     const disarmRename = useRef(() => { renameArmed.current = false; }).current;
@@ -290,8 +290,22 @@ export function SessionNodeItem({ node, currentId, now, onOpen, onRenameRequest,
         if (onReveal === undefined)
             return;
         rowRef.current?.scrollIntoView({ block: 'nearest' });
-        onReveal();
-    }, [onReveal]);
+        onReveal(node);
+    }, [node, onReveal]);
+    const armRename = useCallback((e) => {
+        if (e.detail !== 1)
+            return;
+        renameArmed.current = true;
+        // One shared function and options: repeated presses add one listener.
+        window.addEventListener('blur', disarmRename, { once: true });
+    }, [disarmRename]);
+    const requestRename = useCallback((e) => {
+        e.stopPropagation();
+        if (!renameArmed.current)
+            return;
+        renameArmed.current = false;
+        onRenameRequest(node.id, row.title);
+    }, [node.id, onRenameRequest, row.title]);
     const ownRow = (_jsxs("div", { ref: rowRef, "data-row-key": `session:${node.id}`, className: clsx(css.sessionRow, selected && css.selected, menuOpen && css.menuOpen, row.archived && css.archived, drag?.marker === 'before' && css.dropBefore, drag?.marker === 'after' && css.dropAfter), role: "treeitem", "aria-selected": selected, "aria-description": row.archived ? t('toast.archivedNotOpenable') : undefined, tabIndex: 0, onClick: () => { onOpen(node.id); }, ...getTriggerProps(row.blank ? undefined : { kind: 'session', value: { sessionId: node.id, displayTitle: row.title } }, { onKeyDown: (event) => {
                 if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' '))
                     return;
@@ -327,21 +341,7 @@ export function SessionNodeItem({ node, currentId, now, onOpen, onRenameRequest,
                 drag.drop(rowHalf(e));
             }, children: [_jsx("span", { className: css.slot, children: !row.archived && !row.blank && (showStatus
                     ? _jsx(SessionStatusDots, { statuses: statuses })
-                    : renderSlot('sidebar.session.row.leading', { sessionId: node.id })) }), _jsx(MarqueeText, { ref: titleRef, className: css.title, onMouseDown: (e) => {
-                    if (e.detail !== 1)
-                        return;
-                    renameArmed.current = true;
-                    // One shared function and options: repeated presses add one listener.
-                    window.addEventListener('blur', disarmRename, { once: true });
-                }, onDoubleClick: row.blank || !renamable
-                    ? undefined
-                    : (e) => {
-                        e.stopPropagation();
-                        if (!renameArmed.current)
-                            return;
-                        renameArmed.current = false;
-                        onRenameRequest(node.id, row.title);
-                    }, children: title }), !row.blank && (_jsxs("span", { className: css.rowResting, children: [_jsx("span", { className: clsx(css.time, primaryStatus.trailingLabel === undefined && css.timestamp), "aria-hidden": primaryStatus.trailingLabel === undefined ? undefined : true, children: primaryStatus.trailingLabel ?? timeLabel(row.updatedAt, now, t) }), renderSlot('sidebar.session.row.trailing', { sessionId: node.id }), row.pinned && !row.archived && _jsx(PinnedIndicator, { t: t })] })), !row.blank && (_jsxs("span", { className: css.rowActions, onClick: (e) => { e.stopPropagation(); }, children: [renderFactorySlot('contextMenu.button', {
+                    : renderSlot('sidebar.session.row.leading', { sessionId: node.id })) }), _jsx(MarqueeText, { ref: titleRef, className: css.title, onMouseDown: armRename, onDoubleClick: row.blank || !renamable ? undefined : requestRename, children: title }), !row.blank && (_jsxs("span", { className: css.rowResting, children: [_jsx("span", { className: clsx(css.time, primaryStatus.trailingLabel === undefined && css.timestamp), "aria-hidden": primaryStatus.trailingLabel === undefined ? undefined : true, children: primaryStatus.trailingLabel ?? timeLabel(row.updatedAt, now, t) }), renderSlot('sidebar.session.row.trailing', { sessionId: node.id }), row.pinned && !row.archived && _jsx(PinnedIndicator, { t: t })] })), !row.blank && (_jsxs("span", { className: css.rowActions, onClick: (e) => { e.stopPropagation(); }, children: [renderFactorySlot('contextMenu.button', {
                         target: { kind: 'session', value: { sessionId: node.id, displayTitle: row.title } },
                         label: t('actions.session.aria', { name: title }),
                         size: 'row',

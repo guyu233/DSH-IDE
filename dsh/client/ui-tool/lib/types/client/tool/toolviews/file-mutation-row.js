@@ -1,4 +1,5 @@
 import { jsx as _jsx } from "react/jsx-runtime";
+import { useCallback } from 'react';
 import { toolFileInject } from "../file-menu.js";
 import { IconEditOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { diffCardModel } from "../models/diff-card-model.js";
@@ -31,11 +32,12 @@ export function FileMutationRow({ toolName, block, cwd, home, openFile, useConte
     const diff = diffCardModel(block);
     const kilobytes = contentKilobytes(block);
     const size = kilobytes === null ? null : t('tool.preparing.content', { kilobytes });
+    const fileTargetContextMenuProps = useCallback((target) => getTriggerProps(() => ({
+        kind: 'file', value: { sessionId, path: resolveFilePath(target) },
+    })), [getTriggerProps, resolveFilePath, sessionId]);
     return (_jsx(ToolRow, { fileContextMenuProps: getTriggerProps(path === undefined ? undefined : () => ({
             kind: 'file', value: { sessionId, path: resolveFilePath(path) },
-        })), useDisclosure: useDisclosure, t: t, variant: model.variant, toolName: toolName, icon: FILE_MUTATION_ICON, title: t(model.titleKey), summary: model.summary, summarySuffix: size !== null && model.summary !== '' ? size : undefined, output: model.output, errorSummary: model.errorSummary, diff: diff, state: model.state, filePath: model.filePath, fileTargets: model.fileTargets, fileTargetContextMenuProps: target => getTriggerProps(() => ({
-            kind: 'file', value: { sessionId, path: resolveFilePath(target) },
-        })), onOpenFile: openFile, inspect: inspect }));
+        })), useDisclosure: useDisclosure, t: t, variant: model.variant, toolName: toolName, icon: FILE_MUTATION_ICON, title: t(model.titleKey), summary: model.summary, summarySuffix: size !== null && model.summary !== '' ? size : undefined, output: model.output, errorSummary: model.errorSummary, diff: diff, state: model.state, filePath: model.filePath, fileTargets: model.fileTargets, fileTargetContextMenuProps: fileTargetContextMenuProps, onOpenFile: openFile, inspect: inspect }));
 }
 /** Registers file-mutation conversation rows. */
 export const fileMutationToolview = {

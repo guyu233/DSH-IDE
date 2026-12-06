@@ -103,6 +103,30 @@ export class DshOrigin {
 	}
 
 	/**
+	 * CORS headers for workbench → Origin hops.
+	 *
+	 * Plugins (archive manager, builtin browser, account) send custom headers
+	 * and credentialed fetches from `vscode-file://`. A fixed allow-headers list
+	 * of only content-type/authorization fails preflight; omitting credentials
+	 * fails `credentials: 'include'`. Echo the request's Access-Control-Request-
+	 * Headers and always pair ACAO with Allow-Credentials for allowed origins.
+	 */
+	private corsResponseHeaders(req: IncomingMessage): Record<string, string> {
+		const allowOrigin = this.corsAllowOrigin(req) ?? this.baseUrl;
+		const requested = req.headers['access-control-request-headers'];
+		const allowHeaders = typeof requested === 'string' && requested.trim().length > 0
+			? requested
+			: 'content-type, authorization, x-requested-with';
+		return {
+			'access-control-allow-origin': allowOrigin,
+			'access-control-allow-credentials': 'true',
+			'access-control-allow-headers': allowHeaders,
+			'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
+			'vary': 'Origin, Access-Control-Request-Headers',
+		};
+	}
+
+	/**
 	 * One local server per main process. Boot calls may overlap (panel reopen
 	 * while the first boot is still running), so the promise is shared.
 	 */
@@ -152,13 +176,7 @@ export class DshOrigin {
 				return;
 			}
 			if (req.method === 'OPTIONS') {
-				const allowOrigin = this.corsAllowOrigin(req) ?? this.baseUrl;
-				res.writeHead(204, {
-					'access-control-allow-origin': allowOrigin,
-					'access-control-allow-headers': 'content-type, authorization',
-					'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
-					'vary': 'Origin',
-				});
+				res.writeHead(204, this.corsResponseHeaders(req));
 				res.end();
 				return;
 			}
@@ -227,18 +245,13 @@ export class DshOrigin {
 			delete outHeaders.connection;
 			delete outHeaders['transfer-encoding'];
 			delete outHeaders['keep-alive'];
+			// Drop Host CORS — it speaks Door/loopback origin, not vscode-file.
 			delete outHeaders['access-control-allow-origin'];
 			delete outHeaders['access-control-allow-headers'];
 			delete outHeaders['access-control-allow-methods'];
-			// Echo workbench Origin so vscode-file → loopback module scripts pass CORS.
-			const allowOrigin = this.corsAllowOrigin(req);
-			if (allowOrigin !== undefined) {
-				outHeaders['access-control-allow-origin'] = allowOrigin;
-				outHeaders['vary'] = 'Origin';
-			} else {
-				outHeaders['access-control-allow-origin'] = this.baseUrl;
-				outHeaders['vary'] = 'Origin';
-			}
+			delete outHeaders['access-control-allow-credentials'];
+			delete outHeaders['access-control-expose-headers'];
+			Object.assign(outHeaders, this.corsResponseHeaders(req));
 			res.writeHead(response.statusCode ?? 502, outHeaders);
 			response.pipe(res);
 		});

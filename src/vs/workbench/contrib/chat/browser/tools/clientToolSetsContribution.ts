@@ -9,7 +9,7 @@ import { ThemeIcon } from '../../../../../base/common/themables.js';
 import { localize } from '../../../../../nls.js';
 import { IWorkbenchContribution } from '../../../../common/contributions.js';
 import { browserChatToolReferenceNames } from '../../../../../platform/browserView/common/browserChatToolReferenceNames.js';
-import { IAICustomizationWorkspaceService } from '../../common/aiCustomizationWorkspaceService.js';
+import { IWorkbenchEnvironmentService } from '../../../../services/environment/common/environmentService.js';
 import { ILanguageModelToolsService, IToolData, ToolDataSource } from '../../common/tools/languageModelToolsService.js';
 
 /**
@@ -32,11 +32,11 @@ export class ClientToolSetsContribution extends Disposable implements IWorkbench
 
 	constructor(
 		@ILanguageModelToolsService toolsService: ILanguageModelToolsService,
-		@IAICustomizationWorkspaceService workspaceService: IAICustomizationWorkspaceService,
+		@IWorkbenchEnvironmentService environmentService: IWorkbenchEnvironmentService,
 	) {
 		super();
 
-		if (!workspaceService.isSessionsWindow) {
+		if (!environmentService.isSessionsWindow) {
 			this._register(this._registerDynamicToolSet(toolsService, {
 				id: 'vscode-tasks',
 				referenceName: 'vscodeTasks',
@@ -52,7 +52,7 @@ export class ClientToolSetsContribution extends Disposable implements IWorkbench
 			}));
 		}
 
-		if (workspaceService.isSessionsWindow) {
+		if (environmentService.isSessionsWindow) {
 			this._register(this._registerDynamicToolSet(toolsService, {
 				id: 'vscode-remote-sessions',
 				referenceName: 'vscodeRemoteSessions',
@@ -98,12 +98,12 @@ export class ClientToolSetsContribution extends Disposable implements IWorkbench
 			description: localize('clientToolSet.vscode.description', "VS Code"),
 			detail: localize('clientToolSet.vscode.detail', "Navigate code, manage extensions, and run built-in VS Code commands."),
 			members: [
-				...(workspaceService.isSessionsWindow ? [] : ['runTests', 'testFailure', 'rename', 'usages']),
+				...(environmentService.isSessionsWindow ? [] : ['runTests', 'testFailure', 'rename', 'usages']),
 				'toolSearch',
 			],
 		}));
 
-		if (!workspaceService.isSessionsWindow) {
+		if (!environmentService.isSessionsWindow) {
 			this._register(this._registerDynamicToolSet(toolsService, {
 				id: 'vscode-notebooks',
 				referenceName: 'vscodeNotebooks',

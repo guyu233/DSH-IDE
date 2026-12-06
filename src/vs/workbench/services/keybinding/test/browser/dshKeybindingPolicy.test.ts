@@ -5,7 +5,6 @@
 
 import assert from 'assert';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
-import { KeyCode, KeyMod } from '../../../../../base/common/keyCodes.js';
 import { OperatingSystem } from '../../../../../base/common/platform.js';
 import { getDshKeyRemaps, getDshKeyRemovals } from '../../common/dshKeybindingCatalog.js';
 import { createDshProductKeybindingOverrides, migrateLegacyCtrlKChordKey } from '../../common/dshKeybindingPolicy.js';
@@ -32,11 +31,11 @@ suite('DSH-IDE keybinding policy', () => {
 		assert.notStrictEqual(recent!.primary, reload!.primary);
 	});
 
-	test('Voice remaps to Ctrl/Cmd+Shift+Space', () => {
+	test('Stock voice commands are not remapped onto dead ids', () => {
 		const remaps = getDshKeyRemaps(OperatingSystem.Linux);
-		const voice = remaps.find(r => r.command === 'workbench.action.chat.startVoiceChat');
-		assert.ok(voice);
-		assert.strictEqual(voice!.primary, KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.Space);
+		assert.ok(!remaps.some(r => r.command === 'workbench.action.chat.startVoiceChat'));
+		assert.ok(!remaps.some(r => r.command === 'workbench.action.chat.toggleSpeechToText'));
+		assert.ok(!remaps.some(r => r.command === 'workbench.action.chat.holdToVoiceChatInChatView'));
 	});
 
 	test('Mac removals include terminal/REPL clear', () => {

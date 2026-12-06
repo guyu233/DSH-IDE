@@ -5,6 +5,7 @@
 
 import { Emitter } from '../../../../base/common/event.js';
 import { IProcessEnvironment, isMacintosh, isWindows, OperatingSystem, OS } from '../../../../base/common/platform.js';
+import { env as processEnv } from '../../../../base/common/process.js';
 import { URI } from '../../../../base/common/uri.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
@@ -33,6 +34,7 @@ import { getDelayedChannel, ProxyChannel } from '../../../../base/parts/ipc/comm
 import { mark, PerformanceMark } from '../../../../base/common/performance.js';
 import { ILifecycleService, LifecyclePhase } from '../../../services/lifecycle/common/lifecycle.js';
 import { DeferredPromise } from '../../../../base/common/async.js';
+import { applyDshBorrowedToolPathsFromEnv, DSH_BORROW_ENV } from '../../../../platform/dsh/common/dshBorrow.js';
 import { IStatusbarService } from '../../../services/statusbar/browser/statusbar.js';
 import { memoize } from '../../../../base/common/decorators.js';
 import { StopWatch } from '../../../../base/common/stopwatch.js';
@@ -296,7 +298,9 @@ export class LocalTerminalBackend extends BaseTerminalBackend implements ITermin
 
 	@memoize
 	async getEnvironment(): Promise<IProcessEnvironment> {
-		return this._proxy.getEnvironment();
+		const env = { ...await this._proxy.getEnvironment() };
+		this._applyDshBorrowedTools(env);
+		return env;
 	}
 
 	@memoize
@@ -308,7 +312,20 @@ export class LocalTerminalBackend extends BaseTerminalBackend implements ITermin
 			terminalEnvironment.mergeEnvironments(env, this._environmentService.debugExtensionHost.env);
 		}
 
+		this._applyDshBorrowedTools(env);
 		return env;
+	}
+
+	/** Shell env overwrites PATH; re-stamp Desktop-borrowed node/pnpm/dsh shims. */
+	private _applyDshBorrowedTools(env: IProcessEnvironment): void {
+		for (const key of Object.values(DSH_BORROW_ENV)) {
+			// Renderer/sandbox has no bare `process`; use the shared safe env.
+			const fromProcess = processEnv[key];
+			if ((!env[key] || env[key] === '') && typeof fromProcess === 'string' && fromProcess) {
+				env[key] = fromProcess;
+			}
+		}
+		applyDshBorrowedToolPathsFromEnv(env);
 	}
 
 	async getWslPath(original: string, direction: 'unix-to-win' | 'win-to-unix'): Promise<string> {

@@ -35,8 +35,10 @@ export async function readBoundedBodyFromRequest(req, maxBytes = MAX_OPEN_BODY_B
 }
 
 /**
- * Parse `{ app, path }`. Empty `path` = focus-only.
- * @returns {{ app: string, path: string } | null}
+ * Parse `{ app, path, focus? }`. Empty `path` = ensure-running / optional focus.
+ * `focus: true` = intentional bring-to-front (menu click). Omit/false = quiet
+ * ack when IDE is already live (stops Host/web poll spam from stealing focus).
+ * @returns {{ app: string, path: string, focus: boolean } | null}
  */
 export function parseOpenBody(text) {
 	let body
@@ -52,7 +54,8 @@ export function parseOpenBody(text) {
 	const path = typeof body.path === 'string' && body.path.trim()
 		? body.path.trim()
 		: ''
-	return { app, path }
+	const focus = body.focus === true
+	return { app, path, focus }
 }
 
 /** Absolute existing directory, or a named failure for the door to map to HTTP. */

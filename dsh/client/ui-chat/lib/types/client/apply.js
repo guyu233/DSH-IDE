@@ -43,6 +43,7 @@ export const CHAT_NODE_INJECT = {
         },
         disclosure: (_standard, { disclosureReset }) => bindDisclosure(disclosureReset),
         groupAction: (_standard, { useGroupAction }) => useGroupAction,
+        presentation: (_standard, { usePresentation }) => usePresentation,
     },
 };
 /** Services required by the Chat target and its presentation registrations. */
@@ -163,7 +164,7 @@ export function apply(ctx) {
     const performancePolicy = new PerformanceUsagePolicy(chatSettings);
     ctx.effect(() => () => { transcriptView.dispose(); performancePolicy.dispose(); });
     const performanceUsage = performancePolicy.mode;
-    registerChatNodeRenderers(ctx, performanceUsage, presentation);
+    registerChatNodeRenderers(ctx, performanceUsage);
     ctx.slots.registerFactory({
         name: 'conversation.chat.user.content', scope: 'session', locale: NS,
         children: { 'conversation.chat.user.images': { kind: 'single', scope: 'session' } },

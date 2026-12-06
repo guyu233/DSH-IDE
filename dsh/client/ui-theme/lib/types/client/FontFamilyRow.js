@@ -6,6 +6,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
  * an empty field restores the built-in stack. The field shows the persisted
  * list and resets whenever that list changes.
  */
+import { useCallback } from 'react';
 import clsx from 'clsx';
 import { Input } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { normalizeFontFamily } from "../theme-settings.js";
@@ -19,16 +20,18 @@ import css from './FontFamilyRow.module.css';
 export function FontFamilyRow({ t, role, setFontFamily, useStore }) {
     const value = useStore(s => s.fontFamilies[role]);
     const title = t(`fontFamily.${role}.title`);
-    const commit = (input) => {
+    const commit = useCallback((input) => {
         input.value = normalizeFontFamily(input.value);
         setFontFamily(input.value);
-    };
-    return (_jsxs("div", { className: clsx(rowCss.row, rowCss.stacked), children: [_jsxs("div", { className: rowCss.rowText, children: [_jsx("div", { className: rowCss.title, children: title }), _jsx("div", { className: rowCss.desc, children: t(`fontFamily.${role}.description`) })] }), _jsx(Input, { className: css.field, defaultValue: value, placeholder: t('fontFamily.placeholder'), "aria-label": title, spellCheck: false, autoComplete: "off", onBlur: (event) => { commit(event.currentTarget); }, maxLength: 200, onKeyDown: (event) => {
-                    // oxlint-disable-next-line typescript/no-deprecated -- Some IMEs report composition only through keyCode 229.
-                    if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)
-                        return;
-                    if (event.key === 'Enter')
-                        event.currentTarget.blur();
-                } }, value)] }));
+    }, [setFontFamily]);
+    const blurCommit = useCallback((event) => { commit(event.currentTarget); }, [commit]);
+    const commitOnEnter = useCallback((event) => {
+        // oxlint-disable-next-line typescript/no-deprecated -- Some IMEs report composition only through keyCode 229.
+        if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)
+            return;
+        if (event.key === 'Enter')
+            event.currentTarget.blur();
+    }, []);
+    return (_jsxs("div", { className: clsx(rowCss.row, rowCss.stacked), children: [_jsxs("div", { className: rowCss.rowText, children: [_jsx("div", { className: rowCss.title, children: title }), _jsx("div", { className: rowCss.desc, children: t(`fontFamily.${role}.description`) })] }), _jsx(Input, { className: css.field, defaultValue: value, placeholder: t('fontFamily.placeholder'), "aria-label": title, spellCheck: false, autoComplete: "off", onBlur: blurCommit, maxLength: 200, onKeyDown: commitOnEnter }, value)] }));
 }
 //# sourceMappingURL=FontFamilyRow.js.map

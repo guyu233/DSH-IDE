@@ -227,6 +227,8 @@ export class ThemeRuntime {
       const media = this.media
       const onChange = (): void => {
         if (this.preference !== 'system') return
+        // IDE bridge owns system resolution when present; OS flips are ignored.
+        if (this.ideColorScheme() !== undefined) return
         this.publish()
       }
       ctx.effect(() => {
@@ -234,9 +236,30 @@ export class ThemeRuntime {
         return () => { media.removeEventListener('change', onChange) }
       }, 'ui-theme: prefers-color-scheme listener')
     }
+    const ideBridge = (globalThis as { __DSH_IDE_THEME__?: {
+      subscribe?(listener: () => void): () => void
+    } }).__DSH_IDE_THEME__
+    if (typeof ideBridge?.subscribe === 'function') {
+      const bridge = ideBridge
+      ctx.effect(() => bridge.subscribe!(() => {
+        if (this.preference !== 'system') return
+        this.publish()
+      }), 'ui-theme: ide theme bridge')
+    }
     ctx.effect(() => host.subscribe(() => { this.adopt() }), 'ui-theme: settings scope adoption')
     this.adopt()
     installFontSizeShortcuts(ctx, (delta) => { this.adjustFontSizes(delta) })
+  }
+
+  /** Workbench scheme from DSH-IDE theme bridge; undefined outside the IDE shell. */
+  private ideColorScheme(): 'light' | 'dark' | undefined {
+    try {
+      const scheme = (globalThis as { __DSH_IDE_THEME__?: { getColorScheme?(): 'light' | 'dark' } })
+        .__DSH_IDE_THEME__?.getColorScheme?.()
+      return scheme === 'light' || scheme === 'dark' ? scheme : undefined
+    } catch {
+      return undefined
+    }
   }
 
   /**
@@ -415,7 +438,7 @@ export class ThemeRuntime {
 
   private buildSnapshot(): ThemeSnapshot {
     const resolvedId = this.preference === 'system'
-      ? (this.media?.matches === true ? 'dark' : 'light')
+      ? (this.ideColorScheme() ?? (this.media?.matches === true ? 'dark' : 'light'))
       : this.preference
     // Both built-ins always exist; a registered preference id resolves or has
     // been reset by its disposer, so the lookup cannot miss.

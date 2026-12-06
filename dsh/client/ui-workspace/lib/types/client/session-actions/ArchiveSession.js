@@ -1,6 +1,6 @@
 import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
 /** Archive hover button and confirmation for stopping the Session’s running work. */
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Button, IconArchiveOutlineRegular, IconUnarchiveOutlineRegular, Modal, Tooltip, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import css from '../rows/Rows.module.css';
 import browserCss from '../rows/WorkspaceBrowser.module.css';
@@ -35,12 +35,12 @@ export function SessionArchiveConfirmDialog({ useArchiveRequest, settleSessionAr
 function ArchiveConfirmForm({ request, stopAndArchiveSession, onSettle, t }) {
     const [archiving, setArchiving] = useState(false);
     const [error, setError] = useState(null);
-    const close = () => {
+    const close = useCallback(() => {
         if (archiving)
             return;
         onSettle();
-    };
-    const confirm = () => {
+    }, [archiving, onSettle]);
+    const confirm = useCallback(() => {
         setArchiving(true);
         setError(null);
         stopAndArchiveSession(request.sessionId).then(() => {
@@ -50,7 +50,7 @@ function ArchiveConfirmForm({ request, stopAndArchiveSession, onSettle, t }) {
             setArchiving(false);
             setError(reason instanceof Error ? reason.message : String(reason));
         });
-    };
+    }, [onSettle, request.sessionId, stopAndArchiveSession]);
     return (_jsxs(Modal, { open: true, onClose: close, closeLabel: t('close'), title: t('archive.confirm.title'), description: t('archive.confirm.desc', { title: request.displayTitle }), footer: (_jsxs(_Fragment, { children: [_jsx(Button, { variant: "outline", disabled: archiving, onClick: close, children: t('cancel') }), _jsx(Button, { variant: "outline", className: browserCss.deleteAction, disabled: archiving, onClick: confirm, children: t('archive.confirm.action') })] })), children: [_jsx("ul", { className: browserCss.archiveActivity, "aria-label": t('archive.confirm.activity'), children: request.activity.map((entry, index) => (_jsx("li", { children: activityLine(entry, t) }, `${entry.kind}-${String(index)}`))) }), archiving && _jsx("div", { className: browserCss.deleteStatus, role: "status", children: t('archive.confirm.pending') }), error !== null && _jsx("div", { className: browserCss.renameError, role: "alert", children: error })] }));
 }
 /**

@@ -5,7 +5,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
  * menu. Registered by this package — the locale feature owns its own
  * settings surface.
  */
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { IconChevronDownOutlineRegular, Menu } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import css from './LanguageRow.module.css';
 /**
@@ -18,9 +18,11 @@ export function LanguageRow({ t, setLocale, useStore }) {
     const options = useStore(s => s.options);
     const [open, setOpen] = useState(false);
     const activeLabel = options.find(o => o.id === active)?.label ?? active;
-    return (_jsxs("div", { className: css.row, children: [_jsx("div", { className: css.rowText, children: _jsx("div", { className: css.title, children: t('language.title') }) }), _jsx(Menu, { open: open, onClose: () => { setOpen(false); }, items: options.map(o => ({ id: o.id, label: o.label })), selectedId: active, onSelect: (id) => {
-                    setLocale(id);
-                    setOpen(false);
-                }, align: "end", portal: true, anchor: (_jsxs("button", { type: "button", className: css.selector, "aria-haspopup": "menu", "aria-expanded": open, onClick: () => { setOpen(v => !v); }, children: [activeLabel, _jsx(IconChevronDownOutlineRegular, { className: css.chevron })] })) })] }));
+    const closeMenu = useCallback(() => { setOpen(false); }, []);
+    const selectLocale = useCallback((id) => {
+        setLocale(id);
+        setOpen(false);
+    }, [setLocale]);
+    return (_jsxs("div", { className: css.row, children: [_jsx("div", { className: css.rowText, children: _jsx("div", { className: css.title, children: t('language.title') }) }), _jsx(Menu, { open: open, onClose: closeMenu, items: options.map(o => ({ id: o.id, label: o.label })), selectedId: active, onSelect: selectLocale, align: "end", portal: true, anchor: (_jsxs("button", { type: "button", className: css.selector, "aria-haspopup": "menu", "aria-expanded": open, onClick: () => { setOpen(v => !v); }, children: [activeLabel, _jsx(IconChevronDownOutlineRegular, { className: css.chevron })] })) })] }));
 }
 //# sourceMappingURL=LanguageRow.js.map

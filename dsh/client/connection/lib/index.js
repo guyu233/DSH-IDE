@@ -45,6 +45,8 @@ async function bridge(req, res, apiHandler, peer, maxRequestBodyBytes = DEFAULT_
 		method,
 		url
 	});
+	const upperMethod = method.toUpperCase();
+	const streamingBody = bodyMode === "streaming" && upperMethod !== "GET" && upperMethod !== "HEAD";
 	let request;
 	if (bodyMode === "buffered") {
 		const declaredLength = req.headers["content-length"];
@@ -73,15 +75,20 @@ async function bridge(req, res, apiHandler, peer, maxRequestBodyBytes = DEFAULT_
 			...chunks.length > 0 ? { body: Buffer.concat(chunks) } : {},
 			signal: abort.signal
 		});
-	} else request = new Request(url, {
+	} else if (streamingBody) request = new Request(url, {
 		method,
 		headers,
 		body: Readable.toWeb(req),
 		signal: abort.signal,
 		duplex: "half"
 	});
+	else request = new Request(url, {
+		method,
+		headers,
+		signal: abort.signal
+	});
 	const response = await apiHandler.fetch(request, peer);
-	const requestUnread = bodyMode === "streaming" && !req.readableEnded;
+	const requestUnread = streamingBody && !req.readableEnded;
 	const responseHeaders = Object.fromEntries(response.headers.entries());
 	res.writeHead(response.status, requestUnread ? {
 		...responseHeaders,
@@ -652,7 +659,8 @@ const ConnectionRecoveryConfigSchema = z.object({
 	backoffFactor: z.number().min(1).max(Number.MAX_VALUE).default(2),
 	backoffMaxMs: z.natural().min(1).max(MAX_TIMER_MS).default(1e4),
 	generationReadyWarnMs: z.natural().min(1).max(MAX_TIMER_MS).default(3e3),
-	generationReadyTimeoutMs: z.natural().min(1).max(MAX_TIMER_MS).default(15e3)
+	generationReadyTimeoutMs: z.natural().min(1).max(MAX_TIMER_MS).default(15e3),
+	followBrowserNetwork: z.boolean().default(true)
 });
 /**
 * Validate recovery input and supply every timing default before starting work.

@@ -1,3 +1,4 @@
+import { SessionActivityHub } from "./activities.js";
 import { EnvironmentSection } from "./EnvironmentSection.js";
 import { PanelDetails } from "./PanelDetails.js";
 import { PanelFold } from "./PanelFold.js";
@@ -13,9 +14,9 @@ import { de, en, es, fr, ja, NS, pt, ru, zh } from "./locales.js";
  */
 export const inject = ['slots', 'locale', 'remote', 'uiResponsive'];
 /**
- * Client plugin body: register the dictionaries, the fold control and row
- * details Factories, the header toggle, the panel, and the Environment section
- * with its project row.
+ * Client plugin body: register the dictionaries, provide `sessionActivities`,
+ * and register the fold control and row details Factories, the header toggle,
+ * the panel, and the Environment section with its project row.
  * @param ctx - client root context.
  */
 export function apply(ctx) {
@@ -24,6 +25,12 @@ export function apply(ctx) {
     const state = new SessionPanelState();
     ctx.effect(() => () => { state.dispose(); }, 'ui-session-panel: overlay follower and dock probes');
     const sections = sectionSource(ctx);
+    const activities = new SessionActivityHub(sections);
+    const disposeActivities = ctx.reflect.provide('sessionActivities', activities);
+    ctx.effect(() => () => {
+        void disposeActivities();
+        activities.dispose();
+    }, 'ui-session-panel: session activities');
     const host = {
         getSnapshot: () => ctx.remote.$host,
         subscribe: listener => ctx.on('connection/reset', listener),
@@ -37,11 +44,12 @@ export function apply(ctx) {
         order: -10,
         locale: NS,
         children: {
-            'conversation.session.panel.indicator': { kind: 'list', scope: 'session', inline: true },
+            'conversation.session.panel.activity.icon': { kind: 'keyed', scope: 'session', inline: true },
         },
         inject: () => ({
-            hooks: { visibility: state.visibility, dockable: state.dockable },
+            hooks: { visibility: state.visibility, dockable: state.dockable, island: activities.island },
             toggle: (sessionId) => { state.toggle(sessionId); },
+            watchIsland: sessionId => activities.hold(sessionId),
         }),
     }, SessionPanelToggle));
     ctx.slots.inject('conversation.chat.aside', () => ctx.slots.register({

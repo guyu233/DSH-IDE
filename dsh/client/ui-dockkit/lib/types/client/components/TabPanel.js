@@ -1,5 +1,5 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { Fragment, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { IconCloseFillRegular, IconPlusOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { getTab } from "../engine/tree.js";
@@ -65,58 +65,6 @@ function selects(key) {
     return key === 'Enter' || key === ' ';
 }
 /**
- * Which sides of the chip box hold chips scrolled out of view, as the
- * `data-dockkit-strip-scroll` value the stylesheet fades: `undefined` while
- * every chip is in view.
- */
-function hiddenSides(box) {
-    // Sub-pixel scroll positions: a side counts as hidden past one whole pixel.
-    const start = box.scrollLeft > 1;
-    const end = box.scrollLeft + box.clientWidth < box.scrollWidth - 1;
-    if (start && end)
-        return 'start end';
-    if (start)
-        return 'start';
-    if (end)
-        return 'end';
-    return undefined;
-}
-/**
- * Keep the chip box's `data-dockkit-strip-scroll` current: read after each
- * commit that can change the chips, on scroll, and on resize. Written to the
- * DOM directly rather than through state because a reading never changes
- * what renders, only how the stylesheet fades it.
- *
- * Known gap: a content-width change that alters neither `tabs` nor the box's
- * outer size — a live `renderTabTitle` growing a chip, or a drop-caret slot
- * mounting mid-drag — keeps the fade at its last reading until the next
- * scroll or resize. The fade is orientation chrome, so a stale edge fades a
- * few frames late rather than hiding anything.
- */
-function useStripScrollFades(box, tabs) {
-    useLayoutEffect(() => {
-        const element = box.current;
-        /* v8 ignore next -- the box is rendered unconditionally with the strip. */
-        if (element === null)
-            return undefined;
-        const apply = () => {
-            const sides = hiddenSides(element);
-            if (sides === undefined)
-                delete element.dataset.dockkitStripScroll;
-            else
-                element.dataset.dockkitStripScroll = sides;
-        };
-        apply();
-        element.addEventListener('scroll', apply, { passive: true });
-        const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(apply);
-        observer?.observe(element);
-        return () => {
-            element.removeEventListener('scroll', apply);
-            observer?.disconnect();
-        };
-    }, [box, tabs]);
-}
-/**
  * Move the chip box to `left` at once, overriding the stylesheet's smooth
  * `scroll-behavior` for this one assignment.
  */
@@ -126,19 +74,45 @@ function jumpTo(element, left) {
     element.style.removeProperty('scroll-behavior');
 }
 /**
+ * Bring `chip` into the chip box's padded scrollport with the browser's own
+ * nearest alignment: the box's `scroll-padding-inline` makes the chip stay
+ * clear of the stylesheet's fade band where the box is wide enough, and
+ * shrinks in a narrower box so that a chip still fits the region nearest
+ * alignment can bring into view. A chip already inside that region moves
+ * nothing. No rectangle is read, so aligning costs no layout read of our own
+ * inside the React commit.
+ */
+function alignChip(chip, behavior) {
+    /* v8 ignore next -- jsdom lacks scrollIntoView; browsers always have it. */
+    if (typeof chip.scrollIntoView !== 'function')
+        return;
+    chip.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior });
+}
+/**
  * Bring the active chip into the chip box's view whenever the active tab or
  * the row of chips changes: a tab opened or selected past the box's edge, or
  * moved there by a close or a reorder, scrolls the box to it, with the fade
- * band (24px) cleared so the chip is not under it. A chip already in view
- * moves nothing. Direct DOM, like the fades above: the box's scroll position
- * renders nothing.
+ * band (24px) cleared so the chip is not under it. A chip already clear of
+ * that band moves nothing. Direct DOM: the box's scroll position renders
+ * nothing. The fades themselves are the stylesheet's business and cost no
+ * script.
+ *
+ * The move is the browser's nearest alignment of the chip, not a distance
+ * computed here; how far it travels, or that it does not travel at all, is
+ * decided by the scrollport and its `scroll-padding-inline`. Only a first
+ * placement with no recorded offset lands at once; every move after it asks
+ * for `auto` and leaves the pace to the stylesheet's smooth `scroll-behavior`.
  *
  * A box newly mounted, or newly showing another pane, first jumps to that
  * pane's offset in `offsets`, so a strip that replaces another for the same
  * pane continues from where that one stood and glides only the remaining
  * distance. With no recorded offset the first placement jumps rather than
  * glides from the row's start. The box records its offset in `offsets` when
- * it unmounts or leaves its pane.
+ * it unmounts or leaves its pane; a box that never scrolled records its
+ * start, which its successor then glides from like any other position.
+ *
+ * `tabs` is a dependency as the signal that the row of chips changed, not a
+ * value this hook reads.
  */
 function useActiveChipInView(box, chips, tabs, activeTabId, paneId, offsets) {
     // The pane the box was last placed for: a strip moved to another pane places afresh.
@@ -164,29 +138,20 @@ function useActiveChipInView(box, chips, tabs, activeTabId, paneId, offsets) {
         const recorded = first ? offsets?.get(paneId) : undefined;
         if (recorded !== undefined)
             jumpTo(element, recorded);
-        const bounds = element.getBoundingClientRect();
-        const rect = chip.getBoundingClientRect();
-        let delta = 0;
-        if (rect.left < bounds.left)
-            delta = rect.left - bounds.left - STRIP_FADE;
-        else if (rect.right > bounds.right)
-            delta = rect.right - bounds.right + STRIP_FADE;
-        if (delta === 0)
-            return;
-        if (first && recorded === undefined)
-            jumpTo(element, element.scrollLeft + delta);
-        else
-            element.scrollLeft += delta;
+        alignChip(chip, first && recorded === undefined ? 'instant' : 'auto');
     }, [box, chips, tabs, activeTabId, paneId, offsets]);
 }
-/** Width of the chip box's fade at a hidden side; mirrors the stylesheet's 24px. */
-const STRIP_FADE = 24;
 /** Why the split control cannot act right now. */
 function splitBlockedTitle(labels, block) {
     switch (block) {
         case 'budget': return labels.splitPaneDisabled;
         case 'width': return labels.splitPaneNarrow;
     }
+}
+/** One tab's context menu; closing through it also closes that tab when the tab is closable. */
+function TabContextMenu({ tab, anchor, closable, callbacks, clearMenu }) {
+    const closeTab = useCallback(() => { clearMenu(); callbacks.onCloseTab(tab.id); }, [callbacks, clearMenu, tab.id]);
+    return _jsx(TabMenu, { labels: callbacks.labels, anchor: anchor, onClose: closable ? closeTab : undefined, onDismiss: clearMenu, extras: callbacks.renderTabMenuItems?.(tab, clearMenu) });
 }
 /** @param props - pane state, gestures and shared offsets. @returns its tab strip without a content container. */
 export function TabStrip({ state, pane, callbacks, offsets }) {
@@ -196,13 +161,13 @@ export function TabStrip({ state, pane, callbacks, offsets }) {
     // The mounted chips by tab, for the keys that move focus between them.
     const [chips] = useState(() => new Map());
     const stripTabs = useRef(null);
-    useStripScrollFades(stripTabs, pane.tabs);
     useActiveChipInView(stripTabs, chips, pane.tabs, pane.activeTabId, pane.id, offsets);
     const block = callbacks.splitBlock(pane.id);
     const target = callbacks.dropTarget;
     const stripIndex = target !== undefined && target.kind === 'strip' && target.paneId === pane.id
         ? target.index
         : undefined;
+    const clearMenu = useCallback(() => { setMenu(undefined); }, []);
     /** Select a tab from a click or a key, unless it is the active pane's selected tab already: that changes nothing. */
     const activate = (tabId) => {
         if (state.activePaneId === pane.id && pane.activeTabId === tabId)
@@ -282,7 +247,7 @@ export function TabStrip({ state, pane, callbacks, offsets }) {
                                                 onPointerDown: (event) => { event.stopPropagation(); }, onClick: (event) => {
                                                     event.stopPropagation();
                                                     callbacks.onCloseTab(tabId);
-                                                }, children: _jsx(IconCloseFillRegular, { size: 14 }) }) })), menu?.tabId === tabId && (_jsx(TabMenu, { labels: callbacks.labels, anchor: menu.anchor, onClose: closable ? () => { setMenu(undefined); callbacks.onCloseTab(tabId); } : undefined, onDismiss: () => { setMenu(undefined); }, extras: callbacks.renderTabMenuItems?.(tab, () => { setMenu(undefined); }) }))] })] }, tabId));
+                                                }, children: _jsx(IconCloseFillRegular, { size: 14 }) }) })), menu?.tabId === tabId && (_jsx(TabContextMenu, { tab: tab, anchor: menu.anchor, closable: closable, callbacks: callbacks, clearMenu: clearMenu }))] })] }, tabId));
                     }), stripIndex === pane.tabs.length && _jsx("div", { className: clsx(css.slot, css.slotCaret), "data-dockkit-caret": stripIndex })] }), callbacks.canAddTab(pane.id) && (_jsx(Tooltip, { label: callbacks.labels.addTab, side: "bottom", delayMs: 500, children: _jsx("button", { type: "button", className: css.addTab, "aria-label": callbacks.labels.addTab, "data-dockkit-add-tab": pane.id, onClick: (event) => {
                         event.stopPropagation();
                         callbacks.onAddTab(pane.id);

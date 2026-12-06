@@ -96,10 +96,16 @@ export function apply(ctx: ClientContext): void {
 	ctx.effect(() => {
 		const presenter = new ThemePresenter()
 		presenter.start()
-		presenter.apply(ctx.theme.getTheme())
-		const off = ctx.on('theme/change', (snapshot) => { presenter.apply(snapshot) })
+		const paint = (snapshot = ctx.theme.getTheme()) => { presenter.apply(snapshot) }
+		paint()
+		const offTheme = ctx.on('theme/change', paint)
+		// Roots change and workbench colorScheme flips both notify here; ThemePresenter
+		// resolves Host `system` against the bridge so AuxBar panels stay opaque.
+		const bridge = (globalThis as { __DSH_IDE_THEME__?: { subscribe?(listener: () => void): () => void } }).__DSH_IDE_THEME__
+		const offRoots = bridge?.subscribe?.(() => { paint() })
 		return () => {
-			off()
+			offTheme()
+			offRoots?.()
 			presenter.dispose()
 		}
 	}, 'compose-shell: theme presenter')

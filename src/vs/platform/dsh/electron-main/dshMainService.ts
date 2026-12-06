@@ -4,11 +4,11 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { ILogService } from '../../log/common/log.js';
-import { IDshLaunchResult, IDshMainService, IDshStatus } from '../common/dshProtocol.js';
+import { IDshIdeCapabilityJob, IDshIdeCapabilityResult, IDshLaunchResult, IDshMainService, IDshStatus } from '../common/dshProtocol.js';
 import { dshLink } from './dshLink.js';
 
 /**
- * Chrome-side door to DSH (status / raw request / launch).
+ * Chrome-side door to DSH (status / raw request / launch / capability inbox).
  * Session CRUD stays inside the official DSH client — not duplicated here.
  */
 export class DshMainService implements IDshMainService {
@@ -33,5 +33,13 @@ export class DshMainService implements IDshMainService {
 
 	async launch(workspacePath?: string): Promise<IDshLaunchResult> {
 		return dshLink.launch(workspacePath);
+	}
+
+	async pollCapability(timeoutMs?: number): Promise<IDshIdeCapabilityJob | null> {
+		return dshLink.pollCapability(timeoutMs);
+	}
+
+	async reportCapabilityResult(result: IDshIdeCapabilityResult): Promise<void> {
+		return dshLink.reportCapabilityResult(result);
 	}
 }

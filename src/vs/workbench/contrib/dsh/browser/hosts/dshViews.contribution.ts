@@ -20,11 +20,11 @@ import { DshSidebarViewPane } from './dshSidebarViewPane.js';
 import { DshSidebarViewId } from './dshViews.js';
 
 /**
- * L6 product view registration for DSH.
+ * Product Conversation door (控制面契约 §1.0 DOOR).
  *
- * Lives in contrib/dsh (not stock chatParticipant): Host conversation + sidebar
- * panes inside the Auxiliary Bar ViewContainer. Reuses ChatViewId /
- * ChatViewContainerId so existing layout/keybinding call sites keep working.
+ * Registers Host conversation + sidebar panes in the AuxBar container.
+ * Reuses stock `ChatViewId` / `ChatViewContainerId` as layout slots only —
+ * ctor is `DshChatViewPane`, not a stock ChatViewPane with `IChatWidget`.
  */
 
 const chatViewIcon: URI = FileAccess.asBrowserUri('vs/workbench/contrib/dsh/browser/media/dsh-whale.svg');

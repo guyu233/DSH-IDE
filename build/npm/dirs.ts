@@ -42,7 +42,7 @@ export const workspaceMembers = [
 	'extensions/markdown-language-features/test-workspace/checkbox-count-extension',
 	'extensions/markdown-math',
 	'extensions/merge-conflict',
-	'extensions/mermaid-markdown-features',
+	// mermaid-markdown-features: not a workspace member (pack + install slim)
 	'extensions/microsoft-authentication',
 	'extensions/notebook-renderers',
 	'extensions/npm',

@@ -67,13 +67,18 @@ const CLIENT_CHUNK_FILE = /^client\.[A-Za-z0-9][A-Za-z0-9._-]*\.js$/;
 *
 * Resolution branch order (import): memoized
 * record → exports; graph row → register its dependency factories and own
-* factory; registered factory → materialize; anything else → throw (loud —
-* the runtime mirror of the build-time bundle purity gate).
+* factory; registered factory → materialize; module id that an entry
+* registration provides → materialize it with the providing package's
+* `require`, as a record of that package; anything else → throw (loud — the
+* runtime mirror of the build-time bundle purity gate).
 * The synchronous `require` handed to factories walks the same order minus
 * the load branch. Loading is async, so a requested dynamic package must have
 * registered its factory before a consumer materializes; likewise a
 * `./client.<name>.js` request answers only a registered chunk of the same
-* package, which the registration `deps` of its requester bring in first.
+* package, which the registration `deps` of its requester bring in first. A
+* provided id has no supplier that a consumer could name, so only an
+* `immediately` row, whose script runs before any bundle is imported, may
+* provide one.
 *
 * This file is the browser-safe contract face (zero node imports): the
 * `__DSH_BOOT__` wire types, the boot-manifest parser, and the boundaries around

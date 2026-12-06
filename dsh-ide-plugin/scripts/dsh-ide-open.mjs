@@ -7,7 +7,7 @@
 import { dirname, isAbsolute, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { resolveAppDir } from '../lib/app-dir.mjs'
-import { discoverDsh } from '../lib/discover.mjs'
+import { discoverDsh } from '../lib/borrow/index.mjs'
 import { readEndpoint } from '../lib/endpoint.mjs'
 import { isProcessAlive } from '../lib/lifecycle.mjs'
 import { launch } from '../lib/launch.mjs'

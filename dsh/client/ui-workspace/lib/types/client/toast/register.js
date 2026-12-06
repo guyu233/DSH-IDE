@@ -1,3 +1,4 @@
+import { assertNever } from '@deepseek-ai/dsh-util-values';
 import { ArchiveToastEntry, ToastEntry, WorkspaceToast } from "./Toast.js";
 /** Register notice presentations with their business-owned display fields and actions.
  * @param ctx - Workspace plugin context.
@@ -5,9 +6,32 @@ import { ArchiveToastEntry, ToastEntry, WorkspaceToast } from "./Toast.js";
  * @param actions - Archive and source-opening callbacks.
  */
 export function registerToasts(ctx, viewStore, actions) {
-    const archiveFilterAction = (t, dismiss) => ({
-        prefix: t('toast.archivedOr'), label: t('toast.archivedFilter'),
-        onClick: () => { dismiss(); actions.showArchived(); },
+    // One mapping serves every archive notice: a single Session offers undo, while a Workspace
+    // archive reports only its count because each Session is restored individually.
+    const archiveInjected = () => ({
+        display: (notice, t, dismiss) => {
+            switch (notice.kind) {
+                case 'archived':
+                case 'stoppedAndArchived':
+                    return {
+                        text: notice.message ?? t(`toast.${notice.kind}`), tone: notice.tone ?? 'success', holdMs: 6000,
+                        actions: [{ label: t('toast.archivedUndo'), onClick: () => { dismiss(); actions.undoArchive(notice.sessionId); } }],
+                    };
+                case 'workspaceSessionsArchived':
+                    return {
+                        text: t(notice.count === 1 ? 'toast.workspaceSessionsArchived.one' : 'toast.workspaceSessionsArchived.other', { n: notice.count }),
+                        tone: 'success', holdMs: 6000,
+                    };
+                /* v8 ignore next 2 -- closed-union backstop. */
+                default:
+                    return assertNever(notice, 'archive notice');
+            }
+        },
+        filterAction: (notice, t, dismiss) => ({
+            prefix: t(notice.kind === 'workspaceSessionsArchived' ? 'toast.workspaceSessionsArchivedFilter' : 'toast.archivedOr'),
+            label: t('toast.archivedFilter'),
+            onClick: () => { dismiss(); actions.showArchived(); },
+        }),
     });
     ctx.slots.registerFactory({ name: 'workspace.toast.content', scope: 'root' }, WorkspaceToast);
     ctx.slots.inject('workspace.toast', function* () {
@@ -76,18 +100,26 @@ export function registerToasts(ctx, viewStore, actions) {
                 }),
             }),
         }, (ToastEntry));
-        for (const key of ['archived', 'stoppedAndArchived']) {
+        for (const key of ['archived', 'stoppedAndArchived', 'workspaceSessionsArchived']) {
             yield ctx.slots.register({
-                name: 'workspace.toast', key, locale: 'workspace', store: viewStore,
-                inject: () => ({
-                    display: (notice, t, dismiss) => ({
-                        text: notice.message ?? t(`toast.${notice.kind}`), tone: notice.tone ?? 'success', holdMs: 6000,
-                        actions: [{ label: t('toast.archivedUndo'), onClick: () => { dismiss(); actions.undoArchive(notice.sessionId); } }],
-                    }),
-                    filterAction: archiveFilterAction,
-                }),
+                name: 'workspace.toast', key, locale: 'workspace', store: viewStore, inject: archiveInjected,
             }, ArchiveToastEntry);
         }
+        yield ctx.slots.register({
+            name: 'workspace.toast', key: 'workspaceSessionsActive', locale: 'workspace',
+            inject: () => ({
+                display: (notice, t) => ({
+                    text: t(notice.count === 1 ? 'toast.workspaceSessionsActive.one' : 'toast.workspaceSessionsActive.other', { n: notice.count }),
+                    tone: 'warning', holdMs: 6000,
+                }),
+            }),
+        }, (ToastEntry));
+        yield ctx.slots.register({
+            name: 'workspace.toast', key: 'workspaceSessionsArchiveFailed', locale: 'workspace',
+            inject: () => ({
+                display: (_notice, t) => ({ text: t('toast.workspaceSessionsArchiveFailed'), tone: 'warning' }),
+            }),
+        }, (ToastEntry));
     });
 }
 //# sourceMappingURL=register.js.map

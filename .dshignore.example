@@ -1,0 +1,11 @@
+# Example DSH-IDE ignore file (copy to workspace root as `.dshignore`).
+# Blocks Agent/@/ide.* reads of matching paths (Cursor .cursorignore analogue).
+# Does NOT block terminal/bash — keep secrets out of those channels separately.
+
+.env
+.env.*
+**/*.pem
+**/secrets/
+node_modules/
+dist/
+build/

@@ -9,7 +9,8 @@ const ConnectionRecoveryConfigSchema = z.object({
 	backoffFactor: z.number().min(1).max(Number.MAX_VALUE).default(2),
 	backoffMaxMs: z.natural().min(1).max(MAX_TIMER_MS).default(1e4),
 	generationReadyWarnMs: z.natural().min(1).max(MAX_TIMER_MS).default(3e3),
-	generationReadyTimeoutMs: z.natural().min(1).max(MAX_TIMER_MS).default(15e3)
+	generationReadyTimeoutMs: z.natural().min(1).max(MAX_TIMER_MS).default(15e3),
+	followBrowserNetwork: z.boolean().default(true)
 });
 /**
 * Validate recovery input and supply every timing default before starting work.
@@ -66,6 +67,10 @@ var ConnectionController = class {
 		this.source = source;
 		this.sinks = sinks;
 		this.config = resolveConnectionConfig(config);
+	}
+	/** Whether browser network reports drive {@link ConnectionController.setNetworkAvailable} under the resolved recovery policy. */
+	get followsBrowserNetwork() {
+		return this.config.followBrowserNetwork;
 	}
 	/** Idempotent: begin the connect/pump/reconnect loop. */
 	start() {
@@ -594,7 +599,7 @@ function installConnection(ctx, options = {}) {
 				token,
 				source,
 				controller,
-				stopNetworkWatch: watchBrowserNetwork(controller)
+				stopNetworkWatch: controller.followsBrowserNetwork ? watchBrowserNetwork(controller) : () => {}
 			};
 			owner = current;
 			controller.start();
@@ -614,9 +619,14 @@ function apply(ctx, config) {
 	const globals = globalThis;
 	const pageLocation = typeof location === "undefined" ? void 0 : location;
 	const transport = globals.__DSH_TRANSPORT__;
+	const hostRecovery = config.recovery.get();
+	const recovery = resolveConnectionConfig(transport === void 0 ? hostRecovery : {
+		...hostRecovery,
+		followBrowserNetwork: false
+	});
 	installConnection(ctx, {
 		...transport === void 0 ? {} : { transport },
-		recovery: resolveConnectionConfig(config.recovery.get()),
+		recovery,
 		...pageLocation === void 0 ? {} : { location: pageLocation }
 	});
 }

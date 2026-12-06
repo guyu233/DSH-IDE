@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { extractTextContent } from '@deepseek-ai/dsh-llm/message';
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { IconCheckOutlineRegular, IconChevronDownOutlineRegular, IconChevronUpOutlineRegular, IconCloseOutlineRegular, FileTypeIcon, fileSizeText, IconEditOutlineRegular, InlineEditor, IconQueueOutlineRegular, IconSendOutlineRegular, IconTrashOutlineRegular, Tooltip, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { NS } from "../locales.js";
 import css from './QueueDock.module.css';
@@ -54,6 +54,11 @@ function QueueThumb({ attachment, loadImage, label }) {
         ? _jsx("span", { className: css.thumb, "aria-hidden": true })
         : _jsx("img", { className: css.thumb, src: url, alt: label });
 }
+/** The inline editor of the row being edited; its change handler binds that row's id. */
+function QueueRowEditor({ rowId, value, label, setEditing, onSave, onCancel }) {
+    const change = useCallback((text) => { setEditing({ id: rowId, text }); }, [rowId, setEditing]);
+    return _jsx(InlineEditor, { value: value, label: label, onChange: change, onSave: onSave, onCancel: onCancel });
+}
 /**
  * Queue strip: one item renders directly; multiple items default to a
  * collapsible count header; an empty queue renders nothing. Local queued submissions
@@ -78,18 +83,14 @@ export function QueueDock({ useSession, useProjection, updateQueue, notify, load
     const [busy, setBusy] = useState(null);
     const [collapsed, setCollapsed] = useState(true);
     const listId = useId();
+    const cancelEdit = useCallback(() => { setEditing(null); }, []);
     useEffect(() => {
         if (rowCount === 0 && !collapsed)
             setCollapsed(true);
         if (editing !== null && (!queueMutable || !queue.some(row => row.id === editing.id)))
             setEditing(null);
     }, [collapsed, editing, queue, queueMutable, rowCount]);
-    if (rowCount === 0)
-        return null;
-    const interactionActive = queueMutable && (editing !== null || busy !== null);
-    const expanded = !collapsed || interactionActive;
-    const listVisible = rowCount === 1 || expanded;
-    const applyAction = async (itemId, action, failure) => {
+    const applyAction = useCallback(async (itemId, action, failure) => {
         setBusy(itemId);
         try {
             await updateQueue(itemId, action);
@@ -102,18 +103,25 @@ export function QueueDock({ useSession, useProjection, updateQueue, notify, load
         finally {
             setBusy(current => current === itemId ? null : current);
         }
-    };
-    const saveEdit = async () => {
+    }, [notify, updateQueue]);
+    const saveEdit = useCallback(async () => {
         if (editing === null || editing.text.trim() === '')
             return;
         if (await applyAction(editing.id, { kind: 'edit', content: [{ type: 'text', text: editing.text }] }, t('queue.editFailed')))
             setEditing(null);
-    };
+    }, [applyAction, editing, t]);
+    // Control clicks discard the reply, so the click handler itself returns nothing.
+    const commitEdit = useCallback(() => { void saveEdit(); }, [saveEdit]);
+    if (rowCount === 0)
+        return null;
+    const interactionActive = queueMutable && (editing !== null || busy !== null);
+    const expanded = !collapsed || interactionActive;
+    const listVisible = rowCount === 1 || expanded;
     return (_jsx("div", { className: css.dock, "data-queue-dock": "", children: _jsxs("div", { className: css.panel, children: [rowCount > 1 && (_jsxs("button", { type: "button", className: css.header, "aria-controls": listId, "aria-expanded": expanded, disabled: interactionActive, onClick: () => { setCollapsed(value => !value); }, children: [_jsx("span", { className: css.lead, "aria-hidden": true, children: _jsx(IconQueueOutlineRegular, {}) }), _jsx("span", { className: css.count, children: t('queue.count', { n: rowCount }) }), !listVisible && pendingQueue.length > 0 && (_jsx("span", { className: css.status, role: "status", children: t('queue.sending') })), _jsx("span", { className: css.chevron, "aria-hidden": true, children: expanded ? _jsx(IconChevronDownOutlineRegular, {}) : _jsx(IconChevronUpOutlineRegular, {}) })] })), _jsxs("ul", { id: listId, className: css.list, hidden: !listVisible, children: [listVisible && queue.map((row) => {
                             const attachments = queueAttachments(row.content);
                             const text = textOf(row.content);
                             return (_jsxs("li", { className: css.row, children: [rowCount === 1 && _jsx("span", { className: css.lead, "aria-hidden": true, children: _jsx(IconQueueOutlineRegular, {}) }), editing?.id === row.id
-                                        ? (_jsx(InlineEditor, { value: editing.text, label: t('queue.edit'), onChange: (text) => { setEditing({ id: row.id, text }); }, onSave: () => { void saveEdit(); }, onCancel: () => { setEditing(null); } }))
+                                        ? (_jsx(QueueRowEditor, { rowId: row.id, value: editing.text, label: t('queue.edit'), setEditing: setEditing, onSave: commitEdit, onCancel: cancelEdit }))
                                         : (_jsxs(_Fragment, { children: [attachments.length > 0 && (_jsx("span", { className: css.attachments, children: attachments.map((item, index) => item.type === 'image'
                                                         ? (_jsx(QueueThumb, { attachment: item.attachment, loadImage: loadImage, label: t('queue.image') }, `${item.attachment.attachmentId}:${index}`))
                                                         : (_jsx(QueueFile, { attachment: item.attachment, label: t('queue.file', { name: item.attachment.name }) }, `${item.attachment.attachmentId}:${item.attachment.name}:${index}`))) })), _jsx("span", { className: css.preview, children: renderFactorySlot('conversation.user.text', {

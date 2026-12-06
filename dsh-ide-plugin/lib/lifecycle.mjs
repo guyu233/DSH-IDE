@@ -33,17 +33,18 @@ export function trackIde(pid) {
 	}
 }
 
+/**
+ * Remember a short-lived CLI/second-instance helper. Do NOT taskkill it —
+ * VS Code's claimInstance handoff exits on its own; force-killing mid-handoff
+ * flashes cascading windows and can wake Host pollers into a respawn loop.
+ */
 export function trackFocusPid(pid) {
 	if (typeof pid === 'number' && pid > 0) {
 		focusPids.add(pid)
-		trace(`lifecycle track focusPid=${pid}`)
-		// Auto-drop after the watch window; single-instance handoff exits quickly.
+		trace(`lifecycle track focusPid=${pid} (no-reap)`)
 		setTimeout(() => {
 			focusPids.delete(pid)
-			if (isProcessAlive(pid)) {
-				killIdeTree(pid, 'focus-reap')
-			}
-		}, 5000).unref?.()
+		}, 8000).unref?.()
 	}
 }
 

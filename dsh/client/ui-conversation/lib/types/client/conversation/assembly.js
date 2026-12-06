@@ -24,6 +24,9 @@ class BoundConversation {
     following = false;
     /** Whether the assembler holds the window at `revision`; a failed fold leaves nothing to extend incrementally. */
     folded = false;
+    foldInherited = false;
+    /** Whether the last cut withheld rows; the Chat offers no older pages only then. */
+    inheritedHidden = false;
     disposeFeed = () => { };
     disposeRetained = () => { };
     /**
@@ -66,6 +69,15 @@ class BoundConversation {
     activate(target) {
         this.publishing(() => this.assembler.activateTarget(target));
     }
+    setInheritedHistoryFolded(folded) {
+        if (folded === this.foldInherited)
+            return;
+        this.foldInherited = folded;
+        if (this.following && this.folded)
+            this.replace(this.feed.getSnapshot());
+        if (this.snapshot.getSnapshot().inheritedHistoryFolded !== this.inheritedHidden)
+            this.snapshot.set(this.currentSnapshot());
+    }
     rebuild() {
         // A binding that does not follow holds no fold; following again rebuilds against the current registry.
         if (!this.following)
@@ -107,7 +119,7 @@ class BoundConversation {
     }
     /** Fold the whole current window against the current registry and publish it synchronously. */
     foldWindow() {
-        const window = this.feed.getSnapshot();
+        const window = this.cut(this.feed.getSnapshot());
         this.folded = false;
         this.cancelFrame();
         this.publishing(() => {
@@ -118,8 +130,18 @@ class BoundConversation {
         });
     }
     replace(window) {
+        const visible = this.cut(window);
         this.revision = window.revision;
-        this.publish(this.assembler.replaceWindow(window.entries, window.hasMore));
+        this.publish(this.assembler.replaceWindow(visible.entries, visible.hasMore));
+    }
+    /** The window the assembler folds: with the fold on, rows before the latest loaded inherited marker leave it as older history. */
+    cut(window) {
+        const marker = this.foldInherited
+            ? window.entries.findLast(entry => entry.event.type === 'session/end-seed' && entry.event.data.inherited === true)?.event.seq
+            : undefined;
+        const entries = marker === undefined ? window.entries : window.entries.filter(entry => entry.event.seq >= marker);
+        this.inheritedHidden = entries.length < window.entries.length;
+        return { entries, hasMore: window.hasMore || this.inheritedHidden, revision: window.revision };
     }
     accept(window) {
         if (!this.folded) {
@@ -203,6 +225,7 @@ class BoundConversation {
         return {
             views: this.viewStore,
             activeTargets: this.assembler.activityTargets(),
+            inheritedHistoryFolded: this.inheritedHidden,
         };
     }
 }

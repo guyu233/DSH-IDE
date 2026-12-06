@@ -40,6 +40,10 @@ function renderDiffRow(row, index, tokens) {
 function renderLine(line, index) {
     return (_jsxs(Fragment, { children: [index > 0 && '\n', _jsx("span", { className: "line", children: line.map((span, spanIndex) => _jsx("span", { style: span.style, children: span.text }, spanIndex)) })] }, index));
 }
+/** Header banner for a block that has no owner toolbar: the language label and the copy action. */
+function CodeBanner({ lang, copied, copyLabel, copiedLabel, onCopy }) {
+    return (_jsxs("div", { className: css.banner, "data-code-block-banner": true, children: [_jsx("div", { className: css.infostring, "data-text-interaction-exclude": "", children: lang ?? '' }), _jsx("div", { className: css.action, children: _jsx("button", { type: "button", className: css.copyButton, onClick: onCopy, children: copied ? copiedLabel : copyLabel }) })] }));
+}
 export function CodeBlock({ code, lang, diff, streaming, className, contentRef, lineNumbers = false, showHeader = true, copyLabel, copiedLabel, toolbarLabels, wrap, }) {
     const trimmed = code.endsWith('\n') ? code.slice(0, -1) : code;
     const diffRows = useMemo(() => ((diff ?? isDiffFenceLanguage(lang)) ? parseDiffFence(trimmed) : undefined), [trimmed, lang, diff]);
@@ -136,6 +140,9 @@ export function CodeBlock({ code, lang, diff, streaming, className, contentRef, 
             window.setTimeout(() => { setCopied(false); }, 1000);
         });
     }, [copied, trimmed]);
+    const toggleWrapped = useCallback(() => { setWrapped(value => !value); }, []);
+    // An owner-supplied `wrap` hides the toggle, so the toolbar only offers it when this block owns the state.
+    const wrapToggle = wrap === undefined ? toggleWrapped : undefined;
     // shiki's HTML output is a static span tree it generated from `code` (no
     // user HTML passes through), the sanctioned innerHTML consumption path per
     // shiki's own docs.
@@ -148,6 +155,6 @@ export function CodeBlock({ code, lang, diff, streaming, className, contentRef, 
                 : (_jsx("div", { dangerouslySetInnerHTML: { __html: html } }));
     return (_jsxs("div", { ref: rootRef, className: clsx(css.block, 'md-code-block', lineNumbers && css.numbered, diffRows !== undefined && !lineNumbers && css.diffFence, toolbarLabels !== undefined && css.card, className), "data-line-numbers": lineNumbers || undefined, "data-code-wrap": toolbarLabels === undefined ? undefined : wrapped, style: sourceLines === undefined ? undefined : {
             '--dsl-code-block-line-number-width': `${Math.max(2, String(sourceLines.length).length)}ch`,
-        }, children: [showHeader && _jsx("div", { className: css.bannerWrap, children: toolbarLabels !== undefined ? _jsx(CodeToolbar, { lang: lang, labels: toolbarLabels, copyLabel: copyLabel, copiedLabel: copiedLabel, copied: copied, wrapped: wrapped, onCopy: onCopy, onWrap: wrap === undefined ? () => { setWrapped(value => !value); } : undefined }) : _jsxs("div", { className: css.banner, "data-code-block-banner": true, children: [_jsx("div", { className: css.infostring, "data-text-interaction-exclude": "", children: lang ?? '' }), _jsx("div", { className: css.action, children: _jsx("button", { type: "button", className: css.copyButton, onClick: onCopy, children: copied ? copiedLabel : copyLabel }) })] }) }), _jsx("div", { ref: contentRef, className: css.content, "data-code-block-content": true, children: body })] }));
+        }, children: [showHeader && _jsx("div", { className: css.bannerWrap, children: toolbarLabels !== undefined ? _jsx(CodeToolbar, { lang: lang, labels: toolbarLabels, copyLabel: copyLabel, copiedLabel: copiedLabel, copied: copied, wrapped: wrapped, onCopy: onCopy, onWrap: wrapToggle }) : _jsx(CodeBanner, { lang: lang, copied: copied, copyLabel: copyLabel, copiedLabel: copiedLabel, onCopy: onCopy }) }), _jsx("div", { ref: contentRef, className: css.content, "data-code-block-content": true, children: body })] }));
 }
 //# sourceMappingURL=CodeBlock.js.map

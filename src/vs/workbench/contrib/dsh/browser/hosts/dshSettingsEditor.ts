@@ -125,13 +125,7 @@ export class DshSettingsEditor extends EditorPane {
 
 		store.add(this.dshSurfaceService.onDidChangeState(() => this.tryOpenAndAdopt()));
 		store.add(this.dshSurfaceService.onDidChangeBlocks(() => this.tryOpenAndAdopt()));
-
-		const observer = new MutationObserver(() => this.tryAdoptExisting());
-		observer.observe(document.body, { childList: true, subtree: true });
-		store.add({ dispose: () => observer.disconnect() });
-
-		const interval = setInterval(() => this.tryOpenAndAdopt(), 400);
-		store.add({ dispose: () => clearInterval(interval) });
+		// No body MutationObserver / interval — surface block events own adoption.
 
 		this.tryOpenAndAdopt();
 	}
@@ -208,15 +202,19 @@ export class DshSettingsEditor extends EditorPane {
 		const store = new DisposableStore();
 		this.portalWatch.value = store;
 
-		const observer = new MutationObserver(() => {
+		const closeIfGone = () => {
 			if (!root.isConnected || !findSettingsModal()) {
 				if (!this.closingFromEditor && this.group.activeEditor === this.input) {
 					void this.group.closeEditor(this.input!);
 				}
 			}
-		});
-		observer.observe(document.body, { childList: true, subtree: true });
+		};
+
+		// Observe the adopted portal only — not document.body.
+		const observer = new MutationObserver(closeIfGone);
+		observer.observe(root, { childList: true, subtree: true });
 		store.add({ dispose: () => observer.disconnect() });
+		store.add(this.dshSurfaceService.onDidChangeBlocks(closeIfGone));
 	}
 
 	private showPlaceholder(message: string): void {

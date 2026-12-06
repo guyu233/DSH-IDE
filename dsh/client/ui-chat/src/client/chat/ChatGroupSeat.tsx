@@ -187,19 +187,6 @@ export const ChatGroupSeat = memo(function ChatGroupSeat({ groupKey, useChatGrou
   const shownCap = !grouped ? false : open ? true : undefined
   const [closingCap, setClosingCap] = useState(shownCap ?? true)
   if (shownCap !== undefined && shownCap !== closingCap) setClosingCap(shownCap)
-  // A collapsed process group keeps its outer shell for the collapse
-  // transition, but keeping every member subtree mounted makes large historical
-  // sessions pay a full style/hit-test walk on every resize frame. Mount the
-  // members only while open (and during the short close transition).
-  const [renderMembers, setRenderMembers] = useState(!grouped || open)
-  useEffect(() => {
-    if (!grouped || open) {
-      setRenderMembers(true)
-      return
-    }
-    const timer = setTimeout(() => setRenderMembers(false), 220)
-    return () => { clearTimeout(timer) }
-  }, [grouped, open])
   if (members === undefined) return null
   const capped = grouped && (!deferCompletedTurns || (shownCap ?? closingCap))
   const classes = [css.body, !capped ? css.expandedBody : '',
@@ -217,7 +204,7 @@ export const ChatGroupSeat = memo(function ChatGroupSeat({ groupKey, useChatGrou
         data-scroll-up={edges.canScrollUp || undefined} data-scroll-down={edges.canScrollDown || undefined}
         {...events}>
         <div ref={contentRef} className={css.content} data-step-process-content data-chat-flow="">
-          {renderMembers ? <GroupMembers {...props} members={members} /> : null}
+          <GroupMembers {...props} members={members} />
         </div>
       </div>
     </div>

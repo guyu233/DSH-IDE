@@ -4,13 +4,16 @@
  *
  * Usage: node scripts/build-compose-shell.mjs
  */
-import * as esbuild from 'esbuild';
+import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '..');
+// Single toolchain: reuse build/ esbuild (no second root install path).
+const require = createRequire(join(root, 'build', 'package.json'));
+const esbuild = require('esbuild');
 const pkg = join(root, 'dsh', 'client', 'compose-shell');
 const entry = join(pkg, 'src', 'client', 'index.ts');
 const outDir = join(pkg, 'lib');

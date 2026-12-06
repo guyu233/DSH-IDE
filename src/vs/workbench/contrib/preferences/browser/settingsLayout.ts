@@ -188,7 +188,6 @@ export const tocData: ITOCEntry<string> = {
 						'chat.agent.*',
 						'chat.checkpoints.*',
 						'chat.editRequests',
-						'chat.requestQueuing.*',
 						'chat.undoRequests.*',
 						'chat.customAgentInSubagent.*',
 						'chat.editing.autoAcceptDelay',
@@ -204,17 +203,12 @@ export const tocData: ITOCEntry<string> = {
 						'chat.fontFamily',
 						'chat.fontSize',
 						'chat.math.*',
-						'chat.agentsControl.*',
 						'chat.alternativeToolAction.*',
 						'chat.codeBlock.*',
 						'chat.editing.explainChanges.enabled',
 						'chat.editorAssociations',
-						'chat.extensionUnification.*',
 						'chat.inlineReferences.*',
 						'chat.notifyWindow*',
-						'chat.statusWidget.*',
-						'chat.tips.*',
-						'chat.unifiedAgentsBar.*',
 						'accessibility.signals.chatUserActionRequired',
 						'accessibility.signals.chatResponseReceived'
 					]
@@ -226,7 +220,6 @@ export const tocData: ITOCEntry<string> = {
 						'chat.agentSessionProjection.*',
 						'chat.sessions.*',
 						'chat.viewProgressBadge.*',
-						'chat.viewSessions.*',
 						'chat.restoreLastPanelSession',
 						'chat.exitAfterDelegation',
 						'chat.repoInfo.*'

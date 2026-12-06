@@ -14,7 +14,7 @@ export const enum DshSurfaceStatus {
 	Booting = 'booting',
 	/** The client owns the container. */
 	Ready = 'ready',
-	/** The door could not be reached; `message` is user-facing. */
+	/** Hard boot failure (no shell assets). Door/mux outages stay Ready + status-bar chrome. */
 	Error = 'error',
 }
 
@@ -31,6 +31,9 @@ export const DSH_SIDEBAR_SLOT = 'sidebar';
 
 /** Conversation column (`main`); Chat ViewPane host. */
 export const DSH_MAIN_SLOT = 'main';
+
+/** Official DSH right panel (`rightbar`); editor-tab CanvasHost. */
+export const DSH_RIGHTBAR_SLOT = 'rightbar';
 
 /** Mark on an IDE host that currently parents an adopted document portal. */
 export const DSH_PORTAL_ADOPTED_ATTR = 'data-dsh-portal-adopted';
@@ -70,21 +73,41 @@ export interface IDshSurfaceService {
 	getBlock(slot: string): HTMLElement | undefined;
 
 	/**
-	 * Register the conversation ViewPane canvas. ComposeShell portals `main` here.
+	 * The window-level conversation canvas node. It outlives every ViewPane:
+	 * panes re-parent this same node, so compose-shell's portal keeps its
+	 * container and the DSH subtree is never remounted.
 	 */
-	mountMainCanvas(container: HTMLElement): void;
+	getMainCanvas(): HTMLElement;
 
-	/** Clear conversation canvas registration (React tree may stay alive). */
-	unmountMainCanvas(container?: HTMLElement): void;
+	/** The window-level left session-sidebar canvas (AuxBar ViewPane). */
+	getSidebarCanvas(): HTMLElement;
+
+	/** The window-level rightbar canvas (editor tab). */
+	getRightbarCanvas(): HTMLElement;
 
 	/**
-	 * Register the sidebar ViewPane canvas. ComposeShell portals `sidebar` here.
+	 * Register the conversation canvas with the compose-shell bridge. Repeated
+	 * calls with the same node are no-ops.
 	 */
-	mountSidebarCanvas(container: HTMLElement): void;
+	mountMainCanvas(canvas: HTMLElement): void;
 
-	/** Clear sidebar canvas registration. */
-	unmountSidebarCanvas(container?: HTMLElement): void;
+	/**
+	 * Move the conversation canvas out of a disposed pane into surface parking.
+	 * Registration and the React subtree stay alive for the next pane.
+	 */
+	parkMainCanvas(): void;
 
+	/** Register the left session-sidebar canvas with the compose-shell bridge. */
+	mountSidebarCanvas(canvas: HTMLElement): void;
+
+	/** Move the left session-sidebar canvas out of a disposed pane into surface parking. */
+	parkSidebarCanvas(): void;
+
+	/** Register the rightbar canvas with the compose-shell bridge. */
+	mountRightbarCanvas(canvas: HTMLElement): void;
+
+	/** Move the rightbar canvas out of a disposed editor into surface parking. */
+	parkRightbarCanvas(): void;
 	/**
 	 * Find a Host `[data-document-portal]` matching `filter`
 	 * (e.g. settings modal).

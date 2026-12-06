@@ -1,6 +1,6 @@
 import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
 /** File navigation feedback belongs to the individual inline reference that requested it. */
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Button, Modal, ReferenceChip, UserTextRun } from '@deepseek-ai/dsh-client-ui-primitives/client';
 /**
  * Render a file chip once the Host confirms its path exists, and contain synchronous navigation failures without hiding the reference.
@@ -12,10 +12,8 @@ export function FileReference({ node, raw, interactive, openFile, resolveFilePat
     const [failedPath, setFailedPath] = useState(null);
     const { path, label } = node.data;
     const presence = usePathPresence(path);
-    if (presence !== 'present')
-        return _jsx(UserTextRun, { text: raw });
-    const close = () => { setFailedPath(null); };
-    const open = () => {
+    const close = useCallback(() => { setFailedPath(null); }, []);
+    const open = useCallback(() => {
         try {
             openFile(path);
         }
@@ -24,7 +22,9 @@ export function FileReference({ node, raw, interactive, openFile, resolveFilePat
             return;
         }
         setFailedPath(null);
-    };
+    }, [openFile, path]);
+    if (presence !== 'present')
+        return _jsx(UserTextRun, { text: raw });
     return _jsxs(_Fragment, { children: [_jsx(ReferenceChip, { appearance: "file", label: label, title: raw, contextMenuProps: getTriggerProps(interactive ? () => ({ kind: 'file', value: { sessionId, path: resolveFilePath(path) } }) : undefined), ...interactive ? { onActivate: open } : {} }), interactive && failedPath === path && _jsx(Modal, { open: true, onClose: close, closeLabel: t('fileOpen.close'), title: t('fileOpen.title'), description: t('fileOpen.failed', { path }), footer: _jsxs(_Fragment, { children: [_jsx(Button, { variant: "outline", onClick: close, children: t('fileOpen.close') }), _jsx(Button, { variant: "primary", onClick: open, children: t('fileOpen.retry') })] }) })] });
 }
 /**

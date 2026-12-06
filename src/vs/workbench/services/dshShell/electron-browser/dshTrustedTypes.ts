@@ -8,6 +8,11 @@ export interface IDshShellAttachment {
 	dispose(): void;
 	/** Present when the official native shell chrome was created for this boot. */
 	readonly chrome?: import('./dshShellChrome.js').IDshShellChrome;
+	/**
+	 * True when bootstrap/shell scripts were torn down after a hard load failure.
+	 * Soft style failures leave this false so compose can still portal.
+	 */
+	readonly bootFailed?: boolean;
 }
 
 /** The workbench CSP allows `require-trusted-types-for 'script'`; policy name is whitelisted. */

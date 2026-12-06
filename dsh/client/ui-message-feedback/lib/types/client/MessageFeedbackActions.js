@@ -22,7 +22,6 @@ export function MessageFeedbackActions(props) {
 }
 function FeedbackRatingButtons({ messageId, ensure, current, retract, openDialog, useFeedback, t, }) {
     const item = useFeedback(view => view.items.get(messageId));
-    const loadFailed = useFeedback(view => view.status === 'error');
     const rating = item?.rating;
     const [pending, setPending] = useState(false);
     // A rating or load failure surfaces beside the rating buttons.
@@ -68,6 +67,6 @@ function FeedbackRatingButtons({ messageId, ensure, current, retract, openDialog
     const onDislike = useCallback(() => { choose('negative'); }, [choose]);
     const likeLabel = rating === 'positive' ? t('action.likeActive') : t('action.like');
     const dislikeLabel = rating === 'negative' ? t('action.dislikeActive') : t('action.dislike');
-    return (_jsxs(_Fragment, { children: [_jsx(Tooltip, { label: likeLabel, side: "bottom", children: _jsx("button", { type: "button", className: css.action, "aria-label": likeLabel, "aria-pressed": rating === 'positive', "data-active": rating === 'positive' || undefined, disabled: pending, onFocus: seed, onPointerEnter: seed, onClick: onLike, children: rating === 'positive' ? _jsx(IconLikeFillRegular, {}) : _jsx(IconLikeOutlineRegular, {}) }) }), _jsx(Tooltip, { label: dislikeLabel, side: "bottom", children: _jsx("button", { type: "button", className: css.action, "aria-label": dislikeLabel, "aria-pressed": rating === 'negative', "data-active": rating === 'negative' || undefined, disabled: pending, onFocus: seed, onPointerEnter: seed, onClick: onDislike, children: rating === 'negative' ? _jsx(IconDislikeFillRegular, {}) : _jsx(IconDislikeOutlineRegular, {}) }) }), failure === null && loadFailed && (_jsx("span", { className: css.failure, role: "status", children: t('error.load') })), failure !== null && _jsx("span", { className: css.failure, role: "status", children: failure })] }));
+    return (_jsxs(_Fragment, { children: [_jsx(Tooltip, { label: likeLabel, side: "bottom", children: _jsx("button", { type: "button", className: css.action, "aria-label": likeLabel, "aria-pressed": rating === 'positive', "data-active": rating === 'positive' || undefined, disabled: pending, onFocus: seed, onPointerEnter: seed, onClick: onLike, children: rating === 'positive' ? _jsx(IconLikeFillRegular, {}) : _jsx(IconLikeOutlineRegular, {}) }) }), _jsx(Tooltip, { label: dislikeLabel, side: "bottom", children: _jsx("button", { type: "button", className: css.action, "aria-label": dislikeLabel, "aria-pressed": rating === 'negative', "data-active": rating === 'negative' || undefined, disabled: pending, onFocus: seed, onPointerEnter: seed, onClick: onDislike, children: rating === 'negative' ? _jsx(IconDislikeFillRegular, {}) : _jsx(IconDislikeOutlineRegular, {}) }) }), failure !== null && _jsx("span", { className: css.failure, role: "status", children: failure })] }));
 }
 //# sourceMappingURL=MessageFeedbackActions.js.map

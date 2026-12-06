@@ -10,6 +10,8 @@ export const zh = {
     'section.environment': '环境',
     'project.label': '工作目录',
     'project.actions': '工作目录操作',
+    'island.separator': '，',
+    'island.part': '{title} {count}',
 };
 /** English dictionary, key-identical to the Chinese source of truth. */
 export const en = {
@@ -20,6 +22,8 @@ export const en = {
     'section.environment': 'Environment',
     'project.label': 'Working folder',
     'project.actions': 'Working folder actions',
+    'island.separator': ', ',
+    'island.part': '{title} {count}',
 };
 /** Japanese dictionary. */
 export const ja = {
@@ -30,6 +34,8 @@ export const ja = {
     'section.environment': '環境',
     'project.label': '作業フォルダー',
     'project.actions': '作業フォルダーの操作',
+    'island.separator': '、',
+    'island.part': '{title} {count}',
 };
 /** Spanish dictionary. */
 export const es = {
@@ -40,6 +46,8 @@ export const es = {
     'section.environment': 'Entorno',
     'project.label': 'Carpeta de trabajo',
     'project.actions': 'Acciones de la carpeta de trabajo',
+    'island.separator': ', ',
+    'island.part': '{title} {count}',
 };
 /** French dictionary. */
 export const fr = {
@@ -50,6 +58,8 @@ export const fr = {
     'section.environment': 'Environnement',
     'project.label': 'Dossier de travail',
     'project.actions': 'Actions sur le dossier de travail',
+    'island.separator': ', ',
+    'island.part': '{title} {count}',
 };
 /** German dictionary. */
 export const de = {
@@ -60,6 +70,8 @@ export const de = {
     'section.environment': 'Umgebung',
     'project.label': 'Arbeitsordner',
     'project.actions': 'Aktionen für den Arbeitsordner',
+    'island.separator': ', ',
+    'island.part': '{title} {count}',
 };
 /** Russian dictionary. */
 export const ru = {
@@ -70,6 +82,8 @@ export const ru = {
     'section.environment': 'Среда',
     'project.label': 'Рабочая папка',
     'project.actions': 'Действия с рабочей папкой',
+    'island.separator': ', ',
+    'island.part': '{title} {count}',
 };
 /** Brazilian Portuguese dictionary. */
 export const pt = {
@@ -80,5 +94,7 @@ export const pt = {
     'section.environment': 'Ambiente',
     'project.label': 'Pasta de trabalho',
     'project.actions': 'Ações da pasta de trabalho',
+    'island.separator': ', ',
+    'island.part': '{title} {count}',
 };
 //# sourceMappingURL=locales.js.map

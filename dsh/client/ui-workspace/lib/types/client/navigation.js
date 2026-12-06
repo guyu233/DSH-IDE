@@ -232,6 +232,13 @@ class UiWorkspaceService extends Service {
     async unarchiveSession(sessionId) {
         await this.workspaces.unarchiveSession(sessionId);
     }
+    async archiveAllSessions(workspaceId) {
+        const archived = await this.workspaces.archiveAllSessions(workspaceId);
+        const current = this.mainReference?.sessionId;
+        if (current !== undefined && archived.includes(current))
+            this.clearMain();
+        return archived;
+    }
     async pinSession(sessionId) {
         await this.workspaces.pinSession(sessionId);
         const { items, pinnedSessionIds, archivedSessionIds } = this.workspaces.list.getSnapshot();

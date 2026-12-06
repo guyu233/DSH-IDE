@@ -398,7 +398,7 @@ export function TrajectoryView({ useSession, useTrajectory, useDuration, watchTo
         : []))), [timelineTurns]);
     const allSubCallsCollapsed = collapsibleToolIds.length > 0
         && collapsibleToolIds.every(id => collapsedTools.has(id));
-    const toggleTurn = (turn) => {
+    const toggleTurn = useCallback((turn) => {
         setCollapsedTurns((current) => {
             const collapsed = new Set(current);
             if (collapsed.has(turn))
@@ -407,8 +407,8 @@ export function TrajectoryView({ useSession, useTrajectory, useDuration, watchTo
                 collapsed.add(turn);
             return collapsed;
         });
-    };
-    const toggleAllTurns = () => {
+    }, []);
+    const toggleAllTurns = useCallback(() => {
         setCollapsedTurns((current) => {
             const collapsed = new Set(current);
             if (allTurnsCollapsed) {
@@ -421,8 +421,8 @@ export function TrajectoryView({ useSession, useTrajectory, useDuration, watchTo
             }
             return collapsed;
         });
-    };
-    const toggleAssistant = (id) => {
+    }, [allTurnsCollapsed, collapsibleTurnIds]);
+    const toggleAssistant = useCallback((id) => {
         setCollapsedAssistants((current) => {
             const collapsed = new Set(current);
             if (collapsed.has(id))
@@ -431,8 +431,8 @@ export function TrajectoryView({ useSession, useTrajectory, useDuration, watchTo
                 collapsed.add(id);
             return collapsed;
         });
-    };
-    const toggleAllAssistants = () => {
+    }, []);
+    const toggleAllAssistants = useCallback(() => {
         setCollapsedAssistants((current) => {
             const collapsed = new Set(current);
             if (allAssistantsCollapsed) {
@@ -445,8 +445,8 @@ export function TrajectoryView({ useSession, useTrajectory, useDuration, watchTo
             }
             return collapsed;
         });
-    };
-    const toggleTool = (id) => {
+    }, [allAssistantsCollapsed, collapsibleAssistantIds]);
+    const toggleTool = useCallback((id) => {
         setCollapsedTools((current) => {
             const collapsed = new Set(current);
             if (collapsed.has(id))
@@ -455,8 +455,8 @@ export function TrajectoryView({ useSession, useTrajectory, useDuration, watchTo
                 collapsed.add(id);
             return collapsed;
         });
-    };
-    const toggleAllSubCalls = () => {
+    }, []);
+    const toggleAllSubCalls = useCallback(() => {
         setCollapsedTools((current) => {
             const collapsed = new Set(current);
             if (allSubCallsCollapsed) {
@@ -469,22 +469,25 @@ export function TrajectoryView({ useSession, useTrajectory, useDuration, watchTo
             }
             return collapsed;
         });
-    };
+    }, [allSubCallsCollapsed, collapsibleToolIds]);
+    const handleActualDurationChange = useCallback((next) => {
+        setActualDuration(next);
+        setTimelineSelection(null);
+    }, [setActualDuration]);
+    const handleActualTimeChange = useCallback((next) => {
+        setActualTime(next);
+        setTimelineSelection(null);
+    }, []);
+    const clearTimelineSelection = useCallback(() => { setTimelineSelection(null); }, []);
     const loadEarlierHistory = useCallback(async () => {
         if (!hasResidentOlderHistory && !await loadOlder())
             return false;
         setHistoryNodeLimit(limit => limit + HISTORY_PAGE_NODES);
         return true;
     }, [hasResidentOlderHistory, loadOlder]);
-    return (_jsxs("div", { className: css.root, "data-conversation-composer-overlay": "", children: [_jsx(TrajectoryToolbar, { actualDuration: actualDuration, onActualDurationChange: (nextActualDuration) => {
-                    setActualDuration(nextActualDuration);
-                    setTimelineSelection(null);
-                }, actualTime: actualTime, onActualTimeChange: (nextActualTime) => {
-                    setActualTime(nextActualTime);
-                    setTimelineSelection(null);
-                }, allTurnsCollapsed: allTurnsCollapsed, onToggleAllTurns: toggleAllTurns, allAssistantsCollapsed: allAssistantsCollapsed, onToggleAllAssistants: toggleAllAssistants, allSubCallsCollapsed: allSubCallsCollapsed, onToggleAllSubCalls: toggleAllSubCalls, searchQuery: searchQuery, onSearchQueryChange: setSearchQuery, t: t }), _jsx(TrajectoryTimeline, { t: t, turns: timelineTurns, mode: timelineMode, range: timelineRange, hasEarlierRecords: hasOlderHistory, onLoadEarlier: loadEarlierHistory, selectedIndex: selectedTimelineIndex, searchMatchIndexes: searchMatchIndexes, onRangeChange: handleTimelineRangeChange, onRecordSelect: handleTimelineRecordSelect, onRecordFocus: handleTimelineRecordFocus }), _jsx("div", { className: css.ledger, children: _jsx(TrajectoryTable, { t: t, watchToolResult: watchToolResult, stringWrapping: jsonStringWrapping === undefined ? undefined : {
+    return (_jsxs("div", { className: css.root, "data-conversation-composer-overlay": "", children: [_jsx(TrajectoryToolbar, { actualDuration: actualDuration, onActualDurationChange: handleActualDurationChange, actualTime: actualTime, onActualTimeChange: handleActualTimeChange, allTurnsCollapsed: allTurnsCollapsed, onToggleAllTurns: toggleAllTurns, allAssistantsCollapsed: allAssistantsCollapsed, onToggleAllAssistants: toggleAllAssistants, allSubCallsCollapsed: allSubCallsCollapsed, onToggleAllSubCalls: toggleAllSubCalls, searchQuery: searchQuery, onSearchQueryChange: setSearchQuery, t: t }), _jsx(TrajectoryTimeline, { t: t, turns: timelineTurns, mode: timelineMode, range: timelineRange, hasEarlierRecords: hasOlderHistory, onLoadEarlier: loadEarlierHistory, selectedIndex: selectedTimelineIndex, searchMatchIndexes: searchMatchIndexes, onRangeChange: handleTimelineRangeChange, onRecordSelect: handleTimelineRecordSelect, onRecordFocus: handleTimelineRecordFocus }), _jsx("div", { className: css.ledger, children: _jsx(TrajectoryTable, { t: t, watchToolResult: watchToolResult, stringWrapping: jsonStringWrapping === undefined ? undefined : {
                         ...jsonStringWrapping,
                         label: t('record.wrapLines'),
-                    }, renderSlot: renderSlot, loadImage: loadImage, requestNumbers: requestNumbers, turns: timelineTurns, streamingCells: streamingCells, timelineFocusIndexes: timelineFocusIndexes, searchMatchIndexes: searchMatchIndexes, onSelectedIndexChange: setSelectedTimelineIndex, onRecordSelect: handleRecordSelect, recordSelection: timelineRecordSelection, recordFocus: timelineRecordFocus, historyLoading: historyLoading, olderHistoryLoading: olderHistoryLoading, historyStartSeq: historyBaseSeq, hasOlderRecords: hasOlderHistory, onLoadOlder: loadEarlierHistory, onClearSelection: () => { setTimelineSelection(null); }, collapsedTurns: collapsedTurns, onToggleTurn: toggleTurn, collapsedAssistants: collapsedAssistants, onToggleAssistant: toggleAssistant, collapsedTools: collapsedTools, onToggleTool: toggleTool, inspectCallId: inspectCallId, inspectRequest: inspectRequestFocus, onInspectApplied: completeViewRequest }) })] }));
+                    }, renderSlot: renderSlot, loadImage: loadImage, requestNumbers: requestNumbers, turns: timelineTurns, streamingCells: streamingCells, timelineFocusIndexes: timelineFocusIndexes, searchMatchIndexes: searchMatchIndexes, onSelectedIndexChange: setSelectedTimelineIndex, onRecordSelect: handleRecordSelect, recordSelection: timelineRecordSelection, recordFocus: timelineRecordFocus, historyLoading: historyLoading, olderHistoryLoading: olderHistoryLoading, historyStartSeq: historyBaseSeq, hasOlderRecords: hasOlderHistory, onLoadOlder: loadEarlierHistory, onClearSelection: clearTimelineSelection, collapsedTurns: collapsedTurns, onToggleTurn: toggleTurn, collapsedAssistants: collapsedAssistants, onToggleAssistant: toggleAssistant, collapsedTools: collapsedTools, onToggleTool: toggleTool, inspectCallId: inspectCallId, inspectRequest: inspectRequestFocus, onInspectApplied: completeViewRequest }) })] }));
 }
 //# sourceMappingURL=TrajectoryView.js.map

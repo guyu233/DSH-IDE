@@ -136,7 +136,8 @@ function UserStyleBubble({ node, renderSlotChain, content, loadImage, renderFact
  * @returns the pending steering bubble.
  */
 export function PendingSteeringBubble({ content, loadImage, renderFactorySlot, t }) {
-    return (_jsx(UserStyleBubble, { node: UNDECORATED_ROW, renderSlotChain: NO_MESSAGE_SOURCE, content: content, renderFactorySlot: renderFactorySlot, loadImage: loadImage, pending: true, actions: text => (_jsx(MessageIconActions, { text: text, clock: "start", className: css.actions, t: t })) }));
+    const renderActions = useCallback((text) => (_jsx(MessageIconActions, { text: text, clock: "start", className: css.actions, t: t })), [t]);
+    return (_jsx(UserStyleBubble, { node: UNDECORATED_ROW, renderSlotChain: NO_MESSAGE_SOURCE, content: content, renderFactorySlot: renderFactorySlot, loadImage: loadImage, pending: true, actions: renderActions }));
 }
 /**
  * Render one local transcript or steering submission echo with the same
@@ -161,7 +162,8 @@ export function PendingSubmissionBubble({ submission, loadImage, renderFactorySl
             },
         }
         : { type: 'file', file: attachment.value }), [submission.attachments]);
-    return (_jsx(UserStyleBubble, { node: UNDECORATED_ROW, renderSlotChain: NO_MESSAGE_SOURCE, content: content, previewAttachments: previewAttachments, renderFactorySlot: renderFactorySlot, loadImage: loadImage, pending: submission.placement === 'steering', echo: true, actions: text => (_jsx(MessageIconActions, { text: text, time: submission.time, clock: "start", className: css.actions, t: t })) }));
+    const renderActions = useCallback((text) => (_jsx(MessageIconActions, { text: text, time: submission.time, clock: "start", className: css.actions, t: t })), [submission.time, t]);
+    return (_jsx(UserStyleBubble, { node: UNDECORATED_ROW, renderSlotChain: NO_MESSAGE_SOURCE, content: content, previewAttachments: previewAttachments, renderFactorySlot: renderFactorySlot, loadImage: loadImage, pending: submission.placement === 'steering', echo: true, actions: renderActions }));
 }
 /**
  * Official user and admitted-steering keyed Chat renderer.
@@ -170,9 +172,14 @@ export function PendingSubmissionBubble({ submission, loadImage, renderFactorySl
  * declared by the `user` registration alone, so a steering row renders the same
  * bubble without asking for it.
  */
-export const UserMessageNodeView = memo(function UserMessageNodeView({ node, renderFactorySlot, loadImage, renderSlotChain, t, }) {
+export const UserMessageNodeView = memo(function UserMessageNodeView({ node, renderFactorySlot, loadImage, renderSlotChain, renderSlot, t, }) {
     const data = node.data;
-    return (_jsx(UserStyleBubble, { node: node, renderSlotChain: renderSlotChain, content: data.content, interactive: true, renderFactorySlot: renderFactorySlot, loadImage: loadImage, batchStart: node.kind === 'steering' && node.data.batchStart === true, ...data.referenceLabels === undefined ? {} : { referenceLabels: data.referenceLabels }, ...data.skillNames === undefined ? {} : { skillNames: data.skillNames }, actions: text => (_jsx(MessageIconActions, { text: text, time: data.time, clock: "start", className: css.actions, t: t })) }));
+    // A steering row shares the renderer without the action list; a synthetic projection names no durable message.
+    const userActions = node.kind === 'user' && data.messageId !== undefined
+        ? renderSlot('conversation.chat.user-actions', { messageId: data.messageId })
+        : null;
+    const renderActions = useCallback((text) => (_jsx(MessageIconActions, { text: text, time: data.time, clock: "start", className: css.actions, extraActions: userActions, t: t })), [data.time, t, userActions]);
+    return (_jsx(UserStyleBubble, { node: node, renderSlotChain: renderSlotChain, content: data.content, interactive: true, renderFactorySlot: renderFactorySlot, loadImage: loadImage, batchStart: node.kind === 'steering' && node.data.batchStart === true, ...data.referenceLabels === undefined ? {} : { referenceLabels: data.referenceLabels }, ...data.skillNames === undefined ? {} : { skillNames: data.skillNames }, actions: renderActions }));
 });
 /** Injected-context keyed Chat renderer. */
 export const ContextMessageNodeView = memo(function ContextMessageNodeView({ node, t }) {
@@ -215,6 +222,7 @@ export const TurnMaxTokensNodeView = memo(function TurnMaxTokensNodeView({ t }) 
 /** Explicit unknown-surface keyed Chat renderer. */
 export const UnknownNodeView = memo(function UnknownNodeView({ node, t }) {
     const data = node.data;
-    return (_jsx("div", { className: css.contextRow, children: _jsx(JsonBlock, { label: t('message.unknownSurface', { type: data.type }), payload: data.data, truncatedLabel: total => t('json.truncated', { total }) }) }));
+    const truncatedLabel = useCallback((total) => t('json.truncated', { total }), [t]);
+    return (_jsx("div", { className: css.contextRow, children: _jsx(JsonBlock, { label: t('message.unknownSurface', { type: data.type }), payload: data.data, truncatedLabel: truncatedLabel }) }));
 });
 //# sourceMappingURL=MessageItem.js.map

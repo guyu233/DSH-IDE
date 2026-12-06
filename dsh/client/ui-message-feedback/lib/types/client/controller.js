@@ -33,6 +33,7 @@ export function describe(code) {
         case 'version-conflict': return 'feedback changed elsewhere';
         case 'note-blank': return 'a note must contain a non-whitespace character';
         case 'note-too-large': return 'the note is too long';
+        case 'session-unavailable': return 'this session could not be opened';
         default: return code;
     }
 }
@@ -49,6 +50,7 @@ function carrierFailure(error) {
  * control in that Session, so a single list read seeds them all.
  */
 export class MessageFeedbackController {
+    sessions;
     remote;
     sessionId;
     view = INITIAL_VIEW;
@@ -56,13 +58,31 @@ export class MessageFeedbackController {
     loadPromise = null;
     operationTail = Promise.resolve();
     disposed = false;
+    lifecycle = new AbortController();
     /**
-     * @param remote - the messageFeedback Remote namespace.
+     * @param sessions - the client sessions service, used only to retain this Session while a call is in flight;
+     *   `ctx.sessions` in the product.
+     * @param remote - the generated messageFeedback Remote namespace.
      * @param sessionId - Session owning every addressed assistant message.
      */
-    constructor(remote, sessionId) {
+    constructor(sessions, remote, sessionId) {
+        this.sessions = sessions;
         this.remote = remote;
         this.sessionId = sessionId;
+    }
+    /**
+     * Issue one Remote call under a retained reference to this Session: the
+     * shared opening settles first, then the call runs on the injected generated
+     * Remote. The reference is client-local; releasing it never owns or disposes
+     * a Host Agent.
+     */
+    async underReference(call) {
+        try {
+            return await this.sessions.using(this.sessionId, { source: 'messageFeedback', signal: this.lifecycle.signal }, async () => await call(this.remote));
+        }
+        catch (error) {
+            return { ok: false, error: { code: 'session-unavailable', message: error instanceof Error ? error.message : String(error) } };
+        }
     }
     /** Return the cached immutable view. */
     getSnapshot = () => this.view;
@@ -141,14 +161,14 @@ export class MessageFeedbackController {
     }
     /** Commit one put against the observed version and reconcile a conflict. */
     async putCommitted(messageId, rating, entry, observed) {
-        const carried = await this.remote.put({
+        const carried = await this.underReference(remote => remote.put({
             sessionId: this.sessionId,
             messageId,
             rating,
             ...(entry.text === undefined ? {} : { note: entry.text }),
             ...(entry.category === undefined ? {} : { category: entry.category }),
             ifVersion: observed?.version ?? null,
-        });
+        }));
         if (!carried.ok)
             return carrierFailure(carried.error);
         const result = carried.value;
@@ -162,11 +182,11 @@ export class MessageFeedbackController {
     }
     /** Commit one delete against the observed version and reconcile a conflict. */
     async deleteCommitted(messageId, observed) {
-        const carried = await this.remote.delete({
+        const carried = await this.underReference(remote => remote.delete({
             sessionId: this.sessionId,
             messageId,
             ifVersion: observed.version,
-        });
+        }));
         if (!carried.ok)
             return carrierFailure(carried.error);
         const result = carried.value;
@@ -174,31 +194,26 @@ export class MessageFeedbackController {
             this.commit(messageId, null);
             return OK;
         }
-        if (result.error.code === 'version-conflict')
-            this.commit(messageId, result.error.current);
+        this.commit(messageId, result.error.current);
         return fail(result.error.code);
     }
     /** Drop subscribers and refuse further work when the owning fiber unloads. */
     dispose() {
         this.disposed = true;
+        this.lifecycle.abort();
         this.listeners.clear();
     }
     /** Fetch the whole sidecar and publish it as the seeded view. */
     async load() {
-        const carried = await this.remote.list({ sessionId: this.sessionId });
+        const carried = await this.underReference(remote => remote.list({ sessionId: this.sessionId }));
         if (this.disposed)
             return OK;
         if (!carried.ok) {
             this.publish({ status: 'error', items: this.view.items, error: carried.error.message });
             return carrierFailure(carried.error);
         }
-        const result = carried.value;
-        if (!result.ok) {
-            this.publish({ status: 'error', items: this.view.items, error: describe(result.error.code) });
-            return fail(result.error.code);
-        }
         const items = new Map();
-        for (const item of result.value.items)
+        for (const item of carried.value.value.items)
             items.set(item.messageId, item);
         this.publish({ status: 'ready', items, error: null });
         return OK;

@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { Emitter } from '../../../base/common/event.js';
 
-import { DSH_DOOR, dshIdeAuthorization, type IDshEndpoint, type IDshEndpointInfo, type IDshHello, type IDshLaunchResult, type IDshStatus } from '../common/dshProtocol.js';
+import { DSH_DOOR, dshIdeAuthorization, type IDshEndpoint, type IDshEndpointInfo, type IDshHello, type IDshIdeCapabilityJob, type IDshIdeCapabilityResult, type IDshLaunchResult, type IDshStatus } from '../common/dshProtocol.js';
 
 const ENDPOINT_FILE = join(process.env['DSH_HOME'] ?? join(homedir(), '.dsh'), 'dsh-ide-endpoint.json');
 const REQUEST_TIMEOUT_MS = 60_000;
@@ -232,6 +232,75 @@ export class DshLink {
 		} catch (error) {
 			return { ok: false, error: error instanceof Error ? error.message : String(error) };
 		}
+	}
+
+	/**
+	 * Long-poll Host→IDE capability inbox. Returns null on empty timeout.
+	 * Caller should loop; tickets never leave this process.
+	 */
+	async pollCapability(timeoutMs = 25_000): Promise<IDshIdeCapabilityJob | null> {
+		const clamped = Math.min(Math.max(timeoutMs, 1_000), 55_000);
+		// Door wait + network slack so AbortSignal.timeout does not race the server.
+		const response = await this.fetchDoor(
+			`${DSH_DOOR.inbox}?timeoutMs=${clamped}`,
+			{ method: 'GET' },
+			clamped + 5_000,
+		);
+		if (response.status === 401) {
+			this.invalidateCache();
+			await this.hello(true);
+			const retry = await this.fetchDoor(
+				`${DSH_DOOR.inbox}?timeoutMs=${clamped}`,
+				{ method: 'GET' },
+				clamped + 5_000,
+			);
+			return this.unwrapInbox(retry);
+		}
+		return this.unwrapInbox(response);
+	}
+
+	/** Post a capability job result back to the Host tool waiter. */
+	async reportCapabilityResult(result: IDshIdeCapabilityResult): Promise<void> {
+		const response = await this.fetchDoor(DSH_DOOR.result, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify(result),
+		}, REQUEST_TIMEOUT_MS);
+		if (response.status === 401) {
+			this.invalidateCache();
+			await this.hello(true);
+			const retry = await this.fetchDoor(DSH_DOOR.result, {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify(result),
+			}, REQUEST_TIMEOUT_MS);
+			if (!retry.ok) {
+				const text = await retry.text().catch(() => '');
+				throw new Error(`dsh capability result failed (${retry.status}): ${text.slice(0, 200)}`);
+			}
+			return;
+		}
+		if (!response.ok) {
+			const text = await response.text().catch(() => '');
+			throw new Error(`dsh capability result failed (${response.status}): ${text.slice(0, 200)}`);
+		}
+	}
+
+	private async unwrapInbox(response: Response): Promise<IDshIdeCapabilityJob | null> {
+		const text = await response.text();
+		if (!response.ok) {
+			throw new Error(`dsh inbox failed (${response.status}): ${text.slice(0, 200)}`);
+		}
+		let parsed: { ok?: boolean; job?: IDshIdeCapabilityJob | null };
+		try {
+			parsed = JSON.parse(text) as { ok?: boolean; job?: IDshIdeCapabilityJob | null };
+		} catch {
+			throw new Error(`dsh inbox returned non-JSON: ${text.slice(0, 200)}`);
+		}
+		if (parsed.ok !== true) {
+			throw new Error(`dsh inbox rejected: ${text.slice(0, 200)}`);
+		}
+		return parsed.job ?? null;
 	}
 
 	/** Fetch a door path with the ticket; used by the boot proxy. */

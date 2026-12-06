@@ -15,7 +15,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
  * are slot entries with their own behavior, so this component threads no
  * action callbacks and hosts no action surface.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, } from 'react';
 import clsx from 'clsx';
 import { WorkspaceDialogs } from "./WorkspaceDialogs.js";
 import { AnimatedRows, HoverCardGroup, IconArchiveCheckOutlineRegular, IconArchiveOffOutlineRegular, IconArchiveOutlineRegular, IconChevronsUpDownOutlineRegular, IconClockOutlineRegular, IconCloseFillRegular, IconFlatListOutlineRegular, IconFolderCloseRegular, IconProjectAddOutlineRegular, IconQueueOutlineRegular, IconSearchOutlineRegular, IconSlidersTwoOutlineRegular, IconWorkspaceTreeOutlineRegular, Menu, Tooltip, } from '@deepseek-ai/dsh-client-ui-primitives/client';
@@ -114,7 +114,21 @@ function useNativeDragAcceptance(active) {
 /** Grouping, ordering, and archived-filter menu; own open state so it resets with the wide chrome. */
 function ViewOptionsMenu({ groupBy, orderBy, archivedFilter, onGroupPick, onOrderPick, onArchivedFilterPick, t }) {
     const [open, setOpen] = useState(false);
-    return (_jsx(Menu, { open: open, onClose: () => { setOpen(false); }, items: [
+    const closeOptions = useCallback(() => { setOpen(false); }, []);
+    const selectOption = useCallback((id) => {
+        if (id === 'workspace' || id === 'workspace-tree' || id === 'flat')
+            onGroupPick(id);
+        else if (id === 'manual' || id === 'updated')
+            onOrderPick(id);
+        else if (id === 'hide-archived')
+            onArchivedFilterPick('default');
+        else if (id === 'show-archived')
+            onArchivedFilterPick('show');
+        else if (id === 'only-archived')
+            onArchivedFilterPick('only');
+        setOpen(false);
+    }, [onArchivedFilterPick, onGroupPick, onOrderPick]);
+    return (_jsx(Menu, { open: open, onClose: closeOptions, items: [
             { type: 'label', id: 'group-by', text: t('groupBy.label') },
             { id: 'workspace', label: t('groupBy.workspace'), icon: _jsx(IconFolderCloseRegular, {}) },
             { id: 'workspace-tree', label: t('groupBy.workspaceTree'), icon: _jsx(IconWorkspaceTreeOutlineRegular, {}) },
@@ -132,19 +146,7 @@ function ViewOptionsMenu({ groupBy, orderBy, archivedFilter, onGroupPick, onOrde
             groupBy,
             orderBy,
             { default: 'hide-archived', show: 'show-archived', only: 'only-archived' }[archivedFilter],
-        ], onSelect: (id) => {
-            if (id === 'workspace' || id === 'workspace-tree' || id === 'flat')
-                onGroupPick(id);
-            else if (id === 'manual' || id === 'updated')
-                onOrderPick(id);
-            else if (id === 'hide-archived')
-                onArchivedFilterPick('default');
-            else if (id === 'show-archived')
-                onArchivedFilterPick('show');
-            else if (id === 'only-archived')
-                onArchivedFilterPick('only');
-            setOpen(false);
-        }, align: "end", dense: true, listClassName: css.viewOptionsMenu, 
+        ], onSelect: selectOption, align: "end", dense: true, listClassName: css.viewOptionsMenu, 
         // Portal: the section header clips overflow, so an in-place list would
         // be cut off at the header's bounds.
         portal: true, anchor: (_jsx(Tooltip, { label: t('viewOptions.label'), side: "bottom", delayMs: 500, portal: true, children: _jsx("button", { type: "button", className: clsx(css.iconButton, css.wide), "aria-label": t('viewOptions.label'), onClick: () => { setOpen(v => !v); }, children: _jsx(IconSlidersTwoOutlineRegular, {}) }) })) }));
@@ -180,6 +182,33 @@ function EmptySessions({ rowState, onLeaveArchivedOnly, t }) {
     const archivedOnly = rowState.archivedFilter === 'only';
     return (_jsxs("div", { className: css.emptyState, "data-row-key": "empty", children: [archivedOnly ? _jsx(IconArchiveOutlineRegular, { size: 24 }) : _jsx(IconQueueOutlineRegular, { size: 24 }), _jsx("div", { children: archivedOnly ? t('empty.noneArchived') : t('empty.none') }), archivedOnly && (_jsx("button", { type: "button", className: css.emptyAction, onClick: onLeaveArchivedOnly, children: t('empty.viewOthers') }))] }));
 }
+/**
+ * Whether one Workspace key sits inside a group root, following the nesting map.
+ * @param parents - parent Workspace of each key; an absent entry ends the chain.
+ * @param key - Workspace key to test.
+ * @param root - group key the chain must reach.
+ * @returns true when `key` is `root` or nested below it.
+ */
+function withinGroupOf(parents, key, root) {
+    for (let owner = key; owner !== undefined; owner = parents.get(owner)) {
+        if (owner === root)
+            return true;
+    }
+    return false;
+}
+/** One project row of the tree, bound to the group it expands and creates Sessions in. */
+function GroupProjectRow({ group, parents, dropWatermarks, setGroupExpanded, startSession, ...rest }) {
+    const toggle = useCallback(() => {
+        if (group.expanded)
+            dropWatermarks(key => withinGroupOf(parents, key, group.key));
+        setGroupExpanded(group.key, !group.expanded);
+    }, [dropWatermarks, group.expanded, group.key, parents, setGroupExpanded]);
+    const create = useCallback((workspaceId) => {
+        setGroupExpanded(group.key, true);
+        startSession(workspaceId);
+    }, [group.key, setGroupExpanded, startSession]);
+    return _jsx(ProjectRowItem, { ...rest, group: group, onToggle: toggle, onCreate: create });
+}
 /** The scrolling session tree; unmounting drops the sessions subscription and the session watermarks. */
 function SessionTree({ list, useSessionStatus, startSession, open, workspaces, ungroupedSessionIds, rowState, onLeaveArchivedOnly, workspaceReady, animationResetKey, usePanelInfo, useSessionAccess, useWorkspaceAccess, onSessionRenameRequest, renderSlot, renderFactorySlot, useContextMenuOpener, useContextMenu, insertWorkspaceBefore, nestWorkspaces, groupExpansion, setGroupExpanded, setSessionOrder, home, t, revealSessionId, onSessionRevealed, shortcuts, }) {
     const panelActive = usePanelInfo(info => info.activePanelId !== null);
@@ -190,6 +219,7 @@ function SessionTree({ list, useSessionStatus, startSession, open, workspaces, u
     const revealGroup = revealSessionId === undefined || !workspaceReady
         ? undefined
         : owningGroupKey(workspaces, revealSessionId);
+    const revealSession = useCallback((node) => { onSessionRevealed(node.id); }, [onSessionRevealed]);
     // Per-group raised watermarks; an absent key means the base watermark.
     const [storedWatermarks, setStoredWatermarks] = useState({});
     // Advances on user-driven watermark changes so AnimatedRows settles them; automatic raises animate.
@@ -257,19 +287,12 @@ function SessionTree({ list, useSessionStatus, startSession, open, workspaces, u
     // Raising during render keeps the watermark monotonic without committing a lower frame first.
     if (sessionWatermarks !== storedWatermarks)
         setStoredWatermarks(marks => raiseWatermarks(marks, requiredWatermarks));
-    const dropWatermarks = (drop) => {
+    const dropWatermarks = useCallback((drop) => {
         if (!Object.keys(storedWatermarks).some(drop))
             return;
         setStoredWatermarks(marks => Object.fromEntries(Object.entries(marks).filter(([key]) => !drop(key))));
         setWatermarkMotionKey(key => key + 1);
-    };
-    const withinGroup = (key, root) => {
-        for (let owner = key; owner !== undefined; owner = parents.get(owner)) {
-            if (owner === root)
-                return true;
-        }
-        return false;
-    };
+    }, [storedWatermarks]);
     const now = Date.now();
     const commitSessionDrag = (activeDrag, over) => {
         if (sessionDropCommitted.current)
@@ -411,14 +434,7 @@ function SessionTree({ list, useSessionStatus, startSession, open, workspaces, u
                     else {
                         dropWorkspace(workspaceGroupHalf(e));
                     }
-                }, children: [_jsx(ProjectRowItem, { newShortcut: shortcuts.find(row => row.id === 'session.new'), group: group, renderFactorySlot: renderFactorySlot, useContextMenu: useContextMenu, useContextMenuOpener: useContextMenuOpener, useWorkspaceAccess: useWorkspaceAccess, containsCurrentDescendant: currentAncestors.has(group.key), home: home, t: t, onToggle: () => {
-                        if (group.expanded)
-                            dropWatermarks(key => withinGroup(key, group.key));
-                        setGroupExpanded(group.key, !group.expanded);
-                    }, onCreate: (workspaceId) => {
-                        setGroupExpanded(group.key, true);
-                        startSession(workspaceId);
-                    }, drag: workspaceDragProps }), childRows.length > 0 && (_jsx("div", { role: "group", children: childRows })), sessions.map((node) => {
+                }, children: [_jsx(GroupProjectRow, { newShortcut: shortcuts.find(row => row.id === 'session.new'), group: group, renderFactorySlot: renderFactorySlot, useContextMenu: useContextMenu, useContextMenuOpener: useContextMenuOpener, useWorkspaceAccess: useWorkspaceAccess, containsCurrentDescendant: currentAncestors.has(group.key), home: home, t: t, parents: parents, dropWatermarks: dropWatermarks, setGroupExpanded: setGroupExpanded, startSession: startSession, drag: workspaceDragProps }), childRows.length > 0 && (_jsx("div", { role: "group", children: childRows })), sessions.map((node) => {
                     // Session drag never leaves its browser-local account, and pinned
                     // rows reorder only within their leading pinned block.
                     const sameGroupDrag = drag !== null && drag.accountKey === group.key;
@@ -451,9 +467,7 @@ function SessionTree({ list, useSessionStatus, startSession, open, workspaces, u
                             sessionDropCommitted.current = false;
                         },
                     };
-                    return (_jsx(SessionNodeItem, { node: node, currentId: current, now: now, onOpen: open, onRenameRequest: onSessionRenameRequest, renderSlot: renderSlot, renderFactorySlot: renderFactorySlot, useContextMenu: useContextMenu, useContextMenuOpener: useContextMenuOpener, onReveal: node.id === revealSessionId && group.key === revealGroup
-                            ? () => { onSessionRevealed(node.id); }
-                            : undefined, drag: dragProps, home: home, useSessionAccess: useSessionAccess, t: t }, node.id));
+                    return (_jsx(SessionNodeItem, { node: node, currentId: current, now: now, onOpen: open, onRenameRequest: onSessionRenameRequest, renderSlot: renderSlot, renderFactorySlot: renderFactorySlot, useContextMenu: useContextMenu, useContextMenuOpener: useContextMenuOpener, onReveal: node.id === revealSessionId && group.key === revealGroup ? revealSession : undefined, drag: dragProps, home: home, useSessionAccess: useSessionAccess, t: t }, node.id));
                 }), collapsed.hiddenCount > 0 && (_jsx("button", { type: "button", className: css.sessionOverflowButton, "data-row-key": `overflow:${group.key}`, "aria-expanded": sessionsExpanded, onClick: () => {
                         if (sessionsExpanded) {
                             dropWatermarks(key => key === group.key);
@@ -473,6 +487,7 @@ function SessionTree({ list, useSessionStatus, startSession, open, workspaces, u
 }
 /** The flat "In one list" body: every session is one draggable top-level row. */
 function FlatList({ list, sessionIds, rowState, onLeaveArchivedOnly, useSessionStatus, useSessionAccess, open, onSessionRenameRequest, usePanelInfo, setSessionOrder, workspaceReady, animationResetKey, revealSessionId, onSessionRevealed, renderSlot, renderFactorySlot, useContextMenuOpener, useContextMenu, home, t, }) {
+    const revealSession = useCallback((node) => { onSessionRevealed(node.id); }, [onSessionRevealed]);
     const panelActive = usePanelInfo(info => info.activePanelId !== null);
     const statuses = useSessionStatus(s => s);
     const rows = useMemo(() => deriveFlat(list, sessionIds, rowState, statuses), [list, sessionIds, rowState, statuses]);
@@ -495,9 +510,7 @@ function FlatList({ list, sessionIds, rowState, onLeaveArchivedOnly, useSessionS
     return (_jsx(HoverCardGroup, { className: clsx(css.treeBody, css.wide), children: _jsxs(AnimatedRows, { className: clsx(css.list, css.flatList), role: "tree", label: t('section.sessions'), rowKeys: rows.length === 0 ? ['empty'] : rows.map(row => `session:${row.id}`), ready: list.phase === 'ready' && workspaceReady && drag === null, resetKey: animationResetKey, children: [rows.length === 0 && (_jsx(EmptySessions, { rowState: rowState, onLeaveArchivedOnly: onLeaveArchivedOnly, t: t })), rows.map((node) => {
                     const active = drag !== null && drag.pinned === node.pinned;
                     const normalizeHalf = (half) => node.blank ? 'after' : half;
-                    return (_jsx(SessionNodeItem, { node: node, currentId: currentId, now: now, onOpen: open, onRenameRequest: onSessionRenameRequest, renderSlot: renderSlot, renderFactorySlot: renderFactorySlot, useContextMenu: useContextMenu, useContextMenuOpener: useContextMenuOpener, onReveal: node.id === revealSessionId
-                            ? () => { onSessionRevealed(node.id); }
-                            : undefined, useSessionAccess: useSessionAccess, drag: {
+                    return (_jsx(SessionNodeItem, { node: node, currentId: currentId, now: now, onOpen: open, onRenameRequest: onSessionRenameRequest, renderSlot: renderSlot, renderFactorySlot: renderFactorySlot, useContextMenu: useContextMenu, useContextMenuOpener: useContextMenuOpener, onReveal: node.id === revealSessionId ? revealSession : undefined, useSessionAccess: useSessionAccess, drag: {
                             start: () => {
                                 dropCommitted.current = false;
                                 setDrag({ accountKey: FLAT_SESSION_ORDER_KEY, sessionId: node.id, pinned: node.pinned, over: null });
@@ -564,20 +577,53 @@ export function WorkspaceBrowser({ wide, usePanelInfo, expandSidebar, useSection
     // Ordering remains live while the rail or search replaces the list body.
     const list = useSessions(state => state);
     const storedWorkspaces = useWorkspaces(state => state.items);
+    // DSH_IDE_SINGLE_WORKSPACE: folders[0] is window identity (sidebar scope /
+    // default cwd), not a filesystem jail — absolute @/read outside still works.
+    const [ideWorkspacePath, setIdeWorkspacePath] = useState(() => {
+        try {
+            const path = globalThis.__DSH_IDE__?.getWorkspace?.();
+            return typeof path === 'string' && path.length > 0 ? path : undefined;
+        }
+        catch {
+            return undefined;
+        }
+    });
+    useEffect(() => {
+        const sync = () => {
+            try {
+                const path = globalThis.__DSH_IDE__?.getWorkspace?.();
+                setIdeWorkspacePath(typeof path === 'string' && path.length > 0 ? path : undefined);
+            }
+            catch {
+                setIdeWorkspacePath(undefined);
+            }
+        };
+        sync();
+        window.addEventListener('dsh-ide:workspace', sync);
+        return () => window.removeEventListener('dsh-ide:workspace', sync);
+    }, []);
+    const ideScopedWorkspaces = useMemo(() => {
+        if (ideWorkspacePath === undefined)
+            return storedWorkspaces;
+        const norm = (p) => p.replace(/[\\/]+$/, '').toLowerCase();
+        const want = norm(ideWorkspacePath);
+        return storedWorkspaces.filter(workspace => norm(workspace.path) === want);
+    }, [storedWorkspaces, ideWorkspacePath]);
     // The resolved name, not `t`, is the memo dependency: the bound seat keeps
     // its identity across a language switch.
     const defaultWorkspaceName = t('workspace.defaultName');
-    const workspaces = useMemo(() => storedWorkspaces.map(workspace => ({
+    const workspaces = useMemo(() => ideScopedWorkspaces.map(workspace => ({
         ...workspace,
         title: workspaceDisplayTitle(workspace.title, defaultWorkspaceName),
-    })), [storedWorkspaces, defaultWorkspaceName]);
+    })), [ideScopedWorkspaces, defaultWorkspaceName]);
     const workspacePhase = useWorkspaces(state => state.phase);
     const workspaceStreamState = useWorkspaces(state => state.state);
     const archivedSessionIds = useWorkspaces(state => state.archivedSessionIds);
     const pinnedSessionIds = useWorkspaces(state => state.pinnedSessionIds);
     // Live occupancy of this surface's directory-flow hole (the same source the
     // flow reads): a composition without a picking affordance can add nothing.
-    const directoryFlowAvailable = useDirectoryFlow(occupied => occupied);
+    // IDE single-workspace mode hides "Add workspace" (change folder via IDE open).
+    const directoryFlowAvailable = useDirectoryFlow(occupied => occupied) && ideWorkspacePath === undefined;
     const groupBy = useStore(s => s.groupBy);
     const orderBy = useStore(s => s.orderBy);
     // Persisted view blobs written before the archived filter existed rehydrate
@@ -587,14 +633,14 @@ export function WorkspaceBrowser({ wide, usePanelInfo, expandSidebar, useSection
     const sessionOrderByAccount = useStore(s => s.sessionOrderByAccount);
     // Archived sessions are not openable: the row stays visible under the
     // filter but a click explains instead of navigating.
-    const guardedOpen = (sessionId) => {
+    const guardedOpen = useCallback((sessionId) => {
         if (archivedSessionIds.includes(sessionId)) {
             notifyArchivedNotOpenable();
             return;
         }
         open(sessionId);
-    };
-    const leaveArchivedOnly = () => { actions.setArchivedFilter('default'); };
+    }, [archivedSessionIds, notifyArchivedNotOpenable, open]);
+    const leaveArchivedOnly = useCallback(() => { actions.setArchivedFilter('default'); }, [actions]);
     const workspaceReady = workspacePhase === 'ready' && workspaceStreamState !== 'loading';
     const currentRowId = currentRowSessionId(list);
     const currentBlank = currentRowId !== undefined && list.byId[currentRowId]?.blank === true ? currentRowId : undefined;
@@ -682,9 +728,9 @@ export function WorkspaceBrowser({ wide, usePanelInfo, expandSidebar, useSection
         sessionOrderByAccount,
         workspaceReady,
     ]);
-    const saveSessionOrder = (accountKey, order) => {
+    const saveSessionOrder = useCallback((accountKey, order) => {
         actions.setSessionOrder(accountKey, order, activeSessionOrders);
-    };
+    }, [actions, activeSessionOrders]);
     // The query outlives the tree and the input (both wide-only) so collapsing
     // does not silently drop an in-progress filter.
     const [query, setQuery] = useState('');
@@ -705,10 +751,10 @@ export function WorkspaceBrowser({ wide, usePanelInfo, expandSidebar, useSection
     // Search gestures animate spacing; entering wide layout from the rail lands at its final geometry.
     if (!wide && searchSpacingMotionEnabled)
         setSearchSpacingMotionEnabled(false);
-    const changeSearchExpanded = (expanded) => {
+    const changeSearchExpanded = useCallback((expanded) => {
         setSearchSpacingMotionEnabled(wide);
         setSearchExpanded(expanded);
-    };
+    }, [wide]);
     const [revealSessionId, setRevealSessionId] = useState(undefined);
     const normalizedQuery = sanitizeSearchQuery(query).trim();
     const [remoteSearch, setRemoteSearch] = useState({
@@ -730,7 +776,7 @@ export function WorkspaceBrowser({ wide, usePanelInfo, expandSidebar, useSection
     const wsPickerOpen = shortcutState.addRequested;
     const wsPlusRef = useRef(null);
     const workspaceActionRequest = useWorkspaceActionRequest(value => value);
-    const openSearchResult = (sessionId) => {
+    const openSearchResult = useCallback((sessionId) => {
         if (archivedSessionIds.includes(sessionId)) {
             notifyArchivedNotOpenable();
             return;
@@ -739,10 +785,10 @@ export function WorkspaceBrowser({ wide, usePanelInfo, expandSidebar, useSection
         setQuery('');
         changeSearchExpanded(false);
         open(sessionId);
-    };
-    const acknowledgeSessionReveal = (sessionId) => {
+    }, [archivedSessionIds, changeSearchExpanded, notifyArchivedNotOpenable, open]);
+    const acknowledgeSessionReveal = useCallback((sessionId) => {
         setRevealSessionId(current => current === sessionId ? undefined : current);
-    };
+    }, []);
     useEffect(() => {
         if (normalizedQuery !== '')
             setRevealSessionId(undefined);
@@ -833,11 +879,20 @@ export function WorkspaceBrowser({ wide, usePanelInfo, expandSidebar, useSection
     }, [normalizedQuery, searchSessions]);
     // The search results' restore button; the row actions own the rest of the
     // Session verbs as slot entries.
-    const onSessionUnarchive = (sessionId) => {
+    const onSessionUnarchive = useCallback((sessionId) => {
         unarchiveSession(sessionId).catch((reason) => {
             console.warn('session unarchive rejected:', reason);
         });
-    };
+    }, [unarchiveSession]);
+    const pickOrder = useCallback((mode) => {
+        actions.setOrderBy(mode, activeSessionOrders);
+    }, [actions, activeSessionOrders]);
+    const renderDirectoryFlow = useCallback((owner) => renderSlot('sidebar.workspaces.directoryFlow', owner), [renderSlot]);
+    const pickWorkspace = useCallback((workspaceId) => {
+        closeAddWorkspace();
+        startSession(workspaceId, { clearPreviousDraft: false });
+    }, [closeAddWorkspace, startSession]);
+    const closePicker = useCallback(() => { closeAddWorkspace(); }, [closeAddWorkspace]);
     return (_jsxs("div", { className: clsx(css.root, !wide && css.rail), children: [_jsxs("div", { className: clsx(css.sectionHeader, wide && searchSpacingMotionEnabled && css.searchSpacingMotion), "data-sidebar-workspace-header": "", children: [wide && (_jsx("span", { className: clsx(css.sectionLabel, css.wide, searchExpanded && css.sectionLabelHidden), children: groupBy === 'flat' ? t('section.sessions') : t('section.workspaces') })), wide && (_jsx("div", { className: clsx(css.searchSlot, searchExpanded && css.searchSlotExpanded), children: _jsxs("div", { ref: searchRoot, className: clsx(css.search, searchExpanded && css.searchExpanded), onClick: () => {
                                 closeAddWorkspace();
                                 changeSearchExpanded(true);
@@ -853,12 +908,9 @@ export function WorkspaceBrowser({ wide, usePanelInfo, expandSidebar, useSection
                                         e.stopPropagation();
                                         setQuery('');
                                         changeSearchExpanded(false);
-                                    }, children: _jsx(IconCloseFillRegular, {}) }))] }) })), _jsxs("div", { className: clsx(css.headerActions, wide && searchExpanded && css.headerActionsHidden), children: [wide && (_jsx(ViewOptionsMenu, { groupBy: groupBy, orderBy: orderBy, archivedFilter: archivedFilter, onGroupPick: actions.setGroupBy, onOrderPick: (mode) => { actions.setOrderBy(mode, activeSessionOrders); }, onArchivedFilterPick: actions.setArchivedFilter, t: t })), directoryFlowAvailable && (_jsx(Tooltip, { label: t('workspace.add'), shortcutKeys: addShortcut?.keys, side: "bottom", delayMs: 500, portal: true, children: _jsx("button", { ref: wsPlusRef, type: "button", className: css.iconButton, "aria-label": t('workspace.add'), "aria-keyshortcuts": addShortcut?.aria, onClick: () => {
+                                    }, children: _jsx(IconCloseFillRegular, {}) }))] }) })), _jsxs("div", { className: clsx(css.headerActions, wide && searchExpanded && css.headerActionsHidden), children: [wide && (_jsx(ViewOptionsMenu, { groupBy: groupBy, orderBy: orderBy, archivedFilter: archivedFilter, onGroupPick: actions.setGroupBy, onOrderPick: pickOrder, onArchivedFilterPick: actions.setArchivedFilter, t: t })), directoryFlowAvailable && (_jsx(Tooltip, { label: t('workspace.add'), shortcutKeys: addShortcut?.keys, side: "bottom", delayMs: 500, portal: true, children: _jsx("button", { ref: wsPlusRef, type: "button", className: css.iconButton, "aria-label": t('workspace.add'), "aria-keyshortcuts": addShortcut?.aria, onClick: () => {
                                         requestAddWorkspace();
-                                    }, children: _jsx(IconProjectAddOutlineRegular, { size: wide ? 16 : 18 }) }) }))] }), _jsx(WorkspacePickFlow, { t: t, open: wsPickerOpen, anchorRef: wsPlusRef, useWorkspaces: useWorkspaces, createWorkspace: createWorkspace, useDirectoryFlow: useDirectoryFlow, renderDirectoryFlow: owner => renderSlot('sidebar.workspaces.directoryFlow', owner), addOnly: true, onBusyChange: setDirectoryBusy, side: "right", onPick: (workspaceId) => {
-                            closeAddWorkspace();
-                            startSession(workspaceId, { clearPreviousDraft: false });
-                        }, onClose: () => { closeAddWorkspace(); } })] }), !wide && _jsx("div", { className: css.search, children: _jsx(Tooltip, { label: t('search'), shortcutKeys: searchShortcut?.keys, portal: true, children: _jsx("button", { type: "button", className: css.searchButton, "aria-label": t('search.sessions.aria'), "aria-keyshortcuts": searchShortcut?.aria, onClick: () => {
+                                    }, children: _jsx(IconProjectAddOutlineRegular, { size: wide ? 16 : 18 }) }) }))] }), _jsx(WorkspacePickFlow, { t: t, open: wsPickerOpen, anchorRef: wsPlusRef, useWorkspaces: useWorkspaces, createWorkspace: createWorkspace, useDirectoryFlow: useDirectoryFlow, renderDirectoryFlow: renderDirectoryFlow, addOnly: true, onBusyChange: setDirectoryBusy, side: "right", onPick: pickWorkspace, onClose: closePicker })] }), !wide && _jsx("div", { className: css.search, children: _jsx(Tooltip, { label: t('search'), shortcutKeys: searchShortcut?.keys, portal: true, children: _jsx("button", { type: "button", className: css.searchButton, "aria-label": t('search.sessions.aria'), "aria-keyshortcuts": searchShortcut?.aria, onClick: () => {
                             requestSearch();
                         }, children: _jsx(IconSearchOutlineRegular, { size: 18 }) }) }) }), _jsx("div", { ref: wide ? bindScrollerRef : undefined, className: css.listArea, "data-sidebar-list-area": "", children: wide && (normalizedQuery !== ''
                     ? (_jsx(SearchResults, { usePanelInfo: usePanelInfo, useSessionAccess: useSessionAccess, useSessions: useSessions, useSessionStatus: useSessionStatus, open: openSearchResult, onUnarchive: onSessionUnarchive, workspaces: workspaces, archivedSessionIds: archivedSessionIds, archivedFilter: archivedFilter, query: normalizedQuery, remote: remoteSearch, resultLimit: searchResultLimit, t: t }))

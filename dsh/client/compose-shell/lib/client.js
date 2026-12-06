@@ -126,9 +126,6 @@ var LayoutController = class {
     this.hasMainPanel = hasMainPanel;
     this.panelInfo = panelInfo;
   }
-  panels;
-  hasMainPanel;
-  panelInfo;
   navigation = new AbortController();
   /** Select a global panel or return to the Conversation. */
   selectPanel(panelId) {
@@ -176,9 +173,34 @@ var FONT_FAMILY_VARIABLES = {
   code: "--dsh-font-family-code",
   terminal: "--dsh-font-family-terminal"
 };
+function ideThemeBridge() {
+  try {
+    const bridge = globalThis.__DSH_IDE_THEME__;
+    if (!bridge || typeof bridge.getRoots !== "function") return void 0;
+    return bridge;
+  } catch {
+    return void 0;
+  }
+}
+function ideThemeRoots() {
+  const roots = ideThemeBridge()?.getRoots?.();
+  if (!Array.isArray(roots) || roots.length === 0) return void 0;
+  return roots.filter((node) => node instanceof HTMLElement);
+}
+function resolvePaletteScheme(snapshot, ideMode) {
+  if (ideMode && snapshot.preference === "system") {
+    const scheme = ideThemeBridge()?.getColorScheme?.();
+    if (scheme === "light" || scheme === "dark") return scheme;
+  }
+  return snapshot.active.colorScheme;
+}
 var ThemePresenter = class {
   /** Token names this presenter wrote in the last apply (its retraction set). */
   appliedTokens = [];
+  /** Hosts that received the last apply (IDE roots or `[document.body]`). */
+  appliedHosts = [];
+  /** Whether the last apply used IDE theme roots (no body/html palette writes). */
+  appliedIdeMode = false;
   /** The single metadata node this presenter inserts and removes. */
   themeColorMeta;
   styleObserver;
@@ -197,59 +219,75 @@ var ThemePresenter = class {
     this.styleObserver.observe(document.head, { childList: true, subtree: true, characterData: true });
   }
   /**
-   * Project a snapshot onto the document: set root `color-scheme` and the body
-   * palette attribute from `active.colorScheme` (never the id — `system` is
-   * resolved upstream), publish the font sizes and font lists, then replace the
-   * previously applied token variables with `active.tokens`. Browser
-   * theme-color metadata follows the computed body background after those
-   * writes, so the rendered palette remains the color authority.
-   * @param snapshot - resolved theme snapshot from ctx.theme.
+   * Project a snapshot onto palette hosts. IDE bridge present → theme roots only.
+   * Otherwise Desktop: `documentElement` + `document.body`.
    */
   apply(snapshot) {
-    const scheme = snapshot.active.colorScheme;
-    document.documentElement.style.colorScheme = scheme;
-    document.documentElement.setAttribute(
-      THEME_SOURCE_ATTRIBUTE,
-      snapshot.preference === "system" ? "system" : scheme
-    );
-    const body = document.body;
-    if (scheme === "dark") body.setAttribute(DARK_ATTRIBUTE, "");
-    else body.removeAttribute(DARK_ATTRIBUTE);
-    for (const [role, name] of Object.entries(FONT_SIZE_VARIABLES)) {
-      body.style.setProperty(name, `${snapshot.fontSizes[role]}px`);
+    const ideRoots = ideThemeRoots();
+    const ideMode = ideRoots !== void 0 && ideRoots.length > 0;
+    const scheme = resolvePaletteScheme(snapshot, ideMode);
+    const source = snapshot.preference === "system" ? "system" : scheme;
+    const hosts = ideMode ? ideRoots : [document.body];
+    this.retractPalette();
+    if (!ideMode) {
+      document.documentElement.style.colorScheme = scheme;
+      document.documentElement.setAttribute(THEME_SOURCE_ATTRIBUTE, source);
     }
-    for (const [kind, name] of Object.entries(FONT_FAMILY_VARIABLES)) {
-      const list = snapshot.fontFamilies[kind];
-      if (list === "") body.style.removeProperty(name);
-      else body.style.setProperty(name, list);
+    for (const host of hosts) {
+      host.style.colorScheme = scheme;
+      host.setAttribute(THEME_SOURCE_ATTRIBUTE, source);
+      if (scheme === "dark") host.setAttribute(DARK_ATTRIBUTE, "");
+      else host.removeAttribute(DARK_ATTRIBUTE);
+      for (const [role, name] of Object.entries(FONT_SIZE_VARIABLES)) {
+        host.style.setProperty(name, `${snapshot.fontSizes[role]}px`);
+      }
+      for (const [kind, name] of Object.entries(FONT_FAMILY_VARIABLES)) {
+        const list = snapshot.fontFamilies[kind];
+        if (list === "") host.style.removeProperty(name);
+        else host.style.setProperty(name, list);
+      }
+      for (const [name, value] of Object.entries(snapshot.active.tokens)) {
+        host.style.setProperty(name, value);
+      }
     }
-    for (const name of this.appliedTokens) body.style.removeProperty(name);
-    this.appliedTokens = [];
-    for (const [name, value] of Object.entries(snapshot.active.tokens)) {
-      body.style.setProperty(name, value);
-      this.appliedTokens.push(name);
-    }
+    this.appliedTokens = Object.keys(snapshot.active.tokens);
+    this.appliedHosts = hosts;
+    this.appliedIdeMode = ideMode;
     this.refreshThemeColor();
   }
   refreshThemeColor() {
-    this.themeColorMeta.content = getComputedStyle(document.body).backgroundColor;
+    const sample = this.appliedHosts[0] ?? document.body;
+    this.themeColorMeta.content = getComputedStyle(sample).backgroundColor;
     if (!this.themeColorMeta.isConnected) document.head.append(this.themeColorMeta);
   }
+  retractPalette() {
+    for (const host of this.appliedHosts) {
+      host.style.removeProperty("color-scheme");
+      host.removeAttribute(THEME_SOURCE_ATTRIBUTE);
+      host.removeAttribute(DARK_ATTRIBUTE);
+      for (const name of Object.values(FONT_SIZE_VARIABLES)) host.style.removeProperty(name);
+      for (const name of Object.values(FONT_FAMILY_VARIABLES)) host.style.removeProperty(name);
+      for (const name of this.appliedTokens) host.style.removeProperty(name);
+    }
+    this.appliedTokens = [];
+    this.appliedHosts = [];
+  }
   /**
-   * Retract root color-scheme, the theme-source attribute, the palette
-   * attribute, token variables, the font sizes, font lists, and the owned metadata node.
+   * Retract palette writes and the owned metadata node.
    */
   dispose() {
     this.styleObserver?.disconnect();
     this.styleObserver = void 0;
-    document.documentElement.style.removeProperty("color-scheme");
-    document.documentElement.removeAttribute(THEME_SOURCE_ATTRIBUTE);
-    const body = document.body;
-    body.removeAttribute(DARK_ATTRIBUTE);
-    for (const name of Object.values(FONT_SIZE_VARIABLES)) body.style.removeProperty(name);
-    for (const name of Object.values(FONT_FAMILY_VARIABLES)) body.style.removeProperty(name);
-    for (const name of this.appliedTokens) body.style.removeProperty(name);
-    this.appliedTokens = [];
+    const wasIde = this.appliedIdeMode;
+    this.retractPalette();
+    if (!wasIde) {
+      document.documentElement.style.removeProperty("color-scheme");
+      document.documentElement.removeAttribute(THEME_SOURCE_ATTRIBUTE);
+      document.body.removeAttribute(DARK_ATTRIBUTE);
+      for (const name of Object.values(FONT_SIZE_VARIABLES)) document.body.style.removeProperty(name);
+      for (const name of Object.values(FONT_FAMILY_VARIABLES)) document.body.style.removeProperty(name);
+    }
+    this.appliedIdeMode = false;
     this.themeColorMeta.remove();
   }
 };
@@ -283,18 +321,29 @@ function useIdeCanvas(kind) {
   (0, import_react.useEffect)(() => {
     let unsubscribe;
     let poll;
-    const sync = () => {
-      const bridge = getBridge();
-      setTarget(bridge?.[kind] ?? null);
-      if (bridge && unsubscribe === void 0) {
+    const attach = (bridge) => {
+      setTarget(bridge[kind] ?? null);
+      if (unsubscribe === void 0) {
         unsubscribe = bridge.subscribe(() => setTarget(bridge[kind] ?? null));
-        if (poll !== void 0) {
-          window.clearInterval(poll);
-          poll = void 0;
-        }
+      }
+      if (poll !== void 0) {
+        window.clearInterval(poll);
+        poll = void 0;
       }
     };
-    sync();
+    const existing = getBridge();
+    if (existing) {
+      attach(existing);
+      return () => {
+        unsubscribe?.();
+      };
+    }
+    const sync = () => {
+      const bridge = getBridge();
+      if (bridge) {
+        attach(bridge);
+      }
+    };
     poll = window.setInterval(sync, 100);
     return () => {
       unsubscribe?.();
@@ -314,37 +363,31 @@ function useCanvasWidth(el, fallback) {
       setWidth(fallback);
       return;
     }
-    let timer;
-    let pending;
     const publish = (next) => {
       lastWidth.current = next;
       setWidth(next);
     };
-    const flush = () => {
-      timer = void 0;
-      const next = pending;
-      pending = void 0;
-      if (next === void 0 || !el.isConnected) {
-        return;
-      }
-      publish(next);
-    };
+    let timer;
     const schedule = (next) => {
       if (next <= 0) {
+        if (timer !== void 0) {
+          window.clearTimeout(timer);
+          timer = void 0;
+        }
         lastWidth.current = 0;
-        pending = void 0;
         setWidth(0);
         return;
       }
       if (Math.abs(next - lastWidth.current) < 1 && timer === void 0) {
         return;
       }
-      if (timer === void 0) {
-        publish(next);
-        timer = window.setTimeout(flush, 80);
-        return;
+      if (timer !== void 0) {
+        window.clearTimeout(timer);
       }
-      pending = next;
+      timer = window.setTimeout(() => {
+        timer = void 0;
+        publish(next);
+      }, 80);
     };
     const initial = el.clientWidth;
     if (initial > 0) {
@@ -380,6 +423,7 @@ var canvasFillStyle = {
   minHeight: 0,
   display: "flex",
   flexDirection: "column",
+  alignItems: "stretch",
   overflow: "hidden",
   boxSizing: "border-box"
 };
@@ -391,21 +435,34 @@ function ComposeShell(props) {
   const { renderSlot, usePanelInfo, actions } = props;
   const sidebarTarget = useIdeCanvas("sidebar");
   const mainTarget = useIdeCanvas("main");
+  const rightbarTarget = useIdeCanvas("rightbar");
   const mainWidth = useCanvasWidth(mainTarget, 0);
   const measuredSidebarWidth = useCanvasWidth(sidebarTarget, -1);
+  const rightbarWidth = useCanvasWidth(rightbarTarget, 0);
   const sidebarWidth = measuredSidebarWidth > 0 ? measuredSidebarWidth : 280;
   const viewportWidth = Math.max(mainWidth > 0 ? mainWidth : 320, 320);
+  const published = (0, import_react.useRef)({ viewport: -1, sidebar: -1 });
   (0, import_react.useEffect)(() => {
-    actions.setViewportWidth(viewportWidth);
-    actions.setSidebar(Math.max(sidebarWidth, 200));
+    if (published.current.viewport !== viewportWidth) {
+      published.current.viewport = viewportWidth;
+      actions.setViewportWidth(viewportWidth);
+    }
+    if (published.current.sidebar !== sidebarWidth) {
+      published.current.sidebar = sidebarWidth;
+      actions.setSidebar(Math.max(sidebarWidth, 200));
+    }
   }, [actions, sidebarWidth, viewportWidth]);
   const sidebarOwner = (0, import_react.useMemo)(
-    () => ({ collapsed: false, width: Math.max(sidebarWidth, 200), drawer: false, animating: false }),
-    [sidebarWidth]
+    () => ({ collapsed: false, width: void 0, drawer: false, animating: false }),
+    []
   );
   const rightbarOwner = (0, import_react.useMemo)(
-    () => ({ width: 0, viewportWidth: 1200, canShow: false }),
-    []
+    () => ({
+      width: rightbarTarget ? Math.max(rightbarWidth, 320) : 0,
+      viewportWidth: Math.max(viewportWidth, 1200),
+      canShow: !!rightbarTarget
+    }),
+    [rightbarTarget, rightbarWidth, viewportWidth]
   );
   const sidebar = (0, import_react.useMemo)(
     () => renderSlot("sidebar", sidebarOwner),
@@ -422,6 +479,7 @@ function ComposeShell(props) {
   const leading = (0, import_react.useMemo)(() => renderSlot("shell.leading", {}), [renderSlot]);
   const bottom = (0, import_react.useMemo)(() => renderSlot("shell.bottom", {}), [renderSlot]);
   const overlays = (0, import_react.useMemo)(() => renderSlot("shell.overlay", {}), [renderSlot]);
+  const mainSlotStyle = (0, import_react.useMemo)(() => ({ ...canvasFillStyle, position: "relative" }), []);
   const parkStyle = {
     position: "fixed",
     left: 0,
@@ -435,7 +493,7 @@ function ComposeShell(props) {
   };
   return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
     sidebarTarget ? (0, import_react_dom.createPortal)(
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { "data-dsh-canvas-slot": "sidebar", style: { ...canvasFillStyle, width: measuredSidebarWidth > 0 ? measuredSidebarWidth : "100%" }, children: sidebar }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { "data-dsh-canvas-slot": "sidebar", "data-slot": "sidebar", style: canvasFillStyle, children: sidebar }),
       sidebarTarget
     ) : null,
     mainTarget ? (0, import_react_dom.createPortal)(
@@ -443,7 +501,8 @@ function ComposeShell(props) {
         "div",
         {
           "data-dsh-canvas-slot": "main",
-          style: { ...canvasFillStyle, position: "relative", width: mainWidth > 0 ? mainWidth : "100%" },
+          "data-slot": "main",
+          style: mainSlotStyle,
           onPointerOverCapture: (event) => {
             const trigger = event.target?.closest("[data-sidebar-right-expand]");
             if (trigger === null || trigger === void 0) {
@@ -469,10 +528,14 @@ function ComposeShell(props) {
       ),
       mainTarget
     ) : null,
+    rightbarTarget ? (0, import_react_dom.createPortal)(
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { "data-dsh-canvas-slot": "rightbar", "data-slot": "rightbar", style: canvasFillStyle, children: rightbar }),
+      rightbarTarget
+    ) : null,
     /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { "data-dsh-compose-shell": "", "data-dsh-compose-park": "", style: parkStyle, children: [
       !sidebarTarget ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { "data-dsh-canvas-slot": "sidebar-park", children: sidebar }) : null,
       !mainTarget ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { "data-dsh-canvas-slot": "main-park", children: main }) : null,
-      rightbar,
+      !rightbarTarget ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { "data-dsh-canvas-slot": "rightbar-park", children: rightbar }) : null,
       leading,
       bottom,
       overlays
@@ -558,12 +621,18 @@ function apply(ctx) {
   ctx.effect(() => {
     const presenter = new ThemePresenter();
     presenter.start();
-    presenter.apply(ctx.theme.getTheme());
-    const off = ctx.on("theme/change", (snapshot) => {
+    const paint = (snapshot = ctx.theme.getTheme()) => {
       presenter.apply(snapshot);
+    };
+    paint();
+    const offTheme = ctx.on("theme/change", paint);
+    const bridge = globalThis.__DSH_IDE_THEME__;
+    const offRoots = bridge?.subscribe?.(() => {
+      paint();
     });
     return () => {
-      off();
+      offTheme();
+      offRoots?.();
       presenter.dispose();
     };
   }, "compose-shell: theme presenter");

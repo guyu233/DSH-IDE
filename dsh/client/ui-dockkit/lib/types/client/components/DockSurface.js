@@ -215,7 +215,9 @@ function Surface({ state, canSplit, canAddTab, canCloseTab, intents, labels, ren
 }
 /** Recursive docked layout; floating content is rendered separately by FloatLayer. */
 export function DockSurface(props) {
-    return _jsx(Surface, { ...props, draw: (callbacks, preview) => _jsx(PaneTree, { state: props.state, nodeId: props.state.rootId, callbacks: callbacks, preview: preview }) });
+    const { state } = props;
+    const draw = useCallback((callbacks, preview) => _jsx(PaneTree, { state: state, nodeId: state.rootId, callbacks: callbacks, preview: preview }), [state]);
+    return _jsx(Surface, { ...props, draw: draw });
 }
 /**
  * Render one pane or two horizontal panes, and their floats, in one stable content tree.
@@ -224,6 +226,7 @@ export function DockSurface(props) {
  *   They may clip `overflow`, which does not reach the fixed-position floats.
  */
 export function DockLayout(props) {
-    return _jsx(Surface, { ...props, draw: (callbacks, preview) => _jsx(TabLayout, { ...props, callbacks: callbacks, preview: preview }) });
+    const draw = useCallback((callbacks, preview) => _jsx(TabLayout, { ...props, callbacks: callbacks, preview: preview }), [props]);
+    return _jsx(Surface, { ...props, draw: draw });
 }
 //# sourceMappingURL=DockSurface.js.map

@@ -2,9 +2,10 @@
 
 - Upstream: https://github.com/deepseek-ai/deepseek-harness
 - Path: packages/client/<name>
-- Commit: 841f76d3c51966375ebed9b25512ebce4ac02079
-- Copied: 2026-12-03T21:55:16.8184205+08:00
-- Method: git sparse-checkout of conversation closure packages (not asar, not DSH-IDE-derived)
+- Commit: da0d9842537f4ce472691d53ad9467eaa5a0b0a8
+- Tag: dsh-v0.2.3-alpha.4
+- Copied: 2026-12-06T10:48:21.2338634+08:00
+- Method: scripts/sync-dsh-client.ps1 -LocalRoot D:\deepseek-harness
 
 Do not invent packages from the IDE tree. Re-sync from GitHub when upgrading.
 

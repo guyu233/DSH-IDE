@@ -12,8 +12,8 @@ export const IDshConnectionService = createDecorator<IDshConnectionService>('dsh
 /**
  * Who currently owns connection chrome.
  *
- * - `ide` — Host shell / Cordis ConnectionIndicator is not live; foundation indicator paints.
- * - `host` — Official settings-general ConnectionIndicator (or equivalent) owns UX.
+ * - `ide` — workbench status-bar pill (Desktop ConnectionIndicator copy).
+ * - `host` — Cordis/settings-general chrome is mounted; IDE still announces outages in the status bar.
  */
 export type DshConnectionOwner = 'ide' | 'host';
 
@@ -27,6 +27,17 @@ export type DshConnectionPhase =
 	| 'connecting'
 	| 'recovered';
 
+/**
+ * Control-plane ladder (docs/DSH-IDE-控制面契约.md).
+ * Probes / status tooltips use this to show which rung failed.
+ */
+export type DshConnectionRung =
+	| 'hostDown'
+	| 'doorUp'
+	| 'originUp'
+	| 'surfaceBooted'
+	| 'muxLive';
+
 export interface IDshConnectionState {
 	readonly phase: DshConnectionPhase;
 	readonly owner: DshConnectionOwner;
@@ -34,6 +45,8 @@ export interface IDshConnectionState {
 	readonly message?: string;
 	/** Localized aria / action hint. */
 	readonly detail?: string;
+	/** Highest ladder rung reached; undefined until first notify. */
+	readonly rung?: DshConnectionRung;
 }
 
 /**
@@ -43,8 +56,8 @@ export interface IDshConnectionState {
  * Recovery timing comes from Host `dshConnectionRecovery` (ported recovery-config).
  * After Cordis mounts, reconnect / wait / validate belong to Host ConnectionHandle.
  *
- * Disconnect only affects data / indicator ownership — CanvasHost skeletons stay
- * mounted; surface chrome is not torn down for a door/mux drop.
+ * Soft door/mux drop: Ready surface + status-bar pill; ViewPane skeletons stay
+ * until compose portals or surface Error (no Ready+empty-canvas forever).
  */
 export interface IDshConnectionService {
 	readonly _serviceBrand: undefined;

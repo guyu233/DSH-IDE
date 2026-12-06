@@ -27,7 +27,7 @@ packages:
   - extensions/markdown-language-features/test-workspace/checkbox-count-extension
   - extensions/markdown-math
   - extensions/merge-conflict
-  - extensions/mermaid-markdown-features
+  # mermaid-markdown-features: excluded from DSH packaging and workspace install (~mermaid 100MB+)
   - extensions/microsoft-authentication
   - extensions/notebook-renderers
   - extensions/npm
@@ -141,5 +141,4 @@ packageExtensions:
   '@vscode/extension-telemetry':
     dependencies:
       '@microsoft/applicationinsights-common': ^3.3.4
-patchedDependencies:
-  foundry-local-sdk: build/npm/patches/foundry-local-sdk.patch
+patchedDependencies: {}

@@ -1,4 +1,4 @@
-import { isAppendSurfaceEvent } from '@deepseek-ai/dsh-session/surface';
+import { isAppendSurfaceEvent } from '@deepseek-ai/dsh-session/types';
 function isRecord(value) {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

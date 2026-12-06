@@ -35,11 +35,10 @@ import { ILanguageModelToolsService } from '../../common/tools/languageModelTool
 import { getAgentHostProviderForTelemetry, IChatSessionsService, localChatSessionType } from '../../common/chatSessionsService.js';
 import { getChatSessionType } from '../../common/model/chatUri.js';
 import { type IChatAcceptInputOptions, IChatWidget, IChatWidgetService } from '../chat.js';
-import { getAgentSessionProvider, AgentSessionProviders, AgentSessionTarget } from '../../common/agentSessionProviders.js';
+import { AgentSessionProviders } from '../../common/agentSessionProviders.js';
 import { getEditingSessionContext } from '../chatEditing/chatEditingActions.js';
 import { ctxHasEditorModification, ctxHasRequestInProgress, ctxIsGlobalEditingSession } from '../chatEditing/chatEditingEditorContextKeys.js';
-import { ACTION_ID_NEW_CHAT, CHAT_CATEGORY, clearChatSessionPreservingType, handleCurrentEditingSession, handleModeSwitch } from './chatActions.js';
-import { CreateRemoteAgentJobAction } from './chatContinueInAction.js';
+import { ACTION_ID_NEW_CHAT, CHAT_CATEGORY, handleCurrentEditingSession, handleModeSwitch } from './chatActions.js';
 
 export interface IVoiceChatExecuteActionContext {
 	readonly disableTimeout?: boolean;
@@ -63,10 +62,8 @@ abstract class SubmitAction extends Action2 {
 			return;
 		}
 
-		// Check if there's a pending delegation target
-		const pendingDelegationTarget = widget?.input.pendingDelegationTarget;
-		if (pendingDelegationTarget && pendingDelegationTarget !== AgentSessionProviders.Local) {
-			return await this.handleDelegation(accessor, widget, pendingDelegationTarget);
+		if (widget?.input.pendingDelegationTarget && widget.input.pendingDelegationTarget !== AgentSessionProviders.Local) {
+			throw new Error('Remote agent delegation removed');
 		}
 
 		if (widget?.viewModel?.editing) {
@@ -163,27 +160,6 @@ abstract class SubmitAction extends Action2 {
 			widget.viewModel.model.setCheckpoint(undefined);
 		}
 		widget?.acceptInput(context?.inputValue, context?.acceptInputOptions);
-	}
-
-	private async handleDelegation(accessor: ServicesAccessor, widget: IChatWidget, delegationTarget: Exclude<AgentSessionTarget, AgentSessionProviders.Local>): Promise<void> {
-		const chatSessionsService = accessor.get(IChatSessionsService);
-
-		// Find the contribution for the delegation target
-		const contributions = chatSessionsService.getAllChatSessionContributions();
-		const targetContribution = contributions.find(contrib => {
-			const providerType = getAgentSessionProvider(contrib.type);
-			return providerType === delegationTarget || contrib.type === delegationTarget;
-		});
-
-		if (!targetContribution) {
-			throw new Error(`No contribution found for delegation target: ${delegationTarget}`);
-		}
-
-		if (targetContribution.canDelegate === false) {
-			throw new Error(`The contribution for delegation target: ${delegationTarget} does not support delegation.`);
-		}
-
-		return new CreateRemoteAgentJobAction().run(accessor, targetContribution, widget);
 	}
 }
 
@@ -899,7 +875,6 @@ class SendToNewChatAction extends Action2 {
 		const widgetService = accessor.get(IChatWidgetService);
 		const dialogService = accessor.get(IDialogService);
 		const chatService = accessor.get(IChatService);
-		const instantiationService = accessor.get(IInstantiationService);
 		const widget = context?.widget ?? widgetService.lastFocusedWidget;
 		if (!widget) {
 			return;
@@ -920,8 +895,6 @@ class SendToNewChatAction extends Action2 {
 
 		// Clear the input from the current session before creating a new one
 		widget.setInput('');
-
-		await instantiationService.invokeFunction(clearChatSessionPreservingType, widget, undefined);
 
 		widget.acceptInput(inputBeforeClear, { storeToHistory: true });
 	}

@@ -202,4 +202,50 @@ describe('ThemePresenter', () => {
     expect(document.body.style.getPropertyValue('--foreign')).toBe('kept')
     expect(meta?.isConnected).toBe(false)
   })
+
+  it('IDE theme bridge writes only the registered roots — never document.body', () => {
+    const host = document.createElement('div')
+    host.dataset.dshShell = 'native'
+    document.body.append(host)
+    ;(globalThis as { __DSH_IDE_THEME__?: { getRoots(): readonly HTMLElement[] } }).__DSH_IDE_THEME__ = {
+      getRoots: () => [host],
+    }
+    try {
+      const presenter = new ThemePresenter()
+      presenter.apply(snapshot('dark', { '--dsw-alias-bg': '#111' }))
+      expect(host.hasAttribute(DARK_ATTRIBUTE)).toBe(true)
+      expect(host.style.getPropertyValue('--dsw-alias-bg')).toBe('#111')
+      expect(document.body.hasAttribute(DARK_ATTRIBUTE)).toBe(false)
+      expect(document.body.style.getPropertyValue('--dsw-alias-bg')).toBe('')
+      expect(document.documentElement.getAttribute(THEME_SOURCE_ATTRIBUTE)).toBeNull()
+      presenter.dispose()
+      expect(host.hasAttribute(DARK_ATTRIBUTE)).toBe(false)
+      expect(host.style.getPropertyValue('--dsw-alias-bg')).toBe('')
+    } finally {
+      delete (globalThis as { __DSH_IDE_THEME__?: unknown }).__DSH_IDE_THEME__
+      host.remove()
+    }
+  })
+
+  it('IDE system preference follows bridge getColorScheme, not snapshot light active', () => {
+    const host = document.createElement('div')
+    host.dataset.dshShell = 'native'
+    document.body.append(host)
+    ;(globalThis as { __DSH_IDE_THEME__?: { getRoots(): readonly HTMLElement[]; getColorScheme(): 'light' | 'dark' } }).__DSH_IDE_THEME__ = {
+      getRoots: () => [host],
+      getColorScheme: () => 'dark',
+    }
+    try {
+      const presenter = new ThemePresenter()
+      // Host preference is system; OS/snapshot still light — IDE bridge forces dark palette.
+      presenter.apply(snapshot('light', {}, 14, 'system'))
+      expect(host.hasAttribute(DARK_ATTRIBUTE)).toBe(true)
+      expect(host.style.colorScheme).toBe('dark')
+      expect(host.getAttribute(THEME_SOURCE_ATTRIBUTE)).toBe('system')
+      presenter.dispose()
+    } finally {
+      delete (globalThis as { __DSH_IDE_THEME__?: unknown }).__DSH_IDE_THEME__
+      host.remove()
+    }
+  })
 })

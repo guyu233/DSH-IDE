@@ -30,6 +30,7 @@ export interface DisclosureRowProps {
 }
 /**
  * Render one disclosure header and its controlled expanded content.
+ * An open row that is not expandable keeps its icon in place of the chevron and offers no toggle.
  * Shallow prop comparison requires stable callbacks and React nodes to skip unchanged renders.
  * @param props - Visual content, controlled state, and interaction policy.
  * @returns the disclosure row.

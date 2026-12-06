@@ -270,7 +270,7 @@ suite('Detect Changes', () => {
 		const packageJsonChange = (...changedLines: string[]) => ({
 			filename: 'package.json',
 			status: 'modified',
-			patch: ['@@ -1,7 +1,7 @@', ' {', '   "name": "code-oss-dev",', ...changedLines, '   "author": {'].join('\n'),
+			patch: ['@@ -1,7 +1,7 @@', ' {', '   "name": "dsh-ide",', ...changedLines, '   "author": {'].join('\n'),
 		});
 		const distroUpdate = packageJsonChange(`-${distroLine}`, `+  "distro": "${'0'.repeat(40)}",`);
 		const everyCheck = { ...onlyCompileAndHygiene, 'cli': 'true', 'copilot': 'true', 'unit-tests': 'true', 'browser-integration': 'true', 'product-tests': 'true', 'monaco-editor': 'true', 'telemetry': 'true' };

@@ -1,4 +1,4 @@
-import { isAppendSurfaceEvent } from '@deepseek-ai/dsh-session/surface';
+import { isAppendSurfaceEvent } from '@deepseek-ai/dsh-session/types';
 import { PartialArguments } from '@deepseek-ai/dsh-util-values';
 import { CHAT_SYNTHETIC_SEQ_OFFSETS, chatNode, contextLocation } from "./common.js";
 const MAX_DEPTH = 256;

@@ -8,6 +8,7 @@ const POLICIES = {
         stepGrouping: 'collapsed',
         liveProcessDetail: false,
         settledReasoningPreview: false,
+        programCallsOpen: false,
     },
     standard: {
         mode: 'standard',
@@ -15,6 +16,7 @@ const POLICIES = {
         stepGrouping: 'collapsed',
         liveProcessDetail: true,
         settledReasoningPreview: true,
+        programCallsOpen: false,
     },
     detailed: {
         mode: 'detailed',
@@ -22,6 +24,7 @@ const POLICIES = {
         stepGrouping: 'history',
         liveProcessDetail: true,
         settledReasoningPreview: true,
+        programCallsOpen: false,
     },
     verbose: {
         mode: 'verbose',
@@ -29,6 +32,7 @@ const POLICIES = {
         stepGrouping: 'none',
         liveProcessDetail: false,
         settledReasoningPreview: true,
+        programCallsOpen: true,
     },
 };
 function withTiming(collapseTiming, foldedReplies) {

@@ -13,7 +13,7 @@ import { workbenchInstantiationService } from '../../../../../test/browser/workb
 import { ClientToolSetsContribution } from '../../../browser/tools/clientToolSetsContribution.js';
 import { LanguageModelToolsService } from '../../../browser/tools/languageModelToolsService.js';
 import { createToolSetFileContents, deleteToolSetFromFileContents, getEnabledSelectionReferences } from '../../../browser/tools/toolSetsContribution.js';
-import { IAICustomizationWorkspaceService } from '../../../common/aiCustomizationWorkspaceService.js';
+import { IWorkbenchEnvironmentService } from '../../../../services/environment/common/environmentService.js';
 import { IToolData, ToolDataSource, ToolAndToolSetEnablementMap } from '../../../common/tools/languageModelToolsService.js';
 
 suite('ToolSetsContribution', () => {
@@ -41,10 +41,10 @@ suite('ToolSetsContribution', () => {
 			for (const tool of [...general, ...removed]) {
 				store.add(toolsService.registerToolData(tool));
 			}
-			const workspaceService = new class extends mock<IAICustomizationWorkspaceService>() {
+			const environmentService = new class extends mock<IWorkbenchEnvironmentService>() {
 				override readonly isSessionsWindow = isSessionsWindow;
 			}();
-			store.add(new ClientToolSetsContribution(toolsService, workspaceService));
+			store.add(new ClientToolSetsContribution(toolsService, environmentService as IWorkbenchEnvironmentService));
 			return toolsService;
 		};
 
@@ -73,10 +73,10 @@ suite('ToolSetsContribution', () => {
 			for (const tool of ['listAutomations', 'configureAutomation', 'runAutomation', 'deleteAutomation'].map(makeTool)) {
 				store.add(toolsService.registerToolData(tool));
 			}
-			const workspaceService = new class extends mock<IAICustomizationWorkspaceService>() {
+			const environmentService = new class extends mock<IWorkbenchEnvironmentService>() {
 				override readonly isSessionsWindow = isSessionsWindow;
 			}();
-			store.add(new ClientToolSetsContribution(toolsService, workspaceService));
+			store.add(new ClientToolSetsContribution(toolsService, environmentService as IWorkbenchEnvironmentService));
 			return toolsService;
 		};
 

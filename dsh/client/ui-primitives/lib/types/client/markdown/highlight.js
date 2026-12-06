@@ -421,14 +421,21 @@ function ensureGrammar(resolved) {
     }
     return false;
 }
-// Engine + grammar construction costs a long task (~120-175ms); building it
+// Engine + grammar construction costs a long task (~70-175ms); building it
 // during the first finalized fence's render would jank exactly when a stream
-// completes. Warm the singleton in a deferred task at module load (= plugin
-// boot) instead; the lazy path above stays as the correctness fallback for a
-// fence that renders before the timer fires. `unref` (Node-only) keeps a
-// non-browser import from pinning the event loop.
-const warmupTimer = setTimeout(() => { highlighter(); }, 0);
-warmupTimer.unref?.();
+// completes, and a task queued at module load (= plugin boot) runs ahead of the
+// plugin scripts that follow. Warm the singleton in the first idle period
+// instead; the lazy path above stays as the correctness fallback for a fence
+// that renders earlier. Where idle callbacks are missing, a deferred task
+// warms it; `unref` (Node-only) keeps a non-browser import from pinning the
+// event loop.
+if (typeof requestIdleCallback === 'function') {
+    requestIdleCallback(() => { highlighter(); });
+}
+else {
+    const warmupTimer = setTimeout(() => { highlighter(); }, 0);
+    warmupTimer.unref?.();
+}
 /**
  * Highlight `code` into shiki's HTML (a single `<pre class="shiki">` tree)
  * when `lang` maps to a registered grammar; `undefined` means the caller

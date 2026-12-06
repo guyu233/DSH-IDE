@@ -1,5 +1,6 @@
 import type { TrackProductEvent } from '@deepseek-ai/dsh-client-product-analytics/client';
-import type { ModelCatalogFailure, ModelProviderGroup, ModelSelection, SessionSelectModelValue } from '@deepseek-ai/dsh-api-session-controller/types';
+import type { ModelSelection, SessionSelectModelValue } from '@deepseek-ai/dsh-api-remotes/client';
+import type { ModelCatalogFailure, ModelProviderGroup } from '@deepseek-ai/dsh-api-settings-controller/types';
 import type { SubagentAddress } from '@deepseek-ai/dsh-subagent/client';
 import type { SessionId } from '@deepseek-ai/dsh-api-remotes/client';
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol';

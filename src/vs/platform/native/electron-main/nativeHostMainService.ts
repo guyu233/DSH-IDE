@@ -37,7 +37,7 @@ import { IGPUProcessMainService } from '../../gpu/electron-main/gpuProcessMainSe
 import { IProductService } from '../../product/common/productService.js';
 import { IPartsSplash } from '../../theme/common/themeService.js';
 import { IThemeMainService } from '../../theme/electron-main/themeMainService.js';
-import { defaultWindowState, ICodeWindow, LoadReason } from '../../window/electron-main/window.js';
+import { defaultWindowState, ICodeWindow } from '../../window/electron-main/window.js';
 import { IAgentsLauncherOptions, IColorScheme, IOpenedAuxiliaryWindow, IOpenedMainWindow, IOpenEmptyWindowOptions, IOpenWindowOptions, IPoint, IRectangle, IWindowFolderLocation, IWindowOpenable } from '../../window/common/window.js';
 import { IFolderLocationsMainService } from '../../windows/electron-main/folderLocationsMainService.js';
 import { defaultBrowserWindowOptions, isBackgroundThrottlingAllowed, isHiddenWindowMode, IWindowsMainService, OpenContext } from '../../windows/electron-main/windows.js';
@@ -57,7 +57,7 @@ import { AuthInfo, Credentials, IRequestService } from '../../request/common/req
 import { randomPath } from '../../../base/common/extpath.js';
 import { CancellationToken, CancellationTokenSource } from '../../../base/common/cancellation.js';
 import { GPUCompositingState } from './gpuCompositingState.js';
-import { AgentHostEditorUpdate, AgentsWindowInvitationState, IAgentHostEditorState, IAgentsWindowInvitation } from '../../chat/common/agentsWindowInvitation.js';
+import { AgentHostEditorUpdate, IAgentHostEditorState, IAgentsWindowInvitation } from '../../chat/common/agentsWindowInvitation.js';
 import { IApplicationStorageMainService } from '../../storage/electron-main/storageMainService.js';
 import { isOnBatteryPower, isPowerSaveBlockerStarted, onDidChangeOnBatteryPower, startPowerSaveBlocker, stopPowerSaveBlocker } from './power.js';
 import { MouseMoveForwarder } from './mouseMoveForwarder.js';
@@ -76,7 +76,6 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 	declare readonly _serviceBrand: undefined;
 
 	private readonly gpuCompositingState: GPUCompositingState;
-	private readonly agentsWindowInvitations: AgentsWindowInvitationState;
 	/** The mouse move forwarders of windows that ignore mouse events, by window ID, see {@link needsMouseMoveForwarder}. */
 	private readonly mouseMoveForwarders = this._register(new DisposableMap<number>());
 
@@ -102,10 +101,8 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 		super();
 
 		this.gpuCompositingState = this._register(new GPUCompositingState(gpuProcessMainService));
-		this.agentsWindowInvitations = this._register(new AgentsWindowInvitationState(Date.now, applicationStorageService));
-		this.onDidChangeAgentHostEditorState = this.agentsWindowInvitations.onDidChange;
-		this._register(windowsMainService.onDidDestroyWindow(window => this.agentsWindowInvitations.resetWindow(window.id, false)));
-		this._register(lifecycleMainService.onWillLoadWindow(event => this.agentsWindowInvitations.resetWindow(event.window.id, event.reason === LoadReason.RELOAD)));
+		// DSH-IDE: Agents Window invitation state machine removed (no product UI claim path).
+		this.onDidChangeAgentHostEditorState = Event.None;
 
 		// Events
 		{
@@ -242,43 +239,26 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 
 	//#region Window
 
-	async getAgentHostEditorState(windowId: number | undefined, legacyEditorSessionCount: number): Promise<IAgentHostEditorState> {
-		await this.applicationStorageService.whenReady;
-		return this.agentsWindowInvitations.initialize(legacyEditorSessionCount);
+	async getAgentHostEditorState(_windowId: number | undefined, legacyEditorSessionCount: number): Promise<IAgentHostEditorState> {
+		return {
+			revision: 0,
+			sessions: [],
+			editorSessionCount: legacyEditorSessionCount,
+			lastShown: undefined,
+			lastCopilotHarnessIntroductionSessionCount: undefined,
+			invitation: undefined,
+		};
 	}
 
-	async updateAgentHostEditorState(windowId: number | undefined, update: AgentHostEditorUpdate): Promise<void> {
-		await this.applicationStorageService.whenReady;
-		const window = typeof windowId === 'number' ? this.windowsMainService.getWindowById(windowId) : undefined;
-		if (window?.config?.isSessionsWindow && update.kind === 'request') {
-			this.agentsWindowInvitations.update(undefined, update);
-			return;
-		}
-		this.agentsWindowInvitations.update(this.getEditorWindowId(windowId), update);
+	async updateAgentHostEditorState(_windowId: number | undefined, _update: AgentHostEditorUpdate): Promise<void> { }
+
+	async claimAgentsWindowInvitation(_windowId: number | undefined, _resource: UriComponents, _developerMode: boolean): Promise<IAgentsWindowInvitation | undefined> {
+		return undefined;
 	}
 
-	async claimAgentsWindowInvitation(windowId: number | undefined, resource: UriComponents, developerMode: boolean): Promise<IAgentsWindowInvitation | undefined> {
-		await this.applicationStorageService.whenReady;
-		return this.agentsWindowInvitations.claim(this.getEditorWindowId(windowId), URI.revive(resource), developerMode);
-	}
+	async markAgentsWindowInvitationShown(_windowId: number | undefined, _id: string): Promise<void> { }
 
-	async markAgentsWindowInvitationShown(windowId: number | undefined, id: string): Promise<void> {
-		await this.applicationStorageService.whenReady;
-		this.agentsWindowInvitations.markShown(this.getEditorWindowId(windowId), id);
-	}
-
-	async releaseAgentsWindowInvitation(windowId: number | undefined, id: string): Promise<void> {
-		await this.applicationStorageService.whenReady;
-		this.agentsWindowInvitations.release(this.getEditorWindowId(windowId), id);
-	}
-
-	private getEditorWindowId(windowId: number | undefined): number {
-		const window = typeof windowId === 'number' ? this.windowsMainService.getWindowById(windowId) : undefined;
-		if (!window || window.config?.isSessionsWindow) {
-			throw new Error('Agent Host editor activity requires an editor window.');
-		}
-		return window.id;
-	}
+	async releaseAgentsWindowInvitation(_windowId: number | undefined, _id: string): Promise<void> { }
 
 	getWindows(windowId: number | undefined, options: { includeAuxiliaryWindows: true }): Promise<Array<IOpenedMainWindow | IOpenedAuxiliaryWindow>>;
 	getWindows(windowId: number | undefined, options: { includeAuxiliaryWindows: false }): Promise<Array<IOpenedMainWindow>>;

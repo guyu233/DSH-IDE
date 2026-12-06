@@ -431,6 +431,22 @@ type AppsAddIconProps = IconProps & {
 export declare const IconAppsAddOutlineRegular: (props: AppsAddIconProps) => React.JSX.Element;
 /** Three entry tiles and an add mark with 1.3px strokes. */
 export declare const IconAppsAddOutlineMedium: (props: AppsAddIconProps) => React.JSX.Element;
+/** Desktop pointer arrowhead with one-pixel strokes, for pointer actions. */
+export declare const IconCursorOutlineRegular: (props: IconProps) => React.JSX.Element;
+/** Desktop pointer arrowhead with 1.3px strokes, for pointer actions. */
+export declare const IconCursorOutlineMedium: (props: IconProps) => React.JSX.Element;
+/** Keyboard with a key row and a space bar in one-pixel strokes, for typed input. */
+export declare const IconKeyboardOutlineRegular: (props: IconProps) => React.JSX.Element;
+/** Keyboard with a key row and a space bar in 1.3px strokes, for typed input. */
+export declare const IconKeyboardOutlineMedium: (props: IconProps) => React.JSX.Element;
+/** Viewfinder corners around a lens with one-pixel strokes, for screen captures. */
+export declare const IconScreenshotOutlineRegular: (props: IconProps) => React.JSX.Element;
+/** Viewfinder corners around a lens with 1.3px strokes, for screen captures. */
+export declare const IconScreenshotOutlineMedium: (props: IconProps) => React.JSX.Element;
+/** Application window with a title bar in one-pixel strokes. */
+export declare const IconWindowOutlineRegular: (props: IconProps) => React.JSX.Element;
+/** Application window with a title bar in 1.3px strokes. */
+export declare const IconWindowOutlineMedium: (props: IconProps) => React.JSX.Element;
 /** Regular floppy-disk save action. */
 export declare const IconSaveOutlineRegular: (props: IconProps) => React.JSX.Element;
 /** Medium floppy-disk save action. */

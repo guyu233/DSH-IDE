@@ -260,10 +260,12 @@ export function assertClientBuildEnvironment(
 /**
  * Create bundler substitutions for public client build environment variables.
  *
- * The empty `process.env` fallback makes an unset static property read
- * evaluate to `undefined` without providing a browser `process` global.
- * Exact substitutions remain longer matches than that fallback. Dynamic
- * property reads and enumeration deliberately observe the empty object.
+ * Exact `process.env.NAME` substitutions are the product path. A bare
+ * `process.env` → `{}` rewrite must not run alongside them: Rolldown/tsdown
+ * can replace the object first and leave `{}.NAME`, which is always
+ * `undefined` and breaks account/profile reads that require
+ * `DSH_CLIENT_VERSION`. Unset public keys stay absent so member access is
+ * `undefined` without a browser `process` global.
  *
  * @param environment - environment inherited by the build process.
  * @returns deterministic Vite/tsdown `define` expressions.
@@ -271,7 +273,13 @@ export function assertClientBuildEnvironment(
 export function clientBuildEnvironmentDefines(
   environment: NodeJS.ProcessEnv,
 ): Record<string, string> {
-  return { 'process.env': '{}', ...clientBuildValueDefines(environment) }
+  const values = clientBuildValueDefines(environment)
+  if (Object.keys(values).length > 0) {
+    return values
+  }
+  // No public values in this env: empty object keeps stray `process.env.x`
+  // reads from throwing ReferenceError on missing `process`.
+  return { 'process.env': '{}' }
 }
 
 /**

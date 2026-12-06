@@ -3,7 +3,7 @@ import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-run
  * React renderer for declarative slots. Per-entry bindings enforce child
  * authorization, and entry boundaries contain registrant failures.
  */
-import { Component, createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, } from 'react';
+import { Component, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, } from 'react';
 import { SlotOwnershipError, StaleAuthorizationError, standardHookPropName, } from '@deepseek-ai/dsh-client-ui-slots/client';
 import { HostContext, RootStandardProvider, ScopeBindingProvider, ScopeProvider, keyedObservableHook, maybeObservableHook, observableHook, useHost, useRootBinding, useScopeBinding, } from "./bindings.js";
 import { SlotAssemblyError } from "./errors.js";
@@ -677,7 +677,10 @@ function useFactorySlotRuntime(name, fallback) {
             assertNoPropOverlap(`factory '${definition.name}' local slot '${name}'`, localRegistrationKit, localStandard);
             const provided = { ...localRegistrationKit, ...localStandard };
             assertNoPropOverlap(`factory '${definition.name}' local slot '${name}'`, provided, localProps);
-            const content = (_jsx(FactoryErrorBoundary, { name: localSlotKey, anchor: Anchor, onEntryError: (error) => { host.reportFactoryError(definition.name, localOwner, error); }, children: _jsx(Selected, { ...provided, ...localProps }) }, `${localSlotKey}:${localScopeIdentity}`));
+            const onEntryError = useCallback((error) => {
+                host.reportFactoryError(definition.name, localOwner, error);
+            }, [definition.name, host, localOwner]);
+            const content = (_jsx(FactoryErrorBoundary, { name: localSlotKey, anchor: Anchor, onEntryError: onEntryError, children: _jsx(Selected, { ...provided, ...localProps }) }, `${localSlotKey}:${localScopeIdentity}`));
             if (usesFallback)
                 return content;
             return _jsx(Anchor, { "data-plugin": localOwner.module ?? '', "data-slot-factory-children": localSlotKey, style: ANCHOR_STYLE, children: content });
@@ -783,7 +786,15 @@ function FactoryOutlet({ name, inputProps, slots: selected = EMPTY_FACTORY_SELEC
                 : `session:${sessionGenerationKeyOf(binding)}`
             : `session-maybe:${maybeEpoch}`;
     const Anchor = definition.inline ? 'span' : 'div';
-    return (_jsx(Anchor, { "data-plugin": definition.module ?? '', "data-slot-factory": name, style: ANCHOR_STYLE, children: _jsx(FactoryErrorBoundary, { name: name, anchor: Anchor, onEntryError: (error) => { host.reportFactoryError(name, definition, error); }, children: _jsx(FactoryAncestryContext.Provider, { value: nextAncestors, children: _jsx(FactoryOccurrence, { definition: definition, inputProps: inputProps, selected: selected, caller: caller, binding: binding, maybeEpoch: maybeEpoch }) }) }, `${name}:${version}:${scopeIdentity}`) }));
+    return (_jsx(Anchor, { "data-plugin": definition.module ?? '', "data-slot-factory": name, style: ANCHOR_STYLE, children: _jsx(FactoryOutletBody, { name: name, definition: definition, inputProps: inputProps, selected: selected, caller: caller, binding: binding, maybeEpoch: maybeEpoch, nextAncestors: nextAncestors, anchor: Anchor }, `${name}:${version}:${scopeIdentity}`) }));
+}
+/** The resolved factory occurrence inside its crash boundary; its own component keeps the error callback stable. */
+function FactoryOutletBody({ name, definition, inputProps, selected, caller, binding, maybeEpoch, nextAncestors, anchor }) {
+    const host = useHost();
+    const onEntryError = useCallback((error) => {
+        host.reportFactoryError(name, definition, error);
+    }, [definition, host, name]);
+    return (_jsx(FactoryErrorBoundary, { name: name, anchor: anchor, onEntryError: onEntryError, children: _jsx(FactoryAncestryContext.Provider, { value: nextAncestors, children: _jsx(FactoryOccurrence, { definition: definition, inputProps: inputProps, selected: selected, caller: caller, binding: binding, maybeEpoch: maybeEpoch }) }) }));
 }
 function StrictSessionEntry({ slotKey, anchor, crashed, entry, ownerProps, slotInjected, hookContext, hasHookContext, onEntryError, children, }) {
     const binding = useScopeBinding();
@@ -797,6 +808,18 @@ function StrictSessionEntry({ slotKey, anchor, crashed, entry, ownerProps, slotI
 }
 /** The innermost step: the owner's content unchanged, with no Component of its own. */
 const renderHocContent = (_owner, children) => children;
+/**
+ * Report one hoc layer's failure to the registry host without retiring the layer's registration.
+ * @param host - registry host owning the ledger.
+ * @param slotKey - the hoc slot.
+ * @param entry - the layer's registration.
+ * @returns the error callback for that layer's boundary.
+ */
+function useHocEntryError(host, slotKey, entry) {
+    return useCallback((error) => {
+        host.reportEntryError(slotKey, entry, error, { abdicate: false });
+    }, [entry, host, slotKey]);
+}
 /**
  * Build one hoc layer Component. Scope, entry, and crash reporting are fixed
  * here; a render passes only the owner share and the next inner layer. A
@@ -814,26 +837,26 @@ function hocLayer(host, slotKey, spec, entry, renderInner) {
     const slotInjected = cachedSlotInject(spec.inject);
     const forwardChildren = (owner, children) => (_jsx(HocContentBoundary, { children: renderInner(owner, children) }));
     // A layer's failure belongs to the occurrence it rendered; retiring it would strip every other occurrence too.
-    const onEntryError = (error) => {
-        host.reportEntryError(slotKey, entry, error, { abdicate: false });
-    };
     let Layer;
     switch (spec.scope) {
         case 'session':
             Layer = ({ owner, children }) => {
                 const inner = forwardChildren(owner, children);
+                const onEntryError = useHocEntryError(host, slotKey, entry);
                 return (_jsx(StrictSessionEntry, { slotKey: slotKey, anchor: Anchor, crashed: inner, onEntryError: onEntryError, entry: entry, ownerProps: owner, slotInjected: slotInjected, hookContext: undefined, hasHookContext: false, children: inner }));
             };
             break;
         case 'session-maybe':
             Layer = ({ owner, children }) => {
                 const inner = forwardChildren(owner, children);
+                const onEntryError = useHocEntryError(host, slotKey, entry);
                 return (_jsx(SlotErrorBoundary, { slotKey: slotKey, anchor: Anchor, crashed: inner, onEntryError: onEntryError, children: _jsx(SessionMaybeEntry, { entry: entry, ownerProps: owner, slotKey: slotKey, slotInjected: slotInjected, hookContext: undefined, hasHookContext: false, children: inner }) }));
             };
             break;
         case 'root':
             Layer = ({ owner, children }) => {
                 const inner = forwardChildren(owner, children);
+                const onEntryError = useHocEntryError(host, slotKey, entry);
                 return (_jsx(SlotErrorBoundary, { slotKey: slotKey, anchor: Anchor, crashed: inner, onEntryError: onEntryError, children: _jsx(RootEntry, { entry: entry, ownerProps: owner, slotKey: slotKey, slotInjected: slotInjected, hookContext: undefined, hasHookContext: false, children: inner }) }));
             };
             break;
@@ -988,22 +1011,12 @@ function renderOutletContent(host, slotKey, ownerProps, opts, scopeBinding, spec
     // The boundary must wrap the Entry ELEMENT, not live inside it: inject
     // factories and kit synthesis run in the Entry body and must land in the
     // per-entry fallback rather than escaping to the tree above.
-    const guarded = (entry, key, owner = ownerProps) => {
-        const hasHookContext = opts !== undefined && Object.hasOwn(opts, 'hookContext');
-        const hookContext = opts?.hookContext;
+    const guarded = (entry, key, owner = ownerProps) => (_jsx(GuardedEntry, { slotKey: slotKey, anchor: Anchor, entry: entry, owner: owner, slotInjected: slotInjected, hasHookContext: opts !== undefined && Object.hasOwn(opts, 'hookContext'), hookContext: opts?.hookContext, 
         // Shadowing kinds abdicate on crash (the cell falls to its next
         // survivor); chain reports without abdicating — election alternatives
         // resolve at select time, and retiring a crashed elected entry would
         // change the static crash face.
-        const onEntryError = (error) => {
-            host.reportEntryError(slotKey, entry, error, { abdicate: spec.kind !== 'chain' });
-        };
-        return spec.scope === 'session'
-            ? (_jsx(StrictSessionEntry, { slotKey: slotKey, anchor: Anchor, entry: entry, ownerProps: owner, slotInjected: slotInjected, hookContext: hookContext, hasHookContext: hasHookContext, onEntryError: onEntryError }, key))
-            : (_jsx(SlotErrorBoundary, { slotKey: slotKey, anchor: Anchor, onEntryError: onEntryError, children: spec.scope === 'session-maybe'
-                    ? (_jsx(SessionMaybeEntry, { entry: entry, ownerProps: owner, slotKey: slotKey, slotInjected: slotInjected, hookContext: hookContext, hasHookContext: hasHookContext }))
-                    : (_jsx(RootEntry, { entry: entry, ownerProps: owner, slotKey: slotKey, slotInjected: slotInjected, hookContext: hookContext, hasHookContext: hasHookContext })) }, key));
-    };
+        abdicate: spec.kind !== 'chain', scope: spec.scope }, key));
     // A cell whose every registration abdicated keeps the crash face: the
     // shadowing collapse ran out of survivors, which is a failure state, not
     // the owner's natural-empty fallback.
@@ -1082,6 +1095,19 @@ function renderOutletContent(host, slotKey, ownerProps, opts, scopeBinding, spec
             ? (_jsx(Anchor, { "data-plugin": item.entry.module ?? '', "data-slot-item": "", style: ANCHOR_STYLE, children: guarded(item.entry) }, `e${entryKeyOf(item.entry)}`))
             : _jsx(Anchor, { "data-plugin": "", "data-slot-error": slotKey }, `x${item.id ?? i}`)) }));
 }
+/** One entry element inside the crash boundary its scope requires; its own component keeps the error callback stable. */
+function GuardedEntry({ slotKey, anchor, entry, owner, slotInjected, hookContext, hasHookContext, abdicate, scope }) {
+    const host = useHost();
+    const onEntryError = useCallback((error) => {
+        host.reportEntryError(slotKey, entry, error, { abdicate });
+    }, [abdicate, entry, host, slotKey]);
+    if (scope === 'session') {
+        return (_jsx(StrictSessionEntry, { slotKey: slotKey, anchor: anchor, entry: entry, ownerProps: owner, slotInjected: slotInjected, hookContext: hookContext, hasHookContext: hasHookContext, onEntryError: onEntryError }));
+    }
+    return (_jsx(SlotErrorBoundary, { slotKey: slotKey, anchor: anchor, onEntryError: onEntryError, children: scope === 'session-maybe'
+            ? (_jsx(SessionMaybeEntry, { entry: entry, ownerProps: owner, slotKey: slotKey, slotInjected: slotInjected, hookContext: hookContext, hasHookContext: hasHookContext }))
+            : (_jsx(RootEntry, { entry: entry, ownerProps: owner, slotKey: slotKey, slotInjected: slotInjected, hookContext: hookContext, hasHookContext: hasHookContext })) }));
+}
 /** Render a chain election while preserving the overlay fallback's tree position. */
 function renderChainResult(slotKey, elected, opts, Anchor, moduleName) {
     if (!opts?.overlay)
@@ -1104,7 +1130,15 @@ function RootOutlet({ ownerProps }) {
     }
     // Same anchor contract as SlotOutlet: 'root' is a slot like any other, and
     // display:contents keeps the wrapper out of the shell's layout.
-    return (_jsx("div", { "data-plugin": entry.module ?? '', "data-slot": "root", style: ANCHOR_STYLE, children: _jsx(SlotErrorBoundary, { slotKey: "root", onEntryError: (error) => { host.reportEntryError('root', entry, error, { abdicate: true }); }, children: _jsx(RootEntry, { entry: entry, ownerProps: ownerProps, slotKey: "root", slotInjected: EMPTY_SLOT_INJECT, hookContext: undefined, hasHookContext: false }) }, entryKeyOf(entry)) }));
+    return (_jsx("div", { "data-plugin": entry.module ?? '', "data-slot": "root", style: ANCHOR_STYLE, children: _jsx(RootEntryOutlet, { entry: entry, ownerProps: ownerProps }, entryKeyOf(entry)) }));
+}
+/** The registered 'root' entry inside its crash boundary; its own component keeps the error callback stable. */
+function RootEntryOutlet({ entry, ownerProps }) {
+    const host = useHost();
+    const onEntryError = useCallback((error) => {
+        host.reportEntryError('root', entry, error, { abdicate: true });
+    }, [entry, host]);
+    return (_jsx(SlotErrorBoundary, { slotKey: "root", onEntryError: onEntryError, children: _jsx(RootEntry, { entry: entry, ownerProps: ownerProps, slotKey: "root", slotInjected: EMPTY_SLOT_INJECT, hookContext: undefined, hasHookContext: false }) }));
 }
 /**
  * Build the renderer installed into the `ui-renderer` SlotRegistry

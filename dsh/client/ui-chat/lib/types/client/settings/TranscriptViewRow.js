@@ -1,4 +1,6 @@
 import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+/** General Settings row for work-details presentation. */
+import { useCallback } from 'react';
 import { TRANSCRIPT_VIEW_MODES } from "../../chat-settings.js";
 import { COLLAPSE_TIMINGS, FOLDED_REPLIES } from "../presentation-policy.js";
 import { PreferenceRow } from "./PreferenceRow.js";
@@ -26,6 +28,9 @@ export function TranscriptViewRow({ useTranscriptView, setTranscriptView, useCol
     const mode = useTranscriptView(value => value);
     const timing = useCollapseTiming(value => value);
     const replies = useFoldedReplies(value => value);
-    return (_jsxs(_Fragment, { children: [_jsx(PreferenceRow, { title: t('settings.transcript.title'), description: t('settings.transcript.description'), value: mode, selectedLabel: t(LABELS[mode]), options: TRANSCRIPT_VIEW_MODES.map(id => ({ id, label: t(LABELS[id]) })), onSelect: (value) => { setTranscriptView(value); } }), _jsx(PreferenceRow, { title: t('settings.collapse.title'), description: t('settings.collapse.description'), value: timing, selectedLabel: t(COLLAPSE_LABELS[timing]), options: COLLAPSE_TIMINGS.map(id => ({ id, label: t(COLLAPSE_LABELS[id]) })), onSelect: (value) => { setCollapseTiming(value); } }), mode !== 'verbose' && (_jsx(PreferenceRow, { title: t('settings.foldedReplies.title'), description: t('settings.foldedReplies.description'), value: replies, selectedLabel: t(FOLDED_REPLY_LABELS[replies]), options: FOLDED_REPLIES.map(id => ({ id, label: t(FOLDED_REPLY_LABELS[id]) })), onSelect: (value) => { setFoldedReplies(value); } }))] }));
+    const selectMode = useCallback((value) => { setTranscriptView(value); }, [setTranscriptView]);
+    const selectTiming = useCallback((value) => { setCollapseTiming(value); }, [setCollapseTiming]);
+    const selectReplies = useCallback((value) => { setFoldedReplies(value); }, [setFoldedReplies]);
+    return (_jsxs(_Fragment, { children: [_jsx(PreferenceRow, { title: t('settings.transcript.title'), description: t('settings.transcript.description'), value: mode, selectedLabel: t(LABELS[mode]), options: TRANSCRIPT_VIEW_MODES.map(id => ({ id, label: t(LABELS[id]) })), onSelect: selectMode }), _jsx(PreferenceRow, { title: t('settings.collapse.title'), description: t('settings.collapse.description'), value: timing, selectedLabel: t(COLLAPSE_LABELS[timing]), options: COLLAPSE_TIMINGS.map(id => ({ id, label: t(COLLAPSE_LABELS[id]) })), onSelect: selectTiming }), mode !== 'verbose' && (_jsx(PreferenceRow, { title: t('settings.foldedReplies.title'), description: t('settings.foldedReplies.description'), value: replies, selectedLabel: t(FOLDED_REPLY_LABELS[replies]), options: FOLDED_REPLIES.map(id => ({ id, label: t(FOLDED_REPLY_LABELS[id]) })), onSelect: selectReplies }))] }));
 }
 //# sourceMappingURL=TranscriptViewRow.js.map

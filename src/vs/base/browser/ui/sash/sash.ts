@@ -4,13 +4,12 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { $, addDisposableListener, append, EventHelper, EventLike, getWindow, isHTMLElement } from '../../dom.js';
-import { createStyleSheet } from '../../domStylesheets.js';
 import { DomEmitter } from '../../event.js';
 import { EventType, Gesture } from '../../touch.js';
 import { Delayer } from '../../../common/async.js';
 import { memoize } from '../../../common/decorators.js';
 import { Emitter, Event } from '../../../common/event.js';
-import { Disposable, DisposableStore, IDisposable, toDisposable } from '../../../common/lifecycle.js';
+import { Disposable, DisposableStore, IDisposable, MutableDisposable, toDisposable } from '../../../common/lifecycle.js';
 import { isMacintosh } from '../../../common/platform.js';
 import './sash.css';
 
@@ -47,6 +46,10 @@ export interface ISashEvent {
 	readonly startY: number;
 	readonly currentY: number;
 	readonly altKey: boolean;
+}
+
+export interface ISashStartEvent extends ISashEvent {
+	readonly pointerCaptured: boolean;
 }
 
 export enum OrthogonalEdge {
@@ -169,23 +172,62 @@ interface PointerEvent extends EventLike {
 interface IPointerEventFactory {
 	readonly onPointerMove: Event<PointerEvent>;
 	readonly onPointerUp: Event<PointerEvent>;
+	readonly onCancel: Event<unknown>;
+	readonly hasPointerCapture: boolean;
 	dispose(): void;
 }
 
 class MouseEventFactory implements IPointerEventFactory {
 
 	private readonly disposables = new DisposableStore();
+	readonly target: HTMLElement;
+	private readonly pointerId: number;
 
-	constructor(private el: HTMLElement) { }
+	constructor(el: HTMLElement, event: globalThis.PointerEvent) {
+		this.target = isHTMLElement(event.target) ? event.target : el;
+		this.pointerId = event.pointerId;
+	}
+
+	get hasPointerCapture(): boolean {
+		return this.target.hasPointerCapture?.(this.pointerId) ?? false;
+	}
+
+	capture(): void {
+		try {
+			this.target.setPointerCapture(this.pointerId);
+			this.disposables.add(toDisposable(() => {
+				try {
+					if (this.hasPointerCapture) {
+						this.target.releasePointerCapture(this.pointerId);
+					}
+				} catch {
+					// The pointer may already be inactive (see microsoft/vscode#161731).
+				}
+			}));
+		} catch {
+			// Window listeners still handle drags when the browser cannot capture the pointer.
+		}
+	}
 
 	@memoize
 	get onPointerMove(): Event<PointerEvent> {
-		return this.disposables.add(new DomEmitter(getWindow(this.el), 'mousemove')).event;
+		return Event.filter(this.disposables.add(new DomEmitter(getWindow(this.target), 'pointermove')).event, e => e.pointerId === this.pointerId && (e.buttons & 1) !== 0);
 	}
 
 	@memoize
 	get onPointerUp(): Event<PointerEvent> {
-		return this.disposables.add(new DomEmitter(getWindow(this.el), 'mouseup')).event;
+		return Event.filter(this.disposables.add(new DomEmitter(getWindow(this.target), 'pointerup')).event, e => e.pointerId === this.pointerId);
+	}
+
+	@memoize
+	get onCancel(): Event<unknown> {
+		const win = getWindow(this.target);
+		return Event.any<unknown>(
+			Event.filter(this.disposables.add(new DomEmitter(win, 'pointercancel')).event, e => e.pointerId === this.pointerId),
+			Event.filter(this.disposables.add(new DomEmitter(win, 'lostpointercapture')).event, e => e.pointerId === this.pointerId),
+			Event.filter(this.disposables.add(new DomEmitter(win, 'pointermove')).event, e => e.pointerId === this.pointerId && (e.buttons & 1) === 0),
+			this.disposables.add(new DomEmitter(win, 'blur')).event,
+		);
 	}
 
 	dispose(): void {
@@ -196,6 +238,7 @@ class MouseEventFactory implements IPointerEventFactory {
 class GestureEventFactory implements IPointerEventFactory {
 
 	private readonly disposables = new DisposableStore();
+	readonly hasPointerCapture = false;
 
 	@memoize
 	get onPointerMove(): Event<PointerEvent> {
@@ -205,6 +248,14 @@ class GestureEventFactory implements IPointerEventFactory {
 	@memoize
 	get onPointerUp(): Event<PointerEvent> {
 		return this.disposables.add(new DomEmitter(this.el, EventType.End)).event;
+	}
+
+	@memoize
+	get onCancel(): Event<unknown> {
+		return Event.any<unknown>(
+			this.disposables.add(new DomEmitter(getWindow(this.el), 'blur')).event,
+			this.disposables.add(new DomEmitter(this.el.ownerDocument, 'touchcancel', true)).event,
+		);
 	}
 
 	constructor(private el: HTMLElement) { }
@@ -224,6 +275,14 @@ class OrthogonalPointerEventFactory implements IPointerEventFactory {
 	@memoize
 	get onPointerUp(): Event<PointerEvent> {
 		return this.factory.onPointerUp;
+	}
+
+	get onCancel(): Event<unknown> {
+		return this.factory.onCancel;
+	}
+
+	get hasPointerCapture(): boolean {
+		return this.factory.hasPointerCapture;
 	}
 
 	constructor(private factory: IPointerEventFactory) { }
@@ -260,10 +319,11 @@ export class Sash extends Disposable {
 	private _state: SashState = SashState.Enabled;
 	private readonly classNameLeases = new Map<string, { count: number; removeOnRelease: boolean }>();
 	private readonly onDidEnablementChange = this._register(new Emitter<SashState>());
-	private readonly _onDidStart = this._register(new Emitter<ISashEvent>());
+	private readonly _onDidStart = this._register(new Emitter<ISashStartEvent>());
 	private readonly _onDidChange = this._register(new Emitter<ISashEvent>());
 	private readonly _onDidReset = this._register(new Emitter<void>());
 	private readonly _onDidEnd = this._register(new Emitter<void>());
+	private readonly drag = this._register(new MutableDisposable<DisposableStore>());
 	private readonly orthogonalStartSashDisposables = this._register(new DisposableStore());
 	private _orthogonalStartSash: Sash | undefined;
 	private readonly orthogonalStartDragHandleDisposables = this._register(new DisposableStore());
@@ -447,7 +507,11 @@ export class Sash extends Disposable {
 			this.el.classList.add('mac');
 		}
 
-		this._register(addDisposableListener(this.el, 'mousedown', e => this.onPointerStart(e, new MouseEventFactory(container))));
+		this._register(addDisposableListener(this.el, 'pointerdown', e => {
+			if (e.isPrimary && e.button === 0 && e.pointerType !== 'touch') {
+				this.onPointerStart(e, new MouseEventFactory(this.el, e));
+			}
+		}));
 		this._register(addDisposableListener(this.el, 'dblclick', e => this.onPointerDoublePress(e)));
 		this._register(addDisposableListener(this.el, 'mouseenter', () => Sash.onMouseEnter(this)));
 		this._register(addDisposableListener(this.el, 'mouseleave', () => Sash.onMouseLeave(this)));
@@ -507,8 +571,35 @@ export class Sash extends Disposable {
 		this.layout();
 	}
 
-	private onPointerStart(event: PointerEvent, pointerEventFactory: IPointerEventFactory): void {
+	private onPointerStart(event: PointerEvent, pointerEventFactory: IPointerEventFactory): (() => void) | undefined {
 		EventHelper.stop(event);
+		if (!this.state || this.drag.value) {
+			pointerEventFactory.dispose();
+			return undefined;
+		}
+
+		const disposables = new DisposableStore();
+		this.drag.value = disposables;
+		disposables.add(pointerEventFactory);
+		const stop = () => {
+			if (this.drag.value === disposables) {
+				this.drag.clearAndLeak()?.dispose();
+			}
+		};
+		const forward = (sash: Sash) => {
+			const stopLinkedDrag = sash.onPointerStart(event, new OrthogonalPointerEventFactory(pointerEventFactory));
+			if (stopLinkedDrag) {
+				if (disposables.isDisposed) {
+					stopLinkedDrag();
+				} else {
+					disposables.add(toDisposable(stopLinkedDrag));
+				}
+			}
+		};
+
+		if (pointerEventFactory instanceof MouseEventFactory) {
+			pointerEventFactory.capture();
+		}
 
 		let isMultisashResize = false;
 
@@ -520,96 +611,78 @@ export class Sash extends Disposable {
 				isMultisashResize = true;
 				// eslint-disable-next-line local/code-no-any-casts
 				(event as any).__orthogonalSashEvent = true;
-				orthogonalSash.onPointerStart(event, new OrthogonalPointerEventFactory(pointerEventFactory));
+				forward(orthogonalSash);
 			}
 		}
 
 		// eslint-disable-next-line local/code-no-any-casts
-		if (this.linkedSash && !(event as any).__linkedSashEvent) {
+		if (!disposables.isDisposed && this.linkedSash && !(event as any).__linkedSashEvent) {
 			// eslint-disable-next-line local/code-no-any-casts
 			(event as any).__linkedSashEvent = true;
-			this.linkedSash.onPointerStart(event, new OrthogonalPointerEventFactory(pointerEventFactory));
+			forward(this.linkedSash);
 		}
 
-		if (!this.state) {
-			return;
-		}
-
-		// eslint-disable-next-line eslint-js/no-restricted-syntax
-		const iframes = this.el.ownerDocument.getElementsByTagName('iframe');
-		for (const iframe of iframes) {
-			iframe.classList.add(PointerEventsDisabledCssClass); // disable mouse events on iframes as long as we drag the sash
+		if (disposables.isDisposed) {
+			return undefined;
 		}
 
 		const startX = event.pageX;
 		const startY = event.pageY;
 		const altKey = event.altKey;
-		const startEvent: ISashEvent = { startX, currentX: startX, startY, currentY: startY, altKey };
+		const startEvent: ISashStartEvent = { startX, currentX: startX, startY, currentY: startY, altKey, pointerCaptured: pointerEventFactory.hasPointerCapture };
 
-		this.el.classList.add('active');
-		this._onDidStart.fire(startEvent);
-
-		// fix https://github.com/microsoft/vscode/issues/21675
-		const style = createStyleSheet(this.el);
-		const updateStyle = () => {
-			let cursor = '';
-
-			if (isMultisashResize) {
-				cursor = 'all-scroll';
-			} else if (this.orientation === Orientation.HORIZONTAL) {
-				if (this.state === SashState.AtMinimum) {
-					cursor = 's-resize';
-				} else if (this.state === SashState.AtMaximum) {
-					cursor = 'n-resize';
-				} else {
-					cursor = isMacintosh ? 'row-resize' : 'ns-resize';
-				}
-			} else {
-				if (this.state === SashState.AtMinimum) {
-					cursor = 'e-resize';
-				} else if (this.state === SashState.AtMaximum) {
-					cursor = 'w-resize';
-				} else {
-					cursor = isMacintosh ? 'col-resize' : 'ew-resize';
+		if (!(pointerEventFactory instanceof OrthogonalPointerEventFactory)) {
+			// Embedded frames must not swallow drag events, including without pointer capture.
+			// eslint-disable-next-line eslint-js/no-restricted-syntax
+			const iframes = [...this.el.ownerDocument.getElementsByTagName('iframe')];
+			for (const iframe of iframes) {
+				if (!iframe.classList.contains(PointerEventsDisabledCssClass)) {
+					iframe.classList.add(PointerEventsDisabledCssClass);
+					disposables.add(toDisposable(() => iframe.classList.remove(PointerEventsDisabledCssClass)));
 				}
 			}
-
-			style.textContent = `* { cursor: ${cursor} !important; }`;
-		};
-
-		const disposables = new DisposableStore();
-
-		updateStyle();
-
-		if (!isMultisashResize) {
-			this.onDidEnablementChange.event(updateStyle, null, disposables);
 		}
 
-		const onPointerMove = (e: PointerEvent) => {
+		if (pointerEventFactory instanceof MouseEventFactory) {
+			// Pointer capture makes the handle own both the cursor and the trailing click.
+			// Avoid adding a universal cursor rule, which restyles the whole workbench.
+			const { style } = pointerEventFactory.target;
+			const previousCursor = style.cursor;
+			const priority = style.getPropertyPriority('cursor');
+			const updateCursor = () => {
+				let cursor: string;
+				if (isMultisashResize) {
+					cursor = 'all-scroll';
+				} else if (this.orientation === Orientation.HORIZONTAL) {
+					cursor = this.state === SashState.AtMinimum ? 's-resize' : this.state === SashState.AtMaximum ? 'n-resize' : isMacintosh ? 'row-resize' : 'ns-resize';
+				} else {
+					cursor = this.state === SashState.AtMinimum ? 'e-resize' : this.state === SashState.AtMaximum ? 'w-resize' : isMacintosh ? 'col-resize' : 'ew-resize';
+				}
+				style.cursor = cursor;
+			};
+			updateCursor();
+			if (!isMultisashResize) {
+				this.onDidEnablementChange.event(updateCursor, null, disposables);
+			}
+			disposables.add(toDisposable(() => style.setProperty('cursor', previousCursor, priority)));
+		}
+
+		this.el.classList.add('active');
+		pointerEventFactory.onPointerMove(e => {
 			EventHelper.stop(e, false);
-			const event: ISashEvent = { startX, currentX: e.pageX, startY, currentY: e.pageY, altKey };
-
-			this._onDidChange.fire(event);
-		};
-
-		const onPointerUp = (e: PointerEvent) => {
+			this._onDidChange.fire({ startX, currentX: e.pageX, startY, currentY: e.pageY, altKey });
+		}, null, disposables);
+		pointerEventFactory.onPointerUp(e => {
 			EventHelper.stop(e, false);
-
-			style.remove();
-
+			stop();
+		}, null, disposables);
+		pointerEventFactory.onCancel(stop, null, disposables);
+		disposables.add(toDisposable(() => {
 			this.el.classList.remove('active');
 			this._onDidEnd.fire();
-
-			disposables.dispose();
-
-			for (const iframe of iframes) {
-				iframe.classList.remove(PointerEventsDisabledCssClass);
-			}
-		};
-
-		pointerEventFactory.onPointerMove(onPointerMove, null, disposables);
-		pointerEventFactory.onPointerUp(onPointerUp, null, disposables);
-		disposables.add(pointerEventFactory);
+		}));
+		this._onDidStart.fire(startEvent);
+		return stop;
 	}
 
 	private onPointerDoublePress(e: MouseEvent): void {
@@ -702,6 +775,7 @@ export class Sash extends Disposable {
 	}
 
 	override dispose(): void {
+		this.drag.clearAndLeak()?.dispose();
 		super.dispose();
 		this.el.remove();
 	}

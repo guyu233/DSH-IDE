@@ -332,14 +332,14 @@ export const InputBar = memo(function InputBar({ useSession, useInput, inputActi
     };
     // The no-session Workspace trigger: the resident editable div acts as the
     // picker trigger for keyboard users (no editor is bound in this state).
-    const onWorkspaceKeyDown = (e) => {
+    const onWorkspaceKeyDown = useCallback((e) => {
         if (!workspaceTrigger)
             return;
         if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             onRequestWorkspace();
         }
-    };
+    }, [onRequestWorkspace, workspaceTrigger]);
     // A running composer keeps Stop while its draft is empty or the owner blocks
     // input; an actionable draft gets the busy Send action, delivered through
     // the same mode plain Enter resolves to. Continuable children use the same

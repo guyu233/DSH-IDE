@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Reusable user contents inside a caller-owned message row. */
-import { Fragment } from 'react';
+import { Fragment, useCallback } from 'react';
 import { fileExtension, FileTypeIcon, fileSizeText, JsonBlock, UserMessageBubble } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import css from './MessageItem.module.css';
 const EMPTY_LABELS = [];
@@ -13,7 +13,7 @@ const EMPTY_LABELS = [];
 export function UserContent({ content, loadImage, facts, interactive = false, ellipsis = false, renderSlot, renderFactorySlot, t }) {
     const { text, attachments, extraBlocks, referenceLabels = EMPTY_LABELS } = content;
     const compactImages = attachments.length > 1;
-    const truncated = (total) => t('json.truncated', { total });
+    const truncated = useCallback((total) => t('json.truncated', { total }), [t]);
     const showBubble = text !== '' || extraBlocks.length > 0;
     return (_jsxs("div", { className: css.userStack, children: [attachments.length > 0 && (_jsx("div", { className: css.attachmentRow, "data-message-attachments": true, children: attachments.map((attachment, index) => attachment.type === 'image'
                     ? (_jsx(Fragment, { children: renderSlot('conversation.chat.user.images', {

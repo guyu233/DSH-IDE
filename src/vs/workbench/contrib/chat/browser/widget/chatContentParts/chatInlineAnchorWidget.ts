@@ -44,8 +44,6 @@ import { IWorkspaceSymbol } from '../../../../search/common/search.js';
 import { IChatContentInlineReference } from '../../../common/chatService/chatService.js';
 import { IChatWidgetService } from '../../chat.js';
 import { IChatImageCarouselService } from '../../chatImageCarouselService.js';
-import { ChatPetAchievementIds } from '../../chatPetAchievements.js';
-import { IChatPetService } from '../../chatPetService.js';
 import { chatAttachmentResourceContextKey, hookUpSymbolAttachmentDragAndContextMenu } from '../../attachments/chatAttachmentWidgets.js';
 import { IChatMarkdownAnchorService } from './chatMarkdownAnchorService.js';
 import { IConfigurationService } from '../../../../../../platform/configuration/common/configuration.js';
@@ -164,7 +162,6 @@ export class InlineAnchorWidget extends Disposable {
 		@INotebookDocumentService private readonly notebookDocumentService: INotebookDocumentService,
 		@IOpenerService private readonly openerService: IOpenerService,
 		@IEditorService private readonly editorService: IEditorService,
-		@IChatPetService private readonly chatPetService: IChatPetService,
 	) {
 		super();
 
@@ -349,9 +346,6 @@ export class InlineAnchorWidget extends Disposable {
 				await this.options.trackOpen(open);
 			} else {
 				await open();
-			}
-			if (opened) {
-				this.chatPetService.unlockAchievement(ChatPetAchievementIds.ChatReferenceOpened);
 			}
 		}));
 

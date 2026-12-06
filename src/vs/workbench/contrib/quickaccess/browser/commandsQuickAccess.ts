@@ -36,8 +36,6 @@ import { IEditorService } from '../../../services/editor/common/editorService.js
 import { IExtensionService } from '../../../services/extensions/common/extensions.js';
 import { createKeybindingCommandQuery } from '../../../services/preferences/browser/keybindingsEditorModel.js';
 import { IPreferencesService } from '../../../services/preferences/common/preferences.js';
-import { CHAT_OPEN_ACTION_ID } from '../../chat/browser/actions/chatActions.js';
-import { ASK_QUICK_QUESTION_ACTION_ID } from '../../chat/browser/actions/chatQuickInputActions.js';
 import { IChatAgentService } from '../../chat/common/participants/chatAgents.js';
 import { ChatAgentLocation } from '../../chat/common/constants.js';
 
@@ -168,31 +166,7 @@ export class CommandsQuickAccessProvider extends AbstractEditorCommandsQuickAcce
 			// Ignore and continue to add "Ask in Chat" option
 		}
 
-		// If enabled in settings, add "Ask in Chat" option after a separator (if needed).
-		if (this.configuration.showAskInChat) {
-			const defaultAgent = this.chatAgentService.getDefaultAgent(ChatAgentLocation.Chat);
-			if (defaultAgent) {
-				if (picksSoFar.length || additionalPicks.length) {
-					additionalPicks.push({
-						type: 'separator'
-					});
-				}
-
-				additionalPicks.push({
-					label: localize('commandsQuickAccess.askInChat', "Ask in Chat: {0}", filter),
-					commandId: this.configuration.experimental.askChatLocation === 'quickChat' ? ASK_QUICK_QUESTION_ACTION_ID : CHAT_OPEN_ACTION_ID,
-					args: [filter],
-					buttons: [{
-						iconClass: ThemeIcon.asClassName(Codicon.gear),
-						tooltip: localize('commandsQuickAccess.configureAskInChatSetting', "Configure visibility"),
-					}],
-					trigger: () => {
-						void this.preferencesService.openSettings({ jsonEditor: false, query: 'workbench.commandPalette.showAskInChat' });
-						return TriggerAction.CLOSE_PICKER;
-					},
-				});
-			}
-		}
+		// DSH-IDE: "Ask in Chat" command-palette bridge removed (no stock chat.open).
 
 		return additionalPicks;
 	}

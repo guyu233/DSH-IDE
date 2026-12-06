@@ -4,27 +4,21 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as assert from 'assert';
-import { mock } from '../../../../../base/test/common/mock.js';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
-import { ConfigurationScope, Extensions as ConfigurationExtensions, IConfigurationRegistry } from '../../../../../platform/configuration/common/configurationRegistry.js';
+import { Extensions as ConfigurationExtensions, IConfigurationRegistry } from '../../../../../platform/configuration/common/configurationRegistry.js';
 import { Registry } from '../../../../../platform/registry/common/platform.js';
 import { ConfigurationMigration, Extensions as WorkbenchConfigurationExtensions, IConfigurationMigrationRegistry } from '../../../../common/configuration.js';
 import { ChatConfiguration } from '../../common/constants.js';
-import { CustomizationMarketplaceConfiguration } from '../../../../../platform/customizationMarketplace/common/customizationMarketplaceSources.js';
-import { IConfigurationService, IConfigurationValue } from '../../../../../platform/configuration/common/configuration.js';
 import { chatProgressConfigurationProperties } from '../../browser/chatProgressConfiguration.js';
-import { customizationMarketplaceConfigurationProperties, isAgentFinderPublicFeedAvailable, isCustomizationMarketplaceValueFromDefault } from '../../browser/aiCustomization/customizationMarketplaceConfiguration.js';
 import { CopilotCliConfigKey, copilotCliConfigSchema, isImageGenerationEnabledByDefault } from '../../../../../platform/chatContracts/common/copilotCliConfig.js';
 import '../../browser/agentSessionsConfiguration.js';
-import { IPluginMarketplaceService } from '../../common/plugins/pluginMarketplaceService.js';
 
 const configurationProperties = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).getConfigurationProperties();
-const registeredAgentSessionsSettings = [
+const peeledAgentSessionsSettings = [
 	ChatConfiguration.UnifiedWorkspacePicker,
 	ChatConfiguration.AutoMarkAsDoneMergedSessionsAfterDays,
 	ChatConfiguration.AutoDeleteMarkedAsDoneMergedSessionsAfterDays,
-].map(key => configurationProperties[key] !== undefined);
-const unifiedWorkspacePickerSetting = configurationProperties[ChatConfiguration.UnifiedWorkspacePicker];
+].map(key => configurationProperties[key] === undefined);
 const migrations = Registry.as<IConfigurationMigrationRegistry & { readonly migrations: readonly ConfigurationMigration[] }>(WorkbenchConfigurationExtensions.ConfigurationMigration).migrations;
 const legacyAutoArchiveMigration = migrations.find(migration => migration.key === 'chat.agentSessions.autoArchiveMergedSessionsAfterDays');
 const legacyAutoDeleteArchivedMigration = migrations.find(migration => migration.key === 'chat.agentSessions.autoDeleteArchivedMergedSessionsAfterDays');
@@ -57,78 +51,8 @@ suite('Chat configuration', () => {
 		});
 	});
 
-	test('registers Agents Window settings in the shared workbench contribution', () => {
-		assert.deepStrictEqual(registeredAgentSessionsSettings, [true, true, true]);
-	});
-
-	test('enables the unified workspace picker by default while allowing experiment overrides', () => {
-		assert.deepStrictEqual({
-			type: unifiedWorkspacePickerSetting.type,
-			default: unifiedWorkspacePickerSetting.default,
-			scope: unifiedWorkspacePickerSetting.scope,
-			experiment: unifiedWorkspacePickerSetting.experiment,
-		}, {
-			type: 'boolean',
-			default: true,
-			scope: ConfigurationScope.APPLICATION,
-			experiment: { mode: 'auto' },
-		});
-	});
-
-	test('Marketplace visibility is experiment-controlled and default-off while the GitHub Feed is default-on', () => {
-		assert.deepStrictEqual({
-			marketplace: customizationMarketplaceConfigurationProperties[CustomizationMarketplaceConfiguration.MarketplaceEnabled],
-			publicFeed: customizationMarketplaceConfigurationProperties[CustomizationMarketplaceConfiguration.AgentFinderPublicFeedEnabled].default,
-		}, {
-			marketplace: {
-				type: 'boolean',
-				tags: ['experimental', 'advanced'],
-				description: 'Shows Browse instead of Overview when a customization marketplace source is enabled. When disabled, marketplace discovery remains in the existing customization management pages.',
-				default: false,
-				experiment: { mode: 'auto' },
-			},
-			publicFeed: true,
-		});
-	});
-
-	test('strict marketplace policy disables the GitHub Feed', () => {
-		assert.deepStrictEqual([
-			{ strictPolicyActive: false, harnessProvidesMarketplaceSearch: true },
-			{ strictPolicyActive: true, harnessProvidesMarketplaceSearch: true },
-			{ strictPolicyActive: false, harnessProvidesMarketplaceSearch: false },
-		].map(({ strictPolicyActive, harnessProvidesMarketplaceSearch }) => isAgentFinderPublicFeedAvailable(new class extends mock<IPluginMarketplaceService>() {
-			override isStrictMarketplacePolicyActive() { return strictPolicyActive; }
-		}(), harnessProvidesMarketplaceSearch)), [true, false, false]);
-	});
-
-	test('Marketplace experiment eligibility excludes every explicit configuration layer', () => {
-		const isDefault = (inspection: IConfigurationValue<boolean>) =>
-			isCustomizationMarketplaceValueFromDefault({
-				inspect: <T>() => inspection as unknown as IConfigurationValue<Readonly<T>>,
-			} as unknown as IConfigurationService);
-		assert.deepStrictEqual([
-			isDefault({ defaultValue: false, value: false }),
-			...[
-				'applicationValue',
-				'userValue',
-				'userLocalValue',
-				'userRemoteValue',
-				'workspaceValue',
-				'workspaceFolderValue',
-				'memoryValue',
-				'policyValue',
-			].map(layer => isDefault({ defaultValue: false, value: true, [layer]: true })),
-		], [
-			true,
-			false,
-			false,
-			false,
-			false,
-			false,
-			false,
-			false,
-			false,
-		]);
+	test('does not register peeled Agents Window settings', () => {
+		assert.deepStrictEqual(peeledAgentSessionsSettings, [true, true, true]);
 	});
 
 	test('defaults persistent progress to Draw regardless of product quality while allowing experiment overrides', () => {
@@ -205,7 +129,7 @@ suite('Chat configuration', () => {
 		), [[], [], [], []]);
 	});
 
-	test('migrates the auto archive setting to auto mark as done', async () => {
+	test('clears retired auto archive Agents Window settings', async () => {
 		assert.deepStrictEqual({
 			includeApplication: legacyAutoArchiveMigration?.includeApplication,
 			result: await legacyAutoArchiveMigration?.migrateFn(15, () => undefined),
@@ -213,18 +137,12 @@ suite('Chat configuration', () => {
 			includeApplication: true,
 			result: [
 				['chat.agentSessions.autoArchiveMergedSessionsAfterDays', { value: undefined }],
-				[ChatConfiguration.AutoMarkAsDoneMergedSessionsAfterDays, { value: 15 }],
+				[ChatConfiguration.AutoMarkAsDoneMergedSessionsAfterDays, { value: undefined }],
 			],
 		});
 	});
 
-	test('does not overwrite the auto mark as done setting during migration', async () => {
-		assert.deepStrictEqual(await legacyAutoArchiveMigration?.migrateFn(15, () => 30), [
-			['chat.agentSessions.autoArchiveMergedSessionsAfterDays', { value: undefined }],
-		]);
-	});
-
-	test('migrates the auto delete archived setting to auto delete marked as done', async () => {
+	test('clears retired auto delete Agents Window settings', async () => {
 		assert.deepStrictEqual({
 			includeApplication: legacyAutoDeleteArchivedMigration?.includeApplication,
 			result: await legacyAutoDeleteArchivedMigration?.migrateFn(15, () => undefined),
@@ -232,15 +150,9 @@ suite('Chat configuration', () => {
 			includeApplication: true,
 			result: [
 				['chat.agentSessions.autoDeleteArchivedMergedSessionsAfterDays', { value: undefined }],
-				[ChatConfiguration.AutoDeleteMarkedAsDoneMergedSessionsAfterDays, { value: 15 }],
+				[ChatConfiguration.AutoDeleteMarkedAsDoneMergedSessionsAfterDays, { value: undefined }],
 			],
 		});
-	});
-
-	test('does not overwrite the auto delete marked as done setting during migration', async () => {
-		assert.deepStrictEqual(await legacyAutoDeleteArchivedMigration?.migrateFn(15, () => 30), [
-			['chat.agentSessions.autoDeleteArchivedMergedSessionsAfterDays', { value: undefined }],
-		]);
 	});
 
 	test('migrates the legacy title generation settings to one strategy without overwriting it', async () => {

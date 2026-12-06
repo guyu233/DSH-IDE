@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * fixOut must honor out stamp skip; prepare(reuse) must skip borrow + fixOut.
+ * fixOut must honor out stamp skip; prepare(reuse) must skip heavy materialize + fixOut.
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -16,6 +16,8 @@ assert.match(fixOut, /outStampFresh/)
 assert.match(fixOut, /writeOutStamp/)
 assert.match(fixOut, /export function fixOutInChild/)
 assert.match(launch, /fixOutInChild/)
-assert.match(launch, /const borrowed = skipOutFix \? \[\] : borrowBinaries/)
+assert.match(launch, /materializeBorrow/)
+assert.match(launch, /skipMaterialize,/)
 assert.match(launch, /await fixOutInChild/)
-console.log('OK out stamp + child fixOut + reuse skips borrow/fixOut')
+assert.doesNotMatch(launch, /lib\/runtime\.mjs/)
+console.log('OK out stamp + child fixOut + reuse skips heavy materialize')

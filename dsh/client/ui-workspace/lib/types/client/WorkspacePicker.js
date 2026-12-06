@@ -85,10 +85,10 @@ export function WorkspacePickFlow({ t, open, anchorRef, useWorkspaces, createWor
     // package without any directory-picker): an empty popover would claim a
     // choice that does not exist, so the anchor gesture shows nothing at all.
     const menuIsEmpty = !pinAdd && addEntries.length === 0;
-    const closeModal = () => {
+    const closeModal = useCallback(() => {
         setErrorOpen(false);
         setModalError(null);
-    };
+    }, []);
     /** Adopt a picked directory; failures land in the folder-error dialog (Choose again reopens the flow). */
     const adoptDirectory = (path) => createWorkspace({ path }).then((workspace) => {
         setFlowOpen(false);
@@ -135,13 +135,13 @@ export function WorkspacePickFlow({ t, open, anchorRef, useWorkspaces, createWor
             setErrorOpen(true);
         },
     };
-    const handleSelect = (id) => {
+    const handleSelect = useCallback((id) => {
         if (id === ADD_WORKSPACE) {
             openDirectoryFlow();
             return;
         }
         onPick(id);
-    };
+    }, [onPick, openDirectoryFlow]);
     return (_jsxs(_Fragment, { children: [_jsx(Menu, { open: open && !addIsTheOnlyEntry && !menuIsEmpty, anchor: null, items: items, ...pinAdd ? { footer: addEntries } : {}, search: showSearch ? {
                     label: t('picker.search'),
                     value: query,

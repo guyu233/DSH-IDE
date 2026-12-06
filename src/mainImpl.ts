@@ -20,6 +20,7 @@ import { getUNCHost, addUNCHostToAllowlist } from './vs/base/node/unc.js';
 import { INLSConfiguration } from './vs/nls.js';
 import { NativeParsedArgs } from './vs/platform/environment/common/argv.js';
 import { installDshParentLifecycle } from './vs/platform/dsh/electron-main/dshParentLifecycle.js';
+import { installDshBorrowedToolPaths } from './vs/platform/dsh/node/dshBorrowPaths.js';
 
 perf.mark('code/didStartMain');
 
@@ -38,6 +39,13 @@ const args = parseCLIArgs();
 // When launched by the DSH plugin, exit as soon as the Host process dies so
 // user-data / runtime hardlinks are never left locked by an orphan IDE.
 installDshParentLifecycle(process.argv);
+// Prefer Desktop-borrowed Node/Python on PATH for EH children / LSP / scripts.
+{
+	const borrowed = installDshBorrowedToolPaths();
+	if (borrowed.length) {
+		console.info(`[DSH borrow] tool PATH: ${borrowed.map(b => `${b.id}=${b.path}`).join(', ')}`);
+	}
+}
 // Configure static command line arguments
 perf.mark('code/willConfigureCommandlineSwitches');
 const argvConfig = configureCommandlineSwitchesSync(args);

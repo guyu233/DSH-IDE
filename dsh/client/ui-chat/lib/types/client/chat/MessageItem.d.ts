@@ -34,9 +34,11 @@ export declare function PendingSubmissionBubble({ submission, loadImage, renderF
  * declared by the `user` registration alone, so a steering row renders the same
  * bubble without asking for it.
  */
-export declare const UserMessageNodeView: import("react").MemoExoticComponent<({ node, renderFactorySlot, loadImage, renderSlotChain, t, }: ChatNodeViewProps<"user" | "steering"> & {
+export declare const UserMessageNodeView: import("react").MemoExoticComponent<({ node, renderFactorySlot, loadImage, renderSlotChain, renderSlot, t, }: ChatNodeViewProps<"user" | "steering"> & {
     /** Bound by the `user` keyed registration, the only entry that declares the seat. */
     renderSlotChain: PropsRenderSlots<"conversation.chat.user.before">["renderSlotChain"];
+    /** Bound by the `user` keyed registration, the only entry that declares the action list. */
+    renderSlot: PropsRenderSlots<"conversation.chat.user-actions">["renderSlot"];
 }) => import("react").JSX.Element>;
 /** Injected-context keyed Chat renderer. */
 export declare const ContextMessageNodeView: import("react").MemoExoticComponent<({ node, t }: ChatNodeViewProps<"context">) => import("react").JSX.Element>;

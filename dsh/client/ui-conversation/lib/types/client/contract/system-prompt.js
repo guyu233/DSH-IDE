@@ -1,6 +1,6 @@
 /** Immutable system-only interpretation of the loaded Session surface. */
 import { extractTextContent } from '@deepseek-ai/dsh-llm/message';
-import { isSurfaceEvent } from '@deepseek-ai/dsh-session/surface';
+import { isSurfaceEvent } from '@deepseek-ai/dsh-session/types';
 /** Trimmed text of the block at `index`; empty for a missing or non-text block. */
 function blockText(event, index) {
     const block = event.data.message.content[index];

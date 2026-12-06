@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Shared approval presentation; each caller retains its decision policy and answer channel. */
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import css from './ApprovalPanel.module.css';
 import { ApprovalWarning } from "./ApprovalWarning.js";
@@ -25,7 +25,7 @@ function ApprovalFlow(props) {
         active.current = true;
         return () => { active.current = false; };
     }, []);
-    const answer = (send) => {
+    const answer = useCallback((send) => {
         if (waiting.current || !canAnswer())
             return;
         waiting.current = true;
@@ -36,7 +36,7 @@ function ApprovalFlow(props) {
             waiting.current = false;
             setAnswered(false);
         });
-    };
+    }, [canAnswer]);
     const keydown = (event) => {
         const element = event.target;
         if (event.defaultPrevented || !event.currentTarget.contains(document.activeElement)
@@ -55,6 +55,14 @@ function ApprovalFlow(props) {
             return;
         answer(event.key === 'Enter' ? onAllow : onReject);
     };
-    return (_jsx("div", { className: css.root, "data-approval-key": requestKey, "aria-busy": answered, onKeyDown: keydown, onKeyUpCapture: () => { compositionEnded.current = false; }, onCompositionStartCapture: () => { composing.current = true; }, onCompositionEndCapture: () => { composing.current = false; compositionEnded.current = true; }, children: _jsxs("div", { className: subject === undefined ? css.card : `${css.card} ${css.withSubject}`, children: [_jsxs("div", { className: css.strip, children: [_jsx(StateDot, { state: answered ? 'ongoing' : 'warning' }), t('waiting')] }), _jsxs("div", { className: css.body, "data-approval-scroll": "", tabIndex: 0, role: "group", "aria-label": t('detail.aria'), children: [subject !== undefined && _jsxs("div", { className: css.subject, children: [subject.icon !== undefined && _jsx("img", { src: subject.icon, alt: "", width: 40, height: 40, draggable: false }), _jsx("strong", { children: subject.name })] }), _jsxs("div", { className: css.heading, children: [_jsx("div", { className: css.headline, children: title }), warning !== undefined && _jsx(ApprovalWarning, { warning: warning, Portal: Portal })] }), description !== undefined && _jsx("p", { className: css.description, children: description }), detail !== null && _jsx("div", { className: css.command, children: detail })] }), _jsxs("div", { className: css.actionRow, children: [_jsx(Button, { variant: "outline", className: css.reject, disabled: answered, onClick: () => { answer(onReject); }, children: t('reject') }), _jsx(Button, { variant: onAlways === undefined ? 'primary' : 'outline', disabled: answered, onClick: () => { answer(onAllow); }, children: allowLabel ?? t('allowOnce') }), onAlways !== undefined && _jsx(Button, { variant: "primary", disabled: answered, onClick: () => { answer(onAlways); }, children: t('allowAlways') })] })] }) }));
+    const answerReject = useCallback(() => { answer(onReject); }, [answer, onReject]);
+    const answerAllow = useCallback(() => { answer(onAllow); }, [answer, onAllow]);
+    const answerAlways = useCallback(() => {
+        /* v8 ignore next -- the always button renders only when the caller supplies the always decision */
+        if (onAlways === undefined)
+            return;
+        answer(onAlways);
+    }, [answer, onAlways]);
+    return (_jsx("div", { className: css.root, "data-approval-key": requestKey, "aria-busy": answered, onKeyDown: keydown, onKeyUpCapture: () => { compositionEnded.current = false; }, onCompositionStartCapture: () => { composing.current = true; }, onCompositionEndCapture: () => { composing.current = false; compositionEnded.current = true; }, children: _jsxs("div", { className: subject === undefined ? css.card : `${css.card} ${css.withSubject}`, children: [_jsxs("div", { className: css.strip, children: [_jsx(StateDot, { state: answered ? 'ongoing' : 'warning' }), t('waiting')] }), _jsxs("div", { className: css.body, "data-approval-scroll": "", tabIndex: 0, role: "group", "aria-label": t('detail.aria'), children: [subject !== undefined && _jsxs("div", { className: css.subject, children: [subject.icon !== undefined && _jsx("img", { src: subject.icon, alt: "", width: 40, height: 40, draggable: false }), _jsx("strong", { children: subject.name })] }), _jsxs("div", { className: css.heading, children: [_jsx("div", { className: css.headline, children: title }), warning !== undefined && _jsx(ApprovalWarning, { warning: warning, Portal: Portal })] }), description !== undefined && _jsx("p", { className: css.description, children: description }), detail !== null && _jsx("div", { className: css.command, children: detail })] }), _jsxs("div", { className: css.actionRow, children: [_jsx(Button, { variant: "outline", className: css.reject, disabled: answered, onClick: answerReject, children: t('reject') }), _jsx(Button, { variant: onAlways === undefined ? 'primary' : 'outline', disabled: answered, onClick: answerAllow, children: allowLabel ?? t('allowOnce') }), onAlways !== undefined && _jsx(Button, { variant: "primary", disabled: answered, onClick: answerAlways, children: t('allowAlways') })] })] }) }));
 }
 //# sourceMappingURL=ApprovalCard.js.map

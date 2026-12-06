@@ -137,7 +137,10 @@ export function installConnection(ctx, options = {}) {
                     sinks.onStateChange?.(state);
                 },
             }, { ...recovery, ...config });
-            const current = { token, source, controller, stopNetworkWatch: watchBrowserNetwork(controller) };
+            const current = {
+                token, source, controller,
+                stopNetworkWatch: controller.followsBrowserNetwork ? watchBrowserNetwork(controller) : () => { },
+            };
             owner = current;
             controller.start();
             return {
@@ -156,9 +159,14 @@ export function apply(ctx, config) {
     const globals = globalThis;
     const pageLocation = typeof location === 'undefined' ? undefined : location;
     const transport = globals.__DSH_TRANSPORT__;
+    // DSH_IDE_ORIGIN_FOLLOW_BROWSER_NETWORK: IDE Origin answers on loopback; do not pause on browser offline.
+    const hostRecovery = config.recovery.get();
+    const recovery = resolveConnectionConfig(transport === undefined
+        ? hostRecovery
+        : { ...hostRecovery, followBrowserNetwork: false });
     installConnection(ctx, {
         ...(transport === undefined ? {} : { transport }),
-        recovery: resolveConnectionConfig(config.recovery.get()),
+        recovery,
         ...(pageLocation === undefined ? {} : { location: pageLocation }),
     });
 }

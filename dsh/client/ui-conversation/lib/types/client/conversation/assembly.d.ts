@@ -48,6 +48,13 @@ export interface ConversationBinding {
      * @returns identity-stable source following the target.
      */
     target<Target extends Extract<keyof ConversationViewSnapshotMap, string>>(target: Target): ObservableSnapshot<ConversationViewSnapshotMap[Target] | undefined>;
+    /**
+     * Keep the loaded rows before the Session's latest inherited `session/end-seed` marker out of the
+     * assembled window, or let them back in; `snapshot.inheritedHistoryFolded` reports whether rows are withheld.
+     * Changing the fold re-assembles the loaded window; pages loaded afterwards are not cut.
+     * @param folded - whether inherited history stays out of the window.
+     */
+    setInheritedHistoryFolded(folded: boolean): void;
 }
 /** Root service owning Conversation registries and per-Session bindings. */
 export declare class UiConversation extends Service {

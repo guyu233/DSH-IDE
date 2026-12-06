@@ -123,7 +123,23 @@ function projectedOffset(projection, container, offset) {
     return boundaries?.[offset] ?? null;
 }
 /**
+ * End a range at its source when only whitespace text lies between the source end and the range end.
+ * Paragraph (triple-click) selection of a source's last block ends at the next element.
+ */
+function endInSource(range, source) {
+    if (source.contains(range.endContainer))
+        return range;
+    const tail = range.cloneRange();
+    tail.setStart(source, source.childNodes.length);
+    if (tail.toString().trim() !== '')
+        return null;
+    const clamped = range.cloneRange();
+    clamped.setEnd(source, source.childNodes.length);
+    return clamped.collapsed ? null : clamped;
+}
+/**
  * Find a single noncollapsed selection inside one enabled source.
+ * A range that ends after its source with only whitespace text beyond it ends at the source instead.
  * @param root - mounted interaction area.
  * @param selection - browser selection in that area's document.
  * @returns the selected source and range, or null across sources and excluded content.
@@ -131,15 +147,16 @@ function projectedOffset(projection, container, offset) {
 export function readTextSelection(root, selection) {
     if (selection === null || selection.rangeCount !== 1 || selection.isCollapsed)
         return null;
-    const range = selection.getRangeAt(0);
     // A text container has no `closest`, so its parent element answers.
     const sourceOf = (node) => node.closest?.('[data-text-interaction-source]')
         ?? node.parentElement?.closest('[data-text-interaction-source]') ?? null;
-    const source = sourceOf(range.startContainer);
-    if (source === null || source !== sourceOf(range.endContainer) || !root.contains(source)
+    const selected = selection.getRangeAt(0);
+    const source = sourceOf(selected.startContainer);
+    if (source === null || !root.contains(source)
         || source.closest('[hidden], [inert], [data-text-interaction-exclude]') !== null)
         return null;
-    return { source, range };
+    const range = endInSource(selected, source);
+    return range === null || sourceOf(range.endContainer) !== source ? null : { source, range };
 }
 /**
  * Project selected DOM text with visible block boundaries and without renderer chrome.

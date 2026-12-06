@@ -48,6 +48,7 @@ export function ReadBlock({ label, labels, lines, totalLines, lang, maxLines = D
         });
     }, [copied, raw]);
     const onToggle = useCallback(() => { setExpanded(value => !value); }, []);
+    const onWrap = useCallback(() => { setWrapped(value => !value); }, []);
     const hidden = lines.length - maxLines;
     const capped = hidden > 0 && !expanded;
     const headLines = Math.ceil(maxLines / 2);
@@ -61,6 +62,6 @@ export function ReadBlock({ label, labels, lines, totalLines, lang, maxLines = D
     const paired = lines.map((line, index) => [line, highlighted?.[index]]);
     return (_jsxs("div", { ref: rootRef, className: clsx(cardCss.card, css.block, className), "data-read": "", "data-code-wrap": wrapped, style: gutterStyle, children: [_jsx(CodeToolbar, { lang: lang, title: label, status: windowed ? labels.window(lines.length, totalLines) : undefined, labels: labels, copyLabel: labels.copy, copiedLabel: labels.copied, copied: copied, wrapped: wrapped, 
                 // Empty files must not replace the clipboard with empty text.
-                onCopy: lines.length > 0 ? onCopy : undefined, onWrap: () => { setWrapped(value => !value); } }), _jsxs("div", { className: cardCss.body, children: [rows(capped ? paired.slice(0, headLines) : paired), hidden > 0 && (_jsx(FoldToggle, { className: css.expand, expanded: expanded, hidden: hidden, labels: labels, onToggle: onToggle })), capped && rows(paired.slice(paired.length - tailLines))] })] }));
+                onCopy: lines.length > 0 ? onCopy : undefined, onWrap: onWrap }), _jsxs("div", { className: cardCss.body, children: [rows(capped ? paired.slice(0, headLines) : paired), hidden > 0 && (_jsx(FoldToggle, { className: css.expand, expanded: expanded, hidden: hidden, labels: labels, onToggle: onToggle })), capped && rows(paired.slice(paired.length - tailLines))] })] }));
 }
 //# sourceMappingURL=ReadBlock.js.map

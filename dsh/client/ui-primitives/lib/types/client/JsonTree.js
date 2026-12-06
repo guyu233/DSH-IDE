@@ -61,6 +61,9 @@ function JsonCopyAction({ store, target, persistent, labels, onCopy, onClose }) 
     const buttonRef = useRef(null);
     const state = snapshot?.state ?? 'idle';
     const object = typeof target.value === 'object' && target.value !== null;
+    const selectCopyMode = useCallback((mode) => {
+        void onCopy(target, mode);
+    }, [onCopy, target]);
     const copyTitle = state === 'copied'
         ? labels.copied
         : state === 'failed'
@@ -72,9 +75,7 @@ function JsonCopyAction({ store, target, persistent, labels, onCopy, onClose }) 
                     store.set({ id, target, state, menuOpen: true });
                 }, children: state === 'copied'
                     ? _jsx(IconCheckOutlineRegular, { size: 12 })
-                    : _jsx(IconCopyOutlineRegular, { size: 12 }) })), items: object ? objectCopyMenuItems(labels) : valueCopyMenuItems(labels), onSelect: (mode) => {
-                void onCopy(target, mode);
-            }, onClose: onClose, anchorRef: buttonRef })) }));
+                    : _jsx(IconCopyOutlineRegular, { size: 12 }) })), items: object ? objectCopyMenuItems(labels) : valueCopyMenuItems(labels), onSelect: selectCopyMode, onClose: onClose, anchorRef: buttonRef })) }));
 }
 function isExpandableValue(value) {
     return typeof value === 'object' && value !== null && !(value instanceof Date);
@@ -266,10 +267,11 @@ function JsonTreeNode({ collapsedStringLines, stringWrapping, field, initialExpa
     const container = isExpandableValue(value);
     const entries = container ? entriesOf(value) : [];
     const expandable = entries.length > 0;
-    const toggle = () => {
+    const toggle = useCallback(() => {
         setExpanded(current => !current);
         claimFocus(expanderRef.current);
-    };
+    }, []);
+    const renderStringCopy = useCallback((persistent) => renderCopy?.({ path, value }, persistent), [path, renderCopy, value]);
     const onExpanderKeyDown = (event) => {
         if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
             event.preventDefault();
@@ -286,7 +288,7 @@ function JsonTreeNode({ collapsedStringLines, stringWrapping, field, initialExpa
             onRowHover(event.currentTarget, { path, value });
         }, children: [typeof value !== 'string' && renderCopy?.({ path, value }), children] }));
     if (typeof value === 'string') {
-        return row(_jsx(JsonString, { collapsedStringLines: collapsedStringLines, stringWrapping: stringWrapping, field: field, value: value, labels: labels, lastElement: lastElement, renderCopy: renderCopy === undefined ? undefined : persistent => renderCopy({ path, value }, persistent) }));
+        return row(_jsx(JsonString, { collapsedStringLines: collapsedStringLines, stringWrapping: stringWrapping, field: field, value: value, labels: labels, lastElement: lastElement, renderCopy: renderCopy === undefined ? undefined : renderStringCopy }));
     }
     if (!container) {
         return row((_jsxs(_Fragment, { children: [_jsx(NodeField, { field: field, expandable: false, onToggle: toggle }), primitiveValue(value), !lastElement && _jsx("span", { className: css.punctuation, children: "," })] })));
@@ -344,18 +346,18 @@ export function JsonTree({ data, label, className, collapsedStringLines = 3, str
     const copySequence = useRef(0);
     const [copyStore] = useState(createCopyStore);
     const [tabStopId, setTabStopId] = useState(initialTabStopId);
-    const setActiveRow = (row) => {
+    const setActiveRow = useCallback((row) => {
         activeRowRef.current?.removeAttribute('data-json-copy-active');
         activeRowRef.current = row;
         row?.setAttribute('data-json-copy-active', '');
-    };
-    const clearCopyTarget = () => {
+    }, []);
+    const clearCopyTarget = useCallback(() => {
         copySequence.current += 1;
         if (resetTimer.current !== undefined)
             clearTimeout(resetTimer.current);
         setActiveRow(undefined);
         copyStore.set(undefined);
-    };
+    }, [copyStore, setActiveRow]);
     useEffect(() => () => {
         copySequence.current += 1;
         if (resetTimer.current !== undefined)
@@ -366,14 +368,14 @@ export function JsonTree({ data, label, className, collapsedStringLines = 3, str
         clearCopyTarget();
         setTabStopId(initialTabStopId);
     }, [data, expandTopLevel, initialTabStopId]);
-    const handleRowHover = (row, target) => {
+    const handleRowHover = useCallback((row, target) => {
         if (!copyable || copyStore.get()?.menuOpen)
             return;
         if (activeRowRef.current === row)
             return;
         setActiveRow(row);
         copyStore.set({ id: pathId(target.path), target, state: 'idle', menuOpen: false });
-    };
+    }, [copyStore, copyable, setActiveRow]);
     const handleRootMouseOver = (event) => {
         if (!copyable || copyStore.get()?.menuOpen)
             return;
@@ -383,7 +385,7 @@ export function JsonTree({ data, label, className, collapsedStringLines = 3, str
         if (event.target.closest('[data-json-copy-button]') === null)
             clearCopyTarget();
     };
-    const copy = async (target, mode) => {
+    const copy = useCallback(async (target, mode) => {
         const sequence = ++copySequence.current;
         const snapshot = {
             id: pathId(target.path), target, state: 'idle', menuOpen: false,
@@ -408,9 +410,10 @@ export function JsonTree({ data, label, className, collapsedStringLines = 3, str
             if (current?.target === target)
                 copyStore.set({ ...current, state: 'idle' });
         }, 1_500);
-    };
+    }, [copyStore]);
     const [rootOpen, rootClose] = bracketOf(data);
-    const renderCopy = copyable ? (target, persistent = false) => (_jsx(JsonCopyAction, { store: copyStore, target: target, persistent: persistent, labels: labels, onCopy: copy, onClose: clearCopyTarget })) : undefined;
+    const renderCopyContent = useCallback((target, persistent = false) => (_jsx(JsonCopyAction, { store: copyStore, target: target, persistent: persistent, labels: labels, onCopy: copy, onClose: clearCopyTarget })), [clearCopyTarget, copy, copyStore, labels]);
+    const renderCopy = copyable ? renderCopyContent : undefined;
     return (_jsx("div", { className: clsx(css.root, className), style: { '--json-tree-collapsed-lines': collapsedStringLines }, onMouseOver: handleRootMouseOver, onMouseLeave: () => {
             if (!copyStore.get()?.menuOpen)
                 clearCopyTarget();

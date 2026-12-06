@@ -12,8 +12,7 @@ import { isEqual } from '../../../../base/common/resources.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { IEditorGroup, IEditorGroupsService, preferredSideBySideGroupDirection } from '../../../services/editor/common/editorGroupsService.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
-import { ChatViewId, IChatWidget, IChatWidgetService, isIChatResourceViewContext, isIChatViewViewContext } from '../../chat/browser/chat.js';
-import { ChatEditor } from '../../chat/browser/widgetHosts/editor/chatEditor.js';
+import { ChatViewId, IChatWidget, IChatWidgetService, isIChatViewViewContext } from '../../chat/browser/chat.js';
 import { IChatService } from '../../chat/common/chatService/chatService.js';
 import { ChatAgentLocation } from '../../chat/common/constants.js';
 import { IChatModel } from '../../chat/common/model/chatModel.js';
@@ -157,25 +156,10 @@ export class EditorCanvasContextService extends Disposable implements ICanvasCon
 		if (!widget.visible || widget.location !== ChatAgentLocation.Chat || getWindow(widget.domNode).vscodeWindowId !== this.editorGroupsService.mainPart.windowId) {
 			return false;
 		}
-		if (isIChatViewViewContext(widget.viewContext)) {
-			return widget.viewContext.viewId === ChatViewId;
-		}
-		return isIChatResourceViewContext(widget.viewContext)
-			&& !widget.viewContext.isQuickChat
-			&& !widget.viewContext.isInlineChat
-			&& this.getChatEditorGroup(widget) !== undefined;
+		return isIChatViewViewContext(widget.viewContext) && widget.viewContext.viewId === ChatViewId;
 	}
 
-	private getChatEditorGroup(widget: IChatWidget): IEditorGroup | undefined {
-		if (isIChatViewViewContext(widget.viewContext)) {
-			return undefined;
-		}
-		for (const group of this.editorGroupsService.mainPart.groups) {
-			const editor = group.activeEditorPane;
-			if (editor instanceof ChatEditor && editor.widget === widget) {
-				return group;
-			}
-		}
+	private getChatEditorGroup(_widget: IChatWidget): IEditorGroup | undefined {
 		return undefined;
 	}
 }

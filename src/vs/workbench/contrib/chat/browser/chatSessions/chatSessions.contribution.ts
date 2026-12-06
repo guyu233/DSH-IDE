@@ -8,14 +8,13 @@ import { AsyncIterableProducer, raceCancellation, raceCancellationError } from '
 import { CancellationToken, CancellationTokenSource } from '../../../../../base/common/cancellation.js';
 import { Codicon } from '../../../../../base/common/codicons.js';
 import { Emitter, Event } from '../../../../../base/common/event.js';
-import { combinedDisposable, Disposable, DisposableMap, DisposableStore, IDisposable, MutableDisposable, toDisposable } from '../../../../../base/common/lifecycle.js';
+import { Disposable, DisposableMap, DisposableStore, IDisposable, MutableDisposable, toDisposable } from '../../../../../base/common/lifecycle.js';
 import { ResourceMap, ResourceSet } from '../../../../../base/common/map.js';
 import { Schemas } from '../../../../../base/common/network.js';
 import * as resources from '../../../../../base/common/resources.js';
 import { ThemeIcon } from '../../../../../base/common/themables.js';
-import { URI, UriComponents } from '../../../../../base/common/uri.js';
+import { URI } from '../../../../../base/common/uri.js';
 import { localize, localize2 } from '../../../../../nls.js';
-import { Action2, IMenuService, MenuId, MenuItemAction, MenuRegistry, registerAction2 } from '../../../../../platform/actions/common/actions.js';
 import { ContextKeyExpr, IContextKey, IContextKeyService } from '../../../../../platform/contextkey/common/contextkey.js';
 import { IRelaxedExtensionDescription } from '../../../../../platform/extensions/common/extensions.js';
 import { InstantiationType, registerSingleton } from '../../../../../platform/instantiation/common/extensions.js';
@@ -25,29 +24,20 @@ import { ILogService } from '../../../../../platform/log/common/log.js';
 import { Registry } from '../../../../../platform/registry/common/platform.js';
 import { isDark } from '../../../../../platform/theme/common/theme.js';
 import { IThemeService } from '../../../../../platform/theme/common/themeService.js';
-import { IEditorService } from '../../../../services/editor/common/editorService.js';
 import { IExtensionService, isProposedApiEnabled } from '../../../../services/extensions/common/extensions.js';
 import { ExtensionsRegistry } from '../../../../services/extensions/common/extensionsRegistry.js';
-import { ChatEditorInput } from '../widgetHosts/editor/chatEditorInput.js';
 import { IChatAgentAttachmentCapabilities, IChatAgentData, IChatAgentService } from '../../common/participants/chatAgents.js';
 import { ChatContextKeys } from '../../common/actions/chatContextKeys.js';
 import { ChatSessionOptionsMap, ChatSessionStatus, ChatSessionsExtensions, IAsyncChatSessionActivationRegistry, IChatNewSessionRequest, IChatSession, IChatSessionCommitEvent, IChatSessionContentProvider, IChatSessionCustomizationItemGroup, IChatSessionCustomizationsProvider, IChatSessionForkOptions, IChatSessionHistoryItem, IChatSessionItem, IChatSessionItemController, IChatSessionItemsDelta, IChatSessionOptionsChangeEvent, IChatSessionProviderOptionGroup, IChatSessionProviderOptionItem, IChatSessionRequestHistoryItem, IChatSessionsExtensionPoint, IChatSessionsService, IChatInputCompletionsParams, IChatInputCompletionsResult, isSessionInProgressStatus, localChatSessionType, ReadonlyChatSessionOptionsMap, ResolvedChatSessionsExtensionPoint, SessionType } from '../../common/chatSessionsService.js';
 import { ChatAgentLocation, ChatModeKind } from '../../common/constants.js';
-import { CHAT_CATEGORY } from '../actions/chatActions.js';
 import { IChatService, ResponseModelState } from '../../common/chatService/chatService.js';
-import { autorun, observableFromEvent } from '../../../../../base/common/observable.js';
-import { IChatRequestVariableEntry } from '../../common/attachments/chatVariableEntries.js';
-import { IViewsService } from '../../../../services/views/common/viewsService.js';
-import { revealDshProductChat } from '../../../dsh/browser/hosts/dshChatHost.js';
-import { IDshSurfaceService } from '../../../../services/dshSurface/common/dshSurface.js';
+import { autorun } from '../../../../../base/common/observable.js';
 import { AgentSessionProviders, getAgentSessionProvider, getAgentSessionProviderName } from '../../common/agentSessionProviders.js';
-import { BugIndicatingError, CancellationError, isCancellationError } from '../../../../../base/common/errors.js';
-import { IEditorGroupsService } from '../../../../services/editor/common/editorGroupsService.js';
-import { getChatSessionType, isUntitledChatSession, LocalChatSessionUri } from '../../common/model/chatUri.js';
+import { CancellationError, isCancellationError } from '../../../../../base/common/errors.js';
+import { getChatSessionType, isUntitledChatSession } from '../../common/model/chatUri.js';
 import { ICommandService } from '../../../../../platform/commands/common/commands.js';
 import { Target } from '../../common/promptSyntax/promptTypes.js';
 import { IChatModel } from '../../common/model/chatModel.js';
-import { generateUuid } from '../../../../../base/common/uuid.js';
 
 const extensionPoint = ExtensionsRegistry.registerExtensionPoint<IChatSessionsExtensionPoint[]>({
 	extensionPoint: 'chatSessions',
@@ -60,8 +50,7 @@ const extensionPoint = ExtensionsRegistry.registerExtensionPoint<IChatSessionsEx
 			properties: {
 				type: {
 					description: localize('chatSessionsExtPoint.chatSessionType', 'Unique identifier for the type of chat session.'),
-					type: 'string',
-				},
+					type: 'string'},
 				name: {
 					description: localize('chatSessionsExtPoint.name', 'Name of the dynamically registered chat participant (eg: @agent). Must not contain whitespace.'),
 					type: 'string',
@@ -69,8 +58,7 @@ const extensionPoint = ExtensionsRegistry.registerExtensionPoint<IChatSessionsEx
 				},
 				displayName: {
 					description: localize('chatSessionsExtPoint.displayName', 'A longer name for this item which is used for display in menus.'),
-					type: 'string',
-				},
+					type: 'string'},
 				description: {
 					description: localize('chatSessionsExtPoint.description', 'Description of the chat session for use in menus and tooltips.'),
 					type: 'string'
@@ -196,8 +184,7 @@ const extensionPoint = ExtensionsRegistry.registerExtensionPoint<IChatSessionsEx
 							when: {
 								description: localize('chatCommandWhen', "A condition which must be true to enable this command."),
 								type: 'string'
-							},
-						}
+							}}
 					}
 				},
 				canDelegate: {
@@ -235,8 +222,7 @@ const extensionPoint = ExtensionsRegistry.registerExtensionPoint<IChatSessionsEx
 					default: false
 				}
 			},
-			required: ['type', 'name', 'displayName', 'description'],
-		}
+			required: ['type', 'name', 'displayName', 'description']}
 	},
 	activationEventsGenerator: function* (contribs) {
 		for (const contrib of contribs) {
@@ -256,8 +242,7 @@ export function applyCodexAgentHostPreference(contribution: IChatSessionsExtensi
 	const contributedWhen = contribution.when ? ContextKeyExpr.deserialize(contribution.when) : undefined;
 	return {
 		...contribution,
-		when: ContextKeyExpr.and(contributedWhen, codexExtensionHostAvailableWhen)?.serialize(),
-	};
+		when: ContextKeyExpr.and(contributedWhen, codexExtensionHostAvailableWhen)?.serialize()};
 }
 
 class ContributedChatSessionData extends Disposable {
@@ -352,7 +337,6 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
 		@IChatAgentService private readonly _chatAgentService: IChatAgentService,
 		@IExtensionService private readonly _extensionService: IExtensionService,
 		@IContextKeyService private readonly _contextKeyService: IContextKeyService,
-		@IMenuService private readonly _menuService: IMenuService,
 		@IThemeService private readonly _themeService: IThemeService,
 		@ILabelService private readonly _labelService: ILabelService,
 		@IInstantiationService private readonly _instantiationService: IInstantiationService,
@@ -380,44 +364,12 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
 			this._evaluateAvailability();
 		}));
 
-		const builtinSessionProviders = [AgentSessionProviders.Local];
-		const contributedSessionProviders = observableFromEvent(
-			this.onDidChangeAvailability,
-			() => Array.from(this._contributions.keys()).filter(key => this._contributionDisposables.has(key)),
-		).recomputeInitiallyAndOnChange(this._store);
-
-		this._register(autorun(reader => {
-			const activatedProviders = contributedSessionProviders.read(reader);
-
-			// Register in-place actions for built-in enum providers
-			for (const provider of builtinSessionProviders) {
-				reader.store.add(registerNewSessionInPlaceAction(provider, getAgentSessionProviderName(provider)));
-			}
-
-			for (const type of activatedProviders) {
-				// TODO: Remove hardcoded providers from core
-				const knownProvider = getAgentSessionProvider(type);
-				if (knownProvider) {
-					// Well-known provider �?use hardcoded name
-					const label = getAgentSessionProviderName(knownProvider);
-					reader.store.add(registerNewSessionInPlaceAction(type, label));
-				} else {
-					// Extension-contributed �?use contribution metadata
-					const contrib = this._contributions.get(type);
-					if (contrib) {
-						reader.store.add(registerNewSessionInPlaceAction(type, contrib.contribution.displayName ?? contrib.contribution.name ?? type));
-					}
-				}
-			}
-		}));
-
 		this._register(this._labelService.registerFormatter({
 			scheme: Schemas.copilotPr,
 			formatting: {
 				label: '${authority}${path}',
 				separator: sep,
-				stripPathStartingSeparator: true,
-			}
+				stripPathStartingSeparator: true}
 		}));
 	}
 
@@ -545,175 +497,8 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
 		return !whenExpr || this._contextKeyService.contextMatchesRules(whenExpr);
 	}
 
-	/**
-	 * Type-keyed companion to {@link _isContributionAvailable}. Resolves the
-	 * session type (including alternative ids) to its contribution and reports
-	 * whether that contribution is currently enabled by its `when` clause.
-	 *
-	 * Session types with no contribution entry (e.g. the built-in `local`
-	 * provider, or item controllers registered without a matching contribution)
-	 * are treated as available, since there is no `when` clause gating them.
-	 */
-	private _isContributionAvailableForType(sessionType: string): boolean {
-		// Resolve the owning contribution by primary type, falling back to the
-		// alternative-id map. We must NOT use `_resolveToPrimaryType` here: it
-		// returns `undefined` once the primary contribution is unavailable, which
-		// would make a gated contribution reached via an alternative id read as
-		// "no contribution" and therefore available.
-		const primaryType = this._contributions.has(sessionType) ? sessionType : this._alternativeIdMap.get(sessionType);
-		const contribution = primaryType ? this._contributions.get(primaryType)?.contribution : undefined;
-		return !contribution || this._isContributionAvailable(contribution);
-	}
-
-	/**
-	 * Resolves a session type to its primary type, checking for alternative IDs.
-	 * @param sessionType The session type or alternative ID to resolve
-	 * @returns The primary session type, or undefined if not found or not available
-	 */
-	private _resolveToPrimaryType(sessionType: string): string | undefined {
-		// Try to find the primary type first
-		const contribution = this._contributions.get(sessionType)?.contribution;
-		if (contribution) {
-			// If the contribution is available, use it
-			if (this._isContributionAvailable(contribution)) {
-				return sessionType;
-			}
-			// If not available, fall through to check for alternatives
-		}
-
-		// Check if this is an alternative ID, or if the primary type is not available
-		const primaryType = this._alternativeIdMap.get(sessionType);
-		if (primaryType) {
-			const altContribution = this._contributions.get(primaryType)?.contribution;
-			if (altContribution && this._isContributionAvailable(altContribution)) {
-				return primaryType;
-			}
-		}
-
-		return undefined;
-	}
-
-	private _registerMenuItems(contribution: IChatSessionsExtensionPoint, extensionDescription: IRelaxedExtensionDescription): IDisposable {
-		const disposables = new DisposableStore();
-
-		// A non-delegating contribution (e.g. the Codex editor session) creates
-		// a new session via `openNewChatSessionExternal.<type>`. Register it
-		// eagerly and resolve the create command lazily, so it survives the race
-		// where the extension's create-submenu entry isn't registered yet at
-		// enable time.
-		if (!contribution.canDelegate) {
-			disposables.add(registerNewSessionExternalAction(
-				contribution.type,
-				contribution.displayName,
-				() => this._resolveCreateSubMenuCommandId(contribution.type),
-			));
-		}
-
-		// If provider registers anything for the create submenu, let it fully control the creation
-		const contextKeyService = this._contextKeyService.createOverlay([
-			['chatSessionType', contribution.type]
-		]);
-
-		const rawMenuActions = this._menuService.getMenuActions(MenuId.AgentSessionsCreateSubMenu, contextKeyService);
-		const menuActions = rawMenuActions.map(value => value[1]).flat();
-
-		// Mirror create submenu actions into the global Chat New menu. For a
-		// non-delegating contribution the first action is the primary create
-		// command, already surfaced through the external action above, so skip it.
-		const menuItemActions = menuActions.filter((action): action is MenuItemAction => action instanceof MenuItemAction);
-		const actionsToMirror = contribution.canDelegate ? menuItemActions : menuItemActions.slice(1);
-		for (const action of actionsToMirror) {
-			disposables.add(MenuRegistry.appendMenuItem(MenuId.ChatNewMenu, {
-				command: action.item,
-				group: '4_externally_contributed',
-			}));
-		}
-		return {
-			dispose: () => disposables.dispose()
-		};
-	}
-
-	/**
-	 * Resolves the command id of the primary create action contributed to
-	 * {@link MenuId.AgentSessionsCreateSubMenu} for the given session type, or
-	 * `undefined` when no such action is contributed (yet). Read at execution
-	 * time so it is unaffected by the ordering of extension menu registration.
-	 */
-	private _resolveCreateSubMenuCommandId(type: string): string | undefined {
-		const contextKeyService = this._contextKeyService.createOverlay([
-			['chatSessionType', type]
-		]);
-		const rawMenuActions = this._menuService.getMenuActions(MenuId.AgentSessionsCreateSubMenu, contextKeyService);
-		const menuActions = rawMenuActions.map(value => value[1]).flat();
-		for (const action of menuActions) {
-			if (action instanceof MenuItemAction) {
-				return action.item.id;
-			}
 		}
 		return undefined;
-	}
-
-	private _registerCommands(contribution: IChatSessionsExtensionPoint): IDisposable {
-		const isAvailableInSessionTypePicker = isAgentSessionProviderType(contribution.type);
-
-		return combinedDisposable(
-			registerAction2(class OpenChatSessionAction extends Action2 {
-				constructor() {
-					super({
-						id: `workbench.action.chat.openSessionWithPrompt.${contribution.type}`,
-						title: localize2('interactiveSession.openSessionWithPrompt', "New {0} with Prompt", contribution.displayName),
-						category: CHAT_CATEGORY,
-						icon: Codicon.plus,
-						f1: false,
-						precondition: ChatContextKeys.enabled
-					});
-				}
-
-				async run(accessor: ServicesAccessor, _chatOptions?: { resource: UriComponents; prompt: string; attachedContext?: IChatRequestVariableEntry[] }): Promise<void> {
-					await revealDshProductChat(accessor.get(IViewsService), accessor.get(IDshSurfaceService), true);
-				}
-			}),
-			// Creates a chat editor
-			registerAction2(class OpenNewChatSessionEditorAction extends Action2 {
-				constructor() {
-					super({
-						id: `workbench.action.chat.openNewSessionEditor.${contribution.type}`,
-						title: localize2('interactiveSession.openNewSessionEditor', "New {0} Session", contribution.displayName),
-						category: CHAT_CATEGORY,
-						icon: Codicon.plus,
-						f1: true,
-						precondition: ChatContextKeys.enabled,
-					});
-				}
-
-				async run(accessor: ServicesAccessor, chatOptions?: { prompt: string; attachedContext?: IChatRequestVariableEntry[] }): Promise<URI | undefined> {
-					const { type, displayName } = contribution;
-					return openChatSession(accessor, { type, displayName, position: ChatSessionPosition.Editor }, chatOptions);
-				}
-			}),
-			// New chat in sidebar chat (+ button)
-			registerAction2(class OpenNewChatSessionSidebarAction extends Action2 {
-				constructor() {
-					super({
-						id: `workbench.action.chat.openNewSessionSidebar.${contribution.type}`,
-						title: localize2('interactiveSession.openNewSessionSidebar', "New {0} Session", contribution.displayName),
-						category: CHAT_CATEGORY,
-						icon: Codicon.plus,
-						f1: false, // Hide from Command Palette
-						precondition: ChatContextKeys.enabled,
-						menu: !isAvailableInSessionTypePicker ? {
-							id: MenuId.ChatNewMenu,
-							group: '3_new_special',
-						} : undefined,
-					});
-				}
-
-				async run(accessor: ServicesAccessor, chatOptions?: { prompt: string; attachedContext?: IChatRequestVariableEntry[] }): Promise<URI | undefined> {
-					const { type, displayName } = contribution;
-					return openChatSession(accessor, { type, displayName, position: ChatSessionPosition.Sidebar }, chatOptions);
-				}
-			})
-		);
 	}
 
 	private _evaluateAvailability(): void {
@@ -763,9 +548,7 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
 		this._contributionDisposables.set(contribution.type, disposableStore);
 		if (contribution.canDelegate) {
 			disposableStore.add(this._registerAgent(contribution, ext));
-			disposableStore.add(this._registerCommands(contribution));
 		}
-		disposableStore.add(this._registerMenuItems(contribution, ext));
 	}
 
 	/**
@@ -817,15 +600,13 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
 			modes: [ChatModeKind.Agent, ChatModeKind.Ask],
 			disambiguation: [],
 			metadata: {
-				...icons,
-			},
+				...icons},
 			capabilities: contribution.capabilities,
 			canAccessPreviousChatHistory: true,
 			extensionId: ext.identifier,
 			extensionVersion: ext.version,
 			extensionDisplayName: ext.displayName || ext.name,
-			extensionPublisherId: ext.publisher,
-		};
+			extensionPublisherId: ext.publisher};
 
 		return this._chatAgentService.registerAgent(id, agentData);
 	}
@@ -856,8 +637,7 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
 	private resolveChatSessionContribution(ext: IRelaxedExtensionDescription | undefined, contribution: IChatSessionsExtensionPoint) {
 		return {
 			...contribution,
-			icon: this.resolveIconForCurrentColorTheme(this.getContributionIcon(ext, contribution)),
-		};
+			icon: this.resolveIconForCurrentColorTheme(this.getContributionIcon(ext, contribution))};
 	}
 
 	private getContributionIcon(ext: IRelaxedExtensionDescription | undefined, contribution: IChatSessionsExtensionPoint): ThemeIcon | { light: URI; dark: URI } | undefined {
@@ -1681,126 +1461,6 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
 
 registerSingleton(IChatSessionsService, ChatSessionsService, InstantiationType.Delayed);
 
-function registerNewSessionInPlaceAction(type: string, displayName: string): IDisposable {
-	return registerAction2(class NewChatSessionInPlaceAction extends Action2 {
-		constructor() {
-			super({
-				id: `workbench.action.chat.openNewChatSessionInPlace.${type}`,
-				title: localize2('interactiveSession.openNewChatSessionInPlace', "New {0} Session", displayName),
-				category: CHAT_CATEGORY,
-				f1: false,
-				precondition: ChatContextKeys.enabled,
-			});
-		}
-
-		// Expected args: [chatSessionPosition: 'sidebar' | 'editor']
-		async run(accessor: ServicesAccessor, ...args: unknown[]): Promise<void> {
-			if (args.length === 0) {
-				throw new BugIndicatingError('Expected chat session position argument');
-			}
-
-			const chatSessionPosition = args[0];
-			if (chatSessionPosition !== ChatSessionPosition.Sidebar && chatSessionPosition !== ChatSessionPosition.Editor) {
-				throw new BugIndicatingError(`Invalid chat session position argument: ${chatSessionPosition}`);
-			}
-
-			// Resolve the editor to replace up front from the currently active
-			// chat editor, so the replacement targets that specific tab rather
-			// than whatever becomes active during the async open.
-			const activeEditor = accessor.get(IEditorGroupsService).activeGroup.activeEditor;
-			const replaceEditorForResource = activeEditor instanceof ChatEditorInput ? activeEditor.sessionResource : undefined;
-			await openChatSession(accessor, { type: type, displayName: localize('chat', "Chat"), position: chatSessionPosition, replaceEditorForResource });
-		}
-	});
-}
-
-function registerNewSessionExternalAction(type: string, displayName: string, resolveCommandId: () => string | undefined): IDisposable {
-	return registerAction2(class NewChatSessionExternalAction extends Action2 {
-		constructor() {
-			super({
-				id: `workbench.action.chat.openNewChatSessionExternal.${type}`,
-				title: localize2('interactiveSession.openNewChatSessionExternal', "New {0} Session", displayName),
-				category: CHAT_CATEGORY,
-				f1: false,
-				precondition: ChatContextKeys.enabled,
-			});
-		}
-		async run(accessor: ServicesAccessor): Promise<void> {
-			const commandService = accessor.get(ICommandService);
-			const logService = accessor.get(ILogService);
-			const commandId = resolveCommandId();
-			if (!commandId) {
-				logService.warn(`[ChatSessionsService] No create command contributed to '${MenuId.AgentSessionsCreateSubMenu.id}' for chat session type '${type}'; cannot open a new session.`);
-				return;
-			}
-			await commandService.executeCommand(commandId);
-		}
-	});
-}
-
-export enum ChatSessionPosition {
-	Editor = 'editor',
-	Sidebar = 'sidebar'
-}
-
-type NewChatSessionSendOptions = {
-	readonly prompt: string;
-	readonly attachedContext?: IChatRequestVariableEntry[];
-	readonly initialSessionOptions?: ReadonlyChatSessionOptionsMap;
-	/**
-	 * A prior conversation to seed into the new session as real, editable turns
-	 * ("Continue in�? migration). Consumed once when the backend session is created.
-	 */
-	readonly importConversation?: { readonly turns: readonly unknown[]; readonly title?: string };
-};
-
-export type NewChatSessionOpenOptions = {
-	readonly type: string;
-	readonly position: ChatSessionPosition;
-	readonly displayName: string;
-	/** Open a prepared session instead of allocating a new draft. */
-	readonly sessionResource?: URI;
-	/**
-	 * When set, the editor showing this (source) session resource is replaced
-	 * in place with the newly opened session. The source resource is resolved
-	 * to its concrete editor at replace time, so the correct tab is replaced
-	 * even if the user activated a different editor during the async setup.
-	 */
-	readonly replaceEditorForResource?: URI;
-	/** Revalidate the source after asynchronous setup, before changing its displayed conversation. */
-	readonly beforeOpen?: () => void;
-};
-
-/**
- * Open product chat. Session traffic is Host Cordis → Door/Mux/RPC; this never
- * creates stock ChatService sessions or ChatEditorInput.
- */
-export async function openChatSession(accessor: ServicesAccessor, openOptions: NewChatSessionOpenOptions, _chatSendOptions?: NewChatSessionSendOptions): Promise<URI | undefined> {
-	openOptions.beforeOpen?.();
-	await revealDshProductChat(accessor.get(IViewsService), accessor.get(IDshSurfaceService), true);
-	return undefined;
-}
-
-export function getResourceForNewChatSession(options: NewChatSessionOpenOptions): URI {
-	const isRemoteSession = options.type !== AgentSessionProviders.Local;
-	if (isRemoteSession) {
-		return URI.from({
-			scheme: options.type,
-			path: `/untitled-${generateUuid()}`,
-		});
-	}
-
-	const isEditorPosition = options.position === ChatSessionPosition.Editor;
-	if (isEditorPosition) {
-		return ChatEditorInput.getNewEditorUri();
-	}
-
-	return LocalChatSessionUri.getNewSessionUri();
-}
-
-function isAgentSessionProviderType(type: string): boolean {
-	return Object.values(AgentSessionProviders).includes(type as AgentSessionProviders);
-}
 
 export function getSessionStatusForModel(model: IChatModel): ChatSessionStatus | undefined {
 	if (model.requestInProgress.get()) {

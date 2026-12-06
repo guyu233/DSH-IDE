@@ -3,28 +3,34 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { dirname } from '../../../../../base/common/resources.js';
 import { URI } from '../../../../../base/common/uri.js';
 import { Action2, registerAction2 } from '../../../../../platform/actions/common/actions.js';
 import { ICodeEditorService } from '../../../../../editor/browser/services/codeEditorService.js';
-import { IMarkerService, MarkerSeverity } from '../../../../../platform/markers/common/markers.js';
+import { IMarkerService } from '../../../../../platform/markers/common/markers.js';
 import { ServicesAccessor } from '../../../../../platform/instantiation/common/instantiation.js';
 import { IWorkspaceContextService } from '../../../../../platform/workspace/common/workspace.js';
+import { ITextModelService } from '../../../../../editor/common/services/resolverService.js';
 import { IEditorService } from '../../../../services/editor/common/editorService.js';
 import { requireDshClientBridge } from '../../../../services/dshSurface/common/dshClientBridge.js';
+import { IExplorerService } from '../../../files/browser/files.js';
+import { ISCMService } from '../../../scm/common/scm.js';
+import { ITerminalInstance, ITerminalService } from '../../../terminal/browser/terminal.js';
+import {
+	activeResource,
+	readDiagnostics,
+	readSelection,
+	relativePathLabel,
+} from '../capabilities/dshIdeContext.js';
 
 /**
- * What the IDE adds to DSH, and nothing more.
- *
- * VS Code's value here is context the Host cannot see: the current selection,
- * the current file, the current diagnostics. Each command hands that context
- * to the DSH composer through the single client-half bridge
- * (`window.__DSH_IDE__`), which the DSH plugin installs on this same document.
+ * Explicit attach (§1.1): user pins IDE facts into the DSH composer.
+ * Same seam as Cursor @ mentions — not model tools.
  */
 
-function relativePath(accessor: ServicesAccessor, resource: URI): string {
-	const workspace = accessor.get(IWorkspaceContextService);
-	return workspace.getWorkspaceFolder(resource)?.name ?? resource.path;
-}
+const TERMINAL_SCROLLBACK_LINES = 80;
+const DIFF_PATCH_FILE_CAP = 4;
+const DIFF_PATCH_LINE_CAP = 120;
 
 function sendToDsh(text: string): void {
 	const api = requireDshClientBridge();
@@ -34,38 +40,70 @@ function sendToDsh(text: string): void {
 	api.focus();
 }
 
+function recentTerminalOutput(instance: ITerminalInstance, maxLines: number): string | undefined {
+	const selection = instance.selection;
+	if (selection !== undefined && selection.trim().length > 0) {
+		return selection;
+	}
+	const xterm = instance.xterm;
+	if (xterm === undefined) {
+		return undefined;
+	}
+	const lines: string[] = [];
+	for (const line of xterm.getBufferReverseIterator()) {
+		lines.push(line);
+		if (lines.length >= maxLines) {
+			break;
+		}
+	}
+	if (lines.length === 0) {
+		return undefined;
+	}
+	return lines.reverse().join('\n').trimEnd();
+}
+
+function resolveFolderUri(accessor: ServicesAccessor): URI {
+	const workspace = accessor.get(IWorkspaceContextService);
+	const explorer = accessor.get(IExplorerService);
+	const selected = explorer.getContext(true).find(item => item.isDirectory);
+	if (selected !== undefined) {
+		return selected.resource;
+	}
+	try {
+		const resource = activeResource(accessor.get(IEditorService), accessor.get(ICodeEditorService));
+		const folder = workspace.getWorkspaceFolder(resource);
+		if (folder && (resource.toString() === folder.uri.toString() || dirname(resource).toString() === folder.uri.toString())) {
+			return folder.uri;
+		}
+		return dirname(resource);
+	} catch {
+		const folders = workspace.getWorkspace().folders;
+		if (folders.length === 0) {
+			throw new Error('没有可附加的文件夹：请在资源管理器选中目录，或打开工作区文件。');
+		}
+		return folders[0].uri;
+	}
+}
+
 registerAction2(class extends Action2 {
 	constructor() {
 		super({
 			id: 'dsh.sendSelection',
-			title: { value: 'Send Selection to DSH', original: '把选中内容发给 DSH' },
+			title: { value: 'Add Selection to DSH (@Selection)', original: '把选区发给 DSH（@Selection）' },
 			category: { value: 'DSH', original: 'DSH' },
 			f1: true,
 		});
 	}
 
 	run(accessor: ServicesAccessor): void {
-		const editor = accessor.get(ICodeEditorService).getActiveCodeEditor();
-		if (editor === null) {
-			throw new Error('当前没有可用的编辑器。');
-		}
-		const model = editor.getModel();
-		if (model === null) {
-			throw new Error('当前没有可用的编辑器。');
-		}
-		const selection = editor.getSelection();
-		if (selection === null) {
+		const facts = readSelection(accessor.get(IWorkspaceContextService), accessor.get(ICodeEditorService));
+		if (facts.empty) {
 			throw new Error('当前没有选中任何内容。');
 		}
-		const text = model.getValueInRange(selection);
-		if (text.trim() === '') {
-			throw new Error('当前没有选中任何内容。');
-		}
-		const start = selection.startLineNumber;
-		const end = selection.endLineNumber;
-		const range = start === end ? `第 ${start} 行` : `第 ${start}-${end} 行`;
-		const path = relativePath(accessor, model.uri);
-		sendToDsh(`来自 ${path}（${range}）：\n\n\`\`\`${model.getLanguageId()}\n${text}\n\`\`\`\n`);
+		const range = facts.startLine === facts.endLine
+			? `L${facts.startLine}`
+			: `L${facts.startLine}-${facts.endLine}`;
+		sendToDsh(`@Selection ${facts.path} (${range})\n\n\`\`\`${facts.languageId}\n${facts.text}\n\`\`\`\n`);
 	}
 });
 
@@ -73,20 +111,33 @@ registerAction2(class extends Action2 {
 	constructor() {
 		super({
 			id: 'dsh.sendFile',
-			title: { value: 'Send Current File to DSH', original: '把当前文件发给 DSH' },
+			title: { value: 'Add Current File to DSH (@File)', original: '把当前文件发给 DSH（@File）' },
 			category: { value: 'DSH', original: 'DSH' },
 			f1: true,
 		});
 	}
 
 	run(accessor: ServicesAccessor): void {
-		const editor = accessor.get(IEditorService).activeEditor;
-		const resource = editor?.resource;
-		if (resource === undefined) {
-			throw new Error('当前没有打开的文件。');
-		}
-		const path = relativePath(accessor, resource);
-		sendToDsh(`当前文件：${path}\n`);
+		const resource = activeResource(accessor.get(IEditorService), accessor.get(ICodeEditorService));
+		const path = relativePathLabel(accessor.get(IWorkspaceContextService), resource);
+		sendToDsh(`@File ${path}\n`);
+	}
+});
+
+registerAction2(class extends Action2 {
+	constructor() {
+		super({
+			id: 'dsh.sendFolder',
+			title: { value: 'Add Folder to DSH (@Folder)', original: '把文件夹发给 DSH（@Folder）' },
+			category: { value: 'DSH', original: 'DSH' },
+			f1: true,
+		});
+	}
+
+	run(accessor: ServicesAccessor): void {
+		const folder = resolveFolderUri(accessor);
+		const path = relativePathLabel(accessor.get(IWorkspaceContextService), folder);
+		sendToDsh(`@Folder ${path}/\n`);
 	}
 });
 
@@ -94,25 +145,153 @@ registerAction2(class extends Action2 {
 	constructor() {
 		super({
 			id: 'dsh.sendDiagnostics',
-			title: { value: 'Send Problems to DSH', original: '把当前文件的报错发给 DSH' },
+			title: { value: 'Add Diagnostics to DSH (@Diagnostics)', original: '把诊断发给 DSH（@Diagnostics）' },
 			category: { value: 'DSH', original: 'DSH' },
 			f1: true,
 		});
 	}
 
 	run(accessor: ServicesAccessor): void {
-		const resource = accessor.get(IEditorService).activeEditor?.resource;
-		if (resource === undefined) {
-			throw new Error('当前没有打开的文件。');
-		}
-		const markers = accessor.get(IMarkerService).read({ resource, ignoreResourceFilters: true });
-		const relevant = markers.filter(marker => marker.severity === MarkerSeverity.Error || marker.severity === MarkerSeverity.Warning);
-		if (relevant.length === 0) {
+		const resource = activeResource(accessor.get(IEditorService), accessor.get(ICodeEditorService));
+		const report = readDiagnostics(
+			accessor.get(IWorkspaceContextService),
+			accessor.get(IMarkerService),
+			resource,
+			20,
+		);
+		if (report.items.length === 0) {
 			throw new Error('当前文件没有错误或警告。');
 		}
-		const path = relativePath(accessor, resource);
-		const lines = relevant.slice(0, 20).map(marker => `- 第 ${marker.startLineNumber} 行 [${marker.severity === MarkerSeverity.Error ? '错误' : '警告'}] ${marker.message}`);
-		const more = relevant.length > 20 ? `\n（还有 ${relevant.length - 20} 条未列出）` : '';
-		sendToDsh(`来自 ${path} 的问题：\n${lines.join('\n')}${more}\n`);
+		const lines = report.items.map(item =>
+			`- L${item.startLine} [${item.severity === 'error' ? 'error' : 'warning'}] ${item.message}`);
+		const more = report.truncated ? `\n(…${report.count - report.items.length} more)` : '';
+		sendToDsh(`@Diagnostics ${report.path}\n${lines.join('\n')}${more}\n`);
 	}
 });
+
+registerAction2(class extends Action2 {
+	constructor() {
+		super({
+			id: 'dsh.sendDiff',
+			title: { value: 'Add Working Tree Diff to DSH (@Diff)', original: '把工作区改动发给 DSH（@Diff）' },
+			category: { value: 'DSH', original: 'DSH' },
+			f1: true,
+		});
+	}
+
+	async run(accessor: ServicesAccessor): Promise<void> {
+		const workspace = accessor.get(IWorkspaceContextService);
+		const scm = accessor.get(ISCMService);
+		const textModelService = accessor.get(ITextModelService);
+		const blocks: string[] = [];
+		const patchTargets: { readonly uri: URI; readonly path: string; readonly provider: { getOriginalResource(uri: URI): Promise<URI | null> } }[] = [];
+
+		for (const repository of scm.repositories) {
+			const provider = repository.provider;
+			const branch = provider.activeRepositoryName.get()
+				?? provider.statusBarCommands.get()?.[0]?.title
+				?? '(unknown branch)';
+			const changes: string[] = [];
+			for (const group of provider.groups) {
+				for (const resource of group.resources) {
+					const path = relativePathLabel(workspace, resource.sourceUri);
+					changes.push(`- ${path} (${group.label})`);
+					if (patchTargets.length < DIFF_PATCH_FILE_CAP) {
+						patchTargets.push({ uri: resource.sourceUri, path, provider });
+					}
+				}
+			}
+			if (changes.length === 0) {
+				continue;
+			}
+			blocks.push(`repo ${provider.label} @ ${branch}\n${changes.join('\n')}`);
+		}
+		if (blocks.length === 0) {
+			throw new Error('工作区没有 SCM 改动可附加。');
+		}
+
+		const patchBlocks: string[] = [];
+		for (const target of patchTargets) {
+			try {
+				const originalUri = await target.provider.getOriginalResource(target.uri);
+				if (originalUri === null) {
+					continue;
+				}
+				const [modifiedRef, originalRef] = await Promise.all([
+					textModelService.createModelReference(target.uri),
+					textModelService.createModelReference(originalUri),
+				]);
+				try {
+					const modified = modifiedRef.object.textEditorModel.getValue();
+					const original = originalRef.object.textEditorModel.getValue();
+					if (modified === original) {
+						continue;
+					}
+					const patch = truncateUnifiedHint(target.path, original, modified, DIFF_PATCH_LINE_CAP);
+					if (patch.length > 0) {
+						patchBlocks.push(patch);
+					}
+				} finally {
+					modifiedRef.dispose();
+					originalRef.dispose();
+				}
+			} catch {
+				// Skip files that cannot be compared (binary / missing original).
+			}
+		}
+
+		const patchSection = patchBlocks.length > 0
+			? `\n\n### patches (first ${patchBlocks.length} file(s), truncated)\n${patchBlocks.join('\n\n')}`
+			: '';
+		sendToDsh(`@Diff\n${blocks.join('\n\n')}${patchSection}\n`);
+	}
+});
+
+registerAction2(class extends Action2 {
+	constructor() {
+		super({
+			id: 'dsh.sendTerminal',
+			title: { value: 'Add Terminal Output to DSH (@Terminal)', original: '把终端输出发给 DSH（@Terminal）' },
+			category: { value: 'DSH', original: 'DSH' },
+			f1: true,
+		});
+	}
+
+	run(accessor: ServicesAccessor): void {
+		const instance = accessor.get(ITerminalService).activeInstance;
+		if (instance === undefined) {
+			throw new Error('当前没有活动终端。');
+		}
+		const text = recentTerminalOutput(instance, TERMINAL_SCROLLBACK_LINES);
+		if (text === undefined || text.trim().length === 0) {
+			throw new Error('终端没有可附加的输出（可先选中一段，或等有滚动缓冲后再试）。');
+		}
+		const source = instance.selection && instance.selection.trim().length > 0 ? 'selection' : `scrollback≤${TERMINAL_SCROLLBACK_LINES}`;
+		const cwd = instance.cwd ? ` cwd=${instance.cwd}` : '';
+		sendToDsh(`@Terminal ${instance.title}${cwd} (${source})\n\n\`\`\`\n${text}\n\`\`\`\n`);
+	}
+});
+
+/** Compact before/after hint when a full unified diff is unavailable in-process. */
+function truncateUnifiedHint(path: string, original: string, modified: string, maxLines: number): string {
+	const before = original.split(/\r?\n/);
+	const after = modified.split(/\r?\n/);
+	const lines: string[] = [
+		`\`\`\`diff`,
+		`--- a/${path}`,
+		`+++ b/${path}`,
+		`@@ files ${before.length}→${after.length} lines @@`,
+	];
+	const removed = before.slice(0, Math.min(before.length, Math.floor(maxLines / 2))).map(l => `- ${l}`);
+	const added = after.slice(0, Math.min(after.length, Math.floor(maxLines / 2))).map(l => `+ ${l}`);
+	lines.push(...removed);
+	if (before.length > removed.length) {
+		lines.push(`- … (${before.length - removed.length} more)`);
+	}
+	lines.push(...added);
+	if (after.length > added.length) {
+		lines.push(`+ … (${after.length - added.length} more)`);
+	}
+	lines.push('```');
+	return lines.join('\n');
+}

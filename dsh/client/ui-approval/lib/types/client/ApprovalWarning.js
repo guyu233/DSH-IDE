@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 /** Formatted hover notice that keeps the pending approval unanswered. */
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Button, IconWarningOutlineRegular, MenuSurface, Tag, isBehindModal, observeComposition, useDismissOnOutsidePointer, usePointerGrace, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import css from './ApprovalPanel.module.css';
 /**
@@ -22,28 +22,32 @@ export function ApprovalWarning({ warning, Portal }) {
             return;
         setOpen(false);
     });
-    const show = () => {
+    const show = useCallback(() => {
         if (isBehindModal(anchor.current))
             return;
         cancelClose();
         setOpen(true);
-    };
-    const enter = (event) => {
+    }, [cancelClose]);
+    const enter = useCallback((event) => {
         if (event.pointerType === 'touch' || !window.matchMedia('(any-hover: hover)').matches)
             return;
         show();
-    };
-    const leave = (event) => {
+    }, [show]);
+    const leave = useCallback((event) => {
         if (event.pointerType !== 'touch')
             armClose();
-    };
-    const blur = (event) => {
+    }, [armClose]);
+    const blur = useCallback((event) => {
         const next = event.relatedTarget;
         if (anchor.current?.contains(next) || panel.current?.contains(next))
             return;
         cancelClose();
         setOpen(false);
-    };
+    }, [cancelClose]);
+    const showOnFocusVisible = useCallback((event) => {
+        if (event.currentTarget.matches(':focus-visible'))
+            show();
+    }, [show]);
     useEffect(() => {
         if (!open)
             return;
@@ -81,7 +85,6 @@ export function ApprovalWarning({ warning, Portal }) {
             composition.dispose();
         };
     }, [open, cancelClose]);
-    return _jsxs(_Fragment, { children: [_jsx(Button, { ref: anchor, size: "sm", className: css.warningTrigger, style: { anchorName }, "aria-haspopup": "dialog", "aria-expanded": open, "aria-controls": open ? id : undefined, onClick: show, onPointerEnter: enter, onPointerLeave: leave, onFocus: (event) => { if (event.currentTarget.matches(':focus-visible'))
-                    show(); }, onBlur: blur, children: _jsxs(Tag, { tone: "warning", className: css.warningTag, children: [_jsx(IconWarningOutlineRegular, { size: 12 }), warning.label] }) }), open && _jsx(Portal, { children: _jsxs(MenuSurface, { ref: panel, id: id, role: "dialog", "aria-labelledby": titleId, tabIndex: -1, className: css.warningPopover, style: { positionAnchor: anchorName }, onPointerEnter: enter, onPointerLeave: leave, onFocus: cancelClose, onBlur: blur, children: [_jsx("h3", { id: titleId, className: css.warningTitle, children: warning.title }), warning.detail.split('\n\n').map(paragraph => _jsx("p", { children: paragraph }, paragraph))] }) })] });
+    return _jsxs(_Fragment, { children: [_jsx(Button, { ref: anchor, size: "sm", className: css.warningTrigger, style: { anchorName }, "aria-haspopup": "dialog", "aria-expanded": open, "aria-controls": open ? id : undefined, onClick: show, onPointerEnter: enter, onPointerLeave: leave, onFocus: showOnFocusVisible, onBlur: blur, children: _jsxs(Tag, { tone: "warning", className: css.warningTag, children: [_jsx(IconWarningOutlineRegular, { size: 12 }), warning.label] }) }), open && _jsx(Portal, { children: _jsxs(MenuSurface, { ref: panel, id: id, role: "dialog", "aria-labelledby": titleId, tabIndex: -1, className: css.warningPopover, style: { positionAnchor: anchorName }, onPointerEnter: enter, onPointerLeave: leave, onFocus: cancelClose, onBlur: blur, children: [_jsx("h3", { id: titleId, className: css.warningTitle, children: warning.title }), warning.detail.split('\n\n').map(paragraph => _jsx("p", { children: paragraph }, paragraph))] }) })] });
 }
 //# sourceMappingURL=ApprovalWarning.js.map

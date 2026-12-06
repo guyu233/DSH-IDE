@@ -1005,6 +1005,18 @@ function OverviewSection({ label, onOpen, actions, children, }) {
     return (_jsxs("section", { className: css.overviewSection, children: [_jsxs("h3", { className: css.overviewHeading, children: [_jsxs("button", { type: "button", className: css.overviewTitle, onClick: onOpen, children: [_jsx("span", { children: label }), _jsx(IconChevronRightOutlineRegular, { className: css.overviewTitleIcon, size: 12 })] }), actions] }), _jsx("div", { ref: previewRef, className: `${css.overviewPreview} ${css.summaryScrollRegion}`, "data-summary-scroll-region": "", "data-scroll-more": hasMore || undefined, onScroll: (event) => { measureOverflow(event.currentTarget); }, children: children })] }));
 }
 /**
+ * One record's overview sections: the rendered preview of a markdown record, and otherwise its payload,
+ * result, and schema.
+ * @param props - the record, the wrapping and image seats, its thinking disclosure, and the tab openers.
+ * @returns the sections the overview lists for that record.
+ */
+function RecordOverview({ record, renderSlot, loadImage, stringWrapping, thinkingExpanded, onThinkingExpandedChange, onOpenRendered, onOpenInput, onOpenOutput, onOpenSchema, onOpenCall, t, }) {
+    if (isMarkdownRecord(record)) {
+        return (_jsx(OverviewSection, { label: t('tab.preview'), onOpen: onOpenRendered, children: _jsx(MarkdownRecordContent, { record: record, renderSlot: renderSlot, loadImage: loadImage, rendered: true, preview: true, thinkingExpanded: thinkingExpanded, onThinkingExpandedChange: onThinkingExpandedChange, onOpenCall: onOpenCall, t: t }) }));
+    }
+    return (_jsxs(_Fragment, { children: [record.cell.inputDetail && (_jsx(OverviewSection, { label: t('tab.payload'), onOpen: onOpenInput, children: _jsx(RecordPayload, { record: record, direction: "input", preview: true, renderSlot: renderSlot, loadImage: loadImage, stringWrapping: stringWrapping, t: t }) })), record.cell.outputDetail && (_jsx(OverviewSection, { label: t('tab.result'), onOpen: onOpenOutput, children: _jsx(RecordPayload, { record: record, direction: "output", preview: true, renderSlot: renderSlot, loadImage: loadImage, stringWrapping: stringWrapping, t: t }) })), _jsx(OverviewSection, { label: t('tab.schema'), onOpen: onOpenSchema, children: _jsx(RecordSchema, { record: record, preview: true, stringWrapping: stringWrapping, t: t }) })] }));
+}
+/**
  * Render trajectory events as a dense ledger with turn and step separators.
  * Clicking ledger whitespace clears the active record or request selection.
  * @param props - Grouped trajectory data and whole-ledger fold state.
@@ -1063,11 +1075,11 @@ export function TrajectoryTable({ watchToolResult, t, stringWrapping, renderSlot
         ? thinkingDisclosure.expanded
         : selected?.cell.kind === 'message'
             && Boolean(selected.cell.thinkingDetail?.trim());
-    const setThinkingExpanded = (expanded) => {
+    const setThinkingExpanded = useCallback((expanded) => {
         if (selectedRecordId !== null) {
             setThinkingDisclosure({ recordId: selectedRecordId, expanded });
         }
-    };
+    }, [selectedRecordId]);
     const selectedIndex = selected?.cell.index ?? null;
     useEffect(() => {
         onSelectedIndexChange?.(selectedIndex);
@@ -1235,12 +1247,19 @@ export function TrajectoryTable({ watchToolResult, t, stringWrapping, renderSlot
         : {
             '--trajectory-tool-request-width': `calc(58cqw - ${toolRequestOffset}px)`,
         };
-    const activateTab = (tab) => {
+    const activateTab = useCallback((tab) => {
         setCodeWrappingOnOpen(stringWrapping?.getDefault() ?? false);
         tabHistory.current.delete(tab);
         tabHistory.current.add(tab);
         setActiveTab(tab);
-    };
+    }, [stringWrapping]);
+    const openOptionsTab = useCallback(() => { activateTab('options'); }, [activateTab]);
+    const openUsageTab = useCallback(() => { activateTab('usage'); }, [activateTab]);
+    const openTimingTab = useCallback(() => { activateTab('timing'); }, [activateTab]);
+    const openInputTab = useCallback(() => { activateTab('input'); }, [activateTab]);
+    const openOutputTab = useCallback(() => { activateTab('output'); }, [activateTab]);
+    const openRenderedTab = useCallback(() => { activateTab('rendered'); }, [activateTab]);
+    const openSchemaTab = useCallback(() => { activateTab('schema'); }, [activateTab]);
     const clearInspectorSelection = () => {
         setSelectedRecordId(null);
         setSelectedRequest(null);
@@ -1282,12 +1301,12 @@ export function TrajectoryTable({ watchToolResult, t, stringWrapping, renderSlot
             ? null
             : trajectoryRecordId(record.cell);
     }, [allRecords, recordFocus]);
-    const selectRequest = (request, tab = 'overview') => {
+    const selectRequest = useCallback((request, tab = 'overview') => {
         setSelectedRecordId(null);
         setSelectedRequest(request);
         activateTab(tab);
-    };
-    const openRecordSummary = (target) => {
+    }, [activateTab]);
+    const openRecordSummary = useCallback((target) => {
         const targetAt = allRecords.findIndex(record => record.cell.index === target.cell.index);
         if (target.turn !== null && collapsedTurns.has(target.turn))
             onToggleTurn(target.turn);
@@ -1320,12 +1339,17 @@ export function TrajectoryTable({ watchToolResult, t, stringWrapping, renderSlot
         setSelectedRequest(null);
         setSelectedRecordId(trajectoryRecordId(target.cell));
         activateTab('overview');
-    };
-    const openCallSummary = (callId) => {
+    }, [activateTab, allRecords, collapsedAssistants, collapsedTools, collapsedTurns, onToggleAssistant, onToggleTool, onToggleTurn]);
+    const openCallSummary = useCallback((callId) => {
         const target = allRecords.find(record => record.cell.callId === callId);
         if (target !== undefined)
             openRecordSummary(target);
-    };
+    }, [allRecords, openRecordSummary]);
+    const openRequestTiming = useCallback(() => {
+        if (selectedAssistantRequestInfo !== undefined) {
+            selectRequest({ identity: requestIdentity(selectedAssistantRequestInfo) }, 'timing');
+        }
+    }, [selectRequest, selectedAssistantRequestInfo]);
     const expandSummary = (record, kind) => {
         switch (kind) {
             case 'turn':
@@ -1771,7 +1795,7 @@ export function TrajectoryTable({ watchToolResult, t, stringWrapping, renderSlot
                                                                 openRecordSummary(selectedRequestResult);
                                                             }, children: [_jsx("span", { children: selectedRequestInfo.purpose === 'compaction'
                                                                         ? t('details.compacted')
-                                                                        : t('details.assistantMessage') }), _jsx(IconChevronRightOutlineRegular, { className: css.overviewHierarchyJumpIconTight, size: 11 })] }) })] }))] }), _jsxs("div", { className: css.overviewSections, children: [selectedRequestOptions !== undefined && (_jsx(OverviewSection, { label: t('tab.options'), onOpen: () => { activateTab('options'); }, children: _jsx(RequestOptions, { options: selectedRequestOptions, preview: true, stringWrapping: stringWrapping, t: t }) })), _jsx(OverviewSection, { label: t('tab.usage'), onOpen: () => { activateTab('usage'); }, children: _jsx(UsageRows, { usage: selectedRequestUsage, t: t }) }), _jsx(OverviewSection, { label: t('tab.timing'), onOpen: () => { activateTab('timing'); }, children: _jsx(RequestTiming, { assistant: selectedRequestAssistant, anchor: selectedRequestAnchor, request: selectedRequestInfo, preview: true, t: t }) })] })] })), selectedRequestInfo !== undefined && activeTab === 'options' && (_jsx(RequestOptions, { options: selectedRequestOptions, stringWrapping: stringWrapping, t: t })), selectedRequestInfo !== undefined && activeTab === 'usage' && (_jsx(RequestUsagePanel, { usage: selectedRequestUsage, cumulative: selectedRequestCumulativeUsage, t: t })), selectedRequestInfo !== undefined && activeTab === 'timing' && (_jsx(RequestTiming, { assistant: selectedRequestAssistant, anchor: selectedRequestAnchor, request: selectedRequestInfo, t: t })), selectedPromptUpdate !== undefined && activeTab === 'update' && (_jsx(SystemPromptUpdate, { update: selectedPromptUpdate, stringWrapping: stringWrapping, t: t })), promptSelected && activeTab === 'system-prompt' && (
+                                                                        : t('details.assistantMessage') }), _jsx(IconChevronRightOutlineRegular, { className: css.overviewHierarchyJumpIconTight, size: 11 })] }) })] }))] }), _jsxs("div", { className: css.overviewSections, children: [selectedRequestOptions !== undefined && (_jsx(OverviewSection, { label: t('tab.options'), onOpen: openOptionsTab, children: _jsx(RequestOptions, { options: selectedRequestOptions, preview: true, stringWrapping: stringWrapping, t: t }) })), _jsx(OverviewSection, { label: t('tab.usage'), onOpen: openUsageTab, children: _jsx(UsageRows, { usage: selectedRequestUsage, t: t }) }), _jsx(OverviewSection, { label: t('tab.timing'), onOpen: openTimingTab, children: _jsx(RequestTiming, { assistant: selectedRequestAssistant, anchor: selectedRequestAnchor, request: selectedRequestInfo, preview: true, t: t }) })] })] })), selectedRequestInfo !== undefined && activeTab === 'options' && (_jsx(RequestOptions, { options: selectedRequestOptions, stringWrapping: stringWrapping, t: t })), selectedRequestInfo !== undefined && activeTab === 'usage' && (_jsx(RequestUsagePanel, { usage: selectedRequestUsage, cumulative: selectedRequestCumulativeUsage, t: t })), selectedRequestInfo !== undefined && activeTab === 'timing' && (_jsx(RequestTiming, { assistant: selectedRequestAssistant, anchor: selectedRequestAnchor, request: selectedRequestInfo, t: t })), selectedPromptUpdate !== undefined && activeTab === 'update' && (_jsx(SystemPromptUpdate, { update: selectedPromptUpdate, stringWrapping: stringWrapping, t: t })), promptSelected && activeTab === 'system-prompt' && (
                             // Per-source instructions decide emptiness when known: a text-less update can leave sources in force.
                             (selectedSections === undefined ? selectedSystemPrompt === '' : selectedSections.every(section => section.text === ''))
                                 ? _jsx("p", { className: css.noPayload, children: t('record.systemPromptMissing') })
@@ -1789,12 +1813,8 @@ export function TrajectoryTable({ watchToolResult, t, stringWrapping, renderSlot
                                                             : t('details.hierarchy') }), _jsxs("dd", { className: css.overviewParentLinks, children: [selectedAssistantRequestTarget !== undefined && (_jsxs("button", { type: "button", className: css.overviewHierarchyNavLink, onClick: () => {
                                                                     selectRequest(selectedAssistantRequestTarget);
                                                                 }, children: [_jsx("span", { children: t('request.label', { request: selectedAssistantRequest ?? '—' }) }), _jsx(IconChevronRightOutlineRegular, { className: css.overviewHierarchyJumpIconTight, size: 11 })] })), selectedParentMessage !== undefined && (_jsxs("button", { type: "button", className: css.overviewHierarchyNavLink, onClick: () => { openRecordSummary(selectedParentMessage); }, children: [_jsx("span", { children: t('details.assistantMessage') }), _jsx(IconChevronRightOutlineRegular, { className: css.overviewHierarchyJumpIconTight, size: 11 })] })), selectedParentTool !== undefined && (_jsxs("button", { type: "button", className: css.overviewHierarchyNavLink, onClick: () => { openRecordSummary(selectedParentTool); }, children: [_jsx("span", { children: t('details.toolCall') }), _jsx(IconChevronRightOutlineRegular, { className: css.overviewHierarchyJumpIconTight, size: 11 })] }))] })] })), _jsxs("div", { children: [_jsx("dt", { children: t('details.status') }), _jsx("dd", { className: selectedState === 'error' ? css.error : undefined, children: statusLabel(selectedState, t) })] }), selected.cell.kind === 'message' && (_jsx(TokenRows, { cell: selected.cell, t: t })), (selected.cell.kind === 'user' || selected.cell.kind === 'context') && (_jsxs("div", { children: [_jsx("dt", { children: t('timing.duration') }), _jsx("dd", { children: formatElapsedSeconds(selected.cell.timeSeconds, t) })] }))] }), _jsxs("div", { className: css.overviewSections, children: [selectedProgram !== undefined
-                                                ? (_jsxs(_Fragment, { children: [_jsx(ProgramInput, { program: selectedProgram, initialWrapped: codeWrappingOnOpen, stringWrapping: stringWrapping, onOpen: () => { activateTab('input'); }, t: t }, `preview:${selectedRecordId}`), _jsx(ProgramOutput, { record: selected, stringWrapping: stringWrapping, onOpen: () => { activateTab('output'); }, t: t })] }))
-                                                : isMarkdownRecord(selected)
-                                                    ? (_jsx(_Fragment, { children: _jsx(OverviewSection, { label: t('tab.preview'), onOpen: () => { activateTab('rendered'); }, children: _jsx(MarkdownRecordContent, { record: selected, renderSlot: renderSlot, loadImage: loadImage, rendered: true, preview: true, thinkingExpanded: thinkingExpanded, onThinkingExpandedChange: setThinkingExpanded, onOpenCall: openCallSummary, t: t }) }) }))
-                                                    : (_jsxs(_Fragment, { children: [selected.cell.inputDetail && (_jsx(OverviewSection, { label: t('tab.payload'), onOpen: () => { activateTab('input'); }, children: _jsx(RecordPayload, { record: selected, direction: "input", preview: true, renderSlot: renderSlot, loadImage: loadImage, stringWrapping: stringWrapping, t: t }) })), selected.cell.outputDetail && (_jsx(OverviewSection, { label: t('tab.result'), onOpen: () => { activateTab('output'); }, children: _jsx(RecordPayload, { record: selected, direction: "output", preview: true, renderSlot: renderSlot, loadImage: loadImage, stringWrapping: stringWrapping, t: t }) })), _jsx(OverviewSection, { label: t('tab.schema'), onOpen: () => { activateTab('schema'); }, children: _jsx(RecordSchema, { record: selected, preview: true, stringWrapping: stringWrapping, t: t }) })] })), selectedAssistantRequestTarget !== undefined && (_jsx(OverviewSection, { label: t('timing.request'), onOpen: () => {
-                                                    selectRequest(selectedAssistantRequestTarget, 'timing');
-                                                }, children: _jsx(RecordTiming, { record: selected, preview: true, t: t }) })), (selected.cell.kind === 'tool' || selected.cell.kind === 'subtool') && (_jsx(OverviewSection, { label: t('tab.timing'), onOpen: () => { activateTab('timing'); }, children: _jsx(RecordTiming, { record: selected, preview: true, t: t }) }))] })] })), !promptSelected && selected !== undefined && activeTab === 'rendered' && (_jsx(MarkdownRecordContent, { record: selected, renderSlot: renderSlot, loadImage: loadImage, rendered: true, thinkingExpanded: thinkingExpanded, onThinkingExpandedChange: setThinkingExpanded, onOpenCall: openCallSummary, t: t })), !promptSelected && selected !== undefined && activeTab === 'raw' && (_jsx(MarkdownRecordContent, { record: selected, renderSlot: renderSlot, loadImage: loadImage, rendered: false, thinkingExpanded: thinkingExpanded, onThinkingExpandedChange: setThinkingExpanded, onOpenCall: openCallSummary, t: t })), !promptSelected && selected !== undefined && activeTab === 'source' && (_jsx(MessageSource, { record: selected, stringWrapping: stringWrapping, t: t })), !promptSelected && selected !== undefined && activeTab === 'input' && (selectedProgram === undefined
+                                                ? (_jsxs(_Fragment, { children: [_jsx(ProgramInput, { program: selectedProgram, initialWrapped: codeWrappingOnOpen, stringWrapping: stringWrapping, onOpen: openInputTab, t: t }, `preview:${selectedRecordId}`), _jsx(ProgramOutput, { record: selected, stringWrapping: stringWrapping, onOpen: openOutputTab, t: t })] }))
+                                                : _jsx(RecordOverview, { record: selected, renderSlot: renderSlot, loadImage: loadImage, stringWrapping: stringWrapping, thinkingExpanded: thinkingExpanded, onThinkingExpandedChange: setThinkingExpanded, onOpenRendered: openRenderedTab, onOpenInput: openInputTab, onOpenOutput: openOutputTab, onOpenSchema: openSchemaTab, onOpenCall: openCallSummary, t: t }), selectedAssistantRequestTarget !== undefined && (_jsx(OverviewSection, { label: t('timing.request'), onOpen: openRequestTiming, children: _jsx(RecordTiming, { record: selected, preview: true, t: t }) })), (selected.cell.kind === 'tool' || selected.cell.kind === 'subtool') && (_jsx(OverviewSection, { label: t('tab.timing'), onOpen: openTimingTab, children: _jsx(RecordTiming, { record: selected, preview: true, t: t }) }))] })] })), !promptSelected && selected !== undefined && activeTab === 'rendered' && (_jsx(MarkdownRecordContent, { record: selected, renderSlot: renderSlot, loadImage: loadImage, rendered: true, thinkingExpanded: thinkingExpanded, onThinkingExpandedChange: setThinkingExpanded, onOpenCall: openCallSummary, t: t })), !promptSelected && selected !== undefined && activeTab === 'raw' && (_jsx(MarkdownRecordContent, { record: selected, renderSlot: renderSlot, loadImage: loadImage, rendered: false, thinkingExpanded: thinkingExpanded, onThinkingExpandedChange: setThinkingExpanded, onOpenCall: openCallSummary, t: t })), !promptSelected && selected !== undefined && activeTab === 'source' && (_jsx(MessageSource, { record: selected, stringWrapping: stringWrapping, t: t })), !promptSelected && selected !== undefined && activeTab === 'input' && (selectedProgram === undefined
                                 ? _jsx(RecordPayload, { record: selected, direction: "input", renderSlot: renderSlot, loadImage: loadImage, stringWrapping: stringWrapping, t: t })
                                 : _jsx(ProgramInput, { program: selectedProgram, initialWrapped: codeWrappingOnOpen, stringWrapping: stringWrapping, t: t }, `input:${selectedRecordId}`)), !promptSelected && selected !== undefined && activeTab === 'output' && (selected.cell.kind === 'tool' || selected.cell.kind === 'subtool'
                                 ? _jsxs("div", { className: css.resultSections, children: [_jsxs("section", { className: css.resultSection, "aria-label": t('record.rawResult'), children: [_jsx("header", { className: css.overviewHeading, children: _jsx("h3", { className: css.resultTitle, children: t('record.rawResult') }) }), resultValue === undefined

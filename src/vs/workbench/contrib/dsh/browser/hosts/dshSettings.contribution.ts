@@ -65,7 +65,7 @@ export async function openDshSettingsEditor(accessor: ServicesAccessor): Promise
 
 /**
  * If Host mounts a settings portal, ensure the DSH Settings editor tab is open
- * to adopt it. Never leave the dialog over the DSH ViewContainer.
+ * to adopt it. Driven by surface block events — not a body MutationObserver.
  */
 class DshSettingsPortalPromoteContribution extends Disposable implements IWorkbenchContribution {
 
@@ -78,12 +78,11 @@ class DshSettingsPortalPromoteContribution extends Disposable implements IWorkbe
 		@IDshSurfaceService private readonly dshSurfaceService: IDshSurfaceService,
 	) {
 		super();
-		const observer = new MutationObserver(() => this.onDomMutated());
-		observer.observe(document.body, { childList: true, subtree: true });
-		this._register({ dispose: () => observer.disconnect() });
+		this._register(this.dshSurfaceService.onDidChangeBlocks(() => this.onBlocksChanged()));
+		this._register(this.dshSurfaceService.onDidChangeState(() => this.onBlocksChanged()));
 	}
 
-	private onDomMutated(): void {
+	private onBlocksChanged(): void {
 		const modal = findSettingsModal();
 		if (!modal || isSettingsAdoptedIntoEditor(this.dshSurfaceService, modal) || this.opening) {
 			return;

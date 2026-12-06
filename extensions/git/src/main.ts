@@ -42,6 +42,14 @@ async function createModel(context: ExtensionContext, logger: LogOutputChannel, 
 	const pathValue = workspace.getConfiguration('git').get<string | string[]>('path');
 	let pathHints = Array.isArray(pathValue) ? pathValue : pathValue ? [pathValue] : [];
 
+	// DSH-IDE borrow: prefer the PATH-first system git published as
+	// DSH_IDE_BORROWED_GIT so SCM matches Host `resolveExecutable('git')`.
+	// Without this, Windows findGitWin32 prefers Program Files before PATH.
+	const borrowedGit = process.env['DSH_IDE_BORROWED_GIT'];
+	if (typeof borrowedGit === 'string' && borrowedGit.length > 0 && path.isAbsolute(borrowedGit)) {
+		pathHints = [borrowedGit, ...pathHints.filter(p => path.normalize(p) !== path.normalize(borrowedGit))];
+	}
+
 	const { isTrusted, workspaceFolders = [] } = workspace;
 	const excludes = isTrusted ? [] : workspaceFolders.map(f => path.normalize(f.uri.fsPath).replace(/[\r\n]+$/, ''));
 

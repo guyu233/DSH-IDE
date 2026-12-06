@@ -41,17 +41,27 @@ export async function loadScrubbedParentEnv() {
 	return localScrubbedParentEnv
 }
 
-/** Scrub → drop Electron identity → stamp parent pid. */
-export function ideLaunchEnv(scrubbedParentEnv, parentPid) {
+/**
+ * Scrub → drop Electron identity → stamp parent pid → merge borrow overlay.
+ * @param {() => Record<string, string>} scrubbedParentEnv
+ * @param {number|string} parentPid
+ * @param {Record<string, string>} [borrowEnv] absolute paths from the borrow layer
+ * @param {{ packaged?: boolean }} [opts] when packaged (plugin/app gulp stage), omit VSCODE_DEV
+ */
+export function ideLaunchEnv(scrubbedParentEnv, parentPid, borrowEnv = {}, opts = {}) {
 	const base = {}
 	for (const [name, value] of Object.entries(scrubbedParentEnv())) {
 		if (ELECTRON_IDENTITY.has(name.toUpperCase())) continue
 		base[name] = value
 	}
 	base.DSH_PARENT_PID = String(parentPid)
-	// The IDE runs from the source checkout (`out/`), not a packaged asar:
-	// dev mode maps `vs/../../node_modules` to the real tree and enables the
-	// per-file CSS import map that the transpiled layout depends on.
-	base.VSCODE_DEV = '1'
+	// Checkout `out/` needs VSCODE_DEV so node_modules + per-file CSS import map resolve.
+	// Slim gulp app under plugin/app uses asar layout — do not stamp VSCODE_DEV.
+	if (!opts.packaged) {
+		base.VSCODE_DEV = '1'
+	}
+	for (const [name, value] of Object.entries(borrowEnv)) {
+		if (typeof value === 'string' && value) base[name] = value
+	}
 	return base
 }

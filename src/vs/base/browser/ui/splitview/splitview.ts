@@ -217,6 +217,10 @@ interface ISashEvent {
 	readonly alt: boolean;
 }
 
+interface ISashStartEvent extends ISashEvent {
+	readonly pointerCaptured: boolean;
+}
+
 type ViewItemSize = number | { cachedVisibleSize: number };
 
 abstract class ViewItem<TLayoutContext, TView extends IView<TLayoutContext>> {
@@ -345,6 +349,7 @@ interface ISashDragState {
 	alt: boolean;
 	snapBefore: ISashDragSnapState | undefined;
 	snapAfter: ISashDragSnapState | undefined;
+	readonly pointerCaptured: boolean;
 	disposable: IDisposable;
 }
 
@@ -897,9 +902,13 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 		}
 	}
 
-	private onSashStart({ sash, start, alt }: ISashEvent): void {
-		for (const item of this.viewItems) {
-			item.enabled = false;
+	private onSashStart({ sash, start, alt, pointerCaptured }: ISashStartEvent): void {
+		// Capture already routes the drag away from the views. Flipping inherited
+		// pointer-events would restyle every descendant at both ends of the drag.
+		if (!pointerCaptured) {
+			for (const item of this.viewItems) {
+				item.enabled = false;
+			}
 		}
 
 		const index = this.sashItems.findIndex(item => item.sash === sash);
@@ -974,7 +983,7 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 				}
 			}
 
-			this.sashDragState = { start, current: start, index, sizes, minDelta, maxDelta, alt, snapBefore, snapAfter, disposable };
+			this.sashDragState = { start, current: start, index, sizes, minDelta, maxDelta, alt, snapBefore, snapAfter, pointerCaptured, disposable };
 		};
 
 		resetSashDragState(start, alt);
@@ -1004,12 +1013,15 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 	}
 
 	private onSashEnd(index: number): void {
+		const state = this.sashDragState!;
 		this._onDidSashChange.fire(index);
-		this.sashDragState!.disposable.dispose();
+		state.disposable.dispose();
 		this.saveProportions();
 
-		for (const item of this.viewItems) {
-			item.enabled = true;
+		if (!state.pointerCaptured) {
+			for (const item of this.viewItems) {
+				item.enabled = true;
+			}
 		}
 	}
 
@@ -1190,7 +1202,7 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 					? (e: IBaseSashEvent) => ({ sash, start: e.startY, current: e.currentY, alt: e.altKey })
 					: (e: IBaseSashEvent) => ({ sash, start: e.startX, current: e.currentX, alt: e.altKey });
 
-				const onStart = Event.map(sash.onDidStart, sashEventMapper);
+				const onStart = Event.map(sash.onDidStart, e => ({ ...sashEventMapper(e), pointerCaptured: e.pointerCaptured }));
 				const onStartDisposable = onStart(this.onSashStart, this);
 				const onChange = Event.map(sash.onDidChange, sashEventMapper);
 				const onChangeDisposable = onChange(this.onSashChange, this);

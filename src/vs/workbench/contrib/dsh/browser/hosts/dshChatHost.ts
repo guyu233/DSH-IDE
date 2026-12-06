@@ -8,9 +8,14 @@ import { IViewsService } from '../../../../services/views/common/viewsService.js
 import { IDshSurfaceService } from '../../../../services/dshSurface/common/dshSurface.js';
 
 /**
- * Product chat lives in `DshChatViewPane` (no VS Code `IChatWidget`).
- * Callers that used to open `ChatViewId` and call `.widget` / `loadSession`
- * must use this instead ...sessions stay inside the official DSH client.
+ * Product Conversation door (控制面契约 §1.0 DOOR).
+ *
+ * Opens the `ChatViewId` slot, which is registered as `DshChatViewPane`
+ * (CanvasHost) — not a stock `IChatWidget` ChatViewPane. Callers must not
+ * read `.widget` / `loadSession` off this view.
+ *
+ * Allowed call sites: `dsh.toggleChat`, and `IChatWidgetService` reveal/openSession
+ * when internal code needs the product surface visible. No stock chat.open bridges.
  */
 export async function revealDshProductChat(
 	viewsService: IViewsService,

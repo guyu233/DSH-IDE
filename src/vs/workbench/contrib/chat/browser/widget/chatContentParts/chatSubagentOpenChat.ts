@@ -10,32 +10,27 @@ import { BaseActionViewItem, IActionViewItemOptions } from '../../../../../../ba
 import { createPixelSpinner } from '../../../../../../base/browser/ui/pixelSpinner/pixelSpinner.js';
 import { Action, IAction } from '../../../../../../base/common/actions.js';
 import { Codicon } from '../../../../../../base/common/codicons.js';
-import { Emitter } from '../../../../../../base/common/event.js';
 import { MarkdownString } from '../../../../../../base/common/htmlContent.js';
 import { KeyCode } from '../../../../../../base/common/keyCodes.js';
-import { Disposable, DisposableStore, IDisposable, MutableDisposable, toDisposable } from '../../../../../../base/common/lifecycle.js';
+import { DisposableStore, IDisposable, MutableDisposable, toDisposable } from '../../../../../../base/common/lifecycle.js';
 import { equals } from '../../../../../../base/common/objects.js';
 import { ThemeIcon } from '../../../../../../base/common/themables.js';
 import { URI } from '../../../../../../base/common/uri.js';
-import { localize, localize2 } from '../../../../../../nls.js';
+import { localize } from '../../../../../../nls.js';
 import { IAccessibilityService } from '../../../../../../platform/accessibility/common/accessibility.js';
-import { IActionViewItemService } from '../../../../../../platform/actions/browser/actionViewItemService.js';
-import { Action2, MenuId, MenuItemAction, registerAction2 } from '../../../../../../platform/actions/common/actions.js';
 import { getAgentHostChatId } from '../../../../../../platform/chatContracts/common/state/sessionState.js';
 import { IAgentRuntimeModelConfiguration } from '../../../../../../platform/chatContracts/common/meta/agentModelConfigurationMeta.js';
 import { getReasoningEffortLabel } from '../../../../../../platform/chatContracts/common/reasoningEffort.js';
 import { IConfigurationService } from '../../../../../../platform/configuration/common/configuration.js';
 import { IHoverService } from '../../../../../../platform/hover/browser/hover.js';
-import { IInstantiationService, ServicesAccessor } from '../../../../../../platform/instantiation/common/instantiation.js';
+import { IInstantiationService } from '../../../../../../platform/instantiation/common/instantiation.js';
 import { IMarkdownRendererService } from '../../../../../../platform/markdown/browser/markdownRenderer.js';
 import { INotificationService } from '../../../../../../platform/notification/common/notification.js';
 import { Link } from '../../../../../../platform/opener/browser/link.js';
-import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../../../common/contributions.js';
 import { SIDE_GROUP } from '../../../../../services/editor/common/editorService.js';
-import { IWorkbenchEnvironmentService } from '../../../../../services/environment/common/environmentService.js';
 import { formatElapsedTime } from '../../../common/chatProgressFormatting.js';
 import { formatCopilotCreditsLabel } from '../../../common/chatService/chatService.js';
-import { CHAT_OPEN_AGENT_HOST_CHAT_COMMAND_ID, CHAT_SUBAGENT_RESOURCE_QUERY_PARAM, ChatConfiguration } from '../../../common/constants.js';
+import { CHAT_SUBAGENT_RESOURCE_QUERY_PARAM, ChatConfiguration } from '../../../common/constants.js';
 import { AUTO_RAW_MODEL_ID, ILanguageModelsService } from '../../../common/languageModels.js';
 import { IChatWidgetService } from '../../chat.js';
 import { getChatMarkdownRenderOptions } from '../chatContentMarkdownRenderer.js';
@@ -182,69 +177,39 @@ export function shouldAnimateSubagentToolTransition(displayedToolCallId: string 
 	return displayedIsTool !== targetIsTool || displayedToolCallId !== targetToolCallId;
 }
 
-function createOpenSubagentAction(action: IAction, run: (context: unknown) => Promise<void> = async context => { await action.run(context); }): Action {
+async function openSubagentChat(context: IOpenSubagentChatContext, chatWidgetService: IChatWidgetService, notificationService: INotificationService): Promise<void> {
+	if (await subagentChatOpenerRegistry.open(context)) {
+		return;
+	}
+	const resource = getSubagentEditorResource(context);
+	if (!resource) {
+		notificationService.error(localize('chat.subagent.openChat.invalidResource', "The subagent chat could not be opened."));
+		return;
+	}
+	await chatWidgetService.openSession(resource, SIDE_GROUP, {
+		pinned: true,
+		revealIfOpened: true,
+		title: context.title ? { preferred: context.title } : undefined,
+	});
+}
+
+function createOpenSubagentAction(action: IAction, chatWidgetService: IChatWidgetService, notificationService: INotificationService): Action {
 	const proxy = new Action(action.id, action.label, action.class, false, async context => {
 		const inlineContext = asInlineSubagentDetailsContext(context);
 		if (inlineContext) {
 			inlineContext.toggleDetails();
-		} else {
-			await run(context);
+			return;
 		}
+		const openContext = asOpenSubagentChatContext(context);
+		if (!openContext) {
+			notificationService.error(localize('chat.subagent.openChat.invalidResource', "The subagent chat could not be opened."));
+			return;
+		}
+		await openSubagentChat(openContext, chatWidgetService, notificationService);
 	});
 	proxy.tooltip = action.tooltip;
 	return proxy;
 }
-
-function createEditorOpenSubagentAction(action: IAction, chatWidgetService: IChatWidgetService, notificationService: INotificationService): Action {
-	return createOpenSubagentAction(action, async rawContext => {
-		const context = asOpenSubagentChatContext(rawContext);
-		const resource = context && getSubagentEditorResource(context);
-		if (!resource) {
-			notificationService.error(localize('chat.subagent.openChat.invalidResource', "The subagent chat could not be opened."));
-			return;
-		}
-		await chatWidgetService.openSession(resource, SIDE_GROUP, {
-			pinned: true,
-			revealIfOpened: true,
-			title: context.title ? { preferred: context.title } : undefined,
-		});
-	});
-}
-
-class OpenSubagentChatAction extends Action2 {
-	constructor() {
-		super({
-			id: CHAT_OPEN_AGENT_HOST_CHAT_COMMAND_ID,
-			title: localize2('chat.subagent.openChat', "Open Subagent"),
-			icon: Codicon.commentDiscussion,
-			f1: false,
-			menu: { id: MenuId.ChatSubagentContent, group: 'navigation' },
-		});
-	}
-
-	override async run(accessor: ServicesAccessor, rawContext?: unknown): Promise<void> {
-		const notificationService = accessor.get(INotificationService);
-		const chatWidgetService = accessor.get(IChatWidgetService);
-		const context = asOpenSubagentChatContext(rawContext);
-		if (!context) {
-			throw new Error('Cannot open a subagent chat without a chat resource');
-		}
-		if (await subagentChatOpenerRegistry.open(context)) {
-			return;
-		}
-		const resource = getSubagentEditorResource(context);
-		if (!resource) {
-			notificationService.error(localize('chat.subagent.openChat.invalidResource', "The subagent chat could not be opened."));
-			return;
-		}
-		await chatWidgetService.openSession(resource, SIDE_GROUP, {
-			pinned: true,
-			revealIfOpened: true,
-			title: context.title ? { preferred: context.title } : undefined,
-		});
-	}
-}
-registerAction2(OpenSubagentChatAction);
 
 export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
 	private readonly _sourceAction: IAction;
@@ -301,13 +266,13 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 		@IChatMarkdownAnchorService private readonly chatMarkdownAnchorService: IChatMarkdownAnchorService,
 		@IAccessibilityService private readonly accessibilityService: IAccessibilityService,
-		@IChatWidgetService chatWidgetService: IChatWidgetService,
-		@INotificationService notificationService: INotificationService,
+		@IChatWidgetService private readonly chatWidgetService: IChatWidgetService,
+		@INotificationService private readonly notificationService: INotificationService,
 		@ILanguageModelsService protected readonly languageModelsService: ILanguageModelsService,
 		@IHoverService private readonly hoverService: IHoverService,
 		@IConfigurationService private readonly configurationService: IConfigurationService,
 	) {
-		super(context, openInEditor ? createEditorOpenSubagentAction(action, chatWidgetService, notificationService) : createOpenSubagentAction(action), options);
+		super(context, createOpenSubagentAction(action, chatWidgetService, notificationService), options);
 		this._sourceAction = action;
 		this._showElapsedOnly = options.showElapsedOnly ?? openInEditor;
 		if (this._action instanceof Action) {
@@ -754,7 +719,7 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
 				parentSessionResource: this.pillContext?.parentSessionResource,
 				title: subagent.title,
 			} : undefined;
-			const action = this._activeToolDisposables.add(createOpenSubagentAction(this._action));
+			const action = this._activeToolDisposables.add(createOpenSubagentAction(this._action, this.chatWidgetService, this.notificationService));
 			const descriptor = { label, href: '#' };
 			const link = this._activeToolDisposables.add(this.instantiationService.createInstance(Link, this._activeToolLabelElement, descriptor, {
 				opener: () => { this.actionRunner.run(action, context); },
@@ -929,26 +894,3 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
 		this.element.setAttribute('aria-label', [label, agentType, status, model, this._modelConfigurationDescription, activeTool, duration, credits].filter(Boolean).join('. '));
 	}
 }
-
-class EditorOpenSubagentChatActionViewItemContribution extends Disposable implements IWorkbenchContribution {
-	static readonly ID = 'workbench.contrib.editorOpenSubagentChatActionViewItem';
-
-	constructor(
-		@IActionViewItemService actionViewItemService: IActionViewItemService,
-		@IWorkbenchEnvironmentService environmentService: IWorkbenchEnvironmentService,
-	) {
-		super();
-		if (environmentService.isSessionsWindow) {
-			return;
-		}
-		const onDidRegister = this._register(new Emitter<void>());
-		this._register(actionViewItemService.register(MenuId.ChatSubagentContent, CHAT_OPEN_AGENT_HOST_CHAT_COMMAND_ID, (action, options, instantiationService) => {
-			if (!(action instanceof MenuItemAction)) {
-				return undefined;
-			}
-			return instantiationService.createInstance(OpenSubagentChatActionViewItem, undefined, action, options, true);
-		}, onDidRegister.event));
-		onDidRegister.fire();
-	}
-}
-registerWorkbenchContribution2(EditorOpenSubagentChatActionViewItemContribution.ID, EditorOpenSubagentChatActionViewItemContribution, WorkbenchPhase.BlockStartup);

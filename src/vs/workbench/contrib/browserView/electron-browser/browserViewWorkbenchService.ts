@@ -33,7 +33,6 @@ import { buttonForeground, buttonBackground, inputPlaceholderForeground } from '
 import { editorWidgetBackground, editorWidgetBorder, editorWidgetForeground, toolbarHoverBackground, widgetShadow } from '../../../../platform/theme/common/colors/editorColors.js';
 import { DEFAULT_FONT_FAMILY } from '../../../../base/browser/fonts.js';
 import { findGroup, handOffFromSelfTitledEditor } from '../../../services/editor/common/editorGroupFinder.js';
-import { ChatEditorInput } from '../../chat/browser/widgetHosts/editor/chatEditorInput.js';
 import { IChatWidgetService } from '../../chat/browser/chat.js';
 import { IAccessibilityService } from '../../../../platform/accessibility/common/accessibility.js';
 import { URI } from '../../../../base/common/uri.js';
@@ -925,9 +924,7 @@ export class BrowserViewWorkbenchService extends Disposable implements IBrowserV
 			const sessionResource = URI.parse(owner.sessionId);
 			const widget = this.chatWidgetService.getWidgetBySessionResource(sessionResource);
 			const isWidgetVisible = !!widget && widget.domNode.offsetParent !== null;
-			const activeIsSameSession = group.activeEditor instanceof ChatEditorInput
-				&& isEqual(group.activeEditor.sessionResource, sessionResource);
-			if (!isWidgetVisible || activeIsSameSession) {
+			if (!isWidgetVisible) {
 				editorOptions.inactive = true;
 			}
 		}

@@ -1,4 +1,10 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+// Expanded bodies for the context disclosure, one per durable context form.
+// The producer declares the form; this module only chooses a presentation for
+// it. Every form falls back to OpaqueBody, which is the documented default for
+// an absent, unknown, or malformed form — a resumed or foreign log must render
+// even when this UI version has never seen its producer.
+import { useCallback } from 'react';
 import { JsonBlock } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import css from './ContextBody.module.css';
 /** Model-facing text stays bounded at the disclosure, not at the producer. */
@@ -83,7 +89,8 @@ function SourceFields({ source, formRendered, t }) {
  * @returns One generic JSON block per unknown entry.
  */
 function UnknownBlocks({ blocks, t }) {
-    return (_jsx(_Fragment, { children: blocks.map((block, index) => (_jsx(JsonBlock, { label: t('message.unknownBlock'), payload: block, truncatedLabel: total => t('json.truncated', { total }) }, index))) }));
+    const truncatedLabel = useCallback((total) => t('json.truncated', { total }), [t]);
+    return (_jsx(_Fragment, { children: blocks.map((block, index) => (_jsx(JsonBlock, { label: t('message.unknownBlock'), payload: block, truncatedLabel: truncatedLabel }, index))) }));
 }
 /**
  * The model-facing content of one context, shared by every form that shows it:
@@ -93,9 +100,10 @@ function UnknownBlocks({ blocks, t }) {
  * @returns The content blocks as the model received them.
  */
 function ModelFacingContent({ content, t }) {
+    const truncatedLabel = useCallback((total) => t('json.truncated', { total }), [t]);
     return (_jsx(_Fragment, { children: contentRuns(content).map((run, index) => ('text' in run
             ? run.text !== '' && (_jsx("pre", { className: css.text, "data-context-text": true, children: boundedText(run.text, t) }, index))
-            : (_jsx(JsonBlock, { label: t('message.unknownBlock'), payload: run.block, truncatedLabel: total => t('json.truncated', { total }) }, index)))) }));
+            : (_jsx(JsonBlock, { label: t('message.unknownBlock'), payload: run.block, truncatedLabel: truncatedLabel }, index)))) }));
 }
 /**
  * Default presentation: the model-facing text as text, with its real line

@@ -21,6 +21,11 @@ export declare class ClientModuleSystem implements ClientModuleLoader {
     private readonly replaced;
     private readonly moduleListeners;
     private readonly factories;
+    /**
+     * Functions of the `provides` field of entry registrations, by provided module id. Each `manifest` names the
+     * providing package, so a provided module materializes with that package's `require` and as its record.
+     */
+    private readonly provided;
     private readonly bootstrapIds;
     private readonly staticIds;
     /** In-flight script transport per URL. */
@@ -49,9 +54,26 @@ export declare class ClientModuleSystem implements ClientModuleLoader {
     private publishModules;
     /** Close the script environments and wait for any script already in flight. */
     dispose(): Promise<void>;
+    /**
+     * Module-table id of a specifier. A specifier that is registered or provided keeps its exact text; otherwise
+     * `<package>/client` names the entry of `<package>`. A provided id names one module and has no `/client` form.
+     */
     private resolveModuleId;
-    /** Register one bundle factory, rejecting a script that executes twice without invalidation. */
+    /**
+     * Register one bundle factory and the module ids its registration provides, rejecting a script that executes
+     * twice without invalidation. A rejected registration registers nothing.
+     */
     private register;
+    /**
+     * Check the `provides` field of one registration. Providing is a restricted mechanism of the module system: a
+     * consumer requires a provided id synchronously and names no supplier, so only a package of the stage-one
+     * (`immediately`) tier, whose script runs before any other bundle is imported, may provide.
+     * @param registration - Registration that carries the field.
+     * @param ids - Provided module ids.
+     * @throws {Error} when the registration is a chunk, its package is not an `immediately` row of the current boot
+     * graph, or an id already names a module, a boot graph row, or an id that another package provides.
+     */
+    private assertMayProvide;
     /** Run one shared script transport per URL. */
     private loadShared;
     /** Dependencies and transport retries can outlast the graph row that requested them. */
@@ -85,7 +107,7 @@ export declare class ClientModuleSystem implements ClientModuleLoader {
     private arriveGraphRow;
     /** Arrive one dependency, naming the consumer it failed for so a cascade reads as a chain, not as 44 unrelated failures. */
     private arriveDependency;
-    /** Materialize a registered factory (synchronous; memoized in loadCache). */
+    /** Materialize a registered factory or a provided module (synchronous; memoized in loadCache). */
     private materialize;
     /**
      * Build the synchronous module-table require, its asynchronous chunk operation, and its asset resolver. A

@@ -17,15 +17,11 @@ import { rcut } from '../../../../../../base/common/strings.js';
 import { ThemeIcon } from '../../../../../../base/common/themables.js';
 import { generateUuid } from '../../../../../../base/common/uuid.js';
 import { localize } from '../../../../../../nls.js';
-import { IActionViewItemService } from '../../../../../../platform/actions/browser/actionViewItemService.js';
 import { HiddenItemStrategy, WorkbenchToolBar } from '../../../../../../platform/actions/browser/toolbar.js';
-import { IMenuService, MenuId, MenuItemAction } from '../../../../../../platform/actions/common/actions.js';
 import { IHoverService } from '../../../../../../platform/hover/browser/hover.js';
 import { ITelemetryService } from '../../../../../../platform/telemetry/common/telemetry.js';
 import { IInstantiationService } from '../../../../../../platform/instantiation/common/instantiation.js';
 import { IConfigurationService } from '../../../../../../platform/configuration/common/configuration.js';
-import { ICommandService } from '../../../../../../platform/commands/common/commands.js';
-import { IContextKeyService } from '../../../../../../platform/contextkey/common/contextkey.js';
 import { IMarkdownRenderer } from '../../../../../../platform/markdown/browser/markdownRenderer.js';
 import { IWorkbenchEnvironmentService } from '../../../../../services/environment/common/environmentService.js';
 import { CHAT_OPEN_AGENT_HOST_CHAT_COMMAND_ID } from '../../../common/constants.js';
@@ -156,7 +152,6 @@ export class ChatSubagentContentPart extends ChatThinkingStyleContentPart implem
 	// the subagent chat resource as it arrives/changes.
 	private readonly _subagentToolInvocation: IChatToolInvocation | IChatToolInvocationSerialized;
 	private _openChatToolbar: WorkbenchToolBar | undefined;
-	private readonly _openChatActionViewRegistration = this._register(new MutableDisposable());
 
 	// Confirmation auto-expand tracking
 	private toolsWaitingForConfirmation: number = 0;
@@ -267,24 +262,12 @@ export class ChatSubagentContentPart extends ChatThinkingStyleContentPart implem
 			return;
 		}
 		const isPhase = this._isPhasePresentation();
-		const menuAction = this._getOpenChatMenuAction() ?? this._register(new Action(
+		const openChatAction = this._register(new Action(
 			CHAT_OPEN_AGENT_HOST_CHAT_COMMAND_ID,
 			localize('chat.subagent.openChat', "Open Subagent"),
 			undefined,
 			false,
-			context => this.commandService.executeCommand(CHAT_OPEN_AGENT_HOST_CHAT_COMMAND_ID, context),
 		));
-		const actionViewItemProvider = this.actionViewItemService.lookUp(MenuId.ChatSubagentContent, CHAT_OPEN_AGENT_HOST_CHAT_COMMAND_ID);
-		if (!isPhase && !actionViewItemProvider) {
-			this._openChatActionViewRegistration.value = Event.once(Event.filter(
-				this.actionViewItemService.onDidChange,
-				menuId => menuId === MenuId.ChatSubagentContent
-			))(() => {
-				this._openChatActionViewRegistration.clear();
-				this._openChatToolbar?.setActions([menuAction]);
-				this._updateOpenChatToolbarContext();
-			});
-		}
 
 		const container = $('.chat-subagent-open-chat-toolbar');
 		this.headerContainer.appendChild(container);
@@ -292,21 +275,10 @@ export class ChatSubagentContentPart extends ChatThinkingStyleContentPart implem
 			hiddenItemStrategy: HiddenItemStrategy.Ignore,
 			actionViewItemProvider: (action, options) => isPhase
 				? this.instantiationService.createInstance(FusionPhasePillActionViewItem, undefined, action, { ...options, showElapsedOnly: true }, false)
-				: this.actionViewItemService.lookUp(MenuId.ChatSubagentContent, CHAT_OPEN_AGENT_HOST_CHAT_COMMAND_ID)?.(action, options, this.instantiationService, dom.getWindow(container).vscodeWindowId)
-				?? this.instantiationService.createInstance(OpenSubagentChatActionViewItem, undefined, action, options, !this.environmentService.isSessionsWindow),
+				: this.instantiationService.createInstance(OpenSubagentChatActionViewItem, undefined, action, options, !this.environmentService.isSessionsWindow),
 		}));
-		this._openChatToolbar.setActions([menuAction]);
+		this._openChatToolbar.setActions([openChatAction]);
 		this._updateOpenChatOnlyMode();
-	}
-
-	private _getOpenChatMenuAction(): MenuItemAction | undefined {
-		for (const [, actions] of this.menuService.getMenuActions(MenuId.ChatSubagentContent, this.contextKeyService, { shouldForwardArgs: true })) {
-			const action = actions.find(action => action.id === CHAT_OPEN_AGENT_HOST_CHAT_COMMAND_ID);
-			if (action instanceof MenuItemAction) {
-				return action;
-			}
-		}
-		return undefined;
 	}
 
 	private _updateOpenChatOnlyMode(): void {
@@ -407,10 +379,6 @@ export class ChatSubagentContentPart extends ChatThinkingStyleContentPart implem
 		@IHoverService hoverService: IHoverService,
 		@ITelemetryService telemetryService: ITelemetryService,
 		@IConfigurationService private readonly configurationService: IConfigurationService,
-		@IActionViewItemService private readonly actionViewItemService: IActionViewItemService,
-		@IMenuService private readonly menuService: IMenuService,
-		@IContextKeyService private readonly contextKeyService: IContextKeyService,
-		@ICommandService private readonly commandService: ICommandService,
 		@IWorkbenchEnvironmentService private readonly environmentService: IWorkbenchEnvironmentService,
 	) {
 		// Extract subagent metadata from the tool invocation

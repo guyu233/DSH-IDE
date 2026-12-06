@@ -7,7 +7,7 @@ import { through } from './lib/streams.ts';
 import glob from 'glob';
 import vfs from 'vinyl-fs';
 import { stylelintFilter } from './filters.ts';
-import { findClassAttributeSubstringSelector, findRootAnchoredHas } from './lib/stylelint/validateHasSelectors.ts';
+import { findClassAttributeSubstringSelector, findRootAnchoredHas, findStyleAttributeInHasArgument } from './lib/stylelint/validateHasSelectors.ts';
 import { getVariableNameValidator } from './lib/stylelint/validateVariableNames.ts';
 import { validateCodiconFontSizes, validateFontSizeTokens, validateFontWeightTokens, validateCornerRadiusTokens, validateSpacingTokens, validateStrokeTokens, validateDeprecatedTokens } from './lib/stylelint/validateDesignTokens.ts';
 
@@ -73,6 +73,12 @@ export default function gulpstylelint(reporter: Reporter, designTokensEverywhere
 			const rootAnchoredHasOffset = findRootAnchoredHas(contents);
 			if (rootAnchoredHasOffset !== undefined) {
 				reporter(file.relative + '(' + lineNumberAtOffset(contents, rootAnchoredHasOffset) + ',1): Root-anchored :has() (on body/html/:root/.monaco-workbench) makes every DOM mutation pay workbench-wide style invalidation (see microsoft/vscode#324985). Toggle a class from code instead', true);
+				errorCount++;
+			}
+
+			const styleAttributeInHasOffset = findStyleAttributeInHasArgument(contents);
+			if (styleAttributeInHasOffset !== undefined) {
+				reporter(file.relative + '(' + lineNumberAtOffset(contents, styleAttributeInHasOffset) + ',1): A :has() argument that reads the style attribute makes every inline style write in the document pay workbench-wide style invalidation. Toggle a class or the hidden attribute from code instead', true);
 				errorCount++;
 			}
 

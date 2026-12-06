@@ -10,7 +10,7 @@ import { observableValue } from '../../../../../base/common/observable.js';
 import { URI } from '../../../../../base/common/uri.js';
 import { upcastPartial } from '../../../../../base/test/common/mock.js';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
-import { isIMenuItem, isISubmenuItem, MenuId, MenuRegistry } from '../../../../../platform/actions/common/actions.js';
+import { isIMenuItem, MenuRegistry } from '../../../../../platform/actions/common/actions.js';
 import { CommandsRegistry } from '../../../../../platform/commands/common/commands.js';
 import { ServicesAccessor } from '../../../../../platform/instantiation/common/instantiation.js';
 import { NullLogService } from '../../../../../platform/log/common/log.js';
@@ -24,7 +24,7 @@ import { getCanvasDefinitionInstanceId, ICanvas, ICanvasContext, ICanvasDefiniti
 suite('EditorCanvasActions', () => {
 	const store = ensureNoDisposablesAreLeakedInTestSuite();
 
-	test('contributes applicable canvases in a separate New Chat section', async () => {
+	test('contributes applicable canvases on ChatNewCanvasMenuId only', async () => {
 		const owner = {
 			providerId: 'local/copilotcli',
 			session: URI.parse('agent-host-session:/session'),
@@ -151,11 +151,7 @@ suite('EditorCanvasActions', () => {
 			.filter(isIMenuItem)
 			.filter(item => item.command.id.startsWith(`${OPEN_EDITOR_CANVAS_COMMAND_ID}.`) || item.command.id.startsWith(`${REOPEN_EDITOR_CANVAS_COMMAND_ID}.`))
 			.sort((first, second) => (first.group ?? '').localeCompare(second.group ?? '') || (first.order ?? 0) - (second.order ?? 0));
-		const getSubmenus = () => MenuRegistry.getMenuItems(MenuId.ChatNewMenu)
-			.filter(isISubmenuItem)
-			.filter(item => item.submenu === ChatNewCanvasMenuId);
 		const initialItems = getItems();
-		const initialSubmenus = getSubmenus();
 		const initialCommandIds = initialItems.map(item => item.command.id);
 		for (const item of initialItems) {
 			await CommandsRegistry.getCommand(item.command.id)!.handler(upcastPartial<ServicesAccessor>({}));
@@ -163,7 +159,6 @@ suite('EditorCanvasActions', () => {
 
 		definitionsChanged.fire();
 		await timeout(0);
-		const unchangedSubmenus = getSubmenus();
 		definitions = [{
 			canvasId: 'chart',
 			extensionId: 'project:chart',
@@ -179,7 +174,6 @@ suite('EditorCanvasActions', () => {
 		canvasContext.set(undefined, undefined);
 		await timeout(0);
 		const uninitializedItems = getItems();
-		const uninitializedSubmenus = getSubmenus();
 		canvasContext.set(context, undefined);
 		await timeout(0);
 		for (const item of getItems()) {
@@ -187,12 +181,9 @@ suite('EditorCanvasActions', () => {
 		}
 		enabled.set(false, undefined);
 		const disabledItems = getItems();
-		const disabledSubmenus = getSubmenus();
 		registration.dispose();
 
 		assert.deepStrictEqual({
-			submenuTitles: initialSubmenus.map(item => typeof item.title === 'string' ? item.title : item.title.value),
-			submenuGroups: initialSubmenus.map(item => item.group),
 			initialTitles: initialItems.map(item => typeof item.command.title === 'string' ? item.command.title : item.command.title.value),
 			groups: initialItems.map(item => item.group),
 			requiresChat: initialItems.map(() => false),
@@ -200,18 +191,12 @@ suite('EditorCanvasActions', () => {
 			opened,
 			revealed,
 			reopened,
-			unchangedSubmenuRetained: unchangedSubmenus[0] === initialSubmenus[0],
 			refreshedTitles: refreshedItems.map(item => typeof item.command.title === 'string' ? item.command.title : item.command.title.value),
 			uninitializedItems: uninitializedItems.length,
-			uninitializedSubmenus: uninitializedSubmenus.length,
 			disabledItems: disabledItems.length,
-			disabledSubmenus: disabledSubmenus.length,
 			itemsAfterDispose: getItems().length,
-			submenusAfterDispose: getSubmenus().length,
 			commandsAfterDispose: [...commandIds].map(id => CommandsRegistry.getCommand(id) !== undefined),
 		}, {
-			submenuTitles: ['Canvas'],
-			submenuGroups: ['z_canvas'],
 			initialTitles: ['Counter (Project Counter)', 'Counter (User Counter)', 'Preview'],
 			groups: ['1_available', '1_available', '2_open'],
 			requiresChat: [true, true, true],
@@ -222,14 +207,10 @@ suite('EditorCanvasActions', () => {
 			}],
 			revealed: ['agent-host-canvas:/project-counter', 'agent-host-canvas:/user-counter'],
 			reopened: ['agent-host-canvas:/preview'],
-			unchangedSubmenuRetained: true,
 			refreshedTitles: ['Chart', 'Counter', 'Preview'],
 			uninitializedItems: 0,
-			uninitializedSubmenus: 0,
 			disabledItems: 0,
-			disabledSubmenus: 0,
 			itemsAfterDispose: 0,
-			submenusAfterDispose: 0,
 			commandsAfterDispose: [false, false, false, false, false, false, false, false],
 		});
 	});

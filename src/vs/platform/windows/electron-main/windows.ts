@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { existsSync } from 'node:fs';
 import electron, { Display, Rectangle } from 'electron';
 import { Color } from '../../../base/common/color.js';
 import { Event } from '../../../base/common/event.js';
@@ -233,8 +234,15 @@ export function defaultBrowserWindowOptions(accessor: ServicesAccessor, windowSt
 	if (isLinux) {
 		options.icon = join(environmentMainService.appRoot, 'resources/linux/code.png'); // always on Linux
 	} else if (isWindows) {
-		if (!environmentMainService.isBuilt) {
-			options.icon = join(environmentMainService.appRoot, 'resources/win32/code_150x150.png'); // only when running out of sources on Windows
+		// Same whale brand as Desktop (AUMID com.deepseek.dsh). Never use the
+		// old document-stub code_150x150.png — that made Alt-Tab look like a
+		// random text file instead of the Desktop app.
+		const brandIco = join(environmentMainService.appRoot, 'resources/win32/code.ico');
+		const brandPng = join(environmentMainService.appRoot, 'resources/win32/code.png');
+		if (existsSync(brandIco)) {
+			options.icon = brandIco;
+		} else if (existsSync(brandPng)) {
+			options.icon = brandPng;
 		}
 	}
 

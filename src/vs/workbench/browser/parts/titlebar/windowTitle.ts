@@ -39,14 +39,19 @@ const enum WindowSettingNames {
 	title = 'window.title',
 }
 
+/**
+ * Cursor-style title: workspace first, then product (`MyFolder - DSHIDE`).
+ * `${separator}` only renders when both sides have values, so a single-file
+ * window without a folder collapses cleanly to the app name.
+ */
 export const defaultWindowTitle = (() => {
 	if (isMacintosh && isNative) {
-		return '${activeEditorShort}${separator}${rootName}${separator}${folderLocation}${separator}${profileName}'; // macOS has native dirty indicator
+		return '${dirty}${rootName}${separator}${appName}';
 	}
 
-	const base = '${dirty}${activeEditorShort}${separator}${rootName}${separator}${folderLocation}${separator}${profileName}${separator}${appName}';
+	const base = '${dirty}${rootName}${separator}${appName}';
 	if (isWeb) {
-		return base + '${separator}${remoteName}'; // Web: always show remote name
+		return base + '${separator}${remoteName}';
 	}
 
 	return base;

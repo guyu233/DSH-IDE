@@ -67,7 +67,6 @@ export function registerEditorCanvasActions(
 ): IDisposable {
 	const store = new DisposableStore();
 	const registrations = store.add(new DisposableMap<string, CanvasMenuActionRegistration>());
-	const submenuRegistration = store.add(new MutableDisposable<IDisposable>());
 	const widgetStateChanged = observableSignal(store);
 	const widgets = observableFromEvent(
 		store,
@@ -151,15 +150,7 @@ export function registerEditorCanvasActions(
 				registrations.deleteAndDispose(key);
 			}
 		}
-		submenuRegistration.value = activeKeys.size > 0
-			? MenuRegistry.appendMenuItem(MenuId.ChatNewMenu, {
-				submenu: ChatNewCanvasMenuId,
-				title: localize('editorCanvas.submenu', "Canvas"),
-				icon: Codicon.preview,
-				group: 'z_canvas',
-				order: 1,
-			})
-			: undefined;
+		// DSH-IDE PEEL: Canvas commands stay on ChatNewCanvasMenuId only — never append to MenuId.ChatNewMenu.
 	}));
 
 	async function openCanvasDefinition(owner: ICanvasOwner, canvas: ICanvasDefinition, label: string): Promise<void> {

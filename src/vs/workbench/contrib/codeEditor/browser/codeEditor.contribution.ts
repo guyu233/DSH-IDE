@@ -26,4 +26,3 @@ import './emptyTextEditorHint/emptyTextEditorHint.js';
 import './markdownEditorPromotion.js';
 import './workbenchReferenceSearch.js';
 import './editorLineNumberMenu.js';
-import './dictation/editorDictation.js';

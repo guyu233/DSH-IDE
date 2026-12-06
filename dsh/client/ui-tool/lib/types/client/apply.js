@@ -19,9 +19,19 @@ export const inject = ['slots', 'remote', 'sessions'];
  * @param ctx - Client root context.
  */
 export function apply(ctx) {
+    // Every Tool row subscribes, so one Cordis listener fans out instead of one per row.
+    const remote = ctx.remote;
+    const hostListeners = new Set();
+    ctx.on('connection/reset', () => {
+        for (const listener of [...hostListeners])
+            listener();
+    });
     const hostInfo = {
-        getSnapshot: () => ctx.remote.$host,
-        subscribe: listener => ctx.on('connection/reset', listener),
+        getSnapshot: () => remote.$host,
+        subscribe: (listener) => {
+            hostListeners.add(listener);
+            return () => { hostListeners.delete(listener); };
+        },
     };
     const fileInject = toolFileInject(ctx);
     const toolInject = (sessionId) => ({ ...fileInject(sessionId), hooks: { hostInfo } });

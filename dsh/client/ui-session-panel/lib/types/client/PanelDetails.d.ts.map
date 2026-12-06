@@ -1,1 +1,0 @@
-{"version":3,"file":"PanelDetails.d.ts","sourceRoot":"","sources":["../../../src/client/PanelDetails.tsx"],"names":[],"mappings":"AAAA;;;;GAIG;AACH,OAAO,KAAK,EAAE,SAAS,EAAE,MAAM,OAAO,CAAA;AAEtC,OAAO,KAAK,EAAE,uBAAuB,EAAE,MAAM,yCAAyC,CAAA;AAStF;;;;;;;GAOG;AACH,wBAAgB,YAAY,CAAC,EAC3B,KAAK,EAAE,KAAU,EAAE,MAAM,EAAE,KAAU,GACtC,EAAE,uBAAuB,CAAC,oCAAoC,CAAC,GAAG,SAAS,CA0B3E"}

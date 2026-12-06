@@ -27,7 +27,6 @@ import { LOG_MODE_ID, OUTPUT_MODE_ID } from '../../../../services/output/common/
 import { SEARCH_RESULT_LANGUAGE_ID } from '../../../../services/search/common/search.js';
 import { AccessibilityVerbositySettingId } from '../../../accessibility/browser/accessibilityConfiguration.js';
 import { IChatAgentService } from '../../../chat/common/participants/chatAgents.js';
-import { ChatAgentLocation } from '../../../chat/common/constants.js';
 import { IInlineChatSessionService } from '../../../inlineChat/browser/inlineChatSessionService.js';
 import { IUntitledDocumentTelemetryService } from '../../../../services/untitled/common/untitledDocumentTelemetry.js';
 import { EmptyTextEditorHintContributionId, IEmptyTextEditorHintContribution } from './emptyTextEditorHintTypes.js';
@@ -133,9 +132,9 @@ export class EmptyTextEditorHintContribution extends Disposable implements IEmpt
 			return false;
 		}
 
-		const hasEditorAgents = Boolean(this.chatAgentService.getDefaultAgent(ChatAgentLocation.EditorInline));
+		// DSH-IDE A3: do not key empty-hint visibility on Inline Chat agents.
 		const shouldRenderDefaultHint = model?.uri.scheme === Schemas.untitled && languageId === PLAINTEXT_LANGUAGE_ID;
-		return hasEditorAgents || shouldRenderDefaultHint;
+		return shouldRenderDefaultHint;
 	}
 
 	/**
@@ -328,19 +327,8 @@ export class EmptyTextEditorHintContentWidget extends Disposable implements ICon
 	}
 
 	private getHint() {
-		const hasInlineChatProvider = this.chatAgentService.getActivatedAgents().filter(candidate => candidate.locations.includes(ChatAgentLocation.EditorInline)).length > 0;
-
-		// the actual command handlers...
-		const askSomethingCommandId = 'inlineChat.start';
-		const askSomething = async (e: UIEvent) => {
-			e.stopPropagation();
-			this.logHintEvent('action', 'generateCode');
-			this.telemetryService.publicLog2<WorkbenchActionExecutedEvent, WorkbenchActionExecutedClassification>('workbenchActionExecuted', {
-				id: askSomethingCommandId,
-				from: 'hint'
-			});
-			await this.commandService.executeCommand(askSomethingCommandId, { from: 'hint' });
-		};
+		// DSH-IDE A3: never offer Inline Chat / Generate Code from the empty editor hint.
+		const hasInlineChatProvider = false;
 		const languageOnClickOrTap = async (e: UIEvent) => {
 			e.stopPropagation();
 			this.logHintEvent('action', 'selectLanguage');
@@ -363,7 +351,6 @@ export class EmptyTextEditorHintContentWidget extends Disposable implements ICon
 
 		// The handlers of the [[links]] of the message, in their order
 		const linkHandlers: ((e: UIEvent) => void)[] = [
-			...(hasInlineChatProvider ? [askSomething] : []),
 			languageOnClickOrTap,
 			...(this.offerMarkdownEditor ? [openInMarkdownEditor] : []),
 			() => this.disableHint(),
@@ -373,10 +360,8 @@ export class EmptyTextEditorHintContentWidget extends Disposable implements ICon
 			callback: (index, event) => linkHandlers[Number(index)]?.(event.browserEvent),
 		};
 
-		const keybindingsLookup = [askSomethingCommandId, ChangeLanguageAction.ID];
-		const keybindingLabels = keybindingsLookup.map(id => this.keybindingService.lookupKeybinding(id)?.getLabel());
-
-		const { message, ariaLabel } = getHintTexts(hasInlineChatProvider, this.offerMarkdownEditor, keybindingLabels.at(0), keybindingLabels.at(1));
+		const languageKeybinding = this.keybindingService.lookupKeybinding(ChangeLanguageAction.ID)?.getLabel();
+		const { message, ariaLabel } = getHintTexts(hasInlineChatProvider, this.offerMarkdownEditor, null, languageKeybinding);
 		const hintElement = renderFormattedText(message, {
 			actionHandler: hintHandler,
 			renderCodeSegments: false,

@@ -1,6 +1,6 @@
 import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
 /** Workspace rename and removal dialogs, keyed by their captured request. */
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import css from './WorkspaceBrowser.module.css';
 /** @param props - captured request, current Workspace list, and existing mutations. @returns the active dialog. */
@@ -18,13 +18,13 @@ export function WorkspaceDialogs({ request, workspaces, renameWorkspace, deleteW
         && workspaces.some(w => w.workspaceId !== renameTarget.workspaceId && w.title === renameTrimmed);
     const renameBlocked = renaming || renameTrimmed === ''
         || renameTarget === null || renameTrimmed === renameTarget.storedTitle || renameDuplicate;
-    const closeRename = () => {
+    const closeRename = useCallback(() => {
         if (renaming)
             return;
         settleWorkspaceAction();
         setRenameError(null);
-    };
-    const confirmRename = () => {
+    }, [renaming, settleWorkspaceAction]);
+    const confirmRename = useCallback(() => {
         if (renameBlocked)
             return;
         setRenaming(true);
@@ -36,7 +36,7 @@ export function WorkspaceDialogs({ request, workspaces, renameWorkspace, deleteW
             setRenaming(false);
             setRenameError(reason instanceof Error ? reason.message : String(reason));
         });
-    };
+    }, [renameBlocked, renameTarget, renameTrimmed, renameWorkspace, settleWorkspaceAction]);
     const deleteTarget = request.action === 'delete' ? request : null;
     const [deleting, setDeleting] = useState(false);
     const [deleteCommittedId, setDeleteCommittedId] = useState(null);
@@ -49,13 +49,13 @@ export function WorkspaceDialogs({ request, workspaces, renameWorkspace, deleteW
         setDeleteCommittedId(null);
         settleWorkspaceAction();
     }, [deleteCommittedId, workspaces, settleWorkspaceAction]);
-    const closeDelete = () => {
+    const closeDelete = useCallback(() => {
         if (deleting)
             return;
         settleWorkspaceAction();
         setDeleteError(null);
-    };
-    const confirmDelete = () => {
+    }, [deleting, settleWorkspaceAction]);
+    const confirmDelete = useCallback(() => {
         /* v8 ignore next -- the Modal is absent without a target and its button is disabled while deleting. */
         if (deleting || deleteTarget === null)
             return;
@@ -71,7 +71,7 @@ export function WorkspaceDialogs({ request, workspaces, renameWorkspace, deleteW
             setDeleting(false);
             setDeleteError(reason instanceof Error ? reason.message : String(reason));
         });
-    };
+    }, [deleteTarget, deleteWorkspace, deleting]);
     return _jsxs(_Fragment, { children: [_jsxs(Modal, { open: renameTarget !== null, onClose: closeRename, closeLabel: t('close'), title: t('rename.workspace.title'), footer: (_jsxs(_Fragment, { children: [_jsx(Button, { variant: "outline", disabled: renaming, onClick: closeRename, children: t('cancel') }), _jsx(Button, { variant: "primary", disabled: renameBlocked, onClick: confirmRename, children: t('rename') })] })), children: [_jsx("input", { className: css.renameInput, value: renameDraft, "aria-label": t('field.workspaceName'), "data-modal-autofocus": true, disabled: renaming, onFocus: (e) => { e.target.select(); }, onChange: (e) => { setRenameDraft(e.target.value); setRenameError(null); }, onCompositionStart: () => { composingRef.current = true; }, onCompositionEnd: () => { composingRef.current = false; }, onKeyDown: (e) => {
                             if (e.key === 'Enter' && !composingRef.current) {
                                 e.preventDefault();

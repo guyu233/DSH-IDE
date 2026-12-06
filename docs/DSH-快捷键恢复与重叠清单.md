@@ -34,13 +34,13 @@
 
 | 模块 | 路径 |
 |------|------|
-| 产品目录（移除+改绑） | `services/keybinding/common/dshKeybindingCatalog.ts` |
-| 注入 -command | `services/keybinding/common/dshKeybindingPolicy.ts` |
-| chord leader | `services/keybinding/common/keychordLeader.ts` |
-| 产品注册 | `contrib/dsh/browser/keybindings/` |
-| Host 桥 | `services/dshSurface/common/dshShortcutInvoke.ts` |
-| 加载围栏 | `services/dshSurface/common/dshShortcutServiceFence.ts` |
-| boot 剔除 | `platform/dsh/common/dshBootManifest.ts`（无核心；有 ui-shortcuts） |
+| 产品目录（移除+改绑） | `src/vs/workbench/services/keybinding/common/dshKeybindingCatalog.ts` |
+| 注入 -command | `src/vs/workbench/services/keybinding/common/dshKeybindingPolicy.ts` |
+| chord leader | `src/vs/workbench/services/keybinding/common/keychordLeader.ts` |
+| 产品注册 | `src/vs/workbench/contrib/dsh/browser/keybindings/` |
+| Host 桥 | `src/vs/workbench/services/dshSurface/common/dshShortcutInvoke.ts` |
+| 加载围栏 | `src/vs/workbench/services/dshSurface/common/dshShortcutServiceFence.ts` |
+| boot 剔除 | `src/vs/platform/dsh/common/dshBootManifest.ts`（无核心；有 ui-shortcuts） |
 
 ## 3. 被让出的默认键 → 新家
 

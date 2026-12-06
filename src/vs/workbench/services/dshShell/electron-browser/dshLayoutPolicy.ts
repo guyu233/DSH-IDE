@@ -8,8 +8,8 @@
  *
  * Chat/Sidebar mount DSH parts via CanvasHost portals — no hollow AppFrame,
  * no adopted-slot !important wars, no fiber setSidebar patching, no grid polls.
- * Settings still open via Accounts → DSH Settings; strip Host launcher/notice
- * nodes that may appear under canvas sidebars.
+ * Settings still open via Accounts → DSH Settings; Host launcher/notice under
+ * canvas sidebars are suppressed via CSS (no 2s DOM scavenger).
  */
 
 const POLICY_STYLE_ID = 'dsh-ide-canvas-layout-policy';
@@ -20,7 +20,7 @@ export interface IDshLayoutPolicy {
 }
 
 /**
- * Install minimal CSS + settings-launcher strip for canvas-hosted compose.
+ * Install minimal CSS for canvas-hosted compose (no polling strip).
  */
 export function installCanvasLayoutPolicy(host: HTMLElement): IDshLayoutPolicy {
 	const doc = host.ownerDocument;
@@ -28,36 +28,9 @@ export function installCanvasLayoutPolicy(host: HTMLElement): IDshLayoutPolicy {
 	host.dataset.dshComposeRoots = '1';
 	host.dataset.dshCanvasLayout = '1';
 
-	const stripHostSettingsEntries = (): void => {
-		for (const selector of [
-			'[data-dsh-canvas="sidebar"] [data-slot="settings.launcher"]',
-			'[data-dsh-canvas="sidebar"] [data-dsh-block="settings.launcher"]',
-			'[data-dsh-canvas="sidebar"] [class*="noticeRow"]',
-			'[data-slot="settings.launcher"]',
-			'[data-dsh-block="settings.launcher"]',
-		]) {
-			for (const el of doc.querySelectorAll(selector)) {
-				el.remove();
-			}
-		}
-		for (const el of doc.querySelectorAll('[data-dsh-canvas="sidebar"] button[aria-haspopup="dialog"]')) {
-			el.remove();
-		}
-	};
-
-	const refresh = (): void => {
-		stripHostSettingsEntries();
-	};
-
-	refresh();
-	const interval = doc.defaultView?.setInterval(refresh, 2000);
-
 	return {
-		refresh,
+		refresh: () => { /* CSS policy is declarative */ },
 		dispose: () => {
-			if (interval !== undefined) {
-				doc.defaultView?.clearInterval(interval);
-			}
 			delete host.dataset.dshComposeRoots;
 			delete host.dataset.dshCanvasLayout;
 			style.remove();
@@ -67,6 +40,18 @@ export function installCanvasLayoutPolicy(host: HTMLElement): IDshLayoutPolicy {
 
 function policyStyleText(): string {
 	return `
+/* Suppress Host settings launcher inside IDE canvases (product path: editor tab). */
+[data-dsh-canvas="sidebar"] [data-slot="settings.launcher"],
+[data-dsh-canvas="sidebar"] [data-dsh-block="settings.launcher"],
+[data-dsh-canvas="sidebar"] [class*="noticeRow"],
+[data-dsh-canvas] [data-slot="settings.launcher"],
+[data-dsh-canvas] [data-dsh-block="settings.launcher"] {
+	display: none !important;
+}
+/* Session-sidebar open/collapse control: conversation header owns that toggle. */
+[data-dsh-canvas="sidebar"] [data-sidebar-toggle] {
+	display: none !important;
+}
 /* Canvas hosts: document-flow fill; no absolute adopt hosts. */
 [data-dsh-canvas="main"],
 [data-dsh-canvas="sidebar"] {
@@ -106,13 +91,10 @@ function policyStyleText(): string {
 	overflow-wrap: anywhere;
 	max-width: 100%;
 }
-/* While a sash is being dragged the pointer only needs to reach the sash.
-   Disabling hit-testing inside the DSH canvases avoids a full style/hit-test
-   walk of the transcript DOM on every mouse-move frame. */
-body:has(.monaco-sash.active) [data-dsh-canvas],
-body:has(.monaco-sash.active) [data-dsh-canvas] * {
-	pointer-events: none;
-}
+/* No drag-time hit-test suppression: pointer-events is inherited, so toggling
+   it on the canvases restyles every descendant (tens of milliseconds at drag
+   start and end on a 1.5k-node page), while hit testing during a sash drag is
+   bounded by DOM depth. */
 /* Parked compose root stays invisible; product UI lives in ViewPane canvases. */
 [data-dsh-compose-park] {
 	position: fixed !important;

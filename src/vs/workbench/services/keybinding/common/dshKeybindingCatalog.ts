@@ -106,23 +106,7 @@ export function getDshKeyRemaps(os: OperatingSystem): readonly IDshKeyRemap[] {
 			weight: KeybindingWeight.EditorContrib,
 			when: 'editorFocus',
 		},
-		// Cursor Voice: Ctrl/Cmd+Shift+Space
-		{
-			command: 'workbench.action.chat.holdToVoiceChatInChatView',
-			primary: KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.Space,
-			weight: KeybindingWeight.WorkbenchContrib,
-		},
-		{
-			command: 'workbench.action.chat.startVoiceChat',
-			primary: KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.Space,
-			weight: KeybindingWeight.WorkbenchContrib,
-		},
-		{
-			command: 'workbench.action.chat.toggleSpeechToText',
-			primary: KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.Space,
-			weight: KeybindingWeight.WorkbenchContrib + 1,
-			when: 'inChatInput',
-		},
+		// Stock voice/speech commands removed — do not remap Ctrl/Cmd+Shift+Space onto dead ids.
 		{
 			command: 'workbench.action.browser.reload',
 			primary: KeyCode.F5,

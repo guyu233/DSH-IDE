@@ -77,7 +77,7 @@ import { IChatTodoListService } from '../../common/tools/chatTodoListService.js'
 import { ChatRequestVariableSet, IChatRequestTranscriptContextVariableEntry, IChatRequestVariableEntry, isPastedTextArtifact, isPromptFileVariableEntry, isPromptTextVariableEntry, isWorkspaceVariableEntry, PromptFileVariableKind, toPromptFileVariableEntry } from '../../common/attachments/chatVariableEntries.js';
 import { ChatViewModel, IChatResponseViewModel, isRequestVM, isResponseVM } from '../../common/model/chatViewModel.js';
 import { ChatMessageRole, IChatMessage } from '../../common/languageModels.js';
-import { ChatAgentLocation, ChatConfiguration, ChatModeKind, ChatPermissionLevel, CONTINUE_CHAT_IN_COPILOT_ACTION_ID, IResolvedNewChatSessionType, isLocalChatSessionSubjectToManagedPolicy, managedPolicyRequiresAgentHostMessage, ThinkingDisplayMode } from '../../common/constants.js';
+import { ChatAgentLocation, ChatConfiguration, ChatModeKind, ChatPermissionLevel, IResolvedNewChatSessionType, isLocalChatSessionSubjectToManagedPolicy, managedPolicyRequiresAgentHostMessage, ThinkingDisplayMode } from '../../common/constants.js';
 import { IManagedSettingsService, requiresCopilotAgentHost } from '../../../../../platform/policy/common/copilotManagedSettings.js';
 import { ICommandService } from '../../../../../platform/commands/common/commands.js';
 import { MarshalledId } from '../../../../../base/common/marshallingIds.js';
@@ -101,8 +101,6 @@ import { ChatListWidget } from './chatListWidget.js';
 import { ChatFindWidget, IChatFindHost } from './chatFind/chatFindWidget.js';
 import { ChatEditorOptions, SESSIONS_CHAT_CONTENT_HORIZONTAL_PADDING } from './chatOptions.js';
 import { ChatViewWelcomePart, IChatViewWelcomeContent } from '../viewsWelcome/chatViewWelcomeController.js';
-import { ChatCustomizationMigrationNotice, IChatCustomizationMigrationNoticeContext } from '../aiCustomization/chatCustomizationMigrationNotice.js';
-import { IChatTipService } from '../chatTipService.js';
 import { ChatInputTipPresenter } from './input/chatInputTipPresenter.js';
 import { ChatProgressSubPart } from './chatContentParts/chatProgressContentPart.js';
 import { animateChatProgress } from './chatProgressAnimation.js';
@@ -111,11 +109,6 @@ import { getChatSessionType } from '../../common/model/chatUri.js';
 import { ICustomizationHarnessService } from '../../common/customizationHarnessService.js';
 import { CHAT_READ_ONLY_BANNER_HEIGHT, ChatReadOnlyBanner } from './chatReadOnlyBanner.js';
 import { IChatSubmitRequestHandlerService } from '../chatSubmitRequestHandlerService.js';
-import { getChatPetListPadding } from './chatPetWidget.js';
-import { IChatPetWidgetService } from './chatPetWidgetService.js';
-import { IChatPetService } from '../chatPetService.js';
-import { ChatPetAchievementIds, hasChatPetImageAttachment } from '../chatPetAchievements.js';
-import { stopDictationForEditor } from '../speechToText/dictationSession.js';
 import { ChatUserInteraction } from '../chatUserInteractionTelemetry.js';
 import { ChatContentMarkdownRenderer } from './chatContentMarkdownRenderer.js';
 
@@ -415,7 +408,6 @@ export class ChatWidget extends Disposable implements IChatWidget {
 
 	private readonly inputPartDisposable: MutableDisposable<ChatInputPart> = this._register(new MutableDisposable());
 	private readonly inlineInputPartDisposable: MutableDisposable<ChatInputPart> = this._register(new MutableDisposable());
-	private readonly customizationMigrationNotice = this._register(new MutableDisposable<IDisposable>());
 
 	private readonly mainPasteTargetRegistration = this._register(new MutableDisposable());
 	private readonly inlinePasteTargetRegistration = this._register(new MutableDisposable());
@@ -619,13 +611,10 @@ export class ChatWidget extends Disposable implements IChatWidget {
 		@IChatTodoListService private readonly chatTodoListService: IChatTodoListService,
 		@ILifecycleService private readonly lifecycleService: ILifecycleService,
 		@IChatAttachmentResolveService private readonly chatAttachmentResolveService: IChatAttachmentResolveService,
-		@IChatTipService private readonly chatTipService: IChatTipService,
 		@IChatDebugService private readonly chatDebugService: IChatDebugService,
 		@IAccessibilityService private readonly accessibilityService: IAccessibilityService,
 		@IChatGoalSummaryService private readonly chatGoalSummaryService: IChatGoalSummaryService,
 		@IChatSubmitRequestHandlerService private readonly chatSubmitRequestHandlerService: IChatSubmitRequestHandlerService,
-		@IChatPetService private readonly chatPetService: IChatPetService,
-		@IChatPetWidgetService private readonly chatPetWidgetService: IChatPetWidgetService,
 		@IAgentHostService private readonly _agentHostService: IAgentHostService,
 		@IWorkbenchLayoutService private readonly layoutService: IWorkbenchLayoutService,
 		@IManagedSettingsService managedSettingsService: IManagedSettingsService,
@@ -1119,22 +1108,6 @@ export class ChatWidget extends Disposable implements IChatWidget {
 			const inputContainer = this.inputPart.inputContainerElement;
 			const petHost = this.inputPart.element;
 			const inputHasContent = observableFromEvent(this, this.inputEditor.onDidChangeModelContent, () => this.inputEditor.getValue().length > 0);
-			this._register(this.chatPetWidgetService.register(this, {
-				parent: petHost,
-				dragBounds: inputContainer ?? petHost,
-				movementBounds: petMovementBounds ?? parent,
-				transition: this.viewOptions.isSessionsWindow ? 'fall' : undefined,
-				model: this._viewModelObs.map(viewModel => viewModel?.model),
-				hasInput: inputHasContent,
-				inputChanged: this.inputEditor.onDidChangeModelContent,
-				getPlatformTop: petCenterX => this.inputPart.getChatPetPlatformTop(petCenterX),
-				onDidChangePlatform: this.inputPart.onDidChangeChatPetHorizontalPlatforms,
-			}, preferredPetHost));
-			const chatPetListPadding = derived(this, reader => getChatPetListPadding(this.chatPetService.enabled.read(reader), this._visible.read(reader), this.chatPetService.scale.read(reader)));
-			this._register(autorun(reader => {
-				this._chatPetListPadding = chatPetListPadding.read(reader);
-				this._applyListPaddingBottom();
-			}));
 		}
 
 		this.renderWelcomeViewContentIfNeeded();
@@ -1992,26 +1965,10 @@ export class ChatWidget extends Disposable implements IChatWidget {
 			this.renderChatSuggestNextWidget();
 		}
 		this.readOnlyBanner?.setMessage(this.policyReadOnly
-			? localize('chatReadOnlyBanner.managedPolicy', "This chat is read-only because your organization requires the new Copilot experience.")
+			? localize('chatReadOnlyBanner.managedPolicy', "This chat is read-only.")
 			: historyStatus?.message);
-		const resource = this.viewModel?.sessionResource;
-		const hasRequests = this.viewModel?.model.hasRequests;
-		const canMove = this.policyReadOnly && hasRequests && this._agentHostService.supportsConversationImport;
-		this.readOnlyBanner?.setAction(this.policyReadOnly && resource ? {
-			label: !hasRequests
-				? localize('chatReadOnlyBanner.newCopilot', "New Copilot Chat")
-				: canMove
-					? localize('chatReadOnlyBanner.continueInCopilot', "Move to Copilot")
-					: localize('chatReadOnlyBanner.continueWithTranscript', "Continue in Copilot"),
-			tooltip: !hasRequests
-				? localize('chatReadOnlyBanner.newDescription', "Start a new Copilot chat with your draft. Nothing will be sent automatically.")
-				: canMove
-					? localize('chatReadOnlyBanner.continueDescription', "Keep your conversation and draft in Copilot, then archive this chat. Nothing will be sent automatically.")
-					: localize('chatReadOnlyBanner.continueWithTranscriptDescription', "Start a new Copilot chat with this conversation attached as context and your draft. This chat stays available. Nothing will be sent automatically."),
-			run: () => this.commandService.executeCommand<void>(CONTINUE_CHAT_IN_COPILOT_ACTION_ID, {
-				$mid: MarshalledId.ChatViewContext, sessionResource: resource, inputUri: this.input.inputUri,
-			}),
-		} : historyStatus?.action);
+		// DSH-IDE: no Continue/Open Conversation bridge from stock read-only banners.
+		this.readOnlyBanner?.setAction(historyStatus?.action);
 		this.readOnlyBanner?.setVisible(readOnly && !keepInputVisible);
 		this.setInputVisible(!readOnly || keepInputVisible);
 		// Authoritative over the lock/unlock `editable` toggles below.
@@ -2052,61 +2009,6 @@ export class ChatWidget extends Disposable implements IChatWidget {
 		const policyRequired = isLocalChatSessionSubjectToManagedPolicy(model.sessionResource, model.initialLocation) && this.policyRequiresAgentHost.read(reader);
 		this.policyReadOnly = policyRequired && !archived;
 		this.setReadOnly(model.isReadOnly.read(reader) || policyRequired, !policyRequired && model.isInputBlocked.read(reader), model.historyStatus?.read(reader));
-	}
-
-	private autoMigratePolicySession(model: IChatModel, archived: IObservable<boolean>): IDisposable {
-		const provider = model.sessionResource.scheme === 'agent-host-claude' ? 'claude' : model.sessionResource.scheme === 'agent-host-codex' ? 'codex' : undefined;
-		// Without import support the action only attaches a transcript and keeps this
-		// chat, so running it automatically would start another Copilot chat on every open.
-		if (model.initialLocation !== ChatAgentLocation.Chat || (!provider && (this.viewOptions.isSessionsWindow || !isLocalChatSessionSubjectToManagedPolicy(model.sessionResource, model.initialLocation) || !this._agentHostService.supportsConversationImport))) {
-			return Disposable.None;
-		}
-		const providerDisabled = provider ? observableFromEvent(Event.filter(this.configurationService.onDidChangeConfiguration, event => affectsAgentHostProviderPreference(event, true)), () => isLocalAgentHostProviderDisabledByPolicy(provider, this.configurationService)) : constObservable(true);
-		const hasRequests = observableFromEvent(model.onDidChange, () => model.hasRequests);
-		let attempted = false;
-		return autorun(reader => {
-			if (attempted || !this._visible.read(reader) || !this.policyRequiresAgentHost.read(reader) || !providerDisabled.read(reader) || archived.read(reader) || model.requestInProgress.read(reader) || !hasRequests.read(reader) || (provider && !model.isReadOnly.read(reader))) {
-				return;
-			}
-			// Let the widget finish binding the transcript and restoring the draft first.
-			reader.store.add(disposableTimeout(async () => {
-				if (this.viewModel?.model !== model) {
-					return;
-				}
-				attempted = true;
-				const movingMessage = localize('chatReadOnlyBanner.movingToCopilot', "Moving this chat to Copilot…");
-				if (this.readOnlyBanner) {
-					this.readOnlyBanner.setMessage(movingMessage);
-				} else {
-					status(movingMessage);
-				}
-				try {
-					await this.readOnlyBanner?.runAction();
-				} catch (error) {
-					if (isCancellationError(error)) {
-						if (this.viewModel?.model === model) {
-							this.setReadOnly(this._readOnly);
-							const historyStatus = model.historyStatus?.read(undefined);
-							if (!this.readOnlyBanner && historyStatus) {
-								status(historyStatus.message);
-							}
-						}
-					} else {
-						this.logService.error(provider ? 'Failed to automatically continue Agent Host chat in Copilot' : 'Failed to automatically move Local chat to Copilot', error);
-						if (this.viewModel?.model === model) {
-							const failedMessage = provider
-								? localize('chatReadOnlyBanner.continueFailed', "Couldn't move this chat to Copilot. Use Continue in Copilot to try again.")
-								: localize('chatReadOnlyBanner.moveFailed', "Couldn't move this chat to Copilot. Use Move to Copilot to try again.");
-							if (this.readOnlyBanner) {
-								this.readOnlyBanner.setMessage(failedMessage);
-							} else {
-								status(failedMessage);
-							}
-						}
-					}
-				}
-			}, 0));
-		});
 	}
 
 	/**
@@ -2616,36 +2518,8 @@ export class ChatWidget extends Disposable implements IChatWidget {
 		}
 
 		input.render(container, '', this);
-		// The migration notice and the tip belong to the empty state, which never applies while a request is edited.
+		// The tip belongs to the empty state, which never applies while a request is edited.
 		if (!isInlineEdit) {
-			if (this.viewOptions.customizationMigrationNotice) {
-				const noticeStore = new DisposableStore();
-				this.customizationMigrationNotice.value = noticeStore;
-				const emptyState = observableFromEvent(noticeStore, Event.any(this.onDidChangeEmptyState, this.onDidChangeViewModel), () => this.isEmpty());
-				const noticeContext = derived<IChatCustomizationMigrationNoticeContext | undefined>(noticeStore, reader => {
-					const viewModel = this._viewModelObs.read(reader);
-					const sessionResource = viewModel?.sessionResource;
-					if (!sessionResource) {
-						return undefined;
-					}
-					return {
-						sessionResource,
-						workspace: this.viewOptions.customizationMigrationNotice!.workspace.read(reader),
-					};
-				});
-				noticeStore.add(this.instantiationService.createInstance(
-					ChatCustomizationMigrationNotice,
-					input.customizationMigrationNoticeContainerElement,
-					noticeContext,
-					emptyState,
-					() => this.focusInput(),
-					this.viewOptions.customizationMigrationNotice.onDidChangeAvailability,
-					visible => input.setCustomizationMigrationNoticeVisible(visible),
-					undefined,
-				));
-			} else {
-				this.customizationMigrationNotice.clear();
-			}
 			this._gettingStartedTip.value = this.instantiationService.createInstance(
 				ChatInputTipPresenter,
 				{
@@ -2753,7 +2627,6 @@ export class ChatWidget extends Disposable implements IChatWidget {
 
 			// Re-selects the tip for the new model; promotion/rotation reaches the
 			// rendered tip through `onDidNavigateTip`, so the result is unused here.
-			this.chatTipService.getWelcomeTip(this.contextKeyService);
 		}));
 
 		store.add(autorun(r => {
@@ -2895,7 +2768,6 @@ export class ChatWidget extends Disposable implements IChatWidget {
 		this.inputPart?.clearTodoListWidget(model.sessionResource, false);
 		this.inputPart?.clearArtifactsWidget();
 		this.chatSuggestNextWidget.hide();
-		this.chatTipService.resetSession();
 
 		// Switching sessions resets tip service state; clear any rendered tip so
 		// empty-state rendering picks a fresh, context-appropriate tip.
@@ -2911,7 +2783,6 @@ export class ChatWidget extends Disposable implements IChatWidget {
 		if (!this.viewOptions.isSessionsWindow) {
 			this.viewModelDisposables.add(autorun(reader => this.updateReadOnlyState(model, archived.read(reader), reader)));
 		}
-		this.viewModelDisposables.add(this.autoMigratePolicySession(model, archived));
 
 		this.listWidget.setViewModel(this.viewModel);
 		CloudSandboxSessionTrace.get(model)?.record('widgetBound');
@@ -3200,7 +3071,7 @@ export class ChatWidget extends Disposable implements IChatWidget {
 		this._participantRedirectInFlight = true;
 		try {
 			if (!options.preserveInput) {
-				await stopDictationForEditor(this.inputEditor);
+				await 
 			}
 			if (this._store.isDisposed || this.viewModel !== source) {
 				throw new CancellationError();
@@ -3295,7 +3166,7 @@ export class ChatWidget extends Disposable implements IChatWidget {
 				// preserveInput submissions (e.g. /compact or programmatic maintenance
 				// requests) leave the input draft untouched, so they must not stop an
 				// unrelated dictation and flush its final transcript into that draft.
-				await stopDictationForEditor(this.inputEditor);
+				await 
 			}
 			// Dictation may flush its final transcript while stopping. Snapshot the
 			// owned source only after that update, immediately before submission.
@@ -3439,7 +3310,6 @@ export class ChatWidget extends Disposable implements IChatWidget {
 
 		// Prompt slash commands are transformed out of the input before sendRequest.
 		// Track them now so tip exclusions still update for commands like /init.
-		this.chatTipService.recordSlashCommandUsage(agentSlashPromptPart.name);
 
 		// need to resolve the slash command to get the prompt file
 		const slashCommand = await this.customizationHarnessService.resolvePromptSlashCommand(agentSlashPromptPart.name, sessionResource, CancellationToken.None);
@@ -3799,7 +3669,6 @@ export class ChatWidget extends Disposable implements IChatWidget {
 		const shouldUnlockQueueOrSteeringMessage = shouldUnlockChatPetQueueOrSteeringMessage(isUserQuery, options.queue);
 		const sent = await acceptAndAwaitSentRequest(result, () => {
 			if (shouldUnlockQueueOrSteeringMessage) {
-				this.chatPetService.unlockAchievement(ChatPetAchievementIds.QueueOrSteeringMessage);
 			}
 			options.onRequestAccepted?.();
 		});
@@ -3807,13 +3676,10 @@ export class ChatWidget extends Disposable implements IChatWidget {
 			return;
 		}
 		if (isUserQuery) {
-			this.chatPetService.unlockAchievement(ChatPetAchievementIds.FirstChatMessage);
 		}
 		if (submittedFromEditing) {
-			this.chatPetService.unlockAchievement(ChatPetAchievementIds.RequestRevision);
 		}
 		if (submittedWithImage) {
-			this.chatPetService.unlockAchievement(ChatPetAchievementIds.ImageRequest);
 		}
 		if (!options.preserveInput) {
 			// Not a user submission; listeners would consume draft state. Also skips editor pinning.
@@ -3900,8 +3766,7 @@ export class ChatWidget extends Disposable implements IChatWidget {
 				{ input },
 			);
 			clearOwnedForkPromptInput?.();
-			this.chatTipService.recordSlashCommandUsage(commandPart.slashCommand.command);
-		} finally {
+			} finally {
 			clearChatMarks(viewModel.sessionResource);
 		}
 		return true;
@@ -3966,7 +3831,6 @@ export class ChatWidget extends Disposable implements IChatWidget {
 			requestOptions,
 			{ input: parsedRequest.text },
 		);
-		this.chatTipService.recordSlashCommandUsage(command);
 		return { executed: true, preserveInput: result?.preserveInput === true };
 	}
 

@@ -5,9 +5,22 @@
 
 import { AppResourcePath, FileAccess, nodeModulesAsarPath, nodeModulesPath, Schemas, VSCODE_AUTHORITY } from './base/common/network.js';
 import * as platform from './base/common/platform.js';
+import { env } from './base/common/process.js';
 import { IProductConfiguration } from './base/common/product.js';
 import { URI } from './base/common/uri.js';
 import { generateUuid } from './base/common/uuid.js';
+
+/** Packaged builds have a commit and are not VSCODE_DEV; source/Door launches must use plain node_modules. */
+function resolveAmdIsBuilt(explicit?: boolean): boolean {
+	if (explicit !== undefined) {
+		return explicit;
+	}
+	if (env['VSCODE_DEV']) {
+		return false;
+	}
+	const product = globalThis._VSCODE_PRODUCT_JSON as unknown as IProductConfiguration;
+	return Boolean((product ?? globalThis.vscode?.context?.configuration()?.product)?.commit);
+}
 
 declare const window: any;
 declare const document: any;
@@ -226,10 +239,7 @@ const cache = new Map<string, Promise<any>>();
  * e.g. pass in `vscode-textmate/release/main.js`
  */
 export async function importAMDNodeModule<T>(nodeModuleName: string, pathInsideNodeModule: string, isBuilt?: boolean): Promise<T> {
-	if (isBuilt === undefined) {
-		const product = globalThis._VSCODE_PRODUCT_JSON as unknown as IProductConfiguration;
-		isBuilt = Boolean((product ?? globalThis.vscode?.context?.configuration()?.product)?.commit);
-	}
+	isBuilt = resolveAmdIsBuilt(isBuilt);
 
 	const nodeModulePath = pathInsideNodeModule ? `${nodeModuleName}/${pathInsideNodeModule}` : nodeModuleName;
 	if (cache.has(nodeModulePath)) {
@@ -252,8 +262,7 @@ export async function importAMDNodeModule<T>(nodeModuleName: string, pathInsideN
 }
 
 export function resolveAmdNodeModulePath(nodeModuleName: string, pathInsideNodeModule: string): string {
-	const product = globalThis._VSCODE_PRODUCT_JSON as unknown as IProductConfiguration;
-	const isBuilt = Boolean((product ?? globalThis.vscode?.context?.configuration()?.product)?.commit);
+	const isBuilt = resolveAmdIsBuilt();
 	const useASAR = (isBuilt && (platform.isElectron || (platform.isWebWorker && platform.hasElectronUserAgent)));
 
 	const nodeModulePath = `${nodeModuleName}/${pathInsideNodeModule}`;

@@ -7,7 +7,7 @@
  * The single product name shown in the UI. Keep this in sync with
  * `nameShort`/`nameLong` in `product.json`.
  */
-export const PRODUCT_NAME = 'DSH-IDE';
+export const PRODUCT_NAME = 'DSHIDE';
 
 /**
  * Rebrands product references in a piece of already-resolved UI copy.

@@ -1,5 +1,5 @@
 import { jsx as _jsx } from "react/jsx-runtime";
-import { createContext, useState } from 'react';
+import { createContext, useCallback, useState } from 'react';
 /** Private coordination shared only by opted-in HoverCards inside one mounted group. */
 export const HoverCardGroupContext = createContext(null);
 /**
@@ -52,16 +52,18 @@ export function HoverCardGroup({ children, className, as: Container = 'div' }) {
             },
         };
     });
-    return (_jsx(HoverCardGroupContext.Provider, { value: group, children: _jsx(Container, { className: className, onPointerOverCapture: (event) => {
-                const overCard = group.containsCard(event.target);
-                if (event.currentTarget.contains(event.target) || overCard)
-                    group.enter(overCard);
-            }, onPointerOutCapture: (event) => {
-                const fromGroup = event.currentTarget.contains(event.target) || group.containsCard(event.target);
-                const intoGroup = (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))
-                    || group.containsCard(event.relatedTarget);
-                if (fromGroup && !intoGroup)
-                    group.leave();
-            }, children: children }) }));
+    const onPointerOverCapture = useCallback((event) => {
+        const overCard = group.containsCard(event.target);
+        if (event.currentTarget.contains(event.target) || overCard)
+            group.enter(overCard);
+    }, [group]);
+    const onPointerOutCapture = useCallback((event) => {
+        const fromGroup = event.currentTarget.contains(event.target) || group.containsCard(event.target);
+        const intoGroup = (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))
+            || group.containsCard(event.relatedTarget);
+        if (fromGroup && !intoGroup)
+            group.leave();
+    }, [group]);
+    return (_jsx(HoverCardGroupContext.Provider, { value: group, children: _jsx(Container, { className: className, onPointerOverCapture: onPointerOverCapture, onPointerOutCapture: onPointerOutCapture, children: children }) }));
 }
 //# sourceMappingURL=HoverCardGroup.js.map

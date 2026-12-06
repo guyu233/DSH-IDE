@@ -17,6 +17,8 @@ import { jsx as _jsx } from "react/jsx-runtime";
  */
 import { createElement } from 'react';
 import katex from 'katex';
+/** The KaTeX module including that entry. */
+const parsingKatex = katex;
 /**
  * Convert one inline `style` attribute string into React's style object.
  * KaTeX emits only plain kebab-case declarations (no custom properties and no
@@ -56,6 +58,22 @@ function domToReact(node, key) {
     return children.length === 0
         ? createElement(element.localName, props)
         : createElement(element.localName, props, ...children);
+}
+/**
+ * Whether KaTeX typesets TeX source without a parse error.
+ * @param value - The TeX source.
+ * @param displayMode - Display (block) versus inline rendering; some commands, such as `\tag`, parse in one only.
+ * @returns `false` for source that {@link renderTexToReact} would render as an error.
+ */
+export function texParses(value, displayMode) {
+    try {
+        // KaTeX's parse-only entry, which skips building the typeset tree.
+        parsingKatex.__parse(value, { displayMode, strict: 'ignore' });
+        return true;
+    }
+    catch {
+        return false;
+    }
 }
 /**
  * Render TeX source to React elements through KaTeX.

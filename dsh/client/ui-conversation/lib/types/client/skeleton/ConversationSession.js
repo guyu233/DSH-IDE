@@ -1,6 +1,6 @@
 import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
 /** Strict per-session header/body content inserted into the resident conversation layout. */
-import { useEffect, useMemo, useRef, useState, startTransition } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, startTransition } from 'react';
 import clsx from 'clsx';
 import { Button, IconEllipsisOutlineRegular, Menu, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { resolveActiveView } from "../view-selection.js";
@@ -10,8 +10,9 @@ import css from './ConversationRoot.module.css';
 /** The View tab row's More launcher; its menu rows come from `conversation.session.header.views.actions`. */
 function ViewsMoreMenu({ label, current, entries, onOpen, onPinnedChange, renderSlot }) {
     const [open, setOpen] = useState(false);
-    const onDismiss = () => { setOpen(false); };
-    return (_jsx(Menu, { open: open, onClose: onDismiss, portal: true, autoFocus: true, className: css.viewsMoreAnchor, listClassName: css.viewsMoreMenu, anchor: (_jsx(Tooltip, { label: label, portal: true, children: _jsx(Button, { size: "sm", className: clsx(css.viewsMore, current && css.viewsMoreActive), "aria-label": label, "aria-haspopup": "menu", "aria-expanded": open, onClick: () => { setOpen(value => !value); }, children: _jsx(IconEllipsisOutlineRegular, { size: 13 }) }) })), children: renderSlot('conversation.session.header.views.actions', { entries, onOpen, onPinnedChange, onDismiss }) }));
+    const onDismiss = useCallback(() => { setOpen(false); }, []);
+    const toggleMenu = useCallback(() => { setOpen(value => !value); }, []);
+    return (_jsx(Menu, { open: open, onClose: onDismiss, portal: true, autoFocus: true, className: css.viewsMoreAnchor, listClassName: css.viewsMoreMenu, anchor: (_jsx(Tooltip, { label: label, portal: true, children: _jsx(Button, { size: "sm", className: clsx(css.viewsMore, current && css.viewsMoreActive), "aria-label": label, "aria-haspopup": "menu", "aria-expanded": open, onClick: toggleMenu, children: _jsx(IconEllipsisOutlineRegular, { size: 13 }) }) })), children: renderSlot('conversation.session.header.views.actions', { entries, onOpen, onPinnedChange, onDismiss }) }));
 }
 /** Approximate 13px text advance: full-width glyphs take one em, other glyphs about half. */
 const WIDE_GLYPH = /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6]/u;

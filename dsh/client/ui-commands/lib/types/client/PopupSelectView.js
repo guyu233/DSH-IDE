@@ -13,7 +13,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
  * above the composer.
  */
 import { MenuGroup, MenuSurface, observeStickyMenuGroups } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { Fragment, useEffect, useMemo, useRef } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useSyncExternalStore } from 'react';
 import clsx from 'clsx';
 import { IconCheckOutlineRegular, isMobileDevice, RiskConfirmation, useAnchoredMaxHeight } from '@deepseek-ai/dsh-client-ui-primitives/client';
@@ -74,13 +74,7 @@ export function PopupSelectView({ popup, t }) {
             return;
         searchRef.current?.focus();
     }, [state.open, state.confirming]);
-    if (!state.open)
-        return null;
-    const confirmation = state.confirming?.confirmation;
-    const emptyLabel = state.searchLabels === null
-        ? t('status.empty')
-        : state.options.length === 0 ? state.searchLabels.empty : state.searchLabels.noResults;
-    const onKeyDown = (ev) => {
+    const onKeyDown = useCallback((ev) => {
         // ArrowLeft/ArrowRight fall through on purpose: the search input keeps
         // its native caret movement.
         switch (ev.key) {
@@ -118,11 +112,20 @@ export function PopupSelectView({ popup, t }) {
                 return;
             default:
         }
-    };
+    }, [popup, rows.length, state.active, state.status]);
+    const acknowledgeRisk = useCallback((value) => { popup.acknowledge(value); }, [popup]);
+    const cancelRisk = useCallback(() => { popup.cancelConfirmation(); }, [popup]);
+    const confirmRisk = useCallback(() => { void popup.confirm(); }, [popup]);
+    if (!state.open)
+        return null;
+    const confirmation = state.confirming?.confirmation;
+    const emptyLabel = state.searchLabels === null
+        ? t('status.empty')
+        : state.options.length === 0 ? state.searchLabels.empty : state.searchLabels.noResults;
     const renderOption = (option, index) => (_jsxs("div", { role: "option", "aria-selected": index === state.active, "aria-label": option.badge === undefined ? undefined : `${option.label} ${option.badge}`, className: clsx(css.row, index === state.active && css.rowActive), onClick: () => { void popup.select(index); }, onMouseEnter: () => { popup.highlight(index); }, children: [_jsxs("span", { className: css.label, children: [_jsx("span", { className: css.labelText, children: option.label }), option.badge !== undefined && _jsx("sup", { className: css.badge, children: option.badge })] }), option.detail !== undefined && _jsx("span", { className: css.detail, children: option.detail }), option.active === true && _jsx("span", { className: css.check, children: _jsx(IconCheckOutlineRegular, {}) })] }, option.id));
     let optionIndex = 0;
     return (_jsxs(_Fragment, { children: [state.confirming === null && (_jsxs(MenuSurface, { ref: cardRef, className: css.card, style: { maxHeight }, "aria-label": t('overlay.aria', { command: String(state.command) }), onKeyDown: onKeyDown, children: [_jsx("input", { ref: searchRef, className: css.search, type: "text", placeholder: state.searchLabels?.placeholder ?? t('search.placeholder'), "aria-label": t('search.aria'), value: state.search, readOnly: state.submitting, onChange: (ev) => { popup.setSearch(ev.currentTarget.value); } }), state.error !== null && (_jsxs("div", { className: css.error, role: "alert", children: [_jsx("span", { className: css.errorText, children: state.error }), state.status === 'failed' && (_jsx("button", { type: "button", className: css.retry, onClick: () => { popup.retry(); }, children: t('retry') }))] })), state.status === 'pending' && _jsx("div", { className: css.status, children: t('status.loading') }), state.submitting && _jsx("div", { className: css.status, children: t('status.applying') }), state.status === 'ready' && rows.length === 0 && _jsx("div", { className: css.status, children: emptyLabel }), state.status === 'ready' && (_jsx("div", { ref: viewportRef, role: "listbox", "aria-label": t('listbox.aria', { command: String(state.command) }), className: css.viewport, children: groups.map(({ group, rows: groupRows }) => group === undefined
                             ? _jsx(Fragment, { children: groupRows.map(option => renderOption(option, optionIndex++)) }, "ungrouped")
-                            : _jsx(MenuGroup, { label: group.label, children: groupRows.map(option => renderOption(option, optionIndex++)) }, `group:${group.name}`)) }))] })), confirmation !== undefined && (_jsx(RiskConfirmation, { open: true, title: confirmation.title, description: confirmation.description, acknowledgeLabel: confirmation.acknowledgeLabel, cancelLabel: confirmation.cancelLabel, closeLabel: t('close'), confirmLabel: confirmation.confirmLabel, acknowledged: state.acknowledged, onAcknowledgedChange: (value) => { popup.acknowledge(value); }, onCancel: () => { popup.cancelConfirmation(); }, onConfirm: () => { void popup.confirm(); } }))] }));
+                            : _jsx(MenuGroup, { label: group.label, children: groupRows.map(option => renderOption(option, optionIndex++)) }, `group:${group.name}`)) }))] })), confirmation !== undefined && (_jsx(RiskConfirmation, { open: true, title: confirmation.title, description: confirmation.description, acknowledgeLabel: confirmation.acknowledgeLabel, cancelLabel: confirmation.cancelLabel, closeLabel: t('close'), confirmLabel: confirmation.confirmLabel, acknowledged: state.acknowledged, onAcknowledgedChange: acknowledgeRisk, onCancel: cancelRisk, onConfirm: confirmRisk }))] }));
 }
 //# sourceMappingURL=PopupSelectView.js.map

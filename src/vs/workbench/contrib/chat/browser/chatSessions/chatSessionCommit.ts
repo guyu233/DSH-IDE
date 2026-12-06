@@ -6,7 +6,6 @@
 import { CancellationToken } from '../../../../../base/common/cancellation.js';
 import { isEqual } from '../../../../../base/common/resources.js';
 import { URI } from '../../../../../base/common/uri.js';
-import { localize } from '../../../../../nls.js';
 import { ServicesAccessor } from '../../../../../platform/instantiation/common/instantiation.js';
 import { ILogService } from '../../../../../platform/log/common/log.js';
 import { IEditorGroupsService } from '../../../../services/editor/common/editorGroupsService.js';
@@ -18,8 +17,6 @@ import { ChatAgentLocation } from '../../common/constants.js';
 import { IChatArtifactsService } from '../../common/tools/chatArtifactsService.js';
 import { IChatTodoListService } from '../../common/tools/chatTodoListService.js';
 import { IChatWidgetService, isIChatViewViewContext } from '../chat.js';
-import { IChatEditorOptions } from '../widgetHosts/editor/chatEditor.js';
-import { ChatEditorInput } from '../widgetHosts/editor/chatEditorInput.js';
 
 /**
  * Replaces an untitled chat session with the session its provider committed it to: carries todos,
@@ -42,7 +39,6 @@ export async function commitChatSession(accessor: ServicesAccessor, chatSessionT
 
 	const originalEditor = editorService.editors.find(editor => editor.resource?.toString() === originalResource.toString());
 	const originalModel = chatService.acquireExistingSession(originalResource);
-	const contribution = chatSessionsService.getAllChatSessionContributions().find(c => c.type === chatSessionType);
 
 	try {
 
@@ -69,32 +65,12 @@ export async function commitChatSession(accessor: ServicesAccessor, chatSessionT
 			editorGroupService.groups.find(group => group.editors.some(editor => isEqual(editor.resource, originalResource)))
 			?? editorGroupService.activeGroup;
 
-		const options: IChatEditorOptions = {
-			title: {
-				preferred: originalEditor?.getName() || undefined,
-				fallback: localize('chatEditorContributionName', "{0}", contribution?.displayName),
-			}
-		};
-
-		// Prefetch the chat session content to make the subsequent editor swap quick
+		// Prefetch the chat session content to make the subsequent view swap quick
 		const newSession = await chatSessionsService.getOrCreateChatSession(modifiedResource, CancellationToken.None);
 
 		if (originalEditor) {
-			newSession.transferredState = originalEditor instanceof ChatEditorInput
-				? { editingSession: originalEditor.transferOutEditingSession(), inputState: originalModel?.object?.inputModel.toJSON() }
-				: undefined;
-
-			await editorService.replaceEditors([{
-				editor: originalEditor,
-				replacement: {
-					resource: modifiedResource,
-					options,
-				},
-			}], originalGroup);
-
-			// Re-send queued requests from the original session on the committed session
-			chatService.migrateRequests(originalResource, modifiedResource);
-			return;
+			// Stock chat editor host removed; close any leftover editor tab for the draft.
+			await editorService.closeEditor({ editor: originalEditor, groupId: originalGroup.id });
 		}
 
 		// If chat editor is in the side panel, then those are not listed as editors.

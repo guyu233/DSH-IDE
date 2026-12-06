@@ -46,7 +46,38 @@ export const DSH_DOOR = {
 	ws: `${DSH_DOOR_ROOT}/ws`,
 	apps: `${DSH_DOOR_ROOT}/apps`,
 	launch: `${DSH_DOOR_ROOT}/launch`,
+	inbox: `${DSH_DOOR_ROOT}/ide/inbox`,
+	result: `${DSH_DOOR_ROOT}/ide/result`,
 } as const;
+
+/**
+ * Host→IDE capability names.
+ * Model tools: diagnostics / openFile / showDiff / buffers.
+ * Internal (not tools): context (auto prompt), attach.diff / attach.terminal (compose helpers).
+ */
+export type DshIdeCapabilityName =
+	| 'ide.diagnostics'
+	| 'ide.openFile'
+	| 'ide.showDiff'
+	| 'ide.buffers'
+	| 'ide.context'
+	| 'ide.attach.diff'
+	| 'ide.attach.terminal';
+
+/** One job the IDE takes from `GET /dsh-ide/ide/inbox`. */
+export interface IDshIdeCapabilityJob {
+	readonly id: string;
+	readonly capability: DshIdeCapabilityName | string;
+	readonly args: unknown;
+}
+
+/** IDE answer posted to `POST /dsh-ide/ide/result`. */
+export interface IDshIdeCapabilityResult {
+	readonly id: string;
+	readonly ok: boolean;
+	readonly value?: unknown;
+	readonly error?: string;
+}
 
 /** `Authorization` value the door expects for IDE traffic. */
 export function dshIdeAuthorization(ticket: string): string {
@@ -116,6 +147,8 @@ export interface IDshEndpoint {
 	readonly pid: number;
 	/** IDE Electron root process id, when a window has been launched. */
 	readonly idePid?: number | null;
+	/** Absolute path to `%LOCALAPPDATA%/dsh-ide/borrow-manifest.json` when published. */
+	readonly borrowManifest?: string;
 	readonly updatedAt: string;
 }
 
@@ -237,6 +270,16 @@ export interface IDshMainService {
 	 * Optional absolute workspace folder; omit for focus-only. Never pass appDir.
 	 */
 	launch(workspacePath?: string): Promise<IDshLaunchResult>;
+
+	/**
+	 * Long-poll the door inbox for one Host→IDE capability job.
+	 * Returns `null` when the wait times out empty (keep polling).
+	 * Ticket stays in the main process.
+	 */
+	pollCapability(timeoutMs?: number): Promise<IDshIdeCapabilityJob | null>;
+
+	/** Post the workbench result for a capability job. */
+	reportCapabilityResult(result: IDshIdeCapabilityResult): Promise<void>;
 }
 
 export const IDshMainService = createDecorator<IDshMainService>('dshMainService');

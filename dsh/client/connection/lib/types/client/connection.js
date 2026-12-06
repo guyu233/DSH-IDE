@@ -42,6 +42,10 @@ export class ConnectionController {
         this.sinks = sinks;
         this.config = resolveConnectionConfig(config);
     }
+    /** Whether browser network reports drive {@link ConnectionController.setNetworkAvailable} under the resolved recovery policy. */
+    get followsBrowserNetwork() {
+        return this.config.followBrowserNetwork;
+    }
     /** Idempotent: begin the connect/pump/reconnect loop. */
     start() {
         if (this.running)

@@ -8,9 +8,11 @@
  * @param props.title - optional localized hover text.
  * @param props.className - extra class for the label's placement.
  * @param props.modalAutofocus - designate the input for the owning Modal's initial focus without React autoFocus.
+ * @param props.indeterminate - show the mixed state of a group toggle whose members are partly checked; native
+ * semantics expose it as `mixed` to assistive technology.
  * @returns the label containing its checkbox.
  */
-export declare function Checkbox({ checked, onChange, label, disabled, title, className, modalAutofocus }: {
+export declare function Checkbox({ checked, onChange, label, disabled, title, className, modalAutofocus, indeterminate }: {
     checked: boolean;
     onChange: (next: boolean) => void;
     label: string;
@@ -18,5 +20,6 @@ export declare function Checkbox({ checked, onChange, label, disabled, title, cl
     title?: string | undefined;
     className?: string | undefined;
     modalAutofocus?: boolean;
+    indeterminate?: boolean;
 }): import("react").JSX.Element;
 //# sourceMappingURL=Checkbox.d.ts.map

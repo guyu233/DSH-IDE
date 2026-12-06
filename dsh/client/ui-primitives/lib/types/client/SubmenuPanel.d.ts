@@ -1,4 +1,3 @@
-/** Portaled child menu presentation; interaction state belongs to useMenuSubmenu. */
 import type { ReactNode } from 'react';
 import { type useMenuSubmenu } from './useMenuSubmenu.ts';
 /** Render one child list with a non-selecting back row in single-page placement.

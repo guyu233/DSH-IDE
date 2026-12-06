@@ -6,24 +6,28 @@
 import { FileAccess } from '../../../../base/common/network.js';
 import { dirname, join } from '../../../../base/common/path.js';
 import { URI } from '../../../../base/common/uri.js';
-import { isDshRemoteMuxUrl } from '../../../../platform/dsh/common/dshConnectionRecovery.js';
-import { DSH_DOOR, type DshIndexInjection, type IDshBootPayload, type IDshRouteTable } from '../../../../platform/dsh/common/dshProtocol.js';
+import { process } from '../../../../base/parts/sandbox/electron-browser/globals.js';
+import { type DshIndexInjection, type IDshBootPayload } from '../../../../platform/dsh/common/dshProtocol.js';
 import type { IDshShellAttachment } from './dshTrustedTypes.js';
 import { dshTrustedPolicy } from './dshTrustedTypes.js';
 import { patchDshBootModuleDrop } from './dshBootModuleDrop.js';
 import { createDshShellChrome } from './dshShellChrome.js';
-import { rewriteDshFetchTarget, rewriteDshWebSocketTarget } from './dshTransportRewrite.js';
-import { DSH_CLIENT_ASSET_SOURCE } from '../common/dshClientAssetSource.js';
+import { installDshShellFetchBridge } from './dshNativeShellTransport.js';
+import { resolveDshClientAssetSource } from '../common/dshClientAssetSource.js';
+import { resolveDshHostAsarCandidateFsPaths } from '../common/dshClientHostAsarAssets.js';
 import {
 	dshInTreeClientEntryCandidates,
 	parseDshInTreePluginUrl,
 	resolveDshInTreePluginFsPath,
 } from '../common/dshClientInTreeAssets.js';
+import { rewriteDshShellGlobalSelectors } from '../common/dshShellStyleScope.js';
 
 /**
  * Native DSH shell: load client bundles into the workbench document.
  *
- * - Assets: always in-tree dsh/client/<pkg>/lib (see scripts/build-dsh-client.mjs).
+ * - Assets: hybrid policy — in-tree `dsh/client/<pkg>/lib` first; allowlisted
+ *   missing packages may load from Desktop asar (`dshClientHostAsarPolicy`).
+ *   Kill switch / guards: see `dshClientAssetSource.ts`.
  * - Layout: ViewPanes register CanvasHosts; compose-shell portals main/sidebar
  *   into those canvases (same @deepseek-ai/dsh-client-ui-layout id). The Host
  *   batch keeps its exact combo URL; ui-layout's registration is suppressed
@@ -96,8 +100,11 @@ export async function mountDshNativeShell(
 
 	const doc = container.ownerDocument;
 	const chrome = createDshShellChrome(container);
+	// Sandbox renderer has no free `process`; inject vscode.process.env explicitly.
+	const borrowEnv: NodeJS.Dict<string> = process.env;
+	const assetSource = resolveDshClientAssetSource(borrowEnv);
 	container.dataset.dshShellStage = 'surface';
-	container.dataset.dshClientAssetSource = DSH_CLIENT_ASSET_SOURCE;
+	container.dataset.dshClientAssetSource = assetSource;
 	container.dataset.dshComposeRoots = '1';
 	const clientRoot = resolveDshClientRoot();
 	const composeShellClientJs = join(clientRoot, 'compose-shell', 'lib', 'client.js');
@@ -118,7 +125,7 @@ export async function mountDshNativeShell(
 	const inTreeClientRoot = clientRoot;
 	const inTreePackages = await loadInTreePackageManifest(inTreeClientRoot);
 	const scripts: HTMLScriptElement[] = [];
-	const links: HTMLLinkElement[] = [];
+	const links: HTMLElement[] = [];
 	const originalTransport = Object.getOwnPropertyDescriptor(globalThis, DSH_TRANSPORT_GLOBAL);
 	const originalDesktop = (globalThis as Record<string, unknown>)[DSH_DESKTOP_BOOT_GLOBAL];
 	const originalBoot = (globalThis as Record<string, unknown>)[DSH_BOOT_GLOBAL];
@@ -155,21 +162,6 @@ export async function mountDshNativeShell(
 		return inTreePackages.has(dirName);
 	};
 
-	/** Resolve a single-package `/plugins/@deepseek-ai/dsh-client-*` URL to a local file URI. */
-	const tryInTreeUrl = (reference: string): string | undefined => {
-		const compose = tryComposeLayoutUrl(reference);
-		if (compose !== undefined) {
-			return compose;
-		}
-		const ref = parseDshInTreePluginUrl(singlePackageComboReference(reference) ?? reference);
-		if (ref === undefined || !hasInTreePackage(ref.dirName)) {
-			return undefined;
-		}
-		const primary = resolveDshInTreePluginFsPath(inTreeClientRoot, ref);
-		// Prefer client.js; connection (and similar) ship client.browser.js only.
-		return toBrowserFileUrl(dshInTreeClientEntryCandidates(primary)[0]!);
-	};
-
 	const tryInTreeUrlCandidates = (reference: string): string[] => {
 		const compose = tryComposeLayoutUrl(reference);
 		if (compose !== undefined) {
@@ -181,6 +173,40 @@ export async function mountDshNativeShell(
 		}
 		const primary = resolveDshInTreePluginFsPath(inTreeClientRoot, ref);
 		return dshInTreeClientEntryCandidates(primary).map(toBrowserFileUrl);
+	};
+
+	/**
+	 * Host-asar fallback candidates. Only after in-tree miss; policy gates every
+	 * package (allowlist / deny / kill switch). Never used for ui-layout.
+	 */
+	const tryHostAsarUrlCandidates = (reference: string): string[] => {
+		if (assetSource !== 'hybrid') {
+			return [];
+		}
+		if (tryComposeLayoutUrl(reference) !== undefined) {
+			return [];
+		}
+		const normalized = singlePackageComboReference(reference) ?? reference;
+		return resolveDshHostAsarCandidateFsPaths(
+			normalized,
+			inTreePackages,
+			parseDshInTreePluginUrl,
+			dshInTreeClientEntryCandidates,
+			borrowEnv,
+		).map(toBrowserFileUrl);
+	};
+
+	/** Local candidates: in-tree (incl. compose) then allowlisted host-asar. */
+	const tryLocalUrlCandidates = (reference: string): string[] => {
+		const inTree = tryInTreeUrlCandidates(reference);
+		if (inTree.length > 0) {
+			return inTree;
+		}
+		return tryHostAsarUrlCandidates(reference);
+	};
+
+	const tryLocalUrl = (reference: string): string | undefined => {
+		return tryLocalUrlCandidates(reference)[0];
 	};
 
 	const loadScript = (url: string, module: boolean): Promise<void> => {
@@ -238,9 +264,9 @@ export async function mountDshNativeShell(
 		if (reference.startsWith('data:') || reference.startsWith('blob:') || /^https?:\/\//i.test(reference)) {
 			return reference;
 		}
-		const inTree = tryInTreeUrl(reference);
-		if (inTree !== undefined) {
-			return inTree;
+		const local = tryLocalUrl(reference);
+		if (local !== undefined) {
+			return local;
 		}
 		return toHostAbsolute(reference);
 	};
@@ -251,15 +277,16 @@ export async function mountDshNativeShell(
 		const comboEntries = multiModuleComboEntries(url);
 		if (comboEntries !== undefined) {
 			// The Host advertises one exact combo URL per batch. Split it into
-			// per-entry single-package loads so local dsh/client libs (single
-			// source of truth) and Host single-package routes can be used.
+			// per-entry single-package loads so local dsh/client libs (and
+			// allowlisted host-asar packages) can be used; never rewrite the
+			// combo string itself onto asar.
 			const loads: Promise<void>[] = [];
 			for (const id of comboEntries) {
 				const entryUrl = entryUrlById.get(id);
 				if (entryUrl === undefined) {
 					continue;
 				}
-				const candidates = tryInTreeUrlCandidates(entryUrl);
+				const candidates = tryLocalUrlCandidates(entryUrl);
 				if (candidates.length > 0) {
 					loads.push(loadFirstCandidate(candidates, entryUrl));
 				} else {
@@ -269,7 +296,7 @@ export async function mountDshNativeShell(
 			await Promise.all(loads);
 			return;
 		}
-		const candidates = tryInTreeUrlCandidates(url);
+		const candidates = tryLocalUrlCandidates(url);
 		if (candidates.length > 0) {
 			let lastError: unknown;
 			for (const candidate of candidates) {
@@ -280,12 +307,12 @@ export async function mountDshNativeShell(
 					lastError = error;
 				}
 			}
-			// Fall through to Host when the local lib is missing (hybrid Phase 1b).
+			// Fall through to Host when the local/asar lib is missing.
 			try {
 				await loadScript(toHostAbsolute(url), false);
 				return;
 			} catch {
-				throw lastError instanceof Error ? lastError : new Error(`dsh native shell: in-tree bundle failed for ${url}`);
+				throw lastError instanceof Error ? lastError : new Error(`dsh native shell: local bundle failed for ${url}`);
 			}
 		}
 		await loadScript(toHostAbsolute(url), false);
@@ -304,151 +331,18 @@ export async function mountDshNativeShell(
 		try {
 			await loadScript(toHostAbsolute(originalUrl), false);
 		} catch {
-			throw lastError instanceof Error ? lastError : new Error(`dsh native shell: in-tree bundle failed for ${originalUrl}`);
+			throw lastError instanceof Error ? lastError : new Error(`dsh native shell: local bundle failed for ${originalUrl}`);
 		}
 	};
 
 	const resolveAsset = (url: string): string => toAbsolute(url);
 
-	const installFetchBridge = (initialRoutes?: IDshRouteTable): (() => void) => {
-		const original = globalThis.fetch;
-		const OriginalWebSocket = globalThis.WebSocket;
-		const OriginalEventSource = globalThis.EventSource;
-		let routes = initialRoutes;
-		let routeTimer: number | undefined;
-		const bridge: typeof fetch = (input, init) => {
-			const raw = typeof input === 'string'
-				? input
-				: input instanceof URL
-					? input.href
-					: input instanceof Request
-						? input.url
-						: undefined;
-			if (raw !== undefined) {
-				const inTree = tryInTreeUrl(raw);
-				if (inTree !== undefined) {
-					if (input instanceof Request) {
-						return original.call(globalThis, new Request(inTree, input), init);
-					}
-					return original.call(globalThis, inTree, init);
-				}
-			}
-			const rewritten = rewriteDshFetchTarget(input, payload.baseUrl, routes);
-			if (typeof rewritten === 'string' && input instanceof Request) {
-				return original.call(globalThis, new Request(rewritten, input), init);
-			}
-			if (typeof rewritten === 'string') {
-				return original.call(globalThis, rewritten, init);
-			}
-			return original.call(globalThis, input, init);
-		};
-		globalThis.fetch = bridge;
-
-		// Some third-party plugins use XMLHttpRequest instead of fetch. Apply the
-		// same one-origin rewrite so their API calls cannot escape to a CORS
-		// surface or a stale plugin port.
-		const OriginalXMLHttpRequest = globalThis.XMLHttpRequest;
-		if (OriginalXMLHttpRequest !== undefined) {
-			const xhrBridge = class extends OriginalXMLHttpRequest {
-				override open(method: string, url: string | URL, async = true, user?: string | null, password?: string | null): void {
-					const raw = typeof url === 'string' ? url : url.href;
-					const rewritten = rewriteDshFetchTarget(raw, payload.baseUrl, routes);
-					super.open(method, rewritten ?? url, async, user, password);
-				}
-			};
-			globalThis.XMLHttpRequest = xhrBridge as unknown as typeof XMLHttpRequest;
-		}
-
-		// WebSocket/EventSource do not go through fetch. Patch them at the constructor
-		// so a plugin's relative URL is resolved against the DSH origin, not the
-		// workbench's `vscode-file://` document base.
-		const webSocketBridge = class extends OriginalWebSocket {
-			constructor(url: string | URL, protocols?: string | string[]) {
-				const rewritten = rewriteDshWebSocketTarget(url, payload.baseUrl, routes);
-				const finalUrl = rewritten ?? url;
-				super(finalUrl, protocols);
-				const href = typeof finalUrl === 'string' ? finalUrl : finalUrl.href;
-				if (onMuxState && isDshRemoteMuxUrl(href)) {
-					onMuxState('connecting');
-					this.addEventListener('open', () => onMuxState('connected'));
-					this.addEventListener('close', () => onMuxState('disconnected'));
-					this.addEventListener('error', () => onMuxState('disconnected'));
-				}
-			}
-		};
-		globalThis.WebSocket = webSocketBridge as unknown as typeof WebSocket;
-
-		const eventSourceBridge = OriginalEventSource === undefined
-			? undefined
-			: class extends OriginalEventSource {
-				constructor(url: string | URL, init?: EventSourceInit) {
-					const rewritten = rewriteDshFetchTarget(url, payload.baseUrl, routes);
-					super(rewritten ?? url, init);
-				}
-			};
-		if (eventSourceBridge !== undefined) {
-			globalThis.EventSource = eventSourceBridge as unknown as typeof EventSource;
-		}
-
-		// Plugins are allowed to register routes after the first frame. Refresh
-		// the Host's route table through the non-bridged fetch so a late plugin
-		// path is still recognized without hard-coding its package name.
-		const refreshRoutes = async (): Promise<void> => {
-			try {
-				const response = await original.call(globalThis, new URL(DSH_DOOR.routes, payload.baseUrl).href);
-				if (!response.ok) {
-					return;
-				}
-				const value = await response.json() as Partial<IDshRouteTable>;
-				if (Array.isArray(value.exact) && Array.isArray(value.prefixes) && Array.isArray(value.upgrades)) {
-					routes = {
-						exact: value.exact,
-						prefixes: value.prefixes,
-						upgrades: value.upgrades,
-						fallback: value.fallback === true,
-					};
-				}
-			} catch {
-				// A route refresh is best-effort; the boot snapshot still works.
-			}
-		};
-		routeTimer = window.setInterval(() => { void refreshRoutes(); }, 4000);
-
-		const originalXhrOpen = typeof XMLHttpRequest !== 'undefined'
-			? XMLHttpRequest.prototype.open as (this: XMLHttpRequest, method: string, url: string, async?: boolean, username?: string | null, password?: string | null) => void
-			: undefined;
-		const xhrBridge = originalXhrOpen === undefined
-			? undefined
-			: function (this: XMLHttpRequest, method: string, url: string | URL, async?: boolean, username?: string | null, password?: string | null): void {
-				const raw = typeof url === 'string' ? url : url.href;
-				const rewritten = rewriteDshFetchTarget(raw, payload.baseUrl, routes);
-				originalXhrOpen.call(this, method, rewritten ?? raw, async, username, password);
-			} as typeof XMLHttpRequest.prototype.open;
-		if (xhrBridge !== undefined) {
-			XMLHttpRequest.prototype.open = xhrBridge;
-		}
-
-		return () => {
-			if (routeTimer !== undefined) {
-				window.clearInterval(routeTimer);
-				routeTimer = undefined;
-			}
-			if (globalThis.fetch === bridge) {
-				globalThis.fetch = original;
-			}
-			if (globalThis.WebSocket === webSocketBridge) {
-				globalThis.WebSocket = OriginalWebSocket;
-			}
-			if (eventSourceBridge !== undefined && globalThis.EventSource === eventSourceBridge) {
-				globalThis.EventSource = OriginalEventSource;
-			}
-			if (xhrBridge !== undefined && XMLHttpRequest.prototype.open === xhrBridge) {
-				XMLHttpRequest.prototype.open = originalXhrOpen!;
-			}
-		};
-	};
-
-	const restoreFetch = installFetchBridge(payload.shell.routes);
+	const restoreFetch = installDshShellFetchBridge({
+		baseUrl: payload.baseUrl,
+		initialRoutes: payload.shell.routes,
+		tryLocalUrl,
+		onMuxState,
+	});
 	const bridgeFetch = globalThis.fetch;
 	let transport: ITransportHooks | undefined;
 
@@ -532,12 +426,22 @@ export async function mountDshNativeShell(
 	global[DSH_DESKTOP_BOOT_GLOBAL] = desktopBoot;
 
 	if (payload.shell.styleUrl !== undefined) {
-		const link = doc.createElement('link');
-		link.rel = 'stylesheet';
-		link.href = dshTrustedPolicy !== undefined ? dshTrustedPolicy.createScriptURL(payload.shell.styleUrl) : payload.shell.styleUrl;
-		link.dataset.dshNativeShell = '';
-		links.push(link);
-		doc.head.append(link);
+		// Product install path: fetch + rewrite globals onto DSH hosts (never raw body/html sheet).
+		const style = doc.createElement('style');
+		style.dataset.dshNativeShell = '';
+		const styleHref = payload.shell.styleUrl;
+		try {
+			const response = await fetch(styleHref);
+			if (!response.ok) {
+				throw new Error(`dsh shell style ${response.status}`);
+			}
+			style.textContent = rewriteDshShellGlobalSelectors(await response.text());
+		} catch (error) {
+			onFailure?.(error instanceof Error ? error : new Error(String(error)));
+			style.textContent = '';
+		}
+		links.push(style);
+		doc.head.append(style);
 	}
 
 	try {
@@ -556,7 +460,8 @@ export async function mountDshNativeShell(
 		disposeFailedScripts();
 		const message = error instanceof Error ? error.message : String(error);
 		onFailure?.(error instanceof Error ? error : new Error(message));
-		return { dispose, chrome };
+		container.dataset.dshShellStage = 'failed';
+		return { dispose, chrome, bootFailed: true };
 	}
 
 	function disposeFailedScripts(): void {
@@ -586,7 +491,7 @@ export async function mountDshNativeShell(
 		restoreGlobal(global, DSH_BOOT_READY_GLOBAL, originalReady);
 	}
 
-	return { dispose, chrome };
+	return { dispose, chrome, bootFailed: false };
 }
 
 /**

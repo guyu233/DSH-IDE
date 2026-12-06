@@ -116,12 +116,59 @@ export async function getSqmMachineId(errorLogger: (error: Error) => void): Prom
 	return '';
 }
 
+const DEV_DEVICE_ID_KEY = 'SOFTWARE\\Microsoft\\DeveloperTools';
+const DEV_DEVICE_ID_NAME = 'deviceid';
+
+/**
+ * Stable Windows device id without requiring @vscode/deviceid's native addon.
+ * Same HKCU key the addon uses; write via `reg add` when the value is absent.
+ */
+async function getWindowsDevDeviceIdFromRegistry(errorLogger: (error: Error) => void): Promise<string | undefined> {
+	try {
+		const Registry = await import('@vscode/windows-registry');
+		const existing = Registry.GetStringRegKey('HKEY_CURRENT_USER', DEV_DEVICE_ID_KEY, DEV_DEVICE_ID_NAME);
+		if (typeof existing === 'string' && existing.length > 0) {
+			return stripUTF8BOM(existing);
+		}
+	} catch (err) {
+		errorLogger(err instanceof Error ? err : new Error(String(err)));
+	}
+
+	const next = uuid.generateUuid().toLowerCase();
+	try {
+		const { spawnSync } = await import('child_process');
+		const result = spawnSync('reg', [
+			'add', `HKCU\\${DEV_DEVICE_ID_KEY}`,
+			'/v', DEV_DEVICE_ID_NAME,
+			'/t', 'REG_SZ',
+			'/d', next,
+			'/f',
+		], { encoding: 'utf8', windowsHide: true });
+		if (result.status !== 0) {
+			errorLogger(new Error(`reg add deviceid failed: ${result.stderr || result.stdout || result.status}`));
+			return undefined;
+		}
+		return next;
+	} catch (err) {
+		errorLogger(err instanceof Error ? err : new Error(String(err)));
+		return undefined;
+	}
+}
+
 export async function getDevDeviceId(errorLogger: (error: Error) => void): Promise<string> {
 	try {
 		const deviceIdPackage = await import('@vscode/deviceid');
 		const id = await deviceIdPackage.getDeviceId();
 		return stripUTF8BOM(id);
 	} catch (err) {
+		// Prefer the same DeveloperTools registry value the native addon uses so a
+		// missing/broken windows.node does not rotate the machine id every launch.
+		if (isWindows) {
+			const fromRegistry = await getWindowsDevDeviceIdFromRegistry(errorLogger);
+			if (fromRegistry) {
+				return fromRegistry;
+			}
+		}
 		errorLogger(err);
 		return uuid.generateUuid();
 	}

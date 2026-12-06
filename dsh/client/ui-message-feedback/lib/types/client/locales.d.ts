@@ -18,7 +18,6 @@ export declare const zh: {
     'category.other': string;
     'toast.recorded': string;
     'error.conflict': string;
-    'error.load': string;
     'error.generic': string;
     'error.noteTooLarge': string;
 };
@@ -49,7 +48,6 @@ export declare const en: {
     'category.other': string;
     'toast.recorded': string;
     'error.conflict': string;
-    'error.load': string;
     'error.generic': string;
     'error.noteTooLarge': string;
 };
@@ -72,7 +70,6 @@ export declare const ja: {
     'category.other': string;
     'toast.recorded': string;
     'error.conflict': string;
-    'error.load': string;
     'error.generic': string;
     'error.noteTooLarge': string;
 };
@@ -95,7 +92,6 @@ export declare const es: {
     'category.other': string;
     'toast.recorded': string;
     'error.conflict': string;
-    'error.load': string;
     'error.generic': string;
     'error.noteTooLarge': string;
 };
@@ -118,7 +114,6 @@ export declare const fr: {
     'category.other': string;
     'toast.recorded': string;
     'error.conflict': string;
-    'error.load': string;
     'error.generic': string;
     'error.noteTooLarge': string;
 };
@@ -141,7 +136,6 @@ export declare const de: {
     'category.other': string;
     'toast.recorded': string;
     'error.conflict': string;
-    'error.load': string;
     'error.generic': string;
     'error.noteTooLarge': string;
 };
@@ -164,7 +158,6 @@ export declare const ru: {
     'category.other': string;
     'toast.recorded': string;
     'error.conflict': string;
-    'error.load': string;
     'error.generic': string;
     'error.noteTooLarge': string;
 };
@@ -187,7 +180,6 @@ export declare const pt: {
     'category.other': string;
     'toast.recorded': string;
     'error.conflict': string;
-    'error.load': string;
     'error.generic': string;
     'error.noteTooLarge': string;
 };

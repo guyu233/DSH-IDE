@@ -1,5 +1,5 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { memo } from 'react';
+import { memo, useCallback } from 'react';
 import { MessageIconActions } from "./MessageIconActions.js";
 import { TurnUsagePanel } from "./TurnUsagePanel.js";
 import { assistantText } from "./turn-assistant.js";
@@ -29,6 +29,7 @@ export const TurnTailNodeView = memo(function TurnTailNodeView({ node, openFile,
         const block = last?.kind === 'assistant-step' ? last.data.blocks.findLast(candidate => (candidate.kind !== 'text' && candidate.kind !== 'reasoning') || candidate.text.trim() !== '') : undefined;
         return block !== undefined && hasAssistantReplyContent([block]);
     });
+    const branchAction = useCallback(() => { forkAt(data.seq); }, [data.seq, forkAt]);
     const turn = node.location.kind === 'turn' || node.location.kind === 'step'
         ? node.location.turn
         : undefined;
@@ -48,7 +49,7 @@ export const TurnTailNodeView = memo(function TurnTailNodeView({ node, openFile,
     return (_jsxs("div", { className: css.root, "data-turn-tail": data.turn, "data-actions-reveal": endsWithResponse ? 'always' : 'hover', children: [tail, _jsx(MessageIconActions, { text: assistantText(closing.blocks), time: closing.time, clock: "end", 
                 // The branch action owns boundary resolution: it sends the real
                 // turn/end seq it already has, and the Host cuts exactly there.
-                onBranch: forkAllowed ? () => { forkAt(data.seq); } : undefined, branchUnavailable: data.branchUnavailable || hasLaterChatNode, className: css.actions, extraActions: assistantActions, usageAction: detailed && data.tokenUsage !== undefined
+                onBranch: forkAllowed ? branchAction : undefined, branchUnavailable: data.branchUnavailable || hasLaterChatNode, className: css.actions, extraActions: assistantActions, usageAction: detailed && data.tokenUsage !== undefined
                     ? _jsx(TurnUsagePanel, { usage: data.tokenUsage, t: t })
                     : null, t: t })] }));
 });

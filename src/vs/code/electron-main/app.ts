@@ -387,16 +387,44 @@ export class CodeApplication extends Disposable {
 		};
 
 		const isAllowedVsCodeFileRequest = (details: Electron.OnBeforeRequestListenerDetails) => {
-			const frame = details.frame;
-			if (!frame || frame.isDestroyed() || !this.windowsMainService) {
+			if (!this.windowsMainService) {
 				return false;
 			}
 
-			// Check to see if the request comes from one of the main windows (or shared process) and not from embedded content
 			const windows = getAllWindowsExcludingOffscreen();
-			for (const window of windows) {
-				if (frame.processId === window.webContents.mainFrame.processId) {
-					return true;
+			const frame = details.frame;
+
+			// Keep vscode-file out of extension webview documents. Worker frames
+			// may throw on `.url` access — never treat that as a deny.
+			if (frame && !frame.isDestroyed()) {
+				try {
+					if (frame.url.startsWith(`${Schemas.vscodeWebview}://`)) {
+						return false;
+					}
+				} catch {
+					// ignore disposed/worker frames
+				}
+			}
+
+			// Electron 44+ module workers load vscode-file:// scripts/WASM with neither
+			// a frame nor webContentsId. protocolMainService still enforces validRoots.
+			if ((!frame || frame.isDestroyed()) && windows.length > 0) {
+				return true;
+			}
+
+			if (typeof details.webContentsId === 'number') {
+				for (const window of windows) {
+					if (window.webContents.id === details.webContentsId) {
+						return true;
+					}
+				}
+			}
+
+			if (frame && !frame.isDestroyed()) {
+				for (const window of windows) {
+					if (frame.processId === window.webContents.mainFrame.processId) {
+						return true;
+					}
 				}
 			}
 
@@ -727,8 +755,9 @@ export class CodeApplication extends Disposable {
 		// matches it with pinned taskbar shortcuts. Use a distinct id in
 		// portable mode to not interfere with a regularly installed version.
 		//
-		// DSH 桌面端的任务栏 Appid 是 `com.deepseek.dsh`（product.json 里
-		// `win32AppUserModelId` 必须写成同一个值），IDE 用同一个 id 才会合并。
+		// Must stay `com.deepseek.dsh` — the same AUMID as DeepSeek Harness —
+		// so the IDE window stacks under the Desktop whale on the taskbar
+		// (one app, many windows). A different id splits into two whales.
 		const win32AppUserModelId = this.productService.win32AppUserModelId;
 		if (isWindows && win32AppUserModelId) {
 			app.setAppUserModelId(this.environmentMainService.isPortable ? `${win32AppUserModelId}.Portable` : win32AppUserModelId);

@@ -29,8 +29,19 @@ suite('DSH connection recovery policy', () => {
 			backoffMaxMs: Number.NaN,
 			generationReadyWarnMs: -1,
 			generationReadyTimeoutMs: 0,
+			followBrowserNetwork: 'yes' as unknown as boolean,
 		});
 		assert.deepStrictEqual(resolved, DSH_CONNECTION_RECOVERY_DEFAULTS);
+	});
+
+	test('defaults followBrowserNetwork to false for the IDE Origin carrier', () => {
+		assert.strictEqual(DSH_CONNECTION_RECOVERY_DEFAULTS.followBrowserNetwork, false);
+		assert.strictEqual(resolveDshConnectionConfig().followBrowserNetwork, false);
+	});
+
+	test('accepts an explicit followBrowserNetwork override', () => {
+		assert.strictEqual(resolveDshConnectionConfig({ followBrowserNetwork: true }).followBrowserNetwork, true);
+		assert.strictEqual(resolveDshConnectionConfig({ followBrowserNetwork: false }).followBrowserNetwork, false);
 	});
 
 	test('accepts an explicit factor of 1 for a fixed cap', () => {

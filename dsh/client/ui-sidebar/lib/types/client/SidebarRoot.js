@@ -19,7 +19,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
  * scrollbar indirection away while it is elsewhere, so a list the user is not
  * pointing at carries no bar.
  */
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { FishLogo, IconAppsAddOutlineRegular, IconNewChatOutlineMedium, IconNewChatOutlineRegular, IconPanelLeftOutlineRegular, IconPinFillRegular, focusWithoutRing, isBehindModal, isDarwinDesktop, Menu, ShortcutKeys, Toast, Tooltip, useModalLayer, writeClipboard, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { FIXED_PANEL_ID } from "./panel-pins.js";
@@ -63,7 +63,7 @@ function PanelRow({ id, label, wide, unpinLabel, unpinTooltip, canUnpin, usePane
 /** The panel list's More launcher: a panel-row button whose menu rows come from `sidebar.panellist.actions`. */
 function PanelMoreMenu({ wide, label, entries, onOpen, onPinnedChange, trackEntryClick, renderSlot }) {
     const [open, setOpen] = useState(false);
-    const onDismiss = () => { setOpen(false); };
+    const onDismiss = useCallback(() => { setOpen(false); }, []);
     return (_jsx(Menu, { open: open, onClose: onDismiss, portal: true, autoFocus: true, className: css.moreAnchor, listClassName: css.moreMenu, anchor: (_jsx(Tooltip, { label: label, delayMs: 500, disabled: wide, children: _jsxs("button", { type: "button", className: css.panelRow, "aria-label": label, "aria-haspopup": "menu", "aria-expanded": open, onClick: () => {
                     trackEntryClick({ menu_name: 'more', position: 'sidebar' });
                     setOpen(value => !value);
@@ -157,6 +157,15 @@ export function SidebarRoot({ collapsed, width, drawer, animating, startSession,
     // document-level outside-click listeners see it.
     // Each successful copy bumps the key so a repeated copy replays the toast.
     const [copiedToast, setCopiedToast] = useState(null);
+    const clearCopiedToast = useCallback(() => { setCopiedToast(null); }, []);
+    const openPanel = useCallback((id) => {
+        const entry = officialEntry(id);
+        if (entry !== undefined)
+            trackEntryClick({ menu_name: entry, position: 'sidebar_more' });
+        const panel = panels.find(candidate => candidate.id === id);
+        if (panel !== undefined)
+            selectPanel(panel.id);
+    }, [panels, selectPanel, trackEntryClick]);
     const copyVersion = (version) => () => {
         void writeClipboard(version).then((ok) => {
             if (ok)
@@ -190,17 +199,10 @@ export function SidebarRoot({ collapsed, width, drawer, animating, startSession,
                                                 ? _jsx(IconNewChatOutlineMedium, { size: 14 })
                                                 : _jsx(IconNewChatOutlineRegular, { size: windowsTitlebar ? 16 : 18 }), wide && _jsx("span", { className: clsx(css.newSessionLabel, css.wide), children: t('session.new') })] }) }), wide && newShortcut !== undefined && newShortcut.keys.length > 0 && _jsx("span", { className: css.newSessionShortcut, "aria-hidden": "true", children: _jsx(ShortcutKeys, { keys: newShortcut.keys }) })] }) })),
                 }) })), _jsxs("div", { className: css.scrollRegion, children: [_jsxs("div", { ref: scrollHandoff.bindViewportRef, className: css.scrollArea, "data-sidebar-scrollport": wide ? '' : undefined, children: [panels.length > 0 && (_jsxs("nav", { className: css.panelList, "aria-label": t('panels.label'), children: [panels.filter(({ id }) => id === FIXED_PANEL_ID || !hasEntryActions || !unpinned.includes(id)).map(({ id, label }) => (_jsx(PanelRow, { id: id, label: label, wide: wide, unpinLabel: t('panels.unpin', { name: label }), unpinTooltip: t('panels.unpinTooltip'), canUnpin: hasEntryActions && id !== FIXED_PANEL_ID, setPinned: setPinned, usePanelInfo: usePanelInfo, selectPanel: selectPanel, trackEntryClick: trackEntryClick, renderFactorySlot: renderFactorySlot }, id))), hasEntryActions && (_jsx(PanelMoreMenu, { wide: wide, label: t('panels.more'), entries: panels.filter(({ id }) => id !== FIXED_PANEL_ID)
-                                            .map(({ id, label }) => ({ id, label, pinned: !unpinned.includes(id), active: id === activePanelId })), onOpen: (id) => {
-                                            const entry = officialEntry(id);
-                                            if (entry !== undefined)
-                                                trackEntryClick({ menu_name: entry, position: 'sidebar_more' });
-                                            const panel = panels.find(candidate => candidate.id === id);
-                                            if (panel !== undefined)
-                                                selectPanel(panel.id);
-                                        }, onPinnedChange: setPinned, trackEntryClick: trackEntryClick, renderSlot: renderSlot }))] })), _jsx("div", { className: css.regionArea, children: renderSlot('sidebar.workspaces', {
+                                            .map(({ id, label }) => ({ id, label, pinned: !unpinned.includes(id), active: id === activePanelId })), onOpen: openPanel, onPinnedChange: setPinned, trackEntryClick: trackEntryClick, renderSlot: renderSlot }))] })), _jsx("div", { className: css.regionArea, children: renderSlot('sidebar.workspaces', {
                                     wide,
                                     expandSidebar: () => { if (collapsed)
                                         toggleSidebar(); },
-                                }, { hookContext: sectionHookContext }) })] }), _jsx("span", { className: css.scrollFade, "aria-hidden": "true" })] }), copiedToast !== null && (_jsx(Toast, { tone: "success", text: t('version.copied'), onDone: () => { setCopiedToast(null); } }, copiedToast)), _jsxs("div", { className: css.footArea, children: [_jsx("div", { className: css.footerActions, children: renderSlot('sidebar.footer.action', { wide }) }), _jsx("div", { className: css.settingsArea, children: renderSlot('sidebar.settings', { wide }) })] })] }));
+                                }, { hookContext: sectionHookContext }) })] }), _jsx("span", { className: css.scrollFade, "aria-hidden": "true" })] }), copiedToast !== null && (_jsx(Toast, { tone: "success", text: t('version.copied'), onDone: clearCopiedToast }, copiedToast)), _jsxs("div", { className: css.footArea, children: [_jsx("div", { className: css.footerActions, children: renderSlot('sidebar.footer.action', { wide }) }), _jsx("div", { className: css.settingsArea, children: renderSlot('sidebar.settings', { wide }) })] })] }));
 }
 //# sourceMappingURL=SidebarRoot.js.map

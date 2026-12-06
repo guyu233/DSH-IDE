@@ -10,6 +10,8 @@ export declare const zh: {
     readonly 'section.environment': "环境";
     readonly 'project.label': "工作目录";
     readonly 'project.actions': "工作目录操作";
+    readonly 'island.separator': "，";
+    readonly 'island.part': "{title} {count}";
 };
 /** Every key of the `sessionPanel` namespace. */
 export type SessionPanelKey = keyof typeof zh;
@@ -24,6 +26,8 @@ export declare const ja: {
     'section.environment': string;
     'project.label': string;
     'project.actions': string;
+    'island.separator': string;
+    'island.part': string;
 };
 /** Spanish dictionary. */
 export declare const es: {
@@ -34,6 +38,8 @@ export declare const es: {
     'section.environment': string;
     'project.label': string;
     'project.actions': string;
+    'island.separator': string;
+    'island.part': string;
 };
 /** French dictionary. */
 export declare const fr: {
@@ -44,6 +50,8 @@ export declare const fr: {
     'section.environment': string;
     'project.label': string;
     'project.actions': string;
+    'island.separator': string;
+    'island.part': string;
 };
 /** German dictionary. */
 export declare const de: {
@@ -54,6 +62,8 @@ export declare const de: {
     'section.environment': string;
     'project.label': string;
     'project.actions': string;
+    'island.separator': string;
+    'island.part': string;
 };
 /** Russian dictionary. */
 export declare const ru: {
@@ -64,6 +74,8 @@ export declare const ru: {
     'section.environment': string;
     'project.label': string;
     'project.actions': string;
+    'island.separator': string;
+    'island.part': string;
 };
 /** Brazilian Portuguese dictionary. */
 export declare const pt: {
@@ -74,5 +86,7 @@ export declare const pt: {
     'section.environment': string;
     'project.label': string;
     'project.actions': string;
+    'island.separator': string;
+    'island.part': string;
 };
 //# sourceMappingURL=locales.d.ts.map

@@ -106,6 +106,38 @@ suite('Splitview', () => {
 		assert.strictEqual(container.firstElementChild!.firstElementChild!.childElementCount, 0, 'split view should be empty');
 	});
 
+	for (const capturesPointer of [true, false]) {
+		test(capturesPointer ? 'keeps the views enabled when the sash captures the pointer' : 'restores the views when an uncaptured drag is cancelled', () => {
+			document.body.appendChild(container);
+			store.add(toDisposable(() => container.remove()));
+			const splitview = store.add(new SplitView(container, { orientation: Orientation.HORIZONTAL }));
+			splitview.addView(store.add(new TestView(20, 200)), 100);
+			splitview.addView(store.add(new TestView(20, 200)), 100);
+			splitview.layout(200);
+
+			const sash = container.querySelector<HTMLElement>('.monaco-sash')!;
+			const views = [...container.querySelectorAll<HTMLElement>('.split-view-view')];
+			let captured = false;
+			sash.setPointerCapture = () => { captured = capturesPointer; };
+			sash.hasPointerCapture = () => captured;
+			sash.releasePointerCapture = () => { captured = false; };
+			const event = (type: string, clientX: number) => new PointerEvent(type, {
+				pointerId: 2, pointerType: 'mouse', isPrimary: true, button: 0,
+				buttons: type === 'pointerup' || type === 'pointercancel' ? 0 : 1,
+				clientX, bubbles: true, cancelable: true,
+			});
+
+			sash.dispatchEvent(event('pointerdown', 100));
+			assert.deepStrictEqual(views.map(view => view.style.pointerEvents), capturesPointer ? ['', ''] : ['none', 'none']);
+			sash.dispatchEvent(event('pointermove', 120));
+			assert.strictEqual(splitview.getViewSize(0), 120);
+			sash.dispatchEvent(event(capturesPointer ? 'pointerup' : 'pointercancel', 120));
+			assert.deepStrictEqual(views.map(view => view.style.pointerEvents), ['', '']);
+			assert.strictEqual(captured, false);
+			assert.ok(!sash.classList.contains('active'));
+		});
+	}
+
 	test('has views and sashes as children', () => {
 		const view1 = store.add(new TestView(20, 20));
 		const view2 = store.add(new TestView(20, 20));

@@ -1,5 +1,6 @@
 import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
 /** Shared Web renderer for Client menu contributions. */
+import { useCallback } from 'react';
 import { Menu, Toast } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { isContextMenuTrigger } from "./external-trigger.js";
 /**
@@ -27,6 +28,7 @@ export function menuEntries(actions, catalog, renderSlot) {
 export function MenuOverlay({ useStore, actions, renderSlot, close, select, returnFocus, useCatalog, t }) {
     const catalog = useCatalog(value => value);
     const { target, point, items, notice, occurrence, closing, replacing } = useStore(s => s);
-    return _jsxs(_Fragment, { children: [_jsx(Menu, { open: target !== null, anchor: null, portal: true, autoFocus: true, contextual: true, returnFocus: returnFocus, submenuBackLabel: t('back'), isExternalTrigger: isContextMenuTrigger, exiting: closing ? replacing ? 'replace' : 'dismiss' : undefined, anchorPoint: point, items: menuEntries(items.filter(item => !item.afterContent), catalog, renderSlot), footer: menuEntries(items.filter(item => item.afterContent), catalog, renderSlot), onClose: close, onSelect: select, children: target !== null && renderSlot('contextMenu.content', { target, dismiss: close }, { entryKey: target.kind }) }, occurrence), notice !== null && _jsx(Toast, { text: notice.text, ...notice.action === undefined ? {} : { actions: [notice.action] }, ...notice.success ? { tone: 'success' } : {}, onDone: () => { actions.notify(null); } }, notice.id)] });
+    const dismissNotice = useCallback(() => { actions.notify(null); }, [actions]);
+    return _jsxs(_Fragment, { children: [_jsx(Menu, { open: target !== null, anchor: null, portal: true, autoFocus: true, contextual: true, returnFocus: returnFocus, submenuBackLabel: t('back'), isExternalTrigger: isContextMenuTrigger, exiting: closing ? replacing ? 'replace' : 'dismiss' : undefined, anchorPoint: point, items: menuEntries(items.filter(item => !item.afterContent), catalog, renderSlot), footer: menuEntries(items.filter(item => item.afterContent), catalog, renderSlot), onClose: close, onSelect: select, children: target !== null && renderSlot('contextMenu.content', { target, dismiss: close }, { entryKey: target.kind }) }, occurrence), notice !== null && _jsx(Toast, { text: notice.text, ...notice.action === undefined ? {} : { actions: [notice.action] }, ...notice.success ? { tone: 'success' } : {}, onDone: dismissNotice }, notice.id)] });
 }
 //# sourceMappingURL=View.js.map

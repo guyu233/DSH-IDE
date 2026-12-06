@@ -1,5 +1,5 @@
 {
-	"generatedAt": "2026-12-03T16:15:00.000Z",
+	"generatedAt": "2026-12-06T03:34:24.932Z",
 	"method": "scripts/build-dsh-client.mjs",
 	"pipeline": [
 		"generate-typert",
@@ -10,7 +10,7 @@
 		"tsdown DSH_BUILD_FACE=client",
 		"compose-shell"
 	],
-	"missing": [],
+	"note": "Build cache only (.build/dsh-source). Runtime backend is DSH via Door. ui-layout ships src only.",
 	"packages": [
 		"compose-shell",
 		"config",
@@ -28,11 +28,15 @@
 		"ui-commands",
 		"ui-context-menu",
 		"ui-conversation",
+		"ui-directory-picker-browse",
+		"ui-directory-picker-native",
 		"ui-dockkit",
 		"ui-input-trigger",
-		"ui-layout",
 		"ui-message-feedback",
 		"ui-model-selection",
+		"ui-plugin-manager",
+		"ui-plugin-market",
+		"ui-plugin-recommendations",
 		"ui-primitives",
 		"ui-reference",
 		"ui-renderer",
@@ -41,7 +45,17 @@
 		"ui-session",
 		"ui-session-panel",
 		"ui-session-status",
+		"ui-settings",
+		"ui-settings-account",
+		"ui-settings-agent-loop",
+		"ui-settings-general",
+		"ui-settings-models",
+		"ui-settings-session-log",
+		"ui-settings-shell",
+		"ui-settings-subagent",
+		"ui-settings-web-search",
 		"ui-sidebar",
+		"ui-sidebar-terminal",
 		"ui-slots",
 		"ui-theme",
 		"ui-tool",
@@ -49,5 +63,7 @@
 		"ui-user-questions",
 		"ui-workspace",
 		"web"
-	]
+	],
+	"missing": [],
+	"dshSource": ".build/dsh-source"
 }

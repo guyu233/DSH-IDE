@@ -1,0 +1,48 @@
+# DSH product quality gate — required green for this fork (not upstream Code-OSS PR Gate).
+name: DSH Product
+
+on:
+  pull_request:
+    branches:
+      - main
+      - 'release/*'
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: dsh-product-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  dsh-quality:
+    name: DSH Quality
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build compose-shell
+        run: node scripts/build-compose-shell.mjs
+
+      - name: DSH quality gate
+        run: pnpm run dsh:quality

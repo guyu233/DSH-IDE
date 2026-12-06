@@ -231,7 +231,7 @@ suite('ChatResponseAccessibleView', () => {
 				value: [
 					{
 						kind: 'warning',
-						content: new MarkdownString('The model only supports 128 tools, 114 tools were not provided to the model. [Configure Tools](command:aiCustomization.openManagementEditor?%5B%22tools%22%5D)', { isTrusted: { enabledCommands: ['aiCustomization.openManagementEditor'] } }),
+						content: new MarkdownString('The model only supports 128 tools, 114 tools were not provided to the model. [Configure Tools](command:workbench.action.openSettings?%5B%22chat%22%5D)', { isTrusted: { enabledCommands: ['workbench.action.openSettings'] } }),
 						keepVisibleWhenCollapsed: true,
 					},
 					{ kind: 'markdownContent', content: new MarkdownString('Final answer') },

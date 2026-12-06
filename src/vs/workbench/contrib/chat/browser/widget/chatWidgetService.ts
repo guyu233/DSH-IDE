@@ -13,8 +13,7 @@ import { type PreferredGroup } from '../../../../services/editor/common/editorSe
 import { IViewsService } from '../../../../services/views/common/viewsService.js';
 import { IChatService } from '../../common/chatService/chatService.js';
 import { ChatAgentLocation } from '../../common/constants.js';
-import { ChatViewPaneTarget, IChatWidget, IChatWidgetService, isIChatViewViewContext } from '../chat.js';
-import { IChatEditorOptions } from '../widgetHosts/editor/chatEditor.js';
+import { ChatViewPaneTarget, IChatEditorOptions, IChatWidget, IChatWidgetService, isIChatViewViewContext } from '../chat.js';
 import { revealDshProductChat } from '../../../dsh/browser/hosts/dshChatHost.js';
 import { IDshSurfaceService } from '../../../../services/dshSurface/common/dshSurface.js';
 
@@ -78,7 +77,7 @@ export class ChatWidgetService extends Disposable implements IChatWidgetService 
 			return last;
 		}
 
-		// Product sidebar is DshChatViewPane — no IChatWidget.
+		// DOOR: product Conversation is DshChatViewPane — no stock IChatWidget.
 		await revealDshProductChat(this.viewsService, this.dshSurfaceService, !preserveFocus);
 		return undefined;
 	}
@@ -96,14 +95,15 @@ export class ChatWidgetService extends Disposable implements IChatWidgetService 
 	}
 
 	/**
-	 * Reveal the session if already open, otherwise open it.
+	 * Product door only: opens `DshChatViewPane` via {@link revealDshProductChat}.
+	 * Does not host a stock chat editor or return an `IChatWidget` for the sidebar.
 	 */
 	openSession(sessionResource: URI, target?: typeof ChatViewPaneTarget, options?: IChatEditorOptions): Promise<IChatWidget | undefined>;
 	openSession(sessionResource: URI, target?: PreferredGroup, options?: IChatEditorOptions): Promise<IChatWidget | undefined>;
 	async openSession(sessionResource: URI, _target?: typeof ChatViewPaneTarget | PreferredGroup, options?: IChatEditorOptions): Promise<IChatWidget | undefined> {
 		const t0 = Date.now();
 		await revealDshProductChat(this.viewsService, this.dshSurfaceService, !options?.preserveFocus);
-		this.logService.trace(`[ChatWidgetService] openSession done total=${Date.now() - t0}ms uri=${sessionResource.toString()} path=dsh-view`);
+		this.logService.trace(`[ChatWidgetService] openSession done total=${Date.now() - t0}ms uri=${sessionResource.toString()} path=dsh-door`);
 		return undefined;
 	}
 
