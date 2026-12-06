@@ -497,10 +497,6 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
 		return !whenExpr || this._contextKeyService.contextMatchesRules(whenExpr);
 	}
 
-		}
-		return undefined;
-	}
-
 	private _evaluateAvailability(): void {
 		const newlyEnabledChatSessionTypes = new Set<string>();
 		const newlyDisabledChatSessionTypes = new Set<string>();

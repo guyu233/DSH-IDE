@@ -13,7 +13,6 @@ import {
 	isDshRemoteMuxUrl,
 	resolveDshConnectionConfig,
 } from '../../common/dshConnectionRecovery.js';
-import { DSH_DOOR } from '../../common/dshProtocol.js';
 
 suite('DSH connection recovery policy', () => {
 
@@ -67,10 +66,10 @@ suite('DSH connection recovery policy', () => {
 		assert.strictEqual(dshConnectionBackoffDelay(3, DSH_CONNECTION_RECOVERY_DEFAULTS, () => 0.5), 1_500);
 	});
 
-	test('recognizes the official mux path and the IDE door alias only', () => {
+	test('recognizes the official Host mux path only', () => {
 		assert.strictEqual(isDshRemoteMuxUrl(DSH_REMOTE_STREAM_MUX_PATH), true);
 		assert.strictEqual(isDshRemoteMuxUrl(`ws://127.0.0.1:1234${DSH_REMOTE_STREAM_MUX_PATH}`), true);
-		assert.strictEqual(isDshRemoteMuxUrl(DSH_DOOR.ws), true);
+		assert.strictEqual(isDshRemoteMuxUrl('/dsh-ide/ws'), false);
 		assert.strictEqual(isDshRemoteMuxUrl('/dsh-market/status'), false);
 		assert.strictEqual(isDshRemoteMuxUrl('ws://127.0.0.1:1234/sidebar/ws/sidechat'), false);
 	});

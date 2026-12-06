@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { DSH_REMOTE_STREAM_MUX_PATH } from '../../../../platform/dsh/common/dshConnectionRecovery.js';
-import { DSH_DOOR, type IDshRouteTable } from '../../../../platform/dsh/common/dshProtocol.js';
+import type { IDshRouteTable } from '../../../../platform/dsh/common/dshProtocol.js';
 export function rewriteDshFetchTarget(input: RequestInfo | URL, dshOrigin: string, routes?: IDshRouteTable): string | undefined {
 	let raw: string | undefined;
 	if (typeof input === 'string') {
@@ -116,7 +116,7 @@ export function rewriteDshWebSocketTarget(input: string | URL, dshOrigin: string
 }
 
 function isDshWebSocketPath(path: string, routes?: IDshRouteTable): boolean {
-	if (path === DSH_DOOR.ws || path === DSH_REMOTE_STREAM_MUX_PATH || path.startsWith('/sidebar/ws/')) {
+	if (path === DSH_REMOTE_STREAM_MUX_PATH || path.startsWith('/sidebar/ws/')) {
 		return true;
 	}
 	if (routes !== undefined && routes.upgrades.some(route => normalizeRoutePath(route.path) === path)) {
@@ -138,43 +138,24 @@ function extractWorkbenchPath(raw: string): string | undefined {
 }
 
 /**
- * DSH plugins are not all under `/api`: some use package-root routes such as
- * `dsh-market/...`, `timeline/...`, `open-in-app/...` and `dsh-context/...`.
- * The Host route table is authoritative when published; otherwise match these
- * known DSH request prefixes.
+ * Host route table is the only truth. No hardcoded prefix fallback — missing
+ * routes means fail closed until Origin boot publishes the table.
  */
-const DSH_FETCH_PREFIXES = [
-	'api',
-	'sidebar/api',
-	'plugins',
-	'assets',
-	'dsh-market',
-	'dsh-context',
-	'dsh-free-search-settings',
-	'timeline',
-	'open-in-app',
-	'michengai',
-	'dsh-session-log-export',
-	'dsh-builtin-browser',
-];
-
 function isDshRequestPath(raw: string, routes?: IDshRouteTable): boolean {
 	if (/^(?:data:|blob:|https?:|vscode-file:|file:)/i.test(raw)) {
 		return false;
 	}
-	const path = `/${raw.replace(/^\.\//, '').replace(/^\//, '')}`;
-	if (routes !== undefined) {
-		if (routes.exact.some(route => normalizeRoutePath(route.path) === path)) {
-			return true;
-		}
-		if (routes.prefixes.some(route => {
-			const prefix = normalizeRoutePath(route.path);
-			return path === prefix || path.startsWith(`${prefix}/`);
-		})) {
-			return true;
-		}
+	if (routes === undefined) {
+		return false;
 	}
-	return DSH_FETCH_PREFIXES.some(prefix => path === `/${prefix}` || path.startsWith(`/${prefix}/`));
+	const path = `/${raw.replace(/^\.\//, '').replace(/^\//, '')}`;
+	if (routes.exact.some(route => normalizeRoutePath(route.path) === path)) {
+		return true;
+	}
+	return routes.prefixes.some(route => {
+		const prefix = normalizeRoutePath(route.path);
+		return path === prefix || path.startsWith(`${prefix}/`);
+	});
 }
 
 function normalizeRoutePath(path: string): string {

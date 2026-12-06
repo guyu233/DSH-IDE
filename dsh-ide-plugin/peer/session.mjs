@@ -1,0 +1,314 @@
+/**
+ * EditorPeer control surface (Scheme D).
+ *
+ * Product routes: hello / render / routes / apps / launch / inbox / result.
+ * Data plane (api / assets / mux / plugin web) goes Origin → Host directly with
+ * editor credential — no `/dsh-ide/web` dual-forward, no 11-route Door reverse proxy.
+ */
+import {
+	MAX_FORWARDED_BODY_BYTES,
+	readBoundedBodyFromRequest,
+} from './body.mjs'
+import { authorizationHeader, presentedCredential } from './credential.mjs'
+import { trace } from '../shared/trace.mjs'
+import { sendJson, writeFetchResponse } from './http.mjs'
+import { createOpenRouteHandlers } from './open-routes.mjs'
+import { SESSION_PATHS, isSessionPath } from './paths.mjs'
+import { unwrapWebServer } from './when-port.mjs'
+
+function pickHeaders(req, names) {
+	const headers = new Headers()
+	for (const name of names) {
+		const value = req.headers?.[name]
+		if (typeof value === 'string') headers.set(name, value)
+	}
+	return headers
+}
+
+/**
+ * @param {{
+ *   appDir: string | null,
+ *   autoLaunch: boolean,
+ *   getState: () => object,
+ *   start: (reason: string, options?: object) => Promise<object>,
+ *   webServer: object,
+ *   credentialMatches: (value: string | undefined) => boolean,
+ *   getCredential: () => string | undefined,
+ *   ensurePeer: () => object,
+ *   inbox: { take: Function, complete: Function },
+ * }} options
+ */
+export function createSession(options) {
+	const {
+		appDir,
+		autoLaunch,
+		getState,
+		start,
+		webServer,
+		credentialMatches,
+		getCredential,
+		inbox,
+	} = options
+	const disposables = []
+
+	function peer() {
+		return options.ensurePeer()
+	}
+
+	function rawWebServer() {
+		return unwrapWebServer(webServer)
+	}
+
+	function routeEntries(map) {
+		if (!(map instanceof Map)) return []
+		const entries = []
+		for (const [path, route] of map) {
+			if (isSessionPath(path)) continue
+			entries.push({
+				path,
+				kind: route?.kind === 'prefix' ? 'prefix' : 'exact',
+				resource: route !== null && typeof route === 'object' && 'resource' in route,
+			})
+		}
+		return entries
+	}
+
+	function routeSnapshot() {
+		const raw = rawWebServer()
+		const upgrades = []
+		if (raw.upgrades instanceof Map) {
+			for (const path of raw.upgrades.keys()) {
+				if (!isSessionPath(path)) upgrades.push({ path })
+			}
+		}
+		return {
+			version: 1,
+			exact: routeEntries(raw.exact),
+			prefixes: routeEntries(raw.prefixes),
+			upgrades,
+			fallback: raw.fallback !== undefined,
+		}
+	}
+
+	function admits(req) {
+		return credentialMatches(presentedCredential(req))
+	}
+
+	/**
+	 * L1 catalog (page owner cookie) and IDE editor credential share launch.
+	 */
+	function admitsLaunch(req, peerScope) {
+		return admits(req) || peerScope?.principal?.kind === 'owner' || peerScope?.principal?.kind === 'editor'
+	}
+
+	async function serveRender(req, res) {
+		let scope
+		const credential = getCredential()
+		try {
+			scope = peer()
+		} catch (error) {
+			trace(`session peer unavailable: ${error}`)
+			sendJson(res, 503, { ok: false, error: 'peer not ready' })
+			return
+		}
+		if (!scope || typeof credential !== 'string') {
+			sendJson(res, 503, { ok: false, error: 'peer not ready' })
+			return
+		}
+		const headers = pickHeaders(req, ['if-none-match', 'if-modified-since', 'accept'])
+		headers.set('authorization', authorizationHeader(credential))
+		try {
+			const response = await webServer.readResource(new Request('http://127.0.0.1/', { method: req.method ?? 'GET', headers }), scope)
+			if (response.status === 200 || response.status === 304) {
+				writeFetchResponse(res, response)
+				return
+			}
+			sendJson(res, response.status || 500, {
+				ok: false,
+				error: `host index unavailable (${response.status})`,
+			})
+		} catch (error) {
+			trace(`session render resource failed: ${error}`)
+			sendJson(res, 500, { ok: false, error: String(error?.message ?? error) })
+		}
+	}
+
+	function catchAsync(label, res, work) {
+		Promise.resolve(work()).catch((error) => {
+			trace(`session ${label} crash: ${error}`)
+			if (!res.headersSent) sendJson(res, 500, { ok: false, error: String(error?.message ?? error) })
+			else res.destroy()
+		})
+	}
+
+	function register() {
+		const add = (route) => disposables.push(webServer.register(route))
+
+		add({
+			kind: 'exact',
+			path: SESSION_PATHS.hello,
+			auth: 'required',
+			handler: (req, res, peerScope) => {
+				if (!admitsLaunch(req, peerScope)) {
+					sendJson(res, 401, { ok: false, error: 'unauthorized' })
+					return
+				}
+				const launch = getState()
+				sendJson(res, 200, {
+					ok: true,
+					version: 2,
+					appDir: launch.appDir ?? appDir ?? null,
+					autoLaunch,
+					state: {
+						phase: launch.phase,
+						at: launch.at ?? null,
+						reason: launch.reason ?? null,
+						pid: launch.pid ?? null,
+						error: launch.error ?? null,
+						installOk: launch.installOk === true,
+					},
+					port: webServer.port ?? null,
+					renderPath: SESSION_PATHS.render,
+					apiBase: '/api',
+					wsPath: '/api/remote.mux',
+				})
+			},
+		})
+
+		add({
+			kind: 'exact',
+			path: SESSION_PATHS.render,
+			auth: 'required',
+			handler: (req, res, peerScope) => {
+				if (!admitsLaunch(req, peerScope)) {
+					sendJson(res, 401, { ok: false, error: 'unauthorized' })
+					return
+				}
+				catchAsync('render', res, () => serveRender(req, res))
+			},
+		})
+
+		add({
+			kind: 'exact',
+			path: SESSION_PATHS.routes,
+			auth: 'required',
+			handler: (req, res, peerScope) => {
+				if (!admitsLaunch(req, peerScope)) {
+					sendJson(res, 401, { ok: false, error: 'unauthorized' })
+					return
+				}
+				sendJson(res, 200, { ok: true, ...routeSnapshot() })
+			},
+		})
+
+		const openRoutes = createOpenRouteHandlers({ admitsLaunch, start })
+		add({
+			kind: 'exact',
+			path: SESSION_PATHS.apps,
+			auth: 'required',
+			handler: openRoutes.handleApps,
+		})
+		add({
+			kind: 'exact',
+			path: SESSION_PATHS.launch,
+			auth: 'required',
+			handler: openRoutes.handleLaunch,
+		})
+
+		add({
+			kind: 'exact',
+			path: SESSION_PATHS.inbox,
+			auth: 'required',
+			handler: (req, res, peerScope) => {
+				if (!admitsLaunch(req, peerScope)) {
+					sendJson(res, 401, { ok: false, error: 'unauthorized' })
+					return
+				}
+				if ((req.method ?? 'GET') !== 'GET') {
+					sendJson(res, 405, { ok: false, error: 'method not allowed' })
+					return
+				}
+				if (!inbox) {
+					throw new Error('dsh-ide session: inbox required (agent/peer assembly bug)')
+				}
+				let timeoutMs = 25_000
+				try {
+					const url = new URL(req.url ?? '', 'http://127.0.0.1')
+					const raw = url.searchParams.get('timeoutMs')
+					if (raw !== null) {
+						const parsed = Number(raw)
+						if (Number.isFinite(parsed) && parsed >= 1_000 && parsed <= 55_000) {
+							timeoutMs = parsed
+						}
+					}
+				} catch {
+					/* keep default */
+				}
+				catchAsync('inbox', res, async () => {
+					const job = await inbox.take(timeoutMs)
+					if (job === null) {
+						sendJson(res, 200, { ok: true, job: null })
+						return
+					}
+					sendJson(res, 200, {
+						ok: true,
+						job: {
+							id: job.id,
+							capability: job.capability,
+							args: job.args,
+						},
+					})
+				})
+			},
+		})
+
+		add({
+			kind: 'exact',
+			path: SESSION_PATHS.result,
+			auth: 'required',
+			handler: (req, res, peerScope) => {
+				if (!admitsLaunch(req, peerScope)) {
+					sendJson(res, 401, { ok: false, error: 'unauthorized' })
+					return
+				}
+				if ((req.method ?? 'GET') !== 'POST') {
+					sendJson(res, 405, { ok: false, error: 'method not allowed' })
+					return
+				}
+				if (!inbox) {
+					throw new Error('dsh-ide session: inbox required (agent/peer assembly bug)')
+				}
+				catchAsync('result', res, async () => {
+					const raw = await readBoundedBodyFromRequest(req, MAX_FORWARDED_BODY_BYTES)
+					if (raw === null) {
+						sendJson(res, 413, { ok: false, error: 'request body is too large' })
+						return
+					}
+					let body
+					try {
+						body = JSON.parse(raw.toString('utf8') || '{}')
+					} catch {
+						sendJson(res, 400, { ok: false, error: 'invalid JSON' })
+						return
+					}
+					const outcome = inbox.complete(body)
+					sendJson(res, outcome.ok ? 200 : 404, outcome)
+				})
+			},
+		})
+
+		trace(`editor session control routes registered (${disposables.length})`)
+	}
+
+	function dispose() {
+		for (const disposable of disposables.splice(0)) {
+			try {
+				disposable()
+			} catch (error) {
+				trace(`session dispose failed: ${error}`)
+			}
+		}
+	}
+
+	return { register, dispose }
+}

@@ -1,26 +1,45 @@
 #!/usr/bin/env node
 /**
- * Focusing a live IDE must skip heavy materialize and use Cursor-shaped CLI handoff.
+ * γ runtime: CLI handoff, stamp gate, no hot-path papers.
  */
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const launch = readFileSync(join(root, 'lib/launch.mjs'), 'utf8')
+const launch = readFileSync(join(root, 'launch/launch.mjs'), 'utf8')
+const controller = readFileSync(join(root, 'launch/controller.mjs'), 'utf8')
+const fsBorrow = readFileSync(join(root, 'launch/borrow/fs.mjs'), 'utf8')
+const scrub = readFileSync(join(root, 'launch/scrub-env.mjs'), 'utf8')
+const materialize = readFileSync(join(root, 'launch/borrow/materialize.mjs'), 'utf8')
 
-assert.match(launch, /skipMaterialize\s*=\s*false/)
-assert.match(launch, /skipMaterialize:\s*decision\s*!==\s*'cold'/)
+assert.equal(existsSync(join(root, 'launch/fix-out.mjs')), false)
+assert.equal(existsSync(join(root, 'launch/focus-window.mjs')), false)
+assert.equal(existsSync(join(root, 'launch/open-path.mjs')), false)
+assert.ok(existsSync(join(root, 'launch/install-prepare.mjs')))
+
 assert.match(launch, /resolveLiveIdePid/)
 assert.match(launch, /readCodeLockPid/)
-assert.match(launch, /launchViaCli/)
 assert.match(launch, /ELECTRON_RUN_AS_NODE/)
-assert.match(launch, /out[/\\]cli\.js|out', 'cli\.js/)
-assert.match(launch, /materializeBorrow/)
-assert.doesNotMatch(launch, /lib\/runtime\.mjs/)
-assert.doesNotMatch(launch, /borrowBinaries/)
-assert.match(launch, /earlyExit/)
-assert.match(launch, /adopted/)
-assert.match(launch, /decision === 'focus'/)
-console.log('OK launch reuse: code.lock primary + CLI focus (Cursor-shaped)')
+assert.doesNotMatch(launch, /materializeBorrow|skipMaterialize|ensureElectronRuntime|ensureVSCodeApp/)
+assert.doesNotMatch(launch, /launchGui|waitForCodeLockPid|DEFAULT_LAUNCH_WATCH_MS|focusPid\s*:|STDOUT_LOG|cdpPort = 9229/)
+assert.match(launch, /code\.lock missing/)
+assert.match(launch, /requires a valid ready stamp/)
+
+assert.doesNotMatch(controller, /ideFolders|rememberIdeFolders|startInFlight|setTimeout|1500/)
+assert.match(controller, /onPeerReady/)
+assert.match(controller, /assertReadyStamp/)
+assert.match(controller, /\binstall\b/)
+assert.match(controller, /if \(installInFlight\)/)
+assert.match(controller, /stamp:\s*ready\.stamp/)
+
+assert.doesNotMatch(scrub, /localScrubbedParentEnv/)
+assert.match(scrub, /dsh-subprocess.*scrubbedParentEnv|scrubbedParentEnv missing/)
+
+assert.doesNotMatch(fsBorrow, /copyFileSync\(src, dst\)|cpSync\(target/)
+assert.match(fsBorrow, /hardlink failed|junction failed/)
+
+assert.doesNotMatch(materialize, /pathExistsOrAsarVirtual|asar virtual/i)
+
+console.log('OK γ launch reuse: stamp-only CLI + no L2 papers')

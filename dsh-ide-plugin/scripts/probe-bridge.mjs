@@ -1,36 +1,50 @@
 #!/usr/bin/env node
 /**
- * Probes the dsh-ide door.
+ * Probes the EditorPeer session chain (Scheme D).
  *
  * Usage: node scripts/probe-bridge.mjs
  *
- * Reads `~/.dsh/dsh-ide-endpoint.json`, then checks:
+ * Reads ticketless endpoint + credential file, then checks:
  * hello → render → one unary RPC → WebSocket upgrade (101 expectation).
- * No port guessing, no ticket guessing. Ticket never logged in full.
+ * Credential never logged in full.
  */
 
 import { randomBytes } from 'node:crypto'
 import { request as httpRequest } from 'node:http'
-import { ENDPOINT_FILE, readEndpoint as loadEndpoint } from '../lib/endpoint.mjs'
+import {
+	CREDENTIAL_FILE,
+	ENDPOINT_FILE,
+	readCredential as loadCredential,
+	readEndpoint as loadEndpoint,
+} from '../peer/endpoint.mjs'
 
 function fail(message) {
 	console.error(`FAIL ${message}`)
 	process.exitCode = 1
 }
 
-function readEndpoint() {
+function readDiscovery() {
 	const endpoint = loadEndpoint()
+	const cred = loadCredential()
 	if (!endpoint) {
 		fail(`no endpoint file at ${ENDPOINT_FILE}`)
 		return null
 	}
-	return endpoint
+	if (endpoint.version !== 2 || endpoint.ticket !== undefined) {
+		fail('product endpoint must be version 2 without ticket')
+		return null
+	}
+	if (!cred?.credential) {
+		fail(`no editor credential at ${CREDENTIAL_FILE}`)
+		return null
+	}
+	return { endpoint, credential: cred.credential }
 }
 
-function probeWebSocket(endpoint) {
+function probeWebSocket(endpoint, credential) {
 	return new Promise((resolve) => {
 		const host = endpoint.host ?? '127.0.0.1'
-		const path = endpoint.wsPath ?? '/dsh-ide/ws'
+		const path = endpoint.wsPath ?? '/api/remote.mux'
 		const req = httpRequest({
 			host,
 			port: endpoint.port,
@@ -41,7 +55,7 @@ function probeWebSocket(endpoint) {
 				upgrade: 'websocket',
 				'sec-websocket-version': '13',
 				'sec-websocket-key': randomBytes(16).toString('base64'),
-				authorization: `DshIde ${endpoint.ticket}`,
+				authorization: `DshEditor ${credential}`,
 				origin: `http://${host}:${endpoint.port}`,
 			},
 		})
@@ -68,15 +82,16 @@ function probeWebSocket(endpoint) {
 }
 
 async function main() {
-	const endpoint = readEndpoint()
-	if (!endpoint) return
+	const discovery = readDiscovery()
+	if (!discovery) return
+	const { endpoint, credential } = discovery
 
-	if (typeof endpoint.port !== 'number' || !endpoint.ticket) {
-		return fail('endpoint missing port or ticket')
+	if (typeof endpoint.port !== 'number') {
+		return fail('endpoint missing port')
 	}
 
 	const base = `http://${endpoint.host ?? '127.0.0.1'}:${endpoint.port}`
-	const auth = { authorization: `DshIde ${endpoint.ticket}` }
+	const auth = { authorization: `DshEditor ${credential}` }
 
 	// 1. hello
 	let hello
@@ -87,9 +102,9 @@ async function main() {
 	} catch (error) {
 		return fail(`hello unreachable: ${error}`)
 	}
-	if (!hello.ok) return fail('hello rejected the ticket')
+	if (!hello.ok) return fail('hello rejected the editor credential')
 
-	// 2. render (the page the IDE will show)
+	// 2. render
 	let html = ''
 	try {
 		const res = await fetch(`${base}${hello.renderPath}`, { headers: auth })
@@ -100,8 +115,8 @@ async function main() {
 	}
 	if (!html.includes('<script')) return fail('render returned no script tags')
 
-	// 3. one unary RPC
-	const rpcUrl = `${base}${hello.apiBase}/session/list`
+	// 3. one unary RPC (Host-native /api)
+	const rpcUrl = `${base}${hello.apiBase ?? '/api'}/session/list`
 	const envelope = {
 		type: 'client-request',
 		rpcId: crypto.randomUUID(),
@@ -131,14 +146,14 @@ async function main() {
 	}
 	console.log(`rpc: sessions=${parsed.result.value.items.length}`)
 
-	// 4. WebSocket upgrade through the door (Authorization only — no query ticket)
-	const ws = await probeWebSocket(endpoint)
+	// 4. WebSocket upgrade direct to Host mux
+	const ws = await probeWebSocket(endpoint, credential)
 	console.log(`ws: ${ws.detail}`)
 	if (!ws.ok) {
 		return fail(`websocket upgrade failed: ${ws.detail}`)
 	}
 
-	console.log(`OK door chain: hello + render + rpc (${parsed.result.value.items.length} session(s)) + ws 101`)
+	console.log(`OK EditorPeer chain: hello + render + rpc (${parsed.result.value.items.length} session(s)) + ws 101`)
 }
 
 main()

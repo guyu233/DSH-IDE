@@ -64,12 +64,3 @@ export function clearDshThemeBridge(bridge?: IDshThemeBridge): void {
 		delete g[DSH_THEME_GLOBAL];
 	}
 }
-
-/** DOM fallback when the bridge is not yet installed (compose boot race). */
-export function readWorkbenchColorScheme(doc: Document = document): DshIdeColorScheme {
-	const workbench = doc.querySelector('.monaco-workbench');
-	if (workbench?.classList.contains('vs-dark') || workbench?.classList.contains('hc-black')) {
-		return 'dark';
-	}
-	return 'light';
-}

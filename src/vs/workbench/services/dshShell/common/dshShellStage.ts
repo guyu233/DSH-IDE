@@ -7,7 +7,7 @@
  * Boot / mount stages written to the native shell host as `data-dsh-shell-stage`.
  *
  * Order matches `mountDshNativeShell` + chrome reveal:
- * `surface → module-loader → bootstrap → shell → blocks`.
+ * `surface → module-loader → bootstrap → shell → blocks` (or `failed`).
  */
 
 export const DSH_SHELL_STAGE_ATTR = 'data-dsh-shell-stage';
@@ -21,6 +21,7 @@ export const DSH_SHELL_STAGES = [
 	'bootstrap',
 	'shell',
 	'blocks',
+	'failed',
 ] as const;
 
 export type DshShellStage = (typeof DSH_SHELL_STAGES)[number];

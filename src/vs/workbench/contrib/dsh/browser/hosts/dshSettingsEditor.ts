@@ -22,17 +22,20 @@ import { DSH_SETTINGS_EDITOR_ID } from './dshSettingsIds.js';
 import {
 	adoptSettingsPortal,
 	clearSettingsAdoptionMark,
+	DSH_SETTINGS_CLOSED_EVENT,
 	findSettingsModal,
+	installSettingsEditorHost,
 	isSettingsAdoptedIntoEditor,
 	requestCloseHostSettings,
 	requestOpenHostSettings,
 } from './dshSettingsHost.js';
 
 /**
- * PortalHost for DSH Settings ...the only workbench surface that *displays* settings.
+ * PortalHost for DSH Settings — the only workbench surface that *displays* settings.
  *
  * Runtime (ModuleLoader / Cordis / React) is owned by `IDshSurfaceService`.
- * This editor only opens the Host settings panel and adopts its document portal.
+ * This editor publishes `__DSH_IDE_SETTINGS_HOST__` so Host SettingsRoot portals
+ * the panel here directly (no body mount + adopt dance).
  */
 export class DshSettingsEditor extends EditorPane {
 
@@ -43,6 +46,7 @@ export class DshSettingsEditor extends EditorPane {
 	private placeholder: HTMLElement | undefined;
 	private readonly openLoop = this._register(new MutableDisposable());
 	private readonly portalWatch = this._register(new MutableDisposable());
+	private readonly hostInstall = this._register(new MutableDisposable());
 	private closingFromEditor = false;
 
 	constructor(
@@ -119,13 +123,13 @@ export class DshSettingsEditor extends EditorPane {
 
 		this.openLoop.clear();
 		this.portalWatch.clear();
+		this.hostInstall.value = { dispose: installSettingsEditorHost(host) };
 
 		const store = new DisposableStore();
 		this.openLoop.value = store;
 
 		store.add(this.dshSurfaceService.onDidChangeState(() => this.tryOpenAndAdopt()));
 		store.add(this.dshSurfaceService.onDidChangeBlocks(() => this.tryOpenAndAdopt()));
-		// No body MutationObserver / interval — surface block events own adoption.
 
 		this.tryOpenAndAdopt();
 	}
@@ -133,6 +137,7 @@ export class DshSettingsEditor extends EditorPane {
 	private stopHosting(closeHost: boolean): void {
 		this.openLoop.clear();
 		this.portalWatch.clear();
+		this.hostInstall.clear();
 		if (closeHost && findSettingsModal() && isSettingsAdoptedIntoEditor(this.dshSurfaceService)) {
 			this.closingFromEditor = true;
 			requestCloseHostSettings();
@@ -197,24 +202,26 @@ export class DshSettingsEditor extends EditorPane {
 		return true;
 	}
 
-	private watchAdoptedPortal(root: HTMLElement): void {
+	private watchAdoptedPortal(_root: HTMLElement): void {
 		this.portalWatch.clear();
 		const store = new DisposableStore();
 		this.portalWatch.value = store;
 
-		const closeIfGone = () => {
-			if (!root.isConnected || !findSettingsModal()) {
-				if (!this.closingFromEditor && this.group.activeEditor === this.input) {
-					void this.group.closeEditor(this.input!);
-				}
+		const closeEditor = () => {
+			if (!this.closingFromEditor && this.group.activeEditor === this.input) {
+				void this.group.closeEditor(this.input!);
 			}
 		};
 
-		// Observe the adopted portal only — not document.body.
-		const observer = new MutationObserver(closeIfGone);
-		observer.observe(root, { childList: true, subtree: true });
-		store.add({ dispose: () => observer.disconnect() });
-		store.add(this.dshSurfaceService.onDidChangeBlocks(closeIfGone));
+		// Host SettingsRoot publishes close — no MutationObserver discovery.
+		const onClosed = (): void => { closeEditor(); };
+		window.addEventListener(DSH_SETTINGS_CLOSED_EVENT, onClosed);
+		store.add({ dispose: () => window.removeEventListener(DSH_SETTINGS_CLOSED_EVENT, onClosed) });
+		store.add(this.dshSurfaceService.onDidChangeBlocks(() => {
+			if (!findSettingsModal()) {
+				closeEditor();
+			}
+		}));
 	}
 
 	private showPlaceholder(message: string): void {

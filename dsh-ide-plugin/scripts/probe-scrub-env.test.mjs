@@ -3,7 +3,7 @@
  * ideLaunchEnv must drop Electron identity markers and stamp DSH_PARENT_PID.
  */
 import assert from 'node:assert/strict'
-import { ideLaunchEnv } from '../lib/scrub-env.mjs'
+import { ideLaunchEnv } from '../launch/scrub-env.mjs'
 
 const scrubbed = () => ({
 	PATH: '/usr/bin',
@@ -11,6 +11,9 @@ const scrubbed = () => ({
 	ELECTRON_NO_ATTACH_CONSOLE: '1',
 	HOME: '/tmp',
 })
+
+const withCred = ideLaunchEnv(scrubbed, 4242, {}, { editorCredential: 'secret-editor' })
+assert.equal(withCred.DSH_EDITOR_CREDENTIAL, 'secret-editor')
 
 const env = ideLaunchEnv(scrubbed, 4242, {
 	DSH_IDE_BORROWED_NODE: 'C:\\DSH\\node.exe',

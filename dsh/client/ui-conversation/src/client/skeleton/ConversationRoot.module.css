@@ -589,6 +589,7 @@
 /* An embedded occurrence makes no room: its column already follows its frame's width. */
 .embeddedBody {
   overflow: hidden;
+  --dsh-chat-content-width-resolved: min(calc(100% - 32px), 880px);
   --dsh-chat-content-width: min(calc(100% - 32px), 880px);
   --dsh-composer-card-max-width: min(calc(100% - 16px), 912px);
   --dsh-composer-side-clearance: 8px;

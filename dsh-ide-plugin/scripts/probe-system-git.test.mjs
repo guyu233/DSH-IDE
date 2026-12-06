@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { PATH_ONLY, resolveSystemExecutable } from '../lib/borrow/index.mjs'
+import { PATH_ONLY, resolveSystemExecutable } from '../launch/borrow/index.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -26,11 +26,11 @@ if (!resolved) {
 assert.ok(existsSync(resolved), `resolved git exists: ${resolved}`)
 assert.match(resolved, /git(\.exe)?$/i)
 
-const shims = readFileSync(join(root, 'lib/borrow/shims.mjs'), 'utf8')
+const shims = readFileSync(join(root, 'launch/borrow/shims.mjs'), 'utf8')
 assert.match(shims, /git\.cmd/)
 assert.match(shims, /tools\.git/)
 
-const materialize = readFileSync(join(root, 'lib/borrow/materialize.mjs'), 'utf8')
+const materialize = readFileSync(join(root, 'launch/borrow/materialize.mjs'), 'utf8')
 assert.match(materialize, /systemCommand/)
 assert.match(materialize, /resolveSystemExecutable/)
 

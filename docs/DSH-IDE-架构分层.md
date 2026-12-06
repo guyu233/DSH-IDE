@@ -25,9 +25,23 @@
 | `dsh/client/` | L4 client 源码（in-tree） | 仓库根 `dsh/client/` | 从 **DSH** `packages/client` **抄入**（`scripts/sync-dsh-client.ps1`）。**DSH-IDE 没有 harness**——DSH（Host/Desktop/Mux）就是后端。构建缓存 `.build/dsh-source`（或 `DSH_SOURCE`）仅供 `build-dsh-client.mjs` 编译回填 `lib/`。Host combo URL 只作**模块清单**；本地 `lib/` 优先；ui-layout → compose-shell；会话 **直连** Mux | 在 `dsh/` 下再塞一份 DSH 源码树；从 asar/IDE 反拆猜包；整仓 web-frontend；ChatService 门面 |
 | `workbench/contrib/modernUI` | 上游 chrome | `…/contrib/modernUI/` + `floatingPanels.css` | 保持上游；DSH 只强制默认开启 | 塞进 `dsh*` |
 | `code/electron-main` | 接线 | `app.ts` 等 | 注册 `IDshMainService`、关掉 Agents 窗 | 业务实现 |
-| `dsh-ide-plugin/` | Host 门插件 | 仓库根 | Door / Bridge / launch / endpoint / **inbox+`ide.*` tools**；**`lib/borrow/` 统一从 Desktop 安装目录借用 Electron / rg / pty / Node·pnpm·Python / client asar 路径** | IDE 渲染逻辑；禁止在 IDE 侧再抄一份 discover/hardlink |
+| `dsh-ide-plugin/` | Host 插件包（**包内四层**） | 仓库根 | 见下表；`index.js` 只装配 | IDE 渲染 / ViewPane / CanvasHost；禁止在 IDE 侧再抄一份 borrow |
 
 **Runtime ≠ Part。** `IDshSurfaceService` 是窗口单例；AuxBar / Sidebar / Editor 只提供 DOM 宿主。
+
+### 1.1 `dsh-ide-plugin/` 包内分层（一事一房）
+
+层边界不可逾越；层内可增删实现。权威细节见 [`dsh-ide-plugin/README.md`](../dsh-ide-plugin/README.md)。
+
+| 层 | 路径 | 允许 | 禁止逾越 |
+|---|---|---|---|
+| L1 Catalog | `catalog/` | 菜单、`__DSH_IDE__`、locale；经 Door HTTP 请求打开 | 持票；borrow；注册 `ide.*`；import Launch |
+| L2 Launch | `launch/`（含 `borrow/`） | 安装期 borrow + ready-stamp；热路径 stamp-only CLI；scrub；杀树；open 决策 | 热路径 materialize；Mux/RPC；`tools.register` |
+| L3 Peer | `peer/` | Door/票据/endpoint（→ EditorPeer 过渡）、invoke 通道 | spawn Electron；拼 systemPrompt |
+| L4 Agent | `agent/` | `ide.*`、auto-context、写后 format/diag | 决定 cold/focus；写 borrow-manifest |
+| shared | `shared/` | `trace` 等非业务助手 | 业务逻辑 |
+
+依赖：`L1 → Door → L3 → L2`；`L4 → L3`；禁止 `L4 → L2`。
 
 ---
 
@@ -45,7 +59,7 @@ Renderer → DshOrigin(127.0.0.1) → Door(/dsh-ide/*) → Host Peer
 
 ```
 services/dshConnection/     # 连接 FSM + IDE indicator
-services/dshShell/          # native shell / chrome / transport / shortcuts / asset source / layout policy
+services/dshShell/          # native shell / chrome / transport / shortcuts / asset source
 services/dshSurface/        # IDshSurfaceService API only
 ```
 

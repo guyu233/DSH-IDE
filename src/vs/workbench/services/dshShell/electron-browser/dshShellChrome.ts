@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { getDshBlockBridge, type IDshBlockBridge } from '../../dshSurface/common/dshBlockBridge.js';
 import { dshTrustedPolicy } from './dshTrustedTypes.js';
 
 /**
@@ -12,12 +13,12 @@ import { dshTrustedPolicy } from './dshTrustedTypes.js';
  *
  *   surface  parked shell / clipping and stacking boundary (boot before canvases)
  *   frame    compose parking root (`#root`); sidebar/main portal into ViewPanes
- *   blocks   official DSH slot tree (`sidebar` / `main` on canvases,
- *            `main.conversation`, `conversation.composer`, `rightbar`, …)
+ *   blocks   official DSH slot names published by ComposeShell via `__DSH_IDE_BLOCKS__`
  *
  * Connection chrome (ConnectionIndicator + reconnect) lives on the window-level
  * `IDshConnectionService`, not in this skeleton. The skeleton is only a content
  * placeholder until official blocks appear — no fake header actions / status.
+ * No MutationObserver: compose owns portal trees and publishes block names.
  */
 
 export interface IDshShellChrome {
@@ -26,14 +27,14 @@ export interface IDshShellChrome {
 	readonly frame: HTMLElement;
 	readonly root: HTMLElement;
 	readonly skeleton: HTMLElement;
-	/** Official `[data-slot]` names currently under `root` / canvas hosts. */
+	/** Official `[data-slot]` names currently published by ComposeShell. */
 	listBlocks(): readonly string[];
 	getBlock(slot: string): HTMLElement | undefined;
 	/**
-	 * Called whenever the tagged block set changes (including canvas portals).
+	 * Called whenever the published block set changes (including canvas portals).
 	 */
 	readonly onDidChangeBlocks: (listener: (blocks: readonly string[]) => void) => { dispose(): void };
-	/** Observe a CanvasHost container for `[data-slot]` changes (portaled parts). */
+	/** Canvas mounts no longer require observation — kept for call-site stability. */
 	observeCanvas(container: HTMLElement): void;
 	reveal(): void;
 	dispose(): void;
@@ -81,6 +82,7 @@ export function createDshShellChrome(host: HTMLElement): IDshShellChrome {
 	let revealTimer: number | undefined;
 	let lastBlockNames = '';
 	const blockListeners = new Set<(blocks: readonly string[]) => void>();
+	let stopBlocks: (() => void) | undefined;
 
 	const reveal = (): void => {
 		if (disposed || skeleton.classList.contains('is-revealed')) {
@@ -93,26 +95,11 @@ export function createDshShellChrome(host: HTMLElement): IDshShellChrome {
 	};
 
 	const collectBlocks = (): string[] => {
-		const blocks = new Set<string>();
-		const scan = (scope: ParentNode): void => {
-			for (const element of scope.querySelectorAll<HTMLElement>('[data-slot]')) {
-				const slot = element.getAttribute('data-slot');
-				if (slot === null || slot === '') {
-					continue;
-				}
-				// Tag once — rewriting dataset on every scan forces style/attr work during resize.
-				if (element.dataset.dshBlock !== slot) {
-					element.dataset.dshBlock = slot;
-				}
-				blocks.add(slot);
-			}
-		};
-		scan(root);
-		// CanvasHost portals: slots live under ViewPane canvases, not only #root.
-		for (const canvas of doc.querySelectorAll('[data-dsh-canvas]')) {
-			scan(canvas);
+		const bridge = getDshBlockBridge();
+		if (bridge) {
+			return [...bridge.names];
 		}
-		return [...blocks].sort();
+		return [];
 	};
 
 	const tagBlocks = (): void => {
@@ -134,20 +121,7 @@ export function createDshShellChrome(host: HTMLElement): IDshShellChrome {
 		}
 	};
 
-	/** Coalesce MutationObserver storms from Host React reflow while the sash moves. */
-	let tagRaf = 0;
-	const scheduleTagBlocks = (): void => {
-		if (tagRaf !== 0 || disposed) {
-			return;
-		}
-		tagRaf = (doc.defaultView ?? window).requestAnimationFrame(() => {
-			tagRaf = 0;
-			tagBlocks();
-		});
-	};
-
 	const getBlock = (slot: string): HTMLElement | undefined => {
-		// Prefer live portal targets under ViewPane canvases; fall back to parked root.
 		for (const canvas of doc.querySelectorAll(`[data-dsh-canvas]`)) {
 			const inCanvas = canvas.querySelector<HTMLElement>(`[data-slot="${CSS.escape(slot)}"]`);
 			if (inCanvas) {
@@ -157,17 +131,53 @@ export function createDshShellChrome(host: HTMLElement): IDshShellChrome {
 		return root.querySelector<HTMLElement>(`[data-slot="${CSS.escape(slot)}"]`) ?? undefined;
 	};
 
-	const observer = new MutationObserver(scheduleTagBlocks);
-	observer.observe(root, { childList: true, subtree: true });
-	// Portals mount as direct body children; subtree:true on body re-scans the
-	// whole workbench on every Host chat reflow during aux-bar sash drag.
-	const documentObserver = new MutationObserver(scheduleTagBlocks);
-	documentObserver.observe(doc.body, { childList: true, subtree: false });
-	// Observe already-registered canvases; surface service also fires block events.
-	for (const canvas of doc.querySelectorAll('[data-dsh-canvas]')) {
-		observer.observe(canvas, { childList: true, subtree: true });
+	const attachBlockBridge = (bridge: IDshBlockBridge): void => {
+		stopBlocks?.();
+		stopBlocks = bridge.subscribe(() => tagBlocks());
+		tagBlocks();
+	};
+
+	const existing = getDshBlockBridge();
+	if (existing) {
+		attachBlockBridge(existing);
+	} else {
+		// Surface installs the bridge during construction; trap if chrome boots first.
+		const g = globalThis as Record<string, unknown>;
+		let current = g.__DSH_IDE_BLOCKS__;
+		const descriptor = Object.getOwnPropertyDescriptor(g, '__DSH_IDE_BLOCKS__');
+		const restore = (): void => {
+			try {
+				if (descriptor) {
+					Object.defineProperty(g, '__DSH_IDE_BLOCKS__', descriptor);
+				} else {
+					delete g.__DSH_IDE_BLOCKS__;
+					if (current !== undefined) {
+						g.__DSH_IDE_BLOCKS__ = current;
+					}
+				}
+			} catch {
+				/* ignore */
+			}
+		};
+		try {
+			Object.defineProperty(g, '__DSH_IDE_BLOCKS__', {
+				configurable: true,
+				enumerable: true,
+				get: () => current,
+				set: (value: unknown) => {
+					current = value;
+					const bridge = getDshBlockBridge();
+					if (bridge) {
+						restore();
+						attachBlockBridge(bridge);
+					}
+				},
+			});
+			stopBlocks = () => { restore(); };
+		} catch {
+			/* non-configurable */
+		}
 	}
-	tagBlocks();
 
 	return {
 		host,
@@ -177,12 +187,8 @@ export function createDshShellChrome(host: HTMLElement): IDshShellChrome {
 		skeleton,
 		listBlocks: () => collectBlocks(),
 		getBlock,
-		observeCanvas: (container: HTMLElement) => {
-			if (disposed) {
-				return;
-			}
-			observer.observe(container, { childList: true, subtree: true });
-			scheduleTagBlocks();
+		observeCanvas: (_container: HTMLElement) => {
+			tagBlocks();
 		},
 		onDidChangeBlocks: (listener) => {
 			blockListeners.add(listener);
@@ -198,12 +204,8 @@ export function createDshShellChrome(host: HTMLElement): IDshShellChrome {
 				return;
 			}
 			disposed = true;
-			observer.disconnect();
-			documentObserver.disconnect();
-			if (tagRaf !== 0) {
-				(doc.defaultView ?? window).cancelAnimationFrame(tagRaf);
-				tagRaf = 0;
-			}
+			stopBlocks?.();
+			stopBlocks = undefined;
 			blockListeners.clear();
 			if (revealTimer !== undefined) {
 				window.clearTimeout(revealTimer);
@@ -337,15 +339,14 @@ export function createDshBootSkeleton(
 				<div class="dsh-boot-skeleton__title dsh-boot-skeleton__shine"></div>
 				<div class="dsh-boot-skeleton__line dsh-boot-skeleton__line--long dsh-boot-skeleton__shine"></div>
 				<div class="dsh-boot-skeleton__line dsh-boot-skeleton__line--mid dsh-boot-skeleton__shine"></div>
-				<div class="dsh-boot-skeleton__line dsh-boot-skeleton__line--long dsh-boot-skeleton__shine"></div>
 				<div class="dsh-boot-skeleton__line dsh-boot-skeleton__line--short dsh-boot-skeleton__shine"></div>
 				<div class="dsh-boot-skeleton__spacer-line"></div>
 				<div class="dsh-boot-skeleton__composer">
-					<div class="dsh-boot-skeleton__composer-line dsh-boot-skeleton__shine"></div>
+					<div class="dsh-boot-skeleton__composer-line"></div>
 				</div>
 			</div>
 		</div>
 	`;
-	skeleton.innerHTML = (dshTrustedPolicy?.createHTML(skeletonHtml) ?? skeletonHtml) as string;
+	skeleton.innerHTML = dshTrustedPolicy?.createHTML(skeletonHtml) ?? skeletonHtml;
 	return skeleton;
 }

@@ -25,11 +25,11 @@ import {
 	subscribeHostConnectionState,
 	tryGetHostConnection,
 	tryHostConnectionReconnect,
+	whenHostConnectionPublished,
 } from '../common/dshHostConnectionBridge.js';
 
-/** Host slots that imply official chrome is mounted (Desktop Settings-side pill). */
+/** Host slots that imply official chrome is mounted (IDE suppresses settings.launcher). */
 const HOST_CHROME_SLOTS = new Set([
-	'settings.launcher',
 	'conversation.header',
 	'conversation.session.header',
 ]);
@@ -70,7 +70,7 @@ export class DshConnectionService extends Disposable implements IDshConnectionSe
 	/** True after the first disconnect / door failure — recovered flash is allowed. */
 	private hadOutage = false;
 	private hostStateUnsub: (() => void) | undefined;
-	private hostStatePoll: number | undefined;
+	private hostPublishUnsub: (() => void) | undefined;
 
 	constructor() {
 		super();
@@ -265,25 +265,17 @@ export class DshConnectionService extends Disposable implements IDshConnectionSe
 		if (bind()) {
 			return;
 		}
-		let tries = 0;
-		this.hostStatePoll = window.setInterval(() => {
-			tries += 1;
-			if (bind() || tries > 40) {
-				if (this.hostStatePoll !== undefined) {
-					window.clearInterval(this.hostStatePoll);
-					this.hostStatePoll = undefined;
-				}
-			}
-		}, 250);
+		this.hostPublishUnsub = whenHostConnectionPublished(() => {
+			this.hostPublishUnsub = undefined;
+			bind();
+		});
 	}
 
 	private detachHostStateWatch(): void {
 		this.hostStateUnsub?.();
 		this.hostStateUnsub = undefined;
-		if (this.hostStatePoll !== undefined) {
-			window.clearInterval(this.hostStatePoll);
-			this.hostStatePoll = undefined;
-		}
+		this.hostPublishUnsub?.();
+		this.hostPublishUnsub = undefined;
 	}
 
 	private resolveOwner(phase: DshConnectionPhase): DshConnectionOwner {

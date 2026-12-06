@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Single source: locale/*.json → rewrite client.js DICT (browser runtime copy).
+ * Single source: catalog/locale/*.json -> rewrite catalog/client.js DICT.
  * ModuleLoader cannot require package JSON; DICT must stay inlined.
  */
 import assert from 'node:assert/strict'
@@ -9,9 +9,9 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const en = JSON.parse(readFileSync(join(root, 'locale/en.json'), 'utf8'))
-const zh = JSON.parse(readFileSync(join(root, 'locale/zh.json'), 'utf8'))
-const clientPath = join(root, 'client.js')
+const en = JSON.parse(readFileSync(join(root, 'catalog/locale/en.json'), 'utf8'))
+const zh = JSON.parse(readFileSync(join(root, 'catalog/locale/zh.json'), 'utf8'))
+const clientPath = join(root, 'catalog/client.js')
 const client = readFileSync(clientPath, 'utf8')
 
 const keys = Object.keys(en).filter((key) => key !== 'meta')
@@ -31,16 +31,18 @@ function block(lang, source) {
 }
 
 const dict = `// Runtime strings (ModuleLoader browser half cannot require package JSON).
-// Catalog/meta truth stays in locale/*.json — regenerate via scripts/sync-client-locale.mjs.
+// Catalog/meta truth stays in catalog/locale/*.json - regenerate via scripts/sync-client-locale.mjs.
 const DICT = {
 ${block('zh', zh)}
 ${block('en', en)}
 };`
 
-const next = client.replace(
-	/\/\/ Runtime strings \(ModuleLoader browser half cannot require package JSON\)\.[\s\S]*?const DICT = \{[\s\S]*?\n\};/,
-	dict,
-)
-assert.notEqual(next, client, 'DICT block marker not found in client.js')
-writeFileSync(clientPath, next)
-console.log(`OK synced client.js DICT from locale ( ${keys.length} keys × en/zh )`)
+const dictPattern = /\/\/ Runtime strings \(ModuleLoader browser half cannot require package JSON\)\.[\s\S]*?\nconst DICT = \{[\s\S]*?\n\};/
+assert.match(client, dictPattern, 'DICT block marker not found in catalog/client.js')
+const next = client.replace(dictPattern, dict)
+if (next === client) {
+	console.log(`OK catalog/client.js DICT already synced (${keys.length} keys x en/zh)`)
+} else {
+	writeFileSync(clientPath, next)
+	console.log(`OK synced catalog/client.js DICT from locale (${keys.length} keys x en/zh)`)
+}

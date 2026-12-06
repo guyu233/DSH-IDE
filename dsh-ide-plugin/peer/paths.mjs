@@ -1,0 +1,24 @@
+/**
+ * EditorPeer control URL table (single source of truth for Host + IDE `DSH_DOOR`).
+ * Credentials never travel in query strings — only Authorization.
+ *
+ * Data plane paths (`/api`, `/assets`, mux) are Host-native; Origin forwards them directly.
+ */
+export const SESSION_ROOT = '/dsh-ide'
+
+export const SESSION_PATHS = Object.freeze({
+	hello: `${SESSION_ROOT}/hello`,
+	render: `${SESSION_ROOT}/render`,
+	routes: `${SESSION_ROOT}/routes`,
+	apps: `${SESSION_ROOT}/apps`,
+	launch: `${SESSION_ROOT}/launch`,
+	inbox: `${SESSION_ROOT}/ide/inbox`,
+	result: `${SESSION_ROOT}/ide/result`,
+})
+
+export function isSessionPath(path) {
+	for (const sessionPath of Object.values(SESSION_PATHS)) {
+		if (path === sessionPath || path.startsWith(`${sessionPath}/`)) return true
+	}
+	return false
+}

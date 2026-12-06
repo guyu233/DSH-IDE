@@ -6,17 +6,17 @@
 import { createServer, request as httpRequest, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 
 import type { IDshBootPayload, IDshRouteTable } from '../common/dshProtocol.js';
-import { DSH_DOOR, DSH_DOOR_ROOT, dshIdeAuthorization } from '../common/dshProtocol.js';
+import { DSH_DOOR, DSH_DOOR_ROOT, dshEditorAuthorization } from '../common/dshProtocol.js';
 import { DSH_REMOTE_STREAM_MUX_PATH } from '../common/dshConnectionRecovery.js';
 import { extractDshBootManifest, extractDshShellBoot, filterDshBootHtml } from './dshBootHtml.js';
 import { dshLink } from './dshLink.js';
 
 /**
- * The local origin the renderer sees.
+ * The local origin the renderer sees (Scheme D).
  *
- * It is not a second backend: every request it receives is forwarded to the
- * door with the door's ticket, and the Host address never reaches the page.
- * The page is served from here, so its own relative URLs resolve here too.
+ * Not a second backend: every request is forwarded to the Host with the
+ * editor credential. Control methods stay under `/dsh-ide/*`; page traffic
+ * hits Host-native paths directly (no `/dsh-ide/web` loopback).
  */
 export class DshOrigin {
 
@@ -26,7 +26,7 @@ export class DshOrigin {
 
 	async boot(): Promise<IDshBootPayload> {
 		const baseUrl = await this.ensureServer();
-		const response = await dshLink.fetchDoor(DSH_DOOR.render, { method: 'GET' });
+		const response = await dshLink.fetchPeer(DSH_DOOR.render, { method: 'GET' });
 		if (!response.ok) {
 			throw new Error(`dsh origin: render failed (${response.status})`);
 		}
@@ -38,14 +38,14 @@ export class DshOrigin {
 		return {
 			baseUrl,
 			apiBase: '/api',
-			wsPath: endpoint?.wsPath ?? DSH_DOOR.ws,
+			wsPath: endpoint?.wsPath ?? DSH_REMOTE_STREAM_MUX_PATH,
 			...(shell === undefined ? {} : { shell: { ...shell, ...(routes === undefined ? {} : { routes }) } }),
 		};
 	}
 
 	private async readRouteTable(): Promise<IDshRouteTable | undefined> {
 		try {
-			const response = await dshLink.fetchDoor(DSH_DOOR.routes, { method: 'GET' });
+			const response = await dshLink.fetchPeer(DSH_DOOR.routes, { method: 'GET' });
 			if (!response.ok) {
 				return undefined;
 			}
@@ -87,7 +87,6 @@ export class DshOrigin {
 	private corsAllowOrigin(req: IncomingMessage): string | undefined {
 		const origin = req.headers.origin;
 		if (origin === undefined || origin === 'null') {
-			// No Origin header: not a CORS browser hop; omit ACAO.
 			return undefined;
 		}
 		if (typeof origin !== 'string') {
@@ -104,12 +103,6 @@ export class DshOrigin {
 
 	/**
 	 * CORS headers for workbench → Origin hops.
-	 *
-	 * Plugins (archive manager, builtin browser, account) send custom headers
-	 * and credentialed fetches from `vscode-file://`. A fixed allow-headers list
-	 * of only content-type/authorization fails preflight; omitting credentials
-	 * fails `credentials: 'include'`. Echo the request's Access-Control-Request-
-	 * Headers and always pair ACAO with Allow-Credentials for allowed origins.
 	 */
 	private corsResponseHeaders(req: IncomingMessage): Record<string, string> {
 		const allowOrigin = this.corsAllowOrigin(req) ?? this.baseUrl;
@@ -183,17 +176,16 @@ export class DshOrigin {
 			const url = req.url ?? '/';
 			const pathname = url.split('?')[0];
 			if (pathname === '/') {
-				await this.forwardDoor(req, res, DSH_DOOR.render);
+				await this.forwardHost(req, res, DSH_DOOR.render);
 				return;
 			}
-			// Door control paths are kept reachable for diagnostics and the route
-			// table; page traffic itself only uses `/api`, `/plugins`, `/assets`
-			// and plugin web routes.
+			// EditorPeer control surface (hello / launch / inbox / …).
 			if (pathname.startsWith(`${DSH_DOOR_ROOT}/`)) {
-				await this.forwardDoor(req, res, url);
+				await this.forwardHost(req, res, url);
 				return;
 			}
-			await this.forwardDoor(req, res, `${DSH_DOOR.web}${url}`);
+			// Data plane: Host-native paths (no /dsh-ide/web dual-forward).
+			await this.forwardHost(req, res, url);
 		} catch (error) {
 			if (!res.headersSent) {
 				res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' });
@@ -203,15 +195,14 @@ export class DshOrigin {
 	}
 
 	/**
-	 * One streaming hop to the door. Unlike the old asset/API split this keeps
-	 * the request method, body, headers and every response byte; the door then
-	 * chooses resource or real Host dispatch from its route table.
+	 * Streaming hop to Host with editor credential injected in the main process.
 	 */
-	private async forwardDoor(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
+	private async forwardHost(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
 		const endpoint = dshLink.endpoint();
-		if (endpoint === undefined) {
+		const credential = dshLink.credential();
+		if (endpoint === undefined || credential === undefined) {
 			res.writeHead(503, { 'content-type': 'text/plain; charset=utf-8' });
-			res.end('dsh endpoint is not ready');
+			res.end('dsh editor peer is not ready');
 			return;
 		}
 		const headers: Record<string, string | string[]> = {};
@@ -228,7 +219,7 @@ export class DshOrigin {
 			headers[key] = value;
 		}
 		headers.host = `${endpoint.host}:${endpoint.port}`;
-		headers.authorization = dshIdeAuthorization(endpoint.ticket);
+		headers.authorization = dshEditorAuthorization(credential);
 
 		const upstream = httpRequest({
 			host: endpoint.host,
@@ -245,7 +236,6 @@ export class DshOrigin {
 			delete outHeaders.connection;
 			delete outHeaders['transfer-encoding'];
 			delete outHeaders['keep-alive'];
-			// Drop Host CORS — it speaks Door/loopback origin, not vscode-file.
 			delete outHeaders['access-control-allow-origin'];
 			delete outHeaders['access-control-allow-headers'];
 			delete outHeaders['access-control-allow-methods'];
@@ -269,16 +259,15 @@ export class DshOrigin {
 	/** Raw upgrade relay: every page websocket goes to the Host, never to a second backend. */
 	private proxyUpgrade(req: IncomingMessage, socket: import('node:stream').Duplex, head: Buffer): void {
 		const endpoint = dshLink.endpoint();
-		if (endpoint === undefined) {
+		const credential = dshLink.credential();
+		if (endpoint === undefined || credential === undefined) {
 			socket.destroy();
 			return;
 		}
 		const url = req.url ?? '/';
 		const pathname = url.split('?')[0];
-		// The IDE's own transport keeps the historical mux path. Any other
-		// upgrade path is a plugin route and goes to the Host's real upgrade
-		// table, not through the door's single mux.
-		const target = pathname === endpoint.wsPath
+		// Historical mux alias or Host-native mux path → official Host mux.
+		const target = pathname === endpoint.wsPath || pathname === DSH_REMOTE_STREAM_MUX_PATH
 			? DSH_REMOTE_STREAM_MUX_PATH
 			: url;
 		if (target.startsWith(`${DSH_DOOR_ROOT}/`)) {
@@ -295,12 +284,8 @@ export class DshOrigin {
 		headers.host = `${endpoint.host}:${endpoint.port}`;
 		headers.connection = 'Upgrade';
 		headers.upgrade = req.headers.upgrade ?? 'websocket';
-		// The Host validates the upgrade Origin against its own listener. The
-		// renderer's origin is vscode-file://, which never matches it, so speak
-		// as the Host origin on the loopback hop.
 		headers.origin = `http://${endpoint.host}:${endpoint.port}`;
-		// Ticket only in Authorization — never in the URL query.
-		headers.authorization = dshIdeAuthorization(endpoint.ticket);
+		headers.authorization = dshEditorAuthorization(credential);
 
 		const upstream = httpRequest({
 			host: endpoint.host,
@@ -338,4 +323,6 @@ export class DshOrigin {
 	}
 }
 
+/** One Origin per main process. */
 export const dshOrigin = new DshOrigin();
+

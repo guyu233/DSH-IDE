@@ -31,7 +31,9 @@ export function ConversationMainPanel(props) {
         || (shellPhase === 'blank' && (openState === 'open' || summaryBlank === true));
     const phase = settling ? 'settling' : hero ? 'hero' : 'active';
     return (_jsxs("div", { className: css.root, "data-phase": phase, children: [renderSlot('conversation.header', {}), renderFactorySlot('conversation.content', {
-                variant: 'main',
+                variant: globalThis.__DSH_IDE_CANVAS__ != null
+                    ? 'embedded'
+                    : 'main',
                 phase,
                 hero,
                 onWorkspaceSelected: openWorkspace,

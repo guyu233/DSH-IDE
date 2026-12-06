@@ -1,19 +1,20 @@
 #!/usr/bin/env node
 /**
- * Online: GET /dsh-ide/apps with door ticket → { apps: ["dsh-ide"] }.
- * Skips cleanly when no endpoint is published.
+ * Online: GET /dsh-ide/apps with editor credential ? { apps: ["dsh-ide"] }.
+ * Skips cleanly when no EditorPeer discovery is published.
  */
-import { ENDPOINT_FILE, readEndpoint } from '../lib/endpoint.mjs'
+import { CREDENTIAL_FILE, ENDPOINT_FILE, readCredential, readEndpoint } from '../peer/endpoint.mjs'
 
 const endpoint = readEndpoint()
-if (!endpoint?.port || !endpoint?.ticket) {
-	console.log(`SKIP no endpoint at ${ENDPOINT_FILE}`)
+const cred = readCredential()
+if (!endpoint?.port || endpoint?.version !== 2 || endpoint?.ticket !== undefined || !cred?.credential) {
+	console.log(`SKIP no EditorPeer discovery at ${ENDPOINT_FILE} / ${CREDENTIAL_FILE}`)
 	process.exit(0)
 }
 
 const base = `http://${endpoint.host ?? '127.0.0.1'}:${endpoint.port}`
 const res = await fetch(`${base}/dsh-ide/apps`, {
-	headers: { authorization: `DshIde ${endpoint.ticket}`, accept: 'application/json' },
+	headers: { authorization: `DshEditor ${cred.credential}`, accept: 'application/json' },
 })
 const body = await res.json().catch(() => ({}))
 if (!res.ok) {

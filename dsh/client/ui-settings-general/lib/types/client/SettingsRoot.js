@@ -15,6 +15,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
  * mounted-but-deciding step paints nothing here.
  */
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import clsx from 'clsx';
 import { ConnectionIndicator, Tooltip, useModalLayer, IconAgentPresetOutlineMedium, IconArchiveOutlineMedium, IconCloseOutlineRegular, IconDataOutlineMedium, IconPersonalizationOutlineMedium, IconRemoteConnectionOutlineMedium, IconSettingsOutlineMedium, IconUserOutlineMedium, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import css from './SettingsRoot.module.css';
@@ -22,6 +23,42 @@ import { DesktopUpdateIndicator } from "./DesktopUpdateIndicator.js";
 const RECOVERY_CONFIRMATION_MS = 2_000;
 /** Minimum visible time for the connecting pill; shorter attempts read as flicker. */
 const CONNECTING_MIN_VISIBLE_MS = 800;
+/** DSH_IDE_SETTINGS_HOST: editor tab publishes the mount; do not body-portal under IDE. */
+const DSH_SETTINGS_HOST_GLOBAL = '__DSH_IDE_SETTINGS_HOST__';
+const DSH_OPEN_SETTINGS_EDITOR_EVENT = 'dsh-ide:open-settings-editor';
+const DSH_SETTINGS_HOST_READY_EVENT = 'dsh-ide:settings-host-ready';
+const DSH_SETTINGS_CLOSED_EVENT = 'dsh-ide:settings-closed';
+const DSH_REQUEST_CLOSE_SETTINGS_EVENT = 'dsh-ide:request-close-settings';
+function readSettingsEditorHost() {
+    const host = globalThis[DSH_SETTINGS_HOST_GLOBAL];
+    return host instanceof HTMLElement && host.isConnected ? host : undefined;
+}
+function IdeSettingsPortal({ children }) {
+    const [host, setHost] = useState(() => readSettingsEditorHost());
+    useEffect(() => {
+        const sync = () => { setHost(readSettingsEditorHost()); };
+        sync();
+        window.addEventListener(DSH_SETTINGS_HOST_READY_EVENT, sync);
+        return () => { window.removeEventListener(DSH_SETTINGS_HOST_READY_EVENT, sync); };
+    }, []);
+    const [layer] = useState(() => {
+        const wrapper = document.createElement('div');
+        wrapper.setAttribute('data-document-portal', '');
+        wrapper.setAttribute('data-dsh-settings-portal', '');
+        wrapper.style.display = 'contents';
+        return wrapper;
+    });
+    useLayoutEffect(() => {
+        if (!host)
+            return;
+        if (layer.parentElement !== host)
+            host.append(layer);
+        return () => { layer.remove(); };
+    }, [host, layer]);
+    if (!host)
+        return null;
+    return createPortal(children, layer);
+}
 /** Nav glyph by section id; unknown ids fall back to the settings gear. */
 function navIcon(id) {
     if (id === 'account')
@@ -169,11 +206,42 @@ export function SettingsRoot(props) {
         else
             actions.openSection(sectionId);
     };
-    return (_jsxs(_Fragment, { children: [_jsx("div", { className: css.noticeRow, hidden: !wide, children: _jsx("div", { className: css.notice, children: renderSlot('settings.notice', { openSettings }) }) }), _jsxs("div", { className: clsx(css.triggerRow, !wide && css.railRow), children: [renderSlot('settings.launcher', {
+    // DSH_IDE_SHELL_CHROME: IDE opens settings via editor tab; suppress Host foot launcher/notice.
+    const ideShell = globalThis.__DSH_IDE_CANVAS__ != null;
+    // DSH_IDE_SETTINGS_HOST: ask the workbench to open the editor tab before body-portaling.
+    useEffect(() => {
+        if (!ideShell || !open || readSettingsEditorHost())
+            return;
+        window.dispatchEvent(new CustomEvent(DSH_OPEN_SETTINGS_EDITOR_EVENT));
+    }, [ideShell, open]);
+    const wasOpen = useRef(false);
+    useEffect(() => {
+        if (!ideShell) {
+            return;
+        }
+        if (open) {
+            wasOpen.current = true;
+            return;
+        }
+        if (wasOpen.current) {
+            wasOpen.current = false;
+            window.dispatchEvent(new CustomEvent(DSH_SETTINGS_CLOSED_EVENT));
+        }
+    }, [ideShell, open]);
+    useEffect(() => {
+        if (!ideShell) {
+            return;
+        }
+        const onRequestClose = () => { close(); };
+        window.addEventListener(DSH_REQUEST_CLOSE_SETTINGS_EVENT, onRequestClose);
+        return () => { window.removeEventListener(DSH_REQUEST_CLOSE_SETTINGS_EVENT, onRequestClose); };
+    }, [ideShell, close]);
+    const panel = (_jsx(SettingsPanel, { rows: rows, renderSlot: renderSlot, renderFactorySlot: renderFactorySlot, activeId: activeId, onSelect: actions.select, onClose: close, embedded: ideShell }));
+    return (_jsxs(_Fragment, { children: [!ideShell && _jsx("div", { className: css.noticeRow, hidden: !wide, children: _jsx("div", { className: css.notice, children: renderSlot('settings.notice', { openSettings }) }) }), _jsxs("div", { className: clsx(css.triggerRow, !wide && css.railRow), children: [!ideShell && renderSlot('settings.launcher', {
                         wide, settingsOpen: open, openSettings,
                         ...(shortcut?.keys.length ? { settingsShortcut: { keys: shortcut.keys, aria: shortcut.aria } } : {}),
                         openOnboarding: (id) => { close(); setRequestedOnboarding(id); },
-                    }, { fallback: _jsx(Tooltip, { disabled: open, label: t('trigger'), shortcutKeys: shortcut?.keys, children: _jsx("button", { type: "button", className: clsx(css.trigger, !wide && css.rail), "aria-label": t('trigger'), "aria-keyshortcuts": shortcut?.aria, "aria-haspopup": "dialog", "aria-expanded": open, onClick: () => { actions.open(); }, children: renderSlot('settings.trigger', { wide }) }) }) }), _jsx(ConnectionIndicator, { state: wide && desktopUpdate.presentation?.phase !== 'installing' ? connectionIndicator : undefined, disconnectedLabel: t('connection.error'), connectingLabel: t('connection.connecting'), recoveredLabel: t('connection.connected'), reconnectActionLabel: t('connection.reconnect'), restartActionLabel: t('connection.restart'), onReconnect: reconnect }), _jsx(DesktopUpdateIndicator, { wide: wide, hidden: connectionIndicator !== undefined && desktopUpdate.presentation?.phase !== 'installing', t: t, view: desktopUpdate, onOpen: openDesktopUpdate })] }), open && (_jsx(Portal, { children: _jsx(SettingsPanel, { rows: rows, renderSlot: renderSlot, renderFactorySlot: renderFactorySlot, activeId: activeId, onSelect: actions.select, onClose: close }) })), onboardingStep !== undefined && renderSlot('settings.onboarding', {
+                    }, { fallback: _jsx(Tooltip, { disabled: open, label: t('trigger'), shortcutKeys: shortcut?.keys, children: _jsx("button", { type: "button", className: clsx(css.trigger, !wide && css.rail), "aria-label": t('trigger'), "aria-keyshortcuts": shortcut?.aria, "aria-haspopup": "dialog", "aria-expanded": open, onClick: () => { actions.open(); }, children: renderSlot('settings.trigger', { wide }) }) }) }), _jsx(ConnectionIndicator, { state: wide && desktopUpdate.presentation?.phase !== 'installing' ? connectionIndicator : undefined, disconnectedLabel: t('connection.error'), connectingLabel: t('connection.connecting'), recoveredLabel: t('connection.connected'), reconnectActionLabel: t('connection.reconnect'), restartActionLabel: t('connection.restart'), onReconnect: reconnect }), _jsx(DesktopUpdateIndicator, { wide: wide, hidden: connectionIndicator !== undefined && desktopUpdate.presentation?.phase !== 'installing', t: t, view: desktopUpdate, onOpen: openDesktopUpdate })] }), open && !ideShell && _jsx(Portal, { children: panel }), open && ideShell && _jsx(IdeSettingsPortal, { children: panel }), onboardingStep !== undefined && renderSlot('settings.onboarding', {
                 stepId: onboardingStep.id,
                 explicit: requestedOnboarding !== undefined,
                 complete: () => { completeOnboardingStep(onboardingStep.id); },

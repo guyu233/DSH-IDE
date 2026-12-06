@@ -19,6 +19,7 @@ suite('DSH shell stage', () => {
 		assert.strictEqual(parseDshShellStage('bootstrap'), 'bootstrap');
 		assert.strictEqual(parseDshShellStage('shell'), 'shell');
 		assert.strictEqual(parseDshShellStage('blocks'), 'blocks');
+		assert.strictEqual(parseDshShellStage('failed'), 'failed');
 		assert.strictEqual(parseDshShellStage(''), undefined);
 		assert.strictEqual(parseDshShellStage(undefined), undefined);
 		assert.strictEqual(parseDshShellStage('nope'), undefined);

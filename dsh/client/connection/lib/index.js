@@ -3,7 +3,7 @@ import { Readable } from "node:stream";
 import { Service } from "@deepseek-ai/cordis";
 import { brandString } from "@deepseek-ai/dsh-brand";
 import { z as z$1 } from "zod";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { createScope } from "@deepseek-ai/dsh-scope";
 //#region lib/types/api-path.js
 /**
@@ -350,6 +350,33 @@ var Peer = class {
 	}
 };
 //#endregion
+//#region lib/types/editor-peer.js
+/** Authorization scheme for EditorPeer session credentials. */
+const EDITOR_AUTH_SCHEME = "DshEditor";
+function presentedEditorCredential(request) {
+	const raw = request.headers?.authorization;
+	const value = Array.isArray(raw) ? raw[0] : raw;
+	if (typeof value !== "string") return;
+	const prefix = `${EDITOR_AUTH_SCHEME} `;
+	if (!value.startsWith(prefix)) return;
+	const credential = value.slice(prefix.length).trim();
+	return credential.length > 0 ? credential : void 0;
+}
+function editorAuthorization(credential) {
+	return `${EDITOR_AUTH_SCHEME} ${credential}`;
+}
+function mintEditorCredential() {
+	return randomBytes(24).toString("hex");
+}
+function admitsExactFetchPrincipal(kind) {
+	return kind === "owner" || kind === "editor";
+}
+function credentialsEqual(a, b) {
+	const left = Buffer.from(a, "utf8");
+	const right = Buffer.from(b, "utf8");
+	return left.length === right.length && timingSafeEqual(left, right);
+}
+//#endregion
 //#region lib/types/rpc-host.js
 /** Host registry and HTTP adapter for generic Connection RPC channels. */
 const INVALID_REQUEST_RPC_ID = brandString("invalid-request");
@@ -426,6 +453,47 @@ var HostConnectionService = class extends Service {
 		if (this.disposed) throw new Error("connection: cannot create a Peer after disposal");
 		return new Peer(this.ctx, options);
 	}
+	/**
+	* Mount an EditorPeer session: editor principal + admit + main-process credential.
+	* Peer.abort withdraws the credential admit.
+	*/
+	createEditorPeer(options) {
+		if (this.disposed) throw new Error("connection: cannot create an EditorPeer after disposal");
+		const credential = mintEditorCredential();
+		const peer = new Peer(this.ctx, {
+			principal: { kind: "editor" },
+			interactions: options?.interactions ?? "answer"
+		});
+		let withdrawn = false;
+		const disposeAdmit = this.authentication.register({
+			authenticate: (request) => {
+				const presented = presentedEditorCredential(request);
+				if (presented === void 0 || !credentialsEqual(presented, credential)) return;
+				if (peer.signal.aborted) return;
+				return peer;
+			}
+		});
+		const dispose = async () => {
+			if (withdrawn) return;
+			withdrawn = true;
+			try {
+				await disposeAdmit();
+			} catch {}
+			await peer.dispose();
+		};
+		peer.signal.addEventListener("abort", () => {
+			if (withdrawn) return;
+			withdrawn = true;
+			void disposeAdmit().catch(() => void 0);
+		}, { once: true });
+		return {
+			id: peer.id,
+			peer,
+			credential,
+			signal: peer.signal,
+			dispose
+		};
+	}
 	/** Check the deployment's request-source policy without credential verification. */
 	isTrustedRequest(request) {
 		const carrier = this.owner.get("webServer");
@@ -434,7 +502,7 @@ var HostConnectionService = class extends Service {
 	/**
 	* Compose one shared-channel Fetch handler from exact routes and its interceptor.
 	* @param channel - shared channel mounted by Connection.
-	* @returns Fetch handler that selects one owner or returns 404.
+	* @returns Fetch handler that selects one owner/editor or returns 404.
 	*/
 	createSharedFetchHandler(channel) {
 		return {
@@ -446,7 +514,7 @@ var HostConnectionService = class extends Service {
 				const pathname = new URL(request.url).pathname;
 				const route = this.fetchRoutes.get(pathname);
 				if (route?.methods.has(request.method) === true) {
-					if (peer.principal.kind !== "owner") return Promise.resolve(new Response("forbidden", { status: 403 }));
+					if (!admitsExactFetchPrincipal(peer.principal.kind)) return Promise.resolve(new Response("forbidden", { status: 403 }));
 					return route.fetch(request);
 				}
 				const endpoint = endpointFromPath(channel, pathname);
@@ -759,4 +827,4 @@ function apply(ctx, config) {
 	});
 }
 //#endregion
-export { API_PATH, CONNECT_PATH, Config, ConnectionAuthentication, HostConnectionService, Peer, RpcId, apply, clientRequestSchema, inject, name, rpcErrorSchema, rpcIdSchema, rpcMessageSchema, rpcResultSchema, serverResponseSchema, transportError };
+export { API_PATH, CONNECT_PATH, Config, ConnectionAuthentication, EDITOR_AUTH_SCHEME, HostConnectionService, Peer, RpcId, admitsExactFetchPrincipal, apply, clientRequestSchema, editorAuthorization, inject, mintEditorCredential, name, presentedEditorCredential, rpcErrorSchema, rpcIdSchema, rpcMessageSchema, rpcResultSchema, serverResponseSchema, transportError };

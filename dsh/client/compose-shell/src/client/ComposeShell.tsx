@@ -21,12 +21,37 @@ type ComposeShellProps = {
 }
 
 const DSH_CANVAS_GLOBAL = '__DSH_IDE_CANVAS__'
+const DSH_BLOCKS_GLOBAL = '__DSH_IDE_BLOCKS__'
 
 type CanvasBridge = {
 	main: HTMLElement | undefined
 	sidebar: HTMLElement | undefined
 	rightbar: HTMLElement | undefined
 	subscribe: (listener: () => void) => () => void
+}
+
+type BlockBridge = {
+	setNames: (names: readonly string[]) => void
+}
+
+function publishBlocks(scopes: Array<HTMLElement | null | undefined>): void {
+	const bridge = (globalThis as Record<string, unknown>)[DSH_BLOCKS_GLOBAL] as BlockBridge | undefined
+	if (!bridge || typeof bridge.setNames !== 'function') {
+		return
+	}
+	const names = new Set<string>()
+	for (const scope of scopes) {
+		if (!scope) {
+			continue
+		}
+		for (const element of scope.querySelectorAll<HTMLElement>('[data-slot]')) {
+			const slot = element.getAttribute('data-slot')
+			if (slot) {
+				names.add(slot)
+			}
+		}
+	}
+	bridge.setNames([...names])
 }
 
 function getBridge(): CanvasBridge | undefined {
@@ -37,44 +62,87 @@ function getBridge(): CanvasBridge | undefined {
 	return undefined
 }
 
+/**
+ * Wait for Surface to publish `__DSH_IDE_CANVAS__` — trap assignment, no interval poll.
+ */
+function whenCanvasBridge(onReady: (bridge: CanvasBridge) => void): () => void {
+	const existing = getBridge()
+	if (existing) {
+		onReady(existing)
+		return () => { /* already live */ }
+	}
+
+	const g = globalThis as Record<string, unknown>
+	let current = g[DSH_CANVAS_GLOBAL]
+	let disposed = false
+	const descriptor = Object.getOwnPropertyDescriptor(g, DSH_CANVAS_GLOBAL)
+
+	const restore = (): void => {
+		try {
+			if (descriptor) {
+				Object.defineProperty(g, DSH_CANVAS_GLOBAL, descriptor)
+			} else {
+				delete g[DSH_CANVAS_GLOBAL]
+				if (current !== undefined) {
+					g[DSH_CANVAS_GLOBAL] = current
+				}
+			}
+		} catch {
+			/* property may be non-configurable after Surface installs it */
+		}
+	}
+
+	const notify = (): void => {
+		if (disposed) {
+			return
+		}
+		const bridge = getBridge()
+		if (!bridge) {
+			return
+		}
+		disposed = true
+		restore()
+		onReady(bridge)
+	}
+
+	try {
+		Object.defineProperty(g, DSH_CANVAS_GLOBAL, {
+			configurable: true,
+			enumerable: true,
+			get: () => current,
+			set: (value: unknown) => {
+				current = value
+				notify()
+			},
+		})
+	} catch {
+		return () => { /* none */ }
+	}
+
+	return () => {
+		disposed = true
+		restore()
+	}
+}
+
 function useIdeCanvas(kind: 'main' | 'sidebar' | 'rightbar'): HTMLElement | null {
 	const [target, setTarget] = useState<HTMLElement | null>(() => getBridge()?.[kind] ?? null)
 
 	useEffect(() => {
 		let unsubscribe: (() => void) | undefined
-		let poll: number | undefined
+		let stopWatch: (() => void) | undefined
 
-		const attach = (bridge: NonNullable<ReturnType<typeof getBridge>>): void => {
+		const attach = (bridge: CanvasBridge): void => {
 			setTarget(bridge[kind] ?? null)
 			if (unsubscribe === undefined) {
 				unsubscribe = bridge.subscribe(() => setTarget(bridge[kind] ?? null))
 			}
-			if (poll !== undefined) {
-				window.clearInterval(poll)
-				poll = undefined
-			}
 		}
 
-		const existing = getBridge()
-		if (existing) {
-			attach(existing)
-			return () => {
-				unsubscribe?.()
-			}
-		}
-
-		const sync = (): void => {
-			const bridge = getBridge()
-			if (bridge) {
-				attach(bridge)
-			}
-		}
-		poll = window.setInterval(sync, 100)
+		stopWatch = whenCanvasBridge(attach)
 		return () => {
+			stopWatch?.()
 			unsubscribe?.()
-			if (poll !== undefined) {
-				window.clearInterval(poll)
-			}
 		}
 	}, [kind])
 
@@ -230,6 +298,26 @@ export function ComposeShell(props: ComposeShellProps) {
 		zIndex: -1,
 	}
 
+	const parkRef = useRef<HTMLDivElement | null>(null)
+
+	// DSH_IDE_BLOCKS: compose owns portal trees and publishes nested [data-slot] names.
+	// Subtree observe stays on these hosts only — shell chrome never scans the document.
+	useLayoutEffect(() => {
+		const scopes = [sidebarTarget, mainTarget, rightbarTarget, parkRef.current]
+		const publish = (): void => { publishBlocks(scopes) }
+		publish()
+		if (typeof MutationObserver === 'undefined') {
+			return
+		}
+		const observer = new MutationObserver(publish)
+		for (const scope of scopes) {
+			if (scope) {
+				observer.observe(scope, { childList: true, subtree: true })
+			}
+		}
+		return () => { observer.disconnect() }
+	}, [sidebarTarget, mainTarget, rightbarTarget])
+
 	return (
 		<>
 			{sidebarTarget
@@ -277,7 +365,7 @@ export function ComposeShell(props: ComposeShellProps) {
 					rightbarTarget,
 				)
 				: null}
-			<div data-dsh-compose-shell="" data-dsh-compose-park="" style={parkStyle}>
+			<div ref={parkRef} data-dsh-compose-shell="" data-dsh-compose-park="" style={parkStyle}>
 				{!sidebarTarget ? <div data-dsh-canvas-slot="sidebar-park">{sidebar}</div> : null}
 				{!mainTarget ? <div data-dsh-canvas-slot="main-park">{main}</div> : null}
 				{!rightbarTarget ? <div data-dsh-canvas-slot="rightbar-park">{rightbar}</div> : null}

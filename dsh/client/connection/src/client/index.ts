@@ -338,6 +338,14 @@ export function installConnection(ctx: Context, options: ConnectionInstallOption
     },
   }
   ctx.provide('connection', handle)
+  // DSH_IDE_CONNECTION_PUBLISH: IDE binds status via `__DSH_CONNECTION__` (no Cordis dig / poll).
+  const g = globalThis as { __DSH_CONNECTION__?: ConnectionHandle }
+  g.__DSH_CONNECTION__ = handle
+  ctx.effect(() => () => {
+    if (g.__DSH_CONNECTION__ === handle) {
+      delete g.__DSH_CONNECTION__
+    }
+  }, 'connection: clear __DSH_CONNECTION__')
 }
 
 /**

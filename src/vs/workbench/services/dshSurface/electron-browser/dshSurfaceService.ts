@@ -13,6 +13,7 @@ import { localize } from '../../../../nls.js';
 import { IDshConnectionService } from '../../dshConnection/common/dshConnection.js';
 import { getDshClientBridge } from '../common/dshClientBridge.js';
 import { DSH_PORTAL_ADOPTED_ATTR, DshSurfaceStatus, IDshSurfaceService, IDshSurfaceState } from '../common/dshSurface.js';
+import { createDshBlockBridge, installDshBlockBridge, type IDshBlockBridge } from '../common/dshBlockBridge.js';
 import { createDshCanvasBridge, installDshCanvasBridge, type IDshCanvasBridge } from '../common/dshCanvasBridge.js';
 import {
 	decideDshSurfaceBootOutcome,
@@ -21,7 +22,6 @@ import {
 } from '../common/dshSurfaceBootOutcome.js';
 import { clearDshShortcutsRegistry } from '../../dshShell/common/dshShortcutInvoke.js';
 import { type IDshShellAttachment } from '../../dshShell/electron-browser/dshTrustedTypes.js';
-import { installCanvasLayoutPolicy, type IDshLayoutPolicy } from '../../dshShell/electron-browser/dshLayoutPolicy.js';
 import { mountDshNativeShell } from '../../dshShell/electron-browser/dshNativeShell.js';
 import { createDshShellChrome, type IDshShellChrome } from '../../dshShell/electron-browser/dshShellChrome.js';
 import { clearDshThemeBridge, createDshThemeBridge, installDshThemeBridge, type IDshThemeBridge } from '../../dshShell/common/dshThemeBridge.js';
@@ -56,10 +56,10 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 	private surfaceParking: HTMLElement | undefined;
 	private chrome: IDshShellChrome | undefined;
 	private chromeBlocksListener: IDisposable | undefined;
-	private layoutPolicy: IDshLayoutPolicy | undefined;
 	private bootAttachment: IDshShellAttachment | undefined;
 	private bootStarted = false;
 	private readonly canvasBridge: IDshCanvasBridge;
+	private readonly blockBridge: IDshBlockBridge;
 	private readonly themeBridge: IDshThemeBridge;
 	/** Window-level canvas nodes; panes adopt and park them, never replace them. */
 	private mainCanvas: HTMLElement | undefined;
@@ -77,6 +77,8 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 		super();
 		this.canvasBridge = createDshCanvasBridge();
 		installDshCanvasBridge(this.canvasBridge);
+		this.blockBridge = createDshBlockBridge();
+		installDshBlockBridge(this.blockBridge);
 		this.themeBridge = createDshThemeBridge(
 			() => this.collectThemeRoots(),
 			() => isDark(this.themeService.getColorTheme().type) ? 'dark' : 'light',
@@ -86,6 +88,9 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 			const g = globalThis as Record<string, unknown>;
 			if (g.__DSH_IDE_CANVAS__ === this.canvasBridge) {
 				delete g.__DSH_IDE_CANVAS__;
+			}
+			if (g.__DSH_IDE_BLOCKS__ === this.blockBridge) {
+				delete g.__DSH_IDE_BLOCKS__;
 			}
 			clearDshThemeBridge(this.themeBridge);
 		}));
@@ -384,8 +389,6 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 			}
 			this.bootAttachment = attachment;
 			this.bindChrome(attachment.chrome);
-			this.layoutPolicy?.dispose();
-			this.layoutPolicy = installCanvasLayoutPolicy(host);
 			this.themeBridge.notify();
 			this.settleBootOutcome(softOffline, attachment.bootFailed === true);
 		} catch (error) {
@@ -540,8 +543,6 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 	}
 
 	private teardownChrome(): void {
-		this.layoutPolicy?.dispose();
-		this.layoutPolicy = undefined;
 		this.chromeBlocksListener?.dispose();
 		this.chromeBlocksListener = undefined;
 		this.chrome = undefined;

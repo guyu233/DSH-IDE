@@ -13,8 +13,6 @@
  * module is the shared timing truth for IDE pre-chrome retries and docs.
  */
 
-import { DSH_DOOR } from './dshProtocol.js';
-
 /** Timing for generation readiness and automatic reconnection. */
 export interface IDshConnectionRecoveryConfig {
 	/** First-retry delay cap in ms; actual delay is 50–100% of the cap. Default: 500. */
@@ -98,15 +96,14 @@ export function dshConnectionBackoffDelay(
 /** Official Host mux path (dsh-api-gateway REMOTE_STREAM_MUX_PATH). */
 export const DSH_REMOTE_STREAM_MUX_PATH = '/api/remote.mux';
 
-/** True when a WebSocket URL targets the official Host mux (or IDE door alias). */
+/** True when a WebSocket URL targets the official Host mux. */
 export function isDshRemoteMuxUrl(url: string): boolean {
 	try {
 		const parsed = new URL(url, 'http://127.0.0.1');
 		return parsed.pathname === DSH_REMOTE_STREAM_MUX_PATH
-			|| parsed.pathname === DSH_DOOR.ws
 			|| parsed.pathname.endsWith(DSH_REMOTE_STREAM_MUX_PATH);
 	} catch {
-		return url.includes('remote.mux') || url.includes(DSH_DOOR.ws);
+		return url.includes('remote.mux');
 	}
 }
 

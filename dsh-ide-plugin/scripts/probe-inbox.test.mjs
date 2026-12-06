@@ -3,7 +3,7 @@
  * Reverse-inbox queue: ask / take / complete / timeout / cancel / dispose.
  */
 import assert from 'node:assert/strict'
-import { createInbox } from '../host/inbox.mjs'
+import { createInbox } from '../agent/inbox.mjs'
 
 async function main() {
 	{

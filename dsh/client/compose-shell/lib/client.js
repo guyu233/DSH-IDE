@@ -309,6 +309,26 @@ var import_react = require("react");
 var import_react_dom = require("react-dom");
 var import_jsx_runtime = require("react/jsx-runtime");
 var DSH_CANVAS_GLOBAL = "__DSH_IDE_CANVAS__";
+var DSH_BLOCKS_GLOBAL = "__DSH_IDE_BLOCKS__";
+function publishBlocks(scopes) {
+  const bridge = globalThis[DSH_BLOCKS_GLOBAL];
+  if (!bridge || typeof bridge.setNames !== "function") {
+    return;
+  }
+  const names = /* @__PURE__ */ new Set();
+  for (const scope of scopes) {
+    if (!scope) {
+      continue;
+    }
+    for (const element of scope.querySelectorAll("[data-slot]")) {
+      const slot = element.getAttribute("data-slot");
+      if (slot) {
+        names.add(slot);
+      }
+    }
+  }
+  bridge.setNames([...names]);
+}
 function getBridge() {
   const value = globalThis[DSH_CANVAS_GLOBAL];
   if (value && typeof value === "object" && "subscribe" in value) {
@@ -316,40 +336,76 @@ function getBridge() {
   }
   return void 0;
 }
+function whenCanvasBridge(onReady) {
+  const existing = getBridge();
+  if (existing) {
+    onReady(existing);
+    return () => {
+    };
+  }
+  const g = globalThis;
+  let current = g[DSH_CANVAS_GLOBAL];
+  let disposed = false;
+  const descriptor = Object.getOwnPropertyDescriptor(g, DSH_CANVAS_GLOBAL);
+  const restore = () => {
+    try {
+      if (descriptor) {
+        Object.defineProperty(g, DSH_CANVAS_GLOBAL, descriptor);
+      } else {
+        delete g[DSH_CANVAS_GLOBAL];
+        if (current !== void 0) {
+          g[DSH_CANVAS_GLOBAL] = current;
+        }
+      }
+    } catch {
+    }
+  };
+  const notify = () => {
+    if (disposed) {
+      return;
+    }
+    const bridge = getBridge();
+    if (!bridge) {
+      return;
+    }
+    disposed = true;
+    restore();
+    onReady(bridge);
+  };
+  try {
+    Object.defineProperty(g, DSH_CANVAS_GLOBAL, {
+      configurable: true,
+      enumerable: true,
+      get: () => current,
+      set: (value) => {
+        current = value;
+        notify();
+      }
+    });
+  } catch {
+    return () => {
+    };
+  }
+  return () => {
+    disposed = true;
+    restore();
+  };
+}
 function useIdeCanvas(kind) {
   const [target, setTarget] = (0, import_react.useState)(() => getBridge()?.[kind] ?? null);
   (0, import_react.useEffect)(() => {
     let unsubscribe;
-    let poll;
+    let stopWatch;
     const attach = (bridge) => {
       setTarget(bridge[kind] ?? null);
       if (unsubscribe === void 0) {
         unsubscribe = bridge.subscribe(() => setTarget(bridge[kind] ?? null));
       }
-      if (poll !== void 0) {
-        window.clearInterval(poll);
-        poll = void 0;
-      }
     };
-    const existing = getBridge();
-    if (existing) {
-      attach(existing);
-      return () => {
-        unsubscribe?.();
-      };
-    }
-    const sync = () => {
-      const bridge = getBridge();
-      if (bridge) {
-        attach(bridge);
-      }
-    };
-    poll = window.setInterval(sync, 100);
+    stopWatch = whenCanvasBridge(attach);
     return () => {
+      stopWatch?.();
       unsubscribe?.();
-      if (poll !== void 0) {
-        window.clearInterval(poll);
-      }
     };
   }, [kind]);
   return target;
@@ -491,6 +547,26 @@ function ComposeShell(props) {
     pointerEvents: "none",
     zIndex: -1
   };
+  const parkRef = (0, import_react.useRef)(null);
+  (0, import_react.useLayoutEffect)(() => {
+    const scopes = [sidebarTarget, mainTarget, rightbarTarget, parkRef.current];
+    const publish = () => {
+      publishBlocks(scopes);
+    };
+    publish();
+    if (typeof MutationObserver === "undefined") {
+      return;
+    }
+    const observer = new MutationObserver(publish);
+    for (const scope of scopes) {
+      if (scope) {
+        observer.observe(scope, { childList: true, subtree: true });
+      }
+    }
+    return () => {
+      observer.disconnect();
+    };
+  }, [sidebarTarget, mainTarget, rightbarTarget]);
   return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
     sidebarTarget ? (0, import_react_dom.createPortal)(
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { "data-dsh-canvas-slot": "sidebar", "data-slot": "sidebar", style: canvasFillStyle, children: sidebar }),
@@ -532,7 +608,7 @@ function ComposeShell(props) {
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { "data-dsh-canvas-slot": "rightbar", "data-slot": "rightbar", style: canvasFillStyle, children: rightbar }),
       rightbarTarget
     ) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { "data-dsh-compose-shell": "", "data-dsh-compose-park": "", style: parkStyle, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { ref: parkRef, "data-dsh-compose-shell": "", "data-dsh-compose-park": "", style: parkStyle, children: [
       !sidebarTarget ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { "data-dsh-canvas-slot": "sidebar-park", children: sidebar }) : null,
       !mainTarget ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { "data-dsh-canvas-slot": "main-park", children: main }) : null,
       !rightbarTarget ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { "data-dsh-canvas-slot": "rightbar-park", children: rightbar }) : null,

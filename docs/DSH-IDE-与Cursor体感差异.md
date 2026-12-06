@@ -29,7 +29,7 @@
 | 12 | Composer / Agent 模式切换 | Composer、Agent、Chat 模式切换体感清晰 | 会话/工具模式由 DSH Host UI 决定 | IDE 不复制模式切换器 |
 | 13 | 终端/浏览器工具 | 深度集成与审批流 | 经 Host 工具 + IDE 能力层（终端事实、diff 等） | 工具执行在 Host；IDE 供事实与人机入口 |
 | 14 | 快捷键 | Cursor 默认 chord / Chat 键 | VS Code 产品层为唯一键盘主人；Host `dispatch` 在 IDE 内 pass | 见 [快捷键清单](./DSH-快捷键恢复与重叠清单.md) |
-| 15 | 扩展市场体感 | Cursor 市场与自有扩展策略 | 仍接近 OSS + DSH Host 插件图；部分 UI 包可 host-asar 过渡 | asar 是临时桥，毕业路径是 in-tree `dsh/client` |
+| 15 | 扩展市场体感 | Cursor 市场与自有扩展策略 | 仍接近 OSS + DSH Host 插件图；client UI 包 in-tree | host-asar 双轨已删 |
 
 ## 已对齐或接近的部分（避免误报「完全不像」）
 

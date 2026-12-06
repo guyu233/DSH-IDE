@@ -1,17 +1,16 @@
 /**
- * Re-apply IDE-only patches onto synced dsh/client sources (and built libs).
+ * Verify IDE-owned markers in dsh/client sources + shipped ModuleLoader libs.
+ * Ownership lives in source; these scripts do not rewrite chrome/settings/
+ * connection overlays or client env defines. `build-dsh-client.mjs` injects
+ * the official profile into client tsdown; verify scripts only assert.
  *
- * 1. When `__DSH_TRANSPORT__` is present (IDE Origin carrier), force
- *    `followBrowserNetwork: false` so browser offline does not pause Mux recovery.
- * 2. Single-workspace identity in ui-workspace (folders[0] sidebar scope;
- *    not a filesystem jail). Marker: DSH_IDE_SINGLE_WORKSPACE.
- * 3. Repair `{}.DSH_CLIENT_*` left by Rolldown when `process.env` was defined
- *    as `{}` before exact env defines (breaks account getProfile metadata).
+ * Markers: DSH_IDE_ORIGIN_FOLLOW_BROWSER_NETWORK, DSH_IDE_SINGLE_WORKSPACE,
+ * DSH_IDE_SHELL_CHROME, DSH_IDE_SETTINGS_HOST, DSH_IDE_CONNECTION_PUBLISH.
  *
  * Usage:
  *   node scripts/apply-ide-client-overlays.mjs
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
@@ -25,37 +24,6 @@ const libRoots = [
 ]
 
 const MARKER = 'DSH_IDE_ORIGIN_FOLLOW_BROWSER_NETWORK'
-const NEEDLE = `export function apply(ctx: Context, config: SyncedConfig<ConnectionConfig>): void {
-  const globals = globalThis as ClientTransportGlobal
-  const pageLocation = typeof location === 'undefined' ? undefined : location
-  const transport = globals.__DSH_TRANSPORT__
-  installConnection(ctx, {
-    ...(transport === undefined ? {} : { transport }),
-    recovery: resolveConnectionConfig(config.recovery.get()),
-    ...(pageLocation === undefined ? {} : { location: pageLocation }),
-  })
-}`
-
-const REPLACEMENT = `export function apply(ctx: Context, config: SyncedConfig<ConnectionConfig>): void {
-  const globals = globalThis as ClientTransportGlobal
-  const pageLocation = typeof location === 'undefined' ? undefined : location
-  const transport = globals.__DSH_TRANSPORT__
-  // ${MARKER}: IDE Origin answers on loopback; do not pause on browser offline.
-  const hostRecovery = config.recovery.get()
-  const recovery = resolveConnectionConfig(transport === undefined
-    ? hostRecovery
-    : { ...hostRecovery, followBrowserNetwork: false })
-  installConnection(ctx, {
-    ...(transport === undefined ? {} : { transport }),
-    recovery,
-    ...(pageLocation === undefined ? {} : { location: pageLocation }),
-  })
-}`
-
-const LIB_NEEDLE = 'recovery:resolveConnectionConfig(config.recovery.get())'
-const LIB_NEEDLE_SPACED = 'recovery: resolveConnectionConfig(config.recovery.get())'
-const LIB_REPLACEMENT = 'recovery:resolveConnectionConfig(transport===void 0?config.recovery.get():{...config.recovery.get(),followBrowserNetwork:!1})'
-const LIB_REPLACEMENT_SPACED = 'recovery: resolveConnectionConfig(transport === undefined ? config.recovery.get() : { ...config.recovery.get(), followBrowserNetwork: false })'
 
 if (!existsSync(applyPath)) {
 	console.error(`missing ${applyPath}`)
@@ -64,15 +32,10 @@ if (!existsSync(applyPath)) {
 
 const before = readFileSync(applyPath, 'utf8')
 if (!before.includes(MARKER)) {
-	if (!before.includes(NEEDLE)) {
-		console.error('connection apply() shape changed; update scripts/apply-ide-client-overlays.mjs')
-		process.exit(1)
-	}
-	writeFileSync(applyPath, before.replace(NEEDLE, REPLACEMENT))
-	console.log(`applied IDE overlays → ${applyPath}`)
-} else {
-	console.log('ide client source overlay already applied')
+	console.error(`connection apply overlay missing (${MARKER}) in ${applyPath}; restore from source`)
+	process.exit(1)
 }
+console.log('ide client source overlay present')
 
 for (const libPath of libRoots) {
 	if (!existsSync(libPath)) {
@@ -84,20 +47,11 @@ for (const libPath of libRoots) {
 		|| text.includes('followBrowserNetwork: false')
 		|| text.includes('followBrowserNetwork:false')
 	) {
-		console.log(`lib overlay already applied → ${libPath}`)
+		console.log(`lib overlay present → ${libPath}`)
 		continue
 	}
-	let next = text
-	if (next.includes(LIB_NEEDLE)) {
-		next = next.replace(LIB_NEEDLE, LIB_REPLACEMENT)
-	} else if (next.includes(LIB_NEEDLE_SPACED)) {
-		next = next.replace(LIB_NEEDLE_SPACED, LIB_REPLACEMENT_SPACED)
-	} else {
-		console.error(`connection lib apply() shape changed; update overlay for ${libPath}`)
-		process.exit(1)
-	}
-	writeFileSync(libPath, next)
-	console.log(`applied IDE overlays → ${libPath}`)
+	console.error(`connection lib followBrowserNetwork overlay missing → ${libPath}`)
+	process.exit(1)
 }
 
 // --- Single-workspace identity (ui-workspace) ---
@@ -118,6 +72,58 @@ for (const path of [workspaceBrowserSrc, workspaceBrowserLib, shortcutsSrc, shor
 		process.exit(1)
 	}
 	console.log(`single-workspace overlay present → ${path}`)
+}
+
+// --- Shell chrome ownership (settings launcher / sidebar toggle) ---
+{
+	const SHELL_MARKER = 'DSH_IDE_SHELL_CHROME'
+	const SETTINGS_HOST_MARKER = 'DSH_IDE_SETTINGS_HOST'
+	const shellSrc = [
+		join(repoRoot, 'dsh', 'client', 'ui-settings-general', 'src', 'client', 'SettingsRoot.tsx'),
+		join(repoRoot, 'dsh', 'client', 'ui-settings-general', 'lib', 'types', 'client', 'SettingsRoot.js'),
+		join(repoRoot, 'dsh', 'client', 'ui-sidebar', 'src', 'client', 'SidebarRoot.tsx'),
+		join(repoRoot, 'dsh', 'client', 'ui-sidebar', 'lib', 'types', 'client', 'SidebarRoot.js'),
+	]
+	for (const path of shellSrc) {
+		if (!existsSync(path)) {
+			console.error(`missing ${path}`)
+			process.exit(1)
+		}
+		const text = readFileSync(path, 'utf8')
+		if (!text.includes(SHELL_MARKER)) {
+			console.error(`shell chrome overlay missing in ${path}; restore DSH_IDE_SHELL_CHROME after sync`)
+			process.exit(1)
+		}
+		if (path.includes('SettingsRoot') && !text.includes(SETTINGS_HOST_MARKER)) {
+			console.error(`settings host overlay missing in ${path}; restore DSH_IDE_SETTINGS_HOST after sync`)
+			process.exit(1)
+		}
+		console.log(`shell chrome overlay present → ${path}`)
+	}
+	for (const script of [
+		'_patch-ide-shell-chrome-libs.mjs',
+		'_patch-settings-embed-libs.mjs',
+		'_patch-connection-publish.mjs',
+	]) {
+		const result = spawnSync(process.execPath, [join(repoRoot, 'scripts', script)], {
+			cwd: repoRoot,
+			stdio: 'inherit',
+		})
+		if (result.status !== 0) {
+			process.exit(result.status ?? 1)
+		}
+	}
+}
+
+// --- Connection publish marker ---
+{
+	const connSrc = join(repoRoot, 'dsh', 'client', 'connection', 'src', 'client', 'index.ts')
+	const text = readFileSync(connSrc, 'utf8')
+	if (!text.includes('DSH_IDE_CONNECTION_PUBLISH')) {
+		console.error('connection publish overlay missing in connection/src; restore DSH_IDE_CONNECTION_PUBLISH')
+		process.exit(1)
+	}
+	console.log(`connection publish overlay present → ${connSrc}`)
 }
 
 // --- Repair `{}.DSH_CLIENT_*` in shipped ModuleLoader libs ---

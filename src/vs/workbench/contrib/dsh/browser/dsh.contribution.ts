@@ -18,6 +18,7 @@ import './hosts/dshSettings.contribution.js';
 import './hosts/dshSidebar.contribution.js';
 import './layout/dshViewLayoutContribution.js';
 import './media/dshIcons.css';
+import './media/dshCanvasHost.css';
 // Inline-chat UI is stripped; keep a no-op IInlineChatSessionService for DI consumers.
 import '../../inlineChat/browser/inlineChatSessionServiceStub.js';
 // Agents-window customization service removed; Null stub for leftover MCP / stock DI.

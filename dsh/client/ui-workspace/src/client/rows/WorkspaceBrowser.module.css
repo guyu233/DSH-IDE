@@ -25,6 +25,19 @@
   height: 100cqh;
 }
 
+/* IDE CanvasHost: fill the ViewPane seat instead of AppFrame's one-cqh cap. */
+:global([data-dsh-canvas="sidebar"]) .root:not(.rail) {
+  flex: 1 1 auto;
+  max-height: none;
+  min-height: 0;
+  height: 100%;
+  align-self: stretch;
+}
+
+:global([data-dsh-canvas="sidebar"]) .root:not(.rail):has(.searchExpanded) {
+  height: 100%;
+}
+
 .iconButton {
   flex: none;
   display: inline-flex;

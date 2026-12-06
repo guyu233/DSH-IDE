@@ -8,9 +8,9 @@ import { createDecorator } from '../../instantiation/common/instantiation.js';
 /**
  * The whole DSH-IDE ↔ DSH contract lives in this file.
  *
- * There is exactly one entrance (the Version 1 door in the DSH plugin), one
- * credential (a ticket the plugin writes into an endpoint file), and one shape
- * for every call. If something here changes, it changes for both sides at once.
+ * Scheme D: one EditorPeer session, ticketless product discovery, editor
+ * credential held only in the IDE main process. If something here changes, it
+ * changes for both sides at once.
  */
 
 /** Main-process channel that the workbench calls for DSH traffic. */
@@ -21,29 +21,28 @@ export const DSH_BOOT_CHANNEL = 'dsh-ide:boot';
 
 /**
  * Channel the renderer uses to ask the main process to bring the IDE window
- * up. Renderers do not hold the endpoint, so they cannot call the door
- * directly; this is the one exception, and it only launches.
+ * up. Renderers do not hold the endpoint, so they cannot call the peer
+ * session directly; this is the one exception, and it only launches.
  */
 export const DSH_LAUNCH_CHANNEL = 'dsh-ide:launch';
 
 /**
  * Main → renderer: endpoint file appeared / changed / vanished.
- * Payload: `{ reachable: boolean }` (no ticket).
+ * Payload: `{ reachable: boolean }` (no credential).
  */
 export const DSH_ENDPOINT_CHANNEL = 'dsh-ide:endpoint';
 
-/** Door URL prefix shared by every `DSH_DOOR.*` path. */
+/** EditorPeer control URL prefix (historical name; paths live under `/dsh-ide`). */
 export const DSH_DOOR_ROOT = '/dsh-ide';
 
-/** Door paths, mirrored from `dsh-ide-plugin/host/paths.mjs`. */
+/**
+ * EditorPeer control methods, mirrored from `dsh-ide-plugin/peer/paths.mjs`.
+ * Data plane (`/api`, `/assets`, mux) is Host-native — Origin forwards directly.
+ */
 export const DSH_DOOR = {
 	hello: `${DSH_DOOR_ROOT}/hello`,
 	render: `${DSH_DOOR_ROOT}/render`,
-	asset: `${DSH_DOOR_ROOT}/asset`,
-	api: `${DSH_DOOR_ROOT}/api`,
-	web: `${DSH_DOOR_ROOT}/web`,
 	routes: `${DSH_DOOR_ROOT}/routes`,
-	ws: `${DSH_DOOR_ROOT}/ws`,
 	apps: `${DSH_DOOR_ROOT}/apps`,
 	launch: `${DSH_DOOR_ROOT}/launch`,
 	inbox: `${DSH_DOOR_ROOT}/ide/inbox`,
@@ -51,9 +50,9 @@ export const DSH_DOOR = {
 } as const;
 
 /**
- * Host→IDE capability names.
+ * Hostâ†’IDE capability names.
  * Model tools: diagnostics / openFile / showDiff / buffers.
- * Internal (not tools): context (auto prompt), attach.diff / attach.terminal (compose helpers).
+ * Internal (not tools): context, format (post-edit), attach.diff / attach.terminal.
  */
 export type DshIdeCapabilityName =
 	| 'ide.diagnostics'
@@ -61,6 +60,7 @@ export type DshIdeCapabilityName =
 	| 'ide.showDiff'
 	| 'ide.buffers'
 	| 'ide.context'
+	| 'ide.format'
 	| 'ide.attach.diff'
 	| 'ide.attach.terminal';
 
@@ -79,9 +79,12 @@ export interface IDshIdeCapabilityResult {
 	readonly error?: string;
 }
 
-/** `Authorization` value the door expects for IDE traffic. */
-export function dshIdeAuthorization(ticket: string): string {
-	return `DshIde ${ticket}`;
+/** Authorization scheme for EditorPeer session credentials. */
+export const DSH_EDITOR_AUTH_SCHEME = 'DshEditor';
+
+/** `Authorization` value EditorPeer expects for IDE traffic. */
+export function dshEditorAuthorization(credential: string): string {
+	return `${DSH_EDITOR_AUTH_SCHEME} ${credential}`;
 }
 
 /** One exact or prefix route registered on the Host web server. */
@@ -91,7 +94,7 @@ export interface IDshWebRoute {
 	readonly resource: boolean;
 }
 
-/** Host route tables, published by the door and consumed by the native shell. */
+/** Host route tables, published by the EditorPeer session and consumed by the native shell. */
 export interface IDshRouteTable {
 	readonly exact: readonly IDshWebRoute[];
 	readonly prefixes: readonly IDshWebRoute[];
@@ -101,7 +104,7 @@ export interface IDshRouteTable {
 
 /**
  * RPC method names the Host answers on `/api` that the IDE chrome calls.
- * Session CRUD stays with the official DSH client — not listed here.
+ * Session CRUD stays with the official DSH client â€?not listed here.
  */
 export const DSH_RPC = {
 	/** DeepSeek account projection (Host `/api/account/*`). */
@@ -112,7 +115,7 @@ export const DSH_RPC = {
 } as const;
 
 /**
- * Official AccountClientMetadata — caller identity for Host Platform headers.
+ * Official AccountClientMetadata â€?caller identity for Host Platform headers.
  * Credentials stay on Host; IDE only sends version / locale / timezone.
  */
 export interface IDshAccountClientMetadata {
@@ -133,12 +136,16 @@ export function dshAccountClientMetadata(locale?: string, version?: string): IDs
 	};
 }
 
-/** What the plugin writes to `$DSH_HOME/dsh-ide-endpoint.json` (default `~/.dsh/…`). */
+/**
+ * Product discovery at `$DSH_HOME/dsh-ide-endpoint.json` (default `~/.dsh/…`).
+ * Version 2: **no ticket**. Credential lives in a sibling credential file.
+ */
 export interface IDshEndpoint {
 	readonly version: number;
 	readonly host: string;
 	readonly port: number;
-	readonly ticket: string;
+	readonly peerId?: string;
+	readonly authScheme?: string;
 	readonly renderPath: string;
 	readonly apiBase: string;
 	readonly assetBase: string;
@@ -152,11 +159,21 @@ export interface IDshEndpoint {
 	readonly updatedAt: string;
 }
 
+/** Main-process-only EditorPeer credential (`dsh-ide-editor-credential.json`). */
+export interface IDshEditorCredential {
+	readonly version: number;
+	readonly authScheme: string;
+	readonly credential: string;
+	readonly peerId?: string | null;
+	readonly updatedAt: string;
+}
+
 /** Answer of `GET /dsh-ide/hello`. */
 export interface IDshHello {
 	readonly ok: boolean;
 	readonly version: number;
-	readonly appDir: string;
+	/** Resolved IDE app root when known; null when install incomplete. */
+	readonly appDir: string | null;
 	readonly autoLaunch: boolean;
 	readonly state: IDshLaunchState;
 	readonly port: number | null;
@@ -171,13 +188,16 @@ export interface IDshLaunchState {
 	readonly reason?: string | null;
 	readonly pid?: number | null;
 	readonly error?: string | null;
+	/** Ready-stamp gate (γ): true only when installPrepare succeeded. */
+	readonly installOk?: boolean;
 }
 
-/** Endpoint facts minus the ticket; safe to hand to a renderer or a log. */
+/** Endpoint facts (never includes credential); safe to hand to a renderer or a log. */
 export interface IDshEndpointInfo {
 	readonly version: number;
 	readonly host: string;
 	readonly port: number;
+	readonly peerId?: string;
 	readonly renderPath: string;
 	readonly apiBase: string;
 	readonly assetBase: string;
@@ -246,14 +266,14 @@ export interface IDshBootPayload {
 	readonly baseUrl: string;
 	/** Path prefix for RPC on that origin (`/api`). */
 	readonly apiBase: string;
-	/** WebSocket path on that origin (`/dsh-ide/ws`). */
+	/** WebSocket path on that origin (Host mux, e.g. `/api/remote.mux`). */
 	readonly wsPath: string;
 	/** Native shell inputs, present when the Host emitted the official shell assets. */
 	readonly shell?: IDshShellBoot;
 }
 
 /**
- * Chrome-side door (pre-boot / accounts). Page traffic after boot uses Origin only.
+ * Chrome-side EditorPeer client (pre-boot / accounts). Page traffic after boot uses Origin only.
  * Session CRUD is not here — the official DSH client owns sessions.
  */
 export interface IDshMainService {
@@ -262,7 +282,7 @@ export interface IDshMainService {
 	/** Read the published endpoint and check that it answers. */
 	status(): Promise<IDshStatus>;
 
-	/** One unary call through the door (account chrome, diagnostics). */
+	/** One unary call through the peer session (account chrome, diagnostics). */
 	request(method: string, args: unknown, timeoutMs?: number): Promise<unknown>;
 
 	/**
@@ -272,7 +292,7 @@ export interface IDshMainService {
 	launch(workspacePath?: string): Promise<IDshLaunchResult>;
 
 	/**
-	 * Long-poll the door inbox for one Host→IDE capability job.
+	 * Long-poll the peer inbox for one Host→IDE capability job.
 	 * Returns `null` when the wait times out empty (keep polling).
 	 * Ticket stays in the main process.
 	 */

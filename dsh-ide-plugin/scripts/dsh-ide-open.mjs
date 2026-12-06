@@ -1,18 +1,17 @@
 #!/usr/bin/env node
 /**
- * PATH-facing folder opener for a future open-in-app catalog entry.
+ * PATH-facing folder opener (γ): requires install-time ready stamp.
+ * Does not materialize — Host plugin apply / repair owns borrow.
  *
  * Usage: dsh-ide-open <absolute-directory>
  */
-import { dirname, isAbsolute, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { resolveAppDir } from '../lib/app-dir.mjs'
-import { discoverDsh } from '../lib/borrow/index.mjs'
-import { readEndpoint } from '../lib/endpoint.mjs'
-import { isProcessAlive } from '../lib/lifecycle.mjs'
-import { launch } from '../lib/launch.mjs'
-
-const pluginRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+import { isAbsolute } from 'node:path'
+import { userDataDir } from '../launch/borrow/index.mjs'
+import { assertReadyStamp, INSTALL_INCOMPLETE } from '../launch/install-prepare.mjs'
+import { decideOpenIde } from '../launch/open-ide.mjs'
+import { launch, resolveLiveIdePid } from '../launch/launch.mjs'
+import { isProcessAlive } from '../launch/lifecycle.mjs'
+import { readEndpoint } from '../peer/endpoint.mjs'
 
 const folder = process.argv[2]
 if (typeof folder !== 'string' || !isAbsolute(folder)) {
@@ -20,15 +19,9 @@ if (typeof folder !== 'string' || !isAbsolute(folder)) {
 	process.exit(2)
 }
 
-const found = discoverDsh()
-if (!found.root) {
-	console.error('DSH runtime not found')
-	process.exit(1)
-}
-
-const appDir = resolveAppDir({ pluginRoot })
-if (!appDir) {
-	console.error('IDE application not found (set DSH_IDE_APP_DIR)')
+const ready = assertReadyStamp()
+if (!ready.ok) {
+	console.error(ready.error ?? INSTALL_INCOMPLETE)
 	process.exit(1)
 }
 
@@ -41,10 +34,16 @@ function resolveHostParentPid() {
 	return process.pid
 }
 
+const livePid = resolveLiveIdePid(userDataDir())
+const decision = decideOpenIde({ live: !!livePid, path: folder })
+const extraArgs = decision.kind === 'open-folder' || decision.kind === 'cold'
+	? (decision.path ? [decision.path] : [])
+	: []
+
 await launch({
-	root: found.root,
-	version: found.version,
-	appDir,
-	extraArgs: [folder],
+	stamp: ready.stamp,
+	extraArgs,
+	existingIdePid: livePid,
 	parentPid: resolveHostParentPid(),
+	kind: decision.kind,
 })

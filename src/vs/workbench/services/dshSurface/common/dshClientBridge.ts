@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 /**
- * Shape of `window.__DSH_IDE__` installed by `dsh-ide-plugin/client.js`.
+ * Shape of `window.__DSH_IDE__` installed by `dsh-ide-plugin/catalog/client.js`.
  * Lives in services (not contrib) so Surface + product hosts share one type.
  */
 export interface IDshClientBridge {
@@ -12,6 +12,8 @@ export interface IDshClientBridge {
 	focus(): boolean;
 	setWorkspace(path: string): boolean;
 	getWorkspace?(): string | null;
+	/** Human-UI only: dispatch `dsh-ide:command` into the workbench. */
+	runCommand?(id: string, ...args: unknown[]): boolean;
 }
 
 export function getDshClientBridge(): IDshClientBridge | undefined {

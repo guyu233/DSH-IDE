@@ -7,41 +7,30 @@ import assert from 'assert';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../base/test/common/utils.js';
 
 /**
- * 401 handling for DshLink.request:
- * clear cache → re-hello → retry once. A second 401 must not loop.
+ * 401 handling for DshLink: invalidate and fail — no silent retry dance.
  */
-function handleUnauthorized(statuses: number[]): { retries: number; final: 'ok' | 'fail' } {
-	let retries = 0;
-	let index = 0;
-	while (index < statuses.length) {
-		const status = statuses[index++];
-		if (status === 401) {
-			if (retries >= 1) {
-				return { retries, final: 'fail' };
-			}
-			retries++;
-			continue;
-		}
-		if (status >= 200 && status < 300) {
-			return { retries, final: 'ok' };
-		}
-		return { retries, final: 'fail' };
+function handleUnauthorized(status: number): 'unauthorized' | 'ok' | 'fail' {
+	if (status === 401) {
+		return 'unauthorized';
 	}
-	return { retries, final: 'fail' };
+	if (status >= 200 && status < 300) {
+		return 'ok';
+	}
+	return 'fail';
 }
 
-suite('dshLink 401 retry', () => {
+suite('dshLink 401 honesty', () => {
 	ensureNoDisposablesAreLeakedInTestSuite();
 
-	test('clears once and succeeds on second ticket', () => {
-		assert.deepStrictEqual(handleUnauthorized([401, 200]), { retries: 1, final: 'ok' });
+	test('401 is unauthorized without retry', () => {
+		assert.strictEqual(handleUnauthorized(401), 'unauthorized');
 	});
 
-	test('does not loop on repeated 401', () => {
-		assert.deepStrictEqual(handleUnauthorized([401, 401, 200]), { retries: 1, final: 'fail' });
+	test('success passes through', () => {
+		assert.strictEqual(handleUnauthorized(200), 'ok');
 	});
 
-	test('passes through success without retry', () => {
-		assert.deepStrictEqual(handleUnauthorized([200]), { retries: 0, final: 'ok' });
+	test('other errors fail', () => {
+		assert.strictEqual(handleUnauthorized(500), 'fail');
 	});
 });

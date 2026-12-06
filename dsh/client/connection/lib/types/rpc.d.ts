@@ -193,6 +193,10 @@ export interface HostConnectionHandle {
         readonly principal: Principal;
         readonly interactions?: 'answer' | 'none';
     }): PeerScope;
+    /**
+     * Mount a first-class EditorPeer session for DSH-IDE (Scheme D).
+     */
+    createEditorPeer(options?: import('./editor-peer.ts').CreateEditorPeerOptions): import('./editor-peer.ts').EditorPeerHandle;
 }
 /** Transport-independent Fetch handler used by HTTP and worker carriers. */
 export interface ConnectionFetchHandler {

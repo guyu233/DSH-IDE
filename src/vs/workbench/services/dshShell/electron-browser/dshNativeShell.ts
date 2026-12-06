@@ -14,7 +14,6 @@ import { patchDshBootModuleDrop } from './dshBootModuleDrop.js';
 import { createDshShellChrome } from './dshShellChrome.js';
 import { installDshShellFetchBridge } from './dshNativeShellTransport.js';
 import { resolveDshClientAssetSource } from '../common/dshClientAssetSource.js';
-import { resolveDshHostAsarCandidateFsPaths } from '../common/dshClientHostAsarAssets.js';
 import {
 	dshInTreeClientEntryCandidates,
 	parseDshInTreePluginUrl,
@@ -25,9 +24,7 @@ import { rewriteDshShellGlobalSelectors } from '../common/dshShellStyleScope.js'
 /**
  * Native DSH shell: load client bundles into the workbench document.
  *
- * - Assets: hybrid policy — in-tree `dsh/client/<pkg>/lib` first; allowlisted
- *   missing packages may load from Desktop asar (`dshClientHostAsarPolicy`).
- *   Kill switch / guards: see `dshClientAssetSource.ts`.
+ * - Assets: in-tree `dsh/client` + compose-shell only (host-asar hybrid removed).
  * - Layout: ViewPanes register CanvasHosts; compose-shell portals main/sidebar
  *   into those canvases (same @deepseek-ai/dsh-client-ui-layout id). The Host
  *   batch keeps its exact combo URL; ui-layout's registration is suppressed
@@ -175,34 +172,9 @@ export async function mountDshNativeShell(
 		return dshInTreeClientEntryCandidates(primary).map(toBrowserFileUrl);
 	};
 
-	/**
-	 * Host-asar fallback candidates. Only after in-tree miss; policy gates every
-	 * package (allowlist / deny / kill switch). Never used for ui-layout.
-	 */
-	const tryHostAsarUrlCandidates = (reference: string): string[] => {
-		if (assetSource !== 'hybrid') {
-			return [];
-		}
-		if (tryComposeLayoutUrl(reference) !== undefined) {
-			return [];
-		}
-		const normalized = singlePackageComboReference(reference) ?? reference;
-		return resolveDshHostAsarCandidateFsPaths(
-			normalized,
-			inTreePackages,
-			parseDshInTreePluginUrl,
-			dshInTreeClientEntryCandidates,
-			borrowEnv,
-		).map(toBrowserFileUrl);
-	};
-
-	/** Local candidates: in-tree (incl. compose) then allowlisted host-asar. */
+	/** Local candidates: in-tree only (host-asar hybrid lane removed). */
 	const tryLocalUrlCandidates = (reference: string): string[] => {
-		const inTree = tryInTreeUrlCandidates(reference);
-		if (inTree.length > 0) {
-			return inTree;
-		}
-		return tryHostAsarUrlCandidates(reference);
+		return tryInTreeUrlCandidates(reference);
 	};
 
 	const tryLocalUrl = (reference: string): string | undefined => {
@@ -277,9 +249,8 @@ export async function mountDshNativeShell(
 		const comboEntries = multiModuleComboEntries(url);
 		if (comboEntries !== undefined) {
 			// The Host advertises one exact combo URL per batch. Split it into
-			// per-entry single-package loads so local dsh/client libs (and
-			// allowlisted host-asar packages) can be used; never rewrite the
-			// combo string itself onto asar.
+			// per-entry single-package loads so in-tree dsh/client libs win;
+			// never rewrite the combo string itself.
 			const loads: Promise<void>[] = [];
 			for (const id of comboEntries) {
 				const entryUrl = entryUrlById.get(id);

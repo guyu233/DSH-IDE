@@ -15,6 +15,7 @@ import {
 	cpSync,
 	existsSync,
 	mkdirSync,
+	readFileSync,
 	readdirSync,
 	rmSync,
 	statSync,
@@ -29,6 +30,26 @@ const repoRoot = join(__dirname, '..')
 const dshSourceDir = join(repoRoot, '.build', 'dsh-source')
 const clientDest = join(repoRoot, 'dsh', 'client')
 const skipInstall = process.argv.includes('--skip-install')
+
+/** Official client defines for IDE brand gate (Desktop parity). */
+function officialClientEnv() {
+	const sourceMd = join(clientDest, 'SOURCE.md')
+	const text = existsSync(sourceMd) ? readFileSync(sourceMd, 'utf8') : ''
+	const commit = (text.match(/Commit:\s*([0-9a-f]{7,40})/i) || [])[1] || 'unknown'
+	const tag = (text.match(/Tag:\s*dsh-v([^\s]+)/i) || [])[1]
+	const accountPkg = join(clientDest, 'ui-settings-account', 'package.json')
+	const version = tag
+		|| (existsSync(accountPkg) ? JSON.parse(readFileSync(accountPkg, 'utf8')).version : undefined)
+		|| '0.0.0-dsh-ide'
+	return {
+		DSH_BUILD_CLIENT_PROFILE: 'official',
+		DSH_CLIENT_BUILD_PROFILE: 'official',
+		DSH_CLIENT_TITLE: 'DeepSeek Harness',
+		DSH_CLIENT_COMMIT_HASH: commit,
+		DSH_CLIENT_VERSION: version,
+		DSH_CLIENT_GIT_DIRTY: '',
+	}
+}
 
 function run(cmd, args, cwd, env = {}) {
 	console.log(`\n== $ ${cmd} ${args.join(' ')}`)
@@ -47,9 +68,9 @@ function runNode(script, args = []) {
 	run(process.execPath, [join(__dirname, script), ...args], repoRoot)
 }
 
-function pnpm(args) {
+function pnpm(args, env = {}) {
 	const cmd = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm'
-	run(cmd, args, dshSourceDir)
+	run(cmd, args, dshSourceDir, env)
 }
 
 runNode('ensure-dsh-source.mjs')
@@ -77,7 +98,11 @@ pnpm(['exec', 'tsx', 'scripts/compile-referenced-projects.ts', 'host'])
 pnpm(['exec', 'tsdown', '--config-loader', 'native', '--env.DSH_BUILD_FACE', 'host'])
 pnpm(['--filter', '@deepseek-ai/dsh-desktop', 'run', 'bundle'])
 pnpm(['exec', 'tsx', 'scripts/compile-referenced-projects.ts', 'client'])
-pnpm(['exec', 'tsdown', '--config-loader', 'native', '--env.DSH_BUILD_FACE', 'client'])
+{
+	const clientEnv = officialClientEnv()
+	console.log(`client tsdown env profile=${clientEnv.DSH_CLIENT_BUILD_PROFILE} version=${clientEnv.DSH_CLIENT_VERSION} commit=${clientEnv.DSH_CLIENT_COMMIT_HASH}`)
+	pnpm(['exec', 'tsdown', '--config-loader', 'native', '--env.DSH_BUILD_FACE', 'client'], clientEnv)
+}
 
 const sourceClient = join(dshSourceDir, 'packages', 'client')
 const copied = []
@@ -134,6 +159,8 @@ function stripSourceMaps(dir) {
 }
 
 run(process.execPath, [join(__dirname, 'build-compose-shell.mjs')], repoRoot)
+// Re-verify IDE markers + official defines after lib copy (no rewrite).
+runNode('apply-ide-client-overlays.mjs')
 
 const packages = [...copied, 'compose-shell'].sort()
 const stamp = {
@@ -145,8 +172,9 @@ const stamp = {
 		'tsdown DSH_BUILD_FACE=host',
 		'desktop bundle',
 		'compile-referenced-projects client',
-		'tsdown DSH_BUILD_FACE=client',
+		'tsdown DSH_BUILD_FACE=client (official profile)',
 		'compose-shell',
+		'apply-ide-client-overlays verify',
 	],
 	dshSource: dshSourceDir,
 	note: 'Build cache only (.build/dsh-source). Runtime backend is DSH via Door. ui-layout ships src only.',

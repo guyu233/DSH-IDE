@@ -19,7 +19,7 @@ import {
 } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { PRUNE_AFTER_BORROW } from '../dsh-ide-plugin/lib/borrow/catalog.mjs'
+import { PRUNE_AFTER_BORROW } from '../dsh-ide-plugin/launch/borrow/catalog.mjs'
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 const pluginApp = join(repoRoot, 'dsh-ide-plugin', 'app')
@@ -45,7 +45,7 @@ if (!existsSync(join(source, 'package.json')) || !existsSync(join(source, 'out',
 	process.exit(1)
 }
 
-console.log(`staging ${source} â†’ ${pluginApp}`)
+console.log(`staging ${source} â†?${pluginApp}`)
 if (existsSync(pluginApp)) {
 	rmSync(pluginApp, { recursive: true, force: true })
 }

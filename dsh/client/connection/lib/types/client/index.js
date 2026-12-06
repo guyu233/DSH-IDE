@@ -149,6 +149,14 @@ export function installConnection(ctx, options = {}) {
         },
     };
     ctx.provide('connection', handle);
+    // DSH_IDE_CONNECTION_PUBLISH: IDE binds status via `__DSH_CONNECTION__` (no Cordis dig / poll).
+    const g = globalThis;
+    g.__DSH_CONNECTION__ = handle;
+    ctx.effect(() => () => {
+        if (g.__DSH_CONNECTION__ === handle) {
+            delete g.__DSH_CONNECTION__;
+        }
+    }, 'connection: clear __DSH_CONNECTION__');
 }
 /**
  * Client plugin body: read the page composition and install its Connection service.

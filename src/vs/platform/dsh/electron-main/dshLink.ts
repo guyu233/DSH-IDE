@@ -9,23 +9,27 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { Emitter } from '../../../base/common/event.js';
 
-import { DSH_DOOR, dshIdeAuthorization, type IDshEndpoint, type IDshEndpointInfo, type IDshHello, type IDshIdeCapabilityJob, type IDshIdeCapabilityResult, type IDshLaunchResult, type IDshStatus } from '../common/dshProtocol.js';
+import { DSH_REMOTE_STREAM_MUX_PATH } from '../common/dshConnectionRecovery.js';
+import { DSH_DOOR, dshEditorAuthorization, type IDshEditorCredential, type IDshEndpoint, type IDshEndpointInfo, type IDshHello, type IDshIdeCapabilityJob, type IDshIdeCapabilityResult, type IDshLaunchResult, type IDshStatus } from '../common/dshProtocol.js';
 
-const ENDPOINT_FILE = join(process.env['DSH_HOME'] ?? join(homedir(), '.dsh'), 'dsh-ide-endpoint.json');
+const DSH_HOME = process.env['DSH_HOME'] ?? join(homedir(), '.dsh');
+const ENDPOINT_FILE = join(DSH_HOME, 'dsh-ide-endpoint.json');
+const CREDENTIAL_FILE = join(DSH_HOME, 'dsh-ide-editor-credential.json');
 const REQUEST_TIMEOUT_MS = 60_000;
 const HELLO_TIMEOUT_MS = 5_000;
 
 /**
- * The single DSH client in the main process.
+ * The single DSH client in the main process (Scheme D / EditorPeer).
  *
- * Everything that talks to the Host goes through here: the RPC service, the
- * boot proxy, and the local origin all share one endpoint cache and one ticket.
- * There is no second client, no second credential.
+ * Discovery is ticketless; the editor credential stays in this process only.
+ * Control methods use `/dsh-ide/*`; data plane uses Host-native paths.
  */
 export class DshLink {
 
 	private cached: IDshEndpoint | undefined;
 	private cachedStamp = '';
+	private cachedCredential: string | undefined;
+	private cachedCredentialStamp = '';
 	private helloCache: { at: number; value: IDshHello } | undefined;
 	private watching = false;
 
@@ -36,17 +40,19 @@ export class DshLink {
 		this.ensureWatch();
 	}
 
-	/** Invalidate caches when the plugin rewrites the endpoint file. */
+	/** Invalidate caches when the plugin rewrites discovery or credential files. */
 	private ensureWatch(): void {
 		if (this.watching) {
 			return;
 		}
 		this.watching = true;
+		const onChange = () => {
+			this.invalidateCache();
+			this._onDidChangeEndpoint.fire(this.endpoint());
+		};
 		try {
-			watchFile(ENDPOINT_FILE, { interval: 1000 }, () => {
-				this.invalidateCache();
-				this._onDidChangeEndpoint.fire(this.endpoint());
-			});
+			watchFile(ENDPOINT_FILE, { interval: 1000 }, onChange);
+			watchFile(CREDENTIAL_FILE, { interval: 1000 }, onChange);
 		} catch {
 			this.watching = false;
 		}
@@ -55,6 +61,8 @@ export class DshLink {
 	invalidateCache(): void {
 		this.cached = undefined;
 		this.cachedStamp = '';
+		this.cachedCredential = undefined;
+		this.cachedCredentialStamp = '';
 		this.helloCache = undefined;
 	}
 
@@ -62,13 +70,14 @@ export class DshLink {
 		if (this.watching) {
 			try {
 				unwatchFile(ENDPOINT_FILE);
+				unwatchFile(CREDENTIAL_FILE);
 			} catch { /* ignore */ }
 			this.watching = false;
 		}
 		this._onDidChangeEndpoint.dispose();
 	}
 
-	/** Read (and cache by mtime) the endpoint file the plugin publishes. */
+	/** Read (and cache by mtime) the ticketless endpoint file the plugin publishes. */
 	endpoint(): IDshEndpoint | undefined {
 		this.ensureWatch();
 		let raw: string;
@@ -85,18 +94,19 @@ export class DshLink {
 			return this.cached;
 		}
 		try {
-			const parsed = JSON.parse(raw) as Partial<IDshEndpoint>;
-			if (parsed.version !== undefined && parsed.version !== 1) {
+			const parsed = JSON.parse(raw) as Partial<IDshEndpoint> & { ticket?: unknown };
+			// Product green: version 2+, no ticket field.
+			if (parsed.version !== 2) {
+				this.cached = undefined;
+				this.cachedStamp = '';
+				return undefined;
+			}
+			if (parsed.ticket !== undefined) {
 				this.cached = undefined;
 				this.cachedStamp = '';
 				return undefined;
 			}
 			if (typeof parsed.port !== 'number' || !Number.isInteger(parsed.port) || parsed.port <= 0 || parsed.port > 65535) {
-				this.cached = undefined;
-				this.cachedStamp = '';
-				return undefined;
-			}
-			if (typeof parsed.ticket !== 'string' || parsed.ticket.length === 0) {
 				this.cached = undefined;
 				this.cachedStamp = '';
 				return undefined;
@@ -108,14 +118,15 @@ export class DshLink {
 				return undefined;
 			}
 			this.cached = {
-				version: parsed.version ?? 1,
+				version: 2,
 				host,
 				port: parsed.port,
-				ticket: parsed.ticket,
+				peerId: typeof parsed.peerId === 'string' ? parsed.peerId : undefined,
+				authScheme: typeof parsed.authScheme === 'string' ? parsed.authScheme : 'DshEditor',
 				renderPath: parsed.renderPath ?? DSH_DOOR.render,
-				apiBase: parsed.apiBase ?? DSH_DOOR.api,
-				assetBase: parsed.assetBase ?? DSH_DOOR.asset,
-				wsPath: parsed.wsPath ?? DSH_DOOR.ws,
+				apiBase: parsed.apiBase ?? '/api',
+				assetBase: parsed.assetBase ?? '/assets',
+				wsPath: parsed.wsPath ?? DSH_REMOTE_STREAM_MUX_PATH,
 				pid: parsed.pid ?? -1,
 				idePid: typeof parsed.idePid === 'number' ? parsed.idePid : null,
 				updatedAt: parsed.updatedAt ?? '',
@@ -130,6 +141,46 @@ export class DshLink {
 		}
 	}
 
+	/**
+	 * Main-process editor credential (never exposed to the renderer).
+	 * Prefer `DSH_EDITOR_CREDENTIAL` from L2 spawn env; fall back to credential file.
+	 */
+	credential(): string | undefined {
+		const fromEnv = process.env['DSH_EDITOR_CREDENTIAL'];
+		if (typeof fromEnv === 'string' && fromEnv.length > 0) {
+			return fromEnv;
+		}
+		this.ensureWatch();
+		let raw: string;
+		let stamp: string;
+		try {
+			raw = readFileSync(CREDENTIAL_FILE, 'utf8');
+			stamp = `${statSync(CREDENTIAL_FILE).mtimeMs}:${raw.length}`;
+		} catch {
+			this.cachedCredential = undefined;
+			this.cachedCredentialStamp = '';
+			return undefined;
+		}
+		if (this.cachedCredential !== undefined && stamp === this.cachedCredentialStamp) {
+			return this.cachedCredential;
+		}
+		try {
+			const parsed = JSON.parse(raw) as Partial<IDshEditorCredential>;
+			if (typeof parsed.credential !== 'string' || parsed.credential.length === 0) {
+				this.cachedCredential = undefined;
+				this.cachedCredentialStamp = '';
+				return undefined;
+			}
+			this.cachedCredential = parsed.credential;
+			this.cachedCredentialStamp = stamp;
+			return this.cachedCredential;
+		} catch {
+			this.cachedCredential = undefined;
+			this.cachedCredentialStamp = '';
+			return undefined;
+		}
+	}
+
 	async status(): Promise<IDshStatus> {
 		const endpoint = this.endpoint();
 		if (endpoint === undefined) {
@@ -139,6 +190,7 @@ export class DshLink {
 			version: endpoint.version,
 			host: endpoint.host,
 			port: endpoint.port,
+			peerId: endpoint.peerId,
 			renderPath: endpoint.renderPath,
 			apiBase: endpoint.apiBase,
 			assetBase: endpoint.assetBase,
@@ -147,6 +199,9 @@ export class DshLink {
 			idePid: endpoint.idePid ?? null,
 			updatedAt: endpoint.updatedAt,
 		};
+		if (this.credential() === undefined) {
+			return { endpoint: info, reachable: false, detail: `no editor credential at ${CREDENTIAL_FILE}` };
+		}
 		try {
 			const hello = await this.hello();
 			return { endpoint: info, reachable: hello.ok, detail: hello.state.phase };
@@ -159,23 +214,23 @@ export class DshLink {
 		if (!force && this.helloCache !== undefined && Date.now() - this.helloCache.at < 5_000) {
 			return this.helloCache.value;
 		}
-		const response = await this.fetchDoor(DSH_DOOR.hello, { method: 'GET' }, HELLO_TIMEOUT_MS);
+		const response = await this.fetchPeer(DSH_DOOR.hello, { method: 'GET' }, HELLO_TIMEOUT_MS);
 		if (!response.ok) {
-			throw new Error(`dsh door hello failed (${response.status})`);
+			throw new Error(`dsh peer hello failed (${response.status})`);
 		}
 		const hello = await response.json() as IDshHello;
 		if (hello.ok !== true) {
-			throw new Error('dsh door rejected the ticket');
+			throw new Error('dsh peer rejected the editor credential');
 		}
 		this.helloCache = { at: Date.now(), value: hello };
 		return hello;
 	}
 
-	/** One unary RPC through the door. */
+	/** One unary RPC through the Host `/api` channel (EditorPeer identity). */
 	async request<T>(method: string, args: unknown, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
 		const endpoint = this.endpoint();
 		if (endpoint === undefined) {
-			throw new Error(`dsh door not published (${ENDPOINT_FILE} is missing)`);
+			throw new Error(`dsh peer not published (${ENDPOINT_FILE} is missing)`);
 		}
 		const path = `${endpoint.apiBase}/${method}`;
 		const envelope = {
@@ -185,41 +240,33 @@ export class DshLink {
 			payload: { args },
 		};
 		const body = JSON.stringify(envelope);
-		const response = await this.fetchDoor(path, {
+		const response = await this.fetchPeer(path, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
 			body,
 		}, timeoutMs);
 
 		if (response.status === 401) {
-			// Host restarted with a new ticket: clear cache, re-read once, retry once.
 			this.invalidateCache();
-			await this.hello(true);
-			const retry = await this.fetchDoor(path, {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body,
-			}, timeoutMs);
-			return this.unwrap<T>(retry);
+			throw new Error('dsh peer unauthorized (credential/generation mismatch); wait for new session');
 		}
 		return this.unwrap<T>(response);
 	}
 
 	/**
-	 * Ask the door to focus or open the IDE window.
-	 * Pass an absolute workspace folder, or omit for focus-only.
-	 * Never uses hello.appDir as a workspace path.
+	 * Ask the peer session to focus or open the IDE window.
+	 * Pass an absolute workspace folder, or omit for intentional focus (`focus: true`).
 	 */
 	async launch(workspacePath?: string): Promise<IDshLaunchResult> {
 		if (this.endpoint() === undefined) {
-			return { ok: false, error: `dsh door not published (${ENDPOINT_FILE} is missing)` };
+			return { ok: false, error: `dsh peer not published (${ENDPOINT_FILE} is missing)` };
 		}
 		try {
-			const payload: { app: string; path?: string } = { app: 'dsh-ide' };
+			const payload: { app: string; path?: string; focus: true } = { app: 'dsh-ide', focus: true };
 			if (typeof workspacePath === 'string' && workspacePath.trim().length > 0) {
 				payload.path = workspacePath.trim();
 			}
-			const response = await this.fetchDoor(DSH_DOOR.launch, {
+			const response = await this.fetchPeer(DSH_DOOR.launch, {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify(payload),
@@ -236,49 +283,32 @@ export class DshLink {
 
 	/**
 	 * Long-poll Host→IDE capability inbox. Returns null on empty timeout.
-	 * Caller should loop; tickets never leave this process.
+	 * Caller should loop; credentials never leave this process.
 	 */
 	async pollCapability(timeoutMs = 25_000): Promise<IDshIdeCapabilityJob | null> {
 		const clamped = Math.min(Math.max(timeoutMs, 1_000), 55_000);
-		// Door wait + network slack so AbortSignal.timeout does not race the server.
-		const response = await this.fetchDoor(
+		const response = await this.fetchPeer(
 			`${DSH_DOOR.inbox}?timeoutMs=${clamped}`,
 			{ method: 'GET' },
 			clamped + 5_000,
 		);
 		if (response.status === 401) {
 			this.invalidateCache();
-			await this.hello(true);
-			const retry = await this.fetchDoor(
-				`${DSH_DOOR.inbox}?timeoutMs=${clamped}`,
-				{ method: 'GET' },
-				clamped + 5_000,
-			);
-			return this.unwrapInbox(retry);
+			throw new Error('dsh peer unauthorized (credential/generation mismatch); wait for new session');
 		}
 		return this.unwrapInbox(response);
 	}
 
 	/** Post a capability job result back to the Host tool waiter. */
 	async reportCapabilityResult(result: IDshIdeCapabilityResult): Promise<void> {
-		const response = await this.fetchDoor(DSH_DOOR.result, {
+		const response = await this.fetchPeer(DSH_DOOR.result, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify(result),
 		}, REQUEST_TIMEOUT_MS);
 		if (response.status === 401) {
 			this.invalidateCache();
-			await this.hello(true);
-			const retry = await this.fetchDoor(DSH_DOOR.result, {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify(result),
-			}, REQUEST_TIMEOUT_MS);
-			if (!retry.ok) {
-				const text = await retry.text().catch(() => '');
-				throw new Error(`dsh capability result failed (${retry.status}): ${text.slice(0, 200)}`);
-			}
-			return;
+			throw new Error('dsh peer unauthorized (credential/generation mismatch); wait for new session');
 		}
 		if (!response.ok) {
 			const text = await response.text().catch(() => '');
@@ -303,14 +333,18 @@ export class DshLink {
 		return parsed.job ?? null;
 	}
 
-	/** Fetch a door path with the ticket; used by the boot proxy. */
-	async fetchDoor(path: string, init: RequestInit = {}, timeoutMs = REQUEST_TIMEOUT_MS): Promise<Response> {
+	/** Fetch a Host/session path with the editor credential; used by Origin and boot. */
+	async fetchPeer(path: string, init: RequestInit = {}, timeoutMs = REQUEST_TIMEOUT_MS): Promise<Response> {
 		const endpoint = this.endpoint();
+		const credential = this.credential();
 		if (endpoint === undefined) {
-			throw new Error(`dsh door not published (${ENDPOINT_FILE} is missing)`);
+			throw new Error(`dsh peer not published (${ENDPOINT_FILE} is missing)`);
+		}
+		if (credential === undefined) {
+			throw new Error(`dsh editor credential missing (${CREDENTIAL_FILE})`);
 		}
 		const headers = new Headers(init.headers);
-		headers.set('authorization', dshIdeAuthorization(endpoint.ticket));
+		headers.set('authorization', dshEditorAuthorization(credential));
 		return fetch(`http://${endpoint.host}:${endpoint.port}${path}`, {
 			...init,
 			headers,

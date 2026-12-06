@@ -20,11 +20,11 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, appendFileSync } fr
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { discoverDsh } from '../dsh-ide-plugin/lib/borrow/index.mjs'
-import { resolveAppDir } from '../dsh-ide-plugin/lib/app-dir.mjs'
-import { launch } from '../dsh-ide-plugin/lib/launch.mjs'
-import { ENDPOINT_FILE, readEndpoint } from '../dsh-ide-plugin/lib/endpoint.mjs'
-import { stateRoot } from '../dsh-ide-plugin/lib/borrow/index.mjs'
+import { discoverDsh } from '../dsh-ide-plugin/launch/borrow/index.mjs'
+import { resolveAppDir } from '../dsh-ide-plugin/launch/app-dir.mjs'
+import { launch } from '../dsh-ide-plugin/launch/launch.mjs'
+import { ENDPOINT_FILE, readEndpoint } from '../dsh-ide-plugin/peer/endpoint.mjs'
+import { stateRoot } from '../dsh-ide-plugin/launch/borrow/index.mjs'
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 process.env.DSH_IDE_LOG ||= 'trace'
@@ -66,9 +66,9 @@ console.log(`parentPid=${parentPid}`)
 console.log(`folder=${folderArg}`)
 console.log(`DSH_IDE_LOG=${process.env.DSH_IDE_LOG}`)
 console.log(`DSH_IDE_CDP=${process.env.DSH_IDE_CDP}`)
-console.log(`trace â†’ ${launcherLog}`)
-console.log(`stdout â†’ ${join(dshDir, 'dsh-ide-stdout.log')}`)
-console.log(`workbench logs â†’ ${join(stateRoot(), 'vscode-data', 'logs')}`)
+console.log(`trace â†?${launcherLog}`)
+console.log(`stdout â†?${join(dshDir, 'dsh-ide-stdout.log')}`)
+console.log(`workbench logs â†?${join(stateRoot(), 'vscode-data', 'logs')}`)
 
 const result = await launch({
 	root: found.root,

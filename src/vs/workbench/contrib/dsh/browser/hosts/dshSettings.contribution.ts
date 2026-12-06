@@ -20,7 +20,11 @@ import { IDshSurfaceService } from '../../../../services/dshSurface/common/dshSu
 import { DshSettingsEditor } from './dshSettingsEditor.js';
 import { DshSettingsEditorInput, DshSettingsEditorInputSerializer } from './dshSettingsEditorInput.js';
 import { DSH_OPEN_SETTINGS_COMMAND_ID, DSH_SETTINGS_EDITOR_ID, DSH_SETTINGS_SCHEME } from './dshSettingsIds.js';
-import { findSettingsModal, isSettingsAdoptedIntoEditor } from './dshSettingsHost.js';
+import {
+	DSH_OPEN_SETTINGS_EDITOR_EVENT,
+	findSettingsModal,
+	isSettingsAdoptedIntoEditor,
+} from './dshSettingsHost.js';
 
 Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane(
 	EditorPaneDescriptor.create(
@@ -64,8 +68,8 @@ export async function openDshSettingsEditor(accessor: ServicesAccessor): Promise
 }
 
 /**
- * If Host mounts a settings portal, ensure the DSH Settings editor tab is open
- * to adopt it. Driven by surface block events — not a body MutationObserver.
+ * Ensure the DSH Settings editor tab is open when Host asks for settings under IDE
+ * (`dsh-ide:open-settings-editor`).
  */
 class DshSettingsPortalPromoteContribution extends Disposable implements IWorkbenchContribution {
 
@@ -80,11 +84,21 @@ class DshSettingsPortalPromoteContribution extends Disposable implements IWorkbe
 		super();
 		this._register(this.dshSurfaceService.onDidChangeBlocks(() => this.onBlocksChanged()));
 		this._register(this.dshSurfaceService.onDidChangeState(() => this.onBlocksChanged()));
+		const onIdeOpen = (): void => { this.ensureEditorOpen(); };
+		window.addEventListener(DSH_OPEN_SETTINGS_EDITOR_EVENT, onIdeOpen);
+		this._register({ dispose: () => window.removeEventListener(DSH_OPEN_SETTINGS_EDITOR_EVENT, onIdeOpen) });
 	}
 
 	private onBlocksChanged(): void {
 		const modal = findSettingsModal();
-		if (!modal || isSettingsAdoptedIntoEditor(this.dshSurfaceService, modal) || this.opening) {
+		if (!modal || isSettingsAdoptedIntoEditor(this.dshSurfaceService, modal)) {
+			return;
+		}
+		this.ensureEditorOpen();
+	}
+
+	private ensureEditorOpen(): void {
+		if (this.opening) {
 			return;
 		}
 		if (this.editorService.editors.some(editor => editor instanceof DshSettingsEditorInput)) {

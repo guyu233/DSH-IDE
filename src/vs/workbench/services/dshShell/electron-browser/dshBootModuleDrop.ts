@@ -13,7 +13,6 @@
 
 import { DSH_BOOT_MODULES_TO_REMOVE } from '../../../../platform/dsh/common/dshBootManifest.js';
 import { wrapDshShortcutsCoreRegistration } from '../common/dshShortcutServiceFence.js';
-import { wrapDshGeneralSettingsRegistration } from './dshGeneralSettingsStyles.js';
 import { wrapDshShellStylesheetRegistration } from './dshShellStylesheetWrap.js';
 
 const DSH_REMOVED_MODULE_IDS = new Set<string>(DSH_BOOT_MODULES_TO_REMOVE);
@@ -95,10 +94,8 @@ function wrapLoad(loader: IDshModuleLoaderFacade): void {
 }
 
 function wrapRegistration(registration: unknown): unknown {
-	return wrapDshGeneralSettingsRegistration(
-		wrapDshShellStylesheetRegistration(
-			wrapDshShortcutsCoreRegistration(registration),
-		),
+	return wrapDshShellStylesheetRegistration(
+		wrapDshShortcutsCoreRegistration(registration),
 	);
 }
 

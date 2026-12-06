@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * Borrow layer: catalog + materialize against a real Desktop install when present.
+ * Missing compiled appDir is an explicit skip (resolveAppDir returns null — no fake root).
  */
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
@@ -14,8 +15,8 @@ import {
 	discoverDsh,
 	materializeBorrow,
 	readBorrowManifest,
-} from '../lib/borrow/index.mjs'
-import { resolveAppDir } from '../lib/app-dir.mjs'
+} from '../launch/borrow/index.mjs'
+import { resolveAppDir } from '../launch/app-dir.mjs'
 
 const pluginRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -30,7 +31,11 @@ assert.ok(PRUNE_AFTER_BORROW.some((x) => x.when === 'ripgrep'))
 
 const found = discoverDsh()
 const appDir = resolveAppDir({ pluginRoot })
-assert.ok(appDir, 'IDE appDir must resolve')
+if (!appDir) {
+	console.log('EXPOSED: resolveAppDir=null (no package.json+out/main.js under candidates — compile out/ or set DSH_IDE_APP_DIR)')
+	console.log('OK borrow catalog shape (appDir fail-closed)')
+	process.exit(0)
+}
 
 if (!found.root) {
 	console.log('SKIP borrow materialize: DSH Desktop install not found')
@@ -70,8 +75,8 @@ assert.ok(existsSync(join(manifest.runtimeDir, 'resources', 'icon.png')), 'runti
 const ripgrep = manifest.linked.find((row) => row.id === 'ripgrep')
 assert.ok(ripgrep, 'ripgrep borrow row')
 assert.ok(
-	['hardlink', 'copy', 'present'].includes(ripgrep.action),
-	`ripgrep action=${ripgrep.action}`,
+	['hardlink', 'present'].includes(ripgrep.action),
+	`ripgrep action=${ripgrep.action} (copy degradation removed)`,
 )
 
 const reloaded = readBorrowManifest()

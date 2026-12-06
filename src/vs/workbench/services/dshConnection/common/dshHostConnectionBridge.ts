@@ -86,6 +86,77 @@ export function subscribeHostConnectionState(
 	});
 }
 
+/**
+ * Fire when Host publishes `__DSH_CONNECTION__` (or Cordis already has the handle).
+ * Traps assignment — no interval poll.
+ */
+export function whenHostConnectionPublished(onReady: () => void): () => void {
+	if (tryGetHostConnection()) {
+		onReady();
+		return () => { /* already live */ };
+	}
+
+	const g = globalThis as {
+		__DSH_CONNECTION__?: IDshHostConnectionHandle;
+	};
+	let current = g.__DSH_CONNECTION__;
+	let disposed = false;
+	const descriptor = Object.getOwnPropertyDescriptor(g, '__DSH_CONNECTION__');
+
+	function restore(): void {
+		try {
+			if (descriptor) {
+				Object.defineProperty(g, '__DSH_CONNECTION__', descriptor);
+			} else {
+				delete (g as { __DSH_CONNECTION__?: IDshHostConnectionHandle }).__DSH_CONNECTION__;
+				if (current !== undefined) {
+					g.__DSH_CONNECTION__ = current;
+				}
+			}
+		} catch {
+			/* property may be non-configurable after Host defines it */
+		}
+	}
+
+	function notify(): void {
+		if (disposed || !tryGetHostConnection()) {
+			return;
+		}
+		disposed = true;
+		restore();
+		onReady();
+	}
+
+	try {
+		Object.defineProperty(g, '__DSH_CONNECTION__', {
+			configurable: true,
+			enumerable: true,
+			get: () => current,
+			set: (value: IDshHostConnectionHandle | undefined) => {
+				current = value;
+				notify();
+			},
+		});
+	} catch {
+		// Non-configurable; caller still has tryGet on attach paths.
+		return () => { /* none */ };
+	}
+
+	// One microtask: Cordis may provide `ctx.connection` in the same turn without
+	// assigning the global (pre-publish overlays). Product path publishes the global.
+	const viaCordis = setTimeout(() => {
+		if (!disposed && tryGetHostConnection()) {
+			notify();
+		}
+	}, 0);
+
+	return () => {
+		disposed = true;
+		clearTimeout(viaCordis);
+		restore();
+	};
+}
+
 function readConnection(root: ICordisLike | undefined): IDshHostConnectionHandle | undefined {
 	if (!root) {
 		return undefined;

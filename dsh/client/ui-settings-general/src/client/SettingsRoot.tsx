@@ -13,7 +13,8 @@
  * is active. Visible dialog chrome belongs to the step, so a
  * mounted-but-deciding step paints nothing here.
  */
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import clsx from 'clsx'
 import {
   ConnectionIndicator, Tooltip, useModalLayer,
@@ -29,6 +30,50 @@ const RECOVERY_CONFIRMATION_MS = 2_000
 
 /** Minimum visible time for the connecting pill; shorter attempts read as flicker. */
 const CONNECTING_MIN_VISIBLE_MS = 800
+
+/** DSH_IDE_SETTINGS_HOST: editor tab publishes the mount; do not body-portal under IDE. */
+const DSH_SETTINGS_HOST_GLOBAL = '__DSH_IDE_SETTINGS_HOST__'
+const DSH_OPEN_SETTINGS_EDITOR_EVENT = 'dsh-ide:open-settings-editor'
+const DSH_SETTINGS_HOST_READY_EVENT = 'dsh-ide:settings-host-ready'
+const DSH_SETTINGS_CLOSED_EVENT = 'dsh-ide:settings-closed'
+/** IDE editor tab asks Host store to close — no DOM close-button sniff. */
+const DSH_REQUEST_CLOSE_SETTINGS_EVENT = 'dsh-ide:request-close-settings'
+
+function readSettingsEditorHost(): HTMLElement | undefined {
+  const host = (globalThis as Record<string, unknown>)[DSH_SETTINGS_HOST_GLOBAL]
+  return host instanceof HTMLElement && host.isConnected ? host : undefined
+}
+
+/** Portal SettingsPanel into the IDE editor host instead of document.body. */
+function IdeSettingsPortal({ children }: { readonly children?: ReactNode }) {
+  const [host, setHost] = useState<HTMLElement | undefined>(() => readSettingsEditorHost())
+  useEffect(() => {
+    const sync = (): void => { setHost(readSettingsEditorHost()) }
+    sync()
+    window.addEventListener(DSH_SETTINGS_HOST_READY_EVENT, sync)
+    return () => { window.removeEventListener(DSH_SETTINGS_HOST_READY_EVENT, sync) }
+  }, [])
+  const [layer] = useState(() => {
+    const wrapper = document.createElement('div')
+    wrapper.setAttribute('data-document-portal', '')
+    wrapper.setAttribute('data-dsh-settings-portal', '')
+    wrapper.style.display = 'contents'
+    return wrapper
+  })
+  useLayoutEffect(() => {
+    if (!host) {
+      return
+    }
+    if (layer.parentElement !== host) {
+      host.append(layer)
+    }
+    return () => { layer.remove() }
+  }, [host, layer])
+  if (!host) {
+    return null
+  }
+  return createPortal(children, layer)
+}
 
 /** Nav glyph by section id; unknown ids fall back to the settings gear. */
 function navIcon(id: string) {
@@ -48,15 +93,15 @@ type PanelProps = {
   activeId: string | undefined
   onSelect: (id: string) => void
   onClose: () => void
+  /** IDE editor tab: fill the host — no Desktop mask / centered dialog chrome. */
+  embedded?: boolean
 }
 
 /**
- * Modal layer the root places in the application document's body: full-viewport
- * mask + centered panel. Close paths: the header button, a mask click, and
- * document-level Escape (mounted only while open, so the listener lifetime is
- * the panel's).
+ * Settings panel: Desktop uses a body modal (mask + centered dialog); IDE embeds
+ * the same seats as a fill panel inside `__DSH_IDE_SETTINGS_HOST__`.
  */
-function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect, onClose }: PanelProps) {
+function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect, onClose, embedded = false }: PanelProps) {
   // Entries can unmount underneath the requested id, so the render-time
   // projection falls back to the first row when the id is gone.
   const active = rows.find(r => r.id === activeId)?.id ?? rows[0]?.id
@@ -65,51 +110,67 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
   const panel = useRef<HTMLDivElement>(null)
   useModalLayer(panel, true, onClose)
 
+  const dialog = (
+    <div
+      ref={panel}
+      tabIndex={-1}
+      data-shortcut-modal="settings"
+      data-dsh-settings-embedded={embedded ? '' : undefined}
+      className={clsx(css.panel, embedded && css.embedded)}
+      role="dialog"
+      aria-modal={embedded ? undefined : true}
+      aria-labelledby={titleId}
+    >
+      {/* The four seats stay direct children of the panel and take their
+          places from its grid: title and header share the first row, the
+          navigation and the active section the second. */}
+      <div className={css.navTitle} id={titleId} tabIndex={-1}
+        data-modal-autofocus={active === undefined ? '' : undefined}>{renderSlot('settings.header', {})}</div>
+      <nav className={css.nav}>
+        <div className={css.navList}>
+          {rows.map(row => (
+            <button
+              key={row.id}
+              type="button"
+              className={clsx(css.navCell, row.id === active && css.active)}
+              aria-current={row.id === active ? 'true' : undefined}
+              data-modal-autofocus={row.id === active ? '' : undefined}
+              onFocus={(event) => { event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }}
+              onClick={() => { onSelect(row.id) }}
+            >
+              <span className={css.navIcon} aria-hidden="true">
+                {renderSlot('settings.section.icon', { size: 16, active: row.id === active }, {
+                  only: row.id, fallback: navIcon(row.id),
+                })}
+              </span>
+              <span className={css.navLabel}>{row.label}</span>
+            </button>
+          ))}
+        </div>
+      </nav>
+      <div className={css.header}>
+        <div className={css.actions}>{renderSlot('settings.action', {})}</div>
+        <button type="button" className={css.close} onClick={onClose}>
+          <IconCloseOutlineRegular size={14} />
+          <span className={css.hiddenLabel}>{renderSlot('settings.close', {})}</span>
+        </button>
+      </div>
+      <div className={css.options}>
+        {active !== undefined && renderFactorySlot('settings.section.view', { id: active, close: onClose })}
+      </div>
+    </div>
+  )
+
+  if (embedded) {
+    return dialog
+  }
   // Portalled beside #root like the Modal primitive: a covering surface mounted
   // inside the root would precede the columns' chrome in document order, so a
   // chrome row that declares window drag after it would override its subtraction.
   return (
     <div className={css.overlay} role="presentation">
       <div className={css.mask} aria-hidden="true" onClick={onClose} />
-      <div ref={panel} tabIndex={-1} data-shortcut-modal="settings" className={css.panel} role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        {/* The four seats stay direct children of the panel and take their
-            places from its grid: title and header share the first row, the
-            navigation and the active section the second. */}
-        <div className={css.navTitle} id={titleId} tabIndex={-1}
-          data-modal-autofocus={active === undefined ? '' : undefined}>{renderSlot('settings.header', {})}</div>
-        <nav className={css.nav}>
-          <div className={css.navList}>
-            {rows.map(row => (
-              <button
-                key={row.id}
-                type="button"
-                className={clsx(css.navCell, row.id === active && css.active)}
-                aria-current={row.id === active ? 'true' : undefined}
-                data-modal-autofocus={row.id === active ? '' : undefined}
-                onFocus={(event) => { event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }}
-                onClick={() => { onSelect(row.id) }}
-              >
-                <span className={css.navIcon} aria-hidden="true">
-                  {renderSlot('settings.section.icon', { size: 16, active: row.id === active }, {
-                    only: row.id, fallback: navIcon(row.id),
-                  })}
-                </span>
-                <span className={css.navLabel}>{row.label}</span>
-              </button>
-            ))}
-          </div>
-        </nav>
-        <div className={css.header}>
-          <div className={css.actions}>{renderSlot('settings.action', {})}</div>
-          <button type="button" className={css.close} onClick={onClose}>
-            <IconCloseOutlineRegular size={14} />
-            <span className={css.hiddenLabel}>{renderSlot('settings.close', {})}</span>
-          </button>
-        </div>
-        <div className={css.options}>
-          {active !== undefined && renderFactorySlot('settings.section.view', { id: active, close: onClose })}
-        </div>
-      </div>
+      {dialog}
     </div>
   )
 }
@@ -227,11 +288,60 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
     else actions.openSection(sectionId)
   }
 
+  // DSH_IDE_SHELL_CHROME: IDE opens settings via editor tab; suppress Host foot launcher/notice.
+  const ideShell = (globalThis as { __DSH_IDE_CANVAS__?: unknown }).__DSH_IDE_CANVAS__ != null
+
+  // DSH_IDE_SETTINGS_HOST: ask the workbench to open the editor tab before body-portaling.
+  useEffect(() => {
+    if (!ideShell || !open || readSettingsEditorHost()) {
+      return
+    }
+    window.dispatchEvent(new CustomEvent(DSH_OPEN_SETTINGS_EDITOR_EVENT))
+  }, [ideShell, open])
+
+  const wasOpen = useRef(false)
+  useEffect(() => {
+    if (!ideShell) {
+      return
+    }
+    if (open) {
+      wasOpen.current = true
+      return
+    }
+    if (wasOpen.current) {
+      wasOpen.current = false
+      window.dispatchEvent(new CustomEvent(DSH_SETTINGS_CLOSED_EVENT))
+    }
+  }, [ideShell, open])
+
+  useEffect(() => {
+    if (!ideShell) {
+      return
+    }
+    const onRequestClose = (): void => { close() }
+    window.addEventListener(DSH_REQUEST_CLOSE_SETTINGS_EVENT, onRequestClose)
+    return () => { window.removeEventListener(DSH_REQUEST_CLOSE_SETTINGS_EVENT, onRequestClose) }
+  }, [ideShell, close])
+
+  const panel = (
+    <SettingsPanel
+      rows={rows}
+      renderSlot={renderSlot}
+      renderFactorySlot={renderFactorySlot}
+      activeId={activeId}
+      onSelect={actions.select}
+      onClose={close}
+      embedded={ideShell}
+    />
+  )
+
   return (
     <>
-      <div className={css.noticeRow} hidden={!wide}><div className={css.notice}>{renderSlot('settings.notice', { openSettings })}</div></div>
+      {!ideShell && (
+        <div className={css.noticeRow} hidden={!wide}><div className={css.notice}>{renderSlot('settings.notice', { openSettings })}</div></div>
+      )}
       <div className={clsx(css.triggerRow, !wide && css.railRow)}>
-        {renderSlot('settings.launcher', {
+        {!ideShell && renderSlot('settings.launcher', {
           wide, settingsOpen: open, openSettings,
           ...(shortcut?.keys.length ? { settingsShortcut: { keys: shortcut.keys, aria: shortcut.aria } } : {}),
           openOnboarding: (id) => { close(); setRequestedOnboarding(id) },
@@ -260,18 +370,8 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
         <DesktopUpdateIndicator wide={wide} hidden={connectionIndicator !== undefined && desktopUpdate.presentation?.phase !== 'installing'}
           t={t} view={desktopUpdate} onOpen={openDesktopUpdate} />
       </div>
-      {open && (
-        <Portal>
-          <SettingsPanel
-            rows={rows}
-            renderSlot={renderSlot}
-            renderFactorySlot={renderFactorySlot}
-            activeId={activeId}
-            onSelect={actions.select}
-            onClose={close}
-          />
-        </Portal>
-      )}
+      {open && !ideShell && <Portal>{panel}</Portal>}
+      {open && ideShell && <IdeSettingsPortal>{panel}</IdeSettingsPortal>}
       {/* Dialog chrome and `#root` inert ownership live inside each step's
           visible branch. A step still deciding (private facts loading)
           renders null, so nothing paints or blocks while it decides. */}

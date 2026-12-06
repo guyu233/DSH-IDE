@@ -10,7 +10,7 @@
 |---|---|---|
 | 会话 / 模型 / 工具 / 审批 / 对话 UI | DSH | 只转发与挂载，不实现第二套 |
 | 页面渲染与静态资源 | DSH（经门） | 本机 Origin 代理，不拼 dist、不持 cookie |
-| 认证与票据 | 门 + IDE 主进程 | 票不出渲染进程 |
+| 认证与会话凭据 | EditorPeer + IDE 主进程 | editor credential 不出渲染进程 |
 | 编辑器事实与 IDE 副作用 | VS Code | 按 §1.1 四层落点；体感对齐 Cursor（自动上下文 / `@` 附加 / 工具 / 人机 UI） |
 | 视图壳 / 布局 / 单实例 | VS Code | ViewPane 壳 + 布局 |
 | 产品快捷键 | VS Code 产品层 | Host 核心 `dispatch→pass`；ui-shortcuts 不加载 |
@@ -106,38 +106,41 @@
 ## 2. 单链路
 
 ```
-Renderer → http://127.0.0.1:<DshOrigin> → Door(/dsh-ide/*) → Host Peer
+Renderer → http://127.0.0.1:<DshOrigin> → EditorPeer session → Host
 ```
 
-- 唯一门：`dsh-ide-plugin`
-- 唯一主进程客户端：`DshLink`
-- 唯一本机来源：`DshOrigin`
+- 唯一会话主体：Host `createEditorPeer`（`principal.kind: 'editor'`）
+- 唯一主进程客户端：`DshLink`（持有 editor credential；票/凭据不出渲染进程）
+- 唯一本机来源：`DshOrigin`（数据面直连 Host 回环；控制面仅薄 EditorPeer 方法：hello / launch / inbox…）
 - 唯一产品 AI 面：`IDshSurfaceService`（官方 shell）
+- **旧 HTTP Door（11 路 `/dsh-ide/*` 反代 + 借 owner + 磁盘 ticket）不是产品路径**
 
 ## 3. 连接状态机
 
 ```
-HostDown → DoorUp → OriginUp → SurfaceBooted → MuxLive
+HostDown → PeerLive → OriginUp → SurfaceBooted → MuxLive
 ```
 
 | 状态 | 含义 | 所有者 |
 |---|---|---|
-| HostDown | 无 endpoint / Harness 未起 | 插件未发布端点 |
-| DoorUp | `~/.dsh/dsh-ide-endpoint.json` 可用 | 插件 `door` |
+| HostDown | 无 endpoint / Harness 未起 / EditorPeer 未挂载 | 插件未发布端点 |
+| PeerLive | EditorPeer 已挂载；无票 endpoint + 主进程 credential 可用 | Host `createEditorPeer` + 插件 `peer/` |
 | OriginUp | 本机回环 HTTP/WS 在听 | `DshOrigin` |
 | SurfaceBooted | 官方 shell 已挂进 document | `IDshSurfaceService` |
 | MuxLive | Host generation ready（`/api/remote.mux` opening frame / ConnectionState=`connected`） | Host `@deepseek-ai/dsh-client-connection`；IDE 仅镜像探测至 Cordis handle 可发现 |
 | 退避重连 | Host `recovery-config`（500×2ⁿ / max 10s / 50–100% jitter；3s warn / 15s hard；`followBrowserNetwork`） | `platform/dsh/common/dshConnectionRecovery.ts`（从 Host 源码迁入）；IDE Origin 默认 `followBrowserNetwork=false`；壳起来后 `connection.reconnect()` |
 
-每个转移只有一个 owner、一个 dispose 路径。UI 区分 **Retry（Host reconnect / 门重连）** 与 **冷启 Harness（仅 Surface 未 Boot）**。**SurfaceBooted ≠ MuxLive。** IDE 窗经 `__DSH_TRANSPORT__` 挂载时，in-tree connection 强制 `followBrowserNetwork=false`（回环门不应被浏览器 offline 暂停）。
+每个转移只有一个 owner、一个 dispose 路径。UI 区分 **Retry（Host reconnect / Peer 重连）** 与 **冷启 Harness（仅 Surface 未 Boot）**。**SurfaceBooted ≠ MuxLive。** IDE 窗经 `__DSH_TRANSPORT__` 挂载时，in-tree connection 强制 `followBrowserNetwork=false`（回环 Origin 不应被浏览器 offline 暂停）。Peer.abort ≡ PeerDown（撤 credential / admit）。
 
 ## 4. 禁止项
 
 1. 第二套客户端、第二套凭据、cookie 换票、磁盘猜 `dsh-web-frontend/dist`（默认关闭）。
-2. 票进入渲染进程、`localStorage`、boot HTML、URL query。
+2. editor credential / 旧票进入渲染进程、`localStorage`、boot HTML、URL query。
 3. 复活 Gen-A（`platform/dshClient`、`contrib/dsh/browser/vscode/*`）作为产品 AI 面。
 4. 产品入口对 `ChatViewId` 取 `.widget` / `loadSession` 假装原生 ChatViewPane。
-5. 渲染进程直连 Host 端口或绕过门。
+5. 渲染进程直连 Host 端口或绕过 Origin（主进程持凭据转发除外）。
+6. 产品路径长期双轨：旧 Door HTTP 反代 + EditorPeer「以防万一」并存（γ）。
+7. 产品 endpoint 再写 ticket；借 `owner` Peer 冒充 IDE 身份。
 
 ## 5. 出口策略
 

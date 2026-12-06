@@ -2,13 +2,13 @@
 /**
  * Offline launch-hygiene gate for Door / source-tree IDE.
  * Asserts VSCODE_DEV scrub, no fake product.commit, nativeBuild target,
- * critical natives / compose-shell / vscode-file worker allow, fixOut stamp shape.
+ * critical natives / compose-shell / vscode-file worker allow (no launch-time fixOut).
  */
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ideLaunchEnv } from '../lib/scrub-env.mjs'
+import { ideLaunchEnv } from '../launch/scrub-env.mjs'
 
 const scriptsDir = dirname(fileURLToPath(import.meta.url))
 const pluginRoot = join(scriptsDir, '..')
@@ -42,7 +42,7 @@ assert.ok(
 	'compose-shell lib/client.js missing — run node scripts/build-compose-shell.mjs',
 )
 
-// --- side-by-side width contract (docs ↔ code) ---
+// --- side-by-side width contract (docs â?code) ---
 const layoutSrc = readFileSync(
 	join(repoRoot, 'src', 'vs', 'workbench', 'services', 'dshShell', 'common', 'dshSidebarLayout.ts'),
 	'utf8',

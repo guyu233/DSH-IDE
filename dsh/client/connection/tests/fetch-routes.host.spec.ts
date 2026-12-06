@@ -91,7 +91,7 @@ describe('Connection exact Fetch routes', () => {
     await disposeFiber()
   })
 
-  it('refuses exact routes to non-owner Peers while the RPC interceptor still receives them', async () => {
+  it('refuses exact routes to non-owner/non-editor Peers while the RPC interceptor still receives them', async () => {
     const { connection, dispose: disposeFiber } = await mounted()
     const route = vi.fn(async () => new Response('route'))
     const disposeRoute = connection.fetch.register({
@@ -110,6 +110,10 @@ describe('Connection exact Fetch routes', () => {
     expect(route).not.toHaveBeenCalled()
     expect((await shared.fetch(new Request('http://host/api/session.export'), connection.browserPeer)).status).toBe(200)
 
+    const editor = connection.createEditorPeer()
+    expect((await shared.fetch(new Request('http://host/api/session.export'), editor.peer)).status).toBe(200)
+    expect(route).toHaveBeenCalledTimes(2)
+
     const rpc = await shared.fetch(new Request('http://host/api/goals/get', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -117,6 +121,7 @@ describe('Connection exact Fetch routes', () => {
     }), guest)
     expect(rpc.status).toBe(200)
     expect(peers).toEqual([guest])
+    await editor.dispose()
     await disposeInterceptor()
     await disposeRoute()
     await disposeFiber()

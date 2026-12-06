@@ -49,7 +49,7 @@ export class DshSidebarViewPane extends ViewPane {
 		super(options, keybindingService, contextMenuService, configurationService, contextKeyService, viewDescriptorService, instantiationService, openerService, themeService, hoverService);
 		// Soft floor so the AuxBar can shrink the session column continuously
 		// (stock sessions min for side-by-side is 200; snap-hide is half of that).
-		// Comfortable width is enforced by layout policy, not SplitView mins.
+		// Comfortable width is AuxBar layout constants, not SplitView mins.
 		this.minimumBodySize = 100;
 	}
 

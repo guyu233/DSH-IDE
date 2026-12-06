@@ -38,6 +38,14 @@ export type { PeerId, PeerScope, Principal, RemoteInvocation } from '@deepseek-a
 export { RpcId, transportError } from './rpc.ts'
 export { Peer } from './peer.ts'
 export type { PeerOptions } from './peer.ts'
+export {
+  EDITOR_AUTH_SCHEME,
+  admitsExactFetchPrincipal,
+  editorAuthorization,
+  mintEditorCredential,
+  presentedEditorCredential,
+} from './editor-peer.ts'
+export type { CreateEditorPeerOptions, EditorPeerHandle } from './editor-peer.ts'
 export { CONNECT_PATH, type ConnectionInteractions } from './connect-protocol.ts'
 export {
   clientRequestSchema,

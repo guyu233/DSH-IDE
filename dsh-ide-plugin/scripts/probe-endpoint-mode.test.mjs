@@ -1,38 +1,60 @@
 #!/usr/bin/env node
 /**
- * Endpoint publish must be owner-readable only (mode 0o600).
- * Writes to a temp path so we never clobber ~/.dsh/dsh-ide-endpoint.json.
+ * Endpoint publish must be owner-readable only (mode 0o600) and ticketless (v2).
+ * Writes via endpoint module helpers so product contract is exercised.
  */
 import assert from 'node:assert/strict'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const dir = mkdtempSync(join(tmpdir(), 'dsh-endpoint-'))
-const file = join(dir, 'dsh-ide-endpoint.json')
+process.env.DSH_HOME = dir
 
 try {
-	mkdirSync(dir, { recursive: true })
-	writeFileSync(file, `${JSON.stringify({ port: 1, ticket: 't' }, null, 2)}\n`, {
-		encoding: 'utf8',
-		mode: 0o600,
+	const {
+		writeEndpoint,
+		writeCredential,
+		readEndpoint,
+		readCredential,
+		ENDPOINT_FILE,
+		CREDENTIAL_FILE,
+	} = await import('../peer/endpoint.mjs')
+
+	assert.throws(
+		() => writeEndpoint({ version: 2, port: 1, ticket: 'nope' }),
+		/must not include ticket/,
+	)
+
+	writeEndpoint({
+		version: 2,
+		port: 4242,
+		host: '127.0.0.1',
+		peerId: 'peer-1',
+		authScheme: 'DshEditor',
+		renderPath: '/dsh-ide/render',
+		apiBase: '/api',
+		assetBase: '/assets',
+		wsPath: '/api/remote.mux',
+		updatedAt: new Date().toISOString(),
+		pid: 1,
 	})
-	try {
-		chmodSync(file, 0o600)
-	} catch {
-		/* Windows may ignore mode; still verify content + best-effort chmod. */
-	}
-	const body = JSON.parse(readFileSync(file, 'utf8'))
-	assert.equal(body.port, 1)
-	assert.equal(body.ticket, 't')
-	const { statSync } = await import('node:fs')
-	const mode = statSync(file).mode & 0o777
-	// On POSIX expect 0o600; on Windows mode bits are often 0o666 — accept either
-	// but never world-writable exclusive of owner write (0o002) as a soft check.
+	writeCredential({ credential: 'secret-cred', peerId: 'peer-1' })
+
+	const body = readEndpoint()
+	assert.equal(body.port, 4242)
+	assert.equal(body.ticket, undefined)
+	assert.equal(body.version, 2)
+	const cred = readCredential()
+	assert.equal(cred.credential, 'secret-cred')
+
 	if (process.platform !== 'win32') {
+		const mode = statSync(ENDPOINT_FILE).mode & 0o777
 		assert.equal(mode, 0o600, `expected 0o600 got ${mode.toString(8)}`)
+		const cmode = statSync(CREDENTIAL_FILE).mode & 0o777
+		assert.equal(cmode, 0o600, `credential expected 0o600 got ${cmode.toString(8)}`)
 	}
-	console.log(`OK endpoint mode written mode=0o${mode.toString(8)}`)
+	console.log('OK endpoint v2 ticketless + credential file')
 } finally {
 	rmSync(dir, { recursive: true, force: true })
 }

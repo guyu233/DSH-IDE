@@ -886,6 +886,22 @@
   align-items: center;
 }
 
+/* IDE CanvasHost: ViewPane owns the column height. Stretch the workspace seat
+   into the remaining grid track and pin the footer — no layout-policy sniff. */
+:global([data-dsh-canvas="sidebar"]) .root:not(.collapsed) .scrollArea {
+  grid-template-rows: 8px max-content 2px minmax(0, 1fr);
+}
+
+:global([data-dsh-canvas="sidebar"]) .regionArea {
+  min-height: 0;
+  max-height: none;
+}
+
+:global([data-dsh-canvas="sidebar"]) .footArea {
+  flex: none;
+  margin-top: auto;
+}
+
 .collapsed .settingsArea,
 .collapsed .footerActions {
   display: flex;

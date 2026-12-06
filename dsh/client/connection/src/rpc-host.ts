@@ -12,6 +12,20 @@ import { isRemoteAuthority, isTrustedApiRequest } from './api-request-trust.ts'
 import { API_PATH } from './api-path.ts'
 import { Peer } from './peer.ts'
 import type { ConnectionAuthentication } from './authentication.ts'
+import { timingSafeEqual } from 'node:crypto'
+import {
+  admitsExactFetchPrincipal,
+  mintEditorCredential,
+  presentedEditorCredential,
+  type CreateEditorPeerOptions,
+  type EditorPeerHandle,
+} from './editor-peer.ts'
+
+function credentialsEqual(a: string, b: string): boolean {
+  const left = Buffer.from(a, 'utf8')
+  const right = Buffer.from(b, 'utf8')
+  return left.length === right.length && timingSafeEqual(left, right)
+}
 import type {
   PeerAdmission,
   ConnectionFetchRoute,
@@ -129,6 +143,50 @@ export class HostConnectionService extends Service implements HostConnectionHand
     return new Peer(this.ctx, options)
   }
 
+  /**
+   * Mount an EditorPeer session: editor principal + admit + main-process credential.
+   * Fail-closed when Connection is disposed; Peer.abort withdraws the credential admit.
+   */
+  createEditorPeer(options?: CreateEditorPeerOptions): EditorPeerHandle {
+    if (this.disposed) throw new Error('connection: cannot create an EditorPeer after disposal')
+    const credential = mintEditorCredential()
+    const peer = new Peer(this.ctx, {
+      principal: { kind: 'editor' },
+      interactions: options?.interactions ?? 'answer',
+    })
+    let withdrawn = false
+    const disposeAdmit = this.authentication.register({
+      authenticate: (request) => {
+        const presented = presentedEditorCredential(request)
+        if (presented === undefined || !credentialsEqual(presented, credential)) return undefined
+        if (peer.signal.aborted) return undefined
+        return peer
+      },
+    })
+    const dispose = async (): Promise<void> => {
+      if (withdrawn) return
+      withdrawn = true
+      try {
+        await disposeAdmit()
+      } catch {
+        /* already withdrawn with fiber */
+      }
+      await peer.dispose()
+    }
+    peer.signal.addEventListener('abort', () => {
+      if (withdrawn) return
+      withdrawn = true
+      void disposeAdmit().catch(() => undefined)
+    }, { once: true })
+    return {
+      id: peer.id,
+      peer,
+      credential,
+      signal: peer.signal,
+      dispose,
+    }
+  }
+
   /** Check the deployment's request-source policy without credential verification. */
   private isTrustedRequest(request: ConnectionTrustRequest): boolean {
     const carrier = this.owner.get('webServer')
@@ -138,7 +196,7 @@ export class HostConnectionService extends Service implements HostConnectionHand
   /**
    * Compose one shared-channel Fetch handler from exact routes and its interceptor.
    * @param channel - shared channel mounted by Connection.
-   * @returns Fetch handler that selects one owner or returns 404.
+   * @returns Fetch handler that selects one owner/editor or returns 404.
    */
   createSharedFetchHandler(
     channel: '/api',
@@ -152,9 +210,11 @@ export class HostConnectionService extends Service implements HostConnectionHand
         const pathname = new URL(request.url).pathname
         const route = this.fetchRoutes.get(pathname)
         if (route?.methods.has(request.method) === true) {
-          // Exact routes bypass Gateway access checks, so only the owner reaches them.
-          // oxlint-disable-next-line typescript/no-unnecessary-condition -- other packages merge non-owner kinds into PrincipalMap.
-          if (peer.principal.kind !== 'owner') return Promise.resolve(new Response('forbidden', { status: 403 }))
+          // Exact routes bypass Gateway access checks — owner and editor (IDE data plane) only.
+          // oxlint-disable-next-line typescript/no-unnecessary-condition -- PrincipalMap merges non-owner kinds.
+          if (!admitsExactFetchPrincipal(peer.principal.kind)) {
+            return Promise.resolve(new Response('forbidden', { status: 403 }))
+          }
           return route.fetch(request)
         }
         const endpoint = endpointFromPath(channel, pathname)

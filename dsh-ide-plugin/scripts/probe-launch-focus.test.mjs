@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Online focus-only launch: POST /dsh-ide/launch { app: "dsh-ide" } (no path).
- * Side-effectful (may spawn IDE). Times out instead of hanging on cold fixOut.
- * Skip when no endpoint. Set DSH_IDE_PROBE_LAUNCH=0 to force skip.
+ * Online ensure-only launch: POST /dsh-ide/launch { app: "dsh-ide" } (no path, no focus).
+ * Wire: omit/false focus = ensure-running (L2 isEnsureOnlyFocus). Intentional focus needs focus:true.
+ * Side-effectful (may spawn IDE). Skip when no endpoint. Set DSH_IDE_PROBE_LAUNCH=0 to force skip.
  */
-import { ENDPOINT_FILE, readEndpoint } from '../lib/endpoint.mjs'
+import { CREDENTIAL_FILE, ENDPOINT_FILE, readCredential, readEndpoint } from '../peer/endpoint.mjs'
 
 if (process.env.DSH_IDE_PROBE_LAUNCH === '0') {
 	console.log('SKIP DSH_IDE_PROBE_LAUNCH=0')
@@ -12,8 +12,9 @@ if (process.env.DSH_IDE_PROBE_LAUNCH === '0') {
 }
 
 const endpoint = readEndpoint()
-if (!endpoint?.port || !endpoint?.ticket) {
-	console.log(`SKIP no endpoint at ${ENDPOINT_FILE}`)
+const cred = readCredential()
+if (!endpoint?.port || endpoint?.version !== 2 || endpoint?.ticket !== undefined || !cred?.credential) {
+	console.log(`SKIP no EditorPeer discovery at ${ENDPOINT_FILE} / ${CREDENTIAL_FILE}`)
 	process.exit(0)
 }
 
@@ -26,7 +27,7 @@ try {
 		method: 'POST',
 		signal: controller.signal,
 		headers: {
-			authorization: `DshIde ${endpoint.ticket}`,
+			authorization: `DshEditor ${cred.credential}`,
 			'content-type': 'application/json',
 			accept: 'application/json',
 		},
@@ -35,7 +36,7 @@ try {
 } catch (error) {
 	clearTimeout(timer)
 	if (error?.name === 'AbortError') {
-		console.error('FAIL launch timed out after 20s (Host may still be walking fixOut; reload dsh-ide plugin after refactor)')
+		console.error('FAIL launch timed out after 20s (Peer/cold start hung; check borrow/spawn, not fixOut)')
 		process.exit(1)
 	}
 	console.error(`FAIL launch transport: ${error}`)

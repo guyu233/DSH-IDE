@@ -7,7 +7,7 @@ import { join } from '../../../base/common/path.js';
 
 /**
  * Shape of `%LOCALAPPDATA%/dsh-ide/borrow-manifest.json` written by
- * `dsh-ide-plugin/lib/borrow` when the Host materialises Desktop resources.
+ * `dsh-ide-plugin/launch/borrow` when the Host materialises Desktop resources.
  */
 export interface IDshBorrowResource {
 	readonly kind: string;
@@ -79,11 +79,11 @@ export const DSH_BORROW_ENV = {
 	dshCliBin: 'DSH_IDE_BORROWED_DSH_CLI_BIN',
 	clientModules: 'DSH_IDE_BORROWED_CLIENT_MODULES',
 	asar: 'DSH_IDE_BORROWED_ASAR',
-	/** `resources/app.asar.unpacked` â€” future sharp / speech / office natives. */
+	/** `resources/app.asar.unpacked` â€?future sharp / speech / office natives. */
 	unpacked: 'DSH_IDE_BORROWED_UNPACKED',
 	/** `resources/runtime/versions.json` (node/pnpm pins). */
 	versionsJson: 'DSH_IDE_BORROWED_VERSIONS_JSON',
-	/** `resources/runtime/primary-runtime/runtime.json` (desktopVersion, digest, â€¦). */
+	/** `resources/runtime/primary-runtime/runtime.json` (desktopVersion, digest, â€?. */
 	runtimeJson: 'DSH_IDE_BORROWED_RUNTIME_JSON',
 } as const;
 

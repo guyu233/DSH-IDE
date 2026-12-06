@@ -3070,9 +3070,6 @@ export class ChatWidget extends Disposable implements IChatWidget {
 		}
 		this._participantRedirectInFlight = true;
 		try {
-			if (!options.preserveInput) {
-				await 
-			}
 			if (this._store.isDisposed || this.viewModel !== source) {
 				throw new CancellationError();
 			}
@@ -3162,14 +3159,6 @@ export class ChatWidget extends Disposable implements IChatWidget {
 		}
 
 		try {
-			if (!options?.preserveInput) {
-				// preserveInput submissions (e.g. /compact or programmatic maintenance
-				// requests) leave the input draft untouched, so they must not stop an
-				// unrelated dictation and flush its final transcript into that draft.
-				await 
-			}
-			// Dictation may flush its final transcript while stopping. Snapshot the
-			// owned source only after that update, immediately before submission.
 			clearOwnedForkPromptInput = this._createForkPromptInputCleanup(query, options);
 
 			if (this.viewModel) {

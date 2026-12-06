@@ -58,8 +58,8 @@
 | P0 | ~~Diff Accept/Reject~~ → F1 `dsh.acceptProposedDiff` / `reject` / `list`（内存提案；重启不落盘） | `contrib/dsh` commands + `dshDiffProposals` |
 | P0 | 未审 diff 重启不写盘 | 提案仅内存；重启即丢（符合不写盘） |
 | P1 | ~~`.dshignore`~~ → IDE 能力层已读（见 `.dshignore.example`）；DSH `grep` 仍尊 gitignore | IDE `dshIgnore.ts` |
-| P1 | ~~大诊断 spill~~ → `auto-context` 走 `ctx.spillStore`（有则 spill） | plugin `auto-context.mjs` |
-| P1 | ~~写后 format~~ → inbox `ide.format`（非模型工具） | handlers + auto-context |
+| P1 | ~~大诊断 spill~~ → `auto-context` 走 `ctx.spillStore`（有则 spill） | plugin `agent/auto-context.mjs` |
+| P1 | ~~写后 format~~ → inbox `ide.format`（非模型工具） | handlers + `agent/auto-context` |
 | 不做 | shadow / 语义索引 | — |
 
 ## 6. 单链路（不可拆）

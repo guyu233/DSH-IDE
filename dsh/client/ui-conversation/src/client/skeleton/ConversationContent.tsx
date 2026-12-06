@@ -231,7 +231,7 @@ export function ConversationContent(props: ConversationContentProps) {
           </div>
         ),
       })}
-      <WidthControls container={body} phase={phase} />
+      {props.variant === 'embedded' ? null : <WidthControls container={body} phase={phase} />}
     </div>
   )
 }

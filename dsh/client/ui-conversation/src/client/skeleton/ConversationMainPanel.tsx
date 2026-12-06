@@ -38,7 +38,11 @@ export function ConversationMainPanel(props: ConversationSlotProps) {
     <div className={css.root} data-phase={phase}>
       {renderSlot('conversation.header', {})}
       {renderFactorySlot('conversation.content', {
-        variant: 'main',
+        // IDE CanvasHost is an AuxBar frame — use embedded width axis, not the
+        // standalone 680px column. Desktop/web shells keep `main`.
+        variant: (globalThis as { __DSH_IDE_CANVAS__?: unknown }).__DSH_IDE_CANVAS__ != null
+          ? 'embedded'
+          : 'main',
         phase,
         hero,
         onWorkspaceSelected: openWorkspace,

@@ -100,7 +100,7 @@ AuxBar CanvasHosts:
 - **frame**：compose 停泊宿主，100% 宽高，official shell CSS 与 `#root` 落位。
 - **root**：官方 `AppWebEntry` 挂载点；ComposeShell 在此 mount，再 portal 进 ViewPane 画布。
 
-窄画布时 `dshLayoutPolicy` 把 `--dsh-chat-content-width` 改为跟随画布宽度（embedded 语义），避免 DSH 独立页的 680px 最小内容列在 IDE AuxBar 里溢出；DSH 会话/侧栏 ViewPane 同时设置 `minimumBodySize`，旧布局或窗口缩放不会把聊天压到 170px。
+窄画布时 Conversation 在 `__DSH_IDE_CANVAS__` 下走 `variant=embedded`（`.embeddedBody` 宽度轴），避免独立页 680px 最小内容列在 AuxBar 溢出。画布几何在 `dshCanvasHost.css`；侧栏拉伸在 Host `[data-dsh-canvas=sidebar]` 规则。DSH 会话/侧栏 ViewPane 同时设置 `minimumBodySize`，旧布局或窗口缩放不会把聊天压到 170px。
 
 会话侧栏（`sidebar`）挂在 AuxBar 与会话主栏并排：`DshViewLayoutContribution` 按宽度策略显隐。会话头部 `[data-sidebar-right-expand]` 由 compose-shell 拦截为 `dsh-ide:toggle-sidebar-panel`，开关会话侧栏 ViewPane；侧栏内 `[data-sidebar-toggle]` 在 IDE 画布上隐藏（入口只留头部按钮）。官方右侧栏（`rightbar`）仍可由命令打开为编辑器标签（`DshSidebarEditor`）。
 
@@ -155,14 +155,14 @@ IDE 侧后续要接自己的状态条、命令、设置入口时，优先按 `[d
 - 使用 `--vscode-*` 变量，跟随 VS Code 主题；
 - `prefers-reduced-motion` 时关闭 shimmer。
 
-`dshShellChrome` 用 MutationObserver 监听 `#root`：
+`dshShellChrome` 订阅 ComposeShell 发布的 `__DSH_IDE_BLOCKS__`（portal 树自观察后 setNames）；**不**对 `#root`/body 做 MutationObserver 发现：
 
 - 看到 `main.conversation` 和 `conversation.composer` 同时存在 → 说明真实会话块和输入块已挂载；
 - 给骨架加 `is-revealed`，200ms 淡出后删除；
 - host 的 `data-dsh-shell-stage` 从 `surface → module-loader → bootstrap → shell → blocks`，
   `data-dsh-skeleton` 从 `boot` 变成 `revealed`。
 
-骨架屏不注册任何 DSH 事件、不拦截键盘，也不参与 DSH 的 slot 合并。
+骨架屏不注册任何 DSH 事件、不拦截键盘，也不参与 DSH 的 slot 合并。IDE 画布下 Host `settings.launcher` / rail toggle 在源码侧按 `__DSH_IDE_CANVAS__` 省略（`DSH_IDE_SHELL_CHROME`），不用 CSS `display:none` 守卫片。
 
 ---
 
@@ -200,15 +200,18 @@ IDE 侧后续要接自己的状态条、命令、设置入口时，优先按 `[d
 3. **快捷键混合模型**：保留核心 `@deepseek-ai/dsh-client-shortcuts`（inject + `invoke`），`dispatch` 围栏永久 pass；boot 只删 `ui-shortcuts`。权威说明见 `DSH-快捷键恢复与重叠清单.md`。
 4. **第三方端点已收口到单 origin**：`fetch` 与 `XMLHttpRequest` 都经过 `rewriteDshFetchTarget` 的 loopback 改写；路由表实测 `/api/michengai/dsh-archive-manager/sidebar-entry` 返回 200，`/dsh-builtin-browser/bridge-status` 返回 200，`reference/deliveries` 在缺参数时返回 400（不再是 `net::ERR_FAILED`）。插件 UI 级逐页回归仍待补。
 5. **`__dshSidebarModuleSystem__` 的 graphRows 仍可能保留 removed leaf 的一行**；boot 表已剔除，loader 层会丢弃 registration，UI 不激活。属于 DSH 页内第二份图的控制台噪音。
-6. **主题与 shell CSS 单轨**：IDE 下 `ThemePresenter` 只写 `__DSH_IDE_THEME__` 根（永不 `document.body`）；`styleUrl` 与 ModuleLoader stylesheet 经 `rewriteDshShellGlobalSelectors` 安装到 DSH 宿主。Desktop 无桥时仍写 body。document-portal 的 body MutationObserver 仍待迁出主题/canvas 宿主。
+6. **主题与 shell CSS 单轨**：IDE 下 `ThemePresenter` 只写 `__DSH_IDE_THEME__` 根（永不 `document.body`）；`styleUrl` 与 ModuleLoader stylesheet 经 `rewriteDshShellGlobalSelectors` 安装到 DSH 宿主。Desktop 无桥时仍写 body。Settings 经 `__DSH_IDE_SETTINGS_HOST__` 直挂 editor tab（不再 body 隐藏片）。
 
 ---
 
 ## 八、下一步块
 
-1. ~~**状态条**~~：`dshShellStage` + `dshStatusBar.contribution` 已把 stage/phase 接到 IDE 状态栏；Host 拥有 ConnectionIndicator 时让位。
+1. ~~**壳阶段可观测**~~：`data-dsh-shell-stage` 写在 native shell host（`surface → … → blocks|failed`）；IDE 状态栏只画连接相位（`dshStatusBar`），Host ConnectionIndicator 起来后让位。
 2. ~~**主题单轨**~~：ThemePresenter → 主题根；shell/module CSS 安装改写。
-3. **host-asar 毕业**：settings / plugin-market 等按 CLOSURE 抄入 in-tree 后**删除** allowlist 双轨。
+3. ~~**host-asar 毕业**~~：policy/assets 死文件已删；资产仅 in-tree。
 4. **窄容器布局**：外置侧栏策略继续参数化，不动 AppFrame 内部。
 5. **非核心插件路由 / 页级回归**：按 404 清单与质量纲领 CDP 审计补齐。
 6. **收口 `__dshSidebarModuleSystem__`**：裁掉 UI leaf 噪音。
+7. ~~**Settings 直挂 editor host**~~：`__DSH_IDE_SETTINGS_HOST__` + embedded 面板；body 隐藏片与 `!important` adopt 战争已撤。
+8. ~~**Connection 全局发布**~~：`__DSH_CONNECTION__` 由 Host connection install 写出。
+9. ~~**GeneralSection divider wrap**~~：源码 CSS 变量；boot wrap 已删。

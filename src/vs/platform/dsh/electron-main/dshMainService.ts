@@ -8,7 +8,7 @@ import { IDshIdeCapabilityJob, IDshIdeCapabilityResult, IDshLaunchResult, IDshMa
 import { dshLink } from './dshLink.js';
 
 /**
- * Chrome-side door to DSH (status / raw request / launch / capability inbox).
+ * Chrome-side EditorPeer client (status / raw request / launch / capability inbox).
  * Session CRUD stays inside the official DSH client — not duplicated here.
  */
 export class DshMainService implements IDshMainService {

@@ -41,16 +41,16 @@ Upstream: **DSH** `packages/client`（公开仓名历史为 deepseek-harness）�
 - `ui-settings` + `ui-settings-{general,account,models,session-log,shell,subagent,web-search,agent-loop}`
 - `ui-directory-picker-{browse,native}`
 
-`DSH_HOST_ASAR_PACKAGE_ALLOWLIST` 已空；默认走 in-tree `lib-manifest`。实验回退：`DSH_IDE_HOST_ASAR_ALLOW=…`。推荐 `DSH_IDE_HOST_ASAR=0`。
+host-asar 双轨已删：资产源恒为 in-tree `lib-manifest`；无 allowlist / `DSH_IDE_HOST_ASAR*` 回退。
 
-仍未抄：`packages/` 下 Host 进程侧 `session-*` 持久化包（前端直连 RPC 即可）。缺依赖时：**回 GitHub `packages/client` 再加目录**，不要从 asar 猜。
+仍未抄：`packages/` 下 Host 进程侧 `session-*` 持久化包（前端直连 RPC 即可）。缺依赖时：**回 GitHub `packages/client` 再加目录**，不要猜第二资产源。
 
 ## 本地 bundle
 
 - 源码以 GitHub `src/` 为准。
 - **构建**：`DSH_SOURCE=<DSH checkout> node scripts/build-dsh-client.mjs`（或自动填充 `.build/dsh-source`）→ Typert/tsc/tsdown → 回填 `dsh/client/*/lib` → `compose-shell`。缓存不参与 IDE 启动。
 - 预设：`dsh/client/tsdown.client.ts`。
-- **运行时**：单包 `/plugins/@deepseek-ai/dsh-client-*` **优先**映射到 `dsh/client/*/lib`（`lib-manifest.json`）。未抄入且在 host-asar allowlist 上的包，可从 Desktop `DSH_IDE_BORROWED_CLIENT_MODULES` 加载（见 `dshClientHostAsarPolicy.ts`）；`ui-layout` 永远走 compose-shell。combo（`??`）与 shell bootstrap 仍走 Host。`DSH_IDE_HOST_ASAR=0` 关闭 asar 回退。
+- **运行时**：单包 `/plugins/@deepseek-ai/dsh-client-*` **只**映射到 `dsh/client/*/lib`（`lib-manifest.json`）；`ui-layout` 永远走 compose-shell。缺失包走 Host HTTP；**无** host-asar 双轨。
 
 ## 组合壳
 

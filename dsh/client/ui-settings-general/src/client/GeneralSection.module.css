@@ -45,14 +45,20 @@
   display: none;
 }
 
-/* Each registration owns its internal layout; only its final root receives a shared divider. */
-.card > [data-slot='settings.general.group'] > [data-slot-item] > [data-slot] > [data-slot-item] > :last-child,
+/* Dividers: variable on each wrapper so nested cards reset instead of matching
+   a descendant :last-child through the outer registration (was an IDE stylesheet wrap). */
+.card > [data-slot='settings.general.group'] > [data-slot-item] > [data-slot] > [data-slot-item] {
+  --dsh-settings-item-divider: initial;
+}
+.card > [data-slot='settings.general.group'] > [data-slot-item] > [data-slot] > [data-slot-item]:where(:not(:has(~ [data-slot-error], ~ [data-slot-item] > *))) {
+  --dsh-settings-item-divider: none;
+}
+.card > [data-slot='settings.general.group'] > [data-slot-item] > [data-slot] > [data-slot-item] > :last-child {
+  border-bottom: var(--dsh-settings-item-divider, 0.5px solid var(--dsw-alias-border-l2));
+}
 .card > [data-slot='settings.general.group'] > [data-slot-item] > [data-slot] > [data-slot-error] {
   border-bottom: 0.5px solid var(--dsw-alias-border-l2);
 }
-
-/* css-selector-gate: Only sibling output in this settings outlet determines the final registration; null entries retain empty wrappers. */
-.card > [data-slot='settings.general.group'] > [data-slot-item] > [data-slot] > [data-slot-item]:where(:not(:has(~ [data-slot-error], ~ [data-slot-item] > *))) > :last-child,
 .card > [data-slot='settings.general.group'] > [data-slot-item] > [data-slot] > [data-slot-error]:where(:not(:has(~ [data-slot-error], ~ [data-slot-item] > *))) {
   border-bottom: none;
 }
