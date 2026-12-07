@@ -7,6 +7,6 @@ import { InstantiationType, registerSingleton } from '../../../../platform/insta
 import { IDshSurfaceService } from '../common/dshSurface.js';
 import { DshSurfaceService } from './dshSurfaceService.js';
 
-// Eager so Door connection / status consumers resolve immediately.
+// Eager so EditorPeer connection / status consumers resolve immediately.
 // Full native-shell + client mount waits for first Chat/Settings ensureBooted().
 registerSingleton(IDshSurfaceService, DshSurfaceService, InstantiationType.Eager);

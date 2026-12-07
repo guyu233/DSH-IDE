@@ -254,7 +254,7 @@ export class DesktopMain extends Disposable {
 		const signService = ProxyChannel.toService<ISignService>(mainProcessService.getChannel('sign'));
 		serviceCollection.set(ISignService, signService);
 
-		// DSH: the typed door client (status, session RPC, launch), bridged from main
+		// DSH: the typed EditorPeer client (status, session RPC, launch), bridged from main
 		serviceCollection.set(IDshMainService, ProxyChannel.toService<IDshMainService>(mainProcessService.getChannel(DSH_CHANNEL_NAME)));
 
 		// Files

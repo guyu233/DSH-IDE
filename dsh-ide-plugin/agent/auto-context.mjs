@@ -6,7 +6,7 @@
  */
 
 const MUTATING_TOOLS = new Set(['write', 'edit', 'apply_patch'])
-/** Slow heartbeat; dirty flag (post-edit / folders) triggers an early refresh. */
+/** Slow heartbeat; dirty flag (post-edit) triggers an early refresh. */
 const CONTEXT_REFRESH_MS = 15_000
 const CONTEXT_DIRTY_MIN_MS = 1_200
 const DIAG_SETTLE_MS = 900

@@ -23,6 +23,8 @@ const banned = [
 	'ide.workspace',
 	'ide.git',
 	'ide.format',
+	'ide.attach.diff',
+	'ide.attach.terminal',
 	'ide.tasks.run',
 	'ide.tests.run',
 	'ide.debug',
@@ -30,6 +32,7 @@ const banned = [
 for (const name of banned) {
 	assert.ok(!toolsSrc.includes(`name: '${name}'`) && !toolsSrc.includes(`name: "${name}"`), `banned model tool registered: ${name}`)
 }
+assert.ok(!toolsSrc.includes('ide.attach.'), 'explicit attach is F1 compose, not tools')
 
 assert.ok(attachSrc.includes('registerIdeTools'), 'attach must register ide tools')
 assert.ok(attachSrc.includes('installIdeAutoContext'), 'attach must install auto-context')

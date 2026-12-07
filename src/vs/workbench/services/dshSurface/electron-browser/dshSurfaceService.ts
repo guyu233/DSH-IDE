@@ -101,7 +101,7 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 			open: () => this.open(),
 		});
 		// Door reachability: keep the mounted shell (Desktop AppFrame stays up).
-		// Outage chrome is the status-bar pill — never Ready → Error for a door drop.
+		// Outage chrome is the status-bar pill — never Ready → Error for a peer drop.
 		const onEndpoint = (_event: unknown, ...args: unknown[]) => {
 			const payload = args[0] as { reachable?: boolean } | undefined;
 			if (payload?.reachable === false && this.state.status === DshSurfaceStatus.Ready) {

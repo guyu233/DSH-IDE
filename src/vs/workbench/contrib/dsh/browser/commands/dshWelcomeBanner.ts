@@ -8,7 +8,7 @@ import { localize } from '../../../../../nls.js';
 import { ServicesAccessor } from '../../../../../platform/instantiation/common/instantiation.js';
 import { IDshMainService } from '../../../../../platform/dsh/common/dshProtocol.js';
 
-/** Launch / focus DeepSeek Harness via Door ...not the removed Agents window. */
+/** Launch / focus DeepSeek Harness via EditorPeer — not the removed Agents window. */
 export const DSH_LAUNCH_HARNESS_COMMAND_ID = 'dsh.launchHarness';
 
 registerAction2(class LaunchDeepSeekHarnessAction extends Action2 {

@@ -17,8 +17,6 @@ import { EditorResourceAccessor, SaveReason, SideBySideEditor } from '../../../.
 import { IEditorService } from '../../../../services/editor/common/editorService.js';
 import { ITextFileService } from '../../../../services/textfile/common/textfiles.js';
 import { API_OPEN_DIFF_EDITOR_COMMAND_ID } from '../../../../browser/parts/editor/editorCommands.js';
-import { ISCMService } from '../../../scm/common/scm.js';
-import { ITerminalService } from '../../../terminal/browser/terminal.js';
 import {
 	activeResource,
 	readDiagnostics,
@@ -47,9 +45,7 @@ export class DshCapabilityHandlers {
 		private readonly textModelService: ITextModelService,
 		private readonly modelService: IModelService,
 		private readonly languageService: ILanguageService,
-		private readonly scmService: ISCMService,
 		private readonly commandService: ICommandService,
-		private readonly terminalService: ITerminalService,
 		fileService: IFileService,
 	) {
 		this.ignore = new DshIgnoreMatcher(workspace, fileService);
@@ -70,10 +66,6 @@ export class DshCapabilityHandlers {
 				return this.buffers(asRecord(args));
 			case 'ide.format':
 				return this.formatDocument(asRecord(args));
-			case 'ide.attach.diff':
-				return this.attachDiff();
-			case 'ide.attach.terminal':
-				return this.attachTerminal();
 			default:
 				throw new Error(`Unknown IDE capability: ${capability}`);
 		}
@@ -327,72 +319,6 @@ export class DshCapabilityHandlers {
 			}
 		}
 		return { count: items.length, buffers: items };
-	}
-
-	/** Payload for @Diff compose (not a model tool). */
-	private attachDiff() {
-		const repositories = [];
-		for (const repository of this.scmService.repositories) {
-			const provider = repository.provider;
-			const branch = provider.activeRepositoryName.get()
-				?? provider.statusBarCommands.get()?.[0]?.title
-				?? null;
-			const changes: { readonly path: string; readonly group: string }[] = [];
-			for (const group of provider.groups) {
-				for (const resource of group.resources) {
-					changes.push({
-						path: relativePathLabel(this.workspace, resource.sourceUri),
-						group: group.label,
-					});
-				}
-			}
-			repositories.push({
-				label: provider.label,
-				branch,
-				root: provider.rootUri?.fsPath ?? null,
-				changes,
-			});
-		}
-		return { repositories };
-	}
-
-	/** Payload for @Terminal compose (output only; selection preferred, else recent scrollback). */
-	private attachTerminal() {
-		const instance = this.terminalService.activeInstance;
-		if (instance === undefined) {
-			throw new Error('No active terminal.');
-		}
-		const selection = instance.selection;
-		if (selection !== undefined && selection.trim().length > 0) {
-			return {
-				name: instance.title,
-				cwd: instance.cwd ?? null,
-				source: 'selection' as const,
-				text: selection,
-			};
-		}
-		const xterm = instance.xterm;
-		if (xterm === undefined) {
-			throw new Error('Active terminal has no selection or scrollback yet.');
-		}
-		const lines: string[] = [];
-		const maxLines = 80;
-		for (const line of xterm.getBufferReverseIterator()) {
-			lines.push(line);
-			if (lines.length >= maxLines) {
-				break;
-			}
-		}
-		const text = lines.reverse().join('\n').trimEnd();
-		if (text.length === 0) {
-			throw new Error('Active terminal has no selection or scrollback yet.');
-		}
-		return {
-			name: instance.title,
-			cwd: instance.cwd ?? null,
-			source: 'scrollback' as const,
-			text,
-		};
 	}
 }
 

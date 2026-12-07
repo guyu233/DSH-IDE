@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Door open-path parse lives in Peer (L3), not Launch.
+ * Open-path parse lives in Peer (L3), not Launch.
  */
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'

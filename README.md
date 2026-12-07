@@ -2,12 +2,12 @@
 
 **DSH-IDE** is the editor product of [DSH](https://github.com/deepseek-ai/deepseek-harness): a Code-OSS–derived workbench that ships as a **DSH Host plugin** (`dsh-ide-plugin/`), not as a VS Code fork to merge upstream.
 
-DSH owns sessions, models, tools, approvals, and conversation UI. This repository owns the editor shell, layout, IDE facts (`ide.*`), and the single Door link into DSH.
+DSH owns sessions, models, tools, approvals, and conversation UI. This repository owns the editor shell, layout, IDE facts (`ide.*`), and the single EditorPeer client into DSH.
 
 ```
-DSH (Harness) ──dsh-ide-plugin Door──► DSH-IDE window
-     ▲                                      │
-     └──── Mux / RPC / compose / ide.* ─────┘
+DSH (Host) ──dsh-ide-plugin EditorPeer──► DSH-IDE window
+     ▲                                        │
+     └──── Mux / RPC / compose / ide.* ───────┘
 ```
 
 ## Product rules
@@ -24,7 +24,7 @@ Authoritative docs:
 - [`docs/DSH-IDE-架构分层.md`](docs/DSH-IDE-架构分层.md) — disk rooms
 - [`docs/DSH-前端-Chat容器-原生Shell分层.md`](docs/DSH-前端-Chat容器-原生Shell分层.md) — runtime / CanvasHost
 - [`docs/DSH-IDE-质量纲领.md`](docs/DSH-IDE-质量纲领.md) — quality bars
-- [`dsh-ide-plugin/README.md`](dsh-ide-plugin/README.md) — Host plugin Door / borrow / launch
+- [`dsh-ide-plugin/README.md`](dsh-ide-plugin/README.md) — Host plugin L1–L4 (catalog / launch / peer / agent)
 
 Upstream VS Code merge conflicts are **out of scope**. Change the tree for DSH-IDE product quality.
 
@@ -32,7 +32,7 @@ Upstream VS Code merge conflicts are **out of scope**. Change the tree for DSH-I
 
 | Path | Role |
 |---|---|
-| `dsh-ide-plugin/` | DSH Host plugin: Door, ticket, borrow, launch, `ide.*` |
+| `dsh-ide-plugin/` | DSH Host plugin: catalog, launch/borrow, EditorPeer, `ide.*` |
 | `src/vs/platform/dsh/` | L0 control plane (Link, Origin, boot, main IPC) |
 | `src/vs/workbench/services/dsh{Connection,Shell,Surface,Account}/` | connection / shell / runtime / account |
 | `src/vs/workbench/contrib/dsh/` | thin ViewPane hosts, commands, capabilities |
@@ -46,7 +46,7 @@ Requires pnpm (see `packageManager` in `package.json`).
 ```powershell
 pnpm install
 pnpm run compile
-# Prefer launching through DSH so Door + borrow + parent lifecycle stay wired.
+# Prefer launching through DSH so EditorPeer + borrow + parent lifecycle stay wired.
 # Standalone Code-OSS scripts remain for engine work only.
 ```
 

@@ -21,6 +21,7 @@
     "cordis.patch.yml",
     "scripts/dsh-ide-open.mjs",
     "README.md",
+    "LAYERS.md",
     "icon.svg",
     "logo.svg",
     "icon.png",

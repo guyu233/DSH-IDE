@@ -19,7 +19,7 @@ export function rewriteDshFetchTarget(input: RequestInfo | URL, dshOrigin: strin
 	}
 	// Absolute loopback URLs from third-party plugins bypass the workbench
 	// origin and hit CORS. Keep the path but re-anchor it to the one DSH origin
-	// that owns the ticket and route table.
+	// that owns the credential and route table.
 	if (/^https?:/i.test(raw)) {
 		try {
 			const absolute = new URL(raw);
@@ -65,7 +65,7 @@ export function rewriteDshFetchTarget(input: RequestInfo | URL, dshOrigin: strin
 /**
  * WebSocket/EventSource URLs are not covered by the fetch rewrite. Plugins often
  * pass a relative path or a `vscode-file://` URL; both must be resolved against
- * the one DSH origin so the origin can attach the ticket and the door can
+ * the one DSH origin so the origin can attach the ticket and Origin can
  * forward the upgrade to the Host's real upgrade table.
  */
 export function rewriteDshWebSocketTarget(input: string | URL, dshOrigin: string, routes?: IDshRouteTable): string | undefined {

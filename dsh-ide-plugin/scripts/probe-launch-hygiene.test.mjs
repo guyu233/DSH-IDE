@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Offline launch-hygiene gate for Door / source-tree IDE.
+ * Offline launch-hygiene gate for EditorPeer / source-tree IDE.
  * Asserts VSCODE_DEV scrub, no fake product.commit, nativeBuild target,
  * critical natives / compose-shell / vscode-file worker allow (no launch-time fixOut).
  */
@@ -16,7 +16,7 @@ const repoRoot = join(pluginRoot, '..')
 
 // --- scrub / VSCODE_DEV (checkout) ---
 const env = ideLaunchEnv(() => ({ PATH: '/usr/bin' }), 1, {})
-assert.equal(env.VSCODE_DEV, '1', 'Door launch must stamp VSCODE_DEV=1 for checkout out/')
+assert.equal(env.VSCODE_DEV, '1', 'Launch must stamp VSCODE_DEV=1 for checkout out/')
 assert.equal(env.ELECTRON_RUN_AS_NODE, undefined)
 const packagedEnv = ideLaunchEnv(() => ({ PATH: '/usr/bin' }), 1, {}, { packaged: true })
 assert.equal(packagedEnv.VSCODE_DEV, undefined, 'slim plugin/app must not stamp VSCODE_DEV')

@@ -67,7 +67,7 @@ export class DshConnectionService extends Disposable implements IDshConnectionSe
 	private muxLive = false;
 	/** Highest ladder rung reached this session. */
 	private rung: DshConnectionRung = 'hostDown';
-	/** True after the first disconnect / door failure — recovered flash is allowed. */
+	/** True after the first disconnect / peer failure — recovered flash is allowed. */
 	private hadOutage = false;
 	private hostStateUnsub: (() => void) | undefined;
 	private hostPublishUnsub: (() => void) | undefined;
@@ -87,7 +87,7 @@ export class DshConnectionService extends Disposable implements IDshConnectionSe
 				return;
 			}
 			if (payload?.reachable === true) {
-				this.advanceRung('doorUp');
+				this.advanceRung('peerLive');
 				this.advanceRung('originUp');
 			}
 		};
@@ -324,7 +324,7 @@ export class DshConnectionService extends Disposable implements IDshConnectionSe
 	}
 
 	private static readonly RUNG_ORDER: readonly DshConnectionRung[] = [
-		'hostDown', 'doorUp', 'originUp', 'surfaceBooted', 'muxLive',
+		'hostDown', 'peerLive', 'originUp', 'surfaceBooted', 'muxLive',
 	];
 
 	private advanceRung(next: DshConnectionRung): void {

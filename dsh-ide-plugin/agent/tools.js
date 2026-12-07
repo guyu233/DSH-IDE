@@ -4,9 +4,10 @@
  * Only: diagnostics / openFile / showDiff / buffers.
  * Selection → compose; workspace orientation → systemPrompt.context; git → @Diff / bash.
  *
- * `environment: 'independent'` — these talk to the local IDE Door, not the
- * session's file/shell execution machine. With the Environment SSH plugin, FS
- * tools may target a remote host while `ide.*` must still hit the IDE window.
+ * `environment: 'independent'` — these talk to the local IDE via EditorPeer
+ * inbox, not the session's file/shell execution machine. With the Environment
+ * SSH plugin, FS tools may target a remote host while `ide.*` must still hit
+ * the IDE window.
  *
  * @see docs/DSH-IDE-控制面契约.md §1.1
  * @see https://deepseek-harness.github.io/deepseek-harness/en/develop/basic/tool

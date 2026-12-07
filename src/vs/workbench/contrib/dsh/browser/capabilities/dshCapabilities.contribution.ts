@@ -17,13 +17,12 @@ import { IDshMainService } from '../../../../../platform/dsh/common/dshProtocol.
 import { IEditorService } from '../../../../services/editor/common/editorService.js';
 import { ITextFileService } from '../../../../services/textfile/common/textfiles.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../../common/contributions.js';
-import { ISCMService } from '../../../scm/common/scm.js';
-import { ITerminalService } from '../../../terminal/browser/terminal.js';
 import { DshCapabilityHandlers } from './dshCapabilityHandlers.js';
 
 /**
  * Long-polls the Host reverse inbox and runs IDE capability handlers.
- * Ticket stays in the main process (`IDshMainService`).
+ * Credentials stay in the main process (`IDshMainService`); explicit @Diff/@Terminal
+ * attach is F1 compose (`dsh.send*`), not inbox capabilities.
  */
 class DshCapabilitiesContribution extends Disposable implements IWorkbenchContribution {
 
@@ -43,9 +42,7 @@ class DshCapabilitiesContribution extends Disposable implements IWorkbenchContri
 		@ITextModelService textModelService: ITextModelService,
 		@IModelService modelService: IModelService,
 		@ILanguageService languageService: ILanguageService,
-		@ISCMService scmService: ISCMService,
 		@ICommandService commandService: ICommandService,
-		@ITerminalService terminalService: ITerminalService,
 		@IFileService fileService: IFileService,
 	) {
 		super();
@@ -58,9 +55,7 @@ class DshCapabilitiesContribution extends Disposable implements IWorkbenchContri
 			textModelService,
 			modelService,
 			languageService,
-			scmService,
 			commandService,
-			terminalService,
 			fileService,
 		);
 		this.startLoop();

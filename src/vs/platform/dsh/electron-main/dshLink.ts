@@ -1,4 +1,4 @@
-/*---------------------------------------------------------------------------------------------
+﻿/*---------------------------------------------------------------------------------------------
  *  Copyright (c) DSH-IDE contributors. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
@@ -10,7 +10,7 @@ import { randomUUID } from 'node:crypto';
 import { Emitter } from '../../../base/common/event.js';
 
 import { DSH_REMOTE_STREAM_MUX_PATH } from '../common/dshConnectionRecovery.js';
-import { DSH_DOOR, dshEditorAuthorization, type IDshEditorCredential, type IDshEndpoint, type IDshEndpointInfo, type IDshHello, type IDshIdeCapabilityJob, type IDshIdeCapabilityResult, type IDshLaunchResult, type IDshStatus } from '../common/dshProtocol.js';
+import { DSH_SESSION, dshEditorAuthorization, type IDshEditorCredential, type IDshEndpoint, type IDshEndpointInfo, type IDshHello, type IDshIdeCapabilityJob, type IDshIdeCapabilityResult, type IDshLaunchResult, type IDshStatus } from '../common/dshProtocol.js';
 
 const DSH_HOME = process.env['DSH_HOME'] ?? join(homedir(), '.dsh');
 const ENDPOINT_FILE = join(DSH_HOME, 'dsh-ide-endpoint.json');
@@ -123,7 +123,7 @@ export class DshLink {
 				port: parsed.port,
 				peerId: typeof parsed.peerId === 'string' ? parsed.peerId : undefined,
 				authScheme: typeof parsed.authScheme === 'string' ? parsed.authScheme : 'DshEditor',
-				renderPath: parsed.renderPath ?? DSH_DOOR.render,
+				renderPath: parsed.renderPath ?? DSH_SESSION.render,
 				apiBase: parsed.apiBase ?? '/api',
 				assetBase: parsed.assetBase ?? '/assets',
 				wsPath: parsed.wsPath ?? DSH_REMOTE_STREAM_MUX_PATH,
@@ -214,7 +214,7 @@ export class DshLink {
 		if (!force && this.helloCache !== undefined && Date.now() - this.helloCache.at < 5_000) {
 			return this.helloCache.value;
 		}
-		const response = await this.fetchPeer(DSH_DOOR.hello, { method: 'GET' }, HELLO_TIMEOUT_MS);
+		const response = await this.fetchPeer(DSH_SESSION.hello, { method: 'GET' }, HELLO_TIMEOUT_MS);
 		if (!response.ok) {
 			throw new Error(`dsh peer hello failed (${response.status})`);
 		}
@@ -266,7 +266,7 @@ export class DshLink {
 			if (typeof workspacePath === 'string' && workspacePath.trim().length > 0) {
 				payload.path = workspacePath.trim();
 			}
-			const response = await this.fetchPeer(DSH_DOOR.launch, {
+			const response = await this.fetchPeer(DSH_SESSION.launch, {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify(payload),
@@ -282,13 +282,13 @@ export class DshLink {
 	}
 
 	/**
-	 * Long-poll Host→IDE capability inbox. Returns null on empty timeout.
+	 * Long-poll Host鈫扞DE capability inbox. Returns null on empty timeout.
 	 * Caller should loop; credentials never leave this process.
 	 */
 	async pollCapability(timeoutMs = 25_000): Promise<IDshIdeCapabilityJob | null> {
 		const clamped = Math.min(Math.max(timeoutMs, 1_000), 55_000);
 		const response = await this.fetchPeer(
-			`${DSH_DOOR.inbox}?timeoutMs=${clamped}`,
+			`${DSH_SESSION.inbox}?timeoutMs=${clamped}`,
 			{ method: 'GET' },
 			clamped + 5_000,
 		);
@@ -301,7 +301,7 @@ export class DshLink {
 
 	/** Post a capability job result back to the Host tool waiter. */
 	async reportCapabilityResult(result: IDshIdeCapabilityResult): Promise<void> {
-		const response = await this.fetchPeer(DSH_DOOR.result, {
+		const response = await this.fetchPeer(DSH_SESSION.result, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify(result),

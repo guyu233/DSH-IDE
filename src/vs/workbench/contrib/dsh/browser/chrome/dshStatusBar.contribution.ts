@@ -28,7 +28,7 @@ class DshStatusBarContribution extends Disposable implements IWorkbenchContribut
 	static readonly ID = 'workbench.contrib.dsh.statusBar';
 
 	private readonly entry = this._register(new MutableDisposable<IStatusbarEntryAccessor>());
-	/** After the first disconnect (or door/shell failure), chrome may announce. */
+	/** After the first disconnect (or peer/shell failure), chrome may announce. */
 	private announce = false;
 	private dotCount = 0;
 	private dotTimer: number | undefined;

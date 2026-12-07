@@ -101,14 +101,14 @@ function normalizeWorkspacePath(path) {
 
 /**
  * Same live workspace → focus-only (omit path); otherwise open that folder.
- * Page-half equality only — Host L2 has no folder memory; Door/CLI decide.
+ * Page-half equality only — Host L2 has no folder memory; Peer/CLI decide.
  */
 function launchBodyForPath(path) {
   const want = normalizeWorkspacePath(path);
   if (!want) return null;
   const live = normalizeWorkspacePath(window.__DSH_IDE__?.getWorkspace?.());
   if (live && pathsEqualLoose(live, want)) {
-    // Intentional menu click: forceFocus so Door brings the window forward.
+    // Intentional menu click: forceFocus so the IDE window is brought forward.
     return { app: APP_ID, focus: true };
   }
   return { app: APP_ID, path: want, focus: true };

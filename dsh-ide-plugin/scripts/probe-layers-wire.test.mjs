@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * L1→L2→L3 assembly wire: index only assembles; catalog hits session launch;
- * peer calls launch.start; no forbidden cross-imports.
+ * L1→L2→L3→L4 assembly wire: index only assembles; catalog hits session launch;
+ * peer calls launch.start; agent asks inbox (assembly-owned).
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -14,6 +14,7 @@ const catalog = readFileSync(join(root, 'catalog/client.js'), 'utf8')
 const attach = readFileSync(join(root, 'peer/attach.mjs'), 'utf8')
 const session = readFileSync(join(root, 'peer/session.mjs'), 'utf8')
 const openRoutes = readFileSync(join(root, 'peer/open-routes.mjs'), 'utf8')
+const agentAttach = readFileSync(join(root, 'agent/attach.mjs'), 'utf8')
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 
 // Assembly
@@ -21,6 +22,7 @@ assert.match(index, /createLaunchController/)
 assert.match(index, /attachPeer/)
 assert.match(index, /attachAgent/)
 assert.match(index, /createInbox/)
+assert.match(index, /from ['"]\.\/agent\/inbox\.mjs['"]/)
 assert.doesNotMatch(index, /from ['"]\.\/catalog\//)
 assert.doesNotMatch(index, /createDoor|createTicket|host\//)
 
@@ -36,11 +38,17 @@ assert.match(attach, /launch\.onPeerReady/)
 assert.match(session, /createOpenRouteHandlers/)
 assert.match(openRoutes, /start\(/)
 
-// Package exports L1 client from catalog/
+// L4 ← assembly inbox (Agent does not create inbox)
+assert.match(agentAttach, /registerIdeTools/)
+assert.match(agentAttach, /installIdeAutoContext/)
+assert.doesNotMatch(agentAttach, /createInbox|from ['"]\.\/inbox/)
+
+// Package ships all four rooms
 assert.equal(pkg.exports['./client'], './catalog/client.js')
 assert.ok(pkg.files.includes('catalog/**'))
 assert.ok(pkg.files.includes('launch/**'))
 assert.ok(pkg.files.includes('peer/**'))
+assert.ok(pkg.files.includes('agent/**'))
 assert.ok(!pkg.files.some((f) => f.startsWith('host/') || f.startsWith('lib/')))
 
-console.log('OK L1↔L2↔L3 assembly wire (catalog HTTP → session → launch.start)')
+console.log('OK L1↔L2↔L3↔L4 assembly wire (catalog → peer → launch; agent asks inbox)')

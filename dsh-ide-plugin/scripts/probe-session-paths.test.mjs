@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Plugin SESSION_PATHS must match IDE dshProtocol DSH_DOOR / DSH_DOOR_ROOT.
- * Product control surface only — no retired Door reverse-proxy paths.
+ * Plugin SESSION_PATHS must match IDE dshProtocol DSH_SESSION / DSH_SESSION_ROOT.
+ * Product control surface only — no retired reverse-proxy paths.
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -14,13 +14,14 @@ const protocol = readFileSync(join(root, 'src/vs/platform/dsh/common/dshProtocol
 const pathsMod = readFileSync(join(root, 'dsh-ide-plugin/peer/paths.mjs'), 'utf8')
 
 assert.equal(SESSION_ROOT, '/dsh-ide')
-assert.match(protocol, /export const DSH_DOOR_ROOT = '\/dsh-ide'/)
+assert.match(protocol, /export const DSH_SESSION_ROOT = '\/dsh-ide'/)
 assert.doesNotMatch(pathsMod, /export const DOOR_PATHS|export const DOOR_ROOT|isDoorPath/)
+assert.doesNotMatch(protocol, /export const DSH_DOOR(_ROOT)?\s*=/)
 
 const retired = ['asset', 'api', 'web', 'ws']
 for (const key of retired) {
-	assert.equal(SESSION_PATHS[key], undefined, `retired Door path ${key} must not be product`)
-	assert.doesNotMatch(protocol, new RegExp(`${key}:\\s*\`\\$\\{DSH_DOOR_ROOT\\}`), `IDE must not keep DSH_DOOR.${key}`)
+	assert.equal(SESSION_PATHS[key], undefined, `retired path ${key} must not be product`)
+	assert.doesNotMatch(protocol, new RegExp(`${key}:\\s*\`\\$\\{DSH_SESSION_ROOT\\}`), `IDE must not keep DSH_SESSION.${key}`)
 }
 
 for (const [key, path] of Object.entries(SESSION_PATHS)) {
@@ -28,8 +29,8 @@ for (const [key, path] of Object.entries(SESSION_PATHS)) {
 	const suffix = path.slice(SESSION_ROOT.length)
 	assert.match(
 		protocol,
-		new RegExp(`${key}:\\s*\`\\$\\{DSH_DOOR_ROOT\\}${suffix.replace(/\//g, '\\/')}\``),
-		`IDE DSH_DOOR.${key} → ${path}`,
+		new RegExp(`${key}:\\s*\`\\$\\{DSH_SESSION_ROOT\\}${suffix.replace(/\//g, '\\/')}\``),
+		`IDE DSH_SESSION.${key} → ${path}`,
 	)
 }
 

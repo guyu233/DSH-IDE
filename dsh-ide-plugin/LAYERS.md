@@ -21,7 +21,7 @@ shared/           non-business
 | Launch → Agent | **no** |
 | Any → IDE renderer / ViewPane | **no** |
 
-Assembly owns inbox creation; Peer owns EditorPeer mount + ticketless discovery + exit cleanup; Launch never holds inbox. L2 has no Host folder memory.
+Assembly owns inbox creation; Peer owns EditorPeer mount + ticketless discovery + exit cleanup; Launch never holds inbox. L2 has no Host folder memory. L4 model tools are the four `ide.*` only; explicit `@Diff`/`@Terminal` is IDE F1 compose (`dsh.send*`), not inbox.
 
 L3 product path: `connection.createEditorPeer` + control session (`session.mjs`). Retired: Door reverse-proxy route table, owner-borrow bridge, endpoint ticket, `/web` loopback.
 

@@ -10,7 +10,7 @@
 		"tsdown DSH_BUILD_FACE=client",
 		"compose-shell"
 	],
-	"note": "Build cache only (.build/dsh-source). Runtime backend is DSH via Door. ui-layout ships src only.",
+	"note": "Build cache only (.build/dsh-source). Runtime backend is DSH via EditorPeer. ui-layout ships src only.",
 	"packages": [
 		"compose-shell",
 		"config",

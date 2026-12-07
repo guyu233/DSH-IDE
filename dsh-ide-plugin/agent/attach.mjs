@@ -1,11 +1,11 @@
 /**
  * L4 Agent attach: model-facing ide.* tools + automatic editor context.
  *
- * Talks to the IDE only through the reverse inbox (owned by Peer). Does not
- * spawn windows, hold tickets, or call Launch.
+ * Inbox ownership: assembly (`index.js`) creates the inbox; Peer transports
+ * take/complete; this layer only asks. Does not spawn windows, hold credentials,
+ * or call Launch (L4 ↛ L2).
  */
 import { installIdeAutoContext } from './auto-context.mjs'
-import { createInbox } from './inbox.mjs'
 import { registerIdeTools } from './tools.js'
 import { trace } from '../shared/trace.mjs'
 

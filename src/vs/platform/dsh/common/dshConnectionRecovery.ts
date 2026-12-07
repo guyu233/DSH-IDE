@@ -30,7 +30,7 @@ export interface IDshConnectionRecoveryConfig {
 	readonly generationReadyTimeoutMs?: number;
 	/**
 	 * Whether browser `offline` reports suspend automatic attempts. Host default: true.
-	 * IDE Origin/Door is loopback — default **false** so OS offline does not pause Mux recovery.
+	 * IDE Origin/EditorPeer is loopback — default **false** so OS offline does not pause Mux recovery.
 	 */
 	readonly followBrowserNetwork?: boolean;
 }

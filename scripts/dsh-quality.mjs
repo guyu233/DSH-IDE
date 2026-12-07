@@ -5,7 +5,7 @@
  * 2. compose-shell slot contract (data-slot on portal wrappers + lib built)
  * 3. compose-shell resize Playwright test when esbuild exists (else skip)
  *
- * CDP audits stay manual / nightly — they need a live Door IDE.
+ * CDP audits stay manual / nightly — they need a live EditorPeer IDE.
  *
  * Usage: node scripts/dsh-quality.mjs
  *        pnpm run dsh:quality

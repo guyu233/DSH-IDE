@@ -2,7 +2,7 @@
 
 - Method: `scripts/build-dsh-client.mjs`
 - DSH source cache: `.build/dsh-source` or `DSH_SOURCE` (see `SOURCE.md` pin)
-- **Not a product harness.** Runtime is Door → DSH.
+- **Not a product harness.** Runtime is EditorPeer → DSH.
 - `ui-layout`: **src only** — runtime id is `compose-shell`
 - Packages: see `lib-manifest.json`
 

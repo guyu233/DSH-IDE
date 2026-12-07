@@ -2,7 +2,7 @@
 
 Upstream: **DSH** `packages/client`（公开仓名历史为 deepseek-harness）。  
 
-**DSH-IDE 没有 harness。** 运行时后端 = DSH（Door→Host）。构建缓存只许 `.build/dsh-source`（或 `DSH_SOURCE`），禁止再出现 `dsh/harness`。
+**DSH-IDE 没有 harness。** 运行时后端 = DSH（EditorPeer → Host）。构建缓存只许 `.build/dsh-source`（或 `DSH_SOURCE`），禁止再出现 `dsh/harness`。
 
 本目录已落入的包（从 DSH 抄入，非 asar）：
 

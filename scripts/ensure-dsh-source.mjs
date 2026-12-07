@@ -2,7 +2,7 @@
  * Build-time only: materialize a writable **DSH source tree** under
  * `.build/dsh-source` so `build-dsh-client.mjs` can run Typert/tsc/tsdown.
  *
- * DSH-IDE has **no product harness**. Runtime backend is DSH (Door → Host).
+ * DSH-IDE has **no product harness**. Runtime backend is DSH (EditorPeer → Host).
  * This cache lives under `.build/` (gitignored), never under `dsh/`.
  *
  * Pin = `dsh/client/SOURCE.md` commit.

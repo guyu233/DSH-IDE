@@ -14,7 +14,7 @@ export const enum DshSurfaceStatus {
 	Booting = 'booting',
 	/** The client owns the container. */
 	Ready = 'ready',
-	/** Hard boot failure (no shell assets). Door/mux outages stay Ready + status-bar chrome. */
+	/** Hard boot failure (no shell assets). EditorPeer/mux outages stay Ready + status-bar chrome. */
 	Error = 'error',
 }
 
@@ -125,13 +125,13 @@ export interface IDshSurfaceService {
 
 	/**
 	 * Boot again after a failure. Used by the "open DSH" button: the user starts
-	 * the Host, then asks the panel to try the door once more.
+	 * the Host, then asks the panel to try the peer once more.
 	 */
 	retry(): void;
 
 	/**
 	 * Ask the Host to show its IDE window, then boot again once it has had time
-	 * to answer. The renderer cannot reach the door, so this is the only way a
+	 * to answer. The renderer cannot reach the peer, so this is the only way a
 	 * button in the panel can start the Host.
 	 */
 	open(): void;

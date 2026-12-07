@@ -1,10 +1,10 @@
-/*---------------------------------------------------------------------------------------------
+﻿/*---------------------------------------------------------------------------------------------
  *  Copyright (c) DSH-IDE contributors. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
 import { isDshRemoteMuxUrl } from '../../../../platform/dsh/common/dshConnectionRecovery.js';
-import { DSH_DOOR, type IDshRouteTable } from '../../../../platform/dsh/common/dshProtocol.js';
+import { DSH_SESSION, type IDshRouteTable } from '../../../../platform/dsh/common/dshProtocol.js';
 import { rewriteDshFetchTarget, rewriteDshWebSocketTarget } from './dshTransportRewrite.js';
 
 export interface IDshShellFetchBridgeOptions {
@@ -98,7 +98,7 @@ export function installDshShellFetchBridge(options: IDshShellFetchBridgeOptions)
 
 	const refreshRoutes = async (): Promise<void> => {
 		try {
-			const response = await original.call(globalThis, new URL(DSH_DOOR.routes, baseUrl).href);
+			const response = await original.call(globalThis, new URL(DSH_SESSION.routes, baseUrl).href);
 			if (!response.ok) {
 				return;
 			}

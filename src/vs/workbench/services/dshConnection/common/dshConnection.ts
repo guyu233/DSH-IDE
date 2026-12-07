@@ -33,7 +33,7 @@ export type DshConnectionPhase =
  */
 export type DshConnectionRung =
 	| 'hostDown'
-	| 'doorUp'
+	| 'peerLive'
 	| 'originUp'
 	| 'surfaceBooted'
 	| 'muxLive';
@@ -52,11 +52,11 @@ export interface IDshConnectionState {
 /**
  * Window-level DSH connection control plane.
  *
- * Control-plane path: HostDown → DoorUp → OriginUp → SurfaceBooted → MuxLive.
+ * Control-plane path: HostDown → PeerLive → OriginUp → SurfaceBooted → MuxLive.
  * Recovery timing comes from Host `dshConnectionRecovery` (ported recovery-config).
  * After Cordis mounts, reconnect / wait / validate belong to Host ConnectionHandle.
  *
- * Soft door/mux drop: Ready surface + status-bar pill; ViewPane skeletons stay
+ * Soft peer/mux drop: Ready surface + status-bar pill; ViewPane skeletons stay
  * until compose portals or surface Error (no Ready+empty-canvas forever).
  */
 export interface IDshConnectionService {
@@ -67,7 +67,7 @@ export interface IDshConnectionService {
 
 	attachHost(host: HTMLElement): void;
 
-	/** Surface / door boot in progress (not yet MuxLive). */
+	/** Surface / peer boot in progress (not yet MuxLive). */
 	notifyConnecting(message?: string): void;
 
 	/**
@@ -82,14 +82,14 @@ export interface IDshConnectionService {
 	 */
 	notifyHostConnectionState(state: DshHostConnectionState): void;
 
-	/** Door / Origin / shell asset boot failed — IDE owns reconnect chrome. */
+	/** Peer / Origin / shell asset boot failed — IDE owns reconnect chrome. */
 	notifyDisconnected(message?: string): void;
 
 	notifyBlocks(blocks: readonly string[]): void;
 
 	/**
 	 * Immediate reconnect: Host `connection.reconnect()` when Cordis is live;
-	 * otherwise surface open/retry only for pre-shell door failures.
+	 * otherwise surface open/retry only for pre-shell peer failures.
 	 */
 	reconnect(): void;
 

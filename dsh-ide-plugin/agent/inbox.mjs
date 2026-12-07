@@ -1,6 +1,7 @@
 /**
  * Reverse capability inbox: Host tools enqueue work; the IDE long-polls and
- * posts results. Tickets stay on the door — this module only queues JSON.
+ * posts results. Credentials stay in the main process / Peer layer — this
+ * module only queues JSON (ask / take / complete).
  */
 import { randomUUID } from 'node:crypto'
 

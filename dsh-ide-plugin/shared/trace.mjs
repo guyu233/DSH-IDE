@@ -1,6 +1,6 @@
 /**
  * Shared append-only trace log for the dsh-ide plugin.
- * Shared by launch / peer / agent ¡ª not a business layer.
+ * Shared by launch / peer / agent — not a business layer.
  */
 import { appendFileSync, mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -13,6 +13,6 @@ export function trace(message) {
 		mkdirSync(dirname(TRACE_FILE), { recursive: true })
 		appendFileSync(TRACE_FILE, `${new Date().toISOString()} ${message}\n`)
 	} catch {
-		// Tracing must never break the door.
+		// Tracing must never break product paths.
 	}
 }

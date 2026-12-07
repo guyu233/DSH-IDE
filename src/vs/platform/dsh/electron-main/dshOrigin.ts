@@ -1,4 +1,4 @@
-/*---------------------------------------------------------------------------------------------
+﻿/*---------------------------------------------------------------------------------------------
  *  Copyright (c) DSH-IDE contributors. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
@@ -6,7 +6,7 @@
 import { createServer, request as httpRequest, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 
 import type { IDshBootPayload, IDshRouteTable } from '../common/dshProtocol.js';
-import { DSH_DOOR, DSH_DOOR_ROOT, dshEditorAuthorization } from '../common/dshProtocol.js';
+import { DSH_SESSION, DSH_SESSION_ROOT, dshEditorAuthorization } from '../common/dshProtocol.js';
 import { DSH_REMOTE_STREAM_MUX_PATH } from '../common/dshConnectionRecovery.js';
 import { extractDshBootManifest, extractDshShellBoot, filterDshBootHtml } from './dshBootHtml.js';
 import { dshLink } from './dshLink.js';
@@ -26,7 +26,7 @@ export class DshOrigin {
 
 	async boot(): Promise<IDshBootPayload> {
 		const baseUrl = await this.ensureServer();
-		const response = await dshLink.fetchPeer(DSH_DOOR.render, { method: 'GET' });
+		const response = await dshLink.fetchPeer(DSH_SESSION.render, { method: 'GET' });
 		if (!response.ok) {
 			throw new Error(`dsh origin: render failed (${response.status})`);
 		}
@@ -45,7 +45,7 @@ export class DshOrigin {
 
 	private async readRouteTable(): Promise<IDshRouteTable | undefined> {
 		try {
-			const response = await dshLink.fetchPeer(DSH_DOOR.routes, { method: 'GET' });
+			const response = await dshLink.fetchPeer(DSH_SESSION.routes, { method: 'GET' });
 			if (!response.ok) {
 				return undefined;
 			}
@@ -79,10 +79,10 @@ export class DshOrigin {
 	/**
 	 * Echo an allowed request Origin for CORS.
 	 *
-	 * The workbench document is `vscode-file://…` while shell assets load from
-	 * this loopback as classic/module scripts — that is cross-origin. Returning
+	 * The workbench document is `vscode-file://鈥 while shell assets load from
+	 * this loopback as classic/module scripts 鈥?that is cross-origin. Returning
 	 * our own `http://127.0.0.1:<port>` as ACAO fails the browser CORS check and
-	 * surfaces as `dsh native shell: failed to load …/assets/index-*.js`.
+	 * surfaces as `dsh native shell: failed to load 鈥?assets/index-*.js`.
 	 */
 	private corsAllowOrigin(req: IncomingMessage): string | undefined {
 		const origin = req.headers.origin;
@@ -102,7 +102,7 @@ export class DshOrigin {
 	}
 
 	/**
-	 * CORS headers for workbench → Origin hops.
+	 * CORS headers for workbench 鈫?Origin hops.
 	 */
 	private corsResponseHeaders(req: IncomingMessage): Record<string, string> {
 		const allowOrigin = this.corsAllowOrigin(req) ?? this.baseUrl;
@@ -176,11 +176,11 @@ export class DshOrigin {
 			const url = req.url ?? '/';
 			const pathname = url.split('?')[0];
 			if (pathname === '/') {
-				await this.forwardHost(req, res, DSH_DOOR.render);
+				await this.forwardHost(req, res, DSH_SESSION.render);
 				return;
 			}
-			// EditorPeer control surface (hello / launch / inbox / …).
-			if (pathname.startsWith(`${DSH_DOOR_ROOT}/`)) {
+			// EditorPeer control surface (hello / launch / inbox / 鈥?.
+			if (pathname.startsWith(`${DSH_SESSION_ROOT}/`)) {
 				await this.forwardHost(req, res, url);
 				return;
 			}
@@ -266,11 +266,11 @@ export class DshOrigin {
 		}
 		const url = req.url ?? '/';
 		const pathname = url.split('?')[0];
-		// Historical mux alias or Host-native mux path → official Host mux.
+		// Historical mux alias or Host-native mux path 鈫?official Host mux.
 		const target = pathname === endpoint.wsPath || pathname === DSH_REMOTE_STREAM_MUX_PATH
 			? DSH_REMOTE_STREAM_MUX_PATH
 			: url;
-		if (target.startsWith(`${DSH_DOOR_ROOT}/`)) {
+		if (target.startsWith(`${DSH_SESSION_ROOT}/`)) {
 			socket.destroy();
 			return;
 		}

@@ -65,7 +65,8 @@
 ## 6. 单链路（不可拆）
 
 ```
-Renderer → DshOrigin(127.0.0.1) → Door(/dsh-ide/*) → Host Peer
+Renderer → DshOrigin(127.0.0.1) → EditorPeer 控制面(/dsh-ide/*) → Host
+数据面：Origin 直连 Host /api、/assets、mux
 ```
 
-票不出主进程；产品 AI 面 = `IDshSurfaceService`；真实 Electron = Desktop borrow。
+凭据不出主进程；产品 AI 面 = `IDshSurfaceService`；真实 Electron = Desktop borrow。

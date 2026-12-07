@@ -1,5 +1,5 @@
 /**
- * EditorPeer control URL table (single source of truth for Host + IDE `DSH_DOOR`).
+ * EditorPeer control URL table (single source of truth for Host + IDE `DSH_SESSION`).
  * Credentials never travel in query strings — only Authorization.
  *
  * Data plane paths (`/api`, `/assets`, mux) are Host-native; Origin forwards them directly.

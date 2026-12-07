@@ -35,24 +35,24 @@
 
 | 层 | 路径 | 允许 | 禁止逾越 |
 |---|---|---|---|
-| L1 Catalog | `catalog/` | 菜单、`__DSH_IDE__`、locale；经 Door HTTP 请求打开 | 持票；borrow；注册 `ide.*`；import Launch |
+| L1 Catalog | `catalog/` | 菜单、`__DSH_IDE__`、locale；经 EditorPeer 控制面 `POST /dsh-ide/launch` 打开 | 持凭据；borrow；注册 `ide.*`；import Launch |
 | L2 Launch | `launch/`（含 `borrow/`） | 安装期 borrow + ready-stamp；热路径 stamp-only CLI；scrub；杀树；open 决策 | 热路径 materialize；Mux/RPC；`tools.register` |
-| L3 Peer | `peer/` | Door/票据/endpoint（→ EditorPeer 过渡）、invoke 通道 | spawn Electron；拼 systemPrompt |
-| L4 Agent | `agent/` | `ide.*`、auto-context、写后 format/diag | 决定 cold/focus；写 borrow-manifest |
+| L3 Peer | `peer/` | EditorPeer 挂载、无票发现、控制面方法、credential 文件、inbox 运输 | spawn Electron；拼 systemPrompt |
+| L4 Agent | `agent/` | `ide.*`、auto-context、写后 format/diag（经 inbox ask） | 决定 cold/focus；写 borrow-manifest；import Launch |
 | shared | `shared/` | `trace` 等非业务助手 | 业务逻辑 |
 
-依赖：`L1 → Door → L3 → L2`；`L4 → L3`；禁止 `L4 → L2`。
+依赖：`L1 → EditorPeer 控制面 → L3 → L2`；`L4 → L3`（inbox 语义）；禁止 `L4 → L2`。
 
 ---
 
 ## 2. 控制面单链路（不可拆）
 
 ```
-Renderer → DshOrigin(127.0.0.1) → Door(/dsh-ide/*) → Host Peer
+Renderer → DshOrigin(127.0.0.1) → EditorPeer 控制面(/dsh-ide/*) → Host
+数据面：Origin 直连 Host /api、/assets、mux（无 /dsh-ide/web）
 ```
 
-稳定面：`dshProtocol` 通道名、`dshLink`/`dshOrigin`、票不出主进程、`IDshSurfaceService` 公共方法、eslint workbench ↛ electron-main。
-
+稳定面：`dshProtocol` 通道名、`dshLink`/`dshOrigin`、凭据不出主进程、`IDshSurfaceService` 公共方法、eslint workbench ↛ electron-main。
 ---
 
 ## 3. 服务目录
@@ -107,7 +107,7 @@ contrib/dsh/browser/
 2. 先编辑器层，再 DSH 房。  
 
 3. `contrib/dsh` 薄宿主，不持票、不 boot。  
-4. **按需**把 client 零件（含其 React/slot/Cordis 依赖闭包）迁入 `dsh/client/`；禁止无差别整包 `dsh-web-frontend`。会话数据默认 **直连** Door/Mux/RPC，不建第二套 ChatService 真相源。  
+4. **按需**把 client 零件（含其 React/slot/Cordis 依赖闭包）迁入 `dsh/client/`；禁止无差别整包 `dsh-web-frontend`。会话数据默认 **直连** Host Mux/RPC，不建第二套 ChatService 真相源。  
 5. **services 不依赖 contrib**（布局策略在 `dshShell`）。  
 6. 搬家与改 IPC 名拆开做。  
-7. **零件自建、非整页嵌入**；Door/Mux 失败时 IDE 壳/骨架仍显示，连接态只影响数据与重连指示。
+7. **零件自建、非整页嵌入**；EditorPeer/Mux 失败时 IDE 壳/骨架仍显示，连接态只影响数据与重连指示。

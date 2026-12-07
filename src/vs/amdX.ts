@@ -10,7 +10,7 @@ import { IProductConfiguration } from './base/common/product.js';
 import { URI } from './base/common/uri.js';
 import { generateUuid } from './base/common/uuid.js';
 
-/** Packaged builds have a commit and are not VSCODE_DEV; source/Door launches must use plain node_modules. */
+/** Packaged builds have a commit and are not VSCODE_DEV; source/EditorPeer launches must use plain node_modules. */
 function resolveAmdIsBuilt(explicit?: boolean): boolean {
 	if (explicit !== undefined) {
 		return explicit;

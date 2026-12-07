@@ -7,7 +7,7 @@
 
 | | Cursor | DSH-IDE |
 |---|---|---|
-| AI 运行时 | 深度 fork VS Code；Chat/Agent 进编辑器进程与大量私有服务 | **DSH 就是 harness/后端**（Host/Mux/工具/对话 UI）；IDE **无**自有 harness，只做 Door + CanvasHost 连上 DSH |
+| AI 运行时 | 深度 fork VS Code；Chat/Agent 进编辑器进程与大量私有服务 | **DSH 就是 harness/后端**（Host/Mux/工具/对话 UI）；IDE **无**自有 harness，只做 EditorPeer + CanvasHost 连上 DSH |
 | Electron | Cursor 自带 runtime | **只借用**本机 DSH Desktop Electron |
 | 工作区 | 强「单工作区身份」+ 丰富索引/规则生态 | 单工作区身份；**允许**区外文件/附件进入上下文（非沙箱牢笼） |
 
@@ -33,7 +33,7 @@
 
 ## 已对齐或接近的部分（避免误报「完全不像」）
 
-- Door / 本地 Origin、票在主进程：安全模型与「编辑器连本地控制面」同类思路不同实现。  
+- EditorPeer / 本地 Origin、凭据在主进程：安全模型与「编辑器连本地控制面」同类思路不同实现。  
 - Diff 提案 Accept/Reject、`.dshignore`、诊断 spill、写后 `ide.format`：契约 P0/P1 能力已落地（体感皮肤仍可不同于 Cursor）。  
 - 单工作区作为**会话身份**（不是禁止打开区外文件）。
 

@@ -177,7 +177,7 @@ const stamp = {
 		'apply-ide-client-overlays verify',
 	],
 	dshSource: dshSourceDir,
-	note: 'Build cache only (.build/dsh-source). Runtime backend is DSH via Door. ui-layout ships src only.',
+	note: 'Build cache only (.build/dsh-source). Runtime backend is DSH via EditorPeer. ui-layout ships src only.',
 	packages,
 	missing: missing.sort(),
 }
@@ -186,7 +186,7 @@ writeFileSync(join(clientDest, 'LIB_SOURCE.md'), `# Built \`lib/\` provenance
 
 - Method: \`scripts/build-dsh-client.mjs\`
 - DSH source cache: \`.build/dsh-source\` (or \`DSH_SOURCE\`) @ commit in \`SOURCE.md\`
-- **Not a product harness.** Runtime is Door → DSH.
+- **Not a product harness.** Runtime is EditorPeer → DSH.
 - Pipeline: Typert → host \`tsc\` → host \`tsdown\` → desktop bundle → client \`tsc\` → client \`tsdown\` → copy \`lib/\` → compose-shell
 - \`ui-layout\`: src only; runtime id is compose-shell
 - Generated: ${stamp.generatedAt}

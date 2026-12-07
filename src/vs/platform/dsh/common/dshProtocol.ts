@@ -32,27 +32,29 @@ export const DSH_LAUNCH_CHANNEL = 'dsh-ide:launch';
  */
 export const DSH_ENDPOINT_CHANNEL = 'dsh-ide:endpoint';
 
-/** EditorPeer control URL prefix (historical name; paths live under `/dsh-ide`). */
-export const DSH_DOOR_ROOT = '/dsh-ide';
+/** EditorPeer control URL prefix (on-wire paths under `/dsh-ide`). */
+export const DSH_SESSION_ROOT = '/dsh-ide';
 
 /**
- * EditorPeer control methods, mirrored from `dsh-ide-plugin/peer/paths.mjs`.
- * Data plane (`/api`, `/assets`, mux) is Host-native — Origin forwards directly.
+ * EditorPeer control methods, mirrored from `dsh-ide-plugin/peer/paths.mjs`
+ * (`SESSION_PATHS`). Data plane (`/api`, `/assets`, mux) is Host-native —
+ * Origin forwards directly.
  */
-export const DSH_DOOR = {
-	hello: `${DSH_DOOR_ROOT}/hello`,
-	render: `${DSH_DOOR_ROOT}/render`,
-	routes: `${DSH_DOOR_ROOT}/routes`,
-	apps: `${DSH_DOOR_ROOT}/apps`,
-	launch: `${DSH_DOOR_ROOT}/launch`,
-	inbox: `${DSH_DOOR_ROOT}/ide/inbox`,
-	result: `${DSH_DOOR_ROOT}/ide/result`,
+export const DSH_SESSION = {
+	hello: `${DSH_SESSION_ROOT}/hello`,
+	render: `${DSH_SESSION_ROOT}/render`,
+	routes: `${DSH_SESSION_ROOT}/routes`,
+	apps: `${DSH_SESSION_ROOT}/apps`,
+	launch: `${DSH_SESSION_ROOT}/launch`,
+	inbox: `${DSH_SESSION_ROOT}/ide/inbox`,
+	result: `${DSH_SESSION_ROOT}/ide/result`,
 } as const;
 
 /**
- * Hostâ†’IDE capability names.
+ * Host→IDE capability names (inbox).
  * Model tools: diagnostics / openFile / showDiff / buffers.
- * Internal (not tools): context, format (post-edit), attach.diff / attach.terminal.
+ * Internal (not tools): context, format (post-edit).
+ * Explicit attach (@Diff / @Terminal) is F1 compose — not inbox.
  */
 export type DshIdeCapabilityName =
 	| 'ide.diagnostics'
@@ -60,9 +62,7 @@ export type DshIdeCapabilityName =
 	| 'ide.showDiff'
 	| 'ide.buffers'
 	| 'ide.context'
-	| 'ide.format'
-	| 'ide.attach.diff'
-	| 'ide.attach.terminal';
+	| 'ide.format';
 
 /** One job the IDE takes from `GET /dsh-ide/ide/inbox`. */
 export interface IDshIdeCapabilityJob {
@@ -104,7 +104,7 @@ export interface IDshRouteTable {
 
 /**
  * RPC method names the Host answers on `/api` that the IDE chrome calls.
- * Session CRUD stays with the official DSH client â€?not listed here.
+ * Session CRUD stays with the official DSH client — not listed here.
  */
 export const DSH_RPC = {
 	/** DeepSeek account projection (Host `/api/account/*`). */
@@ -115,7 +115,7 @@ export const DSH_RPC = {
 } as const;
 
 /**
- * Official AccountClientMetadata â€?caller identity for Host Platform headers.
+ * Official AccountClientMetadata — caller identity for Host Platform headers.
  * Credentials stay on Host; IDE only sends version / locale / timezone.
  */
 export interface IDshAccountClientMetadata {

@@ -1,8 +1,9 @@
 # DSH-IDE 整理账本
 
-> 日期：2026-12-06  
+> 日期：2026-12-07（L1–L4 收口）  
 > 目标：删垃圾、重写错误路径；**不做 Cursor 体感贴合**。差异见 [DSH-IDE-与Cursor体感差异.md](./DSH-IDE-与Cursor体感差异.md)。  
-> **前提**：DSH-IDE **没有** harness；**DSH 就是后端**。
+> **前提**：DSH-IDE **没有** harness；**DSH 就是后端**。  
+> **产品终态**：Host 插件四层 `catalog/ launch/ peer/ agent/` + IDE `DshLink`/`DshOrigin` 走 **EditorPeer**（无票发现 + 主进程 credential）；旧 Door HTTP 反代已退役。
 
 ## 1. 已删
 
@@ -30,8 +31,9 @@
 | `dsh-ide-plugin` 分层 | **四层**：`catalog/` `launch/` `peer/` `agent/` + `shared/`；`index.js` 只装配 |
 | 根治补丁债 | 撤 inbox 挂 Launch、L4→L2 folders、401 静默重试、fetch 前缀兜底、host-asar hybrid、quiet debounce、cli GUI fallback、假 locale/legacy composer |
 | L2 Launch 拆补丁 | 见 §2.0：fixOut / Win32 focus / folder 缓存 / coalesce / HTTP-in-L2 / scrub 双路径 / asar 谎 / copy 降级 / 定时器 / soft-adopt 等已全部拆除 |
-| L2 方案 γ | **L2 层完成**（2026-12-06）：γ 合同 + 22/22 probes；本机 `out/` 已 transpile、`ready-stamp` 有效、`assertReady` ok。**活 Host 尚未 reload**（在线 launch 仍报旧文案 `IDE application not found at (null)`） |
-| L3 Peer / 方案 D | **根治推进**（2026-12-06）：仓内 lib 含 createEditorPeer；door/ticket 删除；credential 经 env+文件；旧 Desktop 合同回填；E5 仍降级 Host |
+| L2 方案 γ | **完成**：安装期 borrow + 运行时 stamp-only CLI；`probe-install-prepare` / `probe-out-stamp` |
+| L3 Peer / 方案 D | **完成**：`createEditorPeer` + 无票 endpoint + 控制面 session；Origin 数据面直连 Host；`DSH_SESSION` 对齐 `SESSION_PATHS` |
+| L4 Agent | **完成**：四件 `ide.*` + auto-context；删 `ide.attach.*` 双路径；`probe-agent-boundary` |
 
 ## 2.0 L2 Launch 全量问题 × 根因（2026-12-06）
 
@@ -105,32 +107,19 @@
 
 ## 3.0 L3 Peer 全量问题 × 根因 × 方案 D（2026-12-06）
 
-> 范围：Host 插件 **`peer/`** + IDE 侧 Door 客户端（`DshLink` / `DshOrigin` / `dshProtocol`）。  
+> 范围：Host 插件 **`peer/`** + IDE 侧 EditorPeer 客户端（`DshLink` / `DshOrigin` / `dshProtocol`）。  
 > 方式同 L2：先全量盘点 → 分层根因 → 再谈架构分叉。  
-> **卫生已清**（B/C/D 下表「已改」）。  
-> **选型钉死（2026-12-06）：已选 δ / 方案 D**；α 永驻 Door **关闭**；γ/ε **禁止**。  
-> 硬约束：单链路、凭据不出渲染进程、无第二 Electron / IDE harness、L1/L2/L4 房间不并入 L3。
+> **卫生已清**；**选型钉死 δ / 方案 D**；α 永驻 Door **关闭**；γ/ε **禁止**。  
+> 硬约束：单链路、凭据不出渲染进程、无第二 Electron / IDE harness、L1/L2/L4 房间不并入 L3。  
+> **2026-12-07：本节下方 As-Is 图为历史对照（已退役）。现行链路见插件 README / 架构分层 §2。**
 
-### 0. 现状（As-Is）
+### 0. 历史 As-Is（已退役 · 勿当产品路径）
 
 ```
-IDE Renderer ──HTTP──► DshOrigin(127.0.0.1) ──HTTP──► Door(/dsh-ide/*)
-                                                              │
-                         ┌────────────────────────────────────┼──────────────────────────┐
-                         │                                    ▼                          │
-                         │  ticket guard + owner Peer                                   │
-                         │  ┌─ /hello /apps /launch          → L2 start（本层决策边）   │
-                         │  ├─ /ide/inbox|/result            → L4 inbox 运输            │
-                         │  ├─ /api/*  → sharedFetchHandler  → Host /api                │
-                         │  ├─ /render|/asset → readResource → Host 静态/资源           │
-                         │  ├─ /web/*  → findRoute → readResource | loopback http       │
-                         │  └─ /ws     → upgrade → Host /api/remote.mux                 │
-                         │                                                              │
-                         │  发现：写 ~/.dsh/dsh-ide-endpoint.json（port+ticket+paths）   │
-                         └──────────────────────────────────────────────────────────────┘
+（历史）IDE Renderer → DshOrigin → Door(/dsh-ide/* 反代 + ticket + /web loopback)
+（现行）IDE Renderer → DshOrigin → EditorPeer 控制面(/dsh-ide/*) ；数据面直连 Host /api|/assets|mux
+发现：endpoint v2 无票 + editor-credential.json（主进程）
 ```
-
-L3 今天的产品身份是 **HTTP 反代门 + 磁盘发现 + owner Peer 借用**，不是 Host 一等「编辑器 Peer」会话面。
 
 ---
 
@@ -142,7 +131,7 @@ L3 今天的产品身份是 **HTTP 反代门 + 磁盘发现 + owner Peer 借用*
 | A2 | 无 Peer spawn / materialize / folder memory / fixOut | 边界探针 + 源码 |
 | A3 | autoLaunch 无墙钟 | `whenWebServerPort` → `onPeerReady` → L2 stamp |
 | A4 | 票仅 Authorization | `ticket.mjs` + `probe-auth-header` |
-| A5 | L1 不 import L2；经 Door 调 launch | catalog + LAYERS |
+| A5 | L1 不 import L2；经 EditorPeer 控制面调 launch | catalog + LAYERS |
 
 ---
 
@@ -292,10 +281,11 @@ L3 今天的产品身份是 **HTTP 反代门 + 磁盘发现 + owner Peer 借用*
 | 显式附加 `@` | **DONE** | F1/`compose`：`dsh.sendSelection/File/Folder/Diagnostics/Diff/Terminal` |
 | 模型工具 `ide.*` | **DONE** | 仅四件：`diagnostics`/`openFile`/`showDiff`/`buffers`（`probe-ide-tools-contract`） |
 | `ide.format` 非模型工具 | **DONE** | inbox 钩子；未进 `tools.js` |
-| 禁表工具缺席 | **DONE** | 无 `ide.goTo*` / `ide.selection` tool / `ide.git` tool |
+| 禁表工具缺席 | **DONE** | 无 `ide.goTo*` / `ide.selection` tool / `ide.git` tool / `ide.attach.*` |
 | Diff 人机 Accept/Reject | **DONE** | F1 `dsh.acceptProposedDiff` / `reject` / `list`；内存提案、重启不写盘 |
 | `.dshignore`（IDE） | **DONE** | `dshIgnore.ts` + `probe-dshignore` |
 | 诊断 spill / 写后 format | **DONE** | `spillStore`（>6k）+ `ide.format` |
+| L4 边界收口 | **DONE** | 删未用 `ide.attach.*` inbox 双路径；`probe-agent-boundary` + layers-wire L4 |
 
 软缺口（不挡「代码路径已齐」，体感皮肤仍可加）：
 
@@ -303,7 +293,7 @@ L3 今天的产品身份是 **HTTP 反代门 + 磁盘发现 + owner Peer 借用*
 2. Diff Accept/Reject 仅 F1，无 Diff 编辑器标题栏按钮/专键
 3. Host `grep` 仍尊 gitignore，不读 `.dshignore`
 
-探针：`node dsh-ide-plugin/scripts/probe-ide-tools-contract.test.mjs`、`probe-dshignore.test.mjs` → OK（2026-12-06）。
+探针：`probe-ide-tools-contract`、`probe-agent-boundary`、`probe-dshignore`、`probe-inbox` → OK（2026-12-07）。
 
 ## 3. 非第一/二层完成项（产品安装变换 / 下一过渡）
 
@@ -312,14 +302,15 @@ L3 今天的产品身份是 **HTTP 反代门 + 磁盘发现 + owner Peer 借用*
 | stylesheet → `__DSH_IDE_THEME__` 根 | 安装时改写全局选择器；非 chrome 守卫片 |
 | shortcuts `dispatch` 围栏 | VS Code 拥键；保留 `invoke` |
 | boot module drop | 删 `ui-shortcuts` / better-sidebar / inspector |
-| Door → EditorPeer（方案 D） | **L3 完成**：createEditorPeer + 无票发现 + 控制面 session + Origin 直连 |
+| Door → EditorPeer（方案 D） | **L1–L4 完成**：四层装配 + `DSH_SESSION`/`PeerLive` 叙事收口 |
 
 ## 4. 仍可选
 
 | 项 | 说明 |
 |---|---|
 | `DSH_SOURCE=<checkout> node scripts/build-dsh-client.mjs` | 正式再编一遍 lib，避免漂移 |
-| 真机 CDP audit/perf | 需 Door 已启 |
+| 真机 CDP audit/perf | 需 Host 已启 EditorPeer + IDE |
+| Host reload 后在线 `probe-bridge` | 验证活进程吃到新插件 |
 
 ## 5. 质量门
 
