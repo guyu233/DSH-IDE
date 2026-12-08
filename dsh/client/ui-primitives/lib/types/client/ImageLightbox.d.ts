@@ -26,5 +26,5 @@ export declare function ImageLightbox({ src, alt, labels, onClose, contextMenuPr
     labels: ImageLightboxLabels;
     onClose: () => void;
     contextMenuProps?: Pick<HTMLAttributes<HTMLElement>, 'onContextMenu' | 'onKeyDown' | 'tabIndex'> | undefined;
-}): import("react").ReactPortal;
+}): any;
 //# sourceMappingURL=ImageLightbox.d.ts.map

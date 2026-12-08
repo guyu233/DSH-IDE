@@ -699,6 +699,11 @@ function apply(ctx) {
     presenter.start();
     const paint = (snapshot = ctx.theme.getTheme()) => {
       presenter.apply(snapshot);
+      const preference = snapshot.preference === "light" || snapshot.preference === "dark" || snapshot.preference === "system" ? snapshot.preference : snapshot.active.colorScheme;
+      try {
+        globalThis.__DSH_IDE_THEME__?.applyHostPreference?.(preference);
+      } catch {
+      }
     };
     paint();
     const offTheme = ctx.on("theme/change", paint);

@@ -19,6 +19,7 @@
 	"packageManager": "pnpm@12.16.0",
 	"scripts": {
 		"dsh:probe-plugin": "node scripts/dsh-probe-plugin.mjs",
+		"dsh:build-plugin": "node dsh-ide-plugin/scripts/build-plugin.mjs",
 		"dsh:quality": "node scripts/dsh-quality.mjs",
 		"dsh:audit-adaptive": "node scripts/dsh-adaptive-audit.mjs",
 		"dsh:audit-settings": "node scripts/dsh-settings-audit.mjs",

@@ -7,5 +7,5 @@ export type UserMessageBubbleProps = ComponentPropsWithoutRef<'div'>;
  * @param props - Native div attributes and the caller-owned content.
  * @returns A theme-aware message surface that wraps its content.
  */
-export declare function UserMessageBubble({ className, ...props }: UserMessageBubbleProps): import("react").JSX.Element;
+export declare function UserMessageBubble({ className, ...props }: UserMessageBubbleProps): any;
 //# sourceMappingURL=UserMessageBubble.d.ts.map

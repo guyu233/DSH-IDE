@@ -1,17 +1,17 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import clsx from 'clsx';
-import { useMenuSubmenu, menuHoverAllowed } from "./useMenuSubmenu.js";
-import { MenuRow, menuIconColumns, renderMenuDecoration } from "./MenuRow.js";
-import { SubmenuPanel } from "./SubmenuPanel.js";
-import { usePointerGrace } from "./pointer-grace.js";
-import { isBehindModal } from "./useModalLayer.js";
-import { observeComposition } from "./keyboard-composition.js";
-import { focusWithoutRing } from "./focus.js";
-import { touchModality } from "./input-modality.js";
-import { MenuSurface } from "./MenuSurface.js";
-import { SearchField } from "./SearchField.js";
+import { useMenuSubmenu, menuHoverAllowed } from './useMenuSubmenu.js';
+import { MenuRow, menuIconColumns, renderMenuDecoration } from './MenuRow.js';
+import { SubmenuPanel } from './SubmenuPanel.js';
+import { usePointerGrace } from './pointer-grace.js';
+import { isBehindModal } from './useModalLayer.js';
+import { observeComposition } from './keyboard-composition.js';
+import { focusWithoutRing } from './focus.js';
+import { touchModality } from './input-modality.js';
+import { MenuSurface } from './MenuSurface.js';
+import { SearchField } from './SearchField.js';
 import css from './Menu.module.css';
 /**
  * Render one `role="menuitem"` row for a {@link Menu} whose rows are
@@ -220,23 +220,56 @@ export function Menu({ open, anchor, items = [], children, submenuBackLabel, sel
     close.current = onClose;
     const anchorName = `--dsh-menu-trigger-${menuId.replace(/[^\w-]/g, '')}`;
     const [externalAnchor, setExternalAnchor] = useState(null);
+    const portalAnchorRef = useRef(null);
     const positioned = !portal || anchorRef === undefined || externalAnchor !== null;
     // External refs can attach after this component or replace their element
     // without changing ref identity. Publish the anchor after all refs commit.
+    // Anchor-name lives on a body-portaled ghost (below), not on the trigger:
+    // Chromium skips hit-testing for body menus whose CSS position-anchor target
+    // sits under a foreign stacking context (e.g. .monaco-workbench { z-index: 1 }).
     useEffect(() => {
         if (!open || !portal || anchorRef === undefined) {
             setExternalAnchor(null);
             return;
         }
-        const element = anchorRef.current;
-        setExternalAnchor(element);
-        if (element === null)
-            return;
-        const previous = element.style.getPropertyValue('anchor-name');
-        const priority = element.style.getPropertyPriority('anchor-name');
-        element.style.setProperty('anchor-name', anchorName);
-        return () => { element.style.setProperty('anchor-name', previous, priority); };
+        setExternalAnchor(anchorRef.current);
     });
+    // Keep the body ghost's box aligned with the trigger so anchor()/anchor-size()
+    // still resolve. anchorPoint menus stay a 0×0 point at the captured client coords.
+    useLayoutEffect(() => {
+        if (!portal || !open)
+            return;
+        const ghost = portalAnchorRef.current;
+        if (ghost === null)
+            return;
+        if (point !== undefined) {
+            ghost.style.left = `${point.x}px`;
+            ghost.style.top = `${point.y}px`;
+            ghost.style.width = '0px';
+            ghost.style.height = '0px';
+            return;
+        }
+        const trigger = (anchorRef === undefined ? rootRef.current : externalAnchor);
+        if (trigger === null)
+            return;
+        const sync = () => {
+            const box = trigger.getBoundingClientRect();
+            ghost.style.left = `${box.left}px`;
+            ghost.style.top = `${box.top}px`;
+            ghost.style.width = `${box.width}px`;
+            ghost.style.height = `${box.height}px`;
+        };
+        sync();
+        const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(sync);
+        observer?.observe(trigger);
+        trigger.ownerDocument.defaultView?.addEventListener('scroll', sync, true);
+        trigger.ownerDocument.defaultView?.addEventListener('resize', sync);
+        return () => {
+            observer?.disconnect();
+            trigger.ownerDocument.defaultView?.removeEventListener('scroll', sync, true);
+            trigger.ownerDocument.defaultView?.removeEventListener('resize', sync);
+        };
+    }, [portal, open, point, anchorRef, externalAnchor]);
     useEffect(() => {
         if (!open || !portal || exiting !== undefined)
             return;
@@ -524,13 +557,30 @@ export function Menu({ open, anchor, items = [], children, submenuBackLabel, sel
         // post-selection focus return is decided once here, after the row's
         // own handler ran; a submenu parent only opened its card.
         onClick: stopListClick, onContextMenu: contextual ? dismissFromContextMenu : undefined, onPointerOver: collapseFromHover, onFocus: submenu.collapseFrom, children: [submenu.entry !== undefined && _jsx("span", { "aria-hidden": "true", className: css.submenuAnchor, style: { anchorName: submenu.parentAnchor } }), search === undefined ? rows : _jsxs(_Fragment, { children: [_jsx(SearchField, { inputRef: searchRef, rootRef: searchFieldRef, className: css.search, role: "searchbox", "aria-label": search.label, placeholder: search.label, value: search.value, onChange: updateSearch, clearLabel: search.clearLabel, onClear: clearSearch }), search.emptyMessage !== undefined && items.length === 0 && _jsx("div", { role: "status", className: css.searchStatus, children: search.emptyMessage }), _jsx("div", { ref: searchRowsRef, className: css.searchRows, role: searchRowsRole, children: rows })] })] }));
+    // Body ghost carries anchor-name for portaled lists. Keeping the named box
+    // on document.body (outside .monaco-workbench / canvas stacking contexts)
+    // restores hit-testing for CSS-anchor-positioned menus in the IDE shell.
+    const portalAnchor = portal && open
+        ? createPortal(_jsx("span", { ref: portalAnchorRef, "aria-hidden": "true", "data-dsh-menu-portal-anchor": "", style: {
+                position: 'fixed',
+                left: point?.x ?? 0,
+                top: point?.y ?? 0,
+                width: 0,
+                height: 0,
+                anchorName,
+                pointerEvents: 'none',
+            } }), document.body)
+        : null;
     // Pointer-leave dismissal watches the WRAPPER, not the list: React's
     // enter/leave traversal runs over the React tree, so trigger and portaled
     // list are one region here. Aiming back at the trigger, or crossing the 4px
     // gap between them, therefore never counts as leaving.
-    return (_jsxs("span", { ref: rootRef, className: clsx(css.root, className), style: { anchorName: anchorRef === undefined ? anchorName : undefined, ...(point === undefined ? {} : {
+    return (_jsxs("span", { ref: rootRef, className: clsx(css.root, className), style: {
+            ...(!portal && anchorRef === undefined ? { anchorName } : {}),
+            ...(!portal && point !== undefined ? {
                 position: 'fixed', left: point.x, top: point.y, width: 0, height: 0,
-            }) }, onPointerEnter: closeOnPointerLeave ? cancelClose : undefined, onPointerLeave: closeOnPointerLeave ? (event) => { if (open && menuHoverAllowed(event))
-            armClose(); } : undefined, children: [anchor, portal ? (list !== false && createPortal(list, document.body)) : list, open && exiting === undefined && submenu.entry !== undefined && _jsx(SubmenuPanel, { entry: submenu.entry, submenu: submenu, compact: compact, dense: dense, contextual: contextual, backLabel: submenuBackLabel ?? submenu.entry.label, onSelect: onSelect, onClose: onClose, afterSelection: refocusAfterSelection }, submenu.entry.id)] }));
+            } : {}),
+        }, onPointerEnter: closeOnPointerLeave ? cancelClose : undefined, onPointerLeave: closeOnPointerLeave ? (event) => { if (open && menuHoverAllowed(event))
+            armClose(); } : undefined, children: [anchor, portalAnchor, portal ? (list !== false && createPortal(list, document.body)) : list, open && exiting === undefined && submenu.entry !== undefined && _jsx(SubmenuPanel, { entry: submenu.entry, submenu: submenu, compact: compact, dense: dense, contextual: contextual, backLabel: submenuBackLabel ?? submenu.entry.label, onSelect: onSelect, onClose: onClose, afterSelection: refocusAfterSelection }, submenu.entry.id)] }));
 }
 //# sourceMappingURL=Menu.js.map

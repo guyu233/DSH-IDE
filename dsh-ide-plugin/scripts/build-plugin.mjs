@@ -1,0 +1,197 @@
+#!/usr/bin/env node
+/**
+ * Build the installable dsh-ide bundle.
+ *
+ * 1. Validate the DSH plugin manifest, exports, locale metadata, detail
+ *    document, icon, patch, and publish coverage.
+ * 2. Run the offline plugin probes unless --no-probes is passed.
+ * 3. `npm pack` the plugin into `dist/` and verify the packed file list.
+ *
+ * Usage:
+ *   node dsh-ide-plugin/scripts/build-plugin.mjs
+ *   node dsh-ide-plugin/scripts/build-plugin.mjs --no-probes
+ */
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { dirname, join, relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { spawnSync } from 'node:child_process'
+
+const pluginRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const repoRoot = resolve(pluginRoot, '..')
+const args = new Set(process.argv.slice(2))
+const skipProbes = args.has('--no-probes')
+
+function fail(message) {
+	console.error(`build-plugin: ${message}`)
+	process.exit(1)
+}
+
+function readJson(path) {
+	return JSON.parse(readFileSync(path, 'utf8'))
+}
+
+/** Match a package `files` pattern against a package-relative POSIX path. */
+function matchesFilesPattern(path, pattern) {
+	if (pattern.endsWith('/**')) {
+		const prefix = pattern.slice(0, -3)
+		return path === prefix || path.startsWith(`${prefix}/`)
+	}
+	let source = '^'
+	for (let index = 0; index < pattern.length; index += 1) {
+		const char = pattern[index]
+		if (char === '*' && pattern[index + 1] === '*') {
+			source += '.*'
+			index += 1
+		} else if (char === '*') {
+			source += '[^/]*'
+		} else if ('\\^$+?.()|{}[]'.includes(char)) {
+			source += `\\${char}`
+		} else {
+			source += char
+		}
+	}
+	source += '$'
+	return new RegExp(source).test(path)
+}
+
+function walk(dir, base = dir) {
+	const out = []
+	for (const entry of readdirSync(dir, { withFileTypes: true })) {
+		if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name === '.git') continue
+		const abs = join(dir, entry.name)
+		if (entry.isDirectory()) out.push(...walk(abs, base))
+		else out.push(relative(base, abs).split('\\').join('/'))
+	}
+	return out
+}
+
+const pkg = readJson(join(pluginRoot, 'package.json'))
+if (pkg.name !== 'dsh-ide') fail('package name must be dsh-ide')
+if (typeof pkg.version !== 'string' || pkg.version.length === 0) fail('version is required')
+if (pkg.type !== 'module') fail('type must be module')
+if (pkg.private !== true) fail('private must stay true for the product bundle')
+if (pkg.dsh?.bundle?.patch !== './cordis.patch.yml') fail('dsh.bundle.patch must point at ./cordis.patch.yml')
+if (typeof pkg.engines?.dsh !== 'string' || pkg.engines.dsh.length === 0) fail('engines.dsh is required')
+if (pkg.dsh?.client?.platform !== 'web') fail('dsh.client.platform must be web')
+if (pkg.dsh?.client?.immediately !== true) fail('dsh.client.immediately must be true so menus register at boot')
+
+for (const key of ['.', './client', './cordis.patch.yml', './locale/*.json', './icon', './package.json']) {
+	if (pkg.exports?.[key] === undefined) fail(`exports["${key}"] is required`)
+}
+for (const key of ['.', './client', './icon', './package.json']) {
+	const target = pkg.exports[key]
+	const path = join(pluginRoot, target)
+	if (!existsSync(path) || !statSync(path).isFile()) fail(`exports["${key}"] target is missing: ${target}`)
+}
+if (!existsSync(join(pluginRoot, 'catalog', 'locale', 'en.json'))) fail('catalog/locale/en.json is missing')
+
+const files = Array.isArray(pkg.files) ? pkg.files : []
+if (files.length === 0) fail('files[] is required')
+
+const runtimeFiles = walk(pluginRoot).filter((path) => (
+	/\.(js|mjs|json|yml|yaml|md|svg|png|jpe?g|webp)$/i.test(path)
+	&& path !== 'package.json'
+	&& !path.startsWith('scripts/')
+))
+runtimeFiles.push('scripts/dsh-ide-open.mjs')
+const unpacked = runtimeFiles.filter((path) => !files.some((pattern) => matchesFilesPattern(path, pattern)))
+if (unpacked.length > 0) fail(`files[] does not ship: ${unpacked.join(', ')}`)
+
+const patch = readFileSync(join(pluginRoot, 'cordis.patch.yml'), 'utf8')
+if (!/-\s*insert:/.test(patch) || !/name:\s*['"]?dsh-ide['"]?/.test(patch)) {
+	fail('cordis.patch.yml must insert a dsh-ide row')
+}
+
+const locales = ['en', 'zh']
+const dictionaries = {}
+for (const language of locales) {
+	const path = join(pluginRoot, 'catalog', 'locale', `${language}.json`)
+	if (!existsSync(path)) fail(`locale ${language} is missing`)
+	const dictionary = readJson(path)
+	dictionaries[language] = dictionary
+	if (typeof dictionary.meta?.title !== 'string' || dictionary.meta.title.trim() === '') fail(`locale ${language} meta.title is required`)
+	if (typeof dictionary.meta?.description !== 'string' || dictionary.meta.description.trim() === '') fail(`locale ${language} meta.description is required`)
+	if (!/[.。]$/.test(dictionary.meta.description.trim())) fail(`locale ${language} meta.description must end with punctuation`)
+	const detail = dictionary.meta?.detail
+	if (typeof detail !== 'string' || !detail.endsWith('.md')) fail(`locale ${language} meta.detail must name a Markdown file`)
+	const documentPath = join(pluginRoot, detail)
+	if (!existsSync(documentPath)) fail(`locale ${language} detail document is missing: ${detail}`)
+	const lines = readFileSync(documentPath, 'utf8').split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
+	if (lines.length !== 1) fail(`${detail} must contain exactly one image line`)
+	const image = lines[0].match(/^!\[([^\]]+)\]\(([^)]+)\)$/)
+	if (image === null) fail(`${detail} must be a single Markdown image line`)
+	const imagePath = resolve(dirname(documentPath), image[2])
+	if (!existsSync(imagePath)) fail(`${detail} image is missing: ${image[2]}`)
+	if (documentPath === imagePath) fail(`${detail} must not embed itself`)
+}
+const runtimeKeys = (dictionary) => Object.keys(dictionary).filter((key) => key !== 'meta').sort()
+assert.deepEqual(runtimeKeys(dictionaries.zh), runtimeKeys(dictionaries.en), 'en/zh runtime keys must match')
+
+const iconPath = join(pluginRoot, pkg.icon ?? pkg.exports['./icon'])
+if (!existsSync(iconPath) || !statSync(iconPath).isFile()) fail('icon file is missing')
+if (statSync(iconPath).size > 256 * 1024) fail('icon exceeds 256 KiB')
+if (!['.svg', '.png', '.jpg', '.jpeg', '.webp'].includes(iconPath.slice(iconPath.lastIndexOf('.')).toLowerCase())) {
+	fail('icon must be SVG, PNG, JPEG, or WebP')
+}
+if (iconPath.endsWith('.svg') && !readFileSync(iconPath, 'utf8').slice(0, 2048).includes('<svg')) {
+	fail('icon.svg does not look like an SVG')
+}
+
+console.log(`manifest OK: ${pkg.name}@${pkg.version} · ${runtimeFiles.length} shipped files · locales ${locales.join('/')}`)
+
+if (!skipProbes) {
+	console.log('\n-- offline probes --')
+	const result = spawnSync(process.execPath, [join(repoRoot, 'scripts', 'dsh-probe-plugin.mjs')], {
+		cwd: repoRoot,
+		stdio: 'inherit',
+		env: process.env,
+	})
+	if (result.status !== 0) fail(`offline probes failed with exit ${result.status ?? 'null'}`)
+}
+
+const distDir = join(pluginRoot, 'dist')
+mkdirSync(distDir, { recursive: true })
+for (const entry of readdirSync(distDir)) {
+	if (entry.startsWith(`${pkg.name}-`) && entry.endsWith('.tgz')) rmSync(join(distDir, entry), { force: true })
+}
+
+console.log('\n-- npm pack --')
+const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
+const pack = spawnSync(`${npm} pack --json --pack-destination "${distDir}"`, {
+	cwd: pluginRoot,
+	shell: true,
+	encoding: 'utf8',
+	env: { ...process.env, npm_config_loglevel: 'error' },
+})
+if (pack.status !== 0) fail(`npm pack failed:\n${pack.stderr || pack.stdout}`)
+
+let packed
+try {
+	packed = JSON.parse(pack.stdout.trim())
+} catch {
+	const start = pack.stdout.indexOf('[')
+	packed = start >= 0 ? JSON.parse(pack.stdout.slice(start)) : undefined
+}
+if (!Array.isArray(packed) || packed.length !== 1) fail('npm pack did not report exactly one tarball')
+const artifact = packed[0]
+const artifactPath = join(distDir, artifact.filename)
+if (!existsSync(artifactPath)) fail(`packed tarball is missing: ${artifactPath}`)
+
+const packedPaths = new Set((artifact.files ?? []).map((file) => file.path))
+for (const required of ['package.json', 'index.js', 'config.mjs', 'cordis.patch.yml', 'catalog/client.js', 'catalog/locale/en.json', 'catalog/locale/zh.json', 'docs/DETAIL.md', 'docs/DETAIL.zh.md', 'docs/preview.svg', 'icon.svg']) {
+	if (!packedPaths.has(required)) fail(`packed tarball omits ${required}`)
+}
+for (const forbidden of ['node_modules', 'scripts/probe-', 'dist/']) {
+	if ([...packedPaths].some((path) => path.startsWith(forbidden))) fail(`packed tarball includes ${forbidden}`)
+}
+
+const bytes = readFileSync(artifactPath)
+const digest = createHash('sha256').update(bytes).digest('hex')
+writeFileSync(join(distDir, 'SHA256SUMS.txt'), `${digest}  ${artifact.filename}\n`, 'utf8')
+
+console.log(`artifact: ${relative(repoRoot, artifactPath)} (${artifact.size} bytes)`)
+console.log(`sha256:   ${digest}`)
+console.log(`files:    ${packedPaths.size}`)
+console.log('build OK')

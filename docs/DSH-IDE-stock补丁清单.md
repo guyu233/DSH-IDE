@@ -10,7 +10,6 @@
 - **ROOM** — 已在 `platform/dsh` / `services/dsh*` / `contrib/dsh` / `dsh-ide-plugin`
 - **HOOK** — 必须留在 stock（DI/入口/CSS 挂载点），只准薄注释 + 调房间 API
 - **PEEL** — Agents/Copilot 剥皮残渣，行为是「关掉或改文案」，不必搬家，但要登记
-- **TODO** — 仍应再收口
 
 ---
 
@@ -55,7 +54,7 @@
 | `browser/parts/titlebar/titlebarPart.ts` | Manage 齿轮 | HOOK + `DSH_HIDE_MANAGE_ACTIVITY` |
 | `browser/parts/auxiliarybar/auxiliaryBarPart.ts` | AuxBar 最小宽度 360（DSH 会话画布下限） | HOOK + 布局门禁 |
 | `base/browser/ui/actionbar/actionbar.ts` | `getWidth` 100ms 宽度缓存（避免 sash 拖动时每个 action 的 `clientWidth` 强制全文档 layout） | HOOK + 注释 |
-| `browser/parts/views/viewPaneContainer.ts` | `forceOrientation` / `hidePaneHeaders`（DSH 双栏横排、隐藏 pane 标题） | HOOK（仅 DSH 容器使用） |
+| `browser/parts/views/viewPaneContainer.ts` | `forceOrientation` / `hidePaneHeaders`（历史双 ViewPane 横排；产品已改单 pane 内嵌侧栏，**当前无调用方**） | HOOK（可留，待清） |
 | `browser/layout.ts` | 强制 Modern UI | HOOK + `DSH_FORCE_MODERN_UI` |
 | `browser/workbench.contribution.ts` | modernUI 描述/默认 | PEEL（上游 chrome 文案） |
 | `browser/media/floatingPanels.css` | DSH 四边描边 | HOOK（CSS 挂载点） |
@@ -82,7 +81,7 @@
 
 | 区域 | 策略 |
 |---|---|
-| A1–A3 / 悬空桥 / 重复面 | 已 ✅（清单 §5 项 7–11） |
+| A1–A3 / 悬空桥 / 重复面 | 已收口（见上表 PEEL） |
 | Agents Window | Jump List 删除；`--agents` 仍 `refuseAgentsWindow` |
 | inlineChat stub | `contrib/dsh` barrel 拉起 Null |
 
@@ -90,26 +89,7 @@
 
 ---
 
-## 5. 收口优先级
-
-1. ~~主进程 Agents 全部 `refuseAgentsWindow(log, site)`~~ ✅
-2. ~~Chat 打开路径统一从 `hosts/dshChatHost` 导入~~ ✅
-3. ~~Jump List / titlebar Manage / layout Modern UI 走 guards~~ ✅ → A2 起 Jump List Agents **删除**（非仅 guard）
-4. ~~瘦身 Wave1：归档过期文档、MCP Null stub、删 `IDshApi`~~ ✅
-5. ~~瘦身 Wave2–3：package strip maps / 排除 mermaid / 删 `voiceWsUrl`；peel speech·surveys·sync·editSessions·remoteAgents·defaultAccount·onboarding；磨砂默认关~~ ✅
-6. ~~Wave4：Chat 入口直达 DSH；`shell` 必有（无 `replayDshBoot` 回退）；Trusted Types 策略名保留 `dshBoot`/`dshBootFallback`~~ ✅
-7. ~~A1–A3 产品面消去：stock Chat F1/menus、Agents Jump List、Inline empty-hint CTA、MCP gallery DI、agentsColors 主入口~~ ✅
-8. ~~扩展生态保留清理：electron voice/CLI/AgentHost openNewSession/Copilot export F1 去掉；停 chatPetAchievements 副作用；删空壳 ChatViewPane / 孤儿 action / agentsWindow.ts；marketplace 打开改道 DSH。保留 `vscode.chat`/`vscode.lm` DI 与 `DshChatViewPane` 槽~~ ✅
-9. ~~断线尸体续拆：删 voiceChatActions；删 pet achievements contribution；invitation 主进程 no-op + 状态机删除；gut New/Quick register；ContinueInCopilot → DSH~~ ✅
-10. ~~悬空收口后再削桥并删干净：去掉 silent chat.open/newChat/fork/alias、Help/Command Center/banner/ContinueInCopilot/marketplace/MCP/session/editor 打开桥及空壳 register/Action；`revealDshProductChat` 只留 `dsh.toggleChat` + `IChatWidgetService`；产品入口只剩 `dsh.toggleChat` / DshChatViewPane~~ ✅
-11. ~~重复面削干净（库存 1/2/3/4/5/6/10/12/13）：删 ChatEditor/ChatDebug/AgentPlugin 窗格与 resolver；削 Chat Sessions 产品菜单；删 `chatManagement` / `aiCustomization` UI 树与 MCP contrib；删 electron AgentHost debug/restart 与未注册 action 尸体；剥 Agent Status/Sessions/Customizations 等产品 settings 与 boot 副作用（survey/STT/queue/exp/plugin auto-update）。保留 `vscode.chat`/`vscode.lm` 脊柱与 `IChatSessionsService`~~ ✅
-12. ~~脊柱/产品门收口：控制面契约 §1.0 + AGENTS/stock 清单对齐；`revealDshProductChat` 仅 DOOR；禁止再加 silent chat.open 桥~~ ✅
-13. ~~剩余重复面清干净：Settings/TOC Agents chrome；plugin F1/URL/slash/welcome；titlebar agentsControl；marketplace Null；tips/timeline/survey/exp/queue 死树；Issue AgentsWindow 默认改 VS Code；STT 仅留 Unavailable stub~~ ✅
-14. ~~可选 KEEP 再削：Pet 产品 UI/成就树删净（仅留接口 + Null DI）；Tip/Survey/Queue/ContextUsage chrome 删掉；ChatStatus 薄 Null；听写 UI 删、接口+Unavailable 留给 terminal voice DI~~ ✅
-
----
-
-## 6. 不迁清单（永远 HOOK）
+## 5. 不迁清单（永远 HOOK）
 
 - `app.ts` DI 注册与 IPC `handle`
 - `argv` 字段定义

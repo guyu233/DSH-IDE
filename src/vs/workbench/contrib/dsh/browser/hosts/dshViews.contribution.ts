@@ -3,11 +3,9 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { Orientation } from '../../../../../base/browser/ui/sash/sash.js';
 import { URI } from '../../../../../base/common/uri.js';
 import { FileAccess } from '../../../../../base/common/network.js';
-import { KeyCode, KeyMod } from '../../../../../base/common/keyCodes.js';
-import { localize, localize2, getNLSLanguage } from '../../../../../nls.js';
+import { localize2, getNLSLanguage } from '../../../../../nls.js';
 import { SyncDescriptor } from '../../../../../platform/instantiation/common/descriptors.js';
 import { Registry } from '../../../../../platform/registry/common/platform.js';
 import { ViewPaneContainer } from '../../../../browser/parts/views/viewPaneContainer.js';
@@ -16,15 +14,13 @@ import { ChatViewId, ChatViewContainerId } from '../../../chat/browser/chat.js';
 import { ChatUpdateRequiredView } from '../../../chat/browser/viewsWelcome/chatUpdateRequiredView.js';
 import { MANAGED_SETTINGS_UPDATE_VIEW_ID, ManagedSettingsUpdateRequiredContext } from '../../../../services/policies/common/managedSettingsUpdate.js';
 import { DshChatViewPane } from './dshChatViewPane.js';
-import { DshSidebarViewPane } from './dshSidebarViewPane.js';
-import { DshSidebarViewId } from './dshViews.js';
 
 /**
  * Product Conversation door (控制面契约 §1.0 DOOR).
  *
- * Registers Host conversation + sidebar panes in the AuxBar container.
- * Reuses stock `ChatViewId` / `ChatViewContainerId` as layout slots only —
- * ctor is `DshChatViewPane`, not a stock ChatViewPane with `IChatWidget`.
+ * Stock-aligned: one ViewPane in the AuxBar Chat container. Session sidebar
+ * lives inside `DshChatViewPane` (main + sidebar canvases + in-pane sash),
+ * not as a sibling ViewPane. Ctor is `DshChatViewPane`, not stock ChatViewPane.
  */
 
 const chatViewIcon: URI = FileAccess.asBrowserUri('vs/workbench/contrib/dsh/browser/media/dsh-whale.svg');
@@ -34,12 +30,10 @@ const chatViewContainer: ViewContainer = Registry.as<IViewContainersRegistry>(Vi
 	title: localize2('dsh.viewContainer.label', "DSH"),
 	icon: chatViewIcon,
 	ctorDescriptor: new SyncDescriptor(ViewPaneContainer, [ChatViewContainerId, {
-		mergeViewWithContainerWhenSingleView: false,
-		forceOrientation: Orientation.HORIZONTAL,
-		hidePaneHeaders: true,
+		mergeViewWithContainerWhenSingleView: true,
 	}]),
-	// Suffix busts sash sizes / view order cached from older layouts.
-	storageId: `${ChatViewContainerId}.horizontal.sidebarRight`,
+	// Bust cached dual-pane sash sizes / view order from older layouts.
+	storageId: `${ChatViewContainerId}.singlePane`,
 	hideIfEmpty: true,
 	order: 1,
 }, ViewContainerLocation.AuxiliaryBar, { isDefault: true, doNotRegisterOpenCommand: true });
@@ -58,42 +52,16 @@ const chatViewDescriptor: IViewDescriptor = {
 	containerIcon: chatViewContainer.icon,
 	containerTitle: chatViewContainer.title.value,
 	singleViewPaneContainerTitle: chatViewContainer.title.value,
-	name: dshPanelName('会话界面', 'dsh.conversation.panel.label', 'Conversation'),
-	canToggleVisibility: true,
+	name: dshPanelName('会话', 'dsh.conversation.panel.label', 'Conversation'),
+	canToggleVisibility: false,
 	canMoveView: true,
 	collapsed: false,
 	order: 0,
-	weight: 70,
-	openCommandActionDescriptor: {
-		id: ChatViewContainerId,
-		title: chatViewContainer.title,
-		mnemonicTitle: localize({ key: 'miToggleDsh', comment: ['&& denotes a mnemonic'] }, "&&DSH"),
-		keybindings: {
-			primary: KeyMod.CtrlCmd | KeyMod.Alt | KeyCode.KeyI,
-			mac: {
-				primary: KeyMod.CtrlCmd | KeyMod.WinCtrl | KeyCode.KeyI
-			}
-		},
-		order: 1
-	},
+	// No ViewsService openCommand — product Conversation opens only via
+	// `dsh.toggleChat` → `revealDshProductChat` (ensureBooted + composer focus).
 	ctorDescriptor: new SyncDescriptor(DshChatViewPane),
 };
 Registry.as<IViewsRegistry>(ViewExtensions.ViewsRegistry).registerViews([chatViewDescriptor], chatViewContainer);
-
-const dshSidebarViewDescriptor: IViewDescriptor = {
-	id: DshSidebarViewId,
-	containerIcon: chatViewContainer.icon,
-	containerTitle: chatViewContainer.title.value,
-	singleViewPaneContainerTitle: chatViewContainer.title.value,
-	name: dshPanelName('会话侧栏', 'dsh.sidebar.panel.label', 'Sidebar'),
-	canToggleVisibility: true,
-	canMoveView: true,
-	collapsed: false,
-	order: 1,
-	weight: 30,
-	ctorDescriptor: new SyncDescriptor(DshSidebarViewPane),
-};
-Registry.as<IViewsRegistry>(ViewExtensions.ViewsRegistry).registerViews([dshSidebarViewDescriptor], chatViewContainer);
 
 Registry.as<IViewsRegistry>(ViewExtensions.ViewsRegistry).registerViews([{
 	id: MANAGED_SETTINGS_UPDATE_VIEW_ID,
@@ -104,12 +72,5 @@ Registry.as<IViewsRegistry>(ViewExtensions.ViewsRegistry).registerViews([{
 	canMoveView: false,
 	ctorDescriptor: new SyncDescriptor(ChatUpdateRequiredView),
 	when: ManagedSettingsUpdateRequiredContext,
-	openCommandActionDescriptor: {
-		id: 'workbench.action.chat.showUpdateRequired',
-		title: localize2('chat.updateRequiredView', "Chat Update Requirement"),
-		keybindings: {
-			primary: KeyMod.CtrlCmd | KeyMod.Alt | KeyCode.KeyI,
-			mac: { primary: KeyMod.CtrlCmd | KeyMod.WinCtrl | KeyCode.KeyI },
-		},
-	},
+	// No product chord — managed-settings gate must not steal Conversation keys.
 }], chatViewContainer);

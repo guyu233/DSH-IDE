@@ -11,7 +11,19 @@ export function whenWebServerPort(webServer, onPort) {
 
 	const read = () => {
 		const port = server.port
-		return typeof port === 'number' && port > 0 ? port : undefined
+		if (typeof port === 'number' && port > 0) return port
+		// HMR can leave the plugin holding a traceable wrapper whose own `port`
+		// property was never materialized; the service's public origin still
+		// names the live listening port.
+		if (typeof server.getOrigin === 'function') {
+			try {
+				const parsed = Number(new URL(server.getOrigin()).port)
+				if (Number.isFinite(parsed) && parsed > 0) return parsed
+			} catch {
+				/* origin may be unavailable before listen */
+			}
+		}
+		return undefined
 	}
 
 	const ready = read()

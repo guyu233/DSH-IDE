@@ -9,5 +9,5 @@ import { type HTMLAttributes } from 'react';
  */
 export declare function PathLabel({ path, className, ...attributes }: {
     path: string;
-} & Omit<HTMLAttributes<HTMLSpanElement>, 'children' | 'title'>): import("react").JSX.Element;
+} & Omit<HTMLAttributes<HTMLSpanElement>, 'children' | 'title'>): any;
 //# sourceMappingURL=PathLabel.d.ts.map

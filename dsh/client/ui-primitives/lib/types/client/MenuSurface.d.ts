@@ -21,5 +21,5 @@ export interface MenuSurfaceProps extends ComponentPropsWithoutRef<'div'> {
  * @param ref - The visible menu div, excluding the non-interactive backing.
  * @returns Menu content plus a backing portal removed with the menu.
  */
-export declare const MenuSurface: import("react").ForwardRefExoticComponent<MenuSurfaceProps & import("react").RefAttributes<HTMLDivElement>>;
+export declare const MenuSurface: any;
 //# sourceMappingURL=MenuSurface.d.ts.map

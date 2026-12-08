@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import clsx from 'clsx';
-import { IconInspectOutlineRegular } from "./icons/index.js";
+import { IconInspectOutlineRegular } from './icons/index.js';
 import css from './InspectButton.module.css';
 /**
  * Render the in-flow pill that opens a process row's inspector record. It

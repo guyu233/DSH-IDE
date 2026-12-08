@@ -23,9 +23,27 @@ assert.match(launch, /resolveLiveIdePid/)
 assert.match(launch, /readCodeLockPid/)
 assert.match(launch, /ELECTRON_RUN_AS_NODE/)
 assert.doesNotMatch(launch, /materializeBorrow|skipMaterialize|ensureElectronRuntime|ensureVSCodeApp/)
-assert.doesNotMatch(launch, /launchGui|waitForCodeLockPid|DEFAULT_LAUNCH_WATCH_MS|focusPid\s*:|STDOUT_LOG|cdpPort = 9229/)
+assert.match(launch, /waitForCodeLockPid/, 'cold start must wait for code.lock contract')
+assert.match(launch, /spawnWindowsIde/, 'Windows must Start-Process via spawn-windows, not nested Electron spawn')
+{
+	const spawnWindows = readFileSync(join(root, 'launch/spawn-windows.mjs'), 'utf8')
+	assert.match(spawnWindows, /Start-Process/, 'Windows spawn must use Start-Process so VSCODE_DEV inherits')
+	assert.doesNotMatch(spawnWindows, /Invoke-CimMethod[\s\S]*Win32_Process/, 'must not Create via WMI (drops Process env)')
+}
+assert.match(launch, /startIdeProcess/, 'all kinds share one start helper')
+assert.match(launch, /launchWindowsGui kind=\$\{kind\}/, 'Windows GUI Create covers cold|focus|open-folder')
+assert.doesNotMatch(launch, /DEFAULT_LAUNCH_WATCH_MS|focusPid\s*:|STDOUT_LOG|cdpPort = 9229/)
+assert.doesNotMatch(launch, /\bpreferPid\b|\bsoftAdopt\b/, 'must not soft-adopt helper pid as primary')
+assert.match(launch, /Do not treat the Create \/ helper pid|Do not treat the helper/)
 assert.match(launch, /code\.lock missing/)
 assert.match(launch, /requires a valid ready stamp/)
+assert.ok(existsSync(join(root, 'launch/spawn-windows.mjs')))
+// focus/open-folder must not keep a Windows-only CLI nest-spawn branch
+assert.doesNotMatch(
+	launch,
+	/kind === 'focus'[\s\S]*ELECTRON_RUN_AS_NODE = '1'[\s\S]*spawnDetached/,
+	'Windows second-instance must not nest-spawn CLI; use startIdeProcess',
+)
 
 assert.doesNotMatch(controller, /ideFolders|rememberIdeFolders|startInFlight|setTimeout|1500/)
 assert.match(controller, /onPeerReady/)

@@ -4,12 +4,13 @@
  *--------------------------------------------------------------------------------------------*/
 
 /**
- * Pure width policy for the DSH dual-canvas Auxiliary Bar.
+ * Pure width policy for the DSH single-pane AuxBar Chat host.
  *
- * Mirrors stock ChatViewPane sessions linkage *feel* (not its DOM):
+ * Stock ChatViewPane sessions linkage *feel* (one pane, in-widget sash):
  * - protect the conversation column;
  * - shrink the session sidebar first as the AuxBar narrows;
- * - flip to "sidebar hidden" below the side-by-side band (stock flips to stacked);
+ * - hide the session column below the side-by-side band (stock stacks; Host
+ *   sidebar is not stacked-above-input, so DSH hides);
  * - never yank the AuxBar sash back to a fixed width after a user drag;
  * - snap-hide when the inner sash drags the sidebar below half its comfortable min.
  *
@@ -37,8 +38,7 @@ export const DSH_SIDE_BY_SIDE_MIN_WIDTH = DSH_CHAT_MIN_WIDTH + DSH_SIDEBAR_DEFAU
 
 /**
  * Re-show hysteresis above the hide floor so AuxBar sash drag near the edge
- * does not flap the session pane (stock uses a hard 600 cut inside one pane;
- * dual ViewPanes need a band).
+ * does not flap the session column.
  */
 export const DSH_SIDE_BY_SIDE_SHOW_WIDTH = DSH_SIDE_BY_SIDE_MIN_WIDTH + 40; // 700
 
@@ -53,8 +53,6 @@ export interface IDshSidebarLayoutInput {
 	readonly sidebarVisible: boolean;
 	/** The user closed the sidebar while there was room for both columns. */
 	readonly userHidden: boolean;
-	/** Narrow swap mode: the sidebar replaced the conversation. */
-	readonly swapped: boolean;
 }
 
 export type DshSidebarLayoutAction =
@@ -65,9 +63,7 @@ export type DshSidebarLayoutAction =
 	/** Show the sidebar because there is room and the user did not hide it. */
 	| 'show-sidebar'
 	/** Hide the sidebar because both columns no longer fit. */
-	| 'hide-sidebar'
-	/** Swap mode ended: restore the conversation and go side-by-side. */
-	| 'swap-to-chat';
+	| 'hide-sidebar';
 
 /**
  * Stock-style effective session column width while side-by-side:
@@ -85,34 +81,28 @@ export function computeDshSideBySideSidebarWidth(
 }
 
 /**
- * Decide the next layout action.
+ * Decide the next AuxBar-level layout action.
  *
  * Intentionally has no `grow-side-by-side`: auto-writing the Auxiliary Bar back
  * to a fixed width after a sash drag is what made the DSH container "snap"
  * on release. Opening the sidebar wide enough is the toggle/command's job.
+ * In-pane column visibility is owned by `DshChatViewPane.layoutBody`.
  */
 export function resolveDshSidebarLayout(input: IDshSidebarLayoutInput): DshSidebarLayoutAction {
-	const { available, width, sidebarVisible, userHidden, swapped } = input;
+	const { available, width, sidebarVisible, userHidden } = input;
 
 	// Chat alone must stay usable even when an old layout stored a narrow part.
 	if (width > 0 && width < DSH_CHAT_MIN_WIDTH) {
 		return available >= DSH_CHAT_MIN_WIDTH ? 'grow-chat' : 'none';
 	}
 
-	// Swap mode owns visibility; only a window that can host both columns ends it.
-	if (swapped) {
-		return available >= DSH_SIDE_BY_SIDE_MIN_WIDTH ? 'swap-to-chat' : 'none';
-	}
-
 	if (sidebarVisible) {
-		// Hide with the product floor; do not yank the sash wider.
 		if (width < DSH_SIDE_BY_SIDE_MIN_WIDTH) {
 			return 'hide-sidebar';
 		}
 		return 'none';
 	}
 
-	// Show only after clearing the hysteresis band (unless the user hid it).
 	if (!userHidden && width >= DSH_SIDE_BY_SIDE_SHOW_WIDTH) {
 		return 'show-sidebar';
 	}

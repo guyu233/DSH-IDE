@@ -1,6 +1,6 @@
 import { jsx as _jsx } from "react/jsx-runtime";
-import { ICON_MEDIUM_STROKE, ICON_REGULAR_STROKE } from "./icons/index.js";
-import { BrowseOutlineArtwork, ChatLinesOutlineArtwork, FolderCloseArtwork, } from "./icons/shared-artwork.js";
+import { ICON_MEDIUM_STROKE, ICON_REGULAR_STROKE } from './icons/index.js';
+import { BrowseOutlineArtwork, ChatLinesOutlineArtwork, FolderCloseArtwork, } from './icons/shared-artwork.js';
 /**
  * Render the icon that identifies one inline reference domain.
  * @param props - Reference kind, optional size, and optional CSS class.

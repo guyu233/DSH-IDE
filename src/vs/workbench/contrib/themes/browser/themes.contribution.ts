@@ -41,6 +41,7 @@ import { mainWindow } from '../../../../base/browser/window.js';
 import { IPreferencesService } from '../../../services/preferences/common/preferences.js';
 import { DisposableStore, IDisposable } from '../../../../base/common/lifecycle.js';
 import { IWorkbenchEnvironmentService } from '../../../services/environment/common/environmentService.js';
+import { DSH_STOCK_COLOR_THEME_DISABLED } from '../../../../platform/dsh/common/dshProductGuards.js';
 
 export const manageExtensionIcon = registerIcon('theme-selection-manage-extension', Codicon.gear, localize('manageExtensionIcon', 'Icon for the \'Manage\' action in the theme selection quick pick.'));
 
@@ -404,6 +405,8 @@ class InstalledThemesPicker {
 
 const SelectColorThemeCommandId = 'workbench.action.selectTheme';
 
+// DSH-IDE HOOK: stock Color Theme picker peeled — DSH Appearance owns chrome colors.
+if (!DSH_STOCK_COLOR_THEME_DISABLED) {
 registerAction2(class extends Action2 {
 
 	constructor() {
@@ -486,6 +489,7 @@ registerAction2(class extends Action2 {
 
 	}
 });
+} // !DSH_STOCK_COLOR_THEME_DISABLED — Color Theme command
 
 const SelectFileIconThemeCommandId = 'workbench.action.selectIconTheme';
 
@@ -562,6 +566,7 @@ registerAction2(class extends Action2 {
 	}
 });
 
+if (!DSH_STOCK_COLOR_THEME_DISABLED) {
 registerAction2(class extends Action2 {
 	constructor() {
 		super({
@@ -645,7 +650,9 @@ registerAction2(class extends Action2 {
 		return result;
 	}
 });
+} // !DSH_STOCK_COLOR_THEME_DISABLED — tryNewDefaultThemes
 
+if (!DSH_STOCK_COLOR_THEME_DISABLED) {
 CommandsRegistry.registerCommand('workbench.action.previewColorTheme', async function (accessor: ServicesAccessor, extension: { publisher: string; name: string; version: string }, themeSettingsId?: string) {
 	const themeService = accessor.get(IWorkbenchThemeService);
 
@@ -661,6 +668,7 @@ CommandsRegistry.registerCommand('workbench.action.previewColorTheme', async fun
 	}
 	return undefined;
 });
+}
 
 function findBuiltInThemes(themes: IWorkbenchColorTheme[], extension: { publisher: string; name: string }): IWorkbenchColorTheme[] {
 	return themes.filter(({ extensionData }) => extensionData && extensionData.extensionIsBuiltin && equalsIgnoreCase(extensionData.extensionPublisher, extension.publisher) && equalsIgnoreCase(extensionData.extensionName, extension.name));
@@ -785,6 +793,7 @@ registerAction2(class extends Action2 {
 
 const toggleLightDarkThemesCommandId = 'workbench.action.toggleLightDarkThemes';
 
+if (!DSH_STOCK_COLOR_THEME_DISABLED) {
 registerAction2(class extends Action2 {
 
 	constructor() {
@@ -898,6 +907,7 @@ registerAction2(class extends Action2 {
 		await marketplaceThemePicker.openQuickPick('', themeService.getColorTheme(), selectTheme).then(undefined, onUnexpectedError);
 	}
 });
+} // !DSH_STOCK_COLOR_THEME_DISABLED — toggle + browse marketplace
 
 const ThemesSubMenu = new MenuId('ThemesSubMenu');
 MenuRegistry.appendMenuItem(MenuId.GlobalActivity, {
@@ -913,6 +923,7 @@ MenuRegistry.appendMenuItem(MenuId.MenubarPreferencesMenu, {
 	order: 7
 } satisfies ISubmenuItem);
 
+if (!DSH_STOCK_COLOR_THEME_DISABLED) {
 MenuRegistry.appendMenuItem(ThemesSubMenu, {
 	command: {
 		id: SelectColorThemeCommandId,
@@ -920,6 +931,7 @@ MenuRegistry.appendMenuItem(ThemesSubMenu, {
 	},
 	order: 1
 });
+}
 
 MenuRegistry.appendMenuItem(ThemesSubMenu, {
 	command: {

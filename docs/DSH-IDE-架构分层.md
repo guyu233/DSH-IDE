@@ -81,7 +81,7 @@ contrib/dsh/browser/
   hosts/         # Chat / Sidebar / Settings（组合根宿主）
   layout/        # View 宽度门闩
   chrome/        # Modern UI 等产品默认
-  commands/      # 选区/文件/诊断（人机 compose）+ launchHarness
+  commands/      # 选区/文件/诊断（人机 compose）+ launchHarness（拉起 Desktop，非 IDE harness）
   capabilities/  # ide.* Host→IDE 反向能力（handlers + inbox 轮询）
   keybindings/
   media/
@@ -98,6 +98,9 @@ contrib/dsh/browser/
 | `DSH-IDE-架构分层.md`（本文） | 磁盘落点权威 |
 | `DSH-IDE-质量纲领.md` | 稳定 / 流畅 / 占用 / 前端 / 门禁 |
 | `DSH-快捷键恢复与重叠清单.md` | 快捷键权威 |
+| `DSH-IDE-重构基线.md` | 版本钉（借用 Desktop Electron + P0–P1；非 IDE harness） |
+| `DSH-IDE-stock补丁清单.md` | rebase / 升级时的 ROOM·HOOK·PEEL 清单 |
+| `DSH-IDE-与Cursor体感差异.md` | 意图参考（非控制面；本轮不做皮肤贴合） |
 
 ---
 

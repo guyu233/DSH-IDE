@@ -22,5 +22,5 @@ export declare function ConnectionIndicator({ state, disconnectedLabel, connecti
     reconnectActionLabel: string;
     restartActionLabel: string;
     onReconnect: () => void;
-}): import("react").JSX.Element | null;
+}): any;
 //# sourceMappingURL=ConnectionIndicator.d.ts.map

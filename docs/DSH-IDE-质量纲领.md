@@ -63,11 +63,11 @@ node scripts/probe-apps.test.mjs
 | 阶段 | 目标 | 不做 |
 |---|---|---|
 | **0 身份与门禁** | README / package / AGENTS / 质量脚本说清「DSH 插件产品」 | 上游合入 |
-| **1 硬化** | ~~文档术语~~、~~壳阶段可观测（`data-dsh-shell-stage`）~~、~~主题单轨~~、~~host-asar 死轨删除~~、~~Door→EditorPeer~~（账本 §2.1 + `dsh:quality`/`dsh:r5-check`） | 搬迁整棵 `contrib/chat`；整树 shadow DOM；body 观察兜底 |
-| **2 体感** | 自动上下文 / `@` / `ide.*` / 人机 Diff 对齐契约 §1.1（**代码路径审查 DONE**，见账本 §2.2；软缺口：Composer `@` 选择器 / Diff 标题栏按钮 / Host grep≠dshignore） | 扩 `ide.goTo*` 等禁表工具 |
+| **1 硬化** | **已完成**：文档术语、壳阶段可观测、主题单轨、host-asar 死轨删除、Door→EditorPeer（`dsh:quality` / `dsh:r5-check`） | 搬迁整棵 `contrib/chat`；整树 shadow DOM；body 观察兜底 |
+| **2 体感** | 契约 §1.1 代码路径 **DONE**；软缺口：Composer `@` 选择器 / Diff 标题栏按钮 / Host grep≠dshignore | 扩 `ide.goTo*` 等禁表工具 |
 | **3 打磨** | 插件页回归、占用与启动路径产品化 | 自研第二 Electron |
 
-重构执行账本与版本钉死见 [`DSH-IDE-重构基线.md`](./DSH-IDE-重构基线.md)（M1–M4 / R0–R5）。
+版本钉与里程碑见 [`DSH-IDE-重构基线.md`](./DSH-IDE-重构基线.md)（M1–M4 / R0–R5）。
 
 ## 4. 禁止清单（持续有效）
 

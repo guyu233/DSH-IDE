@@ -1,5 +1,5 @@
 /** Code and configuration categories with embedded full-color glyphs. */
-export declare const CODE_FILE_TYPES: readonly ["angular", "c", "clojure", "cmake", "cpp", "csharp", "css", "dart", "docker", "elixir", "env", "erlang", "flutter", "git", "go", "graphql", "haskell", "ini", "java", "javascript", "json", "kotlin", "lua", "makefile", "node", "objective-c", "perl", "php", "powershell", "protobuf", "python", "r", "react", "ruby", "rust", "scala", "shell", "solidity", "sql", "svelte", "swift", "toml", "typescript", "vue", "wasm", "xml", "yaml", "zig"];
+export declare const CODE_FILE_TYPES: readonly ['angular', 'c', 'clojure', 'cmake', 'cpp', 'csharp', 'css', 'dart', 'docker', 'elixir', 'env', 'erlang', 'flutter', 'git', 'go', 'graphql', 'haskell', 'ini', 'java', 'javascript', 'json', 'kotlin', 'lua', 'makefile', 'node', 'objective-c', 'perl', 'php', 'powershell', 'protobuf', 'python', 'r', 'react', 'ruby', 'rust', 'scala', 'shell', 'solidity', 'sql', 'svelte', 'swift', 'toml', 'typescript', 'vue', 'wasm', 'xml', 'yaml', 'zig'];
 /** A code or configuration file category with its own full-color square glyph. */
 export type CodeFileType = typeof CODE_FILE_TYPES[number];
 /** Optional project files used by context-sensitive code-icon rules. */

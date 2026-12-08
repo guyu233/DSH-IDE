@@ -8,30 +8,30 @@ interface WeightedArtworkProps extends IconProps {
  * @param props - Size, optional CSS class, and inherited stroke width.
  * @returns The decorative SVG artwork.
  */
-export declare const ChatLinesOutlineArtwork: ({ size, className, strokeWidth }: WeightedArtworkProps) => import("react").JSX.Element;
+export declare const ChatLinesOutlineArtwork: ({ size, className, strokeWidth }: WeightedArtworkProps) => any;
 /**
  * Render globe geometry for link icons; it matches the `globe-outline` product glyph.
  * @param props - Size, optional CSS class, and inherited stroke width.
  * @returns The decorative SVG artwork.
  */
-export declare const GlobeOutlineArtwork: ({ size, className, strokeWidth }: WeightedArtworkProps) => import("react").JSX.Element;
+export declare const GlobeOutlineArtwork: ({ size, className, strokeWidth }: WeightedArtworkProps) => any;
 /**
  * Render code-bracket geometry for link icons; it matches the `inspect-outline` product glyph.
  * @param props - Size, optional CSS class, and inherited stroke width.
  * @returns The decorative SVG artwork.
  */
-export declare const CodeBracketsArtwork: ({ size, className, strokeWidth }: WeightedArtworkProps) => import("react").JSX.Element;
+export declare const CodeBracketsArtwork: ({ size, className, strokeWidth }: WeightedArtworkProps) => any;
 /**
  * Render document-browse geometry for reference icons; it matches the `browse-outline` product glyph.
  * @param props - Size, optional CSS class, and inherited stroke width.
  * @returns The decorative SVG artwork.
  */
-export declare const BrowseOutlineArtwork: ({ size, className, strokeWidth }: WeightedArtworkProps) => import("react").JSX.Element;
+export declare const BrowseOutlineArtwork: ({ size, className, strokeWidth }: WeightedArtworkProps) => any;
 /**
  * Render closed-folder geometry for reference and link icons; it matches the `folder-close` product glyph.
  * @param props - Size, optional CSS class, and inherited stroke width.
  * @returns The decorative SVG artwork.
  */
-export declare const FolderCloseArtwork: ({ size, className, strokeWidth }: WeightedArtworkProps) => import("react").JSX.Element;
+export declare const FolderCloseArtwork: ({ size, className, strokeWidth }: WeightedArtworkProps) => any;
 export {};
 //# sourceMappingURL=shared-artwork.d.ts.map

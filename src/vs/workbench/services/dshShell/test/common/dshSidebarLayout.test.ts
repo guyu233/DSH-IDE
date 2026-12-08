@@ -21,7 +21,6 @@ suite('DSH sidebar layout policy', () => {
 		width: DSH_SIDE_BY_SIDE_MIN_WIDTH,
 		sidebarVisible: true,
 		userHidden: false,
-		swapped: false,
 	};
 
 	test('widens a collapsed part so the conversation stays usable', () => {
@@ -78,23 +77,6 @@ suite('DSH sidebar layout policy', () => {
 	test('keeps a visible sidebar at the hide floor without flapping', () => {
 		assert.strictEqual(
 			resolveDshSidebarLayout({ ...base, width: DSH_SIDE_BY_SIDE_MIN_WIDTH, sidebarVisible: true }),
-			'none',
-		);
-	});
-
-	test('ends swap mode only when both columns fit again', () => {
-		assert.strictEqual(
-			resolveDshSidebarLayout({ ...base, width: 540, sidebarVisible: true, swapped: true, available: 1006 }),
-			'swap-to-chat',
-		);
-		assert.strictEqual(
-			resolveDshSidebarLayout({
-				...base,
-				width: 540,
-				sidebarVisible: true,
-				swapped: true,
-				available: DSH_SIDE_BY_SIDE_MIN_WIDTH - 1,
-			}),
 			'none',
 		);
 	});

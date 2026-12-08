@@ -758,6 +758,12 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 			throw new ExtensionManagementError(`Cannot install '${compatibleExtension.identifier.id}' extension because of version mismatch in Marketplace`, ExtensionManagementErrorCode.Invalid);
 		}
 
+		// DSH-IDE: color themes are owned by DSH Appearance — refuse theme-contributing gallery installs.
+		const { shouldRefuseColorThemeExtensionInstall, DSH_COLOR_THEME_INSTALL_REFUSE_MESSAGE } = await import('../../dsh/common/dshColorThemePolicy.js');
+		if (shouldRefuseColorThemeExtensionInstall(manifest, compatibleExtension.identifier.id)) {
+			throw new ExtensionManagementError(DSH_COLOR_THEME_INSTALL_REFUSE_MESSAGE, ExtensionManagementErrorCode.NotAllowed);
+		}
+
 		return { extension: compatibleExtension, manifest };
 	}
 

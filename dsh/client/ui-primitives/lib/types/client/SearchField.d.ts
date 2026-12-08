@@ -14,5 +14,5 @@ export declare function SearchField({ inputRef, rootRef, className, placeholder,
     onChange: (value: string) => void;
     clearLabel?: string | undefined;
     onClear: () => void;
-} & Pick<ComponentPropsWithoutRef<'input'>, 'aria-label' | 'role'>): import("react").JSX.Element;
+} & Pick<ComponentPropsWithoutRef<'input'>, 'aria-label' | 'role'>): any;
 //# sourceMappingURL=SearchField.d.ts.map

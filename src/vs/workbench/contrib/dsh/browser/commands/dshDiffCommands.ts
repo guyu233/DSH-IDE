@@ -6,6 +6,7 @@
 import { Action2, registerAction2 } from '../../../../../platform/actions/common/actions.js';
 import { IQuickInputService } from '../../../../../platform/quickinput/common/quickInput.js';
 import { ServicesAccessor } from '../../../../../platform/instantiation/common/instantiation.js';
+import { INotificationService } from '../../../../../platform/notification/common/notification.js';
 import { IEditorService } from '../../../../services/editor/common/editorService.js';
 import { ITextFileService } from '../../../../services/textfile/common/textfiles.js';
 import { EditorResourceAccessor, SideBySideEditor } from '../../../../common/editor.js';
@@ -20,7 +21,8 @@ import {
 async function pickProposal(accessor: ServicesAccessor): Promise<IDshDiffProposal | undefined> {
 	const listed = listDiffProposals();
 	if (listed.length === 0) {
-		throw new Error('没有待审的 IDE 提案 Diff。先让模型调用 ide.showDiff。');
+		accessor.get(INotificationService).info('没有待审的 IDE 提案 Diff。先让模型调用 ide.showDiff。');
+		return undefined;
 	}
 
 	const editorService = accessor.get(IEditorService);
@@ -129,7 +131,8 @@ registerAction2(class extends Action2 {
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const listed = listDiffProposals();
 		if (listed.length === 0) {
-			throw new Error('当前没有待审提案 Diff。');
+			accessor.get(INotificationService).info('当前没有待审提案 Diff。');
+			return;
 		}
 		await accessor.get(IQuickInputService).pick(
 			listed.map(p => ({

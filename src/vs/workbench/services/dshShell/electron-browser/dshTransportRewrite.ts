@@ -140,6 +140,9 @@ function extractWorkbenchPath(raw: string): string | undefined {
 /**
  * Host route table is the only truth. No hardcoded prefix fallback — missing
  * routes means fail closed until Origin boot publishes the table.
+ *
+ * Plugins commonly pass `/route?query=…`. Match on the pathname only so query
+ * / hash never fail-closed into `vscode-file://` (Electron then refuses the load).
  */
 function isDshRequestPath(raw: string, routes?: IDshRouteTable): boolean {
 	if (/^(?:data:|blob:|https?:|vscode-file:|file:)/i.test(raw)) {
@@ -148,7 +151,7 @@ function isDshRequestPath(raw: string, routes?: IDshRouteTable): boolean {
 	if (routes === undefined) {
 		return false;
 	}
-	const path = `/${raw.replace(/^\.\//, '').replace(/^\//, '')}`;
+	const path = pathnameOnly(raw);
 	if (routes.exact.some(route => normalizeRoutePath(route.path) === path)) {
 		return true;
 	}
@@ -156,6 +159,13 @@ function isDshRequestPath(raw: string, routes?: IDshRouteTable): boolean {
 		const prefix = normalizeRoutePath(route.path);
 		return path === prefix || path.startsWith(`${prefix}/`);
 	});
+}
+
+/** Normalize a relative or path-only URL to `/pathname` (no query/hash). */
+function pathnameOnly(raw: string): string {
+	const withoutHash = raw.split('#', 1)[0] ?? raw;
+	const withoutQuery = withoutHash.split('?', 1)[0] ?? withoutHash;
+	return `/${withoutQuery.replace(/^\.\//, '').replace(/^\//, '')}`;
 }
 
 function normalizeRoutePath(path: string): string {

@@ -16,7 +16,9 @@ for (const name of files) {
 	const text = readFileSync(join(peerRoot, name), 'utf8')
 	assert.doesNotMatch(text, /createTicket\s*\(/, `${name}: createTicket`)
 	assert.doesNotMatch(text, /Authorization:\s*DshIde/, `${name}: DshIde`)
-	assert.doesNotMatch(text, /kind:\s*['"]owner['"]/, `${name}: borrow owner`)
+	// Forbid creating an owner Peer; editor→owner elevation for shared `/api`
+	// fetch (exact-route gate) is the intentional trusted-local admission.
+	assert.doesNotMatch(text, /createPeer\s*\(\s*\{[^}]*kind:\s*['"]owner['"]/, `${name}: borrow owner peer`)
 	assert.doesNotMatch(text, /function forwardHost|DOOR_PATHS\.web/, `${name}: web loopback`)
 }
 

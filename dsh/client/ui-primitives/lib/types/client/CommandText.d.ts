@@ -12,5 +12,5 @@ export interface CommandTextProps {
  * @param props - Text, localized scrollport name, and owner styling.
  * @returns A horizontal text scrollport, named and keyboard-focusable only when overflowing.
  */
-export declare function CommandText({ text, label, className }: CommandTextProps): import("react").JSX.Element;
+export declare function CommandText({ text, label, className }: CommandTextProps): any;
 //# sourceMappingURL=CommandText.d.ts.map

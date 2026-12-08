@@ -1,9 +1,9 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import clsx from 'clsx';
-import { IconCloseOutlineRegular, IconWarningOutlineRegular } from "./icons/index.js";
-import { useModalLayer } from "./useModalLayer.js";
+import { IconCloseOutlineRegular, IconWarningOutlineRegular } from './icons/index.js';
+import { useModalLayer } from './useModalLayer.js';
 import css from './Modal.module.css';
 /**
  * Render a centered, body-portaled modal over a blurred page mask.

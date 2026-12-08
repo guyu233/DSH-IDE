@@ -1,7 +1,7 @@
 /** Shared modal keyboard ownership and focus lifetime. */
 import { useLayoutEffect, useRef } from 'react';
-import { observeComposition } from "./keyboard-composition.js";
-import { focusWithoutRing } from "./focus.js";
+import { observeComposition } from './keyboard-composition.js';
+import { focusWithoutRing } from './focus.js';
 /** Active menu popups, including search controls outside the menu's ARIA row group. */
 export const menuPopupSelector = '[data-menu-popup], [role="menu"]';
 /** Dialog and menu elements whose document order determines foreground shortcut ownership. */

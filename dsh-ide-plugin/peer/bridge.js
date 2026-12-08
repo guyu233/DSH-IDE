@@ -3,6 +3,7 @@
  *
  * Fail closed: mount failures throw — never soft-null peer, never borrow owner.
  */
+import { randomUUID } from 'node:crypto'
 import { credentialsEqual } from './credential.mjs'
 import { installEditorPeerContract } from './install-editor-peer-contract.mjs'
 
@@ -10,6 +11,10 @@ import { installEditorPeerContract } from './install-editor-peer-contract.mjs'
  * @param {(msg: string) => void} trace
  */
 export function createBridge(trace) {
+	// One plugin instance owns one discovery generation. A newer instance may
+	// reuse the same webServer port and peer id during HMR, so cleanup must be
+	// keyed by this token rather than by port alone.
+	const instanceId = randomUUID()
 	/** @type {{ id: string, peer: object, credential: string, signal: AbortSignal, dispose: () => Promise<void> } | null} */
 	let handle = null
 
@@ -45,6 +50,9 @@ export function createBridge(trace) {
 	}
 
 	return {
+		get instanceId() {
+			return instanceId
+		},
 		get credential() {
 			return handle?.credential
 		},

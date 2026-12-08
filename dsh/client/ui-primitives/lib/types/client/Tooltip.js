@@ -2,13 +2,13 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Anchor-preserving tooltips; an optional body portal escapes clipping containers and stacking contexts that cap the bubble's z-index. */
 import { cloneElement, createContext, useCallback, useContext, useEffect, useId, useRef, useState, version } from 'react';
 import { createPortal } from 'react-dom';
-import { ShortcutKeys } from "./ShortcutKeys.js";
-import { placeTooltip } from "./tooltip-placement.js";
-import { useDismissOnOutsidePointer } from "./useDismissOnOutsidePointer.js";
+import { ShortcutKeys } from './ShortcutKeys.js';
+import { placeTooltip } from './tooltip-placement.js';
+import { useDismissOnOutsidePointer } from './useDismissOnOutsidePointer.js';
 import css from './Tooltip.module.css';
 // Tooltips take the wide answer — any key returns to the keyboard. Focus rings read the
 // narrower `data-input-modality` attribute the same module publishes.
-import { pointerModality } from "./input-modality.js";
+import { pointerModality } from './input-modality.js';
 /**
  * Suppression channel for nested tooltips: a visible descendant tooltip
  * withdraws the enclosing tooltip while its bubble is shown.

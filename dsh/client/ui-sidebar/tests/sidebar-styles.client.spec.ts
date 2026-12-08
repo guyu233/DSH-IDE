@@ -201,6 +201,10 @@ describe('SidebarRoot.module.css', () => {
   it('keeps full-size brand artwork with a compact mark-to-name gap', () => {
     expect(declarations('.brandIdentity')?.get('gap')).toBe('5px')
     expect(declarations('.brandIdentity')?.get('height')).toBe('24px')
+    // Intrinsic width — never flex-shrink under .brand { overflow:hidden }
+    // (that clip turned the harness badge into a solid black stub).
+    expect(declarations('.brandIdentity')?.get('flex')).toBe('0 0 auto')
+    expect(declarations('.brandName')?.get('flex')).toBe('none')
     expect(declarations('.brandName')?.get('height')).toBe('24px')
     expect(declarations('.brandName')?.get('line-height')).toBe('24px')
     expect(declarations('.brandName')?.get('font-size')).toBe('18px')

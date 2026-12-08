@@ -15,5 +15,5 @@ export interface DraggableImageProps extends Omit<ImgHTMLAttributes<HTMLImageEle
  * @param ref - image element for measurement and pointer-mode bindings.
  * @returns a draggable image that suppresses only the mouse click following its drag.
  */
-export declare const DraggableImage: import("react").ForwardRefExoticComponent<DraggableImageProps & import("react").RefAttributes<HTMLImageElement>>;
+export declare const DraggableImage: any;
 //# sourceMappingURL=DraggableImage.d.ts.map

@@ -76,7 +76,7 @@ export interface MenuItemButtonProps {
  * @param props.onSelect - row activation callback.
  * @returns one menu-item row.
  */
-export declare function MenuItemButton({ onSelect, ...props }: MenuItemButtonProps): import("react").JSX.Element;
+export declare function MenuItemButton({ onSelect, ...props }: MenuItemButtonProps): any;
 /**
  * Render an anchored dropdown menu. While the list is open its keys mirror the
  * composer's: Tab settles the focused row — from the trigger, Tab enters the
@@ -191,5 +191,5 @@ export declare function Menu({ open, anchor, items, children, submenuBackLabel, 
     minWidthFromAnchor?: boolean;
     className?: string | undefined;
     listClassName?: string | undefined;
-}): import("react").JSX.Element;
+}): any;
 //# sourceMappingURL=Menu.d.ts.map

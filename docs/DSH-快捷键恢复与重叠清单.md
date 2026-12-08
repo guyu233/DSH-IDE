@@ -38,8 +38,8 @@
 | 注入 -command | `src/vs/workbench/services/keybinding/common/dshKeybindingPolicy.ts` |
 | chord leader | `src/vs/workbench/services/keybinding/common/keychordLeader.ts` |
 | 产品注册 | `src/vs/workbench/contrib/dsh/browser/keybindings/` |
-| Host 桥 | `src/vs/workbench/services/dshSurface/common/dshShortcutInvoke.ts` |
-| 加载围栏 | `src/vs/workbench/services/dshSurface/common/dshShortcutServiceFence.ts` |
+| Host 桥 | `src/vs/workbench/services/dshShell/common/dshShortcutInvoke.ts` |
+| 加载围栏 | `src/vs/workbench/services/dshShell/common/dshShortcutServiceFence.ts` |
 | boot 剔除 | `src/vs/platform/dsh/common/dshBootManifest.ts`（无核心；有 ui-shortcuts） |
 
 ## 3. 被让出的默认键 → 新家

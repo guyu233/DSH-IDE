@@ -1,13 +1,13 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useMemo, useState } from 'react';
 import clsx from 'clsx';
-import { parseAnsiLines } from "./ansi.js";
-import { headTailCap } from "./head-tail-cap.js";
-import { useClipboardCopy } from "./use-clipboard-copy.js";
-import { Pill } from "./Pill.js";
-import { StateDot } from "./StateDot.js";
+import { parseAnsiLines } from './ansi.js';
+import { headTailCap } from './head-tail-cap.js';
+import { useClipboardCopy } from './use-clipboard-copy.js';
+import { Pill } from './Pill.js';
+import { StateDot } from './StateDot.js';
 import css from './TerminalBlock.module.css';
-import { CommandText } from "./CommandText.js";
+import { CommandText } from './CommandText.js';
 /** Output lines shown before the height cap collapses the middle. */
 export const DEFAULT_TERMINAL_MAX_LINES = 16;
 /**

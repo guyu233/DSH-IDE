@@ -120,27 +120,43 @@ function prependPathDir(env: NodeJS.Dict<string>, dir: string): void {
 
 /**
  * Browser / electron-browser safe: only rearranges PATH from already-published
- * `DSH_IDE_BORROWED_*` variables (no filesystem access). Prefers shimBin + dshCliBin.
+ * `DSH_IDE_BORROWED_*` variables (no filesystem access). Prefers shimBin + dshCliBin
+ * ahead of individual tool dirs (last prepend would otherwise bury the shims).
  */
 export function applyDshBorrowedToolPathsFromEnv(env: NodeJS.Dict<string>): string[] {
 	const applied: string[] = [];
+	const preferred: string[] = [];
+
+	const pushPreferred = (dir: string, label: string): void => {
+		if (!dir) {
+			return;
+		}
+		if (preferred.some(p => p.toLowerCase() === dir.toLowerCase())) {
+			return;
+		}
+		preferred.push(dir);
+		applied.push(label);
+	};
+
 	const shimBin = env[DSH_BORROW_ENV.shimBin];
 	if (typeof shimBin === 'string' && shimBin) {
-		prependPathDir(env, shimBin);
-		applied.push('shimBin');
+		pushPreferred(shimBin, 'shimBin');
 	}
 	const dshCliBin = env[DSH_BORROW_ENV.dshCliBin];
 	if (typeof dshCliBin === 'string' && dshCliBin) {
-		prependPathDir(env, dshCliBin);
-		applied.push('dshCliBin');
+		pushPreferred(dshCliBin, 'dshCliBin');
 	}
 	for (const id of ['node', 'python', 'pnpm', 'pnpx', 'git'] as const) {
 		const tool = env[DSH_BORROW_ENV[id]];
 		if (typeof tool !== 'string' || !tool) {
 			continue;
 		}
-		prependPathDir(env, dirnameLike(tool));
-		applied.push(id);
+		pushPreferred(dirnameLike(tool), id);
+	}
+
+	// Apply front-to-back by prepending in reverse so shimBin stays parts[0].
+	for (let i = preferred.length - 1; i >= 0; i--) {
+		prependPathDir(env, preferred[i]);
 	}
 	return applied;
 }

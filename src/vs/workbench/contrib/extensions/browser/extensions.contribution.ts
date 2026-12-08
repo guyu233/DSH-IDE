@@ -31,6 +31,7 @@ import { areSameExtensions, getIdAndVersion } from '../../../../platform/extensi
 import { ExtensionStorageService } from '../../../../platform/extensionManagement/common/extensionStorage.js';
 import { IExtensionRecommendationNotificationService } from '../../../../platform/extensionRecommendations/common/extensionRecommendations.js';
 import { EXTENSION_CATEGORIES, ExtensionType } from '../../../../platform/extensions/common/extensions.js';
+import { DSH_STOCK_COLOR_THEME_DISABLED } from '../../../../platform/dsh/common/dshProductGuards.js';
 import { SyncDescriptor } from '../../../../platform/instantiation/common/descriptors.js';
 import { InstantiationType, registerSingleton } from '../../../../platform/instantiation/common/extensions.js';
 import { IInstantiationService, ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
@@ -1413,26 +1414,29 @@ class ExtensionsContributions extends Disposable implements IWorkbenchContributi
 	// Extension Context Menu
 	private registerContextMenuActions(): void {
 
-		this.registerExtensionAction({
-			id: SetColorThemeAction.ID,
-			title: SetColorThemeAction.TITLE,
-			menu: {
-				id: MenuId.ExtensionContext,
-				group: THEME_ACTIONS_GROUP,
-				order: 0,
-				when: ContextKeyExpr.and(ContextKeyExpr.not('inExtensionEditor'), ContextKeyExpr.equals('extensionStatus', 'installed'), ContextKeyExpr.has('extensionHasColorThemes'))
-			},
-			run: async (accessor: ServicesAccessor, extensionId: string) => {
-				const extensionWorkbenchService = accessor.get(IExtensionsWorkbenchService);
-				const instantiationService = accessor.get(IInstantiationService);
-				const extension = extensionWorkbenchService.local.find(e => areSameExtensions(e.identifier, { id: extensionId }));
-				if (extension) {
-					const action = instantiationService.createInstance(SetColorThemeAction);
-					action.extension = extension;
-					return runAction(action);
+		// DSH-IDE: Color Theme action peeled — Appearance owns chrome colors.
+		if (!DSH_STOCK_COLOR_THEME_DISABLED) {
+			this.registerExtensionAction({
+				id: SetColorThemeAction.ID,
+				title: SetColorThemeAction.TITLE,
+				menu: {
+					id: MenuId.ExtensionContext,
+					group: THEME_ACTIONS_GROUP,
+					order: 0,
+					when: ContextKeyExpr.and(ContextKeyExpr.not('inExtensionEditor'), ContextKeyExpr.equals('extensionStatus', 'installed'), ContextKeyExpr.has('extensionHasColorThemes'))
+				},
+				run: async (accessor: ServicesAccessor, extensionId: string) => {
+					const extensionWorkbenchService = accessor.get(IExtensionsWorkbenchService);
+					const instantiationService = accessor.get(IInstantiationService);
+					const extension = extensionWorkbenchService.local.find(e => areSameExtensions(e.identifier, { id: extensionId }));
+					if (extension) {
+						const action = instantiationService.createInstance(SetColorThemeAction);
+						action.extension = extension;
+						return runAction(action);
+					}
 				}
-			}
-		});
+			});
+		}
 
 		this.registerExtensionAction({
 			id: SetFileIconThemeAction.ID,

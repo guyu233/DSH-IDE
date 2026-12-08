@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { supportsHighlighting } from "./highlight.js";
+import { supportsHighlighting } from './highlight.js';
 const noop = () => { };
 /** One document-wide observer; activated elements leave it permanently. */
 class HighlightViewport {

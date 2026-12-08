@@ -41,8 +41,19 @@ assert.equal(incomplete.code, 'install-incomplete')
 const generic = mapLaunchFailure({ ok: false, phase: 'failed', error: 'boom' })
 assert.equal(generic.status, 502)
 assert.equal(generic.code, 'launch-failed')
+assert.equal(generic.message, 'boom', 'message must carry the concrete L2 error for the page toast')
 
 const lock = mapLaunchFailure({ ok: false, error: 'IDE process started but code.lock missing' })
 assert.equal(lock.code, 'launch-contract')
+assert.match(lock.message, /code\.lock/)
+
+const client = readFileSync(join(root, 'catalog/client.js'), 'utf8')
+assert.match(client, /failureWithReason/)
+assert.match(client, /Prefer `error`/)
+assert.doesNotMatch(
+	client,
+	/if \(code === 'launch-failed' \|\| status === 502\) return t\('failureLaunch'\)/,
+	'page toast must not swallow 502 reasons behind a generic failureLaunch',
+)
 
 console.log('OK L3 open-routes: failure map + busy + EditorPeer fail-closed')

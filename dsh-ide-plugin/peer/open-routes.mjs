@@ -19,7 +19,9 @@ import { sendJson } from './http.mjs'
  * @param {{ ok?: boolean, phase?: string, error?: string | null }} outcome
  */
 export function mapLaunchFailure(outcome) {
-	const error = typeof outcome?.error === 'string' ? outcome.error : null
+	const error = typeof outcome?.error === 'string' && outcome.error.trim().length > 0
+		? outcome.error.trim()
+		: null
 	const phase = typeof outcome?.phase === 'string' ? outcome.phase : null
 	const text = error ?? ''
 
@@ -37,6 +39,7 @@ export function mapLaunchFailure(outcome) {
 		return {
 			status: 502,
 			code: 'launch-contract',
+			// Surface the concrete L2 error — UI must not swallow it into a generic toast.
 			message: error ?? `failed to launch ${DSH_IDE_APP_ID}`,
 			error,
 			phase,
@@ -46,7 +49,7 @@ export function mapLaunchFailure(outcome) {
 	return {
 		status: 502,
 		code: 'launch-failed',
-		message: `failed to launch ${DSH_IDE_APP_ID}`,
+		message: error ?? `failed to launch ${DSH_IDE_APP_ID}`,
 		error,
 		phase,
 	}

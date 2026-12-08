@@ -8,7 +8,7 @@ import { type ReactNode } from 'react';
 export declare function MenuGroup({ label, children }: {
     label: string;
     children?: ReactNode;
-}): import("react").JSX.Element;
+}): any;
 /**
  * Update heading backgrounds asynchronously from native intersection and viewport-size observations.
  * Headings remain transparent until observations identify a section crossing the viewport top.

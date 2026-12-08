@@ -2703,6 +2703,35 @@ export class ExtensionsWorkbenchService extends Disposable implements IExtension
 			return new MarkdownString().appendText(nls.localize('disallowed', "This extension is disallowed to be installed."));
 		}
 
+		// DSH-IDE: refuse color-theme extensions at the Install button (platform install still hard-fails).
+		{
+			const { DSH_STOCK_COLOR_THEME_DISABLED } = await import('../../../../platform/dsh/common/dshProductGuards.js');
+			const { DSH_COLOR_THEME_INSTALL_REFUSE_MESSAGE, shouldRefuseColorThemeExtensionInstall } = await import('../../../../platform/dsh/common/dshColorThemePolicy.js');
+			if (DSH_STOCK_COLOR_THEME_DISABLED) {
+				const cats = extension.gallery?.categories ?? [];
+				if (cats.some(c => /^themes$/i.test(c))) {
+					return new MarkdownString().appendText(DSH_COLOR_THEME_INSTALL_REFUSE_MESSAGE);
+				}
+				const manifest = extension.local?.manifest ?? extension.resourceExtension?.manifest;
+				if (shouldRefuseColorThemeExtensionInstall(manifest, extension.identifier.id)) {
+					return new MarkdownString().appendText(DSH_COLOR_THEME_INSTALL_REFUSE_MESSAGE);
+				}
+			}
+		}
+
+		// DSH-IDE: refuse color-theme extensions up-front (Appearance owns chrome colors).
+		{
+			const { shouldRefuseColorThemeExtensionInstall, DSH_COLOR_THEME_INSTALL_REFUSE_MESSAGE } = await import('../../../../platform/dsh/common/dshColorThemePolicy.js');
+			const manifest = extension.local?.manifest ?? extension.resourceExtension?.manifest;
+			if (shouldRefuseColorThemeExtensionInstall(manifest, extension.identifier.id)) {
+				return new MarkdownString().appendText(DSH_COLOR_THEME_INSTALL_REFUSE_MESSAGE);
+			}
+			if (extension.gallery?.categories?.some(c => /^themes$/i.test(c))
+				&& extension.identifier.id.toLowerCase() !== 'vscode.theme-defaults') {
+				return new MarkdownString().appendText(DSH_COLOR_THEME_INSTALL_REFUSE_MESSAGE);
+			}
+		}
+
 		if (extension.gallery) {
 			if (!extension.gallery.isSigned && shouldRequireRepositorySignatureFor(extension.private, await this.extensionGalleryManifestService.getExtensionGalleryManifest())) {
 				return new MarkdownString().appendText(nls.localize('not signed', "This extension is not signed."));

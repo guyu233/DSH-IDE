@@ -1,7 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Passive, contained image preview for Markdown image links. */
 import { useState } from 'react';
-import { IconLoadingOutlineRegular } from "./icons/index.js";
+import { IconLoadingOutlineRegular } from './icons/index.js';
 import css from './ImagePreview.module.css';
 /**
  * Render an image without introducing a second activation target.

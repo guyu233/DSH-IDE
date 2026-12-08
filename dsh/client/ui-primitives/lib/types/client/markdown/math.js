@@ -1,7 +1,7 @@
 import { factorySpace } from 'micromark-factory-space';
 import { asciiAlphanumeric, markdownLineEnding, markdownLineEndingOrSpace, unicodeWhitespace, } from 'micromark-util-character';
 import { codes, types } from 'micromark-util-symbol';
-import { texParses } from "./katex.js";
+import { texParses } from './katex.js';
 const singleDollar = { dollars: 1 };
 const doubleDollar = { dollars: 2 };
 const parenthesis = { open: codes.leftParenthesis, close: codes.rightParenthesis };

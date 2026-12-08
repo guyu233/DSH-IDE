@@ -10,3 +10,9 @@
 Do not invent packages from the IDE tree. Re-sync from GitHub when upgrading.
 
 Built `lib/`: `node scripts/build-dsh-client.mjs`. See `LIB_SOURCE.md`.
+
+IDE tsconfig project references (tsserver): after `node scripts/ensure-dsh-source.mjs`, run
+`node scripts/link-dsh-client-tsconfig.mjs` so root `tsconfig.base*.json`, `vendor/`, and
+`dsh/<pkg>` resolve from `.build/dsh-source` without copying a second product tree.
+Do **not** put all of `.build` in `files.exclude` — junctions realpath into `.build/dsh-source`,
+and tsserver then reports TS6053 “File … not found”.

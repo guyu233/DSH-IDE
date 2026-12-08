@@ -32,8 +32,8 @@ assert.match(client, /LAUNCH_ROUTE\s*=\s*['"]\/dsh-ide\/launch['"]/)
 assert.match(client, /credentials:\s*['"]same-origin['"]/)
 assert.match(client, /COMPOSER_SELECTOR\s*=\s*['"]\[data-composer-input\]\[contenteditable="true"\]['"]/)
 assert.doesNotMatch(client, /conversation\.composer\.bar.*data-composer-input.*role="textbox"/)
-assert.match(client, /createIdeToolsEntry/)
-assert.doesNotMatch(client, /IdeToolsEntry\.createPortal\s*=/)
+assert.doesNotMatch(client, /createIdeToolsEntry|data-dsh-ide-tools|createEditorEntry|data-dsh-ide-entry|conversation\.session\.header\.utilities/)
+assert.match(client, /\['session',\s*'sessionHeader'\]/)
 
 const forbidden = [
 	/from\s+['"]\.\.\/launch\//,

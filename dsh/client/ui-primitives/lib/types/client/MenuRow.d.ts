@@ -21,7 +21,7 @@ type MenuRowProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & 
  * @param props - row content, native button events, and optional pointer wrapper events.
  * @returns one menu item; explained disabled rows remain focusable but never activate.
  */
-export declare function MenuRow({ children, icon, shortcut, current, disabled, disabledReason, danger, separatorBefore, selected, selection, reserveIcon, decorativeIcon, wrapperProps, ...button }: MenuRowProps): import("react").JSX.Element;
+export declare function MenuRow({ children, icon, shortcut, current, disabled, disabledReason, danger, separatorBefore, selected, selection, reserveIcon, decorativeIcon, wrapperProps, ...button }: MenuRowProps): any;
 /** Mark icon columns within each separator-delimited data group.
  * @param entries - entries in one menu area.
  * @param contextual - whether to align grouped context-menu icons.

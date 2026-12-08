@@ -3,12 +3,18 @@
  * and post-edit Problems back onto mutating tool results.
  *
  * ide.context is an inbox capability, not a model-facing tool.
+ *
+ * Host isolation: capture inject services synchronously; never let refresh /
+ * hook errors escape as uncaught rejections.
  */
+import { hostSafePromise, reportPluginFault } from '../shared/host-safe.mjs'
 
 const MUTATING_TOOLS = new Set(['write', 'edit', 'apply_patch'])
 /** Slow heartbeat; dirty flag (post-edit) triggers an early refresh. */
 const CONTEXT_REFRESH_MS = 15_000
 const CONTEXT_DIRTY_MIN_MS = 1_200
+/** Failed asks back off so a closed IDE does not cost a request every heartbeat. */
+const CONTEXT_RETRY_MAX_MS = 5 * 60_000
 const DIAG_SETTLE_MS = 900
 /** Spill diagnostics text into Host spillStore when longer than this. */
 const DIAG_SPILL_CHARS = 6_000
@@ -25,24 +31,38 @@ export function installIdeAutoContext(ctx, inbox, trace) {
 	let dirty = true
 	let inFlight = false
 	let lastRefreshAt = 0
+	let nextAttemptAt = 0
+	let failureCount = 0
+	/** Mirror inbox IDE long-poll presence; never force-ask before a poller exists. */
+	let ideLive = false
 	const disposers = []
 
 	async function refresh({ force = false } = {}) {
-		if (disposed || inFlight) return
+		if (disposed || inFlight || !ideLive) return
 		const now = Date.now()
+		if (!force && now < nextAttemptAt) return
 		if (!force && !dirty && now - lastRefreshAt < CONTEXT_REFRESH_MS) return
 		if (!force && dirty && now - lastRefreshAt < CONTEXT_DIRTY_MIN_MS) return
 		inFlight = true
 		dirty = false
 		try {
-			const snap = await inbox.ask('ide.context', {}, { timeoutMs: 8_000 })
+			const snap = await inbox.ask('ide.context', {}, { timeoutMs: 20_000 })
 			cached = formatContextSnapshot(snap)
 			lastRefreshAt = Date.now()
+			nextAttemptAt = 0
+			failureCount = 0
 		} catch (error) {
 			// Offline IDE: clear inject so we do not pretend last snapshot is live.
 			cached = ''
 			dirty = true
-			trace(`ide.context refresh failed: ${error?.message ?? error}`)
+			failureCount += 1
+			const backoff = Math.min(CONTEXT_RETRY_MAX_MS, CONTEXT_REFRESH_MS * 2 ** Math.min(failureCount - 1, 5))
+			nextAttemptAt = Date.now() + backoff
+			// Keep the first failure and occasional reminders; the IDE being
+			// closed is normal and must not fill the trace log.
+			if (failureCount === 1 || failureCount % 20 === 0) {
+				trace(`ide.context refresh failed (${failureCount}): ${error?.message ?? error}`)
+			}
 		} finally {
 			inFlight = false
 		}
@@ -50,17 +70,41 @@ export function installIdeAutoContext(ctx, inbox, trace) {
 
 	const markDirty = () => {
 		dirty = true
-		void refresh({ force: false })
+		if (!ideLive) return
+		void hostSafePromise('L4/auto-context-refresh', refresh({ force: false }))
 	}
 
 	const timer = setInterval(() => {
-		void refresh({ force: true })
+		if (!ideLive) return
+		void hostSafePromise('L4/auto-context-heartbeat', refresh())
 	}, CONTEXT_REFRESH_MS)
-	void refresh({ force: true })
 	disposers.push(() => clearInterval(timer))
 
-	ctx.inject(['systemPrompt'], () => {
-		disposers.push(ctx.systemPrompt.context({
+	// ide.* tools already wait on subscribePresence; auto-context must too —
+	// a force boot ask before AfterRestored starts the inbox poller fails the
+	// 2s no-taker grace and leaves systemPrompt empty until a later heartbeat.
+	if (typeof inbox.subscribePresence === 'function') {
+		disposers.push(inbox.subscribePresence((live) => {
+			ideLive = live === true
+			if (!ideLive) {
+				cached = ''
+				dirty = true
+				return
+			}
+			void hostSafePromise('L4/auto-context-boot', refresh({ force: true }))
+		}))
+	} else {
+		ideLive = true
+		void hostSafePromise('L4/auto-context-boot', refresh({ force: true }))
+	}
+
+	ctx.inject(['systemPrompt'], (injected) => {
+		const systemPrompt = injected.systemPrompt
+		if (!systemPrompt || typeof systemPrompt.context !== 'function') {
+			reportPluginFault('L4/systemPrompt-inject', new Error('systemPrompt.context missing after inject'))
+			return
+		}
+		disposers.push(systemPrompt.context({
 			name: 'dsh-ide:editor',
 			order: 450,
 			required: false,
@@ -70,43 +114,48 @@ export function installIdeAutoContext(ctx, inbox, trace) {
 		trace('ide auto-context registered on systemPrompt')
 	})
 
-	ctx.inject(['tools'], () => {
-		disposers.push(ctx.on('tools/post-execute', async (exec, result, next) => {
-			const decision = await next()
-			if (disposed) return decision
-			if (!MUTATING_TOOLS.has(exec.name)) return decision
-			if (decision?.kind !== 'accept') return decision
-			if (result?.isError === true) return decision
-
-			const path = pathFromToolArgs(exec)
-			if (path === undefined) return decision
-
+	ctx.inject(['tools'], (injected) => {
+		disposers.push(injected.on('tools/post-execute', async (exec, result, next) => {
 			try {
-				// Contract: write-after format is a hook, not an ide.* model tool.
-				try {
-					await inbox.ask('ide.format', { path }, { timeoutMs: 20_000, signal: exec.signal })
-				} catch (error) {
-					trace(`post-edit format skipped: ${error?.message ?? error}`)
-				}
-
-				await sleep(DIAG_SETTLE_MS)
+				const decision = await next()
 				if (disposed) return decision
-				markDirty()
-				const report = await inbox.ask('ide.diagnostics', { path }, { timeoutMs: 12_000, signal: exec.signal })
-				const formatted = formatDiagnosticsBlock(path, report)
-				if (formatted === undefined) return decision
-				const block = await maybeSpillDiagnostics(ctx, exec, path, formatted, trace)
+				if (!MUTATING_TOOLS.has(exec.name)) return decision
+				if (decision?.kind !== 'accept') return decision
+				if (result?.isError === true) return decision
 
-				const base = Array.isArray(decision.content)
-					? decision.content
-					: (Array.isArray(result?.content) ? result.content : [])
-				return {
-					kind: 'accept',
-					content: [...base, { type: 'text', text: block }],
+				const path = pathFromToolArgs(exec)
+				if (path === undefined) return decision
+
+				try {
+					// Contract: write-after format is a hook, not an ide.* model tool.
+					try {
+						await inbox.ask('ide.format', { path }, { timeoutMs: 20_000, signal: exec.signal })
+					} catch (error) {
+						trace(`post-edit format skipped: ${error?.message ?? error}`)
+					}
+
+					await sleep(DIAG_SETTLE_MS)
+					if (disposed) return decision
+					markDirty()
+					const report = await inbox.ask('ide.diagnostics', { path }, { timeoutMs: 12_000, signal: exec.signal })
+					const formatted = formatDiagnosticsBlock(path, report)
+					if (formatted === undefined) return decision
+					const block = await maybeSpillDiagnostics(injected, exec, path, formatted, trace)
+
+					const base = Array.isArray(decision.content)
+						? decision.content
+						: (Array.isArray(result?.content) ? result.content : [])
+					return {
+						kind: 'accept',
+						content: [...base, { type: 'text', text: block }],
+					}
+				} catch (error) {
+					trace(`post-edit diagnostics skipped: ${error?.message ?? error}`)
+					return decision
 				}
 			} catch (error) {
-				trace(`post-edit diagnostics skipped: ${error?.message ?? error}`)
-				return decision
+				reportPluginFault('L4/post-execute', error)
+				return result
 			}
 		}))
 		trace('ide post-edit format+diagnostics hook registered')
@@ -117,8 +166,8 @@ export function installIdeAutoContext(ctx, inbox, trace) {
 		for (const dispose of disposers.splice(0)) {
 			try {
 				dispose()
-			} catch {
-				/* ignore */
+			} catch (error) {
+				reportPluginFault('L4/auto-context-dispose', error)
 			}
 		}
 	}

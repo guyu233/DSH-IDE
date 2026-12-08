@@ -1,20 +1,35 @@
 #!/usr/bin/env node
 /**
  * Endpoint path helpers: single module owns the on-disk file contract.
+ *
+ * Runs against an isolated $DSH_HOME: the suite must never touch the live
+ * Host's endpoint/credential files.
  */
 import assert from 'node:assert/strict'
-import { homedir } from 'node:os'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { CREDENTIAL_FILE, ENDPOINT_FILE, clearCredential, clearEndpoint, readEndpoint } from '../peer/endpoint.mjs'
 
-const expectedHome = (typeof process.env.DSH_HOME === 'string' && process.env.DSH_HOME.trim())
-	? process.env.DSH_HOME.trim()
-	: join(homedir(), '.dsh')
-assert.equal(ENDPOINT_FILE, join(expectedHome, 'dsh-ide-endpoint.json'))
-assert.equal(CREDENTIAL_FILE, join(expectedHome, 'dsh-ide-editor-credential.json'))
+const dir = mkdtempSync(join(tmpdir(), 'dsh-endpoint-path-'))
+process.env.DSH_HOME = dir
 
-const live = readEndpoint()
-assert.ok(live === null || typeof live === 'object')
-clearEndpoint(Number.MAX_SAFE_INTEGER)
-clearCredential()
-console.log('OK endpoint + credential path module + safe clear')
+try {
+	const {
+		CREDENTIAL_FILE,
+		ENDPOINT_FILE,
+		clearCredential,
+		clearEndpoint,
+		readEndpoint,
+	} = await import('../peer/endpoint.mjs')
+
+	assert.equal(ENDPOINT_FILE, join(dir, 'dsh-ide-endpoint.json'))
+	assert.equal(CREDENTIAL_FILE, join(dir, 'dsh-ide-editor-credential.json'))
+
+	const live = readEndpoint()
+	assert.ok(live === null || typeof live === 'object')
+	clearEndpoint(Number.MAX_SAFE_INTEGER)
+	clearCredential()
+	console.log('OK endpoint + credential path module + safe clear')
+} finally {
+	rmSync(dir, { recursive: true, force: true })
+}

@@ -301,11 +301,14 @@
 /* Mark and name are independent slots; the shell owns their shared baseline,
    spacing, and height so either occupant can vary in width. */
 .brandIdentity {
+  /* Fixed intrinsic width (mark + wordmark); never flex-shrink under the
+     row — `.brand { overflow: hidden }` used to clip the harness badge into
+     a solid black stub when the AuxBar session column was tight. */
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   gap: 5px;
   height: 24px;
-  min-width: 0;
 }
 
 .brandMark {
@@ -316,10 +319,10 @@
 }
 
 .brandName {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-width: 0;
   height: 24px;
   font-size: 18px;
   font-weight: 600;

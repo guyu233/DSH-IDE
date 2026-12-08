@@ -246,10 +246,19 @@ async function doSetupNLS(): Promise<INLSConfiguration | undefined> {
 	}
 
 	if (
-		process.env['VSCODE_DEV'] ||	// no NLS support in dev mode
+		process.env['VSCODE_DEV'] ||	// no NLS support in dev mode (transpile keeps English in source)
 		!messagesFile					// no NLS messages file
 	) {
 		return undefined;
+	}
+
+	// Checkout `compile-client` / watch does not emit `nls.messages.json`. Only
+	// full NLS builds do. Missing catalog ⇒ skip load (do not spam ENOENT); production
+	// packages always ship the file beside `out/`.
+	try {
+		await fs.promises.access(messagesFile, fs.constants.F_OK);
+	} catch {
+		return nlsConfig;
 	}
 
 	try {

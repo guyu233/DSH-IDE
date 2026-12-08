@@ -24,6 +24,7 @@ Authoritative docs:
 - [`docs/DSH-IDE-架构分层.md`](docs/DSH-IDE-架构分层.md) — disk rooms
 - [`docs/DSH-前端-Chat容器-原生Shell分层.md`](docs/DSH-前端-Chat容器-原生Shell分层.md) — runtime / CanvasHost
 - [`docs/DSH-IDE-质量纲领.md`](docs/DSH-IDE-质量纲领.md) — quality bars
+- [`docs/DSH-快捷键恢复与重叠清单.md`](docs/DSH-快捷键恢复与重叠清单.md) — keyboard ownership
 - [`dsh-ide-plugin/README.md`](dsh-ide-plugin/README.md) — Host plugin L1–L4 (catalog / launch / peer / agent)
 
 Upstream VS Code merge conflicts are **out of scope**. Change the tree for DSH-IDE product quality.

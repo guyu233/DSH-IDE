@@ -1,8 +1,8 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useState } from 'react';
 import clsx from 'clsx';
-import { headTailCap } from "./head-tail-cap.js";
-import { useClipboardCopy } from "./use-clipboard-copy.js";
+import { headTailCap } from './head-tail-cap.js';
+import { useClipboardCopy } from './use-clipboard-copy.js';
 import css from './SearchBlock.module.css';
 /**
  * Result rows shown before the height cap collapses the middle. Matches

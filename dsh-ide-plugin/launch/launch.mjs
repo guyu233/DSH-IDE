@@ -1,8 +1,12 @@
 /**
- * γ runtime launch: CLI-only. Install owns borrow; this module only spawns.
+ * γ runtime launch: Install owns borrow; this module only starts the IDE.
  *
  * Hot path never hardlinks or junctions. Inputs come from a valid ready-stamp
  * (+ optional borrow-manifest env overlay).
+ *
+ * Windows: never nest-spawn borrowed Electron from the Host Electron process —
+ * that boots a zombie main with no code.lock. All kinds use Win32_Process.Create.
+ * Other platforms keep the Electron-as-Node CLI helper.
  */
 import { spawn } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
@@ -16,9 +20,13 @@ import {
 } from './borrow/index.mjs'
 import { isProcessAlive, trackIde } from './lifecycle.mjs'
 import { ideLaunchEnv, loadScrubbedParentEnv } from './scrub-env.mjs'
+import { spawnWindowsIde } from './spawn-windows.mjs'
 import { trace } from '../shared/trace.mjs'
 
 const CODE_LOCK = 'code.lock'
+/** Bound wait for the IDE to write `code.lock` after cold spawn (contract, not soft-adopt). */
+const CODE_LOCK_WAIT_MS = 15_000
+const CODE_LOCK_POLL_MS = 50
 
 let scrubbedParentEnvPromise
 
@@ -63,6 +71,24 @@ export function resolveLiveIdePid(userDataDir, trackedPid = null) {
 		return trackedPid
 	}
 	return readCodeLockPid(userDataDir)
+}
+
+/**
+ * Wait until `code.lock` names a live primary PID. Never adopts the helper spawn pid.
+ * @param {string} dataDir
+ * @param {{ timeoutMs?: number, pollMs?: number }} [options]
+ * @returns {Promise<number | null>}
+ */
+export async function waitForCodeLockPid(dataDir, options = {}) {
+	const timeoutMs = options.timeoutMs ?? CODE_LOCK_WAIT_MS
+	const pollMs = options.pollMs ?? CODE_LOCK_POLL_MS
+	const deadline = Date.now() + timeoutMs
+	for (;;) {
+		const pid = readCodeLockPid(dataDir)
+		if (pid) return pid
+		if (Date.now() >= deadline) return null
+		await new Promise((resolvePromise) => setTimeout(resolvePromise, pollMs))
+	}
 }
 
 function spawnDetached(exe, args, { cwd, env, windowsHide = false }) {
@@ -111,6 +137,33 @@ async function buildLaunchEnv(parentPid, borrowEnv, appDir, editorCredential) {
 }
 
 /**
+ * Start the IDE process. Windows always Create's the GUI binary (no nested Electron).
+ * @param {string} exe
+ * @param {string} cliJs
+ * @param {string[]} sharedArgs
+ * @param {string} runtimeDir
+ * @param {Record<string, string>} env
+ * @param {string} kind
+ */
+async function startIdeProcess(exe, cliJs, sharedArgs, runtimeDir, env, kind) {
+	if (process.platform === 'win32') {
+		delete env.ELECTRON_RUN_AS_NODE
+		trace(`launchWindowsGui kind=${kind} args=${JSON.stringify(sharedArgs)}`)
+		const created = spawnWindowsIde(exe, sharedArgs, { cwd: runtimeDir, env })
+		return { pid: created.pid, earlyExit: false }
+	}
+
+	const args = [cliJs, ...sharedArgs]
+	env.ELECTRON_RUN_AS_NODE = '1'
+	trace(`launchCli kind=${kind} args=${JSON.stringify(args)}`)
+	return spawnDetached(exe, args, {
+		cwd: runtimeDir,
+		env,
+		windowsHide: true,
+	})
+}
+
+/**
  * @param {{
  *   stamp: {
  *     appDir: string,
@@ -139,6 +192,10 @@ export async function launch({
 	}
 	if (!stamp || typeof stamp.appDir !== 'string' || typeof stamp.runtimeDir !== 'string') {
 		throw new Error('launch requires a valid ready stamp (installPrepare first)')
+	}
+	const parent = Number(parentPid)
+	if (!Number.isInteger(parent) || parent <= 0) {
+		throw new Error(`launch requires a live parent pid, got ${JSON.stringify(parentPid)}`)
 	}
 
 	const appDir = stamp.appDir
@@ -169,24 +226,27 @@ export async function launch({
 		? manifest.envOverlay
 		: {}
 
-	const args = [
-		cliJs,
+	const sharedArgs = [
 		`--user-data-dir=${resolve(dataDir)}`,
 		`--extensions-dir=${resolve(extDir)}`,
-		`--dsh-parent-pid=${parentPid}`,
+		`--dsh-parent-pid=${parent}`,
 		'--disable-workspace-trust',
+		// VSCODE_DEV scans repo extensions/; unbuilt *tests / sample extensions
+		// only produce activation errors in the product window.
+		'--disable-extension=vscode.vscode-colorize-tests',
+		'--disable-extension=vscode.vscode-colorize-perf-tests',
+		'--disable-extension=vscode.terminal-suggest',
+		'--disable-extension=vscode.vscode-api-tests',
+		'--disable-extension=vscode.vscode-test-resolver',
 		...debugLaunchArgs(),
 		...extraArgs,
 	]
-	const env = await buildLaunchEnv(parentPid, borrowEnv, appDir, editorCredential)
-	env.ELECTRON_RUN_AS_NODE = '1'
-	trace(`launchCli kind=${kind} args=${JSON.stringify(args)}`)
-
-	const started = await spawnDetached(exe, args, {
-		cwd: runtimeDir,
-		env,
-		windowsHide: true,
-	})
+	const env = await buildLaunchEnv(parent, borrowEnv, appDir, editorCredential)
+	if (env.VSCODE_DEV !== '1' && env.VSCODE_DEV !== undefined) {
+		trace(`launch warning: unexpected VSCODE_DEV=${JSON.stringify(env.VSCODE_DEV)}`)
+	} else {
+		trace(`launch env VSCODE_DEV=${env.VSCODE_DEV ?? '(omit packaged)'} DSH_PARENT_PID=${env.DSH_PARENT_PID}`)
+	}
 
 	const prepared = {
 		borrow: {
@@ -198,6 +258,8 @@ export async function launch({
 		userDataDir: dataDir,
 		extensionsDir: extDir,
 	}
+
+	const started = await startIdeProcess(exe, cliJs, sharedArgs, runtimeDir, env, kind)
 
 	if (kind === 'focus' || kind === 'open-folder') {
 		const primary = resolveLiveIdePid(dataDir, livePid) ?? livePid
@@ -212,35 +274,23 @@ export async function launch({
 		}
 	}
 
-	if (started.earlyExit) {
-		const adopted = readCodeLockPid(dataDir)
-		if (!adopted) {
-			trackIde(null)
-			throw new Error('IDE launcher exited before writing code.lock')
-		}
-		trackIde(adopted)
-		trace(`launch cold earlyExit adopted primary=${adopted} helper=${started.pid}`)
-		return {
-			...prepared,
-			...started,
-			pid: adopted,
-			reused: true,
-			kind: 'cold',
-		}
-	}
-
-	const primary = readCodeLockPid(dataDir)
+	// Cold start: wait for the IDE's code.lock contract (live primary PID).
+	// Do not treat the Create / helper pid as the product PID until lock agrees.
+	const primary = await waitForCodeLockPid(dataDir)
 	if (!primary) {
 		trackIde(null)
-		throw new Error('IDE process started but code.lock missing')
+		if (started.earlyExit) {
+			throw new Error(`IDE launcher exited before writing code.lock (waited ${CODE_LOCK_WAIT_MS}ms)`)
+		}
+		throw new Error(`IDE process started but code.lock missing (waited ${CODE_LOCK_WAIT_MS}ms)`)
 	}
 	trackIde(primary)
-	trace(`launch cold primary=${primary} spawn=${started.pid}`)
+	trace(`launch cold primary=${primary} spawn=${started.pid} earlyExit=${started.earlyExit}`)
 	return {
 		...prepared,
 		...started,
 		pid: primary,
-		reused: false,
+		reused: !!started.earlyExit,
 		kind: 'cold',
 	}
 }

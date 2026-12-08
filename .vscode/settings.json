@@ -42,7 +42,21 @@
 	"files.insertFinalNewline": true,
 	"files.exclude": {
 		".git": true,
-		".build": true,
+		// Keep `.build/dsh-source` visible: dsh/client tsconfig refs are junctions
+		// into that tree; hiding all of `.build` makes tsserver report TS6053.
+		".build/electron": true,
+		".build/coverage": true,
+		".build/coverage-single": true,
+		".build/builtInExtensions": true,
+		".build/node_modules_cache": true,
+		".build/vite": true,
+		".build/asar-audit": true,
+		".build/desktop-asar-extract": true,
+		".build/plugin-install-test": true,
+		".build/*.log": true,
+		".build/*.mjs": true,
+		".build/*.json": true,
+		".build/*.txt": true,
 		".profile-oss": true,
 		"**/*.tsbuildinfo": true,
 		"**/.DS_Store": true,
@@ -83,6 +97,8 @@
 		"**/node_modules": true,
 		"cli/target/**": true,
 		".build/**": true,
+		"!.build/dsh-source": true,
+		"!.build/dsh-source/**": true,
 		"out/**": true,
 		"out-build/**": true,
 		"out-vscode/**": true,
@@ -114,6 +130,7 @@
 		"src/vs/workbench/workbench.web.main.internal.ts"
 	],
 	// --- Languages ---
+	"json.schemaDownload.enable": true,
 	"json.schemas": [
 		{
 			"fileMatch": [

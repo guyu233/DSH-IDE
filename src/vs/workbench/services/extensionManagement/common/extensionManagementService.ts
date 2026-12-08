@@ -391,13 +391,19 @@ export class ExtensionManagementService extends CommontExtensionManagementServic
 	}
 
 	private async canInstallGalleryExtension(gallery: IGalleryExtension): Promise<true | IMarkdownString> {
-		if (this.extensionManagementServerService.localExtensionManagementServer
-			&& await this.extensionManagementServerService.localExtensionManagementServer.extensionManagementService.canInstall(gallery) === true) {
-			return true;
-		}
 		const manifest = await this.extensionGalleryService.getManifest(gallery, CancellationToken.None);
 		if (!manifest) {
 			return new MarkdownString().appendText(localize('manifest is not found', "Manifest is not found"));
+		}
+		{
+			const { shouldRefuseColorThemeExtensionInstall, DSH_COLOR_THEME_INSTALL_REFUSE_MESSAGE } = await import('../../../../platform/dsh/common/dshColorThemePolicy.js');
+			if (shouldRefuseColorThemeExtensionInstall(manifest, gallery.identifier.id)) {
+				return new MarkdownString().appendText(DSH_COLOR_THEME_INSTALL_REFUSE_MESSAGE);
+			}
+		}
+		if (this.extensionManagementServerService.localExtensionManagementServer
+			&& await this.extensionManagementServerService.localExtensionManagementServer.extensionManagementService.canInstall(gallery) === true) {
+			return true;
 		}
 		if (this.extensionManagementServerService.remoteExtensionManagementServer
 			&& await this.extensionManagementServerService.remoteExtensionManagementServer.extensionManagementService.canInstall(gallery) === true
@@ -413,6 +419,12 @@ export class ExtensionManagementService extends CommontExtensionManagementServic
 	}
 
 	private async canInstallResourceExtension(extension: IResourceExtension): Promise<true | IMarkdownString> {
+		{
+			const { shouldRefuseColorThemeExtensionInstall, DSH_COLOR_THEME_INSTALL_REFUSE_MESSAGE } = await import('../../../../platform/dsh/common/dshColorThemePolicy.js');
+			if (shouldRefuseColorThemeExtensionInstall(extension.manifest, extension.identifier.id)) {
+				return new MarkdownString().appendText(DSH_COLOR_THEME_INSTALL_REFUSE_MESSAGE);
+			}
+		}
 		if (this.extensionManagementServerService.localExtensionManagementServer) {
 			return true;
 		}

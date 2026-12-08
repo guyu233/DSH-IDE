@@ -43,5 +43,5 @@ export declare function HoverCard({ anchor, content, openDelayMs, disabled, grou
     copyText?: undefined;
     copyLabel?: string;
     copiedLabel?: string;
-})): import("react").JSX.Element;
+})): any;
 //# sourceMappingURL=HoverCard.d.ts.map

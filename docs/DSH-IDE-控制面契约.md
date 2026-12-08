@@ -9,9 +9,9 @@
 | 能力 | 归属 | IDE 允许做什么 |
 |---|---|---|
 | 会话 / 模型 / 工具 / 审批 / 对话 UI | DSH | 只转发与挂载，不实现第二套 |
-| 页面渲染与静态资源 | DSH（经门） | 本机 Origin 代理，不拼 dist、不持 cookie |
+| 页面渲染与静态资源 | DSH（经 Origin / EditorPeer） | 本机 Origin 代理，不拼 dist、不持 cookie |
 | 认证与会话凭据 | EditorPeer + IDE 主进程 | editor credential 不出渲染进程 |
-| 编辑器事实与 IDE 副作用 | VS Code | 按 §1.1 四层落点；体感对齐 Cursor（自动上下文 / `@` 附加 / 工具 / 人机 UI） |
+| 编辑器事实与 IDE 副作用 | VS Code | 按 §1.1 四层落点；**能力分层**对齐 Cursor（自动上下文 / `@` 附加 / 工具 / 人机 UI；非皮肤贴合） |
 | 视图壳 / 布局 / 单实例 | VS Code | ViewPane 壳 + 布局 |
 | 产品快捷键 | VS Code 产品层 | Host 核心 `dispatch→pass`；ui-shortcuts 不加载 |
 | `vscode.chat` / `vscode.lm` 扩展 API | 保留底座（脊柱） | 产品侧栏不得假装 `ChatViewPane.widget` |
@@ -39,9 +39,9 @@
 
 | 层 | 含义 | DSH-IDE 落点 |
 |---|---|---|
-| **自动上下文** | 每轮/写后进入模型，无需 tool、无需用户点 | Host 拼进 turn / system；经门从 IDE 取短事实 |
+| **自动上下文** | 每轮/写后进入模型，无需 tool、无需用户点 | Host 拼进 turn / system；经 EditorPeer inbox 从 IDE 取短事实 |
 | **显式附加** | 用户本轮钉死上下文 | Composer `@` + F1/快捷键 → `__DSH_IDE__.compose` |
-| **模型工具** | 模型主动调用 | `ide.*`（门 inbox）或已有 DSH 工具（`read`/`grep`/`bash`/`edit`…） |
+| **模型工具** | 模型主动调用 | `ide.*`（EditorPeer inbox）或已有 DSH 工具（`read`/`grep`/`bash`/`edit`…） |
 | **人机 UI** | 只给人操作，不做 tool schema | Diff 接受/拒绝、SCM 提交、Debug/Testing 面板、审批 |
 
 #### 自动上下文

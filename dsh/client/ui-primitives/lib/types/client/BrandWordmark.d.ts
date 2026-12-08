@@ -11,5 +11,5 @@ export interface BrandWordmarkProps extends IconProps {
  * @param props.includeMark - whether to include the leading whale mark.
  * @returns the wordmark svg (aria-hidden decorative brand art).
  */
-export declare function BrandWordmark({ size, className, includeMark }: BrandWordmarkProps): import("react").JSX.Element;
+export declare function BrandWordmark({ size, className, includeMark }: BrandWordmarkProps): any;
 //# sourceMappingURL=BrandWordmark.d.ts.map

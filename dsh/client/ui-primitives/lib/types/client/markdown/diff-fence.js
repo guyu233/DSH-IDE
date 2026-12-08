@@ -1,6 +1,6 @@
 /** Unified-diff row parsing and per-file body tokenization for markdown fences. @module dsh-client-ui-primitives/markdown/diff-fence */
-import { languageForPath } from "../code-highlighting.js";
-import { highlightLines } from "./highlight.js";
+import { languageForPath } from '../code-highlighting.js';
+import { highlightLines } from './highlight.js';
 /** Fence info strings rendered as a unified diff instead of grammar-highlighted code. */
 export const DIFF_FENCE_LANGUAGES = new Set(['diff', 'patch']);
 /**

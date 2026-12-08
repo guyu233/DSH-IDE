@@ -40,7 +40,7 @@ export function writeEndpoint(facts) {
 		...facts,
 		version: facts.version ?? ENDPOINT_VERSION,
 	})
-	trace(`endpoint written port=${facts.port} peerId=${facts.peerId ?? 'n/a'}`)
+	trace(`endpoint written port=${facts.port} peerId=${facts.peerId ?? 'n/a'} instance=${facts.instanceId ?? 'n/a'}`)
 }
 
 export function writeCredential(facts) {
@@ -52,24 +52,30 @@ export function writeCredential(facts) {
 		authScheme: 'DshEditor',
 		credential: facts.credential,
 		peerId: facts.peerId ?? null,
+		instanceId: facts.instanceId ?? null,
 		updatedAt: facts.updatedAt ?? new Date().toISOString(),
 	})
-	trace(`editor credential written peerId=${facts.peerId ?? 'n/a'}`)
+	trace(`editor credential written peerId=${facts.peerId ?? 'n/a'} instance=${facts.instanceId ?? 'n/a'}`)
 }
 
 /**
  * Remove the endpoint file. When `expectPort` is set, only unlink if the
- * on-disk port still matches (avoids wiping a newer Host's file).
+ * on-disk port still matches; when `expectInstanceId` is set, the on-disk
+ * generation must match too (avoids wiping a newer Host's file during HMR).
  */
-export function clearEndpoint(expectPort) {
+export function clearEndpoint(expectPort, expectInstanceId) {
 	try {
 		const current = JSON.parse(readFileSync(ENDPOINT_FILE, 'utf8'))
 		if (typeof expectPort === 'number' && current?.port !== expectPort) {
 			trace(`endpoint clear skipped expectPort=${expectPort} disk=${current?.port}`)
 			return
 		}
+		if (expectInstanceId !== undefined && current?.instanceId !== expectInstanceId) {
+			trace(`endpoint clear skipped expectInstance=${expectInstanceId} disk=${current?.instanceId ?? 'n/a'}`)
+			return
+		}
 	} catch {
-		/* missing or unreadable � still try unlink */
+		/* missing or unreadable - still try unlink */
 	}
 	try {
 		unlinkSync(ENDPOINT_FILE)
@@ -79,7 +85,16 @@ export function clearEndpoint(expectPort) {
 	}
 }
 
-export function clearCredential() {
+export function clearCredential(expectInstanceId) {
+	try {
+		const current = JSON.parse(readFileSync(CREDENTIAL_FILE, 'utf8'))
+		if (expectInstanceId !== undefined && current?.instanceId !== expectInstanceId) {
+			trace(`credential clear skipped expectInstance=${expectInstanceId} disk=${current?.instanceId ?? 'n/a'}`)
+			return
+		}
+	} catch {
+		/* missing or unreadable - still try unlink */
+	}
 	try {
 		unlinkSync(CREDENTIAL_FILE)
 		trace('editor credential cleared')

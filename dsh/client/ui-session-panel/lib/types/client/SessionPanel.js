@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 /** Floating Session panel in the Chat View's aside: section titles drawn from the section roster, bodies from the section slot. */
-import { useCallback, useEffect, useId, useMemo, useRef, useState, } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, } from 'react';
 import { IconDragHandleOutlineRegular, isBehindModal, observeComposition, useRowDragPreview } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { panelElementId, toggleElementId } from "./element-ids.js";
 import { ENVIRONMENT_SECTION_ID } from "./sections.js";
@@ -221,8 +221,13 @@ export function SessionPanel({ sessionId, useVisibility, useSections, useProbes,
     const panel = useRef(null);
     const dismissOverlay = useCallback(() => { closeOverlay(sessionId); }, [closeOverlay, sessionId]);
     const [motion, setMotion] = useState({ presentation, fits });
-    if (motion.presentation !== presentation || motion.fits !== fits)
-        setMotion(motionAfter(motion, presentation, fits, reducedMotion));
+    useLayoutEffect(() => {
+        setMotion(current => {
+            if (current.presentation === presentation && current.fits === fits)
+                return current;
+            return motionAfter(current, presentation, fits, reducedMotion);
+        });
+    }, [presentation, fits, reducedMotion]);
     const rendered = presentation === 'hidden' && motion.leaving !== undefined ? motion.leaving : presentation;
     const owner = useMemo(() => rendered === 'hidden'
         ? undefined

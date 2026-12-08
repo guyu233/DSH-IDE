@@ -41,6 +41,6 @@ type ModalProps = ModalBaseProps & ({
  * @param props.onKeyDownCapture - handle a nested dialog's keys before the document Escape listeners.
  * @returns null when closed; otherwise the overlay tree.
  */
-export declare function Modal({ open, onClose, title, closeLabel, description, children, footer, className, contentClassName, onKeyDownCapture, headless, backdropBlur, shortcutModal, tone, }: ModalProps): import("react").ReactPortal | null;
+export declare function Modal({ open, onClose, title, closeLabel, description, children, footer, className, contentClassName, onKeyDownCapture, headless, backdropBlur, shortcutModal, tone, }: ModalProps): any;
 export {};
 //# sourceMappingURL=Modal.d.ts.map

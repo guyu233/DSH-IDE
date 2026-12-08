@@ -1,11 +1,11 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /**
  * Controlled risk acknowledgement dialog shared by product surfaces that
  * must gate a sensitive action behind an explicit checkbox.
  */
-import { Button } from "./Button.js";
-import { Checkbox } from "./Checkbox.js";
-import { Modal } from "./Modal.js";
+import { Button } from './Button.js';
+import { Checkbox } from './Checkbox.js';
+import { Modal } from './Modal.js';
 import css from './RiskConfirmation.module.css';
 /**
  * Render one in-page confirmation whose primary action is unavailable until

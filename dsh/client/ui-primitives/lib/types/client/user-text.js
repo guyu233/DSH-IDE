@@ -1,6 +1,6 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import clsx from 'clsx';
-import { ReferenceIconRegular } from "./ReferenceIcon.js";
+import { ReferenceIconRegular } from './ReferenceIcon.js';
 import css from './user-text.module.css';
 import markdownCss from './markdown/MarkdownText.module.css';
 /**

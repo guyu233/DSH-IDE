@@ -32,11 +32,13 @@ export function rewriteDshShellGlobalSelectors(css: string): string {
 	// html, body, #root
 	out = out.replace(/html\s*,\s*body\s*,\s*#root/g, `${host}, ${host} #root`);
 
-	// Bare body { / body,
-	out = out.replace(/(^|[,{\s(+>~])body(?=\s*[{,:])/g, `$1${host}`);
+	// Bare body { / body, — include `}` so minified `}body{` (design-platform
+	// light aliases after the static block) is rewritten onto theme hosts.
+	out = out.replace(/(^|[,{}\s(+>~])body(?=\s*[{,:])/g, `$1${host}`);
 
 	// Bare html { for text-size-adjust etc. — keep html[data-platform] intact (already handled).
-	out = out.replace(/(^|[,{\s(+>~])html(?=\s*[{,])/g, (match, prefix, offset, full) => {
+	// Same `}` prefix as body: minified sheets often glue rules as `}html{`.
+	out = out.replace(/(^|[,{}\s(+>~])html(?=\s*[{,])/g, (match, prefix, offset, full) => {
 		const slice = full.slice(Math.max(0, offset - 20), offset + match.length + 20);
 		if (slice.includes('data-platform')) {
 			return match;

@@ -35,6 +35,7 @@ for (const name of banned) {
 assert.ok(!toolsSrc.includes('ide.attach.'), 'explicit attach is F1 compose, not tools')
 
 assert.ok(attachSrc.includes('registerIdeTools'), 'attach must register ide tools')
+assert.ok(attachSrc.includes("import('./tools.js')") || attachSrc.includes('import("./tools.js")'), 'tools.js must load lazily')
 assert.ok(attachSrc.includes('installIdeAutoContext'), 'attach must install auto-context')
 assert.ok(autoSrc.includes('ide.format'), 'auto-context must ask ide.format (hook, not tool)')
 assert.ok(autoSrc.includes('ide.diagnostics'), 'auto-context must ask ide.diagnostics after edits')

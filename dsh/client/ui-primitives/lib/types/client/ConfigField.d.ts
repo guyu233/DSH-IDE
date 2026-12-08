@@ -29,5 +29,5 @@ export interface ConfigFieldProps {
  * @param props Controlled field state and actions.
  * @returns A labelled input with reset and validation feedback.
  */
-export declare function ConfigField(props: ConfigFieldProps): import("react").JSX.Element;
+export declare function ConfigField(props: ConfigFieldProps): any;
 //# sourceMappingURL=ConfigField.d.ts.map

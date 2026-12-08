@@ -1,8 +1,8 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Shared language, wrapping, and clipboard controls for code cards. */
-import { IconCheckOutlineRegular, IconCopyOutlineRegular, IconNowrapFillRegular, IconWrapFillRegular, } from "./icons/index.js";
-import { Tooltip } from "./Tooltip.js";
-import { supportsHighlighting } from "./markdown/highlight.js";
+import { IconCheckOutlineRegular, IconCopyOutlineRegular, IconNowrapFillRegular, IconWrapFillRegular, } from './icons/index.js';
+import { Tooltip } from './Tooltip.js';
+import { supportsHighlighting } from './markdown/highlight.js';
 import css from './CodeCard.module.css';
 /**
  * Render a language label and keyboard-accessible icon actions with tooltips.

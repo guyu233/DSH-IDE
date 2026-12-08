@@ -6,7 +6,7 @@ export type { TooltipSide } from './tooltip-placement.ts';
  * Suppression channel for nested tooltips: a visible descendant tooltip
  * withdraws the enclosing tooltip while its bubble is shown.
  */
-export declare const TooltipSuppression: import("react").Context<((suppressed: boolean) => void) | null>;
+export declare const TooltipSuppression: any;
 /** Props Tooltip injects into its anchor child; the child's own handlers are chained ahead of the tooltip's. */
 interface AnchorProps {
     'aria-describedby'?: string | undefined;
@@ -65,5 +65,5 @@ export declare function Tooltip({ label, shortcutKeys, side, align, delayMs, foc
     openOnClick?: boolean;
     onlyWhenClipped?: boolean;
     children: ReactElement<AnchorProps>;
-}): import("react").JSX.Element;
+}): any;
 //# sourceMappingURL=Tooltip.d.ts.map

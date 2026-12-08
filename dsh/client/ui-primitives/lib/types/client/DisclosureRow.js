@@ -1,8 +1,8 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { memo } from 'react';
 import clsx from 'clsx';
-import { IconChevronDownOutlineRegular, IconChevronUpOutlineRegular } from "./icons/index.js";
-import { TextShimmer } from "./TextShimmer.js";
+import { IconChevronDownOutlineRegular, IconChevronUpOutlineRegular } from './icons/index.js';
+import { TextShimmer } from './TextShimmer.js';
 import css from './DisclosureRow.module.css';
 /**
  * Render one disclosure header and its controlled expanded content.

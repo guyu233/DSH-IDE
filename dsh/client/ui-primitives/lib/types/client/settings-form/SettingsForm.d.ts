@@ -42,5 +42,5 @@ export interface SettingsFormProps {
  * @param props - the form's copy and state, its controls, and the save and discard actions.
  * @returns the form, or the unavailable line while the namespace is not served.
  */
-export declare function SettingsForm(props: SettingsFormProps): import("react").JSX.Element;
+export declare function SettingsForm(props: SettingsFormProps): any;
 //# sourceMappingURL=SettingsForm.d.ts.map

@@ -9,10 +9,11 @@ import { Action2, registerAction2 } from '../../../../../platform/actions/common
 import { ICodeEditorService } from '../../../../../editor/browser/services/codeEditorService.js';
 import { IMarkerService } from '../../../../../platform/markers/common/markers.js';
 import { ServicesAccessor } from '../../../../../platform/instantiation/common/instantiation.js';
+import { INotificationService } from '../../../../../platform/notification/common/notification.js';
 import { IWorkspaceContextService } from '../../../../../platform/workspace/common/workspace.js';
 import { ITextModelService } from '../../../../../editor/common/services/resolverService.js';
 import { IEditorService } from '../../../../services/editor/common/editorService.js';
-import { requireDshClientBridge } from '../../../../services/dshSurface/common/dshClientBridge.js';
+import { getDshClientBridge } from '../../../../services/dshSurface/common/dshClientBridge.js';
 import { IExplorerService } from '../../../files/browser/files.js';
 import { ISCMService } from '../../../scm/common/scm.js';
 import { ITerminalInstance, ITerminalService } from '../../../terminal/browser/terminal.js';
@@ -26,18 +27,28 @@ import {
 /**
  * Explicit attach (§1.1): user pins IDE facts into the DSH composer.
  * Same seam as Cursor @ mentions — not model tools.
+ *
+ * Expected empty states notify (Info) instead of throwing — Action2 turns
+ * throws into error toasts that look like product bugs when the user simply
+ * has no selection / SCM / terminal output yet.
  */
 
 const TERMINAL_SCROLLBACK_LINES = 80;
 const DIFF_PATCH_FILE_CAP = 4;
 const DIFF_PATCH_LINE_CAP = 120;
 
-function sendToDsh(text: string): void {
-	const api = requireDshClientBridge();
+function sendToDsh(accessor: ServicesAccessor, text: string): boolean {
+	const api = getDshClientBridge();
+	if (api === undefined || typeof api.compose !== 'function') {
+		accessor.get(INotificationService).warn('DSH 面板还没有加载完成，先打开 Conversation（Ctrl/Cmd+L）再试。');
+		return false;
+	}
 	if (!api.compose(text)) {
-		throw new Error('DSH 的输入框没有找到，先把 DSH 面板打开。');
+		accessor.get(INotificationService).warn('DSH 的输入框没有找到，先把 DSH 面板打开。');
+		return false;
 	}
 	api.focus();
+	return true;
 }
 
 function recentTerminalOutput(instance: ITerminalInstance, maxLines: number): string | undefined {
@@ -62,7 +73,7 @@ function recentTerminalOutput(instance: ITerminalInstance, maxLines: number): st
 	return lines.reverse().join('\n').trimEnd();
 }
 
-function resolveFolderUri(accessor: ServicesAccessor): URI {
+function resolveFolderUri(accessor: ServicesAccessor): URI | undefined {
 	const workspace = accessor.get(IWorkspaceContextService);
 	const explorer = accessor.get(IExplorerService);
 	const selected = explorer.getContext(true).find(item => item.isDirectory);
@@ -79,7 +90,7 @@ function resolveFolderUri(accessor: ServicesAccessor): URI {
 	} catch {
 		const folders = workspace.getWorkspace().folders;
 		if (folders.length === 0) {
-			throw new Error('没有可附加的文件夹：请在资源管理器选中目录，或打开工作区文件。');
+			return undefined;
 		}
 		return folders[0].uri;
 	}
@@ -98,12 +109,13 @@ registerAction2(class extends Action2 {
 	run(accessor: ServicesAccessor): void {
 		const facts = readSelection(accessor.get(IWorkspaceContextService), accessor.get(ICodeEditorService));
 		if (facts.empty) {
-			throw new Error('当前没有选中任何内容。');
+			accessor.get(INotificationService).info('当前没有选中任何内容。');
+			return;
 		}
 		const range = facts.startLine === facts.endLine
 			? `L${facts.startLine}`
 			: `L${facts.startLine}-${facts.endLine}`;
-		sendToDsh(`@Selection ${facts.path} (${range})\n\n\`\`\`${facts.languageId}\n${facts.text}\n\`\`\`\n`);
+		sendToDsh(accessor, `@Selection ${facts.path} (${range})\n\n\`\`\`${facts.languageId}\n${facts.text}\n\`\`\`\n`);
 	}
 });
 
@@ -118,9 +130,13 @@ registerAction2(class extends Action2 {
 	}
 
 	run(accessor: ServicesAccessor): void {
-		const resource = activeResource(accessor.get(IEditorService), accessor.get(ICodeEditorService));
-		const path = relativePathLabel(accessor.get(IWorkspaceContextService), resource);
-		sendToDsh(`@File ${path}\n`);
+		try {
+			const resource = activeResource(accessor.get(IEditorService), accessor.get(ICodeEditorService));
+			const path = relativePathLabel(accessor.get(IWorkspaceContextService), resource);
+			sendToDsh(accessor, `@File ${path}\n`);
+		} catch (error) {
+			accessor.get(INotificationService).info(error instanceof Error ? error.message : String(error));
+		}
 	}
 });
 
@@ -136,8 +152,12 @@ registerAction2(class extends Action2 {
 
 	run(accessor: ServicesAccessor): void {
 		const folder = resolveFolderUri(accessor);
+		if (folder === undefined) {
+			accessor.get(INotificationService).info('没有可附加的文件夹：请在资源管理器选中目录，或打开工作区文件。');
+			return;
+		}
 		const path = relativePathLabel(accessor.get(IWorkspaceContextService), folder);
-		sendToDsh(`@Folder ${path}/\n`);
+		sendToDsh(accessor, `@Folder ${path}/\n`);
 	}
 });
 
@@ -152,20 +172,25 @@ registerAction2(class extends Action2 {
 	}
 
 	run(accessor: ServicesAccessor): void {
-		const resource = activeResource(accessor.get(IEditorService), accessor.get(ICodeEditorService));
-		const report = readDiagnostics(
-			accessor.get(IWorkspaceContextService),
-			accessor.get(IMarkerService),
-			resource,
-			20,
-		);
-		if (report.items.length === 0) {
-			throw new Error('当前文件没有错误或警告。');
+		try {
+			const resource = activeResource(accessor.get(IEditorService), accessor.get(ICodeEditorService));
+			const report = readDiagnostics(
+				accessor.get(IWorkspaceContextService),
+				accessor.get(IMarkerService),
+				resource,
+				20,
+			);
+			if (report.items.length === 0) {
+				accessor.get(INotificationService).info('当前文件没有错误或警告。');
+				return;
+			}
+			const lines = report.items.map(item =>
+				`- L${item.startLine} [${item.severity === 'error' ? 'error' : 'warning'}] ${item.message}`);
+			const more = report.truncated ? `\n(…${report.count - report.items.length} more)` : '';
+			sendToDsh(accessor, `@Diagnostics ${report.path}\n${lines.join('\n')}${more}\n`);
+		} catch (error) {
+			accessor.get(INotificationService).info(error instanceof Error ? error.message : String(error));
 		}
-		const lines = report.items.map(item =>
-			`- L${item.startLine} [${item.severity === 'error' ? 'error' : 'warning'}] ${item.message}`);
-		const more = report.truncated ? `\n(…${report.count - report.items.length} more)` : '';
-		sendToDsh(`@Diagnostics ${report.path}\n${lines.join('\n')}${more}\n`);
 	}
 });
 
@@ -207,7 +232,8 @@ registerAction2(class extends Action2 {
 			blocks.push(`repo ${provider.label} @ ${branch}\n${changes.join('\n')}`);
 		}
 		if (blocks.length === 0) {
-			throw new Error('工作区没有 SCM 改动可附加。');
+			accessor.get(INotificationService).info('工作区没有 SCM 改动可附加。');
+			return;
 		}
 
 		const patchBlocks: string[] = [];
@@ -243,7 +269,7 @@ registerAction2(class extends Action2 {
 		const patchSection = patchBlocks.length > 0
 			? `\n\n### patches (first ${patchBlocks.length} file(s), truncated)\n${patchBlocks.join('\n\n')}`
 			: '';
-		sendToDsh(`@Diff\n${blocks.join('\n\n')}${patchSection}\n`);
+		sendToDsh(accessor, `@Diff\n${blocks.join('\n\n')}${patchSection}\n`);
 	}
 });
 
@@ -260,15 +286,17 @@ registerAction2(class extends Action2 {
 	run(accessor: ServicesAccessor): void {
 		const instance = accessor.get(ITerminalService).activeInstance;
 		if (instance === undefined) {
-			throw new Error('当前没有活动终端。');
+			accessor.get(INotificationService).info('当前没有活动终端。');
+			return;
 		}
 		const text = recentTerminalOutput(instance, TERMINAL_SCROLLBACK_LINES);
 		if (text === undefined || text.trim().length === 0) {
-			throw new Error('终端没有可附加的输出（可先选中一段，或等有滚动缓冲后再试）。');
+			accessor.get(INotificationService).info('终端没有可附加的输出（可先选中一段，或等有滚动缓冲后再试）。');
+			return;
 		}
 		const source = instance.selection && instance.selection.trim().length > 0 ? 'selection' : `scrollback≤${TERMINAL_SCROLLBACK_LINES}`;
 		const cwd = instance.cwd ? ` cwd=${instance.cwd}` : '';
-		sendToDsh(`@Terminal ${instance.title}${cwd} (${source})\n\n\`\`\`\n${text}\n\`\`\`\n`);
+		sendToDsh(accessor, `@Terminal ${instance.title}${cwd} (${source})\n\n\`\`\`\n${text}\n\`\`\`\n`);
 	}
 });
 

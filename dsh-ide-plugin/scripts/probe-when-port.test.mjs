@@ -45,4 +45,12 @@ import { whenWebServerPort } from '../peer/when-port.mjs'
 	assert.equal(got, 6201)
 }
 
+{
+	let got
+	const server = { getOrigin: () => 'http://127.0.0.1:6300' }
+	const stop = whenWebServerPort(server, (port) => { got = port })
+	assert.equal(got, 6300, 'live origin publishes the port when the own port is absent')
+	stop()
+}
+
 console.log('OK whenWebServerPort live/trap/listening/unwrap')

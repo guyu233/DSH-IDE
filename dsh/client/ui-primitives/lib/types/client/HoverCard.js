@@ -2,10 +2,10 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { createPortal } from 'react-dom';
-import { writeClipboard } from "./clipboard.js";
-import { usePointerGrace } from "./pointer-grace.js";
-import { overlayTopMargin } from "./overlay-top-margin.js";
-import { HoverCardGroupContext } from "./HoverCardGroup.js";
+import { writeClipboard } from './clipboard.js';
+import { usePointerGrace } from './pointer-grace.js';
+import { overlayTopMargin } from './overlay-top-margin.js';
+import { HoverCardGroupContext } from './HoverCardGroup.js';
 import css from './HoverCard.module.css';
 /** Preview opacity transition and retained lifetime during dismissal. */
 const PREVIEW_FADE_MS = 100;

@@ -86,7 +86,9 @@ class DshCapabilitiesContribution extends Disposable implements IWorkbenchContri
 						return;
 					}
 					const message = error instanceof Error ? error.message : String(error);
-					this.logService.trace(`[dsh] capability poll: ${message}`);
+					// Warn (not trace): empty/offline polls are normal, but auth/IPC
+					// failures must stay visible when diagnosing ide.* timeouts.
+					this.logService.warn(`[dsh] capability poll: ${message}`);
 					await sleep(2_000);
 				}
 			}

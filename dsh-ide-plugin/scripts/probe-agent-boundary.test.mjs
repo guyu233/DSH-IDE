@@ -47,16 +47,39 @@ for (const abs of files) {
 const attach = readFileSync(join(agentRoot, 'attach.mjs'), 'utf8')
 assert.match(attach, /registerIdeTools/)
 assert.match(attach, /installIdeAutoContext/)
+assert.match(attach, /inject\(\['tools'\],\s*\(injected\)/, 'inject callback must take injected ctx')
+assert.match(attach, /const tools = injected\.tools/, 'tools must be captured sync inside inject')
+assert.match(attach, /registerIdeTools\(tools,\s*inbox\)/, 'register with captured tools, not ctx.tools after await')
+assert.match(attach, /subscribePresence/, 'ide.* registration must follow inbox IDE presence (lazy)')
+assert.match(attach, /import\('\.\/tools\.js'\)/, 'tools.js must stay dynamically imported')
+assert.match(attach, /reportPluginFault/, 'tools load failure must report PLUGIN FAULT detail')
+assert.match(attach, /scope\.dispose/, 'tools load failure must dispose plugin scope (not Host-fatal throw)')
+assert.doesNotMatch(attach, /\bqueueMicrotask\s*\(/, 'must not call queueMicrotask — crashes Host')
 assert.doesNotMatch(attach, /createInbox/)
 assert.doesNotMatch(attach, /from ['"]\.\/inbox/)
 
+const inboxSrc = readFileSync(join(agentRoot, 'inbox.mjs'), 'utf8')
+assert.match(inboxSrc, /function subscribePresence/)
+assert.match(inboxSrc, /presenceListeners/)
+
 const tools = readFileSync(join(agentRoot, 'tools.js'), 'utf8')
+const toolsCode = tools.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
+assert.match(tools, /export function registerIdeTools\(tools,\s*inbox\)/)
+assert.match(tools, /tools\.register/, 'register via inject-scoped tools service')
+assert.doesNotMatch(toolsCode, /ctx\.tools/, 'must not read ctx.tools (async inject gap)')
 assert.doesNotMatch(tools, /ide\.attach\./)
 assert.doesNotMatch(tools, /name:\s*['"]ide\.format['"]/)
 
 const auto = readFileSync(join(agentRoot, 'auto-context.mjs'), 'utf8')
 assert.match(auto, /inbox\.ask\(\s*['"]ide\.context['"]/)
 assert.match(auto, /ide\.format/)
+assert.match(auto, /subscribePresence/, 'auto-context must wait for IDE inbox presence before ide.context asks')
+assert.match(auto, /ideLive/, 'auto-context must gate refreshes on IDE poller presence')
+assert.match(
+	auto,
+	/subscribePresence\(\(live\)\s*=>\s*\{[\s\S]*?auto-context-boot[\s\S]*?\}\)/,
+	'force boot refresh must live inside the presence listener',
+)
 
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 assert.ok(pkg.files.includes('agent/**'), 'package files must ship agent/**')

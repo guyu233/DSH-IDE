@@ -13,10 +13,10 @@ import { jsx as _jsx } from "react/jsx-runtime";
  */
 import { memo, useMemo, useRef } from 'react';
 import clsx from 'clsx';
-import { copyKatexAsTex } from "./copy-tex.js";
-import { IncrementalMarkdownParser } from "./incremental.js";
-import { parseGfm, parseGfmWithMath } from "./parse.js";
-import { collectReferenceTargets, createReferenceTargets, renderBlocks, renderFootnoteSection, wrapBlockChildren, } from "./render.js";
+import { copyKatexAsTex } from './copy-tex.js';
+import { IncrementalMarkdownParser } from './incremental.js';
+import { parseGfm, parseGfmWithMath } from './parse.js';
+import { collectReferenceTargets, createReferenceTargets, renderBlocks, renderFootnoteSection, wrapBlockChildren, } from './render.js';
 import 'katex/dist/katex.min.css';
 import css from './MarkdownText.module.css';
 /** One settled full render: parse with math, resolve references, append the footnote section. */

@@ -1,12 +1,12 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Portaled child menu presentation; interaction state belongs to useMenuSubmenu. */
 import { useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import clsx from 'clsx';
-import { menuHoverAllowed } from "./useMenuSubmenu.js";
-import { menuIconColumns, MenuRow, renderMenuDecoration } from "./MenuRow.js";
-import { IconChevronLeftOutlineRegular } from "./icons/index.js";
-import { MenuSurface } from "./MenuSurface.js";
+import { menuHoverAllowed } from './useMenuSubmenu.js';
+import { menuIconColumns, MenuRow, renderMenuDecoration } from './MenuRow.js';
+import { IconChevronLeftOutlineRegular } from './icons/index.js';
+import { MenuSurface } from './MenuSurface.js';
 import css from './Menu.module.css';
 /** Name the parent card anchor, and hide the child card until its layout is known. */
 function anchors(submenu, hidden) {

@@ -1,7 +1,7 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 /** Original-image drag gestures owned by a presentation primitive. */
 import { forwardRef } from 'react';
-import { useImageDrag } from "./image-drag.js";
+import { useImageDrag } from './image-drag.js';
 /**
  * Render an image with original-file dragging; using explicit application-owned callbacks.
  * @param props - image attributes, original filename and file preparation callbacks.

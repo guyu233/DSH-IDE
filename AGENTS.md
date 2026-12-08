@@ -10,7 +10,9 @@ This repository is **DSH-IDE**: DSH’s editor product, delivered as the Host pl
 | [`docs/DSH-IDE-架构分层.md`](docs/DSH-IDE-架构分层.md) | Disk rooms (where code must live) |
 | [`docs/DSH-前端-Chat容器-原生Shell分层.md`](docs/DSH-前端-Chat容器-原生Shell分层.md) | CanvasHost / compose-shell runtime |
 | [`docs/DSH-IDE-质量纲领.md`](docs/DSH-IDE-质量纲领.md) | Stability / fluency / perf / frontend bars |
-| [`docs/DSH-IDE-重构基线.md`](docs/DSH-IDE-重构基线.md) | Refactor pin: Desktop Electron / Harness / P0–P1 scope |
+| [`docs/DSH-IDE-重构基线.md`](docs/DSH-IDE-重构基线.md) | Version pin: borrowed Desktop Electron + P0–P1 scope (not an IDE harness) |
+| [`docs/DSH-快捷键恢复与重叠清单.md`](docs/DSH-快捷键恢复与重叠清单.md) | Keyboard ownership (VS Code product layer + Host dispatch pass) |
+| [`docs/DSH-IDE-stock补丁清单.md`](docs/DSH-IDE-stock补丁清单.md) | Rebase HOOK / ROOM / PEEL inventory |
 | [`dsh-ide-plugin/README.md`](dsh-ide-plugin/README.md) / [`LAYERS.md`](dsh-ide-plugin/LAYERS.md) | Host 插件四层：catalog / launch / peer / agent |
 
 Editor-engine coding conventions (tabs, DI, cancellation, disposables, layers) remain in [`.github/copilot-instructions.md`](.github/copilot-instructions.md). Prefer `CancellationToken` / `CancellationTokenSource` internally; adapt `AbortSignal` only at native or third-party boundaries.

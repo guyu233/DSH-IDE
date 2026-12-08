@@ -15,9 +15,17 @@ const pluginRoot = join(scriptsDir, '..')
 const repoRoot = join(pluginRoot, '..')
 
 // --- scrub / VSCODE_DEV (checkout) ---
-const env = ideLaunchEnv(() => ({ PATH: '/usr/bin' }), 1, {})
+const env = ideLaunchEnv(() => ({
+	PATH: '/usr/bin',
+	VSCODE_IPC_HOOK: '\\\\.\\pipe\\parent',
+	VSCODE_ESM_ENTRYPOINT: 'vs/workbench/api/node/extensionHostProcess',
+	CHROME_CRASHPAD_PIPE_NAME: '\\\\.\\pipe\\crashpad',
+}), 1, {})
 assert.equal(env.VSCODE_DEV, '1', 'Launch must stamp VSCODE_DEV=1 for checkout out/')
 assert.equal(env.ELECTRON_RUN_AS_NODE, undefined)
+assert.equal(env.VSCODE_IPC_HOOK, undefined, 'parent VSCODE_IPC_HOOK must not reach IDE')
+assert.equal(env.VSCODE_ESM_ENTRYPOINT, undefined, 'parent VSCODE_ESM_ENTRYPOINT must not reach IDE')
+assert.equal(env.CHROME_CRASHPAD_PIPE_NAME, undefined)
 const packagedEnv = ideLaunchEnv(() => ({ PATH: '/usr/bin' }), 1, {}, { packaged: true })
 assert.equal(packagedEnv.VSCODE_DEV, undefined, 'slim plugin/app must not stamp VSCODE_DEV')
 

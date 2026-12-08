@@ -1,7 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Controlled native checkbox with a caller-owned visible and accessible label. */
 import clsx from 'clsx';
-import { IconCheckOutlineRegular } from "./icons/index.js";
+import { IconCheckOutlineRegular } from './icons/index.js';
 import css from './Checkbox.module.css';
 /**
  * Render a labeled checkbox with native keyboard and form semantics.

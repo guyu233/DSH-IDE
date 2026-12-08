@@ -2,7 +2,7 @@
 
 > 日期：2026-12-05（CST，主题收纳落地）  
 > 产品：DSH-IDE 编辑器壳挂载官方 DSH 前端；质量标准见 `DSH-IDE-质量纲领.md`。  
-> 结论：DSH 官方前端（ModuleLoader / Cordis / slots / React AppFrame）是 **窗口级 IDE 核心基础设施**（`IDshSurfaceService`），与 `IViewsService` / layout 同级；**不是** Chat 容器私货。Chat 会话面板、侧栏面板、设置标签页都只是薄宿主。
+> 结论：DSH 官方前端（ModuleLoader / Cordis / slots / React AppFrame）是 **窗口级 IDE 核心基础设施**（`IDshSurfaceService`），与 `IViewsService` / layout 同级；**不是** Chat 容器私货。AuxBar 会话是单个 `DshChatViewPane`（内嵌主栏+侧栏画布）；设置/官方 rightbar 标签页仍是薄宿主。
 
 ---
 
@@ -25,8 +25,8 @@
 
 | 宿主 | API | 产品 |
 |---|---|---|
-| CanvasHost | `getMainCanvas` / `mountMainCanvas` / `parkMainCanvas` | `DshChatViewPane`（会话主栏，AuxBar） |
-| CanvasHost | `getSidebarCanvas` / `mountSidebarCanvas` / `parkSidebarCanvas` | `DshSidebarViewPane`（会话侧栏，AuxBar 并排） |
+| CanvasHost | `getMainCanvas` / `mountMainCanvas` / `parkMainCanvas` | `DshChatViewPane` 内主栏列（AuxBar 单 ViewPane） |
+| CanvasHost | `getSidebarCanvas` / `mountSidebarCanvas` / `parkSidebarCanvas` | `DshChatViewPane` 内侧栏列 + 内嵌 sash（非第二 ViewPane） |
 | CanvasHost | `getRightbarCanvas` / `mountRightbarCanvas` / `parkRightbarCanvas` | `DshSidebarEditor`（官方右侧栏标签页） |
 | PortalHost | `findDocumentPortal` / `adoptPortal` | `DshSettingsEditor`（设置标签页） |
 
@@ -100,17 +100,17 @@ AuxBar CanvasHosts:
 - **frame**：compose 停泊宿主，100% 宽高，official shell CSS 与 `#root` 落位。
 - **root**：官方 `AppWebEntry` 挂载点；ComposeShell 在此 mount，再 portal 进 ViewPane 画布。
 
-窄画布时 Conversation 在 `__DSH_IDE_CANVAS__` 下走 `variant=embedded`（`.embeddedBody` 宽度轴），避免独立页 680px 最小内容列在 AuxBar 溢出。画布几何在 `dshCanvasHost.css`；侧栏拉伸在 Host `[data-dsh-canvas=sidebar]` 规则。DSH 会话/侧栏 ViewPane 同时设置 `minimumBodySize`，旧布局或窗口缩放不会把聊天压到 170px。
+窄画布时 Conversation 在 `__DSH_IDE_CANVAS__` 下走 `variant=embedded`（`.embeddedBody` 宽度轴），避免独立页 680px 最小内容列在 AuxBar 溢出。画布几何在 `dshCanvasHost.css`；侧栏拉伸在 Host `[data-dsh-canvas=sidebar]` 规则。`DshChatViewPane.minimumBodySize` 对齐会话下限（360），旧布局或窗口缩放不会把聊天压到 170px。
 
-会话侧栏（`sidebar`）挂在 AuxBar 与会话主栏并排：`DshViewLayoutContribution` 按宽度策略显隐。会话头部 `[data-sidebar-right-expand]` 由 compose-shell 拦截为 `dsh-ide:toggle-sidebar-panel`，开关会话侧栏 ViewPane；侧栏内 `[data-sidebar-toggle]` 在 IDE 画布上隐藏（入口只留头部按钮）。官方右侧栏（`rightbar`）仍可由命令打开为编辑器标签（`DshSidebarEditor`）。
+会话侧栏（`sidebar`）与主栏同属 **一个** `DshChatViewPane`（stock 同构：pane 内分栏 + sash）。宽 ≥660 并排；更窄则隐藏侧栏列（Host 侧栏不做 stock stacked）。pane 内 sash 拖到 snap（100）以下同样隐藏。`DshViewLayoutContribution` 只负责启动打开、Welcome 清理、以及必要时一次性加宽 AuxBar。会话头部 `[data-sidebar-right-expand]` 由 compose-shell 拦截为 `dsh-ide:toggle-sidebar-panel` → `pane.toggleSessionsSidebar()`；侧栏内 `[data-sidebar-toggle]` 在 IDE 画布上隐藏。官方右侧栏（`rightbar`）仍可由命令打开为编辑器标签（`DshSidebarEditor`）。
 
-性能：拖拽 sash 时 ComposeShell 不逐帧发布画布宽度，静默 80ms 后只发布一次；画布本身固定为已发布宽度，DSH 转录在拖动过程中不重排。AuxBar 工具栏 `ActionBar.getWidth` 做 100ms 宽度缓存，避免每个 action 的 `clientWidth` 在拖动帧里反复强制全文档 layout；sash `.active` 期间 DSH canvas 关闭 pointer-events，避免每次 mousemove 对转录 DOM 做完整 hit-test/style 重算。恢复的 stock Welcome 标签由布局贡献在首次打开 DSH 会话时关闭（产品启动面是 DSH）。
+性能：拖拽 sash 时 ComposeShell 不逐帧发布画布宽度，静默 80ms 后只发布一次；画布本身固定为已发布宽度，DSH 转录在拖动过程中不重排。AuxBar 工具栏 `ActionBar.getWidth` 做 100ms 宽度缓存，避免每个 action 的 `clientWidth` 在拖动帧里反复强制全文档 layout；pane 内 sash 拖动期间 `.dsh-sash-dragging` 关闭 canvas pointer-events，避免每次 mousemove 对转录 DOM 做完整 hit-test/style 重算。恢复的 stock Welcome 标签由布局贡献在首次打开 DSH 会话时关闭（产品启动面是 DSH）。
 
 `dsh/client/ui-chat` 的 process group 在折叠后只保留 group shell，成员子树最多延迟 220ms 卸载；历史会话因此不再为几千个不可见过程行支付每帧 style/hit-test 成本（实测 DOM 6.7k→4.6k，20 步 sash trace 的 `RunTask` 3.9s→0.6s；50 步 CPU 探针约 1.2s）。DSH Settings 编辑器在窄 editor group 内以 720px 最小阅读宽度横向滚动，避免设置控件被裁切。
 
 可复核探针：`node scripts/dsh-perf-resize.mjs --port 9229 --sash-x <x>`（IDE 需以 `--remote-debugging-port` 启动）；输出各函数自耗时与 `.build/dsh-perf-resize.cpuprofile`。
 
-自适应探针：`node scripts/dsh-adaptive-audit.mjs --port 9229` 在 720/900/1100/1400px 下逐个切换 Chat / Trajectory / Context，检查文档与画布是否横向溢出、是否存在没有任何裁剪祖先的越界节点；结果 12/12 clean 才算通过。探针等待画布几何稳定（sash 动画结束）再测量，避免把过渡帧误判为缺陷。
+自适应探针：`node scripts/dsh-adaptive-audit.mjs --port 9229` 在多个窗口宽度下逐个切换 Chat / Trajectory / Context，检查文档与画布是否横向溢出、是否存在没有任何裁剪祖先的越界节点；全部 surface/width 对 clean 才算通过。探针用 `Browser.setWindowBounds` 真改 Electron 窗口（禁止 `Emulation.setDeviceMetricsOverride`，否则只改 viewport、工作台 chrome 仍按 OS 窗口布局，会误报），并等待画布几何稳定（sash 动画结束）再测量。
 
 Settings 探针：`node scripts/dsh-settings-audit.mjs --port 9229`（先 Ctrl/Cmd+Shift+J 打开 DSH Settings）在 600/900/1400px 下切换 Account / General / Models / Agent presets / Skills / Remote connection / Archived sessions / Browser；每个分节要求 host 可横向滚动到 720px 内容且 document 不溢出。`Plugins` 是官方独立页面（选中会关闭 Settings 并打开发布页），不属于 settings section。
 
@@ -176,42 +176,19 @@ IDE 侧后续要接自己的状态条、命令、设置入口时，优先按 `[d
 
 ---
 
-## 六、真机验证
-
-| 项 | 结果 |
-|---|---|
-| `dshDesktopBoot` | `object`，说明走的是官方 shell 的 desktop 分支，不是纯 web 分支 |
-| `__DSH_TRANSPORT__.loadBundle` | `function` |
-| `__DSH_TRANSPORT__.resolveAsset` | `function` |
-| `globalThis.fetch` | 已被 IDE bridge 替换 |
-| Chat 容器 DOM | `.dsh-shell-surface` → `.dsh-shell-frame` → `#root` 三层都在；会话画布实测 409 × 699（AuxBar 最小 420 策略） |
-| DSH block | `data-dsh-blocks=47`；`data-dsh-block-names` 含 `main.conversation`、`conversation.composer`、`sidebar`、`rightbar` |
-| 骨架屏 | 启动后已 `is-revealed` 并移除；最终界面是官方 DSH UI |
-| 渲染方式 | 无 iframe；`#root` 直接在工作台文档里；无 Host HTML 重放 |
-| 输入框 | `[data-slot="conversation.composer"]` 存在，内部 `div[contenteditable=true]` 尺寸正常 |
-| 快捷键 | Host 核心 + dispatch 围栏 + Cursor 产品层（见 `DSH-快捷键恢复与重叠清单.md`） |
-
----
-
-## 七、边界与未收口
+## 六、边界与未收口
 
 1. **只改 DSH-IDE**。独立 DSH webapp / 桌面端未改；它们仍走自己的 `apps/web/src/main.ts`。
 2. **官方 shell 资产来自 Host**，不在 DSH-IDE 里复制 React/Cordis 依赖；这样版本和 Host 完全一致。
 3. **快捷键混合模型**：保留核心 `@deepseek-ai/dsh-client-shortcuts`（inject + `invoke`），`dispatch` 围栏永久 pass；boot 只删 `ui-shortcuts`。权威说明见 `DSH-快捷键恢复与重叠清单.md`。
-4. **第三方端点已收口到单 origin**：`fetch` 与 `XMLHttpRequest` 都经过 `rewriteDshFetchTarget` 的 loopback 改写；路由表实测 `/api/michengai/dsh-archive-manager/sidebar-entry` 返回 200，`/dsh-builtin-browser/bridge-status` 返回 200，`reference/deliveries` 在缺参数时返回 400（不再是 `net::ERR_FAILED`）。插件 UI 级逐页回归仍待补。
+4. **第三方端点已收口到单 origin**：`fetch` 与 `XMLHttpRequest` 都经过 `rewriteDshFetchTarget` 的 loopback 改写；插件 UI 级逐页回归仍待补。
 5. **`__dshSidebarModuleSystem__` 的 graphRows 仍可能保留 removed leaf 的一行**；boot 表已剔除，loader 层会丢弃 registration，UI 不激活。属于 DSH 页内第二份图的控制台噪音。
 6. **主题与 shell CSS 单轨**：IDE 下 `ThemePresenter` 只写 `__DSH_IDE_THEME__` 根（永不 `document.body`）；`styleUrl` 与 ModuleLoader stylesheet 经 `rewriteDshShellGlobalSelectors` 安装到 DSH 宿主。Desktop 无桥时仍写 body。Settings 经 `__DSH_IDE_SETTINGS_HOST__` 直挂 editor tab（不再 body 隐藏片）。
 
 ---
 
-## 八、下一步块
+## 七、开放项
 
-1. ~~**壳阶段可观测**~~：`data-dsh-shell-stage` 写在 native shell host（`surface → … → blocks|failed`）；IDE 状态栏只画连接相位（`dshStatusBar`），Host ConnectionIndicator 起来后让位。
-2. ~~**主题单轨**~~：ThemePresenter → 主题根；shell/module CSS 安装改写。
-3. ~~**host-asar 毕业**~~：policy/assets 死文件已删；资产仅 in-tree。
-4. **窄容器布局**：外置侧栏策略继续参数化，不动 AppFrame 内部。
-5. **非核心插件路由 / 页级回归**：按 404 清单与质量纲领 CDP 审计补齐。
-6. **收口 `__dshSidebarModuleSystem__`**：裁掉 UI leaf 噪音。
-7. ~~**Settings 直挂 editor host**~~：`__DSH_IDE_SETTINGS_HOST__` + embedded 面板；body 隐藏片与 `!important` adopt 战争已撤。
-8. ~~**Connection 全局发布**~~：`__DSH_CONNECTION__` 由 Host connection install 写出。
-9. ~~**GeneralSection divider wrap**~~：源码 CSS 变量；boot wrap 已删。
+1. **窄容器布局**：外置侧栏策略继续参数化，不动 AppFrame 内部。
+2. **非核心插件路由 / 页级回归**：按 404 清单与质量纲领 CDP 审计补齐。
+3. **收口 `__dshSidebarModuleSystem__`**：裁掉 UI leaf 噪音。

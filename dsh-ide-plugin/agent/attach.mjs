@@ -4,19 +4,109 @@
  * Inbox ownership: assembly (`index.js`) creates the inbox; Peer transports
  * take/complete; this layer only asks. Does not spawn windows, hold credentials,
  * or call Launch (L4 ↛ L2).
+ *
+ * `tools.js` is loaded lazily, and `ide.*` is registered only while an IDE is
+ * long-polling the inbox — keeps unused tool schemas out of the model context.
+ *
+ * Cordis: capture `tools` **synchronously** inside `inject(['tools'])` before any
+ * `await` / `.then`. Reading `ctx.tools` after an async gap throws
+ * `cannot get property "tools" without inject`.
+ *
+ * Host isolation: load failure → detailed PLUGIN FAULT + dispose this plugin
+ * scope only. Never rethrow on a microtask / unhandled rejection (that kills DSH).
  */
 import { installIdeAutoContext } from './auto-context.mjs'
-import { registerIdeTools } from './tools.js'
+import { reportPluginFault } from '../shared/host-safe.mjs'
 import { trace } from '../shared/trace.mjs'
 
 /**
  * @param {import('@deepseek-ai/cordis').Context} ctx
- * @param {{ ask: Function, take: Function, complete: Function, dispose: Function }} inbox
+ * @param {{
+ *   ask: Function,
+ *   take: Function,
+ *   complete: Function,
+ *   dispose: Function,
+ *   subscribePresence?: (listener: (live: boolean) => void) => () => void,
+ * }} inbox
  */
 export function attachAgent(ctx, inbox) {
-	ctx.inject(['tools'], () => {
-		ctx.effect(() => registerIdeTools(ctx, inbox), 'dsh-ide: ide tools')
-		trace('ide.* tools registered')
+	ctx.inject(['tools'], (injected) => {
+		const tools = injected.tools
+		if (!tools || typeof tools.register !== 'function') {
+			const error = new Error('dsh-ide: tools service missing after inject')
+			reportPluginFault('L4/tools-inject', error)
+			try {
+				injected.scope.dispose()
+			} catch (disposeError) {
+				reportPluginFault('L4/tools-inject-dispose', disposeError)
+			}
+			return
+		}
+
+		injected.effect(() => {
+			let disposed = false
+			let wantLive = false
+			/** @type {(() => void) | undefined} */
+			let unregister
+			/** @type {Promise<void> | undefined} */
+			let loading
+
+			const dropTools = (reason) => {
+				if (!unregister) return
+				try {
+					unregister()
+				} catch (error) {
+					reportPluginFault('L4/ide-tools-unregister', error)
+				}
+				unregister = undefined
+				trace(`ide.* tools unregistered (${reason})`)
+			}
+
+			const ensureTools = () => {
+				if (disposed || !wantLive || unregister || loading) return
+				loading = import('./tools.js')
+					.then(({ registerIdeTools }) => {
+						loading = undefined
+						if (disposed || !wantLive || unregister) return
+						unregister = registerIdeTools(tools, inbox)
+						trace('ide.* tools registered (IDE polling)')
+					})
+					.catch((error) => {
+						loading = undefined
+						if (disposed) return
+						reportPluginFault('L4/ide-tools-load', error, {
+							detail: 'ide.* tools failed — disposing plugin scope only (Host must keep running)',
+						})
+						try {
+							injected.scope.dispose()
+						} catch (disposeError) {
+							reportPluginFault('L4/ide-tools-dispose', disposeError)
+						}
+					})
+			}
+
+			const onPresence = (live) => {
+				if (disposed) return
+				wantLive = live === true
+				if (wantLive) ensureTools()
+				else dropTools('no IDE poller')
+			}
+
+			const stopPresence = typeof inbox.subscribePresence === 'function'
+				? inbox.subscribePresence(onPresence)
+				: (wantLive = true, ensureTools(), () => {})
+
+			return () => {
+				disposed = true
+				wantLive = false
+				try {
+					stopPresence?.()
+				} catch (error) {
+					reportPluginFault('L4/ide-tools-presence', error)
+				}
+				dropTools('dispose')
+			}
+		}, 'dsh-ide: ide tools')
 	})
 
 	ctx.effect(

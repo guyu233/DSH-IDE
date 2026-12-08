@@ -1,7 +1,8 @@
 {
   "meta": {
     "title": "DSH IDE",
-    "description": "在会话、会话标题和 Workspace 菜单加入「编辑器」，按所选目录打开本插件的 Code-OSS IDE。"
+    "description": "在会话、会话标题和 Workspace 菜单中加入「编辑器」，按所选目录打开 DSH-IDE，并挂载 EditorPeer 会话，使 ide.* 工具可读取诊断、打开文件、显示 Diff 和未保存缓冲区。需要已编译的 DSH-IDE；仅当产物不在默认 checkout 时才配置 appDir。",
+    "detail": "docs/DETAIL.zh.md"
   },
   "menu": "编辑器",
   "opening": "正在打开编辑器…",
@@ -13,9 +14,5 @@
   "failureForbidden": "访问被拒绝，请重新连接 DeepSeek Harness 后重试。",
   "failureInvalidRequest": "编辑器无法打开该目录。",
   "failureLaunch": "编辑器窗口启动失败。",
-  "retry": "重试",
-  "toolsToggle": "工作区工具",
-  "toolsToggleHide": "隐藏工作区工具",
-  "toolsMore": "更多工具",
-  "toolsEmpty": "暂无可用工具"
+  "retry": "重试"
 }

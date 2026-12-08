@@ -1,7 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import clsx from 'clsx';
-import { CodeFileIcon } from "./CodeFileIcon.js";
-import { classifyCodeFileType, isCodeFileType, } from "./code-file-types.js";
+import { CodeFileIcon } from './CodeFileIcon.js';
+import { classifyCodeFileType, isCodeFileType, } from './code-file-types.js';
 import css from './FileTypeIcon.module.css';
 // Maps, not objects: a basename or extension equal to an `Object.prototype` key
 // (`constructor`, `__proto__`) must miss instead of resolving the inherited member.

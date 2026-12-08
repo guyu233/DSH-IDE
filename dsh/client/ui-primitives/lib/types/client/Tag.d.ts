@@ -28,5 +28,5 @@ export declare function Tag({ tone, className, children }: {
     tone?: TagTone;
     className?: string | undefined;
     children?: ReactNode;
-}): import("react").JSX.Element;
+}): any;
 //# sourceMappingURL=Tag.d.ts.map

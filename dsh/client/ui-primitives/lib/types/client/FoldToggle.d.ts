@@ -15,6 +15,6 @@ interface FoldToggleProps {
  * @param props - Fold state, localized labels, and toggle callback.
  * @returns The accessible expand or collapse button.
  */
-export declare function FoldToggle({ className, expanded, hidden, labels, onToggle, }: FoldToggleProps): import("react").JSX.Element;
+export declare function FoldToggle({ className, expanded, hidden, labels, onToggle, }: FoldToggleProps): any;
 export {};
 //# sourceMappingURL=FoldToggle.d.ts.map

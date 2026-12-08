@@ -7,8 +7,8 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
  * single point where a draft becomes a document mutation.
  */
 import { useState } from 'react';
-import { IconInfoOutlineRegular } from "../icons/index.js";
-import { Tag } from "../Tag.js";
+import { IconInfoOutlineRegular } from '../icons/index.js';
+import { Tag } from '../Tag.js';
 import css from './fields.module.css';
 /**
  * A staged value field. `numeric` only hints the keypad: which drafts a field

@@ -38,7 +38,7 @@ const COMMONLY_USED_SETTINGS: readonly string[] = [
 	'editor.wordWrap',
 	'chat.agent.maxRequests',
 	'files.exclude',
-	'workbench.colorTheme',
+	// Color theme is owned by DSH Appearance (light/dark/system) — not stock settings.
 	'editor.tabSize',
 	'editor.mouseWheelZoom',
 	'editor.formatOnPaste'
@@ -131,7 +131,8 @@ export const tocData: ITOCEntry<string> = {
 				{
 					id: 'workbench/appearance',
 					label: localize('appearance', "Appearance"),
-					settings: ['workbench.activityBar.*', 'workbench.*color*', 'workbench.fontAliasing', 'workbench.iconTheme', 'workbench.sidebar.location', 'workbench.*.visible', 'workbench.tips.enabled', 'workbench.tree.*', 'workbench.view.*']
+					// DSH-IDE: omit workbench.*color* / colorTheme — DSH Appearance owns chrome colors.
+					settings: ['workbench.activityBar.*', 'workbench.fontAliasing', 'workbench.iconTheme', 'workbench.productIconTheme', 'workbench.sidebar.location', 'workbench.*.visible', 'workbench.tips.enabled', 'workbench.tree.*', 'workbench.view.*']
 				},
 				{
 					id: 'workbench/breadcrumbs',

@@ -5,6 +5,7 @@
  * host-exit cleanup with Launch. Does not spawn Electron or register model tools.
  */
 import { createBridge } from './bridge.js'
+import { installEditorAccessPolicy } from './editor-access.mjs'
 import {
 	clearCredential,
 	clearEndpoint,
@@ -14,6 +15,7 @@ import {
 import { SESSION_PATHS } from './paths.mjs'
 import { createSession } from './session.mjs'
 import { whenWebServerPort } from './when-port.mjs'
+import { hostSafeCallback, reportPluginFault } from '../shared/host-safe.mjs'
 import { trace } from '../shared/trace.mjs'
 
 /**
@@ -32,6 +34,7 @@ import { trace } from '../shared/trace.mjs'
  * @param {{ ask: Function, take: Function, complete: Function, dispose: Function }} inbox
  */
 export function attachPeer(ctx, launch, inbox) {
+	installEditorAccessPolicy(ctx, trace)
 	const bridge = createBridge(trace)
 	let lastPublishedPort = undefined
 
@@ -49,6 +52,7 @@ export function attachPeer(ctx, launch, inbox) {
 			port,
 			host: '127.0.0.1',
 			peerId,
+			instanceId: bridge.instanceId,
 			authScheme: 'DshEditor',
 			renderPath: SESSION_PATHS.render,
 			apiBase: '/api',
@@ -62,22 +66,43 @@ export function attachPeer(ctx, launch, inbox) {
 		writeCredential({
 			credential,
 			peerId,
+			instanceId: bridge.instanceId,
 			updatedAt: new Date().toISOString(),
 		})
 		lastPublishedPort = port
 		return true
 	}
 
+	/** Event/async safe: never let discovery errors escape to Host. */
+	function tryPublishDiscovery(port) {
+		try {
+			return publishDiscovery(port)
+		} catch (error) {
+			reportPluginFault('L3/publishDiscovery', error, { detail: `port=${port}` })
+			return false
+		}
+	}
+
 	function clearDiscovery() {
-		clearEndpoint(lastPublishedPort)
-		clearCredential()
+		try {
+			clearEndpoint(lastPublishedPort, bridge.instanceId)
+			clearCredential(bridge.instanceId)
+		} catch (error) {
+			reportPluginFault('L3/clearDiscovery', error)
+		}
 		lastPublishedPort = undefined
 	}
 
 	function shutdown(reason) {
-		launch.teardown(reason)
+		try {
+			launch.teardown(reason)
+		} catch (error) {
+			reportPluginFault('L3/teardown', error, { detail: reason })
+		}
 		clearDiscovery()
-		void bridge.dispose()
+		void Promise.resolve(bridge.dispose()).catch((error) => {
+			reportPluginFault('L3/bridge-dispose', error)
+		})
 	}
 
 	ctx.effect(() => launch.installHostExitHooks(() => shutdown('host-exit')), 'dsh-ide: peer host exit')
@@ -87,10 +112,17 @@ export function attachPeer(ctx, launch, inbox) {
 		const connection = inner.connection
 		const webServer = inner.webServer
 		if (!connection || !webServer) {
+			// Sync throw inside inject → Cordis fails this plugin enable only.
 			throw new Error('dsh-ide peer: webServer/connection missing after inject')
 		}
 
-		const mounted = bridge.ensureMounted(connection)
+		let mounted
+		try {
+			mounted = bridge.ensureMounted(connection)
+		} catch (error) {
+			reportPluginFault('L3/editor-peer-mount', error)
+			throw new Error(`dsh-ide peer: EditorPeer mount failed (${error?.message ?? error})`, { cause: error })
+		}
 		if (!mounted) {
 			throw new Error('dsh-ide peer: EditorPeer mount failed')
 		}
@@ -105,7 +137,7 @@ export function attachPeer(ctx, launch, inbox) {
 					editorCredential: bridge.credential,
 				})
 				if (outcome.ok && lastPublishedPort !== undefined) {
-					publishDiscovery(lastPublishedPort)
+					tryPublishDiscovery(lastPublishedPort)
 				}
 				return outcome
 			},
@@ -120,15 +152,30 @@ export function attachPeer(ctx, launch, inbox) {
 			session.register()
 
 			let published = false
-			const stopWatch = whenWebServerPort(webServer, (port) => {
-				published = publishDiscovery(port)
-				trace(`discovery published port=${port} peerId=${bridge.peerId}`)
-				launch.onPeerReady()
-			})
+			// whenWebServerPort may fire from queueMicrotask / listening — must not throw.
+			const stopWatch = whenWebServerPort(webServer, hostSafeCallback('L3/discovery-port', (port) => {
+				published = tryPublishDiscovery(port)
+				if (published) {
+					trace(`discovery published port=${port} peerId=${bridge.peerId}`)
+					try {
+						launch.onPeerReady()
+					} catch (error) {
+						reportPluginFault('L3/onPeerReady', error)
+					}
+				}
+			}))
 
 			return () => {
-				stopWatch()
-				session.dispose()
+				try {
+					stopWatch()
+				} catch (error) {
+					reportPluginFault('L3/stopWatch', error)
+				}
+				try {
+					session.dispose()
+				} catch (error) {
+					reportPluginFault('L3/session-dispose', error)
+				}
 				shutdown(published ? 'plugin-unload' : 'plugin-unload-unpublished')
 			}
 		})

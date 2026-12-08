@@ -6,8 +6,8 @@
  */
 /** Modality values published on the document element. */
 export declare const INPUT_MODALITY: {
-    readonly pointer: "pointer";
-    readonly keyboard: "keyboard";
+    readonly pointer: 'pointer';
+    readonly keyboard: 'keyboard';
 };
 /** Attribute carrying whether focus navigation last owned focus. */
 export declare const INPUT_MODALITY_ATTRIBUTE = "data-input-modality";

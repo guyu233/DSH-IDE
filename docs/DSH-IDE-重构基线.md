@@ -49,17 +49,13 @@
 
 冲突原则：**产品行为优先于上游默认**（质量纲领）。
 
-## 5. 能力缺口（相对 Cursor / 契约，供 R3–R4）
+## 5. 开放缺口（相对 Cursor / 契约）
 
 | 优先级 | 缺口 | 主落点 |
 |---|---|---|
-| P0 | ~~`@Folder` 命令缺失~~ → `dsh.sendFolder`（2026-12-06） | `contrib/dsh` commands + compose |
-| P0 | ~~`@Diff` / `@Terminal` 偏薄~~ → scrollback + 截断 patch（2026-12-06） | capabilities + commands |
-| P0 | ~~Diff Accept/Reject~~ → F1 `dsh.acceptProposedDiff` / `reject` / `list`（内存提案；重启不落盘） | `contrib/dsh` commands + `dshDiffProposals` |
+| P0 | 契约 §1.1 四层待真机演示（代码已落地） | 见控制面契约 |
 | P0 | 未审 diff 重启不写盘 | 提案仅内存；重启即丢（符合不写盘） |
-| P1 | ~~`.dshignore`~~ → IDE 能力层已读（见 `.dshignore.example`）；DSH `grep` 仍尊 gitignore | IDE `dshIgnore.ts` |
-| P1 | ~~大诊断 spill~~ → `auto-context` 走 `ctx.spillStore`（有则 spill） | plugin `agent/auto-context.mjs` |
-| P1 | ~~写后 format~~ → inbox `ide.format`（非模型工具） | handlers + `agent/auto-context` |
+| P1 | CDP audit / perf 回归 | `dsh:audit-*` / `dsh:perf-resize` |
 | 不做 | shadow / 语义索引 | — |
 
 ## 6. 单链路（不可拆）

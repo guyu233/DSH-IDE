@@ -1,9 +1,9 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { classifyFileType, fileExtension } from "./FileTypeIcon.js";
-import { isCodeFileType, isLinkCodeExtension } from "./code-file-types.js";
-import { siteGlyph } from "./SiteGlyph.js";
-import { ICON_MEDIUM_STROKE, ICON_REGULAR_STROKE } from "./icons/index.js";
-import { CodeBracketsArtwork, FolderCloseArtwork, GlobeOutlineArtwork } from "./icons/shared-artwork.js";
+import { classifyFileType, fileExtension } from './FileTypeIcon.js';
+import { isCodeFileType, isLinkCodeExtension } from './code-file-types.js';
+import { siteGlyph } from './SiteGlyph.js';
+import { ICON_MEDIUM_STROKE, ICON_REGULAR_STROKE } from './icons/index.js';
+import { CodeBracketsArtwork, FolderCloseArtwork, GlobeOutlineArtwork } from './icons/shared-artwork.js';
 /**
  * Derive a file path's link-icon category from its extension. Unknown and
  * missing extensions fall to `other` (the plain-paper glyph).

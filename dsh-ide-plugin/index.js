@@ -10,43 +10,80 @@
  *
  * Ownership: inbox is created here and given to Peer + Agent (never hung on Launch).
  * Install prepare runs on apply (plugin enable) — not on menu click.
+ *
+ * Host isolation: plugin faults must never become Desktop Host uncaughtExceptions.
+ * Sync throw from `apply` = Cordis enable failure (plugin-only). Async paths report
+ * PLUGIN FAULT via shared/host-safe.mjs and keep DSH running.
  */
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { attachAgent } from './agent/attach.mjs'
 import { createInbox } from './agent/inbox.mjs'
 import { createLaunchController } from './launch/controller.mjs'
+import { ensureHostPeers } from './launch/host-peers.mjs'
 import { attachPeer } from './peer/attach.mjs'
+import { formatPluginError, reportPluginFault } from './shared/host-safe.mjs'
 import { trace } from './shared/trace.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 
 export const name = 'dsh-ide'
 export const inject = ['webServer', 'connection', 'connection.authentication']
+export { Config } from './config.mjs'
 
 export function apply(ctx, config = {}) {
+	const settings = config ?? {}
 	const launch = createLaunchController({
 		pluginRoot: here,
-		appDir: config.appDir,
-		autoLaunch: config.autoLaunch === true,
+		appDir: settings.appDir,
+		autoLaunch: settings.autoLaunch === true,
 	})
 	trace(`apply start appDir=${launch.appDir ?? '(pending install)'} autoLaunch=${launch.autoLaunch}`)
 
+	// Wire Host peerDependencies into plugin node_modules before any bare import
+	// of `@deepseek-ai/dsh-tools` (tools.js is loaded lazily from attachAgent).
+	// Fail closed: missing peers ⇒ plugin must not load a half-working Agent surface.
+	const peers = ensureHostPeers({ pluginRoot: here })
+	if (!peers.ok) {
+		const error = new Error(`dsh-ide: host peers required before apply (${peers.error})`)
+		reportPluginFault('apply/host-peers', error)
+		// Sync throw → Cordis disables this plugin only; Host keeps running.
+		throw error
+	}
+	trace(`host peers ready: ${peers.linked.map((row) => `${row.name}:${row.action}`).join(',')}`)
+
 	const inbox = createInbox()
-	ctx.effect(() => () => inbox.dispose(), 'dsh-ide: inbox')
+	ctx.effect(() => () => {
+		try {
+			inbox.dispose()
+		} catch (error) {
+			reportPluginFault('apply/inbox-dispose', error)
+		}
+	}, 'dsh-ide: inbox')
 
 	ctx.effect(() => {
+		let disposed = false
 		void launch.install('apply').then((outcome) => {
+			if (disposed) return
 			if (outcome.ok) {
 				trace(`install ready appDir=${outcome.stamp?.appDir}`)
 			} else {
-				trace(`install failed: ${outcome.error}`)
+				reportPluginFault('apply/install-prepare', new Error(String(outcome.error ?? 'install failed')))
 			}
+		}).catch((error) => {
+			if (!disposed) reportPluginFault('apply/install-prepare', error)
 		})
-		return undefined
+		return () => {
+			disposed = true
+		}
 	}, 'dsh-ide: install-prepare')
 
-	attachPeer(ctx, launch, inbox)
-	attachAgent(ctx, inbox)
+	try {
+		attachPeer(ctx, launch, inbox)
+		attachAgent(ctx, inbox)
+	} catch (error) {
+		reportPluginFault('apply/attach', error)
+		throw new Error(`dsh-ide: apply failed — ${formatPluginError(error).split('\n')[0]}`, { cause: error })
+	}
 	// autoLaunch fires from Peer onPeerReady only when ready-stamp is valid.
 }

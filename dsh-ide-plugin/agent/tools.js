@@ -9,6 +9,9 @@
  * SSH plugin, FS tools may target a remote host while `ide.*` must still hit
  * the IDE window.
  *
+ * Callers must pass the Cordis tools service captured **synchronously** inside
+ * `ctx.inject(['tools'], …)` — never read the inject accessor after an async gap.
+ *
  * @see docs/DSH-IDE-控制面契约.md §1.1
  * @see https://deepseek-harness.github.io/deepseek-harness/en/develop/basic/tool
  */
@@ -22,15 +25,18 @@ function jsonOutput() {
 }
 
 /**
- * @param {import('@deepseek-ai/cordis').Context} ctx
+ * @param {{ register: (tool: unknown) => () => void }} tools Cordis tools service (inject-scoped)
  * @param {{ ask: (capability: string, args?: unknown, exec?: { signal?: AbortSignal }) => Promise<unknown> }} inbox
  * @returns {() => void}
  */
-export function registerIdeTools(ctx, inbox) {
+export function registerIdeTools(tools, inbox) {
+	if (!tools || typeof tools.register !== 'function') {
+		throw new Error('dsh-ide: registerIdeTools requires inject-scoped tools.register')
+	}
 	const disposers = []
 	const ask = (capability, args, exec) => inbox.ask(capability, args ?? {}, { signal: exec?.signal })
 
-	disposers.push(ctx.tools.register(defineTool({
+	disposers.push(tools.register(defineTool({
 		name: 'ide.diagnostics',
 		description: 'Read errors and warnings from DSH-IDE Problems (language services). Defaults to the active file; pass path, or scope="workspace" for the whole workspace.',
 		parameters: {
@@ -45,7 +51,7 @@ export function registerIdeTools(ctx, inbox) {
 		},
 	})))
 
-	disposers.push(ctx.tools.register(defineTool({
+	disposers.push(tools.register(defineTool({
 		name: 'ide.openFile',
 		description: 'Open a file in DSH-IDE and optionally reveal a line and column so the user can see what you mean.',
 		parameters: {
@@ -61,7 +67,7 @@ export function registerIdeTools(ctx, inbox) {
 		},
 	})))
 
-	disposers.push(ctx.tools.register(defineTool({
+	disposers.push(tools.register(defineTool({
 		name: 'ide.showDiff',
 		description: 'Show a side-by-side diff in DSH-IDE for the user to accept or reject. Pass modified contents; omit original to use the on-disk file as the left side.',
 		parameters: {
@@ -78,7 +84,7 @@ export function registerIdeTools(ctx, inbox) {
 		},
 	})))
 
-	disposers.push(ctx.tools.register(defineTool({
+	disposers.push(tools.register(defineTool({
 		name: 'ide.buffers',
 		description: 'Read unsaved (dirty) editor buffers from DSH-IDE. Disk read tools cannot see these contents. Omit path to list all dirty buffers with truncated previews; pass path for full buffer text.',
 		parameters: {

@@ -44,5 +44,5 @@ export interface ReadBlockLabels extends CodeToolbarLabels {
  * @param props - see {@link ReadBlockProps}.
  * @returns the read block element.
  */
-export declare function ReadBlock({ label, labels, lines, totalLines, lang, maxLines, className, }: ReadBlockProps): import("react").JSX.Element;
+export declare function ReadBlock({ label, labels, lines, totalLines, lang, maxLines, className, }: ReadBlockProps): any;
 //# sourceMappingURL=ReadBlock.d.ts.map

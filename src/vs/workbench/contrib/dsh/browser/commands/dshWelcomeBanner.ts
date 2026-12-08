@@ -10,6 +10,12 @@ import { IDshMainService } from '../../../../../platform/dsh/common/dshProtocol.
 
 /** Launch / focus DeepSeek Harness via EditorPeer — not the removed Agents window. */
 export const DSH_LAUNCH_HARNESS_COMMAND_ID = 'dsh.launchHarness';
+/** Legacy / Desktop client id — same Door as {@link DSH_LAUNCH_HARNESS_COMMAND_ID}. */
+export const DSH_FOCUS_HARNESS_COMMAND_ID = 'dsh.focusHarness';
+
+async function launchOrFocusHarness(accessor: ServicesAccessor): Promise<void> {
+	await accessor.get(IDshMainService).launch();
+}
 
 registerAction2(class LaunchDeepSeekHarnessAction extends Action2 {
 	constructor() {
@@ -21,6 +27,20 @@ registerAction2(class LaunchDeepSeekHarnessAction extends Action2 {
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
-		await accessor.get(IDshMainService).launch();
+		await launchOrFocusHarness(accessor);
+	}
+});
+
+registerAction2(class FocusDeepSeekHarnessAction extends Action2 {
+	constructor() {
+		super({
+			id: DSH_FOCUS_HARNESS_COMMAND_ID,
+			title: { value: localize('dsh.focusHarness', 'Focus DeepSeek Harness'), original: 'Focus DeepSeek Harness' },
+			f1: false,
+		});
+	}
+
+	override async run(accessor: ServicesAccessor): Promise<void> {
+		await launchOrFocusHarness(accessor);
 	}
 });

@@ -31,5 +31,5 @@ export declare function SegmentedControl<Value extends string>({ id, value, opti
     label: string;
     disabled?: boolean;
     className?: string | undefined;
-}): import("react").JSX.Element;
+}): any;
 //# sourceMappingURL=SegmentedControl.d.ts.map

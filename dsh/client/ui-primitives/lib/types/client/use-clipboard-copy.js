@@ -1,6 +1,6 @@
 /** Clipboard writes with component-owned success feedback and cleanup. */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { writeClipboard } from "./clipboard.js";
+import { writeClipboard } from './clipboard.js';
 /**
  * Keep clipboard feedback local to the mounted control and release its reset timer on unmount.
  * @param text - Exact text to copy when the action is invoked.

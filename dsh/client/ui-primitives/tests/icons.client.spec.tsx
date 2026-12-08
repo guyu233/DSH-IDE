@@ -304,4 +304,20 @@ describe('BrandWordmark', () => {
     expect(svg.getAttribute('width')).toBe('156')
     expect(svg.getAttribute('viewBox')).toBe('26 0 156 24')
   })
+
+  it('paints harness badge letters via CSS style.fill so svg fill=none cannot erase them', () => {
+    const view = render(<primitives.BrandWordmark includeMark={false} />)
+    const svg = view.container.querySelector('svg')!
+    expect(svg.getAttribute('fill')).toBe('none')
+    const badgePaths = [...svg.querySelectorAll('path')].filter(path => {
+      const style = path.getAttribute('style') ?? ''
+      return style.includes('label-primary-inverted') || style.includes('light-dark')
+    })
+    expect(badgePaths.length).toBeGreaterThanOrEqual(6)
+    for (const path of badgePaths) {
+      expect(path.getAttribute('fill')).toBeNull()
+      expect(path.getAttribute('style')).toMatch(/light-dark\(#ffffff/)
+    }
+    expect(svg.querySelector('rect[rx="2"]')).not.toBeNull()
+  })
 })

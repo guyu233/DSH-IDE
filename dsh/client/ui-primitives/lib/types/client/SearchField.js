@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import clsx from 'clsx';
-import { IconCloseFillRegular, IconSearchOutlineRegular } from "./icons/index.js";
+import { IconCloseFillRegular, IconSearchOutlineRegular } from './icons/index.js';
 import css from './SearchField.module.css';
 /**
  * Render a controlled search input.

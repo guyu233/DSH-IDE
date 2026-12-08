@@ -20,6 +20,7 @@ const skip = new Set([
 	'probe-bridge.mjs',
 	'probe-launch-focus.test.mjs',
 	'probe-apps.test.mjs',
+	'probe-ide-cdp-blank.mjs', // needs live CDP (default :9333)
 ])
 
 const probes = readdirSync(scriptsDir)

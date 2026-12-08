@@ -4,5 +4,5 @@ export declare function JsonBlock({ label, payload, defaultOpen, truncatedLabel 
     defaultOpen?: boolean;
     /** Footer appended when the body exceeds the char cap, given the full length (this package is cordis-free, so copy arrives via props). */
     truncatedLabel: (total: number) => string;
-}): import("react").JSX.Element;
+}): any;
 //# sourceMappingURL=JsonBlock.d.ts.map

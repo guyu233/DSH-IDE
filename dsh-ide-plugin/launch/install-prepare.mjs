@@ -14,6 +14,7 @@ import {
 	shimBinDir,
 	stateRoot,
 } from './borrow/index.mjs'
+import { ensureHostPeers } from './host-peers.mjs'
 
 export const READY_STAMP_VERSION = 1
 export const INSTALL_INCOMPLETE =
@@ -113,6 +114,11 @@ export function installPrepare(options) {
 		}
 	}
 
+	const peers = ensureHostPeers({ pluginRoot: options.pluginRoot, env })
+	if (!peers.ok) {
+		return { ok: false, error: `host peers: ${peers.error}` }
+	}
+
 	let borrow
 	try {
 		borrow = materializeBorrow({
@@ -143,6 +149,7 @@ export function installPrepare(options) {
 		cliJs: resolve(cliJs),
 		shimIdeCmd: resolve(shimIdeCmd),
 		stateRoot: stateRoot(env),
+		hostPeers: peers.linked,
 	}
 
 	const stampFile = readyStampPath(env)

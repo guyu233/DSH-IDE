@@ -4,56 +4,81 @@
  *--------------------------------------------------------------------------------------------*/
 
 import assert from 'assert';
+import type { IDshRouteTable } from '../../../../../platform/dsh/common/dshProtocol.js';
 import { multiModuleComboEntries, singlePackageComboReference } from '../../electron-browser/dshNativeShell.js';
 import { rewriteDshFetchTarget } from '../../electron-browser/dshTransportRewrite.js';
 
 suite('DSH native shell fetch bridge', () => {
 
 	const origin = 'http://127.0.0.1:4567';
+	const routes: IDshRouteTable = {
+		exact: [
+			{ path: '/dsh-market/update-notifications', kind: 'exact', resource: false },
+			{ path: '/dsh-builtin-browser/reference/deliveries', kind: 'exact', resource: false },
+			{ path: '/dsh-builtin-browser/browser/open-request', kind: 'exact', resource: false },
+		],
+		prefixes: [
+			{ path: '/api', kind: 'prefix', resource: false },
+			{ path: '/api/michengai', kind: 'prefix', resource: false },
+		],
+		upgrades: [],
+		fallback: false,
+	};
 
 	test('rewrites a package-root DSH path', () => {
 		assert.strictEqual(
-			rewriteDshFetchTarget('/dsh-market/update-notifications', origin),
+			rewriteDshFetchTarget('/dsh-market/update-notifications', origin, routes),
 			`${origin}/dsh-market/update-notifications`,
+		);
+	});
+
+	test('rewrites Host paths that carry a query string', () => {
+		assert.strictEqual(
+			rewriteDshFetchTarget('/dsh-builtin-browser/reference/deliveries?sessionId=x&includeConsumed=1', origin, routes),
+			`${origin}/dsh-builtin-browser/reference/deliveries?sessionId=x&includeConsumed=1`,
+		);
+		assert.strictEqual(
+			rewriteDshFetchTarget('/dsh-builtin-browser/browser/open-request?session=probe', origin, routes),
+			`${origin}/dsh-builtin-browser/browser/open-request?session=probe`,
 		);
 	});
 
 	test('rewrites a vscode-file workbench path without .html', () => {
 		assert.strictEqual(
-			rewriteDshFetchTarget('vscode-file://vscode-app/d:/DSH-IDE/out/vs/code/electron-browser/workbench/dsh-market/update-notifications', origin),
+			rewriteDshFetchTarget('vscode-file://vscode-app/d:/DSH-IDE/out/vs/code/electron-browser/workbench/dsh-market/update-notifications', origin, routes),
 			`${origin}/dsh-market/update-notifications`,
 		);
 	});
 
 	test('rewrites a workbench pathname produced by document.baseURI', () => {
 		assert.strictEqual(
-			rewriteDshFetchTarget('/d:/DSH-IDE/out/vs/code/electron-browser/workbench/dsh-market/update-notifications', origin),
+			rewriteDshFetchTarget('/d:/DSH-IDE/out/vs/code/electron-browser/workbench/dsh-market/update-notifications', origin, routes),
 			`${origin}/dsh-market/update-notifications`,
 		);
 	});
 
-	test('rewrites a vscode-file workbench.html path', () => {
+	test('rewrites a vscode-file workbench.html path under an /api prefix', () => {
 		assert.strictEqual(
-			rewriteDshFetchTarget('vscode-file://vscode-app/d:/DSH-IDE/out/vs/code/electron-browser/workbench/workbench.html/api/context/facts', origin),
-			`${origin}/api/context/facts`,
+			rewriteDshFetchTarget('vscode-file://vscode-app/d:/DSH-IDE/out/vs/code/electron-browser/workbench/workbench.html/api/michengai/dsh-archive-manager/settings', origin, routes),
+			`${origin}/api/michengai/dsh-archive-manager/settings`,
 		);
 	});
 
 	test('keeps non-DSH and unrelated workbench requests untouched', () => {
-		assert.strictEqual(rewriteDshFetchTarget('https://example.com/dsh-market', origin), undefined);
+		assert.strictEqual(rewriteDshFetchTarget('https://example.com/dsh-market', origin, routes), undefined);
 		assert.strictEqual(
-			rewriteDshFetchTarget('vscode-file://vscode-app/d:/DSH-IDE/out/vs/code/electron-browser/workbench/other/x', origin),
+			rewriteDshFetchTarget('vscode-file://vscode-app/d:/DSH-IDE/out/vs/code/electron-browser/workbench/other/x', origin, routes),
 			undefined,
 		);
 	});
 
 	test('re-anchors absolute loopback DSH API calls to the one origin', () => {
 		assert.strictEqual(
-			rewriteDshFetchTarget('http://localhost:57154/api/michengai/dsh-archive-manager/settings', origin),
+			rewriteDshFetchTarget('http://localhost:57154/api/michengai/dsh-archive-manager/settings', origin, routes),
 			`${origin}/api/michengai/dsh-archive-manager/settings`,
 		);
 		assert.strictEqual(
-			rewriteDshFetchTarget('https://example.com/api/other', origin),
+			rewriteDshFetchTarget('https://example.com/api/other', origin, routes),
 			undefined,
 		);
 	});

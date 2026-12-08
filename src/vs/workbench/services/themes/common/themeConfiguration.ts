@@ -43,6 +43,8 @@ const colorThemeSettingSchema: IConfigurationPropertySchema = {
 	enumDescriptions: colorThemeSettingEnumDescriptions,
 	enumItemLabels: colorThemeSettingEnumItemLabels,
 	errorMessage: nls.localize('colorThemeError', "Theme is unknown or not installed."),
+	// DSH-IDE: keep registered for dshThemeSync writes; product UI is peeled (commands/menus).
+	// Do NOT set included:false — that unregisters the key and breaks USER updates.
 };
 const preferredDarkThemeSettingSchema: IConfigurationPropertySchema = {
 	type: 'string', //

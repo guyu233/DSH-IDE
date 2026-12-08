@@ -5,7 +5,8 @@
  * No local dual-path scrub — missing Host scrub fails closed.
  *
  * Official open-in-app still leaks ELECTRON_RUN_AS_NODE into GUI children;
- * we always strip Electron identity markers here, then stamp DSH_PARENT_PID.
+ * Host/Cursor shells also leak VSCODE_* (IPC hook, ESM entrypoint, pid).
+ * We strip those here, then stamp DSH_PARENT_PID (+ VSCODE_DEV for checkout).
  */
 
 /** Markers that make Electron binaries start as Node (must not reach IDE GUI). */
@@ -14,6 +15,27 @@ const ELECTRON_IDENTITY = new Set([
 	'ELECTRON_NO_ATTACH_CONSOLE',
 	'ELECTRON_FORCE_IS_PACKAGED',
 ])
+
+/**
+ * Parent-editor / Chromium identity that must not reach the IDE child.
+ * Leaking VSCODE_ESM_ENTRYPOINT / VSCODE_IPC_HOOK makes the borrowed Electron
+ * load the parent's extension-host entry (or join its IPC) — no code.lock, no window.
+ */
+const PARENT_EDITOR_IDENTITY = new Set([
+	'CHROME_CRASHPAD_PIPE_NAME',
+])
+
+/**
+ * @param {string} name
+ */
+function shouldDropParentVar(name) {
+	const upper = name.toUpperCase()
+	if (ELECTRON_IDENTITY.has(upper)) return true
+	if (PARENT_EDITOR_IDENTITY.has(upper)) return true
+	// Drop every VSCODE_* from the parent; we re-stamp VSCODE_DEV below when needed.
+	if (upper.startsWith('VSCODE_')) return true
+	return false
+}
 
 /**
  * @returns {Promise<() => Record<string, string>>}
@@ -34,7 +56,7 @@ export async function loadScrubbedParentEnv() {
 }
 
 /**
- * Scrub → drop Electron identity → stamp parent pid → merge borrow overlay.
+ * Scrub → drop Electron/parent-editor identity → stamp parent pid → merge borrow overlay.
  * @param {() => Record<string, string>} scrubbedParentEnv
  * @param {number|string} parentPid
  * @param {Record<string, string>} [borrowEnv] absolute paths from the borrow layer
@@ -45,7 +67,7 @@ export async function loadScrubbedParentEnv() {
 export function ideLaunchEnv(scrubbedParentEnv, parentPid, borrowEnv = {}, opts = {}) {
 	const base = {}
 	for (const [name, value] of Object.entries(scrubbedParentEnv())) {
-		if (ELECTRON_IDENTITY.has(name.toUpperCase())) continue
+		if (shouldDropParentVar(name)) continue
 		base[name] = value
 	}
 	base.DSH_PARENT_PID = String(parentPid)

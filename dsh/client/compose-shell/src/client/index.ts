@@ -96,12 +96,28 @@ export function apply(ctx: ClientContext): void {
 	ctx.effect(() => {
 		const presenter = new ThemePresenter()
 		presenter.start()
-		const paint = (snapshot = ctx.theme.getTheme()) => { presenter.apply(snapshot) }
+		type IdeThemeBridge = {
+			subscribe?(listener: () => void): () => void
+			applyHostPreference?(preference: 'light' | 'dark' | 'system'): void
+		}
+		const paint = (snapshot = ctx.theme.getTheme()) => {
+			presenter.apply(snapshot)
+			// DSH Appearance owns workbench chrome: push preference across the IDE bridge.
+			const preference = snapshot.preference === 'light' || snapshot.preference === 'dark' || snapshot.preference === 'system'
+				? snapshot.preference
+				: snapshot.active.colorScheme
+			try {
+				(globalThis as { __DSH_IDE_THEME__?: IdeThemeBridge }).__DSH_IDE_THEME__
+					?.applyHostPreference?.(preference)
+			} catch {
+				/* bridge optional outside IDE */
+			}
+		}
 		paint()
 		const offTheme = ctx.on('theme/change', paint)
 		// Roots change and workbench colorScheme flips both notify here; ThemePresenter
 		// resolves Host `system` against the bridge so AuxBar panels stay opaque.
-		const bridge = (globalThis as { __DSH_IDE_THEME__?: { subscribe?(listener: () => void): () => void } }).__DSH_IDE_THEME__
+		const bridge = (globalThis as { __DSH_IDE_THEME__?: IdeThemeBridge }).__DSH_IDE_THEME__
 		const offRoots = bridge?.subscribe?.(() => { paint() })
 		return () => {
 			offTheme()

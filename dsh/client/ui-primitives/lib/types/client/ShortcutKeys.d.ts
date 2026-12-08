@@ -7,5 +7,5 @@ export declare function ShortcutKeys({ keys, variant, className }: {
     keys: readonly string[];
     variant?: 'plain' | 'tooltip';
     className?: string | undefined;
-}): import("react").JSX.Element;
+}): any;
 //# sourceMappingURL=ShortcutKeys.d.ts.map

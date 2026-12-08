@@ -14,5 +14,5 @@ export interface InspectButtonProps {
  * @param props - Label, action and placement class.
  * @returns the inspect button.
  */
-export declare function InspectButton({ label, onClick, className }: InspectButtonProps): import("react").JSX.Element;
+export declare function InspectButton({ label, onClick, className }: InspectButtonProps): any;
 //# sourceMappingURL=InspectButton.d.ts.map

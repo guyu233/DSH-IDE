@@ -1,8 +1,8 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { IconCloseOutlineRegular } from "./icons/index.js";
-import { menuPopupSelector } from "./useModalLayer.js";
+import { IconCloseOutlineRegular } from './icons/index.js';
+import { menuPopupSelector } from './useModalLayer.js';
 import css from './ImageLightbox.module.css';
 /**
  * Document-level original-image preview opened by clicking a thumbnail.

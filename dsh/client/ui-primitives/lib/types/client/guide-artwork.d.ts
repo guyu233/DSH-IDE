@@ -5,11 +5,11 @@ import type { IconProps } from './icons/props.ts';
  * @param props - canvas size and layout class supplied by the guide.
  * @returns an ornamental SVG hidden from assistive technology.
  */
-export declare function GuideArtworkBrowser({ size, className }: IconProps): import("react").JSX.Element;
+export declare function GuideArtworkBrowser({ size, className }: IconProps): any;
 /**
  * Render fixed-palette artwork for a sidebar guide entry.
  * @param props - canvas size and layout class supplied by the guide.
  * @returns an ornamental SVG hidden from assistive technology.
  */
-export declare function GuideArtworkFiles({ size, className }: IconProps): import("react").JSX.Element;
+export declare function GuideArtworkFiles({ size, className }: IconProps): any;
 //# sourceMappingURL=guide-artwork.d.ts.map

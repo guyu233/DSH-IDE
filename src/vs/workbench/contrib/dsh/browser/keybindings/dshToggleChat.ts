@@ -9,12 +9,12 @@ import { ServicesAccessor } from '../../../../../platform/instantiation/common/i
 import { IViewsService } from '../../../../services/views/common/viewsService.js';
 import { IViewDescriptorService, ViewContainerLocation } from '../../../../common/views.js';
 import { IWorkbenchLayoutService, Parts } from '../../../../services/layout/browser/layoutService.js';
-import { ChatViewContainerId, ChatViewId } from '../../../chat/browser/chat.js';
+import { ChatViewId } from '../../../chat/browser/chat.js';
 import { getDshClientBridge } from '../../../../services/dshSurface/common/dshClientBridge.js';
 import { IDshSurfaceService } from '../../../../services/dshSurface/common/dshSurface.js';
 import { DSH_AVAILABLE_RESERVE, DSH_SIDE_BY_SIDE_MIN_WIDTH } from '../../../../services/dshShell/common/dshSidebarLayout.js';
 import { revealDshProductChat } from '../hosts/dshChatHost.js';
-import { DshSidebarViewId } from '../hosts/dshViews.js';
+import { asDshChatViewPane } from '../hosts/dshChatViewPane.js';
 
 export const DSH_TOGGLE_CHAT_COMMAND_ID = 'dsh.toggleChat';
 export const DSH_TOGGLE_SIDEBAR_COMMAND_ID = 'dsh.toggleSidebar';
@@ -54,9 +54,8 @@ export class DshToggleChatAction extends Action2 {
 }
 
 /**
- * Toggle the DSH sidebar (sessions / workspaces). It lives in the same
- * Auxiliary Bar container; opening it widens the part once when needed
- * (layout policy no longer yanks the sash after every drag).
+ * Toggle the in-pane DSH session sidebar (sessions / workspaces).
+ * Widens the Auxiliary Bar once when both columns do not yet fit.
  */
 export class DshToggleSidebarAction extends Action2 {
 	constructor() {
@@ -70,27 +69,28 @@ export class DshToggleSidebarAction extends Action2 {
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const viewsService = accessor.get(IViewsService);
-		const viewDescriptorService = accessor.get(IViewDescriptorService);
 		const layoutService = accessor.get(IWorkbenchLayoutService);
-		const container = viewDescriptorService.getViewContainerById(ChatViewContainerId);
-		if (!container) {
-			return;
-		}
-		const model = viewDescriptorService.getViewContainerModel(container);
-		const visible = model.isVisible(DshSidebarViewId);
-		if (visible) {
-			model.setVisible(DshSidebarViewId, false);
-			return;
-		}
+
 		layoutService.setPartHidden(false, Parts.AUXILIARYBAR_PART);
+		await viewsService.openView(ChatViewId, false);
+		const pane = asDshChatViewPane(viewsService.getActiveViewWithId(ChatViewId))
+			?? asDshChatViewPane(viewsService.getViewWithId(ChatViewId));
+		if (!pane) {
+			return;
+		}
+
+		if (pane.isSessionsSidebarVisible()) {
+			pane.setSessionsSidebarVisible(false);
+			return;
+		}
+
 		const width = layoutService.getSize(Parts.AUXILIARYBAR_PART).width;
 		const available = Math.max(0, globalThis.innerWidth - DSH_AVAILABLE_RESERVE);
 		const target = Math.min(DSH_SIDE_BY_SIDE_MIN_WIDTH, available);
 		if (target > width) {
 			layoutService.resizePart(Parts.AUXILIARYBAR_PART, target - width, 0);
 		}
-		model.setVisible(DshSidebarViewId, true);
-		await viewsService.openView(DshSidebarViewId, true);
+		pane.setSessionsSidebarVisible(true);
 	}
 }
 

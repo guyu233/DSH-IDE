@@ -19,6 +19,8 @@ import { IMarkdownString, MarkdownString } from '../../../../base/common/htmlCon
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import { SyncDescriptor } from '../../../../platform/instantiation/common/descriptors.js';
 import { ThemeTypeSelector } from '../../../../platform/theme/common/theme.js';
+import { DSH_STOCK_COLOR_THEME_DISABLED } from '../../../../platform/dsh/common/dshProductGuards.js';
+import { isDshAllowedColorThemeSettingsId } from '../../../../platform/dsh/common/dshColorThemePolicy.js';
 
 export function registerColorThemeExtensionPoint() {
 	return ExtensionsRegistry.registerExtensionPoint<IThemeExtensionPoint[]>({
@@ -245,6 +247,14 @@ export class ThemeRegistry<T extends IThemeData> implements IDisposable {
 			const themeLocation = resources.joinPath(extensionLocation, theme.path);
 			if (!resources.isEqualOrParent(themeLocation, extensionLocation)) {
 				log?.warn(nls.localize('invalid.path.1', "Expected `contributes.{0}.path` ({1}) to be included inside extension's folder ({2}). This might make the extension non-portable.", this.themesExtPoint.name, themeLocation.path, extensionLocation.path));
+			}
+
+			// DSH-IDE: only Light/Dark 2026 (+ HC for detect) enter the color theme registry.
+			if (this.themesExtPoint.name === 'themes' && DSH_STOCK_COLOR_THEME_DISABLED) {
+				const settingsId = migrateThemeSettingsId(theme.id || theme.label);
+				if (!isDshAllowedColorThemeSettingsId(settingsId)) {
+					return;
+				}
 			}
 
 			const themeData = this.create(theme, themeLocation, extensionData);

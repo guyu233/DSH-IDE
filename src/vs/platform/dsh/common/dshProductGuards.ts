@@ -23,6 +23,13 @@ export const DSH_FORCE_MODERN_UI = true;
  */
 export const DSH_HIDE_MANAGE_ACTIVITY = true;
 
+/**
+ * Stock Color Theme product surface is disabled.
+ * DSH Appearance (light/dark/system) owns chrome colors via dshThemeSync;
+ * workbench keeps only Light/Dark 2026 as the coloring engine.
+ */
+export const DSH_STOCK_COLOR_THEME_DISABLED = true;
+
 /** Deep link used by Harness desktop to focus the primary window. */
 export const DSH_DESKTOP_OPEN_URL = 'dsh://open';
 

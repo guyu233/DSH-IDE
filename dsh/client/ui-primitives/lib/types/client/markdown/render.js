@@ -1,16 +1,16 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { Fragment, createElement, useCallback, useState } from 'react';
 import clsx from 'clsx';
 import { normalizeUri } from 'micromark-util-sanitize-uri';
-import { FenceCodeBlock, FenceMathBlock } from "./FenceBlocks.js";
-import { isExplicitFilePath, parseFileLink } from "./file-link.js";
-import { renderTexToReact } from "./katex.js";
-import { LinkIconMedium, classifyLinkPath } from "../LinkIcon.js";
-import { useMarkdownDelegate } from "./MarkdownDelegate.js";
-import { HoverCard } from "../HoverCard.js";
-import { DraggableImage } from "../DraggableImage.js";
-import { ImageLightbox } from "../ImageLightbox.js";
-import { ImagePreview } from "../ImagePreview.js";
+import { FenceCodeBlock, FenceMathBlock } from './FenceBlocks.js';
+import { isExplicitFilePath, parseFileLink } from './file-link.js';
+import { renderTexToReact } from './katex.js';
+import { LinkIconMedium, classifyLinkPath } from '../LinkIcon.js';
+import { useMarkdownDelegate } from './MarkdownDelegate.js';
+import { HoverCard } from '../HoverCard.js';
+import { DraggableImage } from '../DraggableImage.js';
+import { ImageLightbox } from '../ImageLightbox.js';
+import { ImagePreview } from '../ImagePreview.js';
 import css from './MarkdownText.module.css';
 function sanitizeUrl(url) {
     if (isExplicitFilePath(url))

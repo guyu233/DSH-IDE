@@ -1,7 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { IconCheckCircleOutlineRegular } from "./icons/index.js";
+import { IconCheckCircleOutlineRegular } from './icons/index.js';
 import css from './Toast.module.css';
 /** Full-opacity hold before the fade starts, when the owner names none. */
 const HOLD_MS = 3000;

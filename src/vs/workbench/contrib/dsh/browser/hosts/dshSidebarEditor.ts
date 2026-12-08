@@ -24,7 +24,7 @@ import { DSH_SIDEBAR_EDITOR_ID } from './dshSidebarIds.js';
 /**
  * CanvasHost for the official DSH `rightbar` as an editor tab (Settings-style).
  *
- * Left session list stays in AuxBar (`DshSidebarViewPane` / `sidebar` canvas).
+ * Session list stays in AuxBar `DshChatViewPane` (`sidebar` canvas column).
  * This pane is the only host for `.dsh-rightbar-canvas`.
  */
 export class DshSidebarEditor extends EditorPane {

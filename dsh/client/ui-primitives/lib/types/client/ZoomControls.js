@@ -2,11 +2,11 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Floating controls shared by every zoomable document renderer. */
 import clsx from 'clsx';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useState } from 'react';
-import { Button } from "./Button.js";
-import { IconChevronDownOutlineRegular, IconPlusOutlineRegular } from "./icons/index.js";
-import { Menu } from "./Menu.js";
-import { Tooltip } from "./Tooltip.js";
-import { DOCUMENT_ZOOM } from "./document-zoom.js";
+import { Button } from './Button.js';
+import { IconChevronDownOutlineRegular, IconPlusOutlineRegular } from './icons/index.js';
+import { Menu } from './Menu.js';
+import { Tooltip } from './Tooltip.js';
+import { DOCUMENT_ZOOM } from './document-zoom.js';
 import css from './ZoomControls.module.css';
 function steppedZoom(zoom, direction) {
     const step = direction === -1 ? Math.ceil(zoom / DOCUMENT_ZOOM.step) - 1 : Math.floor(zoom / DOCUMENT_ZOOM.step) + 1;

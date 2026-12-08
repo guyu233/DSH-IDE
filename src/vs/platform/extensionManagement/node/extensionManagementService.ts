@@ -159,6 +159,12 @@ export class ExtensionManagementService extends AbstractExtensionManagementServi
 				throw new Error(nls.localize('notAllowed', "This extension cannot be installed because {0}", allowedToInstall.value));
 			}
 
+			// DSH-IDE: color themes are owned by DSH Appearance — refuse theme-contributing VSIX.
+			const { shouldRefuseColorThemeExtensionInstall, DSH_COLOR_THEME_INSTALL_REFUSE_MESSAGE } = await import('../../dsh/common/dshColorThemePolicy.js');
+			if (shouldRefuseColorThemeExtensionInstall(manifest, extensionId)) {
+				throw new ExtensionManagementError(DSH_COLOR_THEME_INSTALL_REFUSE_MESSAGE, ExtensionManagementErrorCode.NotAllowed);
+			}
+
 			const results = await this.installExtensions([{ manifest, extension: location, options }]);
 			const result = results.find(({ identifier }) => areSameExtensions(identifier, { id: extensionId }));
 			if (result?.local) {

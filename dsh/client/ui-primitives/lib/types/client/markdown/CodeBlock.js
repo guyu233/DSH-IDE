@@ -1,11 +1,11 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { Fragment, useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import clsx from 'clsx';
-import { writeClipboard } from "../clipboard.js";
-import { CodeToolbar } from "../CodeToolbar.js";
-import { diffFenceTokens, isDiffContent, isDiffFenceLanguage, parseDiffFence, } from "./diff-fence.js";
-import { StreamingHighlightSession, grammarLoadCount, highlightToHtml, subscribeGrammarLoaded, } from "./highlight.js";
-import { useViewportHighlighting } from "./useViewportHighlighting.js";
+import { writeClipboard } from '../clipboard.js';
+import { CodeToolbar } from '../CodeToolbar.js';
+import { diffFenceTokens, isDiffContent, isDiffFenceLanguage, parseDiffFence, } from './diff-fence.js';
+import { StreamingHighlightSession, grammarLoadCount, highlightToHtml, subscribeGrammarLoaded, } from './highlight.js';
+import { useViewportHighlighting } from './useViewportHighlighting.js';
 import css from './CodeBlock.module.css';
 /**
  * The `pre` attributes shiki's HTML arm emits for the css-variables theme,

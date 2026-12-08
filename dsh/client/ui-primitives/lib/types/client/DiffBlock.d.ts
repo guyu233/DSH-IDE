@@ -48,5 +48,5 @@ export declare function diffTotals(diffs: DiffHunk[]): {
  * @param props - see {@link DiffBlockProps}.
  * @returns the diff block element.
  */
-export declare function DiffBlock({ diffs, labels, maxLines, className }: DiffBlockProps): import("react").JSX.Element | null;
+export declare function DiffBlock({ diffs, labels, maxLines, className }: DiffBlockProps): any;
 //# sourceMappingURL=DiffBlock.d.ts.map

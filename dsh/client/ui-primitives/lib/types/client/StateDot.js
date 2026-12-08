@@ -2,8 +2,8 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import clsx from 'clsx';
 import { useRef } from 'react';
 import css from './StateDot.module.css';
-import { useOngoingLoaderClock } from "./useOngoingLoaderClock.js";
-import { IconCheckOutlineRegular } from "./icons/index.js";
+import { useOngoingLoaderClock } from './useOngoingLoaderClock.js';
+import { IconCheckOutlineRegular } from './icons/index.js';
 /**
  * Render the ongoing loader: a static track behind one arc that turns once per
  * 1.5 seconds while both of its ends breathe.

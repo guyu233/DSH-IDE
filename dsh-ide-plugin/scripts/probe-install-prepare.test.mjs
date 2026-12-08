@@ -21,6 +21,7 @@ assert.match(install, /export function installPrepare/)
 assert.match(install, /export function repairPrepare/)
 assert.match(install, /export function assertReadyStamp/)
 assert.match(install, /materializeBorrow\(/)
+assert.match(install, /ensureHostPeers/)
 assert.doesNotMatch(install, /skipMaterialize/)
 assert.match(install, /ready-stamp\.json|readyStampPath/)
 

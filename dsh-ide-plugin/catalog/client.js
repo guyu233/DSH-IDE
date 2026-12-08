@@ -1,3 +1,4 @@
+(() => {
 // Editor = DSH open-in-app × VS Code open-folder.
 //
 //   1) open-in-app half: selectSessionDirectory → POST { app, path }
@@ -42,10 +43,6 @@ const DICT = {
     failureInvalidRequest: '编辑器无法打开该目录。',
     failureLaunch: '编辑器窗口启动失败。',
     retry: '重试',
-    toolsToggle: '工作区工具',
-    toolsToggleHide: '隐藏工作区工具',
-    toolsMore: '更多工具',
-    toolsEmpty: '暂无可用工具',
   },
   en: {
     menu: 'Editor',
@@ -59,19 +56,24 @@ const DICT = {
     failureInvalidRequest: 'The editor could not open that directory.',
     failureLaunch: 'The editor window could not be started.',
     retry: 'Retry',
-    toolsToggle: 'Workspace tools',
-    toolsToggleHide: 'Hide workspace tools',
-    toolsMore: 'More tools',
-    toolsEmpty: 'No tools available',
   },
 };
 
 function localizedFailure(t, status, code, reason) {
   if (status === 401 || status === 403 || code === 'forbidden') return t('failureForbidden');
+  if (code === 'launch-busy') return t('failureBusy');
   if (code === 'not-found' || code === 'bad-request' || code === 'unsupported-media-type'
-    || code === 'payload-too-large' || status >= 400 && status < 500) return t('failureInvalidRequest');
-  if (code === 'launch-failed' || status === 502) return t('failureLaunch');
-  if (typeof reason === 'string' && reason.length > 0 && status >= 500) return t('failureWithReason', { reason });
+    || code === 'payload-too-large' || (status >= 400 && status < 500)) {
+    return t('failureInvalidRequest');
+  }
+  // Always prefer the concrete Host/L2 reason when present (install / lock / spawn / …).
+  if (typeof reason === 'string' && reason.trim().length > 0) {
+    return t('failureWithReason', { reason: reason.trim().slice(0, 200) });
+  }
+  if (code === 'install-incomplete' || status === 503
+    || code === 'launch-failed' || code === 'launch-contract' || status === 502) {
+    return t('failureLaunch');
+  }
   return t('failureTransport');
 }
 
@@ -93,10 +95,46 @@ function selectWorkspacePathForSession(workspacesSnapshot, sessionId) {
   return undefined;
 }
 
+// Session-directory helpers mirror `@deepseek-ai/dsh-api-session-controller`'s
+// client `directories` module. They are inlined because the browser module
+// table exposes the package's `./client` bundle only - a `require()` of the
+// package's internal `./client/directories` path fails at factory time.
+function projectedString(values, key) {
+  if (values === undefined) return undefined;
+  const value = Reflect.get(values, key);
+  return typeof value === 'string' ? value : undefined;
+}
+
+function selectSessionDirectory(state, sessionId) {
+  if (!state || !sessionId) return undefined;
+  return projectedString(state.projectionsBySession?.[sessionId]?.values, 'workingDirectory')
+    ?? projectedString(state.byId?.[sessionId]?.projectionValues, 'workingDirectory')
+    ?? state.byId?.[sessionId]?.cwd;
+}
+
+function sessionDirectory(sessions, sessionId) {
+  if (!sessions || !sessionId) return undefined;
+  const live = sessions.binding?.(sessionId)?.session?.projections?.faceOf?.('workingDirectory')?.getSnapshot?.();
+  return (typeof live === 'string' ? live : undefined) ?? selectSessionDirectory(sessions.list?.getSnapshot?.(), sessionId);
+}
+
 function normalizeWorkspacePath(path) {
   if (typeof path !== 'string') return undefined;
   const trimmed = path.trim();
   return trimmed.length > 0 ? trimmed : undefined;
+}
+
+/**
+ * True when this catalog client is running inside the DSH-IDE workbench
+ * (CanvasHost portals share that window). Desktop Harness has neither marker.
+ * Open-editor menu rows are Desktop-only — redundant once already in the IDE.
+ */
+function isEmbeddedInDshIde() {
+  try {
+    return !!(window.__DSH_IDE_CANVAS__ || window.__DSH_IDE_THEME__);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -157,9 +195,13 @@ async function launchEditor(path, t, notify) {
       try {
         const parsed = JSON.parse(text);
         if (typeof parsed?.code === 'string') code = parsed.code;
-        if (typeof parsed?.message === 'string' && parsed.message.length > 0) reason = parsed.message.slice(0, 160);
-        else if (typeof parsed?.error === 'string' && parsed.error.length > 0) reason = parsed.error.slice(0, 160);
-      } catch { }
+        // Prefer `error` (L2 detail) when present; fall back to `message`.
+        const detail = [parsed?.error, parsed?.message]
+          .find((value) => typeof value === 'string' && value.trim().length > 0);
+        if (detail) reason = detail.trim().slice(0, 200);
+      } catch {
+        if (text.trim()) reason = text.trim().slice(0, 200);
+      }
       failed = true;
       notify(localizedFailure(t, response.status, code, reason), false, {
         label: t('retry'),
@@ -167,9 +209,12 @@ async function launchEditor(path, t, notify) {
         failureLabel: t('failure'),
       });
     }
-  } catch {
+  } catch (error) {
     failed = true;
-    notify(t('failureTransport'), false, {
+    const reason = error?.name === 'AbortError'
+      ? 'launch timed out'
+      : String(error?.message ?? error).slice(0, 200);
+    notify(reason ? t('failureWithReason', { reason }) : t('failureTransport'), false, {
       label: t('retry'),
       run: () => launchEditor(path, t, notify),
       failureLabel: t('failure'),
@@ -296,240 +341,10 @@ function installBridge() {
   };
 }
 
-/** Guide kinds owned by Desktop chrome — do not re-surface in the IDE tools menu. */
-const HIDDEN_GUIDE_KINDS = new Set(['files', 'terminal', 'guide']);
-
-function revealRightbarDock() {
-  window.dispatchEvent(new CustomEvent('dsh-ide:reveal-rightbar'));
-}
-
-/**
- * Header tools menu factory. Requires react-dom createPortal (fail-closed).
- * Guide kinds come from `sidebarRightTabs`; Desktop-owned kinds are filtered once at the hook.
- */
-function createIdeToolsEntry(React, createPortal) {
-  const { useState, useEffect, useRef, useCallback, createElement: h } = React;
-  const border = '0.5px solid var(--dsw-alias-border-l3, rgba(0,0,0,.12))';
-  const bg = 'var(--dsw-alias-bg-layer-1, #fff)';
-  const label = 'var(--dsw-alias-label-primary, #111)';
-  const muted = 'var(--dsw-alias-label-tertiary, #999)';
-  const hover = 'var(--dsw-alias-interactive-bg-hover, rgba(0,0,0,.06))';
-
-  const gridIcon = (size = 16) => h('svg', { width: size, height: size, viewBox: '0 0 16 16', fill: 'currentColor', 'aria-hidden': true },
-    h('rect', { x: 2, y: 2, width: 5, height: 5, rx: 1.2 }),
-    h('rect', { x: 9, y: 2, width: 5, height: 5, rx: 1.2 }),
-    h('rect', { x: 2, y: 9, width: 5, height: 5, rx: 1.2 }),
-    h('rect', { x: 9, y: 9, width: 5, height: 5, rx: 1.2 }),
-  );
-
-  const cubeIcon = h('svg', { width: 18, height: 18, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.3, 'aria-hidden': true },
-    h('path', { d: 'M8 2.5l5 2.8v5.4L8 13.5 3 10.7V5.3z', strokeLinejoin: 'round' }),
-    h('path', { d: 'M8 2.5v11M3 5.3l5 2.8 5-2.8', strokeLinejoin: 'round' }),
-  );
-
-  function IdeToolsEntry({
-    t, renderSlot, openGuide,
-    useGuideEntries = (select) => select([]),
-    useGuideActions = (select) => select(false),
-    useShortcuts = (select) => select([]),
-  }) {
-    const [open, setOpen] = useState(false);
-    const [moreOpen, setMoreOpen] = useState(false);
-    const rootRef = useRef(null);
-    const entries = useGuideEntries((list) => (Array.isArray(list) ? list : []));
-    const hasActions = useGuideActions((registered) => registered);
-    const shortcuts = useShortcuts((rows) => rows);
-
-    const dismiss = useCallback(() => {
-      setOpen(false);
-      setMoreOpen(false);
-    }, []);
-
-    useEffect(() => {
-      if (!open) {
-        setMoreOpen(false);
-        return undefined;
-      }
-      const onPointer = (event) => {
-        const target = event.target;
-        if (!(target instanceof Node)) return;
-        if (rootRef.current?.contains(target)) return;
-        if (target instanceof Element && target.closest('[data-dsh-ide-tools-menu]')) return;
-        dismiss();
-      };
-      const onKey = (event) => {
-        if (event.key === 'Escape') dismiss();
-      };
-      window.addEventListener('pointerdown', onPointer, true);
-      window.addEventListener('keydown', onKey, true);
-      return () => {
-        window.removeEventListener('pointerdown', onPointer, true);
-        window.removeEventListener('keydown', onKey, true);
-      };
-    }, [open, dismiss]);
-
-    const pick = useCallback((kind) => {
-      openGuide?.(kind);
-      dismiss();
-    }, [openGuide, dismiss]);
-
-    const shortcutFor = useCallback((kind) => {
-      const row = shortcuts.find((entry) => entry?.id === `${kind}.new` || entry?.id === kind || entry?.id === `sidebar.right.${kind}`);
-      return row?.keys?.join?.('+') || row?.aria || undefined;
-    }, [shortcuts]);
-
-    const menuPosition = () => {
-      if (!rootRef.current) return { top: 80, right: 24 };
-      const r = rootRef.current.getBoundingClientRect();
-      return { top: Math.round(r.bottom + 6), left: Math.max(12, Math.round(r.right - 280)) };
-    };
-
-    const menu = open ? h('div', {
-      role: 'menu',
-      'data-dsh-ide-tools-menu': '',
-      style: {
-        position: 'fixed',
-        zIndex: 2147483646,
-        width: 280,
-        padding: 8,
-        borderRadius: 12,
-        border,
-        background: bg,
-        boxShadow: '0 8px 28px rgba(0,0,0,.18)',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 4,
-        ...menuPosition(),
-      },
-    },
-      entries.length === 0 && !hasActions
-        ? h('div', { style: { padding: '12px 10px', fontSize: 13, color: muted } }, t('toolsEmpty'))
-        : null,
-      ...entries.map((entry) => {
-        const Icon = entry.icon;
-        const title = typeof entry.title === 'function' ? entry.title() : String(entry.title ?? entry.kind);
-        const shortcut = shortcutFor(entry.kind);
-        return h('button', {
-          key: `${entry.kind}:${entry.id}`,
-          type: 'button',
-          role: 'menuitem',
-          onClick: () => pick(entry.kind),
-          style: {
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            width: '100%',
-            minHeight: 44,
-            padding: '8px 10px',
-            margin: 0,
-            border: '0.5px solid var(--dsw-alias-border-l3, rgba(0,0,0,.10))',
-            borderRadius: 10,
-            background: bg,
-            color: label,
-            cursor: 'pointer',
-            textAlign: 'left',
-          },
-        },
-          h('span', { style: { display: 'flex', width: 28, height: 28, alignItems: 'center', justifyContent: 'center', color: 'var(--dsw-alias-label-secondary, #666)' } },
-            Icon ? h(Icon, { size: 18 }) : cubeIcon,
-          ),
-          h('span', { style: { flex: 1, fontSize: 14, lineHeight: 1.3 } }, title),
-          shortcut ? h('span', { style: { fontSize: 12, color: muted } }, shortcut) : null,
-        );
-      }),
-      hasActions && renderSlot ? h('div', {
-        style: { marginTop: 4, paddingTop: 6, borderTop: '0.5px solid var(--dsw-alias-border-l3, rgba(0,0,0,.08))' },
-      },
-        h('button', {
-          type: 'button',
-          role: 'menuitem',
-          'aria-haspopup': 'menu',
-          'aria-expanded': moreOpen ? 'true' : 'false',
-          onClick: (event) => {
-            event.stopPropagation();
-            setMoreOpen((value) => !value);
-          },
-          style: {
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            width: '100%',
-            minHeight: 36,
-            padding: '6px 10px',
-            margin: 0,
-            border: 'none',
-            borderRadius: 8,
-            background: moreOpen ? hover : 'transparent',
-            color: label,
-            cursor: 'pointer',
-            textAlign: 'left',
-            fontSize: 13,
-          },
-        },
-          h('span', { style: { display: 'flex' }, 'aria-hidden': true }, gridIcon(16)),
-          h('span', { style: { flex: 1 } }, t('toolsMore')),
-          h('span', { 'aria-hidden': true }, '›'),
-        ),
-        moreOpen ? h('div', {
-          role: 'menu',
-          style: { marginTop: 4, padding: 4, borderRadius: 10, border, background: bg },
-        },
-          renderSlot('sidebar.right.tab.guide.actions', {
-            entries: [],
-            region: 'rightbar',
-            onOpen: dismiss,
-            onPinnedChange: () => {},
-            onDismiss: dismiss,
-          }),
-        ) : null,
-      ) : null,
-    ) : null;
-
-    return h('div', {
-      ref: rootRef,
-      style: { position: 'relative', flex: 'none' },
-      'data-dsh-ide-tools': '',
-    },
-      h('button', {
-        type: 'button',
-        'aria-expanded': open ? 'true' : 'false',
-        'aria-haspopup': 'menu',
-        'aria-label': open ? t('toolsToggleHide') : t('toolsToggle'),
-        title: open ? t('toolsToggleHide') : t('toolsToggle'),
-        onClick: () => setOpen((value) => !value),
-        style: {
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          width: 28,
-          height: 28,
-          margin: 0,
-          padding: 0,
-          border: 'none',
-          borderRadius: 8,
-          background: open ? hover : 'transparent',
-          color: 'var(--dsw-alias-label-secondary, #666)',
-          cursor: 'pointer',
-        },
-      }, gridIcon(16)),
-      menu ? createPortal(menu, document.body) : null,
-    );
-  }
-
-  return IdeToolsEntry;
-}
-
 window.__ModuleLoader__.load({
   id: 'dsh-ide',
   factory(require) {
     React = require('react');
-    // Host client inject must export directories — no silent local projection fallback.
-    const directories = require('@deepseek-ai/dsh-api-session-controller/client/directories');
-    const selectSessionDirectory = directories.selectSessionDirectory;
-    const sessionDirectory = directories.sessionDirectory;
-    if (typeof selectSessionDirectory !== 'function' || typeof sessionDirectory !== 'function') {
-      throw new Error('dsh-ide catalog: session directories API missing from Host client inject');
-    }
     return {
       inject: ['slots', 'locale', 'contextMenus', 'sessions', 'workspaces'],
       apply(pluginCtx) {
@@ -582,59 +397,8 @@ window.__ModuleLoader__.load({
           name: 'contextMenu.icon', key: 'dsh-ide.editor',
         }, EditorMenuIcon)), 'dsh-ide: menu icon');
 
-        // Official rightbar guide list + plugin guide.actions.
-        // Do NOT re-declare `sidebar.right.tab.guide.actions` — Host already owns that slot.
-        pluginCtx.inject(['sidebarRight', 'sidebarRightTabs', 'shortcuts', 'uiSession'], (scope) => {
-          const { sidebarRight, sidebarRightTabs, shortcuts, uiSession } = scope;
-          let createPortal;
-          try {
-            createPortal = require('react-dom').createPortal;
-          } catch {
-            createPortal = undefined;
-          }
-          if (typeof createPortal !== 'function') {
-            console.warn('[dsh-ide] react-dom createPortal missing; tools menu not registered');
-            return;
-          }
-          const IdeToolsEntry = createIdeToolsEntry(React, createPortal);
-          pluginCtx.effect(() => pluginCtx.slots.inject('conversation.session.header.utilities', () => pluginCtx.slots.register({
-            name: 'conversation.session.header.utilities',
-            id: 'dsh-ide-tools',
-            order: -20,
-            locale: NS,
-            inject: () => ({
-              openGuide: (kind) => {
-                if (typeof kind !== 'string' || kind.length === 0) return;
-                revealRightbarDock();
-                const sessionId = uiSession?.adapter?.current?.getSnapshot?.()?.key;
-                try {
-                  if (sessionId && typeof sidebarRight.openTabIn === 'function') {
-                    sidebarRight.openTabIn(sessionId, kind);
-                  } else {
-                    sidebarRight.openTab(kind);
-                  }
-                } catch (error) {
-                  console.warn('[dsh-ide] openGuide failed', kind, error);
-                }
-              },
-              hooks: {
-                guideEntries: {
-                  getSnapshot: () => {
-                    const list = typeof sidebarRightTabs.guide === 'function' ? sidebarRightTabs.guide() : [];
-                    return list.filter((entry) => entry && !HIDDEN_GUIDE_KINDS.has(entry.kind));
-                  },
-                  subscribe: (listener) => sidebarRightTabs.subscribe(listener),
-                },
-                guideActions: {
-                  getSnapshot: () => pluginCtx.slots.entriesOfSlot('sidebar.right.tab.guide.actions').length > 0,
-                  subscribe: (listener) => pluginCtx.slots.subscribe('sidebar.right.tab.guide.actions', listener),
-                },
-                shortcuts: shortcuts.catalog,
-              },
-            }),
-          }, IdeToolsEntry)), 'dsh-ide: rightbar tools menu');
-        });
-
+        // Sole Desktop entry: 「编辑器」 in session / header More / workspace menus.
+        // No header utility icon — that would duplicate this menu row.
         for (const target of ['session', 'sessionHeader']) {
           pluginCtx.effect(() => pluginCtx.contextMenus.register({
             id: 'dsh-ide.editor',
@@ -643,6 +407,7 @@ window.__ModuleLoader__.load({
             observe: () => [pluginCtx.locale, pluginCtx.sessions.list, workspacesList, launchStore]
               .filter(source => source && typeof source.subscribe === 'function'),
             resolve: ({ sessionId }) => {
+              if (isEmbeddedInDshIde()) return [];
               const path = resolveWorkspaceForSession(sessionId);
               if (!path) return [];
               return [{
@@ -664,6 +429,7 @@ window.__ModuleLoader__.load({
           id: 'dsh-ide.editor', target: 'workspace', order: 210,
           observe: () => [pluginCtx.locale, launchStore],
           resolve: ({ path: workspacePath }) => {
+            if (isEmbeddedInDshIde()) return [];
             const path = normalizeWorkspacePath(workspacePath);
             if (!path) return [];
             return [{
@@ -679,3 +445,4 @@ window.__ModuleLoader__.load({
     };
   },
 });
+})();

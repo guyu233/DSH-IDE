@@ -1,5 +1,5 @@
 import { useLayoutEffect } from 'react';
-import { OngoingLoaderClock } from "./ongoingLoaderClock.js";
+import { OngoingLoaderClock } from './ongoingLoaderClock.js';
 /**
  * Keep one ongoing loader's CSS animations aligned for the lifetime of its root.
  * @param root - ref to the ongoing loader element; attached before layout effects run.
