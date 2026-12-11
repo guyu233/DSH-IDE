@@ -64,7 +64,7 @@ G14 整项验收关闭仍须 `audit-settings` + Computer Use（契约 §0.3）�
 | **IDE-DEF-11** | Diagnostics/Diff/Terminal 附加可能留下孤儿 Chip | `attachNamedQuoteIntoDsh` 无 phase/undo（选区路径有） | `dshCompose.ts` | **G2 / M3** |
 | **IDE-DEF-12** | 非选区 Quote 常无法回跳 path+#L | Quote 激活依赖可解析 title；诊断常无 `L…` | `dshCommands` / QuotePreview | **G3 / M3** |
 | **IDE-DEF-13** | busy/Goal Add-to-DSH 真机体验未钉 | `queueAttach` 已实现；缺 Computer Use | catalog + CU | **G12 / M3** |
-| **IDE-DEF-16** | 模型无 IDE 专属 tool | §2 未实现（已批、待做；`tools.js` 空壳已于 Wave-3 删除） | `dsh-ide-plugin/agent/attach.mjs`（§2 落地前无 tool 模块） | **G6+§2 / M4** |
+| **IDE-DEF-16** | 模型无 IDE 专属 tool | 已根治：`agent/tools.js` 注册 §2 七项 + IDE 侧新增 4 个只读 capability | `dsh-ide-plugin/agent/tools.js`；`src/vs/workbench/contrib/dsh/browser/capabilities/dshCapabilityHandlers.ts` | **G6+§2 / M4** — 已关闭（2026-12-11） |
 
 ---
 

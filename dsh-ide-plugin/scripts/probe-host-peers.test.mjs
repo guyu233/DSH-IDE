@@ -35,7 +35,7 @@ const attach = readFileSync(join(root, 'agent/attach.mjs'), 'utf8')
 const install = readFileSync(join(root, 'launch/install-prepare.mjs'), 'utf8')
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 
-assert.ok(!pkg.peerDependencies?.['@deepseek-ai/dsh-tools'], 'dsh-tools must not remain a peerDependency')
+assert.ok(pkg.peerDependencies?.['@deepseek-ai/dsh-tools'], 'dsh-tools must be a peerDependency (\u00a72 tools load it lazily)')
 assert.match(index, /ensureHostPeers/)
 assert.match(index, /host peers required before apply/, 'missing peers must fail closed on apply')
 assert.match(install, /ensureHostPeers/)

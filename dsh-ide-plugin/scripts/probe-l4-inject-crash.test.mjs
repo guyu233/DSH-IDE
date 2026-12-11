@@ -163,8 +163,9 @@ await runFixedPath()
 await runFixedFailClosed()
 
 const source = readFileSync(sourceAttach, 'utf8')
-assert.ok(!source.includes("inject(['tools']"), 'detached attach must not inject tools')
-assert.ok(!source.includes('inject(["tools"]'), 'detached attach must not inject tools')
+assert.ok(source.includes("inject(['tools']"), '§2 M4 attach injects the tools service')
+assert.ok(source.includes('const tools = injected.tools'), 'tools captured sync inside inject')
+assert.ok(source.includes('registerIdeTools'), 'attach delegates to tools.js')
 
 let installedNote = 'installed attach not present'
 try {

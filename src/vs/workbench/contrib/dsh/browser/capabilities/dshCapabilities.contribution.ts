@@ -8,15 +8,24 @@ import { ICodeEditorService } from '../../../../../editor/browser/services/codeE
 import { ILanguageService } from '../../../../../editor/common/languages/language.js';
 import { IModelService } from '../../../../../editor/common/services/model.js';
 import { ITextModelService } from '../../../../../editor/common/services/resolverService.js';
-import { ICommandService } from '../../../../../platform/commands/common/commands.js';
+import { CommandsRegistry, ICommandService } from '../../../../../platform/commands/common/commands.js';
 import { IFileService } from '../../../../../platform/files/common/files.js';
+import { IInstantiationService } from '../../../../../platform/instantiation/common/instantiation.js';
 import { ILogService } from '../../../../../platform/log/common/log.js';
 import { IMarkerService } from '../../../../../platform/markers/common/markers.js';
 import { IWorkspaceContextService } from '../../../../../platform/workspace/common/workspace.js';
 import { IDshMainService } from '../../../../../platform/dsh/common/dshProtocol.js';
 import { IEditorService } from '../../../../services/editor/common/editorService.js';
 import { ITextFileService } from '../../../../services/textfile/common/textfiles.js';
+import { ISCMService } from '../../../scm/common/scm.js';
+import { ITestResultService } from '../../../testing/common/testResultService.js';
+import { ITerminalService } from '../../../terminal/browser/terminal.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../../common/contributions.js';
+import {
+	DSH_IDE_NEW_TERMINAL_COMMAND_ID,
+	DSH_IDE_OPEN_FILE_COMMAND_ID,
+	DSH_IDE_SHOW_DIFF_COMMAND_ID,
+} from '../commands/dshIdeHumanCommands.js';
 import { DshCapabilityHandlers } from './dshCapabilityHandlers.js';
 
 /**
@@ -43,7 +52,11 @@ class DshCapabilitiesContribution extends Disposable implements IWorkbenchContri
 		@IModelService modelService: IModelService,
 		@ILanguageService languageService: ILanguageService,
 		@ICommandService commandService: ICommandService,
+		@IInstantiationService instantiationService: IInstantiationService,
 		@IFileService fileService: IFileService,
+		@ITestResultService testResultService: ITestResultService,
+		@ISCMService scmService: ISCMService,
+		@ITerminalService terminalService: ITerminalService,
 	) {
 		super();
 		this.handlers = new DshCapabilityHandlers(
@@ -56,8 +69,30 @@ class DshCapabilitiesContribution extends Disposable implements IWorkbenchContri
 			modelService,
 			languageService,
 			commandService,
+			instantiationService,
 			fileService,
+			testResultService,
+			scmService,
+			terminalService,
 		);
+		// Human-UI command bridge (same handlers as model ide.* inbox tools).
+		this._register(CommandsRegistry.registerCommand(DSH_IDE_OPEN_FILE_COMMAND_ID, (_accessor, args?: unknown) =>
+			this.handlers.execute('ide.openFile', args ?? {})
+		));
+		this._register(CommandsRegistry.registerCommand(DSH_IDE_SHOW_DIFF_COMMAND_ID, (_accessor, args?: unknown) =>
+			this.handlers.execute('ide.showDiff', args ?? {})
+		));
+		this._register(CommandsRegistry.registerCommand(DSH_IDE_NEW_TERMINAL_COMMAND_ID, async (_accessor, args?: unknown) => {
+			const cwd = typeof args === 'object' && args !== null && typeof (args as { cwd?: unknown }).cwd === 'string'
+				? (args as { cwd: string }).cwd
+				: undefined;
+			if (cwd !== undefined && cwd.length > 0) {
+				await commandService.executeCommand('workbench.action.terminal.newWithCwd', { cwd });
+			} else {
+				await commandService.executeCommand('workbench.action.terminal.new');
+			}
+			return { opened: true, cwd: cwd ?? null };
+		}));
 		this.startLoop();
 	}
 

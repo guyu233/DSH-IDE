@@ -29,9 +29,9 @@
 
 ---
 
-## 2. 模型 tool（已批准 · 零注册 · M4）
+## 2. 模型 tool（已实现 · M4）
 
-实现前探针须见零 `ide_*`。一律 **`deferLoading: true`**。
+`agent/tools.js` 注册七项，全部 **`deferLoading: true`**；IDE-only 三项随 presence 挂载，Shared 两项无 IDE 时降级 `{ available: false }`。IDE 侧 capability：`ide.diagnostics` / `ide.buffers` / `ide.showDiff` / `ide.testFailures` / `ide.searchView` / `ide.scmStatus` / `ide.terminalTail`。
 
 ### 2.1 范围
 

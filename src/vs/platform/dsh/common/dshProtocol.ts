@@ -62,7 +62,12 @@ export type DshIdeCapabilityName =
 	| 'ide.showDiff'
 	| 'ide.buffers'
 	| 'ide.context'
-	| 'ide.format';
+	| 'ide.format'
+	// §2 model tools (M4). All read-only projections; none can execute.
+	| 'ide.testFailures'
+	| 'ide.searchView'
+	| 'ide.scmStatus'
+	| 'ide.terminalTail';
 
 /** One job the IDE takes from `GET /dsh-ide/ide/inbox`. */
 export interface IDshIdeCapabilityJob {

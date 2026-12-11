@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Model-tool surface: cleared (docs/DSH-IDE-给DSH补充能力.md §2).
- * Auto-context / capability handlers remain; they must not reappear as tools.register names.
+ * Model-tool surface: §2 seven tools (docs/DSH-IDE-给DSH补充能力.md §2, M4).
+ * Auto-context / capability hooks stay hooks, never tools; the registration
+ * surface itself is pinned by probe-ide-tools-registration.
  */
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
@@ -12,9 +13,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const autoSrc = readFileSync(join(root, 'agent', 'auto-context.mjs'), 'utf8')
 const attachSrc = readFileSync(join(root, 'agent', 'attach.mjs'), 'utf8')
 
-assert.equal(existsSync(join(root, 'agent', 'tools.js')), false, 'agent/tools.js must be absent')
-assert.doesNotMatch(attachSrc, /tools\.register/, 'attach must not register model tools')
-assert.doesNotMatch(attachSrc, /inject\(\['tools'\]/, 'attach must not inject the tools service')
+assert.equal(existsSync(join(root, 'agent', 'tools.js')), true, 'agent/tools.js must exist (§2 M4)')
+assert.match(attachSrc, /inject\(\['tools'\]/, 'attach must inject the tools service')
+assert.match(attachSrc, /registerIdeTools/, 'attach must delegate registration to tools.js')
 assert.ok(attachSrc.includes('installIdeAutoContext'), 'attach must install auto-context')
 assert.ok(autoSrc.includes('ide.format'), 'auto-context must ask ide.format (hook, not tool)')
 assert.ok(autoSrc.includes('ide.diagnostics'), 'auto-context must ask ide.diagnostics after edits')
@@ -53,4 +54,4 @@ assert.doesNotMatch(formatHandler, /editor\.action\.formatDocument/, 'ide.format
 assert.match(formatHandler, /waitMarkersStable|waitStable/, 'ide.diagnostics ROOT: marker-event settle')
 assert.match(formatHandler, /lastEditedPath/, 'ide.context must echo lastEditedPath')
 
-console.log('OK ide tools contract: model tools absent; auto-context/capability hooks present')
+console.log('OK ide tools contract: §2 tools module wired; auto-context/capability hooks stay hooks')

@@ -3,21 +3,31 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { CancellationTokenSource } from '../../../../../base/common/cancellation.js';
+import { Event } from '../../../../../base/common/event.js';
 import { URI } from '../../../../../base/common/uri.js';
-import { basename } from '../../../../../base/common/resources.js';
+import { basename, isEqual } from '../../../../../base/common/resources.js';
 import { ICodeEditorService } from '../../../../../editor/browser/services/codeEditorService.js';
 import { ILanguageService } from '../../../../../editor/common/languages/language.js';
 import { IModelService } from '../../../../../editor/common/services/model.js';
 import { ITextModelService } from '../../../../../editor/common/services/resolverService.js';
+import { formatDocumentWithSelectedProvider, FormattingMode } from '../../../../../editor/contrib/format/browser/format.js';
 import { ICommandService } from '../../../../../platform/commands/common/commands.js';
 import { IFileService } from '../../../../../platform/files/common/files.js';
+import { IInstantiationService } from '../../../../../platform/instantiation/common/instantiation.js';
 import { IMarkerService } from '../../../../../platform/markers/common/markers.js';
+import { Progress } from '../../../../../platform/progress/common/progress.js';
 import { IWorkspaceContextService } from '../../../../../platform/workspace/common/workspace.js';
+import { ISCMService } from '../../../scm/common/scm.js';
+import { ITestResultService } from '../../../testing/common/testResultService.js';
+import { TestResultState } from '../../../testing/common/testTypes.js';
+import { ITerminalService } from '../../../terminal/browser/terminal.js';
 import { EditorResourceAccessor, SaveReason, SideBySideEditor } from '../../../../common/editor.js';
 import { IEditorService } from '../../../../services/editor/common/editorService.js';
 import { ITextFileService } from '../../../../services/textfile/common/textfiles.js';
 import { API_OPEN_DIFF_EDITOR_COMMAND_ID } from '../../../../browser/parts/editor/editorCommands.js';
 import {
+	absolutePathLabel,
 	activeResource,
 	readDiagnostics,
 	relativePathLabel,
@@ -25,6 +35,10 @@ import {
 } from './dshIdeContext.js';
 import { rememberDiffProposal } from './dshDiffProposals.js';
 import { DshIgnoreMatcher } from './dshIgnore.js';
+
+const DIAG_WAIT_QUIET_MS = 180;
+const DIAG_WAIT_STABLE_READS = 2;
+const DIAG_WAIT_MAX_MS = 2_500;
 
 const DIFF_SCHEME = 'dsh-ide-diff';
 const BUFFER_PREVIEW_CHARS = 400;
@@ -46,7 +60,11 @@ export class DshCapabilityHandlers {
 		private readonly modelService: IModelService,
 		private readonly languageService: ILanguageService,
 		private readonly commandService: ICommandService,
+		private readonly instantiationService: IInstantiationService,
 		fileService: IFileService,
+		private readonly testResultService: ITestResultService,
+		private readonly scmService: ISCMService,
+		private readonly terminalService: ITerminalService,
 	) {
 		this.ignore = new DshIgnoreMatcher(workspace, fileService);
 	}
@@ -55,7 +73,7 @@ export class DshCapabilityHandlers {
 		await this.ignore.ensureLoaded();
 		switch (capability) {
 			case 'ide.context':
-				return this.contextSnapshot();
+				return this.contextSnapshot(asRecord(args));
 			case 'ide.diagnostics':
 				return this.diagnostics(asRecord(args));
 			case 'ide.openFile':
@@ -66,6 +84,15 @@ export class DshCapabilityHandlers {
 				return this.buffers(asRecord(args));
 			case 'ide.format':
 				return this.formatDocument(asRecord(args));
+			// §2 model tools (M4): read-only supplements. No execution surface.
+			case 'ide.testFailures':
+				return this.testFailures(asRecord(args));
+			case 'ide.searchView':
+				return this.searchView(asRecord(args));
+			case 'ide.scmStatus':
+				return this.scmStatus(asRecord(args));
+			case 'ide.terminalTail':
+				return this.terminalTail(asRecord(args));
 			default:
 				throw new Error(`Unknown IDE capability: ${capability}`);
 		}
@@ -77,8 +104,11 @@ export class DshCapabilityHandlers {
 		}
 	}
 
-	/** Short facts for Host systemPrompt.context (not a model tool). */
-	private contextSnapshot() {
+	/**
+	 * Short facts for Host systemPrompt.context (not a model tool).
+	 * Absolute paths align Chip mentions / openIdeFile with Desktop absoluteMention.
+	 */
+	private contextSnapshot(args: Record<string, unknown> = {}) {
 		const folders = this.workspace.getWorkspace().folders.map(folder => ({
 			name: folder.name,
 			path: folder.uri.fsPath || folder.uri.toString(),
@@ -86,12 +116,24 @@ export class DshCapabilityHandlers {
 
 		let activeFile: string | undefined;
 		let cursor: { line: number; column: number } | undefined;
+		let selection: { startLine: number; startColumn: number; endLine: number; endColumn: number } | undefined;
 		try {
 			const resource = activeResource(this.editorService, this.codeEditorService);
-			activeFile = relativePathLabel(this.workspace, resource);
-			const position = this.codeEditorService.getActiveCodeEditor()?.getPosition();
+			activeFile = absolutePathLabel(this.workspace, resource);
+			const editor = this.codeEditorService.getActiveCodeEditor()
+				?? this.codeEditorService.getFocusedCodeEditor();
+			const position = editor?.getPosition();
 			if (position) {
 				cursor = { line: position.lineNumber, column: position.column };
+			}
+			const range = editor?.getSelection();
+			if (range && !range.isEmpty()) {
+				selection = {
+					startLine: range.startLineNumber,
+					startColumn: range.startColumn,
+					endLine: range.endLineNumber,
+					endColumn: range.endColumn,
+				};
 			}
 		} catch {
 			/* no active editor */
@@ -107,7 +149,7 @@ export class DshCapabilityHandlers {
 			if (this.ignore.isIgnored(resource)) {
 				continue;
 			}
-			const label = relativePathLabel(this.workspace, resource);
+			const label = absolutePathLabel(this.workspace, resource);
 			if (!openEditors.includes(label)) {
 				openEditors.push(label);
 			}
@@ -122,17 +164,26 @@ export class DshCapabilityHandlers {
 				if (this.ignore.isIgnored(active)) {
 					activeFile = undefined;
 					cursor = undefined;
+					selection = undefined;
 				}
 			} catch {
 				/* keep */
 			}
 		}
 
-		return { folders, activeFile, cursor, openEditors };
+		const lastEditedPath = optionalString(args.lastEditedPath);
+		return {
+			folders,
+			activeFile,
+			cursor,
+			selection,
+			openEditors,
+			...(lastEditedPath !== undefined ? { lastEditedPath } : {}),
+		};
 	}
 
-	private diagnostics(args: Record<string, unknown>) {
-		const scope = args['scope'] === 'workspace' ? 'workspace' : 'file';
+	private async diagnostics(args: Record<string, unknown>) {
+		const scope = args.scope === 'workspace' ? 'workspace' : 'file';
 		if (scope === 'workspace') {
 			const report = readDiagnostics(this.workspace, this.markerService, undefined);
 			const items = report.items.filter(item => {
@@ -144,31 +195,79 @@ export class DshCapabilityHandlers {
 			});
 			return { ...report, items, count: items.length, truncated: items.length < report.count };
 		}
-		const path = optionalString(args['path']);
+		const path = optionalString(args.path);
 		const resource = path !== undefined
 			? resolveWorkspacePath(this.workspace, path)
 			: activeResource(this.editorService, this.codeEditorService);
 		this.assertNotIgnored(resource);
+		if (args.waitStable === true) {
+			await this.waitMarkersStable(resource);
+		}
 		return readDiagnostics(this.workspace, this.markerService, resource);
 	}
 
+	/**
+	 * Event-driven marker quiet period for one URI (ROOT settle — not Host polling).
+	 */
+	private async waitMarkersStable(resource: URI): Promise<void> {
+		const deadline = Date.now() + DIAG_WAIT_MAX_MS;
+		const signature = (): string => {
+			const markers = this.markerService.read({ resource });
+			return `${markers.length}|${markers.slice(0, 40).map(m =>
+				`${m.startLineNumber}:${m.severity}:${m.message}`).join('|')}`;
+		};
+		let last = signature();
+		let streak = 0;
+		while (Date.now() < deadline) {
+			const changed = Event.toPromise(Event.filter(
+				this.markerService.onMarkerChanged,
+				uris => uris.some(uri => isEqual(uri, resource)),
+			));
+			const timedOut = new Promise<'timeout'>(resolve => {
+				setTimeout(() => resolve('timeout'), DIAG_WAIT_QUIET_MS);
+			});
+			const winner = await Promise.race([changed.then(() => 'change' as const), timedOut]);
+			if (winner === 'change') {
+				streak = 0;
+				last = signature();
+				continue;
+			}
+			const next = signature();
+			if (next === last) {
+				streak += 1;
+				if (streak >= DIAG_WAIT_STABLE_READS) {
+					return;
+				}
+			} else {
+				streak = 0;
+				last = next;
+			}
+		}
+	}
+
 	private async openFile(args: Record<string, unknown>) {
-		const path = requiredString(args['path'], 'path');
+		const path = requiredString(args.path, 'path');
 		const resource = resolveWorkspacePath(this.workspace, path);
 		this.assertNotIgnored(resource);
-		const line = optionalPositiveInt(args['line']);
-		const column = optionalPositiveInt(args['column']);
+		const line = optionalPositiveInt(args.line);
+		const endLine = optionalPositiveInt(args.endLine);
+		const column = optionalPositiveInt(args.column);
+		const startLine = line;
+		const stopLine = endLine !== undefined && line !== undefined && endLine >= line ? endLine : line;
 		await this.editorService.openEditor({
 			resource,
 			options: {
 				pinned: true,
 				revealIfOpened: true,
-				selection: line !== undefined
+				selection: startLine !== undefined
 					? {
-						startLineNumber: line,
+						startLineNumber: startLine,
 						startColumn: column ?? 1,
-						endLineNumber: line,
-						endColumn: column ?? 1,
+						endLineNumber: stopLine ?? startLine,
+						// Full-line reveal when a range is requested; caret when single line.
+						endColumn: stopLine !== undefined && stopLine !== startLine
+							? Number.MAX_SAFE_INTEGER
+							: (column ?? 1),
 					}
 					: undefined,
 			},
@@ -176,36 +275,47 @@ export class DshCapabilityHandlers {
 		return {
 			path: relativePathLabel(this.workspace, resource),
 			line: line ?? null,
+			endLine: stopLine !== undefined && stopLine !== line ? stopLine : null,
 			column: column ?? null,
 			opened: true,
 		};
 	}
 
-	/** Internal post-write hook — not a model-facing tool. */
+	/**
+	 * Internal post-write hook — not a model-facing tool.
+	 * ROOT path: resolve model + FormattingMode.Silent (no openEditor / no focus steal).
+	 */
 	private async formatDocument(args: Record<string, unknown>) {
-		const path = requiredString(args['path'], 'path');
+		const path = requiredString(args.path, 'path');
 		const resource = resolveWorkspacePath(this.workspace, path);
 		this.assertNotIgnored(resource);
-		await this.editorService.openEditor({
-			resource,
-			options: { pinned: false, revealIfOpened: true, preserveFocus: true },
-		});
+		const label = relativePathLabel(this.workspace, resource);
+		const cts = new CancellationTokenSource();
+		let ref;
 		try {
-			await this.commandService.executeCommand('editor.action.formatDocument');
+			ref = await this.textModelService.createModelReference(resource);
 		} catch {
-			return {
-				path: relativePathLabel(this.workspace, resource),
-				formatted: false,
-				reason: 'no formatter',
-			};
+			return { path: label, formatted: false, reason: 'model unavailable' };
 		}
-		if (this.textFileService.isDirty(resource)) {
-			await this.textFileService.save(resource, { reason: SaveReason.EXPLICIT });
+		try {
+			const model = ref.object.textEditorModel;
+			await this.instantiationService.invokeFunction(
+				formatDocumentWithSelectedProvider,
+				model,
+				FormattingMode.Silent,
+				Progress.None,
+				cts.token,
+			);
+			if (this.textFileService.isDirty(resource)) {
+				await this.textFileService.save(resource, { reason: SaveReason.EXPLICIT });
+			}
+			return { path: label, formatted: true };
+		} catch {
+			return { path: label, formatted: false, reason: 'no formatter' };
+		} finally {
+			cts.dispose();
+			ref.dispose();
 		}
-		return {
-			path: relativePathLabel(this.workspace, resource),
-			formatted: true,
-		};
 	}
 
 	private ensureDiffProvider(): void {
@@ -227,10 +337,10 @@ export class DshCapabilityHandlers {
 	}
 
 	private async showDiff(args: Record<string, unknown>) {
-		const path = requiredString(args['path'], 'path');
-		const modified = requiredString(args['modified'], 'modified');
-		const original = optionalString(args['original']);
-		const title = optionalString(args['title']) ?? `${basename(resolveWorkspacePath(this.workspace, path))} (proposed)`;
+		const path = requiredString(args.path, 'path');
+		const modified = requiredString(args.modified, 'modified');
+		const original = optionalString(args.original);
+		const title = optionalString(args.title) ?? `${basename(resolveWorkspacePath(this.workspace, path))} (proposed)`;
 		const fileUri = resolveWorkspacePath(this.workspace, path);
 		this.assertNotIgnored(fileUri);
 
@@ -276,7 +386,7 @@ export class DshCapabilityHandlers {
 	}
 
 	private buffers(args: Record<string, unknown>) {
-		const path = optionalString(args['path']);
+		const path = optionalString(args.path);
 		if (path !== undefined) {
 			const resource = resolveWorkspacePath(this.workspace, path);
 			this.assertNotIgnored(resource);
@@ -319,6 +429,135 @@ export class DshCapabilityHandlers {
 			}
 		}
 		return { count: items.length, buffers: items };
+	}
+
+	/**
+	 * §2 `ide_test_failures`: the last completed test run's failures only.
+	 * Read-only projection — never starts a run (that would be an execution surface).
+	 */
+	private testFailures(args: Record<string, unknown>) {
+		const limit = optionalPositiveInt(args.limit) ?? 50;
+		const results = [...this.testResultService.results];
+		const latest = results.at(-1);
+		if (latest === undefined) {
+			return { count: 0, total: 0, failures: [], completedAt: null };
+		}
+		const failures: {
+			readonly id: string;
+			readonly label: string;
+			readonly uri: string | undefined;
+			readonly messages: readonly string[];
+		}[] = [];
+		for (const item of latest.tests) {
+			if (item.ownComputedState !== TestResultState.Failed) {
+				continue;
+			}
+			failures.push({
+				id: item.item.extId,
+				label: item.item.label,
+				uri: item.item.uri ? relativePathLabel(this.workspace, item.item.uri) : undefined,
+				messages: item.tasks.flatMap(task => task.messages.map(message =>
+					typeof message.message === 'string' ? message.message : message.message.value)),
+			});
+			if (failures.length >= limit) {
+				break;
+			}
+		}
+		return {
+			count: failures.length,
+			total: latest.counts[TestResultState.Failed],
+			failures,
+			completedAt: latest.completedAt ?? null,
+		};
+	}
+
+	/**
+	 * §2 `ide_search_view`: current Search view slice when the Search view is open.
+	 * Reads the live view's DOM (`data-dsh-search-view`); returns an empty view
+	 * when Search is not open rather than starting a query.
+	 */
+	private searchView(args: Record<string, unknown>) {
+		const limit = optionalPositiveInt(args.limit) ?? 30;
+		const root = typeof document === 'undefined'
+			? undefined
+			: document.querySelector<HTMLElement>('[data-dsh-search-view]');
+		if (root === undefined || root === null) {
+			return { open: false, query: null, count: 0, matches: [] };
+		}
+		const input = root.querySelector<HTMLInputElement>('input.search-input, input[type="text"]');
+		const rows = [...root.querySelectorAll<HTMLElement>('.monaco-list-row')];
+		const matches: { readonly label: string; readonly path: string | null }[] = [];
+		for (const row of rows) {
+			const label = (row.getAttribute('aria-label') ?? row.textContent ?? '').trim();
+			if (label.length === 0) {
+				continue;
+			}
+			matches.push({ label, path: row.getAttribute('data-resource-path') });
+			if (matches.length >= limit) {
+				break;
+			}
+		}
+		return {
+			open: true,
+			query: input?.value ?? null,
+			count: rows.length,
+			matches,
+		};
+	}
+
+	/**
+	 * §2 `ide_scm_status`: short SCM state — repository count and per-group counts.
+	 * Never commits, stages, or mutates; pure read of the registered providers.
+	 */
+	private scmStatus(args: Record<string, unknown>) {
+		const maxRepositories = optionalPositiveInt(args.maxRepositories) ?? 8;
+		const repositories: {
+			readonly label: string;
+			readonly root: string | undefined;
+			readonly groups: readonly { readonly label: string; readonly count: number }[];
+		}[] = [];
+		for (const repository of this.scmService.repositories) {
+			const provider = repository.provider;
+			repositories.push({
+				label: provider.label || provider.name,
+				root: provider.rootUri ? relativePathLabel(this.workspace, provider.rootUri) : undefined,
+				groups: [...provider.groups].map(group => ({
+					label: group.label,
+					count: group.resources.length,
+				})),
+			});
+			if (repositories.length >= maxRepositories) {
+				break;
+			}
+		}
+		return { repositoryCount: this.scmService.repositoryCount, repositories };
+	}
+
+	/**
+	 * §2 `ide_terminal_tail`: read-only tail of the active human terminal buffer.
+	 * Explicitly cannot send input — no `sendText`, no `sendKey`, no shell exec.
+	 */
+	private terminalTail(args: Record<string, unknown>) {
+		const lines = optionalPositiveInt(args.lines) ?? 80;
+		const instance = this.terminalService.activeInstance
+			?? this.terminalService.instances[0];
+		const xterm = instance?.xterm;
+		if (instance === undefined || xterm === undefined) {
+			return { open: instance !== undefined, name: instance?.title ?? null, lines: [] };
+		}
+		const tail: string[] = [];
+		for (const line of xterm.getBufferReverseIterator()) {
+			tail.push(line);
+			if (tail.length >= lines) {
+				break;
+			}
+		}
+		tail.reverse();
+		return {
+			open: true,
+			name: instance.title,
+			lines: tail,
+		};
 	}
 }
 

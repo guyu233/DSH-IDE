@@ -35,7 +35,8 @@
   },
   "peerDependencies": {
     "@deepseek-ai/dsh-subprocess": "^0.2.3-alpha.4",
-    "@deepseek-ai/schemastery": "^3.19.0 || >=3.20.0-0 <4.0.0-0"
+    "@deepseek-ai/schemastery": "^3.19.0 || >=3.20.0-0 <4.0.0-0",
+    "@deepseek-ai/dsh-tools": "^0.2.3-alpha.4"
   },
   "dsh": {
     "bundle": {
