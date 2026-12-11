@@ -10,6 +10,8 @@ Stable disk map for the Host plugin. **Do not merge layers.** Boundaries are har
 
 **Unload contract:** everything the plugin adds to Host-owned objects is withdrawn on dispose — `connection` mutations (EditorPeer contract, auth elevation, shared-fetch wrapper), process exit hooks, session routes, access policy, systemPrompt context and discovery files. A `webServer`/`connection` flap only re-runs the inject scope: it withdraws that generation’s routes/discovery/peer but **must not** dispose the Launch controller (owned by the outer plugin scope). Pinned by `scripts/probe-plugin-lifecycle.test.mjs` (host), `scripts/probe-client-lifecycle.test.mjs` (page half) and `scripts/probe-lifecycle-regressions.test.mjs` (flap + launch serialization). 插件注销后允许跨 dispose 保留的模块级状态**只有** G16 `workspacePath`（窗口身份早绑定）；`launchBusy/launchRevision/launchListeners/pendingControllers` 必须在 `installBridge()` 的 disposer 中复位。
 
+**L2 Launch / install (contract §0.0 · WI-042):** product `appDir` resolves to **package-local IDE app** inside the installed plugin (bundled `app/`); prefer **borrowing Harness-provided runtimes/resources** (not only Electron). Dev checkout / `DSH_IDE_APP_DIR` are bypasses only. Status: [`known-issues` WI-042 / WI-052 / WI-012](../docs/known-issues.md).
+
 ```
 index.js          assembly (creates inbox; applies Host-peer bootstrap; wires Peer + Agent)
 config.mjs        validated row Config (appDir)

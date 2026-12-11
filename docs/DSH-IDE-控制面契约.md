@@ -5,7 +5,7 @@
 > **目标形态：** Part 容器原生集成；交织 = Cursor IDE 机制（非 Cursor Chat 视觉/IA）。程序：[`形态重构`](./DSH-IDE-形态重构-Cursor对齐.md)。能力通道：[`给DSH补充能力`](./DSH-IDE-给DSH补充能力.md) §2–§3（**R8**）。缺陷：[`缺陷根因清单`](./DSH-IDE-缺陷根因清单.md)。问题状态：[`known-issues`](./known-issues.md)。  
 > 路线：DSH Host = 唯一 Agent 运行时；IDE 拥有编辑器事实面；禁止平行第二 Chat；hand-off 经 `__DSH_IDE__` / inbox。  
 > **宿主硬约束 / 产品底线（§0.0）：** Desktop + 第三方插件 + IDE 内 DSH **同时可用**（同一 Host；无第二 harness）。  
-> **安装可移植（§0.0）：** 插件**不得**耦合本机开发环境；他人仅凭可安装产物（tgz / Plugins 安装）在干净机器上须能正常使用。  
+> **安装可移植（§0.0）：** 插件**不得**耦合本机开发环境。开箱故事：干净机只装 DeepSeek Harness + **含 IDE app** 的本插件 tgz 即可用（**Harness 借用优先**压体积）。细则 → 下文「安装可移植 · 产品定案」。  
 > **产品秉持（§0.0）：** 对 DSH 本体与其他插件**无伤**；**高性能**；**低占用**；**体积小**；**操作舒适**；**token / 上下文占用小**。  
 > **文风：** 可验证技术术语与可判定条件；禁止隐喻与口语化表述。
 
@@ -86,8 +86,8 @@ DSH-IDE 与 DSH Desktop **共用同一 Host / 同一 Agent 后端**（R4：无�
 |---|---|---|
 | **无伤** | B1 ∧ B2 ∧ B3；加性安装；实例隔离；可逆 unload | 污染 Desktop / sibling；拖垮 Host；第二 harness；为消冲突关 DSH |
 | **高性能** | 冷启动与交互路径可复测；事件驱动；关键路径无无界轮询 / 全文档强制 layout | 空闲热转；sash 拖动卡顿；启动路径叠加重型扫描 |
-| **低占用** | 借用 Desktop Electron；按需加载；有界缓存；无第二 Electron | 整页 AppFrame embed；重复 asar 反拆；无界 inbox / 诊断缓存 |
-| **体积小** | 插件包（含包内 IDE app）与安装后目录只含产品必需；**持续**压 tgz 与安装后占用（PEEL / 裁剪 `out/` / 禁测树与无用 sourcemap / 分平台按需）；`dsh-size-audit` / slim stage 可回归；自研 native 边车须分平台/按需，禁止无度量塞全平台二进制 | 为「可能有用」保留死树进产物；把上游 smoke/CLI 当产品依赖；包内携带后放任体积不回归；「多语言」导致默认包膨胀 |
+| **低占用** | **Harness 借用优先**（含 Electron，不限 Electron）；按需加载；有界缓存；无重复打入 Harness 已有运行时 | 整页 AppFrame embed；重复 asar 反拆；无界 inbox / 诊断缓存；能借却自带一份 |
+| **体积小** | 插件包（含包内 IDE app）与安装后目录只含产品必需；**持续**压 tgz 与安装后占用（**Harness 借用优先** / PEEL / 裁剪 `out/` / 禁测树与无用 sourcemap / 分平台按需）；`dsh-size-audit` / slim stage 可回归；自研 native 边车须分平台/按需 | 为「可能有用」保留死树进产物；Harness 已有资源再打进插件；包内携带后放任体积不回归 |
 | **操作舒适** | 宿主盒布局达标（§0.3 / G14）；交互有清晰反馈；主操作可达、不裁切 | 闪白；假加载；窄宿主挤丢；仅 overflow 遏制伪适配 |
 | **token / 上下文小** | 自动上下文仅**短事实**（路径/行列/标签上限）；写后 Problems **不**同回合回贴（耦合 §4.3）；大块正文只经用户显式 Chip/Quote；IDE-CAP 按需；DROP 编排/确认/子 Agent | 整文件/整树/全量诊断默认进模型；presence 挂全量 `ide_*` schema 膨胀请求面；重复注入同一事实 |
 
@@ -114,7 +114,7 @@ DSH-IDE 与 DSH Desktop **共用同一 Host / 同一 Agent 后端**（R4：无�
 | **注册面** | 命名空间 `dsh-ide.*` / 批准清单内 `ide.*`；经官方 API 挂载 EditorPeer | 变异 Host factory；借用 `owner` peer；静默 fallback 伪称已挂载 |
 | **凭证与票据** | editor credential / 控制面票只在主进程与 Peer 侧 | 进入渲染进程、`localStorage`、boot HTML、URL query |
 | **磁盘与依赖** | Host peer 仅接到**本插件** `node_modules`（symlink / asar shim）；状态文件落本机约定目录（ready-stamp / startup / credential） | 硬编码他机路径；污染 Desktop 安装树或他人包 |
-| **安装可移植（P1–P4）** | 他人装 tgz / Plugins 安装即可用；配置与发现不依赖本仓 checkout | 产品路径依赖工作树软链；默认配置写入开发机绝对路径；「必须有本仓才能跑」 |
+| **安装可移植（P1–P4）** | 按开箱故事：Harness + **含 IDE app** 的 tgz 即可用；配置与发现不依赖本仓 checkout；Harness 已有资源优先借用 | 产品路径依赖工作树软链；可分发包缺 app；能借却再打一份 |
 | **环境** | 启动 IDE 子进程前 scrub `ELECTRON_*` / `VSCODE_*` 等宿主泄漏 | 把 Host 环境原样灌进编辑器进程导致串台 |
 | **兼容声明** | 仅 `engines.dsh` + `peerDependencies` 声明兼容范围；本插件版本线独立 | 用本插件 `1.0.0-dev.N` 暗示某一 DSH 发行版 |
 
@@ -129,7 +129,7 @@ DSH-IDE 与 DSH Desktop **共用同一 Host / 同一 Agent 后端**（R4：无�
 5. **底线 B3（真机 · DSH Computer Use）：** IDE 内 CanvasHost Conversation / Sessions / Settings 可正常使用同一 Host 后端（非空壳、非第二 Agent）。
 6. **秉持（工程）：** `dsh:quality` / idle·size 类探针不回退；插件产物无已 PEEL 死树；无新增无界轮询/无界上下文灌入。
 7. **秉持（真机 · DSH Computer Use）：** 主路径操作舒适（无不可接受卡顿/裁切）；Conversation 默认回合未见整文件/全量 Problems 自动灌入。
-8. **安装可移植（P1–P4 + WI-042 包内携带）：** 无本仓机器仅装含 IDE app 的 tgz；运行期借用本机 Desktop Electron；**不**要求手写开发机 `appDir` / 工作树软链；体积审计不无故回退。
+8. **安装可移植（P1–P4 + WI-042 包内携带）：** 无本仓机器按开箱故事仅装含 IDE app 的 tgz；运行期 **Harness 借用优先**（含 Electron，不限 Electron）；**不**要求手写开发机 `appDir` / 工作树软链；体积审计不无故回退。
 9. 无 §0.0 对照摘记（DSH 源码/文档 + 本仓权威链）而定案或宣称验收关闭 → **不合格**。
 
 ### 0.1 单工作区身份（对齐 Cursor IDE，非 Agents）

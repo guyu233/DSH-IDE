@@ -31,9 +31,9 @@
 | **稳定 / 无伤** | EditorPeer / 凭据 / 父进程生命周期 / 单实例可预测；断连仍保留 IDE 壳；Host 插件实例隔离与可逆 unload；**B1∧B2∧B3**（契约 §0.0） | 孤儿进程、凭据泄漏到渲染进程、第二套会话真相源；拖垮 Host / 串扰其他插件 / 拖死 Desktop |
 | **安装可移植** | 他人仅装**含 IDE app** 的 tgz / Plugins 即可用；不依赖本仓 checkout、工作树软链、开发机绝对 `appDir`（契约 §0.0 **P1–P4** · **WI-042 包内携带**） | 产品默认耦合开发机；复制开发机 patch 才能启动；「必须有本仓」；可分发包缺 app |
 | **流畅 / 操作舒适** | 拖拽、切换画布、Settings 滚动无不可接受卡顿；主操作可达；交互有清晰反馈 | sash 拖动强制全文档 layout、空白闪烁、伪加载态、裁切主按钮 |
-| **高性能 / 低占用** | 不持有第二 Electron；借用 Desktop；按需加载；事件驱动；idle CPU / 工作集可复测（§2.4） | 整页 AppFrame embed、重复 asar 反拆、无界缓存、无 deadline 轮询 |
+| **高性能 / 低占用** | **Harness 借用优先**（含 Electron，不限）；按需加载；事件驱动；idle CPU / 工作集可复测（§2.4） | 整页 AppFrame embed、重复 asar 反拆、无界缓存、能借却自带一份 |
 | **语言边界** | TS/JS 主体；边车仅热路径且过架构 **§7** 闸（WASM → 二进制 → napi）；服从安装可移植 | 整仓多语言重写；无度量引入 `.node`；用换语言「降 Electron 占用」 |
-| **体积小** | 插件产物（**含包内 IDE app**）与安装后目录只含产品必要物；**持续**压 tgz 与安装后占用；上游死树已 PEEL（stock §4.1）；`dsh-size-audit` 可回归 | smoke/sanity/mermaid/测试扩展等进入 `files[]`；包内携带后放任体积不审计 |
+| **体积小** | 插件产物（**含包内 IDE app**）与安装后目录只含产品必要物；**Harness 借用优先** + 精简/`dsh-size-audit`；上游死树已 PEEL（stock §4.1） | smoke/测试树进 `files[]`；Harness 已有却再打一份；包内携带后放任不审计 |
 | **token / 上下文占用小** | 自动上下文 = 短事实 + 上限；Problems 按需；显式附加才钉正文；IDE-CAP 不进共享 tool schema | 默认灌全文/全量诊断；写工具同回合回贴 Problems；presence 全量挂 `ide_*` |
 | **前端高标准** | 产品 UI = 官方 DSH client portal；**每一个** IDE 内 DSH 页面布局根 = **Part/ViewPane/EditorPane 宿主盒**（契约 §0.3）；对照 VS Code·Cursor·成熟实现后根治；任意尺寸变更不撑文档、**右侧不裁切**、主操作可达且满足视觉质量验收；主题不串染 | Desktop 整页布局嵌入窄宿主；仅测外框宽；Settings Account 右侧缺字仍标绿；仅修局部 slot；workbench overflow 遏制；SlotHost DOM steal |
 | **后端架构优秀** | 单链路 Origin→EditorPeer→Host；一事一房；services ↛ contrib | 双轨、房间串味、渲染进程持凭据 |
@@ -101,7 +101,7 @@ Electron：**只借用**本机 DSH Desktop（§0 单轨）。产品 **G** 缺口
 
 1. **划清里程碑**：以程序 **单个 M 波次**（或可独立演示的子验收项）为单位——可演示、可验收；禁止半成品 WIP 充当里程碑。  
 2. **外部源码对照（程序 §0.1c）**：该波次动手前须阅读 GitHub 成熟相关项目源码（及本仓 workbench），形成摘记后再实现；**禁止无对照摘记定案**。涉及 Host 插件时摘记须含 **DSH 官方源码/文档**。提取机制与所有权；禁止复制 Cursor Chat 视觉/IA。  
-3. **宿主兼容门禁 / 产品底线与秉持（契约 §0.0）**：`dsh:probe-plugin` 含 `probe-host-isolation` / `probe-plugin-coexistence` / `probe-desktop-ide-coexistence` 通过；真机（**DSH Computer Use**）验 **B1**（IDE 开着 Desktop 仍可用）与 **B3**（IDE 内 DSH 可用）；sibling（**B2**）不被本波次破坏；**安装可移植 P1–P4 + WI-042 包内携带**（tgz 内含 IDE app；借用本机 Desktop Electron；不把开发机软链/`appDir` 当产品默认；**持续**压 tgz 与安装后体积）；本波次不得回退高性能/低占用/体积/上下文经济（§1）。  
+3. **宿主兼容门禁 / 产品底线与秉持（契约 §0.0）**：`dsh:probe-plugin` 含 `probe-host-isolation` / `probe-plugin-coexistence` / `probe-desktop-ide-coexistence` 通过；真机（**DSH Computer Use**）验 **B1**（IDE 开着 Desktop 仍可用）与 **B3**（IDE 内 DSH 可用）；sibling（**B2**）不被本波次破坏；**安装可移植 P1–P4 + WI-042 包内携带**（tgz 内含 IDE app；**Harness 借用优先**含 Electron 不限；不把开发机软链/`appDir` 当产品默认；**持续**压体积）；本波次不得回退高性能/低占用/体积/上下文经济（§1）。  
 4. **真机验收通过（§3.2）**：该里程碑须达 **人类验收标准**；执行方为 **DSH Computer Use**（2026-12-11 产品定案：原「人手」项一律改由 CU 代行，标准不变）。未通过不得当作里程碑落盘。交织宣称最低条件见程序 §6（**M1 ∧ M2 ∧ M3**）。  
 5. **先推主分支**：通过后的代码（及必要文档）**先提交并推送到仓库主分支**（`main` / 默认主干），使主线始终保有可继续的基线。  
 6. **再继续下一里程碑**：推送成功后再开下一项；禁止长期仅在本地或长寿命特性分支上堆积未落盘里程碑。  

@@ -32,7 +32,7 @@ Docs hub: [`docs/README.md`](../docs/README.md). Capability: [`docs/DSH-IDE-给D
 
 **安装可移植（契约 §0.0 P1–P4 · 硬约束）：** 本插件**不得**耦合开发者本机工作树。他人在干净机器上仅用 `dsh-ide-*.tgz`（或 Plugins → Add plugin）安装后须能正常启用与主路径使用；**禁止**把「profile `node_modules/dsh-ide` → 本仓 SymbolicLink」或「`cordis.patch.yml` 手写开发机 `appDir`（如 `D:\DSH-IDE`）」当作产品安装前提。
 
-**WI-042 包内携带（2026-12-11 晚改判 · 文档已落 · 代码待改）：** **开箱即用**——干净机只需：①安装 DeepSeek Harness；②在 Harness 里装本插件编译产物 `dsh-ide-*.tgz`。不必再下 IDE、不必 clone、不必手写 `appDir`。因此 tgz **内含** IDE app（如包内 `app/`）；运行期**借用** Harness 自带 Electron（**不**打第二 Electron）。包体会变大——须**持续**压 tgz 与安装后占用。**WI-012 跟进已授权**（包内 app 落地后再切 profile tgz）。详见契约 §0.0 · [`known-issues` WI-042 / WI-012](../docs/known-issues.md)。
+**WI-042 包内携带（2026-12-11 晚改判 · 文档已落 · 代码待改）：** **开箱即用**——干净机只需：①安装 DeepSeek Harness；②在 Harness 里装本插件编译产物 `dsh-ide-*.tgz`。不必再下 IDE、不必 clone、不必手写 `appDir`。因此 tgz **内含** IDE app（如包内 `app/`）。压体积：**Harness 借用优先**——凡 Harness 已自带且借用仍满足 §0.0 隔离的运行时/资源，**优先借、禁止再打一份**；**不限于 Electron**（Electron 是已落地一例）。另须持续精简 `out/` / PEEL / 审计回归。**WI-012 跟进已授权**（包内 app 落地后再切 profile tgz）。详见契约 §0.0 · [`known-issues` WI-042 / WI-012](../docs/known-issues.md)。
 
 实施前对照 **DSH 官方源码与文档** + 本仓权威链。本插件是加性面：
 
@@ -61,7 +61,7 @@ Probes: `probe-plugin-coexistence` · `probe-host-isolation` · `probe-desktop-i
 ## Requirements and install
 
 - DeepSeek Harness Desktop with the official `connection.createPeer` and `authentication.register` APIs. The plugin mounts an editor Peer through those APIs; no Host factory is mutated, no owner peer is borrowed, and no fallback is silent. The provider registration is withdrawn on unload.
-- A compiled DSH-IDE application: `package.json` + `out/main.js` (+ `out/cli.js`). The plugin borrows the Desktop Electron runtime; it does not ship a second Electron.
+- A compiled DSH-IDE application: `package.json` + `out/main.js` (+ `out/cli.js`). Prefer borrowing what DeepSeek Harness already ships (**not only Electron**); do not duplicate Harness-provided runtimes/resources in the tgz.
 - Install the bundle from **Plugins → Add plugin** (local directory or packed tarball), or with `plugin_manager` in a Creator session.
 
 ```powershell
@@ -88,7 +88,7 @@ The bundle row exposes one validated field (`config.mjs`, rendered by the Plugin
 
 | Field | Default | Meaning |
 |---|---|---|
-| `appDir` | auto | Absolute compiled app directory. **Product default: omit**（**WI-042 包内携带**：解析到已安装插件包内的 IDE app；仍借用本机 Desktop Electron）。`DSH_IDE_APP_DIR` / checkout 仅开发或应急旁路，**不得**作为可分发默认（契约 §0.0 P2）。Must contain `package.json` and `out/main.js`. |
+| `appDir` | auto | Absolute compiled app directory. **Product default: omit**（**WI-042 包内携带**：解析到已安装插件包内的 IDE app；运行时 **Harness 借用优先**）。`DSH_IDE_APP_DIR` / checkout 仅开发或应急旁路，**不得**作为可分发默认（契约 §0.0 P2）。Must contain `package.json` and `out/main.js`. |
 
 Readiness is stamped at plugin apply time: `%LOCALAPPDATA%/dsh-ide/ready-stamp.json`. Changing the Desktop version/root or losing `out/cli.js` invalidates the stamp; `start` fails with reload guidance instead of materializing on the click path, and re-enabling the plugin runs the install again.
 

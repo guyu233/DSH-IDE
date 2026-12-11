@@ -70,7 +70,7 @@ docs/
 
 **旁路：** 编辑器 AI 两槽 — 代码已落；DEF-27/30 未关；见 [`编辑器耦合` §4](./DSH-IDE-编辑器耦合.md)。
 
-**开放主线（摘要）：** DEF-34 余 CU · DEF-25/31 路径桥 · M3 Chip · DEF-26/27/29/30 · M2/M4/M5 CU · **WI-042 包内携带 / WI-012**（文档已改判 · 代码未改）· **WI-049** CUA 通道。详表 → [`缺陷根因清单`](./DSH-IDE-缺陷根因清单.md) · [`known-issues`](./known-issues.md)。  
+**开放主线（摘要）：** DEF-34 余 CU · DEF-25/31 路径桥 · M3 Chip · DEF-26/27/29/30 · M2/M4/M5 CU · **WI-042/052 包内携带+打包流水线** · **WI-012** · **WI-049** CUA。详表 → [`缺陷根因清单`](./DSH-IDE-缺陷根因清单.md) · [`known-issues`](./known-issues.md)。  
 **交织宣称：** M1 ∧ M2 ∧ M3 + 真机验收。  
 **验收定案：** 真机执行方 = **DSH Computer Use**（质量纲领 §3.2；原人手项改 CU）。  
 探针：以 `pnpm run dsh:probe-plugin` / `dsh:quality` 当次输出为准。
@@ -82,8 +82,8 @@ docs/
 | 定案 | 权威落点 | 一句话 |
 |---|---|---|
 | **§0.0 产品底线** | 契约 §0.0 | Desktop + 第三方插件 + IDE 内 DSH **同时可用**（同一 Host） |
-| **§0.0 安装可移植** | 契约 §0.0（P1–P4） | 不耦合本机开发环境；他人仅装 tgz / Plugins 即可用（对照 WI-012） |
-| **WI-042 包内携带** | 契约 §0.0「安装可移植 · 产品定案」 | 干净机：只装 Harness + 本插件 tgz 即开箱可用（tgz 内含 IDE app；借 Harness Electron；持续压体积） |
+| **§0.0 安装可移植** | 契约 §0.0（P1–P4） | 不耦合本机开发环境；干净机：Harness + **含 IDE app** 的 tgz 即可用（对照 WI-012 / WI-042） |
+| **WI-042 包内携带** | 契约 §0.0「安装可移植 · 产品定案」 | 干净机：只装 Harness + 本插件 tgz 即开箱可用；**Harness 借用优先**（含 Electron，不限 Electron）；持续压体积 |
 | **WI-012 跟进** | 契约 §0.0 · known-issues | 授权：切 tgz、去工作树软链与手写 `appDir`（实现在包内 app 打包落地之后） |
 | **§0.0 产品秉持** | 契约 §0.0 · 质量纲领 §1 | 无伤 · 高性能 · 低占用 · **体积小（含包内 app）** · 操作舒适 · **token/上下文占用小** |
 | **语言边界** | 架构分层 **§7** · 契约 §6 | TS/JS 主体 + 可选 native/wasm 边车；禁整仓多语言 / 弃 Electron；§0.1c 背书 VS Code / Cursor / napi-rs（Zed 反例） |
@@ -109,8 +109,8 @@ docs/
 | **伪适配** | layout root ≠ 宿主盒却以 overflow/加宽伪称已适配 |
 | **验收关闭** | 代码+文档同轨 + `dsh:quality` + **DSH Computer Use** 真机 + §0.1c 对照摘记 |
 | **宿主兼容 / 产品底线（§0.0）** | 装插件后 Desktop、第三方插件、IDE 内 DSH 同时可用 |
-| **安装可移植（§0.0 P1–P4）** | 产品安装不依赖本仓 checkout / 开发机绝对路径 / 工作树软链；他人装**含 IDE app** 的 tgz 即可用 |
-| **WI-042 包内携带** | tgz 内含 IDE app；运行期借 Desktop Electron（不打第二 Electron）；持续压 tgz/安装后体积 |
+| **安装可移植（§0.0 P1–P4）** | 开箱：Harness + **含 IDE app** 的 tgz；不依赖本仓 / 开发机路径 / 工作树软链 |
+| **WI-042 包内携带** | tgz 内含 IDE app；**Harness 借用优先**（含 Electron，不限）；持续压 tgz/安装后体积 |
 | **产品秉持（§0.0）** | 无伤 · 高性能 · 低占用 · 体积小 · 操作舒适 · token/上下文占用小（与底线同级） |
 
 禁止：隐喻、口号、不可判定口语。

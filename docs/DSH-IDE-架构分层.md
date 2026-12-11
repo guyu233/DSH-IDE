@@ -134,7 +134,7 @@ Settings / 工具 rightbar → Editor 标签 portal/画布
 7. **宿主兼容 / 产品底线（契约 §0.0）：** DSH-IDE 与 Desktop **共用同一 Host 后端**。装 `dsh-ide` 后三条面须同时成立——**(B1)** Desktop 正常（含 IDE 已开）、**(B2)** 第三方插件正常、**(B3)** IDE 内嵌 DSH 正常。改插件或 IDE↔Host 边界前对照 DSH 官方源码/文档；加性安装；实例隔离与可逆 unload。细则与探针：契约 §0.0 · 插件 README「Coexistence」· `probe-desktop-ide-coexistence`。  
 8. **产品秉持（契约 §0.0）：** 对 DSH 本体与其他插件无伤；高性能；低占用；体积小；操作舒适；**token / 上下文占用小**（自动上下文短事实；Problems 按需；IDE-CAP 不进共享 tool schema）。与底线同级，不可降级。  
 9. **语言边界（§7）：** TS/JS 主体 + 可选 native/wasm 边车；禁止整仓多语言重写或弃 Electron。  
-10. **安装可移植 · WI-042 包内携带：** 可分发 tgz **内含** IDE app（如包内 `app/`）；L2 Launch 运行期借用本机 Desktop Electron（不打第二 Electron）；**持续**压 tgz 与安装后体积（契约 §0.0）；WI-012 跟进：切 tgz、去软链/手写 `appDir`。  
+10. **安装可移植 · WI-042 包内携带：** 可分发 tgz **内含** IDE app（如包内 `app/`）；L2 Launch **Harness 借用优先**（含 Electron，不限 Electron；能借则不打进包）；**持续**压 tgz 与安装后体积（契约 §0.0）；WI-012 跟进：切 tgz、去软链/手写 `appDir`。  
 11. **真机验收：** 执行方 = **DSH Computer Use**（质量纲领 §3.2）。
 
 ---

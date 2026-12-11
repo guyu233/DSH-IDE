@@ -3,7 +3,7 @@
 > **地位：** 全项目**唯一**问题登记与状态权威（`WI-*`）。缺陷根因编号 `IDE-DEF-*`（→ [`缺陷根因清单`](./DSH-IDE-缺陷根因清单.md)）；工程债 `C*/NP*`（→ [`重构台账`](./DSH-IDE-重构台账.md)）。本册不另立平行产品编号。
 > **索引：** [`README.md`](./README.md)（文件夹地图 §0）· 能力通道定案 → [`给DSH补充能力` §2–§3](./DSH-IDE-给DSH补充能力.md)。
 > **写入纪律：** 只有主智能体能改状态；子智能体只交「拟登记行」。未当场根治 → 必须登记为 `待解决`。
-> **基线备注：** `HEAD=52e21191`（含 `7166f78c` Wave-4 R1–R7）；WI-001/007/048 已随 R5 提交关闭。开放主线见 §4。  
+> **基线备注：** `HEAD=765bfeb2`（含 `7166f78c` R5；其后含 R9 / WI-050·051 关闭）。开放主线见 §4。  
 > **用语：** 文档中「余人手」一律读作 **余 DSH Computer Use**（质量纲领 §3.2；通道阻塞 **WI-049**）。
 
 ## 0. 字段定义（强制）
@@ -58,7 +58,8 @@
 | **WI-038** | **IDE 上下文注入无总长上限**：极端输入下 `systemPrompt.context` 可达 88 448 字符（`openEditors` 只截 12 条、`folders` 完全不截、路径无上限） | 性能退化 | 见 `w4-r6-context-cap.mjs` | 契约 §0.0「token/上下文占用小」⇒ 期望有上限；实际只有 openEditors 截 12 | `RC-CONTRACT` · 证据 `agent/auto-context.mjs:253-258` | `C-INBOX-BLOCK` | 因果触发 | **已根治（R7）**：`formatContextSnapshot` 加双重上限（单条 ≤200 / 列表项 ≤120 / openEditors ≤8 / folders ≤4 / 总长 ≤2000）；实测最宽合法快照 1772 字符（原极端输入 88 448） | 上下文开销 | **P1** |
 | **WI-039** | `scm_status` 的 `path` 指向无效目录时，`spawn git ENOENT` 被误报成 git 错误 | 隐藏-错误路径 | 见 `w4-r6-scm-errors.mjs` | 期望 cwd 无效与 git 不可用可区分；实际 catch 一刀切 | `RC-CONTRACT` · 证据 `agent/tools.js:83-95` | `C-INBOX-BLOCK` | 同源 | **已根治（R7）**：先 `existsSync + statSync.isDirectory()` 校验 cwd，失败即返回 `cwd is not an existing directory` 且**不 spawn**（实测 0.05–0.10 ms）；git ENOENT 有独立文案 | 可诊断性 | P2 |
 | **WI-040** | 能力台账曾三处过期（中性名 / 「暂未挂」 / 旧「若实现不依赖 IDE UI」） | 文档偏差 | 原：`Select-String … 暂未挂` | 期望文档=实现 | `RC-DOC` | `C-DOC-DRIFT` | 同源 | **已根治（文档整理）**：`暂未挂` 全仓 0 命中；台账现状改写为 WI-036 已关 + 开放债指向 WI-003；以当次 `给DSH补充能力.md` 为准 | 文档（能力 SSOT） | P1（已关） |
-| **WI-042** | **产物不可独立安装（P1/P3 硬违规）**：干净机器只装 `dsh-ide-*.tgz` 时 `resolveAppDir` 返回 `null` → `installPrepare` 报 `IDE application not found`。tgz **不含** `app/`；四候选在干净安装下全部落空 | 代码缺陷 / 配置缺陷 | 解包 tgz → `resolveAppDir({pluginRoot})` → `null`（已实测） | 契约 §0.0 **P1/P3** ⇒ 期望「仅装 tgz + 本机可发现依赖即可起 IDE」；实际必须有本仓或手写 `appDir` | `RC-CONTRACT` · `launch/app-dir.mjs`；`package.json:files[]` 无 `app/**` | `C-BASELINE` | **因果触发**（WI-012） | **定案已改（包内携带 · 仅文档）**：晚间改判取代方案 C——可分发 tgz **须内含** IDE app；仍借用 Desktop Electron；**持续**压 tgz/安装后体积。发现链实现可留作旁路。**关闭条件未达**：`files[]` 仍无 app、打包未落地；实现后干净机仅装 tgz 须可启 IDE 。**主智能体实测规模**：`out/` = **4969 文件 / 112.6 MB** ⇒ tgz 将从 **106 KB 涨到约 112 MB（约 1000×）**，与契约 §0.0「体积小 / 持续压包」的义务直接冲突，**体积压降方案尚未定**。已落的方案 C 六候选发现链（`app-dir.mjs`）仍兼容（`pluginRoot/app` 是第 3 候选）。**待做**：`build-plugin.mjs` 在 `npm pack` 前把 `app/` stage 进插件根；`package.json.files[]` 加 `app/**`；`probe-package-closure` 需随之更新| **安装可移植 / 产品可用性** | **P0** |
+| **WI-042** | **产物不可独立安装（P1/P3 硬违规）**：干净机器只装 `dsh-ide-*.tgz` 时 `resolveAppDir` 返回 `null` → `installPrepare` 报 `IDE application not found`。tgz **不含** `app/`；四候选在干净安装下全部落空 | 代码缺陷 / 配置缺陷 | 解包 tgz → `resolveAppDir({pluginRoot})` → `null`（已实测） | 契约 §0.0 **P1/P3 · WI-042 包内携带** ⇒ 期望「干净机：Harness + **含 IDE app** 的 tgz 即可起 IDE」；实际 tgz 仍无 app、须本仓或手写 `appDir` | `RC-CONTRACT` · `launch/app-dir.mjs`；`package.json:files[]` 无 `app/**` | `C-BASELINE` | **因果触发**（WI-012） | **定案已改（包内携带 · 仅文档）**：晚间改判取代方案 C——可分发 tgz **须内含** IDE app；**Harness 借用优先**（含 Electron，不限）；**持续**压 tgz/安装后体积。发现链实现可留作旁路。**关闭条件未达**：`files[]` 仍无 app、打包未落地；实现后干净机仅装 tgz 须可启 IDE 。**主智能体实测规模**：`out/` = **4969 文件 / 112.6 MB** ⇒ tgz 将从 **106 KB 涨到约 112 MB（约 1000×）**，体积将显著增大——须按契约落实 **Harness 借用优先** + 精简/`dsh-size-audit`（义务已定 · 实现未落）。已落的旁路发现链（`app-dir.mjs`）仍兼容（`pluginRoot/app` 是第 3 候选）。**待做**：`build-plugin.mjs` 在 `npm pack` 前把 `app/` stage 进插件根；`package.json.files[]` 加 `app/**`；`probe-package-closure` 需随之更新。**主智能体实测构成**：`out/` 112.6 MB 全是 `out/vs/**.js`（4959 文件，**未压缩**：平均 111 字符/行、含许可头）；`node_modules/` 982 MB（顶层多为**开发期**工具：innosetup 14.5 / node-pty 14.4 / playwright-core 12.1 / sinon 4.9 / eslint 2.8 / oxlint 2.3 / mocha 2.1）；`extensions/` 44.1 MB；`resources/` 10.6 MB。⇒ 朴素「全带」约 **1150 MB**；即使只带 `out/` 也是 **112.6 MB**。**Harness 借用优先**（新秉持）尚未评估 `out/vs` 中可借部分。**体积压降已实测出基线**：对 `out/vs` 抽 41/4959 文件做「去注释 + 折叠空白」的粗压缩，字符比 **0.395** ⇒ `out/` 可从 **112.6 MB → 约 44.5 MB**（真实 terser/esbuild 还会更小）。**`out/vs` 不可借用**：Harness 安装的 `app.asar.unpacked` 只有 `dsh/` 与 `lib/`，`@deepseek-ai` 下仅 `dsh-cua-windows` / `libreoffice-kit*`，**无 `vs/` 树** ⇒ 这 112.6 MB 是 DSH-IDE 独有的 workbench，必须随包发。可借用集只有：Electron（已由 `materializeBorrow` 借）+ Host 包（已由 `ensureHostPeers` 借）+ 原生模块| **安装可移植 / 产品可用性** | **P0** |
+| **WI-052** | **仓库无打包流水线，「tgz 包内携带 app/」当前无法实现**：`build/gulpfile.ts`（3150 B）只定义 compile / transpile / watch 任务，**无** `package` / `vscode-*` / `stage` 任务；根 `gulpfile.mjs` 仅 382 B 转引；`.build/dsh-source` 不存在；`node_modules.asar` 不存在（`isPackagedAppDir` 认它，但无人产出） | 隐藏-契约漂移 / 依赖问题 | `Select-String -Path build/gulpfile.ts -Pattern "task.define"` → 只有 compile/transpile/watch；`Test-Path node_modules.asar` → False；`Test-Path .build/dsh-source` → False | 定案「包内携带」⇒ 期望「能产出含 app/ 的 tgz」；实际**连打包任务都没有** | `RC-ARCH`（缺整条流水线，非配置问题） · 证据 `build/gulpfile.ts` 任务清单；`launch/app-dir.mjs:13-23` `isPackagedAppDir` 认 `node_modules.asar`/`dsh-ide.packaged.json` 但无人产出 | `C-BASELINE` | 因果触发（WI-042 的前置） | **待解决** 。**缺口量化**：朴素「全带」约 **1150 MB**（`node_modules` 982 + `out` 112.6 + `extensions` 44.1 + `resources` 10.6）；只带 `out/` 且压缩后约 **44.5 MB**；`node_modules` 顶层多为**开发期**工具（innosetup 14.5 / node-pty 14.4 / playwright-core 12.1 / sinon 4.9 / eslint 2.8 / oxlint 2.3 / mocha 2.1）⇒ 打包必须只收**运行期**依赖进 `node_modules.asar`，而这条流水线本仓不存在| 安装可移植 / 发布能力 | **P0** |
 | **WI-043** | `probe-plugin-lifecycle` 的 **HMR 二次 unload 段缺 tool 残留断言**：首次 unload 有 `toolRegistrations.length === 0`（`:338`），但 `:364-376` 的二次 unload 只查 routes/policies/contexts/timers/endpoint，**不查 tools** | 隐藏-状态残留 | `Select-String -Path dsh-ide-plugin/scripts/probe-plugin-lifecycle.test.mjs -Pattern toolRegistrations` → `:292`（注册）`:338`（首次 unload）**无二次 unload 命中** | 期望「apply→unload→apply→unload 的工具面也归零」；实际二次 unload 无此守卫 | `RC-DEAD`（探针覆盖缺口） · 证据 `scripts/probe-plugin-lifecycle.test.mjs:364-376`；`git diff` 证明**非 R7 削弱**，是既有缺口 | `C-INBOX-BLOCK` | 同源（与 WI-036 同一挂载面） | **已根治（R9）**：`probe-plugin-lifecycle` 二次 unload 段补 `toolRegistrations.length === 0`（`:375`，与首次 unload `:338` 对偶）；实测二次 unload 后 tool=0 | 探针门禁 / 可逆性 | **P1** |
 | **WI-044** | `probe-scm-status` 的 XY 语料只 7 例：`C `（Copied）、`AA`/`AU`/`UA`/`DU`/`UD`、`!!`、` R`/`RM` 全零覆盖；实现本身经 121/121 全组合验证正确，但**契约未被探针钉死** | 隐藏-边界（探针覆盖） | `Select-String -Path dsh-ide-plugin/scripts/probe-scm-status.test.mjs -Pattern "C \|AA"` | 期望「XY 全组合有断言」；实际仅 7 例 | `RC-DEAD`（覆盖缺口） · 证据 `scripts/probe-scm-status.test.mjs`；实现见 `agent/tools.js` 的 `groupCounts` | `C-INBOX-BLOCK` | 同源（与 WI-037 同一分类面） | **已根治（R9）**：XY 语料 7 → **26 例**（Conflict 8 / Untracked 1 / `!!`→Other 1 / Renamed 3 / Copied 2 / Deletion 5 / Addition 2 / Modification 5）；实测 26/26 | 探针门禁 | P2 |
 | **WI-045** | `formatContextSnapshot` 的列表截断按**槽位**切：`slice` 在 `filter(Boolean)` **之前**，垃圾槽会挤掉真实项（`[null,…,{path:'real1.ts'},'real2.ts']` → 只剩表头） | 代码缺陷 | 见 [`w4-r7-context-budget.mjs`](./workbench/w4/_probe/w4-r7-context-budget.mjs) | 期望「先滤无效项再截断」；实际先截后滤 | `RC-CONTRACT` · 证据 `agent/auto-context.mjs` `formatContextSnapshot`（`slice` 与 `filter` 顺序） | `C-INBOX-BLOCK` | 同源（与 WI-038 同一上限实现） | **已根治（R9）**：`formatContextSnapshot` 改 `map/filter/slice`（按**渲染项**切，非槽位）；实测 `[null,null,{path:'real1.ts'},'real2.ts']` 两个真实项均保留 | 上下文正确性 | P2 |
@@ -120,7 +121,7 @@
 | 簇 ID | 根因描述 | 成员 | 根治动作（一次覆盖全簇） | 验收证据 | 状态 |
 |---|---|---|---|---|---|
 | **C-INBOX-BLOCK** | **Host Agent ↔ IDE inbox 缺少「调用者身份 / 会话面」与「背压/时限」边界**。`inbox.ask` 是单一全局队列，无「哪个会话/哪一面在问」的概念；`auto-context` 对**任何会话的任何 tool 调用**都可能 await；IDE-only 工具无快失败；`attach` 用单一 presence 布尔代替「Shared 常驻 + IDE-only 按需」 | **已关 6**：WI-011、WI-019、WI-020、WI-022、WI-026、**WI-028（产品定案）** · **仍开 3**：WI-002（余 CU）、WI-003（HOST-EXTEND 按需 `ide_diagnostics` · **已授权后续实现**）、WI-030（不修观察） | ①按会话面分流 → fire-and-forget + 不共享挂载（**已落**）；②写后诊断 = VS Code/Cursor 按需通道（**WI-028 定案**）；③IDE-only 会话挂载 → HOST-EXTEND（**未做 · 用户授权跑**）；④背压 + timeout 闸（**已落**） | `87 offline probes`；耦合 §4.3 | **部分根治**（6/9 已关；余 2 开 + 1 不修） |
-| **C-BASELINE** | **基线 / 安装卫生**：可重建提交、产物安装、本机依赖发现、开发便利隔离 | **已关**：WI-001、WI-006、WI-007、WI-015、WI-025、WI-033、WI-048 · **仍开**：WI-012、WI-013、WI-014、WI-021、WI-034、WI-042、WI-049 | ①提交基线（**已落 `7166f78c`**）；②**WI-042 包内携带**（tgz 含 app · 持续压体积）；③**WI-012** 切 tgz；④CU 通道（WI-049） | `git archive` + probes；契约 §0.0 | **部分根治**（提交基线已关；WI-050 已关；包内 app 打包未落） |
+| **C-BASELINE** | **基线 / 安装卫生**：可重建提交、产物安装、本机依赖发现、开发便利隔离 | **已关**：WI-001、WI-006、WI-007、WI-015、WI-025、WI-033、WI-048、**WI-050** · **仍开**：WI-012、WI-013、WI-014、WI-021、WI-034、WI-042、WI-052 · **未决**：WI-016 · **关联（簇外）**：WI-049（CU 通道） | ①提交基线（已落）；②**包内携带**+打包流水线（WI-042/052）；③**Harness 借用优先**压体积；④WI-012 切 tgz | `git archive` + probes；契约 §0.0 | **部分根治**（基线/out 已关；包内 app 与流水线未落） |
 | **C-DOC-DRIFT** | **文档靠手工记账，代码改动后未回写**：同一批文档里既有「已修」也有「未修前描述」并存 | **已关 7**：WI-004、WI-005、WI-010、WI-017、WI-018、**WI-028**、**WI-040** · **不修 2**：WI-029、WI-031 | ①README 统一；②历史判决过期头；③peerDeps 账；④耦合 §4.3；⑤台账现状与 WI-036 对齐 | 耦合 §4.3；台账 | **可判定已根治**（7/9；余 2 不修） |
 
 ## 3. 关系图（边列表）
@@ -152,22 +153,23 @@
 | WI-026 | WI-022 | 同源 | 同一 `inbox` 类型闸面：一个漏背压、一个漏非有限数值 |
 | WI-028 | WI-002 | 因果触发 | 为消 Desktop 阻塞放弃同回合回贴；用户定案对齐 VS Code/Cursor 按需通道（耦合 §4.3）后关闭 |
 | WI-028 | WI-003 | 共享根因 | 按需 `ide_diagnostics` 仍待 session-scoped 挂载（HOST-EXTEND）才对模型当面可用 |
-
 | WI-025 | WI-032 | 因果触发 | 「探针自足」与「测真实包开销」二选一，选了自足就必须用手写 stub |
 | WI-033 | WI-025 | 同源 | 同一探针 fixture 机制的两个时间点：早期手工实验泄漏了两枚目录，后来才补上 `finally rmSync` |
+| WI-052 | WI-042 | 因果触发 | 无打包流水线 ⇒ 包内携带定案无法落地 |
+| WI-042 | WI-012 | 因果触发 | 包内 app 未进 tgz 前不宜切 profile 到 tgz |
 
 ## 4. 状态分布（滚动）
 
 | 状态 | 数量 | ID |
 |---|---:|---|
-| 待解决 | 6 | WI-012 · WI-013 · WI-014 · WI-021 · WI-034 · WI-049 |
+| 待解决 | 7 | WI-012 · WI-013 · WI-014 · WI-021 · WI-034 · WI-052 · WI-049 |
 | 根治中 | 0 | — |
 | 已根治 | 30 | WI-001 · WI-004 · WI-005 · WI-006 · WI-007 · WI-010 · WI-011 · WI-015 · WI-017 · WI-018 · WI-019 · WI-020 · WI-022 · WI-025 · WI-026 · WI-028 · WI-033 · WI-036 · WI-037 · WI-038 · WI-039 · WI-040 · WI-043 · WI-044 · WI-045 · WI-046 · WI-047 · WI-048 · WI-050 · WI-051 |
-| 部分（代码已落 · 验收未关） | 3 | WI-002 · WI-003 · WI-042 |
+| 部分（代码或定案已落 · 未关） | 3 | WI-002 · WI-003 · WI-042 |
 | 未决 | 2 | WI-016 · WI-008 |
 | 不修 | 9 | WI-041 · WI-009 · WI-023 · WI-024 · WI-027 · WI-029 · WI-030 · WI-031 · WI-032 |
 
-**合计 51 个编号**（WI-001..WI-048；其中 **WI-035 已并入 WI-036**，不重复计）= 待解决 6 + 已根治 30 + 部分 3 + 未决 2 + 不修 9 + 已并入 1。
+**合计 52 个编号**（WI-001..WI-052；其中 **WI-035 已并入 WI-036**，不重复计）= 待解决 7 + 已根治 30 + 部分 3 + 未决 2 + 不修 9 + 已并入 1。
 
 ## 5. 变更日志
 
@@ -199,3 +201,5 @@
 | 2026-12-11 | **W4-R9 补记** | 并行写入者在我写入后**覆盖了 `known-issues.md`**，导致 **WI-051 行被整条抹掉**（已重插并校验 `MISSING: WI-035` 仅剩并入项）。这是 WI-021 的**直接后果**——登记册在多方写入下会丢行。建议：登记册改为「追加式日志 + 主智能体独占写」，或至少每次写入后跑 `ki-sec.cjs` 校验。 |
 | 2026-12-11 | **产品定案（仅文档）** | **WI-042 改判为包内携带**：可分发 tgz **内含** IDE app；仍借用本机 Desktop Electron；**持续**压 tgz 与安装后体积（取代早间方案 C）。WI-012 跟进顺序改为「先包内 app 打包，再切 profile tgz」。同步契约 / README / 质量纲领 / 架构 / 形态 / AGENTS / 插件 README。**本轮未改代码**。 |
 | 2026-12-11 | **产品澄清（仅文档）** | **开箱即用故事钉死**：刚重装机 → 只装 DeepSeek Harness → 再只装本插件编译 tgz → 可开 IDE；无独立 IDE 下载 / 无 clone / 无手写 `appDir`。写入契约 §0.0 与插件 README。未改代码。 |
+| 2026-12-11 | **产品澄清（仅文档）** | **压体积手段：Harness 借用优先**——凡 Harness 已自带且借用仍满足 §0.0 隔离的运行时/资源，优先借、禁止再打一份；**不限于 Electron**。写入契约 / 质量纲领 / AGENTS / 插件 README 等。未改代码。 |
+| 2026-12-11 | **文档总整理** | 基线 HEAD→765bfeb2；WI-042 期望/状态对齐包内携带+Harness 借用优先；C-BASELINE 成员重写（+050/051/052，WI-049 标簇外）；§4「部分」口径与合计范围 WI-001..052；契约/README/台账/LAYERS/工作台 README 短句收口。历史变更日志中的方案 C 行保留。未改代码。 |

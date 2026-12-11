@@ -106,7 +106,7 @@ VS Code 源码用作 Cursor 交织机制的机制参照来源；对齐项为身�
 | 外部对照 | 遵守 §0.1c（含 DSH 官方源码/文档） |
 | 宿主兼容 / 隔离 / 防冲突 | 契约 **§0.0**：加性插件；不破坏 Desktop；不破坏其他插件；实例隔离与可逆 unload |
 | 产品秉持 | 契约 **§0.0**：无伤 · 高性能 · 低占用 · 体积小 · 操作舒适 · token/上下文占用小（与底线同级） |
-| 安装可移植 | 契约 **§0.0** P1–P4 · **WI-042 包内携带**（tgz 内含 IDE app；借本机 Desktop Electron；持续压体积）· WI-012 跟进切 tgz |
+| 安装可移植 | 契约 **§0.0** P1–P4 · **WI-042 包内携带**（tgz 内含 IDE app；**Harness 借用优先**含 Electron 不限；持续压体积）· WI-012 跟进切 tgz |
 | 优化与缺陷 | 每波次含工程优化与相关缺陷根治 |
 | Desktop 隔离 | 非 IDE 壳保持多 workspace / Files / Terminal；IDE 分支不得污染 Desktop |
 | 验收关闭流程 | 可演示 + 复杂度收敛 → `dsh:quality`（含共存/隔离探针）→ **DSH Computer Use** 真机验收 →（用户要求时）推 main → 下一波 |
