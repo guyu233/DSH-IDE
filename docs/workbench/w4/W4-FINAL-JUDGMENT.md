@@ -4,6 +4,8 @@
 **基线：** 起于 `HEAD=92b3a991`（863 项未提交）；止于 `HEAD=c004ddd0`。插件版本 `1.0.0-dev.2`。
 **轮次：** R1 基线+首扫 → R2 `C-INBOX-BLOCK` → R3 `C-BASELINE` 可离线部分 → R4 `C-DOC-DRIFT` → R5 提交 → R6 R8 能力三分 → R7 可用性与开销 → R9 巡检遗留 → R10 inject-flap。每轮走完「改动→验收→全项目巡检→裁决→登记册」。
 
+**验收命令原文与当次输出**：见附录 [`W4-ACCEPTANCE-OUTPUT.md`](./W4-ACCEPTANCE-OUTPUT.md)（17 条命令，全部 exit 0）。
+
 ---
 
 ## 1 验证清单结论
