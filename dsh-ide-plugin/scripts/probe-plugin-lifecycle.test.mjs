@@ -64,7 +64,11 @@ function writeSyntheticInstall(install) {
 
 	// Host peers the plugin declares; schemastery must evaluate config.mjs.
 	const peers = {
-		'dsh-tools': 'export function defineTool(x) { return x }\n',
+		'dsh-tools': [
+			'export function defineTool(options) { return { ...options } }',
+			'export default { defineTool }',
+			'',
+		].join('\n'),
 		'dsh-subprocess': 'export function spawn() { throw new Error("not used in this probe") }\n',
 		'schemastery': [
 			'const z = {',
@@ -284,7 +288,8 @@ try {
 	assert.ok(routes.length > 0, 'session control routes registered')
 	assert.equal(policies.length, 1, 'editor access policy registered once')
 	assert.equal(contexts.length, 1, 'auto-context registered on systemPrompt')
-	assert.equal(toolRegistrations.length, 0, 'ide.* tools must stay unregistered without an IDE poller')
+	await new Promise(r => setTimeout(r, 30))
+	assert.deepEqual(toolRegistrations.map(t => t.name), ['scm_status'], 'exactly one HOST-TOOL registered without any IDE poller')
 	assert.equal(connection[legacyEditorFactory], undefined, 'no EditorPeer factory may be installed on Host')
 	assert.equal(connection.authentication.register, originalRegister, 'Host authentication.register must not be wrapped')
 	assert.equal(authRegistrations.length, 1, 'one editor authentication provider registered')

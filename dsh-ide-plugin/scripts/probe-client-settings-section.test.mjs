@@ -40,8 +40,30 @@ const sandbox = {
 	clearTimeout,
 	AbortController,
 	fetch(url, init) {
-		requests.push({ url, body: JSON.parse(init?.body ?? '{}') })
-		return Promise.resolve({ ok: true, status: 200, text: async () => '' })
+		const body = init?.body ? JSON.parse(init.body) : {}
+		requests.push({ url, method: init?.method ?? 'GET', body })
+		if (url === '/dsh-ide/editor-ai' && (init?.method ?? 'GET') === 'GET') {
+			return Promise.resolve({
+				ok: true,
+				status: 200,
+				json: async () => ({ ok: true, tab: null, inlineEdit: null, kinds: ['tab', 'inlineEdit'] }),
+				text: async () => '',
+			})
+		}
+		if (url === '/dsh-ide/startup' && (init?.method ?? 'GET') === 'GET') {
+			return Promise.resolve({
+				ok: true,
+				status: 200,
+				json: async () => ({ ok: true, target: null }),
+				text: async () => '',
+			})
+		}
+		return Promise.resolve({
+			ok: true,
+			status: 200,
+			json: async () => ({ ok: true, ...(url === '/dsh-ide/startup' ? { target: body.target } : body) }),
+			text: async () => '',
+		})
 	},
 	HTMLElement: class {},
 	InputEvent: class {},
@@ -55,7 +77,7 @@ assert.ok(registration, 'client must register with __ModuleLoader__')
 
 const React = {
 	createElement(type, props, ...children) { return { type, props: props ?? {}, children } },
-	useState() { return [false, () => {}] },
+	useState(initial) { return [initial, () => {}] },
 	useEffect() {},
 	useRef() { return { current: null } },
 	useCallback(fn) { return fn },
@@ -125,7 +147,9 @@ delete sandbox.window.__DSH_IDE__
 
 // ---- Startup-window control lives in the same section ---------------------
 requests.length = 0
-const sectionRow = panel.children.find((child) => typeof child?.type === 'function')
+const functionChildren = panel.children.filter((child) => typeof child?.type === 'function')
+assert.ok(functionChildren.length >= 2, 'settings section renders startup + editor-ai rows')
+const sectionRow = functionChildren[0]
 assert.ok(sectionRow, 'settings section renders the startup-window row component')
 const startupPanel = sectionRow.type({ t: (key) => key, notify() {} })
 assert.equal(startupPanel.props.role, 'radiogroup', 'startup control exposes a radiogroup')
@@ -148,4 +172,37 @@ assert.equal(requests.length, 1, 'selecting a target POSTs exactly one policy wr
 assert.equal(requests[0].url, '/dsh-ide/startup')
 assert.deepEqual(requests[0].body, { target: 'ide' })
 
-console.log('OK settings section: Desktop launches with openSettings, IDE runs dsh.openSettings, startup target POSTs /dsh-ide/startup')
+// ---- Editor AI model slots (tab / inlineEdit) -----------------------------
+requests.length = 0
+const editorAiRow = functionChildren[1]
+const editorAiPanel = editorAiRow.type({
+	t: (key) => key,
+	notify() {},
+	getLlm: () => ({
+		listProviders: () => [{ id: 'deepseek', name: 'DeepSeek' }],
+		listModels: async () => [{ id: 'chat', name: 'Chat', reasoning: { efforts: [{ id: 'low' }, { id: 'high' }] } }],
+		resolveModel: async () => ({ reasoning: { efforts: [{ id: 'low' }, { id: 'high' }] } }),
+	}),
+})
+assert.equal(editorAiPanel.props['data-dsh-ide-editor-ai'], 'row')
+const slots = editorAiPanel.children.filter((child) => child?.props?.['data-dsh-ide-editor-ai-slot'])
+assert.deepEqual(
+	slots.map((slot) => slot.props['data-dsh-ide-editor-ai-slot']),
+	['tab', 'inlineEdit'],
+	'two independent editor-AI slots',
+)
+const findByProp = (node, prop) => {
+	if (!node || typeof node !== 'object') return null
+	if (node.props?.[prop] !== undefined) return node
+	for (const child of node.children ?? []) {
+		const hit = findByProp(child, prop)
+		if (hit) return hit
+	}
+	return null
+}
+for (const slot of slots) {
+	const modelSelect = findByProp(slot, 'data-dsh-ide-editor-ai-model')
+	assert.ok(modelSelect, `slot ${slot.props['data-dsh-ide-editor-ai-slot']} has a model select`)
+}
+
+console.log('OK settings section: Desktop launches with openSettings, IDE runs dsh.openSettings, startup target POSTs /dsh-ide/startup, editor-ai slots present')

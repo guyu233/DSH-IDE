@@ -84,10 +84,13 @@ assert.doesNotMatch(
 	/typeof input\.canInsertReferences !== 'function' \|\| input\.canInsertReferences\(\)/,
 	'ensureAttachReady loop must not soft-pass when canInsertReferences is missing',
 )
-assert.match(source, /function resolveIdeModelRequired\(/, 'complete must require a session model')
-assert.doesNotMatch(source, /catalog-fallback|resolveIdeModelOrFallback/, 'no first-model catalog fallback')
-assert.doesNotMatch(source, /listProviders\s*\(/, 'complete must not probe provider catalogs')
-assert.doesNotMatch(source, /listModels\s*\(/, 'complete must not pick an arbitrary first model')
+assert.match(source, /function resolveEditorAiRoute\(/, 'complete must resolve via editor-ai slots')
+assert.match(source, /listProviders\s*\(/, 'settings/default resolve may list provider catalog')
+assert.match(source, /listModels\s*\(/, 'settings/default resolve may list models')
+assert.match(source, /EDITOR_AI_ROUTE|\/dsh-ide\/editor-ai/, 'complete reads persisted editor-ai slots')
+assert.match(source, /request\?\.kind|normalizeEditorAiKind/, 'complete must accept explicit kind')
+assert.doesNotMatch(source, /faceOf\?\.\('modelSelection'\)|projections\?\.faceOf\?\.\('modelSelection'\)/, 'complete must not read session modelSelection')
+assert.doesNotMatch(source, /function resolveIdeModelRequired\(/, 'session-required resolve must be gone')
 
 const repoRoot = path.resolve(root, '..')
 const quotePreview = fs.readFileSync(

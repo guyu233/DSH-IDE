@@ -14,6 +14,8 @@ export const SESSION_PATHS = Object.freeze({
 	launch: `${SESSION_ROOT}/launch`,
 	/** Startup-window policy: which surface comes up when DSH starts. */
 	startup: `${SESSION_ROOT}/startup`,
+	/** Tab / Inline Edit model slots (editor AI; not session model). */
+	editorAi: `${SESSION_ROOT}/editor-ai`,
 	inbox: `${SESSION_ROOT}/ide/inbox`,
 	result: `${SESSION_ROOT}/ide/result`,
 	/** IDE→Host fire-and-forget (editor context dirty, …). */

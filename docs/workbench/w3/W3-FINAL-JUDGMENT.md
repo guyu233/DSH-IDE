@@ -79,7 +79,7 @@
 | 探针 | 82 | **80**（删 5 + 加 3） | **-2** |
 | packed | 100618 B | **97754 B** | **-2864 B（-2.8%）** |
 | files | 58 | **57** | **-1** |
-| peer 依赖 | 3 | **2** | **-1** |
+| peer 依赖 | 3 | **3 项**（`dsh-subprocess` / `schemastery` / `dsh-tools`），Wave-3 未删除任何 peer | **0** |
 | 测试通过率 | 82/82 | **80/80** + quality 绿 | 100% |
 | apply import | 不可测 | **23.1 ms** | 首次可测 |
 
@@ -89,7 +89,7 @@
 |---|---|
 | `dsh/client/README.md` | 分叉表 → 「已归零」；删除 editor-peer 行；升级规则改「无本地分叉」 |
 | `dsh/client/SOURCE.md` | 删除 Local divergence 段 |
-| `dsh-ide-plugin/README.md` | Versioning 段；`dsh.client.inject` 语义；删 autoLaunch 行；EditorPeer 描述改官方 API；体积改「以当次为准」 |
+| `dsh-ide-plugin/README.md` | Versioning 段；`dsh.client.inject` 语义；删 **profile 配置字段** `autoLaunch`（协议 wire alias 保留：`peer/session.mjs:185-190` 的 `autoLaunch` 从 `startup.launchIde` 派生）；EditorPeer 描述改官方 API；体积改「以当次为准」 |
 | `docs/DSH-IDE-控制面契约.md` | `dsh.client.inject` 语义 + `createPeer` 术语 |
 | `docs/DSH-IDE-给DSH补充能力.md` | §5 代码地图改 attach.mjs |
 | `docs/DSH-IDE-缺陷根因清单.md` | IDE-DEF-16 改「§2 未实现；空壳已删」 |

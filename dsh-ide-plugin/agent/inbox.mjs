@@ -21,6 +21,8 @@ const PRESENCE_GRACE_MS = 35_000
  * for its full timeout (which used to be 20 s per auto-context refresh).
  */
 const NO_TAKER_STALE_MS = 5_000
+/** Hard cap on outstanding asks; excess callers are rejected instead of queued. */
+const DEFAULT_MAX_PENDING = 256
 
 /**
  * @typedef {{
@@ -35,6 +37,9 @@ export function createInbox(options = {}) {
 	const askTimeoutMs = typeof options.askTimeoutMs === 'number' ? options.askTimeoutMs : DEFAULT_ASK_TIMEOUT_MS
 	const pollTimeoutMs = typeof options.pollTimeoutMs === 'number' ? options.pollTimeoutMs : DEFAULT_POLL_TIMEOUT_MS
 	const noTakerGraceMs = typeof options.noTakerGraceMs === 'number' ? options.noTakerGraceMs : DEFAULT_NO_TAKER_GRACE_MS
+	const maxPending = Number.isFinite(options.maxPending) && options.maxPending >= 1
+		? Math.floor(options.maxPending)
+		: DEFAULT_MAX_PENDING
 
 	/** @type {IdeCapabilityJob[]} */
 	const pending = []
@@ -122,9 +127,15 @@ export function createInbox(options = {}) {
 		if (typeof capability !== 'string' || capability.length === 0) {
 			return Promise.reject(new Error('capability name is required'))
 		}
+		if (pending.length >= maxPending) {
+			return Promise.reject(new Error(
+				`dsh-ide inbox queue is full (${pending.length}/${maxPending}); IDE is not draining requests`,
+			))
+		}
 
 		const id = randomUUID()
-		const timeoutMs = typeof exec.timeoutMs === 'number' ? exec.timeoutMs : askTimeoutMs
+		const raw = exec.timeoutMs
+		const timeoutMs = Number.isFinite(raw) && raw > 0 ? Math.min(raw, 2_147_483_647) : askTimeoutMs
 		const signal = exec.signal
 
 		return new Promise((resolve, reject) => {
@@ -347,5 +358,5 @@ export function createInbox(options = {}) {
 		}
 	}
 
-	return { ask, take, complete, dispose, snapshot, subscribePresence, subscribeNotify, notify }
+	return { ask, take, complete, dispose, snapshot, isLive, subscribePresence, subscribeNotify, notify }
 }

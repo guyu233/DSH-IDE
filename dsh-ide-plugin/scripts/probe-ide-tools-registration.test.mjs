@@ -1,17 +1,10 @@
 #!/usr/bin/env node
 /**
- * §2 model tool registration (M4).
+ * §2/§3 capability-channel split (R8).
  *
- * Pins the approved seven tools and everything the catalog makes mandatory:
- *   - exactly the seven `ide_*` names, no more
- *   - every registration declares `deferLoading: true`
- *   - IDE-only tools ask `ide.*` inbox capabilities (not host services)
- *   - Shared tools degrade to `{ available: false }` instead of throwing
- *   - the module imports neither peer/ nor launch/ (L4 boundary)
- *
- * The `defineTool` runtime comes from the real `@deepseek-ai/dsh-tools` when it
- * resolves (installed profile / asar shim); otherwise the probe SKIPs the
- * behaviour half and keeps the static half green, never pretending to verify.
+ * Pins the single HOST-TOOL (`scm_status`) and proves the six IDE-CAP names are
+ * absent from the Host registration surface. `scm_status` must use Host git
+ * directly: no inbox long-poll, presence gate, or IDE-only visibility filter.
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -22,23 +15,20 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const toolsSrc = readFileSync(join(root, 'agent', 'tools.js'), 'utf8')
 
 // ---- approved name set ----------------------------------------------------
-const APPROVED = [
+const APPROVED = ['scm_status']
+const IDE_CAPS = [
 	'ide_diagnostics',
 	'ide_buffers',
 	'ide_open_diff',
 	'ide_test_failures',
 	'ide_search_view',
-	'ide_scm_status',
 	'ide_terminal_tail',
 ]
-for (const name of APPROVED) {
-	assert.ok(toolsSrc.includes(`'${name}'`), `approved tool missing from tools.js: ${name}`)
+for (const name of IDE_CAPS) {
+	assert.equal(toolsSrc.includes(`'${name}'`), false, `IDE-CAP must not be a Host tool: ${name}`)
 }
-const declared = [...toolsSrc.matchAll(/name:\s*'(ide_[a-z_]+)'/g)].map(m => m[1])
-assert.equal(declared.length, APPROVED.length, `tools.js must declare exactly ${APPROVED.length} tools, got ${declared.length}`)
-for (const name of declared) {
-	assert.ok(APPROVED.includes(name), `unapproved tool registered: ${name}`)
-}
+const declared = [...toolsSrc.matchAll(/name:\s*'([a-z_]+)'/g)].map(m => m[1])
+assert.deepEqual(declared, APPROVED, 'tools.js must declare only the HOST-TOOL set')
 assert.equal(new Set(declared).size, declared.length, 'tool names must be unique')
 
 // ---- deferLoading on every registration -----------------------------------
@@ -51,20 +41,23 @@ for (const body of registrations) {
 // ---- boundary --------------------------------------------------
 assert.doesNotMatch(toolsSrc, /from ['"]\.\.\/(peer|launch)\//, 'L4 tools must not import peer/ or launch/')
 assert.doesNotMatch(toolsSrc, /createInbox|writeEndpoint|editor-credential/, 'L4 tools must not touch peer transport')
+assert.match(toolsSrc, /execFileAsync\('git'/, 'scm_status must read Host git, not IDE inbox')
+assert.match(toolsSrc, /'rev-parse',\s*'--is-inside-work-tree'/, 'clean work tree must still count as one repository')
+assert.doesNotMatch(toolsSrc, /askShared|SHARED_TOOLS|isLive\(|inbox\.ask/, 'HOST-TOOLs must have no IDE presence/inbox gate')
 
-// ---- capability mapping ----------------------------------------------------
-for (const capability of ['ide.diagnostics', 'ide.buffers', 'ide.showDiff', 'ide.testFailures', 'ide.searchView', 'ide.scmStatus', 'ide.terminalTail']) {
-	assert.ok(toolsSrc.includes(`'${capability}'`), `capability mapping missing: ${capability}`)
+// ---- IDE-side handler truth: IDE-CAP stays on the inbox path ------------------
+const handlersSrc = readFileSync(
+	join(root, '..', 'src/vs/workbench/contrib/dsh/browser/capabilities/dshCapabilityHandlers.ts'),
+	'utf8',
+)
+assert.doesNotMatch(handlersSrc, /data-dsh-search-view/, 'ide.searchView must not use a phantom DOM selector')
+assert.match(handlersSrc, /searchViewModelService\.searchModel/, 'ide.searchView must read the live Search model')
+for (const capability of ['ide.testFailures', 'ide.searchView', 'ide.scmStatus', 'ide.terminalTail']) {
+	const marker = "case '" + capability + "':"
+	assert.ok(handlersSrc.includes(marker), 'IDE handler missing: ' + capability)
 }
-assert.match(toolsSrc, /SHARED_TOOLS\s*=\s*new Set\(\['ide_scm_status',\s*'ide_terminal_tail'\]\)/, 'shared tool set must be exactly the two Shared tools')
 
 // ---- behaviour half -------------------------------------------------------
-// The real `@deepseek-ai/dsh-tools` is an asar-only ESM package on a plain-Node
-// host, so this half runs against a contract-faithful `defineTool` shim: it
-// validates the same author surface our module uses (name/description/
-// parameters/output.schema/deferLoading/execute) and returns the definition.
-// This verifies OUR registration semantics; dsh-tools' own compiler is covered
-// by its upstream tests, not here.
 const api = {
 	defineTool(options) {
 		assert.equal(typeof options.name, 'string')
@@ -78,10 +71,8 @@ const api = {
 	},
 }
 
-const { registerIdeTools, IDE_TOOL_NAMES, isSharedIdeTool } = await import(pathToFileURL(join(root, 'agent', 'tools.js')).href)
+const { registerIdeTools, IDE_TOOL_NAMES } = await import(pathToFileURL(join(root, 'agent', 'tools.js')).href)
 assert.deepEqual([...IDE_TOOL_NAMES], APPROVED, 'exported name list must equal the approved set')
-assert.equal(isSharedIdeTool('ide_scm_status'), true)
-assert.equal(isSharedIdeTool('ide_diagnostics'), false)
 
 const registered = []
 const tools = {
@@ -93,33 +84,27 @@ const tools = {
 		}
 	},
 }
-const asked = []
-const inbox = {
-	ask: async (capability, args) => {
-		asked.push({ capability, args })
-		if (capability === 'ide.scmStatus') throw new Error('no IDE poller')
-		return { ok: true, capability, args }
-	},
-}
-
-const dispose = registerIdeTools(tools, inbox, api)
-assert.equal(registered.length, APPROVED.length, 'all seven tools register')
+const dispose = registerIdeTools(tools, null, api)
+assert.equal(registered.length, APPROVED.length, 'all approved tools register')
 for (const definition of registered) {
 	assert.equal(definition.deferLoading, true, `${definition.name} must defer loading`)
 	const json = JSON.stringify(definition.parameters)
 	assert.ok(json.includes('"type"'), `${definition.name} must declare JSON-schema parameters`)
+	assert.equal('maxRepositories' in definition.parameters, false, 'no declared-but-unused maxRepositories parameter')
 }
 
 const byName = Object.fromEntries(registered.map(d => [d.name, d]))
-const diagnostics = await byName.ide_diagnostics.execute({ path: 'src/a.ts' }, {})
-assert.equal(diagnostics.ok, true)
-assert.deepEqual(asked.at(-1), { capability: 'ide.diagnostics', args: { path: 'src/a.ts' } })
+const failed = await byName.scm_status.execute({ path: join(process.cwd(), '__no_such_repository_for_probe__') }, {})
+assert.equal(failed.available, false, 'missing git/work tree must fail fast, not hang on IDE')
+assert.match(failed.reason, /\S/, 'failed status must carry a reason')
 
-const scm = await byName.ide_scm_status.execute({}, {})
-assert.equal(scm.available, false, 'shared tool must degrade instead of throwing')
-assert.match(scm.reason, /no IDE poller/)
+const ok = await byName.scm_status.execute({ path: process.cwd() }, {})
+assert.equal(ok.repositoryCount, 1, 'any detected git work tree counts as one repository (clean or dirty)')
+assert.equal(ok.repositories.length, 1, 'one repository entry is returned')
+assert.equal(ok.repositories[0].label, 'git')
+assert.ok(Array.isArray(ok.repositories[0].groups), 'change groups are always an array (empty on a clean tree)')
 
 dispose()
 assert.equal(registered.length, 0, 'disposer withdraws every registration')
 
-console.log(`OK ide tools registration: ${APPROVED.length} tools, deferLoading, presence-safe shared fallback, reversible`)
+console.log(`OK ide tools registration: ${APPROVED.length} HOST-TOOL, deferLoading, host git, reversible`)

@@ -1,8 +1,8 @@
 # dsh-ide
 
-**DSH-IDE** is DSH's editor product, delivered as this Host plugin. It adds **Editor / 编辑器** to a Session's Session, Session-header, and Workspace menus: open or focus the DSH-IDE window for the selected folder. No workspace directory means the menu item stays hidden; a second click reuses the existing window. The plugin mounts a Host **EditorPeer** session, supplies IDE capabilities to DSH (**model `ide_*` tools: catalog §2 approved · not registered yet**), and cleans up the IDE process tree when DSH exits.
+**DSH-IDE** is DSH's editor product, delivered as this Host plugin. It adds **Editor / 编辑器** to a Session's Session, Session-header, and Workspace menus: open or focus the DSH-IDE window for the selected folder. No workspace directory means the menu item stays hidden; a second click reuses the existing window. The plugin mounts a Host **EditorPeer** session, supplies IDE capabilities to DSH (**one HOST-TOOL `scm_status` via Host git; six IDE-CAP names stay in inbox/capability handlers and never enter the shared tools registry — R8 / IDE-DEF-34 coexistence**), and cleans up the IDE process tree when DSH exits.
 
-**DSH-IDE** 是 DSH 的编辑器产品，以本 Host 插件交付。它在会话、会话标题和 Workspace 菜单加入 **Editor / 编辑器**：按所选目录打开或聚焦 DSH-IDE 窗口。没有工作目录时不显示入口，再次点击复用已有窗口。插件挂载 Host **EditorPeer**，向 DSH 补给编辑器能力（**模型 `ide_*` tool：§2 已批准七项 · 代码尚未注册**），并在 DSH 退出时清理 IDE 进程树。
+**DSH-IDE** 是 DSH 的编辑器产品，以本 Host 插件交付。它在会话、会话标题和 Workspace 菜单加入 **Editor / 编辑器**：按所选目录打开或聚焦 DSH-IDE 窗口。没有工作目录时不显示入口，再次点击复用已有窗口。插件挂载 Host **EditorPeer**，向 DSH 补给编辑器能力（**一个 HOST-TOOL `scm_status` 由 Host git 提供；六项 IDE-CAP 名称只留在 inbox/能力处理器，不进入共享 tools 注册表——R8 / IDE-DEF-34 共存**），并在 DSH 退出时清理 IDE 进程树。
 
 ## What you get
 
@@ -10,29 +10,45 @@
 |---|---|
 | Session / Session header / Workspace menus | **Editor / 编辑器** opens the selected directory (Desktop only; hidden inside DSH-IDE); focus-only when the folder is already live |
 | Host side | `EditorPeer` session, editor remote-access policy, ticketless discovery, apply-time install, process-tree teardown |
-| Model tools | **None registered** (catalog §2: seven approved · impl pending) |
+| Model tools | `scm_status` only (`deferLoading: true`) is a HOST-TOOL from Host git; no IDE presence gate. Six IDE-CAP names are on-demand inbox/capability handlers, never registered as Host tools (R8 / IDE-DEF-34) |
 | Automatic context | Active file, cursor, open editors, and folders in `systemPrompt.context`; post-edit format + Problems (inbox, not tools) |
 | Explicit attach | Reference Chip + Quote via `addReferences` / `addFileReference` / `attachSelection` / `insertQuote` (+ `ensureAttachReady`, Surface Ready warm); `#L` in mention + label lines; plain `compose` only as text fallback |
-| Editor AI | `__DSH_IDE__.complete` (`ctx.llm`; accumulated `onDelta`) for Tab (early settle) / Inline+Fix PeekDiff / terminal NL |
+| Editor AI | `__DSH_IDE__.complete` (`ctx.llm`; `kind` = `tab` \| `inlineEdit` settings slots; accumulated `onDelta`) for Tab (early settle) / Inline+Fix PeekDiff / terminal NL — **code landed · Host sync + CU open** |
 | Human handoff (IDE shell) | `__DSH_IDE__.runCommand` → `dsh.ide.openFile` / `showDiff` / `newTerminal`; chip/blue links open stock Editor (`#L` / label lines) — **not** Rightbar Files / Terminal / documentpreview / changes-review |
 
 Docs hub: [`docs/README.md`](../docs/README.md). Capability: [`docs/DSH-IDE-给DSH补充能力.md`](../docs/DSH-IDE-给DSH补充能力.md) §2. Contract / morphology / coupling / architecture: see hub. Layers: [`LAYERS.md`](./LAYERS.md).
 
-## Coexistence (other DSH plugins)
+## Coexistence / product baseline (§0.0)
 
-dsh-ide is an **additive** Host plugin. Installing it must not break or rewrite siblings (better-sidebar, context, market, …):
+**权威：** [`docs/DSH-IDE-控制面契约.md`](../docs/DSH-IDE-控制面契约.md) **§0.0**（产品底线 + 产品秉持）。DSH-IDE 与 Desktop **共用同一 Host / Agent 后端**（无第二 harness）。装载本插件后，下列三条**必须同时成立**：
+
+| # | 面 | 必须 |
+|---|---|---|
+| **B1** | Desktop DSH | 独立 Desktop 窗口正常（含 IDE 已打开时发消息 / 跑工具） |
+| **B2** | 同 profile 第三方插件 | better-sidebar / archive 等 sibling 正常；不改其 patch / 磁盘树 |
+| **B3** | IDE 内嵌 DSH | CanvasHost Sessions / Conversation / Settings 用同一后端正常 |
+
+**产品秉持（与底线同级）：** 对 DSH 本体与其他插件**无伤**；高性能；低占用；体积小；操作舒适；**token / 上下文占用小**（短事实自动上下文；Problems 按需；禁默认灌全文/全量诊断；IDE-CAP 不进共享 Host tools）。判定表见契约 §0.0 · 质量纲领 §1。
+
+**安装可移植（契约 §0.0 P1–P4 · 硬约束）：** 本插件**不得**耦合开发者本机工作树。他人在干净机器上仅用 `dsh-ide-*.tgz`（或 Plugins → Add plugin）安装后须能正常启用与主路径使用；**禁止**把「profile `node_modules/dsh-ide` → 本仓 SymbolicLink」或「`cordis.patch.yml` 手写开发机 `appDir`（如 `D:\DSH-IDE`）」当作产品安装前提。开发机软链 / 手写 `appDir` 仅允许作本地调试便利，不得写入面向他人的默认安装说明。现状缺口见 [`known-issues` WI-012](../docs/known-issues.md)。
+
+实施前对照 **DSH 官方源码与文档** + 本仓权威链。本插件是加性面：
 
 | Rule | Behavior |
 |---|---|
 | Bundle patch | `cordis.patch.yml` only **inserts** `dsh-ide` — never remove/disable other rows |
 | Disk | Never rewrite other packages under the profile `node_modules` tree |
+| Install portability | Ship/install from packed tgz (or Plugins equivalent); no required checkout symlink; no developer-machine absolute `appDir` in default config |
 | Host peers | Wire remaining Host peers (e.g. `@deepseek-ai/dsh-subprocess`) only under **this** plugin's `node_modules` |
 | Client surface | Menus / icons / locale stay namespaced `dsh-ide.*` |
+| Lifecycle | Instance-isolated apply/dispose; reversible unload; scrub Host env before spawning IDE |
 | Faults | Plugin errors dispose **this** scope (`reportPluginFault`); they must not crash Host and take other plugins down |
+| Shared Agent | 不得因 IDE presence 把 `ide_*` 挂进共享 tools 注册表；工具回合不得 await IDE inbox 阻塞 Desktop（**IDE-DEF-34**） |
+| Desktop path | Without `__DSH_IDE__`, Desktop multi-workspace / Files / Terminal / AppFrame stay unchanged |
 
-Other plugins stay independently versioned against the Desktop Host line (e.g. better-sidebar must match Host `0.2.3-alpha.4` → `0.34.0-alpha.4`). dsh-ide does not patch them to “make them work.”
+Other plugins stay independently versioned against the Desktop Host line. dsh-ide does not patch them to “make them work.”
 
-Probe: `node dsh-ide-plugin/scripts/probe-plugin-coexistence.test.mjs`.
+Probes: `probe-plugin-coexistence` · `probe-host-isolation` · `probe-desktop-ide-coexistence`（均纳入 `pnpm run dsh:probe-plugin`）。
 
 ## Versioning
 
@@ -60,7 +76,7 @@ Current packed/unpacked bytes and file count: run `pnpm run dsh:size`; the singl
 
 `dsh.client.inject` is **informational package-name dependency metadata**（官方 `DshClientManifest`：*Informational package-name dependencies, not Cordis service injection*），不是 Cordis service 注入。列出的 10 项均为 `@deepseek-ai/dsh-*` 源码包名；它们不需要出现在 profile 的 `pnpm-lock.yaml`/`node_modules`——IDE 侧的 `dsh/client/*/lib` 是 in-tree 构建产物。
 
-On plugin apply / install-prepare, `launch/host-peers.mjs` reads `peerDependencies` (e.g. `@deepseek-ai/dsh-subprocess`), probes them under the live Desktop install using **relative** segments (`resources/app.asar[/unpacked]/dsh/node_modules/...` via `discoverDsh` / `process.resourcesPath`), then connects each package into this plugin's `node_modules/`: real dirs get a relative symlink/junction; asar packages get a tiny ESM re-export shim (relative import when same volume; probed `file://` when cross-drive) so transitive Host deps keep resolving inside `dsh/node_modules`. No hardcoded Desktop install path. `agent/tools.js` no longer exists; capability §2 is not implemented and no empty tool mount path is kept.
+On plugin apply / install-prepare, `launch/host-peers.mjs` reads `peerDependencies` (e.g. `@deepseek-ai/dsh-subprocess`), probes them under the live Desktop install using **relative** segments (`resources/app.asar[/unpacked]/dsh/node_modules/...` via `discoverDsh` / `process.resourcesPath`), then connects each package into this plugin's `node_modules/`: real dirs get a relative symlink/junction; asar packages get a tiny ESM re-export shim (relative import when same volume; probed `file://` when cross-drive) so transitive Host deps keep resolving inside `dsh/node_modules`. No hardcoded Desktop install path. `agent/tools.js` now contains only the `scm_status` HOST-TOOL (Host git, no IDE presence); IDE-CAP names stay in inbox/capability handlers and `attach.mjs` does not mount Host tools.
 
 `config.mjs` is imported by the Host **before** `apply()` can wire peers. It therefore resolves `@deepseek-ai/schemastery` through `shared/host-package.mjs`: bare specifier first, then the Desktop install’s own package (`DSH_DESKTOP_DSH_DIR` / `process.resourcesPath` / `process.execPath` / `LOCALAPPDATA`). This is the same bootstrap fallback the installed `dsh-update-checker` plugin uses; `probe-config-cold-start` pins a profile that has the plugin but no hoisted peer. Resolution order: bare specifier → Desktop install (asar/unpacked) → installed profile (real directory); the profile step is what makes a plain-Node import measurable.
 
@@ -70,7 +86,7 @@ The bundle row exposes one validated field (`config.mjs`, rendered by the Plugin
 
 | Field | Default | Meaning |
 |---|---|---|
-| `appDir` | auto | Absolute compiled app directory. Omit to use `DSH_IDE_APP_DIR`, `dsh-ide-plugin/app`, or the checkout parent. Must contain `package.json` and `out/main.js`. |
+| `appDir` | auto | Absolute compiled app directory. **Product default: omit**（由安装布局 / `DSH_IDE_APP_DIR` / 包内约定解析）。开发机可手写 checkout 旁路，但**不得**作为可分发默认（契约 §0.0 P2）。Must contain `package.json` and `out/main.js`. |
 
 Readiness is stamped at plugin apply time: `%LOCALAPPDATA%/dsh-ide/ready-stamp.json`. Changing the Desktop version/root or losing `out/cli.js` invalidates the stamp; `start` fails with reload guidance instead of materializing on the click path, and re-enabling the plugin runs the install again.
 
@@ -118,7 +134,7 @@ catalog/          L1 product entry: client module + locale + __DSH_IDE__ bridge
 launch/           L2 γ: apply-time borrow + runtime stamp-only CLI start
 peer/             L3 EditorPeer: mount, ticketless discovery, control routes, credential
   editor-access.mjs  editor principal policy for Host Remote methods/resources
-agent/            L4 auto-context (inbox ask only; no tool module until §2 lands)
+agent/            L4 auto-context (inbox, non-blocking) + one HOST-TOOL `scm_status` (Host git); IDE-CAP names stay on inbox/handlers (R8)
 shared/           non-business helpers: trace, host-safe faults, Host-package fallback
 config.mjs        validated row Config
 docs/             plugin detail document + single feature image
@@ -254,7 +270,7 @@ pnpm run dsh:build-plugin   # manifest + probes + packed artifact
 pnpm run dsh:quality        # plugin probes + compose-shell contract/resize
 ```
 
-Live probes need Host / IDE: `node scripts/probe-bridge.mjs`, `probe-apps.test.mjs`, `probe-launch-focus.test.mjs`, `probe-ide-cdp-blank.mjs`.
+Live probes need Host / IDE: `node dsh-ide-plugin/scripts/probe-bridge.mjs`, `node dsh-ide-plugin/scripts/probe-apps.test.mjs`, `node dsh-ide-plugin/scripts/probe-launch-focus.test.mjs`, `node dsh-ide-plugin/scripts/probe-ide-cdp-blank.mjs`.
 
 ## Boundaries and limitations
 
@@ -279,10 +295,11 @@ DSH’s editor product, shipped as this Host plugin.
 |---|---|
 | Connection | Host `EditorPeer` + ticketless endpoint; credentials stay in the IDE main process |
 | Workspace identity | `folders[0]` → `setWorkspace` / `getWorkspace`; sidebar projection per contract §0.1 |
-| Inbox capabilities | `ide.context` / `ide.diagnostics` / `ide.openFile` / `ide.showDiff` / `ide.buffers` / `ide.format` (**not** model tools; no tool module until capability catalog §2 lands) |
+| Inbox capabilities | `ide.context` / `ide.diagnostics` / `ide.openFile` / `ide.showDiff` / `ide.buffers` / `ide.format` / `ide.testFailures` / `ide.searchView` / `ide.scmStatus` / `ide.terminalTail` — thin capability handlers |
 | Human open | `__DSH_IDE__.runCommand` → `dsh.ide.openFile` / `showDiff` / `newTerminal` |
 | Explicit attach | Chip + Quote (`addReferences` / `attachSelection` / `insertQuote` / `ensureAttachReady` + `#L`); `compose` text fallback |
-| Editor AI | `complete` → Tab / Inline PeekDiff / Fix / terminal NL |
+| Model tools (M4) | `scm_status` only — `deferLoading: true`; registered as a HOST-TOOL from Host `git` with no IDE presence gate. The six IDE-CAP names remain inbox/capability handlers (`ide.diagnostics` / `ide.buffers` / `ide.showDiff` / `ide.testFailures` / `ide.searchView` / `ide.terminalTail`) and never enter `tools.register` (R8) |
+| Editor AI | `complete` + `/dsh-ide/editor-ai` slots → Tab / Inline PeekDiff / Fix / terminal NL |
 | Plugin layers | catalog → launch → peer → agent (see [LAYERS.md](./LAYERS.md)) |
 Authoritative shape: [`docs/DSH-IDE-控制面契约.md`](../docs/DSH-IDE-控制面契约.md) §0 / §1.1; morphology [`docs/DSH-IDE-形态重构-Cursor对齐.md`](../docs/DSH-IDE-形态重构-Cursor对齐.md) (M0–M6); coupling [`docs/DSH-IDE-编辑器耦合.md`](../docs/DSH-IDE-编辑器耦合.md) (§8 G table; G13 closed).
 
@@ -300,9 +317,10 @@ DSH 的编辑器产品，以本 Host 插件交付。
 |---|---|
 | 连接 | Host `EditorPeer` + 无票 endpoint；凭据只在 IDE 主进程 |
 | 工作区身份 | `folders[0]` → `setWorkspace` / `getWorkspace`；侧栏投影见契约 §0.1 |
-| 收件箱能力 | `ide.context` / `ide.diagnostics` / `ide.openFile` / `ide.showDiff` / `ide.buffers` / `ide.format`（**不是**模型工具；能力目录 §2 落地前没有 tool 模块） |
+| 收件箱能力 | `ide.context` / `ide.diagnostics` / `ide.openFile` / `ide.showDiff` / `ide.buffers` / `ide.format` / `ide.testFailures` / `ide.searchView` / `ide.scmStatus` / `ide.terminalTail` — 薄能力处理器 |
 | 人机打开 | `__DSH_IDE__.runCommand` → `dsh.ide.openFile` / `showDiff` / `newTerminal` |
 | 显式附加 | Chip + Quote（`addReferences` / `attachSelection` / `insertQuote` / `ensureAttachReady` + `#L`）；`compose` 仅文本兜底 |
-| 编辑器 AI | `complete` → Tab / Inline PeekDiff / Fix / 终端 NL |
+| 模型 tool（M4） | 仅 `scm_status` — `deferLoading: true`；由 Host `git` 提供，作为 HOST-TOOL 注册且无 IDE presence 闸。六项 IDE-CAP 名称仍走 inbox/能力处理器（`ide.diagnostics` / `ide.buffers` / `ide.showDiff` / `ide.testFailures` / `ide.searchView` / `ide.terminalTail`），不进入 `tools.register`（R8） |
+| 编辑器 AI | `complete` + `/dsh-ide/editor-ai` 两槽 → Tab / Inline PeekDiff / Fix / 终端 NL（代码已落 · CU 未关） |
 | 插件分层 | catalog → launch → peer → agent（见 [LAYERS.md](./LAYERS.md)） |
 权威边界见 [`docs/DSH-IDE-控制面契约.md`](../docs/DSH-IDE-控制面契约.md) §0 / §1.1；形态见 [`docs/DSH-IDE-形态重构-Cursor对齐.md`](../docs/DSH-IDE-形态重构-Cursor对齐.md)；耦合（§7 已落地 / §8 缺口）见 [`docs/DSH-IDE-编辑器耦合.md`](../docs/DSH-IDE-编辑器耦合.md)。

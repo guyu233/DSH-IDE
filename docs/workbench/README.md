@@ -1,39 +1,53 @@
 # DSH-IDE 重构编排工作台
 
-> **角色：** 多代理 Wave 运行态五表（协作事实源）。产品 M/G/IDE-DEF 权威见 [`../README.md`](../README.md) §1。  
-> **范围：** `dsh-ide-plugin/`。  
-> **阶段：** Wave-0/1/2 完成 · **Wave-3 独立复核完成（2026-12-10/11）** · 判决书 [`w3/W3-FINAL-JUDGMENT.md`](./w3/W3-FINAL-JUDGMENT.md)
+> **角色：** 多代理 Wave **运行态**事实源。  
+> **不是**产品 SSOT → 产品权威 [`../README.md`](../README.md) §1。  
+> **问题状态权威** → [`../known-issues.md`](../known-issues.md)（`WI-*`）。
 
-## Wave-3 五表索引
+## 目录
+
+| 路径 | 内容 |
+|---|---|
+| [`w4/`](./w4/) | **当前 Wave-4**（六表 / 任务 / 回执 / `_probe` / 判决书） |
+| [`w3/`](./w3/) | Wave-3 历史（工程债收口；部分结论已被 M4/DEF-34 越过） |
+| [`tasks/`](./tasks/) · [`receipts/`](./receipts/) | 更早 Wave 遗留任务书/回执 |
+| 根目录 `01`–`05` / `INTAKE` 等 | 旧编排模板残留；**以 `w4/` 为准** |
+
+## 当前 Wave：**Wave-4**（2026-12-11）
 
 | # | 表 | 路径 |
 |---|---|---|
-| ① | 验证 checklist | [`w3/01-verification-checklist.md`](./w3/01-verification-checklist.md) |
-| ② | 偏差表 | [`w3/02-deviation-log.md`](./w3/02-deviation-log.md) |
-| ③ | 根因表 | [`w3/03-root-cause.md`](./w3/03-root-cause.md) |
-| ④ | 补丁台账 | [`w3/04-patch-ledger.md`](./w3/04-patch-ledger.md) |
-| ⑤ | 任务与回执 | [`w3/05-tasks-receipts.md`](./w3/05-tasks-receipts.md) |
-| — | Intake | [`W3-INTAKE.md`](./W3-INTAKE.md) |
-| — | 裁决记录 | [`w3/ADJUDICATION-1.md`](./w3/ADJUDICATION-1.md) · [`w3/ADJUDICATION-2.md`](./w3/ADJUDICATION-2.md) |
+| ①–⑥ | 验证 / 偏差 / 根因 / 补丁 / 任务回执 / 可逆性 | [`w4/01`](./w4/01-verification-checklist.md) … [`w4/06`](./w4/06-reversibility.md) |
+| — | Intake / 任务书 / 回执 / 探针 | [`w4/INTAKE.md`](./w4/INTAKE.md) · [`w4/tasks/`](./w4/tasks/) · [`w4/receipts/`](./w4/receipts/) · [`w4/_probe/`](./w4/_probe/) |
+| — | 判决书 | [`w4/W4-FINAL-JUDGMENT.md`](./w4/W4-FINAL-JUDGMENT.md) |
+| — | 轮次摘要 | [`R1`](./w4/R1-SUMMARY.md) · [`R2`](./w4/R2-SUMMARY.md) · [`R3`](./w4/R3-SUMMARY.md) · [`R4`](./w4/R4-SUMMARY.md) |
+| — | 问题登记册 | [`../known-issues.md`](../known-issues.md) |
 
-## Wave-3 裁决压缩
+### 轮次结果（摘要；状态以登记册为准）
 
-| 字段 | 内容 |
-|---|---|
-| 已确认结论 | 18 项 checklist：15 通过、1 通过但 HEAD 待 commit、1 部分（import 计时环境限制）、1 失败已登记分叉；83 probes；packed 100259 B / 57 files；空壳工具链已删；模块级状态已工厂/闭包化 |
-| Wave-2 修正 | 「裸注册=0」在双实例下不成立（9 槽位）；「死代码=∅」不成立（空壳 74+29 行）；体积 97887 B 是过期指针；tear-gate「native」是本仓分叉 |
-| 未决问题 | HEAD 未 commit（索引已可重建）；产品轨 `src/**` 3 文件已 staged（非本波）；C4 legacy 待 0.3 |
-| 下一动作 | 用户授权 commit → `git archive HEAD` 可重建；产品 M2+ 按缺陷清单推进 |
-| 外部调研 | 1 项（Cordis 可变状态归属）：采纳「工厂+闭包」，否决「ctx.effect 包裹=可逆」 |
+| 轮 | 主题 | 门禁 |
+|---|---|---|
+| R1 | 基线 + 首扫 | 曾 `1/86` 红（并行写入） |
+| R2 | `C-INBOX-BLOCK` | **`87/87`** |
+| R3 | `C-BASELINE` 可离线 | **`87/87`**（空 home 亦绿） |
+| R4 | `C-DOC-DRIFT` | **`87/87`** |
+| R5 | `%TEMP%` 清理 | **`87/87`** |
+| 定案 | WI-028 / R8 能力通道 | 见产品台账 §2–§3（非本工作台改权威） |
+| **R6** | 按 R8 三分落代码（删 6 项 IDE-CAP、`scm_status` 转 HOST-TOOL、`attach` 200→40 行） | **`87/87`** · 巡检 8 条 4 通过 4 不通过 → 新增 WI-036..041 |
+| **R7** | 能力可用性与开销收敛（挂载点 / porcelain XY / context 上限 / cwd 校验） | 进行中 |
 
-## 编排硬约束
+## 硬约束
 
-- 先测后改；无探针不撕不删  
-- 写操作须回归守卫 + 主放行  
-- RC-ARCH 回写产品缺陷清单，不在此目录假装关闭  
-- 外部参考只在文档缺口/矛盾/不可行/生态模式选择时派发，且不得覆盖明确契约
+1. 先测后改；按簇根治；写操作须回归守卫。  
+2. 每轮末巡检 + 更新 [`known-issues.md`](../known-issues.md)。  
+3. 工作台**不得**覆盖契约 / 台账 / 耦合等产品结论；冲突 → 改工作台或开偏差。  
+4. 未经用户明确要求，不 commit / push。
 
-## 历史 Wave（保留）
+## 历史 Wave
 
-- Wave-2：`receipts/W2-FINAL-JUDGMENT.md`（其「全绿/可撕=0/可删=∅」结论已被 Wave-3 部分推翻，见上）
-- Wave-1：任务书与回执见 `tasks/`、`receipts/`
+| Wave | 入口 | 说明 |
+|---|---|---|
+| Wave-3 | [`w3/W3-FINAL-JUDGMENT.md`](./w3/W3-FINAL-JUDGMENT.md) | 插件工程债；已被 DEF-34 / R8 部分越过 |
+| W3 复核 | [`w3/CHECK-REPORT-2026-12-11.md`](./w3/CHECK-REPORT-2026-12-11.md) | |
+| M2–M6 进度 | [`w3/M2-M6-PROGRESS.md`](./w3/M2-M6-PROGRESS.md) | **已过期标注**（WI-004） |
+| Wave-1/2 | `tasks/` · `receipts/` | 首轮遗留 |

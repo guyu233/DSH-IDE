@@ -12,6 +12,7 @@ import { sendJson, writeFetchResponse } from './http.mjs'
 import { readJsonText } from './json-body.mjs'
 import { createOpenRouteHandlers } from './open-routes.mjs'
 import { createStartupRouteHandlers } from './startup-routes.mjs'
+import { createEditorAiRouteHandlers } from './editor-ai-routes.mjs'
 import { SESSION_PATHS, isSessionPath } from './paths.mjs'
 import { unwrapWebServer } from './when-port.mjs'
 
@@ -252,6 +253,14 @@ export function createSession(options) {
 			path: SESSION_PATHS.startup,
 			auth: 'required',
 			handler: startupRoutes.handleStartup,
+		})
+
+		const editorAiRoutes = createEditorAiRouteHandlers({ admitsLaunch })
+		add({
+			kind: 'exact',
+			path: SESSION_PATHS.editorAi,
+			auth: 'required',
+			handler: editorAiRoutes.handleEditorAi,
 		})
 
 		add({

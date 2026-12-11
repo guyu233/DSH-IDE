@@ -2,13 +2,16 @@
 
 > 权威边界。与其它文档冲突时以本文为准。索引：[`README.md`](./README.md)。  
 > 产品：DSH-IDE = Host 插件 `dsh-ide-plugin` + Code-OSS 壳（非上游 VS Code fork 合入目标）。  
-> **目标形态：** Part 容器原生集成（container-native integration）；交织（interweave）标尺 = Cursor IDE 机制（工作区身份同步、宿主几何、显式附加），非 Cursor Chat 视觉/IA。程序：[`形态重构-Cursor对齐`](./DSH-IDE-形态重构-Cursor对齐.md)（**M0–M1 已完成 · M2–M6 待实施**；§0.1a 表面连续性允许深度适配；**§0.1b 复杂度收敛 / 分层可重划 / 优化与缺陷根治**；**§0.1c 外部源码对照强制**）。缺陷根因：[`缺陷根因清单`](./DSH-IDE-缺陷根因清单.md)。  
-> 路线：DSH Host = 唯一 Agent 运行时与会话/设置/工具 UI；IDE 拥有编辑器事实面；重构中架构可重划；禁止将既有 DSH 表面替换为 Cursor Chat 或平行第二实现后流量切换；人机/模型 hand-off 经 `__DSH_IDE__` / inbox。  
+> **目标形态：** Part 容器原生集成；交织 = Cursor IDE 机制（非 Cursor Chat 视觉/IA）。程序：[`形态重构`](./DSH-IDE-形态重构-Cursor对齐.md)。能力通道：[`给DSH补充能力`](./DSH-IDE-给DSH补充能力.md) §2–§3（**R8**）。缺陷：[`缺陷根因清单`](./DSH-IDE-缺陷根因清单.md)。问题状态：[`known-issues`](./known-issues.md)。  
+> 路线：DSH Host = 唯一 Agent 运行时；IDE 拥有编辑器事实面；禁止平行第二 Chat；hand-off 经 `__DSH_IDE__` / inbox。  
+> **宿主硬约束 / 产品底线（§0.0）：** Desktop + 第三方插件 + IDE 内 DSH **同时可用**（同一 Host；无第二 harness）。  
+> **安装可移植（§0.0）：** 插件**不得**耦合本机开发环境；他人仅凭可安装产物（tgz / Plugins 安装）在干净机器上须能正常使用。  
+> **产品秉持（§0.0）：** 对 DSH 本体与其他插件**无伤**；**高性能**；**低占用**；**体积小**；**操作舒适**；**token / 上下文占用小**。  
 > **文风：** 可验证技术术语与可判定条件；禁止隐喻与口语化表述。
 
 ## 0. 产品形态（规格 / 单路径）
 
-**规格摘要：** IDE 拥有 Explorer / Editor / Terminal / Diff / Integrated Browser；DSH 拥有会话、模型、工具、审批与对话 UI；**一窗 = 一个 opened folder = 单 DSH workspace 身份**（对齐 Cursor IDE；不对齐 Cursor Agents / Desktop 多工作区台）；同窗人机手势经 `__DSH_IDE__.runCommand`，模型工具经 EditorPeer `ide.*` inbox；禁止在 Rightbar 注册第二套文件树、终端或文档预览。  
+**规格摘要：** IDE 拥有 Explorer / Editor / Terminal / Diff / Integrated Browser；DSH 拥有会话、模型、工具、审批与对话 UI；**一窗 = 一个 opened folder = 单 DSH workspace 身份**（对齐 Cursor IDE；不对齐 Cursor Agents / Desktop 多工作区台）；同窗人机手势经 `__DSH_IDE__.runCommand`，模型工具经 EditorPeer `ide.*` inbox；禁止在 Rightbar 注册第二套文件树、终端或文档预览。
 **产品身份：** 既有 ModuleLoader / slots / CanvasHost 表面（Sessions、Conversation、Settings、工具 rightbar）保持挂载路径连续，并须为宿主盒一体化做深度适配（表面连续性 ≠ 视觉冻结）。禁止平行 UI 栈替换后流量切换。能力台账服从本形态（程序 M1–M3）。
 
 | 面 | 规格 | 单路径 |
@@ -24,13 +27,96 @@
 | 文档预览 | VS Code 默认编辑器关联 | `ui-sidebar-documentpreview` 在 IDE 整包不注册 |
 | Browser | Integrated Browser | `workbench.action.browser.open`（既有 handoff） |
 | Rightbar | 仅工具类标签 | 每 kind 独立 IDE 编辑器标签；无第二套 FS / 终端 / 预览 |
-| 模型工具 | §2 **七项已批准 · 实现待做**（IDE-only/Shared 过滤 + **`deferLoading`**）；文件/shell/LSP 用 DSH 自带 | 能力台账 §2.0 / §2.0a；人机 `dsh.ide.*` |
+| 模型工具 | **取消过滤**；双方可用 → Host tool（**须 DSH `defineTool` 写法** · 台账 §2.1）；需 IDE → IDE 能力；编排/确认/子 Agent 不收；文件/shell 主路径 DSH | 能力台账 §2–§3；人机 `dsh.ide.*` |
 | Host 插件包 | L1–L4 一事一房 | `dsh-ide-plugin` catalog / launch / peer / agent；仅借用 Desktop Electron |
 | 标题栏 Command Center | 聚焦文件后背景文案跟随活动编辑器（对齐 Cursor） | 见 §0.2；**仅** `window.title` 模板变量；禁止硬编码应用名 / Modified / 文件名 |
 | **宿主盒布局适配（全表面）** | 凡 DSH 表面随 **整窗 + Part + ViewPane + EditorPane 标签/分栏** 宿主维度重排，且满足视觉质量验收 | 见 §0.3 / **G14 · 程序 M2 未关闭**（高度轴局部实现 ≠ 验收关闭）；禁 Desktop 整页布局嵌入窄宿主；禁仅测外框宽 |
 | Activity Bar 账号头像 | 悬浮/单击/双击/右键语义符合 §0.4 | **未实施 · G15 · 程序 M5** |
 
 Desktop DSH（非 IDE 壳）路径不变：多 Workspace 台、蓝字 Rightbar 预览、Files / Terminal 仍注册。
+
+### 0.0 宿主兼容 · 隔离 · 防冲突（硬约束 · 全程）
+
+**规格：** `dsh-ide`（Host 插件）+ DSH-IDE 壳是 DSH 的**加性**编辑器产品面。安装、启用、运行、卸载本插件，**不得**破坏宿主 DSH Desktop 的正常使用，也**不得**破坏同 profile 内其他插件的正常使用。兼容性是产品约束，不是可选优化。
+
+#### 产品底线（三条面同时成立 · 不可降级）
+
+DSH-IDE 与 DSH Desktop **共用同一 Host / 同一 Agent 后端**（R4：无第二 harness）。装载 `dsh-ide` 之后，下列三条**必须同时成立**；任一失败即 §0.0 不合格，不得用「IDE 优先」「临时挂载」「presence 全量」等借口绕过：
+
+| # | 面 | 必须成立 | 标尺 / 反例 |
+|---|---|---|---|
+| **B1** | **Desktop DSH** | 独立 Desktop 窗口发消息、跑工具、审批、会话 UI **正常**；即便 IDE 窗口已打开、inbox long-poll 活跃 | Cursor/VS Code：Agents 窗 ⊥ IDE 窗。反例：**IDE-DEF-34**（presence 把 `ide_*` 挂进共享 tools → Desktop 上游 0 字节） |
+| **B2** | **同 profile 第三方插件** | better-sidebar / archive 等 sibling **正常**；本插件 apply/unload 不删其 patch、不改其磁盘树、不因其或本插件故障拖垮 Host | `cordis.patch.yml` 只插入；`probe-plugin-coexistence` / `probe-host-isolation` |
+| **B3** | **IDE 内嵌 DSH** | CanvasHost 上 Sessions / Conversation / Settings / 工具 rightbar **正常**（同一后端、同一会话真相源）；IDE 只补编辑器事实面与壳，不另起 Agent | 禁第二 ChatService；禁为保 Desktop 而关掉 IDE 内 DSH |
+
+**推论（实现闸）：** 共享 Host Agent 上的全局 hooks / tools 注册 / inbox await **不得**以「IDE 开着」为条件污染 Desktop 请求面或阻塞 Desktop 回合；IDE 专属能力须 **会话作用域** 或非阻塞旁路（见能力台账 §2 · **IDE-DEF-34**）。卸载本插件后 Desktop / sibling 行为须可回到未装时的基线。
+
+#### 安装可移植（不耦合本机开发环境 · 硬约束 · 全程）
+
+**规格：** `dsh-ide` 的**产品安装路径**与**开发者工作树调试路径**必须分离。他人下载并安装本插件后，在**无本仓 checkout、无开发者本机绝对路径**的环境下，须能启用、启动 IDE、跑 B1–B3。开发机上的软链 / 手写配置只允许作为**本地便利**，不得成为产品前提。
+
+| # | 必须成立 | 禁止 / 不合格信号 |
+|---|---|---|
+| **P1 产物安装** | 官方/推荐安装来自可分发产物（`dsh-ide-<version>.tgz` 或 Plugins → Add plugin 的等价安装）；profile 内包为**已安装副本**（真实目录或包管理器安装结果） | 产品文档或默认流程依赖 `node_modules/dsh-ide` → 开发者工作树 **SymbolicLink / junction**；「必须 clone 本仓才能用」 |
+| **P2 无开发机路径** | 默认配置**不**写入、**不**要求开发机绝对路径（如某台机器的 `D:\DSH-IDE`、`/Users/…/DSH-IDE`）；`appDir` 可省略，由安装布局 / 环境变量 / 包内约定路径解析 | 把 checkout 路径写进 `cordis.patch.yml` / 用户配置并当作可分发默认；硬编码他机或本机仓库根 |
+| **P3 可发现依赖** | Host peer、Desktop Electron、编译后的 IDE app（`package.json` + `out/main.js`）经**相对段 / 官方安装根 / 环境变量 / 包内约定**发现；同机可复现 | 运行期依赖「本仓某绝对路径下的源码树」；把开发机 `LOCALAPPDATA` / username / drive 字母写进发布配置 |
+| **P4 开发便利隔离** | 开发者可用软链、手写 `appDir`、checkout 旁路加速迭代；此类路径**不得**进入发布说明的「必装步骤」，也不得打进面向他人的默认 profile 补丁 | 把开发便利误写成产品安装契约；他人机复制开发机 `cordis.patch.yml` 末段才能启动 |
+
+**与 WI-012 的关系：** 当前开发 profile 若仍是工作树软链 + 手写 `appDir`，属 **P1/P2 违规现状**（登记册 **WI-012**）；本条款为产品硬约束，**先落文档、后改实现**。关闭条件：干净机器仅装 tgz（无本仓）即可完成启用与主路径，且不依赖开发机绝对路径。
+
+#### 产品秉持（工程经济 · 上下文经济 · 全程）
+
+`dsh-ide` 全生命周期（设计 / 实现 / 打包 / 运行 / 卸载）须同时满足下表；与 B1–B3 同级，**不可降级为「以后再优化」**。
+
+| 维度 | 必须成立 | 禁止 / 不合格信号 |
+|---|---|---|
+| **无伤** | B1 ∧ B2 ∧ B3；加性安装；实例隔离；可逆 unload | 污染 Desktop / sibling；拖垮 Host；第二 harness；为消冲突关 DSH |
+| **高性能** | 冷启动与交互路径可复测；事件驱动；关键路径无无界轮询 / 全文档强制 layout | 空闲热转；sash 拖动卡顿；启动路径叠加重型扫描 |
+| **低占用** | 借用 Desktop Electron；按需加载；有界缓存；无第二 Electron | 整页 AppFrame embed；重复 asar 反拆；无界 inbox / 诊断缓存 |
+| **体积小** | 插件包与 staged app 只含产品必需；上游死树可 PEEL（见 stock §4.1）；`dsh-size-audit` / slim stage 可回归 | 为「可能有用」保留百 MB 扩展/测试树进产物；把上游 smoke/CLI 当产品依赖 |
+| **操作舒适** | 宿主盒布局达标（§0.3 / G14）；交互有清晰反馈；主操作可达、不裁切 | 闪白；假加载；窄宿主挤丢；仅 overflow 遏制伪适配 |
+| **token / 上下文小** | 自动上下文仅**短事实**（路径/行列/标签上限）；写后 Problems **不**同回合回贴（耦合 §4.3）；大块正文只经用户显式 Chip/Quote；IDE-CAP 按需；DROP 编排/确认/子 Agent | 整文件/整树/全量诊断默认进模型；presence 挂全量 `ide_*` schema 膨胀请求面；重复注入同一事实 |
+
+**与能力通道的交点：** HOST-TOOL 保持双方可用且无 IDE-only 过滤；IDE-CAP **不**进共享 Host tools（防 schema/token 膨胀 + DEF-34）；自动上下文与显式附加服从上表「token / 上下文小」（§1.1）。
+
+**实施前强制对照（无摘记不得定案）：**
+
+| 对照源 | 读什么 | 提取什么 |
+|---|---|---|
+| **DSH / deepseek-harness 官方源码与开发文档** | 插件生命周期（apply/dispose/HMR）、Service 命名与提供、`connection.createPeer` / `authentication.register`、`DshClientManifest` / `dsh.client.inject` 语义、client 菜单与工具注册约定 | 官方挂载点与可逆边界；禁止项与推荐模式 |
+| **本仓产品文档权威链** | 本文 > 形态程序 > 能力台账 / 耦合 / 架构 / 质量 | 所有权、单链路、禁止平行替换 |
+| **形态程序 §0.1c** | 当波次外部成熟实现 | 机制（非 Cursor Chat 视觉） |
+
+禁止仅凭本仓现状或未验证假设改 Host 全局行为、profile 全局 patch、或其他插件磁盘树。
+
+#### 必须成立的隔离与安全措施
+
+| 面 | 必须 | 禁止 |
+|---|---|---|
+| **宿主 Desktop（底线 B1）** | 非 IDE 壳路径不变（多 workspace / Files / Terminal / 整页 AppFrame）；**装插件 + IDE 开着时** Desktop Agent 回合仍须发出上游请求 | IDE 分支污染 Desktop；共享注册表挂 IDE-only `ide_*`；工具回合 await IDE inbox 阻塞 Desktop；为消冲突而禁用/卸载 DSH 包或工具 |
+| **其他插件（底线 B2）** | 加性共存；`cordis.patch.yml` **只插入** `dsh-ide` 行 | 删除/禁用他人 patch 行；改写他人 `node_modules`；替他人改版本号「修好」共存 |
+| **IDE 内 DSH（底线 B3）** | 同一 Host 后端上 CanvasHost 产品面可用；编辑器事实经桥/inbox 补强 | 第二 harness / 第二 ChatService；为保 Desktop 而拆掉 IDE 内 Conversation |
+| **进程与状态** | 生命周期**实例隔离**；unload **可逆**；故障只 `dispose` 本 scope（`reportPluginFault`） | 模块级状态串扰；微任务未捕获抛错拖垮 Host；残留全局 hooks / PID / listener |
+| **注册面** | 命名空间 `dsh-ide.*` / 批准清单内 `ide.*`；经官方 API 挂载 EditorPeer | 变异 Host factory；借用 `owner` peer；静默 fallback 伪称已挂载 |
+| **凭证与票据** | editor credential / 控制面票只在主进程与 Peer 侧 | 进入渲染进程、`localStorage`、boot HTML、URL query |
+| **磁盘与依赖** | Host peer 仅接到**本插件** `node_modules`（symlink / asar shim）；状态文件落本机约定目录（ready-stamp / startup / credential） | 硬编码他机路径；污染 Desktop 安装树或他人包 |
+| **安装可移植（P1–P4）** | 他人装 tgz / Plugins 安装即可用；配置与发现不依赖本仓 checkout | 产品路径依赖工作树软链；默认配置写入开发机绝对路径；「必须有本仓才能跑」 |
+| **环境** | 启动 IDE 子进程前 scrub `ELECTRON_*` / `VSCODE_*` 等宿主泄漏 | 把 Host 环境原样灌进编辑器进程导致串台 |
+| **兼容声明** | 仅 `engines.dsh` + `peerDependencies` 声明兼容范围；本插件版本线独立 | 用本插件 `1.0.0-dev.N` 暗示某一 DSH 发行版 |
+
+插件包侧展开与探针入口：[`dsh-ide-plugin/README.md`](../dsh-ide-plugin/README.md)「Coexistence」；架构落点见 [`架构分层`](./DSH-IDE-架构分层.md) §6。
+
+#### 验收（可判定）
+
+1. `pnpm run dsh:probe-plugin` 含宿主隔离 / 共存类探针（至少 `probe-host-isolation`、`probe-plugin-coexistence`、`probe-desktop-ide-coexistence` 及相关 lifecycle 探针）通过。
+2. **底线 B1（人手）：** 装 `dsh-ide` 且 **IDE 窗口打开** 时，Desktop 发消息须有上游响应 / 不卡在「上下文注入」后；对照卸插件基线。
+3. Desktop **无** `__DSH_IDE__` 桥时：多 workspace / Files / Terminal / AppFrame 行为与未装本插件时一致（IDE 分支不得生效）。
+4. **底线 B2：** 同 profile 启用 sibling 插件时，本插件 apply/unload 不删除其 patch、不改其磁盘树、不因其故障而杀死 Host。
+5. **底线 B3（人手）：** IDE 内 CanvasHost Conversation / Sessions / Settings 可正常使用同一 Host 后端（非空壳、非第二 Agent）。
+6. **秉持（工程）：** `dsh:quality` / idle·size 类探针不回退；插件产物无已 PEEL 死树；无新增无界轮询/无界上下文灌入。
+7. **秉持（人手）：** 主路径操作舒适（无不可接受卡顿/裁切）；Conversation 默认回合未见整文件/全量 Problems 自动灌入。
+8. **安装可移植（P1–P4）：** 在无本仓 checkout 的机器上，仅用 `dsh-ide-*.tgz`（或 Plugins 等价安装）启用后，主路径可启动且**不**要求手写开发机 `appDir` / 工作树软链；对照开发机便利配置不得当作产品默认。
+9. 无 §0.0 对照摘记（DSH 源码/文档 + 本仓权威链）而定案或宣称验收关闭 → **不合格**。
 
 ### 0.1 单工作区身份（对齐 Cursor IDE，非 Agents）
 
@@ -108,13 +194,13 @@ ${dirty}${activeEditorShort}${separator}${rootName}${separator}${appName}${separ
 
 ### 0.3 宿主盒布局适配（全量 DSH UI × IDE · 根因 · 视觉质量验收）
 
-**缺陷陈述：** IDE 内 DSH 表面当前以 **Desktop 整页布局假设**嵌入 AuxBar / EditorPane 等窄宿主，布局根 ≠ Part / ViewPane / EditorPane 宿主维度。Part sash、标签分栏、面板显隐时发生溢出、裁切、主控件不可达。根因是 **凡 portal / CanvasHost 挂载表面** 的 layout root 错误，而非单一 slot 的局部 CSS。  
+**缺陷陈述：** IDE 内 DSH 表面当前以 **Desktop 整页布局假设**嵌入 AuxBar / EditorPane 等窄宿主，布局根 ≠ Part / ViewPane / EditorPane 宿主维度。Part sash、标签分栏、面板显隐时发生溢出、裁切、主控件不可达。根因是 **凡 portal / CanvasHost 挂载表面** 的 layout root 错误，而非单一 slot 的局部 CSS。
 **程序归属：** 形态重构程序 **M2**（宿主盒布局根）；验收关闭条件与 Computer Use 见程序 §2 M2 + 质量纲领 §3.2。
 
 **已知未过（真机 · 2026-12）：** DSH Settings → Account：EditorPane 标签内右侧裁切（「More account information」、余额、`Top up` 贴边/缺字）——**代码根因已拆**（缺陷清单 **IDE-DEF-02** embedded `min-width:0`、**IDE-DEF-03** 去掉伪造 `viewportWidth≥1200`、**IDE-DEF-01** canvas `contain:layout`）；**G14 整项仍待** `audit-*` + Computer Use 关闭。固定宿主宽或伪横向滚动 **不构成**已适配；`audit-*` 脚本通过 ≠ 验收关闭。
 
-**范围（全量；禁止缩为个案）：**  
-凡经 `__DSH_IDE_CANVAS__` / Settings portal / rightbar 画布出现在 IDE 的官方 UI——含 `sidebar*`、`main*`、`conversation.*`、`rightbar*`、`settings.*`（**每一**设置分节）、`shell.*` 及后续 `data-slot`——**一律**纳入 G14。  
+**范围（全量；禁止缩为个案）：**
+凡经 `__DSH_IDE_CANVAS__` / Settings portal / rightbar 画布出现在 IDE 的官方 UI——含 `sidebar*`、`main*`、`conversation.*`、`rightbar*`、`settings.*`（**每一**设置分节）、`shell.*` 及后续 `data-slot`——**一律**纳入 G14。
 **验收关闭条件：** 每一 IDE 内 DSH 页面均以容器为 layout root 完成适配，并通过 `audit-adaptive` / `audit-settings` + Computer Use（人类验收标准，质量纲领 §3.2）。任一页遗漏 / 单侧裁切 / 仅脚本未做视觉质量验收 → **整项未关闭**。禁止以 Conversation 主路径单独通过替代全表面验收。
 
 #### 适配几何范围（硬口径 · 不止整窗）
@@ -161,13 +247,13 @@ G14 实施前与实施中必须研读对照源；禁止无摘记实施。全程�
 
 #### 根治原则（合格标准）
 
-1. **全表面同一纪律。** 禁止按插件名堆例外；每一 IDE 可见 slot 以宿主盒为 containing block。  
-2. **布局根 = 当前宿主盒（Part/ViewPane/EditorPane），不是 `document` / 整窗视口。** 禁止以「外框足够宽」保留 Desktop `min-width`；禁止仅用整窗 `@media` 伪称已适配 IDE。  
-3. **可伸缩优先于固定下限。** 折次要列 → 内容自滚 → 降密度；禁止抬 Part 最小宽 / 以 workbench `overflow:hidden` 充当适配。  
-4. **宽与高均适配。** header / 列表 / transcript / composer / 设置分节在窄高下可滚可叠。  
-5. **改 client / compose-shell / 画布几何；禁止 workbench 缺陷掩盖层。** IDE 侧仅传递诚实 `layout` 与盒模型。  
-6. **视觉质量是验收必要条件。** 主题经 `__DSH_IDE_THEME__`；无碎裂折行、无裁切、无密度突变；窄↔宽过渡稳定；可识别为 DSH 产品表面。  
-7. **src → lib。** Runtime 仅加载 `dsh/client/*/lib`。  
+1. **全表面同一纪律。** 禁止按插件名堆例外；每一 IDE 可见 slot 以宿主盒为 containing block。
+2. **布局根 = 当前宿主盒（Part/ViewPane/EditorPane），不是 `document` / 整窗视口。** 禁止以「外框足够宽」保留 Desktop `min-width`；禁止仅用整窗 `@media` 伪称已适配 IDE。
+3. **可伸缩优先于固定下限。** 折次要列 → 内容自滚 → 降密度；禁止抬 Part 最小宽 / 以 workbench `overflow:hidden` 充当适配。
+4. **宽与高均适配。** header / 列表 / transcript / composer / 设置分节在窄高下可滚可叠。
+5. **改 client / compose-shell / 画布几何；禁止 workbench 缺陷掩盖层。** IDE 侧仅传递诚实 `layout` 与盒模型。
+6. **视觉质量是验收必要条件。** 主题经 `__DSH_IDE_THEME__`；无碎裂折行、无裁切、无密度突变；窄↔宽过渡稳定；可识别为 DSH 产品表面。
+7. **src → lib。** Runtime 仅加载 `dsh/client/*/lib`。
 8. **多层宿主 + Computer Use。** 整窗 / Part / ViewPane / 标签分栏均测；`audit-*` 必要但不充分；须 Computer Use 达人类验收标准（质量纲领 §3.2）。
 
 #### 禁止（伪适配判定）
@@ -208,7 +294,7 @@ G14 实施前与实施中必须研读对照源；禁止无摘记实施。全程�
 | 左键双击 | **打开/聚焦 DeepSeek Harness 桌面端**；禁止 `launch({ app: 'dsh-ide' })` |
 | 右键 | **仅** DSH Settings + VS Code `AccountsContext`；移除 DeepSeek Sign in / Cancel / 姓名·联系只读行 |
 
-**根治顺序（未执行 · 固定）：** 纠偏双击（拆/重写开桌面 API）→ 右键瘦身 → 悬浮仅姓名 → 单击喷水动效 → 文档 + Computer Use 验收后按质量纲领 §3.1 推主分支。  
+**根治顺序（未执行 · 固定）：** 纠偏双击（拆/重写开桌面 API）→ 右键瘦身 → 悬浮仅姓名 → 单击喷水动效 → 文档 + Computer Use 验收后按质量纲领 §3.1 推主分支。
 禁止：CSS 隐藏菜单行；以 IDE `launch` 伪称打开桌面；在 no-op 上叠加补丁。
 
 ## 1. 能力归属
@@ -247,11 +333,11 @@ G14 实施前与实施中必须研读对照源；禁止无摘记实施。全程�
 
 | 层 | 含义 | DSH-IDE 落点 |
 |---|---|---|
-| **自动上下文** | 每轮/写后进入模型，无需 tool、无需用户点 | Host `systemPrompt.context`；经 EditorPeer inbox `ide.context` 取短事实（绝对路径 + 光标 / 选区范围 / 打开标签） |
+| **自动上下文** | 每轮**短事实**进入模型，无需 tool、无需用户点；服从 §0.0 **token / 上下文占用小** | Host `systemPrompt.context`；inbox `ide.context`。**写后 Problems 不自动进模型**（按需走 IDE 能力 `ide.diagnostics` · 耦合 §4.3）；禁止默认灌全文 |
 | **显式附加** | 用户本轮钉死上下文 | Composer **Reference Chip + Quote**（`addReferences` / `addFileReference` / `attachSelection` / `insertQuote`）；行号写入 `#L` mention；冷启动 `ensureAttachReady`（Surface Ready 预热）；`@` 与 Desktop 同路 |
-| **模型工具** | 模型主动调用 | 台账 [`给DSH补充能力` §2](./DSH-IDE-给DSH补充能力.md)：**七项已批准 · 实现待做**；文件/shell/LSP 用 DSH 自带；写后 format 为 inbox 内部 |
+| **模型工具** | 模型主动调用 | 台账 §2–§3：HOST-TOOL（双方、无过滤）+ IDE-CAP（需 IDE）+ DROP（编排/确认/子 Agent）；文件/shell/LSP 主路径 DSH |
 | **人机 UI** | 只给人操作，不做 tool schema | Diff 接受/拒绝、SCM 提交、Debug/Testing 面板、审批；chip / 蓝字 → `dsh.ide.openFile`（可带行） |
-| **编辑器 AI**（同窗） | Tab / Inline Edit / Fix / 终端 NL | IDE 最小层 → `__DSH_IDE__.complete`（`ctx.llm`，无 tools；`onDelta`=累计文本）；Tab 可早退；Inline/Fix = Peek+Diff；**不是**第二套 Chat |
+| **编辑器 AI**（同窗） | Tab / Inline Edit / Fix / 终端 NL | IDE 最小层 → `__DSH_IDE__.complete`（`ctx.llm`，无 tools；`onDelta`=累计文本）；模型来自 DSH-IDE 设置两槽（`tab` / `inlineEdit`，`GET/POST /dsh-ide/editor-ai`）或缺省目录首模型+最低思考强度；**不**读会话 `modelSelection`；Fix / 终端 NL 复用 `inlineEdit`；Tab 可早退；Inline/Fix = Peek+Diff；**不是**第二套 Chat。**状态：** 代码已落 · Host 同步与 CU **未关**（展开 [`编辑器耦合` §4](./DSH-IDE-编辑器耦合.md)） |
 
 #### 自动上下文
 
@@ -261,7 +347,7 @@ G14 实施前与实施中必须研读对照源；禁止无摘记实施。全程�
 | 活动文件 + 光标行 | **绝对路径** + 行列（短）；不含全文 |
 | 非空选区范围 | 起止行列（短）；正文仍走显式附加 Quote |
 | 打开标签（可见编辑器） | 绝对路径列表（有上限） |
-| 诊断回灌 | **文件经 DSH 工具改完后**，自动附带该文件 Error/Warning（对齐 Cursor lint 回灌） |
+| 诊断 | **不**自动进模型（§0.0 token/上下文；耦合 **§4.3** / WI-028）。按需经 IDE-CAP `ide.diagnostics`；禁写工具同回合回贴 |
 
 #### 显式附加（Composer Chip / Quote / `@` / 快捷键）
 
@@ -277,11 +363,13 @@ G14 实施前与实施中必须研读对照源；禁止无摘记实施。全程�
 
 #### 模型工具
 
-权威台账：[`DSH-IDE-给DSH补充能力.md`](./DSH-IDE-给DSH补充能力.md) **§2**（七项已批准 · 实现待做；含并集裁决）。
+权威台账：[`DSH-IDE-给DSH补充能力.md`](./DSH-IDE-给DSH补充能力.md) **§2–§3**（取消过滤；HOST-TOOL / IDE-CAP / DROP；**HOST-TOOL 写法 §2.1**）。
 
 | 工具 | 职责 |
 |---|---|
-| `ide_diagnostics` / `ide_buffers` / `ide_open_diff` / `ide_scm_status` / `ide_test_failures` / `ide_search_view` / `ide_terminal_tail` | IDE-SUPPLEMENT 模型 tool（**待实现**；见补给 §2） |
+| HOST-TOOL（双方） | 见补给 §3.1（精确替换抬升、语义搜、SCM 短状态等；无过滤） |
+| IDE-CAP | 见补给 §3.2（Problems / Search / Testing / Diff / 人终端 / Tasks / `runCommand`…） |
+| DROP | 编排 / 确认 / 子 Agent（补给 §3.0） |
 | DSH `read` / `grep` / `glob` / `edit` / `write` / `bash` | 文件与 shell 的唯一主路径（Host 自带，非本插件 tool） |
 | DSH `lsp` | 定义 / 引用 / hover / 实现（Host；**不**另造 `ide.goTo*`） |
 

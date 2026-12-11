@@ -4,7 +4,7 @@ Stable disk map for the Host plugin. **Do not merge layers.** Boundaries are har
 
 **Host isolation:** plugin faults must not crash Desktop Host. Use `shared/host-safe.mjs` (`reportPluginFault` / `hostSafeCallback` / `hostSafePromise`). Sync throw from `apply`/inject = Cordis enable failure only. Never `queueMicrotask(throw)` or unhandled async rejections.
 
-**Coexistence:** additive only — never remove/disable sibling plugins, never rewrite their `node_modules`, never plant Host cores into the profile root. Menus/slots stay `dsh-ide.*`. See `scripts/probe-plugin-coexistence.test.mjs`.
+**Coexistence / product baseline (contract §0.0):** DSH-IDE and Desktop share one Host backend. After install, **(B1)** Desktop DSH, **(B2)** sibling plugins, and **(B3)** DSH inside DSH-IDE must all keep working. Additive only — never remove/disable siblings, never rewrite their `node_modules`, never plant Host cores into the profile root. Menus/slots stay `dsh-ide.*`. **Desktop ⊥ IDE (IDE-DEF-34):** shared Host Agent must not presence-mount `ide_*` onto the global tools registry; auto-context must not await inbox on tool turns. Probes: `probe-plugin-coexistence` · `probe-host-isolation` · `probe-desktop-ide-coexistence`.
 
 **Load order:** `index.js` statically re-exports `config.mjs`. The Host imports the bundle before `apply()` runs, so `config.mjs` resolves `@deepseek-ai/schemastery` through `shared/host-package.mjs` (bare specifier → Desktop install fallback), not through install-time wiring. `ensureHostPeers` then runs inside `apply()` and connects the remaining peers (`@deepseek-ai/dsh-subprocess`) before any lazy `agent/` module is loaded. Install-only borrow machinery (`borrow/materialize.mjs` + catalog/electron/shims) loads on demand and must stay out of the apply-time closure. Pinned by `scripts/probe-boundary-closure.test.mjs` and `scripts/probe-config-cold-start.test.mjs`.
 
@@ -31,7 +31,7 @@ docs/             plugin detail document + single feature image
 | Launch → Agent | **no** |
 | Any → IDE renderer / ViewPane | **no** |
 
-Assembly owns inbox creation; Peer owns EditorPeer mount + ticketless discovery + exit cleanup; Launch never holds inbox. L2 has no Host folder memory. L4 only installs auto-context; no tool mount path is retained until capability catalog §2 lands. The `ide.*` names in the inbox are capabilities, not tools. Explicit `@Diff`/`@Terminal` is IDE F1 compose (`dsh.send*`), not inbox.
+Assembly owns inbox creation; Peer owns EditorPeer mount + ticketless discovery + exit cleanup; Launch never holds inbox. L2 has no Host folder memory. L4: auto-context (non-blocking). **No Host tool filter** (product R8): dual-surface → `tools.register` HOST-TOOL; IDE-env-only → IDE-CAP (inbox / `dsh.ide.*`), never shared-registry. Do not presence-mount IDE-CAP schemas (DEF-34). Orchestration/confirmation/subagent tools are DROP. See repo capability ledger §2–§3.
 
 **Human UI `runCommand` (`dsh.ide.*`) lives in the IDE shell**, not in L4. Catalog may dispatch launch via EditorPeer control; it must not hold credentials or implement Explorer/Terminal.
 

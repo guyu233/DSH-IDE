@@ -55,6 +55,7 @@
 		"ui-settings-subagent",
 		"ui-settings-web-search",
 		"ui-sidebar",
+		"ui-sidebar-right",
 		"ui-sidebar-terminal",
 		"ui-slots",
 		"ui-theme",

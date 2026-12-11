@@ -163,9 +163,11 @@ await runFixedPath()
 await runFixedFailClosed()
 
 const source = readFileSync(sourceAttach, 'utf8')
-assert.ok(source.includes("inject(['tools']"), '§2 M4 attach injects the tools service')
-assert.ok(source.includes('const tools = injected.tools'), 'tools captured sync inside inject')
-assert.ok(source.includes('registerIdeTools'), 'attach delegates to tools.js')
+const attachCode = source.replace(/\/\*[\s\S]*?\*\//g, '')
+assert.match(attachCode, /inject\(\['tools'\]/, 'attach must open the tools inject fiber')
+assert.match(attachCode, /registerIdeTools\(tools,\s*inbox,\s*api\)/, 'attach must mount the HOST-TOOL with captured injected.tools')
+assert.doesNotMatch(attachCode, /registerIdeTools\(\s*ctx\s*,/, 'never pass live ctx after the inject fiber closes')
+assert.doesNotMatch(attachCode, /await[^;]*\n[\s\S]{0,160}\bctx\.tools\b/, 'never read ctx.tools after an await')
 
 let installedNote = 'installed attach not present'
 try {

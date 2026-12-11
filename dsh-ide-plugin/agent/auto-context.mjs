@@ -4,6 +4,14 @@
  *
  * ide.context is an inbox capability, not a model-facing tool.
  *
+ * ## Desktop ⊥ IDE coexistence (IDE-DEF-34)
+ *
+ * `tools/pre-execute` and `tools/post-execute` run on the **shared** Host Agent
+ * for both Desktop and IDE Conversation. Awaiting `inbox.ask` here stalls every
+ * tool turn (including Desktop) while the IDE poller is live — Phase B of the
+ * Desktop hang. Refresh / format / diagnostics therefore run fire-and-forget;
+ * post-edit notices may not attach to the same tool result when the IDE is slow.
+ *
  * Host isolation: capture inject services synchronously; never let refresh /
  * hook errors escape as uncaught rejections.
  */
@@ -21,8 +29,6 @@ const CONTEXT_DIRTY_MIN_MS = 400
 const CONTEXT_STALE_BEFORE_TOOL_MS = 1_500
 /** Failed asks back off so a closed IDE does not cost a request every heartbeat. */
 const CONTEXT_RETRY_MAX_MS = 5 * 60_000
-/** Spill diagnostics text into Host spillStore when longer than this. */
-const DIAG_SPILL_CHARS = 6_000
 
 /**
  * @param {import('@deepseek-ai/cordis').Context} ctx
@@ -136,15 +142,11 @@ export function installIdeAutoContext(ctx, inbox, trace) {
 			() => injected.on(event, listener),
 			`dsh-ide: auto context ${event}`,
 		)
-		// Refresh editor facts before the first tool in a turn so systemPrompt
-		// is not stale relative to the file the model is about to touch.
+		// Kick a stale refresh without awaiting — Desktop tool turns must not
+		// block on IDE inbox (IDE-DEF-34 coexistence).
 		ownHook('tools/pre-execute', async (_exec, next) => {
-			try {
-				if (!disposed && ideLive && (dirty || Date.now() - lastRefreshAt > CONTEXT_STALE_BEFORE_TOOL_MS)) {
-					await refresh({ force: true })
-				}
-			} catch (error) {
-				reportPluginFault('L4/pre-execute-context', error)
+			if (!disposed && ideLive && (dirty || Date.now() - lastRefreshAt > CONTEXT_STALE_BEFORE_TOOL_MS)) {
+				void hostSafePromise('L4/pre-execute-context', refresh({ force: true }))
 			}
 			return next()
 		})
@@ -159,53 +161,40 @@ export function installIdeAutoContext(ctx, inbox, trace) {
 				const path = pathFromToolArgs(exec)
 				if (path === undefined) return decision
 
-				try {
-					lastEditedPath = path
-					// No IDE long-poller: format/diagnostics cannot be served, and
-					// asking would pay the inbox no-taker grace on every write.
-					// Remember the path for the next live snapshot, skip silently.
-					if (!ideLive) return decision
-					/** @type {string[]} */
-					const notices = []
-					// Contract: write-after format is a hook, not an ide.* model tool.
+				lastEditedPath = path
+				// No IDE long-poller: remember path for the next live snapshot,
+				// skip format/diagnostics silently (do not pay no-taker grace).
+				if (!ideLive) return decision
+
+				// Fire-and-forget: do not await inbox on the shared Agent turn.
+				// Same-turn tool-result notices are best-effort only (coexistence).
+				void hostSafePromise('L4/post-edit', (async () => {
 					try {
 						await inbox.ask('ide.format', { path }, { timeoutMs: 20_000, signal: exec.signal })
 					} catch (error) {
 						const detail = String(error?.message ?? error).slice(0, 160)
 						trace(`post-edit format skipped: ${detail}`)
-						notices.push(`[IDE] post-edit format skipped for ${path}: ${detail}`)
 					}
+					try {
+						await inbox.ask(
+							'ide.diagnostics',
+							{ path, waitStable: true },
+							{ timeoutMs: 15_000, signal: exec.signal },
+						)
+					} catch (error) {
+						const detail = String(error?.message ?? error).slice(0, 160)
+						trace(`post-edit diagnostics skipped: ${detail}`)
+					}
+					if (!disposed) await refresh({ force: true })
+				})())
 
-					// ROOT: IDE settles markers on IMarkerService events (waitStable).
-					const report = await inbox.ask(
-						'ide.diagnostics',
-						{ path, waitStable: true },
-						{ timeoutMs: 15_000, signal: exec.signal },
-					)
-					if (disposed) return decision
-					await refresh({ force: true })
-					const formatted = formatDiagnosticsBlock(path, report)
-					const parts = [...notices]
-					if (formatted !== undefined) {
-						parts.push(await maybeSpillDiagnostics(injected, exec, path, formatted, trace))
-					}
-					if (parts.length === 0) return decision
-					return appendToolNotice(decision, result, parts.join('\n'))
-				} catch (error) {
-					const detail = String(error?.message ?? error).slice(0, 160)
-					trace(`post-edit diagnostics skipped: ${detail}`)
-					return appendToolNotice(
-						decision,
-						result,
-						`[IDE] post-edit diagnostics skipped for ${path}: ${detail}`,
-					)
-				}
+				return decision
 			} catch (error) {
 				reportPluginFault('L4/post-execute', error)
 				return result
 			}
 		})
-		trace('ide post-edit format+diagnostics hook registered')
+		trace('ide post-edit format+diagnostics hook registered (non-blocking)')
 	})
 
 	return () => {
@@ -217,22 +206,6 @@ export function installIdeAutoContext(ctx, inbox, trace) {
 				reportPluginFault('L4/auto-context-dispose', error)
 			}
 		}
-	}
-}
-
-/**
- * Append a short visible notice onto an accepted tool decision (G7).
- * @param {{ kind?: string, content?: unknown }} decision
- * @param {{ content?: unknown } | undefined} result
- * @param {string} notice
- */
-function appendToolNotice(decision, result, notice) {
-	const base = Array.isArray(decision?.content)
-		? decision.content
-		: (Array.isArray(result?.content) ? result.content : [])
-	return {
-		kind: 'accept',
-		content: [...base, { type: 'text', text: notice }],
 	}
 }
 
@@ -253,83 +226,65 @@ function pathFromToolArgs(exec) {
 	return undefined
 }
 
-function formatContextSnapshot(snap, editedPath = '') {
+/** Token/context footprint: field + list + total caps (WI-038). */
+const CONTEXT_FIELD_LIMIT = 200
+const CONTEXT_LIST_ITEM_LIMIT = 120
+const CONTEXT_MAX_OPEN_EDITORS = 8
+const CONTEXT_MAX_FOLDERS = 4
+const CONTEXT_TOTAL_LIMIT = 2_000
+const CONTEXT_TRUNCATED = '…(truncated)'
+
+const clipContextText = (value, max) => {
+	const text = typeof value === 'string' ? value : ''
+	return text.length <= max ? text : `${text.slice(0, max - 1)}…`
+}
+const contextListItem = (value) => {
+	if (typeof value === 'string') return value
+	if (value && typeof value === 'object') {
+		const candidate = value.path ?? value.name
+		if (typeof candidate === 'string') return candidate
+	}
+	return ''
+}
+/** Exported only as a probe seam; auto-context calls it internally. */
+export function formatContextSnapshot(snap, editedPath = '') {
 	if (snap === null || typeof snap !== 'object') return ''
 	const lines = ['[DSH-IDE editor]']
 	if (typeof snap.activeFile === 'string' && snap.activeFile.length > 0) {
 		const cursor = snap.cursor && typeof snap.cursor === 'object'
 			? `:${snap.cursor.line}:${snap.cursor.column}`
 			: ''
-		lines.push(`Active file: ${snap.activeFile}${cursor}`)
+		lines.push(clipContextText(`Active file: ${snap.activeFile}${cursor}`, CONTEXT_FIELD_LIMIT))
 	}
 	const lastEdited = typeof snap.lastEditedPath === 'string' && snap.lastEditedPath.length > 0
 		? snap.lastEditedPath
 		: editedPath
 	if (typeof lastEdited === 'string' && lastEdited.length > 0) {
-		lines.push(`Last edited: ${lastEdited}`)
+		lines.push(clipContextText(`Last edited: ${lastEdited}`, CONTEXT_FIELD_LIMIT))
 	}
 	const sel = snap.selection
 	if (sel && typeof sel === 'object'
 		&& Number.isFinite(sel.startLine) && Number.isFinite(sel.endLine)
 		&& !(sel.startLine === sel.endLine && sel.startColumn === sel.endColumn)) {
 		const same = sel.startLine === sel.endLine
-		lines.push(same
+		lines.push(clipContextText(same
 			? `Selection: L${sel.startLine}:${sel.startColumn}-${sel.endColumn}`
-			: `Selection: L${sel.startLine}:${sel.startColumn}-L${sel.endLine}:${sel.endColumn}`)
+			: `Selection: L${sel.startLine}:${sel.startColumn}-L${sel.endLine}:${sel.endColumn}`, CONTEXT_FIELD_LIMIT))
 	}
-	if (Array.isArray(snap.openEditors) && snap.openEditors.length > 0) {
-		lines.push(`Open editors: ${snap.openEditors.slice(0, 12).join(', ')}`)
+	if (Array.isArray(snap.openEditors)) {
+		const editors = snap.openEditors.slice(0, CONTEXT_MAX_OPEN_EDITORS)
+			.map(value => clipContextText(contextListItem(value), CONTEXT_LIST_ITEM_LIMIT))
+			.filter(Boolean)
+		if (editors.length > 0) lines.push(`Open editors: ${editors.join(', ')}`)
 	}
-	if (Array.isArray(snap.folders) && snap.folders.length > 0) {
-		lines.push(`Folders: ${snap.folders.map(f => f.path ?? f.name).filter(Boolean).join(' | ')}`)
+	if (Array.isArray(snap.folders)) {
+		const folders = snap.folders.slice(0, CONTEXT_MAX_FOLDERS)
+			.map(value => clipContextText(contextListItem(value), CONTEXT_LIST_ITEM_LIMIT))
+			.filter(Boolean)
+		if (folders.length > 0) lines.push(`Folders: ${folders.join(' | ')}`)
 	}
-	return lines.length > 1 ? lines.join('\n') : ''
-}
-
-function formatDiagnosticsBlock(path, report) {
-	if (report === null || typeof report !== 'object') return undefined
-	const items = Array.isArray(report.items) ? report.items : []
-	if (items.length === 0) return undefined
-	const lines = items.slice(0, 30).map((item) => {
-		const sev = item.severity === 'error' ? 'error' : 'warning'
-		return `- L${item.startLine} [${sev}] ${item.message}`
-	})
-	const more = report.truncated || items.length < (report.count ?? items.length)
-		? `\n(…${Math.max(0, (report.count ?? items.length) - lines.length)} more)`
-		: ''
-	return `\n[IDE diagnostics for ${path} — ${report.count ?? items.length}]\n${lines.join('\n')}${more}`
-}
-
-/**
- * Prefer Host spillStore for large diagnostic blobs (Cursor dynamic-context style).
- * Falls back to truncated inline text when spill is unavailable.
- */
-async function maybeSpillDiagnostics(ctx, exec, path, block, trace) {
-	if (typeof block !== 'string' || block.length <= DIAG_SPILL_CHARS) {
-		return block
-	}
-	const spillStore = typeof ctx.get === 'function' ? ctx.get('spillStore') : undefined
-	if (!spillStore || typeof spillStore.saveText !== 'function') {
-		const keep = block.slice(0, DIAG_SPILL_CHARS)
-		return `${keep}\n…(truncated; install dsh-spill-local for full diagnostics spill)`
-	}
-	try {
-		const owner = exec?.sessionId ?? exec?.owner ?? exec?.agentId ?? 'dsh-ide'
-		const ref = await spillStore.saveText({
-			owner,
-			source: { kind: 'tool', toolName: exec?.name ?? 'ide.diagnostics', callId: exec?.id ?? exec?.callId, label: `IDE diagnostics ${path}` },
-			suggestedName: `ide-diagnostics-${safeFilePart(path)}.txt`,
-			content: block,
-		})
-		const locator = ref?.locator ?? ref?.path ?? ref
-		const hint = ref?.retrievalHint ?? ref?.hint ?? 'Use Host spill retrieval / read the spilled artifact.'
-		return `[IDE diagnostics for ${path} — spilled ${block.length} chars]\nlocator: ${locator}\n${hint}`
-	} catch (error) {
-		trace(`diagnostics spill failed: ${error?.message ?? error}`)
-		return `${block.slice(0, DIAG_SPILL_CHARS)}\n…(truncated after spill failure)`
-	}
-}
-
-function safeFilePart(path) {
-	return String(path).replace(/[^\w.-]+/g, '_').slice(0, 80) || 'file'
+	const joined = lines.join('\n')
+	return joined.length <= CONTEXT_TOTAL_LIMIT
+		? joined
+		: `${joined.slice(0, CONTEXT_TOTAL_LIMIT - CONTEXT_TRUNCATED.length)}${CONTEXT_TRUNCATED}`
 }

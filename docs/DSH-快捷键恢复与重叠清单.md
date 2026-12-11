@@ -1,11 +1,12 @@
 # DSH-IDE 快捷键系统（根设计）
 
-> **唯一键盘主人**：VS Code 产品层（Cursor 式）。  
-> **Host shortcuts 核心**：只服务 inject + `invoke`（`dispatch` 永久 pass）。  
-> **独立宿主 DSH**：快捷键原样不动。  
+> **唯一键盘主人**：VS Code 产品层（Cursor 式）。
+> **Host shortcuts 核心**：只服务 inject + `invoke`（`dispatch` 永久 pass）。
+> **独立宿主 DSH**：快捷键原样不动。
 > **ui-shortcuts**：IDE 内不加载。
+> 文档索引：[`README.md`](./README.md)。
 
-本文是快捷键 **唯一权威说明**；其它文档若冲突，以本文为准。
+本文是快捷键 **唯一权威说明**（产品权威总序见 [`README.md`](./README.md) §1；键位域以本文为准）。
 
 ## 1. 目标体验
 
@@ -15,7 +16,7 @@
 | 开/关 DSH Chat | `Ctrl/Cmd+K` / `L` / `I` |
 | 开/关 DSH 侧栏 | `Ctrl/Cmd+Alt+J`（命令 `dsh.toggleSidebar`） |
 | 选区发给 DSH | `Ctrl/Cmd+Shift+L` |
-| DSH Settings | `Ctrl/Cmd+Shift+J` 或 Accounts → DSH Settings |
+| DSH Settings | `Ctrl/Cmd+Shift+J` 或 Accounts 右键 → DSH Settings（头像手势全表见契约 **§0.4 / G15 · 程序 M5 · 未实施**） |
 | 语音 | `Ctrl/Cmd+Shift+Space`（不再占 `I`） |
 | Host 插件 `inject: shortcuts` | 能激活 |
 | Host 自己的按键表 | IDE 内不响应（不抢 VS Code） |
@@ -56,15 +57,15 @@
 
 ## 4. Settings
 
-1. `dsh.openSettings` → `ensureBooted`  
-2. `waitForDshShortcutBridge` → `invoke('settings.open')`  
-3. 收养 `[data-shortcut-modal="settings"]` 进标签页  
+1. `dsh.openSettings` → `ensureBooted`
+2. `waitForDshShortcutBridge` → `invoke('settings.open')`
+3. 收养 `[data-shortcut-modal="settings"]` 进标签页
 4. Surface dispose 时 `clearDshShortcutsRegistry`
 
 ## 5. 明确不做
 
-- 恢复 `ui-shortcuts` / Host Ctrl+/ 速查  
-- 焦点岛、空 stub、Host+VS Code 双分发  
-- 在 IDE 里让 Host `dispatch` 生效  
+- 恢复 `ui-shortcuts` / Host Ctrl+/ 速查
+- 焦点岛、空 stub、Host+VS Code 双分发
+- 在 IDE 里让 Host `dispatch` 生效
 
 独立 DSH 桌面/网页不受影响。

@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
- * G7: post-edit format / diagnostics failures must reach the tool result, not
- * only the Host trace log. Silent `trace(...skipped)` alone is a regression.
+ * G7 + IDE-DEF-34 coexistence:
+ * Post-edit format/diagnostics still run (fire-and-forget), and skip paths
+ * remain named in the trace. Same-turn tool-result notices were removed so
+ * Desktop/shared Agent turns never await the IDE inbox (Cursor Agents ⊥ IDE).
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -13,27 +15,11 @@ const source = readFileSync(join(root, 'agent/auto-context.mjs'), 'utf8')
 
 assert.match(source, /post-edit format skipped/, 'format failure path still named')
 assert.match(source, /post-edit diagnostics skipped/, 'diagnostics failure path still named')
+assert.match(source, /void hostSafePromise\('L4\/post-edit'/, 'post-edit must be non-blocking (coexistence)')
 assert.match(
 	source,
-	/\[IDE\] post-edit format skipped/,
-	'format failure must surface a visible [IDE] notice on the tool result',
-)
-assert.match(
-	source,
-	/\[IDE\] post-edit diagnostics skipped/,
-	'diagnostics failure must surface a visible [IDE] notice on the tool result',
-)
-assert.match(source, /appendToolNotice|content:\s*\[\.\.\.base,\s*\{\s*type:\s*'text'/, 'notice must append a text content part')
-// Pure-trace-only catch (notice never built) is banned for these two skips.
-assert.doesNotMatch(
-	source,
-	/catch \(error\) \{\s*trace\(`post-edit format skipped:[^`]+`\)\s*\}/,
-	'format catch must not be trace-only',
-)
-assert.doesNotMatch(
-	source,
-	/catch \(error\) \{\s*trace\(`post-edit diagnostics skipped:[^`]+`\)\s*return decision\s*\}/,
-	'diagnostics catch must not be trace-only',
+	/Same-turn tool-result notices are best-effort only|fire-and-forget|non-blocking/,
+	'coexistence tradeoff must be documented in auto-context',
 )
 
-console.log('OK auto-context G7: format/diagnostics skips visible on tool results')
+console.log('OK auto-context G7/DEF-34: post-edit non-blocking; skip paths still traced')

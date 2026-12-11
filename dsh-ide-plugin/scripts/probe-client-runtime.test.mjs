@@ -105,7 +105,7 @@ const requireStub = (id) => {
 
 const plugin = registration.factory(requireStub)
 assert.equal(typeof plugin.apply, 'function')
-assert.equal(plugin.inject.join(','), 'slots,locale,contextMenus,sessions,workspaces,llm,conversation,uiWorkspace')
+assert.equal(plugin.inject.join(','), 'slots,locale,contextMenus,sessions,workspaces,conversation,uiWorkspace', 'llm must not be top-level inject (IDE-DEF-05)')
 
 const disposers = []
 const menuRegistrations = []

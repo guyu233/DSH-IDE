@@ -99,6 +99,24 @@ assert.match(client, /\bqueueAttach\(request\)/, 'bridge exposes a next-round at
 assert.match(client, /queuedAttachTimeoutMs = 120_000/, 'queue has a bounded lifetime')
 assert.match(client, /attachBlocker\(pluginCtx\) !== null\) return\b/, 'queue waits for a clear composer')
 assert.match(compose, /已排队/, 'IDE tells the user the attach was queued')
+// G1: claimed uses the same queue path as busy (auto-insert after / chip clears).
+assert.match(
+	compose,
+	/blocker === 'busy' \|\| blocker === 'claimed'/,
+	'G1 claimed shares queueAttach with busy',
+)
+assert.match(
+	compose,
+	/输入框在 \/ 命令态，已排队/,
+	'G1 claimed queue tells the user to clear the / chip',
+)
+// G9: offline / reconnect warn must precede the generic “no session” copy.
+assert.match(
+	compose,
+	/connection\.state\.phase !== 'live'/,
+	'G9 gates attach warns on connection phase before session blockers',
+)
+assert.match(compose, /连接未就绪/, 'G9 offline/reconnect copy is distinct')
 
 // ---- G17: plugin claims IDE Explorer MIME → Chip (not text/plain path paste) ----
 assert.match(client, /IDE_DND_MIME/, 'G17 adapter names IDE drag MIME constants')
@@ -127,4 +145,59 @@ assert.doesNotMatch(
 	'G17 must not wire stock ChatDragAndDrop',
 )
 
-console.log('OK attach gaps: G13 empty-window + G16 bridge-late push + G12 blockers/queue + G17 IDE MIME drop')
+// ---- G2: named quote (Diagnostics) shares atomic attachSelection path ----------
+const commands = read('src/vs/workbench/contrib/dsh/browser/commands/dshCommands.ts')
+assert.match(compose, /tryAtomicAttachSelection/, 'G2 shares atomic attach helper')
+assert.match(compose, /attachNamedQuoteIntoDsh/, 'G2 keeps named-quote entry')
+assert.match(
+	compose,
+	/if \(file !== undefined && typeof file\.path === 'string' && file\.path\.trim\(\)\.length > 0\) \{\s*return tryAtomicAttachSelection/,
+	'G2 routes file-backed named quotes through atomic attach',
+)
+
+// ---- G3: diagnostics L… + QuotePreview path gate ------------------------------
+assert.match(commands, /detail: `L\$\{range\}`/, 'G3 diagnostics Quote summary carries L… detail')
+assert.match(commands, /lineStart, lineEnd/, 'G3 diagnostics chip carries line range')
+const quotePreview = read('dsh/client/ui-primitives/src/client/QuotePreview.tsx')
+assert.match(quotePreview, /isActivatableIdeFilePath/, 'G3 QuotePreview gates activate on filesystem path')
+assert.match(quotePreview, /isActivatableIdeFilePath\(summary\.title\)/, 'G3 activate requires path-like title')
+const quoteLib = read('dsh/client/ui-primitives/lib/client.js')
+assert.match(quoteLib, /isActivatableIdeFilePath|ActivatableIdeFilePath/, 'G3 shipped ui-primitives lib carries path gate (rebuild after src)')
+
+// ---- G4: watermark / tip no dead chat.open ------------------------------------
+const watermark = read('src/vs/workbench/browser/parts/editor/editorGroupWatermark.ts')
+const tipCatalog = read('src/vs/workbench/contrib/chat/browser/chatTipCatalog.ts')
+assert.match(watermark, /id: 'dsh\.toggleChat'/, 'G4 watermark uses dsh.toggleChat')
+assert.doesNotMatch(watermark, /workbench\.action\.chat\.open'/, 'G4 watermark has no chat.open id')
+assert.match(tipCatalog, /command:dsh\.toggleChat/, 'G4 tip.planMode links dsh.toggleChat')
+assert.doesNotMatch(
+	tipCatalog,
+	/command:workbench\.action\.chat\.open[?)]/,
+	'G4 tip catalog has no chat.open command link',
+)
+
+// ---- IDE-DEF-07/08/09: floating portal visual edges (src + shipped lib) --------
+const toastSrc = read('dsh/client/ui-primitives/src/client/Toast.tsx')
+assert.match(toastSrc, /isDshIdeShell\(\) \? 0 : FADE_MS/, 'DEF-07 Toast skips fade lifetime under IDE shell')
+assert.match(
+	read('dsh/client/ui-primitives/src/client/Toast.module.css'),
+	/\[data-dsh-floating-portal\]\) \.toast/,
+	'DEF-07 Toast CSS disables portal opacity animation',
+)
+assert.match(
+	read('dsh/client/ui-primitives/src/client/Modal.module.css'),
+	/\[data-dsh-floating-portal\]\) \.dialog/,
+	'DEF-07 Modal CSS disables portal opacity enter',
+)
+assert.match(
+	read('dsh/client/ui-primitives/src/client/MenuSurface.module.css'),
+	/\[data-dsh-floating-portal\]\) \.backing/,
+	'DEF-08 MenuSurface opaque backing under floating portal (Win IDE)',
+)
+assert.match(quoteLib, /data-dsh-floating-portal/, 'DEF-07/08 shipped ui-primitives lib carries portal selectors')
+const themeSrc = read('dsh/client/ui-theme/src/client/index.ts')
+const themeLib = read('dsh/client/ui-theme/lib/client.js')
+assert.match(themeSrc, /function themeStyleHost/, 'DEF-09 themeStyleHost reads theme roots not bare body')
+assert.match(themeLib, /__DSH_IDE_THEME__/, 'DEF-09 shipped ui-theme lib reads __DSH_IDE_THEME__')
+
+console.log('OK attach gaps: G13/G16/G12/G1/G9/G17 + G2/G3/G4 + DEF-07/08/09')

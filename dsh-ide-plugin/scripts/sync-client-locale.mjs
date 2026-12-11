@@ -37,7 +37,7 @@ ${block('zh', zh)}
 ${block('en', en)}
 };`
 
-const dictPattern = /\/\/ Runtime strings \(ModuleLoader browser half cannot require package JSON\)\.[\s\S]*?\nconst DICT = \{[\s\S]*?\n\};/
+const dictPattern = /\/\/ Runtime strings \(ModuleLoader browser half cannot require package JSON\)\.[\s\S]*?\nconst DICT = \{[\s\S]*?\n\}/
 assert.match(client, dictPattern, 'DICT block marker not found in catalog/client.js')
 const next = client.replace(dictPattern, dict)
 if (next === client) {

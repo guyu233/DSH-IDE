@@ -11,7 +11,11 @@ const NS = 'dsh-ide'
 const APP_ID = 'dsh-ide'
 const LAUNCH_ROUTE = '/dsh-ide/launch'
 const STARTUP_ROUTE = '/dsh-ide/startup'
+const EDITOR_AI_ROUTE = '/dsh-ide/editor-ai'
+const EDITOR_AI_KINDS = Object.freeze(['tab', 'inlineEdit'])
 const LAUNCH_TIMEOUT_MS = 20_000
+/** Last resolved routes for getEditorModel / lazy UI (kind → route). */
+const lastEditorAiRoutes = { tab: null, inlineEdit: null }
 let React
 let launchBusy = false
 let launchRevision = 0
@@ -29,6 +33,10 @@ function resetBridgeState() {
 	launchRevision = 0
 	launchListeners.clear()
 	pendingControllers.clear()
+	// Editor-AI route cache is per-mount: a stale route would pin the previous
+	// Host generation's model after remount. Cleared with the rest (LAYERS.md).
+	lastEditorAiRoutes.tab = null
+	lastEditorAiRoutes.inlineEdit = null
 }
 const launchStore = {
 	getSnapshot: () => launchRevision,
@@ -59,6 +67,16 @@ const DICT = {
 		startupLastHint: '接着上次用的界面：上次停在编辑器就重开编辑器（恢复上次那个窗口），否则只开桌面端。',
 		startupSaveFailed: '无法保存启动设置',
 		startupLoadFailed: '无法读取启动设置',
+		editorAiTitle: '编辑器 AI 模型',
+		editorAiHint: 'Tab 补全与 Inline Edit 各自独立选模型。Fix 与终端生成复用 Inline Edit。默认取目录首个模型及其最低思考强度，无需打开会话。',
+		editorAiTab: 'Tab 补全',
+		editorAiInlineEdit: 'Inline Edit',
+		editorAiModel: '模型',
+		editorAiEffort: '思考强度',
+		editorAiEffortDefault: '默认',
+		editorAiCatalogEmpty: '当前没有可用模型，请先在「模型」页配置提供商。',
+		editorAiSaveFailed: '无法保存编辑器 AI 设置',
+		editorAiLoadFailed: '无法读取编辑器 AI 设置',
 		opening: '正在打开编辑器…',
 		failure: '无法打开编辑器',
 		failureTransport: '无法打开编辑器，请检查连接后重试。',
@@ -69,7 +87,7 @@ const DICT = {
 		failureInvalidRequest: '编辑器无法打开该目录。',
 		failureLaunch: '编辑器窗口启动失败。',
 		retry: '重试',
-		errorNoModel: '没有可用的 DSH 模型：请先打开会话并选择模型。',
+		errorNoModel: '没有可用的 DSH 模型：请先在「模型」页配置提供商，或在 DSH-IDE 设置中选择模型。',
 		errorLlmUnavailable: 'DSH 模型服务不可用。',
 		errorEmptyPrompt: 'complete 请求缺少 user 文本。',
 	},
@@ -88,6 +106,16 @@ const DICT = {
 		startupLastHint: 'Resume where you left off: reopen the editor (with its last window) if that is where you were.',
 		startupSaveFailed: 'Could not save the startup setting',
 		startupLoadFailed: 'Could not read the startup setting',
+		editorAiTitle: 'Editor AI models',
+		editorAiHint: 'Tab completions and Inline Edit each use their own model. Fix and terminal generate follow Inline Edit. Defaults to the first catalog model and its lowest reasoning effort — no Conversation session required.',
+		editorAiTab: 'Tab completions',
+		editorAiInlineEdit: 'Inline Edit',
+		editorAiModel: 'Model',
+		editorAiEffort: 'Reasoning effort',
+		editorAiEffortDefault: 'Default',
+		editorAiCatalogEmpty: 'No models in the DSH catalog yet. Configure a provider under Models.',
+		editorAiSaveFailed: 'Could not save editor AI settings',
+		editorAiLoadFailed: 'Could not read editor AI settings',
 		opening: 'Opening the editor…',
 		failure: 'Could not open the editor',
 		failureTransport: 'Could not open the editor. Check the connection and try again.',
@@ -98,7 +126,7 @@ const DICT = {
 		failureInvalidRequest: 'The editor could not open that directory.',
 		failureLaunch: 'The editor window could not be started.',
 		retry: 'Retry',
-		errorNoModel: 'No DSH model is available. Open a session and choose a model first.',
+		errorNoModel: 'No DSH model is available. Configure a provider under Models, or pick one in DSH-IDE settings.',
 		errorLlmUnavailable: 'The DSH model service is unavailable.',
 		errorEmptyPrompt: 'The completion request is missing user text.',
 	},
@@ -395,7 +423,7 @@ function EditorHeroOption({ t, notify }) {
  * - Desktop: launch/focus the last IDE window and show its settings tab.
  * - Inside DSH-IDE: open the settings editor tab directly (no relaunch).
  */
-function DshIdeSettingsSection({ t, notify }) {
+function DshIdeSettingsSection({ t, notify, getLlm }) {
 	const embedded = isEmbeddedInDshIde()
 	const onClick = () => {
 		if (embedded) {
@@ -434,6 +462,7 @@ function DshIdeSettingsSection({ t, notify }) {
 			style: { color: 'var(--dsw-alias-label-tertiary, inherit)', fontSize: '12px' },
 		}, t('settingsOpenIdeHint')),
 		React.createElement(DshStartupWindowRow, { t, notify }),
+		React.createElement(DshEditorAiSettingsRow, { t, notify, getLlm }),
 	)
 }
 
@@ -574,6 +603,196 @@ function DshStartupWindowRow({ t, notify }) {
 			'data-dsh-ide-startup-error': failed.kind,
 			style: { color: 'var(--dsw-alias-label-error, #d93f3f)', fontSize: '12px' },
 		}, t(failed.kind === 'save' ? 'startupSaveFailed' : 'startupLoadFailed')),
+	)
+}
+
+/**
+ * Tab / Inline Edit model + reasoning-effort pickers.
+ * Catalog comes from lazy `ctx.llm.listProviders` / `listModels` (same directory as Models).
+ */
+function DshEditorAiSettingsRow({ t, notify, getLlm }) {
+	const [catalog, setCatalog] = React.useState([])
+	const [slots, setSlots] = React.useState({ tab: null, inlineEdit: null })
+	const [failed, setFailed] = React.useState(null)
+	const [saving, setSaving] = React.useState(false)
+	const [catalogReady, setCatalogReady] = React.useState(false)
+
+	React.useEffect(() => {
+		let cancelled = false
+		;(async () => {
+			try {
+				const [policy, options] = await Promise.all([
+					fetchEditorAiSlots(),
+					loadEditorAiCatalog(typeof getLlm === 'function' ? getLlm() : undefined),
+				])
+				if (cancelled) return
+				setSlots({ tab: policy.tab, inlineEdit: policy.inlineEdit })
+				setCatalog(options)
+				setCatalogReady(true)
+			} catch (error) {
+				if (!cancelled) {
+					setFailed({ kind: 'load', detail: String(error?.message ?? error).slice(0, 120) })
+					setCatalogReady(true)
+				}
+			}
+		})()
+		return () => { cancelled = true }
+	}, [getLlm])
+
+	const persist = (kind, nextSlot) => {
+		if (saving) return
+		setSaving(true)
+		setFailed(null)
+		const body = { [kind]: nextSlot }
+		fetch(EDITOR_AI_ROUTE, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: { 'content-type': 'application/json', accept: 'application/json' },
+			body: JSON.stringify(body),
+		}).then(async response => {
+			if (!response.ok) {
+				const text = await response.text().catch(() => '')
+				throw new Error(text || String(response.status))
+			}
+			return response.json()
+		}).then(payload => {
+			setSlots({
+				tab: normalizeEditorAiSlot(payload?.tab) ?? (kind === 'tab' ? nextSlot : slots.tab),
+				inlineEdit: normalizeEditorAiSlot(payload?.inlineEdit)
+					?? (kind === 'inlineEdit' ? nextSlot : slots.inlineEdit),
+			})
+			notify(t('menu'), true)
+		}).catch(error => {
+			setFailed({ kind: 'save', detail: String(error?.message ?? error).slice(0, 120) })
+			notify(`${t('editorAiSaveFailed')}`, false)
+		}).finally(() => {
+			setSaving(false)
+		})
+	}
+
+	const rowStyle = {
+		display: 'flex',
+		flexDirection: 'column',
+		gap: '8px',
+		paddingTop: '8px',
+		borderTop: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.2))',
+	}
+	const selectStyle = {
+		height: '28px',
+		maxWidth: '100%',
+		padding: '0 8px',
+		border: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.35))',
+		borderRadius: '6px',
+		background: 'var(--dsw-alias-surface-l1, transparent)',
+		color: 'var(--dsw-alias-label-primary, inherit)',
+		font: 'inherit',
+		fontSize: '12px',
+	}
+
+	const renderSlot = (kind, labelKey) => {
+		const slot = slots[kind]
+		const selectedKey = slot ? editorAiOptionKey(slot.provider, slot.model) : ''
+		const selected = catalog.find((row) => row.key === selectedKey) ?? null
+		const efforts = selected?.efforts ?? []
+		const onModelChange = (event) => {
+			const key = event?.target?.value ?? ''
+			const row = catalog.find((entry) => entry.key === key)
+			if (!row) return
+			const minEffort = row.efforts[0]
+			persist(kind, {
+				provider: row.provider,
+				model: row.model,
+				...(minEffort ? { reasoningEffort: minEffort } : {}),
+			})
+		}
+		const onEffortChange = (event) => {
+			const value = event?.target?.value ?? ''
+			if (!slot) return
+			persist(kind, {
+				provider: slot.provider,
+				model: slot.model,
+				...(value ? { reasoningEffort: value } : {}),
+			})
+		}
+		return React.createElement('div', {
+			key: kind,
+			'data-dsh-ide-editor-ai-slot': kind,
+			style: { display: 'flex', flexDirection: 'column', gap: '4px' },
+		},
+			React.createElement('span', {
+				style: { color: 'var(--dsw-alias-label-primary, inherit)', fontSize: '13px' },
+			}, t(labelKey)),
+			React.createElement('label', {
+				style: { display: 'flex', flexDirection: 'column', gap: '2px', fontSize: '12px' },
+			},
+				React.createElement('span', {
+					style: { color: 'var(--dsw-alias-label-tertiary, inherit)' },
+				}, t('editorAiModel')),
+				React.createElement('select', {
+					'data-dsh-ide-editor-ai-model': kind,
+					value: selectedKey,
+					disabled: saving || catalog.length === 0,
+					style: selectStyle,
+					onChange: onModelChange,
+					'aria-label': `${t(labelKey)} ${t('editorAiModel')}`,
+				},
+					catalog.length === 0
+						? React.createElement('option', { value: '' }, catalogReady ? t('editorAiCatalogEmpty') : '…')
+						: [
+							!selectedKey ? React.createElement('option', { key: '', value: '' }, t('editorAiEffortDefault')) : null,
+							...catalog.map((row) => React.createElement('option', {
+								key: row.key,
+								value: row.key,
+							}, row.label)),
+						],
+				),
+			),
+			efforts.length === 0 ? null : React.createElement('label', {
+				style: { display: 'flex', flexDirection: 'column', gap: '2px', fontSize: '12px' },
+			},
+				React.createElement('span', {
+					style: { color: 'var(--dsw-alias-label-tertiary, inherit)' },
+				}, t('editorAiEffort')),
+				React.createElement('select', {
+					'data-dsh-ide-editor-ai-effort': kind,
+					value: slot?.reasoningEffort && efforts.includes(slot.reasoningEffort)
+						? slot.reasoningEffort
+						: (efforts[0] ?? ''),
+					disabled: saving || !slot,
+					style: selectStyle,
+					onChange: onEffortChange,
+					'aria-label': `${t(labelKey)} ${t('editorAiEffort')}`,
+				},
+					...efforts.map((effort) => React.createElement('option', {
+						key: effort,
+						value: effort,
+					}, effort)),
+				),
+			),
+		)
+	}
+
+	return React.createElement('div', {
+		style: rowStyle,
+		'data-dsh-ide-editor-ai': 'row',
+	},
+		React.createElement('div', {
+			style: { display: 'flex', flexDirection: 'column', gap: '2px' },
+		},
+			React.createElement('span', {
+				style: { color: 'var(--dsw-alias-label-primary, inherit)', fontSize: '13px' },
+			}, t('editorAiTitle')),
+			React.createElement('span', {
+				style: { color: 'var(--dsw-alias-label-tertiary, inherit)', fontSize: '12px' },
+			}, t('editorAiHint')),
+		),
+		renderSlot('tab', 'editorAiTab'),
+		renderSlot('inlineEdit', 'editorAiInlineEdit'),
+		failed === null ? null : React.createElement('span', {
+			role: 'alert',
+			'data-dsh-ide-editor-ai-error': failed.kind,
+			style: { color: 'var(--dsw-alias-label-error, #d93f3f)', fontSize: '12px' },
+		}, t(failed.kind === 'save' ? 'editorAiSaveFailed' : 'editorAiLoadFailed')),
 	)
 }
 
@@ -827,39 +1046,182 @@ function normalizeReferenceInsert(raw) {
 	}
 }
 
-function resolveIdeModel(pluginCtx) {
-	const sessions = pluginCtx.sessions
-	const snap = sessions?.list?.getSnapshot?.()
-	const byId = snap?.byId ?? {}
-	for (const id of Object.keys(byId)) {
-		const binding = typeof sessions.binding === 'function' ? sessions.binding(id) : undefined
-		const session = binding?.session
-		if (!session) continue
-		const state = session.getSnapshot?.()
-		if (state?.blank) continue
-		const projected = session.projections?.faceOf?.('modelSelection')?.getSnapshot?.()
-		const selection = projected?.next ?? projected?.lastUsed
-		if (selection?.provider && selection?.model) {
-			return {
-				provider: selection.provider,
-				model: selection.model,
-				effort: selection.reasoningEffort,
-				sessionId: id,
-				source: 'session',
-			}
+function editorAiOptionKey(provider, model) {
+	return `${provider}::${model}`
+}
+
+function normalizeEditorAiSlot(value) {
+	if (!value || typeof value !== 'object') return null
+	const provider = typeof value.provider === 'string' ? value.provider.trim() : ''
+	const model = typeof value.model === 'string' ? value.model.trim() : ''
+	if (!provider || !model) return null
+	const effortRaw = value.reasoningEffort ?? value.effort
+	const reasoningEffort = typeof effortRaw === 'string' && effortRaw.trim().length > 0
+		? effortRaw.trim()
+		: undefined
+	return reasoningEffort !== undefined
+		? { provider, model, reasoningEffort }
+		: { provider, model }
+}
+
+function normalizeEditorAiKind(value) {
+	return value === 'tab' ? 'tab' : 'inlineEdit'
+}
+
+async function fetchEditorAiSlots() {
+	const response = await fetch(EDITOR_AI_ROUTE, {
+		method: 'GET',
+		credentials: 'same-origin',
+		headers: { accept: 'application/json' },
+	})
+	if (!response.ok) {
+		throw new Error(String(response.status))
+	}
+	const payload = await response.json()
+	return {
+		tab: normalizeEditorAiSlot(payload?.tab),
+		inlineEdit: normalizeEditorAiSlot(payload?.inlineEdit),
+	}
+}
+
+async function listModelEfforts(llm, provider, model, hint) {
+	const fromHint = hint?.reasoning?.efforts
+	if (Array.isArray(fromHint) && fromHint.length > 0) {
+		return fromHint
+			.map((entry) => (typeof entry === 'string' ? entry : entry?.id))
+			.filter((id) => typeof id === 'string' && id.length > 0)
+	}
+	if (!llm || typeof llm.resolveModel !== 'function') return []
+	try {
+		const info = await llm.resolveModel(provider, model)
+		const efforts = info?.reasoning?.efforts
+		if (!Array.isArray(efforts)) return []
+		return efforts
+			.map((entry) => (typeof entry === 'string' ? entry : entry?.id))
+			.filter((id) => typeof id === 'string' && id.length > 0)
+	} catch {
+		return []
+	}
+}
+
+/** Flat catalog rows for settings selects: provider/model + ordered effort ids. */
+async function loadEditorAiCatalog(llm) {
+	if (!llm || typeof llm.listProviders !== 'function') return []
+	const providers = await Promise.resolve(llm.listProviders())
+	if (!Array.isArray(providers)) return []
+	const rows = []
+	for (const provider of providers) {
+		const providerId = typeof provider?.id === 'string'
+			? provider.id
+			: (typeof provider?.provider === 'string' ? provider.provider : '')
+		if (!providerId) continue
+		const providerName = typeof provider?.name === 'string' && provider.name.length > 0
+			? provider.name
+			: providerId
+		if (typeof llm.listModels !== 'function') continue
+		let models
+		try {
+			models = await llm.listModels(providerId)
+		} catch {
+			continue
+		}
+		if (!Array.isArray(models)) continue
+		for (const model of models) {
+			const modelId = typeof model?.id === 'string'
+				? model.id
+				: (typeof model?.model === 'string' ? model.model : '')
+			if (!modelId) continue
+			const modelName = typeof model?.name === 'string' && model.name.length > 0
+				? model.name
+				: modelId
+			const efforts = await listModelEfforts(llm, providerId, modelId, model)
+			rows.push({
+				key: editorAiOptionKey(providerId, modelId),
+				provider: providerId,
+				model: modelId,
+				label: `${providerName} / ${modelName}`,
+				efforts,
+			})
 		}
 	}
-	return null
+	return rows
 }
 
 /**
- * Editor AI uses the open session's model only (IDshEditorAiService contract).
- * No provider-catalog first-model degradation when no session has a selection.
+ * First active provider's first model + lowest reasoning effort.
+ * @returns {Promise<{ provider: string, model: string, effort?: string, source: 'catalog-default' } | null>}
  */
-function resolveIdeModelRequired(pluginCtx) {
-	const fromSession = resolveIdeModel(pluginCtx)
-	if (fromSession) return fromSession
-	throw new Error(pluginCtx.locale.bind(NS)('errorNoModel'))
+async function resolveCatalogDefaultRoute(llm) {
+	const catalog = await loadEditorAiCatalog(llm)
+	const first = catalog[0]
+	if (!first) return null
+	const effort = first.efforts[0]
+	return {
+		provider: first.provider,
+		model: first.model,
+		...(effort !== undefined ? { effort } : {}),
+		source: 'catalog-default',
+	}
+}
+
+function lazyPersistEditorAiSlot(kind, route) {
+	if (!route?.provider || !route?.model) return
+	const body = {
+		[kind]: {
+			provider: route.provider,
+			model: route.model,
+			...(route.effort !== undefined ? { reasoningEffort: route.effort } : {}),
+		},
+	}
+	void fetch(EDITOR_AI_ROUTE, {
+		method: 'POST',
+		credentials: 'same-origin',
+		headers: { 'content-type': 'application/json', accept: 'application/json' },
+		body: JSON.stringify(body),
+	}).catch(() => { /* settings write is best-effort after first resolve */ })
+}
+
+/**
+ * Editor AI model route: persisted DSH-IDE slot, else first catalog model + min effort.
+ * Never reads Conversation session modelSelection.
+ */
+async function resolveEditorAiRoute(pluginCtx, kind) {
+	const slotKind = normalizeEditorAiKind(kind)
+	const llm = pluginCtx.llm
+	let slots = null
+	try {
+		slots = await fetchEditorAiSlots()
+	} catch {
+		slots = null
+	}
+	const saved = slots?.[slotKind] ?? null
+	if (saved) {
+		let effort = saved.reasoningEffort
+		if (effort !== undefined) {
+			const efforts = await listModelEfforts(llm, saved.provider, saved.model, null)
+			if (efforts.length > 0 && !efforts.includes(effort)) {
+				effort = efforts[0]
+			}
+		} else {
+			const efforts = await listModelEfforts(llm, saved.provider, saved.model, null)
+			if (efforts.length > 0) effort = efforts[0]
+		}
+		const route = {
+			provider: saved.provider,
+			model: saved.model,
+			...(effort !== undefined ? { effort } : {}),
+			source: 'settings',
+		}
+		lastEditorAiRoutes[slotKind] = route
+		return route
+	}
+	const fallback = await resolveCatalogDefaultRoute(llm)
+	if (!fallback) {
+		throw new Error(pluginCtx.locale.bind(NS)('errorNoModel'))
+	}
+	lastEditorAiRoutes[slotKind] = fallback
+	lazyPersistEditorAiSlot(slotKind, fallback)
+	return fallback
 }
 
 async function completeWithLlm(pluginCtx, request) {
@@ -873,7 +1235,7 @@ async function completeWithLlm(pluginCtx, request) {
 	if (user.trim().length === 0) {
 		throw new Error(t('errorEmptyPrompt'))
 	}
-	const route = resolveIdeModelRequired(pluginCtx)
+	const route = await resolveEditorAiRoute(pluginCtx, request?.kind)
 	const signal = request?.signal instanceof AbortSignal ? request.signal : undefined
 	const maxTokens = typeof request?.maxTokens === 'number' ? request.maxTokens : undefined
 	const stop = Array.isArray(request?.stop) ? request.stop : undefined
@@ -922,8 +1284,13 @@ async function completeWithLlm(pluginCtx, request) {
 
 /**
  * Shared folders[0] projection for this window. Lives outside Cordis apply so
- * G16 `pushWorkspace` can bind as soon as the catalog script runs — Cordis
- * inject for the full bridge (compose/Chip) may lag or never settle.
+ * G16 `pushWorkspace` can bind as soon as the catalog script runs.
+ *
+ * IDE-DEF-05: top-level Cordis `inject` must NOT list services that can be
+ * absent at page boot (notably `llm`). A missing top-level inject keeps the
+ * fiber in "waiting for activation", so `installBridge` never runs and the
+ * page is stuck on the eager workspace face (Add to DSH / Inline Edit die).
+ * `llm` is nested-injected inside `apply` so the bridge can activate first.
  * @type {string|null}
  */
 // G16 window identity: the only module state allowed to survive dispose
@@ -1450,9 +1817,9 @@ function installBridge(pluginCtx) {
 		complete(request) {
 			return completeWithLlm(pluginCtx, request)
 		},
-		/** Active session model, or null. */
+		/** Last resolved editor-AI route (inlineEdit slot), or null. */
 		getEditorModel() {
-			return resolveIdeModel(pluginCtx)
+			return lastEditorAiRoutes.inlineEdit ?? lastEditorAiRoutes.tab
 		},
 		/**
 		 * Live IDE editor short-facts (same-window sync query).
@@ -1533,9 +1900,28 @@ window.__ModuleLoader__.load({
 	factory(require) {
 		React = require('react')
 		return {
-			inject: ['slots', 'locale', 'contextMenus', 'sessions', 'workspaces', 'llm', 'conversation', 'uiWorkspace'],
+			// Bridge/menus only. `llm` is nested below — do not block activation on it (IDE-DEF-05).
+			inject: ['slots', 'locale', 'contextMenus', 'sessions', 'workspaces', 'conversation', 'uiWorkspace'],
 			apply(pluginCtx) {
-				pluginCtx.effect(() => installBridge(pluginCtx), 'dsh-ide: bridge')
+				/** @type {{ current: unknown }} */
+				const llmHolder = { current: undefined }
+				// Nested inject: parent fiber becomes ACTIVE even while llm is still missing.
+				pluginCtx.effect(() => {
+					if (typeof pluginCtx.inject !== 'function') return undefined
+					return pluginCtx.inject(['llm'], (inner) => {
+						llmHolder.current = inner.llm
+						return () => {
+							llmHolder.current = undefined
+						}
+					})
+				}, 'dsh-ide: llm-lazy')
+				const bridgeCtx = new Proxy(pluginCtx, {
+					get(target, prop, receiver) {
+						if (prop === 'llm') return llmHolder.current
+						return Reflect.get(target, prop, receiver)
+					},
+				})
+				pluginCtx.effect(() => installBridge(bridgeCtx), 'dsh-ide: bridge')
 				pluginCtx.effect(() => registerDictionaries(pluginCtx.locale), 'dsh-ide: locale')
 				const t = pluginCtx.locale.bind(NS)
 				const notify = (...args) => pluginCtx.contextMenus.notify(...args)
@@ -1592,7 +1978,11 @@ window.__ModuleLoader__.load({
 				// Settings entry "DSH-IDE": open the IDE settings tab (Cursor-style).
 				pluginCtx.effect(() => pluginCtx.slots.inject('settings.section', () => pluginCtx.slots.register({
 					name: 'settings.section', id: 'dsh-ide', order: 50, label: () => t('settingsNav'),
-				}, () => DshIdeSettingsSection({ t, notify }))), 'dsh-ide: settings section')
+				}, () => DshIdeSettingsSection({
+					t,
+					notify,
+					getLlm: () => llmHolder.current,
+				}))), 'dsh-ide: settings section')
 				pluginCtx.effect(() => pluginCtx.slots.inject('settings.section.icon', () => pluginCtx.slots.register({
 					name: 'settings.section.icon', id: 'dsh-ide',
 				}, DshIdeSettingsIcon)), 'dsh-ide: settings section icon')

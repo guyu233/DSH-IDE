@@ -6,12 +6,52 @@
  * resolve the schemastery peer without Electron's asar patch. This probe pins
  * both facts: the import completes, and it stays under a generous ceiling so a
  * future eager dependency cannot silently return to the apply path.
+ *
+ * The probe runner gives every offline probe an isolated DSH_HOME. Build a
+ * minimal profile fixture there so `shared/host-package.mjs` can resolve
+ * schemastery exactly as it does on an installed profile; the probe must not
+ * depend on DSH_PROBE_REAL_HOME.
  */
 import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
 import { performance } from 'node:perf_hooks'
+import { fileURLToPath } from 'node:url'
+
+const fixtureRoot = mkdtempSync(join(tmpdir(), 'dsh-ide-import-timing-'))
+const packageDir = join(fixtureRoot, 'profiles', 'desktop', 'node_modules', '@deepseek-ai', 'schemastery')
+mkdirSync(packageDir, { recursive: true })
+writeFileSync(join(packageDir, 'package.json'), `${JSON.stringify({
+	name: '@deepseek-ai/schemastery',
+	version: '0.0.0-probe-fixture',
+	type: 'module',
+	main: 'index.js',
+	exports: './index.js',
+}, null, 2)}\n`)
+writeFileSync(join(packageDir, 'index.js'), [
+	'const chain = { description() { return this } }',
+	'const string = () => chain',
+	'const object = (shape) => Object.assign(function Config() {}, {',
+	'  shape,',
+	'  parse: (value) => value,',
+	'  description() { return this },',
+	'})',
+	'const z = { object, string }',
+	'export default z',
+	'export { z, string }',
+].join('\n'))
+
+delete process.env.DSH_PROBE_REAL_HOME
+process.env.DSH_PROFILE_DIR = join(fixtureRoot, 'profiles', 'desktop')
 
 const started = performance.now()
-const mod = await import('../index.js')
+let mod
+try {
+	mod = await import('../index.js')
+} finally {
+	rmSync(fixtureRoot, { recursive: true, force: true })
+}
 const ms = performance.now() - started
 
 assert.equal(typeof mod.apply, 'function', 'index.js must export apply')

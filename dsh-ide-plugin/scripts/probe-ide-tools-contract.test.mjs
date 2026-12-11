@@ -1,28 +1,40 @@
 #!/usr/bin/env node
 /**
- * Model-tool surface: §2 seven tools (docs/DSH-IDE-给DSH补充能力.md §2, M4).
- * Auto-context / capability hooks stay hooks, never tools; the registration
- * surface itself is pinned by probe-ide-tools-registration.
+ * Model-tool surface: §3 R8 capability-channel split.
+ * `scm_status` is the only HOST-TOOL; the six IDE-capability names stay in
+ * DshCapabilityHandlers / inbox and never enter tools.register. Auto-context
+ * and capability hooks remain hooks, never tools.
  */
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const autoSrc = readFileSync(join(root, 'agent', 'auto-context.mjs'), 'utf8')
 const attachSrc = readFileSync(join(root, 'agent', 'attach.mjs'), 'utf8')
+const toolsSrc = readFileSync(join(root, 'agent', 'tools.js'), 'utf8')
 
-assert.equal(existsSync(join(root, 'agent', 'tools.js')), true, 'agent/tools.js must exist (§2 M4)')
-assert.match(attachSrc, /inject\(\['tools'\]/, 'attach must inject the tools service')
-assert.match(attachSrc, /registerIdeTools/, 'attach must delegate registration to tools.js')
+const CAP_NAMES = /ide_diagnostics|ide_buffers|ide_open_diff|ide_test_failures|ide_search_view|ide_terminal_tail|ide_scm_status/
+const declaredTools = [...toolsSrc.matchAll(/name:\s*'([a-z_]+)'/g)].map(m => m[1])
+assert.deepEqual(declaredTools, ['scm_status'], 'only scm_status is a HOST-TOOL')
+const toolDefinitions = [...toolsSrc.matchAll(/defineTool\(\{([\s\S]*?)\n\t\}\)\)/g)].map(m => m[1])
+for (const body of toolDefinitions) {
+	assert.doesNotMatch(body, CAP_NAMES, 'IDE-CAP names must not be registered as tools')
+}
+const attachCode = attachSrc.replace(/\/\*[\s\S]*?\*\//g, '')
+assert.match(attachCode, /inject\(\['tools'\]/, 'attach must open the tools inject fiber')
+assert.match(attachCode, /const\s+tools\s*=\s*injected\.tools/, 'injected.tools must be captured synchronously')
+assert.match(attachCode, /registerIdeTools\(tools,\s*inbox,\s*api\)/, 'attach must mount the HOST-TOOL with the captured service')
+assert.doesNotMatch(attachCode, /registerIdeTools\(\s*ctx\s*,/, 'never pass live ctx after the inject fiber closes')
+assert.doesNotMatch(attachCode, /inbox\.subscribePresence/, 'HOST-TOOL registration must have no presence gate')
 assert.ok(attachSrc.includes('installIdeAutoContext'), 'attach must install auto-context')
 assert.ok(autoSrc.includes('ide.format'), 'auto-context must ask ide.format (hook, not tool)')
 assert.ok(autoSrc.includes('ide.diagnostics'), 'auto-context must ask ide.diagnostics after edits')
 assert.ok(autoSrc.includes('systemPrompt') || autoSrc.includes('formatContextSnapshot'), 'auto-context must contribute system context')
 assert.ok(autoSrc.includes('tools/pre-execute'), 'auto-context must refresh before tools')
 assert.ok(autoSrc.includes('Selection:'), 'auto-context must format non-empty selection ranges')
-assert.doesNotMatch(autoSrc, /setInterval\(/, 'auto-context must be event/presence driven, not a heartbeat timer')
+assert.doesNotMatch(autoSrc, /setInterval\(/, 'auto-context must be event driven, not a heartbeat timer')
 assert.match(autoSrc, /CONTEXT_DIRTY_MIN_MS\s*=\s*400/, 'dirty refreshes are coalesced at 400 ms')
 assert.match(autoSrc, /waitStable:\s*true/, 'Wave 2 ROOT: IDE marker-stable diagnostics')
 assert.match(autoSrc, /Last edited:/, 'Wave 2 last-edited path in systemPrompt')
@@ -54,4 +66,4 @@ assert.doesNotMatch(formatHandler, /editor\.action\.formatDocument/, 'ide.format
 assert.match(formatHandler, /waitMarkersStable|waitStable/, 'ide.diagnostics ROOT: marker-event settle')
 assert.match(formatHandler, /lastEditedPath/, 'ide.context must echo lastEditedPath')
 
-console.log('OK ide tools contract: §2 tools module wired; auto-context/capability hooks stay hooks')
+console.log('OK ide tools contract: scm_status HOST-TOOL; IDE-CAP/auto-context hooks stay off tools.register')
