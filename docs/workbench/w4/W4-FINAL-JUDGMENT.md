@@ -50,9 +50,9 @@
 |---|---|---|---|
 | 配置 | 插件内 `insert dsh-ide` | **保留** | `probe-config-schema` |
 | 配置 | profile 手写 `appDir` + 工作树软链 | **待撕**（WI-012，依赖 052） | 无探针 → 禁撕 |
-| 代码 | C9 阻塞式 pre/post-execute · C10 presence 布尔挂载 · C11 `SHARED_TOOLS` 死常量 · C14 四个 spill 函数 | **已撕（R2/R6）** | `probe-desktop-ide-coexistence` / `probe-spill-removed` / 全仓 grep 0 |
+| 代码 | C9 阻塞式 pre/post-execute · C10 presence 布尔挂载 · C11 `SHARED_TOOLS`+`askShared` · C14 四个 spill 函数 · C15 attach 200→76 行 | **已撕（R2/R6/R7）** | `probe-desktop-ide-coexistence` / `probe-spill-removed` / `probe-ide-tools-contract` / 全仓 grep 0 |
 | 代码 | C3 `--disable-extension` · C5 单文件 client · C6 跨卷 · C7 2s 轮询 · C8 host-package 回退 · NP-1..4 | **保留**（附理由与探针） | 各自探针 |
-| **合计** | **22 项** | 保留 12 / 已撕 8 / 待撕 2 | — |
+| **合计** | **19 项** | **已撕 9** / 保留 8 / 待撕 2 | 明细见 [`04-patch-ledger.md`](./04-patch-ledger.md) |
 
 ## 6 可逆性账本（全部实测）
 
