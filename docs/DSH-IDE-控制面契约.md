@@ -28,7 +28,7 @@
 | Browser | Integrated Browser | `workbench.action.browser.open`（既有 handoff） |
 | Rightbar | 仅工具类标签 | 每 kind 独立 IDE 编辑器标签；无第二套 FS / 终端 / 预览 |
 | 模型工具 | **取消过滤**；双方可用 → Host tool（**须 DSH `defineTool` 写法** · 台账 §2.1）；需 IDE → IDE 能力；编排/确认/子 Agent 不收；文件/shell 主路径 DSH | 能力台账 §2–§3；人机 `dsh.ide.*` |
-| Host 插件包 | L1–L4 一事一房 | `dsh-ide-plugin` catalog / launch / peer / agent；仅借用 Desktop Electron |
+| Host 插件包 | L1–L4 一事一房 | `dsh-ide-plugin` catalog / launch / peer / agent；**优先借用** Harness 已提供运行时/资源（含 Electron，不限 Electron） |
 | 标题栏 Command Center | 聚焦文件后背景文案跟随活动编辑器（对齐 Cursor） | 见 §0.2；**仅** `window.title` 模板变量；禁止硬编码应用名 / Modified / 文件名 |
 | **宿主盒布局适配（全表面）** | 凡 DSH 表面随 **整窗 + Part + ViewPane + EditorPane 标签/分栏** 宿主维度重排，且满足视觉质量验收 | 见 §0.3 / **G14 · 程序 M2 未关闭**（高度轴局部实现 ≠ 验收关闭）；禁 Desktop 整页布局嵌入窄宿主；禁仅测外框宽 |
 | Activity Bar 账号头像 | 悬浮/单击/双击/右键语义符合 §0.4 | **未实施 · G15 · 程序 M5** |
@@ -59,19 +59,24 @@ DSH-IDE 与 DSH Desktop **共用同一 Host / 同一 Agent 后端**（R4：无�
 |---|---|---|
 | **P1 产物安装** | 官方/推荐安装来自可分发产物（`dsh-ide-<version>.tgz` 或 Plugins → Add plugin 的等价安装）；profile 内包为**已安装副本**（真实目录或包管理器安装结果） | 产品文档或默认流程依赖 `node_modules/dsh-ide` → 开发者工作树 **SymbolicLink / junction**；「必须 clone 本仓才能用」 |
 | **P2 无开发机路径** | 默认配置**不**写入、**不**要求开发机绝对路径（如某台机器的 `D:\DSH-IDE`、`/Users/…/DSH-IDE`）；`appDir` 可省略，由安装布局 / 环境变量 / 包内约定路径解析 | 把 checkout 路径写进 `cordis.patch.yml` / 用户配置并当作可分发默认；硬编码他机或本机仓库根 |
-| **P3 可发现依赖** | Host peer、Desktop Electron、编译后的 IDE app（`package.json` + `out/main.js`）经**相对段 / 官方安装根 / 环境变量 / 本机约定目录**发现；同机可复现 | 运行期依赖「本仓某绝对路径下的源码树」；把开发机 checkout / username / drive 字母写进**可分发**配置 |
+| **P3 可发现依赖** | Host peer、**Harness 已装运行时/资源（优先借用，Electron 是其中一项）**、编译后的 IDE app（`package.json` + `out/main.js`）优先经**插件包内约定相对路径**发现；亦接受环境变量作旁路；同机可复现 | 运行期依赖「本仓某绝对路径下的源码树」；把开发机 checkout 写进**可分发**配置；Harness 已有却再打一份进插件 |
 | **P4 开发便利隔离** | 开发者可用软链、手写 `appDir`、checkout 旁路加速迭代；此类路径**不得**进入发布说明的「必装步骤」，也不得打进面向他人的默认 profile 补丁 | 把开发便利误写成产品安装契约；他人机复制开发机 `cordis.patch.yml` 末段才能启动 |
 
-#### 安装可移植 · 产品定案（2026-12-11 · **WI-042 = C** · 仅文档；代码后改）
+#### 安装可移植 · 产品定案（**WI-042 · 包内携带** · 2026-12-11 晚改判 · 仅文档；代码后改）
+
+> **改判说明：** 同日早间曾定 **方案 C**（tgz 不内嵌 `app/`，靠本机发现）。晚间产品改判：**允许并把 IDE app 打进插件安装包**，以便无本仓机器仅装 tgz 即可用。原 C 的「发现链」实现可保留作开发/旁路，**不再**作为产品关闭 WI-042 的主路径。
 
 | 裁决 | 内容 |
 |---|---|
-| **WI-042 方案 C** | 插件 **tgz 不内嵌** IDE `app/`（保持小包）。运行期在用户机器上**借用**已安装的 DSH Desktop Electron，并解析本机已存在/可发现的 IDE app 目录（官方安装根、`DSH_IDE_APP_DIR`、borrow/stage 约定目录等）。**禁止**以本仓 checkout 为默认解析目标。 |
-| **不做** | A 把整棵 `app/` 打进 tgz；B 强制首次联网下载（可作为 C 的可选增强，非本定案必项）；D 强制双包分发作为唯一路径 |
-| **WI-012 跟进（已授权）** | 产品/推荐安装改为 **tgz（或 Plugins 等价）**；去掉 profile 对工作树的 **SymbolicLink** 与手写开发机 `appDir`（如 `D:\DSH-IDE`）。开发软链仅可作本地临时便利，不得再当默认。关闭顺序：先落地 **042-C 发现链**，再切 profile 安装形态。 |
-| **关闭条件** | 无本仓机器：仅装 `dsh-ide-*.tgz` + 本机已有可用 Desktop/可发现 app → `resolveAppDir` 非 null → `installPrepare` 成功 → IDE 可启；且默认配置无 checkout 绝对路径 |
+| **开箱即用（验收故事）** | **刚重装的干净机：** 用户只做两件事——①安装 DeepSeek Harness（DSH Desktop）；②在 Harness 里安装**本插件编译产物**（`dsh-ide-*.tgz` / Plugins 等价）。此后须能直接启用并打开 IDE，**不必**再下载 IDE 安装包、不必 clone 本仓、不必手写 `appDir`、不必另装 Electron。 |
+| **WI-042 主路径** | 可分发 tgz **内含** 可启动的 IDE app（约定布局，如包内 `app/`：`package.json` + `out/main.js`）。Harness 已装的前提下，**插件包是唯一额外下载物**。 |
+| **Harness 借用优先（压体积主手段之一）** | 凡 DeepSeek Harness **已经自带、且借用后仍满足 §0.0 隔离/无伤** 的运行时与资源，插件**优先借用、禁止再打一份**进 tgz。**不限于 Electron**（Electron 是已落地的一例）；同类原则适用于后续可安全共享的二进制、共享库、字体/编解码等——以契约隔离与实测为准，能借则借。 |
+| **体积小（硬约束 · 持续）** | 包内携带必然增大 tgz 与安装后体积；后续开发须**持续**压降安装包与安装后占用：**① Harness 借用优先**；② 精简 `out/` / PEEL / 禁测树与无用 sourcemap / 按平台裁剪；③ `dsh-size-audit` 回归。 |
+| **旁路（非产品主路径）** | `DSH_IDE_APP_DIR` / stage / checkout 仅开发或应急；不得写进面向他人的必装步骤。 |
+| **WI-012 跟进（已授权）** | 推荐安装改为 tgz；去掉工作树软链与手写 `appDir`。顺序：先包内 app 打包，再切 profile。 |
+| **关闭条件** | 干净机按「开箱即用」故事走通；默认配置无 checkout 路径；体积审计有基线且不无故回退。 |
 
-**与 WI-012 / WI-042 的关系：** 软链 + 手写 `appDir` 是在掩盖「tgz 无 app、又不会借本机」的缺口；定案 C 后二者一并收口（**先文档、后实现**）。
+**与 WI-012 / WI-042 的关系：** 软链 + 手写 `appDir` 是在掩盖「可分发包里没有 IDE app」；改判为包内携带后，二者随打包落地一并收口（**先文档、后实现**）。
 
 #### 产品秉持（工程经济 · 上下文经济 · 全程）
 
@@ -82,7 +87,7 @@ DSH-IDE 与 DSH Desktop **共用同一 Host / 同一 Agent 后端**（R4：无�
 | **无伤** | B1 ∧ B2 ∧ B3；加性安装；实例隔离；可逆 unload | 污染 Desktop / sibling；拖垮 Host；第二 harness；为消冲突关 DSH |
 | **高性能** | 冷启动与交互路径可复测；事件驱动；关键路径无无界轮询 / 全文档强制 layout | 空闲热转；sash 拖动卡顿；启动路径叠加重型扫描 |
 | **低占用** | 借用 Desktop Electron；按需加载；有界缓存；无第二 Electron | 整页 AppFrame embed；重复 asar 反拆；无界 inbox / 诊断缓存 |
-| **体积小** | 插件包与 staged app 只含产品必需；上游死树可 PEEL（见 stock §4.1）；`dsh-size-audit` / slim stage 可回归；自研 native 边车须分平台/按需，禁止无度量塞全平台二进制 | 为「可能有用」保留百 MB 扩展/测试树进产物；把上游 smoke/CLI 当产品依赖；「多语言」导致默认包膨胀 |
+| **体积小** | 插件包（含包内 IDE app）与安装后目录只含产品必需；**持续**压 tgz 与安装后占用（PEEL / 裁剪 `out/` / 禁测树与无用 sourcemap / 分平台按需）；`dsh-size-audit` / slim stage 可回归；自研 native 边车须分平台/按需，禁止无度量塞全平台二进制 | 为「可能有用」保留死树进产物；把上游 smoke/CLI 当产品依赖；包内携带后放任体积不回归；「多语言」导致默认包膨胀 |
 | **操作舒适** | 宿主盒布局达标（§0.3 / G14）；交互有清晰反馈；主操作可达、不裁切 | 闪白；假加载；窄宿主挤丢；仅 overflow 遏制伪适配 |
 | **token / 上下文小** | 自动上下文仅**短事实**（路径/行列/标签上限）；写后 Problems **不**同回合回贴（耦合 §4.3）；大块正文只经用户显式 Chip/Quote；IDE-CAP 按需；DROP 编排/确认/子 Agent | 整文件/整树/全量诊断默认进模型；presence 挂全量 `ide_*` schema 膨胀请求面；重复注入同一事实 |
 
@@ -124,7 +129,7 @@ DSH-IDE 与 DSH Desktop **共用同一 Host / 同一 Agent 后端**（R4：无�
 5. **底线 B3（真机 · DSH Computer Use）：** IDE 内 CanvasHost Conversation / Sessions / Settings 可正常使用同一 Host 后端（非空壳、非第二 Agent）。
 6. **秉持（工程）：** `dsh:quality` / idle·size 类探针不回退；插件产物无已 PEEL 死树；无新增无界轮询/无界上下文灌入。
 7. **秉持（真机 · DSH Computer Use）：** 主路径操作舒适（无不可接受卡顿/裁切）；Conversation 默认回合未见整文件/全量 Problems 自动灌入。
-8. **安装可移植（P1–P4 + WI-042=C）：** 无本仓机器仅装 tgz；运行期借用本机 Desktop Electron + 可发现 IDE app；**不**要求手写开发机 `appDir` / 工作树软链。
+8. **安装可移植（P1–P4 + WI-042 包内携带）：** 无本仓机器仅装含 IDE app 的 tgz；运行期借用本机 Desktop Electron；**不**要求手写开发机 `appDir` / 工作树软链；体积审计不无故回退。
 9. 无 §0.0 对照摘记（DSH 源码/文档 + 本仓权威链）而定案或宣称验收关闭 → **不合格**。
 
 ### 0.1 单工作区身份（对齐 Cursor IDE，非 Agents）
