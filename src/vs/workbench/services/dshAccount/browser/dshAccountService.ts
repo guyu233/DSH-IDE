@@ -116,16 +116,14 @@ export class DshAccountService extends Disposable implements IDshAccountService 
 		}
 	}
 
+	/**
+	 * Open / focus the DeepSeek Harness **Desktop** app (product contract §0.4).
+	 *
+	 * This must never call `dshMainService.launch()`: that asks the Host to bring
+	 * up its *IDE* window, which is a different product surface (G15 root cause).
+	 * `dsh://open` is the Desktop app's registered OS protocol.
+	 */
 	async openDesktop(): Promise<void> {
-		try {
-			const result = await this.dshMainService.launch();
-			if (result.ok) {
-				return;
-			}
-			this.logService.trace('[dsh] launch() returned failure, falling back to dsh://open', result.error);
-		} catch (launchError) {
-			this.logService.trace('[dsh] launch() failed, falling back to dsh://open', launchError);
-		}
 		try {
 			await this.openerService.open(DSH_DESKTOP_OPEN_URL, { openExternal: true, skipValidation: true });
 		} catch (error) {

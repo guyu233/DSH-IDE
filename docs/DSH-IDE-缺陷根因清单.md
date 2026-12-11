@@ -75,7 +75,7 @@ G14 整项验收关闭仍须 `audit-settings` + Computer Use（契约 §0.3）�
 | **IDE-DEF-08** | Win IDE 菜单缺 Darwin 不透明 backing | `MenuSurface` backing 仅 `html[data-platform=darwin]`；IDE 未置 Desktop 同款 platform 属性 | MenuSurface / IDE platform 策略 | 视觉 |
 | **IDE-DEF-09** | 字号/字体辅助仍读写 `document.body` | `ui-theme` / `boot-theme` body 路径；IDE 主题在 `getRoots()` | `ui-theme` | 主题 |
 | **IDE-DEF-14** | tip/watermark 仍链 `chat.open*` | 产品门是 `dsh.toggleChat` | `chatTipCatalog` 等 | **G4 / M3** |
-| **IDE-DEF-15** | Accounts 双击开 Desktop/新窗 | `AccountsActivityActionViewItem` → `openDesktop` | `globalCompositeBar` / `dshAccount` | **G15 / M5** |
+| **IDE-DEF-15** | Accounts 双击开 Desktop/新窗 | 已根治：单击/双击统一走 `dsh://open`（Desktop 协议）；`openDesktop` 不再调 Host IDE launch | `globalCompositeBar.ts` / `dshAccountService.ts` | **G15 / M5** — 已关闭（2026-12-11，静态探针 + tsc） |
 | **IDE-DEF-17** | IDE 仍见 workspace rename/delete 菜单 | 未按 `isDshIdeShell` 隐藏 | `ui-workspace` | **G8** |
 | **IDE-DEF-18** | Session panel 只能 overlay；probe 仍被置 0 | 历史缓解：canvas 曾 `contain:strict` 致 gutter 错；DEF-01 已改 `contain:layout`，**probe 置 0 是否可撤待 CU** | `dshCanvasHost.css` + SessionPanel | 与 DEF-01 同轴 |
 

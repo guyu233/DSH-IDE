@@ -308,8 +308,6 @@ export class AccountsActivityActionViewItem extends AbstractGlobalActivityAction
 		super(MenuId.AccountsContext, action, options, contextMenuActionsProvider, contextMenuAlignmentOptions, themeService, hoverService, accountMenuService, contextMenuService, accountContextKeyService, configurationService, keybindingService, activityService);
 		this._register(action);
 		this._register(this.dshAccountService.onDidChangeAccount(() => this.updateAvatar()));
-		const timer = setInterval(() => { void this.dshAccountService.refresh(); }, 5000);
-		this._register({ dispose: () => clearInterval(timer) });
 		this.initialize();
 	}
 
@@ -340,10 +338,16 @@ export class AccountsActivityActionViewItem extends AbstractGlobalActivityAction
 		};
 		append(this.label, this.avatarImg);
 
-		// Double-click focuses / launches DeepSeek Harness desktop.
-		this._register(addDisposableListener(this.container, EventType.DBLCLICK, (e: MouseEvent) => {
+		// Product contract §0.4: single left-click opens/focuses the Desktop app.
+		// Double-click is deliberately not a second launch path; one handler keeps
+		// the gesture idempotent.
+		this._register(addDisposableListener(this.container, EventType.CLICK, (e: MouseEvent) => {
+			if (e.button !== 0) {
+				return;
+			}
 			EventHelper.stop(e, true);
 			void this.dshAccountService.openDesktop();
+			this.playSpout();
 		}));
 
 		this.updateAvatar();
@@ -369,69 +373,51 @@ export class AccountsActivityActionViewItem extends AbstractGlobalActivityAction
 		this.label.classList.remove('has-avatar');
 	}
 
-	/** Single left-click is a no-op; double-click opens Harness; right-click opens the menu. */
-	protected override onLeftClick(): void {
-		// no-op
-	}
-
+	/** Hover shows only the account name (product contract §0.4). */
 	protected override computeTitle(): string {
 		const acc = this.dshAccountService.account;
-		const hint = localize('dshOpenDesktopHint', "Double-click to open DeepSeek Harness. Right-click for account menu.");
 		if (acc?.signedIn) {
-			const name = acc.name || 'DeepSeek';
-			const who = acc.contact && acc.contact !== name ? `${name} (${acc.contact})` : name;
-			return `${who} — ${hint}`;
+			return acc.name || 'DeepSeek';
 		}
-		return hint;
+		return localize('dshAccounts', "Accounts");
+	}
+
+	/** Whale-spout flourish on single click (contract §0.4). */
+	private playSpout(): void {
+		const label = this.avatarImg?.parentElement;
+		if (!label) {
+			return;
+		}
+		label.classList.remove('dsh-accounts-spout');
+		// Force a style flush so a repeated click restarts the animation.
+		void label.offsetWidth;
+		label.classList.add('dsh-accounts-spout');
+		const timer = setTimeout(() => label.classList.remove('dsh-accounts-spout'), 700);
+		this._register({ dispose: () => clearTimeout(timer) });
 	}
 
 	protected override async resolveMainMenuActions(_accountsMenu: IMenu, disposables: DisposableStore): Promise<IAction[]> {
-		return this.buildAccountActions(disposables);
-	}
-
-	private async buildAccountActions(disposables: DisposableStore): Promise<IAction[]> {
-		await this.dshAccountService.refresh();
-		const account = this.dshAccountService.account;
-		if (!account) {
-			return [disposables.add(new Action('dshAccountLoading', localize('dshAccountLoading', "Reading the DeepSeek account…"), undefined, false))];
-		}
-		if (account.unavailable) {
-			return [disposables.add(new Action('dshAccountUnavailable', localize('dshAccountUnavailable', "The DeepSeek account is unavailable"), undefined, false))];
-		}
-		if (!account.signedIn) {
-			const actions: IAction[] = [
-				disposables.add(new Action('dsh.signIn', localize('dshSignIn', "Sign in to DeepSeek"), undefined, true, () => { void this.dshAccountService.signIn(); })),
-			];
-			const attemptId = this.dshAccountService.pendingSignInAttemptId;
-			if (attemptId !== undefined) {
-				actions.push(disposables.add(new Action('dsh.cancelSignIn', localize('dsh.cancelSignIn', "Cancel sign-in"), undefined, true, () => {
-					void this.dshAccountService.cancelSignIn(attemptId);
-				})));
-			}
-			return actions;
-		}
-		const actions: IAction[] = [
-			disposables.add(new Action('dsh.accountName', account.name || 'DeepSeek', undefined, false)),
-		];
-		if (account.contact && account.contact !== account.name) {
-			actions.push(disposables.add(new Action('dsh.accountContact', account.contact, undefined, false)));
+		// The main menu is unused: single left-click opens the Desktop app directly
+		// (contract §0.4). Keeping this override means keyboard activation and the
+		// accessibility "Enter/Space" path still get a menu instead of nothing.
+		const vscodeAccountActions = await this.buildVscodeAccountMenuActions(disposables);
+		const actions: IAction[] = [this.dshSettingsAction()];
+		if (vscodeAccountActions.length) {
+			actions.push(new Separator(), ...vscodeAccountActions);
 		}
 		return actions;
 	}
 
 	/**
-	 * Right-click menu: **DSH Settings** (sole UI entry → editor tab), DSH account
-	 * actions, then original VS Code AccountsContext entries.
-	 * The DSH ViewContainer has no settings entry.
+	 * Right-click menu: **DSH Settings** (sole UI entry → editor tab) + original
+	 * VS Code AccountsContext entries. The DSH ViewContainer has no settings entry.
 	 */
 	protected override async resolveContextMenuActions(disposables: DisposableStore): Promise<IAction[]> {
-		const accountActions = await this.buildAccountActions(disposables);
+		// Product contract §0.4: right-click is DSH Settings + VS Code AccountsContext
+		// only. The DeepSeek account block (sign-in / cancel / name rows) is removed:
+		// account management lives in the Desktop app, not in this menu.
 		const vscodeAccountActions = await this.buildVscodeAccountMenuActions(disposables);
-		const actions: IAction[] = [
-			this.dshSettingsAction(),
-			new Separator(),
-			...accountActions,
-		];
+		const actions: IAction[] = [this.dshSettingsAction()];
 		if (vscodeAccountActions.length) {
 			actions.push(new Separator(), ...vscodeAccountActions);
 		}
