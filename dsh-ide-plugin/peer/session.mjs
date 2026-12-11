@@ -5,14 +5,13 @@
  * Data plane (api / assets / mux / plugin web) goes Origin → Host directly with
  * editor credential — no `/dsh-ide/web` dual-forward, no 11-route Door reverse proxy.
  */
-import {
-	MAX_FORWARDED_BODY_BYTES,
-	readBoundedBodyFromRequest,
-} from './body.mjs'
+import { MAX_CONTROL_JSON_BODY_BYTES } from './body.mjs'
 import { authorizationHeader, presentedCredential } from './credential.mjs'
 import { trace } from '../shared/trace.mjs'
 import { sendJson, writeFetchResponse } from './http.mjs'
+import { readJsonText } from './json-body.mjs'
 import { createOpenRouteHandlers } from './open-routes.mjs'
+import { createStartupRouteHandlers } from './startup-routes.mjs'
 import { SESSION_PATHS, isSessionPath } from './paths.mjs'
 import { unwrapWebServer } from './when-port.mjs'
 
@@ -28,22 +27,30 @@ function pickHeaders(req, names) {
 /**
  * @param {{
  *   appDir: string | null,
- *   autoLaunch: boolean,
  *   getState: () => object,
  *   start: (reason: string, options?: object) => Promise<object>,
+ *   getStartup: () => {
+ *     target: string,
+ *     launchIde: boolean,
+ *     source: string,
+ *     lastSurface?: string | null,
+ *     defaultTarget?: string,
+ *   },
+ *   setStartup: (value: unknown) => object,
  *   webServer: object,
  *   credentialMatches: (value: string | undefined) => boolean,
  *   getCredential: () => string | undefined,
  *   ensurePeer: () => object,
- *   inbox: { take: Function, complete: Function },
+ *   inbox: { take: Function, complete: Function, notify?: Function },
  * }} options
  */
 export function createSession(options) {
 	const {
 		appDir,
-		autoLaunch,
 		getState,
 		start,
+		getStartup,
+		setStartup,
 		webServer,
 		credentialMatches,
 		getCredential,
@@ -141,6 +148,19 @@ export function createSession(options) {
 		})
 	}
 
+	/**
+	 * Read-only control routes answer GET/HEAD only. Without this gate a POST
+	 * to `/hello` would succeed and a POST to `/render` would leak the Host
+	 * index writer's own 405 through the peer — two different statuses for the
+	 * same mistake.
+	 */
+	function requireReadMethod(req, res) {
+		const method = req.method ?? 'GET'
+		if (method === 'GET' || method === 'HEAD') return true
+		sendJson(res, 405, { ok: false, error: 'GET or HEAD only' })
+		return false
+	}
+
 	function register() {
 		const add = (route) => disposables.push(webServer.register(route))
 
@@ -149,16 +169,25 @@ export function createSession(options) {
 			path: SESSION_PATHS.hello,
 			auth: 'required',
 			handler: (req, res, peerScope) => {
+				if (!requireReadMethod(req, res)) return
 				if (!admitsLaunch(req, peerScope)) {
 					sendJson(res, 401, { ok: false, error: 'unauthorized' })
 					return
 				}
 				const launch = getState()
+				const startup = getStartup()
+				const launchIde = startup?.launchIde === true
 				sendJson(res, 200, {
 					ok: true,
 					version: 2,
 					appDir: launch.appDir ?? appDir ?? null,
-					autoLaunch,
+					// Wire alias of startup.launchIde — never a raw row config flag.
+					autoLaunch: launchIde,
+					startup: {
+						target: typeof startup?.target === 'string' ? startup.target : 'desktop',
+						launchIde,
+						source: typeof startup?.source === 'string' ? startup.source : 'default',
+					},
 					state: {
 						phase: launch.phase,
 						at: launch.at ?? null,
@@ -180,6 +209,7 @@ export function createSession(options) {
 			path: SESSION_PATHS.render,
 			auth: 'required',
 			handler: (req, res, peerScope) => {
+				if (!requireReadMethod(req, res)) return
 				if (!admitsLaunch(req, peerScope)) {
 					sendJson(res, 401, { ok: false, error: 'unauthorized' })
 					return
@@ -193,6 +223,7 @@ export function createSession(options) {
 			path: SESSION_PATHS.routes,
 			auth: 'required',
 			handler: (req, res, peerScope) => {
+				if (!requireReadMethod(req, res)) return
 				if (!admitsLaunch(req, peerScope)) {
 					sendJson(res, 401, { ok: false, error: 'unauthorized' })
 					return
@@ -213,6 +244,14 @@ export function createSession(options) {
 			path: SESSION_PATHS.launch,
 			auth: 'required',
 			handler: openRoutes.handleLaunch,
+		})
+
+		const startupRoutes = createStartupRouteHandlers({ admitsLaunch, getStartup, setStartup })
+		add({
+			kind: 'exact',
+			path: SESSION_PATHS.startup,
+			auth: 'required',
+			handler: startupRoutes.handleStartup,
 		})
 
 		add({
@@ -279,20 +318,49 @@ export function createSession(options) {
 					throw new Error('dsh-ide session: inbox required (agent/peer assembly bug)')
 				}
 				catchAsync('result', res, async () => {
-					const raw = await readBoundedBodyFromRequest(req, MAX_FORWARDED_BODY_BYTES)
-					if (raw === null) {
-						sendJson(res, 413, { ok: false, error: 'request body is too large' })
-						return
-					}
+					const text = await readJsonText(req, res, { maxBytes: MAX_CONTROL_JSON_BODY_BYTES })
+					if (text === undefined) return
 					let body
 					try {
-						body = JSON.parse(raw.toString('utf8') || '{}')
+						body = JSON.parse(text || '{}')
 					} catch {
 						sendJson(res, 400, { ok: false, error: 'invalid JSON' })
 						return
 					}
 					const outcome = inbox.complete(body)
 					sendJson(res, outcome.ok ? 200 : 404, outcome)
+				})
+			},
+		})
+
+		add({
+			kind: 'exact',
+			path: SESSION_PATHS.notify,
+			auth: 'required',
+			handler: (req, res, peerScope) => {
+				if (!admitsLaunch(req, peerScope)) {
+					sendJson(res, 401, { ok: false, error: 'unauthorized' })
+					return
+				}
+				if ((req.method ?? 'GET') !== 'POST') {
+					sendJson(res, 405, { ok: false, error: 'method not allowed' })
+					return
+				}
+				if (!inbox || typeof inbox.notify !== 'function') {
+					throw new Error('dsh-ide session: inbox.notify required (agent/peer assembly bug)')
+				}
+				catchAsync('notify', res, async () => {
+					const text = await readJsonText(req, res, { maxBytes: MAX_CONTROL_JSON_BODY_BYTES })
+					if (text === undefined) return
+					let body
+					try {
+						body = JSON.parse(text || '{}')
+					} catch {
+						sendJson(res, 400, { ok: false, error: 'invalid JSON' })
+						return
+					}
+					const outcome = inbox.notify(body)
+					sendJson(res, outcome.ok ? 200 : 400, outcome)
 				})
 			},
 		})

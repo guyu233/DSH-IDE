@@ -22,8 +22,9 @@ import { trace } from '../shared/trace.mjs'
  * @param {import('@deepseek-ai/cordis').Context} ctx
  * @param {{
  *   appDir: string | null,
- *   autoLaunch: boolean,
  *   getState: () => object,
+ *   getStartup: () => object,
+ *   setStartup: (value: unknown) => object,
  *   start: (reason: string, options?: object) => Promise<object>,
  *   teardown: (reason: string) => void,
  *   getIdePid: () => number | null,
@@ -106,6 +107,11 @@ export function attachPeer(ctx, launch, inbox) {
 	}
 
 	ctx.effect(() => launch.installHostExitHooks(() => shutdown('host-exit')), 'dsh-ide: peer host exit')
+	// The Launch controller belongs to the plugin lifetime, not to one
+	// webServer/connection generation. It is torn down here, on the outer scope,
+	// so an inject-scope flap can re-register the session without killing the
+	// IDE or marking the controller permanently disposed.
+	ctx.effect(() => () => shutdown('plugin-unload'), 'dsh-ide: peer teardown')
 
 	ctx.inject(['webServer', 'connection', 'connection.authentication'], (inner) => {
 		trace('webServer + connection injected')
@@ -129,8 +135,9 @@ export function attachPeer(ctx, launch, inbox) {
 
 		const session = createSession({
 			appDir: launch.appDir,
-			autoLaunch: launch.autoLaunch,
 			getState: launch.getState,
+			getStartup: launch.getStartup,
+			setStartup: launch.setStartup,
 			start: async (reason, options) => {
 				const outcome = await launch.start(reason, {
 					...options,
@@ -148,7 +155,10 @@ export function attachPeer(ctx, launch, inbox) {
 			inbox,
 		})
 
-		ctx.effect(() => {
+		// Scoped to the inject context: a webServer/connection flap re-runs this
+		// callback, and only an inject-scoped effect is disposed before the next
+		// session registration.
+		inner.effect(() => {
 			session.register()
 
 			let published = false
@@ -176,7 +186,12 @@ export function attachPeer(ctx, launch, inbox) {
 				} catch (error) {
 					reportPluginFault('L3/session-dispose', error)
 				}
-				shutdown(published ? 'plugin-unload' : 'plugin-unload-unpublished')
+				// Service flap: withdraw this generation's discovery and EditorPeer so
+				// the re-run mounts a fresh peer, but keep the Launch controller alive.
+				clearDiscovery()
+				void Promise.resolve(bridge.dispose()).catch((error) => {
+					reportPluginFault('L3/bridge-dispose', error, { detail: published ? 'flap' : 'flap-unpublished' })
+				})
 			}
 		})
 

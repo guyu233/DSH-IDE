@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { ELECTRON_RESOURCE_FILES, ELECTRON_RUNTIME_FILES, EXE_NAME, runtimeDir } from './paths.mjs'
-import { hardlinkOnly, makeJunction, sameSize } from './fs.mjs'
+import { linkOrCopy, makeJunction, sameFile } from './fs.mjs'
 
 function isComplete(dir, root) {
 	if (!existsSync(join(dir, EXE_NAME))) return false
@@ -12,7 +12,7 @@ function isComplete(dir, root) {
 		const src = join(root, name)
 		if (!existsSync(src)) continue
 		const dst = join(dir, name)
-		if (!sameSize(src, dst)) return false
+		if (!sameFile(src, dst)) return false
 	}
 	return existsSync(join(dir, 'locales'))
 }
@@ -20,8 +20,8 @@ function isComplete(dir, root) {
 /**
  * Hardlink Electron files from the Desktop install. Reuses a complete tree.
  */
-export function ensureElectronRuntime({ root, version }) {
-	const dir = runtimeDir(version)
+export function ensureElectronRuntime({ root, version, env = process.env }) {
+	const dir = runtimeDir(version, env)
 	if (isComplete(dir, root)) {
 		const branding = ensureRuntimeBranding(dir, root)
 		return { id: 'electron', dir, action: 'reuse', branding }
@@ -33,9 +33,9 @@ export function ensureElectronRuntime({ root, version }) {
 		const src = join(root, name)
 		if (!existsSync(src)) continue
 		const dst = join(dir, name)
-		if (sameSize(src, dst)) continue
+		if (sameFile(src, dst)) continue
 		if (existsSync(dst)) rmSync(dst, { force: true })
-		linked.push({ name, action: hardlinkOnly(src, dst) })
+		linked.push({ name, action: linkOrCopy(src, dst) })
 	}
 
 	let locales = 'existing'
@@ -78,12 +78,12 @@ function ensureRuntimeBranding(runtimeDirectory, installRoot) {
 			continue
 		}
 		const dst = join(resources, name)
-		if (sameSize(src, dst)) {
+		if (sameFile(src, dst)) {
 			linked.push({ name, action: 'present' })
 			continue
 		}
 		if (existsSync(dst)) rmSync(dst, { force: true })
-		linked.push({ name, action: hardlinkOnly(src, dst) })
+		linked.push({ name, action: linkOrCopy(src, dst) })
 	}
 	return linked
 }

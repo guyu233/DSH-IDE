@@ -10,18 +10,27 @@
 import { hostSafePromise, reportPluginFault } from '../shared/host-safe.mjs'
 
 const MUTATING_TOOLS = new Set(['write', 'edit', 'apply_patch'])
-/** Slow heartbeat; dirty flag (post-edit) triggers an early refresh. */
-const CONTEXT_REFRESH_MS = 15_000
-const CONTEXT_DIRTY_MIN_MS = 1_200
+/**
+ * Minimum spacing for a dirty-triggered refresh. There is no heartbeat: the IDE
+ * pushes `ide.context.dirty` on editor/cursor/selection changes (coalesced at
+ * 400 ms) and every tool pre-execute refreshes a stale snapshot, so a timer
+ * would only burn idle CPU.
+ */
+const CONTEXT_DIRTY_MIN_MS = 400
+/** A tool run is the last resort for staleness when no dirty notify arrived. */
+const CONTEXT_STALE_BEFORE_TOOL_MS = 1_500
 /** Failed asks back off so a closed IDE does not cost a request every heartbeat. */
 const CONTEXT_RETRY_MAX_MS = 5 * 60_000
-const DIAG_SETTLE_MS = 900
 /** Spill diagnostics text into Host spillStore when longer than this. */
 const DIAG_SPILL_CHARS = 6_000
 
 /**
  * @param {import('@deepseek-ai/cordis').Context} ctx
- * @param {{ ask: (capability: string, args?: unknown, exec?: object) => Promise<unknown> }} inbox
+ * @param {{
+ *   ask: (capability: string, args?: unknown, exec?: object) => Promise<unknown>,
+ *   subscribePresence?: (listener: (live: boolean) => void) => () => void,
+ *   subscribeNotify?: (listener: (event: { kind: string }) => void) => () => void,
+ * }} inbox
  * @param {(line: string) => void} trace
  * @returns {() => void}
  */
@@ -35,19 +44,22 @@ export function installIdeAutoContext(ctx, inbox, trace) {
 	let failureCount = 0
 	/** Mirror inbox IDE long-poll presence; never force-ask before a poller exists. */
 	let ideLive = false
+	/** Last path mutated by a write/edit tool — echoed into systemPrompt.context. */
+	let lastEditedPath = ''
 	const disposers = []
 
 	async function refresh({ force = false } = {}) {
 		if (disposed || inFlight || !ideLive) return
 		const now = Date.now()
 		if (!force && now < nextAttemptAt) return
-		if (!force && !dirty && now - lastRefreshAt < CONTEXT_REFRESH_MS) return
+		if (!force && !dirty) return
 		if (!force && dirty && now - lastRefreshAt < CONTEXT_DIRTY_MIN_MS) return
 		inFlight = true
 		dirty = false
 		try {
-			const snap = await inbox.ask('ide.context', {}, { timeoutMs: 20_000 })
-			cached = formatContextSnapshot(snap)
+			const args = lastEditedPath.length > 0 ? { lastEditedPath } : {}
+			const snap = await inbox.ask('ide.context', args, { timeoutMs: 20_000 })
+			cached = formatContextSnapshot(snap, lastEditedPath)
 			lastRefreshAt = Date.now()
 			nextAttemptAt = 0
 			failureCount = 0
@@ -56,7 +68,7 @@ export function installIdeAutoContext(ctx, inbox, trace) {
 			cached = ''
 			dirty = true
 			failureCount += 1
-			const backoff = Math.min(CONTEXT_RETRY_MAX_MS, CONTEXT_REFRESH_MS * 2 ** Math.min(failureCount - 1, 5))
+			const backoff = Math.min(CONTEXT_RETRY_MAX_MS, CONTEXT_DIRTY_MIN_MS * 2 ** Math.min(failureCount + 2, 8))
 			nextAttemptAt = Date.now() + backoff
 			// Keep the first failure and occasional reminders; the IDE being
 			// closed is normal and must not fill the trace log.
@@ -73,12 +85,6 @@ export function installIdeAutoContext(ctx, inbox, trace) {
 		if (!ideLive) return
 		void hostSafePromise('L4/auto-context-refresh', refresh({ force: false }))
 	}
-
-	const timer = setInterval(() => {
-		if (!ideLive) return
-		void hostSafePromise('L4/auto-context-heartbeat', refresh())
-	}, CONTEXT_REFRESH_MS)
-	disposers.push(() => clearInterval(timer))
 
 	// ide.* tools already wait on subscribePresence; auto-context must too —
 	// a force boot ask before AfterRestored starts the inbox poller fails the
@@ -98,24 +104,51 @@ export function installIdeAutoContext(ctx, inbox, trace) {
 		void hostSafePromise('L4/auto-context-boot', refresh({ force: true }))
 	}
 
+	// IDE editor-context push → dirty refresh (4s heartbeat remains idle fallback).
+	if (typeof inbox.subscribeNotify === 'function') {
+		disposers.push(inbox.subscribeNotify((event) => {
+			if (event?.kind !== 'ide.context.dirty') return
+			markDirty()
+		}))
+	}
+
 	ctx.inject(['systemPrompt'], (injected) => {
 		const systemPrompt = injected.systemPrompt
 		if (!systemPrompt || typeof systemPrompt.context !== 'function') {
 			reportPluginFault('L4/systemPrompt-inject', new Error('systemPrompt.context missing after inject'))
 			return
 		}
-		disposers.push(systemPrompt.context({
+		// Owned by the inject scope: a systemPrompt re-injection re-runs this
+		// callback, and an outer-ctx disposer would stack a second context.
+		injected.effect(() => systemPrompt.context({
 			name: 'dsh-ide:editor',
 			order: 450,
 			required: false,
 			interpolate: false,
 			text: () => cached,
-		}))
+		}), 'dsh-ide: auto context prompt')
 		trace('ide auto-context registered on systemPrompt')
 	})
 
 	ctx.inject(['tools'], (injected) => {
-		disposers.push(injected.on('tools/post-execute', async (exec, result, next) => {
+		/** Each hook is owned by the inject scope so a tools re-injection replaces it. */
+		const ownHook = (event, listener) => injected.effect(
+			() => injected.on(event, listener),
+			`dsh-ide: auto context ${event}`,
+		)
+		// Refresh editor facts before the first tool in a turn so systemPrompt
+		// is not stale relative to the file the model is about to touch.
+		ownHook('tools/pre-execute', async (_exec, next) => {
+			try {
+				if (!disposed && ideLive && (dirty || Date.now() - lastRefreshAt > CONTEXT_STALE_BEFORE_TOOL_MS)) {
+					await refresh({ force: true })
+				}
+			} catch (error) {
+				reportPluginFault('L4/pre-execute-context', error)
+			}
+			return next()
+		})
+		ownHook('tools/post-execute', async (exec, result, next) => {
 			try {
 				const decision = await next()
 				if (disposed) return decision
@@ -127,37 +160,51 @@ export function installIdeAutoContext(ctx, inbox, trace) {
 				if (path === undefined) return decision
 
 				try {
+					lastEditedPath = path
+					// No IDE long-poller: format/diagnostics cannot be served, and
+					// asking would pay the inbox no-taker grace on every write.
+					// Remember the path for the next live snapshot, skip silently.
+					if (!ideLive) return decision
+					/** @type {string[]} */
+					const notices = []
 					// Contract: write-after format is a hook, not an ide.* model tool.
 					try {
 						await inbox.ask('ide.format', { path }, { timeoutMs: 20_000, signal: exec.signal })
 					} catch (error) {
-						trace(`post-edit format skipped: ${error?.message ?? error}`)
+						const detail = String(error?.message ?? error).slice(0, 160)
+						trace(`post-edit format skipped: ${detail}`)
+						notices.push(`[IDE] post-edit format skipped for ${path}: ${detail}`)
 					}
 
-					await sleep(DIAG_SETTLE_MS)
+					// ROOT: IDE settles markers on IMarkerService events (waitStable).
+					const report = await inbox.ask(
+						'ide.diagnostics',
+						{ path, waitStable: true },
+						{ timeoutMs: 15_000, signal: exec.signal },
+					)
 					if (disposed) return decision
-					markDirty()
-					const report = await inbox.ask('ide.diagnostics', { path }, { timeoutMs: 12_000, signal: exec.signal })
+					await refresh({ force: true })
 					const formatted = formatDiagnosticsBlock(path, report)
-					if (formatted === undefined) return decision
-					const block = await maybeSpillDiagnostics(injected, exec, path, formatted, trace)
-
-					const base = Array.isArray(decision.content)
-						? decision.content
-						: (Array.isArray(result?.content) ? result.content : [])
-					return {
-						kind: 'accept',
-						content: [...base, { type: 'text', text: block }],
+					const parts = [...notices]
+					if (formatted !== undefined) {
+						parts.push(await maybeSpillDiagnostics(injected, exec, path, formatted, trace))
 					}
+					if (parts.length === 0) return decision
+					return appendToolNotice(decision, result, parts.join('\n'))
 				} catch (error) {
-					trace(`post-edit diagnostics skipped: ${error?.message ?? error}`)
-					return decision
+					const detail = String(error?.message ?? error).slice(0, 160)
+					trace(`post-edit diagnostics skipped: ${detail}`)
+					return appendToolNotice(
+						decision,
+						result,
+						`[IDE] post-edit diagnostics skipped for ${path}: ${detail}`,
+					)
 				}
 			} catch (error) {
 				reportPluginFault('L4/post-execute', error)
 				return result
 			}
-		}))
+		})
 		trace('ide post-edit format+diagnostics hook registered')
 	})
 
@@ -170,6 +217,22 @@ export function installIdeAutoContext(ctx, inbox, trace) {
 				reportPluginFault('L4/auto-context-dispose', error)
 			}
 		}
+	}
+}
+
+/**
+ * Append a short visible notice onto an accepted tool decision (G7).
+ * @param {{ kind?: string, content?: unknown }} decision
+ * @param {{ content?: unknown } | undefined} result
+ * @param {string} notice
+ */
+function appendToolNotice(decision, result, notice) {
+	const base = Array.isArray(decision?.content)
+		? decision.content
+		: (Array.isArray(result?.content) ? result.content : [])
+	return {
+		kind: 'accept',
+		content: [...base, { type: 'text', text: notice }],
 	}
 }
 
@@ -190,7 +253,7 @@ function pathFromToolArgs(exec) {
 	return undefined
 }
 
-function formatContextSnapshot(snap) {
+function formatContextSnapshot(snap, editedPath = '') {
 	if (snap === null || typeof snap !== 'object') return ''
 	const lines = ['[DSH-IDE editor]']
 	if (typeof snap.activeFile === 'string' && snap.activeFile.length > 0) {
@@ -198,6 +261,21 @@ function formatContextSnapshot(snap) {
 			? `:${snap.cursor.line}:${snap.cursor.column}`
 			: ''
 		lines.push(`Active file: ${snap.activeFile}${cursor}`)
+	}
+	const lastEdited = typeof snap.lastEditedPath === 'string' && snap.lastEditedPath.length > 0
+		? snap.lastEditedPath
+		: editedPath
+	if (typeof lastEdited === 'string' && lastEdited.length > 0) {
+		lines.push(`Last edited: ${lastEdited}`)
+	}
+	const sel = snap.selection
+	if (sel && typeof sel === 'object'
+		&& Number.isFinite(sel.startLine) && Number.isFinite(sel.endLine)
+		&& !(sel.startLine === sel.endLine && sel.startColumn === sel.endColumn)) {
+		const same = sel.startLine === sel.endLine
+		lines.push(same
+			? `Selection: L${sel.startLine}:${sel.startColumn}-${sel.endColumn}`
+			: `Selection: L${sel.startLine}:${sel.startColumn}-L${sel.endLine}:${sel.endColumn}`)
 	}
 	if (Array.isArray(snap.openEditors) && snap.openEditors.length > 0) {
 		lines.push(`Open editors: ${snap.openEditors.slice(0, 12).join(', ')}`)
@@ -254,8 +332,4 @@ async function maybeSpillDiagnostics(ctx, exec, path, block, trace) {
 
 function safeFilePart(path) {
 	return String(path).replace(/[^\w.-]+/g, '_').slice(0, 80) || 'file'
-}
-
-function sleep(ms) {
-	return new Promise(resolve => setTimeout(resolve, ms))
 }

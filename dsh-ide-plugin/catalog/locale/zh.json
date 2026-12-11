@@ -1,10 +1,23 @@
 {
   "meta": {
     "title": "DSH IDE",
-    "description": "在会话、会话标题和 Workspace 菜单中加入「编辑器」，按所选目录打开 DSH-IDE，并挂载 EditorPeer 会话，使 ide.* 工具可读取诊断、打开文件、显示 Diff 和未保存缓冲区。需要已编译的 DSH-IDE；仅当产物不在默认 checkout 时才配置 appDir。",
+    "description": "在会话、会话标题和 Workspace 菜单中加入「编辑器」，按所选目录打开 DSH-IDE，并挂载 EditorPeer 会话，使 ide.* 工具可读取诊断、打开文件、显示 Diff 和未保存缓冲区。EditorPeer 的凭据只保存在 IDE 主进程。人机打开经 __DSH_IDE__.runCommand 调用 dsh.ide.openFile、showDiff、newTerminal。插件分 catalog、launch、peer、agent 四层。需要已编译的 DSH-IDE；仅当产物不在默认 checkout 时才配置 appDir。",
     "detail": "docs/DETAIL.zh.md"
   },
   "menu": "编辑器",
+  "settingsNav": "DSH-IDE",
+  "settingsOpenIde": "打开 IDE 设置",
+  "settingsOpenIdeHint": "打开上一次的 DSH-IDE 窗口并显示设置标签页。",
+  "startupTitle": "启动时打开",
+  "startupHint": "决定 DeepSeek Harness 启动时默认打开哪个窗口。",
+  "startupIde": "DSH-IDE",
+  "startupIdeHint": "总是打开编辑器窗口。",
+  "startupDesktop": "DeepSeek Harness 桌面端",
+  "startupDesktopHint": "只打开桌面端，不自动打开编辑器。",
+  "startupLast": "上次最后关闭的窗口",
+  "startupLastHint": "接着上次用的界面：上次停在编辑器就重开编辑器（恢复上次那个窗口），否则只开桌面端。",
+  "startupSaveFailed": "无法保存启动设置",
+  "startupLoadFailed": "无法读取启动设置",
   "opening": "正在打开编辑器…",
   "failure": "无法打开编辑器",
   "failureTransport": "无法打开编辑器，请检查连接后重试。",
@@ -14,5 +27,8 @@
   "failureForbidden": "访问被拒绝，请重新连接 DeepSeek Harness 后重试。",
   "failureInvalidRequest": "编辑器无法打开该目录。",
   "failureLaunch": "编辑器窗口启动失败。",
-  "retry": "重试"
+  "retry": "重试",
+  "errorNoModel": "没有可用的 DSH 模型：请先打开会话并选择模型。",
+  "errorLlmUnavailable": "DSH 模型服务不可用。",
+  "errorEmptyPrompt": "complete 请求缺少 user 文本。"
 }

@@ -1,4 +1,4 @@
-﻿# Provenance
+# Provenance
 
 - Upstream: https://github.com/deepseek-ai/deepseek-harness
 - Path: packages/client/<name>
@@ -8,6 +8,8 @@
 - Method: scripts/sync-dsh-client.ps1 -LocalRoot D:\deepseek-harness
 
 Do not invent packages from the IDE tree. Re-sync from GitHub when upgrading.
+
+**Local divergence (registered):** `connection/src/client/index.ts` keeps only `DSH_IDE_CONNECTION_PUBLISH` (`__DSH_CONNECTION__` publish) from `e8fab210`; see README §已登记分叉. The former in-tree connection EditorPeer fork was removed in Wave-3 FIX-8.
 
 Built `lib/`: `node scripts/build-dsh-client.mjs`. See `LIB_SOURCE.md`.
 

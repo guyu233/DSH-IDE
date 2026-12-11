@@ -1,91 +1,34 @@
 /**
  * γ install-time prepare: full borrow + ready stamp.
  *
- * Hot-path start must never materialize — only installPrepare / repairPrepare.
+ * Hot-path start must never materialize — only apply-time installPrepare.
+ *
+ * This module is install-only: the controller imports it dynamically so the
+ * apply-time module closure stays free of the borrow materialize machinery.
+ * Stamp validation lives in ./ready-stamp.mjs.
  */
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { isAppDir, resolveAppDir } from './app-dir.mjs'
-import {
-	EXE_NAME,
-	discoverDsh,
-	materializeBorrow,
-	readyStampPath,
-	shimBinDir,
-	stateRoot,
-} from './borrow/index.mjs'
+import { resolveAppDir } from './app-dir.mjs'
+import { discoverDsh } from './borrow/discover.mjs'
+import { EXE_NAME, readyStampPath, shimBinDir, stateRoot } from './borrow/paths.mjs'
 import { ensureHostPeers } from './host-peers.mjs'
-
-export const READY_STAMP_VERSION = 1
-export const INSTALL_INCOMPLETE =
-	'dsh-ide install incomplete; reload plugin to repair (or compile out/ + ensure Desktop)'
-
-/**
- * @param {NodeJS.ProcessEnv} [env]
- */
-export function readReadyStamp(env = process.env) {
-	try {
-		const raw = JSON.parse(readFileSync(readyStampPath(env), 'utf8'))
-		if (!raw || typeof raw !== 'object') return null
-		return raw
-	} catch {
-		return null
-	}
-}
-
-/**
- * @param {NodeJS.ProcessEnv} [env]
- */
-export function clearReadyStamp(env = process.env) {
-	try {
-		rmSync(readyStampPath(env), { force: true })
-	} catch {
-		// ignore
-	}
-}
-
-/**
- * Validate stamp against live Desktop + disk. Does not materialize.
- * @param {{ stamp?: object | null, env?: NodeJS.ProcessEnv }} [options]
- * @returns {{ ok: true, stamp: object } | { ok: false, error: string }}
- */
-export function assertReadyStamp(options = {}) {
-	const env = options.env ?? process.env
-	const stamp = options.stamp !== undefined ? options.stamp : readReadyStamp(env)
-	if (!stamp || stamp.version !== READY_STAMP_VERSION) {
-		return { ok: false, error: INSTALL_INCOMPLETE }
-	}
-	if (typeof stamp.appDir !== 'string' || !isAppDir(stamp.appDir)) {
-		return { ok: false, error: `${INSTALL_INCOMPLETE}: appDir invalid` }
-	}
-	if (typeof stamp.cliJs !== 'string' || !existsSync(stamp.cliJs)) {
-		return { ok: false, error: `${INSTALL_INCOMPLETE}: out/cli.js missing` }
-	}
-	if (typeof stamp.runtimeDir !== 'string' || !existsSync(join(stamp.runtimeDir, EXE_NAME))) {
-		return { ok: false, error: `${INSTALL_INCOMPLETE}: borrowed Electron missing` }
-	}
-	if (typeof stamp.shimIdeCmd !== 'string' || !existsSync(stamp.shimIdeCmd)) {
-		return { ok: false, error: `${INSTALL_INCOMPLETE}: dsh-ide.cmd shim missing` }
-	}
-
-	const found = discoverDsh()
-	if (!found.root) {
-		return { ok: false, error: `${INSTALL_INCOMPLETE}: DSH Desktop not found` }
-	}
-	if (resolve(found.root) !== resolve(stamp.dshRoot) || found.version !== stamp.electronVersion) {
-		return { ok: false, error: `${INSTALL_INCOMPLETE}: Desktop version/root changed — repair required` }
-	}
-
-	return { ok: true, stamp }
-}
+import { READY_STAMP_VERSION } from './ready-stamp.mjs'
 
 /**
  * Full install-time materialize + write ready-stamp.
- * @param {{ pluginRoot: string, appDir?: string, env?: NodeJS.ProcessEnv }} options
- * @returns {{ ok: true, stamp: object, borrow: object } | { ok: false, error: string }}
+ * @param {{ pluginRoot: string, appDir?: string, env?: NodeJS.ProcessEnv, signal?: AbortSignal }} options
+ * @returns {Promise<{ ok: true, stamp: object, borrow: object } | { ok: false, error: string }>}
  */
-export function installPrepare(options) {
+export async function installPrepare(options) {
 	const env = options.env ?? process.env
+	// Cancellation boundary: plugin unload aborts the in-flight install. Checked
+	// before any durable write and again after the async import, so a disposed
+	// plugin can never leave a ready stamp pointing at a half-prepared borrow.
+	const aborted = () => options.signal?.aborted === true
+	if (aborted()) {
+		return { ok: false, error: 'install aborted: plugin is unloading' }
+	}
 	const appDir = resolveAppDir({
 		configured: options.appDir,
 		pluginRoot: options.pluginRoot,
@@ -121,12 +64,21 @@ export function installPrepare(options) {
 
 	let borrow
 	try {
+		// Install-only: keeps materialize (+ catalog/electron/shims) out of the
+		// plugin's apply-time module closure.
+		const { materializeBorrow } = await import('./borrow/materialize.mjs')
+		if (aborted()) {
+			return { ok: false, error: 'install aborted: plugin is unloading' }
+		}
 		borrow = materializeBorrow({
 			root: found.root,
 			version: found.version,
 			appDir,
 			env,
 		})
+		if (aborted()) {
+			return { ok: false, error: 'install aborted: plugin is unloading' }
+		}
 	} catch (error) {
 		return { ok: false, error: `borrow materialize failed: ${error?.message ?? error}` }
 	}
@@ -153,17 +105,11 @@ export function installPrepare(options) {
 	}
 
 	const stampFile = readyStampPath(env)
+	if (options.signal?.aborted === true) {
+		return { ok: false, error: 'install aborted before ready stamp' }
+	}
 	mkdirSync(dirname(stampFile), { recursive: true })
 	writeFileSync(stampFile, `${JSON.stringify(stamp, null, 2)}\n`, 'utf8')
 
 	return { ok: true, stamp, borrow }
-}
-
-/**
- * Explicit repair: clear stamp then full prepare. Not for hot-path start.
- * @param {{ pluginRoot: string, appDir?: string, env?: NodeJS.ProcessEnv }} options
- */
-export function repairPrepare(options) {
-	clearReadyStamp(options.env)
-	return installPrepare(options)
 }

@@ -235,12 +235,7 @@ export interface HostConnectionHandle {
    */
   createPeer(options: { readonly principal: Principal; readonly interactions?: 'answer' | 'none' }): PeerScope
 
-  /**
-   * Mount a first-class EditorPeer session for DSH-IDE (Scheme D).
-   * Creates `principal.kind: 'editor'`, registers admit for `DshEditor` credentials,
-   * and returns a main-process-only credential. Peer.abort / dispose withdraws admit.
-   */
-  createEditorPeer(options?: import('./editor-peer.ts').CreateEditorPeerOptions): import('./editor-peer.ts').EditorPeerHandle
+
 }
 
 /** Transport-independent Fetch handler used by HTTP and worker carriers. */
@@ -256,7 +251,7 @@ export interface ConnectionFetchHandler {
    * Dispatch one already-authenticated request.
    * @param request - Fetch request below the shared channel.
    * @param peer - Peer to dispatch as; required, never defaulted.
-   * @returns the registered response, a 403 when the Peer is neither owner nor editor on an exact route, or a 404.
+   * @returns the registered response, a 403 response for an exact route and a non-owner Peer, or a 404 response.
    */
   fetch(request: Request, peer: PeerScope): Promise<Response>
 }

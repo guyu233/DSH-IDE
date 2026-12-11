@@ -1,29 +1,38 @@
 /**
  * L2 Launch controller (γ): install-time borrow + runtime CLI-only start.
  *
- * install/repair own materialize. start refuses without a valid ready stamp
+ * apply-time install owns materialize. start refuses without a valid ready stamp
  * and never hardlinks on the hot path. Concurrent start waits for installInFlight.
  */
 import { resolveAppDir } from './app-dir.mjs'
-import { borrowManifestPath, userDataDir } from './borrow/index.mjs'
-import {
-	INSTALL_INCOMPLETE,
-	assertReadyStamp,
-	installPrepare,
-	repairPrepare,
-} from './install-prepare.mjs'
+import { borrowManifestPath, userDataDir } from './borrow/paths.mjs'
 import { launch, resolveLiveIdePid } from './launch.mjs'
-import { getIdePid, installHostExitHooks, killIdeTree, trackIde } from './lifecycle.mjs'
+import { createLifecycle } from './lifecycle.mjs'
 import { decideOpenIde, isEnsureOnlyFocus } from './open-ide.mjs'
+import { INSTALL_INCOMPLETE, assertReadyStamp } from './ready-stamp.mjs'
+import {
+	DEFAULT_STARTUP_TARGET,
+	SURFACE_DESKTOP,
+	SURFACE_IDE,
+	normalizeStartupTarget,
+	readStartupState,
+	recordLastSurface,
+	resolveStartupLaunch,
+	restoreModeForStartupTarget,
+	setStartupTarget,
+} from './startup-window.mjs'
 import { trace } from '../shared/trace.mjs'
 
+/** IDE liveness poll: an editor closing mid-session feeds the `last` startup policy. */
+const IDE_EXIT_POLL_MS = 2_000
+
 /**
- * @param {{ pluginRoot: string, appDir?: string, autoLaunch?: boolean }} options
+ * @param {{ pluginRoot: string, appDir?: string }} options
  */
 export function createLaunchController(options) {
 	const pluginRoot = options.pluginRoot
 	const configuredAppDir = options.appDir
-	const autoLaunch = options.autoLaunch === true
+	const lifecycle = createLifecycle()
 
 	let state = {
 		phase: 'idle',
@@ -36,6 +45,47 @@ export function createLaunchController(options) {
 
 	let disposed = false
 	let installInFlight = null
+	/** Aborted by teardown so an in-flight install cannot write a ready stamp. */
+	const installAbort = new AbortController()
+	/** True once the editor surface closed, so teardown cannot overwrite the fact. */
+	let ideSurfaceClosed = false
+	/** @type {NodeJS.Timeout | null} */
+	let ideExitWatch = null
+
+	/**
+	 * The editor closing mid-session leaves the Harness window as the surface in
+	 * use, so `startupWindow: last` resumes from the app next time (Cursor's
+	 * "Last Used Windows"). Teardown records the surface again from live state;
+	 * this watcher is what survives a Host crash.
+	 */
+	function watchIdeExit() {
+		if (ideExitWatch !== null) return
+		const timer = setInterval(() => {
+			if (disposed) return
+			const pid = lifecycle.getIdePid()
+			if (typeof pid !== 'number' || pid <= 0) return
+			let alive = true
+			try {
+				process.kill(pid, 0)
+			} catch (error) {
+				alive = error?.code !== 'ESRCH'
+			}
+			if (alive) return
+			stopIdeExitWatch()
+			lifecycle.trackIde(null)
+			ideSurfaceClosed = true
+			const outcome = recordLastSurface(SURFACE_DESKTOP)
+			trace(`ide window closed (pid=${pid}); lastSurface=${outcome.lastSurface} ok=${outcome.ok}`)
+		}, IDE_EXIT_POLL_MS)
+		timer.unref?.()
+		ideExitWatch = timer
+	}
+
+	function stopIdeExitWatch() {
+		if (ideExitWatch === null) return
+		clearInterval(ideExitWatch)
+		ideExitWatch = null
+	}
 
 	function mark(phase, reason, extra = {}) {
 		state = {
@@ -55,9 +105,19 @@ export function createLaunchController(options) {
 	function teardown(reason) {
 		if (disposed) return
 		disposed = true
+		installAbort.abort()
 		trace(`teardown reason=${reason}`)
-		killIdeTree(getIdePid(), reason)
-		trackIde(null)
+		// Cursor's "Last Used Windows": resume from the surface the user was in
+		// when Harness exited. An editor still open at quit comes back; an editor
+		// closed earlier in the session leaves the Harness window.
+		const liveIde = lifecycle.getIdePid()
+		const ideOpenAtExit = typeof liveIde === 'number' && liveIde > 0 && !ideSurfaceClosed
+		const surface = ideOpenAtExit ? SURFACE_IDE : SURFACE_DESKTOP
+		const recorded = recordLastSurface(surface)
+		trace(`teardown lastSurface=${surface} ideOpenAtExit=${ideOpenAtExit} ok=${recorded.ok}`)
+		stopIdeExitWatch()
+		lifecycle.killIdeTree(lifecycle.getIdePid(), reason)
+		lifecycle.trackIde(null)
 		// Keep borrow + ready-stamp for fast re-enable; Desktop drift invalidates stamp.
 		state = { ...state, phase: state.phase === 'launched' || state.phase === 'ready' || state.phase === 'running' ? 'stopped' : state.phase }
 	}
@@ -74,41 +134,19 @@ export function createLaunchController(options) {
 	async function runInstall(reason) {
 		mark('installing', reason, { error: null })
 		trace(`installPrepare start reason=${reason}`)
-		const outcome = installPrepare({ pluginRoot, appDir: configuredAppDir })
+		// Install-only module: loaded on demand so plugin apply does not parse
+		// the borrow materialize machinery.
+		const { installPrepare } = await import('./install-prepare.mjs')
+		const outcome = await installPrepare({
+			pluginRoot,
+			appDir: configuredAppDir,
+			signal: installAbort.signal,
+		})
 		if (!outcome.ok) {
 			trace(`installPrepare failed: ${outcome.error}`)
 			return { ok: false, ...mark('install-failed', reason, { error: outcome.error }) }
 		}
 		trace(`installPrepare ok appDir=${outcome.stamp.appDir} electron=${outcome.stamp.electronVersion}`)
-		return {
-			ok: true,
-			stamp: outcome.stamp,
-			...mark('ready', reason, {
-				error: null,
-				runtime: outcome.stamp.runtimeDir,
-				userDataDir: userDataDir(),
-			}),
-		}
-	}
-
-	async function repair(reason = 'repair') {
-		if (disposed) return { ok: false, ...mark('install-failed', reason, { error: 'plugin is unloading' }) }
-		if (installInFlight) return installInFlight
-		installInFlight = runRepair(reason).finally(() => {
-			installInFlight = null
-		})
-		return installInFlight
-	}
-
-	async function runRepair(reason) {
-		mark('installing', reason, { error: null })
-		trace(`repairPrepare start reason=${reason}`)
-		const outcome = repairPrepare({ pluginRoot, appDir: configuredAppDir })
-		if (!outcome.ok) {
-			trace(`repairPrepare failed: ${outcome.error}`)
-			return { ok: false, ...mark('install-failed', reason, { error: outcome.error }) }
-		}
-		trace(`repairPrepare ok appDir=${outcome.stamp.appDir}`)
 		return {
 			ok: true,
 			stamp: outcome.stamp,
@@ -134,6 +172,12 @@ export function createLaunchController(options) {
 				}
 			}
 		}
+		// `installInFlight` can resolve after plugin unload began. Re-check before
+		// touching the stamp or spawning: an unloading plugin must never start an
+		// IDE that its already-run teardown will not reap.
+		if (disposed) {
+			return { ok: false, ...mark('failed', reason, { error: 'plugin is unloading' }), pid: null }
+		}
 
 		const ready = assertReadyStamp()
 		if (!ready.ok) {
@@ -149,17 +193,25 @@ export function createLaunchController(options) {
 			? startOptions.path.trim()
 			: undefined
 		const forceFocus = startOptions.forceFocus === true
+		const openSettings = startOptions.openSettings === true
+		// Launcher intent for the editor's restore policy. The editor's window layer
+		// decides (explicit user setting wins); this is not a window-launch switch.
+		const restoreWindows = typeof startOptions.restoreWindows === 'string' && startOptions.restoreWindows.trim().length > 0
+			? startOptions.restoreWindows.trim()
+			: undefined
 
 		try {
 			const existingIdePid = resolveLiveIdePid(
 				userDataDir(),
-				getIdePid(),
+				lifecycle.getIdePid(),
 			)
 			const decision = decideOpenIde({
 				live: !!existingIdePid,
 				path,
 			})
-			if (isEnsureOnlyFocus({ live: !!existingIdePid, kind: decision.kind, forceFocus })) {
+			// openSettings must reach the IDE even for an ensure-only focus, so it
+			// cannot take the no-spawn shortcut.
+			if (!openSettings && isEnsureOnlyFocus({ live: !!existingIdePid, kind: decision.kind, forceFocus })) {
 				trace(`start ensure-only reason=${reason} pid=${existingIdePid}`)
 				return {
 					ok: true,
@@ -173,17 +225,30 @@ export function createLaunchController(options) {
 			const extraArgs = decision.kind === 'open-folder' || decision.kind === 'cold'
 				? (decision.path ? [decision.path] : [])
 				: []
+			if (openSettings) {
+				extraArgs.push('--dsh-open-settings')
+			}
+			if (restoreWindows) {
+				extraArgs.push(`--dsh-restore-windows=${restoreWindows}`)
+			}
 			trace(`openIde decide reason=${reason} kind=${decision.kind} path=${decision.path ?? '(none)'} live=${!!existingIdePid} forceFocus=${forceFocus}`)
 			const result = await launch({
 				stamp: ready.stamp,
 				extraArgs,
 				existingIdePid,
 				kind: decision.kind,
+				lifecycle,
 				editorCredential: typeof startOptions.editorCredential === 'string'
 					? startOptions.editorCredential
 					: undefined,
 			})
+			if (disposed) {
+				lifecycle.killIdeTree(result.pid, 'plugin-unload-race')
+				return { ok: false, ...mark('failed', reason, { error: 'plugin is unloading' }), pid: null }
+			}
 			trace(`${result.reused ? 'reused' : 'launched'} kind=${result.kind ?? decision.kind} pid=${result.pid} path=${path ?? '(none)'} runtime=${result.borrow?.runtimeDir ?? 'n/a'}`)
+			ideSurfaceClosed = false
+			watchIdeExit()
 			const next = mark(result.reused ? 'running' : 'launched', reason, {
 				runtime: result.borrow?.runtimeDir ?? state.runtime,
 				userDataDir: result.userDataDir ?? state.userDataDir,
@@ -204,36 +269,89 @@ export function createLaunchController(options) {
 	}
 
 	function onPeerReady() {
-		if (!autoLaunch || disposed) return
+		if (disposed) return
 		const ready = assertReadyStamp()
 		if (!ready.ok) {
 			trace(`auto launch skipped: ${ready.error ?? INSTALL_INCOMPLETE}`)
 			return
 		}
-		void start('auto').catch((error) => trace(`auto launch failed: ${error}`))
+		const policy = startupPolicy()
+		const restoreWindows = restoreModeForStartupTarget(policy.target)
+		trace(`startup policy target=${policy.target} lastSurface=${policy.lastSurface ?? '(none)'} launchIde=${policy.launchIde} source=${policy.source} restore=${restoreWindows ?? '(stock)'}`)
+		if (!policy.launchIde) return
+		void start('auto', restoreWindows ? { restoreWindows } : {}).catch((error) => trace(`auto launch failed: ${error}`))
+	}
+
+	/**
+	 * The editor reported its surface gone (last window closed) — macOS keeps the
+	 * app alive after its windows, so process exit cannot carry this fact. The
+	 * surface that remains in use is the Harness window (Cursor's model), so that
+	 * is what `startupWindow: last` resumes from. Idempotent with the exit watcher.
+	 */
+	function noteIdeSurfaceClosed() {
+		ideSurfaceClosed = true
+		const outcome = recordLastSurface(SURFACE_DESKTOP)
+		trace(`ide surface closed; lastSurface=${outcome.lastSurface} ok=${outcome.ok}`)
+		return outcome
+	}
+
+	/**
+	 * Current startup policy as the settings panel and auto-launch both read it.
+	 * @returns {{ target: string, defaultTarget: string, lastSurface: string | null, launchIde: boolean, source: string }}
+	 */
+	function getStartup() {
+		const stored = readStartupState()
+		const policy = resolveStartupLaunch({ ...stored })
+		return {
+			target: policy.target,
+			defaultTarget: DEFAULT_STARTUP_TARGET,
+			lastSurface: policy.lastSurface,
+			launchIde: policy.launchIde,
+			source: policy.source,
+		}
+	}
+
+	function startupPolicy() {
+		return resolveStartupLaunch({ ...readStartupState() })
+	}
+
+	/**
+	 * Settings control writer. Only the three product targets are accepted.
+	 * @param {unknown} value
+	 */
+	function setStartup(value) {
+		const target = normalizeStartupTarget(value)
+		if (!target) {
+			return { ok: false, code: 'bad-request', error: `unknown startup target: ${String(value)}` }
+		}
+		const outcome = setStartupTarget(target)
+		if (!outcome.ok) return { ok: false, code: outcome.code ?? 'write-failed', error: outcome.error }
+		return { ok: true, ...getStartup() }
 	}
 
 	return {
 		get appDir() {
 			return currentAppDir()
 		},
-		autoLaunch,
 		borrowManifestPath,
 		getState: () => {
 			const ready = assertReadyStamp()
 			return {
 				...state,
-				pid: getIdePid(),
+				pid: lifecycle.getIdePid(),
 				appDir: ready.ok ? ready.stamp.appDir : currentAppDir(),
 				installOk: ready.ok,
 			}
 		},
-		getIdePid: () => getIdePid(),
+		getIdePid: () => lifecycle.getIdePid(),
+		getStartup,
 		install,
-		repair,
+		noteIdeSurfaceClosed,
+		setStartup,
 		start,
 		teardown,
 		onPeerReady,
-		installHostExitHooks,
+		installHostExitHooks: lifecycle.installHostExitHooks,
+		lifecycle,
 	}
 }

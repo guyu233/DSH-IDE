@@ -7,92 +7,137 @@
 // Create-or-focus is VS Code's single-instance job; we do not track windows.
 // Official `/open-in-app/open` catalog can't list this fork, so the wire is
 // `/dsh-ide/launch` with the same { app, path } shape.
-const NS = 'dsh-ide';
-const APP_ID = 'dsh-ide';
-const LAUNCH_ROUTE = '/dsh-ide/launch';
-const LAUNCH_TIMEOUT_MS = 20_000;
-let React;
-let launchBusy = false;
-let launchRevision = 0;
+const NS = 'dsh-ide'
+const APP_ID = 'dsh-ide'
+const LAUNCH_ROUTE = '/dsh-ide/launch'
+const STARTUP_ROUTE = '/dsh-ide/startup'
+const LAUNCH_TIMEOUT_MS = 20_000
+let React
+let launchBusy = false
+let launchRevision = 0
 
-const launchListeners = new Set();
-const pendingControllers = new Set();
+const launchListeners = new Set()
+const pendingControllers = new Set()
+/**
+ * Reset per-mount launch state. The four counters/sets below are module-level
+ * only because the ModuleLoader loads one browser module per package; they
+ * must be cleared when installBridge() unmounts, or a second apply() in the
+ * same page sees a stale busy flag and a dead listener set.
+ */
+function resetBridgeState() {
+	launchBusy = false
+	launchRevision = 0
+	launchListeners.clear()
+	pendingControllers.clear()
+}
 const launchStore = {
-  getSnapshot: () => launchRevision,
-  subscribe(listener) {
-    launchListeners.add(listener);
-    return () => launchListeners.delete(listener);
-  },
-  publish() {
-    for (const listener of [...launchListeners]) listener();
-  },
-};
+	getSnapshot: () => launchRevision,
+	subscribe(listener) {
+		launchListeners.add(listener)
+		return () => launchListeners.delete(listener)
+	},
+	publish() {
+		for (const listener of [...launchListeners]) listener()
+	},
+}
 
 // Runtime strings (ModuleLoader browser half cannot require package JSON).
 // Catalog/meta truth stays in catalog/locale/*.json - regenerate via scripts/sync-client-locale.mjs.
 const DICT = {
-  zh: {
-    menu: '编辑器',
-    opening: '正在打开编辑器…',
-    failure: '无法打开编辑器',
-    failureTransport: '无法打开编辑器，请检查连接后重试。',
-    failureWithReason: '无法打开编辑器：{reason}',
-    failureNoDirectory: '所选对象没有可打开的工作目录。',
-    failureBusy: '编辑器正在打开。',
-    failureForbidden: '访问被拒绝，请重新连接 DeepSeek Harness 后重试。',
-    failureInvalidRequest: '编辑器无法打开该目录。',
-    failureLaunch: '编辑器窗口启动失败。',
-    retry: '重试',
-  },
-  en: {
-    menu: 'Editor',
-    opening: 'Opening the editor…',
-    failure: 'Could not open the editor',
-    failureTransport: 'Could not open the editor. Check the connection and try again.',
-    failureWithReason: 'Could not open the editor: {reason}',
-    failureNoDirectory: 'The selected item has no workspace directory to open.',
-    failureBusy: 'The editor is already opening.',
-    failureForbidden: 'Access was refused. Reconnect to DeepSeek Harness and try again.',
-    failureInvalidRequest: 'The editor could not open that directory.',
-    failureLaunch: 'The editor window could not be started.',
-    retry: 'Retry',
-  },
-};
+	zh: {
+		menu: '编辑器',
+		settingsNav: 'DSH-IDE',
+		settingsOpenIde: '打开 IDE 设置',
+		settingsOpenIdeHint: '打开上一次的 DSH-IDE 窗口并显示设置标签页。',
+		startupTitle: '启动时打开',
+		startupHint: '决定 DeepSeek Harness 启动时默认打开哪个窗口。',
+		startupIde: 'DSH-IDE',
+		startupIdeHint: '总是打开编辑器窗口。',
+		startupDesktop: 'DeepSeek Harness 桌面端',
+		startupDesktopHint: '只打开桌面端，不自动打开编辑器。',
+		startupLast: '上次最后关闭的窗口',
+		startupLastHint: '接着上次用的界面：上次停在编辑器就重开编辑器（恢复上次那个窗口），否则只开桌面端。',
+		startupSaveFailed: '无法保存启动设置',
+		startupLoadFailed: '无法读取启动设置',
+		opening: '正在打开编辑器…',
+		failure: '无法打开编辑器',
+		failureTransport: '无法打开编辑器，请检查连接后重试。',
+		failureWithReason: '无法打开编辑器：{reason}',
+		failureNoDirectory: '所选对象没有可打开的工作目录。',
+		failureBusy: '编辑器正在打开。',
+		failureForbidden: '访问被拒绝，请重新连接 DeepSeek Harness 后重试。',
+		failureInvalidRequest: '编辑器无法打开该目录。',
+		failureLaunch: '编辑器窗口启动失败。',
+		retry: '重试',
+		errorNoModel: '没有可用的 DSH 模型：请先打开会话并选择模型。',
+		errorLlmUnavailable: 'DSH 模型服务不可用。',
+		errorEmptyPrompt: 'complete 请求缺少 user 文本。',
+	},
+	en: {
+		menu: 'Editor',
+		settingsNav: 'DSH-IDE',
+		settingsOpenIde: 'Open IDE Settings',
+		settingsOpenIdeHint: 'Opens the last DSH-IDE window and shows its settings tab.',
+		startupTitle: 'Open at startup',
+		startupHint: 'Choose which window DeepSeek Harness opens when it starts.',
+		startupIde: 'DSH-IDE',
+		startupIdeHint: 'Always open the editor window.',
+		startupDesktop: 'DeepSeek Harness app',
+		startupDesktopHint: 'Open the app window only; never open the editor.',
+		startupLast: 'Last closed window',
+		startupLastHint: 'Resume where you left off: reopen the editor (with its last window) if that is where you were.',
+		startupSaveFailed: 'Could not save the startup setting',
+		startupLoadFailed: 'Could not read the startup setting',
+		opening: 'Opening the editor…',
+		failure: 'Could not open the editor',
+		failureTransport: 'Could not open the editor. Check the connection and try again.',
+		failureWithReason: 'Could not open the editor: {reason}',
+		failureNoDirectory: 'The selected item has no workspace directory to open.',
+		failureBusy: 'The editor is already opening.',
+		failureForbidden: 'Access was refused. Reconnect to DeepSeek Harness and try again.',
+		failureInvalidRequest: 'The editor could not open that directory.',
+		failureLaunch: 'The editor window could not be started.',
+		retry: 'Retry',
+		errorNoModel: 'No DSH model is available. Open a session and choose a model first.',
+		errorLlmUnavailable: 'The DSH model service is unavailable.',
+		errorEmptyPrompt: 'The completion request is missing user text.',
+	},
+}
 
 function localizedFailure(t, status, code, reason) {
-  if (status === 401 || status === 403 || code === 'forbidden') return t('failureForbidden');
-  if (code === 'launch-busy') return t('failureBusy');
-  if (code === 'not-found' || code === 'bad-request' || code === 'unsupported-media-type'
-    || code === 'payload-too-large' || (status >= 400 && status < 500)) {
-    return t('failureInvalidRequest');
-  }
-  // Always prefer the concrete Host/L2 reason when present (install / lock / spawn / …).
-  if (typeof reason === 'string' && reason.trim().length > 0) {
-    return t('failureWithReason', { reason: reason.trim().slice(0, 200) });
-  }
-  if (code === 'install-incomplete' || status === 503
-    || code === 'launch-failed' || code === 'launch-contract' || status === 502) {
-    return t('failureLaunch');
-  }
-  return t('failureTransport');
+	if (status === 401 || status === 403 || code === 'forbidden') return t('failureForbidden')
+	if (code === 'launch-busy') return t('failureBusy')
+	if (code === 'not-found' || code === 'bad-request' || code === 'unsupported-media-type'
+		|| code === 'payload-too-large' || (status >= 400 && status < 500)) {
+		return t('failureInvalidRequest')
+	}
+	// Always prefer the concrete Host/L2 reason when present (install / lock / spawn / …).
+	if (typeof reason === 'string' && reason.trim().length > 0) {
+		return t('failureWithReason', { reason: reason.trim().slice(0, 200) })
+	}
+	if (code === 'install-incomplete' || status === 503
+		|| code === 'launch-failed' || code === 'launch-contract' || status === 502) {
+		return t('failureLaunch')
+	}
+	return t('failureTransport')
 }
 
 function registerDictionaries(locale) {
-  return locale.register(NS, Object.freeze({
-    zh: DICT.zh,
-    en: DICT.en,
-  }));
+	return locale.register(NS, Object.freeze({
+		zh: DICT.zh,
+		en: DICT.en,
+	}))
 }
 
 function selectWorkspacePathForSession(workspacesSnapshot, sessionId) {
-  const rows = workspacesSnapshot?.workspaces ?? workspacesSnapshot?.items ?? workspacesSnapshot;
-  if (!Array.isArray(rows) || !sessionId) return undefined;
-  for (const row of rows) {
-    if (row && typeof row.path === 'string' && Array.isArray(row.sessionIds) && row.sessionIds.includes(sessionId)) {
-      return row.path;
-    }
-  }
-  return undefined;
+	const rows = workspacesSnapshot?.workspaces ?? workspacesSnapshot?.items ?? workspacesSnapshot
+	if (!Array.isArray(rows) || !sessionId) return undefined
+	for (const row of rows) {
+		if (row && typeof row.path === 'string' && Array.isArray(row.sessionIds) && row.sessionIds.includes(sessionId)) {
+			return row.path
+		}
+	}
+	return undefined
 }
 
 // Session-directory helpers mirror `@deepseek-ai/dsh-api-session-controller`'s
@@ -100,28 +145,28 @@ function selectWorkspacePathForSession(workspacesSnapshot, sessionId) {
 // table exposes the package's `./client` bundle only - a `require()` of the
 // package's internal `./client/directories` path fails at factory time.
 function projectedString(values, key) {
-  if (values === undefined) return undefined;
-  const value = Reflect.get(values, key);
-  return typeof value === 'string' ? value : undefined;
+	if (values === undefined) return undefined
+	const value = Reflect.get(values, key)
+	return typeof value === 'string' ? value : undefined
 }
 
 function selectSessionDirectory(state, sessionId) {
-  if (!state || !sessionId) return undefined;
-  return projectedString(state.projectionsBySession?.[sessionId]?.values, 'workingDirectory')
-    ?? projectedString(state.byId?.[sessionId]?.projectionValues, 'workingDirectory')
-    ?? state.byId?.[sessionId]?.cwd;
+	if (!state || !sessionId) return undefined
+	return projectedString(state.projectionsBySession?.[sessionId]?.values, 'workingDirectory')
+		?? projectedString(state.byId?.[sessionId]?.projectionValues, 'workingDirectory')
+		?? state.byId?.[sessionId]?.cwd
 }
 
 function sessionDirectory(sessions, sessionId) {
-  if (!sessions || !sessionId) return undefined;
-  const live = sessions.binding?.(sessionId)?.session?.projections?.faceOf?.('workingDirectory')?.getSnapshot?.();
-  return (typeof live === 'string' ? live : undefined) ?? selectSessionDirectory(sessions.list?.getSnapshot?.(), sessionId);
+	if (!sessions || !sessionId) return undefined
+	const live = sessions.binding?.(sessionId)?.session?.projections?.faceOf?.('workingDirectory')?.getSnapshot?.()
+	return (typeof live === 'string' ? live : undefined) ?? selectSessionDirectory(sessions.list?.getSnapshot?.(), sessionId)
 }
 
 function normalizeWorkspacePath(path) {
-  if (typeof path !== 'string') return undefined;
-  const trimmed = path.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
+	if (typeof path !== 'string') return undefined
+	const trimmed = path.trim()
+	return trimmed.length > 0 ? trimmed : undefined
 }
 
 /**
@@ -130,11 +175,11 @@ function normalizeWorkspacePath(path) {
  * Open-editor menu rows are Desktop-only — redundant once already in the IDE.
  */
 function isEmbeddedInDshIde() {
-  try {
-    return !!(window.__DSH_IDE_CANVAS__ || window.__DSH_IDE_THEME__);
-  } catch {
-    return false;
-  }
+	try {
+		return !!(window.__DSH_IDE_CANVAS__ || window.__DSH_IDE_THEME__)
+	} catch {
+		return false
+	}
 }
 
 /**
@@ -142,139 +187,162 @@ function isEmbeddedInDshIde() {
  * Page-half equality only — Host L2 has no folder memory; Peer/CLI decide.
  */
 function launchBodyForPath(path) {
-  const want = normalizeWorkspacePath(path);
-  if (!want) return null;
-  const live = normalizeWorkspacePath(window.__DSH_IDE__?.getWorkspace?.());
-  if (live && pathsEqualLoose(live, want)) {
-    // Intentional menu click: forceFocus so the IDE window is brought forward.
-    return { app: APP_ID, focus: true };
-  }
-  return { app: APP_ID, path: want, focus: true };
+	const want = normalizeWorkspacePath(path)
+	if (!want) return null
+	const live = normalizeWorkspacePath(window.__DSH_IDE__?.getWorkspace?.())
+	if (live && pathsEqualLoose(live, want)) {
+		// Intentional menu click: forceFocus so the IDE window is brought forward.
+		return { app: APP_ID, focus: true }
+	}
+	return { app: APP_ID, path: want, focus: true }
 }
 
 function pathsEqualLoose(a, b) {
-  const norm = (p) => p.replace(/[\\/]+$/, '').toLowerCase();
-  return norm(a) === norm(b);
+	const norm = (p) => p.replace(/[\\/]+$/, '').toLowerCase()
+	return norm(a) === norm(b)
 }
 
 /**
  * Same handoff as open-in-app: one busy gate, JSON `{ app, path? }`, retryable notice.
+ * `path` is optional on the wire — an omitted folder is a cold IDE with nothing open.
  */
-async function launchEditor(path, t, notify) {
-  const body = launchBodyForPath(path);
-  if (!body) {
-    notify(t('failureNoDirectory'), false);
-    return;
-  }
-  if (launchBusy) {
-    notify(t('failureBusy'), false);
-    return;
-  }
-  launchBusy = true;
-  launchRevision += 1;
-  launchStore.publish();
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), LAUNCH_TIMEOUT_MS);
-  pendingControllers.add(controller);
-  let failed = false;
-  try {
-    const response = await fetch(LAUNCH_ROUTE, {
-      method: 'POST',
-      credentials: 'same-origin',
-      signal: controller.signal,
-      headers: {
-        'content-type': 'application/json',
-        accept: 'application/json',
-      },
-      body: JSON.stringify(body),
-    });
-    if (!response.ok) {
-      const text = await response.text().catch(() => '');
-      let code;
-      let reason;
-      try {
-        const parsed = JSON.parse(text);
-        if (typeof parsed?.code === 'string') code = parsed.code;
-        // Prefer `error` (L2 detail) when present; fall back to `message`.
-        const detail = [parsed?.error, parsed?.message]
-          .find((value) => typeof value === 'string' && value.trim().length > 0);
-        if (detail) reason = detail.trim().slice(0, 200);
-      } catch {
-        if (text.trim()) reason = text.trim().slice(0, 200);
-      }
-      failed = true;
-      notify(localizedFailure(t, response.status, code, reason), false, {
-        label: t('retry'),
-        run: () => launchEditor(path, t, notify),
-        failureLabel: t('failure'),
-      });
-    }
-  } catch (error) {
-    failed = true;
-    const reason = error?.name === 'AbortError'
-      ? 'launch timed out'
-      : String(error?.message ?? error).slice(0, 200);
-    notify(reason ? t('failureWithReason', { reason }) : t('failureTransport'), false, {
-      label: t('retry'),
-      run: () => launchEditor(path, t, notify),
-      failureLabel: t('failure'),
-    });
-  } finally {
-    clearTimeout(timeout);
-    pendingControllers.delete(controller);
-    launchBusy = false;
-    launchRevision += 1;
-    launchStore.publish();
-  }
-  if (!failed) notify(t('menu'), true);
+async function launchWithBody(body, t, notify) {
+	if (launchBusy) {
+		notify(t('failureBusy'), false)
+		return
+	}
+	launchBusy = true
+	launchRevision += 1
+	launchStore.publish()
+	const controller = new AbortController()
+	const timeout = setTimeout(() => controller.abort(), LAUNCH_TIMEOUT_MS)
+	pendingControllers.add(controller)
+	let failed = false
+	try {
+		const response = await fetch(LAUNCH_ROUTE, {
+			method: 'POST',
+			credentials: 'same-origin',
+			signal: controller.signal,
+			headers: {
+				'content-type': 'application/json',
+				accept: 'application/json',
+			},
+			body: JSON.stringify(body),
+		})
+		if (!response.ok) {
+			const text = await response.text().catch(() => '')
+			let code
+			let reason
+			try {
+				const parsed = JSON.parse(text)
+				if (typeof parsed?.code === 'string') code = parsed.code
+				// Prefer `error` (L2 detail) when present; fall back to `message`.
+				const detail = [parsed?.error, parsed?.message]
+					.find((value) => typeof value === 'string' && value.trim().length > 0)
+				if (detail) reason = detail.trim().slice(0, 200)
+			} catch {
+				if (text.trim()) reason = text.trim().slice(0, 200)
+			}
+			failed = true
+			notify(localizedFailure(t, response.status, code, reason), false, {
+				label: t('retry'),
+				run: () => launchWithBody(body, t, notify),
+				failureLabel: t('failure'),
+			})
+		}
+	} catch (error) {
+		failed = true
+		const reason = error?.name === 'AbortError'
+			? 'launch timed out'
+			: String(error?.message ?? error).slice(0, 200)
+		notify(reason ? t('failureWithReason', { reason }) : t('failureTransport'), false, {
+			label: t('retry'),
+			run: () => launchWithBody(body, t, notify),
+			failureLabel: t('failure'),
+		})
+	} finally {
+		clearTimeout(timeout)
+		pendingControllers.delete(controller)
+		launchBusy = false
+		launchRevision += 1
+		launchStore.publish()
+	}
+	if (!failed) notify(t('menu'), true)
+}
+
+/** Context menus always carry a directory; a missing one is a real failure. */
+function launchEditor(path, t, notify) {
+	const body = launchBodyForPath(path)
+	if (!body) {
+		notify(t('failureNoDirectory'), false)
+		return undefined
+	}
+	return launchWithBody(body, t, notify)
+}
+
+/**
+ * Global entry: open the IDE with no folder at all (Cursor's "Open IDE" shape).
+ * The Host treats an omitted `path` as a cold start without a directory argument.
+ */
+function openEditorWithoutFolder(t, notify) {
+	return launchWithBody({ app: APP_ID, focus: true }, t, notify)
+}
+
+/**
+ * Settings handoff (Cursor-style): bring up the last IDE window and show its
+ * settings tab. `openSettings` makes the Host pass `--dsh-open-settings`, which
+ * the IDE workbench turns into the settings editor tab after restore.
+ */
+function openIdeSettings(t, notify) {
+	return launchWithBody({ app: APP_ID, focus: true, openSettings: true }, t, notify)
 }
 
 /** Colored laptop + orca mark — same brand as icon.svg / workbench dsh-whale.svg. */
 function EditorMenuIcon() {
-  return React.createElement('svg', {
-    viewBox: '0 0 64 64', width: 16, height: 16, 'aria-hidden': true,
-    focusable: false, fill: 'none', style: { display: 'block', flex: 'none' },
-  },
-    React.createElement('rect', { x: 6, y: 10, width: 40, height: 30, rx: 3.5, fill: '#3D5A80' }),
-    React.createElement('rect', { x: 9, y: 13, width: 34, height: 22, rx: 1.5, fill: '#E8F1FF' }),
-    React.createElement('path', {
-      d: 'M14 18.5 L17.5 22 L14 25.5', stroke: '#4D6BFE', strokeWidth: 1.8,
-      strokeLinecap: 'round', strokeLinejoin: 'round',
-    }),
-    React.createElement('path', {
-      d: 'M22 18.5 L18.5 22 L22 25.5', stroke: '#4D6BFE', strokeWidth: 1.8,
-      strokeLinecap: 'round', strokeLinejoin: 'round',
-    }),
-    React.createElement('path', {
-      d: 'M25.5 27.5h6.5M25.5 30.5h10M25.5 33.5h8', stroke: '#6B8CFF', strokeWidth: 1.6,
-      strokeLinecap: 'round',
-    }),
-    React.createElement('path', {
-      d: 'M4 40.5 H48 C49.2 40.5 50 41.3 50 42.2 C50 43.3 49 44 47.6 44 H6.4 C5 44 4 43.3 4 42.2 C4 41.3 4.8 40.5 6 40.5 Z',
-      fill: '#2F4566',
-    }),
-    React.createElement('path', {
-      d: 'M38.2 28.5 C42.8 25.2 49.5 26.8 54.2 30.6 C56.4 32.4 57.8 35.1 58.2 38.1 C58.5 40.6 57.6 43.1 55.8 44.7 C53.2 47 49.4 47.6 46 46.4 C42.8 45.3 40.4 43 38.2 40.1 C36.5 37.8 35.4 35.1 35.8 32.2 C36.1 30.6 36.8 29.3 38.2 28.5 Z',
-      fill: '#0B1220',
-    }),
-    React.createElement('path', {
-      d: 'M41.2 38.8 C43.6 42.2 47.5 44.4 51.4 44.2 C53.6 44.1 55.4 43.1 56.4 41.4 C54.8 43.6 51.8 44.5 48.8 43.6 C45.8 42.6 43.5 40.6 41.8 38.2 C41.5 38.4 41.3 38.6 41.2 38.8 Z',
-      fill: '#F5F8FF',
-    }),
-    React.createElement('path', {
-      d: 'M45.6 32.2 C46.9 31.4 48.6 31.8 49.2 33.1 C49.7 34.2 49.1 35.5 47.9 35.9 C46.6 36.4 45.2 35.6 44.8 34.3 C44.5 33.3 44.9 32.6 45.6 32.2 Z',
-      fill: '#F5F8FF',
-    }),
-    React.createElement('circle', { cx: 46.6, cy: 34.1, r: 1.15, fill: '#0B1220' }),
-    React.createElement('path', {
-      d: 'M50.2 29.8 C52.4 27.2 55.8 26.4 58.2 27.8 C55.6 28.2 53.2 29.6 51.4 31.8 C50.9 31 50.5 30.3 50.2 29.8 Z',
-      fill: '#0B1220',
-    }),
-    React.createElement('path', {
-      d: 'M35.6 34.6 C33.2 33.2 30.6 34.4 29.4 36.6 C31.4 35.8 33.6 36.2 35.2 37.6 C35.5 36.5 35.6 35.5 35.6 34.6 Z',
-      fill: '#0B1220',
-    }),
-  );
+	return React.createElement('svg', {
+		viewBox: '0 0 64 64', width: 16, height: 16, 'aria-hidden': true,
+		focusable: false, fill: 'none', style: { display: 'block', flex: 'none' },
+	},
+		React.createElement('rect', { x: 6, y: 10, width: 40, height: 30, rx: 3.5, fill: '#3D5A80' }),
+		React.createElement('rect', { x: 9, y: 13, width: 34, height: 22, rx: 1.5, fill: '#E8F1FF' }),
+		React.createElement('path', {
+			d: 'M14 18.5 L17.5 22 L14 25.5', stroke: '#4D6BFE', strokeWidth: 1.8,
+			strokeLinecap: 'round', strokeLinejoin: 'round',
+		}),
+		React.createElement('path', {
+			d: 'M22 18.5 L18.5 22 L22 25.5', stroke: '#4D6BFE', strokeWidth: 1.8,
+			strokeLinecap: 'round', strokeLinejoin: 'round',
+		}),
+		React.createElement('path', {
+			d: 'M25.5 27.5h6.5M25.5 30.5h10M25.5 33.5h8', stroke: '#6B8CFF', strokeWidth: 1.6,
+			strokeLinecap: 'round',
+		}),
+		React.createElement('path', {
+			d: 'M4 40.5 H48 C49.2 40.5 50 41.3 50 42.2 C50 43.3 49 44 47.6 44 H6.4 C5 44 4 43.3 4 42.2 C4 41.3 4.8 40.5 6 40.5 Z',
+			fill: '#2F4566',
+		}),
+		React.createElement('path', {
+			d: 'M38.2 28.5 C42.8 25.2 49.5 26.8 54.2 30.6 C56.4 32.4 57.8 35.1 58.2 38.1 C58.5 40.6 57.6 43.1 55.8 44.7 C53.2 47 49.4 47.6 46 46.4 C42.8 45.3 40.4 43 38.2 40.1 C36.5 37.8 35.4 35.1 35.8 32.2 C36.1 30.6 36.8 29.3 38.2 28.5 Z',
+			fill: '#0B1220',
+		}),
+		React.createElement('path', {
+			d: 'M41.2 38.8 C43.6 42.2 47.5 44.4 51.4 44.2 C53.6 44.1 55.4 43.1 56.4 41.4 C54.8 43.6 51.8 44.5 48.8 43.6 C45.8 42.6 43.5 40.6 41.8 38.2 C41.5 38.4 41.3 38.6 41.2 38.8 Z',
+			fill: '#F5F8FF',
+		}),
+		React.createElement('path', {
+			d: 'M45.6 32.2 C46.9 31.4 48.6 31.8 49.2 33.1 C49.7 34.2 49.1 35.5 47.9 35.9 C46.6 36.4 45.2 35.6 44.8 34.3 C44.5 33.3 44.9 32.6 45.6 32.2 Z',
+			fill: '#F5F8FF',
+		}),
+		React.createElement('circle', { cx: 46.6, cy: 34.1, r: 1.15, fill: '#0B1220' }),
+		React.createElement('path', {
+			d: 'M50.2 29.8 C52.4 27.2 55.8 26.4 58.2 27.8 C55.6 28.2 53.2 29.6 51.4 31.8 C50.9 31 50.5 30.3 50.2 29.8 Z',
+			fill: '#0B1220',
+		}),
+		React.createElement('path', {
+			d: 'M35.6 34.6 C33.2 33.2 30.6 34.4 29.4 36.6 C31.4 35.8 33.6 36.2 35.2 37.6 C35.5 36.5 35.6 35.5 35.6 34.6 Z',
+			fill: '#0B1220',
+		}),
+	)
 }
 
 /**
@@ -287,162 +355,1294 @@ function EditorMenuIcon() {
  * Composer contract = ui-conversation ComposerContentEditable:
  *   data-composer-input + contenteditable (tests query `[data-composer-input]`).
  */
-const COMPOSER_SELECTOR = '[data-composer-input][contenteditable="true"]';
+const COMPOSER_SELECTOR = '[data-composer-input][contenteditable="true"]'
+
+/**
+ * New-Session row option: the global "open the editor" entry.
+ *
+ * `conversation.hero.options` is the row's only plugin seat — "compact options
+ * right-aligned in the New Session row after the workspace and preset
+ * controls" — so this lands beside the other row options, not glued to the
+ * mode button. It starts an IDE with nothing open; the context-menu rows keep
+ * their session/workspace directory.
+ */
+function EditorHeroOption({ t, notify }) {
+	if (isEmbeddedInDshIde()) return null
+	return React.createElement('button', {
+		type: 'button',
+		'aria-label': t('menu'),
+		title: t('menu'),
+		'data-dsh-ide-hero-option': 'editor',
+		style: {
+			display: 'inline-flex',
+			alignItems: 'center',
+			gap: '6px',
+			height: '28px',
+			padding: '0 8px',
+			border: 'none',
+			borderRadius: '6px',
+			background: 'transparent',
+			color: 'var(--dsw-alias-label-secondary, inherit)',
+			font: 'inherit',
+			cursor: 'pointer',
+		},
+		onClick: () => { void openEditorWithoutFolder(t, notify) },
+	}, React.createElement(EditorMenuIcon), React.createElement('span', null, t('menu')))
+}
+
+/**
+ * Settings entry "DSH-IDE".
+ * - Desktop: launch/focus the last IDE window and show its settings tab.
+ * - Inside DSH-IDE: open the settings editor tab directly (no relaunch).
+ */
+function DshIdeSettingsSection({ t, notify }) {
+	const embedded = isEmbeddedInDshIde()
+	const onClick = () => {
+		if (embedded) {
+			const bridge = window.__DSH_IDE__
+			if (bridge && typeof bridge.runCommand === 'function' && bridge.runCommand('dsh.openSettings')) {
+				return
+			}
+			notify(t('failure'), false)
+			return
+		}
+		void openIdeSettings(t, notify)
+	}
+	return React.createElement('div', {
+		style: { display: 'flex', flexDirection: 'column', gap: '8px', padding: '4px 0' },
+	},
+		React.createElement('button', {
+			type: 'button',
+			'data-dsh-ide-settings-open': 'editor',
+			style: {
+				display: 'inline-flex',
+				alignItems: 'center',
+				gap: '8px',
+				alignSelf: 'flex-start',
+				height: '32px',
+				padding: '0 12px',
+				border: '1px solid var(--dsw-alias-border-l3, rgba(128,128,128,0.35))',
+				borderRadius: '6px',
+				background: 'transparent',
+				color: 'var(--dsw-alias-label-primary, inherit)',
+				font: 'inherit',
+				cursor: 'pointer',
+			},
+			onClick,
+		}, React.createElement(EditorMenuIcon), React.createElement('span', null, t('settingsOpenIde'))),
+		React.createElement('span', {
+			style: { color: 'var(--dsw-alias-label-tertiary, inherit)', fontSize: '12px' },
+		}, t('settingsOpenIdeHint')),
+		React.createElement(DshStartupWindowRow, { t, notify }),
+	)
+}
+
+/** The three product startup targets, in render order. */
+const STARTUP_TARGETS = ['ide', 'desktop', 'last']
+
+/** Locale keys stay flat: the DICT generator emits identifier-style keys only. */
+const STARTUP_LABEL_KEYS = {
+	ide: 'startupIde',
+	desktop: 'startupDesktop',
+	last: 'startupLast',
+}
+const STARTUP_HINT_KEYS = {
+	ide: 'startupIdeHint',
+	desktop: 'startupDesktopHint',
+	last: 'startupLastHint',
+}
+
+/**
+ * Startup-window policy control.
+ *
+ * `GET/POST /dsh-ide/startup` is the only wire: the Launch layer owns the
+ * decision, so the panel never invents a second copy of it.
+ */
+function DshStartupWindowRow({ t, notify }) {
+	const [target, setTarget] = React.useState(null)
+	const [saved, setSaved] = React.useState(null)
+	/** @type {{ kind: 'load' | 'save', detail: string } | null} */
+	const [failed, setFailed] = React.useState(null)
+	const [saving, setSaving] = React.useState(false)
+
+	React.useEffect(() => {
+		let cancelled = false
+		fetch(STARTUP_ROUTE, {
+			method: 'GET',
+			credentials: 'same-origin',
+			headers: { accept: 'application/json' },
+		}).then(response => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
+			.then(payload => {
+				if (cancelled) return
+				const value = typeof payload?.target === 'string' ? payload.target : null
+				setTarget(value)
+				setSaved(value)
+			})
+			.catch(error => {
+				if (!cancelled) setFailed({ kind: 'load', detail: String(error?.message ?? error).slice(0, 120) })
+			})
+		return () => { cancelled = true }
+	}, [])
+
+	const select = (value) => {
+		if (saving || value === target) return
+		setSaving(true)
+		setFailed(null)
+		fetch(STARTUP_ROUTE, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: { 'content-type': 'application/json', accept: 'application/json' },
+			body: JSON.stringify({ target: value }),
+		}).then(async response => {
+			if (!response.ok) {
+				const text = await response.text().catch(() => '')
+				throw new Error(text || String(response.status))
+			}
+			return response.json()
+		}).then(payload => {
+			const next = typeof payload?.target === 'string' ? payload.target : value
+			setTarget(next)
+			setSaved(next)
+			notify(t('menu'), true)
+		}).catch(error => {
+			// `saved` is null until the initial GET resolves. Falling back to the
+			// current target keeps a click that raced the load from clearing the
+			// selection the user just saw.
+			setTarget(saved ?? target)
+			setFailed({ kind: 'save', detail: String(error?.message ?? error).slice(0, 120) })
+			notify(`${t('startupSaveFailed')}`, false)
+		}).finally(() => {
+			setSaving(false)
+		})
+	}
+
+	const rowStyle = {
+		display: 'flex',
+		flexDirection: 'column',
+		gap: '6px',
+		paddingTop: '8px',
+		borderTop: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.2))',
+	}
+	const optionStyle = (active) => ({
+		display: 'flex',
+		flexDirection: 'column',
+		alignItems: 'flex-start',
+		gap: '2px',
+		padding: '6px 10px',
+		border: `1px solid var(--dsw-alias-border-${active ? 'l1' : 'l2'}, rgba(128,128,128,${active ? 0.6 : 0.25}))`,
+		borderRadius: '6px',
+		background: active ? 'var(--dsw-alias-surface-l2, rgba(128,128,128,0.12))' : 'transparent',
+		color: 'var(--dsw-alias-label-primary, inherit)',
+		font: 'inherit',
+		textAlign: 'left',
+		cursor: saving ? 'progress' : 'pointer',
+	})
+
+	return React.createElement('div', {
+		style: rowStyle,
+		role: 'radiogroup',
+		'aria-label': t('startupTitle'),
+		'data-dsh-ide-startup': 'row',
+	},
+		React.createElement('div', {
+			style: { display: 'flex', flexDirection: 'column', gap: '2px' },
+		},
+			React.createElement('span', {
+				style: { color: 'var(--dsw-alias-label-primary, inherit)', fontSize: '13px' },
+			}, t('startupTitle')),
+			React.createElement('span', {
+				style: { color: 'var(--dsw-alias-label-tertiary, inherit)', fontSize: '12px' },
+			}, t('startupHint')),
+		),
+		...STARTUP_TARGETS.map(value => React.createElement('button', {
+			key: value,
+			type: 'button',
+			role: 'radio',
+			'aria-checked': target === value ? 'true' : 'false',
+			'data-dsh-ide-startup-option': value,
+			disabled: saving,
+			style: optionStyle(target === value),
+			onClick: () => select(value),
+		},
+			React.createElement('span', { style: { fontSize: '13px' } }, t(STARTUP_LABEL_KEYS[value])),
+			React.createElement('span', {
+				style: { color: 'var(--dsw-alias-label-tertiary, inherit)', fontSize: '12px' },
+			}, t(STARTUP_HINT_KEYS[value])),
+		)),
+		failed === null ? null : React.createElement('span', {
+			role: 'alert',
+			'data-dsh-ide-startup-error': failed.kind,
+			style: { color: 'var(--dsw-alias-label-error, #d93f3f)', fontSize: '12px' },
+		}, t(failed.kind === 'save' ? 'startupSaveFailed' : 'startupLoadFailed')),
+	)
+}
+
+/** Nav glyph for the DSH-IDE settings row; same brand mark as the menu icon. */
+function DshIdeSettingsIcon({ size }) {
+	return React.createElement('svg', {
+		viewBox: '0 0 64 64', width: size, height: size, 'aria-hidden': true,
+		focusable: false, fill: 'none', style: { display: 'block' },
+	},
+		React.createElement('rect', { x: 6, y: 10, width: 40, height: 30, rx: 3.5, fill: '#3D5A80' }),
+		React.createElement('rect', { x: 9, y: 13, width: 34, height: 22, rx: 1.5, fill: '#E8F1FF' }),
+		React.createElement('path', {
+			d: 'M14 18.5 L17.5 22 L14 25.5', stroke: '#4D6BFE', strokeWidth: 1.8,
+			strokeLinecap: 'round', strokeLinejoin: 'round',
+		}),
+		React.createElement('path', {
+			d: 'M22 18.5 L18.5 22 L22 25.5', stroke: '#4D6BFE', strokeWidth: 1.8,
+			strokeLinecap: 'round', strokeLinejoin: 'round',
+		}),
+		React.createElement('path', {
+			d: 'M25.5 27.5h6.5M25.5 30.5h10M25.5 33.5h8', stroke: '#6B8CFF', strokeWidth: 1.6,
+			strokeLinecap: 'round',
+		}),
+		React.createElement('path', {
+			d: 'M4 40.5 H48 C49.2 40.5 50 41.3 50 42.2 C50 43.3 49 44 47.6 44 H6.4 C5 44 4 43.3 4 42.2 C4 41.3 4.8 40.5 6 40.5 Z',
+			fill: '#2F4566',
+		}),
+		React.createElement('path', {
+			d: 'M38.2 28.5 C42.8 25.2 49.5 26.8 54.2 30.6 C56.4 32.4 57.8 35.1 58.2 38.1 C58.5 40.6 57.6 43.1 55.8 44.7 C53.2 47 49.4 47.6 46 46.4 C42.8 45.3 40.4 43 38.2 40.1 C36.5 37.8 35.4 35.1 35.8 32.2 C36.1 30.6 36.8 29.3 38.2 28.5 Z',
+			fill: '#0B1220',
+		}),
+		React.createElement('path', {
+			d: 'M41.2 38.8 C43.6 42.2 47.5 44.4 51.4 44.2 C53.6 44.1 55.4 43.1 56.4 41.4 C54.8 43.6 51.8 44.5 48.8 43.6 C45.8 42.6 43.5 40.6 41.8 38.2 C41.5 38.4 41.3 38.6 41.2 38.8 Z',
+			fill: '#F5F8FF',
+		}),
+		React.createElement('path', {
+			d: 'M45.6 32.2 C46.9 31.4 48.6 31.8 49.2 33.1 C49.7 34.2 49.1 35.5 47.9 35.9 C46.6 36.4 45.2 35.6 44.8 34.3 C44.5 33.3 44.9 32.6 45.6 32.2 Z',
+			fill: '#F5F8FF',
+		}),
+		React.createElement('circle', { cx: 46.6, cy: 34.1, r: 1.15, fill: '#0B1220' }),
+		React.createElement('path', {
+			d: 'M50.2 29.8 C52.4 27.2 55.8 26.4 58.2 27.8 C55.6 28.2 53.2 29.6 51.4 31.8 C50.9 31 50.5 30.3 50.2 29.8 Z',
+			fill: '#0B1220',
+		}),
+		React.createElement('path', {
+			d: 'M35.6 34.6 C33.2 33.2 30.6 34.4 29.4 36.6 C31.4 35.8 33.6 36.2 35.2 37.6 C35.5 36.5 35.6 35.5 35.6 34.6 Z',
+			fill: '#0B1220',
+		}),
+	)
+}
 
 function visibleComposer() {
-  const node = document.querySelector(COMPOSER_SELECTOR);
-  if (!node) return null;
-  const element = node;
-  if (element.offsetParent === null && element.getClientRects().length === 0) return null;
-  return element;
+	const node = document.querySelector(COMPOSER_SELECTOR)
+	if (!node) return null
+	const element = node
+	if (element.offsetParent === null && element.getClientRects().length === 0) return null
+	return element
 }
 
 function writeComposer(element, text) {
-  if (!(element instanceof HTMLElement) || !element.isContentEditable) return false;
-  element.focus();
-  document.execCommand('insertText', false, text);
-  element.dispatchEvent(new InputEvent('input', { bubbles: true, data: text, inputType: 'insertText' }));
-  return true;
+	if (!(element instanceof HTMLElement) || !element.isContentEditable) return false
+	element.focus()
+	document.execCommand('insertText', false, text)
+	element.dispatchEvent(new InputEvent('input', { bubbles: true, data: text, inputType: 'insertText' }))
+	return true
 }
 
-function installBridge() {
-  let workspacePath = null;
-  const api = {
-    compose(text) {
-      const element = visibleComposer();
-      if (!element) return false;
-      return writeComposer(element, text);
-    },
-    focus() {
-      const element = visibleComposer();
-      element?.focus();
-      return element !== null;
-    },
-    setWorkspace(path) {
-      if (typeof path !== 'string' || path.length === 0) return false;
-      if (workspacePath === path) return true;
-      workspacePath = path;
-      window.dispatchEvent(new CustomEvent('dsh-ide:workspace', { detail: { path } }));
-      return true;
-    },
-    getWorkspace() {
-      return workspacePath;
-    },
-    /** Human-UI only: ask the IDE workbench to run a command (`dsh-ide:command`). */
-    runCommand(id, ...args) {
-      if (typeof id !== 'string' || id.trim().length === 0) return false;
-      window.dispatchEvent(new CustomEvent('dsh-ide:command', { detail: { id: id.trim(), args } }));
-      return true;
-    },
-  };
-  window.__DSH_IDE__ = Object.freeze(api);
-  return () => {
-    if (window.__DSH_IDE__ === api) delete window.__DSH_IDE__;
-  };
+/**
+ * Append Markdown-compatible `#L12` / `#L12-L18` to an `@mention` (inside quotes when quoted).
+ * Open-back parsers strip this fragment from the filesystem path.
+ * Mention spelling matches `@deepseek-ai/dsh-file-reference/grammar` `formatFileMention`
+ * (catalog cannot require that package).
+ */
+function withMentionLineFragment(mention, start, end) {
+	if (start === undefined) return mention
+	const frag = end !== undefined && end !== start ? `#L${start}-L${end}` : `#L${start}`
+	if (mention.startsWith('@"') && mention.endsWith('"')) {
+		return `${mention.slice(0, -1)}${frag}"`
+	}
+	return `${mention}${frag}`
 }
+
+function formatFileMention(path, kind) {
+	if (typeof path !== 'string' || path.length === 0) return undefined
+	const normalized = path.replace(/\\/g, '/')
+	if (/[\u0000-\u001f\u007f-\u009f"]/u.test(normalized)) return undefined
+	const value = kind === 'directory' || kind === 'folder'
+		? (normalized.endsWith('/') ? normalized : `${normalized}/`)
+		: normalized
+	if (/\s/u.test(value)) {
+		return kind === 'directory' || kind === 'folder' ? `@"${value}` : `@"${value}"`
+	}
+	return `@${value}`
+}
+
+function pathBasename(path) {
+	const parts = String(path).replace(/\\/g, '/').split('/').filter(Boolean)
+	return parts.at(-1) ?? String(path)
+}
+
+/** Main-view Session binding, else first retained binding. */
+function resolveComposerBinding(pluginCtx) {
+	const sessions = pluginCtx.sessions
+	if (!sessions?.list?.getSnapshot || typeof sessions.binding !== 'function') return undefined
+	const byId = sessions.list.getSnapshot().byId ?? {}
+	const ids = Object.keys(byId)
+	let mainId
+	for (const id of ids) {
+		const retained = byId[id]?.retainedBy?.mainView ?? 0
+		if (retained > 0) {
+			mainId = id
+			break
+		}
+	}
+	const preferred = mainId ?? ids[0]
+	if (preferred === undefined) return undefined
+	return sessions.binding(preferred)
+}
+
+function resolveSessionInput(pluginCtx) {
+	const conversation = pluginCtx.conversation
+	if (!conversation?.input || typeof conversation.input.for !== 'function') return undefined
+	const binding = resolveComposerBinding(pluginCtx)
+	if (!binding?.ctx) return undefined
+	try {
+		return conversation.input.for(binding.ctx)
+	} catch {
+		return undefined
+	}
+}
+
+function sleep(ms) {
+	return new Promise(resolve => setTimeout(resolve, ms))
+}
+
+function normalizeFsPath(path) {
+	return String(path).replace(/\\/g, '/').replace(/\/+$/u, '')
+}
+
+/**
+ * Prefer absolute paths (Desktop ui-reference style). Relative paths join
+ * the IDE workspace root when known.
+ */
+function resolveMentionPath(path, workspaceRoot) {
+	const trimmed = String(path).trim().replace(/\\/g, '/')
+	if (trimmed.length === 0) return trimmed
+	if (/^[a-zA-Z]:\//u.test(trimmed) || trimmed.startsWith('/') || trimmed.startsWith('//')) {
+		return trimmed
+	}
+	if (typeof workspaceRoot === 'string' && workspaceRoot.length > 0) {
+		const root = normalizeFsPath(workspaceRoot)
+		return `${root}/${trimmed.replace(/^\.\//u, '')}`
+	}
+	return trimmed
+}
+
+/**
+ * Resolve a Host workspace row for this IDE window.
+ * Only match `workspaceRoot` (folders[0]). Never fall back to Host `items[0]` —
+ * that would open a Desktop leftover when the IDE has no folder open.
+ */
+function pickWorkspaceForIde(pluginCtx, workspaceRoot) {
+	const want = typeof workspaceRoot === 'string' ? normalizeFsPath(workspaceRoot) : ''
+	if (want.length === 0) return undefined
+	const items = pluginCtx.workspaces?.list?.getSnapshot?.()?.items
+	if (!Array.isArray(items) || items.length === 0) return undefined
+	return items.find(item => normalizeFsPath(item.path) === want)
+}
+
+/**
+ * Reveal an editable main-view Session so chips/quotes can land.
+ * Single path: uiWorkspace.openWorkspace (connect blank + reveal). No
+ * sessions.create degradation lane when that API is missing.
+ * Empty IDE (no folders[0]): refuse — do not adopt a foreign Host workspace.
+ */
+async function ensureEditableSession(pluginCtx, workspaceRoot) {
+	const input = resolveSessionInput(pluginCtx)
+	if (input && typeof input.canInsertReferences === 'function' && input.canInsertReferences()) {
+		return true
+	}
+	const want = normalizeWorkspacePath(workspaceRoot)
+	if (!want) return false
+	const uiWorkspace = pluginCtx.uiWorkspace
+	const workspace = pickWorkspaceForIde(pluginCtx, want)
+	if (!uiWorkspace || !workspace?.workspaceId || typeof uiWorkspace.openWorkspace !== 'function') {
+		return false
+	}
+	try {
+		await uiWorkspace.openWorkspace(workspace.workspaceId)
+		return true
+	} catch {
+		return false
+	}
+}
+
+function readComposerPhase(input) {
+	return input?.state?.getSnapshot?.()?.phase ?? input?.snapshot?.phase
+}
+
+/**
+ * Why Chip/Quote cannot land right now (for IDE toasts).
+ * @returns {string|null} blocker code, or null when attach should work.
+ */
+function attachBlocker(pluginCtx) {
+	const input = resolveSessionInput(pluginCtx)
+	if (!input) return 'no-session'
+	const phase = readComposerPhase(input)
+	if (phase === 'adjudicating' || phase === 'submitting' || phase === 'sending') return 'busy'
+	if (typeof input.canInsertReferences === 'function' && !input.canInsertReferences()) {
+		return 'blocked'
+	}
+	// Quotes need plain; claimed (/ command) still accepts chips alone.
+	if (phase && phase !== 'plain') return 'claimed'
+	return null
+}
+
+async function ensureAttachReady(pluginCtx, workspaceRoot, timeoutMs = 5000) {
+	const deadline = Date.now() + Math.max(200, timeoutMs)
+	let attemptedOpen = false
+	while (Date.now() < deadline) {
+		const input = resolveSessionInput(pluginCtx)
+		// ROOT: method existence ≠ editable. Require real canInsertReferences.
+		if (input && typeof input.canInsertReferences === 'function' && input.canInsertReferences()) {
+			return true
+		}
+		if (!attemptedOpen) {
+			attemptedOpen = true
+			await ensureEditableSession(pluginCtx, workspaceRoot)
+		}
+		await sleep(50)
+	}
+	const finalInput = resolveSessionInput(pluginCtx)
+	if (!finalInput || typeof finalInput.canInsertReferences !== 'function') return false
+	return finalInput.canInsertReferences()
+}
+
+function normalizeReferenceInsert(raw) {
+	if (!raw || typeof raw !== 'object') return undefined
+	const ref = typeof raw.ref === 'string' ? raw.ref : undefined
+	const label = typeof raw.label === 'string' ? raw.label : undefined
+	if (!ref || !label) return undefined
+	const appearance = raw.appearance === 'file' || raw.appearance === 'folder' || raw.appearance === 'session'
+		? raw.appearance
+		: undefined
+	return {
+		source: typeof raw.source === 'string' && raw.source.length > 0 ? raw.source : 'reference',
+		ref,
+		label,
+		clipboardText: typeof raw.clipboardText === 'string' && raw.clipboardText.length > 0 ? raw.clipboardText : ref,
+		...(appearance !== undefined ? { appearance } : {}),
+	}
+}
+
+function resolveIdeModel(pluginCtx) {
+	const sessions = pluginCtx.sessions
+	const snap = sessions?.list?.getSnapshot?.()
+	const byId = snap?.byId ?? {}
+	for (const id of Object.keys(byId)) {
+		const binding = typeof sessions.binding === 'function' ? sessions.binding(id) : undefined
+		const session = binding?.session
+		if (!session) continue
+		const state = session.getSnapshot?.()
+		if (state?.blank) continue
+		const projected = session.projections?.faceOf?.('modelSelection')?.getSnapshot?.()
+		const selection = projected?.next ?? projected?.lastUsed
+		if (selection?.provider && selection?.model) {
+			return {
+				provider: selection.provider,
+				model: selection.model,
+				effort: selection.reasoningEffort,
+				sessionId: id,
+				source: 'session',
+			}
+		}
+	}
+	return null
+}
+
+/**
+ * Editor AI uses the open session's model only (IDshEditorAiService contract).
+ * No provider-catalog first-model degradation when no session has a selection.
+ */
+function resolveIdeModelRequired(pluginCtx) {
+	const fromSession = resolveIdeModel(pluginCtx)
+	if (fromSession) return fromSession
+	throw new Error(pluginCtx.locale.bind(NS)('errorNoModel'))
+}
+
+async function completeWithLlm(pluginCtx, request) {
+	const t = pluginCtx.locale.bind(NS)
+	const llm = pluginCtx.llm
+	if (!llm || typeof llm.stream !== 'function') {
+		throw new Error(t('errorLlmUnavailable'))
+	}
+	const system = typeof request?.system === 'string' ? request.system : undefined
+	const user = typeof request?.user === 'string' ? request.user : ''
+	if (user.trim().length === 0) {
+		throw new Error(t('errorEmptyPrompt'))
+	}
+	const route = resolveIdeModelRequired(pluginCtx)
+	const signal = request?.signal instanceof AbortSignal ? request.signal : undefined
+	const maxTokens = typeof request?.maxTokens === 'number' ? request.maxTokens : undefined
+	const stop = Array.isArray(request?.stop) ? request.stop : undefined
+	const temperature = typeof request?.temperature === 'number' ? request.temperature : undefined
+
+	const options = {
+		provider: route.provider,
+		model: route.model,
+		...(route.effort !== undefined ? { reasoningEffort: route.effort } : {}),
+		...(system !== undefined && system.length > 0 ? { system } : {}),
+		messages: [{ role: 'user', content: [{ type: 'text', text: user }] }],
+		...(maxTokens !== undefined ? { maxTokens } : {}),
+		...(stop !== undefined ? { stop } : {}),
+		...(temperature !== undefined ? { temperature } : {}),
+		...(signal !== undefined ? { signal } : {}),
+	}
+
+	let text = ''
+	let finish = null
+	for await (const chunk of llm.stream(options)) {
+		if (chunk?.type === 'text-delta' && typeof chunk.text === 'string') {
+			text += chunk.text
+			// Callers (Inline Edit / Tab) treat onDelta as *accumulated* text, not the raw delta.
+			if (typeof request?.onDelta === 'function') {
+				try { request.onDelta(text); } catch { /* ignore UI listener errors */ }
+			}
+		} else if (chunk?.type === 'finish') {
+			finish = chunk.reason
+		}
+	}
+	if (finish?.kind === 'aborted' && text.length > 0 && request?.acceptPartialOnAbort) {
+		return {
+			text,
+			model: { provider: route.provider, model: route.model, source: route.source },
+		}
+	}
+	if (finish?.kind === 'error' || finish?.kind === 'aborted') {
+		const message = finish?.failure?.message || finish.kind
+		throw new Error(`DSH 模型调用失败：${message}`)
+	}
+	return {
+		text,
+		model: { provider: route.provider, model: route.model, source: route.source },
+	}
+}
+
+/**
+ * Shared folders[0] projection for this window. Lives outside Cordis apply so
+ * G16 `pushWorkspace` can bind as soon as the catalog script runs — Cordis
+ * inject for the full bridge (compose/Chip) may lag or never settle.
+ * @type {string|null}
+ */
+// G16 window identity: the only module state allowed to survive dispose
+// (see dsh-ide-plugin/LAYERS.md "Unload contract").
+let workspacePath = null
+
+/**
+ * Eager workspace + command face (no Cordis). Full Chip/compose API is layered
+ * on by {@link installBridge} once `apply` runs.
+ */
+function installWorkspaceFace() {
+	const existing = window.__DSH_IDE__
+	if (existing && typeof existing.setWorkspace === 'function' && typeof existing.getWorkspace === 'function'
+		&& typeof existing.compose === 'function') {
+		return
+	}
+	const face = {
+		// Required by workbench getDshClientBridge() — full compose focus lands in installBridge.
+		focus() {
+			return false
+		},
+		setWorkspace(path) {
+			if (path === null || path === undefined || (typeof path === 'string' && path.trim().length === 0)) {
+				if (workspacePath === null) return true
+				workspacePath = null
+				window.dispatchEvent(new CustomEvent('dsh-ide:workspace', { detail: { path: null } }))
+				return true
+			}
+			if (typeof path !== 'string') return false
+			if (workspacePath === path) return true
+			workspacePath = path
+			window.dispatchEvent(new CustomEvent('dsh-ide:workspace', { detail: { path } }))
+			return true
+		},
+		getWorkspace() {
+			return workspacePath
+		},
+		runCommand(id, ...args) {
+			if (typeof id !== 'string' || id.trim().length === 0) return false
+			window.dispatchEvent(new CustomEvent('dsh-ide:command', { detail: { id: id.trim(), args } }))
+			return true
+		},
+		hasCommand(id) {
+			if (typeof id !== 'string' || id.trim().length === 0) return false
+			const detail = { id: id.trim(), ok: false }
+			window.dispatchEvent(new CustomEvent('dsh-ide:has-command', { detail }))
+			return detail.ok === true
+		},
+	}
+	window.__DSH_IDE__ = Object.freeze(face)
+}
+
+/**
+ * G17 / IDE-DEF-10: workbench Explorer/editor drags publish IDE MIME
+ * (`CodeEditors` / `ResourceURLs` / `application/vnd.code.uri-list` / `CodeFiles`).
+ * DSH `ui-attachment` only accepts browser `Files` / FILE_DRAG_TOKEN, so the
+ * Lexical composer otherwise inserts `text/plain` paths. This Host-plugin
+ * adapter claims those MIME drops over the Conversation composer and turns
+ * them into Reference Chips — same document as workbench, no stock ChatDnD.
+ */
+const IDE_DND_MIME = {
+	EDITORS: 'CodeEditors',
+	RESOURCES: 'ResourceURLs',
+	INTERNAL_URI_LIST: 'application/vnd.code.uri-list',
+	CODE_FILES: 'CodeFiles',
+	URI_LIST: 'text/uri-list',
+}
+
+function transferHasType(dataTransfer, type) {
+	const types = dataTransfer?.types
+	if (!types) return false
+	if (typeof types.contains === 'function') return types.contains(type)
+	return Array.from(types).includes(type)
+}
+
+function transferHasIdeResourceMime(dataTransfer) {
+	if (!dataTransfer) return false
+	// Do not claim bare OS `Files` — Desktop ui-attachment owns those.
+	return transferHasType(dataTransfer, IDE_DND_MIME.EDITORS)
+		|| transferHasType(dataTransfer, IDE_DND_MIME.RESOURCES)
+		|| transferHasType(dataTransfer, IDE_DND_MIME.INTERNAL_URI_LIST)
+		|| transferHasType(dataTransfer, IDE_DND_MIME.CODE_FILES)
+}
+
+function isComposerDropTarget(target) {
+	const el = target instanceof Element ? target : target?.parentElement
+	if (!el || typeof el.closest !== 'function') return false
+	return el.closest(
+		'[data-conversation-content], [data-conversation-region], [data-composer-card], [data-composer-seat], [data-composer-input], [data-composer-dock]',
+	) !== null
+}
+
+function parseUriList(text) {
+	if (typeof text !== 'string' || text.length === 0) return []
+	const out = []
+	for (const line of text.split(/\r?\n/u)) {
+		const trimmed = line.trim()
+		if (!trimmed || trimmed.startsWith('#')) continue
+		out.push(trimmed)
+	}
+	return out
+}
+
+function extractSelectionFromFragment(fragment) {
+	if (typeof fragment !== 'string' || fragment.length === 0) return {}
+	const lineForm = /^L?(\d+)(?:-L?(\d+))?$/i.exec(fragment)
+	if (lineForm) {
+		const lineStart = Math.max(1, Number(lineForm[1]))
+		const lineEnd = lineForm[2] !== undefined ? Math.max(1, Number(lineForm[2])) : lineStart
+		return { lineStart, lineEnd }
+	}
+	const cellForm = /^(\d+)(?:,\d+)?(?:-(\d+)(?:,\d+)?)?$/.exec(fragment)
+	if (cellForm) {
+		const lineStart = Math.max(1, Number(cellForm[1]))
+		const lineEnd = cellForm[2] !== undefined ? Math.max(1, Number(cellForm[2])) : lineStart
+		return { lineStart, lineEnd }
+	}
+	return {}
+}
+
+function fileUrlToPath(href) {
+	try {
+		const url = new URL(href)
+		if (url.protocol !== 'file:') return undefined
+		let path = decodeURIComponent(url.pathname)
+		if (/^\/[A-Za-z]:/u.test(path)) path = path.slice(1)
+		if (url.host) path = `//${url.host}${path.startsWith('/') ? path : `/${path}`}`
+		return path.replace(/\\/g, '/')
+	} catch {
+		return undefined
+	}
+}
+
+/** Decode one IDE drop entry (file URI, path, or URI-with-#L) into a Chip request. */
+function decodeIdeResourceRef(raw) {
+	if (typeof raw !== 'string' || raw.trim().length === 0) return undefined
+	const trimmed = raw.trim()
+	const looksLikeUri = /^[a-zA-Z][a-zA-Z0-9+.-]*:/u.test(trimmed)
+	if (!looksLikeUri) {
+		const path = trimmed.replace(/\\/g, '/')
+		const kind = path.endsWith('/') ? 'folder' : 'file'
+		return { path: normalizeFsPath(path) || path, kind }
+	}
+	let href = trimmed
+	let fragment = ''
+	const hash = trimmed.indexOf('#')
+	if (hash >= 0) {
+		href = trimmed.slice(0, hash)
+		fragment = trimmed.slice(hash + 1)
+	}
+	const path = fileUrlToPath(href)
+	if (!path) return undefined
+	const kind = path.endsWith('/') ? 'folder' : 'file'
+	return {
+		path: normalizeFsPath(path) || path,
+		kind,
+		...extractSelectionFromFragment(fragment),
+	}
+}
+
+/**
+ * Revive VS Code marshalling `CodeEditors` payload without importing workbench.
+ * URI components use `$mid` / `scheme`+`path`; selection may sit on `options`.
+ */
+function parseCodeEditorsPayload(raw) {
+	try {
+		const data = JSON.parse(raw)
+		if (!Array.isArray(data)) return []
+		const out = []
+		for (const editor of data) {
+			const resource = editor?.resource
+			if (resource === undefined || resource === null) continue
+			if (typeof resource === 'string') {
+				const ref = decodeIdeResourceRef(resource)
+				if (!ref) continue
+				const sel = editor?.options?.selection
+				if (sel && Number.isFinite(sel.startLineNumber)) {
+					ref.lineStart = Math.max(1, Math.floor(sel.startLineNumber))
+					ref.lineEnd = Math.max(ref.lineStart, Math.floor(sel.endLineNumber ?? sel.startLineNumber))
+				}
+				out.push(ref)
+				continue
+			}
+			if (resource.scheme !== 'file' && resource.$mid !== 1) continue
+			let path
+			if (typeof resource.path === 'string') {
+				path = resource.path
+				if (resource.authority) path = `//${resource.authority}${path.startsWith('/') ? path : `/${path}`}`
+				else if (/^\/[A-Za-z]:/u.test(path)) path = path.slice(1)
+			}
+			if (!path && typeof resource.external === 'string') {
+				const ref = decodeIdeResourceRef(resource.external)
+				if (ref) out.push(ref)
+				continue
+			}
+			if (!path) continue
+			const ref = {
+				path: normalizeFsPath(String(path).replace(/\\/g, '/')) || String(path),
+				kind: 'file',
+			}
+			const sel = editor?.options?.selection
+			if (sel && Number.isFinite(sel.startLineNumber)) {
+				ref.lineStart = Math.max(1, Math.floor(sel.startLineNumber))
+				ref.lineEnd = Math.max(ref.lineStart, Math.floor(sel.endLineNumber ?? sel.startLineNumber))
+			}
+			if (typeof resource.fragment === 'string' && resource.fragment.length > 0) {
+				Object.assign(ref, extractSelectionFromFragment(resource.fragment))
+			}
+			out.push(ref)
+		}
+		return out
+	} catch {
+		return []
+	}
+}
+
+function extractIdeDropReferences(dataTransfer) {
+	const seen = new Set()
+	const refs = []
+	const add = (ref) => {
+		if (!ref?.path) return
+		const key = `${ref.path}|${ref.lineStart ?? ''}|${ref.lineEnd ?? ''}|${ref.kind ?? 'file'}`
+		if (seen.has(key)) return
+		seen.add(key)
+		refs.push(ref)
+	}
+
+	const editorsRaw = dataTransfer.getData(IDE_DND_MIME.EDITORS)
+	if (editorsRaw) {
+		for (const ref of parseCodeEditorsPayload(editorsRaw)) add(ref)
+	}
+
+	const resourcesRaw = dataTransfer.getData(IDE_DND_MIME.RESOURCES)
+	if (resourcesRaw) {
+		try {
+			const arr = JSON.parse(resourcesRaw)
+			if (Array.isArray(arr)) {
+				for (const item of arr) add(decodeIdeResourceRef(String(item)))
+			}
+		} catch { /* ignore invalid transfer */ }
+	}
+
+	const internal = dataTransfer.getData(IDE_DND_MIME.INTERNAL_URI_LIST)
+	if (internal) {
+		for (const line of parseUriList(internal)) add(decodeIdeResourceRef(line))
+	}
+
+	const uriList = dataTransfer.getData(IDE_DND_MIME.URI_LIST)
+	if (uriList) {
+		for (const line of parseUriList(uriList)) add(decodeIdeResourceRef(line))
+	}
+
+	const codeFiles = dataTransfer.getData(IDE_DND_MIME.CODE_FILES)
+	if (codeFiles) {
+		try {
+			const arr = JSON.parse(codeFiles)
+			if (Array.isArray(arr)) {
+				for (const path of arr) add({ path: String(path).replace(/\\/g, '/'), kind: 'file' })
+			}
+		} catch { /* ignore invalid transfer */ }
+	}
+
+	return refs
+}
+
+/**
+ * Capture-phase listeners so Lexical never sees text/plain path paste for IDE drags.
+ * @param {{ addFileReference?: Function, queueAttach?: Function, getAttachBlocker?: Function }} api
+ */
+function installIdeMimeDropAdapter(api) {
+	const onDragOver = (event) => {
+		if (!transferHasIdeResourceMime(event.dataTransfer)) return
+		if (!isComposerDropTarget(event.target)) return
+		event.preventDefault()
+		try {
+			if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'
+		} catch { /* ignore */ }
+	}
+	const onDrop = (event) => {
+		if (!transferHasIdeResourceMime(event.dataTransfer)) return
+		if (!isComposerDropTarget(event.target)) return
+		event.preventDefault()
+		event.stopPropagation()
+		const refs = extractIdeDropReferences(event.dataTransfer)
+		if (refs.length === 0) return
+		for (const ref of refs) {
+			const request = {
+				path: ref.path,
+				kind: ref.kind === 'folder' || ref.kind === 'directory' ? 'folder' : 'file',
+				lineStart: ref.lineStart,
+				lineEnd: ref.lineEnd,
+			}
+			const ok = typeof api.addFileReference === 'function' && api.addFileReference(request)
+			if (ok) continue
+			const blocker = typeof api.getAttachBlocker === 'function' ? api.getAttachBlocker() : undefined
+			if ((blocker === 'busy' || blocker === 'claimed') && typeof api.queueAttach === 'function') {
+				api.queueAttach({
+					path: request.path,
+					kind: 'file',
+					lineStart: request.lineStart,
+					lineEnd: request.lineEnd,
+					text: '',
+				})
+			}
+		}
+	}
+	document.addEventListener('dragover', onDragOver, true)
+	document.addEventListener('drop', onDrop, true)
+	return () => {
+		document.removeEventListener('dragover', onDragOver, true)
+		document.removeEventListener('drop', onDrop, true)
+	}
+}
+
+function installBridge(pluginCtx) {
+	/** @type {string|null} */
+	let lastAttachError = null
+	/**
+	 * One-slot next-round queue for Add to DSH: a busy (ongoing turn) or claimed
+	 * composer refuses the atomic attach, so the request waits here and is
+	 * applied once the same composer returns to `plain`. Bounded, self-clearing.
+	 * @type {{ request: any, queuedAt: number } | null}
+	 */
+	let queuedAttach = null
+	/** @type {ReturnType<typeof setInterval> | null} */
+	let queuedAttachTimer = null
+	const queuedAttachTimeoutMs = 120_000
+	const api = {
+		compose(text) {
+			const element = visibleComposer()
+			if (!element) return false
+			return writeComposer(element, text)
+		},
+		composeAndSubmit(text) {
+			const element = visibleComposer()
+			if (!element) return false
+			if (!writeComposer(element, text)) return false
+			// One host: Desktop slot or IDE compose-shell canvas — then Enter if no submit.
+			const scope = element.closest('[data-slot="conversation.composer"], [data-dsh-compose-main]') || document
+			const submit = scope.querySelector('button[data-composer-submit]:not([disabled])')
+			if (submit instanceof HTMLButtonElement) {
+				submit.click()
+				return true
+			}
+			element.dispatchEvent(new KeyboardEvent('keydown', {
+				key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true,
+			}))
+			return true
+		},
+		/** Whether the open session composer can accept chips/quotes. */
+		canAttachReferences() {
+			const input = resolveSessionInput(pluginCtx)
+			if (!input || typeof input.canInsertReferences !== 'function') return false
+			return input.canInsertReferences()
+		},
+		/**
+		 * Wait for (and if needed open/create) an editable Session + composer input.
+		 * Call after revealing Conversation on cold start.
+		 */
+		ensureAttachReady(options) {
+			const timeoutMs = typeof options?.timeoutMs === 'number' ? options.timeoutMs : 5000
+			return ensureAttachReady(pluginCtx, workspacePath, timeoutMs)
+		},
+		/**
+		 * Insert DSH Reference Chips into the open session composer
+		 * (`conversation.input.addReferences`) — same path as Desktop「添加到对话」.
+		 */
+		addReferences(references) {
+			const list = Array.isArray(references)
+				? references.map(normalizeReferenceInsert).filter(Boolean)
+				: []
+			if (list.length === 0) return false
+			const input = resolveSessionInput(pluginCtx)
+			if (!input || typeof input.addReferences !== 'function') return false
+			if (typeof input.canInsertReferences === 'function' && !input.canInsertReferences()) return false
+			if (!input.addReferences(list)) return false
+			input.focus?.()
+			return true
+		},
+		/**
+		 * Convenience: build a file/folder chip from a workspace path
+		 * (optional line range becomes part of the chip label).
+		 * Paths are absolutized against the IDE workspace root when relative.
+		 */
+		addFileReference(request) {
+			if (!request || typeof request.path !== 'string' || request.path.trim().length === 0) return false
+			const kind = request.kind === 'folder' || request.kind === 'directory' ? 'directory' : 'file'
+			const path = resolveMentionPath(request.path, workspacePath)
+			let mention = formatFileMention(path, kind)
+			if (mention === undefined) return false
+			const base = typeof request.label === 'string' && request.label.length > 0
+				? request.label
+				: pathBasename(path)
+			let label = kind === 'directory' ? (base.endsWith('/') ? base : `${base}/`) : base
+			const start = Number.isFinite(request.lineStart) ? Math.max(1, Math.floor(request.lineStart)) : undefined
+			const end = Number.isFinite(request.lineEnd) ? Math.max(1, Math.floor(request.lineEnd)) : start
+			if (kind === 'file' && start !== undefined) {
+				label = start === end ? `${base} (${start})` : `${base} (${start}-${end})`
+				mention = withMentionLineFragment(mention, start, end)
+			}
+			return api.addReferences([{
+				source: 'reference',
+				ref: mention,
+				label,
+				appearance: kind === 'directory' ? 'folder' : 'file',
+				clipboardText: mention,
+			}])
+		},
+		/**
+		 * Live blocker, or the last attachSelection failure code.
+		 * @returns {string|null}
+		 */
+		getAttachBlocker() {
+			return lastAttachError ?? attachBlocker(pluginCtx)
+		},
+		/**
+		 * Queue one atomic attach for the next editable window. Used when the
+		 * composer is busy (ongoing turn / adjudicating) or claimed: the IDE shows
+		 * "queued" instead of a dead-end toast, and the Host applies it as soon as
+		 * the phase returns to plain. One slot, 2-minute deadline, self-clearing.
+		 */
+		queueAttach(request) {
+			if (!request || typeof request.path !== 'string' || request.path.trim().length === 0) return false
+			queuedAttach = { request, queuedAt: Date.now() }
+			if (queuedAttachTimer !== null) return true
+			const started = Date.now()
+			queuedAttachTimer = setInterval(() => {
+				if (queuedAttach === null) {
+					clearInterval(queuedAttachTimer)
+					queuedAttachTimer = null
+					return
+				}
+				if (Date.now() - started > queuedAttachTimeoutMs) {
+					queuedAttach = null
+					clearInterval(queuedAttachTimer)
+					queuedAttachTimer = null
+					return
+				}
+				if (attachBlocker(pluginCtx) !== null) return
+				if (api.attachSelection(queuedAttach.request)) {
+					queuedAttach = null
+					clearInterval(queuedAttachTimer)
+					queuedAttachTimer = null
+				}
+			}, 250)
+			return true
+		},
+		/** Snapshot of the queued attach, or undefined when nothing waits. */
+		getQueuedAttach() {
+			return queuedAttach === null ? undefined : { path: queuedAttach.request.path, queuedAt: queuedAttach.queuedAt }
+		},
+		/**
+		 * Atomic selection attach: chip (+ optional `#L` mention) then Quote.
+		 * Refuses when composer phase is not plain (quotes would fail and leave an orphan chip).
+		 * If Quote fails after the chip lands, Lexical history undo rolls the chip back when possible.
+		 */
+		attachSelection(request) {
+			lastAttachError = null
+			if (!request || typeof request.path !== 'string' || request.path.trim().length === 0) {
+				lastAttachError = 'bad-request'
+				return false
+			}
+			const input = resolveSessionInput(pluginCtx)
+			if (!input) {
+				lastAttachError = 'no-session'
+				return false
+			}
+			const phase = readComposerPhase(input)
+			const text = typeof request.text === 'string' ? request.text : ''
+			const needsQuote = text.trim().length > 0
+			if (needsQuote && phase && phase !== 'plain') {
+				lastAttachError = phase === 'claimed' ? 'claimed' : 'busy'
+				return false
+			}
+			if (typeof input.canInsertReferences === 'function' && !input.canInsertReferences()) {
+				lastAttachError = attachBlocker(pluginCtx) ?? 'blocked'
+				return false
+			}
+			const chipOk = api.addFileReference({
+				path: request.path,
+				kind: 'file',
+				lineStart: request.lineStart,
+				lineEnd: request.lineEnd,
+				label: request.label,
+			})
+			if (!chipOk) {
+				lastAttachError = 'chip-failed'
+				return false
+			}
+			if (!needsQuote) {
+				input.focus?.()
+				return true
+			}
+			const summary = request.summary && typeof request.summary === 'object' ? request.summary : undefined
+			const quoteOk = summary ? input.insertQuote(text, summary) : input.insertQuote(text)
+			if (!quoteOk) {
+				// Roll back the chip: focus the Lexical host then undo its last history entry.
+				try {
+					const host = visibleComposer()
+					host?.focus?.()
+					document.execCommand('undo')
+				} catch { /* ignore */ }
+				lastAttachError = 'quote-failed'
+				return false
+			}
+			input.focus?.()
+			return true
+		},
+		/** Insert a composer QuoteNode (selection body) with optional summary. */
+		insertQuote(text, summary) {
+			if (typeof text !== 'string' || text.trim().length === 0) return false
+			const input = resolveSessionInput(pluginCtx)
+			if (!input || typeof input.insertQuote !== 'function') return false
+			// Quotes require plain phase; claimed drafts still accept reference chips.
+			const phase = readComposerPhase(input)
+			if (phase && phase !== 'plain') return false
+			const ok = summary && typeof summary === 'object'
+				? input.insertQuote(text, summary)
+				: input.insertQuote(text)
+			if (ok) input.focus?.()
+			return ok
+		},
+		/** One-shot / streaming text completion via ctx.llm (no agent tools). */
+		complete(request) {
+			return completeWithLlm(pluginCtx, request)
+		},
+		/** Active session model, or null. */
+		getEditorModel() {
+			return resolveIdeModel(pluginCtx)
+		},
+		/**
+		 * Live IDE editor short-facts (same-window sync query).
+		 * Workbench fills `detail.snapshot` via `dsh-ide:query-editor-context`.
+		 */
+		getEditorContext() {
+			const detail = { snapshot: null }
+			window.dispatchEvent(new CustomEvent('dsh-ide:query-editor-context', { detail }))
+			return detail.snapshot
+		},
+		focus() {
+			const input = resolveSessionInput(pluginCtx)
+			if (input && typeof input.focus === 'function') {
+				input.focus()
+				return true
+			}
+			const element = visibleComposer()
+			element?.focus()
+			return element !== null
+		},
+		/**
+		 * Project IDE folders[0] as this window's DSH identity.
+		 * Pass null / '' to clear (empty workbench — no Open Folder).
+		 */
+		setWorkspace(path) {
+			if (path === null || path === undefined || (typeof path === 'string' && path.trim().length === 0)) {
+				if (workspacePath === null) return true
+				workspacePath = null
+				window.dispatchEvent(new CustomEvent('dsh-ide:workspace', { detail: { path: null } }))
+				return true
+			}
+			if (typeof path !== 'string') return false
+			if (workspacePath === path) return true
+			workspacePath = path
+			window.dispatchEvent(new CustomEvent('dsh-ide:workspace', { detail: { path } }))
+			return true
+		},
+		getWorkspace() {
+			return workspacePath
+		},
+		runCommand(id, ...args) {
+			if (typeof id !== 'string' || id.trim().length === 0) return false
+			window.dispatchEvent(new CustomEvent('dsh-ide:command', { detail: { id: id.trim(), args } }))
+			return true
+		},
+		hasCommand(id) {
+			if (typeof id !== 'string' || id.trim().length === 0) return false
+			const detail = { id: id.trim(), ok: false }
+			window.dispatchEvent(new CustomEvent('dsh-ide:has-command', { detail }))
+			return detail.ok === true
+		},
+	}
+	window.__DSH_IDE__ = Object.freeze(api)
+	const disposeIdeMimeDrop = installIdeMimeDropAdapter(api)
+	return () => {
+		resetBridgeState()
+		disposeIdeMimeDrop()
+		if (queuedAttachTimer !== null) {
+			clearInterval(queuedAttachTimer)
+			queuedAttachTimer = null
+		}
+		queuedAttach = null
+		if (window.__DSH_IDE__ === api) {
+			delete window.__DSH_IDE__
+			// Keep G16 workspace identity across Cordis remounts — full Chip API
+			// returns when apply runs again.
+			installWorkspaceFace()
+		}
+	}
+}
+
+// Install before Cordis apply: workbench pushWorkspace short-poll must see
+// setWorkspace as soon as this script evaluates (inject for compose may lag).
+installWorkspaceFace()
 
 window.__ModuleLoader__.load({
-  id: 'dsh-ide',
-  factory(require) {
-    React = require('react');
-    return {
-      inject: ['slots', 'locale', 'contextMenus', 'sessions', 'workspaces'],
-      apply(pluginCtx) {
-        pluginCtx.effect(installBridge, 'dsh-ide: bridge');
-        pluginCtx.effect(() => registerDictionaries(pluginCtx.locale), 'dsh-ide: locale');
-        const t = pluginCtx.locale.bind(NS);
-        const notify = (...args) => pluginCtx.contextMenus.notify(...args);
-        const launchWithFeedback = path => launchEditor(path, t, notify);
-        const workspacesList = pluginCtx.workspaces?.list;
-        pluginCtx.effect(() => () => {
-          for (const controller of pendingControllers) controller.abort();
-          pendingControllers.clear();
-        }, 'dsh-ide: abort pending launches');
+	id: 'dsh-ide',
+	factory(require) {
+		React = require('react')
+		return {
+			inject: ['slots', 'locale', 'contextMenus', 'sessions', 'workspaces', 'llm', 'conversation', 'uiWorkspace'],
+			apply(pluginCtx) {
+				pluginCtx.effect(() => installBridge(pluginCtx), 'dsh-ide: bridge')
+				pluginCtx.effect(() => registerDictionaries(pluginCtx.locale), 'dsh-ide: locale')
+				const t = pluginCtx.locale.bind(NS)
+				const notify = (...args) => pluginCtx.contextMenus.notify(...args)
+				const launchWithFeedback = path => launchEditor(path, t, notify)
+				const workspacesList = pluginCtx.workspaces?.list
+				pluginCtx.effect(() => () => {
+					for (const controller of pendingControllers) controller.abort()
+					pendingControllers.clear()
+				}, 'dsh-ide: abort pending launches')
 
-        // Bind IDE folders[0] → Host Workspace registration (session default cwd).
-        pluginCtx.effect(() => {
-          const ensure = (path) => {
-            const want = normalizeWorkspacePath(path);
-            if (!want || typeof pluginCtx.workspaces?.create !== 'function') return;
-            void pluginCtx.workspaces.create({ path: want }).catch((error) => {
-              notify(t('failureWithReason', { reason: String(error?.message ?? error).slice(0, 120) }), false);
-            });
-          };
-          const onWorkspace = (event) => {
-            ensure(event?.detail?.path ?? window.__DSH_IDE__?.getWorkspace?.());
-          };
-          window.addEventListener('dsh-ide:workspace', onWorkspace);
-          ensure(window.__DSH_IDE__?.getWorkspace?.());
-          return () => window.removeEventListener('dsh-ide:workspace', onWorkspace);
-        }, 'dsh-ide: ensure workspace for folders[0]');
+				// Bind IDE folders[0] → Host Workspace registration (session default cwd).
+				pluginCtx.effect(() => {
+					const ensure = (path) => {
+						const want = normalizeWorkspacePath(path)
+						if (!want || typeof pluginCtx.workspaces?.create !== 'function') return
+						void pluginCtx.workspaces.create({ path: want }).catch((error) => {
+							notify(t('failureWithReason', { reason: String(error?.message ?? error).slice(0, 120) }), false)
+						})
+					}
+					const onWorkspace = (event) => {
+						ensure(event?.detail?.path ?? window.__DSH_IDE__?.getWorkspace?.())
+					}
+					window.addEventListener('dsh-ide:workspace', onWorkspace)
+					ensure(window.__DSH_IDE__?.getWorkspace?.())
+					return () => window.removeEventListener('dsh-ide:workspace', onWorkspace)
+				}, 'dsh-ide: ensure workspace for folders[0]')
 
-        // Same as ui-open-in-app: list snapshot for menu visibility; live face at click.
-        // Prefer the live IDE workspace when the session has no directory of its own.
-        const resolveWorkspaceForSession = (sessionId, { live = false } = {}) => {
-          let fromSession;
-          if (live && sessionDirectory && pluginCtx.sessions) {
-            fromSession = normalizeWorkspacePath(sessionDirectory(pluginCtx.sessions, sessionId));
-          } else {
-            fromSession = normalizeWorkspacePath(
-              selectSessionDirectory(pluginCtx.sessions?.list?.getSnapshot?.(), sessionId),
-            );
-          }
-          if (fromSession) return fromSession;
-          const fromList = normalizeWorkspacePath(selectWorkspacePathForSession(workspacesList?.getSnapshot?.(), sessionId));
-          if (fromList) return fromList;
-          return normalizeWorkspacePath(window.__DSH_IDE__?.getWorkspace?.());
-        };
+				// Same as ui-open-in-app: list snapshot for menu visibility; live face at click.
+				// Prefer the live IDE workspace when the session has no directory of its own.
+				const resolveWorkspaceForSession = (sessionId, { live = false } = {}) => {
+					let fromSession
+					if (live && sessionDirectory && pluginCtx.sessions) {
+						fromSession = normalizeWorkspacePath(sessionDirectory(pluginCtx.sessions, sessionId))
+					} else {
+						fromSession = normalizeWorkspacePath(
+							selectSessionDirectory(pluginCtx.sessions?.list?.getSnapshot?.(), sessionId),
+						)
+					}
+					if (fromSession) return fromSession
+					const fromList = normalizeWorkspacePath(selectWorkspacePathForSession(workspacesList?.getSnapshot?.(), sessionId))
+					if (fromList) return fromList
+					return normalizeWorkspacePath(window.__DSH_IDE__?.getWorkspace?.())
+				}
 
-        pluginCtx.effect(() => pluginCtx.slots.inject('contextMenu.icon', () => pluginCtx.slots.register({
-          name: 'contextMenu.icon', key: 'dsh-ide.editor',
-        }, EditorMenuIcon)), 'dsh-ide: menu icon');
+				pluginCtx.effect(() => pluginCtx.slots.inject('contextMenu.icon', () => pluginCtx.slots.register({
+					name: 'contextMenu.icon', key: 'dsh-ide.editor',
+				}, EditorMenuIcon)), 'dsh-ide: menu icon')
 
-        // Sole Desktop entry: 「编辑器」 in session / header More / workspace menus.
-        // No header utility icon — that would duplicate this menu row.
-        for (const target of ['session', 'sessionHeader']) {
-          pluginCtx.effect(() => pluginCtx.contextMenus.register({
-            id: 'dsh-ide.editor',
-            target,
-            order: 500,
-            observe: () => [pluginCtx.locale, pluginCtx.sessions.list, workspacesList, launchStore]
-              .filter(source => source && typeof source.subscribe === 'function'),
-            resolve: ({ sessionId }) => {
-              if (isEmbeddedInDshIde()) return [];
-              const path = resolveWorkspaceForSession(sessionId);
-              if (!path) return [];
-              return [{
-                id: 'open',
-                label: launchBusy ? t('opening') : t('menu'),
-                icon: { key: 'dsh-ide.editor' },
-                failureLabel: t('failure'),
-                separatorBefore: false,
-                run: () => {
-                  const launchedPath = resolveWorkspaceForSession(sessionId, { live: true });
-                  return launchedPath ? launchWithFeedback(launchedPath) : notify(t('failureNoDirectory'), false);
-                },
-              }];
-            },
-          }), `dsh-ide: ${target} menu action`);
-        }
+				// New-Session row: opens an IDE with no folder open.
+				pluginCtx.effect(() => pluginCtx.slots.inject('conversation.hero.options', () => pluginCtx.slots.register({
+					name: 'conversation.hero.options', id: 'dsh-ide.editor', order: 100,
+				}, () => EditorHeroOption({ t, notify }))), 'dsh-ide: new-session editor option')
 
-        pluginCtx.effect(() => pluginCtx.contextMenus.register({
-          id: 'dsh-ide.editor', target: 'workspace', order: 210,
-          observe: () => [pluginCtx.locale, launchStore],
-          resolve: ({ path: workspacePath }) => {
-            if (isEmbeddedInDshIde()) return [];
-            const path = normalizeWorkspacePath(workspacePath);
-            if (!path) return [];
-            return [{
-              id: 'open',
-              label: launchBusy ? t('opening') : t('menu'),
-              icon: { key: 'dsh-ide.editor' },
-              failureLabel: t('failure'),
-              run: () => launchWithFeedback(path),
-            }];
-          },
-        }), 'dsh-ide: Workspace menu action');
-      },
-    };
-  },
-});
-})();
+				// Settings entry "DSH-IDE": open the IDE settings tab (Cursor-style).
+				pluginCtx.effect(() => pluginCtx.slots.inject('settings.section', () => pluginCtx.slots.register({
+					name: 'settings.section', id: 'dsh-ide', order: 50, label: () => t('settingsNav'),
+				}, () => DshIdeSettingsSection({ t, notify }))), 'dsh-ide: settings section')
+				pluginCtx.effect(() => pluginCtx.slots.inject('settings.section.icon', () => pluginCtx.slots.register({
+					name: 'settings.section.icon', id: 'dsh-ide',
+				}, DshIdeSettingsIcon)), 'dsh-ide: settings section icon')
+
+				// Sole Desktop entry: 「编辑器」 in session / header More / workspace menus.
+				// No header utility icon — that would duplicate this menu row.
+				for (const target of ['session', 'sessionHeader']) {
+					pluginCtx.effect(() => pluginCtx.contextMenus.register({
+						id: 'dsh-ide.editor',
+						target,
+						order: 500,
+						observe: () => [pluginCtx.locale, pluginCtx.sessions.list, workspacesList, launchStore]
+							.filter(source => source && typeof source.subscribe === 'function'),
+						resolve: ({ sessionId }) => {
+							if (isEmbeddedInDshIde()) return []
+							const path = resolveWorkspaceForSession(sessionId)
+							if (!path) return []
+							return [{
+								id: 'open',
+								label: launchBusy ? t('opening') : t('menu'),
+								icon: { key: 'dsh-ide.editor' },
+								failureLabel: t('failure'),
+								separatorBefore: false,
+								run: () => {
+									const launchedPath = resolveWorkspaceForSession(sessionId, { live: true })
+									return launchedPath ? launchWithFeedback(launchedPath) : notify(t('failureNoDirectory'), false)
+								},
+							}]
+						},
+					}), `dsh-ide: ${target} menu action`)
+				}
+
+				pluginCtx.effect(() => pluginCtx.contextMenus.register({
+					id: 'dsh-ide.editor', target: 'workspace', order: 210,
+					observe: () => [pluginCtx.locale, launchStore],
+					resolve: ({ path: workspacePath }) => {
+						if (isEmbeddedInDshIde()) return []
+						const path = normalizeWorkspacePath(workspacePath)
+						if (!path) return []
+						return [{
+							id: 'open',
+							label: launchBusy ? t('opening') : t('menu'),
+							icon: { key: 'dsh-ide.editor' },
+							failureLabel: t('failure'),
+							run: () => launchWithFeedback(path),
+						}]
+					},
+				}), 'dsh-ide: Workspace menu action')
+			},
+		}
+	},
+})
+})()

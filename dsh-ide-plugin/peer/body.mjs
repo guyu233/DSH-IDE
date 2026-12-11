@@ -1,12 +1,16 @@
 /**
  * L3 Peer: bounded HTTP body readers (session / open routes).
  * Not a Launch concern — body ceilings stay with Peer open-path.
+ *
+ * Door reverse-proxy used to forward bulk Host `/api` through `/dsh-ide/*` and
+ * needed a 300 MiB ceiling. Scheme D keeps bulk on Origin → Host `/api`; control
+ * JSON (`result` / `notify`) only needs a modest inbox budget.
  */
-/** Max launch body size (open-in-app uses 64 KiB). */
-export const MAX_OPEN_BODY_BYTES = 64 * 1024
+/** Max launch / startup body size (open-in-app uses 64 KiB). */
+const MAX_OPEN_BODY_BYTES = 64 * 1024
 
-/** Match the Host /api bridge's resident-body ceiling for forwarded RPCs. */
-export const MAX_FORWARDED_BODY_BYTES = 300 * 1024 * 1024
+/** Max JSON body for EditorPeer control inbox routes (tool result / notify). */
+export const MAX_CONTROL_JSON_BODY_BYTES = 4 * 1024 * 1024
 
 /** Read one bounded UTF-8 node request body; null means too large. */
 export async function readBoundedBodyFromRequest(req, maxBytes = MAX_OPEN_BODY_BYTES) {

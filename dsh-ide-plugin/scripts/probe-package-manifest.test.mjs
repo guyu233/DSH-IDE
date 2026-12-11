@@ -17,7 +17,18 @@ assert.equal(pkg.private, true)
 assert.equal(pkg.dsh?.bundle?.patch, './cordis.patch.yml')
 assert.equal(pkg.dsh?.client?.platform, 'web')
 assert.equal(pkg.dsh?.client?.immediately, true, 'client half must load at boot to register menus')
-assert.match(pkg.engines?.dsh ?? '', /^\^0\.2\.3-alpha\.4$/)
+	assert.match(pkg.engines?.dsh ?? '', /^\^0\.2\.3-alpha\.4$/)
+
+	// Peer ranges must accept the versions the live Desktop actually ships.
+	// `>=3.19.0 <4` silently excluded the prerelease `3.20.0-alpha.3`, making
+	// `npm ls` fail with ELSPROBLEMS even though the module resolves.
+	const semver = JSON.parse(readFileSync(join(root, 'node_modules/@deepseek-ai/schemastery/package.json'), 'utf8'))
+	assert.equal(semver.name, '@deepseek-ai/schemastery')
+	assert.match(
+		pkg.peerDependencies?.['@deepseek-ai/schemastery'] ?? '',
+		/>=\s*3\.20\.0-0/,
+		'schemastery peer range must admit the Desktop prerelease line',
+	)
 
 for (const key of ['.', './client', './cordis.patch.yml', './locale/*.json', './icon', './package.json']) {
 	assert.ok(pkg.exports?.[key], `exports["${key}"] is required`)

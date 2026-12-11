@@ -12,8 +12,12 @@ export const SESSION_PATHS = Object.freeze({
 	routes: `${SESSION_ROOT}/routes`,
 	apps: `${SESSION_ROOT}/apps`,
 	launch: `${SESSION_ROOT}/launch`,
+	/** Startup-window policy: which surface comes up when DSH starts. */
+	startup: `${SESSION_ROOT}/startup`,
 	inbox: `${SESSION_ROOT}/ide/inbox`,
 	result: `${SESSION_ROOT}/ide/result`,
+	/** IDE→Host fire-and-forget (editor context dirty, …). */
+	notify: `${SESSION_ROOT}/ide/notify`,
 })
 
 export function isSessionPath(path) {

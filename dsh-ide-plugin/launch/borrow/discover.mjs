@@ -9,7 +9,7 @@ import { EXE_NAME } from './paths.mjs'
 const VERSION_FILE = 'version'
 
 /** Walk up from any path until a directory looks like a DSH install root. */
-export function findInstallRoot(startPath) {
+function findInstallRoot(startPath) {
 	let dir = resolve(startPath)
 	for (let depth = 0; depth < 6; depth += 1) {
 		if (existsSync(join(dir, EXE_NAME)) && existsSync(join(dir, VERSION_FILE))) {
@@ -22,7 +22,7 @@ export function findInstallRoot(startPath) {
 	return null
 }
 
-export function readElectronVersion(root) {
+function readElectronVersion(root) {
 	return readFileSync(join(root, VERSION_FILE), 'utf8').trim().replace(/^v/, '')
 }
 

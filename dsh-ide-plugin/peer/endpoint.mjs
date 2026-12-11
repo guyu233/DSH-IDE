@@ -3,15 +3,9 @@
  * Session credential: `$DSH_HOME/dsh-ide-editor-credential.json` (main-process only).
  */
 import { chmodSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { dshHome } from '../shared/dsh-home.mjs'
 import { trace } from '../shared/trace.mjs'
-
-function dshHome() {
-	const fromEnv = process.env.DSH_HOME
-	if (typeof fromEnv === 'string' && fromEnv.trim()) return fromEnv.trim()
-	return join(homedir(), '.dsh')
-}
 
 export const ENDPOINT_FILE = join(dshHome(), 'dsh-ide-endpoint.json')
 export const CREDENTIAL_FILE = join(dshHome(), 'dsh-ide-editor-credential.json')

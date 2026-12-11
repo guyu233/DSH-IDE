@@ -11,6 +11,7 @@ import {
 	borrowManifestPath,
 	INSTALL_REL,
 	stateRoot,
+	EXE_NAME,
 } from './paths.mjs'
 import { ensureToolShimBin } from './shims.mjs'
 import { resolveSystemExecutable } from './system-path.mjs'
@@ -126,7 +127,8 @@ function pruneRedundant({ appDir, linked }) {
 	const appRoot = resolve(appDir)
 	const success = new Set(
 		linked
-			.filter((row) => row.action === 'hardlink' || row.action === 'present')
+			// `copy` is the cross-volume fallback: same bytes, explicitly recorded.
+			.filter((row) => row.action === 'hardlink' || row.action === 'present' || row.action === 'copy')
 			.map((row) => row.id),
 	)
 	const results = []
@@ -184,8 +186,8 @@ function buildEnvOverlay(pathRows) {
 	return env
 }
 
-function writeManifest(manifest) {
-	const file = borrowManifestPath()
+function writeManifest(manifest, env = process.env) {
+	const file = borrowManifestPath(env)
 	mkdirSync(dirname(file), { recursive: true })
 	writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8')
 	return file
@@ -196,7 +198,7 @@ function writeManifest(manifest) {
  * @param {{ root: string, version: string, appDir: string, env?: NodeJS.ProcessEnv }} options
  */
 export function materializeBorrow({ root, version, appDir, env = process.env }) {
-	const electron = ensureElectronRuntime({ root, version })
+	const electron = ensureElectronRuntime({ root, version, env })
 	const app = ensureVSCodeApp(electron.dir, appDir)
 
 	const linked = materializeLinkIntoApp({ root, appDir, env })
@@ -209,6 +211,7 @@ export function materializeBorrow({ root, version, appDir, env = process.env }) 
 		pnpx: byId.pnpx?.action === 'resolved' ? byId.pnpx.path : null,
 		python: byId.python?.action === 'resolved' ? byId.python.path : null,
 		git: byId.git?.action === 'resolved' ? byId.git.path : null,
+		electron: join(electron.dir, EXE_NAME),
 		env,
 	})
 	const shimRow = {
@@ -262,18 +265,9 @@ export function materializeBorrow({ root, version, appDir, env = process.env }) 
 		desktopToolchain: readDesktopToolchainSummary(byId),
 	}
 
-	const manifestFile = writeManifest(manifest)
+	const manifestFile = writeManifest(manifest, env)
 	manifest.manifestFile = manifestFile
 	return manifest
-}
-
-/** Read the last written borrow manifest, if any. */
-export function readBorrowManifest(env = process.env) {
-	try {
-		return JSON.parse(readFileSync(borrowManifestPath(env), 'utf8'))
-	} catch {
-		return null
-	}
 }
 
 function readDesktopToolchainSummary(byId) {

@@ -6,10 +6,10 @@
  * without bound. On overflow the previous file becomes `<path>.1`.
  */
 import { appendFileSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { dshHome } from './dsh-home.mjs'
 
-const TRACE_FILE = join(homedir(), '.dsh', 'dsh-ide-trace.log')
+const TRACE_FILE = join(dshHome(), 'dsh-ide-trace.log')
 const TRACE_MAX_BYTES = 2 * 1024 * 1024
 
 export function trace(message) {

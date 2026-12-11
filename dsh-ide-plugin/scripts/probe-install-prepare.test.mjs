@@ -16,18 +16,28 @@ const paths = readFileSync(join(root, 'launch/borrow/paths.mjs'), 'utf8')
 
 assert.ok(existsSync(join(root, 'launch/install-prepare.mjs')))
 assert.match(paths, /readyStampPath/)
-assert.match(install, /READY_STAMP_VERSION\s*=\s*1/)
-assert.match(install, /export function installPrepare/)
-assert.match(install, /export function repairPrepare/)
-assert.match(install, /export function assertReadyStamp/)
+// The stamp version constant lives with the runtime stamp gate now.
+assert.match(install, /READY_STAMP_VERSION/)
+// installPrepare is install-only and now async: the controller
+// loads them dynamically so plugin apply does not parse borrow machinery.
+assert.match(install, /export async function installPrepare/)
+assert.doesNotMatch(install, /export function assertReadyStamp/, 'the stamp gate lives only in the runtime leaf')
 assert.match(install, /materializeBorrow\(/)
+assert.match(install, /await import\('\.\/borrow\/materialize\.mjs'\)/, 'materialize must load on demand')
 assert.match(install, /ensureHostPeers/)
 assert.doesNotMatch(install, /skipMaterialize/)
 assert.match(install, /ready-stamp\.json|readyStampPath/)
+assert.ok(existsSync(join(root, 'launch/ready-stamp.mjs')), 'runtime stamp gate must live in its own leaf')
+const stamp = readFileSync(join(root, 'launch/ready-stamp.mjs'), 'utf8')
+assert.match(stamp, /READY_STAMP_VERSION\s*=\s*1/)
+assert.match(stamp, /export function assertReadyStamp/)
+assert.doesNotMatch(stamp, /materializeBorrow|borrow\/index\.mjs/, 'stamp gate must not pull install machinery')
 
 assert.match(controller, /assertReadyStamp/)
 assert.match(controller, /installPrepare|install\(/)
-assert.match(controller, /repairPrepare|repair\(/)
+assert.doesNotMatch(controller, /repairPrepare|repair\(/, 'repair is not a product path; re-apply owns re-install')
+assert.match(controller, /await import\('\.\/install-prepare\.mjs'\)/, 'controller must load install on demand')
+assert.match(controller, /from '\.\/ready-stamp\.mjs'/, 'controller must use the runtime stamp leaf')
 assert.match(controller, /installInFlight/)
 assert.doesNotMatch(controller, /materializeBorrow\(/)
 

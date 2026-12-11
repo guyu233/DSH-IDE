@@ -12,13 +12,9 @@ import { spawn } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { isPackagedAppDir } from './app-dir.mjs'
-import {
-	EXE_NAME,
-	extensionsDir,
-	readBorrowManifest,
-	userDataDir,
-} from './borrow/index.mjs'
-import { isProcessAlive, trackIde } from './lifecycle.mjs'
+import { readBorrowManifest } from './borrow/manifest.mjs'
+import { EXE_NAME, extensionsDir, userDataDir } from './borrow/paths.mjs'
+import { isProcessAlive } from './lifecycle.mjs'
 import { ideLaunchEnv, loadScrubbedParentEnv } from './scrub-env.mjs'
 import { spawnWindowsIde } from './spawn-windows.mjs'
 import { trace } from '../shared/trace.mjs'
@@ -177,6 +173,7 @@ async function startIdeProcess(exe, cliJs, sharedArgs, runtimeDir, env, kind) {
  *   parentPid?: number,
  *   kind: 'focus' | 'open-folder' | 'cold',
  *   editorCredential?: string,
+ *   lifecycle: ReturnType<typeof import('./lifecycle.mjs').createLifecycle>,
  * }} options
  */
 export async function launch({
@@ -186,7 +183,11 @@ export async function launch({
 	parentPid = process.pid,
 	kind,
 	editorCredential,
+	lifecycle,
 }) {
+	if (!lifecycle || typeof lifecycle.trackIde !== 'function') {
+		throw new Error('launch requires a lifecycle instance')
+	}
 	if (kind !== 'focus' && kind !== 'open-folder' && kind !== 'cold') {
 		throw new Error(`launch requires kind focus|open-folder|cold, got ${JSON.stringify(kind)}`)
 	}
@@ -206,7 +207,7 @@ export async function launch({
 	const livePid = resolveLiveIdePid(dataDir, existingIdePid)
 
 	if (existingIdePid && !livePid) {
-		trackIde(null)
+		lifecycle.trackIde(null)
 	}
 
 	if ((kind === 'focus' || kind === 'open-folder') && !livePid) {
@@ -231,8 +232,9 @@ export async function launch({
 		`--extensions-dir=${resolve(extDir)}`,
 		`--dsh-parent-pid=${parent}`,
 		'--disable-workspace-trust',
-		// VSCODE_DEV scans repo extensions/; unbuilt *tests / sample extensions
-		// only produce activation errors in the product window.
+		// Belt-and-suspenders: scanner already drops unbuilt mains under VSCODE_DEV
+		// (extensionsScannerService.validateDevModeEntryPoints). CLI disable still
+		// helps cold starts that reuse an older out/ without that filter.
 		'--disable-extension=vscode.vscode-colorize-tests',
 		'--disable-extension=vscode.vscode-colorize-perf-tests',
 		'--disable-extension=vscode.terminal-suggest',
@@ -263,7 +265,7 @@ export async function launch({
 
 	if (kind === 'focus' || kind === 'open-folder') {
 		const primary = resolveLiveIdePid(dataDir, livePid) ?? livePid
-		trackIde(primary)
+		lifecycle.trackIde(primary)
 		trace(`launch ${kind} primary=${primary} helper=${started.pid} earlyExit=${started.earlyExit} args=${extraArgs.length}`)
 		return {
 			...prepared,
@@ -278,13 +280,13 @@ export async function launch({
 	// Do not treat the Create / helper pid as the product PID until lock agrees.
 	const primary = await waitForCodeLockPid(dataDir)
 	if (!primary) {
-		trackIde(null)
+		lifecycle.trackIde(null)
 		if (started.earlyExit) {
 			throw new Error(`IDE launcher exited before writing code.lock (waited ${CODE_LOCK_WAIT_MS}ms)`)
 		}
 		throw new Error(`IDE process started but code.lock missing (waited ${CODE_LOCK_WAIT_MS}ms)`)
 	}
-	trackIde(primary)
+	lifecycle.trackIde(primary)
 	trace(`launch cold primary=${primary} spawn=${started.pid} earlyExit=${started.earlyExit}`)
 	return {
 		...prepared,

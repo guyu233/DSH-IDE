@@ -1,18 +1,22 @@
 # dsh-ide
 
-**DSH-IDE** is DSH's editor product, delivered as this Host plugin. It adds **Editor / 编辑器** to a Session's Session, Session-header, and Workspace menus: open or focus the DSH-IDE window for the selected folder. No workspace directory means the menu item stays hidden; a second click reuses the existing window. The plugin mounts a Host **EditorPeer** session, exposes four `ide.*` model tools, and cleans up the IDE process tree when DSH exits.
+**DSH-IDE** is DSH's editor product, delivered as this Host plugin. It adds **Editor / 编辑器** to a Session's Session, Session-header, and Workspace menus: open or focus the DSH-IDE window for the selected folder. No workspace directory means the menu item stays hidden; a second click reuses the existing window. The plugin mounts a Host **EditorPeer** session, supplies IDE capabilities to DSH (**model `ide_*` tools: catalog §2 approved · not registered yet**), and cleans up the IDE process tree when DSH exits.
 
-**DSH-IDE** 是 DSH 的编辑器产品，以本 Host 插件交付。它在会话、会话标题和 Workspace 菜单加入 **Editor / 编辑器**：按所选目录打开或聚焦 DSH-IDE 窗口。没有工作目录时不显示入口，再次点击复用已有窗口。插件挂载 Host **EditorPeer** 会话，提供四个 `ide.*` 模型工具，并在 DSH 退出时清理 IDE 进程树。
+**DSH-IDE** 是 DSH 的编辑器产品，以本 Host 插件交付。它在会话、会话标题和 Workspace 菜单加入 **Editor / 编辑器**：按所选目录打开或聚焦 DSH-IDE 窗口。没有工作目录时不显示入口，再次点击复用已有窗口。插件挂载 Host **EditorPeer**，向 DSH 补给编辑器能力（**模型 `ide_*` tool：§2 已批准七项 · 代码尚未注册**），并在 DSH 退出时清理 IDE 进程树。
 
 ## What you get
 
 | Surface | Behavior |
 |---|---|
 | Session / Session header / Workspace menus | **Editor / 编辑器** opens the selected directory (Desktop only; hidden inside DSH-IDE); focus-only when the folder is already live |
-| Host side | `EditorPeer` session, editor remote-access policy, ticketless discovery, launch/repair, process-tree teardown |
-| Model tools | `ide.diagnostics` / `ide.openFile` / `ide.showDiff` / `ide.buffers` |
-| Automatic context | Active file, cursor, open editors, and folders in `systemPrompt.context`; post-edit format + Problems |
-| Explicit attach | `__DSH_IDE__.compose(text)` from F1 / IDE commands |
+| Host side | `EditorPeer` session, editor remote-access policy, ticketless discovery, apply-time install, process-tree teardown |
+| Model tools | **None registered** (catalog §2: seven approved · impl pending) |
+| Automatic context | Active file, cursor, open editors, and folders in `systemPrompt.context`; post-edit format + Problems (inbox, not tools) |
+| Explicit attach | Reference Chip + Quote via `addReferences` / `addFileReference` / `attachSelection` / `insertQuote` (+ `ensureAttachReady`, Surface Ready warm); `#L` in mention + label lines; plain `compose` only as text fallback |
+| Editor AI | `__DSH_IDE__.complete` (`ctx.llm`; accumulated `onDelta`) for Tab (early settle) / Inline+Fix PeekDiff / terminal NL |
+| Human handoff (IDE shell) | `__DSH_IDE__.runCommand` → `dsh.ide.openFile` / `showDiff` / `newTerminal`; chip/blue links open stock Editor (`#L` / label lines) — **not** Rightbar Files / Terminal / documentpreview / changes-review |
+
+Docs hub: [`docs/README.md`](../docs/README.md). Capability: [`docs/DSH-IDE-给DSH补充能力.md`](../docs/DSH-IDE-给DSH补充能力.md) §2. Contract / morphology / coupling / architecture: see hub. Layers: [`LAYERS.md`](./LAYERS.md).
 
 ## Coexistence (other DSH plugins)
 
@@ -22,7 +26,7 @@ dsh-ide is an **additive** Host plugin. Installing it must not break or rewrite 
 |---|---|
 | Bundle patch | `cordis.patch.yml` only **inserts** `dsh-ide` — never remove/disable other rows |
 | Disk | Never rewrite other packages under the profile `node_modules` tree |
-| Host peers | Wire `@deepseek-ai/dsh-tools` (etc.) only under **this** plugin's `node_modules` |
+| Host peers | Wire remaining Host peers (e.g. `@deepseek-ai/dsh-subprocess`) only under **this** plugin's `node_modules` |
 | Client surface | Menus / icons / locale stay namespaced `dsh-ide.*` |
 | Faults | Plugin errors dispose **this** scope (`reportPluginFault`); they must not crash Host and take other plugins down |
 
@@ -30,9 +34,15 @@ Other plugins stay independently versioned against the Desktop Host line (e.g. b
 
 Probe: `node dsh-ide-plugin/scripts/probe-plugin-coexistence.test.mjs`.
 
+## Versioning
+
+`dsh-ide` uses its own version line (`1.0.0-dev.N`), independent of the DSH runtime
+(`0.2.3-alpha.4`). The compatible DSH range is declared only in `engines.dsh` and
+`peerDependencies`; a plugin version never implies a DSH release.
+
 ## Requirements and install
 
-- DeepSeek Harness Desktop with the same `EditorPeer` connection contract (`createEditorPeer`). Missing contract → fail closed; there is no owner-borrow fallback.
+- DeepSeek Harness Desktop with the official `connection.createPeer` and `authentication.register` APIs. The plugin mounts an editor Peer through those APIs; no Host factory is mutated, no owner peer is borrowed, and no fallback is silent. The provider registration is withdrawn on unload.
 - A compiled DSH-IDE application: `package.json` + `out/main.js` (+ `out/cli.js`). The plugin borrows the Desktop Electron runtime; it does not ship a second Electron.
 - Install the bundle from **Plugins → Add plugin** (local directory or packed tarball), or with `plugin_manager` in a Creator session.
 
@@ -44,39 +54,80 @@ pnpm run dsh:build-plugin
 
 `dsh:build-plugin` validates the DSH manifest/exports/locales/detail/icon/publish list, runs the offline probes, then writes `dsh-ide-plugin/dist/dsh-ide-<version>.tgz` with `SHA256SUMS.txt`.
 
-On plugin apply / install-prepare, `launch/host-peers.mjs` reads `peerDependencies` (e.g. `@deepseek-ai/dsh-tools`), probes them under the live Desktop install using **relative** segments (`resources/app.asar[/unpacked]/dsh/node_modules/...` via `discoverDsh` / `process.resourcesPath`), then connects each package into this plugin's `node_modules/`: real dirs get a relative symlink/junction; asar packages get a tiny ESM re-export shim (relative import when same volume; probed `file://` when cross-drive) so transitive Host deps keep resolving inside `dsh/node_modules`. No hardcoded Desktop install path. `agent/tools.js` loads only after that wiring so the bare import can resolve.
+Current packed/unpacked bytes and file count: run `pnpm run dsh:size`; the single authoritative line is the emitted `packed … (… B) / unpacked … (… B) / … files`. This README does not hardcode a historical artifact size.
+
+### `dsh.client.inject` semantics
+
+`dsh.client.inject` is **informational package-name dependency metadata**（官方 `DshClientManifest`：*Informational package-name dependencies, not Cordis service injection*），不是 Cordis service 注入。列出的 10 项均为 `@deepseek-ai/dsh-*` 源码包名；它们不需要出现在 profile 的 `pnpm-lock.yaml`/`node_modules`——IDE 侧的 `dsh/client/*/lib` 是 in-tree 构建产物。
+
+On plugin apply / install-prepare, `launch/host-peers.mjs` reads `peerDependencies` (e.g. `@deepseek-ai/dsh-subprocess`), probes them under the live Desktop install using **relative** segments (`resources/app.asar[/unpacked]/dsh/node_modules/...` via `discoverDsh` / `process.resourcesPath`), then connects each package into this plugin's `node_modules/`: real dirs get a relative symlink/junction; asar packages get a tiny ESM re-export shim (relative import when same volume; probed `file://` when cross-drive) so transitive Host deps keep resolving inside `dsh/node_modules`. No hardcoded Desktop install path. `agent/tools.js` no longer exists; capability §2 is not implemented and no empty tool mount path is kept.
+
+`config.mjs` is imported by the Host **before** `apply()` can wire peers. It therefore resolves `@deepseek-ai/schemastery` through `shared/host-package.mjs`: bare specifier first, then the Desktop install’s own package (`DSH_DESKTOP_DSH_DIR` / `process.resourcesPath` / `process.execPath` / `LOCALAPPDATA`). This is the same bootstrap fallback the installed `dsh-update-checker` plugin uses; `probe-config-cold-start` pins a profile that has the plugin but no hoisted peer. Resolution order: bare specifier → Desktop install (asar/unpacked) → installed profile (real directory); the profile step is what makes a plain-Node import measurable.
 
 ## Configuration
 
-The bundle row exposes two validated fields (`config.mjs`, rendered by the Plugins page and stored in the profile patch):
+The bundle row exposes one validated field (`config.mjs`, rendered by the Plugins page and stored in the profile patch):
 
 | Field | Default | Meaning |
 |---|---|---|
 | `appDir` | auto | Absolute compiled app directory. Omit to use `DSH_IDE_APP_DIR`, `dsh-ide-plugin/app`, or the checkout parent. Must contain `package.json` and `out/main.js`. |
-| `autoLaunch` | `false` | When the EditorPeer discovery is published and the ready stamp is valid, start DSH-IDE without a menu click. |
 
-Readiness is stamped at plugin apply/install time: `%LOCALAPPDATA%/dsh-ide/ready-stamp.json`. Changing the Desktop version/root or losing `out/cli.js` invalidates the stamp; `start` fails with reload/repair guidance instead of materializing on the click path.
+Readiness is stamped at plugin apply time: `%LOCALAPPDATA%/dsh-ide/ready-stamp.json`. Changing the Desktop version/root or losing `out/cli.js` invalidates the stamp; `start` fails with reload guidance instead of materializing on the click path, and re-enabling the plugin runs the install again.
+
+### Startup window (`Settings → DSH-IDE`)
+
+The DSH-IDE settings section carries the user-facing startup policy. It is the
+only place a user chooses it; `launch/startup-window.mjs` is the only place it is
+decided, so `GET/POST /dsh-ide/startup` plus `resolveStartupLaunch()` stay one wire.
+
+| Target | Startup behavior |
+|---|---|
+| `ide` | Always open DSH-IDE, restoring the window you last used (not every window from the previous session). |
+| `desktop` | Open the DeepSeek Harness window only; never auto-open the IDE. **Shipped default.** |
+| `last` | Cursor's *Last Used Windows*: re-open the IDE only when you were in it when Harness exited. |
+
+State lives in `%LOCALAPPDATA%/dsh-ide/startup-window.json` (`target`, `lastSurface`).
+`lastSurface` is the surface left in use, not "the window that closed last":
+closing the editor mid-session leaves the Harness window, so it records `desktop`;
+quitting with the editor open records `ide`. Two reporters, one fact — the IDE
+itself posts `ide.surface.closed` (macOS keeps the app alive after its last
+window), and the Host's process-exit watcher covers platforms where the IDE quits
+with its last window.
+
+### Editor restore intent (`--dsh-restore-windows`)
+
+The launcher never picks windows; it speaks an intent to the editor's window
+layer (`getRestoreWindowsSetting` in `windowsMainService.ts`, validated by
+`platform/dsh/electron-main/dshWindowRestore.ts`). Precedence there:
+
+1. an explicit `window.restoreWindows` in editor settings — user intent, never overridden
+2. the launcher intent (`--dsh-restore-windows=one` for `ide` / `last`)
+3. stock default (`all`)
 
 ## Architecture
 
-`index.js` is **assembly only**: it creates the inbox and wires L2 → L3 → L4. L1 is loaded by DSH's client module loader from `catalog/client.js`.
+Governance for patches, reversibility, dead code and size lives in
+[`docs/DSH-IDE-重构台账.md`](../docs/DSH-IDE-重构台账.md) — one ledger for the
+plugin, kept out of the shipped package.
+
+`index.js` is **assembly**: it creates the inbox, runs the apply-time Host-peer bootstrap, and wires L2 → L3 → L4. Policy decisions live in their owning layer (startup migration is owned by the Launch controller). L1 is loaded by DSH's client module loader from `catalog/client.js`.
 
 ```
-index.js          thin assembly (inbox owner; Peer + Agent wiring)
+index.js          assembly (inbox owner; Host-peer bootstrap; Peer + Agent wiring)
 catalog/          L1 product entry: client module + locale + __DSH_IDE__ bridge
-launch/           L2 γ: install-time borrow + runtime stamp-only CLI start
+launch/           L2 γ: apply-time borrow + runtime stamp-only CLI start
 peer/             L3 EditorPeer: mount, ticketless discovery, control routes, credential
   editor-access.mjs  editor principal policy for Host Remote methods/resources
-agent/            L4 ide.* tools + auto-context (inbox ask only)
-shared/           non-business trace helper
+agent/            L4 auto-context (inbox ask only; no tool module until §2 lands)
+shared/           non-business helpers: trace, host-safe faults, Host-package fallback
 config.mjs        validated row Config
 docs/             plugin detail document + single feature image
 ```
 
 | Layer | Allowed | Forbidden |
 |---|---|---|
-| L1 Catalog | Menus, compose bridge, workspace projection, `POST /dsh-ide/launch` | Holding credentials, borrow, `tools.register` |
-| L2 Launch | Install-time borrow, scrub, CLI spawn/focus, process-tree kill, `appDir` | Hot-path materialize, Mux/RPC, `tools.register` |
+| L1 Catalog | Menus, `__DSH_IDE__` bridge (Chip/Quote/`complete`), workspace projection, `POST /dsh-ide/launch` | Holding credentials, borrow, `tools.register` |
+| L2 Launch | Apply-time borrow, scrub, CLI spawn/focus, process-tree kill, `appDir` | Hot-path materialize, Mux/RPC, `tools.register` |
 | L3 Peer | EditorPeer mount, ticketless discovery, control methods, credential file | Spawning Electron, composing system prompts |
 | L4 Agent | `ide.*`, auto-context, post-edit format/diagnostics | Deciding cold/focus, writing borrow manifests |
 
@@ -86,17 +137,18 @@ Dependency direction: `L1 → EditorPeer control → L3 → L2 start`; `L4 → L
 
 ```
 plugin apply
-  → launch.install → discoverDsh + materializeBorrow(full) + ready-stamp.json
-  → connection.createEditorPeer → endpoint.json + editor-credential.json
+  → ensureHostPeers (peerDependencies → plugin node_modules) + launch.install → discoverDsh + materializeBorrow(full) + ready-stamp.json
+  → connection.createPeer + authentication.register → endpoint.json + editor-credential.json
 
 menu / IDE launch
   → POST /dsh-ide/launch  { app: "dsh-ide", path?, focus? }
   → EditorPeer control surface (auth required; editor credential or page owner)
   → launch.start → await installInFlight → assertReadyStamp → stamp-only CLI
+  → POST /dsh-ide/startup { target } ← Settings → DSH-IDE (single policy writer)
 
 IDE main process (DshLink / DshOrigin)
   → discovery + credential (main process only)
-  → control: /dsh-ide/{hello,render,routes,apps,launch,ide/inbox,ide/result}
+  → control: /dsh-ide/{hello,render,routes,apps,launch,startup,ide/inbox,ide/result,ide/notify}
   → data: Origin → Host /api, /assets, mux (no /dsh-ide/web loopback)
 ```
 
@@ -110,14 +162,36 @@ IDE main process (DshLink / DshOrigin)
 | `/dsh-ide/routes` | EditorPeer **routes** | control HTTP |
 | `/dsh-ide/apps` | EditorPeer **apps** | control HTTP |
 | `/dsh-ide/launch` | EditorPeer **launch** → L2 `start` | control HTTP |
+| `/dsh-ide/startup` | EditorPeer **startup** policy read/write | control HTTP |
 | `/dsh-ide/ide/inbox` | EditorPeer **inbox.take** | control HTTP |
 | `/dsh-ide/ide/result` | EditorPeer **inbox.complete** | control HTTP |
+| `/dsh-ide/ide/notify` | EditorPeer **inbox.notify** (fire-and-forget) | control HTTP |
 | `/dsh-ide/api/*` | Retired → Host `/api/*` | Origin direct + editor credential |
 | `/dsh-ide/asset/*` | Retired → Host `/assets` | Origin direct |
 | `/dsh-ide/web/*` | Retired (no loopback double-forward) | Origin direct |
 | `/dsh-ide/ws` | Retired → `/api/remote.mux` | Origin direct upgrade |
 
 </details>
+
+Control-surface error vocabulary (all routes, stable codes):
+
+| Status | When |
+|---|---|
+| `401` | Missing/invalid `Authorization: DshEditor <credential>` (no query credentials) |
+| `403` | Authenticated but not editor/owner for launch/startup; `code: "forbidden"` |
+| `405` | Wrong method (launch/apps POST/GET only; hello/render/routes GET/HEAD only; inbox/result/notify method gates) |
+| `409` | Concurrent `/dsh-ide/launch`; `code: "launch-busy"` |
+| `415` | Non-JSON `Content-Type` on launch/startup/result/notify; `code: "unsupported-media-type"` |
+| `413` | Body over the route ceiling (4 MiB control JSON, 64 KiB open); `code: "payload-too-large"` |
+| `400` / `404` | Bad body / unknown app / relative or missing directory; `code: "bad-request"` / `"not-found"` |
+
+`GET /dsh-ide/ide/inbox?timeoutMs=<ms>` accepts `1000..55000`; out-of-range values fall back to the 25 s default. The route is `GET` only.
+
+`GET /dsh-ide/hello` returns
+`{ ok, version, appDir, autoLaunch, startup: { target, launchIde, source }, state: { phase, at, reason, pid, error, installOk }, port, renderPath, apiBase, wsPath }`.
+`autoLaunch` is a wire alias of `startup.launchIde`, .
+
+Post-edit diagnostics above 6,000 characters spill through the Host `spillStore`; when unavailable the text is truncated with an explicit marker.
 
 ## Discovery and credentials
 
@@ -129,17 +203,26 @@ Ticketless product endpoint at `$DSH_HOME/dsh-ide-endpoint.json`:
   "host": "127.0.0.1",
   "port": 63982,
   "peerId": "…",
+  "instanceId": "…",
   "authScheme": "DshEditor",
   "renderPath": "/dsh-ide/render",
   "apiBase": "/api",
   "assetBase": "/assets",
   "wsPath": "/api/remote.mux",
+  "borrowManifest": "…\\borrow-manifest.json",
+  "updatedAt": "2026-12-10T06:22:50.249Z",
   "pid": 12345,
   "idePid": 67890
 }
 ```
 
-Editor credential at `$DSH_HOME/dsh-ide-editor-credential.json` (`{ credential, peerId }`) is read only by the IDE main process; the renderer never sees it. Plugin unload / host exit kills the IDE process tree and removes both files.
+Editor credential at `$DSH_HOME/dsh-ide-editor-credential.json`
+(`{ version, authScheme, credential, peerId, instanceId, updatedAt }`) is read
+only by the IDE main process; the renderer never sees it. Plugin unload / host
+exit kills the IDE process tree and removes both files. Both files carry
+`instanceId`: an unloading instance only clears a file whose generation
+matches, so an overlapping HMR instance cannot delete a newer one (probe:
+`probe-discovery-instance`).
 
 The EditorPeer is a trusted local surface: `peer/editor-access.mjs` registers the `editor` remote-access policy from the live Typert endpoints and current Session/Workspace identities, so the IDE main process can use the same `/api` Remote surface as the owner without borrowing an owner peer or exposing the credential to the renderer.
 
@@ -147,19 +230,31 @@ The EditorPeer is a trusted local surface: `peer/editor-access.mjs` registers th
 
 L2 starts the IDE with `DSH_PARENT_PID=<HarnessPid>`, `VSCODE_DEV=1` (source `out/` tree), and `--dsh-parent-pid=<HarnessPid>`. Two independent guards: the Host kills the tracked IDE tree on exit (`launch/lifecycle.mjs`), and `src/vs/platform/dsh/electron-main/dshParentLifecycle.ts` exits when the parent is gone.
 
+A `webServer`/`connection` flap re-runs the L3 inject scope: that generation’s routes, discovery files and EditorPeer are withdrawn and re-registered, while the Launch controller (install, IDE process, exit hooks) stays owned by the outer plugin scope. Plugin unload tears both down.
+
 ## Borrowing
 
-All Desktop-borrowed resources live under `launch/borrow/`. `installPrepare` runs during plugin apply and writes the manifest to `%LOCALAPPDATA%/dsh-ide/borrow-manifest.json`; the click path never materializes. A failed hardlink is an explicit error — there is no copy downgrade.
+All Desktop-borrowed resources live under `launch/borrow/`. `installPrepare` runs during plugin apply and writes the manifest to `%LOCALAPPDATA%/dsh-ide/borrow-manifest.json`; the click path never materializes.
+
+Linking policy, by filesystem capability rather than by hope:
+
+| Source → target | Action | Notes |
+|---|---|---|
+| same volume | `hardlink` | zero extra disk, updates follow the Desktop install |
+| different volume (`EXDEV`) | `copy` | Windows cannot hardlink across volumes; the copy inherits the source mtime and is recorded as `action: "copy"` in the manifest/adapter state. A later run reuses it while size **and** mtime still match the source |
+| any other link error (permissions, missing source, IO) | explicit failure | never silently copied |
+
+The cross-volume fallback is deliberate: Host on `C:` with the checkout on `D:` is an ordinary layout, and refusing it made `installPrepare` fail on every apply. It is covered by `scripts/probe-borrow-cross-volume.test.mjs` against two real volumes.
 
 ## Quality gates
 
 ```powershell
-pnpm run dsh:probe-plugin   # 31 offline probes
+pnpm run dsh:probe-plugin   # offline probes (skips 4 live/CDP opt-ins)
 pnpm run dsh:build-plugin   # manifest + probes + packed artifact
 pnpm run dsh:quality        # plugin probes + compose-shell contract/resize
 ```
 
-Live probes need an active Host / IDE: `node scripts/probe-bridge.mjs`, `node scripts/probe-apps.test.mjs`, `node scripts/probe-launch-focus.test.mjs`.
+Live probes need Host / IDE: `node scripts/probe-bridge.mjs`, `probe-apps.test.mjs`, `probe-launch-focus.test.mjs`, `probe-ide-cdp-blank.mjs`.
 
 ## Boundaries and limitations
 
@@ -168,3 +263,46 @@ Live probes need an active Host / IDE: `node scripts/probe-bridge.mjs`, `node sc
 - A second menu click focuses via the IDE single-instance lock; no second instance.
 - L3 is EditorPeer only (Scheme D/δ). Door reverse proxy, owner-borrow bridge, endpoint tickets, and `/web` loopback are retired.
 - The IDE must be compiled already (`out/main.js`, `out/cli.js`); running an uncompiled checkout is an explicit install error.
+- Human `runCommand` / stock Editor·Terminal·Diff ownership is the **IDE shell** (control-plane §0), not L4 Agent. Do not revive Rightbar file surfaces inside DSH-IDE.
+
+## Product shape and change map (moved from docs/DETAIL.md)
+
+# DSH-IDE (Editor)
+DSH’s editor product, shipped as this Host plugin.
+## Shape
+- **Editor** in Session / Session-header / Workspace menus opens or focuses the DSH-IDE window for the selected folder.
+- The IDE shell owns Explorer, Editor, Terminal, Diff, and Integrated Browser. DSH owns sessions, models, tools, approvals, and conversation UI.
+- **One window = one opened folder** (Cursor IDE shape): the sessions sidebar shows only that folder’s sessions; change roots via IDE Open Folder, not Add workspace.
+- Chat blue links / `@file` / turn change cards open the IDE editor or Diff — **not** a Rightbar Files / Terminal / document-preview surface.
+## How each part works
+| Surface | Path |
+|---|---|
+| Connection | Host `EditorPeer` + ticketless endpoint; credentials stay in the IDE main process |
+| Workspace identity | `folders[0]` → `setWorkspace` / `getWorkspace`; sidebar projection per contract §0.1 |
+| Inbox capabilities | `ide.context` / `ide.diagnostics` / `ide.openFile` / `ide.showDiff` / `ide.buffers` / `ide.format` (**not** model tools; no tool module until capability catalog §2 lands) |
+| Human open | `__DSH_IDE__.runCommand` → `dsh.ide.openFile` / `showDiff` / `newTerminal` |
+| Explicit attach | Chip + Quote (`addReferences` / `attachSelection` / `insertQuote` / `ensureAttachReady` + `#L`); `compose` text fallback |
+| Editor AI | `complete` → Tab / Inline PeekDiff / Fix / terminal NL |
+| Plugin layers | catalog → launch → peer → agent (see [LAYERS.md](./LAYERS.md)) |
+Authoritative shape: [`docs/DSH-IDE-控制面契约.md`](../docs/DSH-IDE-控制面契约.md) §0 / §1.1; morphology [`docs/DSH-IDE-形态重构-Cursor对齐.md`](../docs/DSH-IDE-形态重构-Cursor对齐.md) (M0–M6); coupling [`docs/DSH-IDE-编辑器耦合.md`](../docs/DSH-IDE-编辑器耦合.md) (§8 G table; G13 closed).
+
+## 产品形态与改动地图（自 docs/DETAIL.zh.md 迁入）
+
+# DSH-IDE（编辑器）
+DSH 的编辑器产品，以本 Host 插件交付。
+## 做成什么样
+- 从会话 / 会话标题 / Workspace 菜单打开 **编辑器**，按所选目录冷启或聚焦已有窗口。
+- IDE 壳拥有 Explorer、编辑器、终端、Diff、内置 Browser；DSH 拥有会话、模型、工具、审批与对话 UI。
+- **一窗一个打开的文件夹**（对齐 Cursor IDE）：会话侧栏只显示该文件夹下的 Sessions；换根靠 IDE Open Folder，不靠侧栏 Add workspace。
+- 对话里点蓝字 / `@file` / 回合变更 → 打开 IDE 编辑器或 Diff，**不**再往 Rightbar 塞文件树、终端或文档预览。
+## 每一处怎么做
+| 面 | 做法 |
+|---|---|
+| 连接 | Host `EditorPeer` + 无票 endpoint；凭据只在 IDE 主进程 |
+| 工作区身份 | `folders[0]` → `setWorkspace` / `getWorkspace`；侧栏投影见契约 §0.1 |
+| 收件箱能力 | `ide.context` / `ide.diagnostics` / `ide.openFile` / `ide.showDiff` / `ide.buffers` / `ide.format`（**不是**模型工具；能力目录 §2 落地前没有 tool 模块） |
+| 人机打开 | `__DSH_IDE__.runCommand` → `dsh.ide.openFile` / `showDiff` / `newTerminal` |
+| 显式附加 | Chip + Quote（`addReferences` / `attachSelection` / `insertQuote` / `ensureAttachReady` + `#L`）；`compose` 仅文本兜底 |
+| 编辑器 AI | `complete` → Tab / Inline PeekDiff / Fix / 终端 NL |
+| 插件分层 | catalog → launch → peer → agent（见 [LAYERS.md](./LAYERS.md)） |
+权威边界见 [`docs/DSH-IDE-控制面契约.md`](../docs/DSH-IDE-控制面契约.md) §0 / §1.1；形态见 [`docs/DSH-IDE-形态重构-Cursor对齐.md`](../docs/DSH-IDE-形态重构-Cursor对齐.md)；耦合（§7 已落地 / §8 缺口）见 [`docs/DSH-IDE-编辑器耦合.md`](../docs/DSH-IDE-编辑器耦合.md)。

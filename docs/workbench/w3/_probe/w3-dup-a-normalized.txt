@@ -1,0 +1,38 @@
+if(connection.disposed===true){
+throw new Error("connection:cannot create an EditorPeer after disposal")
+}
+const credential=randomBytes(24).toString("hex")
+const peer=connection.createPeer({
+principal:{kind:"editor"}
+interactions:options.interactions || "answer"
+})
+let withdrawn=false
+const disposeAdmit=connection.authentication.register({
+authenticate(request){
+const presented=presentedCredential(request)
+if(!credentialsEqual(presented,credential))return undefined
+if(peer.signal.aborted)return undefined
+return presentAsOwnerSurface(peer)
+}
+})
+const dispose=async()=>{
+if(withdrawn)return
+withdrawn=true
+try{
+await disposeAdmit()
+}catch{
+}
+await peer.dispose()
+}
+peer.signal.addEventListener("abort",()=>{
+if(withdrawn)return
+withdrawn=true
+void disposeAdmit().catch(()=> undefined)
+},{once:true})
+return{
+id:peer.id
+peer
+credential
+signal:peer.signal
+dispose
+}

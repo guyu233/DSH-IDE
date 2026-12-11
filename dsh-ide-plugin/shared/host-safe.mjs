@@ -40,24 +40,6 @@ export function reportPluginFault(where, error, extra = {}) {
 }
 
 /**
- * Run sync work; on failure report and return fallback (default undefined).
- * Does not rethrow — use only on paths that must not kill Host (async/event).
- * @template T
- * @param {string} where
- * @param {() => T} fn
- * @param {T} [fallback]
- * @returns {T}
- */
-export function hostSafeSync(where, fn, fallback = undefined) {
-	try {
-		return fn()
-	} catch (error) {
-		reportPluginFault(where, error)
-		return fallback
-	}
-}
-
-/**
  * Attach a catch that reports and never rethrows. Returns the same promise.
  * @param {string} where
  * @param {Promise<unknown>} promise

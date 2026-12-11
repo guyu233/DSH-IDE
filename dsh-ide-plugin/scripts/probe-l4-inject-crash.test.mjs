@@ -17,11 +17,14 @@
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const installedAttach = 'C:\\Users\\xiaow\\.dsh\\profiles\\desktop\\node_modules\\dsh-ide\\agent\\attach.mjs'
+// Read-only view of the real profile (the probe runner isolates DSH_HOME).
+const realHome = process.env.DSH_PROBE_REAL_HOME ?? process.env.DSH_HOME ?? join(homedir(), '.dsh')
+const installedAttach = join(realHome, 'profiles', 'desktop', 'node_modules', 'dsh-ide', 'agent', 'attach.mjs')
 const sourceAttach = join(root, 'agent', 'attach.mjs')
 
 /** Minimal Cordis-shaped inject: sync fiber only. */
@@ -160,11 +163,8 @@ await runFixedPath()
 await runFixedFailClosed()
 
 const source = readFileSync(sourceAttach, 'utf8')
-assert.match(source, /const tools = injected\.tools/)
-assert.match(source, /registerIdeTools\(tools,\s*inbox\)/)
-assert.match(source, /scope\.dispose/)
-assert.match(source, /reportPluginFault/)
-assert.doesNotMatch(source, /\bqueueMicrotask\s*\(/)
+assert.ok(!source.includes("inject(['tools']"), 'detached attach must not inject tools')
+assert.ok(!source.includes('inject(["tools"]'), 'detached attach must not inject tools')
 
 let installedNote = 'installed attach not present'
 try {

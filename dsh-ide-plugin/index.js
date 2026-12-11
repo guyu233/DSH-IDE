@@ -1,12 +1,12 @@
 /**
- * dsh-ide Host plugin — thin assembly only.
+ * dsh-ide Host plugin — assembly only.
  *
  * Layers (boundaries must not cross):
  *   catalog/  L1 product entry in DSH pages (client + locale)
- *   launch/   L2 γ: install-time borrow + runtime CLI-only
+ *   launch/   L2 γ: apply-time borrow + runtime CLI-only
  *   peer/     L3 EditorPeer session surface
  *   agent/    L4 ide.* tools + auto-context
- *   shared/   non-business helpers (trace)
+ *   shared/   non-business helpers (trace, host-safe faults, Host-package fallback)
  *
  * Ownership: inbox is created here and given to Peer + Agent (never hung on Launch).
  * Install prepare runs on apply (plugin enable) — not on menu click.
@@ -36,12 +36,11 @@ export function apply(ctx, config = {}) {
 	const launch = createLaunchController({
 		pluginRoot: here,
 		appDir: settings.appDir,
-		autoLaunch: settings.autoLaunch === true,
 	})
-	trace(`apply start appDir=${launch.appDir ?? '(pending install)'} autoLaunch=${launch.autoLaunch}`)
+	const startup = launch.getStartup()
+	trace(`apply start appDir=${launch.appDir ?? '(pending install)'} startup=${startup.target} launchIde=${startup.launchIde} source=${startup.source}`)
 
-	// Wire Host peerDependencies into plugin node_modules before any bare import
-	// of `@deepseek-ai/dsh-tools` (tools.js is loaded lazily from attachAgent).
+	// Wire Host peerDependencies into plugin node_modules before apply uses them.
 	// Fail closed: missing peers ⇒ plugin must not load a half-working Agent surface.
 	const peers = ensureHostPeers({ pluginRoot: here })
 	if (!peers.ok) {
@@ -60,6 +59,14 @@ export function apply(ctx, config = {}) {
 			reportPluginFault('apply/inbox-dispose', error)
 		}
 	}, 'dsh-ide: inbox')
+
+	// IDE→Host: the editor surface closed. This is the fact `startupWindow: last`
+	// resumes from; on platforms where the editor app outlives its last window,
+	// process exit cannot carry it.
+	ctx.effect(() => inbox.subscribeNotify((event) => {
+		if (event?.kind !== 'ide.surface.closed') return
+		launch.noteIdeSurfaceClosed()
+	}), 'dsh-ide: surface-close notify')
 
 	ctx.effect(() => {
 		let disposed = false
@@ -85,5 +92,4 @@ export function apply(ctx, config = {}) {
 		reportPluginFault('apply/attach', error)
 		throw new Error(`dsh-ide: apply failed — ${formatPluginError(error).split('\n')[0]}`, { cause: error })
 	}
-	// autoLaunch fires from Peer onPeerReady only when ready-stamp is valid.
 }

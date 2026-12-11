@@ -54,8 +54,7 @@ assert.match(hostSafe, /export function hostSafeCallback/)
 assert.match(hostSafe, /export function hostSafePromise/)
 
 const attach = readFileSync(join(root, 'agent/attach.mjs'), 'utf8')
-assert.match(attach, /reportPluginFault/)
-assert.match(attach, /scope\.dispose/)
+assert.match(attach, /installIdeAutoContext/)
 assert.doesNotMatch(attach.replace(/\/\*[\s\S]*?\*\//g, ''), /\bqueueMicrotask\s*\(/)
 
 const peer = readFileSync(join(root, 'peer/attach.mjs'), 'utf8')

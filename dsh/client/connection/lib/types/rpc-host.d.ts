@@ -38,7 +38,6 @@ export declare class HostConnectionService extends Service implements HostConnec
         readonly principal: Principal;
         readonly interactions?: ConnectionInteractions;
     }): PeerScope;
-    createEditorPeer(options?: import('./editor-peer.ts').CreateEditorPeerOptions): import('./editor-peer.ts').EditorPeerHandle;
     /** Check the deployment's request-source policy without credential verification. */
     private isTrustedRequest;
     /**

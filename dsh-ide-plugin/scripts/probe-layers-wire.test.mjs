@@ -39,7 +39,6 @@ assert.match(session, /createOpenRouteHandlers/)
 assert.match(openRoutes, /start\(/)
 
 // L4 ← assembly inbox (Agent does not create inbox)
-assert.match(agentAttach, /registerIdeTools/)
 assert.match(agentAttach, /installIdeAutoContext/)
 assert.doesNotMatch(agentAttach, /createInbox|from ['"]\.\/inbox/)
 

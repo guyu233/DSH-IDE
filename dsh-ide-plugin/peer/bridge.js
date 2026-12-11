@@ -5,7 +5,7 @@
  */
 import { randomUUID } from 'node:crypto'
 import { credentialsEqual } from './credential.mjs'
-import { installEditorPeerContract } from './install-editor-peer-contract.mjs'
+import { mountEditorSession } from './editor-session.mjs'
 
 /**
  * @param {(msg: string) => void} trace
@@ -31,22 +31,16 @@ export function createBridge(trace) {
 			handle = null
 			void previous.dispose().catch(() => undefined)
 		}
-		installEditorPeerContract(connection, trace)
-		if (typeof connection.createEditorPeer !== 'function') {
-			throw new Error(
-				'dsh-ide peer: createEditorPeer unavailable after contract install — Host connection is unusable',
-			)
-		}
-		handle = connection.createEditorPeer({ interactions: 'answer' })
-		trace(`editor peer mounted id=${handle?.id ?? 'n/a'}`)
+		handle = mountEditorSession(connection, trace)
 		return handle
 	}
 
 	async function dispose() {
-		if (!handle) return
-		const current = handle
-		handle = null
-		await current.dispose()
+		if (handle) {
+			const current = handle
+			handle = null
+			await current.dispose()
+		}
 	}
 
 	return {

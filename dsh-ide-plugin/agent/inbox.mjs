@@ -9,8 +9,18 @@ const DEFAULT_ASK_TIMEOUT_MS = 30_000
 const DEFAULT_POLL_TIMEOUT_MS = 25_000
 /** An open IDE long-polls continuously; this grace covers a peer that is just starting. */
 const DEFAULT_NO_TAKER_GRACE_MS = 2_000
-/** A long-poll can legitimately sit idle for its 25s window; only a longer silence means no IDE. */
-const NO_TAKER_STALE_MS = 35_000
+/**
+ * Presence grace: a long-poll ends every 25 s and the IDE re-arms immediately,
+ * so the poller count alone is not a stable "IDE is here" signal. Keep presence
+ * true across that re-arm gap, and across the startup gap before the first poll.
+ */
+const PRESENCE_GRACE_MS = 35_000
+/**
+ * Ask grace: an ask that arrives in the re-arm gap must still be delivered.
+ * This is short — after it, a closed IDE fails fast instead of holding the ask
+ * for its full timeout (which used to be 20 s per auto-context refresh).
+ */
+const NO_TAKER_STALE_MS = 5_000
 
 /**
  * @typedef {{
@@ -34,14 +44,34 @@ export function createInbox(options = {}) {
 	const pollers = []
 	/** @type {Set<(live: boolean) => void>} */
 	const presenceListeners = new Set()
+	/** @type {Set<(event: { kind: string }) => void>} */
+	const notifyListeners = new Set()
 	let disposed = false
 	let lastTakerAt = 0
 	let presenceLive = false
 	/** @type {ReturnType<typeof setTimeout> | undefined} */
 	let presenceIdleTimer
 
+	function hasPoller() {
+		return pollers.length > 0
+	}
+
+	function lastTakerWithin(ms) {
+		return lastTakerAt > 0 && Date.now() - lastTakerAt < ms
+	}
+
+	/** Stable "IDE is present" signal for lazy tool registration. */
 	function isLive() {
-		return pollers.length > 0 || (lastTakerAt > 0 && Date.now() - lastTakerAt < NO_TAKER_STALE_MS)
+		return hasPoller() || lastTakerWithin(PRESENCE_GRACE_MS)
+	}
+
+	/**
+	 * Whether an ask can still be delivered: a live poller, or a take recent
+	 * enough that the IDE is mid-re-arm. `noTakerGraceMs` is this short window
+	 * (default 2 s); presence uses the much longer `PRESENCE_GRACE_MS`.
+	 */
+	function canAcceptAsk() {
+		return hasPoller() || lastTakerWithin(noTakerGraceMs)
 	}
 
 	function publishPresence() {
@@ -102,6 +132,7 @@ export function createInbox(options = {}) {
 				const waiter = waiters.get(id)
 				waiters.delete(id)
 				if (waiter?.noTakerTimer !== undefined) clearTimeout(waiter.noTakerTimer)
+				if (signal !== undefined) signal.removeEventListener('abort', onAbort)
 				const index = pending.findIndex(job => job.id === id)
 				if (index >= 0) pending.splice(index, 1)
 				reject(new Error(`IDE did not answer ${capability} within ${timeoutMs}ms. Open the Editor from the session menu and retry.`))
@@ -152,15 +183,18 @@ export function createInbox(options = {}) {
 				enqueuedAt: Date.now(),
 			})
 
-			// No editor is polling: fail quickly instead of holding every model
-			// tool for the full ask timeout while the IDE is closed.
-			if (pollers.length === 0 && Date.now() - lastTakerAt > NO_TAKER_STALE_MS) {
+			// No deliverable poller right now: fail fast after the short re-arm
+			// grace instead of holding the ask for its full timeout. The grace
+			// covers a long-poll that just returned (the IDE re-arms immediately);
+			// a closed IDE is past it and answers "no editor peer is polling".
+			if (!canAcceptAsk()) {
 				const waiter = waiters.get(id)
 				const noTakerTimer = setTimeout(() => {
 					const current = waiters.get(id)
 					if (current === undefined) return
 					waiters.delete(id)
 					clearTimeout(timer)
+					if (signal !== undefined) signal.removeEventListener('abort', onAbort)
 					const index = pending.findIndex(job => job.id === id)
 					if (index >= 0) pending.splice(index, 1)
 					reject(new Error(
@@ -224,6 +258,39 @@ export function createInbox(options = {}) {
 	}
 
 	/**
+	 * IDE→Host fire-and-forget events (editor context dirty, …).
+	 * @param {(event: { kind: string }) => void} listener
+	 * @returns {() => void}
+	 */
+	function subscribeNotify(listener) {
+		if (typeof listener !== 'function') return () => {}
+		notifyListeners.add(listener)
+		return () => {
+			notifyListeners.delete(listener)
+		}
+	}
+
+	/**
+	 * Accept one IDE notify body and fan out to Host listeners.
+	 * @param {{ kind?: unknown }} body
+	 */
+	function notify(body) {
+		if (disposed) return { ok: false, error: 'inbox disposed' }
+		if (body === null || typeof body !== 'object' || typeof body.kind !== 'string' || body.kind.length === 0) {
+			return { ok: false, error: 'kind is required' }
+		}
+		const event = { kind: body.kind }
+		for (const listener of [...notifyListeners]) {
+			try {
+				listener(event)
+			} catch {
+				/* notify listeners must not break inbox */
+			}
+		}
+		return { ok: true }
+	}
+
+	/**
 	 * IDE posts the tool result (or error) for a job id.
 	 * @param {{ id: string, ok: boolean, value?: unknown, error?: string }} body
 	 */
@@ -267,6 +334,7 @@ export function createInbox(options = {}) {
 		}
 		publishPresence()
 		presenceListeners.clear()
+		notifyListeners.clear()
 	}
 
 	function snapshot() {
@@ -279,5 +347,5 @@ export function createInbox(options = {}) {
 		}
 	}
 
-	return { ask, take, complete, dispose, snapshot, subscribePresence }
+	return { ask, take, complete, dispose, snapshot, subscribePresence, subscribeNotify, notify }
 }

@@ -10,9 +10,9 @@ import {
 	DSH_IDE_APP_ID,
 	parseOpenBody,
 } from './open-path.mjs'
-import { readBoundedBody } from './body.mjs'
 import { trace } from '../shared/trace.mjs'
 import { sendJson } from './http.mjs'
+import { readJsonText } from './json-body.mjs'
 
 /**
  * Map L2 start failure → HTTP status + stable code (fail closed, no invent-ok).
@@ -96,73 +96,70 @@ export function createOpenRouteHandlers(deps) {
 			})
 			return
 		}
-		const essence = String(req.headers['content-type'] ?? '').split(';', 1)[0]?.trim().toLowerCase()
-		if (essence !== 'application/json') {
-			sendJson(res, 415, { code: 'unsupported-media-type', message: 'content-type must be application/json' })
-			return
-		}
-		Promise.resolve(readBoundedBody(req)).then(async (text) => {
-			if (text === null) {
-				sendJson(res, 413, { code: 'payload-too-large', message: 'request body is too large' })
-				return
-			}
-			const parsed = parseOpenBody(text.length > 0 ? text : '{}')
-			if (parsed === null) {
-				sendJson(res, 400, {
-					code: 'bad-request',
-					message: 'request body must be JSON with string "app" and optional "path"',
-				})
-				return
-			}
-			if (parsed.app !== DSH_IDE_APP_ID) {
-				sendJson(res, 400, { code: 'bad-request', message: `unknown or unavailable app: ${parsed.app}` })
-				return
-			}
-			let path
-			if (parsed.path) {
-				const directory = await assertOpenDirectory(parsed.path)
-				if (!directory.ok) {
-					sendJson(res, directory.code === 'not-found' ? 404 : 400, {
-						code: directory.code,
-						message: directory.message,
+		// The busy gate must be owned synchronously: reading the body is async, so
+		// a second POST arriving during that window must still see the first in
+		// flight and answer 409 instead of starting a second launch.
+		const gate = { id: Symbol('launch') }
+		launchInFlight = gate
+		void (async () => {
+			let outcome
+			try {
+				const text = await readJsonText(req, res)
+				if (text === undefined) return
+				const parsed = parseOpenBody(text.length > 0 ? text : '{}')
+				if (parsed === null) {
+					sendJson(res, 400, {
+						code: 'bad-request',
+						message: 'request body must be JSON with string "app" and optional "path"',
 					})
 					return
 				}
-				path = directory.path
-			}
-			// Empty path = ensure/focus; `focus: true` = intentional bring-to-front.
-			const job = start('web', {
-				...(path ? { path } : {}),
-				forceFocus: parsed.focus === true,
-			})
-			launchInFlight = job
-			let outcome
-			try {
-				outcome = await job
-			} finally {
-				if (launchInFlight === job) launchInFlight = null
-			}
-			if (outcome?.ok) {
-				sendJson(res, 200, {
-					ok: true,
-					reused: !!outcome.reused,
-					path: path ?? null,
-					phase: outcome.phase ?? null,
-					pid: outcome.pid ?? null,
+				if (parsed.app !== DSH_IDE_APP_ID) {
+					sendJson(res, 400, { code: 'bad-request', message: `unknown or unavailable app: ${parsed.app}` })
+					return
+				}
+				let path
+				if (parsed.path) {
+					const directory = await assertOpenDirectory(parsed.path)
+					if (!directory.ok) {
+						sendJson(res, directory.code === 'not-found' ? 404 : 400, {
+							code: directory.code,
+							message: directory.message,
+						})
+						return
+					}
+					path = directory.path
+				}
+				// Empty path = ensure/focus; `focus: true` = intentional bring-to-front.
+				outcome = await start('web', {
+					...(path ? { path } : {}),
+					forceFocus: parsed.focus === true,
+					openSettings: parsed.openSettings === true,
 				})
-				return
+				if (outcome?.ok) {
+					sendJson(res, 200, {
+						ok: true,
+						reused: !!outcome.reused,
+						path: path ?? null,
+						phase: outcome.phase ?? null,
+						pid: outcome.pid ?? null,
+					})
+					return
+				}
+				const failure = mapLaunchFailure(outcome ?? {})
+				sendJson(res, failure.status, {
+					code: failure.code,
+					message: failure.message,
+					error: failure.error,
+					phase: failure.phase,
+				})
+			} catch (error) {
+				trace(`session launch failed: ${error}`)
+				sendJson(res, 500, { ok: false, error: String(error?.message ?? error) })
+			} finally {
+				if (launchInFlight === gate) launchInFlight = null
 			}
-			const failure = mapLaunchFailure(outcome ?? {})
-			sendJson(res, failure.status, {
-				code: failure.code,
-				message: failure.message,
-				error: failure.error,
-				phase: failure.phase,
-			})
-		}).catch((error) => {
-			trace(`session launch failed: ${error}`)
-			sendJson(res, 500, { ok: false, error: String(error?.message ?? error) })
-		})
+		})()
 	}
 
 	return { handleApps, handleLaunch }

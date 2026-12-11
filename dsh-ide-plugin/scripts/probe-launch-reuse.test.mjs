@@ -51,11 +51,18 @@ assert.match(controller, /assertReadyStamp/)
 assert.match(controller, /\binstall\b/)
 assert.match(controller, /if \(installInFlight\)/)
 assert.match(controller, /stamp:\s*ready\.stamp/)
+assert.match(controller, /--dsh-open-settings/, 'openSettings must reach the IDE argv')
+assert.match(controller, /!openSettings && isEnsureOnlyFocus/, 'openSettings must not take the no-spawn ensure-only shortcut')
 
 assert.doesNotMatch(scrub, /localScrubbedParentEnv/)
 assert.match(scrub, /dsh-subprocess.*scrubbedParentEnv|scrubbedParentEnv missing/)
 
-assert.doesNotMatch(fsBorrow, /copyFileSync\(src, dst\)|cpSync\(target/)
+// γ must not *silently* copy: a copy is allowed only as the explicit
+// cross-volume fallback (typed `CrossDeviceLinkError` → `action: 'copy'`),
+// never as a blanket degradation of a same-volume hardlink.
+assert.doesNotMatch(fsBorrow, /cpSync\(target/)
+assert.match(fsBorrow, /instanceof CrossDeviceLinkError/, 'the copy fallback must be gated on the typed EXDEV error')
+assert.match(fsBorrow, /return 'copy'/, 'the cross-volume fallback must report itself as a copy')
 assert.match(fsBorrow, /hardlink failed|junction failed/)
 
 assert.doesNotMatch(materialize, /pathExistsOrAsarVirtual|asar virtual/i)

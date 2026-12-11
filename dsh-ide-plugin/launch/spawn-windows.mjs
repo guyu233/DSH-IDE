@@ -11,7 +11,7 @@
  * blanked the checkout workbench (no CSS import map).
  */
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -81,11 +81,4 @@ Write-Output $p.Id
 			/* ignore */
 		}
 	}
-}
-
-/** Ensure temp root exists for probes / debugging. */
-export function ensureLaunchTempRoot() {
-	const root = join(tmpdir(), 'dsh-ide-launch')
-	mkdirSync(root, { recursive: true })
-	return root
 }

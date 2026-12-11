@@ -3,14 +3,18 @@
  *
  * Declared here (not only in the README) so the Plugins page can render the
  * row's Configure form and validate profile values before activation.
+ *
+ * The schemastery peer is resolved through the shared Host-package fallback:
+ * the Host imports this module before `apply()` can wire peers, so a bare
+ * import would fail on a cold profile.
  */
-import z from '@deepseek-ai/schemastery'
+import { importHostPackage } from './shared/host-package.mjs'
+
+const schema = await importHostPackage('@deepseek-ai/schemastery')
+const z = schema.default ?? schema
 
 export const Config = z.object({
 	appDir: z.string().description(
 		'Compiled DSH-IDE app directory (must contain package.json and out/main.js). Omit to use the checkout or bundled app.',
-	),
-	autoLaunch: z.boolean().default(false).description(
-		'Open DSH-IDE when the EditorPeer session becomes ready.',
 	),
 })

@@ -1,0 +1,307 @@
+{
+  "entries": [
+    "index.js",
+    "catalog/client.js"
+  ],
+  "counts": {
+    "allImportableFiles": 138,
+    "nonScriptImportableFiles": 49,
+    "productionClosureSize": 46,
+    "referencedNonScript": 46,
+    "unreferencedNonScript": 3,
+    "scriptFiles": 89,
+    "scriptOnlyExports": 21,
+    "untrackedNonScript": 6
+  },
+  "unreferenced": [
+    "catalog/locale/en.json",
+    "catalog/locale/zh.json",
+    "package.json"
+  ],
+  "scriptOnlyExports": [
+    {
+      "file": "launch/borrow/fs.mjs",
+      "export": "CrossDeviceLinkError",
+      "scripts": [
+        "scripts/probe-borrow-cross-volume.test.mjs",
+        "scripts/probe-launch-reuse.test.mjs"
+      ]
+    },
+    {
+      "file": "launch/borrow/fs.mjs",
+      "export": "hardlinkOnly",
+      "scripts": [
+        "scripts/probe-borrow-cross-volume.test.mjs"
+      ]
+    },
+    {
+      "file": "launch/host-peers.mjs",
+      "export": "peerRelativeCandidates",
+      "scripts": [
+        "scripts/probe-host-peers.test.mjs"
+      ]
+    },
+    {
+      "file": "launch/host-peers.mjs",
+      "export": "isInsideAsar",
+      "scripts": [
+        "scripts/probe-host-peers.test.mjs"
+      ]
+    },
+    {
+      "file": "launch/host-peers.mjs",
+      "export": "peerAlreadyResolvable",
+      "scripts": [
+        "scripts/probe-host-peers.test.mjs"
+      ]
+    },
+    {
+      "file": "launch/host-peers.mjs",
+      "export": "peerLocallyWired",
+      "scripts": [
+        "scripts/probe-host-peers.test.mjs"
+      ]
+    },
+    {
+      "file": "launch/host-peers.mjs",
+      "export": "peerLinkPath",
+      "scripts": [
+        "scripts/probe-host-peers.test.mjs"
+      ]
+    },
+    {
+      "file": "launch/host-peers.mjs",
+      "export": "resolvePeerCandidate",
+      "scripts": [
+        "scripts/probe-host-peers.test.mjs"
+      ]
+    },
+    {
+      "file": "launch/host-peers.mjs",
+      "export": "writeAsarReexportShim",
+      "scripts": [
+        "scripts/probe-host-peers.test.mjs"
+      ]
+    },
+    {
+      "file": "launch/host-peers.mjs",
+      "export": "asarReexportSpecifier",
+      "scripts": [
+        "scripts/probe-host-peers.test.mjs"
+      ]
+    },
+    {
+      "file": "launch/host-peers.mjs",
+      "export": "connectPeerPackage",
+      "scripts": [
+        "scripts/probe-host-peers.test.mjs"
+      ]
+    },
+    {
+      "file": "launch/launch.mjs",
+      "export": "readCodeLockPid",
+      "scripts": [
+        "scripts/probe-launch-reuse.test.mjs"
+      ]
+    },
+    {
+      "file": "launch/launch.mjs",
+      "export": "waitForCodeLockPid",
+      "scripts": [
+        "scripts/probe-launch-reuse.test.mjs"
+      ]
+    },
+    {
+      "file": "peer/body.mjs",
+      "export": "readBoundedBodyFromRequest",
+      "scripts": [
+        "scripts/probe-control-body-budget.test.mjs"
+      ]
+    },
+    {
+      "file": "peer/credential.mjs",
+      "export": "EDITOR_AUTH_SCHEME",
+      "scripts": [
+        "scripts/probe-editor-peer-lib.test.mjs"
+      ]
+    },
+    {
+      "file": "peer/endpoint.mjs",
+      "export": "ENDPOINT_FILE",
+      "scripts": [
+        "scripts/probe-apps.test.mjs",
+        "scripts/probe-bridge.mjs",
+        "scripts/probe-discovery-instance.test.mjs",
+        "scripts/probe-endpoint-mode.test.mjs",
+        "scripts/probe-endpoint-path.test.mjs",
+        "scripts/probe-launch-focus.test.mjs"
+      ]
+    },
+    {
+      "file": "peer/endpoint.mjs",
+      "export": "CREDENTIAL_FILE",
+      "scripts": [
+        "scripts/probe-apps.test.mjs",
+        "scripts/probe-bridge.mjs",
+        "scripts/probe-discovery-instance.test.mjs",
+        "scripts/probe-endpoint-mode.test.mjs",
+        "scripts/probe-endpoint-path.test.mjs",
+        "scripts/probe-launch-focus.test.mjs",
+        "scripts/probe-open-routes.test.mjs"
+      ]
+    },
+    {
+      "file": "peer/endpoint.mjs",
+      "export": "readEndpoint",
+      "scripts": [
+        "scripts/dsh-ide-open.mjs",
+        "scripts/probe-apps.test.mjs",
+        "scripts/probe-bridge.mjs",
+        "scripts/probe-discovery-instance.test.mjs",
+        "scripts/probe-endpoint-mode.test.mjs",
+        "scripts/probe-endpoint-path.test.mjs",
+        "scripts/probe-launch-focus.test.mjs"
+      ]
+    },
+    {
+      "file": "peer/endpoint.mjs",
+      "export": "readCredential",
+      "scripts": [
+        "scripts/probe-apps.test.mjs",
+        "scripts/probe-bridge.mjs",
+        "scripts/probe-discovery-instance.test.mjs",
+        "scripts/probe-endpoint-mode.test.mjs",
+        "scripts/probe-launch-focus.test.mjs"
+      ]
+    },
+    {
+      "file": "peer/open-routes.mjs",
+      "export": "mapLaunchFailure",
+      "scripts": [
+        "scripts/probe-open-routes.test.mjs"
+      ]
+    },
+    {
+      "file": "peer/paths.mjs",
+      "export": "SESSION_ROOT",
+      "scripts": [
+        "scripts/probe-agent-boundary.test.mjs",
+        "scripts/probe-session-paths.test.mjs"
+      ]
+    }
+  ],
+  "untrackedInfo": [
+    {
+      "file": "launch/borrow/manifest.mjs",
+      "importers": [
+        "launch/launch.mjs",
+        "scripts/probe-borrow.test.mjs",
+        "scripts/probe-install-execute.test.mjs"
+      ]
+    },
+    {
+      "file": "launch/ready-stamp.mjs",
+      "importers": [
+        "launch/controller.mjs",
+        "launch/install-prepare.mjs",
+        "scripts/dsh-ide-open.mjs",
+        "scripts/probe-install-execute.test.mjs"
+      ]
+    },
+    {
+      "file": "launch/startup-window.mjs",
+      "importers": [
+        "launch/controller.mjs"
+      ]
+    },
+    {
+      "file": "peer/json-body.mjs",
+      "importers": [
+        "peer/open-routes.mjs",
+        "peer/session.mjs",
+        "peer/startup-routes.mjs",
+        "scripts/probe-json-body.test.mjs"
+      ]
+    },
+    {
+      "file": "peer/startup-routes.mjs",
+      "importers": [
+        "peer/session.mjs",
+        "scripts/probe-startup-routes.test.mjs"
+      ]
+    },
+    {
+      "file": "shared/dsh-home.mjs",
+      "importers": [
+        "peer/endpoint.mjs",
+        "shared/trace.mjs"
+      ]
+    }
+  ],
+  "top15": [
+    {
+      "file": "catalog/client.js",
+      "bytes": 60848
+    },
+    {
+      "file": "README.md",
+      "bytes": 21359
+    },
+    {
+      "file": "scripts/probe-attach-depth.test.mjs",
+      "bytes": 16972
+    },
+    {
+      "file": "scripts/probe-plugin-lifecycle.test.mjs",
+      "bytes": 16091
+    },
+    {
+      "file": "icon.svg",
+      "bytes": 14284
+    },
+    {
+      "file": "agent/auto-context.mjs",
+      "bytes": 12501
+    },
+    {
+      "file": "launch/controller.mjs",
+      "bytes": 12358
+    },
+    {
+      "file": "scripts/probe-borrow.test.mjs",
+      "bytes": 11861
+    },
+    {
+      "file": "agent/inbox.mjs",
+      "bytes": 11281
+    },
+    {
+      "file": "scripts/probe-lifecycle-regressions.test.mjs",
+      "bytes": 10790
+    },
+    {
+      "file": "peer/session.mjs",
+      "bytes": 10729
+    },
+    {
+      "file": "launch/host-peers.mjs",
+      "bytes": 10686
+    },
+    {
+      "file": "launch/launch.mjs",
+      "bytes": 9411
+    },
+    {
+      "file": "peer/install-editor-peer-contract.mjs",
+      "bytes": 9151
+    },
+    {
+      "file": "scripts/build-plugin.mjs",
+      "bytes": 9009
+    }
+  ],
+  "registerCheck": {
+    "registerCalls": 0,
+    "emptyDisposer": true
+  }
+}

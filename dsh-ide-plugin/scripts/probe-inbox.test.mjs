@@ -38,6 +38,64 @@ async function main() {
 		inbox.dispose()
 	}
 
+	// Abort listeners are an external resource: both failure paths must remove
+	// the listener they added, or every timeout leaks one on the tool exec signal.
+	function trackedSignal() {
+		const counts = { added: 0, removed: 0 }
+		return {
+			counts,
+			signal: {
+				aborted: false,
+				addEventListener() { counts.added += 1 },
+				removeEventListener() { counts.removed += 1 },
+			},
+		}
+	}
+
+	{
+		const inbox = createInbox({ askTimeoutMs: 40, pollTimeoutMs: 50 })
+		await inbox.take(5) // a recent taker suppresses the no-taker fast-fail path
+		const tracked = trackedSignal()
+		await assert.rejects(
+			inbox.ask('ide.context', {}, { signal: tracked.signal, timeoutMs: 40 }),
+			/did not answer/,
+		)
+		assert.deepEqual(tracked.counts, { added: 1, removed: 1 }, 'ask timeout must remove its abort listener')
+		inbox.dispose()
+	}
+
+	{
+		const inbox = createInbox({ askTimeoutMs: 500, noTakerGraceMs: 5 })
+		const tracked = trackedSignal()
+		await assert.rejects(
+			inbox.ask('ide.context', {}, { signal: tracked.signal, timeoutMs: 500 }),
+			/no editor peer is polling/,
+		)
+		assert.deepEqual(tracked.counts, { added: 1, removed: 1 }, 'no-taker fast-fail must remove its abort listener')
+		inbox.dispose()
+	}
+
+	// Ask fast-fail: presence may stay true across a long-poll re-arm gap, but an
+	// ask must not wait 20 s for a photo of an IDE that already quit. After the
+	// short ask grace, it fails fast.
+	{
+		const inbox = createInbox({ askTimeoutMs: 5_000, noTakerGraceMs: 10 })
+		const recent = await inbox.take(5)
+		assert.equal(recent, null)
+		const presence = []
+		inbox.subscribePresence((live) => presence.push(live))
+		assert.deepEqual(presence, [true], 'a recent take keeps IDE presence true during the re-arm gap')
+		await new Promise((resolve) => setTimeout(resolve, 40))
+		const startedAt = Date.now()
+		await assert.rejects(
+			inbox.ask('ide.context', {}, { timeoutMs: 5_000 }),
+			/no editor peer is polling/,
+		)
+		const elapsed = Date.now() - startedAt
+		assert.ok(elapsed < 1_000, `closed IDE must fail fast, took ${elapsed}ms`)
+		inbox.dispose()
+	}
+
 	{
 		const inbox = createInbox({ askTimeoutMs: 5_000, pollTimeoutMs: 50 })
 		const empty = await inbox.take(30)

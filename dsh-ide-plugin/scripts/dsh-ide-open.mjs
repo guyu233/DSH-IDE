@@ -6,13 +6,14 @@
  * Usage: dsh-ide-open <absolute-directory>
  */
 import { isAbsolute } from 'node:path'
-import { userDataDir } from '../launch/borrow/index.mjs'
-import { assertReadyStamp, INSTALL_INCOMPLETE } from '../launch/install-prepare.mjs'
+import { userDataDir } from '../launch/borrow/paths.mjs'
+import { assertReadyStamp, INSTALL_INCOMPLETE } from '../launch/ready-stamp.mjs'
 import { decideOpenIde } from '../launch/open-ide.mjs'
 import { launch, resolveLiveIdePid } from '../launch/launch.mjs'
-import { isProcessAlive } from '../launch/lifecycle.mjs'
+import { createLifecycle, isProcessAlive } from '../launch/lifecycle.mjs'
 import { readEndpoint } from '../peer/endpoint.mjs'
 
+const lifecycle = createLifecycle()
 const folder = process.argv[2]
 if (typeof folder !== 'string' || !isAbsolute(folder)) {
 	console.error('usage: dsh-ide-open <absolute-directory>')
@@ -46,4 +47,5 @@ await launch({
 	existingIdePid: livePid,
 	parentPid: resolveHostParentPid(),
 	kind: decision.kind,
+	lifecycle,
 })

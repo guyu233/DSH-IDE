@@ -8,10 +8,18 @@ import { installEditorAccessPolicy } from '../peer/editor-access.mjs'
 
 let registered
 const disposers = []
+let outerEffectCalls = 0
 const ctx = {
 	inject(names, callback) {
 		assert.deepEqual(names, ['remoteAccess', 'typert', 'sessions', 'workspaceRegistry'])
+		// A real Cordis inject callback receives a context scope, which carries
+		// effect() so registrations made inside it are disposed on re-injection.
 		callback({
+			effect(factory) {
+				const dispose = factory()
+				if (typeof dispose === 'function') disposers.push(dispose)
+				return dispose
+			},
 			remoteAccess: {
 				registerPolicy(kind, policy) {
 					registered = { kind, policy }
@@ -30,6 +38,7 @@ const ctx = {
 		})
 	},
 	effect(factory) {
+		outerEffectCalls += 1
 		const dispose = factory()
 		if (typeof dispose === 'function') disposers.push(dispose)
 		return dispose
@@ -38,6 +47,7 @@ const ctx = {
 
 installEditorAccessPolicy(ctx, () => {})
 assert.equal(registered?.kind, 'editor')
+assert.equal(outerEffectCalls, 0, 'policy must not register on the outer ctx')
 const bindings = registered.policy.bindings()
 assert.equal(bindings.length, 3)
 assert.equal(bindings[0].resource.kind, 'global')

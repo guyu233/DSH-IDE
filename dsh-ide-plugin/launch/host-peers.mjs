@@ -45,7 +45,7 @@ export function peerRelativeCandidates(nameParts) {
 }
 
 /** @param {string} name */
-export function peerNameParts(name) {
+function peerNameParts(name) {
 	return name.split('/').filter(Boolean)
 }
 
@@ -59,7 +59,7 @@ export function isInsideAsar(absPath) {
  * Install roots to probe — derived from the live process / discoverDsh, not literals.
  * @returns {{ kind: string, root: string }[]}
  */
-export function peerProbeRoots(env = process.env) {
+function peerProbeRoots(env = process.env) {
 	const roots = []
 	const seen = new Set()
 	const push = (kind, root) => {
@@ -138,7 +138,7 @@ export function resolvePeerCandidate(candidate) {
  * @param {{ env?: NodeJS.ProcessEnv }} [options]
  * @returns {{ source: string, root: string, rel: string[], kind: string } | null}
  */
-export function probeHostPeer(name, options = {}) {
+function probeHostPeer(name, options = {}) {
 	const nameParts = peerNameParts(name)
 	const rels = peerRelativeCandidates(nameParts)
 	for (const { kind, root } of peerProbeRoots(options.env)) {
@@ -154,7 +154,7 @@ export function probeHostPeer(name, options = {}) {
  * @param {string} pkgDir
  * @returns {string} absolute entry file
  */
-export function resolvePackageEntry(pkgDir) {
+function resolvePackageEntry(pkgDir) {
 	const pkg = JSON.parse(readFileSync(join(pkgDir, 'package.json'), 'utf8'))
 	const exp = pkg.exports?.['.']
 	const main = typeof exp === 'string'
@@ -337,21 +337,4 @@ export function ensureHostPeers(options) {
 	}
 
 	return { ok: true, linked }
-}
-
-/**
- * Import a Host peer after ensureHostPeers (or when already resolvable).
- * @param {string} name
- * @param {{ pluginRoot: string, env?: NodeJS.ProcessEnv }} options
- */
-export async function importHostPeer(name, options) {
-	const ensured = ensureHostPeers({
-		pluginRoot: options.pluginRoot,
-		env: options.env,
-		peers: { [name]: '*' },
-	})
-	if (!ensured.ok) {
-		throw new Error(ensured.error)
-	}
-	return import(name)
 }

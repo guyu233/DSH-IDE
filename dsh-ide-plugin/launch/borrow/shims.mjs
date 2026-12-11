@@ -17,11 +17,13 @@ const pluginRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const openScript = join(pluginRoot, 'scripts', 'dsh-ide-open.mjs')
 
 function writeCmd(file, body) {
-	writeFileSync(file, body.replace(/\n/g, '\r\n'), 'utf8')
+	// Normalize first: templates already carry \r\n, so a naive replace would
+	// produce \r\r\n and some cmd.exe builds mishandle the extra carriage return.
+	writeFileSync(file, body.replace(/\r\n/g, '\n').replace(/\n/g, '\r\n'), 'utf8')
 }
 
 /**
- * @param {{ node?: string | null, pnpm?: string | null, pnpx?: string | null, python?: string | null, git?: string | null, env?: NodeJS.ProcessEnv }} tools
+ * @param {{ node?: string | null, pnpm?: string | null, pnpx?: string | null, python?: string | null, git?: string | null, electron?: string | null, env?: NodeJS.ProcessEnv }} tools
  */
 export function ensureToolShimBin(tools) {
 	const bin = shimBinDir(tools.env)
@@ -44,15 +46,25 @@ export function ensureToolShimBin(tools) {
 			`@echo off\r\n"${tools.node}" %*\r\n`,
 		)
 		written.push({ id: 'shim:node.cmd', path: nodeCmd })
+	}
 
-		if (existsSync(openScript)) {
-			const ideCmd = join(bin, 'dsh-ide.cmd')
-			writeCmd(
-				ideCmd,
-				`@echo off\r\n"${tools.node}" "${openScript}" %*\r\n`,
-			)
-			written.push({ id: 'shim:dsh-ide.cmd', path: ideCmd })
-		}
+	// `dsh-ide.cmd` must run with Electron-as-node: the Host peer shim re-exports
+	// from `app.asar`, which plain node.exe cannot read. Electron patches fs for
+	// asar, and ELECTRON_RUN_AS_NODE makes it behave as node for the CLI script.
+	if (existsSync(openScript) && tools.electron && existsSync(tools.electron)) {
+		const ideCmd = join(bin, 'dsh-ide.cmd')
+		writeCmd(
+			ideCmd,
+			`@echo off\r\nset "ELECTRON_RUN_AS_NODE=1"\r\n"${tools.electron}" "${openScript}" %*\r\n`,
+		)
+		written.push({ id: 'shim:dsh-ide.cmd', path: ideCmd })
+	} else if (existsSync(openScript) && tools.node && existsSync(tools.node)) {
+		const ideCmd = join(bin, 'dsh-ide.cmd')
+		writeCmd(
+			ideCmd,
+			`@echo off\r\n"${tools.node}" "${openScript}" %*\r\n`,
+		)
+		written.push({ id: 'shim:dsh-ide.cmd', path: ideCmd })
 	}
 
 	if (tools.python && existsSync(tools.python)) {

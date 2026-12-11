@@ -10,10 +10,12 @@
 export function installEditorAccessPolicy(ctx, trace) {
 	ctx.inject(['remoteAccess', 'typert', 'sessions', 'workspaceRegistry'], (scope) => {
 		const { remoteAccess, typert, sessions, workspaceRegistry } = scope
-		let actions
-
+		/**
+		 * Recomputed per bindings() call: the contract is "live Remote endpoints",
+		 * and a sibling plugin loaded after this one must not stay invisible to the
+		 * editor principal for the rest of the process lifetime.
+		 */
 		const actionsOf = () => {
-			if (actions !== undefined) return actions
 			const endpoints = new Set()
 			const descriptors = [
 				...(typert.local?.list?.() ?? []),
@@ -29,8 +31,7 @@ export function installEditorAccessPolicy(ctx, trace) {
 					if (typeof event?.name === 'string') endpoints.add(`event:${event.name}`)
 				}
 			}
-			actions = [...endpoints]
-			return actions
+			return [...endpoints]
 		}
 
 		const policy = {
@@ -54,7 +55,10 @@ export function installEditorAccessPolicy(ctx, trace) {
 			},
 		}
 
-		ctx.effect(() => remoteAccess.registerPolicy('editor', policy), 'dsh-ide: editor remote access')
+		// Scoped to the inject context: a remoteAccess/typert flap re-runs this
+		// callback, and only an inject-scoped effect is disposed before the next
+		// policy registration.
+		scope.effect(() => remoteAccess.registerPolicy('editor', policy), 'dsh-ide: editor remote access')
 		trace(`editor remote access policy registered (${actionsOf().length} actions)`)
 	})
 }

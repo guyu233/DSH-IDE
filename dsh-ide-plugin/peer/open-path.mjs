@@ -9,11 +9,12 @@ import { stat } from 'node:fs/promises'
 export const DSH_IDE_APP_ID = 'dsh-ide'
 
 /**
- * Parse `{ app, path?, focus? }`.
+ * Parse `{ app, path?, focus?, openSettings? }`.
  * - `app` required (must be dsh-ide)
  * - empty `path` = ensure-running
  * - `focus: true` = intentional bring-to-front (menu); omit/false = ensure only
- * @returns {{ app: string, path: string, focus: boolean } | null}
+ * - `openSettings: true` = show the IDE settings tab after launch/focus
+ * @returns {{ app: string, path: string, focus: boolean, openSettings: boolean } | null}
  */
 export function parseOpenBody(text) {
 	let body
@@ -28,7 +29,8 @@ export function parseOpenBody(text) {
 		? body.path.trim()
 		: ''
 	const focus = body.focus === true
-	return { app: body.app, path, focus }
+	const openSettings = body.openSettings === true
+	return { app: body.app, path, focus, openSettings }
 }
 
 /** Absolute existing directory, or a named failure for HTTP mapping. */
