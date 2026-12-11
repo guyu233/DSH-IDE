@@ -30,7 +30,9 @@ Docs hub: [`docs/README.md`](../docs/README.md). Capability: [`docs/DSH-IDE-给D
 
 **产品秉持（与底线同级）：** 对 DSH 本体与其他插件**无伤**；高性能；低占用；体积小；操作舒适；**token / 上下文占用小**（短事实自动上下文；Problems 按需；禁默认灌全文/全量诊断；IDE-CAP 不进共享 Host tools）。判定表见契约 §0.0 · 质量纲领 §1。
 
-**安装可移植（契约 §0.0 P1–P4 · 硬约束）：** 本插件**不得**耦合开发者本机工作树。他人在干净机器上仅用 `dsh-ide-*.tgz`（或 Plugins → Add plugin）安装后须能正常启用与主路径使用；**禁止**把「profile `node_modules/dsh-ide` → 本仓 SymbolicLink」或「`cordis.patch.yml` 手写开发机 `appDir`（如 `D:\DSH-IDE`）」当作产品安装前提。开发机软链 / 手写 `appDir` 仅允许作本地调试便利，不得写入面向他人的默认安装说明。现状缺口见 [`known-issues` WI-012](../docs/known-issues.md)。
+**安装可移植（契约 §0.0 P1–P4 · 硬约束）：** 本插件**不得**耦合开发者本机工作树。他人在干净机器上仅用 `dsh-ide-*.tgz`（或 Plugins → Add plugin）安装后须能正常启用与主路径使用；**禁止**把「profile `node_modules/dsh-ide` → 本仓 SymbolicLink」或「`cordis.patch.yml` 手写开发机 `appDir`（如 `D:\DSH-IDE`）」当作产品安装前提。
+
+**WI-042 = C（2026-12-11 产品定案 · 文档已落 · 代码待改）：** tgz **不内嵌** IDE `app/`（保持小包）。运行期在用户机器上**借用**已安装的 DSH Desktop Electron，并解析本机可发现的 IDE app（官方安装根 / `DSH_IDE_APP_DIR` / borrow·stage 约定目录等）——**不以本仓 checkout 为默认**。**WI-012 跟进已授权：** 推荐安装改为 tgz，去掉工作树软链与手写 `appDir`（实现排在 042-C 发现链之后）。详见契约 §0.0「安装可移植 · 产品定案」· [`known-issues` WI-042 / WI-012](../docs/known-issues.md)。
 
 实施前对照 **DSH 官方源码与文档** + 本仓权威链。本插件是加性面：
 
@@ -86,7 +88,7 @@ The bundle row exposes one validated field (`config.mjs`, rendered by the Plugin
 
 | Field | Default | Meaning |
 |---|---|---|
-| `appDir` | auto | Absolute compiled app directory. **Product default: omit**（由安装布局 / `DSH_IDE_APP_DIR` / 包内约定解析）。开发机可手写 checkout 旁路，但**不得**作为可分发默认（契约 §0.0 P2）。Must contain `package.json` and `out/main.js`. |
+| `appDir` | auto | Absolute compiled app directory. **Product default: omit**（**WI-042=C**：运行期借用本机 Desktop / 可发现 app；`DSH_IDE_APP_DIR` / 官方安装根 / borrow·stage）。开发机可手写 checkout 旁路，但**不得**作为可分发默认（契约 §0.0 P2）。Must contain `package.json` and `out/main.js`. |
 
 Readiness is stamped at plugin apply time: `%LOCALAPPDATA%/dsh-ide/ready-stamp.json`. Changing the Desktop version/root or losing `out/cli.js` invalidates the stamp; `start` fails with reload guidance instead of materializing on the click path, and re-enabling the plugin runs the install again.
 

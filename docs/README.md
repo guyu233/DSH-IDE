@@ -16,8 +16,8 @@ docs/
 ├── DSH-IDE-形态重构-Cursor对齐.md       ← M0–M6 程序
 ├── DSH-IDE-给DSH补充能力.md            ← 能力 SSOT（HOST-TOOL / IDE-CAP / DROP）
 ├── DSH-IDE-编辑器耦合.md               ← 桥 + 唯一 G 表 §8
-├── DSH-IDE-架构分层.md                 ← 磁盘房间 + CanvasHost
-├── DSH-IDE-质量纲领.md                 ← 绿线 / 人手验收
+├── DSH-IDE-架构分层.md                 ← 磁盘房间 + CanvasHost + **语言边界 §7**
+├── DSH-IDE-质量纲领.md                 ← 绿线 / 真机验收（DSH Computer Use）
 ├── DSH-IDE-缺陷根因清单.md             ← IDE-DEF-*
 ├── DSH-快捷键恢复与重叠清单.md
 ├── DSH-IDE-stock补丁清单.md            ← rebase HOOK/ROOM/PEEL
@@ -42,8 +42,8 @@ docs/
 | 2 | [`DSH-IDE-形态重构-Cursor对齐.md`](./DSH-IDE-形态重构-Cursor对齐.md) | 重构程序：目标形态、§0.1a–c、**M0–M6** | **M** |
 | 3 | [`DSH-IDE-给DSH补充能力.md`](./DSH-IDE-给DSH补充能力.md) | 能力并集、**R8 取消 tool 过滤**、HOST-TOOL / IDE-CAP / DROP、VS Code 对照裁决 | §2–§3 |
 | 4 | [`DSH-IDE-编辑器耦合.md`](./DSH-IDE-编辑器耦合.md) | `__DSH_IDE__` 桥；写后诊断定案 §4.3；**唯一 G 表** §8 | **G** |
-| 5 | [`DSH-IDE-架构分层.md`](./DSH-IDE-架构分层.md) | 磁盘房间 + CanvasHost/Runtime | — |
-| 6 | [`DSH-IDE-质量纲领.md`](./DSH-IDE-质量纲领.md) | 绿线、真机验收（人手）、落盘 | — |
+| 5 | [`DSH-IDE-架构分层.md`](./DSH-IDE-架构分层.md) | 磁盘房间 + CanvasHost/Runtime + **语言边界 §7**（§0.1c 摘记） | — |
+| 6 | [`DSH-IDE-质量纲领.md`](./DSH-IDE-质量纲领.md) | 绿线、真机验收（**DSH Computer Use**）、落盘 | — |
 | 7 | [`DSH-IDE-缺陷根因清单.md`](./DSH-IDE-缺陷根因清单.md) | Runtime/壳/浮层根因 | **IDE-DEF** |
 | 8 | [`DSH-快捷键恢复与重叠清单.md`](./DSH-快捷键恢复与重叠清单.md) | 键位所有权 | — |
 | 9 | [`DSH-IDE-stock补丁清单.md`](./DSH-IDE-stock补丁清单.md) | rebase HOOK/ROOM/PEEL | — |
@@ -62,17 +62,17 @@ docs/
 |---|---|---|
 | M0 | 完成 | 程序与文档基线 |
 | M1 | **已关闭（2026-12-10）** | 工作区身份同步 **G16** |
-| M2 | 审计脚本已绿 · **人手验收待关** | 宿主盒 **G14** |
-| M3 | 代码大部已落 · **Chip/路径桥 + 人手待关** | **G17→G2/G3→G12→G4**；DEF-22/23/24/25… |
-| M4 | 代码大部已落 · **通道定案已落文档 · 人手待关** | 自动上下文 + G6；**能力通道 R8**（HOST-TOOL / IDE-CAP / DROP）；DEF-34 共存代码已落 |
-| M5 | 代码已落 · **人手验收待关** | Accounts **G15** |
+| M2 | 审计脚本已绿 · **CU 真机待关** | 宿主盒 **G14** |
+| M3 | 代码大部已落 · **Chip/路径桥 + CU 待关** | **G17→G2/G3→G12→G4**；DEF-22/23/24/25… |
+| M4 | 代码大部已落 · **通道定案已落文档 · CU 待关** | 自动上下文 + G6；**能力通道 R8**（HOST-TOOL / IDE-CAP / DROP）；DEF-34 共存代码已落 |
+| M5 | 代码已落 · **CU 真机待关** | Accounts **G15** |
 | M6 | 远期 | Browser/Checkpoint · 部分 HOST-EXTEND |
 
 **旁路：** 编辑器 AI 两槽 — 代码已落；DEF-27/30 未关；见 [`编辑器耦合` §4](./DSH-IDE-编辑器耦合.md)。
 
-**开放主线（摘要）：** DEF-34 余人手 · DEF-25/31 路径桥 · M3 Chip · DEF-26/27/29/30 · M2/M4/M5 人手。详表 → [`缺陷根因清单`](./DSH-IDE-缺陷根因清单.md) · [`known-issues`](./known-issues.md)。  
+**开放主线（摘要）：** DEF-34 余 CU · DEF-25/31 路径桥 · M3 Chip · DEF-26/27/29/30 · M2/M4/M5 CU · **WI-042=C / WI-012**（文档已定 · 代码未改）· **WI-049** CUA 通道。详表 → [`缺陷根因清单`](./DSH-IDE-缺陷根因清单.md) · [`known-issues`](./known-issues.md)。  
 **交织宣称：** M1 ∧ M2 ∧ M3 + 真机验收。  
-**验收定案：** 开放主线不以 Computer Use 关单（质量纲领 §3.2）。  
+**验收定案：** 真机执行方 = **DSH Computer Use**（质量纲领 §3.2；原人手项改 CU）。  
 探针：以 `pnpm run dsh:probe-plugin` / `dsh:quality` 当次输出为准。
 
 ---
@@ -83,11 +83,15 @@ docs/
 |---|---|---|
 | **§0.0 产品底线** | 契约 §0.0 | Desktop + 第三方插件 + IDE 内 DSH **同时可用**（同一 Host） |
 | **§0.0 安装可移植** | 契约 §0.0（P1–P4） | 不耦合本机开发环境；他人仅装 tgz / Plugins 即可用（对照 WI-012） |
+| **WI-042 = C** | 契约 §0.0「安装可移植 · 产品定案」 | tgz **不**内嵌 `app/`；运行期**借用本机** Desktop Electron + 可发现 IDE app |
+| **WI-012 跟进** | 契约 §0.0 · known-issues | 授权：切 tgz、去工作树软链与手写 `appDir`（实现在 042-C 之后） |
 | **§0.0 产品秉持** | 契约 §0.0 · 质量纲领 §1 | 无伤 · 高性能 · 低占用 · 体积小 · 操作舒适 · **token/上下文占用小** |
+| **语言边界** | 架构分层 **§7** · 契约 §6 | TS/JS 主体 + 可选 native/wasm 边车；禁整仓多语言 / 弃 Electron；§0.1c 背书 VS Code / Cursor / napi-rs（Zed 反例） |
+| **真机验收执行方** | 质量纲领 **§3.2** | **DSH Computer Use** 代行原「人手」项（同人类标准；通道见 WI-049） |
 | **写后诊断** | 耦合 §4.3 · WI-028 | 对齐 VS Code/Cursor：**按需**读 Problems；**禁**写工具同回合回贴 |
 | **取消 tool 过滤（R8）** | 能力台账 §2–§3 | 双方可用 → **HOST-TOOL**；需 IDE → **IDE-CAP**；编排/确认/子 Agent → **DROP** |
 | **HOST-TOOL 须 DSH 写法** | 能力台账 **§2.1** | 给 DSH 的 tool 用 `defineTool`+`tools.register`；禁 VS Code tool 原样注册；IDE-CAP 不适用 |
-| **DEF-34 共存** | 缺陷清单 · WI-002 | 共享注册表不挂 IDE-CAP schema；工具钩不 await inbox；余人手 |
+| **DEF-34 共存** | 缺陷清单 · WI-002 | 共享注册表不挂 IDE-CAP schema；工具钩不 await inbox；余 CU |
 
 ---
 
@@ -103,9 +107,10 @@ docs/
 | **DROP** | 明确不收（编排 / 确认 / 子 Agent 等） |
 | **HOST-EXTEND** | 改 harness 本体更合适时抬升 |
 | **伪适配** | layout root ≠ 宿主盒却以 overflow/加宽伪称已适配 |
-| **验收关闭** | 代码+文档同轨 + `dsh:quality` + 人手真机 + §0.1c 对照摘记 |
+| **验收关闭** | 代码+文档同轨 + `dsh:quality` + **DSH Computer Use** 真机 + §0.1c 对照摘记 |
 | **宿主兼容 / 产品底线（§0.0）** | 装插件后 Desktop、第三方插件、IDE 内 DSH 同时可用 |
 | **安装可移植（§0.0 P1–P4）** | 产品安装不依赖本仓 checkout / 开发机绝对路径 / 工作树软链；他人装 tgz 即可用 |
+| **WI-042=C 借用本机** | tgz 不含 IDE `app/`；运行期借 Desktop Electron + 本机可发现 app |
 | **产品秉持（§0.0）** | 无伤 · 高性能 · 低占用 · 体积小 · 操作舒适 · token/上下文占用小（与底线同级） |
 
 禁止：隐喻、口号、不可判定口语。

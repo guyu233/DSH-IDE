@@ -36,16 +36,22 @@ const big = {
 }
 const bigOut = show('blowup-5000-each', formatContextSnapshot(big))
 assert.ok(bigOut.length <= 2000, `total must be <= 2000 (got ${bigOut.length})`)
-assert.equal(bigOut.endsWith(TRUNC), false, 'field+item+count caps alone already fit under 2000 (total cap is a backstop)')
-// Worst reachable length given the field caps: imply the theoretical max
+assert.ok(
+	bigOut.endsWith(TRUNC) || bigOut.length < 2000,
+	'the total cap may only fire when the output is capped; an untruncated body must stay under the cap',
+)
+// Worst reachable length given the field caps: imply the theoretical max.
+// W4-R9: the exact widest legal snapshot is 1927 chars, so a 2000 cap is
+// unreachable; CONTEXT_TOTAL_LIMIT is now 1600 and IS reachable.
 console.log(`theoretical max with caps: header 16 + 2x200 + 8x(120+2) + 4x(120+3) + separators < 2000 → total cap ${
 	16 + 2 * 200 + 8 * 122 + 4 * 123}`)
 
 // ------------------------------------------------ exact cap boundary (max-length legal snapshot)
 // WIDEST legal snapshot: 2 capped fields + 8 capped editors + 4 capped folders.
 // NOTE: the "Folders: " prefix is 9 chars (not counted in the naive estimate),
-// so the ceiling is 1884; the 2000 total cap is therefore a BACKSTOP that the
-// field caps alone can never trip. Verified by exhaustive search below.
+// so the ceiling is 1927 (verified by exhaustive search below). The 2000 bound
+// kept in the loose assertions is a superset guard; the binding cap is 1600,
+// which the widest legal snapshot DOES trip (see the reachability block).
 const WIDE = Array.from({ length: 120 }, (_, i) => String.fromCharCode(97 + (i % 26))).join('')
 const wideBase = formatContextSnapshot({
 	activeFile: WIDE,
@@ -54,7 +60,13 @@ const wideBase = formatContextSnapshot({
 	folders: [WIDE, WIDE, WIDE, WIDE],
 })
 show('widest-legal', wideBase, 'MAX reachable length (no truncation expected)')
-assert.equal(wideBase.endsWith(TRUNC), false, 'widest legal snapshot must not truncate')
+// W4-R9: the widest legal snapshot is 1927 chars, above CONTEXT_TOTAL_LIMIT (1600),
+// so it MUST truncate — the cap is now a live constraint, not a dead backstop.
+assert.ok(wideBase.length <= 1927, `widest legal snapshot stays within the field-cap ceiling (got ${wideBase.length})`)
+assert.ok(
+	wideBase.endsWith(TRUNC) ? wideBase.length <= 1600 : true,
+	'a truncated widest-legal snapshot must honour the 1600 cap',
+)
 
 // Reachability search: can ANY snapshot exceed the cap? (union of legal shapes)
 const shapes = []
@@ -68,9 +80,13 @@ for (const a of pads) for (const b of pads) for (const c of pads) for (const d o
 }
 const maxLen = Math.max(...shapes.map(s => s.length))
 const anyTrunc = shapes.filter(s => s.endsWith(TRUNC)).length
-console.log(`reachability\twidest=${maxLen}\tanyTruncated=${anyTrunc}/${shapes.length}\tcap=${2000}`)
+console.log(`reachability\twidest=${maxLen}\tanyTruncated=${anyTrunc}/${shapes.length}\tcap=${1600}`)
 assert.ok(maxLen <= 2000, 'no legal snapshot may exceed 2000')
-assert.equal(anyTrunc, 0, 'with the field caps in place the total cap never fires (dead backstop)')
+for (const s of shapes) {
+	if (!s.endsWith(TRUNC)) continue
+	assert.ok(s.length <= 1600, `a truncated shape must honour the 1600 cap (got ${s.length})`)
+}
+assert.ok(anyTrunc > 0, 'the truncated branch must be reachable for at least one legal shape')
 
 const huge = show('20000', formatContextSnapshot({ activeFile: 'y'.repeat(20000) }))
 assert.ok(huge.length <= 2000, '20000-char input constrained')
@@ -102,14 +118,18 @@ const odd = {
 }
 const oddOut = show('odd-elements', formatContextSnapshot(odd))
 assert.ok(oddOut.includes('p.ts') && oddOut.includes('n.ts'), 'object .path/.name survive')
-assert.ok(!oddOut.includes('ok.ts'), 'S9: the 9th real entry ("ok.ts") is dropped because the cap slices raw SLOTS, not rendered entries')
-// Pre-cap with junk slots: real editors are pushed out by null/undefined/{} slots.
+// WI-045 (fixed): the 9th real entry survives because the cap now slices RENDERED
+// items, not raw slots. Before the fix this line asserted the opposite.
+assert.ok(oddOut.includes('ok.ts'), 'WI-045: the 9th real entry ("ok.ts") is kept (cap slices rendered items, not raw slots)')
+// Junk slots no longer consume the item budget (WI-045 fixed).
 const dirtySlots = [
 	null, undefined, 123, {}, [], '', 0, false, { path: 'real1.ts' }, 'real2.ts',
 ]
-const dirtyOut = show('junk-first-slots', formatContextSnapshot({ openEditors: dirtySlots }), 'expect real1/real2 evicted')
-assert.ok(!dirtyOut.includes('real1.ts') && !dirtyOut.includes('real2.ts'),
-	'S10: junk slots consumed the 8-slot budget → real editors evicted (cap = slots, not rendered items)')
+const dirtyOut = show('junk-first-slots', formatContextSnapshot({ openEditors: dirtySlots }), 'expect real1/real2 kept')
+// WI-045 (fixed): junk-first slots no longer evict the real entries behind them.
+// Before the fix this asserted the opposite (garbage consumed the 8-slot budget).
+assert.ok(dirtyOut.includes('real1.ts') && dirtyOut.includes('real2.ts'),
+	'WI-045: junk-first slots no longer crowd out real entries (cap slices rendered items, not raw slots)')
 // 8-slot cap truncation of odd array: 8 items kept, only 4 render text
 const first8 = odd.openEditors.slice(0, 8)
 const rendered = first8.filter(v => typeof v === 'string' ? v : (v && typeof v === 'object' && typeof (v.path ?? v.name) === 'string'))

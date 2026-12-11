@@ -2,7 +2,8 @@
 
 > **角色：** 多代理 Wave **运行态**事实源。  
 > **不是**产品 SSOT → 产品权威 [`../README.md`](../README.md) §1。  
-> **问题状态权威** → [`../known-issues.md`](../known-issues.md)（`WI-*`）。
+> **问题状态权威** → [`../known-issues.md`](../known-issues.md)（`WI-*`）。  
+> **用语（2026-12-11）：** 历史回执里的「人手验收 / 余人手」现读作 **DSH Computer Use**（质量纲领 §3.2）；**不**回写旧回执正文。产品定案以契约 / 质量纲领 / known-issues 为准。
 
 ## 目录
 

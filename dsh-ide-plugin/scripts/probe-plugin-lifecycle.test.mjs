@@ -372,6 +372,7 @@ try {
 	assert.equal(routes.length, 0, 'no route survives the second unload')
 	assert.equal(policies.length, 0, 'no policy survives the second unload')
 	assert.equal(contexts.length, 0, 'no context survives the second unload')
+	assert.equal(toolRegistrations.length, 0, 'no tool may survive the second unload')
 	assert.equal(liveTimers(), timersBefore, 'no timer survives the second unload')
 	assert.equal(existsSync(join(dshHome, 'dsh-ide-endpoint.json')), false, 'endpoint cleared after second unload')
 

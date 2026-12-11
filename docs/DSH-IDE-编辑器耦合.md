@@ -85,7 +85,7 @@ Attach：`contrib/dsh/browser/commands/dshCompose.ts`（`reveal` → `ensureAtta
 |---|---|
 | 代码 | `catalog/client.js`：`IDE_DND_MIME` / `extractIdeDropReferences` / `installIdeMimeDropAdapter`（随 `installBridge` 装拆） |
 | 静态探针 | `probe-attach-p1-gaps` 钉住 MIME 常量、capture `drop`、Composer 作用域、禁 `ChatDragAndDrop` |
-| 路径展开 | 适配器已拦 `text/plain`；**余人手回归** |
+| 路径展开 | 适配器已拦 `text/plain`；**余 CU 回归** |
 | **Chip 质量 · 待解决** | 见下表；跟踪 **IDE-DEF-22/23/24**（[`缺陷根因清单`](./DSH-IDE-缺陷根因清单.md)） |
 
 #### G17 适配器已落 · Chip 质量缺口（**待解决 · 2026-12-11 源码对照钉死**）
@@ -105,7 +105,7 @@ Attach：`contrib/dsh/browser/commands/dshCompose.ts`（`reveal` → `ensureAtta
 | **IDE-DEF-23** | 文件夹与文件同一 logo；无目录外观 | 目录 kind 丢失（上表）；busy `queueAttach` 硬编码 `kind:'file'` 放大 | **待解决 · 代码未关** |
 | **IDE-DEF-24** | 选区添加时前面多一个文件 Chip | `attachSelection` 故意 Chip+Quote；非双 MIME | **待解决 · 规格未决**（保留 / Quote-only / 可选） |
 
-根治顺序（固定）：**DEF-22 去重对齐 VS Code** → **DEF-23 保留/探测 directory** → **DEF-24 产品定案** → 人手验收。禁止接 `ChatDragAndDrop` 冒充关闭。探针缺口见缺陷清单 **IDE-DEF-32**。
+根治顺序（固定）：**DEF-22 去重对齐 VS Code** → **DEF-23 保留/探测 directory** → **DEF-24 产品定案** → CU 真机验收。禁止接 `ChatDragAndDrop` 冒充关闭。探针缺口见缺陷清单 **IDE-DEF-32**。
 
 ### 3.1 Mention 与回跳
 
@@ -118,7 +118,7 @@ Attach：`contrib/dsh/browser/commands/dshCompose.ts`（`reveal` → `ensureAtta
 | **已修（plain）** | `ensureAttachReady` 要真 `canInsertReferences()`；blocker 专用 toast（`busy`/`claimed`/`blocked`/…）；busy 短重试；空 Lexical 补 paragraph。改 catalog 后需重载 IDE。 |
 | **G12 排队已落地** | `queueAttach` 单槽（约 2 分钟，phase=plain 自动插入）+ busy/claimed 专用文案已在桥与 `dshCompose`。 |
 | **G12 还欠** | 真机 busy / Ongoing Goal 验收；Goal/`composerBlock` 体验仍可能差。 |
-| 相关 | G1 claimed 排队已落（余人手）；G2/G3 非选区。 |
+| 相关 | G1 claimed 排队已落（余 CU）；G2/G3 非选区。 |
 
 ---
 
@@ -148,7 +148,7 @@ Attach：`contrib/dsh/browser/commands/dshCompose.ts`（`reveal` → `ensureAtta
 |---|---|
 | 代码（plugin peer + catalog resolve/UI + IDE `kind` 透传 + 离线探针） | **已落地**（`dsh:probe-plugin` 绿）；**未关运行时根因**：[`IDE-DEF-27`](./DSH-IDE-缺陷根因清单.md)（GET 失败→catalog-default **覆盖**已存槽）、[`IDE-DEF-30`](./DSH-IDE-缺陷根因清单.md)（`isAvailable` 只看 `complete` 函数在场，无视 nested `llm`） |
 | Host 插件同步进 Desktop profile | **磁盘已就绪**（`link:D:/DSH-IDE/dsh-ide-plugin` + freshness 绿）；**Settings 两槽可见须 Host 重 apply / 重启** |
-| 人手：无会话 Tab / Inline Edit；两槽各自生效；Fix / 终端 NL 跟 Inline；无 activation 回归 | **未做完** |
+| CU：无会话 Tab / Inline Edit；两槽各自生效；Fix / 终端 NL 跟 Inline；无 activation 回归 | **未做完** |
 | **G6** Tab 多行 | **代码已落（2026-12-11）**：`dsh.editor.tabCompletion.allowMultiline`（默认 false；开则允许多行 ghost） |
 
 ### 4.3 写后诊断 · 产品定案（2026-12-11 · 用户）
@@ -232,24 +232,24 @@ Attach：`contrib/dsh/browser/commands/dshCompose.ts`（`reveal` → `ensureAtta
 | ID | 缺口 | 现状 | 根治 |
 |---|---|---|---|
 | **G16** | **已开 folder 但工作区未绑定** · **程序 M1** | 根因：`pushWorkspace` 桥未装即 return；Conversation 曾一次性读 `getWorkspace()`；Cordis apply 可能永不装全桥；offline+native 双 `#root` | **已关闭（2026-12-10）。** Surface 短轮询补推 + chrome 单根；catalog eager workspace face（`focus`/`setWorkspace`/`getWorkspace`）；Conversation 订 `dsh-ide:workspace`；`dsh:quality` + CDP Computer Use 通过 |
-| **G15** | **Accounts 头像手势** · **程序 M5** | **代码已落（2026-12-11）**：单击 `dsh://open`；右键仅 Settings+AccountsContext；悬浮姓名；喷水 | **余** 人手验收 |
+| **G15** | **Accounts 头像手势** · **程序 M5** | **代码已落（2026-12-11）**：单击 `dsh://open`；右键仅 Settings+AccountsContext；悬浮姓名；喷水 | **余** CU 真机验收 |
 | **G14** | **IDE 内全量 DSH 页面未按宿主盒适配** · **程序 M2** | Desktop 整页布局假设；**真机：Settings→Account 右侧裁切**；含仅跟整窗、不跟 Part/ViewPane/EditorPane 的伪适配。邻域运行时：**IDE-DEF-29**（Settings 切后台后 host 仍挂、ensure 不 reveal） | 契约 **§0.3** + 架构 §5：**每一页**随 Part/View/标签盒适配并验收；禁只测外框宽；通过后质量纲领 §3.1 推主分支；并关 DEF-29 |
 | **G13** | **空窗仍加载 Host 工作区/会话** | IDE/catalog 闸 + `ui-workspace` src/lib 对齐 + **空窗 CDP/运行时验收通过（2026-12-10）** | 已关闭（回归由 `probe-attach-p1-gaps` 钉住） |
 | **G12** | **Goal/busy Add to DSH** · **程序 M3** | `queueAttach` 单槽 + busy/claimed 文案已落地（探针 `probe-attach-p1-gaps`） | **余**：真机 busy / Goal 验收 |
-| **G17** | **Explorer/选区拖放 → Composer Chip** · **程序 M3** | 路径展开根因已拆（适配器）。**Chip 质量待解决**：双 Chip（**IDE-DEF-22**）、目录 kind/图标（**IDE-DEF-23**）、选区 Chip+Quote 规格（**IDE-DEF-24**）。详表 §3.0。禁 stock `ChatDragAndDrop` | **适配器已落 · DEF-22/23 代码未关 · DEF-24 规格未决**；余人手 |
+| **G17** | **Explorer/选区拖放 → Composer Chip** · **程序 M3** | 路径展开根因已拆（适配器）。**Chip 质量待解决**：双 Chip（**IDE-DEF-22**）、目录 kind/图标（**IDE-DEF-23**）、选区 Chip+Quote 规格（**IDE-DEF-24**）。详表 §3.0。禁 stock `ChatDragAndDrop` | **适配器已落 · DEF-22/23 代码未关 · DEF-24 规格未决**；余 CU |
 | G2 | Diagnostics/Diff/Terminal 非原子 · **M3** | **代码已落（2026-12-11）**：`tryAtomicAttachSelection`；有 path 走 `attachSelection`（phase/undo/queue） | **余** CU（诊断附加无孤儿 Chip） |
 | G3 | 非选区 Quote 回跳 · **M3** | **代码已落（2026-12-11）**：Diagnostics `detail: L…` + chip 行号；`QuotePreview.isActivatableIdeFilePath`（须重建 ui-primitives lib） | **余** CU（诊断可回跳；Diff/Terminal 不可误点） |
 | G4 | stock Chat 残留 · **M3** | **代码已落（2026-12-11）**：watermark + `tip.planMode` 改挂 `dsh.toggleChat`；禁 Action2 `chat.open` 桥 | **余** CU（空编辑器水印开门） |
 | G5 | 探针不足 | busy/claimed 等有静态覆盖；**空窗运行时 / Goal / named-quote / DnD** 不足 | 补 lib/运行时门（含 G17）；随各 M 波次加钉 |
-| G1 | claimed 自动恢复（可选） | **代码已落（2026-12-11）**：`claimed` 走 `queueAttach` + 专用 toast；删 / chip 后自动插入 | 余人手验收 |
+| G1 | claimed 自动恢复（可选） | **代码已落（2026-12-11）**：`claimed` 走 `queueAttach` + 专用 toast；删 / chip 后自动插入 | 余 CU 真机验收 |
 
 ### 8.2 P2
 
 | ID | 缺口 | 根治 |
 |---|---|---|
-| G6 | Tab 仅单行 · **程序 M4** | **代码已落（2026-12-11）**：`dsh.editor.tabCompletion.allowMultiline` · **余人手验收** |
+| G6 | Tab 仅单行 · **程序 M4** | **代码已落（2026-12-11）**：`dsh.editor.tabCompletion.allowMultiline` · **余 CU 真机验收** |
 | G8 | workspace rename/delete 菜单 | **代码已落（2026-12-11）**：`isDshIdeShell()` 下 rename/delete 返回空（保留 session rename） |
-| G9 | 慢启动泛化 warn | **代码已落（2026-12-11）**：`connection.state.phase !== 'live'` 优先于无会话文案 | 余人手验收 |
+| G9 | 慢启动泛化 warn | **代码已落（2026-12-11）**：`connection.state.phase !== 'live'` 优先于无会话文案 | 余 CU 真机验收 |
 | G10 | inbox 延迟 | 边界可接受 |
 | G11 | 全文不进自动上下文 | 设计保持 |
 
@@ -261,8 +261,8 @@ Attach：`contrib/dsh/browser/commands/dshCompose.ts`（`reveal` → `ensureAtta
 2. **M2 · G14**（宿主盒布局根适配；DEF-02/03；canvas CB 见 DEF-01）
 3. **M3 · G17** → G2 → G3 → **G12** 真机验收 → G4（显式附加通路）
 4. **M4 ·** §2 + **G6** **代码已关**；自动上下文代码已落；余 **CU** + 编辑器 AI 两槽 **CU**（§4.2）
-5. **M5 · G15** 代码已落 · **余人手验收**
-6. **G8** 代码已落；G5 随波次；**G1/G9 代码已落**；DEF-07/08/09 代码已落；余人手见 [`缺陷根因清单`](./DSH-IDE-缺陷根因清单.md)
+5. **M5 · G15** 代码已落 · **余 CU 真机验收**
+6. **G8** 代码已落；G5 随波次；**G1/G9 代码已落**；DEF-07/08/09 代码已落；余 CU见 [`缺陷根因清单`](./DSH-IDE-缺陷根因清单.md)
 7. **M6** 远期（Browser/Checkpoint…）不阻塞上列验收关闭
 
 标尺与程序：[形态重构程序](./DSH-IDE-形态重构-Cursor对齐.md)。**交织宣称最低条件：M1 ∧ M2 ∧ M3**（M1 已满足）。
@@ -274,15 +274,15 @@ Attach：`contrib/dsh/browser/commands/dshCompose.ts`（`reveal` → `ensureAtta
 | 维度 | 已落地 | 未关闭 |
 |---|---|---|
 | **目标形态（容器原生集成）** | M0–M1；CanvasHost 挂载路径正确；浮层主题宿主接线（IDE-DEF-20/21） | **M2–M5**；交织验收未达 Cursor IDE 机制标尺 |
-| 结构化引用 | 选区原子 + `#L`；plain toast；`queueAttach`；**G17 MIME→Chip**；**G2 原子 named-quote** | **IDE-DEF-22/23 代码待改**；**DEF-24 规格**；G12/G17 人手（M3） |
+| 结构化引用 | 选区原子 + `#L`；plain toast；`queueAttach`；**G17 MIME→Chip**；**G2 原子 named-quote** | **IDE-DEF-22/23 代码待改**；**DEF-24 规格**；G12/G17 余 CU（M3） |
 | 空窗 / 工作区 | IDE/catalog 闸；侧栏；**G13 / G16 已关闭** | G8 |
 | **宿主盒布局** | CanvasHost / embedded 片段 / pane sash / Settings 横滚 | **G14**（M2）容器根 + 视觉质量验收；DEF-02/03 |
 | **Accounts 头像** | 头像投影 / 右键含 Settings | **G15**（M5） |
 | 冷启动 attach | 真 canInsert + warm（有 folder）；eager workspace face | G9；全桥 settle（IDE-DEF-05） |
-| 编辑器 AI / 写后 | Tab / Peek / 两槽 / **G6 allowMultiline** | **IDE-DEF-27**（GET 失败覆盖槽）· **IDE-DEF-30**（`isAvailable`≠llm）· 两槽 Settings 可见（Host 重 apply）+ 人手（§4.2） |
+| 编辑器 AI / 写后 | Tab / Peek / 两槽 / **G6 allowMultiline** | **IDE-DEF-27**（GET 失败覆盖槽）· **IDE-DEF-30**（`isAvailable`≠llm）· 两槽 Settings 可见（Host 重 apply）+ 余 CU（§4.2） |
 | 回跳 / 入口 | 选区路径；Diagnostics `L…`；`dsh.toggleChat` 水印/tip | **G3/G4 CU**（M3） |
 | **Cursor 机制标尺** | 单 folder、Chip、人机 Diff、程序；M1 已关 | **M2 ∧ M3** 验收关闭前不得宣称交织对齐 |
-| Runtime/壳缺陷 | 见 [`缺陷根因清单`](./DSH-IDE-缺陷根因清单.md) | **P0 DEF-22/23/25**；**P1 DEF-26/27/29/30**；**P2 DEF-31/32/33**；余人手 DEF-04/06–09 等 |
+| Runtime/壳缺陷 | 见 [`缺陷根因清单`](./DSH-IDE-缺陷根因清单.md) | **P0 DEF-22/23/25**；**P1 DEF-26/27/29/30**；**P2 DEF-31/32/33**；余 CU DEF-04/06–09 等 |
 
 ---
 
@@ -304,9 +304,9 @@ Attach：`contrib/dsh/browser/commands/dshCompose.ts`（`reveal` → `ensureAtta
 
 | 探针 | 已覆盖 | 待补 |
 |---|---|---|
-| `probe-attach-depth` / `-p1-gaps` | `#L`、attach、busy/claimed、空窗闸、`queueAttach`、G13；**G17 MIME 适配器静态面** | Goal **真机**；**G17 人手**（drop→Chip、无路径展开） |
+| `probe-attach-depth` / `-p1-gaps` | `#L`、attach、busy/claimed、空窗闸、`queueAttach`、G13；**G17 MIME 适配器静态面** | Goal **真机**；**G17 余 CU**（drop→Chip、无路径展开） |
 | `probe-g16-workspace-push` / lifecycle eager-face | G16 补推 / eager face 残留 | 全桥 settle 可观测（IDE-DEF-05） |
 | `probe-auto-context-visibility` | 写后非阻塞 / skip 轨迹 | DEF-34 |
 | `probe-desktop-ide-coexistence` | 共享注册表无 `ide_*`；工具钩不 await inbox | DEF-34 |
 | `probe-client-runtime` / `probe-ide-tools-contract` | 桥面 / `ide_*` 零注册 | dirty 运行时扇出；§2 实现后改钉 |
-| `probe-attach-p1-gaps`（扩） | G2 原子 named-quote；G3 path/`L…`；G4 `dsh.toggleChat`；G1/G9；DEF-07/08/09 | G17/G2/G3/G4/G12 **人手** |
+| `probe-attach-p1-gaps`（扩） | G2 原子 named-quote；G3 path/`L…`；G4 `dsh.toggleChat`；G1/G9；DEF-07/08/09 | G17/G2/G3/G4/G12 **余 CU** |

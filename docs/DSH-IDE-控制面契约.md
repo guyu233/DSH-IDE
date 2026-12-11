@@ -59,10 +59,19 @@ DSH-IDE 与 DSH Desktop **共用同一 Host / 同一 Agent 后端**（R4：无�
 |---|---|---|
 | **P1 产物安装** | 官方/推荐安装来自可分发产物（`dsh-ide-<version>.tgz` 或 Plugins → Add plugin 的等价安装）；profile 内包为**已安装副本**（真实目录或包管理器安装结果） | 产品文档或默认流程依赖 `node_modules/dsh-ide` → 开发者工作树 **SymbolicLink / junction**；「必须 clone 本仓才能用」 |
 | **P2 无开发机路径** | 默认配置**不**写入、**不**要求开发机绝对路径（如某台机器的 `D:\DSH-IDE`、`/Users/…/DSH-IDE`）；`appDir` 可省略，由安装布局 / 环境变量 / 包内约定路径解析 | 把 checkout 路径写进 `cordis.patch.yml` / 用户配置并当作可分发默认；硬编码他机或本机仓库根 |
-| **P3 可发现依赖** | Host peer、Desktop Electron、编译后的 IDE app（`package.json` + `out/main.js`）经**相对段 / 官方安装根 / 环境变量 / 包内约定**发现；同机可复现 | 运行期依赖「本仓某绝对路径下的源码树」；把开发机 `LOCALAPPDATA` / username / drive 字母写进发布配置 |
+| **P3 可发现依赖** | Host peer、Desktop Electron、编译后的 IDE app（`package.json` + `out/main.js`）经**相对段 / 官方安装根 / 环境变量 / 本机约定目录**发现；同机可复现 | 运行期依赖「本仓某绝对路径下的源码树」；把开发机 checkout / username / drive 字母写进**可分发**配置 |
 | **P4 开发便利隔离** | 开发者可用软链、手写 `appDir`、checkout 旁路加速迭代；此类路径**不得**进入发布说明的「必装步骤」，也不得打进面向他人的默认 profile 补丁 | 把开发便利误写成产品安装契约；他人机复制开发机 `cordis.patch.yml` 末段才能启动 |
 
-**与 WI-012 的关系：** 当前开发 profile 若仍是工作树软链 + 手写 `appDir`，属 **P1/P2 违规现状**（登记册 **WI-012**）；本条款为产品硬约束，**先落文档、后改实现**。关闭条件：干净机器仅装 tgz（无本仓）即可完成启用与主路径，且不依赖开发机绝对路径。
+#### 安装可移植 · 产品定案（2026-12-11 · **WI-042 = C** · 仅文档；代码后改）
+
+| 裁决 | 内容 |
+|---|---|
+| **WI-042 方案 C** | 插件 **tgz 不内嵌** IDE `app/`（保持小包）。运行期在用户机器上**借用**已安装的 DSH Desktop Electron，并解析本机已存在/可发现的 IDE app 目录（官方安装根、`DSH_IDE_APP_DIR`、borrow/stage 约定目录等）。**禁止**以本仓 checkout 为默认解析目标。 |
+| **不做** | A 把整棵 `app/` 打进 tgz；B 强制首次联网下载（可作为 C 的可选增强，非本定案必项）；D 强制双包分发作为唯一路径 |
+| **WI-012 跟进（已授权）** | 产品/推荐安装改为 **tgz（或 Plugins 等价）**；去掉 profile 对工作树的 **SymbolicLink** 与手写开发机 `appDir`（如 `D:\DSH-IDE`）。开发软链仅可作本地临时便利，不得再当默认。关闭顺序：先落地 **042-C 发现链**，再切 profile 安装形态。 |
+| **关闭条件** | 无本仓机器：仅装 `dsh-ide-*.tgz` + 本机已有可用 Desktop/可发现 app → `resolveAppDir` 非 null → `installPrepare` 成功 → IDE 可启；且默认配置无 checkout 绝对路径 |
+
+**与 WI-012 / WI-042 的关系：** 软链 + 手写 `appDir` 是在掩盖「tgz 无 app、又不会借本机」的缺口；定案 C 后二者一并收口（**先文档、后实现**）。
 
 #### 产品秉持（工程经济 · 上下文经济 · 全程）
 
@@ -73,7 +82,7 @@ DSH-IDE 与 DSH Desktop **共用同一 Host / 同一 Agent 后端**（R4：无�
 | **无伤** | B1 ∧ B2 ∧ B3；加性安装；实例隔离；可逆 unload | 污染 Desktop / sibling；拖垮 Host；第二 harness；为消冲突关 DSH |
 | **高性能** | 冷启动与交互路径可复测；事件驱动；关键路径无无界轮询 / 全文档强制 layout | 空闲热转；sash 拖动卡顿；启动路径叠加重型扫描 |
 | **低占用** | 借用 Desktop Electron；按需加载；有界缓存；无第二 Electron | 整页 AppFrame embed；重复 asar 反拆；无界 inbox / 诊断缓存 |
-| **体积小** | 插件包与 staged app 只含产品必需；上游死树可 PEEL（见 stock §4.1）；`dsh-size-audit` / slim stage 可回归 | 为「可能有用」保留百 MB 扩展/测试树进产物；把上游 smoke/CLI 当产品依赖 |
+| **体积小** | 插件包与 staged app 只含产品必需；上游死树可 PEEL（见 stock §4.1）；`dsh-size-audit` / slim stage 可回归；自研 native 边车须分平台/按需，禁止无度量塞全平台二进制 | 为「可能有用」保留百 MB 扩展/测试树进产物；把上游 smoke/CLI 当产品依赖；「多语言」导致默认包膨胀 |
 | **操作舒适** | 宿主盒布局达标（§0.3 / G14）；交互有清晰反馈；主操作可达、不裁切 | 闪白；假加载；窄宿主挤丢；仅 overflow 遏制伪适配 |
 | **token / 上下文小** | 自动上下文仅**短事实**（路径/行列/标签上限）；写后 Problems **不**同回合回贴（耦合 §4.3）；大块正文只经用户显式 Chip/Quote；IDE-CAP 按需；DROP 编排/确认/子 Agent | 整文件/整树/全量诊断默认进模型；presence 挂全量 `ide_*` schema 膨胀请求面；重复注入同一事实 |
 
@@ -109,13 +118,13 @@ DSH-IDE 与 DSH Desktop **共用同一 Host / 同一 Agent 后端**（R4：无�
 #### 验收（可判定）
 
 1. `pnpm run dsh:probe-plugin` 含宿主隔离 / 共存类探针（至少 `probe-host-isolation`、`probe-plugin-coexistence`、`probe-desktop-ide-coexistence` 及相关 lifecycle 探针）通过。
-2. **底线 B1（人手）：** 装 `dsh-ide` 且 **IDE 窗口打开** 时，Desktop 发消息须有上游响应 / 不卡在「上下文注入」后；对照卸插件基线。
+2. **底线 B1（真机 · DSH Computer Use）：** 装 `dsh-ide` 且 **IDE 窗口打开** 时，Desktop 发消息须有上游响应 / 不卡在「上下文注入」后；对照卸插件基线。
 3. Desktop **无** `__DSH_IDE__` 桥时：多 workspace / Files / Terminal / AppFrame 行为与未装本插件时一致（IDE 分支不得生效）。
 4. **底线 B2：** 同 profile 启用 sibling 插件时，本插件 apply/unload 不删除其 patch、不改其磁盘树、不因其故障而杀死 Host。
-5. **底线 B3（人手）：** IDE 内 CanvasHost Conversation / Sessions / Settings 可正常使用同一 Host 后端（非空壳、非第二 Agent）。
+5. **底线 B3（真机 · DSH Computer Use）：** IDE 内 CanvasHost Conversation / Sessions / Settings 可正常使用同一 Host 后端（非空壳、非第二 Agent）。
 6. **秉持（工程）：** `dsh:quality` / idle·size 类探针不回退；插件产物无已 PEEL 死树；无新增无界轮询/无界上下文灌入。
-7. **秉持（人手）：** 主路径操作舒适（无不可接受卡顿/裁切）；Conversation 默认回合未见整文件/全量 Problems 自动灌入。
-8. **安装可移植（P1–P4）：** 在无本仓 checkout 的机器上，仅用 `dsh-ide-*.tgz`（或 Plugins 等价安装）启用后，主路径可启动且**不**要求手写开发机 `appDir` / 工作树软链；对照开发机便利配置不得当作产品默认。
+7. **秉持（真机 · DSH Computer Use）：** 主路径操作舒适（无不可接受卡顿/裁切）；Conversation 默认回合未见整文件/全量 Problems 自动灌入。
+8. **安装可移植（P1–P4 + WI-042=C）：** 无本仓机器仅装 tgz；运行期借用本机 Desktop Electron + 可发现 IDE app；**不**要求手写开发机 `appDir` / 工作树软链。
 9. 无 §0.0 对照摘记（DSH 源码/文档 + 本仓权威链）而定案或宣称验收关闭 → **不合格**。
 
 ### 0.1 单工作区身份（对齐 Cursor IDE，非 Agents）
@@ -443,7 +452,9 @@ HostDown → PeerLive → OriginUp → SurfaceBooted → MuxLive
 | 启动前 chrome（探活 / launch） | 仅 DI 注入的 `IDshMainService` |
 | 禁止 | 手搓 `ProxyChannel`、平行 HTTP 客户端 |
 
-## 6. 借鉴边界（BaoCode）
+## 6. 借鉴边界（BaoCode · 语言面）
 
-可迁移：控制面/运行时拆开、包墙按权限、凭证隔离、生命周期可观察、代理保真、不重做 Agent。
-不可迁移：Flutter/GPU、弃 Electron、在 IDE 重画对话。
+可迁移：控制面/运行时拆开、包墙按权限、凭证隔离、生命周期可观察、代理保真、不重做 Agent；**热路径可选 native/wasm/二进制边车**（须过架构 **§7** 闸 + §0.1c 摘记）。  
+不可迁移：Flutter/GPU、弃 Electron、在 IDE 重画对话、**整仓改成多语言项目**（以换语言替代 Electron/Host 加性模型）。
+
+语言面权威落点与外部对照摘记：[`架构分层` §7](./DSH-IDE-架构分层.md)（VS Code ripgrep / tree-sitter-wasm、Cursor NAPI 边车、napi-rs、Zed 反例）。

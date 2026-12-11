@@ -117,12 +117,17 @@ try {
 	assert.equal(none.root, null, 'missing candidates must not fabricate an install root')
 	assert.equal(none.source, null, 'missing candidates report no source')
 
-	assert.equal(resolveAppDir({ configured: appDir, pluginRoot: pluginWithApp, env: { DSH_IDE_APP_DIR: appDir2 } }), appDir, 'configured wins')
-	assert.equal(resolveAppDir({ pluginRoot: pluginWithApp, env: { DSH_IDE_APP_DIR: appDir2 } }), appDir2, 'env wins over pluginRoot/app')
-	assert.equal(resolveAppDir({ pluginRoot: pluginWithApp, env: {} }), join(pluginWithApp, 'app'), 'pluginRoot/app fallback')
+	// WI-042 C added two machine-local candidates (%LOCALAPPDATA%/dsh-ide/app and
+	// ready-stamp.appDir). Every env here MUST pin LOCALAPPDATA to the fixture,
+	// otherwise resolveAppDir reads this machine's real ready-stamp and the
+	// "no app dir" assertions become order-dependent on the developer's host.
+	const isolated = { LOCALAPPDATA: localAppData }
+	assert.equal(resolveAppDir({ configured: appDir, pluginRoot: pluginWithApp, env: { ...isolated, DSH_IDE_APP_DIR: appDir2 } }), appDir, 'configured wins')
+	assert.equal(resolveAppDir({ pluginRoot: pluginWithApp, env: { ...isolated, DSH_IDE_APP_DIR: appDir2 } }), appDir2, 'env wins over pluginRoot/app')
+	assert.equal(resolveAppDir({ pluginRoot: pluginWithApp, env: isolated }), join(pluginWithApp, 'app'), 'pluginRoot/app fallback')
 	const pluginNoApp = join(fixture, 'plugin-noapp'); mkdirSync(join(pluginNoApp, 'app'), { recursive: true })
 	assert.equal(isAppDir(join(pluginNoApp, 'app')), false, 'isAppDir rejects an incomplete app dir')
-	assert.equal(resolveAppDir({ pluginRoot: pluginNoApp, env: {} }), null, 'resolveAppDir must not invent a compiled app dir')
+	assert.equal(resolveAppDir({ pluginRoot: pluginNoApp, env: isolated }), null, 'resolveAppDir must not invent a compiled app dir')
 
 	const env = { ...process.env, LOCALAPPDATA: localAppData }
 	const manifest = materializeBorrow({ root: install, version: ELECTRON_VERSION, appDir, env })

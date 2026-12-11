@@ -3,8 +3,10 @@
 > 索引：[`README.md`](./README.md)。冲突时：契约 > 形态重构程序 > 能力台账 > 本文落点。质量见 [`质量纲领`](./DSH-IDE-质量纲领.md)。Runtime 缺陷见 [`缺陷根因清单`](./DSH-IDE-缺陷根因清单.md)。问题状态见 [`known-issues`](./known-issues.md)。  
 > **现行分层地图：** 重构可重划房间（形态 §0.1b）；改完必须同步本文。  
 > **能力通道：** L4 遵守台账 R8（HOST-TOOL / IDE-CAP / DROP；取消 Host tool 过滤）。  
+> **语言边界：** §7（TS/JS 主体 + 可选 native/wasm 边车；§0.1c 摘记）。  
 > **文风：** 可验证技术术语与可判定条件；禁止隐喻与口语化表述。  
-> 2026-12-10：原《前端-Chat容器-原生Shell分层》并入 §5 后删除。
+> 2026-12-10：原《前端-Chat容器-原生Shell分层》并入 §5 后删除。  
+> 2026-12-11：新增 §7 语言边界（产品定案 · 仅文档）。
 
 产品 = `dsh-ide-plugin` + Code-OSS 壳。IDE 拥有 Explorer/Editor/Terminal/Diff/Browser；DSH 拥有对话与 Agent。一事一房；禁止 boot/连接/宿主/门协议堆入同一目录。
 
@@ -130,4 +132,60 @@ Settings / 工具 rightbar → Editor 标签 portal/画布
 5. 断连仍留 IDE 壳。  
 6. 分层重划后同步本文 + 探针路径。  
 7. **宿主兼容 / 产品底线（契约 §0.0）：** DSH-IDE 与 Desktop **共用同一 Host 后端**。装 `dsh-ide` 后三条面须同时成立——**(B1)** Desktop 正常（含 IDE 已开）、**(B2)** 第三方插件正常、**(B3)** IDE 内嵌 DSH 正常。改插件或 IDE↔Host 边界前对照 DSH 官方源码/文档；加性安装；实例隔离与可逆 unload。细则与探针：契约 §0.0 · 插件 README「Coexistence」· `probe-desktop-ide-coexistence`。  
-8. **产品秉持（契约 §0.0）：** 对 DSH 本体与其他插件无伤；高性能；低占用；体积小；操作舒适；**token / 上下文占用小**（自动上下文短事实；Problems 按需；IDE-CAP 不进共享 tool schema）。与底线同级，不可降级。
+8. **产品秉持（契约 §0.0）：** 对 DSH 本体与其他插件无伤；高性能；低占用；体积小；操作舒适；**token / 上下文占用小**（自动上下文短事实；Problems 按需；IDE-CAP 不进共享 tool schema）。与底线同级，不可降级。  
+9. **语言边界（§7）：** TS/JS 主体 + 可选 native/wasm 边车；禁止整仓多语言重写或弃 Electron。  
+10. **安装可移植 · WI-042=C：** tgz 不内嵌 `app/`；L2 Launch 运行期借用本机 Desktop Electron + 可发现 IDE app（契约 §0.0 定案）；WI-012 跟进：切 tgz、去软链/手写 `appDir`。  
+11. **真机验收：** 执行方 = **DSH Computer Use**（质量纲领 §3.2）。
+
+---
+
+## 7. 语言边界（TS/JS 主体 · 可选 native/wasm 边车）
+
+> **地位：** 产品工程约束（与契约 §0.0「高性能 / 低占用 / 体积小 / 安装可移植」同向）。  
+> **定案（2026-12-11）：** 允许「多语言边车」，**禁止**「整仓改成多语言项目 / 弃 Electron / 在 IDE 重画对话」。  
+> **对照纪律：** 形态程序 **§0.1c**；下列摘记为语言面基线，引入任何 native/wasm **前**须复核链接仍有效并补本波次摘记。
+
+### 7.1 规格
+
+| 面 | 允许语言 / 形态 | 禁止 |
+|---|---|---|
+| Host 插件 `dsh-ide-plugin`（L1–L4） | Node ESM（现行 `.mjs`）；与 Cordis / Desktop Host 同进程模型 | 把插件主体改写成独立 Go/Rust 服务冒充 Host 插件；第二 harness |
+| IDE 壳（Code-OSS workbench） | TypeScript（现行）；继续借用 Desktop Electron | 弃 Electron；自研第二 Electron；Flutter/GPU 整窗替换（契约 §6） |
+| 对话 / Agent | DSH Host 既有栈 | 在 IDE 重画 Conversation / 第二 ChatService |
+| **可选边车** | 已测出的热路径：Rust/C++ via **Node-API（napi）**、**WASM**、或**平台二进制**（如 `rg`）由 TS/JS 调用 | 无度量就「为多语言而多语言」；把边车默认绑开发机绝对路径（违反 §0.0 P1–P4） |
+| 构建/审计脚本 | 任意语言（不进运行时包） | 把脚本运行时依赖打进 `dsh-ide-*.tgz` |
+
+**默认优先序（体积 / 可移植 / ABI）：**  
+① 纯 JS/TS 根治（事件驱动、有界缓存、PEEL）→ ② **WASM**（单产物、无 Electron ABI）→ ③ **平台二进制 sidecar**（`spawn`，如 ripgrep）→ ④ **napi `.node`**（须分平台 optionalDependencies + 安装产物测试）。
+
+### 7.2 何时才允许引入边车
+
+须**同时**满足：
+
+1. 有复现度量：现有 JS/TS 路径已成为可测瓶颈（CPU / 延迟 / 工作集），且非「Electron 多进程基线」误判。  
+2. 边界清晰：无 UI、无 Cordis 生命周期、无凭证进渲染进程；主进程或 Host 插件侧加载，窄 API。  
+3. 安装可移植（契约 §0.0 **P1–P4**）：分平台产物进发布包或 optionalDependencies；**不**要求本仓 checkout / 开发机 `appDir`。  
+4. 体积可审计：`dsh-size-audit` / slim stage 不回退；禁止「全平台二进制塞进默认 tgz」而无按需分包。  
+5. §0.1c 摘记：对照下表至少一项成熟实现 + 本仓依赖现状。
+
+### 7.3 §0.1c 外部对照摘记（语言 / native · 2026-12-11）
+
+| # | 成熟项目 / 文档 | 证据链接 | 提取的机制（非视觉） | 对本仓含义 |
+|---|---|---|---|---|
+| A | **VS Code**（Microsoft）：TypeScript + Electron 主体；热路径用**原生二进制 sidecar**，而非整仓换语言 | [`@vscode/ripgrep`](https://github.com/microsoft/vscode-ripgrep)（JS 包装 + 分平台 `rg`）；Remote 文档 [Using native Node.js modules](https://github.com/microsoft/vscode-docs/blob/main/api/advanced-topics/remote-extensions.md)（Electron vs 标准 Node 双套二进制、按平台选择） | 「主体仍是 TS/Electron；搜索等 CPU 重活 `spawn` 预构建二进制」；native 扩展须处理 ABI/平台矩阵 | **对齐默认策略**：壳保持 TS；边车优先二进制/`spawn` 或 WASM，慎用 ABI 绑定 |
+| B | **VS Code tree-sitter**：语法解析走 **WASM**，规避 `.node` 的 `NODE_MODULE_VERSION` 错配 | [`microsoft/vscode-tree-sitter-wasm`](https://github.com/microsoft/vscode-tree-sitter-wasm/)（2024-06 起维护的预构建 WASM 管道）；社区结论见 [tree-sitter/node-tree-sitter#169](https://github.com/tree-sitter/node-tree-sitter/issues/169)（弃 native、改 `web-tree-sitter`） | 「扩展/编辑器内解析优先 WASM，少碰 Electron ABI」 | 本仓已依赖 `@vscode/tree-sitter-wasm`（`package.json`）——**现行选择即该机制** |
+| C | **Cursor**（Anysphere）：仍基于 VS Code/Electron；稳定文描述多进程；检索热路径用 **Rust NAPI addon**，Agent 主体仍为 JS | [Keeping the Cursor app stable](https://cursor.com/blog/app-stability)（2026；VS Code + Electron 多进程）；公开逆向综述 [Anneal / cursor-retrieval `file_service.*.node`](https://cdbattaglia.com/blog/posts/anneal)（Rust 经 NAPI 做索引/搜/git；agent 仍为 JS 包） | 「不弃 Electron；只把索引/搜等边车 native 化」 | 交织对齐的是**机制**（边车），不是「全仓 Rust」；本仓对话面仍归 DSH Host |
+| D | **napi-rs**（业界 Node-API 标准工具链） | [Integrations · Electron](https://napi.rs/docs/more/integrations)（主进程加载、`asarUnpack`、分平台 optional package、禁渲染进程直连扩大攻击面） | 分平台发布 + 主进程窄 IPC；打包须测安装产物 | 若引入 `.node`，按该清单，并服从本仓 §0.0 安装可移植 |
+| E | **Zed**（全 Rust 原生编辑器）——**反例 / 边界** | [We Have to Start Over](https://zed.dev/blog/we-have-to-start-over)（Atom→弃 Electron）；[The New Stack 2025-07](https://thenewstack.io/how-rust-based-zed-built-worlds-fastest-ai-code-editor/) | 全量换语言 = **新产品**，不是加性 Host 插件 | 契约 §6 已禁 Flutter/GPU/弃 Electron；Zed 路径**不可迁移**到 DSH-IDE 产品面 |
+| F | **本仓已落地的上游 native**（非自研） | `package.json`：`@vscode/ripgrep-universal`、`@vscode/tree-sitter-wasm`、`@vscode/native-watchdog`、`native-keymap`；仓库根 Rust `cli/` 已 **PEEL**（[`stock` §4.1](./DSH-IDE-stock补丁清单.md) / README §6） | 成熟产品 = TS 壳 + 上游边车；删无产品价值的第二语言树以减体积 | 继续 PEEL / 借用上游；自研边车须过 §7.2 闸 |
+
+**明确不提取：** Zed/Flutter 的「整窗原生 UI」；把 Cursor Chat 视觉/IA 搬进 DSH 表面；以「多语言」为名扩大 Host 全局面或破坏 B1–B3。
+
+### 7.4 不合格信号
+
+| 信号 | 判定 |
+|---|---|
+| 宣称「改成多语言项目」即可降低 Electron 工作集 | **不合格**（占用主因是 Chromium 多进程，见质量纲领 §2.4） |
+| 无度量引入 napi/二进制且 tgz 显著膨胀 | **不合格**（违背体积小 + 可移植） |
+| 边车仅在开发机软链/`D:\…` 下可加载 | **不合格**（§0.0 P1–P4 / WI-012） |
+| 用换语言替代事件驱动 / 有界上下文 / PEEL | **不合格**（根因未修） |

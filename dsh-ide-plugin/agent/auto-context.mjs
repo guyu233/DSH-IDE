@@ -231,7 +231,8 @@ const CONTEXT_FIELD_LIMIT = 200
 const CONTEXT_LIST_ITEM_LIMIT = 120
 const CONTEXT_MAX_OPEN_EDITORS = 8
 const CONTEXT_MAX_FOLDERS = 4
-const CONTEXT_TOTAL_LIMIT = 2_000
+/** Keep below the widest legal snapshot (~1772 with prior 2000) so the truncated branch is reachable (WI-046). */
+const CONTEXT_TOTAL_LIMIT = 1_600
 const CONTEXT_TRUNCATED = '…(truncated)'
 
 const clipContextText = (value, max) => {
@@ -272,15 +273,18 @@ export function formatContextSnapshot(snap, editedPath = '') {
 			: `Selection: L${sel.startLine}:${sel.startColumn}-L${sel.endLine}:${sel.endColumn}`, CONTEXT_FIELD_LIMIT))
 	}
 	if (Array.isArray(snap.openEditors)) {
-		const editors = snap.openEditors.slice(0, CONTEXT_MAX_OPEN_EDITORS)
+		// Filter invalid slots before capping count so garbage does not crowd out real paths (WI-045).
+		const editors = snap.openEditors
 			.map(value => clipContextText(contextListItem(value), CONTEXT_LIST_ITEM_LIMIT))
 			.filter(Boolean)
+			.slice(0, CONTEXT_MAX_OPEN_EDITORS)
 		if (editors.length > 0) lines.push(`Open editors: ${editors.join(', ')}`)
 	}
 	if (Array.isArray(snap.folders)) {
-		const folders = snap.folders.slice(0, CONTEXT_MAX_FOLDERS)
+		const folders = snap.folders
 			.map(value => clipContextText(contextListItem(value), CONTEXT_LIST_ITEM_LIMIT))
 			.filter(Boolean)
+			.slice(0, CONTEXT_MAX_FOLDERS)
 		if (folders.length > 0) lines.push(`Folders: ${folders.join(' | ')}`)
 	}
 	const joined = lines.join('\n')

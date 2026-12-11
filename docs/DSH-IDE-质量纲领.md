@@ -32,6 +32,7 @@
 | **安装可移植** | 他人仅装 tgz / Plugins 即可用；不依赖本仓 checkout、工作树软链、开发机绝对 `appDir`（契约 §0.0 **P1–P4**） | 产品默认耦合开发机；复制开发机 patch 才能启动；「必须有本仓」 |
 | **流畅 / 操作舒适** | 拖拽、切换画布、Settings 滚动无不可接受卡顿；主操作可达；交互有清晰反馈 | sash 拖动强制全文档 layout、空白闪烁、伪加载态、裁切主按钮 |
 | **高性能 / 低占用** | 不持有第二 Electron；借用 Desktop；按需加载；事件驱动；idle CPU / 工作集可复测（§2.4） | 整页 AppFrame embed、重复 asar 反拆、无界缓存、无 deadline 轮询 |
+| **语言边界** | TS/JS 主体；边车仅热路径且过架构 **§7** 闸（WASM → 二进制 → napi）；服从安装可移植 | 整仓多语言重写；无度量引入 `.node`；用换语言「降 Electron 占用」 |
 | **体积小** | 插件产物与 slim stage 只含产品必要物；上游死树已 PEEL（stock §4.1）；体积可审计 | smoke/sanity/mermaid/测试扩展等进入 `files[]` 或打包树 |
 | **token / 上下文占用小** | 自动上下文 = 短事实 + 上限；Problems 按需；显式附加才钉正文；IDE-CAP 不进共享 tool schema | 默认灌全文/全量诊断；写工具同回合回贴 Problems；presence 全量挂 `ide_*` |
 | **前端高标准** | 产品 UI = 官方 DSH client portal；**每一个** IDE 内 DSH 页面布局根 = **Part/ViewPane/EditorPane 宿主盒**（契约 §0.3）；对照 VS Code·Cursor·成熟实现后根治；任意尺寸变更不撑文档、**右侧不裁切**、主操作可达且满足视觉质量验收；主题不串染 | Desktop 整页布局嵌入窄宿主；仅测外框宽；Settings Account 右侧缺字仍标绿；仅修局部 slot；workbench overflow 遏制；SlotHost DOM steal |
@@ -90,7 +91,7 @@ node scripts/probe-apps.test.mjs
 | **0 身份与门禁** | README / package / AGENTS / 质量脚本明确「DSH 插件产品」 | 上游合入 |
 | **1 硬化** | **已完成**：文档术语、壳阶段可观测、主题单轨、host-asar 死轨删除、Door→EditorPeer（`dsh:quality` / `dsh:r5-check`） | 搬迁整棵 `contrib/chat`；整树 shadow DOM；body 观察 fallback |
 | **2 控制面单路径** | 契约 §0 / §1.1 可演示：蓝字→编辑器、变更卡→Diff、终端→stock、Browser→Integrated | 扩 `ide.goTo*` 等禁表工具；Rightbar 再注册文件/终端/预览 |
-| **3 形态重构 / 质量收敛** | 程序 **M1–M5**（G16→G14→G17/G2–G4/G12→§2/G6→G15）：每波次根治后经 **§3.2 真机验收**（当前定案：**人手动**）通过再按 §3.1 推主分支；CDP audit/perf 配套（**G13 / G16(M1) 已关闭**；§2/G6/G1/G9/DEF-07–09 代码已关；编辑器 AI 两槽代码已落·余人手；**M0 文档已落**） | 自研第二 Electron；个案补丁；workbench overflow 遏制；仅探针绿即宣称关单；未过 M3 开 M6 Checkpoint 大片 |
+| **3 形态重构 / 质量收敛** | 程序 **M1–M5**（G16→G14→G17/G2–G4/G12→§2/G6→G15）：每波次根治后经 **§3.2 真机验收**（当前定案：**DSH Computer Use**）通过再按 §3.1 推主分支；CDP audit/perf 配套（**G13 / G16(M1) 已关闭**；§2/G6/G1/G9/DEF-07–09 代码已关；编辑器 AI 两槽代码已落·余 CU；**M0 文档已落**） | 自研第二 Electron；个案补丁；workbench overflow 遏制；仅探针绿即宣称关单；未过 M3 开 M6 Checkpoint 大片 |
 
 Electron：**只借用**本机 DSH Desktop（§0 单轨）。产品 **G** 缺口只在 [`编辑器耦合`](./DSH-IDE-编辑器耦合.md) §8；程序 **M** 波次只在 [`形态重构程序`](./DSH-IDE-形态重构-Cursor对齐.md)。离线探针数以 `pnpm run dsh:probe-plugin` 输出为准（当前 skip 4 条在线 opt-in）。
 
@@ -100,27 +101,28 @@ Electron：**只借用**本机 DSH Desktop（§0 单轨）。产品 **G** 缺口
 
 1. **划清里程碑**：以程序 **单个 M 波次**（或可独立演示的子验收项）为单位——可演示、可验收；禁止半成品 WIP 充当里程碑。  
 2. **外部源码对照（程序 §0.1c）**：该波次动手前须阅读 GitHub 成熟相关项目源码（及本仓 workbench），形成摘记后再实现；**禁止无对照摘记定案**。涉及 Host 插件时摘记须含 **DSH 官方源码/文档**。提取机制与所有权；禁止复制 Cursor Chat 视觉/IA。  
-3. **宿主兼容门禁 / 产品底线与秉持（契约 §0.0）**：`dsh:probe-plugin` 含 `probe-host-isolation` / `probe-plugin-coexistence` / `probe-desktop-ide-coexistence` 通过；人手验 **B1**（IDE 开着 Desktop 仍可用）与 **B3**（IDE 内 DSH 可用）；sibling（**B2**）不被本波次破坏；**安装可移植 P1–P4**（他人装 tgz、无本仓即可用；不把开发机软链/`appDir` 当产品默认）；本波次不得回退高性能/低占用/体积/上下文经济（§1）。  
-4. **真机验收通过（§3.2）**：该里程碑须达 **人类验收标准** 才算通过；执行方默认 Computer Use，**产品负责人可改为人手动验收**（同标准、须记入文档）。未通过不得当作里程碑落盘。交织宣称最低条件见程序 §6（**M1 ∧ M2 ∧ M3**）。  
+3. **宿主兼容门禁 / 产品底线与秉持（契约 §0.0）**：`dsh:probe-plugin` 含 `probe-host-isolation` / `probe-plugin-coexistence` / `probe-desktop-ide-coexistence` 通过；真机（**DSH Computer Use**）验 **B1**（IDE 开着 Desktop 仍可用）与 **B3**（IDE 内 DSH 可用）；sibling（**B2**）不被本波次破坏；**安装可移植 P1–P4 + WI-042=C**（tgz 不内嵌 app；运行期借用本机 Desktop/可发现 app；不把开发机软链/`appDir` 当产品默认）；本波次不得回退高性能/低占用/体积/上下文经济（§1）。  
+4. **真机验收通过（§3.2）**：该里程碑须达 **人类验收标准**；执行方为 **DSH Computer Use**（2026-12-11 产品定案：原「人手」项一律改由 CU 代行，标准不变）。未通过不得当作里程碑落盘。交织宣称最低条件见程序 §6（**M1 ∧ M2 ∧ M3**）。  
 5. **先推主分支**：通过后的代码（及必要文档）**先提交并推送到仓库主分支**（`main` / 默认主干），使主线始终保有可继续的基线。  
 6. **再继续下一里程碑**：推送成功后再开下一项；禁止长期仅在本地或长寿命特性分支上堆积未落盘里程碑。  
 7. **推送前底线**：离线绿线（优先 `pnpm run dsh:quality`）+ §3.2 真机验收均过；禁止将已知红线故意推进主干。用户显式要求提交/推送时再执行 git 操作。
 
 目的：重构期可回滚、可接力；主分支始终是「已完成且已真机验收」的真相源。
 
-### 3.2 真机验收（人类标准 · Computer Use 或人手）
+### 3.2 真机验收（人类标准 · **执行方 = DSH Computer Use**）
 
-代理默认：改代码、跑探针、用 Computer Use 操作真实 IDE 窗口验收。**自 2026-12-11 起，本仓开放主线改由产品负责人人手动验收**（代理不再以 Computer Use 作为关单门禁）；标准不变。
+代理：改代码、跑探针，并用 **DSH Computer Use（CUA）** 操作真实 Desktop / DSH-IDE 窗口验收。**自 2026-12-11 晚间产品定案：** 原「人手真机验收 / 余人手」项**一律改由 DSH Computer Use 代行**；通过杠仍是人类标准（布局/主路径/共存），不因换执行方降标。
 
 | 要求 | 含义 |
 |---|---|
-| **验收执行方** | **人手动**（当前定案）或 Computer Use（可选）；操作对象均为本机已启动的 DSH-IDE |
+| **验收执行方** | **DSH Computer Use**（当前定案）；操作对象为本机已启动的 DSH Desktop / DSH-IDE |
 | **通过杠** | **人类验收标准**：主路径可用、布局无挤丢/裁切、视觉质量满足契约 §0.3 / 架构 §5 / 程序 M2；禁止「脚本绿但布局根仍为 Desktop 整页嵌入」 |
-| **与脚本关系** | `dsh:quality` / `audit-adaptive` / `audit-settings` / perf 必要但不充分；真机交互与视觉质量由执行方补齐；二者都过才算里程碑通过 |
+| **与脚本关系** | `dsh:quality` / `audit-adaptive` / `audit-settings` / perf 必要但不充分；真机交互与视觉质量由 CU 补齐；二者都过才算里程碑通过 |
 | **失败处置** | 真机验收未达人类标准 → 继续根治并重验，**不算**里程碑，**不**推主分支伪称完成 |
-| **禁止** | 将仅 CDP/探针数值通过、未做真机交互/视觉复核当成 G14 等缺口已关闭 |
+| **禁止** | 将仅 CDP/探针数值通过、未做真机交互/视觉复核当成 G14 等缺口已关闭；伪造 CU 结果 |
+| **通道阻塞** | 若 CUA 枚举/驱动不可用（登记册 **WI-049**），须先恢复通道再关单；**不得**退回「无人手签字则永久未决」——通道恢复后由 CU 关闭 |
 
-适用：程序 **M2–M5** 及阶段 2/3 其它需真机行为验收的关闭条件（**G13 空窗 / G16 工作区身份已关闭**，回归靠探针）。文档写「余 CU」处，一律改为 **余人手验收**（同人类标准）。
+适用：程序 **M2–M5**、**WI-002 / WI-008** 及阶段 2/3 其它需真机行为验收的关闭条件（**G13 / G16 已关闭**，回归靠探针）。文档中「余人手验收」一律读作 **余 DSH Computer Use**（同人类标准）。
 
 ## 4. 禁止清单（持续有效）
 

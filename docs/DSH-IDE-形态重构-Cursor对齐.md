@@ -1,4 +1,4 @@
-﻿# DSH-IDE 形态重构程序（Cursor IDE 交织对齐）
+# DSH-IDE 形态重构程序（Cursor IDE 交织对齐）
 
 > 索引：[`README.md`](./README.md)。  
 > **地位：** 根因级重构的**程序规范**（目标形态 + 里程碑 M0–M6）。冲突裁决：[`控制面契约`](./DSH-IDE-控制面契约.md) > 本文 > [`给DSH补充能力`](./DSH-IDE-给DSH补充能力.md) / [`编辑器耦合` §8](./DSH-IDE-编辑器耦合.md) / [`架构分层`](./DSH-IDE-架构分层.md)。  
@@ -27,7 +27,7 @@
 | `folders[0]` 与 Conversation/Sessions 工作区身份一致；无竞态工作区未绑定占位态 | 对 Conversation / Sessions / Settings / 工具 rightbar 做布局、密度、折列、嵌套滚动、`embedded` 变体、IDE 专用分支等**深度适配**，以满足一体化验收关闭 | 将上述表面整体替换为 Cursor Chat 视觉/IA；或以「像素级复制 Cursor」为验收关闭条件 |
 | 布局根 = Part / ViewPane / EditorPane 宿主维度（契约 §0.3） | 重写 slot 布局实现、compose-shell 几何发布；产品路径不断 | 废弃既有挂载，改用 stock `ChatViewPane` 或平行第二套 Chat |
 | `__DSH_IDE__` / inbox 对用户手势侧透明（无多余失败模式） | 根因消除 Desktop 整页 `min-width`、错误布局根、伪适配 | 拆除插件化前端并平行新建产品 UI 栈 |
-| 根因修复，非 workbench 缺陷掩盖层 | M2 布局改动深度以真机验收（人手）关闭为准 | 以 overflow 遏制 CSS、一次性加宽 AuxBar、个案 CSS 伪称 M2；或以「表面连续性」拒绝宿主盒适配 |
+| 根因修复，非 workbench 缺陷掩盖层 | M2 布局改动深度以真机验收（**DSH Computer Use**）关闭为准 | 以 overflow 遏制 CSS、一次性加宽 AuxBar、个案 CSS 伪称 M2；或以「表面连续性」拒绝宿主盒适配 |
 
 **表面连续性（surface continuity）≠ 视觉冻结（visual freeze）。**  
 连续性范围：DSH 产品身份、插件槽位挂载路径、可演进的同一表面集合。  
@@ -64,6 +64,7 @@
 | M4 | Agent/IDE 能力边界（HOST-TOOL / IDE-CAP）与写后按需诊断 | R8 取消过滤；按需 Problems；非同回合回贴 |
 | M5 | VS Code AccountsActivity 等账号菜单模式 | 指针手势与菜单语义 |
 | 全程 | 本仓 `dsh/client`；契约对照表 | IDE/Desktop 分支隔离 |
+| **全程（语言 / native）** | VS Code `@vscode/ripgrep` + Remote native-modules 文档；`vscode-tree-sitter-wasm`；Cursor 稳定性文 + NAPI 检索边车公开材料；[napi-rs Electron](https://napi.rs/docs/more/integrations)；Zed 全 Rust 作**不可迁移反例** | TS/Electron 主体 + 可选边车；禁弃 Electron / 整仓多语言；摘记见 [`架构分层` §7.3](./DSH-IDE-架构分层.md) |
 
 **强制规则：**
 
@@ -104,9 +105,11 @@ VS Code 源码用作 Cursor 交织机制的机制参照来源；对齐项为身�
 | 根因非缺陷掩盖 | 禁止 workbench overflow 遏制 CSS、一次性 Part 加宽、单点伪适配 |
 | 外部对照 | 遵守 §0.1c（含 DSH 官方源码/文档） |
 | 宿主兼容 / 隔离 / 防冲突 | 契约 **§0.0**：加性插件；不破坏 Desktop；不破坏其他插件；实例隔离与可逆 unload |
-| 产品秉持 | 契约 **§0.0**：无伤 · 高性能 · 低占用 · 体积小 · 操作舒适 · token/上下文占用小（与底线同级） || 优化与缺陷 | 每波次含工程优化与相关缺陷根治 |
+| 产品秉持 | 契约 **§0.0**：无伤 · 高性能 · 低占用 · 体积小 · 操作舒适 · token/上下文占用小（与底线同级） |
+| 安装可移植 | 契约 **§0.0** P1–P4 · **WI-042=C**（tgz 不内嵌 app；借本机 Desktop/可发现 app）· WI-012 跟进切 tgz |
+| 优化与缺陷 | 每波次含工程优化与相关缺陷根治 |
 | Desktop 隔离 | 非 IDE 壳保持多 workspace / Files / Terminal；IDE 分支不得污染 Desktop |
-| 验收关闭流程 | 可演示 + 复杂度收敛 → `dsh:quality`（含共存/隔离探针）→ 人手验收 →（用户要求时）推 main → 下一波 |
+| 验收关闭流程 | 可演示 + 复杂度收敛 → `dsh:quality`（含共存/隔离探针）→ **DSH Computer Use** 真机验收 →（用户要求时）推 main → 下一波 |
 
 ### 0.4 非目标
 
@@ -145,7 +148,7 @@ VS Code 源码用作 Cursor 交织机制的机制参照来源；对齐项为身�
 
 ## 2. 里程碑 M0–M6
 
-验收关闭条件：**代码与文档同轨 + `pnpm run dsh:quality` + 真机验收（人手；质量纲领 §3.2）+ §0.1c 对照摘记**。未满足不得宣称完成；禁止多波次未验收堆积。
+验收关闭条件：**代码与文档同轨 + `pnpm run dsh:quality` + 真机验收（DSH Computer Use；质量纲领 §3.2）+ §0.1c 对照摘记**。未满足不得宣称完成；禁止多波次未验收堆积。
 
 ### M0 — 程序与文档基线 · **已完成 2026-12-10**
 
@@ -170,7 +173,7 @@ VS Code 源码用作 Cursor 交织机制的机制参照来源；对齐项为身�
 | 改动点 | compose-shell 几何（**去掉伪造 `viewportWidth≥1200`**，**IDE-DEF-03** 已拆）；Settings `.embedded` **min-width:720→0**（**IDE-DEF-02** 已拆）；画布 `contain:strict→layout`（**IDE-DEF-01** 已拆）；余：密度/折列、`dshChatViewPane.layout`、契约 §0.3 全表面 CU |
 | 表面连续 | 产品路径不断；禁止平行视觉/IA 替换；Sessions/Conversation/Settings/工具标签均可改至 CU 通过 |
 | 禁止 | 平行 UI 流量切换；workbench overflow 遏制；仅加宽 AuxBar；整窗 `@media` 伪称 Part 响应；以表面连续性拒绝适配；布局概念数增加 |
-| 验收 | `dsh:audit-adaptive` **6/6** + `dsh:audit-settings` **12/12**（2026-12-11）；Settings 窄宽内滚；**整项 G14 仍待人手 视觉关闭** |
+| 验收 | `dsh:audit-adaptive` **6/6** + `dsh:audit-settings` **12/12**（2026-12-11）；Settings 窄宽内滚；**整项 G14 仍待 DSH Computer Use 视觉关闭** |
 | 静态门 | `dsh:quality` 82 probes（含 G17 drop 适配器沙箱 `document.addEventListener`） |
 
 ### M3 — 显式附加通路 · **G17 → G2/G3 → G12 → G4** · 代码大部已落 · 验收待关
@@ -178,9 +181,9 @@ VS Code 源码用作 Cursor 交织机制的机制参照来源；对齐项为身�
 | 顺序 | 项 | 规范 |
 |---|---|---|
 | 1 | **G17** | Explorer drop → Composer **Reference Chip**（非路径展开）；禁 stock `ChatDragAndDrop`。适配器已落。**待解决（2026-12-11）**：**IDE-DEF-22** 双 Chip（MIME 全量合并+行号去重键 vs VS Code 互斥+URI 去重）；**IDE-DEF-23** 目录 kind/图标丢失；**IDE-DEF-24** 选区 Chip+Quote 规格待决。详表：[耦合 §3.0](./DSH-IDE-编辑器耦合.md) · [缺陷清单](./DSH-IDE-缺陷根因清单.md) |
-| 2 | **G2/G3** | **代码已落（2026-12-11）**：诊断/Diff/终端 → `tryAtomicAttachSelection`；Diagnostics `L…` + `isActivatableIdeFilePath`。摘记 [`.build/refactor/m3-g2-g3-g4-source-review.md`](../.build/refactor/m3-g2-g3-g4-source-review.md)。**余人手验收** |
-| 3 | **G12** | busy/Goal 运行时验收（`queueAttach` 已实现）· **余人手验收** |
-| 4 | **G4** | **代码已落（2026-12-11）**：watermark / tipCatalog 改挂 `dsh.toggleChat`。**余人手验收** |
+| 2 | **G2/G3** | **代码已落（2026-12-11）**：诊断/Diff/终端 → `tryAtomicAttachSelection`；Diagnostics `L…` + `isActivatableIdeFilePath`。摘记 [`.build/refactor/m3-g2-g3-g4-source-review.md`](../.build/refactor/m3-g2-g3-g4-source-review.md)。**余 DSH Computer Use** |
+| 3 | **G12** | busy/Goal 运行时验收（`queueAttach` 已实现）· **余 DSH Computer Use** |
+| 4 | **G4** | **代码已落（2026-12-11）**：watermark / tipCatalog 改挂 `dsh.toggleChat`。**余 DSH Computer Use** |
 | CU | | 拖放生成 Chip、无 `text/plain` 路径粘贴；`@`/Chip 可激活回跳；busy 态附加不丢弃；水印开门 |
 
 **G17 外部对照摘记（§0.1c）：** VS Code Explorer → `fillEditorsDragData` → Chat 侧 `extractEditorsDropData`（CodeEditors **else** ResourceURLs + `ResourceMap` URI 去重）→ `ChatDragAndDrop`（editors 优先；目录 `INTERNAL_URI_LIST` + `stat.isDirectory`）→ attachment pill。本仓产品落点为 DSH Chip API + 插件 MIME 适配器，**不**复活 `chatDragAndDrop.ts`。适配器已拦路径展开后，须按同一互斥/URI 去重与 directory 探测收敛 **DEF-22/23**。选区附加与 MIME 拖放正交（**DEF-24** 规格）。  
@@ -192,12 +195,12 @@ VS Code 源码用作 Cursor 交织机制的机制参照来源；对齐项为身�
 |---|---|
 | 目标 | 短事实自动上下文；IDE 事实按需；双方 HOST-TOOL + IDE-CAP（**R8 取消过滤**） |
 | **能力通道（2026-12-11）** | 台账 §2–§3：HOST-TOOL / IDE-CAP / DROP；原 Host `ide_*` IDE-only → IDE-CAP；编排/确认/子 Agent 不收 |
-| **DEF-34 共存** | 代码已落（不挂 IDE-CAP 进共享注册表；钩不 await inbox）· **余人手** |
+| **DEF-34 共存** | 代码已落（不挂 IDE-CAP 进共享注册表；钩不 await inbox）· **余 DSH Computer Use** |
 | **写后诊断** | 耦合 §4.3：按需 IDE-CAP；**禁**同回合 tool 回贴（WI-028） |
 | **G6 Tab 多行** | **代码已落**：`allowMultiline`；探针 `probe-g6-tab-multiline` |
 | 自动上下文 | **代码已落**（非阻塞 format；诊断不回贴） |
 | 旁路 | 编辑器 AI 两槽 · [`编辑器耦合` §4](./DSH-IDE-编辑器耦合.md) |
-| 验收关闭条件 | 台账通道与实现对齐；G6 可多行；DEF-34 / 窄宿主人手验收 |
+| 验收关闭条件 | 台账通道与实现对齐；G6 可多行；DEF-34 / 窄宿主 DSH Computer Use 验收 |
 
 ### M5 — Accounts 手势 · **G15** · 待做
 
@@ -223,7 +226,7 @@ VS Code 源码用作 Cursor 交织机制的机制参照来源；对齐项为身�
 | M1 | **G16** | P0 |
 | M2 | **G14** | P0 |
 | M3 | **G17**, G2, G3, G12, G4 | P0 |
-| M4 | 台账 §2–§3 通道定案 + G6 + 自动上下文；DEF-34 余人手；编辑器 AI 旁路 | P1 |
+| M4 | 台账 §2–§3 通道定案 + G6 + 自动上下文；DEF-34 余 CU；编辑器 AI 旁路 | P1 |
 | M5 | **G15** | P2 |
 | M6 | Browser / Checkpoint… | P3 |
 

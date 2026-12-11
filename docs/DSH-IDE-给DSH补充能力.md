@@ -102,7 +102,7 @@ Desktop 与 IDE **接同一个 Agent Host**。因此：
 | `run_in_terminal`（Agent 执行） | **不收平行** | DSH `bash`/`pwsh`/PTY 主路径；**禁**抢人终端执行 |
 
 **写法：** 凡本表落地项须服从 **§2.1**（DSH `defineTool`，非 VS Code tool 原样）。  
-**现状：** `tools.js` 已落地 HOST-TOOL `scm_status`（Host git；无 IDE 闸）。其余 §3.1 项按波次注册；**不**加过滤。挂载点债见 known-issues（WI-035 等）。
+**现状：** `tools.js` 已落地 HOST-TOOL `scm_status`（Host git；无 IDE 闸；**WI-036 已关**）。其余 §3.1 项按波次注册；**不**加过滤。开放债见 [`known-issues`](./known-issues.md)（如 WI-003 HOST-EXTEND）。
 
 ### 3.2 收为 IDE-CAP（需 IDE 环境 · 做进 DSH-IDE）
 

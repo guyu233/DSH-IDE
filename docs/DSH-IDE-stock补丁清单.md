@@ -1,4 +1,4 @@
-﻿# DSH-IDE Stock 补丁清单（相对 VS Code 基线）
+# DSH-IDE Stock 补丁清单（相对 VS Code 基线）
 
 > 索引：[`README.md`](./README.md)。  
 > 目的：触达 stock 的改动分成「已归房 / 必须留钩 / 待收口」。磁盘落点 → 架构分层；产品形态 → 控制面 §0；**形态重构不复活 PEEL 掉的 stock Chat**（[`形态重构-Cursor对齐`](./DSH-IDE-形态重构-Cursor对齐.md) §0.3 / §5）。  
@@ -85,7 +85,7 @@
 | 区域 | 策略 |
 |---|---|
 | 产品打开门 | 仅 `dsh.toggleChat` → `revealDshProductChat`（无 Action2 `chat.open`） |
-| **G4 残留** | **已改挂（2026-12-11）**：watermark + `tip.planMode` → `dsh.toggleChat`。无产品 Action2 `chat.open`；`openModelPicker`/`openModePicker` 等前缀命令仍活跃（非基命令死链）。跟踪：耦合 **G4** · 缺陷 **IDE-DEF-14**（代码已落 · 余人手验收）。 | **代码已关** · 余人手验收 |
+| **G4 残留** | **已改挂（2026-12-11）**：watermark + `tip.planMode` → `dsh.toggleChat`。无产品 Action2 `chat.open`；`openModelPicker`/`openModePicker` 等前缀命令仍活跃（非基命令死链）。跟踪：耦合 **G4** · 缺陷 **IDE-DEF-14**（代码已落 · 余 CU 真机验收）。 | **代码已关** · 余 CU 真机验收 |
 | Agents Window | Jump List 删；`--agents` → `refuseAgentsWindow` |
 | stubs | `contrib/dsh/browser/stubs/` Null MCP / marketplace / chat 产品面 |
 

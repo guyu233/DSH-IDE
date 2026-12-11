@@ -9,7 +9,7 @@
  */
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { resolveAppDir } from './app-dir.mjs'
+import { APP_DIR_MISSING_HINT, resolveAppDir } from './app-dir.mjs'
 import { discoverDsh } from './borrow/discover.mjs'
 import { EXE_NAME, readyStampPath, shimBinDir, stateRoot } from './borrow/paths.mjs'
 import { ensureHostPeers } from './host-peers.mjs'
@@ -37,7 +37,7 @@ export async function installPrepare(options) {
 	if (!appDir) {
 		return {
 			ok: false,
-			error: 'IDE application not found (compile out/ with package.json+out/main.js, or set DSH_IDE_APP_DIR)',
+			error: APP_DIR_MISSING_HINT,
 		}
 	}
 

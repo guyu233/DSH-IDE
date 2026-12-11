@@ -89,7 +89,15 @@ export function registerIdeTools(tools, _inbox, api) {
 			render: () => [{ type: 'text', text: 'Host source-control status read.' }],
 		},
 		async execute(args, exec) {
-			const cwd = resolve(args?.path ?? '.')
+			const rawPath = args?.path
+			// WI-047: a wrong-typed path must fail closed inside the tool boundary
+			// instead of escaping resolve() as ERR_INVALID_ARG_TYPE.
+			if (rawPath !== undefined && rawPath !== null && typeof rawPath !== 'string') {
+				return { available: false, reason: 'path must be a string' }
+			}
+			// Absent, empty or whitespace-only path means "cwd", not a literal directory name.
+			const useDefaultPath = typeof rawPath !== 'string' || rawPath.trim().length === 0
+			const cwd = resolve(useDefaultPath ? '.' : rawPath)
 			let isDirectory = false
 			try {
 				isDirectory = existsSync(cwd) && statSync(cwd).isDirectory()
