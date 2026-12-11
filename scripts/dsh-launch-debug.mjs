@@ -19,14 +19,15 @@ import { existsSync, writeFileSync, mkdirSync, appendFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { discoverDsh, userDataDir } from '../dsh-ide-plugin/launch/borrow/index.mjs'
 import { resolveAppDir } from '../dsh-ide-plugin/launch/app-dir.mjs'
-import { assertReadyStamp, INSTALL_INCOMPLETE } from '../dsh-ide-plugin/launch/install-prepare.mjs'
+import { discoverDsh } from '../dsh-ide-plugin/launch/borrow/discover.mjs'
+import { stateRoot, userDataDir } from '../dsh-ide-plugin/launch/borrow/paths.mjs'
+import { assertReadyStamp } from '../dsh-ide-plugin/launch/ready-stamp.mjs'
+import { INSTALL_INCOMPLETE } from '../dsh-ide-plugin/launch/ready-stamp.mjs'
 import { decideOpenIde } from '../dsh-ide-plugin/launch/open-ide.mjs'
 import { launch, resolveLiveIdePid } from '../dsh-ide-plugin/launch/launch.mjs'
-import { isProcessAlive } from '../dsh-ide-plugin/launch/lifecycle.mjs'
+import { createLifecycle, isProcessAlive } from '../dsh-ide-plugin/launch/lifecycle.mjs'
 import { ENDPOINT_FILE, readEndpoint } from '../dsh-ide-plugin/peer/endpoint.mjs'
-import { stateRoot } from '../dsh-ide-plugin/launch/borrow/index.mjs'
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 process.env.DSH_IDE_LOG ||= 'trace'
@@ -95,12 +96,14 @@ console.log(`trace -> ${launcherLog}`)
 console.log(`stdout -> ${join(dshDir, 'dsh-ide-stdout.log')}`)
 console.log(`workbench logs -> ${join(stateRoot(), 'vscode-data', 'logs')}`)
 
+const lifecycle = createLifecycle()
 const result = await launch({
 	stamp: ready.stamp,
 	extraArgs,
 	existingIdePid: livePid,
 	parentPid,
 	kind: decision.kind,
+	lifecycle,
 })
 
 console.log(JSON.stringify({
