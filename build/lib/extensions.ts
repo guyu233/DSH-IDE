@@ -146,7 +146,10 @@ function fromLocalNormal(extensionPath: string): Stream {
 
 	// The extension is packaged as is, without its dependencies: pnpm can hoist them out of the
 	// extension's folder, where vsce doesn't look for them.
-	const packageJson = JSON.parse(fs.readFileSync(path.join(extensionPath, 'package.json'), 'utf8'));
+	// Strip a leading UTF-8 BOM: several bundled theme extensions ship
+	// `package.json` with one, and `JSON.parse` rejects it (packaging aborted
+	// with "Unexpected token '\uFEFF'" before this guard).
+	const packageJson = JSON.parse(stripBOM(fs.readFileSync(path.join(extensionPath, 'package.json'), 'utf8')));
 	const dependencies = [...Object.keys(packageJson.dependencies ?? {}), ...Object.keys(packageJson.optionalDependencies ?? {})];
 	if (dependencies.length > 0) {
 		throw new Error(`Extension ${path.basename(extensionPath)} has production dependencies (${dependencies.join(', ')}) but is packaged without bundling, so they would be missing. Bundle it with esbuild.mts (and esbuild.browser.mts for the web), or package its dependencies explicitly (packagedDependenciesByExtension in build/lib/extensions.ts).`);
@@ -157,6 +160,11 @@ function fromLocalNormal(extensionPath: string): Stream {
 		.catch(err => result.emit('error', err));
 
 	return result.pipe(createStatsStream(path.basename(extensionPath)));
+}
+
+/** Remove a leading UTF-8 BOM (U+FEFF) left by editors on Windows. */
+function stripBOM(contents: string): string {
+	return contents.charCodeAt(0) === 0xfeff ? contents.slice(1) : contents;
 }
 
 /**
@@ -344,14 +352,8 @@ const nativeExtensions = [
 ];
 
 const excludedExtensions = [
-	'vscode-api-tests',
-	'vscode-colorize-tests',
-	'vscode-colorize-perf-tests',
-	'vscode-test-resolver',
 	'ms-vscode.node-debug',
 	'ms-vscode.node-debug2',
-	// DSH-IDE: ~69MB triple markdown/preview/notebook outs; not needed for product ship.
-	'mermaid-markdown-features',
 ];
 
 const marketplaceWebExtensionsExclude = new Set([
@@ -703,7 +705,6 @@ const esbuildMediaScripts: { script: string; tsconfig: string }[] = [
 	{ script: 'markdown-language-features/esbuild.webview.mts', tsconfig: 'markdown-language-features/preview-src/tsconfig.json' },
 	{ script: 'markdown-language-features/esbuild.markdownEditor.mts', tsconfig: 'markdown-language-features/markdown-editor-src/tsconfig.json' },
 	{ script: 'markdown-math/esbuild.notebook.mts', tsconfig: 'markdown-math/notebook/tsconfig.json' },
-	{ script: 'mermaid-markdown-features/esbuild.webview.mts', tsconfig: 'mermaid-markdown-features/preview-src/tsconfig.json' },
 	{ script: 'notebook-renderers/esbuild.notebook.mts', tsconfig: 'notebook-renderers/tsconfig.json' },
 	{ script: 'simple-browser/esbuild.webview.mts', tsconfig: 'simple-browser/preview-src/tsconfig.json' },
 ];

@@ -27,7 +27,10 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 
 function walk(dir, out = []) {
 	for (const entry of readdirSync(dir, { withFileTypes: true })) {
-		if (['node_modules', 'dist', '.git'].includes(entry.name)) continue
+		// `app/` is the packaged IDE application (WI-042): a third-party build
+		// output shipped verbatim, not plugin source. Its formatting is owned by
+		// the IDE's own bundler and must not be held to plugin style.
+		if (['node_modules', 'dist', '.git', 'app'].includes(entry.name)) continue
 		const full = join(dir, entry.name)
 		if (entry.isDirectory()) walk(full, out)
 		else if (/\.(mjs|js)$/.test(entry.name)) out.push(full)

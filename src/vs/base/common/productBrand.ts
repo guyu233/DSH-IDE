@@ -23,20 +23,23 @@ export const PRODUCT_NAME = 'DSHIDE';
  */
 const BRAND_REPLACEMENTS: readonly [RegExp, string][] = [
 	// Most specific names first so that the shorter patterns do not leave a suffix behind.
-	[/\bVisual Studio Code\s*[-–—]\s*Insiders\b/gi, PRODUCT_NAME],
-	[/\bVisual Studio Code\s*[-–—]\s*OSS\b/gi, PRODUCT_NAME],
+	// Dashes are written as \u escapes: the workbench startup bundle must stay
+	// within Latin-1 (see assertOneByteStartupBundle), and a literal en/em dash
+	// would widen and rehash the decoded startup script.
+	[/\bVisual Studio Code\s*[-\u2013\u2014]\s*Insiders\b/gi, PRODUCT_NAME],
+	[/\bVisual Studio Code\s*[-\u2013\u2014]\s*OSS\b/gi, PRODUCT_NAME],
 	[/\bVisual Studio Code\b/gi, PRODUCT_NAME],
-	[/\bVS Code\s*[-–—]\s*Insiders\b/gi, PRODUCT_NAME],
-	[/\bVS Code\s*[-–—]\s*OSS\b/gi, PRODUCT_NAME],
+	[/\bVS Code\s*[-\u2013\u2014]\s*Insiders\b/gi, PRODUCT_NAME],
+	[/\bVS Code\s*[-\u2013\u2014]\s*OSS\b/gi, PRODUCT_NAME],
 	[/\bVS Code\b/gi, PRODUCT_NAME],
 	[/\bVSCode\b/gi, PRODUCT_NAME],
-	[/\bCode\s*[-–—]?\s*OSS\b/gi, PRODUCT_NAME],
-	[/\bCode\s*[-–—]?\s*Insiders\b/gi, PRODUCT_NAME],
+	[/\bCode\s*[-\u2013\u2014]?\s*OSS\b/gi, PRODUCT_NAME],
+	[/\bCode\s*[-\u2013\u2014]?\s*Insiders\b/gi, PRODUCT_NAME],
 	// Product references that name the application directly ("Code is ...").
 	[/\bCode\b(?=\s+(?:is|was|will|has|had|can|could|does|should|must|needs?|requires?|supports?|provides?|uses?|includes?|comes?|runs?|starts?|stops?|restarts?|updates?|opens?|closes?|quits?|launches?)\b)/g, PRODUCT_NAME],
 	[/\b(Restart|Quit|Close|Open|Launch|Start|Update|Reload)\s+Code\b/g, `$1 ${PRODUCT_NAME}`],
-	// Chinese/Japanese/Korean style product references ("Code 正在...", "Code 中...").
-	// Feature terms are translated (代码操作/コードアクション), so a Latin "Code"
+	// Chinese/Japanese/Korean style product references ("Code" followed by CJK).
+	// Feature terms are translated (CJK code-action words), so a Latin "Code"
 	// immediately followed by CJK text is the product name, not the common noun.
 	[/\bCode\b(?=\s*(?:\p{Script=Han}|\p{Script=Hiragana}|\p{Script=Katakana}|\p{Script=Hangul}))/gu, PRODUCT_NAME],
 ];

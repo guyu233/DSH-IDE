@@ -38,13 +38,20 @@ const chatViewContainer: ViewContainer = Registry.as<IViewContainersRegistry>(Vi
 	order: 1,
 }, ViewContainerLocation.AuxiliaryBar, { isDefault: true, doNotRegisterOpenCommand: true });
 
-/** Host locale short title: zh override, else `localize2`. */
-function dshPanelName(zh: string, key: string, en: string) {
+/**
+ * Host locale short title: zh override, else `localize2`.
+ *
+ * The key MUST be a compile-time literal: the NLS plugin extracts localize2()
+ * keys statically and fails the bundle with `key is not defined` when the first
+ * argument is a runtime value (the `localize2(key, en)` form this used to take).
+ * So callers pass the already-bound localize2 result instead of a key string.
+ */
+function dshPanelName(zh: string, localized: { original: string; value: string }) {
 	const lang = getNLSLanguage() ?? '';
 	if (lang.toLowerCase().startsWith('zh')) {
-		return { original: en, value: zh };
+		return { original: localized.original, value: zh };
 	}
-	return localize2(key, en);
+	return localized;
 }
 
 const chatViewDescriptor: IViewDescriptor = {
@@ -52,7 +59,7 @@ const chatViewDescriptor: IViewDescriptor = {
 	containerIcon: chatViewContainer.icon,
 	containerTitle: chatViewContainer.title.value,
 	singleViewPaneContainerTitle: chatViewContainer.title.value,
-	name: dshPanelName('会话', 'dsh.conversation.panel.label', 'Conversation'),
+	name: dshPanelName('会话', localize2('dsh.conversation.panel.label', 'Conversation')),
 	canToggleVisibility: false,
 	canMoveView: true,
 	collapsed: false,

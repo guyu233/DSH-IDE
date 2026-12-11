@@ -90,14 +90,46 @@ if (!existsSync(join(pluginRoot, 'catalog', 'locale', 'en.json'))) fail('catalog
 const files = Array.isArray(pkg.files) ? pkg.files : []
 if (files.length === 0) fail('files[] is required')
 
+// `app/` is the packaged IDE application (WI-042 包内携带). It is staged by
+// scripts/dsh-stage-slim-app.mjs and shipped verbatim: its own file types,
+// nested node_modules and asar bundles are not plugin source, so it is checked
+// separately below rather than through the plugin's own file inventory.
 const runtimeFiles = walk(pluginRoot).filter((path) => (
 	/\.(js|mjs|json|yml|yaml|md|svg|png|jpe?g|webp)$/i.test(path)
 	&& path !== 'package.json'
 	&& !path.startsWith('scripts/')
+	&& !path.startsWith('app/')
 ))
 runtimeFiles.push('scripts/dsh-ide-open.mjs')
 const unpacked = runtimeFiles.filter((path) => !files.some((pattern) => matchesFilesPattern(path, pattern)))
 if (unpacked.length > 0) fail(`files[] does not ship: ${unpacked.join(', ')}`)
+
+// ---- WI-042 包内携带: the staged IDE app must be present and self-describing.
+// The plugin tgz carries the app so a clean machine needs no checkout; the
+// Electron runtime is still borrowed from Desktop (never shipped).
+const appRoot = join(pluginRoot, 'app')
+if (!files.some((pattern) => matchesFilesPattern('app/out/main.js', pattern))) {
+	fail('files[] must ship app/** so the IDE app travels inside the tgz (WI-042)')
+}
+if (!existsSync(appRoot)) {
+	fail('app/ is missing — stage it with: node scripts/dsh-stage-slim-app.mjs --from <packaged app>')
+}
+for (const required of ['package.json', 'out/main.js', 'out/cli.js', 'product.json', 'dsh-ide.packaged.json']) {
+	if (!existsSync(join(appRoot, required))) fail(`staged app omits ${required}`)
+}
+{
+	const bytesInApp = Number(
+		spawnSync(process.execPath, ['-e', `
+			const { readdirSync, statSync } = require('node:fs')
+			const { join } = require('node:path')
+			let total = 0
+			const walk = (d) => { for (const n of readdirSync(d)) { const p = join(d, n); const s = statSync(p); if (s.isDirectory()) walk(p); else total += s.size } }
+			walk(process.argv[1]); process.stdout.write(String(total))
+		`, appRoot], { encoding: 'utf8' }).stdout ?? '0',
+	)
+	const mb = (bytesInApp / 1024 / 1024).toFixed(1)
+	console.log(`app/  OK ${mb} MB (Electron borrowed at runtime, not shipped)`)
+}
 
 const patch = readFileSync(join(pluginRoot, 'cordis.patch.yml'), 'utf8')
 if (!/-\s*insert:/.test(patch) || !/name:\s*['"]?dsh-ide['"]?/.test(patch)) {

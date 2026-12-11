@@ -18,7 +18,9 @@ const walk = (dir, acc = []) => {
 	for (const entry of readdirSync(dir, { withFileTypes: true })) {
 		const p = join(dir, entry.name)
 		if (entry.isDirectory()) {
-			if (['node_modules', 'dist'].includes(entry.name)) continue
+			// `app/` is the packaged IDE application (WI-042), shipped verbatim —
+			// its exports belong to the IDE's own bundle, not to this plugin.
+			if (['node_modules', 'dist', 'app'].includes(entry.name)) continue
 			walk(p, acc)
 		} else if (/\.(mjs|js)$/.test(entry.name)) {
 			acc.push(p)

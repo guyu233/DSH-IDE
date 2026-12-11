@@ -18,6 +18,7 @@ import {
 	mkdirSync,
 	readFileSync,
 	rmSync,
+	statSync,
 	symlinkSync,
 	writeFileSync,
 } from 'node:fs'
@@ -53,6 +54,99 @@ function peerNameParts(name) {
 export function isInsideAsar(absPath) {
 	const normalized = absPath.split(/[/\\]/).join('/')
 	return normalized.includes('/app.asar/')
+}
+
+/**
+ * Split an in-archive path into the archive file and the path inside it.
+ * Works on both separators; returns null for ordinary filesystem paths.
+ * @param {string} absPath
+ * @returns {{ asarPath: string, innerRel: string[] } | null}
+ */
+function splitAsarPath(absPath) {
+	const normalized = resolve(absPath).split(/[/\\]/).join('/')
+	const marker = '/app.asar/'
+	const index = normalized.indexOf(marker)
+	if (index < 0) return null
+	const asarPath = normalized.slice(0, index + '/app.asar'.length)
+	const inner = normalized.slice(index + marker.length)
+	if (inner.length === 0) return null
+	return {
+		asarPath: asarPath.split('/').join(process.platform === 'win32' ? '\\' : '/'),
+		innerRel: inner.split('/').filter(Boolean),
+	}
+}
+
+/** True when `p` exists and is a regular file (not a directory). */
+function isFile(p) {
+	try {
+		return statSync(p).isFile()
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Read one package's `package.json` from **inside** an `app.asar` archive.
+ *
+ * `existsSync`/`readFileSync` cannot see asar members outside Electron (the
+ * archive is a single file), so a clean install whose Host peers live only in
+ * `resources/app.asar` used to fail with "Host peer not found" even though the
+ * package ships with Desktop. The asar header is a Chromium Pickle holding a
+ * JSON directory: `[u32 payload][u32 headerLen][header chars][padding]`.
+ *
+ * @param {string} asarPath   path to `app.asar`
+ * @param {string[]} rel      package path inside the archive, e.g. ['dsh','node_modules','@scope','pkg']
+ * @returns {{ name: string } | null} parsed manifest, or null when absent/unreadable
+ */
+function readAsarPackageManifest(asarPath, rel) {
+	const manifest = readAsarMemberText(asarPath, [...rel, 'package.json'])
+	if (manifest === null) return null
+	try {
+		const text = manifest.charCodeAt(0) === 0xfeff ? manifest.slice(1) : manifest
+		const parsed = JSON.parse(text)
+		return typeof parsed?.name === 'string' && parsed.name.length > 0 ? parsed : null
+	} catch {
+		return null
+	}
+}
+
+/**
+ * Read one UTF-8 member out of an `app.asar` archive, offline.
+ *
+ * The asar header is a Chromium Pickle holding a JSON directory:
+ * `[u32 payloadSize][u32 headerStringLen][header chars][pad to 4]`, and file
+ * payloads are addressed by `offset` relative to the end of that header block.
+ *
+ * @param {string} asarPath
+ * @param {string[]} rel  path inside the archive, e.g. ['dsh','node_modules','x','package.json']
+ * @returns {string | null}
+ */
+function readAsarMemberText(asarPath, rel) {
+	let fd
+	try {
+		fd = readFileSync(asarPath)
+	} catch {
+		return null
+	}
+	try {
+		const headerLen = fd.readUInt32LE(4)
+		const headerText = fd.subarray(8, 8 + headerLen).toString('utf8')
+		const brace = headerText.indexOf('{')
+		const lastBrace = headerText.lastIndexOf('}')
+		if (brace < 0 || lastBrace <= brace) return null
+		const directory = JSON.parse(headerText.slice(brace, lastBrace + 1))
+		let node = directory
+		for (const segment of rel) {
+			node = node?.files?.[segment]
+			if (!node) return null
+		}
+		if (!node || typeof node.offset !== 'string') return null
+		const dataStart = 8 + Math.ceil(headerLen / 4) * 4
+		const start = dataStart + Number(node.offset)
+		return fd.subarray(start, start + Number(node.size)).toString('utf8')
+	} catch {
+		return null
+	}
 }
 
 /**
@@ -122,7 +216,18 @@ export function peerLinkPath(pluginRoot, name) {
 export function resolvePeerCandidate(candidate) {
 	const abs = join(candidate.root, ...candidate.rel)
 	const pkgJson = join(abs, 'package.json')
-	if (!existsSync(pkgJson)) return null
+	if (!existsSync(pkgJson)) {
+		// A candidate whose path segment is `app.asar` names a member of the
+		// archive, not a directory on disk. Probe the archive header instead so
+		// packages that ship only inside app.asar still count (clean installs).
+		const asarIndex = candidate.rel.indexOf('app.asar')
+		if (asarIndex >= 0) {
+			const asarPath = join(candidate.root, ...candidate.rel.slice(0, asarIndex + 1))
+			const innerRel = candidate.rel.slice(asarIndex + 1)
+			if (readAsarPackageManifest(asarPath, innerRel)) return abs
+		}
+		return null
+	}
 	try {
 		const pkg = JSON.parse(readFileSync(pkgJson, 'utf8'))
 		if (typeof pkg.name === 'string' && pkg.name.length > 0) return abs
@@ -174,8 +279,30 @@ function resolvePackageEntry(pkgDir) {
 export function writeAsarReexportShim(sourcePkgDir, dest) {
 	const src = resolve(sourcePkgDir)
 	const dst = resolve(dest)
-	const srcPkg = JSON.parse(readFileSync(join(src, 'package.json'), 'utf8'))
-	const entry = resolvePackageEntry(src)
+	// `src` may name a member of `app.asar`, which Node's fs cannot read: locate
+	// the archive, read the manifest from its header, and point the shim at the
+	// in-archive entry. Electron resolves such a specifier when the archive is
+	// the running app; plain Node only needs the manifest for naming/versioning.
+	const asarSplit = splitAsarPath(src)
+	let srcPkg
+	let entry
+	// A path containing `app.asar` is only an archive member when that segment
+	// really is a file. Fixtures (and unpacked layouts) may legitimately have a
+	// *directory* named `app.asar`; those read like any other directory.
+	const isRealArchive = asarSplit !== null && isFile(asarSplit.asarPath)
+	if (isRealArchive) {
+		const manifest = readAsarPackageManifest(asarSplit.asarPath, asarSplit.innerRel)
+		if (!manifest) throw new Error(`host peer: ${src} is not readable inside ${asarSplit.asarPath}`)
+		srcPkg = manifest
+		const exported = manifest.exports?.['.']
+		const main = typeof exported === 'string'
+			? exported
+			: (exported?.default ?? exported?.import ?? manifest.module ?? manifest.main ?? 'index.js')
+		entry = join(src, main)
+	} else {
+		srcPkg = JSON.parse(readFileSync(join(src, 'package.json'), 'utf8'))
+		entry = resolvePackageEntry(src)
+	}
 
 	const specifier = asarReexportSpecifier(dst, entry)
 

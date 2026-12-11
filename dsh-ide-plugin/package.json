@@ -28,7 +28,8 @@
     "scripts/dsh-ide-open.mjs",
     "README.md",
     "LAYERS.md",
-    "icon.svg"
+    "icon.svg",
+    "app/**"
   ],
   "engines": {
     "dsh": "^0.2.3-alpha.4"
