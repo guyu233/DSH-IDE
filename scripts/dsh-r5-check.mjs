@@ -17,7 +17,7 @@ const scripts = [
 	'dsh-settings-audit.mjs',
 	'dsh-rightbar-audit.mjs',
 	'dsh-perf-resize.mjs',
-	'apply-ide-client-overlays.mjs',
+	'verify-client-overlays.mjs',
 ]
 
 let failed = 0
@@ -31,9 +31,9 @@ for (const name of scripts) {
 	}
 }
 
-console.log('\n══ apply-ide-client-overlays ══')
+console.log('\n══ verify-client-overlays ══')
 {
-	const result = spawnSync(process.execPath, [join(repoRoot, 'scripts', 'apply-ide-client-overlays.mjs')], {
+	const result = spawnSync(process.execPath, [join(repoRoot, 'scripts', 'verify-client-overlays.mjs')], {
 		cwd: repoRoot,
 		stdio: 'inherit',
 	})

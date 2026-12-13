@@ -413,8 +413,8 @@ dsh/
 
 **两条清理项**：
 
-1. 现状三个“编译后打字节”的补丁（`_patch-ide-shell-chrome-libs.mjs`、`_patch-settings-embed-libs.mjs`、`_patch-connection-publish.mjs`）全部上移到源码级改动；压缩后的字节上游一升级就静默失效，不许留在产物层。
-2. `patch-client-env-defines.mjs` 修的是 `{}.DSH_CLIENT_*` 坏掉的常量替换，属于构建配置 bug，从构建配置根上修掉，不留补丁层。
+1. 【R-15 已落实 2026-12-14】三个“编译后打字节”的补丁（`_patch-ide-shell-chrome-libs.mjs`、`_patch-settings-embed-libs.mjs`、`_patch-connection-publish.mjs`）经核验本就只读（0 处 `writeFileSync`），已与 `patch-client-env-defines.mjs` 合并为单一验证器 `scripts/verify-client-overlays.mjs`（只断言，不改字节）；唯一仍在写产物的 `scripts/_tmp-patch-nav-lib.mjs` 已删除。压缩后的字节上游一升级就静默失效，不许留在产物层。
+2. 【R-15 已落实】`{}.DSH_CLIENT_*` 坏掉的常量替换属于构建配置 bug，已从构建配置根（`build-dsh-client.mjs` 的 `officialClientEnv()` → client tsdown env）修掉；`verify-client-overlays.mjs` 只做残留断言，不留补丁层。
 
 **`src/vs`（VS Code 上游文件）不套改动层**：`dsh/client` 是 vendored 副本（有干净上游可对照，同步是“先删后拷”覆盖式），`src/vs` 是整个 VS Code 仓库的 fork（同步走 `git merge`，git 三方合并已承担保护）。给 fork 仓库再维护一份干净基线是重复成本。`src/vs` 的纪律见 §9.7。
 
@@ -684,7 +684,7 @@ P0 只读清点（无代码改动）→ P1 浏览器删除（独立、收益最�
 - `src/vs/workbench/contrib/terminal/terminalContribExports.ts`、`src/vs/workbench/contrib/terminalContrib/chatAgentTools/`
 - `build/gulpfile.vscode.ts`（`createAsar` unpack 清单）、`build/lib/ripgrep.ts`（构建期裁剪）
 - `app/out/vs/workbench/workbench.desktop.main.js`（17.15 MB 单体 chunk）、`app/node_modules.asar.unpacked/node-pty/`、`node_modules/playwright-core/`
-- `scripts/sync-dsh-client.ps1`、`build-dsh-client.mjs`、`apply-ide-client-overlays.mjs`、`overlay-dsh-client-into-source.mjs`
+- `scripts/sync-dsh-client.ps1`、`build-dsh-client.mjs`、`verify-client-overlays.mjs`、`overlay-dsh-client-into-source.mjs`
 
 ### 14.2 DSH 源码快照（`.build/dsh-source/`，tag `dsh-v0.3.0-alpha.1`）
 

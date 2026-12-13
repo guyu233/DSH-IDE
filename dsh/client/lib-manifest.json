@@ -9,7 +9,7 @@
 		"compile-referenced-projects client",
 		"tsdown DSH_BUILD_FACE=client (official profile)",
 		"compose-shell",
-		"apply-ide-client-overlays verify"
+		"verify-client-overlays (no byte patches)"
 	],
 	"dshSource": "D:\\DSH-IDE\\.build\\dsh-source",
 	"note": "Build cache only (.build/dsh-source). Runtime backend is DSH via EditorPeer. ui-layout ships src only.",

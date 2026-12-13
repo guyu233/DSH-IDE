@@ -101,8 +101,8 @@ Built ``lib/``: ``node scripts/build-dsh-client.mjs``. See ``LIB_SOURCE.md``.
 	Set-Content -Path (Join-Path $Dest 'SOURCE.md') -Value $meta -Encoding utf8
 	Write-Host "Synced commit $Commit -> $Dest"
 	Write-Host 'Applying IDE client overlays'
-	& node (Join-Path $RepoRoot 'scripts/apply-ide-client-overlays.mjs')
-	if ($LASTEXITCODE -ne 0) { throw "apply-ide-client-overlays failed: $LASTEXITCODE" }
+	& node (Join-Path $RepoRoot 'scripts/verify-client-overlays.mjs')
+	if ($LASTEXITCODE -ne 0) { throw "verify-client-overlays failed: $LASTEXITCODE" }
 }
 
 if ($LocalRoot -ne '') {

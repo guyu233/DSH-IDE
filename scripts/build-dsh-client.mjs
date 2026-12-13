@@ -113,7 +113,7 @@ runNode('ensure-dsh-source.mjs')
 if (upstreamTreeMode) {
 	console.log('== upstream-only client tree: skip IDE overlay markers (commit A is pristine by definition)')
 } else {
-	run(process.execPath, [join(__dirname, 'apply-ide-client-overlays.mjs'), '--source-only'], repoRoot)
+	run(process.execPath, [join(__dirname, 'verify-client-overlays.mjs'), '--source-only'], repoRoot)
 }
 runNode('overlay-dsh-client-into-source.mjs')
 
@@ -238,7 +238,7 @@ function walkFiles(dir, acc = [], base = dir) {
 }
 
 /**
- * Record which `src` tree each `lib/` was built from. `apply-ide-client-overlays`
+ * Record which `src` tree each `lib/` was built from. `verify-client-overlays`
  * and the hand patchers used to edit shipped JS directly; without this stamp
  * nothing can tell a fresh lib from one that predates the last src edit.
  */
@@ -256,7 +256,7 @@ if (only === null) {
 	run(process.execPath, [join(__dirname, 'build-compose-shell.mjs')], repoRoot)
 }
 // Re-verify IDE markers + official defines after lib copy (no rewrite).
-runNode('apply-ide-client-overlays.mjs', upstreamTreeMode ? ['--upstream'] : [])
+runNode('verify-client-overlays.mjs', upstreamTreeMode ? ['--upstream'] : [])
 
 if (only !== null) {
 	console.log(`\ntargeted rebuild done: ${copied.join(', ')}`)
@@ -276,7 +276,7 @@ const stamp = {
 		'compile-referenced-projects client',
 		'tsdown DSH_BUILD_FACE=client (official profile)',
 		'compose-shell',
-		'apply-ide-client-overlays verify',
+		'verify-client-overlays (no byte patches)',
 	],
 	dshSource: dshSourceDir,
 	note: 'Build cache only (.build/dsh-source). Runtime backend is DSH via EditorPeer. ui-layout ships src only.',
