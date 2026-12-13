@@ -263,7 +263,25 @@ if (only !== null) {
 	process.exit(missing.length > 0 ? 1 : 0)
 }
 
-const packages = [...copied].sort()
+/**
+ * Source split (R-19, architecture §9.6): a package whose `src` is byte-equal to
+ * the sealed upstream baseline is a **clean** package — the Host already serves
+ * that same UI, so IDE need not carry a copy. A package listed in the overlay
+ * registry is a **fork** and must be built and shipped.
+ *
+ * `packages` stays the in-tree boot list (unchanged shape, unchanged readers).
+ * `sources` carries the full map so the stager can prove what it skipped.
+ */
+const registryPathForSources = join(repoRoot, 'dsh', 'ide-overlays', 'client-overlays.json')
+const forkedPackages = existsSync(registryPathForSources)
+	? new Set(Object.keys(JSON.parse(readFileSync(registryPathForSources, 'utf8')).packages ?? {}))
+	: new Set()
+const sourceOf = (name) => (forkedPackages.has(name) ? 'in-tree' : 'host')
+const allBuilt = [...copied].sort()
+const inTreePackages = allBuilt.filter((name) => sourceOf(name) === 'in-tree')
+const hostPackages = allBuilt.filter((name) => sourceOf(name) === 'host')
+const packages = inTreePackages
+const sources = Object.fromEntries(allBuilt.map((name) => [name, sourceOf(name)]))
 const stamp = {
 	generatedAt: new Date().toISOString(),
 	method: 'scripts/build-dsh-client.mjs',
@@ -280,6 +298,8 @@ const stamp = {
 	dshSource: dshSourceDir,
 	note: 'Build cache only (.build/dsh-source). Runtime backend is DSH via EditorPeer.',
 	packages,
+	sources,
+	hostPackages,
 	missing: missing.sort(),
 }
 writeFileSync(join(clientDest, 'lib-manifest.json'), `${JSON.stringify(stamp, null, '\t')}\n`)

@@ -261,7 +261,9 @@ export async function mountDshNativeShell(
 				if (candidates.length > 0) {
 					loads.push(loadFirstCandidate(candidates, entryUrl));
 				} else {
-					loads.push(loadScript(toHostAbsolute(entryUrl), false));
+					loads.push(loadScript(toHostAbsolute(entryUrl), false).catch((error: unknown) => {
+						throw degrade('DSH_IDE_HOST_ASSET_UNREACHABLE', entryUrl, error);
+					}));
 				}
 			}
 			await Promise.all(loads);
@@ -278,15 +280,21 @@ export async function mountDshNativeShell(
 					lastError = error;
 				}
 			}
-			// Fall through to Host when the local/asar lib is missing.
+			// Fall through to Host when the local lib is missing (R-19: a `source: host`
+			// package is deliberately absent from dsh/client, so this is the normal path
+			// for it — not an error).
 			try {
 				await loadScript(toHostAbsolute(url), false);
 				return;
 			} catch {
-				throw lastError instanceof Error ? lastError : new Error(`dsh native shell: local bundle failed for ${url}`);
+				throw degrade('DSH_IDE_HOST_ASSET_UNREACHABLE', url, lastError);
 			}
 		}
-		await loadScript(toHostAbsolute(url), false);
+		try {
+			await loadScript(toHostAbsolute(url), false);
+		} catch (error) {
+			throw degrade('DSH_IDE_CLIENT_ASSET_MISSING', url, error);
+		}
 	};
 
 	const loadFirstCandidate = async (candidates: readonly string[], originalUrl: string): Promise<void> => {
@@ -301,8 +309,8 @@ export async function mountDshNativeShell(
 		}
 		try {
 			await loadScript(toHostAbsolute(originalUrl), false);
-		} catch {
-			throw lastError instanceof Error ? lastError : new Error(`dsh native shell: local bundle failed for ${originalUrl}`);
+		} catch (error) {
+			throw degrade('DSH_IDE_CLIENT_ASSET_MISSING', originalUrl, error);
 		}
 	};
 
@@ -511,6 +519,23 @@ async function loadInTreePackageManifest(clientRoot: string): Promise<ReadonlySe
 		throw new Error(`dsh native shell: in-tree lib-manifest.json packages[] has no string entries`);
 	}
 	return new Set(packages);
+}
+
+/**
+ * Stable degradation codes for the R-19 host-read lane. `code` is what the UI
+ * and the ledger quote; the wrapped message keeps the original cause for logs.
+ */
+export type DshShellDegradationCode =
+	/** A clean package could not be fetched from the Host (upgrade or retry). */
+	| 'DSH_IDE_HOST_ASSET_UNREACHABLE'
+	/** Neither in-tree nor Host could satisfy the entry (inconsistent install). */
+	| 'DSH_IDE_CLIENT_ASSET_MISSING';
+
+function degrade(code: DshShellDegradationCode, reference: string, cause: unknown): Error {
+	const detail = cause instanceof Error ? cause.message : String(cause);
+	const error = new Error(`${code}: ${reference} — ${detail}`);
+	error.name = code;
+	return error;
 }
 
 function restoreGlobal(target: Record<string, unknown>, name: string, value: unknown): void {

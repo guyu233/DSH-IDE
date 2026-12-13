@@ -61,6 +61,24 @@ if (packages.length === 0) {
 	console.error('lib-manifest.json packages[] is empty')
 	process.exit(1)
 }
+/**
+ * R-19: `packages` is already the in-tree subset. Anything the manifest lists as
+ * `source: 'host'` is deliberately not shipped — the Host serves those bytes.
+ * Refuse to run against an old manifest that has no source map, because then
+ * "absent" and "forgotten" would be indistinguishable in the staged app.
+ */
+if (!manifest.sources || typeof manifest.sources !== 'object') {
+	console.error('lib-manifest.json has no sources{} — rebuild with node scripts/build-dsh-client.mjs (R-19)')
+	process.exit(1)
+}
+const hostPackages = Array.isArray(manifest.hostPackages) ? manifest.hostPackages : []
+const declaredInTree = Object.entries(manifest.sources)
+	.filter(([, source]) => source === 'in-tree')
+	.map(([name]) => name)
+if (declaredInTree.length !== packages.length) {
+	console.error(`lib-manifest.json inconsistent: packages[] has ${packages.length} but sources{} declares ${declaredInTree.length} in-tree`)
+	process.exit(1)
+}
 
 const destRoot = join(appDir, 'dsh', 'client')
 if (existsSync(destRoot)) {

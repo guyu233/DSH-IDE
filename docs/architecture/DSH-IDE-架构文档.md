@@ -422,8 +422,10 @@ dsh/
 
 `lib-manifest.json` 给每个前端包标 `source: 'host' | 'in-tree'`：
 
-- **未改动的包**（约 40 个）：运行时改从 Host 读取，不进 IDE 包。估算减约 14 MB（tgz 51 → 37 MB，P1 实测复核）。
-- **改动包**（11 个 + `ui-layout`）：留在树内，走 §9.5 改动层编译进包。
+- **未改动的包（clean）**：`source: 'host'`，运行时从 Host 读取，不进 IDE 包。**R-19 实测（2026-12-14）**：38 个包；暂存客户端树 27.48 → 14.61 MB（-12.87 MB）；tgz 51 482 458 → 46 202 137 B（-5 280 321 B / -10.26%，文件数 3 782 → 2 800）。原「约 40 个 / 约 14 MB / 37 MB」为估算，按实测记：包数 38，客户端树接近估算，tgz 只到 46.2 MB（打包已压缩，且同期删掉 compose-shell）。
+- **改动包**：`source: 'in-tree'`，留在树内，走 §9.5 改动层编译进包。**实测 14 个** = 原 13 个分叉包 + R-16 起转为分叉的 `ui-layout`。
+- **manifest 形状**：`packages` 保持字符串数组，含义收窄为 in-tree 子集；`sources` 覆盖全部已构建包；`hostPackages` 是 host 子集。这样 native shell / stager / 探针的既有读取面不变，分包仍可机械核验（`scripts/audit-borrow.mjs`）。
+- **宿主读取失败降级码**：`DSH_IDE_HOST_ASSET_UNREACHABLE`（clean 包取不到，升级或重试）与 `DSH_IDE_CLIENT_ASSET_MISSING`（两边都缺，安装不一致）。`error.name` 即码。
 - 代价：未改动包的界面行为随宿主版本被动漂移，IDE 不能单独修它们的 UI。接受前提：已有严格锁步 + 协议不匹配拒启，该策略与第 0–3 层“本来就在宿主”一致。
 
 ### 9.7 上游台账与 stock 纪律
