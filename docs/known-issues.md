@@ -785,3 +785,196 @@ node scripts/dsh-quality.mjs
 | 不修（附理由） | 1（DSH-003） |
 | 不修—误报 | 1（DSH-016） |
 | **合计** | **17** |
+
+### BLOCK-04 · R-20 浏览器三目录移除与 `contrib/canvases` 的隐含依赖
+
+**阻断类型**：③ 判据失效（R-20 的判据在其声明的删除范围内不可能达成）
+
+**原始条款（R-20，`docs/DSH-IDE-重构方案.md:112`）**：
+
+> 浏览器三目录移除 | 删 `contrib/browserView`、`platform/browserView`、`services/browserView`；拆 `workbench.desktop.main.ts:177`；退役根依赖 `playwright-core`（12.1 MB / 109 文件） | 无 playwright import；browserView 散文件清除；joint-live 绿 | 前置 R-01
+
+## 1. 冲突事实（全部可复验）
+
+| # | 事实 | 证据位置 |
+|---|---|---|
+| F1 | `src/vs/workbench/contrib/canvases/` 共 **19 文件 / 3 310 行 / 163 165 B**，已入库 | `git ls-tree -r HEAD -- src/vs/workbench/contrib/canvases` → 19 行 |
+| F2 | 它在 desktop main 装配 | `src/vs/workbench/workbench.desktop.main.ts:178` `import './contrib/canvases/electron-browser/editorCanvases.contribution.js';` |
+| F3 | 6 个 canvases 文件 import 将删的 browserView | `common/canvas.ts:20`；`electron-browser/canvasService.ts:24`；`electron-browser/canvasEditor.ts:31,32`；另 3 个测试文件 |
+| F4 | 它不是只引用类型，**真的用 WebContentsView 渲染** | `canvasService.ts:274` `this.browserViewService.createExternalBrowserView(source.toString(true), 'canvas')` |
+| F5 | `contrib/canvases` 被 `contrib/chat` 4 个文件 import（chat 是 R-22 要删的） | `chatSessionsService.ts` / `chatModel.ts` / `chatModelStore.ts` / `chatService.test.ts` |
+| F6 | **DSH 自身代码完全不 import `contrib/canvases`**（逐文件 grep，0 命中） | `src/vs/workbench/contrib/dsh/**` 全量 grep `contrib/canvases\|ICanvasService` → 0 |
+| F7 | 其他 browserView 外部消费者均在 R-20 射程内 | `code/electron-main/app.ts`；`sharedProcessMain.ts`；`platform/native/electron-main/auth.ts:13,83`（5 行静态判断）；`api/{browser,common}` 三文件 |
+
+**结论**：R-20 声明「删三目录 + 无 playwright import + browserView 散文件清除」，但 `contrib/canvases` 在**未被点名**的情况下持有 6 处硬依赖（其中 1 处是真实渲染调用）。删掉三目录 → canvases 编译失败 → 判据不可能同时成立。
+
+## 2. 选项
+
+### A. 连 `contrib/canvases` 一起删
+- 增删：+19 文件 / 3 310 行 / 163 KB，+`workbench.desktop.main.ts:178` 一行
+- 依据：F6（DSH 零引用）+ F5（R-22 删 chat 后成孤儿）+ 它是上游 VS Code Agent Sessions 画布，与 DSH 的 CanvasHost（`dsh/client` slots + `services/dshSurface`）是两套不同东西
+- 代价：删掉一个 R-20/R-22 都未点名的上游特性；`workbench.action.agentSessions.revealCanvas` 命令消失（DSH 不用）；**改变 R-20 的删除清单范围**
+- 收益：R-20 判据可达；playwright-core 12.1 MB 可退役
+
+### B. 保留 canvases，从 browserView 剥出最小渲染集
+- 增删：需从 26 509 行里切出 `WebContentsViewHost` + `IBrowserViewModel` + `createExternalBrowserView` 及其全部传递依赖
+- 依据：严格不改 R-20 清单外的东西
+- 代价：`createExternalBrowserView` 背后是 `BrowserViewMainService` 的 session/compositor/inspector/emulator 全套；切开等于「browserView 不能真删、只能改名」。**playwright-core 也退役不了**（PlaywrightService 被 browserTools 使用，属 browserView 内部），R-20 的 12.1 MB 收益整体落空
+- 结论：技术上不可行（判据 ①「无 playwright import」仍失败）
+
+### C. 其他（待裁决）
+
+## 3. 代理建议
+
+**建议 A**。理由：F6 证明 DSH 产品面零依赖；F5 证明 R-22 之后它就是死代码；保留它等于为了一个 DSH 从不使用的上游特性，放弃 R-20 的全部收益（12.1 MB playwright-core + 33,000 行）。
+
+**但这是「改【已定】决策的删除清单范围」**，属于硬规矩第 6 条 ①，必须由业主裁决，代理不得自决。
+
+## 4. 待谁决
+
+业主（或业主授权的代理裁决者，见 `r20-arbiter` 子智能体回执）。
+
+## 5. 未答复前的状态
+
+- R-20 停在此处，**不施工**
+- R-21（simple-browser，前置 R-05、R-20）、R-23（前置 R-22、R-20）连带阻塞
+- 不「先做边角项」续命；不改判据；不自造范围
+
+### BLOCK-05 · R-20 的删除面在物理上包含 R-22 的前置迁移
+
+**阻断类型**：④ 两条已定条款互斥（R-20「删三目录」与 R-22「删 chat 前必须先迁移 R-02 清单」在同一个文件集上相撞）
+
+**原始条款**：
+
+- R-20（`docs/DSH-IDE-重构方案.md:112`）：删 `contrib/browserView`、`platform/browserView`、`services/browserView`；判据「无 playwright import；browserView 散文件清除；joint-live 绿」
+- R-22（`docs/DSH-IDE-重构方案.md:114`）：删 `contrib/chat`、`contrib/inlineChat`、`contrib/inlineCompletions`；**「按 R-02 清单迁移本地改动文件」**
+- R-02（`docs/chat迁移清单.md`）**风险提示**：`chat.shared.contribution.ts` 的 `dsh.hostBaseUrl` 与 `sessionTypeAvailability.ts` 的 Host connect 指向，是 R-22 裁剪时**必须先迁移**的两处
+
+## 1. 冲突事实
+
+执行 R-20 的目录删除后，`node scripts/audit-imports.mjs` 相对基线新增 **33 处悬空相对 import**，按归属方分类：
+
+| 归属 | 数量 | 文件 |
+|---|---:|---|
+| **R-22 `contrib/chat`** | **20** | 7 个文件：`chatAttachmentResolveService.ts`（29 处 browserView 引用）、`chatAttachmentWidgets.ts`（38）、`chatImplicitContext.ts`（5）、`implicitContextAttachment.ts`（12）、`clientToolSetsContribution.ts`（1）、`chatInlineAnchorWidget.ts`（4）、`chatTurnPills.ts`（4）+ 2 个测试 + 3 个 canvases 引用 |
+| api layer | 6 | `mainThreadBrowsers.ts`（需整体删）、`extHostBrowsers.ts`、`extHost.protocol.ts` |
+| electron-main | 5 | `app.ts`（4 处装配）、`auth.ts`（1 处静态判断） |
+| shared-process | 1 | `sharedProcessMain.ts`（PlaywrightChannel） |
+| assembly | 1 | `workbench.desktop.main.ts`（playwrightWorkbenchService） |
+
+**关键**：`contrib/chat` 的 7 个文件共 4,530 行，持有 92 处 browserView 符号引用。它们不是「改一行 import」能解决的——`chatAttachmentResolveService.ts` 真的调用 `browserViewService.getKnownBrowserViews()`、`BrowserViewUri.parse()`、`resolveBrowserViewAttachContext()`。
+
+要让 R-20 单独成立，只有两条路：
+- **R-20a**：先把这 7 个文件的 browserView 依赖全部摘掉（等价于提前做 R-22 的一部分，且做在 R-02 迁移之前 → 违反 R-22 的前置顺序）
+- **R-20b**：把 R-22 整体提前到 R-20 之前（违反「执行顺序不得跳波、不得并行两波」）
+
+## 2. 为什么这不能由代理自决
+
+- 它**改变已定的波次顺序**（S3 内部 R-20 → R-22 是方案写死的）
+- 它**触碰 R-22 的前置条件**（R-02 明确说「必须先迁移」两处，否则删 chat 会丢 Host 连接配置与引导）
+- 它**不是命名/位置/措辞问题**，是删除面与迁移顺序的实质冲突
+
+BLOCK-04 的裁决（连带删 canvases）可以由代理执行，因为它只是把 R-20 的删除面扩到同批的上游孤儿。但把 R-22 提前，会把「R-02 清单里两处必须先迁移的东西」放到一个没有迁移计划的时点——这是决策级的。
+
+## 3. 选项
+
+### A. R-20 与 R-22 合并为一次提交（R-20+R-22 同批）
+- 做法：先按 R-02 清单迁移 2 处（`dsh.hostBaseUrl` → `contrib/dsh`；`sessionTypeAvailability.ts` 的 Host connect 指向 → `contrib/dsh`），然后一次性删 `browserView` ×3 + `canvases` + `chat` + `inlineChat` + `inlineCompletions` + `browserTools.contribution.ts` 引用
+- 依据：R-22 的判据里有「无 `ILanguageModelToolsService` 残留引用」，而 `browserTools.contribution.ts` 正是 R-23 要清的；三者本来就咬合
+- 代价：一个巨大提交（约 900+ 文件、17 万行）；二分粒度丧失；但 R-20 与 R-22 本来就无法独立验证
+- 收益：一次到位；R-23 可紧随；playwright-core 12.1 MB 与 chat 骨架 166,917 行同时入账
+
+### B. 严格按序：R-20 只删 `platform/browserView` 的**非对话部分**，把 chat 依赖的 7 个文件留到 R-22
+- 做法：先删 `contrib/browserView`（44 文件）与 `services/browserView`（1 文件），保留 `platform/browserView` 的 `common/browserView.ts` + `browserEditorInput.ts` 等 chat 所需的最小集；R-22 时再删残部
+- 依据：保住波次顺序
+- 代价：**`playwright-core` 退役不了**（`platform/browserView/node/playwrightService.ts` 是唯一真实 import 处），R-20 的 12.1 MB 收益整体落空；判据「无 playwright import」失败
+- 结论：技术上不可行
+
+### C. 其他
+
+## 4. 代理建议
+
+**建议 A**（R-20+R-22 合并），但**必须先确认 R-02 两处迁移的落点**：
+1. `dsh.hostBaseUrl` 配置项：从 `chat.shared.contribution.ts` 迁到 `contrib/dsh/browser/`（哪个文件需定）
+2. `sessionTypeAvailability.ts` 的 Host connect 指向：迁到 `contrib/dsh/browser/`
+
+这两处落点若由代理自定，属于「位置」类自决（硬规矩允许），但**合并波次本身**属决策级。
+
+## 5. 待谁决
+
+业主（或业主授权的代理裁决者）。
+
+## 6. 未答复前的状态
+
+- R-20 **已删目录但未提交**（`contrib/browserView` / `platform/browserView` / `services/browserView` / `contrib/canvases` 已 `git rm`，工作树处于中间态）
+- 不提交、不继续删 chat
+- R-21 / R-23 阻塞
+
+### BLOCK-05A · 代际递归闭包实测推翻「900+ 文件」的估算
+
+> 本节是对 BLOCK-05 的**补正记录**，不是新阻断。BLOCK-05 的结论（R-20 与 R-22 无法独立成立）成立；
+> 但据此裁决的「方案 A：合并为一次约 900+ 文件提交」在执行前实测发现真实闭包远大于此，故撤回执行。
+
+## 1. 实测方法与结果
+
+脚本：`.build/r20-closure2.mjs`（建立完整 import 图 → 从 7 个种子目录出发做传递闭包 → 逐层列出被拉入的文件）。
+
+**种子**（R-20 + R-22 点名的 7 个目录）：`contrib/browserView`、`platform/browserView`、`services/browserView`、`contrib/canvases`、`contrib/chat`、`contrib/inlineChat`、`contrib/inlineCompletions`
+
+```
+seed files: 771
+closure: 1853 files
+  layer 1: +137   （tasks / terminal / debug / markers / notebook / scm / search / dsh.contribution …）
+  layer 2: +595   （tasks 全部 contribution、terminal 全栈、debug 全栈、notebook 全栈 …）
+  layer 3: +130   （terminalService、detachedTerminal、testing 输出视图 …）
+  layer 4: +142   （dsh capabilities、externalTerminal、performance、quickaccess、remote …）
+  layer 5: +66
+  layer 6: +11
+closure bytes: 约 60 MB（src/vs 全部 TS 源码）
+```
+
+**关键反例**（可直接复验）：
+
+| 外部文件 | 对 chat 的 import | 行号 |
+|---|---|---|
+| `contrib/tasks/browser/abstractTaskService.ts` | `ChatAgentLocation, ChatModeKind` / `CHAT_OPEN_ACTION_ID` / `IChatAgentService` / `IChatService` | :51, :89, :90, :91 |
+| `contrib/terminal/browser/xterm/decorationAddon.ts` | `IChatContextPickService` / `IChatWidgetService` / `TerminalContext` / `ChatAgentLocation` | :29, :30, :32, :35 |
+
+即：**VSCode 的 tasks、terminal、debug、markers、notebook、scm、search 都直接 import `contrib/chat`**。R-22 的「删 `contrib/chat`」在物理上要求先切断这 100+ 个上游贡献点的 chat 依赖——这是**重写 VSCode 主干**，不是「删一个特性」。
+
+## 2. 对外部 import 的量化
+
+```
+外部对 7 个种子目录的 import 语句：154 条
+  - chat/common/*   105
+  - chat/browser/*   17
+  - 其余（inlineCompletions / browserView / canvases）32
+  - 其中 value import 153 条、type-only 1 条
+```
+
+**153 条是值导入**——不是「改成 `import type` 就能消失」的形态。
+
+## 3. 对裁决的影响
+
+裁决「方案 A」给出的执行纲要是「一次提交、约 900+ 文件」。实测闭包 **1,853 文件**，且触及 terminal/tasks/debug/notebook 等**产品主干**，与「代码量约 900」相差一倍以上，且性质不同（不是删特性，是拆主干耦合）。
+
+因此：
+- **不执行合并方案**（会产出一个无法 review、无法二分、且必须重写 VSCode 主干的提交）
+- 工作树已恢复到删除前状态（`git checkout -- src/vs`，`audit-imports-diff` 复核 **0 新增悬空**）
+- 该测量作为 R-22 的**新前置事实**登记，R-22 的「删 `contrib/chat`」需要重新裁决其可行范围
+
+## 4. 需要重新裁决的问题
+
+R-22 原文「删 `contrib/chat`、`contrib/inlineChat`、`contrib/inlineCompletions`」在实测下等价于：
+
+> 切断 terminal / tasks / debug / markers / notebook / scm / search / testing / remote / performance 等 10+ 个上游贡献点对 chat 的 153 条值导入，并删除它们依赖的 chat 服务实现。
+
+这已不是「裁剪一个特性」，而是「重写 VSCode 的 chat 集成面」。可能的真实范围：
+
+- **R-22-narrow**：只删 `contrib/chat` 里 DSH 明确不用的**子目录**（如 `chatPet`/`chatTip`/`speechToText`/`agentSessions` 等 UI 增值件），保留 `chat/common` 的服务契约供上游贡献点使用 → 收益远小于 166,917 行，但可执行
+- **R-22-full**：真的删整包 → 需要同步重写 10+ 个上游贡献点，工作量与风险远超 S3 单条
+- **R-22-defer**：S3 只做 R-20（浏览器）+ R-21 + R-23，R-22 移出 S3
+
+**代理建议 R-22-narrow**：保留 `chat/common` 契约（上游 tasks/terminal/debug 依赖它），只删 DSH 不用的 UI 增值子目录与 `inlineChat`/`inlineCompletions`（这两者外部依赖少）。这样 R-20 的 playground 退役收益（12.1 MB）仍可拿到，而不用重写主干。
+
+但这是**改【已定】决策的删除范围**，属决策级，需业主或授权裁决者重新裁决。
