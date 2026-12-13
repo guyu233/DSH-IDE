@@ -15,10 +15,9 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
  * portal's synthetic events through the strip, which is why the press guards
  * below remain necessary.
  */
-import { MenuSurface } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import { focusWithoutRing, getFloatingPortalRoot, MenuSurface, modalSelector, observeComposition, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { Children, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { focusWithoutRing, modalSelector, observeComposition } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import css from './dockkit.module.css';
 /** Gap between the opening control and the menu, and the viewport margin kept clear. */
 const MENU_GAP = 4;
@@ -93,6 +92,6 @@ export function TabMenu({ labels, anchor, onClose, onDismiss, extras }) {
         style: position ?? { visibility: 'hidden', top: 0, left: 0 }, 
         // Portal events reach the owning chip: a press would start its drag,
         // a click would focus it, and a middle click would close it.
-        onPointerDown: stopPointerDown, onClick: stopClick, onAuxClick: stopAuxClick, children: [onClose !== undefined && (_jsx("button", { type: "button", role: "menuitem", className: css.menuItem, "data-dockkit-menu-close": true, onClick: onClose, children: labels.closeTab })), extras] }), document.body);
+        onPointerDown: stopPointerDown, onClick: stopClick, onAuxClick: stopAuxClick, children: [onClose !== undefined && (_jsx("button", { type: "button", role: "menuitem", className: css.menuItem, "data-dockkit-menu-close": true, onClick: onClose, children: labels.closeTab })), extras] }), getFloatingPortalRoot());
 }
 //# sourceMappingURL=TabMenu.js.map

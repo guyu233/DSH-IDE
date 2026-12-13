@@ -119,6 +119,26 @@ async function pageMetrics(session) {
 	} catch { return {} }
 }
 
+/** Cached: pwsh when on PATH, else Windows PowerShell. */
+let windowsPowerShell
+function resolveWindowsPowerShell() {
+	if (windowsPowerShell) return windowsPowerShell
+	for (const name of ['pwsh.exe', 'powershell.exe']) {
+		try {
+			execFileSync(name, ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', 'exit 0'], {
+				encoding: 'utf8',
+				windowsHide: true,
+				stdio: ['ignore', 'ignore', 'ignore'],
+			})
+			windowsPowerShell = name
+			return name
+		} catch {
+			/* try next */
+		}
+	}
+	throw new Error('native window resize needs pwsh.exe or powershell.exe on PATH')
+}
+
 function nativeResize(port, width, height, leftZero, metrics) {
 	if (process.platform !== 'win32') {
 		throw new Error('native window resize unsupported on ' + process.platform + ' (CDP window API unavailable; win32 only)')
@@ -126,7 +146,7 @@ function nativeResize(port, width, height, leftZero, metrics) {
 	// The owning process is resolved from the CDP listening port inside the
 	// native script; an explicit AUDIT_WINDOW_PID is only a fallback.
 	const pid = Number(process.env.AUDIT_WINDOW_PID ?? 0)
-	execFileSync('pwsh.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', NATIVE_PS], {
+	execFileSync(resolveWindowsPowerShell(), ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', NATIVE_PS], {
 		encoding: 'utf8',
 		windowsHide: true,
 		env: { ...process.env, AUDIT_PID: String(pid), AUDIT_PORT: String(port), AUDIT_W: String(width), AUDIT_H: String(height), AUDIT_LEFTZERO: leftZero ? '1' : '0', AUDIT_SX: String(metrics?.x ?? ''), AUDIT_SY: String(metrics?.y ?? ''), AUDIT_OW: String(metrics?.w ?? ''), AUDIT_OH: String(metrics?.h ?? ''), AUDIT_DPR: String(metrics?.dpr ?? 1) },

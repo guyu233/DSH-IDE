@@ -16,7 +16,7 @@ import {
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
-const pluginRoot = join(repoRoot, 'dsh-ide-plugin')
+const pluginRoot = join(repoRoot, 'packages/host')
 const reportPath = join(repoRoot, 'scripts', 'dsh-size-report.json')
 
 // Never let an inventory walk descend into dependency caches. These are checkout

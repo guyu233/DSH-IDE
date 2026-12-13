@@ -170,7 +170,7 @@ export class SessionTypePickerActionItem extends ChatInputPickerActionViewItem {
 		protected readonly chatSessionPosition: 'sidebar' | 'editor',
 		protected readonly delegate: ISessionTypePickerDelegate,
 		pickerOptions: IChatInputPickerOptions,
-		private readonly inputUri: URI,
+		inputUri: URI,
 		@IActionWidgetService actionWidgetService: IActionWidgetService,
 		@IKeybindingService protected readonly keybindingService: IKeybindingService,
 		@IContextKeyService contextKeyService: IContextKeyService,
@@ -332,9 +332,6 @@ export class SessionTypePickerActionItem extends ChatInputPickerActionViewItem {
 			|| getCopilotHarnessTargetCategory(target, this.chatSessionsService) !== 'local') {
 			return;
 		}
-
-		const sessionResource = this.delegate.getSessionResource?.();
-		const session = sessionResource ? getChatSessionTelemetryContext(sessionResource) : { chatSessionId: undefined, sessionType: undefined, harness: undefined };
 	}
 
 	protected _getSelectedSessionType(): AgentSessionTarget | undefined {

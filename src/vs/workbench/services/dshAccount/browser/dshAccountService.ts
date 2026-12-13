@@ -6,6 +6,7 @@
 import { URI } from '../../../../base/common/uri.js';
 import { Emitter } from '../../../../base/common/event.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
+import { addDisposableListener } from '../../../../base/browser/dom.js';
 import { localize } from '../../../../nls.js';
 import { ILogService } from '../../../../platform/log/common/log.js';
 import { INotificationService, Severity } from '../../../../platform/notification/common/notification.js';
@@ -14,6 +15,8 @@ import { Action } from '../../../../base/common/actions.js';
 import { dshAccountClientMetadata, DSH_RPC, IDshMainService } from '../../../../platform/dsh/common/dshProtocol.js';
 import { DSH_DESKTOP_OPEN_URL } from '../../../../platform/dsh/common/dshProductGuards.js';
 import { IDshAccountService, IDshAccountSnapshot } from '../common/dshAccount.js';
+import { IDshConnectionService } from '../../dshConnection/common/dshConnection.js';
+import { mainWindow } from '../../../../base/browser/window.js';
 
 export class DshAccountService extends Disposable implements IDshAccountService {
 
@@ -28,16 +31,35 @@ export class DshAccountService extends Disposable implements IDshAccountService 
 	private _pendingSignInAttemptId: string | undefined;
 	get pendingSignInAttemptId(): string | undefined { return this._pendingSignInAttemptId; }
 
+	private _lastRefreshAt = 0;
+	private readonly _focusRefreshThrottleMs = 60_000;
+
 	constructor(
 		@IDshMainService private readonly dshMainService: IDshMainService,
 		@IOpenerService private readonly openerService: IOpenerService,
 		@ILogService private readonly logService: ILogService,
 		@INotificationService private readonly notificationService: INotificationService,
+		@IDshConnectionService connectionService: IDshConnectionService,
 	) {
 		super();
+		// Pull once when the Host link becomes live, then only on real triggers
+		// (sign-in/out, window focus). Polling this RPC pair every few seconds
+		// kept the renderer and main process awake for no user-visible gain.
+		this._register(connectionService.onDidChangeState(state => {
+			if (state.phase === 'live' && this._account === undefined) {
+				void this.refresh();
+			}
+		}));
+		this._register(addDisposableListener(mainWindow, 'focus', () => {
+			const now = Date.now();
+			if (now - this._lastRefreshAt >= this._focusRefreshThrottleMs) {
+				void this.refresh();
+			}
+		}));
 	}
 
 	async refresh(): Promise<IDshAccountSnapshot> {
+		this._lastRefreshAt = Date.now();
 		try {
 			const status = await this.dshMainService.status();
 			if (!status.reachable) {
@@ -75,7 +97,7 @@ export class DshAccountService extends Disposable implements IDshAccountService 
 		try {
 			const res = await this.dshMainService.request(DSH_RPC.accountStartSignIn, {
 				client: dshAccountClientMetadata(this.locale()),
-				callbackOrigin: `${window.location.protocol}//${window.location.host}`,
+				callbackOrigin: `${mainWindow.location.protocol}//${mainWindow.location.host}`,
 				loginSource: 'desktop',
 			}) as { attempt?: { authorizeUrl?: string; attemptId?: string } } | undefined;
 			const authorizeUrl = res?.attempt?.authorizeUrl;
@@ -119,9 +141,9 @@ export class DshAccountService extends Disposable implements IDshAccountService 
 	/**
 	 * Open / focus the DeepSeek Harness **Desktop** app (product contract §0.4).
 	 *
-	 * This must never call `dshMainService.launch()`: that asks the Host to bring
+	 * This must never call dshMainService.launch(): that asks the Host to bring
 	 * up its *IDE* window, which is a different product surface (G15 root cause).
-	 * `dsh://open` is the Desktop app's registered OS protocol.
+	 * dsh://open is the Desktop app's registered OS protocol.
 	 */
 	async openDesktop(): Promise<void> {
 		try {

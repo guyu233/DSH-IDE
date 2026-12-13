@@ -14,10 +14,12 @@ import { IInstantiationService } from '../../../../../platform/instantiation/com
 import { ILogService } from '../../../../../platform/log/common/log.js';
 import { IMarkerService } from '../../../../../platform/markers/common/markers.js';
 import { IWorkspaceContextService } from '../../../../../platform/workspace/common/workspace.js';
+import { URI } from '../../../../../base/common/uri.js';
 import { IDshMainService } from '../../../../../platform/dsh/common/dshProtocol.js';
 import { IEditorService } from '../../../../services/editor/common/editorService.js';
 import { ITextFileService } from '../../../../services/textfile/common/textfiles.js';
 import { ISCMService } from '../../../scm/common/scm.js';
+import { ISearchViewModelWorkbenchService } from '../../../search/browser/searchTreeModel/searchViewModelWorkbenchService.js';
 import { ITestResultService } from '../../../testing/common/testResultService.js';
 import { ITerminalService } from '../../../terminal/browser/terminal.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../../common/contributions.js';
@@ -25,6 +27,7 @@ import {
 	DSH_IDE_NEW_TERMINAL_COMMAND_ID,
 	DSH_IDE_OPEN_FILE_COMMAND_ID,
 	DSH_IDE_SHOW_DIFF_COMMAND_ID,
+	DSH_IDE_STAT_PATH_COMMAND_ID,
 } from '../commands/dshIdeHumanCommands.js';
 import { DshCapabilityHandlers } from './dshCapabilityHandlers.js';
 
@@ -54,6 +57,7 @@ class DshCapabilitiesContribution extends Disposable implements IWorkbenchContri
 		@ICommandService commandService: ICommandService,
 		@IInstantiationService instantiationService: IInstantiationService,
 		@IFileService fileService: IFileService,
+		@ISearchViewModelWorkbenchService searchViewModelService: ISearchViewModelWorkbenchService,
 		@ITestResultService testResultService: ITestResultService,
 		@ISCMService scmService: ISCMService,
 		@ITerminalService terminalService: ITerminalService,
@@ -71,6 +75,7 @@ class DshCapabilitiesContribution extends Disposable implements IWorkbenchContri
 			commandService,
 			instantiationService,
 			fileService,
+			searchViewModelService,
 			testResultService,
 			scmService,
 			terminalService,
@@ -92,6 +97,23 @@ class DshCapabilitiesContribution extends Disposable implements IWorkbenchContri
 				await commandService.executeCommand('workbench.action.terminal.new');
 			}
 			return { opened: true, cwd: cwd ?? null };
+		}));
+		// IDE-DEF-23: the drop bridge needs a real filesystem kind, because an
+		// Explorer `file:` URI carries no trailing slash to infer a directory from.
+		// Runs through `IFileService` (renderer-safe; no Node fs in the workbench).
+		this._register(CommandsRegistry.registerCommand(DSH_IDE_STAT_PATH_COMMAND_ID, async (_accessor, args?: unknown) => {
+			const path = typeof args === 'object' && args !== null && typeof (args as { path?: unknown }).path === 'string'
+				? (args as { path: string }).path
+				: '';
+			if (path.length === 0) {
+				return { kind: 'missing' };
+			}
+			try {
+				const stat = await fileService.stat(URI.file(path));
+				return { kind: stat.isDirectory ? 'folder' : 'file' };
+			} catch {
+				return { kind: 'missing' };
+			}
 		}));
 		this.startLoop();
 	}

@@ -3,6 +3,7 @@ import { useCallback } from 'react'
 import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
+import { getFloatingPortalRoot } from './floatingPortalRoot.ts'
 import { menuHoverAllowed, type useMenuSubmenu } from './useMenuSubmenu.ts'
 import { menuIconColumns, MenuRow, renderMenuDecoration } from './MenuRow.tsx'
 import { IconChevronLeftOutlineRegular } from './icons/index.tsx'
@@ -73,5 +74,5 @@ export function SubmenuPanel({ entry, submenu, compact, dense, contextual, backL
       {entry.submenu.map(sub => 'type' in sub ? renderMenuDecoration(sub)
         : <SubmenuEntryRow key={sub.id} item={sub} reserveIcon={columns.has(sub)} onSelect={onSelect} />)}
     </div>
-  </MenuSurface>, document.body)
+  </MenuSurface>, getFloatingPortalRoot())
 }

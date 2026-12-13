@@ -1530,6 +1530,20 @@ export default [
 						'node:module',
 						'node:url',
 						'node:v8',
+						'node:fs',
+						'node:fs/promises',
+						'node:os',
+						'node:crypto',
+						'node:http',
+						'node:https',
+						'node:net',
+						'node:events',
+						'node:stream',
+						'node:util',
+						'node:buffer',
+						'node:timers',
+						'node:process',
+						'node:child_process',
 						'native-keymap',
 						'net',
 						'node-pty',
@@ -2336,6 +2350,30 @@ export default [
 						},
 					],
 				},
+			],
+		},
+	},
+	// DSH-owned rooms carry the product's own copyright holder; stock files keep
+	// the Microsoft header above. Without this override every DSH file fails
+	// `header/header`, which hides real lint problems behind header noise.
+	{
+		files: [
+			'src/vs/platform/dsh/**/*.ts',
+			'src/vs/workbench/contrib/dsh/**/*.ts',
+			'src/vs/workbench/services/dsh*/**/*.ts',
+			// DSH product hooks that live beside a stock service (thin keybinding hook).
+			'src/vs/workbench/services/**/dsh*.ts',
+		],
+		rules: {
+			'header/header': [
+				2,
+				'block',
+				[
+					'---------------------------------------------------------------------------------------------',
+					' *  Copyright (c) DSH-IDE contributors. All rights reserved.',
+					' *  Licensed under the MIT License. See License.txt in the project root for license information.',
+					' *--------------------------------------------------------------------------------------------'
+				]
 			],
 		},
 	},

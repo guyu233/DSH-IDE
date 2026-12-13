@@ -10,8 +10,10 @@ import {
 	parseDshInTreePluginUrl,
 	resolveDshInTreePluginFsPath,
 } from '../../common/dshClientInTreeAssets.js';
+import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
 
 suite('DSH in-tree client plugin URLs', () => {
+	ensureNoDisposablesAreLeakedInTestSuite();
 
 	test('maps package name to dsh/client dir', () => {
 		assert.strictEqual(

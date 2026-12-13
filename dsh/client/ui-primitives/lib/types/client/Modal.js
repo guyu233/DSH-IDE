@@ -2,6 +2,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import clsx from 'clsx';
+import { getFloatingPortalRoot } from "./floatingPortalRoot.js";
 import { IconCloseOutlineRegular, IconWarningOutlineRegular } from "./icons/index.js";
 import { useModalLayer } from "./useModalLayer.js";
 import css from './Modal.module.css';
@@ -33,6 +34,6 @@ export function Modal({ open, onClose, title, closeLabel, description, children,
         return null;
     return createPortal((_jsxs("div", { className: css.root, role: "presentation", onKeyDownCapture: onKeyDownCapture, children: [_jsx("div", { className: css.mask, style: backdropBlur ? undefined : { backdropFilter: 'none' }, "aria-hidden": "true", onClick: onClose }), _jsx("div", { ref: dialog, tabIndex: -1, "data-shortcut-modal": shortcutModal, className: clsx(css.dialog, !headless && tone === 'warning' && css.warning, className), role: "dialog", "aria-modal": "true", "aria-label": title, children: headless
                     ? children
-                    : (_jsxs(_Fragment, { children: [_jsxs("div", { className: clsx(css.content, contentClassName), children: [_jsxs("div", { className: css.header, children: [_jsxs("h2", { className: css.title, children: [tone === 'warning' && _jsx(IconWarningOutlineRegular, { size: 18, className: css.warningIcon, "aria-hidden": "true" }), title] }), _jsx("button", { type: "button", className: css.close, "aria-label": closeLabel, onClick: onClose, children: _jsx(IconCloseOutlineRegular, { size: 14 }) })] }), description !== undefined && description !== '' && (_jsx("p", { className: css.description, children: description })), children !== undefined && _jsx("div", { className: css.body, children: children })] }), footer !== undefined && _jsx("div", { className: css.footer, children: footer })] })) })] })), document.body);
+                    : (_jsxs(_Fragment, { children: [_jsxs("div", { className: clsx(css.content, contentClassName), children: [_jsxs("div", { className: css.header, children: [_jsxs("h2", { className: css.title, children: [tone === 'warning' && _jsx(IconWarningOutlineRegular, { size: 18, className: css.warningIcon, "aria-hidden": "true" }), title] }), _jsx("button", { type: "button", className: css.close, "aria-label": closeLabel, onClick: onClose, children: _jsx(IconCloseOutlineRegular, { size: 14 }) })] }), description !== undefined && description !== '' && (_jsx("p", { className: css.description, children: description })), children !== undefined && _jsx("div", { className: css.body, children: children })] }), footer !== undefined && _jsx("div", { className: css.footer, children: footer })] })) })] })), getFloatingPortalRoot());
 }
 //# sourceMappingURL=Modal.js.map

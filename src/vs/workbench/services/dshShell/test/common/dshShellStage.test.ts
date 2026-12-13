@@ -10,8 +10,10 @@ import {
 	parseDshShellStage,
 	readDshShellStage,
 } from '../../common/dshShellStage.js';
+import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
 
 suite('DSH shell stage', () => {
+	ensureNoDisposablesAreLeakedInTestSuite();
 
 	test('parseDshShellStage accepts known stages only', () => {
 		assert.strictEqual(parseDshShellStage('surface'), 'surface');

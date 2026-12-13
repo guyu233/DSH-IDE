@@ -104,7 +104,13 @@ function findBootstrapUrl(manifest: unknown, baseUrl: string): string | undefine
  */
 export function extractDshIndexInjections(html: string): DshIndexInjection[] {
 	const injections: DshIndexInjection[] = [];
-	const allowed = new Set(['__DSH_REMOTE_ACCESS__', '__DSH_INSPECTOR__', '__DSH_CONTACT_CONFIG__']);
+	// Do not forward `__DSH_INSPECTOR__`: its endpoint is the Desktop inspector
+	// (`ws://127.0.0.1:<desktop>/ingest`). The workbench document Origin is
+	// `vscode-file://vscode-app`, which that server rejects (403) — the renderer
+	// then spams `WebSocket connection to 'ws://…/ingest' failed` and the Host
+	// Connection chrome can surface the sibling `TypeError: Failed to fetch`.
+	// The inspector module is already stripped in `DSH_BOOT_MODULES_TO_REMOVE`.
+	const allowed = new Set(['__DSH_REMOTE_ACCESS__', '__DSH_CONTACT_CONFIG__']);
 	const pattern = /globalThis\s*\[\s*("([^"]+)"|'([^']+)')\s*\]\s*=\s*/gu;
 	let match: RegExpExecArray | null;
 	while ((match = pattern.exec(html)) !== null) {
@@ -169,16 +175,18 @@ function attribute(attributes: string, name: string): string | undefined {
 }
 
 /** `src` and `href` are HTML attributes, so `&amp;` is one `&`, not five characters. */
+const APOSTROPHE = String.fromCharCode(39);
+
 function decodeHtmlAttribute(value: string): string {
 	return value
 		.replace(/&#x26;/gi, '&')
 		.replace(/&#38;/g, '&')
-		.replace(/&#x27;/gi, "'")
-		.replace(/&#39;/g, "'")
+		.replace(/&#x27;/gi, APOSTROPHE)
+		.replace(/&#39;/g, APOSTROPHE)
 		.replace(/&#x22;/gi, '"')
 		.replace(/&#34;/g, '"')
 		.replace(/&quot;/gi, '"')
-		.replace(/&apos;/gi, "'")
+		.replace(/&apos;/gi, APOSTROPHE)
 		.replace(/&lt;/gi, '<')
 		.replace(/&gt;/gi, '>')
 		.replace(/&amp;/gi, '&');

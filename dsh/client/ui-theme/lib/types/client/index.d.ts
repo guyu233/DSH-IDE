@@ -163,6 +163,8 @@ export declare class ThemeRuntime {
      * @param host - durable preference scope owned by the same plugin.
      */
     constructor(ctx: ClientContext, host: ConfigForm<ThemeSettings>);
+    /** Workbench scheme from DSH-IDE theme bridge; undefined outside the IDE shell. */
+    private ideColorScheme;
     /**
      * Read the current immutable theme snapshot.
      * @returns the current snapshot (stable reference until the next change).

@@ -9,6 +9,7 @@
  * Usage:
  *   node scripts/build-dsh-client.mjs
  *   node scripts/build-dsh-client.mjs --skip-install
+ *   node scripts/build-dsh-client.mjs --only ui-chat,ui-dockkit
  *   DSH_SOURCE=<DSH checkout> node scripts/build-dsh-client.mjs
  */
 import {
@@ -21,7 +22,8 @@ import {
 	statSync,
 	writeFileSync,
 } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { createHash } from 'node:crypto'
+import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 
@@ -29,7 +31,40 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const repoRoot = join(__dirname, '..')
 const dshSourceDir = join(repoRoot, '.build', 'dsh-source')
 const clientDest = join(repoRoot, 'dsh', 'client')
-const skipInstall = process.argv.includes('--skip-install')
+/**
+ * R-14 commit A has no overlay registry: the client tree is pristine upstream.
+ * The build must still work there (A is "buildable, not shippable"), so the
+ * marker verifier is skipped and no overlay is applied to the source cache.
+ */
+const overlayRegistryPath = join(repoRoot, 'dsh', 'ide-overlays', 'client-overlays.json')
+const upstreamTreeMode = process.argv.includes('--upstream-only') || !existsSync(overlayRegistryPath)
+/**
+ * Targeted rebuild: `--only a,b` rebuilds those packages' `lib/` from the same
+ * overlay + tsc + tsdown pipeline without paying for the host face, the desktop
+ * bundle or compose-shell. Editing one file used to mean a full-workspace build
+ * or a hand patch of the shipped JS — and the hand patches are exactly how
+ * `lib/` fell behind `src/` (ui-primitives' IDE-DEF-33 ack never shipped).
+ */
+const onlyArg = (() => {
+	const inline = process.argv.find((arg) => arg.startsWith('--only='))
+	if (inline) return inline.slice('--only='.length)
+	const index = process.argv.indexOf('--only')
+	return index >= 0 ? process.argv[index + 1] ?? '' : ''
+})()
+const only = onlyArg
+	? [...new Set(onlyArg.split(',').map((name) => name.trim()).filter(Boolean))]
+	: null
+if (only !== null && only.length === 0) {
+	console.error('build-dsh-client: --only needs a comma-separated package list')
+	process.exit(1)
+}
+for (const name of only ?? []) {
+	if (!existsSync(join(clientDest, name, 'package.json'))) {
+		console.error(`build-dsh-client: --only names no client package: ${name}`)
+		process.exit(1)
+	}
+}
+const skipInstall = process.argv.includes('--skip-install') || only !== null
 
 /** Official client defines for IDE brand gate (Desktop parity). */
 function officialClientEnv() {
@@ -74,7 +109,12 @@ function pnpm(args, env = {}) {
 }
 
 runNode('ensure-dsh-source.mjs')
-runNode('apply-ide-client-overlays.mjs')
+// Source markers only — ModuleLoader libs are verified after copy (stale libs would false-fail).
+if (upstreamTreeMode) {
+	console.log('== upstream-only client tree: skip IDE overlay markers (commit A is pristine by definition)')
+} else {
+	run(process.execPath, [join(__dirname, 'apply-ide-client-overlays.mjs'), '--source-only'], repoRoot)
+}
 runNode('overlay-dsh-client-into-source.mjs')
 
 for (const file of ['client-build-environment.ts', 'experimental-package-policy.ts', 'bundle-input-isolation.ts']) {
@@ -94,19 +134,32 @@ if (!skipInstall) {
 }
 
 run(process.execPath, ['--import', 'tsx/esm', join(dshSourceDir, 'scripts', 'generate-typert.ts')], dshSourceDir)
+// The host compiler emits `lib/types/index.js` for the Node half of every
+// package, which the client pass bundles as `lib/index.js` — a targeted rebuild
+// needs it too, so only the host *bundles* are skipped.
 pnpm(['exec', 'tsx', 'scripts/compile-referenced-projects.ts', 'host'])
-pnpm(['exec', 'tsdown', '--config-loader', 'native', '--env.DSH_BUILD_FACE', 'host'])
-pnpm(['--filter', '@deepseek-ai/dsh-desktop', 'run', 'bundle'])
+if (only === null) {
+	pnpm(['exec', 'tsdown', '--config-loader', 'native', '--env.DSH_BUILD_FACE', 'host'])
+	pnpm(['--filter', '@deepseek-ai/dsh-desktop', 'run', 'bundle'])
+}
 pnpm(['exec', 'tsx', 'scripts/compile-referenced-projects.ts', 'client'])
 {
 	const clientEnv = officialClientEnv()
 	console.log(`client tsdown env profile=${clientEnv.DSH_CLIENT_BUILD_PROFILE} version=${clientEnv.DSH_CLIENT_VERSION} commit=${clientEnv.DSH_CLIENT_COMMIT_HASH}`)
-	pnpm(['exec', 'tsdown', '--config-loader', 'native', '--env.DSH_BUILD_FACE', 'client'], clientEnv)
+	// tsdown matches `--filter` against the config's cwd exactly, compared as a
+	// path relative to the process cwd — so the platform separator must be preserved.
+	const filter = (only ?? []).flatMap((name) => [
+		'-F',
+		relative(dshSourceDir, join(dshSourceDir, 'packages', 'client', name)),
+	])
+	pnpm(['exec', 'tsdown', '--config-loader', 'native', '--env.DSH_BUILD_FACE', 'client', ...filter], clientEnv)
 }
 
 const sourceClient = join(dshSourceDir, 'packages', 'client')
 const copied = []
 const missing = []
+/** src-tree digest per package that produced a lib in this run. */
+const builtSrc = {}
 
 function hasClientLib(libDir) {
 	return existsSync(join(libDir, 'client.js'))
@@ -116,6 +169,9 @@ function hasClientLib(libDir) {
 
 for (const ent of readdirSync(clientDest, { withFileTypes: true })) {
 	if (!ent.isDirectory() || ent.name === 'compose-shell' || ent.name === 'ui-layout') {
+		continue
+	}
+	if (only !== null && !only.includes(ent.name)) {
 		continue
 	}
 	if (!existsSync(join(clientDest, ent.name, 'package.json'))) {
@@ -134,6 +190,7 @@ for (const ent of readdirSync(clientDest, { withFileTypes: true })) {
 	cpSync(fromLib, toLib, { recursive: true })
 	stripSourceMaps(toLib)
 	copied.push(ent.name)
+	builtSrc[ent.name] = srcTreeHash(join(clientDest, ent.name, 'src'))
 	const entry = ['client.js', 'client.browser.js', 'index.js']
 		.map(n => join(toLib, n))
 		.find(existsSync)
@@ -158,9 +215,54 @@ function stripSourceMaps(dir) {
 	}
 }
 
-run(process.execPath, [join(__dirname, 'build-compose-shell.mjs')], repoRoot)
+/**
+ * Digest one package's `src` tree: paths plus bytes, so "did the shipped lib
+ * come from the sources on disk now?" is answerable without a rebuild.
+ */
+function srcTreeHash(dir) {
+	const hash = createHash('sha256')
+	for (const rel of walkFiles(dir).sort()) {
+		hash.update(rel).update('\0').update(readFileSync(join(dir, rel))).update('\0')
+	}
+	return hash.digest('hex')
+}
+
+function walkFiles(dir, acc = [], base = dir) {
+	if (!existsSync(dir)) return acc
+	for (const entry of readdirSync(dir, { withFileTypes: true })) {
+		const path = join(dir, entry.name)
+		if (entry.isDirectory()) walkFiles(path, acc, base)
+		else if (entry.isFile()) acc.push(relative(base, path).split(sep).join('/'))
+	}
+	return acc
+}
+
+/**
+ * Record which `src` tree each `lib/` was built from. `apply-ide-client-overlays`
+ * and the hand patchers used to edit shipped JS directly; without this stamp
+ * nothing can tell a fresh lib from one that predates the last src edit.
+ */
+const stampPath = join(clientDest, 'lib-stamp.json')
+const libStamp = existsSync(stampPath) ? JSON.parse(readFileSync(stampPath, 'utf8')) : {}
+libStamp.$comment = 'src-tree digest each lib/ was built from. Do not hand-edit: written by scripts/build-dsh-client.mjs.'
+libStamp.method = 'scripts/build-dsh-client.mjs'
+libStamp.packages = { ...(libStamp.packages ?? {}) }
+for (const [name, digest] of Object.entries(builtSrc)) {
+	libStamp.packages[name] = { srcHash: digest, at: new Date().toISOString() }
+}
+writeFileSync(stampPath, `${JSON.stringify(libStamp, null, '\t')}\n`)
+
+if (only === null) {
+	run(process.execPath, [join(__dirname, 'build-compose-shell.mjs')], repoRoot)
+}
 // Re-verify IDE markers + official defines after lib copy (no rewrite).
-runNode('apply-ide-client-overlays.mjs')
+runNode('apply-ide-client-overlays.mjs', upstreamTreeMode ? ['--upstream'] : [])
+
+if (only !== null) {
+	console.log(`\ntargeted rebuild done: ${copied.join(', ')}`)
+	console.log('lib-manifest.json / LIB_SOURCE.md left untouched (they describe a full build)')
+	process.exit(missing.length > 0 ? 1 : 0)
+}
 
 const packages = [...copied, 'compose-shell'].sort()
 const stamp = {

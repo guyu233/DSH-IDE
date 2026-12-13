@@ -17,6 +17,7 @@ $PkgNames = @(
 	'ui-conversation',
 	'ui-chat',
 	'ui-sidebar',
+	'ui-sidebar-right',
 	'ui-workspace',
 	'ui-layout',
 	'connection',

@@ -19,7 +19,9 @@ import { IMarkerService } from '../../../../../platform/markers/common/markers.j
 import { Progress } from '../../../../../platform/progress/common/progress.js';
 import { IWorkspaceContextService } from '../../../../../platform/workspace/common/workspace.js';
 import { ISCMService } from '../../../scm/common/scm.js';
+import { ISearchViewModelWorkbenchService } from '../../../search/browser/searchTreeModel/searchViewModelWorkbenchService.js';
 import { ITestResultService } from '../../../testing/common/testResultService.js';
+import { isFailedState } from '../../../testing/common/testingStates.js';
 import { TestResultState } from '../../../testing/common/testTypes.js';
 import { ITerminalService } from '../../../terminal/browser/terminal.js';
 import { EditorResourceAccessor, SaveReason, SideBySideEditor } from '../../../../common/editor.js';
@@ -62,6 +64,7 @@ export class DshCapabilityHandlers {
 		private readonly commandService: ICommandService,
 		private readonly instantiationService: IInstantiationService,
 		fileService: IFileService,
+		private readonly searchViewModelService: ISearchViewModelWorkbenchService,
 		private readonly testResultService: ITestResultService,
 		private readonly scmService: ISCMService,
 		private readonly terminalService: ITerminalService,
@@ -449,7 +452,7 @@ export class DshCapabilityHandlers {
 			readonly messages: readonly string[];
 		}[] = [];
 		for (const item of latest.tests) {
-			if (item.ownComputedState !== TestResultState.Failed) {
+			if (!isFailedState(item.ownComputedState)) {
 				continue;
 			}
 			failures.push({
@@ -465,42 +468,67 @@ export class DshCapabilityHandlers {
 		}
 		return {
 			count: failures.length,
-			total: latest.counts[TestResultState.Failed],
+			// Errored (crash/timeout) counts as a failure too, per isFailedState.
+			total: latest.counts[TestResultState.Failed] + latest.counts[TestResultState.Errored],
 			failures,
 			completedAt: latest.completedAt ?? null,
 		};
 	}
 
 	/**
-	 * §2 `ide_search_view`: current Search view slice when the Search view is open.
-	 * Reads the live view's DOM (`data-dsh-search-view`); returns an empty view
-	 * when Search is not open rather than starting a query.
+	 * §2 `ide_search_view`: the current Search model slice.
+	 *
+	 * Reads `ISearchViewModelWorkbenchService.searchModel` — the same model the
+	 * Search view renders — instead of scraping the view's DOM. DOM scraping was
+	 * the original implementation and silently returned empty forever because the
+	 * selector it looked for never existed in this tree (probe-ide-tools-
+	 * registration now pins the model-based path). Never starts a search.
 	 */
 	private searchView(args: Record<string, unknown>) {
 		const limit = optionalPositiveInt(args.limit) ?? 30;
-		const root = typeof document === 'undefined'
-			? undefined
-			: document.querySelector<HTMLElement>('[data-dsh-search-view]');
-		if (root === undefined || root === null) {
+		const model = this.searchViewModelService.searchModel;
+		const result = model?.searchResult;
+		if (result === undefined) {
 			return { open: false, query: null, count: 0, matches: [] };
 		}
-		const input = root.querySelector<HTMLInputElement>('input.search-input, input[type="text"]');
-		const rows = [...root.querySelectorAll<HTMLElement>('.monaco-list-row')];
-		const matches: { readonly label: string; readonly path: string | null }[] = [];
-		for (const row of rows) {
-			const label = (row.getAttribute('aria-label') ?? row.textContent ?? '').trim();
-			if (label.length === 0) {
-				continue;
+		const query = result.query;
+		if (query === null) {
+			// The service is a singleton that always exists, so `open` reports
+			// whether a search query is loaded, not whether the service resolved.
+			return { open: false, query: null, count: 0, matches: [] };
+		}
+		if (!result.hasChildren) {
+			return { open: true, query: query.contentPattern.pattern, count: 0, fileCount: 0, matches: [] };
+		}
+		const matches: {
+			readonly label: string;
+			readonly path: string;
+			readonly line: number;
+			readonly preview: string;
+		}[] = [];
+		for (const fileMatch of result.matches()) {
+			const path = relativePathLabel(this.workspace, fileMatch.resource);
+			for (const match of fileMatch.matches()) {
+				const preview = match.preview();
+				matches.push({
+					label: `${path}:${match.range().startLineNumber}`,
+					path,
+					line: match.range().startLineNumber,
+					preview: preview.inside.length > 0 ? preview.inside : match.text(),
+				});
+				if (matches.length >= limit) {
+					break;
+				}
 			}
-			matches.push({ label, path: row.getAttribute('data-resource-path') });
 			if (matches.length >= limit) {
 				break;
 			}
 		}
 		return {
 			open: true,
-			query: input?.value ?? null,
-			count: rows.length,
+			query: query.contentPattern.pattern,
+			count: result.count(),
+			fileCount: result.fileCount(),
 			matches,
 		};
 	}

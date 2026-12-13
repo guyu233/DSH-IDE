@@ -251,7 +251,7 @@ export class ThemeRegistry<T extends IThemeData> implements IDisposable {
 
 			// DSH-IDE: only Light/Dark 2026 (+ HC for detect) enter the color theme registry.
 			if (this.themesExtPoint.name === 'themes' && DSH_STOCK_COLOR_THEME_DISABLED) {
-				const settingsId = migrateThemeSettingsId(theme.id || theme.label);
+				const settingsId = migrateThemeSettingsId(theme.id || theme.label || '');
 				if (!isDshAllowedColorThemeSettingsId(settingsId)) {
 					return;
 				}

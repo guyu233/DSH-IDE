@@ -338,16 +338,20 @@ export class AccountsActivityActionViewItem extends AbstractGlobalActivityAction
 		};
 		append(this.label, this.avatarImg);
 
-		// Product contract §0.4: single left-click opens/focuses the Desktop app.
-		// Double-click is deliberately not a second launch path; one handler keeps
-		// the gesture idempotent.
+		// Product contract §0.4: single click = whale spout; double-click = Desktop.
 		this._register(addDisposableListener(this.container, EventType.CLICK, (e: MouseEvent) => {
 			if (e.button !== 0) {
 				return;
 			}
 			EventHelper.stop(e, true);
-			void this.dshAccountService.openDesktop();
 			this.playSpout();
+		}));
+		this._register(addDisposableListener(this.container, EventType.DBLCLICK, (e: MouseEvent) => {
+			if (e.button !== 0) {
+				return;
+			}
+			EventHelper.stop(e, true);
+			void this.dshAccountService.openDesktop();
 		}));
 
 		this.updateAvatar();
@@ -397,9 +401,7 @@ export class AccountsActivityActionViewItem extends AbstractGlobalActivityAction
 	}
 
 	protected override async resolveMainMenuActions(_accountsMenu: IMenu, disposables: DisposableStore): Promise<IAction[]> {
-		// The main menu is unused: single left-click opens the Desktop app directly
-		// (contract §0.4). Keeping this override means keyboard activation and the
-		// accessibility "Enter/Space" path still get a menu instead of nothing.
+		// Left-click is spout-only (§0.4); keyboard Enter/Space still gets this menu.
 		const vscodeAccountActions = await this.buildVscodeAccountMenuActions(disposables);
 		const actions: IAction[] = [this.dshSettingsAction()];
 		if (vscodeAccountActions.length) {

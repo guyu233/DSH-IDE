@@ -4,12 +4,13 @@
  *--------------------------------------------------------------------------------------------*/
 
 import assert from 'assert';
-import { join } from 'path';
-import { DSH_BORROW_ENV } from '../../common/dshBorrow.js';
+import { join } from '../../../base/common/path.js';
+import { DSH_BORROW_ENV, type IDshBorrowManifest } from '../../common/dshBorrow.js';
 import { applyDshBorrowedToolPaths, prependDirToPathEnv } from '../../node/dshBorrowPaths.js';
-import type { IDshBorrowManifest } from '../../common/dshBorrow.js';
+import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../base/test/common/utils.js';
 
 suite('DSH borrow tool paths', () => {
+	ensureNoDisposablesAreLeakedInTestSuite();
 	test('prependDirToPathEnv puts dir first and dedupes', () => {
 		const env: NodeJS.ProcessEnv = { Path: 'C:\\Windows;C:\\Tools' };
 		prependDirToPathEnv(env, 'C:\\DSH\\node');

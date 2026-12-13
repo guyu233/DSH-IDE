@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import type { KeyboardEventHandler, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
+import { getFloatingPortalRoot } from './floatingPortalRoot.ts'
 import { IconCloseOutlineRegular, IconWarningOutlineRegular } from './icons/index.tsx'
 import { useModalLayer } from './useModalLayer.ts'
 import css from './Modal.module.css'
@@ -92,5 +93,5 @@ export function Modal({
           )}
       </div>
     </div>
-  ), document.body)
+  ), getFloatingPortalRoot())
 }

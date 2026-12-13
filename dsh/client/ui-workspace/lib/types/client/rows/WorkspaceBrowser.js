@@ -18,7 +18,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useEffect, useMemo, useRef, useState, } from 'react';
 import clsx from 'clsx';
 import { WorkspaceDialogs } from "./WorkspaceDialogs.js";
-import { AnimatedRows, HoverCardGroup, IconArchiveCheckOutlineRegular, IconArchiveOffOutlineRegular, IconArchiveOutlineRegular, IconChevronsUpDownOutlineRegular, IconClockOutlineRegular, IconCloseFillRegular, IconFlatListOutlineRegular, IconFolderCloseRegular, IconProjectAddOutlineRegular, IconQueueOutlineRegular, IconSearchOutlineRegular, IconSlidersTwoOutlineRegular, IconWorkspaceTreeOutlineRegular, Menu, Tooltip, } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import { AnimatedRows, HoverCardGroup, IconArchiveCheckOutlineRegular, IconArchiveOffOutlineRegular, IconArchiveOutlineRegular, IconChevronsUpDownOutlineRegular, IconClockOutlineRegular, IconCloseFillRegular, IconFlatListOutlineRegular, IconFolderCloseRegular, IconProjectAddOutlineRegular, IconQueueOutlineRegular, IconSearchOutlineRegular, IconSlidersTwoOutlineRegular, IconWorkspaceTreeOutlineRegular, Menu, Tooltip, isDshIdeShell, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace';
 import { currentRowSessionId, deriveFlat, deriveGroups, deriveSearchResults, orderByRecency, sessionSearchIndex, owningGroupKey, owningParentFolder, pinCurrentBlank, reconcileManualOrder, sessionMemberIds, UNGROUPED_KEY, } from "../tree.js";
 import { ProjectRowItem, SearchResultItem, SessionNodeItem } from "./Rows.js";
@@ -577,22 +577,69 @@ export function WorkspaceBrowser({ wide, usePanelInfo, expandSidebar, useSection
     // Ordering remains live while the rail or search replaces the list body.
     const list = useSessions(state => state);
     const storedWorkspaces = useWorkspaces(state => state.items);
+    // DSH_IDE_SINGLE_WORKSPACE: folders[0] is window identity (sidebar scope /
+    // default cwd), not a filesystem jail — absolute @/read outside still works.
+    const ideShell = isDshIdeShell();
+    const [ideWorkspacePath, setIdeWorkspacePath] = useState(() => {
+        try {
+            const path = globalThis.__DSH_IDE__?.getWorkspace?.();
+            return typeof path === 'string' && path.length > 0 ? path : undefined;
+        }
+        catch {
+            return undefined;
+        }
+    });
+    useEffect(() => {
+        const sync = () => {
+            try {
+                const path = globalThis.__DSH_IDE__?.getWorkspace?.();
+                setIdeWorkspacePath(typeof path === 'string' && path.length > 0 ? path : undefined);
+            }
+            catch {
+                setIdeWorkspacePath(undefined);
+            }
+        };
+        sync();
+        window.addEventListener('dsh-ide:workspace', sync);
+        return () => window.removeEventListener('dsh-ide:workspace', sync);
+    }, []);
+    // IDE shell before folders[0] push: empty (never flash Desktop full list).
+    // Path set but ensure/create lagging: also empty — do not dump into Ungrouped.
+    const ideScopedWorkspaces = useMemo(() => {
+        if (ideShell && ideWorkspacePath === undefined)
+            return [];
+        if (ideWorkspacePath === undefined)
+            return storedWorkspaces;
+        const norm = (p) => p.replace(/\\/g, '/').replace(/\/+$/u, '').toLowerCase();
+        const want = norm(ideWorkspacePath);
+        return storedWorkspaces.filter(workspace => norm(workspace.path) === want);
+    }, [storedWorkspaces, ideWorkspacePath, ideShell]);
+    const ideIdentityActive = ideShell || ideWorkspacePath !== undefined;
+    const ideScopePending = ideIdentityActive
+        && (ideWorkspacePath === undefined || ideScopedWorkspaces.length === 0);
     // The resolved name, not `t`, is the memo dependency: the bound seat keeps
     // its identity across a language switch.
     const defaultWorkspaceName = t('workspace.defaultName');
-    const workspaces = useMemo(() => storedWorkspaces.map(workspace => ({
+    const workspaces = useMemo(() => ideScopedWorkspaces.map(workspace => ({
         ...workspace,
         title: workspaceDisplayTitle(workspace.title, defaultWorkspaceName),
-    })), [storedWorkspaces, defaultWorkspaceName]);
+    })), [ideScopedWorkspaces, defaultWorkspaceName]);
     const workspacePhase = useWorkspaces(state => state.phase);
     const workspaceStreamState = useWorkspaces(state => state.state);
     const archivedSessionIds = useWorkspaces(state => state.archivedSessionIds);
     const pinnedSessionIds = useWorkspaces(state => state.pinnedSessionIds);
     // Live occupancy of this surface's directory-flow hole (the same source the
     // flow reads): a composition without a picking affordance can add nothing.
-    const directoryFlowAvailable = useDirectoryFlow(occupied => occupied);
-    const groupBy = useStore(s => s.groupBy);
+    // IDE single-workspace mode hides "Add workspace" (change folder via IDE open).
+    const directoryFlowAvailable = useDirectoryFlow(occupied => occupied) && ideWorkspacePath === undefined && !ideShell;
+    const storedGroupBy = useStore(s => s.groupBy);
+    const groupBy = ideIdentityActive ? 'flat' : storedGroupBy;
     const orderBy = useStore(s => s.orderBy);
+    useEffect(() => {
+        if (!ideIdentityActive || storedGroupBy === 'flat')
+            return;
+        actions.setGroupBy('flat');
+    }, [actions, ideIdentityActive, storedGroupBy]);
     // Persisted view blobs written before the archived filter existed rehydrate
     // without the field; they read as the default hide-archived view.
     const archivedFilter = useStore(s => s.archivedFilter ?? 'default');
@@ -611,13 +658,44 @@ export function WorkspaceBrowser({ wide, usePanelInfo, expandSidebar, useSection
     const workspaceReady = workspacePhase === 'ready' && workspaceStreamState !== 'loading';
     const currentRowId = currentRowSessionId(list);
     const currentBlank = currentRowId !== undefined && list.byId[currentRowId]?.blank === true ? currentRowId : undefined;
+    const scopedSessionIds = useMemo(() => {
+        if (!ideIdentityActive)
+            return undefined;
+        if (ideScopePending)
+            return new Set();
+        const ids = new Set(workspaces.flatMap(workspace => workspace.sessionIds));
+        if (currentBlank !== undefined)
+            ids.add(currentBlank);
+        return ids;
+    }, [currentBlank, ideIdentityActive, ideScopePending, workspaces]);
     const ungroupedMemberIds = useMemo(() => {
+        if (ideIdentityActive) {
+            // Never dump foreign Host workspaces into Ungrouped under IDE identity.
+            if (ideScopePending || currentBlank === undefined)
+                return [];
+            const accounted = new Set(workspaces.flatMap(workspace => workspace.sessionIds));
+            return accounted.has(currentBlank) ? [] : [currentBlank];
+        }
         const accounted = new Set(workspaces.flatMap(workspace => workspace.sessionIds));
         return list.ids.filter(id => list.byId[id] !== undefined && !accounted.has(id));
-    }, [list, workspaces]);
+    }, [currentBlank, ideIdentityActive, ideScopePending, list, workspaces]);
     const orderState = useMemo(() => ({ pinnedSessionIds, archivedSessionIds }), [archivedSessionIds, pinnedSessionIds]);
     const rowState = useMemo(() => ({ ...orderState, archivedFilter }), [orderState, archivedFilter]);
-    const flatMemberIds = useMemo(() => sessionMemberIds(list), [list]);
+    const flatMemberIds = useMemo(() => {
+        const members = sessionMemberIds(list);
+        if (scopedSessionIds === undefined)
+            return members;
+        return members.filter(id => scopedSessionIds.has(id));
+    }, [list, scopedSessionIds]);
+    /** Session list projection for search — ⊆ scoped membership under IDE. */
+    const browseList = useMemo(() => {
+        if (scopedSessionIds === undefined)
+            return list;
+        return {
+            ...list,
+            ids: list.ids.filter(id => scopedSessionIds.has(id)),
+        };
+    }, [list, scopedSessionIds]);
     const orderedWorkspaces = useMemo(() => workspaces.map((workspace) => {
         const memberIds = workspace.sessionIds;
         const baseOrder = orderBy === 'updated'
@@ -882,7 +960,7 @@ export function WorkspaceBrowser({ wide, usePanelInfo, expandSidebar, useSection
                         }, children: _jsx(IconSearchOutlineRegular, { size: 18 }) }) }) }), _jsx("div", { ref: wide ? bindScrollerRef : undefined, className: css.listArea, "data-sidebar-list-area": "", children: wide && (normalizedQuery !== ''
                     ? (_jsx(SearchResults, { usePanelInfo: usePanelInfo, useSessionAccess: useSessionAccess, useSessions: useSessions, useSessionStatus: useSessionStatus, open: openSearchResult, onUnarchive: onSessionUnarchive, workspaces: workspaces, archivedSessionIds: archivedSessionIds, archivedFilter: archivedFilter, query: normalizedQuery, remote: remoteSearch, resultLimit: searchResultLimit, t: t }))
                     : groupBy === 'flat'
-                        ? (_jsx(FlatList, { useSessionAccess: useSessionAccess, usePanelInfo: usePanelInfo, list: list, sessionIds: orderedFlatSessionIds, rowState: rowState, onLeaveArchivedOnly: leaveArchivedOnly, workspaceReady: workspaceReady, animationResetKey: `${groupBy}/${orderBy}/${archivedFilter}`, useSessionStatus: useSessionStatus, open: guardedOpen, onSessionRenameRequest: requestSessionRename, renderSlot: renderSlot, renderFactorySlot: renderFactorySlot, useContextMenu: useContextMenu, useContextMenuOpener: useContextMenuOpener, setSessionOrder: saveSessionOrder, revealSessionId: revealSessionId, onSessionRevealed: acknowledgeSessionReveal, home: home, t: t }))
-                        : (_jsx(SessionTree, { useSessionAccess: useSessionAccess, useWorkspaceAccess: useWorkspaceAccess, usePanelInfo: usePanelInfo, list: list, shortcuts: shortcuts, useSessionStatus: useSessionStatus, onSessionRenameRequest: requestSessionRename, renderSlot: renderSlot, renderFactorySlot: renderFactorySlot, useContextMenu: useContextMenu, useContextMenuOpener: useContextMenuOpener, workspaces: orderedWorkspaces, ungroupedSessionIds: orderedUngroupedSessionIds, workspaceReady: workspaceReady, nestWorkspaces: groupBy === 'workspace-tree', animationResetKey: `${groupBy}/${orderBy}/${archivedFilter}`, groupExpansion: groupExpansion, setGroupExpanded: actions.setGroupExpanded, setSessionOrder: saveSessionOrder, rowState: rowState, onLeaveArchivedOnly: leaveArchivedOnly, startSession: startSession, open: guardedOpen, insertWorkspaceBefore: insertWorkspaceBefore, revealSessionId: revealSessionId, onSessionRevealed: acknowledgeSessionReveal, home: home, t: t }))) }), workspaceActionRequest !== null && _jsx(WorkspaceDialogs, { request: workspaceActionRequest, workspaces: workspaces, renameWorkspace: renameWorkspace, deleteWorkspace: deleteWorkspace, settleWorkspaceAction: settleWorkspaceAction, t: t }, `${workspaceActionRequest.action}/${workspaceActionRequest.workspaceId}`)] }));
+                        ? (_jsx(FlatList, { useSessionAccess: useSessionAccess, usePanelInfo: usePanelInfo, list: browseList, sessionIds: orderedFlatSessionIds, rowState: rowState, onLeaveArchivedOnly: leaveArchivedOnly, workspaceReady: workspaceReady && !ideScopePending, animationResetKey: `${groupBy}/${orderBy}/${archivedFilter}`, useSessionStatus: useSessionStatus, open: guardedOpen, onSessionRenameRequest: requestSessionRename, renderSlot: renderSlot, renderFactorySlot: renderFactorySlot, useContextMenu: useContextMenu, useContextMenuOpener: useContextMenuOpener, setSessionOrder: saveSessionOrder, revealSessionId: revealSessionId, onSessionRevealed: acknowledgeSessionReveal, home: home, t: t }))
+                        : (_jsx(SessionTree, { useSessionAccess: useSessionAccess, useWorkspaceAccess: useWorkspaceAccess, usePanelInfo: usePanelInfo, list: browseList, shortcuts: shortcuts, useSessionStatus: useSessionStatus, onSessionRenameRequest: requestSessionRename, renderSlot: renderSlot, renderFactorySlot: renderFactorySlot, useContextMenu: useContextMenu, useContextMenuOpener: useContextMenuOpener, workspaces: orderedWorkspaces, ungroupedSessionIds: orderedUngroupedSessionIds, workspaceReady: workspaceReady && !ideScopePending, nestWorkspaces: groupBy === 'workspace-tree', animationResetKey: `${groupBy}/${orderBy}/${archivedFilter}`, groupExpansion: groupExpansion, setGroupExpanded: actions.setGroupExpanded, setSessionOrder: saveSessionOrder, rowState: rowState, onLeaveArchivedOnly: leaveArchivedOnly, startSession: startSession, open: guardedOpen, insertWorkspaceBefore: ideIdentityActive ? async () => { } : insertWorkspaceBefore, revealSessionId: revealSessionId, onSessionRevealed: acknowledgeSessionReveal, home: home, t: t }))) }), workspaceActionRequest !== null && _jsx(WorkspaceDialogs, { request: workspaceActionRequest, workspaces: workspaces, renameWorkspace: renameWorkspace, deleteWorkspace: deleteWorkspace, settleWorkspaceAction: settleWorkspaceAction, t: t }, `${workspaceActionRequest.action}/${workspaceActionRequest.workspaceId}`)] }));
 }
 //# sourceMappingURL=WorkspaceBrowser.js.map

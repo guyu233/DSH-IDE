@@ -4,6 +4,7 @@ import type {
 } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
+import { getFloatingPortalRoot } from './floatingPortalRoot.ts'
 import { useMenuSubmenu, menuHoverAllowed } from './useMenuSubmenu.ts'
 import { MenuRow, menuIconColumns, renderMenuDecoration } from './MenuRow.tsx'
 import { SubmenuPanel } from './SubmenuPanel.tsx'
@@ -680,7 +681,7 @@ export function Menu({ open, anchor, items = [], children, submenuBackLabel, sel
       onPointerLeave={closeOnPointerLeave ? (event) => { if (open && menuHoverAllowed(event)) armClose() } : undefined}
     >
       {anchor}
-      {portal ? (list !== false && createPortal(list, document.body)) : list}
+      {portal ? (list !== false && createPortal(list, getFloatingPortalRoot())) : list}
       {open && exiting === undefined && submenu.entry !== undefined && <SubmenuPanel key={submenu.entry.id}
         entry={submenu.entry} submenu={submenu} compact={compact} dense={dense} contextual={contextual}
         backLabel={submenuBackLabel ?? submenu.entry.label} onSelect={onSelect} onClose={onClose} afterSelection={refocusAfterSelection} />}

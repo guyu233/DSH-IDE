@@ -47,5 +47,7 @@ export interface PaneCallbacks {
     readonly chromePaneId: PaneId;
     /** Those controls; absent means the strip ends at the kit's own split control. */
     readonly chrome: ReactNode;
+    /** When true, docked tab strips are not drawn (IDE shell). */
+    readonly hideStrip?: boolean;
 }
 //# sourceMappingURL=render.d.ts.map

@@ -6,7 +6,12 @@
 
 import { memo, useMemo, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { IconDatabaseOutlineRegular, IconGaugeOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import {
+  getFloatingPortalRoot,
+  IconDatabaseOutlineRegular,
+  IconGaugeOutlineRegular,
+  Tooltip,
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { UseProjection } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { InjectFace, SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots/client'
 // Type-only: merges the sessionStats key into SessionProjectionMap for useProjection.
@@ -238,7 +243,7 @@ function DialogPill({ stat, icon, label, text, title, titleValue, children }: Pi
           <div className={dialogCss.titleRule} aria-hidden />
           {children}
         </div>,
-        document.body,
+        getFloatingPortalRoot(),
       )}
     </span>
   )

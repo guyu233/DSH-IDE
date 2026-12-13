@@ -257,10 +257,12 @@ export function SidebarRoot({
   }
 
   const darwinDesktop = isDarwinDesktop()
+  // DSH_IDE_SHELL_CHROME: ViewPane / conversation header owns collapse; skip Host rail toggle.
+  const ideShell = (globalThis as { __DSH_IDE_CANVAS__?: unknown }).__DSH_IDE_CANVAS__ != null
   // Rail resting state is the whale mark; hovering swaps in the panel icon
   // (the expand affordance, figma sidebar-hover flow). Expanded it is a plain
   // panel icon.
-  const toggle = (
+  const toggle = ideShell ? null : (
     <Tooltip label={toggleLabel} shortcutKeys={shortcut?.keys} delayMs={500} side={captionTooltipSide} portal={drawer}>
       <button
         data-sidebar-toggle
@@ -304,7 +306,7 @@ export function SidebarRoot({
     >
       {/* macOS hiddenInset titlebar: the strip shares the row with the
           traffic lights and keeps the toggle at the sidebar's top-right. */}
-      {darwinDesktop && <div className={css.topStrip} data-window-drag>{toggle}</div>}
+      {darwinDesktop && toggle !== null && <div className={css.topStrip} data-window-drag>{toggle}</div>}
       <div className={css.logoRow} data-window-drag>
         {/* Expanded, the brand doubles as a New Session shortcut while the
             access snapshot allows `session/create` — except on

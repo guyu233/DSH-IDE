@@ -71,6 +71,9 @@ export class ThemeRuntime {
             const onChange = () => {
                 if (this.preference !== 'system')
                     return;
+                // IDE bridge owns system resolution when present; OS flips are ignored.
+                if (this.ideColorScheme() !== undefined)
+                    return;
                 this.publish();
             };
             ctx.effect(() => {
@@ -78,9 +81,29 @@ export class ThemeRuntime {
                 return () => { media.removeEventListener('change', onChange); };
             }, 'ui-theme: prefers-color-scheme listener');
         }
+        const ideBridge = globalThis.__DSH_IDE_THEME__;
+        if (typeof ideBridge?.subscribe === 'function') {
+            const bridge = ideBridge;
+            ctx.effect(() => bridge.subscribe(() => {
+                if (this.preference !== 'system')
+                    return;
+                this.publish();
+            }), 'ui-theme: ide theme bridge');
+        }
         ctx.effect(() => host.subscribe(() => { this.adopt(); }), 'ui-theme: settings scope adoption');
         this.adopt();
         installFontSizeShortcuts(ctx, (delta) => { this.adjustFontSizes(delta); });
+    }
+    /** Workbench scheme from DSH-IDE theme bridge; undefined outside the IDE shell. */
+    ideColorScheme() {
+        try {
+            const scheme = globalThis
+                .__DSH_IDE_THEME__?.getColorScheme?.();
+            return scheme === 'light' || scheme === 'dark' ? scheme : undefined;
+        }
+        catch {
+            return undefined;
+        }
     }
     /**
      * Read the current immutable theme snapshot.
@@ -318,22 +341,29 @@ function bootstrapPreference() {
  * Non-browser runs, mounts without the boot script, and out-of-range values
  * fall back to each role's default; the durable settings adoption still lands afterwards.
  */
+/** IDE-DEF-09: read boot fonts from theme roots when present (body has no IDE tokens). */
+function themeStyleHost() {
+    const bridge = globalThis.__DSH_IDE_THEME__;
+    const root = bridge?.getRoots?.()?.[0];
+    return (root instanceof HTMLElement ? root : document.body).style;
+}
 function bootstrapFontSizes() {
     /* v8 ignore next -- needs a documentless run (node e2e booting the client tree), not constructible under jsdom */
     if (typeof document === 'undefined')
         return DEFAULT_FONT_SIZES;
+    const style = themeStyleHost();
     const read = (role) => {
-        const parsed = Number.parseInt(document.body.style.getPropertyValue(FONT_SIZE_SPECS[role].variable), 10);
+        const parsed = Number.parseInt(style.getPropertyValue(FONT_SIZE_SPECS[role].variable), 10);
         return isFontSize(role, parsed) ? parsed : FONT_SIZE_SPECS[role].default;
     };
     return Object.freeze({ text: read('text'), code: read('code'), terminal: read('terminal') });
 }
-/** Font lists the Host boot script wrote on `body`, read for the same first-paint reason as {@link bootstrapFontSizes}. */
+/** Font lists the Host boot script wrote on theme roots / body, read for the same first-paint reason as {@link bootstrapFontSizes}. */
 function bootstrapFontFamilies() {
     /* v8 ignore next -- needs a documentless run (node e2e booting the client tree), not constructible under jsdom */
     if (typeof document === 'undefined')
         return Object.freeze({ text: '', code: '', terminal: '' });
-    const style = document.body.style;
+    const style = themeStyleHost();
     return Object.freeze({
         text: normalizeFontFamily(style.getPropertyValue(fontFamilyVariable('text'))),
         code: normalizeFontFamily(style.getPropertyValue(fontFamilyVariable('code'))),

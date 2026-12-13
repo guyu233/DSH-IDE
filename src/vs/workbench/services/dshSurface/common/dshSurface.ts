@@ -38,6 +38,16 @@ export const DSH_RIGHTBAR_SLOT = 'rightbar';
 /** Mark on an IDE host that currently parents an adopted document portal. */
 export const DSH_PORTAL_ADOPTED_ATTR = 'data-dsh-portal-adopted';
 
+/** Mark on the window-level floating portal host (menus / modals / tooltips). */
+export const DSH_FLOATING_PORTAL_ATTR = 'data-dsh-floating-portal';
+
+/**
+ * Mark on a direct `document.body` child that third-party UI portaled without
+ * `getFloatingPortalRoot` (IDE-DEF-04). Included in theme roots so tokens reach
+ * the overlay without treating bare `body` as a ThemePresenter host.
+ */
+export const DSH_BODY_THEME_ORPHAN_ATTR = 'data-dsh-body-theme-orphan';
+
 /**
  * Window-level DSH frontend runtime (ModuleLoader / Cordis / slots / React shell).
  *

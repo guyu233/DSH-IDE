@@ -140,6 +140,15 @@ export { GuideArtworkBrowser, GuideArtworkFiles } from './guide-artwork.tsx'
 export { ImageLightbox } from './ImageLightbox.tsx'
 export type { ImageLightboxLabels } from './ImageLightbox.tsx'
 
+/** IDE shell detection + floating theme portal host (DSH_IDE_FLOATING_PORTAL). */
+export { getFloatingPortalRoot, isDshIdeShell } from './floatingPortalRoot.ts'
+/** IDE workbench command bridge (open file / diff / terminal). */
+export {
+  DSH_IDE_NEW_TERMINAL, DSH_IDE_OPEN_FILE, DSH_IDE_SHOW_DIFF,
+  openIdeFile, openIdeTerminal, runIdeCommand, runIdeCommandAwaitAck, showIdeDiff,
+} from './ideBridge.ts'
+export type { IdeCommandResult } from './ideBridge.ts'
+
 export { QuotePreview } from './QuotePreview.tsx'
 export type { QuotePreviewProps, QuotePreviewRemoval, QuoteSummary } from './QuotePreview.tsx'
 export { formatQuoteText } from './markdown/quote-text.ts'

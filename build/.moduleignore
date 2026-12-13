@@ -134,6 +134,7 @@ node-pty/tools/**
 node-pty/deps/**
 node-pty/scripts/**
 node-pty/third_party/**
+node-pty/prebuilds/**
 !node-pty/build/Release/spawn-helper
 !node-pty/build/Release/*.exe
 !node-pty/build/Release/*.dll

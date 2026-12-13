@@ -30,10 +30,13 @@ function readPin() {
 }
 
 function walk(dir, out = []) {
-	for (const name of readdirSync(dir)) {
+	for (const entry of readdirSync(dir, { withFileTypes: true })) {
+		const name = entry.name
+		// Built output only: `node_modules` holds pnpm symlink trees whose
+		// recursive links used to send this scan into an ELOOP.
+		if (name === 'node_modules') continue
 		const p = join(dir, name)
-		const st = statSync(p)
-		if (st.isDirectory()) {
+		if (entry.isDirectory()) {
 			walk(p, out)
 		} else if (name === 'client.js' || name.endsWith('.browser.js')) {
 			out.push(p)

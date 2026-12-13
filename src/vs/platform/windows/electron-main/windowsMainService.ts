@@ -34,6 +34,7 @@ import { IInstantiationService } from '../../instantiation/common/instantiation.
 import { ILifecycleMainService } from '../../lifecycle/electron-main/lifecycleMainService.js';
 import { ILogService } from '../../log/common/log.js';
 import { refuseAgentsWindow } from '../../dsh/common/dshProductGuards.js';
+import { readDshRestoreIntent } from '../../dsh/electron-main/dshWindowRestore.js';
 import product from '../../product/common/product.js';
 import { IProtocolMainService } from '../../protocol/electron-main/protocol.js';
 import { getRemoteAuthority } from '../../remote/common/remoteHosts.js';
@@ -63,6 +64,8 @@ import { ResourceSet } from '../../../base/common/map.js';
 //#region Helper Interfaces
 
 type RestoreWindowsSetting = 'preserve' | 'all' | 'folders' | 'one' | 'none';
+
+const RESTORE_WINDOWS_SETTINGS: readonly RestoreWindowsSetting[] = ['preserve', 'all', 'folders', 'one', 'none'];
 
 interface IOpenBrowserWindowOptions {
 	readonly userEnv?: IProcessEnvironment;
@@ -1094,19 +1097,27 @@ export class WindowsMainService extends Disposable implements IWindowsMainServic
 	}
 
 	private getRestoreWindowsSetting(): RestoreWindowsSetting {
-		let restoreWindows: RestoreWindowsSetting;
 		if (this.lifecycleMainService.wasRestarted) {
-			restoreWindows = 'all'; // always reopen all windows when an update was applied
-		} else {
-			const windowConfig = this.configurationService.getValue<IWindowSettings | undefined>('window');
-			restoreWindows = windowConfig?.restoreWindows || 'all'; // by default restore all windows
-
-			if (!['preserve', 'all', 'folders', 'one', 'none'].includes(restoreWindows)) {
-				restoreWindows = 'all'; // by default restore all windows
-			}
+			return 'all'; // always reopen all windows when an update was applied
 		}
 
-		return restoreWindows;
+		// DSH-IDE ROOM: an explicit user choice always wins; otherwise the
+		// launcher's startup intent decides; otherwise stock `all`. The intent is a
+		// restore policy (Cursor parity: the window the user last used comes back),
+		// never a window-launch flag, so choosing "IDE" cannot resurrect every
+		// window from the previous session.
+		const inspected = this.configurationService.inspect<RestoreWindowsSetting>('window.restoreWindows');
+		const explicit = inspected.userValue ?? inspected.workspaceValue ?? inspected.workspaceFolderValue;
+		if (explicit && RESTORE_WINDOWS_SETTINGS.includes(explicit)) {
+			return explicit;
+		}
+
+		const intent = readDshRestoreIntent(this.environmentMainService.args);
+		if (intent) {
+			return intent;
+		}
+
+		return 'all'; // by default restore all windows
 	}
 
 	private async doGetWorkspaceMatchingFoldersFromLastSession(remoteAuthority: string | undefined, folders: ISingleFolderWorkspacePathToOpen[]): Promise<IWorkspaceIdentifier | undefined> {

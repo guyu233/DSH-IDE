@@ -5,8 +5,10 @@
 
 import assert from 'assert';
 import { filterDshBootManifest } from '../../common/dshBootManifest.js';
+import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../base/test/common/utils.js';
 
 suite('DSH boot manifest filter', () => {
+	ensureNoDisposablesAreLeakedInTestSuite();
 
 	test('keeps shortcuts core; removes UI shortcuts and Host bottom-panel entries', () => {
 		const manifest = {
@@ -17,11 +19,12 @@ suite('DSH boot manifest filter', () => {
 				{ id: '@deepseek-ai/dsh-client-ui-shortcuts', url: 'plugins/??@deepseek-ai/dsh-client-ui-shortcuts/client.js&rev=b' },
 				{ id: 'dsh-better-sidebar', url: 'plugins/??dsh-better-sidebar/client.js&rev=c' },
 				{ id: '@deepseek-ai/dsh-experimental-inspector', url: 'plugins/??@deepseek-ai/dsh-experimental-inspector/client.js&rev=d' },
+				{ id: '@deepseek-ai/dsh-experimental-session-inspector', url: 'plugins/??@deepseek-ai/dsh-experimental-session-inspector/client.js&rev=e' },
 			],
 			batches: [
 				{
 					phase: 'application',
-					url: 'plugins/??@deepseek-ai/dsh-client-ui-layout/client.js,@deepseek-ai/dsh-client-shortcuts/client.js,@deepseek-ai/dsh-client-ui-shortcuts/client.js,dsh-better-sidebar/client.js,@deepseek-ai/dsh-experimental-inspector/client.js&rev=a',
+					url: 'plugins/??@deepseek-ai/dsh-client-ui-layout/client.js,@deepseek-ai/dsh-client-shortcuts/client.js,@deepseek-ai/dsh-client-ui-shortcuts/client.js,dsh-better-sidebar/client.js,@deepseek-ai/dsh-experimental-inspector/client.js,@deepseek-ai/dsh-experimental-session-inspector/client.js&rev=a',
 					rev: 'a',
 					entries: [
 						'@deepseek-ai/dsh-client-ui-layout',
@@ -29,6 +32,7 @@ suite('DSH boot manifest filter', () => {
 						'@deepseek-ai/dsh-client-ui-shortcuts',
 						'dsh-better-sidebar',
 						'@deepseek-ai/dsh-experimental-inspector',
+						'@deepseek-ai/dsh-experimental-session-inspector',
 					],
 				},
 			],

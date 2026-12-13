@@ -52,17 +52,6 @@ MenuRegistry.appendMenuItem(MenuId.ViewContainerTitle, {
 
 export interface IViewPaneContainerOptions extends IPaneViewOptions {
 	mergeViewWithContainerWhenSingleView: boolean;
-	/**
-	 * When set, overrides the location-derived SplitView orientation.
-	 * DSH uses this so Chat + 「会话侧栏」 sit LEFT|RIGHT inside AuxiliaryBar
-	 * (AuxiliaryBar otherwise always forces VERTICAL stacking).
-	 */
-	forceOrientation?: Orientation;
-	/**
-	 * When true, pane title bars (collapse chevron + name + toolbar) stay hidden.
-	 * DSH uses this so Host chrome is the only header inside the DSH container.
-	 */
-	hidePaneHeaders?: boolean;
 }
 
 interface IViewPaneItem {
@@ -636,10 +625,6 @@ export class ViewPaneContainer<MementoType extends object = object> extends Comp
 	}
 
 	private get orientation(): Orientation {
-		const forced = (this.options as IViewPaneContainerOptions).forceOrientation;
-		if (forced !== undefined) {
-			return forced;
-		}
 		switch (this.viewDescriptorService.getViewContainerLocation(this.viewContainer)) {
 			case ViewContainerLocation.Sidebar:
 			case ViewContainerLocation.AuxiliaryBar:
@@ -1147,17 +1132,6 @@ export class ViewPaneContainer<MementoType extends object = object> extends Comp
 	}
 
 	private updateViewHeaders(): void {
-		if ((this.options as IViewPaneContainerOptions).hidePaneHeaders) {
-			for (const item of this.paneItems) {
-				item.pane.headerVisible = false;
-				item.pane.collapsible = false;
-				if (!item.pane.isExpanded()) {
-					item.pane.setExpanded(true);
-				}
-			}
-			this.lastMergedCollapsedPane = undefined;
-			return;
-		}
 		if (this.isViewMergedWithContainer()) {
 			if (this.paneItems[0].pane.isExpanded()) {
 				this.lastMergedCollapsedPane = undefined;

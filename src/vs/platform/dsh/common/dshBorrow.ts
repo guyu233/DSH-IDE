@@ -3,11 +3,9 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { join } from '../../../base/common/path.js';
-
 /**
  * Shape of `%LOCALAPPDATA%/dsh-ide/borrow-manifest.json` written by
- * `dsh-ide-plugin/launch/borrow` when the Host materialises Desktop resources.
+ * `packages/host/launch/borrow` when the Host materialises Desktop resources.
  */
 export interface IDshBorrowResource {
 	readonly kind: string;
@@ -50,23 +48,6 @@ export interface IDshBorrowManifest {
 	};
 }
 
-export function dshIdeStateRoot(): string {
-	const local = process.env['LOCALAPPDATA'];
-	if (local) {
-		return join(local, 'dsh-ide');
-	}
-	// Browser-safe fallback (no node:os). Matches plugin `stateRoot` on Windows.
-	const home = process.env['USERPROFILE'] || process.env['HOME'];
-	if (home) {
-		return join(home, 'AppData', 'Local', 'dsh-ide');
-	}
-	return join('AppData', 'Local', 'dsh-ide');
-}
-
-export function dshBorrowManifestPath(): string {
-	return join(dshIdeStateRoot(), 'borrow-manifest.json');
-}
-
 /** Well-known env keys stamped into the IDE process by the borrow layer. */
 export const DSH_BORROW_ENV = {
 	node: 'DSH_IDE_BORROWED_NODE',
@@ -79,11 +60,11 @@ export const DSH_BORROW_ENV = {
 	dshCliBin: 'DSH_IDE_BORROWED_DSH_CLI_BIN',
 	clientModules: 'DSH_IDE_BORROWED_CLIENT_MODULES',
 	asar: 'DSH_IDE_BORROWED_ASAR',
-	/** `resources/app.asar.unpacked` â€?future sharp / speech / office natives. */
+	/** `resources/app.asar.unpacked` â€” future sharp / speech / office natives. */
 	unpacked: 'DSH_IDE_BORROWED_UNPACKED',
 	/** `resources/runtime/versions.json` (node/pnpm pins). */
 	versionsJson: 'DSH_IDE_BORROWED_VERSIONS_JSON',
-	/** `resources/runtime/primary-runtime/runtime.json` (desktopVersion, digest, â€?. */
+	/** `resources/runtime/primary-runtime/runtime.json` (desktopVersion, digest, â€¦ */
 	runtimeJson: 'DSH_IDE_BORROWED_RUNTIME_JSON',
 } as const;
 

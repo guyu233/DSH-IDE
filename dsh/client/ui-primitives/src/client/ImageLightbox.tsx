@@ -1,6 +1,7 @@
 import type { HTMLAttributes } from 'react'
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import { getFloatingPortalRoot } from './floatingPortalRoot.ts'
 import { IconCloseOutlineRegular } from './icons/index.tsx'
 import { menuPopupSelector } from './useModalLayer.ts'
 import css from './ImageLightbox.module.css'
@@ -68,6 +69,6 @@ export function ImageLightbox({ src, alt, labels, onClose, contextMenuProps }: {
         </button>
       </div>
     </div>,
-    document.body,
+    getFloatingPortalRoot(),
   )
 }

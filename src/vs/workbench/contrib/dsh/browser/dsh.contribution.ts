@@ -8,12 +8,16 @@
 import './chrome/dshChromeDefaults.contribution.js';
 import './chrome/dshThemeSync.js';
 import './chrome/dshStatusBar.contribution.js';
-import './chrome/dshUserSettingsGuard.js';
 import './commands/dshCommands.js';
+import './commands/dshSessionAi.js';
+import './commands/dshCodeActions.contribution.js';
 import './commands/dshIdeCommandBridge.js';
 import './commands/dshDiffCommands.js';
 import './commands/dshWelcomeBanner.js';
+import './ai/dshInlineCompletions.contribution.js';
+import './ai/dshSelectionAffordance.js';
 import './capabilities/dshCapabilities.contribution.js';
+import './capabilities/dshEditorContextBridge.js';
 import './keybindings/dshKeybindings.contribution.js';
 import './hosts/dshViews.contribution.js';
 import './hosts/dshSettings.contribution.js';

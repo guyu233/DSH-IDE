@@ -12,6 +12,10 @@
   line-height: calc(20px + var(--dsh-content-font-delta, 0px));
 }
 
+.quote[data-ide-open] {
+  cursor: pointer;
+}
+
 .popoverText {
   display: block;
   padding: 8px 10px;

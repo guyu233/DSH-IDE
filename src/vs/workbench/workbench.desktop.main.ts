@@ -48,6 +48,7 @@ import './services/request/electron-browser/requestService.js';
 import './services/github/electron-browser/githubService.js';
 // DSH-IDE Wave4 PEEL: NativeCustomizationMarketplaceService boot removed —
 // Null stub registered from contrib/dsh/browser/stubs/nullCustomizationMarketplaceService.ts
+import './contrib/dsh/electron-browser/dshOpenSettingsOnLaunch.contribution.js';
 import './services/clipboard/electron-browser/clipboardService.js';
 import './services/contextmenu/electron-browser/contextmenuService.js';
 import './services/workspaces/electron-browser/workspaceEditingService.js';

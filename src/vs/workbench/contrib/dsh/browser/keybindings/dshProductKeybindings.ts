@@ -14,7 +14,7 @@ import { KeybindingWeight, KeybindingsRegistry } from '../../../../../platform/k
 import { INotificationService } from '../../../../../platform/notification/common/notification.js';
 import { EditorContextKeys } from '../../../../../editor/common/editorContextKeys.js';
 import { getDshKeyRemaps } from '../../../../services/keybinding/common/dshKeybindingCatalog.js';
-import { KEYCHORD_LEADER_COMMAND_ID } from '../../../../services/keybinding/common/keychordLeader.js';
+import { KEYCHORD_LEADER_COMMAND_ID } from '../../../../services/keybinding/common/dshKeychordLeader.js';
 import { DSH_OPEN_SETTINGS_COMMAND_ID } from '../hosts/dshSettingsIds.js';
 import { DSH_TOGGLE_CHAT_COMMAND_ID, DSH_TOGGLE_SIDEBAR_COMMAND_ID, DshToggleChatAction, DshToggleSidebarAction } from './dshToggleChat.js';
 

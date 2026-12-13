@@ -52,6 +52,13 @@
   to { opacity: 1; }
 }
 
+/* IDE-DEF-07: floating portal modals skip opacity enter (no residual fade). */
+:global([data-dsh-floating-portal]) .mask::after,
+:global([data-dsh-floating-portal]) .dialog {
+  animation: none;
+  opacity: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mask::after, .dialog { animation: none; }
 }

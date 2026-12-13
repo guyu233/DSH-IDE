@@ -43,6 +43,18 @@ export { ChatOutline } from './chatOutline.js';
  */
 export interface IChatEditorOptions {
 	preserveFocus?: boolean;
+	/** Open the editor pinned (product door honours this). */
+	pinned?: boolean;
+	/** Reveal the editor again when it is already open. */
+	revealIfOpened?: boolean;
+	/** Editor title preference for the opened chat session. */
+	title?: { preferred?: string; fallback?: string };
+	/**
+	 * Session type explicitly selected by the user when opening a new chat.
+	 * Non-local types are encoded in the resource; this preserves an explicit
+	 * local selection when default/last-used resolution would apply.
+	 */
+	explicitSessionType?: string;
 }
 
 

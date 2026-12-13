@@ -21,6 +21,19 @@
 /** Narrowest usable conversation column inside the Auxiliary Bar. */
 export const DSH_CHAT_MIN_WIDTH = 360;
 
+/**
+ * Smallest usable conversation *height* in the vertical Auxiliary Bar.
+ *
+ * A ViewPane's `minimumBodySize` is measured along its layout axis: height for
+ * the vertical AuxBar, width for a horizontal Panel. The conversation width
+ * floor ({@link DSH_CHAT_MIN_WIDTH}) must NOT be reused as the body minimum, or
+ * the vertical pane inherits a 360px minimum height and overflows its host at
+ * short window heights (G14). Keep the height floor small so the pane shrinks
+ * with the host; the transcript/composer scroll inside it. Matches stock's
+ * vertical pane body default (120).
+ */
+export const DSH_CHAT_MIN_HEIGHT = 120;
+
 /** Comfortable session-sidebar floor while side-by-side (stock sessions min = 200). */
 export const DSH_SIDEBAR_MIN_WIDTH = 200;
 

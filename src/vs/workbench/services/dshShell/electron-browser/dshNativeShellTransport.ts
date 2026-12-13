@@ -1,11 +1,12 @@
-﻿/*---------------------------------------------------------------------------------------------
+/*---------------------------------------------------------------------------------------------
  *  Copyright (c) DSH-IDE contributors. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
 import { isDshRemoteMuxUrl } from '../../../../platform/dsh/common/dshConnectionRecovery.js';
 import { DSH_SESSION, type IDshRouteTable } from '../../../../platform/dsh/common/dshProtocol.js';
-import { rewriteDshFetchTarget, rewriteDshWebSocketTarget } from './dshTransportRewrite.js';
+import { isDshInspectorIngestWebSocket, rewriteDshFetchTarget, rewriteDshWebSocketTarget } from './dshTransportRewrite.js';
+import { mainWindow } from '../../../../base/browser/window.js';
 
 export interface IDshShellFetchBridgeOptions {
 	readonly baseUrl: string;
@@ -68,7 +69,20 @@ export function installDshShellFetchBridge(options: IDshShellFetchBridgeOptions)
 			}
 		}
 	};
-	globalThis.WebSocket = webSocketBridge as unknown as typeof WebSocket;
+	// Factory so inspector /ingest can return a non-connecting stub (derived
+	// constructors cannot `return` before `super`, and a real dial 403-spams).
+	const bridgedWebSocket = function (this: unknown, url: string | URL, protocols?: string | string[]): WebSocket {
+		if (isDshInspectorIngestWebSocket(url)) {
+			return createDshInspectorIngestStub(url, protocols);
+		}
+		return new webSocketBridge(url, protocols);
+	} as unknown as typeof WebSocket;
+	bridgedWebSocket.prototype = OriginalWebSocket.prototype;
+	bridgedWebSocket.CONNECTING = OriginalWebSocket.CONNECTING;
+	bridgedWebSocket.OPEN = OriginalWebSocket.OPEN;
+	bridgedWebSocket.CLOSING = OriginalWebSocket.CLOSING;
+	bridgedWebSocket.CLOSED = OriginalWebSocket.CLOSED;
+	globalThis.WebSocket = bridgedWebSocket;
 
 	const eventSourceBridge = OriginalEventSource === undefined
 		? undefined
@@ -116,20 +130,20 @@ export function installDshShellFetchBridge(options: IDshShellFetchBridgeOptions)
 		}
 	};
 	void refreshRoutes();
-	routeTimer = window.setTimeout(() => {
+	routeTimer = mainWindow.setTimeout(() => {
 		routeTimer = undefined;
 		void refreshRoutes();
 	}, 2500);
 
 	return () => {
 		if (routeTimer !== undefined) {
-			window.clearTimeout(routeTimer);
+			mainWindow.clearTimeout(routeTimer);
 			routeTimer = undefined;
 		}
 		if (globalThis.fetch === bridge) {
 			globalThis.fetch = original;
 		}
-		if (globalThis.WebSocket === webSocketBridge) {
+		if (globalThis.WebSocket === bridgedWebSocket) {
 			globalThis.WebSocket = OriginalWebSocket;
 		}
 		if (eventSourceBridge !== undefined && globalThis.EventSource === eventSourceBridge) {
@@ -139,4 +153,86 @@ export function installDshShellFetchBridge(options: IDshShellFetchBridgeOptions)
 			XMLHttpRequest.prototype.open = originalXhrOpen!;
 		}
 	};
+}
+
+/**
+ * Silent sink for Host inspector Client ingest under the IDE shell.
+ *
+ * Fakes an OPEN socket so experimental-inspector does not reconnect-spam after
+ * the real Host upgrade returns 403 for `vscode-file://` Origins. Sends are
+ * dropped; product data-plane WebSockets are unaffected.
+ */
+export function createDshInspectorIngestStub(url: string | URL, protocols?: string | string[]): WebSocket {
+	const href = typeof url === 'string' ? url : url.href;
+	const protocol = typeof protocols === 'string'
+		? protocols
+		: Array.isArray(protocols)
+			? (protocols[0] ?? '')
+			: '';
+	const target = new EventTarget();
+	const stub: {
+		readyState: number;
+		bufferedAmount: number;
+		extensions: string;
+		protocol: string;
+		url: string;
+		binaryType: BinaryType;
+		onopen: ((this: WebSocket, ev: Event) => unknown) | null;
+		onerror: ((this: WebSocket, ev: Event) => unknown) | null;
+		onclose: ((this: WebSocket, ev: CloseEvent) => unknown) | null;
+		onmessage: ((this: WebSocket, ev: MessageEvent) => unknown) | null;
+		addEventListener: EventTarget['addEventListener'];
+		removeEventListener: EventTarget['removeEventListener'];
+		dispatchEvent: EventTarget['dispatchEvent'];
+		send: (data: string | ArrayBufferLike | Blob | ArrayBufferView) => void;
+		close: (code?: number, reason?: string) => void;
+		CONNECTING: number;
+		OPEN: number;
+		CLOSING: number;
+		CLOSED: number;
+	} = {
+		CONNECTING: 0,
+		OPEN: 1,
+		CLOSING: 2,
+		CLOSED: 3,
+		readyState: 0,
+		bufferedAmount: 0,
+		extensions: '',
+		protocol,
+		url: href,
+		binaryType: 'blob',
+		onopen: null,
+		onerror: null,
+		onclose: null,
+		onmessage: null,
+		addEventListener: target.addEventListener.bind(target),
+		removeEventListener: target.removeEventListener.bind(target),
+		dispatchEvent: target.dispatchEvent.bind(target),
+		send() {
+			// Drop inspector frames — Host will not accept this Origin.
+		},
+		close(code?: number, reason?: string) {
+			if (stub.readyState === stub.CLOSED) {
+				return;
+			}
+			stub.readyState = stub.CLOSED;
+			const event = new CloseEvent('close', {
+				code: code ?? 1000,
+				reason: reason ?? 'dsh-ide blocked inspector ingest',
+				wasClean: true,
+			});
+			stub.onclose?.call(stub as unknown as WebSocket, event);
+			target.dispatchEvent(event);
+		},
+	};
+	queueMicrotask(() => {
+		if (stub.readyState !== stub.CONNECTING) {
+			return;
+		}
+		stub.readyState = stub.OPEN;
+		const event = new Event('open');
+		stub.onopen?.call(stub as unknown as WebSocket, event);
+		target.dispatchEvent(event);
+	});
+	return stub as unknown as WebSocket;
 }

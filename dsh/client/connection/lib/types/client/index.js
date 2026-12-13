@@ -149,6 +149,14 @@ export function installConnection(ctx, options = {}) {
         },
     };
     ctx.provide('connection', handle);
+    // DSH_IDE_CONNECTION_PUBLISH: IDE binds status via `__DSH_CONNECTION__` (no Cordis dig / poll).
+    const g = globalThis;
+    g.__DSH_CONNECTION__ = handle;
+    ctx.effect(() => () => {
+        if (g.__DSH_CONNECTION__ === handle) {
+            delete g.__DSH_CONNECTION__;
+        }
+    }, 'connection: clear __DSH_CONNECTION__');
 }
 /**
  * Client plugin body: read the page composition and install its Connection service.
@@ -159,9 +167,14 @@ export function apply(ctx, config) {
     const globals = globalThis;
     const pageLocation = typeof location === 'undefined' ? undefined : location;
     const transport = globals.__DSH_TRANSPORT__;
+    // DSH_IDE_ORIGIN_FOLLOW_BROWSER_NETWORK: IDE Origin answers on loopback; do not pause on browser offline.
+    const hostRecovery = config.recovery.get();
+    const recovery = resolveConnectionConfig(transport === undefined
+        ? hostRecovery
+        : { ...hostRecovery, followBrowserNetwork: false });
     installConnection(ctx, {
         ...(transport === undefined ? {} : { transport }),
-        recovery: resolveConnectionConfig(config.recovery.get()),
+        recovery,
         ...(pageLocation === undefined ? {} : { location: pageLocation }),
     });
 }

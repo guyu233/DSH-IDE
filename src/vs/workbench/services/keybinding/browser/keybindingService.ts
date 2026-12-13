@@ -55,7 +55,7 @@ import { IHostService } from '../../host/browser/host.js';
 import { IUserDataProfileService } from '../../userDataProfile/common/userDataProfile.js';
 import { IUserKeybindingItem, KeybindingIO, OutputBuilder } from '../common/keybindingIO.js';
 import { createDshProductKeybindingOverrides } from '../common/dshKeybindingPolicy.js';
-import { applyKeychordLeaderToDefaultKeybindings, resolveKeychordLeaderChord } from '../common/keychordLeader.js';
+import { applyKeychordLeaderToDefaultKeybindings, resolveKeychordLeaderChord } from '../common/dshKeychordLeader.js';
 import { IKeyboard, INavigatorWithKeyboard } from './navigatorKeyboard.js';
 import { getAllUnboundCommands } from './unboundCommands.js';
 import { EditorContextKeys } from '../../../../editor/common/editorContextKeys.js';

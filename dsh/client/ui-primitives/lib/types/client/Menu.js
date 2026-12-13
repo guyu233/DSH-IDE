@@ -2,6 +2,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import clsx from 'clsx';
+import { getFloatingPortalRoot } from "./floatingPortalRoot.js";
 import { useMenuSubmenu, menuHoverAllowed } from "./useMenuSubmenu.js";
 import { MenuRow, menuIconColumns, renderMenuDecoration } from "./MenuRow.js";
 import { SubmenuPanel } from "./SubmenuPanel.js";
@@ -531,6 +532,6 @@ export function Menu({ open, anchor, items = [], children, submenuBackLabel, sel
     return (_jsxs("span", { ref: rootRef, className: clsx(css.root, className), style: { anchorName: anchorRef === undefined ? anchorName : undefined, ...(point === undefined ? {} : {
                 position: 'fixed', left: point.x, top: point.y, width: 0, height: 0,
             }) }, onPointerEnter: closeOnPointerLeave ? cancelClose : undefined, onPointerLeave: closeOnPointerLeave ? (event) => { if (open && menuHoverAllowed(event))
-            armClose(); } : undefined, children: [anchor, portal ? (list !== false && createPortal(list, document.body)) : list, open && exiting === undefined && submenu.entry !== undefined && _jsx(SubmenuPanel, { entry: submenu.entry, submenu: submenu, compact: compact, dense: dense, contextual: contextual, backLabel: submenuBackLabel ?? submenu.entry.label, onSelect: onSelect, onClose: onClose, afterSelection: refocusAfterSelection }, submenu.entry.id)] }));
+            armClose(); } : undefined, children: [anchor, portal ? (list !== false && createPortal(list, getFloatingPortalRoot())) : list, open && exiting === undefined && submenu.entry !== undefined && _jsx(SubmenuPanel, { entry: submenu.entry, submenu: submenu, compact: compact, dense: dense, contextual: contextual, backLabel: submenuBackLabel ?? submenu.entry.label, onSelect: onSelect, onClose: onClose, afterSelection: refocusAfterSelection }, submenu.entry.id)] }));
 }
 //# sourceMappingURL=Menu.js.map

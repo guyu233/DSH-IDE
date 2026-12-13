@@ -1,12 +1,11 @@
-﻿/*---------------------------------------------------------------------------------------------
+/*---------------------------------------------------------------------------------------------
  *  Copyright (c) DSH-IDE contributors. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
 import { createServer, request as httpRequest, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 
-import type { IDshBootPayload, IDshRouteTable } from '../common/dshProtocol.js';
-import { DSH_SESSION, DSH_SESSION_ROOT, dshEditorAuthorization } from '../common/dshProtocol.js';
+import { DSH_SESSION, DSH_SESSION_ROOT, dshEditorAuthorization, type IDshBootPayload, type IDshRouteTable } from '../common/dshProtocol.js';
 import { DSH_REMOTE_STREAM_MUX_PATH } from '../common/dshConnectionRecovery.js';
 import { extractDshBootManifest, extractDshShellBoot, filterDshBootHtml } from './dshBootHtml.js';
 import { dshLink } from './dshLink.js';
@@ -232,7 +231,12 @@ export class DshOrigin {
 		req.on('aborted', close);
 		res.on('close', close);
 		upstream.on('response', (response) => {
-			const outHeaders = { ...response.headers } as Record<string, string | string[]>;
+			const outHeaders: Record<string, string | string[]> = {};
+			for (const [name, value] of Object.entries(response.headers)) {
+				if (value !== undefined) {
+					outHeaders[name] = value;
+				}
+			}
 			delete outHeaders.connection;
 			delete outHeaders['transfer-encoding'];
 			delete outHeaders['keep-alive'];
@@ -325,4 +329,3 @@ export class DshOrigin {
 
 /** One Origin per main process. */
 export const dshOrigin = new DshOrigin();
-

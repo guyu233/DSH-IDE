@@ -73,7 +73,18 @@ export const jsonEditor = jsonEditor_;
  * Replaces the unmaintained `gulp-merge-json` package: deep-merges objects and
  * optionally concatenates arrays.
  */
-export function mergeJson(options: { fileName: string; jsonSpace?: string | number; concatArrays?: boolean }): NodeJS.ReadWriteStream {
+export function mergeJson(options: {
+	fileName: string;
+	jsonSpace?: string | number;
+	concatArrays?: boolean;
+	/**
+	 * Transform one parsed file before it is merged; `undefined` drops it.
+	 * The shape is caller-defined JSON, so the callback stays untyped (`any`),
+	 * matching the `gulp-merge-json` API this replaces.
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	edit?: (parsedJson: any, file: File) => any;
+}): NodeJS.ReadWriteStream {
 	const merged: Record<string, unknown> = {};
 
 	const mergeInto = (target: Record<string, unknown>, source: Record<string, unknown>): void => {
@@ -101,7 +112,11 @@ export function mergeJson(options: { fileName: string; jsonSpace?: string | numb
 		objectMode: true,
 		transform(file: File, _encoding, callback) {
 			try {
-				mergeInto(merged, JSON.parse(file.contents!.toString('utf8')) as Record<string, unknown>);
+				const parsed = JSON.parse(file.contents!.toString('utf8')) as unknown;
+				const edited = options.edit ? options.edit(parsed, file) : parsed;
+				if (edited !== undefined && edited !== null) {
+					mergeInto(merged, edited as Record<string, unknown>);
+				}
 				callback();
 			} catch (error) {
 				callback(error as Error);

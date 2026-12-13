@@ -5,8 +5,10 @@
 
 import assert from 'assert';
 import { applyDshBorrowedToolPathsFromEnv, DSH_BORROW_ENV } from '../../common/dshBorrow.js';
+import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../base/test/common/utils.js';
 
 suite('DSH borrow PATH from env (browser-safe)', () => {
+	ensureNoDisposablesAreLeakedInTestSuite();
 	test('prefers shimBin then tool dirs', () => {
 		const env: NodeJS.Dict<string> = {
 			Path: 'C:\\Windows',

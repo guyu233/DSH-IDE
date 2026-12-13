@@ -11,6 +11,7 @@ import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase 
 import { DSH_CONNECTION_LABELS_ZH } from '../../../../../platform/dsh/common/dshConnectionRecovery.js';
 import { DshConnectionPhase, IDshConnectionService } from '../../../../services/dshConnection/common/dshConnection.js';
 import { IStatusbarEntry, IStatusbarEntryAccessor, IStatusbarService, StatusbarAlignment } from '../../../../services/statusbar/browser/statusbar.js';
+import { mainWindow } from '../../../../../base/browser/window.js';
 
 const STATUS_ID = 'status.dsh.connection';
 /** Left side, near product/SCM — Desktop Settings-adjacent visibility without living in the sidebar. */
@@ -62,7 +63,7 @@ class DshStatusBarContribution extends Disposable implements IWorkbenchContribut
 			return;
 		}
 		this.dotCount = 0;
-		this.dotTimer = window.setInterval(() => {
+		this.dotTimer = mainWindow.setInterval(() => {
 			this.dotCount = (this.dotCount + 1) % 4;
 			this.render();
 		}, DOT_TICK_MS);
@@ -72,7 +73,7 @@ class DshStatusBarContribution extends Disposable implements IWorkbenchContribut
 		if (this.dotTimer === undefined) {
 			return;
 		}
-		window.clearInterval(this.dotTimer);
+		mainWindow.clearInterval(this.dotTimer);
 		this.dotTimer = undefined;
 		this.dotCount = 0;
 	}

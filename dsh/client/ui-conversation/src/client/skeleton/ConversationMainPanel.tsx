@@ -1,9 +1,20 @@
+import { useEffect, useState } from 'react'
+import { isDshIdeShell } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ConversationSlotProps } from '../contract/slots.ts'
 import { conversationPhase } from '../contract/snapshot.ts'
 import { ConversationWidthControls } from './ConversationWidthControls.tsx'
 import css from './ConversationRoot.module.css'
 
 const CONTENT_SLOTS = { widthControls: ConversationWidthControls }
+
+function readIdeWorkspacePath(): string | undefined {
+  try {
+    const path = (globalThis as { __DSH_IDE__?: { getWorkspace?: () => string | null } }).__DSH_IDE__?.getWorkspace?.()
+    return typeof path === 'string' && path.trim().length > 0 ? path : undefined
+  } catch {
+    return undefined
+  }
+}
 
 /**
  * Render the existing main Conversation frame around the extracted content.
@@ -19,6 +30,17 @@ export function ConversationMainPanel(props: ConversationSlotProps) {
     : conversationPhase(session, conversation)
   const openState = session?.openState
   const summaryBlank = useSessions(s => sessionId === undefined ? undefined : s.byId[sessionId]?.blank)
+  // IDE-DEF-26: folders[0] present without a Session is boot settling — never the
+  // Desktop "pick a workspace / New Session" hero (composer would be inert).
+  const [ideFolderOpen, setIdeFolderOpen] = useState(() => isDshIdeShell() && readIdeWorkspacePath() !== undefined)
+  useEffect(() => {
+    if (!isDshIdeShell()) return
+    const sync = (): void => { setIdeFolderOpen(readIdeWorkspacePath() !== undefined) }
+    sync()
+    window.addEventListener('dsh-ide:workspace', sync)
+    return () => window.removeEventListener('dsh-ide:workspace', sync)
+  }, [])
+  const awaitingIdeSession = sessionId === undefined && ideFolderOpen
 
   // While a session is still replaying (loading + blank) the hero/docked
   // choice is unknowable — render the composer hidden instead of flashing
@@ -29,9 +51,10 @@ export function ConversationMainPanel(props: ConversationSlotProps) {
   // The exemption is deliberately open-state-wide, not loading-only: a
   // summary-blank session is the hero before its open starts (`cold`) and
   // after one fails (`error`) for the same reason — there is no history.
-  const settling = sessionId !== undefined && shellPhase === 'blank' && openState === 'loading' && summaryBlank !== true
-  const hero = sessionId === undefined
-    || (shellPhase === 'blank' && (openState === 'open' || summaryBlank === true))
+  const settling = awaitingIdeSession
+    || (sessionId !== undefined && shellPhase === 'blank' && openState === 'loading' && summaryBlank !== true)
+  const hero = !awaitingIdeSession && (sessionId === undefined
+    || (shellPhase === 'blank' && (openState === 'open' || summaryBlank === true)))
   const phase = settling ? 'settling' : hero ? 'hero' : 'active'
 
   return (

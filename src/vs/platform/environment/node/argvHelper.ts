@@ -76,7 +76,16 @@ export function parseMainProcessArgv(processArgv: string[]): NativeParsedArgs {
 	}
 
 	// If dev, remove the first non-option argument: it's the app location
-	if (process.env['VSCODE_DEV']) {
+	//
+	// DSH-IDE launches the borrowed Desktop Electron runtime, which carries no
+	// app-path positional (the app is the runtime's own `resources/app`). Stock
+	// dev mode assumes `Electron . --flags`, so stripping "the first non-option
+	// argument" here silently dropped the user's folder: `dsh-ide <folder>` and
+	// every Host folder open fell back to an empty window. A DSH-IDE launch is
+	// identified by its parent-pid handshake, and never strips.
+	const dshIdeLaunch = process.env['DSH_PARENT_PID'] !== undefined
+		|| args.some(arg => arg === '--dsh-parent-pid' || arg.startsWith('--dsh-parent-pid='));
+	if (process.env['VSCODE_DEV'] && !dshIdeLaunch) {
 		args = stripAppPath(args) || [];
 	}
 

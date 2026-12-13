@@ -3,6 +3,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { forwardRef, useId, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import clsx from 'clsx';
+import { getFloatingPortalRoot } from "./floatingPortalRoot.js";
 import css from './MenuSurface.module.css';
 /** Context-menu transition durations in milliseconds, shared with its lifecycle owner. */
 export const MENU_TRANSITION_MS = Object.freeze({ enter: 40, dismiss: 80, replace: 10, prepare: 20 });
@@ -20,7 +21,7 @@ export const MenuSurface = forwardRef(function MenuSurface({ compact = false, ph
         // Nested React portals can insert the backing before its anchor. CSS anchor
         // positioning requires the anchor to precede the positioned element.
         // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- The portal ref is attached before layout effects run.
-        document.body.appendChild(backingRef.current);
+        getFloatingPortalRoot().appendChild(backingRef.current);
     }, []);
     const anchorStyle = {
         '--dsh-menu-anchor': `--dsh-menu-${id.replace(/[^\w-]/g, '')}`,
@@ -28,6 +29,6 @@ export const MenuSurface = forwardRef(function MenuSurface({ compact = false, ph
         '--dsh-menu-dismiss': `${MENU_TRANSITION_MS.dismiss}ms`,
         '--dsh-menu-replace': `${MENU_TRANSITION_MS.replace}ms`,
     };
-    return _jsxs(_Fragment, { children: [_jsxs("div", { ...props, ref: ref, "data-menu-material": "translucent", "data-menu-phase": phase, className: clsx(css.surface, compact && css.compact, className), style: { ...style, ...anchorStyle }, children: [_jsx("div", { "aria-hidden": "true", className: css.material }), children] }), createPortal(_jsx("div", { ref: backingRef, "aria-hidden": "true", "data-menu-backing": "", "data-menu-phase": phase, className: clsx(css.backing, compact && css.compact), style: { ...anchorStyle, visibility: style?.visibility } }), document.body)] });
+    return _jsxs(_Fragment, { children: [_jsxs("div", { ...props, ref: ref, "data-menu-material": "translucent", "data-menu-phase": phase, className: clsx(css.surface, compact && css.compact, className), style: { ...style, ...anchorStyle }, children: [_jsx("div", { "aria-hidden": "true", className: css.material }), children] }), createPortal(_jsx("div", { ref: backingRef, "aria-hidden": "true", "data-menu-backing": "", "data-menu-phase": phase, className: clsx(css.backing, compact && css.compact), style: { ...anchorStyle, visibility: style?.visibility } }), getFloatingPortalRoot())] });
 });
 //# sourceMappingURL=MenuSurface.js.map

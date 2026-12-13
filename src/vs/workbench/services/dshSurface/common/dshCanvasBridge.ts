@@ -91,7 +91,7 @@ export function installDshCanvasBridge(bridge: IDshCanvasBridge): void {
 
 export function getDshCanvasBridge(): IDshCanvasBridge | undefined {
 	const value = (globalThis as Record<string, unknown>)[DSH_CANVAS_GLOBAL];
-	if (value && typeof value === 'object' && 'subscribe' in (value as object)) {
+	if (value && typeof value === 'object' && Object.hasOwn(value, 'subscribe')) {
 		return value as IDshCanvasBridge;
 	}
 	return undefined;

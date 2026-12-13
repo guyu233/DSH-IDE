@@ -14,11 +14,16 @@
  * portal's synthetic events through the strip, which is why the press guards
  * below remain necessary.
  */
-import { MenuSurface } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import {
+  focusWithoutRing,
+  getFloatingPortalRoot,
+  MenuSurface,
+  modalSelector,
+  observeComposition,
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { Children, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { focusWithoutRing, modalSelector, observeComposition } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { DockLabels } from '../contract/adapter.ts'
 import css from './dockkit.module.css'
 
@@ -123,6 +128,6 @@ export function TabMenu({ labels, anchor, onClose, onDismiss, extras }: TabMenuP
           a reader looks for it in the same place every time. */}
       {extras}
     </MenuSurface>,
-    document.body,
+    getFloatingPortalRoot(),
   )
 }

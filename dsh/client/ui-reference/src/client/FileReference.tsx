@@ -5,7 +5,7 @@ import type { HostObservable, InjectFace, PropsLocale } from '@deepseek-ai/dsh-c
 import { Button, Modal, ReferenceChip, UserTextRun } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { NS } from './locales.ts'
 import type { PathPresence } from './path-presence.ts'
-import type {} from './user-text-rules.ts'
+import { lineRangeFromChipLabel, lineRangeFromMention } from './user-text-rules.ts'
 
 /** Host-confirmed presence of mention paths in the rendering Session. */
 export interface PathPresenceInjected {
@@ -20,9 +20,10 @@ export interface FileReferenceInjected extends PathPresenceInjected {
   /**
    * Open or reveal a file in the current Sidebar using the originating Session's authority.
    * @param path - decoded path from the reference.
+   * @param options - optional IDE line range parsed from the chip label / `#L` mention.
    * @throws if navigation fails; the reference keeps a local retry/close dialog.
    */
-  readonly openFile: (path: string) => void
+  readonly openFile: (path: string, options?: { line?: number; endLine?: number }) => void
   /** Resolve a reference from the live workspace root. @param path - Reference path. @returns Host path. */
   readonly resolveFilePath: (path: string) => string
 }
@@ -46,13 +47,14 @@ export function FileReference({
   const close = useCallback((): void => { setFailedPath(null) }, [])
   const open = useCallback((): void => {
     try {
-      openFile(path)
+      const range = lineRangeFromMention(raw) ?? lineRangeFromChipLabel(label)
+      openFile(path, range)
     } catch {
       setFailedPath(path)
       return
     }
     setFailedPath(null)
-  }, [openFile, path])
+  }, [label, openFile, path, raw])
   if (presence !== 'present') return <UserTextRun text={raw} />
   return <>
     <ReferenceChip

@@ -103,14 +103,14 @@ suite('standalone preloads', () => {
 		}
 	}
 
-	for (const target of ['server', 'server-web', 'web'] as const) {
-		test(`does not read or emit desktop preloads for ${target}`, async t => {
-			const root = await temporaryDirectory(t);
-			const outDir = path.join(root, 'out');
-			await compileStandaloneFiles(path.join(root, 'missing-src'), outDir, target, true, sourceMapBaseUrl);
-			assert.strictEqual(fs.existsSync(outDir), false);
-		});
-	}
+	// DSH-IDE builds the desktop target only; the upstream server/web variants
+	// no longer exist in `BuildTarget`, so there is nothing else to exercise.
+	test('a missing source tree emits nothing for the desktop target', async t => {
+		const root = await temporaryDirectory(t);
+		const outDir = path.join(root, 'out');
+		await compileStandaloneFiles(path.join(root, 'missing-src'), outDir, 'desktop', true, sourceMapBaseUrl);
+		assert.strictEqual(fs.existsSync(outDir), false);
+	});
 
 	test('development transpilation keeps inline maps without embedded sources', async t => {
 		const outDir = path.join(await temporaryDirectory(t), 'out');

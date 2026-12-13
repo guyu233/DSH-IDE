@@ -3,6 +3,8 @@
 import type { JSX, MouseEvent as ReactMouseEvent } from 'react'
 import { IconCloseOutlineRegular } from './icons/index.tsx'
 import { HoverCard } from './HoverCard.tsx'
+import { isDshIdeShell } from './floatingPortalRoot.ts'
+import { openIdeFile } from './ideBridge.ts'
 import css from './QuotePreview.module.css'
 
 function QuoteMarkIcon({ className }: { readonly className?: string | undefined }) {
@@ -47,6 +49,42 @@ export interface QuotePreviewProps {
 }
 
 /**
+ * Parse IDE selection attach line range from quote summary (`L12` / `L12-18` detail, or `(12)` / `(12-18)` label).
+ */
+function lineRangeFromQuoteSummary(summary: QuoteSummary | undefined): { line: number; endLine?: number } | undefined {
+  if (summary === undefined) return undefined
+  const detail = typeof summary.detail === 'string' ? summary.detail.trim() : ''
+  const fromDetail = /^L(\d+)(?:-(\d+))?$/u.exec(detail)
+  if (fromDetail !== null) {
+    const line = Number(fromDetail[1])
+    if (!Number.isSafeInteger(line) || line < 1) return undefined
+    const endRaw = fromDetail[2] !== undefined ? Number(fromDetail[2]) : undefined
+    const endLine = endRaw !== undefined && Number.isSafeInteger(endRaw) && endRaw >= line ? endRaw : undefined
+    return endLine === undefined || endLine === line ? { line } : { line, endLine }
+  }
+  const fromLabel = /\((\d+)(?:-(\d+))?\)\s*$/u.exec(summary.label)
+  if (fromLabel === null) return undefined
+  const line = Number(fromLabel[1])
+  if (!Number.isSafeInteger(line) || line < 1) return undefined
+  const endRaw = fromLabel[2] !== undefined ? Number(fromLabel[2]) : undefined
+  const endLine = endRaw !== undefined && Number.isSafeInteger(endRaw) && endRaw >= line ? endRaw : undefined
+  return endLine === undefined || endLine === line ? { line } : { line, endLine }
+}
+
+/**
+ * G3: only absolute filesystem paths are activatable. Diff ("Working tree") /
+ * Terminal titles must not call `openIdeFile`.
+ */
+function isActivatableIdeFilePath(title: string): boolean {
+  const t = title.trim()
+  if (t.length === 0) return false
+  if (/^[A-Za-z]:[\\/]/u.test(t)) return true
+  if (t.startsWith('\\\\') || t.startsWith('//')) return true
+  if (t.startsWith('/') && !t.startsWith('//')) return true
+  return false
+}
+
+/**
  * Render one width-capped quote preview shared by editable drafts and sent messages.
  * CSS ellipsizes the single inline line; hovering opens a content-sized, scrollable popover that fits within the viewport.
  * The popover opens whether or not the line is clipped, so mounting a quote reads no layout.
@@ -59,11 +97,39 @@ export function QuotePreview({ text, summary, removal }: QuotePreviewProps): JSX
     event.stopPropagation()
     removal?.onRemove()
   }
+  const canOpenIde = isDshIdeShell()
+    && typeof summary?.title === 'string'
+    && isActivatableIdeFilePath(summary.title)
+  const openSource = (event: ReactMouseEvent<HTMLElement>): void => {
+    if (!canOpenIde || summary === undefined) return
+    event.preventDefault()
+    event.stopPropagation()
+    const range = lineRangeFromQuoteSummary(summary)
+    openIdeFile(
+      summary.title,
+      range === undefined
+        ? undefined
+        : range.endLine === undefined
+          ? { line: range.line }
+          : { line: range.line, endLine: range.endLine },
+    )
+  }
   const preview = (
     <span
       className={css.quote}
       data-quote-preview=""
       data-removable={removal === undefined ? undefined : ''}
+      data-ide-open={canOpenIde ? '' : undefined}
+      onClick={canOpenIde ? openSource : undefined}
+      onKeyDown={canOpenIde
+        ? (event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            openSource(event as unknown as ReactMouseEvent<HTMLElement>)
+          }
+        }
+        : undefined}
+      role={canOpenIde ? 'link' : undefined}
+      tabIndex={canOpenIde ? 0 : undefined}
     >
       {removal === undefined
         ? (

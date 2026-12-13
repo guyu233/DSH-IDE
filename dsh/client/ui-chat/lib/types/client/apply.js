@@ -1,6 +1,7 @@
 import { sessionDirectory } from '@deepseek-ai/dsh-api-session-controller/client/directories';
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
-import { fileAddressFor } from '@deepseek-ai/dsh-util-workspace-path';
+import { isDshIdeShell, openIdeFile } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import { fileAddressFor, resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path';
 import { EMPTY_CHAT_SNAPSHOT } from "./contract/snapshot.js";
 import { ApprovalCommand } from "./chat/ApprovalCommand.js";
 import { sessionFilePath } from "./file-path.js";
@@ -260,6 +261,14 @@ export function apply(ctx) {
                     // to land.
                     openFile: async (path, options) => {
                         const directory = sessionDirectory(ctx.sessions, sessionId);
+                        // DSH-IDE: Explorer/editor own files — never open Rightbar document preview.
+                        if (isDshIdeShell()) {
+                            openIdeFile(resolveWorkspacePath(directory, path), {
+                                ...options?.line === undefined ? {} : { line: options.line },
+                            });
+                            await Promise.resolve();
+                            return;
+                        }
                         const url = fileAddressFor(sessionId, directory, path);
                         if (options?.line === undefined)
                             ctx.sidebarRight.openResource(url);

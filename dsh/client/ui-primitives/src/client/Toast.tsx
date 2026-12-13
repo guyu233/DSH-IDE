@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { getFloatingPortalRoot, isDshIdeShell } from './floatingPortalRoot.ts'
 import { IconCheckCircleOutlineRegular } from './icons/index.tsx'
 import css from './Toast.module.css'
 
@@ -55,7 +56,9 @@ export function Toast({ text, icon, tone, anchor, holdMs = HOLD_MS, actions, onD
   const latestOnDone = useRef(onDone)
   useLayoutEffect(() => { latestOnDone.current = onDone }, [onDone])
   useEffect(() => {
-    const timer = setTimeout(() => { latestOnDone.current() }, holdMs + FADE_MS)
+    // IDE-DEF-07: floating portal toasts skip opacity fade (instant unmount after hold).
+    const lifetime = holdMs + (isDshIdeShell() ? 0 : FADE_MS)
+    const timer = setTimeout(() => { latestOnDone.current() }, lifetime)
     return () => { clearTimeout(timer) }
   }, [holdMs])
   // Anchor-centered placement re-measures on window resizes; the banner lives
@@ -96,6 +99,6 @@ export function Toast({ text, icon, tone, anchor, holdMs = HOLD_MS, actions, onD
         ))}
       </span>
     </div>,
-    document.body,
+    getFloatingPortalRoot(),
   )
 }

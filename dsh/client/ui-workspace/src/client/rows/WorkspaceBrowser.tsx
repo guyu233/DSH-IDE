@@ -24,7 +24,7 @@ import {
   IconChevronsUpDownOutlineRegular, IconClockOutlineRegular, IconCloseFillRegular,
   IconFlatListOutlineRegular, IconFolderCloseRegular, IconProjectAddOutlineRegular,
   IconQueueOutlineRegular, IconSearchOutlineRegular, IconSlidersTwoOutlineRegular,
-  IconWorkspaceTreeOutlineRegular, Menu, Tooltip,
+  IconWorkspaceTreeOutlineRegular, Menu, Tooltip, isDshIdeShell,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type {
   SessionListState, SessionSearchResultItem,
@@ -971,15 +971,51 @@ export function WorkspaceBrowser({
   // Ordering remains live while the rail or search replaces the list body.
   const list = useSessions(state => state)
   const storedWorkspaces = useWorkspaces(state => state.items)
+  // DSH_IDE_SINGLE_WORKSPACE: folders[0] is window identity (sidebar scope /
+  // default cwd), not a filesystem jail — absolute @/read outside still works.
+  const ideShell = isDshIdeShell()
+  const [ideWorkspacePath, setIdeWorkspacePath] = useState<string | undefined>(() => {
+    try {
+      const path = (globalThis as { __DSH_IDE__?: { getWorkspace?: () => string | null } }).__DSH_IDE__?.getWorkspace?.()
+      return typeof path === 'string' && path.length > 0 ? path : undefined
+    } catch {
+      return undefined
+    }
+  })
+  useEffect(() => {
+    const sync = (): void => {
+      try {
+        const path = (globalThis as { __DSH_IDE__?: { getWorkspace?: () => string | null } }).__DSH_IDE__?.getWorkspace?.()
+        setIdeWorkspacePath(typeof path === 'string' && path.length > 0 ? path : undefined)
+      } catch {
+        setIdeWorkspacePath(undefined)
+      }
+    }
+    sync()
+    window.addEventListener('dsh-ide:workspace', sync)
+    return () => window.removeEventListener('dsh-ide:workspace', sync)
+  }, [])
+  // IDE shell before folders[0] push: empty (never flash Desktop full list).
+  // Path set but ensure/create lagging: also empty — do not dump into Ungrouped.
+  const ideScopedWorkspaces = useMemo(() => {
+    if (ideShell && ideWorkspacePath === undefined) return []
+    if (ideWorkspacePath === undefined) return storedWorkspaces
+    const norm = (p: string) => p.replace(/\\/g, '/').replace(/\/+$/u, '').toLowerCase()
+    const want = norm(ideWorkspacePath)
+    return storedWorkspaces.filter(workspace => norm(workspace.path) === want)
+  }, [storedWorkspaces, ideWorkspacePath, ideShell])
+  const ideIdentityActive = ideShell || ideWorkspacePath !== undefined
+  const ideScopePending = ideIdentityActive
+    && (ideWorkspacePath === undefined || ideScopedWorkspaces.length === 0)
   // The resolved name, not `t`, is the memo dependency: the bound seat keeps
   // its identity across a language switch.
   const defaultWorkspaceName = t('workspace.defaultName')
   const workspaces = useMemo(
-    () => storedWorkspaces.map(workspace => ({
+    () => ideScopedWorkspaces.map(workspace => ({
       ...workspace,
       title: workspaceDisplayTitle(workspace.title, defaultWorkspaceName),
     })),
-    [storedWorkspaces, defaultWorkspaceName],
+    [ideScopedWorkspaces, defaultWorkspaceName],
   )
   const workspacePhase = useWorkspaces(state => state.phase)
   const workspaceStreamState = useWorkspaces(state => state.state)
@@ -987,9 +1023,15 @@ export function WorkspaceBrowser({
   const pinnedSessionIds = useWorkspaces(state => state.pinnedSessionIds)
   // Live occupancy of this surface's directory-flow hole (the same source the
   // flow reads): a composition without a picking affordance can add nothing.
-  const directoryFlowAvailable = useDirectoryFlow(occupied => occupied)
-  const groupBy = useStore(s => s.groupBy)
+  // IDE single-workspace mode hides "Add workspace" (change folder via IDE open).
+  const directoryFlowAvailable = useDirectoryFlow(occupied => occupied) && ideWorkspacePath === undefined && !ideShell
+  const storedGroupBy = useStore(s => s.groupBy)
+  const groupBy: SessionGroupBy = ideIdentityActive ? 'flat' : storedGroupBy
   const orderBy = useStore(s => s.orderBy)
+  useEffect(() => {
+    if (!ideIdentityActive || storedGroupBy === 'flat') return
+    actions.setGroupBy('flat')
+  }, [actions, ideIdentityActive, storedGroupBy])
   // Persisted view blobs written before the archived filter existed rehydrate
   // without the field; they read as the default hide-archived view.
   const archivedFilter = useStore(s => s.archivedFilter ?? 'default')
@@ -1008,10 +1050,23 @@ export function WorkspaceBrowser({
   const workspaceReady = workspacePhase === 'ready' && workspaceStreamState !== 'loading'
   const currentRowId = currentRowSessionId(list)
   const currentBlank = currentRowId !== undefined && list.byId[currentRowId]?.blank === true ? currentRowId : undefined
+  const scopedSessionIds = useMemo(() => {
+    if (!ideIdentityActive) return undefined
+    if (ideScopePending) return new Set<SessionId>()
+    const ids = new Set<SessionId>(workspaces.flatMap(workspace => workspace.sessionIds))
+    if (currentBlank !== undefined) ids.add(currentBlank)
+    return ids
+  }, [currentBlank, ideIdentityActive, ideScopePending, workspaces])
   const ungroupedMemberIds = useMemo(() => {
+    if (ideIdentityActive) {
+      // Never dump foreign Host workspaces into Ungrouped under IDE identity.
+      if (ideScopePending || currentBlank === undefined) return []
+      const accounted = new Set(workspaces.flatMap(workspace => workspace.sessionIds))
+      return accounted.has(currentBlank) ? [] : [currentBlank]
+    }
     const accounted = new Set(workspaces.flatMap(workspace => workspace.sessionIds))
     return list.ids.filter(id => list.byId[id] !== undefined && !accounted.has(id))
-  }, [list, workspaces])
+  }, [currentBlank, ideIdentityActive, ideScopePending, list, workspaces])
   const orderState = useMemo(
     () => ({ pinnedSessionIds, archivedSessionIds }),
     [archivedSessionIds, pinnedSessionIds],
@@ -1020,7 +1075,19 @@ export function WorkspaceBrowser({
     () => ({ ...orderState, archivedFilter }),
     [orderState, archivedFilter],
   )
-  const flatMemberIds = useMemo(() => sessionMemberIds(list), [list])
+  const flatMemberIds = useMemo(() => {
+    const members = sessionMemberIds(list)
+    if (scopedSessionIds === undefined) return members
+    return members.filter(id => scopedSessionIds.has(id))
+  }, [list, scopedSessionIds])
+  /** Session list projection for search — ⊆ scoped membership under IDE. */
+  const browseList = useMemo(() => {
+    if (scopedSessionIds === undefined) return list
+    return {
+      ...list,
+      ids: list.ids.filter(id => scopedSessionIds.has(id)),
+    }
+  }, [list, scopedSessionIds])
   const orderedWorkspaces = useMemo(() => workspaces.map((workspace) => {
     const memberIds = workspace.sessionIds
     const baseOrder = orderBy === 'updated'
@@ -1420,11 +1487,11 @@ export function WorkspaceBrowser({
               <FlatList
                 useSessionAccess={useSessionAccess}
                 usePanelInfo={usePanelInfo}
-                list={list}
+                list={browseList}
                 sessionIds={orderedFlatSessionIds}
                 rowState={rowState}
                 onLeaveArchivedOnly={leaveArchivedOnly}
-                workspaceReady={workspaceReady}
+                workspaceReady={workspaceReady && !ideScopePending}
                 animationResetKey={`${groupBy}/${orderBy}/${archivedFilter}`}
                 useSessionStatus={useSessionStatus}
                 open={guardedOpen}
@@ -1444,7 +1511,7 @@ export function WorkspaceBrowser({
                 useSessionAccess={useSessionAccess}
                 useWorkspaceAccess={useWorkspaceAccess}
                 usePanelInfo={usePanelInfo}
-                list={list}
+                list={browseList}
                 shortcuts={shortcuts}
                 useSessionStatus={useSessionStatus}
                 onSessionRenameRequest={requestSessionRename}
@@ -1453,7 +1520,7 @@ export function WorkspaceBrowser({
                 useContextMenuOpener={useContextMenuOpener}
                 workspaces={orderedWorkspaces}
                 ungroupedSessionIds={orderedUngroupedSessionIds}
-                workspaceReady={workspaceReady}
+                workspaceReady={workspaceReady && !ideScopePending}
                 nestWorkspaces={groupBy === 'workspace-tree'}
                 animationResetKey={`${groupBy}/${orderBy}/${archivedFilter}`}
                 groupExpansion={groupExpansion}
@@ -1463,7 +1530,7 @@ export function WorkspaceBrowser({
                 onLeaveArchivedOnly={leaveArchivedOnly}
                 startSession={startSession}
                 open={guardedOpen}
-                insertWorkspaceBefore={insertWorkspaceBefore}
+                insertWorkspaceBefore={ideIdentityActive ? async () => {} : insertWorkspaceBefore}
                 revealSessionId={revealSessionId}
                 onSessionRevealed={acknowledgeSessionReveal}
                 home={home}

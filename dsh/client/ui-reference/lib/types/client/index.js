@@ -1,8 +1,8 @@
 import { sessionDirectory } from '@deepseek-ai/dsh-api-session-controller/client/directories';
-import { relativeTime } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import { isDshIdeShell, openIdeFile, relativeTime } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { FileReference, FolderReference, } from "./FileReference.js";
 import { createPathPresence } from "./path-presence.js";
-import { fileReferenceRule, folderReferenceRule, mentionPath } from "./user-text-rules.js";
+import { fileReferenceRule, folderReferenceRule, lineRangeFromChipLabel, lineRangeFromMention, mentionPath, } from "./user-text-rules.js";
 import { formatFileMention } from '@deepseek-ai/dsh-file-reference/grammar';
 import { abbreviateHomePath, fileAddressFor, resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path';
 import { en, ja, es, fr, de, ru, pt, NS, zh } from "./locales.js";
@@ -36,8 +36,18 @@ export function apply(ctx) {
             inject: (sessionId) => ({
                 ...presenceFor(sessionId),
                 resolveFilePath: path => resolveWorkspacePath(sessionDirectory(sessions, sessionId), path),
-                openFile: (path) => {
-                    ctx.sidebarRight.openResource(fileAddressFor(sessionId, sessionDirectory(sessions, sessionId), path));
+                openFile: (path, options) => {
+                    const directory = sessionDirectory(sessions, sessionId);
+                    if (isDshIdeShell()) {
+                        openIdeFile(resolveWorkspacePath(directory, path), options?.line !== undefined
+                            ? {
+                                line: options.line,
+                                ...(options.endLine !== undefined ? { endLine: options.endLine } : {}),
+                            }
+                            : undefined);
+                        return;
+                    }
+                    ctx.sidebarRight.openResource(fileAddressFor(sessionId, directory, path));
                 },
             }),
         }, FileReference);
@@ -128,11 +138,25 @@ export function apply(ctx) {
             }
             return undefined;
         },
-        openReference(session, { ref, appearance }) {
+        openReference(session, reference) {
+            const { ref, appearance } = reference;
+            // Chip label may ride along at runtime even though the source contract only picks ref/appearance.
+            const label = reference.label;
             if (appearance !== 'file')
                 return false;
             const path = mentionPath(ref);
-            ctx.sidebarRight.openResource(fileAddressFor(session.sessionId, sessionDirectory(sessions, session.sessionId), path));
+            const directory = sessionDirectory(sessions, session.sessionId);
+            // Prefer `#L` in the mention grammar; label `(L)` / `(L-L)` is the fallback.
+            const range = lineRangeFromMention(ref) ?? lineRangeFromChipLabel(label);
+            if (isDshIdeShell()) {
+                openIdeFile(resolveWorkspacePath(directory, path), range === undefined
+                    ? undefined
+                    : range.endLine === undefined
+                        ? { line: range.line }
+                        : { line: range.line, endLine: range.endLine });
+                return true;
+            }
+            ctx.sidebarRight.openResource(fileAddressFor(session.sessionId, directory, path));
             return true;
         },
         codec: {

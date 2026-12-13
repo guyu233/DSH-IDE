@@ -36,7 +36,7 @@ export const DSH_ENDPOINT_CHANNEL = 'dsh-ide:endpoint';
 export const DSH_SESSION_ROOT = '/dsh-ide';
 
 /**
- * EditorPeer control methods, mirrored from `dsh-ide-plugin/peer/paths.mjs`
+ * EditorPeer control methods, mirrored from `packages/host/peer/paths.mjs`
  * (`SESSION_PATHS`). Data plane (`/api`, `/assets`, mux) is Host-native —
  * Origin forwards directly.
  */
@@ -46,14 +46,37 @@ export const DSH_SESSION = {
 	routes: `${DSH_SESSION_ROOT}/routes`,
 	apps: `${DSH_SESSION_ROOT}/apps`,
 	launch: `${DSH_SESSION_ROOT}/launch`,
+	/** Startup-window policy (which surface opens when DSH starts). */
+	startup: `${DSH_SESSION_ROOT}/startup`,
+	/** Tab / Inline Edit model slots (editor AI; not session model). */
+	editorAi: `${DSH_SESSION_ROOT}/editor-ai`,
 	inbox: `${DSH_SESSION_ROOT}/ide/inbox`,
 	result: `${DSH_SESSION_ROOT}/ide/result`,
+	/** IDE→Host fire-and-forget (e.g. editor context dirty). */
+	notify: `${DSH_SESSION_ROOT}/ide/notify`,
 } as const;
+
+/** IDE→Host: editor buffers changed state (auto-context refresh). */
+export const DSH_IDE_NOTIFY_CONTEXT_DIRTY = 'ide.context.dirty';
+
+/**
+ * IDE→Host: the IDE closed its last window, so the editor surface is gone.
+ * The Host records it for the `startupWindow: last` policy — on macOS the IDE
+ * process survives its last window, so process exit cannot carry this fact.
+ */
+export const DSH_IDE_NOTIFY_SURFACE_CLOSED = 'ide.surface.closed';
+
+/** One IDE→Host notify posted to `POST /dsh-ide/ide/notify`. */
+export interface IDshIdeNotifyEvent {
+	readonly kind: typeof DSH_IDE_NOTIFY_CONTEXT_DIRTY | typeof DSH_IDE_NOTIFY_SURFACE_CLOSED | string;
+}
 
 /**
  * Host→IDE capability names (inbox).
- * Model tools: diagnostics / openFile / showDiff / buffers.
- * Internal (not tools): context, format (post-edit).
+ * These are capabilities, **not** model tools: the `tools.register` surface is
+ * empty until capability catalog §2 is implemented (probe-ide-tools-contract).
+ * diagnostics / openFile / showDiff / buffers are IDE-side handlers; context
+ * and format are Host-internal hooks.
  * Explicit attach (@Diff / @Terminal) is F1 compose — not inbox.
  */
 export type DshIdeCapabilityName =
@@ -179,7 +202,17 @@ export interface IDshHello {
 	readonly version: number;
 	/** Resolved IDE app root when known; null when install incomplete. */
 	readonly appDir: string | null;
+	/**
+	 * Wire alias of {@link IDshHello.startup}`launchIde`.
+	 * Not the legacy plugin-row `autoLaunch` config flag.
+	 */
 	readonly autoLaunch: boolean;
+	/** Startup-window policy the Host will honour on peer-ready. */
+	readonly startup?: {
+		readonly target: string;
+		readonly launchIde: boolean;
+		readonly source: string;
+	};
 	readonly state: IDshLaunchState;
 	readonly port: number | null;
 	readonly renderPath: string;
@@ -305,6 +338,12 @@ export interface IDshMainService {
 
 	/** Post the workbench result for a capability job. */
 	reportCapabilityResult(result: IDshIdeCapabilityResult): Promise<void>;
+
+	/**
+	 * Fire-and-forget IDE→Host notify (editor context dirty, …).
+	 * Does not wait for Host work; failures are swallowed by the caller.
+	 */
+	notifyIde(event: IDshIdeNotifyEvent): Promise<void>;
 }
 
 export const IDshMainService = createDecorator<IDshMainService>('dshMainService');

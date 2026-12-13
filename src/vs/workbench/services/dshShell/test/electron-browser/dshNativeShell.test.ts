@@ -7,8 +7,10 @@ import assert from 'assert';
 import type { IDshRouteTable } from '../../../../../platform/dsh/common/dshProtocol.js';
 import { multiModuleComboEntries, singlePackageComboReference } from '../../electron-browser/dshNativeShell.js';
 import { rewriteDshFetchTarget } from '../../electron-browser/dshTransportRewrite.js';
+import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
 
 suite('DSH native shell fetch bridge', () => {
+	ensureNoDisposablesAreLeakedInTestSuite();
 
 	const origin = 'http://127.0.0.1:4567';
 	const routes: IDshRouteTable = {
@@ -82,9 +84,29 @@ suite('DSH native shell fetch bridge', () => {
 			undefined,
 		);
 	});
+
+	test('rewrites product data-plane /assets even when route table omits it', () => {
+		assert.strictEqual(
+			rewriteDshFetchTarget('/assets/index-abc.js', origin, routes),
+			`${origin}/assets/index-abc.js`,
+		);
+	});
+
+	test('honors Host fallback=true for unknown absolute paths', () => {
+		const withFallback: IDshRouteTable = { ...routes, fallback: true };
+		assert.strictEqual(
+			rewriteDshFetchTarget('/timeline/feed', origin, withFallback),
+			`${origin}/timeline/feed`,
+		);
+		assert.strictEqual(
+			rewriteDshFetchTarget('/timeline/feed', origin, routes),
+			undefined,
+		);
+	});
 });
 
 suite('DSH native shell combo expansion', () => {
+	ensureNoDisposablesAreLeakedInTestSuite();
 
 	test('splits a multi-module application batch into entry ids', () => {
 		assert.deepStrictEqual(

@@ -5,7 +5,7 @@
 - **Not a product harness.** Runtime is EditorPeer → DSH.
 - Pipeline: Typert → host `tsc` → host `tsdown` → desktop bundle → client `tsc` → client `tsdown` → copy `lib/` → compose-shell
 - `ui-layout`: src only; runtime id is compose-shell
-- Generated: 2026-12-13T16:25:08.720Z
+- Generated: 2026-12-13T16:32:57.365Z
 - Packages: 52
 
 Editable source: `dsh/client/*/src`. Rebuild:

@@ -1,5 +1,5 @@
 {
-	"generatedAt": "2026-12-13T16:25:08.720Z",
+	"generatedAt": "2026-12-13T16:32:57.365Z",
 	"method": "scripts/build-dsh-client.mjs",
 	"pipeline": [
 		"generate-typert",

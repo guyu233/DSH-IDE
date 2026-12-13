@@ -88,13 +88,15 @@ registerAction2(class extends Action2 {
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
+		const textFileService = accessor.get(ITextFileService);
+		const editorService = accessor.get(IEditorService);
 		const proposal = await pickProposal(accessor);
 		if (proposal === undefined) {
 			return;
 		}
-		await accessor.get(ITextFileService).write(proposal.fileUri, proposal.modified, { encoding: 'utf8' });
+		await textFileService.write(proposal.fileUri, proposal.modified, { encoding: 'utf8' });
 		forgetDiffProposal(proposal.id);
-		await closeProposalEditors(accessor.get(IEditorService), proposal);
+		await closeProposalEditors(editorService, proposal);
 	}
 });
 
@@ -109,12 +111,13 @@ registerAction2(class extends Action2 {
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
+		const editorService = accessor.get(IEditorService);
 		const proposal = await pickProposal(accessor);
 		if (proposal === undefined) {
 			return;
 		}
 		forgetDiffProposal(proposal.id);
-		await closeProposalEditors(accessor.get(IEditorService), proposal);
+		await closeProposalEditors(editorService, proposal);
 	}
 });
 

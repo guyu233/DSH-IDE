@@ -14,11 +14,14 @@ const required = [
 	['closed-event', 'DSH_SETTINGS_CLOSED_EVENT'],
 	['request-close', 'dsh-ide:request-close-settings'],
 	['was-open', 'wasOpen.current'],
-	['embedded-panel', 'embedded?dialog'],
+	// 0.3 minify of `if (embedded) { return dialog }`
+	['embedded-panel', 'if(embedded)return dialog'],
 	['css-map', '"embedded":'],
-	['embedded-css', '._dshEmb_embedded{'],
+	// hashed class name varies; keep the embedded token in the stylesheet text
+	['embedded-css', '_embedded{'],
 	['embedded-prop', 'embedded:ideShell'],
-	['general-divider', '--dsh-settings-item-divider'],
+	// General section row separators (IDE-readable surface)
+	['general-divider', '--dsw-alias-border-l2'],
 ]
 
 let failed = false

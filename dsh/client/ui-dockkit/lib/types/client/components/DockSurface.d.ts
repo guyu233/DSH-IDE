@@ -54,6 +54,11 @@ export interface DockSurfaceProps {
      */
     readonly chrome?: ReactNode;
     /**
+     * When true, omit the docked tab strip (IDE shell owns chrome). Tabs stay
+     * selectable via intents; strip UI is not drawn.
+     */
+    readonly hideStrip?: boolean;
+    /**
      * Called with the room rule's latest readings whenever they change, so an
      * embedder driving splits programmatically can honour the same rule the
      * split control does. A pane absent from the map has not been measured.

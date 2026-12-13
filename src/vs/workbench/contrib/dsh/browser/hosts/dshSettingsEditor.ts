@@ -29,6 +29,7 @@ import {
 	requestCloseHostSettings,
 	requestOpenHostSettings,
 } from './dshSettingsHost.js';
+import { mainWindow } from '../../../../../base/browser/window.js';
 
 /**
  * PortalHost for DSH Settings — the only workbench surface that *displays* settings.
@@ -215,8 +216,8 @@ export class DshSettingsEditor extends EditorPane {
 
 		// Host SettingsRoot publishes close — no MutationObserver discovery.
 		const onClosed = (): void => { closeEditor(); };
-		window.addEventListener(DSH_SETTINGS_CLOSED_EVENT, onClosed);
-		store.add({ dispose: () => window.removeEventListener(DSH_SETTINGS_CLOSED_EVENT, onClosed) });
+		mainWindow.addEventListener(DSH_SETTINGS_CLOSED_EVENT, onClosed);
+		store.add({ dispose: () => mainWindow.removeEventListener(DSH_SETTINGS_CLOSED_EVENT, onClosed) });
 		store.add(this.dshSurfaceService.onDidChangeBlocks(() => {
 			if (!findSettingsModal()) {
 				closeEditor();

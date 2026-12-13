@@ -34,8 +34,10 @@
 
 /* Chromium needs opaque pixels behind the page content to blur it over native
  * vibrancy. Body isolation keeps this backing above the native window and below
- * the page; CSS anchors limit it to this menu without a layout observer. */
-:global(html[data-platform='darwin']) .backing {
+ * the page; CSS anchors limit it to this menu without a layout observer.
+ * IDE-DEF-08: Win IDE floating portal also needs opaque backing (no html[data-platform]=darwin). */
+:global(html[data-platform='darwin']) .backing,
+:global([data-dsh-floating-portal]) .backing {
   display: block;
   position: fixed;
   position-anchor: var(--dsh-menu-anchor);

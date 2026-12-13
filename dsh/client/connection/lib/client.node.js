@@ -609,6 +609,11 @@ function installConnection(ctx, options = {}) {
 		}
 	};
 	ctx.provide("connection", handle);
+	const g = globalThis;
+	g.__DSH_CONNECTION__ = handle;
+	ctx.effect(() => () => {
+		if (g.__DSH_CONNECTION__ === handle) delete g.__DSH_CONNECTION__;
+	}, "connection: clear __DSH_CONNECTION__");
 }
 /**
 * Client plugin body: read the page composition and install its Connection service.
@@ -619,9 +624,14 @@ function apply(ctx, config) {
 	const globals = globalThis;
 	const pageLocation = typeof location === "undefined" ? void 0 : location;
 	const transport = globals.__DSH_TRANSPORT__;
+	const hostRecovery = config.recovery.get();
+	const recovery = resolveConnectionConfig(transport === void 0 ? hostRecovery : {
+		...hostRecovery,
+		followBrowserNetwork: false
+	});
 	installConnection(ctx, {
 		...transport === void 0 ? {} : { transport },
-		recovery: resolveConnectionConfig(config.recovery.get()),
+		recovery,
 		...pageLocation === void 0 ? {} : { location: pageLocation }
 	});
 }

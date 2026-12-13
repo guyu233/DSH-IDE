@@ -42,11 +42,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.monaco-workbench .monaco-action-bar .action-label.dsh-accounts-spout {
-	position: relative;
-}
-
-.monaco-workbench .monaco-action-bar .action-label.dsh-accounts-spout::after {
+	.monaco-workbench .monaco-action-bar .action-label.dsh-accounts-spout::after {
 		animation: none;
 	}
 }

@@ -19,15 +19,15 @@ import { existsSync, writeFileSync, mkdirSync, appendFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { resolveAppDir } from '../dsh-ide-plugin/launch/app-dir.mjs'
-import { discoverDsh } from '../dsh-ide-plugin/launch/borrow/discover.mjs'
-import { stateRoot, userDataDir } from '../dsh-ide-plugin/launch/borrow/paths.mjs'
-import { assertReadyStamp } from '../dsh-ide-plugin/launch/ready-stamp.mjs'
-import { INSTALL_INCOMPLETE } from '../dsh-ide-plugin/launch/ready-stamp.mjs'
-import { decideOpenIde } from '../dsh-ide-plugin/launch/open-ide.mjs'
-import { launch, resolveLiveIdePid } from '../dsh-ide-plugin/launch/launch.mjs'
-import { createLifecycle, isProcessAlive } from '../dsh-ide-plugin/launch/lifecycle.mjs'
-import { ENDPOINT_FILE, readEndpoint } from '../dsh-ide-plugin/peer/endpoint.mjs'
+import { resolveAppDir } from '../packages/host/launch/app-dir.mjs'
+import { discoverDsh } from '../packages/host/launch/borrow/discover.mjs'
+import { stateRoot, userDataDir } from '../packages/host/launch/borrow/paths.mjs'
+import { assertReadyStamp } from '../packages/host/launch/ready-stamp.mjs'
+import { INSTALL_INCOMPLETE } from '../packages/host/launch/ready-stamp.mjs'
+import { decideOpenIde } from '../packages/host/launch/open-ide.mjs'
+import { launch, resolveLiveIdePid } from '../packages/host/launch/launch.mjs'
+import { createLifecycle, isProcessAlive } from '../packages/host/launch/lifecycle.mjs'
+import { ENDPOINT_FILE, readEndpoint } from '../packages/host/peer/endpoint.mjs'
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 process.env.DSH_IDE_LOG ||= 'trace'
@@ -48,7 +48,7 @@ if (!found) {
 	process.exit(1)
 }
 
-const pluginRoot = join(repoRoot, 'dsh-ide-plugin')
+const pluginRoot = join(repoRoot, 'packages/host')
 const appDir = resolveAppDir({ pluginRoot, configured: undefined })
 if (!appDir || !existsSync(join(appDir, 'out', 'main.js'))) {
 	console.error(`FAIL: IDE appDir missing out/main.js (compile first). tried=${appDir}`)

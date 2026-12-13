@@ -13,8 +13,10 @@ import {
 	isDshRemoteMuxUrl,
 	resolveDshConnectionConfig,
 } from '../../common/dshConnectionRecovery.js';
+import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../base/test/common/utils.js';
 
 suite('DSH connection recovery policy', () => {
+	ensureNoDisposablesAreLeakedInTestSuite();
 
 	test('keeps the Host defaults when nothing is configured', () => {
 		assert.deepStrictEqual(resolveDshConnectionConfig(), DSH_CONNECTION_RECOVERY_DEFAULTS);

@@ -1,11 +1,11 @@
-﻿/*---------------------------------------------------------------------------------------------
+/*---------------------------------------------------------------------------------------------
  *  Copyright (c) DSH-IDE contributors. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
 import { readFileSync, statSync, watchFile, unwatchFile } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { join } from '../../../base/common/path.js';
 import { randomUUID } from 'node:crypto';
 import { Emitter } from '../../../base/common/event.js';
 
@@ -83,7 +83,9 @@ export class DshLink {
 		let raw: string;
 		let stamp: string;
 		try {
+			// eslint-disable-next-line local/code-no-sync-fs -- tiny discovery/credential file read on the synchronous status path
 			raw = readFileSync(ENDPOINT_FILE, 'utf8');
+			// eslint-disable-next-line local/code-no-sync-fs -- tiny discovery/credential file read on the synchronous status path
 			stamp = `${statSync(ENDPOINT_FILE).mtimeMs}:${raw.length}`;
 		} catch {
 			this.cached = undefined;
@@ -154,7 +156,9 @@ export class DshLink {
 		let raw: string;
 		let stamp: string;
 		try {
+			// eslint-disable-next-line local/code-no-sync-fs -- tiny discovery/credential file read on the synchronous status path
 			raw = readFileSync(CREDENTIAL_FILE, 'utf8');
+			// eslint-disable-next-line local/code-no-sync-fs -- tiny discovery/credential file read on the synchronous status path
 			stamp = `${statSync(CREDENTIAL_FILE).mtimeMs}:${raw.length}`;
 		} catch {
 			this.cachedCredential = undefined;
@@ -313,6 +317,23 @@ export class DshLink {
 		if (!response.ok) {
 			const text = await response.text().catch(() => '');
 			throw new Error(`dsh capability result failed (${response.status}): ${text.slice(0, 200)}`);
+		}
+	}
+
+	/** Fire-and-forget IDE→Host notify (editor context dirty, …). */
+	async notifyIde(event: { readonly kind: string }): Promise<void> {
+		const response = await this.fetchPeer(DSH_SESSION.notify, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify(event),
+		}, REQUEST_TIMEOUT_MS);
+		if (response.status === 401) {
+			this.invalidateCache();
+			throw new Error('dsh peer unauthorized (credential/generation mismatch); wait for new session');
+		}
+		if (!response.ok) {
+			const text = await response.text().catch(() => '');
+			throw new Error(`dsh notify failed (${response.status}): ${text.slice(0, 200)}`);
 		}
 	}
 

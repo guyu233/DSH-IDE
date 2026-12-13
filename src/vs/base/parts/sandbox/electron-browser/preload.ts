@@ -253,4 +253,26 @@
 	} catch (error) {
 		console.error(error);
 	}
+
+	// DSH-IDE: the DSH client's composer reports the harness-host path of a picked
+	// file through `__DSH_HOST_PATHS__`, which the DeepSeek Harness Desktop preload
+	// installs. Inside the IDE shell that global has no other installer, so every
+	// non-image pick falls back to uploading the bytes instead of referencing the
+	// path (IDE-DEF-25, amplified by IDE-DEF-31). Expose the same one-method shape
+	// over the `webUtils` capability this preload already carries.
+	try {
+		contextBridge.exposeInMainWorld('__DSH_HOST_PATHS__', {
+			pathFor(file: File): string {
+				try {
+					return webUtils.getPathForFile(file);
+				} catch {
+					// A file without an on-disk origin (synthesised, remote, or
+					// already detached) has no host path; the client then uploads.
+					return '';
+				}
+			}
+		});
+	} catch (error) {
+		console.error(error);
+	}
 }());

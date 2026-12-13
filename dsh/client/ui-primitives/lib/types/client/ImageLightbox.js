@@ -1,6 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { getFloatingPortalRoot } from "./floatingPortalRoot.js";
 import { IconCloseOutlineRegular } from "./icons/index.js";
 import { menuPopupSelector } from "./useModalLayer.js";
 import css from './ImageLightbox.module.css';
@@ -43,6 +44,6 @@ export function ImageLightbox({ src, alt, labels, onClose, contextMenuProps }) {
             restoreRef.current?.focus();
         };
     }, [onClose]);
-    return createPortal(_jsx("div", { className: css.backdrop, role: "dialog", "aria-modal": "true", "aria-label": labels.dialog, children: _jsxs("div", { className: css.stage, children: [_jsx("div", { className: css.mask, "aria-hidden": "true", onMouseDown: onClose }), _jsx("img", { className: css.image, src: src, alt: alt, ...contextMenuProps }), _jsx("button", { ref: closeRef, type: "button", className: css.close, "aria-label": labels.close, onClick: onClose, children: _jsx(IconCloseOutlineRegular, { size: 16 }) })] }) }), document.body);
+    return createPortal(_jsx("div", { className: css.backdrop, role: "dialog", "aria-modal": "true", "aria-label": labels.dialog, children: _jsxs("div", { className: css.stage, children: [_jsx("div", { className: css.mask, "aria-hidden": "true", onMouseDown: onClose }), _jsx("img", { className: css.image, src: src, alt: alt, ...contextMenuProps }), _jsx("button", { ref: closeRef, type: "button", className: css.close, "aria-label": labels.close, onClick: onClose, children: _jsx(IconCloseOutlineRegular, { size: 16 }) })] }) }), getFloatingPortalRoot());
 }
 //# sourceMappingURL=ImageLightbox.js.map

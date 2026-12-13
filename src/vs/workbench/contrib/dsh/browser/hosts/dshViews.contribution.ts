@@ -10,7 +10,7 @@ import { SyncDescriptor } from '../../../../../platform/instantiation/common/des
 import { Registry } from '../../../../../platform/registry/common/platform.js';
 import { ViewPaneContainer } from '../../../../browser/parts/views/viewPaneContainer.js';
 import { IViewContainersRegistry, IViewDescriptor, IViewsRegistry, ViewContainer, ViewContainerLocation, Extensions as ViewExtensions } from '../../../../common/views.js';
-import { ChatViewId, ChatViewContainerId } from '../../../chat/browser/chat.js';
+import { DSH_CHAT_VIEW_CONTAINER_ID, DSH_CHAT_VIEW_ID } from './dshViewIds.js';
 import { ChatUpdateRequiredView } from '../../../chat/browser/viewsWelcome/chatUpdateRequiredView.js';
 import { MANAGED_SETTINGS_UPDATE_VIEW_ID, ManagedSettingsUpdateRequiredContext } from '../../../../services/policies/common/managedSettingsUpdate.js';
 import { DshChatViewPane } from './dshChatViewPane.js';
@@ -26,14 +26,14 @@ import { DshChatViewPane } from './dshChatViewPane.js';
 const chatViewIcon: URI = FileAccess.asBrowserUri('vs/workbench/contrib/dsh/browser/media/dsh-whale.svg');
 
 const chatViewContainer: ViewContainer = Registry.as<IViewContainersRegistry>(ViewExtensions.ViewContainersRegistry).registerViewContainer({
-	id: ChatViewContainerId,
+	id: DSH_CHAT_VIEW_CONTAINER_ID,
 	title: localize2('dsh.viewContainer.label', "DSH"),
 	icon: chatViewIcon,
-	ctorDescriptor: new SyncDescriptor(ViewPaneContainer, [ChatViewContainerId, {
+	ctorDescriptor: new SyncDescriptor(ViewPaneContainer, [DSH_CHAT_VIEW_CONTAINER_ID, {
 		mergeViewWithContainerWhenSingleView: true,
 	}]),
 	// Bust cached dual-pane sash sizes / view order from older layouts.
-	storageId: `${ChatViewContainerId}.singlePane`,
+	storageId: `${DSH_CHAT_VIEW_CONTAINER_ID}.singlePane`,
 	hideIfEmpty: true,
 	order: 1,
 }, ViewContainerLocation.AuxiliaryBar, { isDefault: true, doNotRegisterOpenCommand: true });
@@ -55,7 +55,7 @@ function dshPanelName(zh: string, localized: { original: string; value: string }
 }
 
 const chatViewDescriptor: IViewDescriptor = {
-	id: ChatViewId,
+	id: DSH_CHAT_VIEW_ID,
 	containerIcon: chatViewContainer.icon,
 	containerTitle: chatViewContainer.title.value,
 	singleViewPaneContainerTitle: chatViewContainer.title.value,

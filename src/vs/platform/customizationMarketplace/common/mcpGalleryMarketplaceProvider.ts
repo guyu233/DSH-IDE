@@ -14,9 +14,21 @@ import { getMcpGalleryServerCardUrl } from '../../mcp/common/mcpGalleryService.j
 import { IMcpGalleryManifest, IMcpGalleryManifestService } from '../../mcp/common/mcpGalleryManifest.js';
 import { IProductService } from '../../product/common/productService.js';
 import { createLazyCustomizationMarketplaceProvider, CustomizationMarketplaceIcon, CustomizationMarketplaceMediaType, ICustomizationMarketplaceProvider, ICustomizationMarketplaceSourceEntry, ICustomizationMarketplaceSourceInfo, ICustomizationMarketplaceSourcePage, ICustomizationMarketplaceSourceQuery } from './customizationMarketplaceService.js';
-import { CustomizationMarketplaceSources } from './customizationMarketplaceSources.js';
 
 const maxMcpGalleryPageSize = 99;
+
+/**
+ * The provider owns its source descriptor. The MCP gallery is not part of the
+ * product's `CustomizationMarketplaceSources` list (this build does not surface
+ * it in the marketplace), but the provider and its tests still address it by
+ * name — keeping the descriptor here avoids a second global entry that the
+ * marketplace service would then have to filter back out.
+ */
+const McpGallerySource: ICustomizationMarketplaceSourceInfo = {
+	id: 'mcpGallery',
+	displayName: localize('customizationMarketplace.mcpGallery', "MCP Gallery"),
+	enablementSetting: 'chat.customizations.marketplace.enabled',
+};
 
 export function normalizeMcpGalleryUrl(value: string | undefined): string | undefined {
 	const normalized = typeof value === 'string' ? value.replace(/\/+$/, '') : undefined;
@@ -34,16 +46,16 @@ export function getCustomizationMarketplaceSourceInfos(): readonly ICustomizatio
 }
 
 export function getAllMcpGalleryMarketplaceSourceInfos(): readonly ICustomizationMarketplaceSourceInfo[] {
-	return [CustomizationMarketplaceSources.McpGallery];
+	return [McpGallerySource];
 }
 
 export function createMcpGalleryMarketplaceProviders(instantiationService: IInstantiationService): readonly ICustomizationMarketplaceProvider[] {
 	return (['custom', 'default'] as const).map(registry => {
-		const id = `${CustomizationMarketplaceSources.McpGallery.id}.${registry}`;
+		const id = `${McpGallerySource.id}.${registry}`;
 		return createLazyCustomizationMarketplaceProvider(
 			id,
 			() => instantiationService.createInstance(McpGalleryMarketplaceProvider, registry),
-			CustomizationMarketplaceSources.McpGallery.id,
+			McpGallerySource.id,
 		);
 	});
 }
@@ -96,7 +108,7 @@ function toMarketplaceEntry(server: IGalleryMcpServer, registry: 'custom' | 'def
 
 export class McpGalleryMarketplaceProvider implements ICustomizationMarketplaceProvider {
 	readonly id: string;
-	readonly sourceId = CustomizationMarketplaceSources.McpGallery.id;
+	readonly sourceId = McpGallerySource.id;
 
 	constructor(
 		private readonly registry: 'custom' | 'default',

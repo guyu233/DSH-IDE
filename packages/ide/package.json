@@ -1,0 +1,20 @@
+{
+  "name": "dsh-ide-ide",
+  "displayName": "DSH-IDE IDE module",
+  "description": "IDE module of DSH-IDE: shell + build entry. Thin shell only — the engine still lives at the repository root (src/, build/, extensions/) and is referenced by relative path. See docs/architecture/DSH-IDE-架构文档.md §3.1–§3.2 (P1).",
+  "version": "1.0.0-dev.2",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/deepseek-ai/deepseek-harness"
+  },
+  "engines": {
+    "dsh": "^0.3.0-alpha.1"
+  },
+  "dsh": {
+    "module": "ide",
+    "sibling": "packages/host",
+    "boundary": "packages/ide must not import packages/host, and packages/host must not import packages/ide (architecture §2.2 boundary 1; enforced by R-08 boundary-lint)"
+  }
+}

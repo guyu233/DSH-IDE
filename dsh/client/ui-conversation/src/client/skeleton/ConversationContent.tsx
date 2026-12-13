@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import clsx from 'clsx'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace'
+import { isDshIdeShell } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ConversationContentProps, ConversationViewsProps, InputZone } from '../contract/slots.ts'
 import { HeroShell, WorkspaceChip, workspaceLabel } from './EmptyHero.tsx'
 import css from './ConversationRoot.module.css'
@@ -41,6 +42,29 @@ export function ConversationContent(props: ConversationContentProps) {
   const [pickerOpen, setPickerOpen] = useState(false)
   const [pendingWorkspaceId, setPendingWorkspaceId] = useState<WorkspaceId | undefined>()
   const pickerAnchor = useRef<HTMLButtonElement>(null)
+  // G16: subscribe to `dsh-ide:workspace` so a late bridge push updates Hero (one-shot IIFE missed it).
+  const [ideWorkspacePath, setIdeWorkspacePath] = useState<string | undefined>(() => {
+    try {
+      const path = (globalThis as { __DSH_IDE__?: { getWorkspace?: () => string | null } }).__DSH_IDE__?.getWorkspace?.()
+      return typeof path === 'string' && path.length > 0 ? path : undefined
+    } catch {
+      return undefined
+    }
+  })
+  useEffect(() => {
+    const sync = (): void => {
+      try {
+        const path = (globalThis as { __DSH_IDE__?: { getWorkspace?: () => string | null } }).__DSH_IDE__?.getWorkspace?.()
+        setIdeWorkspacePath(typeof path === 'string' && path.length > 0 ? path : undefined)
+      } catch {
+        setIdeWorkspacePath(undefined)
+      }
+    }
+    sync()
+    window.addEventListener('dsh-ide:workspace', sync)
+    return () => window.removeEventListener('dsh-ide:workspace', sync)
+  }, [])
+  const ideWorkspaceLocked = isDshIdeShell() || ideWorkspacePath !== undefined
 
   // Publishes the two live measurements floating View chrome reads off the
   // scroll body: the seat's height as --dsh-composer-height, so controls clear
@@ -131,18 +155,25 @@ export function ConversationContent(props: ConversationContentProps) {
     ? undefined
     : workspaceDisplayTitle(storedChipTitle, t('workspace.defaultName'))
 
-  const toggleWorkspacePicker = useCallback((): void => { setPickerOpen(open => !open) }, [])
+  const toggleWorkspacePicker = useCallback((): void => {
+    // IDE folders[0] locks Hero — change folder via IDE Open Folder, not Desktop switcher.
+    if (ideWorkspaceLocked) return
+    setPickerOpen(open => !open)
+  }, [ideWorkspaceLocked])
+  // DSH_IDE_SINGLE_WORKSPACE: IDE window = folders[0]; no Desktop workspace chip.
   const heroWorkspaceRow = (
     <div className={css.heroWorkspaceRow}>
-      <WorkspaceChip
-        buttonRef={pickerAnchor}
-        label={chipTitle}
-        menuOpen={pickerOpen}
-        onClick={toggleWorkspacePicker}
-        t={t}
-      />
-      {renderSlot('conversation.hero.workspace', {
-        open: pickerOpen,
+      {!isDshIdeShell() && (
+        <WorkspaceChip
+          buttonRef={pickerAnchor}
+          label={chipTitle ?? (ideWorkspacePath !== undefined ? workspaceLabel(ideWorkspacePath) : undefined)}
+          menuOpen={pickerOpen}
+          onClick={toggleWorkspacePicker}
+          t={t}
+        />
+      )}
+      {!isDshIdeShell() && renderSlot('conversation.hero.workspace', {
+        open: pickerOpen && !ideWorkspaceLocked,
         anchorRef: pickerAnchor,
         selectedId: pendingWorkspaceId ?? sessionWorkspace?.workspaceId,
         onPick: (workspaceId) => {
@@ -164,7 +195,8 @@ export function ConversationContent(props: ConversationContentProps) {
   // blank session whose workspace vanished (deleted from the sidebar). The
   // bar is ONE session-maybe slot rendered unconditionally — inert is a prop,
   // not a different tree, so the textarea DOM survives the transition.
-  const inert = sessionId === undefined || (hero && chipTitle === undefined)
+  // IDE shell already owns the folder — do not treat missing Desktop workspace chip as inert.
+  const inert = sessionId === undefined || (hero && chipTitle === undefined && !ideWorkspaceLocked)
   // A raised block is the same inert posture with the blocker's own reason:
   // one disabled textarea, never a second tree. The no-workspace state wins
   // when both hold — picking a workspace is the earlier prerequisite.

@@ -193,6 +193,11 @@ declare class UiWorkspaceService extends Service implements UiWorkspace {
      */
     private placeFork;
     startSession(workspaceId?: WorkspaceId, options?: StartSessionOptions): void;
+    /**
+     * Ensure Host has a workspace row for IDE folders[0], creating when missing.
+     * @returns workspaceId or undefined when create failed / aborted.
+     */
+    private ensureIdeWorkspaceId;
     private prepareDraft;
     private draftPreparationFailed;
     archiveSession(sessionId: SessionId, options?: {

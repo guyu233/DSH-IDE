@@ -1,0 +1,36 @@
+.anchor {
+  display: flex;
+  flex: none;
+}
+
+.button {
+  flex: none;
+  width: 28px;
+  padding: 0;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.button svg,
+.icon {
+  width: 15px;
+  height: 15px;
+}
+
+/*
+ * Launcher card under the header control — doorway only, no tool chrome.
+ * Stock Menu uses a frosted fill (≈70% + blur). Over the chat transcript that
+ * reads as a clipped / incomplete panel; force an opaque layer-1 sheet.
+ * Also lift the default .list max-width (360) so 380px capsules are not clipped.
+ */
+.card {
+  padding: 0;
+  overflow: hidden;
+  max-width: min(412px, calc(100vw - 24px));
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.card > :global(div[aria-hidden='true']:first-of-type) {
+  background: var(--dsw-alias-bg-layer-1);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}

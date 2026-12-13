@@ -75,7 +75,7 @@ function sameSizes(a, b) {
     });
 }
 /** The split tree and the gestures over it. */
-function Surface({ state, canSplit, canAddTab, canCloseTab, intents, labels, renderTab, renderTabTitle, renderTabMenuItems, getTabTriggerProps, tabMenuOpen, chrome, onRoom, draw, dropZones = 'edges', minPaneFraction = MIN_PANE_FRACTION, hideSplitWhenBlocked = false, }) {
+function Surface({ state, canSplit, canAddTab, canCloseTab, intents, labels, renderTab, renderTabTitle, renderTabMenuItems, getTabTriggerProps, tabMenuOpen, chrome, hideStrip, onRoom, draw, dropZones = 'edges', minPaneFraction = MIN_PANE_FRACTION, hideSplitWhenBlocked = false, }) {
     const surface = useRef(null);
     const [preview, setPreview] = useState(NO_PREVIEW);
     const [fits, setFits] = useState(NO_FITS);
@@ -210,6 +210,7 @@ function Surface({ state, canSplit, canAddTab, canCloseTab, intents, labels, ren
         getTabTriggerProps, tabMenuOpen,
         chromePaneId: topRightPaneId(state),
         chrome,
+        hideStrip: hideStrip === true,
     };
     return (_jsx("div", { className: css.surface, ref: surface, "data-dockkit-surface": true, "data-dockkit-drop-zones": dropZones, children: draw(callbacks, preview.sizes) }));
 }

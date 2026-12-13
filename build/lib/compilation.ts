@@ -18,9 +18,45 @@ import os from 'os';
 import File from 'vinyl';
 import * as task from './gulp/task.ts';
 import ts from 'typescript';
+import { Duplex } from 'node:stream';
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+
+/**
+ * Join a writable input and a readable output into one duplex without the
+ * legacy-`Stream` backpressure loss of the `duplexer` package: writes forward
+ * with `drain`, and output pauses/resumes with the consumer.
+ */
+function duplexPair(input: NodeJS.WritableStream, output: NodeJS.ReadableStream): Duplex {
+	const pair = new Duplex({
+		objectMode: true,
+		write(chunk, _encoding, callback) {
+			if (input.write(chunk)) {
+				callback();
+			} else {
+				input.once('drain', () => callback());
+			}
+		},
+		final(callback) {
+			input.end();
+			callback();
+		},
+		read() {
+			(output as unknown as { resume?: () => void }).resume?.();
+		},
+	});
+	output.on('data', (chunk: unknown) => {
+		if (!pair.push(chunk)) {
+			(output as unknown as { pause?: () => void }).pause?.();
+		}
+	});
+	output.on('end', () => pair.push(null));
+	output.on('error', err => pair.destroy(err));
+	return pair;
+}
 import watch from './watch/index.ts';
 import * as tsb from './tsb/index.ts';
-import { createTsgoStream, spawnTsgo } from './tsgo.ts';
+import { createTsgoStream } from './tsgo.ts';
 import { apiProposalNamesSource, checkApiProposalNames, generateApiProposalNames } from './apiProposalNames.ts';
 
 
@@ -90,51 +126,50 @@ export function createCompile(src: string, { build, emitError, transpileOnly, pr
 			.pipe(tsFilter.restore)
 			.pipe(reporter.end(!!emitError));
 
-		return duplexer(input, output);
+		// `duplexer` wraps both halves in a legacy `Stream`, which loses the
+		// modern backpressure contract: piping a large source into it stalled
+		// after the first chunk on current Node. This pair keeps real duplex
+		// semantics in both directions.
+		return duplexPair(input, output);
 	}
 	pipeline.projectPath = projectPath;
 	return pipeline;
 }
 
-export function transpileTask(src: string, out: string, esbuild?: boolean): task.StreamTask {
-
-	const task = () => {
-
-		const transpile = createCompile(src, { build: false, emitError: true, transpileOnly: { esbuild: !!esbuild }, preserveEnglish: false });
-		const srcPipe = gulp.src(`${src}/**`, { base: `${src}` });
-
-		return srcPipe
-			.pipe(transpile())
-			.pipe(gulp.dest(out));
-	};
-
-	task.taskName = `transpile-${path.basename(src)}`;
-	return task;
-}
-
-export function compileTask(src: string, out: string): task.Task {
-
+export function compileTaskTsc(src: string, out: string): task.Task {
 	const task = async () => {
+		const require = createRequire(import.meta.url);
+		const tscPath = require.resolve('typescript/bin/tsc6');
+		const args = [
+			tscPath,
+			'--project', path.join(import.meta.dirname, '../../', src, 'tsconfig.json'),
+			'--pretty', 'false',
+			// Same shape as the tsb pipeline this replaces: inline maps for the
+			// dev compile, no embedded sources (keeps `out/` the same size).
+			'--inlineSourceMap',
+			// Keep build-cache files out of `out/`: the app directory is the
+			// product install, and a multi-megabyte tsbuildinfo there is noise.
+			'--incremental', 'false',
+		];
+		await new Promise<void>((resolve, reject) => {
+			const child = spawn(process.execPath, args, { stdio: 'inherit' });
+			child.on('error', reject);
+			child.on('exit', code => code === 0 ? resolve() : reject(new Error(`tsc exited with ${code}`)));
+		});
 
-		if (os.totalmem() < 4_000_000_000) {
-			throw new Error('compilation requires 4GB of RAM');
+		await util.streamToPromise(
+			gulp.src(`${src}/**`, { base: src })
+				.pipe(util.filter(file => !/\.(ts|tsx)$/.test(file.path)))
+				.pipe(gulp.dest(out))
+		);
+
+		// tsc6 (typescript-go) writes a project build cache next to outDir even
+		// with --incremental false; it is a build artifact, not product output.
+		for (const name of fs.readdirSync(out)) {
+			if (name.endsWith('.tsbuildinfo')) {
+				fs.rmSync(path.join(out, name), { force: true });
+			}
 		}
-
-		const compile = createCompile(src, { build: false, emitError: true, transpileOnly: { esbuild: true }, preserveEnglish: false });
-		const srcPipe = gulp.src(`${src}/**`, { base: `${src}` });
-		const generator = new MonacoGenerator(false);
-		if (src === 'src') {
-			generator.execute();
-		}
-
-		const emit = util.streamToPromise(srcPipe
-			.pipe(generator.stream)
-			.pipe(compile())
-			.pipe(gulp.dest(out)));
-
-		const typecheck = spawnTsgo(compile.projectPath, { taskName: `compile-${path.basename(src)}`, noEmit: true });
-
-		await Promise.all([emit, typecheck]);
 	};
 
 	task.taskName = `compile-${path.basename(src)}`;

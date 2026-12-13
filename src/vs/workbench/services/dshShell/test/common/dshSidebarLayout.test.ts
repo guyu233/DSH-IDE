@@ -13,8 +13,10 @@ import {
 	computeDshSideBySideSidebarWidth,
 	resolveDshSidebarLayout,
 } from '../../common/dshSidebarLayout.js';
+import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
 
 suite('DSH sidebar layout policy', () => {
+	ensureNoDisposablesAreLeakedInTestSuite();
 
 	const base = {
 		available: 1006,

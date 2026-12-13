@@ -196,6 +196,7 @@ import './services/policies/browser/policyTelemetry.contribution.js';
 import './services/dshAccount/browser/dshAccount.contribution.js';
 import './services/dshConnection/electron-browser/dshConnection.contribution.js';
 import './services/dshSurface/electron-browser/dshSurface.contribution.js';
+import './services/dshEditorAi/browser/dshEditorAi.contribution.js';
 
 // Telemetry
 import './contrib/telemetry/browser/telemetry.contribution.js';

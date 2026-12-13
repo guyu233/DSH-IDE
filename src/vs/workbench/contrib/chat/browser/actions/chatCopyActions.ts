@@ -17,18 +17,13 @@ import { localize, localize2 } from '../../../../../nls.js';
 import { IActionViewItemService } from '../../../../../platform/actions/browser/actionViewItemService.js';
 import { MenuEntryActionViewItem } from '../../../../../platform/actions/browser/menuEntryActionViewItem.js';
 import { Action2, MenuId, MenuItemAction, registerAction2 } from '../../../../../platform/actions/common/actions.js';
-import { IAgentHostConnectionsService } from '../../../../../platform/chatContracts/common/agentHostConnectionsService.js';
-import { buildOpenSessionLinkUri } from '../../../../../platform/chatContracts/common/openSessionLink.js';
 import { IClipboardService } from '../../../../../platform/clipboard/common/clipboardService.js';
 import { ContextKeyExpr } from '../../../../../platform/contextkey/common/contextkey.js';
 import { EditorOpenSource } from '../../../../../platform/editor/common/editor.js';
 import { IInstantiationService } from '../../../../../platform/instantiation/common/instantiation.js';
 import { KeybindingsRegistry, KeybindingWeight } from '../../../../../platform/keybinding/common/keybindingsRegistry.js';
-import { IListService } from '../../../../../platform/list/browser/listService.js';
 import { extractSelection } from '../../../../../platform/opener/common/opener.js';
-import { resolveCommandsContext } from '../../../../browser/parts/editor/editorCommandsContext.js';
 import { IWorkbenchContribution } from '../../../../common/contributions.js';
-import { IEditorGroupsService } from '../../../../services/editor/common/editorGroupsService.js';
 import { IEditorService } from '../../../../services/editor/common/editorService.js';
 import { OpenWithEditorPicker } from '../../../../services/editor/browser/openWithEditorPicker.js';
 import { katexContainerClassName, katexContainerLatexAttributeName } from '../../../markdown/common/markedKatexExtension.js';
@@ -37,7 +32,6 @@ import { IChatRequestViewModel, IChatResponseViewModel, isChatTreeItem, isReques
 import { IChatWidgetService, isChatContextMenuActionContext, unwrapChatContextMenuActionContext } from '../chat.js';
 import { CHAT_CATEGORY, stringifyItem } from './chatActions.js';
 import { toPortableMarkdown } from '../widget/chatClipboard.js';
-import { isUntitledChatSession } from '../../common/model/chatUri.js';
 
 const CopyItemActionId = 'workbench.action.chat.copyItem';
 const copyFeedbackDuration = 1200;
@@ -378,7 +372,7 @@ export function registerChatCopyActions() {
 
 			// Otherwise, fallback to querying from the active element
 			if (!selectedElement) {
-				// eslint-disable-next-line no-restricted-syntax
+				// eslint-disable-next-line eslint-js/no-restricted-syntax -- KaTeX renders its own DOM; class lookup is the only handle
 				selectedElement = activeElement?.querySelector(`.${katexContainerClassName}`) ?? null;
 			}
 

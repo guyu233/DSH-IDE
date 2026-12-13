@@ -14,11 +14,11 @@ import { Schemas } from '../../../../../base/common/network.js';
 import * as resources from '../../../../../base/common/resources.js';
 import { ThemeIcon } from '../../../../../base/common/themables.js';
 import { URI } from '../../../../../base/common/uri.js';
-import { localize, localize2 } from '../../../../../nls.js';
+import { localize } from '../../../../../nls.js';
 import { ContextKeyExpr, IContextKey, IContextKeyService } from '../../../../../platform/contextkey/common/contextkey.js';
 import { IRelaxedExtensionDescription } from '../../../../../platform/extensions/common/extensions.js';
 import { InstantiationType, registerSingleton } from '../../../../../platform/instantiation/common/extensions.js';
-import { IInstantiationService, ServicesAccessor } from '../../../../../platform/instantiation/common/instantiation.js';
+import { IInstantiationService } from '../../../../../platform/instantiation/common/instantiation.js';
 import { ILabelService } from '../../../../../platform/label/common/label.js';
 import { ILogService } from '../../../../../platform/log/common/log.js';
 import { Registry } from '../../../../../platform/registry/common/platform.js';
@@ -30,12 +30,9 @@ import { IChatAgentAttachmentCapabilities, IChatAgentData, IChatAgentService } f
 import { ChatContextKeys } from '../../common/actions/chatContextKeys.js';
 import { ChatSessionOptionsMap, ChatSessionStatus, ChatSessionsExtensions, IAsyncChatSessionActivationRegistry, IChatNewSessionRequest, IChatSession, IChatSessionCommitEvent, IChatSessionContentProvider, IChatSessionCustomizationItemGroup, IChatSessionCustomizationsProvider, IChatSessionForkOptions, IChatSessionHistoryItem, IChatSessionItem, IChatSessionItemController, IChatSessionItemsDelta, IChatSessionOptionsChangeEvent, IChatSessionProviderOptionGroup, IChatSessionProviderOptionItem, IChatSessionRequestHistoryItem, IChatSessionsExtensionPoint, IChatSessionsService, IChatInputCompletionsParams, IChatInputCompletionsResult, isSessionInProgressStatus, localChatSessionType, ReadonlyChatSessionOptionsMap, ResolvedChatSessionsExtensionPoint, SessionType } from '../../common/chatSessionsService.js';
 import { ChatAgentLocation, ChatModeKind } from '../../common/constants.js';
-import { IChatService, ResponseModelState } from '../../common/chatService/chatService.js';
-import { autorun } from '../../../../../base/common/observable.js';
-import { AgentSessionProviders, getAgentSessionProvider, getAgentSessionProviderName } from '../../common/agentSessionProviders.js';
+import { ResponseModelState } from '../../common/chatService/chatService.js';
 import { CancellationError, isCancellationError } from '../../../../../base/common/errors.js';
 import { getChatSessionType, isUntitledChatSession } from '../../common/model/chatUri.js';
-import { ICommandService } from '../../../../../platform/commands/common/commands.js';
 import { Target } from '../../common/promptSyntax/promptTypes.js';
 import { IChatModel } from '../../common/model/chatModel.js';
 
@@ -231,8 +228,9 @@ const extensionPoint = ExtensionsRegistry.registerExtensionPoint<IChatSessionsEx
 	}
 });
 
-// Codex 已从这份构建里移除：没有任何实现能应�?Codex 会话，所以让它恒不可用，
-// 而不是继续挂在某个设置项上�?const codexExtensionHostAvailableWhen = ContextKeyExpr.false()!;
+// Codex 已从这份构建里移除：没有任何实现能响应 Codex 会话，所以让它恒不可用，
+// 而不是继续挂在某个设置项上。
+const codexExtensionHostAvailableWhen = ContextKeyExpr.false()!;
 
 export function applyCodexAgentHostPreference(contribution: IChatSessionsExtensionPoint): IChatSessionsExtensionPoint {
 	if (contribution.type !== SessionType.Codex) {
@@ -497,6 +495,24 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
 		return !whenExpr || this._contextKeyService.contextMatchesRules(whenExpr);
 	}
 
+	/**
+	 * Resolve a session type to the contribution that owns it.
+	 *
+	 * Upstream lets a contribution name a primary type; this build carries no
+	 * such field, so the mapping is the identity for a known contribution and
+	 * `undefined` otherwise. Kept as a seam so the call sites stay shaped like
+	 * upstream and can gain a real remap without touching them.
+	 */
+	private _resolveToPrimaryType(chatViewType: string): string | undefined {
+		return this._contributions.has(chatViewType) ? chatViewType : undefined;
+	}
+
+	/** Whether the contribution that owns `type` is currently enabled. */
+	private _isContributionAvailableForType(type: string): boolean {
+		const entry = this._contributions.get(type);
+		return !entry || this._isContributionAvailable(entry.contribution);
+	}
+
 	private _evaluateAvailability(): void {
 		const newlyEnabledChatSessionTypes = new Set<string>();
 		const newlyDisabledChatSessionTypes = new Set<string>();
@@ -614,7 +630,8 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
 	}
 
 	private _updateHasCanDelegateProvidersContextKey(): void {
-		// DSH 集成：只有一�?harness，禁用委托，"Continue In / Move to ..." 一律不出现�?		this._hasCanDelegateProvidersKey.set(false);
+		// DSH 集成：只有一个 harness，禁用委托，"Continue In / Move to ..." 一律不出现。
+		this._hasCanDelegateProvidersKey.set(false);
 	}
 
 	getChatSessionContribution(chatSessionType: string): ResolvedChatSessionsExtensionPoint | undefined {
@@ -686,7 +703,7 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
 		this._contributionDisposables.set(contribution.type, disposables);
 		// A programmatic contribution can derive its availability (e.g. a functional
 		// `requiresCopilotSignIn`) and signal when it changes; re-fire the aggregate
-		// availability event so consumers re-evaluate. Generic �?no per-provider
+		// availability event so consumers re-evaluate. Generic — no per-provider
 		// knowledge lives here.
 		if (contribution.onDidChangeRequiresCopilotSignIn) {
 			disposables.add(contribution.onDidChangeRequiresCopilotSignIn(() => this._onDidChangeAvailability.fire()));
@@ -1313,9 +1330,9 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
 	}
 
 	public clearMaterializedSessionResource(sessionResource: URI): void {
-		// Drop the forward `untitled �?real` mapping for the disposed session,
+		// Drop the forward `untitled → real` mapping for the disposed session,
 		// whether it was passed the untitled key or the real value. The inverse
-		// `real �?untitled` alias is intentionally left in place (see
+		// `real → untitled` alias is intentionally left in place (see
 		// `registerSessionResourceAlias`), so this does not touch `_resourceAliases`.
 		this._realResources.delete(sessionResource);
 		const untitled = this._resourceAliases.get(sessionResource);
@@ -1398,7 +1415,8 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
 	}
 
 	public supportsDelegationForSessionType(chatSessionType: string): boolean {
-		// DSH 集成：本 IDE 只有一�?harness（DSH），不存�?移交/委托到别�?agent"业务，一律不支持委托�?		return false;
+		// DSH 集成：本 IDE 只有一个 harness（DSH），不存在移交/委托到别的 agent 业务，一律不支持委托。
+		return false;
 	}
 
 	public requiresCopilotSignInForSessionType(chatSessionType: string): boolean {
@@ -1408,7 +1426,7 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
 		}
 		// The requirement may be a static boolean or, for programmatically-registered
 		// types (e.g. agent host), a function the contribution owns that derives it
-		// dynamically �?for instance from the agent's currently-advertised protected
+		// dynamically — for instance from the agent's currently-advertised protected
 		// resources, so a session type usable without GitHub (Claude native, Codex on
 		// OpenAI) reports `false` while it is. Re-evaluated whenever the contribution's
 		// availability notifier fires.

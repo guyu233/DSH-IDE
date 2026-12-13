@@ -5,7 +5,7 @@
 
 import * as fs from 'fs';
 import { exec } from 'child_process';
-import { app, BrowserWindow, clipboard, contentTracing, desktopCapturer, Display, Menu, MessageBoxOptions, MessageBoxReturnValue, nativeImage, Notification, OpenDevToolsOptions, OpenDialogOptions, OpenDialogReturnValue, powerMonitor, SaveDialogOptions, SaveDialogReturnValue, screen, shell, systemPreferences, webContents } from 'electron';
+import { app, BrowserWindow, clipboard, ClipboardItem, contentTracing, desktopCapturer, Display, Menu, MessageBoxOptions, MessageBoxReturnValue, Notification, OpenDevToolsOptions, OpenDialogOptions, OpenDialogReturnValue, powerMonitor, SaveDialogOptions, SaveDialogReturnValue, screen, shell, systemPreferences, webContents } from 'electron';
 import { arch, cpus, freemem, loadavg, platform, release, totalmem, type } from 'os';
 import { promisify } from 'util';
 import { memoize } from '../../../base/common/decorators.js';
@@ -58,7 +58,6 @@ import { randomPath } from '../../../base/common/extpath.js';
 import { CancellationToken, CancellationTokenSource } from '../../../base/common/cancellation.js';
 import { GPUCompositingState } from './gpuCompositingState.js';
 import { AgentHostEditorUpdate, IAgentHostEditorState, IAgentsWindowInvitation } from '../../chat/common/agentsWindowInvitation.js';
-import { IApplicationStorageMainService } from '../../storage/electron-main/storageMainService.js';
 import { isOnBatteryPower, isPowerSaveBlockerStarted, onDidChangeOnBatteryPower, startPowerSaveBlocker, stopPowerSaveBlocker } from './power.js';
 import { MouseMoveForwarder } from './mouseMoveForwarder.js';
 
@@ -74,6 +73,9 @@ export const INativeHostMainService = createDecorator<INativeHostMainService>('n
 export class NativeHostMainService extends Disposable implements INativeHostMainService {
 
 	declare readonly _serviceBrand: undefined;
+
+	/** In-process find pasteboard (Electron 44 removed `clipboard.readFindText`). */
+	private static _findText = '';
 
 	private readonly gpuCompositingState: GPUCompositingState;
 	/** The mouse move forwarders of windows that ignore mouse events, by window ID, see {@link needsMouseMoveForwarder}. */
@@ -96,7 +98,6 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 		@IGlobalKeybindingsMainService private readonly globalKeybindingsMainService: IGlobalKeybindingsMainService,
 		@IGPUProcessMainService gpuProcessMainService: IGPUProcessMainService,
-		@IApplicationStorageMainService private readonly applicationStorageService: IApplicationStorageMainService,
 	) {
 		super();
 
@@ -1234,9 +1235,20 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 
 	//#region Clipboard
 
+	/**
+	 * Electron 44 replaced the synchronous clipboard module with the async,
+	 * W3C-shaped one (`readText`/`writeText` return promises, images and custom
+	 * formats travel as `ClipboardItem` blobs, and the Linux selection
+	 * clipboard moved to `clipboard.selection`). Every method below is the
+	 * migrated form of the legacy one it replaces.
+	 */
+	private clipboardFor(type?: 'selection' | 'clipboard'): Electron.Clipboard {
+		return type === 'selection' && clipboard.selection ? clipboard.selection : clipboard;
+	}
+
 	async readClipboardText(windowId: number | undefined, type?: 'selection' | 'clipboard'): Promise<string> {
 		this.logService.trace(`readClipboardText in window ${windowId} with type:`, type);
-		const clipboardText = clipboard.readText(type);
+		const clipboardText = await this.clipboardFor(type).readText();
 		this.logService.trace(`clipboardText.length :`, clipboardText.length);
 		return clipboardText;
 	}
@@ -1248,35 +1260,60 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 	}
 
 	async readImage(): Promise<Uint8Array> {
-		return clipboard.readImage().toPNG();
+		const items = await clipboard.read();
+		for (const item of items) {
+			if (item.types.includes('image/png')) {
+				const blob = await item.getType('image/png');
+				if (blob instanceof Blob) {
+					return new Uint8Array(await blob.arrayBuffer());
+				}
+			}
+		}
+		return new Uint8Array(0);
 	}
 
 	async writeImage(windowId: number | undefined, data: VSBuffer): Promise<void> {
-		clipboard.writeImage(nativeImage.createFromBuffer(Buffer.from(data.buffer)));
+		const bytes = data.buffer.slice();
+		await clipboard.write([new ClipboardItem({ 'image/png': new Blob([bytes], { type: 'image/png' }) })]);
 	}
 
 	async writeClipboardText(windowId: number | undefined, text: string, type?: 'selection' | 'clipboard'): Promise<void> {
-		return clipboard.writeText(text, type);
+		await this.clipboardFor(type).writeText(text);
 	}
 
+	/**
+	 * The find pasteboard was removed in Electron 44. The only consumer is the
+	 * Find widget sharing its search text between windows of this app, so keep
+	 * that behaviour in the main process instead of the platform pasteboard.
+	 */
 	async readClipboardFindText(windowId: number | undefined,): Promise<string> {
-		return clipboard.readFindText();
+		return NativeHostMainService._findText;
 	}
 
 	async writeClipboardFindText(windowId: number | undefined, text: string): Promise<void> {
-		return clipboard.writeFindText(text);
+		NativeHostMainService._findText = text;
 	}
 
 	async writeClipboardBuffer(windowId: number | undefined, format: string, buffer: VSBuffer, type?: 'selection' | 'clipboard'): Promise<void> {
-		return clipboard.writeBuffer(format, Buffer.from(buffer.buffer), type);
+		const bytes = buffer.buffer.slice();
+		await this.clipboardFor(type).write([new ClipboardItem({ [format]: new Blob([bytes]) })]);
 	}
 
 	async readClipboardBuffer(windowId: number | undefined, format: string): Promise<VSBuffer> {
-		return VSBuffer.wrap(clipboard.readBuffer(format));
+		const items = await clipboard.read();
+		for (const item of items) {
+			if (item.types.includes(format)) {
+				const blob = await item.getType(format);
+				if (blob instanceof Blob) {
+					return VSBuffer.wrap(new Uint8Array(await blob.arrayBuffer()));
+				}
+			}
+		}
+		return VSBuffer.alloc(0);
 	}
 
 	async hasClipboard(windowId: number | undefined, format: string, type?: 'selection' | 'clipboard'): Promise<boolean> {
-		return clipboard.has(format, type);
+		return this.clipboardFor(type).has(format);
 	}
 
 	//#endregion

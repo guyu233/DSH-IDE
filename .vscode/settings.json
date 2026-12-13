@@ -61,7 +61,6 @@
 		"**/*.tsbuildinfo": true,
 		"**/.DS_Store": true,
 		".vscode-test": true,
-		"cli/target": true,
 		"build/**/*.js.map": true,
 		"build/**/*.js": {
 			"when": "$(basename).ts"
@@ -95,7 +94,6 @@
 	// --- Search ---
 	"search.exclude": {
 		"**/node_modules": true,
-		"cli/target/**": true,
 		".build/**": true,
 		"!.build/dsh-source": true,
 		"!.build/dsh-source/**": true,
@@ -213,10 +211,7 @@
 	"oxc.enable.oxfmt": false,
 	"emmet.excludeLanguages": [],
 	"gulp.autoDetect": "off",
-	"rust-analyzer.linkedProjects": [
-		"cli/Cargo.toml",
-		"copilot_shim/Cargo.toml"
-	],
+	"rust-analyzer.linkedProjects": [],
 	"conventionalCommits.scopes": [
 		"tree",
 		"scm",

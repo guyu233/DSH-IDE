@@ -2,6 +2,7 @@ import { useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, use
 import type { CSSProperties, ReactNode, RefObject, SyntheticEvent } from 'react'
 import clsx from 'clsx'
 import { createPortal } from 'react-dom'
+import { getFloatingPortalRoot } from './floatingPortalRoot.ts'
 import { writeClipboard } from './clipboard.ts'
 import { usePointerGrace } from './pointer-grace.ts'
 import { overlayTopMargin } from './overlay-top-margin.ts'
@@ -370,7 +371,7 @@ export function HoverCard({
         <span ref={portalRef} className={css.portal}>
           {pos.bridge !== undefined && <span className={css.bridge} style={pos.bridge} data-hovercard-bridge="" aria-hidden />}
           {card}
-        </span>, document.body,
+        </span>, getFloatingPortalRoot(),
       )}
     </span>
   )

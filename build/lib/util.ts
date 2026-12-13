@@ -389,8 +389,25 @@ export function filter(fn: (data: any) => boolean): FilterStream {
 
 export function streamToPromise(stream: NodeJS.ReadWriteStream): Promise<void> {
 	return new Promise((c, e) => {
-		stream.on('error', err => e(err));
-		stream.on('end', () => c());
+		// A pipeline that ends in a writable destination (e.g. `gulp.dest`) emits
+		// `finish`, not `end` — listening for `end` alone left `compile-src`
+		// pending forever and made `gulp compile` report "did not complete".
+		let settled = false;
+		const done = () => {
+			if (settled) {
+				return;
+			}
+			settled = true;
+			c();
+		};
+		stream.on('error', err => {
+			if (!settled) {
+				settled = true;
+				e(err);
+			}
+		});
+		stream.on('end', done);
+		stream.on('finish', done);
 	});
 }
 

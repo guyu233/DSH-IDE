@@ -321,10 +321,8 @@ export class InlineAnchorWidget extends Disposable {
 				selection: location.range,
 			};
 
-			let opened = false;
 			const open = async () => {
 				if (this.options?.openResource && await this.options.openResource(location.uri, editorOptions)) {
-					opened = true;
 					return;
 				}
 
@@ -332,11 +330,10 @@ export class InlineAnchorWidget extends Disposable {
 				const mimeType = getMediaMime(location.uri.path);
 				if (mimeType?.startsWith('image/') && this.configurationService.getValue<boolean>(ChatConfiguration.ImageCarouselEnabled)) {
 					await this.chatImageCarouselService.openCarouselAtResource(location.uri);
-					opened = true;
 					return;
 				}
 
-				opened = await this.openerService.open(location.uri, {
+				await this.openerService.open(location.uri, {
 					fromUserGesture: true,
 					editorOptions
 				});

@@ -2,6 +2,7 @@ import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-run
 /** File navigation feedback belongs to the individual inline reference that requested it. */
 import { useCallback, useState } from 'react';
 import { Button, Modal, ReferenceChip, UserTextRun } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import { lineRangeFromChipLabel, lineRangeFromMention } from "./user-text-rules.js";
 /**
  * Render a file chip once the Host confirms its path exists, and contain synchronous navigation failures without hiding the reference.
  * @param props - JSON node, interaction policy, Session-authorized navigation and presence, and locale seat.
@@ -15,14 +16,15 @@ export function FileReference({ node, raw, interactive, openFile, resolveFilePat
     const close = useCallback(() => { setFailedPath(null); }, []);
     const open = useCallback(() => {
         try {
-            openFile(path);
+            const range = lineRangeFromMention(raw) ?? lineRangeFromChipLabel(label);
+            openFile(path, range);
         }
         catch {
             setFailedPath(path);
             return;
         }
         setFailedPath(null);
-    }, [openFile, path]);
+    }, [label, openFile, path, raw]);
     if (presence !== 'present')
         return _jsx(UserTextRun, { text: raw });
     return _jsxs(_Fragment, { children: [_jsx(ReferenceChip, { appearance: "file", label: label, title: raw, contextMenuProps: getTriggerProps(interactive ? () => ({ kind: 'file', value: { sessionId, path: resolveFilePath(path) } }) : undefined), ...interactive ? { onActivate: open } : {} }), interactive && failedPath === path && _jsx(Modal, { open: true, onClose: close, closeLabel: t('fileOpen.close'), title: t('fileOpen.title'), description: t('fileOpen.failed', { path }), footer: _jsxs(_Fragment, { children: [_jsx(Button, { variant: "outline", onClick: close, children: t('fileOpen.close') }), _jsx(Button, { variant: "primary", onClick: open, children: t('fileOpen.retry') })] }) })] });

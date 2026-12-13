@@ -39,7 +39,6 @@ import { IAccessibilityService } from '../../../../../platform/accessibility/com
 import { MenuId } from '../../../../../platform/actions/common/actions.js';
 import { IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
 import { IContextKey, IContextKeyService } from '../../../../../platform/contextkey/common/contextkey.js';
-import { affectsAgentHostProviderPreference, IAgentHostService, isLocalAgentHostProviderDisabledByPolicy } from '../../../../../platform/chatContracts/common/agentService.js';
 import { IDialogService } from '../../../../../platform/dialogs/common/dialogs.js';
 
 import { ITextResourceEditorInput } from '../../../../../platform/editor/common/editor.js';
@@ -79,8 +78,6 @@ import { ChatViewModel, IChatResponseViewModel, isRequestVM, isResponseVM } from
 import { ChatMessageRole, IChatMessage } from '../../common/languageModels.js';
 import { ChatAgentLocation, ChatConfiguration, ChatModeKind, ChatPermissionLevel, IResolvedNewChatSessionType, isLocalChatSessionSubjectToManagedPolicy, managedPolicyRequiresAgentHostMessage, ThinkingDisplayMode } from '../../common/constants.js';
 import { IManagedSettingsService, requiresCopilotAgentHost } from '../../../../../platform/policy/common/copilotManagedSettings.js';
-import { ICommandService } from '../../../../../platform/commands/common/commands.js';
-import { MarshalledId } from '../../../../../base/common/marshallingIds.js';
 import { IChatGoalSummaryService } from '../chatGoalSummaryService.js';
 import { ILanguageModelToolsService, isToolSet } from '../../common/tools/languageModelToolsService.js';
 import { IHandOff, PromptHeader } from '../../common/promptSyntax/promptFileParser.js';
@@ -616,10 +613,8 @@ export class ChatWidget extends Disposable implements IChatWidget {
 		@IAccessibilityService private readonly accessibilityService: IAccessibilityService,
 		@IChatGoalSummaryService private readonly chatGoalSummaryService: IChatGoalSummaryService,
 		@IChatSubmitRequestHandlerService private readonly chatSubmitRequestHandlerService: IChatSubmitRequestHandlerService,
-		@IAgentHostService private readonly _agentHostService: IAgentHostService,
 		@IWorkbenchLayoutService private readonly layoutService: IWorkbenchLayoutService,
 		@IManagedSettingsService managedSettingsService: IManagedSettingsService,
-		@ICommandService private readonly commandService: ICommandService,
 		@IChatOpenDiagnosticsService private readonly chatOpenDiagnosticsService: IChatOpenDiagnosticsService,
 	) {
 		super();
@@ -1103,12 +1098,6 @@ export class ChatWidget extends Disposable implements IChatWidget {
 				this.container.appendChild(this.readOnlyBanner.domNode);
 			}
 			this.createInput(this.container, { renderFollowups, renderStyle, renderInputToolbarBelowInput });
-		}
-
-		if (this.location === ChatAgentLocation.Chat && !isInlineChat(this)) {
-			const inputContainer = this.inputPart.inputContainerElement;
-			const petHost = this.inputPart.element;
-			const inputHasContent = observableFromEvent(this, this.inputEditor.onDidChangeModelContent, () => this.inputEditor.getValue().length > 0);
 		}
 
 		this.renderWelcomeViewContentIfNeeded();
@@ -3087,8 +3076,16 @@ export class ChatWidget extends Disposable implements IChatWidget {
 					contrib: { [ChatDynamicVariableModel.ID]: references },
 				});
 				const widget = await this.chatWidgetService.openSession(localSession.object.sessionResource, target, { pinned: true, preserveFocus: options.preserveFocus, explicitSessionType: localChatSessionType });
-				if (!widget?.viewModel || !isEqual(widget.viewModel.sessionResource, localSession.object.sessionResource)) {
+				// The product door opens the DSH conversation and returns no stock
+				// widget; only a widget that did come back is checked for identity.
+				if (widget && (!widget.viewModel || !isEqual(widget.viewModel.sessionResource, localSession.object.sessionResource))) {
 					throw new Error(localize('chat.participant.localSession.failed', "Could not start a Local chat for @{0}.", participant.name));
+				}
+				if (!widget) {
+					// Product door: the DSH conversation is already open, there is no
+					// stock widget to seed with the participant or its input.
+					status(localize('chat.participant.localSession', "Started a Local chat for @{0}.", participant.name));
+					return;
 				}
 				widget.lastSelectedAgent = participant;
 				widget.input.setChatMode(participant.modes.includes(mode) ? mode : participant.modes[0]);

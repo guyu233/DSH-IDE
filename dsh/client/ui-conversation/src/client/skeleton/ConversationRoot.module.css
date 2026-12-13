@@ -48,6 +48,20 @@
   margin-left: auto;
 }
 
+/* IDE empty-home Sessions expand — match ui-sidebar-right ExpandButton. */
+.ideSidebarExpand {
+  flex: none;
+  width: 28px;
+  padding: 0;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.ideSidebarExpandIcon {
+  width: 15px;
+  height: 15px;
+  transform: scaleX(-1);
+}
+
 /* macOS hiddenInset titlebar: the header block owns the window drag over its
    own box — title row plus the view tab strip, so the draggable geometry is the
    header's geometry and no frame band has to match its height. The header marks

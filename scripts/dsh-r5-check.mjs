@@ -15,6 +15,7 @@ const scripts = [
 	'dsh-quality.mjs',
 	'dsh-adaptive-audit.mjs',
 	'dsh-settings-audit.mjs',
+	'dsh-rightbar-audit.mjs',
 	'dsh-perf-resize.mjs',
 	'apply-ide-client-overlays.mjs',
 ]
@@ -66,10 +67,13 @@ if (!cdpUp) {
 	for (const [label, file] of [
 		['audit-adaptive', 'dsh-adaptive-audit.mjs'],
 		['audit-settings', 'dsh-settings-audit.mjs'],
+		['audit-rightbar', 'dsh-rightbar-audit.mjs'],
 		['perf-resize', 'dsh-perf-resize.mjs'],
 	]) {
 		console.log(`\n── ${label} ──`)
-		const result = spawnSync(process.execPath, [join(repoRoot, 'scripts', file), '--port', port], {
+		// G14: exercise the height axis on every surface audit when attached.
+		const extra = label === 'perf-resize' ? [] : ['--heights', '480,400,340']
+		const result = spawnSync(process.execPath, [join(repoRoot, 'scripts', file), '--port', port, ...extra], {
 			cwd: repoRoot,
 			stdio: 'inherit',
 		})

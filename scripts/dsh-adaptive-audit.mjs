@@ -83,8 +83,18 @@ const MEASURE = `(() => {
 	};
 })()`
 
-const SURFACES = ['Chat', 'Trajectory', 'Context']
-const WIDTHS = [600, 720, 900, 1100, 1400, 1920]
+// Surface tabs exist only in some DSH client generations. The current client
+// renders one conversation surface with no tab row, so the audit falls back to
+// measuring that surface instead of reporting every width as "missing".
+const TABBED_SURFACES = ['Chat', 'Trajectory', 'Context']
+const detectedTabs = await evaluate(`[...document.querySelectorAll('button[role="tab"]')].map(button => button.textContent.trim())`)
+const SURFACES = Array.isArray(detectedTabs) && detectedTabs.length > 0 ? TABBED_SURFACES : ['Conversation']
+const widthsArg = option('widths', '')
+const WIDTHS = widthsArg ? widthsArg.split(',').map(value => Number(value.trim())).filter(Number.isFinite) : [600, 720, 900, 1100, 1400, 1920]
+// G14 height axis: the AuxBar pane must shrink with its host and keep the
+// composer reachable at short window heights (not inherit a width-sized floor).
+const heightsArg = option('heights', '')
+const HEIGHTS = heightsArg ? heightsArg.split(',').map(value => Number(value.trim())).filter(Number.isFinite) : []
 
 /** Wait until the canvas geometry stops changing (sash/part animation settles). */
 const settle = async () => {
@@ -109,6 +119,22 @@ for (const width of WIDTHS) {
 	await setWorkbenchWindowSize(session, width, 860)
 	await settle()
 	for (const surface of SURFACES) {
+		if (surface === 'Conversation') {
+			await settle()
+			const measured = await evaluate(MEASURE)
+			const documentOverflow = measured.documentScrollWidth > measured.width + 1
+			const canvasOverflow = measured.canvasScrollWidth !== null && measured.canvasWidth !== null
+				&& measured.canvasScrollWidth > measured.canvasWidth + 1
+			results.push({
+				width,
+				surface,
+				status: documentOverflow || canvasOverflow || measured.clipped.length > 0 ? 'fail' : 'ok',
+				documentOverflow,
+				canvasOverflow,
+				clipped: measured.clipped,
+			})
+			continue
+		}
 		const switched = await evaluate(`(async () => {
 			const find = () => [...document.querySelectorAll('button[role="tab"]')]
 				.find(button => button.textContent.trim() === ${JSON.stringify(surface)});
@@ -167,6 +193,44 @@ for (const row of results) {
 		console.log(`        ${element.tag} .${element.className} right=${element.right} width=${element.width}`)
 	}
 }
-console.log(failures === 0 ? `\nall ${results.length} surface/width pairs clean` : `\n${failures}/${results.length} failed`)
+
+// --- height axis (optional; default off to keep the documented width gate) ---
+if (HEIGHTS.length > 0) {
+	const HEIGHT_MEASURE = `(() => {
+		const cont = document.querySelector('.part.auxiliarybar .split-view-container');
+		const view = document.querySelector('.part.auxiliarybar .split-view-view.visible');
+		const input = document.querySelector('[data-composer-input]');
+		const ir = input && input.getBoundingClientRect();
+		const cr = cont && cont.getBoundingClientRect();
+		const vr = view && view.getBoundingClientRect();
+		return JSON.stringify({
+			inner: innerHeight,
+			viewOverflows: !!(cr && vr && vr.bottom > cr.bottom + 1),
+			composer: !!(input && ir.width > 0 && ir.height > 0),
+			composerInsideAux: !!(ir && cr && ir.bottom <= cr.bottom + 1 && ir.top >= cr.top - 1),
+			docOverflowH: document.documentElement.scrollHeight > innerHeight + 1,
+		});
+	})()`
+	for (const height of HEIGHTS) {
+		await setWorkbenchWindowSize(session, 1400, height)
+		await settle()
+		// Ensure the Chat surface is active so the composer is mounted; the width
+		// loop above may have left Trajectory/Context selected.
+		await evaluate(`(() => { const b=[...document.querySelectorAll('button[role="tab"]')].find(x=>x.textContent.trim()==='Chat'); if(b && b.getAttribute('aria-selected')!=='true') b.click(); return !!b })()`)
+		await new Promise(resolve => setTimeout(resolve, 400))
+		const m = JSON.parse(await evaluate(HEIGHT_MEASURE))
+		// At short heights the composer must exist AND stay inside the AuxBar box.
+		const ok = !m.viewOverflows && !m.docOverflowH && m.composer && m.composerInsideAux
+		if (ok) {
+			console.log(`ok    height @ ${height}px (composer=${m.composer})`)
+		} else {
+			failures++
+			console.log(`FAIL  height @ ${height}px (viewOverflows=${m.viewOverflows} composer=${m.composer} composerInsideAux=${m.composerInsideAux} docOverflowH=${m.docOverflowH})`)
+		}
+	}
+	await setWorkbenchWindowSize(session, 1400, 860)
+}
+const heightNote = HEIGHTS.length > 0 ? ` + ${HEIGHTS.length} height checks` : ''
+console.log(failures === 0 ? `\nall ${results.length} surface/width pairs${heightNote} clean` : `\n${failures} check(s) failed`)
 await session.close()
 process.exit(failures === 0 ? 0 : 1)

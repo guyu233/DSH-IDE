@@ -86,6 +86,12 @@
   }
 }
 
+/* IDE-DEF-07: no opacity residual on the floating theme portal. */
+:global([data-dsh-floating-portal]) .toast {
+  animation: none;
+  opacity: 1;
+}
+
 @keyframes dsh-toast-fade {
   to {
     opacity: 0;

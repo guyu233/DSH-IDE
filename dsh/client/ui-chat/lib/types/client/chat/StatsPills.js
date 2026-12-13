@@ -6,7 +6,7 @@ import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-run
 // stream-delta updates from rerendering the pills.
 import { memo, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { IconDatabaseOutlineRegular, IconGaugeOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import { getFloatingPortalRoot, IconDatabaseOutlineRegular, IconGaugeOutlineRegular, Tooltip, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { formatTokensPerSecond } from "./message-chrome.js";
 import { assistantStepReading } from "../contract/turn-metrics.js";
 import { formatCacheHitPercent, formatExactTokens, formatTokens } from "./token-format.js";
@@ -132,7 +132,7 @@ function PlainPill({ stat, icon, label, text }) {
  */
 function DialogPill({ stat, icon, label, text, title, titleValue, children }) {
     const { open, setOpen, rootRef, panelRef, anchorName } = useStatDialog();
-    return (_jsxs("span", { ref: rootRef, style: { anchorName }, className: css.anchor, "data-composer-stat": stat, children: [_jsx(Tooltip, { label: text, ...FULL_READING_TOOLTIP, disabled: open, children: _jsxs("button", { type: "button", className: css.pill, "aria-haspopup": "dialog", "aria-expanded": open, "aria-label": text, onClick: () => { setOpen(!open); }, children: [icon, _jsx("span", { className: css.label, children: label })] }) }), open && createPortal(_jsxs("div", { ref: panelRef, className: dialogCss.panel, role: "dialog", "aria-label": title, style: { positionAnchor: anchorName }, children: [_jsxs("div", { className: dialogCss.title, children: [_jsxs("span", { className: dialogCss.titleLabel, children: [icon, title] }), titleValue !== undefined && _jsx("span", { className: dialogCss.titleValue, children: titleValue })] }), _jsx("div", { className: dialogCss.titleRule, "aria-hidden": true }), children] }), document.body)] }));
+    return (_jsxs("span", { ref: rootRef, style: { anchorName }, className: css.anchor, "data-composer-stat": stat, children: [_jsx(Tooltip, { label: text, ...FULL_READING_TOOLTIP, disabled: open, children: _jsxs("button", { type: "button", className: css.pill, "aria-haspopup": "dialog", "aria-expanded": open, "aria-label": text, onClick: () => { setOpen(!open); }, children: [icon, _jsx("span", { className: css.label, children: label })] }) }), open && createPortal(_jsxs("div", { ref: panelRef, className: dialogCss.panel, role: "dialog", "aria-label": title, style: { positionAnchor: anchorName }, children: [_jsxs("div", { className: dialogCss.title, children: [_jsxs("span", { className: dialogCss.titleLabel, children: [icon, title] }), titleValue !== undefined && _jsx("span", { className: dialogCss.titleValue, children: titleValue })] }), _jsx("div", { className: dialogCss.titleRule, "aria-hidden": true }), children] }), getFloatingPortalRoot())] }));
 }
 /**
  * Turn and step counts with whole-session speed, opening the time and speed

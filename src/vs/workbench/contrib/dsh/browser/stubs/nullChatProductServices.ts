@@ -8,29 +8,32 @@ import { Event } from '../../../../../base/common/event.js';
 import { Disposable } from '../../../../../base/common/lifecycle.js';
 import { constObservable } from '../../../../../base/common/observable.js';
 import { InstantiationType, registerSingleton } from '../../../../../platform/instantiation/common/extensions.js';
-import { IVoiceChatService, IVoiceChatSession, IVoiceChatSessionOptions } from '../../../chat/common/voiceChatService.js';
-import { IQuickChatOpenOptions, IQuickChatService } from '../../../chat/browser/chat.js';
-import { IChatPetService } from '../../../chat/browser/chatPetService.js';
+import {
+	IDshChatPetService,
+	IDshQuickChatOpenOptions,
+	IDshQuickChatService,
+	IDshVoiceChatService,
+} from './dshRemovedChatServices.js';
 
 /**
  * Stock Quick Chat / Pet / Voice product surfaces removed.
  * Remaining injectors get inert stubs — Conversation is DSH.
  */
 
-class NullQuickChatService implements IQuickChatService {
+class NullQuickChatService implements IDshQuickChatService {
 	declare readonly _serviceBrand: undefined;
 	readonly onDidClose = Event.None;
 	readonly enabled = false;
 	readonly focused = false;
 	readonly sessionResource = undefined;
-	toggle(_options?: IQuickChatOpenOptions): void { }
+	toggle(_options?: IDshQuickChatOpenOptions): void { }
 	focus(): void { }
-	open(_options?: IQuickChatOpenOptions): void { }
+	open(_options?: IDshQuickChatOpenOptions): void { }
 	close(): void { }
 	openInChatView(): void { }
 }
 
-class NullChatPetService implements IChatPetService {
+class NullChatPetService implements IDshChatPetService {
 	declare readonly _serviceBrand: undefined;
 	readonly enabled = constObservable(false);
 	readonly color = constObservable('stable');
@@ -53,13 +56,13 @@ class NullChatPetService implements IChatPetService {
 	setHorizontalPosition(): void { }
 }
 
-class NullVoiceChatService extends Disposable implements IVoiceChatService {
+class NullVoiceChatService extends Disposable implements IDshVoiceChatService {
 	declare readonly _serviceBrand: undefined;
-	async createVoiceChatSession(_token: CancellationToken, _options: IVoiceChatSessionOptions): Promise<IVoiceChatSession> {
+	async createVoiceChatSession(_token: CancellationToken, _options: unknown): Promise<{ onDidChange: Event<unknown> }> {
 		return { onDidChange: Event.None };
 	}
 }
 
-registerSingleton(IQuickChatService, NullQuickChatService, InstantiationType.Eager);
-registerSingleton(IChatPetService, NullChatPetService, InstantiationType.Delayed);
-registerSingleton(IVoiceChatService, NullVoiceChatService, InstantiationType.Delayed);
+registerSingleton(IDshQuickChatService, NullQuickChatService, InstantiationType.Eager);
+registerSingleton(IDshChatPetService, NullChatPetService, InstantiationType.Delayed);
+registerSingleton(IDshVoiceChatService, NullVoiceChatService, InstantiationType.Delayed);

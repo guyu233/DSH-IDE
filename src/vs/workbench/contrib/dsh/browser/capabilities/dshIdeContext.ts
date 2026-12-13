@@ -26,6 +26,21 @@ export function relativePathLabel(workspace: IWorkspaceContextService, resource:
 	return resource.scheme === 'file' ? resource.fsPath : resource.toString();
 }
 
+/**
+ * Absolute filesystem path for DSH `@` file mentions (aligned with Desktop
+ * ui-reference absoluteMention). Falls back to relativePathLabel for non-file URIs.
+ */
+export function absolutePathLabel(workspace: IWorkspaceContextService, resource: URI): string {
+	if (resource.scheme === 'file') {
+		return resource.fsPath.replace(/\\/g, '/');
+	}
+	if (resource.scheme === 'vscode-remote') {
+		// Keep authority-relative path as a stable absolute-looking string.
+		return resource.path;
+	}
+	return relativePathLabel(workspace, resource);
+}
+
 /** Resolve a model/tool path: absolute stays absolute; else join the first workspace folder. */
 export function resolveWorkspacePath(workspace: IWorkspaceContextService, path: string): URI {
 	const trimmed = path.trim();
@@ -90,7 +105,7 @@ export function readSelection(
 	}
 	const text = model.getValueInRange(selection);
 	return {
-		path: relativePathLabel(workspace, model.uri),
+		path: absolutePathLabel(workspace, model.uri),
 		languageId: model.getLanguageId(),
 		startLine: selection.startLineNumber,
 		startColumn: selection.startColumn,

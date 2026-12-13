@@ -51,7 +51,7 @@ export function installDshBlockBridge(bridge: IDshBlockBridge): void {
 
 export function getDshBlockBridge(): IDshBlockBridge | undefined {
 	const value = (globalThis as Record<string, unknown>)[DSH_BLOCKS_GLOBAL];
-	if (value && typeof value === 'object' && 'subscribe' in (value as object) && 'setNames' in (value as object)) {
+	if (value && typeof value === 'object' && Object.hasOwn(value, 'subscribe') && Object.hasOwn(value, 'setNames')) {
 		return value as IDshBlockBridge;
 	}
 	return undefined;

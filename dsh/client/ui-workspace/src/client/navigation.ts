@@ -14,6 +14,7 @@ import type {
 // Type-only: pulls the `agentPreset` Session projection value into this program.
 import type {} from '@deepseek-ai/dsh-agent-preset-registry/types'
 import { createSnapshotStore, type ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
+import { isDshIdeShell } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { SubagentAddress } from '@deepseek-ai/dsh-subagent/client'
 import type {
@@ -26,6 +27,33 @@ import type { RowToast } from './contract/slots.ts'
 import { pinOrderAccounts, pinOrderSource } from './pin-order.ts'
 import { RecentSessionViews } from './recent-views.ts'
 import type { WorkspaceViewStoreActions } from './stores.ts'
+
+/** Live IDE folders[0] projection, when the bridge has pushed one. */
+function ideWorkspacePath(): string | undefined {
+  try {
+    const path = (globalThis as { __DSH_IDE__?: { getWorkspace?: () => string | null } }).__DSH_IDE__?.getWorkspace?.()
+    return typeof path === 'string' && path.trim().length > 0 ? path : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Compare Host workspace paths to folders[0]. IDE `fsPath` uses `\`; Host rows
+ * often use `/` — slash-only strip left restore unable to connect a blank
+ * Session (New Session hero, composer inert) until the user clicked 新建会话.
+ */
+function normIdePath(path: string): string {
+  return path.replace(/\\/g, '/').replace(/\/+$/u, '').toLowerCase()
+}
+
+/**
+ * DSH-IDE empty window: no folders[0] yet. Must not restore Desktop Host
+ * workspaces / last sessions into Conversation (控制面契约 §0.1).
+ */
+function ideBlocksHostRestore(): boolean {
+  return isDshIdeShell() && ideWorkspacePath() === undefined
+}
 
 interface MainSelection {
   readonly sessionId?: SessionId
@@ -384,12 +412,31 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     const recent = workspace.phase === 'ready' && sessions.phase === 'ready'
       ? recentWorkspace(workspace.items, sessions.byId)
       : undefined
-    const target = workspaceId ?? currentWorkspaceId ?? recent
+    let target = workspaceId ?? currentWorkspaceId ?? recent
+    // IDE with folders[0]: never clearMain into a fake New Session hero (IDE-DEF-26).
+    if (target === undefined) {
+      const idePath = ideWorkspacePath()
+      if (isDshIdeShell() && idePath !== undefined) {
+        const want = normIdePath(idePath)
+        target = workspace.items.find(item => normIdePath(item.path) === want)?.workspaceId
+        if (target === undefined) {
+          void this.ensureIdeWorkspaceId(idePath).then((id) => {
+            if (id === undefined || this.lifetime.signal.aborted) return
+            this.startSession(id, options)
+          }).catch((reason: unknown) => {
+            console.warn('IDE New Session ensure workspace failed:', reason)
+          })
+          return
+        }
+      }
+    }
     if (target === undefined) {
       if (initializeDraft) {
         this.notify({ kind: 'createFailed', message: this.ctx.locale.bind('workspace')('draft.workspaceRequired') })
         return
       }
+      // Desktop only: no workspace → empty home. IDE empty window already blocked above.
+      if (isDshIdeShell()) return
       this.clearMain()
       return
     }
@@ -401,6 +448,30 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     void opening.catch(
       (reason: unknown) => { console.warn('new session failed:', reason) },
     )
+  }
+
+  /**
+   * Ensure Host has a workspace row for IDE folders[0], creating when missing.
+   * @returns workspaceId or undefined when create failed / aborted.
+   */
+  private async ensureIdeWorkspaceId(idePath: string, signal?: AbortSignal): Promise<WorkspaceId | undefined> {
+    const want = normIdePath(idePath)
+    const existing = this.workspaces.list.getSnapshot().items
+      .find(item => normIdePath(item.path) === want)
+    if (existing !== undefined) return existing.workspaceId
+    try {
+      const created = await this.workspaces.create({ path: idePath })
+      signal?.throwIfAborted()
+      const id = (created as { workspaceId?: WorkspaceId } | undefined)?.workspaceId
+        ?? this.workspaces.list.getSnapshot().items.find(item => normIdePath(item.path) === want)?.workspaceId
+      return id
+    } catch (error: unknown) {
+      // Concurrent create from catalog may race; re-read the list.
+      const raced = this.workspaces.list.getSnapshot().items
+        .find(item => normIdePath(item.path) === want)
+      if (raced !== undefined) return raced.workspaceId
+      throw error
+    }
   }
 
   private prepareDraft(binding: SessionBinding, options: DraftInitializationOptions): void {
@@ -473,47 +544,121 @@ class UiWorkspaceService extends Service implements UiWorkspace {
 
   private watchNavigation(): () => void {
     let initial: 'waiting' | 'connecting' | 'done' = 'waiting'
+    /** Bounded retries while IDE has folders[0] but Conversation still has no Session. */
+    let ideEmptyRetries = 0
+    let ideEmptyTimer: ReturnType<typeof setTimeout> | undefined
+    const scheduleIdeEmptyRetry = (): void => {
+      if (this.lifetime.signal.aborted) return
+      if (ideEmptyRetries >= 40) return
+      ideEmptyRetries += 1
+      if (ideEmptyTimer !== undefined) clearTimeout(ideEmptyTimer)
+      ideEmptyTimer = setTimeout(() => {
+        ideEmptyTimer = undefined
+        if (this.lifetime.signal.aborted) return
+        if (this.mainReference !== undefined || ideWorkspacePath() === undefined) return
+        if (initial === 'connecting') return
+        initial = 'waiting'
+        reconcile()
+      }, 250)
+    }
     const reconcile = (): void => {
       if (this.lifetime.signal.aborted) return
       if (this.clearArchivedCurrent()) return
+      // Empty IDE window: stay waiting; clear any Host leftover already on main.
+      if (ideBlocksHostRestore()) {
+        if (this.mainReference !== undefined) this.clearMain()
+        return
+      }
+      // IDE-DEF-26 root: folders[0] present but no main Session → never settle on
+      // the fake New Session hero. Keep restoring until a blank Session lands.
+      if (initial === 'done' && this.mainReference === undefined && isDshIdeShell()
+        && ideWorkspacePath() !== undefined) {
+        initial = 'waiting'
+      }
       if (initial !== 'waiting' || this.restorationNavigation?.aborted === true) return
       const workspace = this.workspaces.list.getSnapshot()
       const sessions = this.sessions.list.getSnapshot()
       if (workspace.phase !== 'ready' || sessions.phase !== 'ready') return
       if (this.mainReference !== undefined) {
+        ideEmptyRetries = 0
         initial = 'done'
         return
       }
       initial = 'connecting'
       void this.restoreSelection(workspace, sessions).then(
-        () => { initial = 'done' },
+        () => {
+          if (this.mainReference !== undefined) {
+            ideEmptyRetries = 0
+            initial = 'done'
+            return
+          }
+          // Still empty under IDE folder → retry; never park on inert New Session hero.
+          if (isDshIdeShell() && ideWorkspacePath() !== undefined) {
+            initial = 'waiting'
+            scheduleIdeEmptyRetry()
+            return
+          }
+          initial = 'done'
+        },
         (reason: unknown) => {
           if (this.lifetime.signal.aborted) return
           initial = 'waiting'
           console.warn('initial Session restoration failed:', reason)
+          if (isDshIdeShell() && ideWorkspacePath() !== undefined) scheduleIdeEmptyRetry()
         },
       )
     }
 
+    const onIdeWorkspace = (): void => {
+      if (this.lifetime.signal.aborted) return
+      if (ideBlocksHostRestore()) {
+        initial = 'waiting'
+        this.clearMain()
+        return
+      }
+      // Folder just pushed: allow one restore pass if main is still empty.
+      if (this.mainReference === undefined && initial === 'done') {
+        initial = 'waiting'
+      }
+      reconcile()
+    }
+
     const disposeWorkspaces = this.workspaces.list.subscribe(reconcile)
     const disposeSessions = this.sessions.list.subscribe(reconcile)
+    window.addEventListener('dsh-ide:workspace', onIdeWorkspace)
     reconcile()
     return () => {
       this.lifetime.abort()
+      if (ideEmptyTimer !== undefined) clearTimeout(ideEmptyTimer)
       disposeSessions()
       disposeWorkspaces()
+      window.removeEventListener('dsh-ide:workspace', onIdeWorkspace)
     }
   }
 
   private async restoreSelection(workspaces: WorkspaceSnapshot, sessions: SessionListState): Promise<void> {
+    // IDE with no Open Folder: never adopt Host registry / last-used Desktop sessions.
+    if (ideBlocksHostRestore()) return
     const saved = this.selection.getSnapshot()
     if (saved.subagentAddress !== undefined) {
       this.replaceMain(saved.subagentAddress, this.lifetime.signal, 'preserve')
       return
     }
-    const summary = saved.sessionId === undefined ? undefined : sessions.byId[saved.sessionId]
-    const workspace = summary === undefined ? undefined
-      : workspaces.items.find(item => item.sessionIds.includes(summary.id))
+    let summary = saved.sessionId === undefined ? undefined : sessions.byId[saved.sessionId]
+    // Read the id before the callback: `summary` is reassigned below (IDE path
+    // filter), so TypeScript drops its narrowing inside the closure.
+    const summaryId = summary?.id
+    let workspace = summaryId === undefined ? undefined
+      : workspaces.items.find(item => item.sessionIds.includes(summaryId))
+    // Under IDE identity, only restore sessions that belong to folders[0].
+    // A Desktop leftover on another path must fall through to connect folders[0].
+    const idePath = ideWorkspacePath()
+    if (idePath !== undefined && workspace !== undefined) {
+      if (normIdePath(workspace.path) !== normIdePath(idePath)) {
+        summary = undefined
+        workspace = undefined
+      }
+    }
     if (summary !== undefined && (!summary.blank || workspace === undefined)) {
       this.replaceMain(summary.id, this.lifetime.signal, 'preserve')
       return
@@ -525,8 +670,15 @@ class UiWorkspaceService extends Service implements UiWorkspace {
       && !workspaces.archivedSessionIds.includes(summary.id)) {
       sessionId = await this.restoreBlank(workspace.workspaceId, summary.id)
     }
-    let target = workspace?.workspaceId ?? recentWorkspace(workspaces.items, sessions.byId)
-    if (target === undefined && workspaces.items.length === 0 && sessions.ids.length === 0) {
+    let target = workspace?.workspaceId
+    if (target === undefined && idePath !== undefined) {
+      // Create Host row if catalog ensure has not landed yet — do not leave Conversation empty.
+      target = await this.ensureIdeWorkspaceId(idePath, navigation)
+      if (navigation.aborted) return
+    } else if (target === undefined && !isDshIdeShell()) {
+      target = recentWorkspace(workspaces.items, sessions.byId)
+    }
+    if (target === undefined && workspaces.items.length === 0 && sessions.ids.length === 0 && !isDshIdeShell()) {
       const prepared = await this.initializeDefaultWorkspace(navigation)
       if (navigation.aborted) return
       target = prepared?.workspaceId

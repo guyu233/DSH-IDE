@@ -75,6 +75,10 @@ export * from "./icons/index.js";
 export { PluginArtworkTerminal, PluginArtworkLoop, PluginArtworkSubagent, PluginArtworkSearch, PluginArtworkDefault, } from "./plugin-artwork.js";
 export { GuideArtworkBrowser, GuideArtworkFiles } from "./guide-artwork.js";
 export { ImageLightbox } from "./ImageLightbox.js";
+/** IDE shell detection + floating theme portal host (DSH_IDE_FLOATING_PORTAL). */
+export { getFloatingPortalRoot, isDshIdeShell } from "./floatingPortalRoot.js";
+/** IDE workbench command bridge (open file / diff / terminal). */
+export { DSH_IDE_NEW_TERMINAL, DSH_IDE_OPEN_FILE, DSH_IDE_SHOW_DIFF, openIdeFile, openIdeTerminal, runIdeCommand, runIdeCommandAwaitAck, showIdeDiff, } from "./ideBridge.js";
 export { QuotePreview } from "./QuotePreview.js";
 export { formatQuoteText } from "./markdown/quote-text.js";
 /** Browser plugin body of the `immediately` row, which registers nothing; other bundles require the exports of this module. */

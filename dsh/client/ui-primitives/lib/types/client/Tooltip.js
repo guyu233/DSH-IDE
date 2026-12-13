@@ -2,6 +2,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Anchor-preserving tooltips; an optional body portal escapes clipping containers and stacking contexts that cap the bubble's z-index. */
 import { cloneElement, createContext, useCallback, useContext, useEffect, useId, useRef, useState, version } from 'react';
 import { createPortal } from 'react-dom';
+import { getFloatingPortalRoot } from "./floatingPortalRoot.js";
 import { ShortcutKeys } from "./ShortcutKeys.js";
 import { placeTooltip } from "./tooltip-placement.js";
 import { useDismissOnOutsidePointer } from "./useDismissOnOutsidePointer.js";
@@ -255,6 +256,6 @@ export function Tooltip({ label, shortcutKeys, side = 'right', align = 'center',
                     showAfterDelay(focusDelayMs);
                 },
                 onBlur: (e) => { children.props.onBlur?.(e); triggers.current.focus = false; hide(); },
-            }), portal ? (content !== false && createPortal(content, document.body)) : content] }));
+            }), portal ? (content !== false && createPortal(content, getFloatingPortalRoot())) : content] }));
 }
 //# sourceMappingURL=Tooltip.js.map

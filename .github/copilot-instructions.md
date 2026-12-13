@@ -4,16 +4,17 @@
 
 This tree is **DSH-IDE**, DSH’s editor product (Host plugin + editor shell). It is **not** a microsoft/vscode merge target. Product AI UI and agent runtime live in DSH; this repo mounts them through EditorPeer / CanvasHost and supplies IDE facts.
 
-Authoritative DSH docs (prefer these over archive notes):
+Authoritative DSH docs (hub: `docs/README.md`):
 
 - `docs/DSH-IDE-控制面契约.md`
-- `docs/DSH-IDE-架构分层.md`
-- `docs/DSH-前端-Chat容器-原生Shell分层.md`
+- `docs/DSH-IDE-形态重构-Cursor对齐.md`
+- `docs/DSH-IDE-架构分层.md` (includes CanvasHost/Runtime)
+- `docs/DSH-IDE-给DSH补充能力.md`
 - `docs/DSH-IDE-质量纲领.md`
-- `dsh-ide-plugin/README.md`
+- `packages/host/README.md`
 - Root `AGENTS.md`
 
-Rooms: `src/vs/platform/dsh/`, `workbench/services/dsh{Connection,Shell,Surface,Account}/`, `workbench/contrib/dsh/`, `dsh/client/`, `dsh-ide-plugin/`. Stock files may only hold thin HOOKs. Never invent a second ChatService, move credentials into the renderer, or wholesale embed the official web-frontend.
+Rooms: `src/vs/platform/dsh/`, `workbench/services/dsh{Connection,Shell,Surface,Account}/`, `workbench/contrib/dsh/`, `dsh/client/`, `packages/host/`. Stock files may only hold thin HOOKs. Never invent a second ChatService, move credentials into the renderer, or wholesale embed the official web-frontend.
 
 Quality: `pnpm run dsh:probe-plugin` (offline green line; real Electron is DSH borrow). CDP audits via `dsh:audit-*` on a DSH-launched IDE. **Single path only** — no second Electron, no body-observer / chrome-guard fallbacks, no silent degradation lanes (see `docs/DSH-IDE-质量纲领.md` §0).
 

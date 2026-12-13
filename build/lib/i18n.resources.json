@@ -31,15 +31,35 @@
 			"project": "vscode-workbench"
 		},
 		{
+			"name": "vs/workbench/contrib/accessibility",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/accessibilitySignals",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/accountEntitlements",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/agentsVoice",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/authentication",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/bracketPairColorizer2Telemetry",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/browserView",
+			"project": "vscode-workbench"
+		},
+		{
 			"name": "vs/workbench/contrib/bulkEdit",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/cli",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/codeEditor",
 			"project": "vscode-workbench"
 		},
 		{
@@ -47,7 +67,19 @@
 			"project": "vscode-workbench"
 		},
 		{
-			"name": "vs/workbench/contrib/typeHierarchy",
+			"name": "vs/workbench/contrib/canvases",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/chat",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/chatWindow",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/cli",
 			"project": "vscode-workbench"
 		},
 		{
@@ -55,15 +87,19 @@
 			"project": "vscode-workbench"
 		},
 		{
+			"name": "vs/workbench/contrib/codeEditor",
+			"project": "vscode-workbench"
+		},
+		{
 			"name": "vs/workbench/contrib/commands",
 			"project": "vscode-workbench"
 		},
 		{
-			"name": "vs/workbench/contrib/markdown",
+			"name": "vs/workbench/contrib/comments",
 			"project": "vscode-workbench"
 		},
 		{
-			"name": "vs/workbench/contrib/comments",
+			"name": "vs/workbench/contrib/customEditor",
 			"project": "vscode-workbench"
 		},
 		{
@@ -75,23 +111,47 @@
 			"project": "vscode-workbench"
 		},
 		{
-			"name": "vs/workbench/contrib/multiDiffEditor",
+			"name": "vs/workbench/contrib/dropOrPasteInto",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/dsh",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/dsh/browser/ai",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/dsh/browser/chrome",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/dsh/browser/commands",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/dsh/browser/hosts",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/dsh/browser/keybindings",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/dsh/browser/layout",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/editSessions",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/editTelemetry",
 			"project": "vscode-workbench"
 		},
 		{
 			"name": "vs/workbench/contrib/emmet",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/services/agentEditorComments",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/services/assignment",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/services/auxiliaryWindow",
 			"project": "vscode-workbench"
 		},
 		{
@@ -103,11 +163,19 @@
 			"project": "vscode-workbench"
 		},
 		{
+			"name": "vs/workbench/contrib/externalUriOpener",
+			"project": "vscode-workbench"
+		},
+		{
 			"name": "vs/workbench/contrib/files",
 			"project": "vscode-workbench"
 		},
 		{
 			"name": "vs/workbench/contrib/folding",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/format",
 			"project": "vscode-workbench"
 		},
 		{
@@ -119,7 +187,7 @@
 			"project": "vscode-workbench"
 		},
 		{
-			"name": "vs/workbench/contrib/issue",
+			"name": "vs/workbench/contrib/imageCarousel",
 			"project": "vscode-workbench"
 		},
 		{
@@ -127,7 +195,27 @@
 			"project": "vscode-workbench"
 		},
 		{
+			"name": "vs/workbench/contrib/inlineChat",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/inlineCompletions",
+			"project": "vscode-workbench"
+		},
+		{
 			"name": "vs/workbench/contrib/interactive",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/issue",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/keybindings",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/languageDetection",
 			"project": "vscode-workbench"
 		},
 		{
@@ -139,19 +227,11 @@
 			"project": "vscode-workbench"
 		},
 		{
-			"name": "vs/workbench/contrib/keybindings",
+			"name": "vs/workbench/contrib/list",
 			"project": "vscode-workbench"
 		},
 		{
-			"name": "vs/workbench/contrib/markers",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/mediaPreview",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/mergeEditor",
+			"name": "vs/workbench/contrib/localHistory",
 			"project": "vscode-workbench"
 		},
 		{
@@ -163,7 +243,51 @@
 			"project": "vscode-workbench"
 		},
 		{
+			"name": "vs/workbench/contrib/markdown",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/markers",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/mcp",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/mediaPreview",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/mergeEditor",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/meteredConnection",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/modernUI",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/multiDiffEditor",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/notebook",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/onboarding",
+			"project": "vscode-workbench"
+		},
+		{
 			"name": "vs/workbench/contrib/opener",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/outline",
 			"project": "vscode-workbench"
 		},
 		{
@@ -179,27 +303,7 @@
 			"project": "vscode-workbench"
 		},
 		{
-			"name": "vs/workbench/contrib/notebook",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/inlineChat",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/imageCarousel",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/agentsVoice",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/chat",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/chatWindow",
+			"name": "vs/workbench/contrib/processExplorer",
 			"project": "vscode-workbench"
 		},
 		{
@@ -207,7 +311,7 @@
 			"project": "vscode-workbench"
 		},
 		{
-			"name": "vs/workbench/contrib/userData",
+			"name": "vs/workbench/contrib/relauncher",
 			"project": "vscode-workbench"
 		},
 		{
@@ -215,7 +319,15 @@
 			"project": "vscode-workbench"
 		},
 		{
-			"name": "vs/workbench/contrib/relauncher",
+			"name": "vs/workbench/contrib/remoteCodingAgents",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/remoteTunnel",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/replNotebook",
 			"project": "vscode-workbench"
 		},
 		{
@@ -231,6 +343,10 @@
 			"project": "vscode-workbench"
 		},
 		{
+			"name": "vs/workbench/contrib/scrollLocking",
+			"project": "vscode-workbench"
+		},
+		{
 			"name": "vs/workbench/contrib/search",
 			"project": "vscode-workbench"
 		},
@@ -239,15 +355,11 @@
 			"project": "vscode-workbench"
 		},
 		{
+			"name": "vs/workbench/contrib/share",
+			"project": "vscode-workbench"
+		},
+		{
 			"name": "vs/workbench/contrib/snippets",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/format",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/tags",
 			"project": "vscode-workbench"
 		},
 		{
@@ -255,11 +367,11 @@
 			"project": "vscode-workbench"
 		},
 		{
-			"name": "vs/workbench/contrib/modernUI",
+			"name": "vs/workbench/contrib/surveys",
 			"project": "vscode-workbench"
 		},
 		{
-			"name": "vs/workbench/contrib/surveys",
+			"name": "vs/workbench/contrib/tags",
 			"project": "vscode-workbench"
 		},
 		{
@@ -267,7 +379,7 @@
 			"project": "vscode-workbench"
 		},
 		{
-			"name": "vs/workbench/contrib/testing",
+			"name": "vs/workbench/contrib/telemetry",
 			"project": "vscode-workbench"
 		},
 		{
@@ -279,11 +391,23 @@
 			"project": "vscode-workbench"
 		},
 		{
+			"name": "vs/workbench/contrib/testing",
+			"project": "vscode-workbench"
+		},
+		{
 			"name": "vs/workbench/contrib/themes",
 			"project": "vscode-workbench"
 		},
 		{
+			"name": "vs/workbench/contrib/timeline",
+			"project": "vscode-workbench"
+		},
+		{
 			"name": "vs/workbench/contrib/trust",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/typeHierarchy",
 			"project": "vscode-workbench"
 		},
 		{
@@ -292,6 +416,22 @@
 		},
 		{
 			"name": "vs/workbench/contrib/url",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/userData",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/userDataProfile",
+			"project": "vscode-profiles"
+		},
+		{
+			"name": "vs/workbench/contrib/userDataSync",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/views",
 			"project": "vscode-workbench"
 		},
 		{
@@ -307,19 +447,7 @@
 			"project": "vscode-workbench"
 		},
 		{
-			"name": "vs/workbench/contrib/workspace",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/workspaces",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/customEditor",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/externalUriOpener",
+			"name": "vs/workbench/contrib/welcomeDialog",
 			"project": "vscode-workbench"
 		},
 		{
@@ -328,10 +456,6 @@
 		},
 		{
 			"name": "vs/workbench/contrib/welcomeOnboarding",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/onboarding",
 			"project": "vscode-workbench"
 		},
 		{
@@ -347,43 +471,15 @@
 			"project": "vscode-workbench"
 		},
 		{
-			"name": "vs/workbench/contrib/welcomeDialog",
+			"name": "vs/workbench/contrib/workspace",
 			"project": "vscode-workbench"
 		},
 		{
-			"name": "vs/workbench/contrib/outline",
+			"name": "vs/workbench/contrib/workspaces",
 			"project": "vscode-workbench"
 		},
 		{
-			"name": "vs/workbench/contrib/userDataSync",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/editSessions",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/views",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/languageDetection",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/accessibilitySignals",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/bracketPairColorizer2Telemetry",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/scrollLocking",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/remoteTunnel",
+			"name": "vs/workbench/services/accounts",
 			"project": "vscode-workbench"
 		},
 		{
@@ -391,11 +487,27 @@
 			"project": "vscode-workbench"
 		},
 		{
+			"name": "vs/workbench/services/agentEditorComments",
+			"project": "vscode-workbench"
+		},
+		{
 			"name": "vs/workbench/services/agentHost",
 			"project": "vscode-workbench"
 		},
 		{
+			"name": "vs/workbench/services/assignment",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/services/authentication",
+			"project": "vscode-workbench"
+		},
+		{
 			"name": "vs/workbench/services/authToken",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/services/auxiliaryWindow",
 			"project": "vscode-workbench"
 		},
 		{
@@ -404,6 +516,10 @@
 		},
 		{
 			"name": "vs/workbench/services/bulkEdit",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/services/chat",
 			"project": "vscode-workbench"
 		},
 		{
@@ -427,7 +543,19 @@
 			"project": "vscode-workbench"
 		},
 		{
+			"name": "vs/workbench/services/decorations",
+			"project": "vscode-workbench"
+		},
+		{
 			"name": "vs/workbench/services/dialogs",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/services/dshAccount",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/services/dshSurface",
 			"project": "vscode-workbench"
 		},
 		{
@@ -435,11 +563,19 @@
 			"project": "vscode-workbench"
 		},
 		{
-			"name": "vs/workbench/services/extensions",
+			"name": "vs/workbench/services/editSessions",
 			"project": "vscode-workbench"
 		},
 		{
 			"name": "vs/workbench/services/extensionManagement",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/services/extensionRecommendations",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/services/extensions",
 			"project": "vscode-workbench"
 		},
 		{
@@ -451,6 +587,10 @@
 			"project": "vscode-workbench"
 		},
 		{
+			"name": "vs/workbench/services/gettingStarted",
+			"project": "vscode-workbench"
+		},
+		{
 			"name": "vs/workbench/services/github",
 			"project": "vscode-workbench"
 		},
@@ -459,11 +599,11 @@
 			"project": "vscode-workbench"
 		},
 		{
-			"name": "vs/workbench/services/hover",
+			"name": "vs/workbench/services/host",
 			"project": "vscode-workbench"
 		},
 		{
-			"name": "vs/workbench/services/log",
+			"name": "vs/workbench/services/hover",
 			"project": "vscode-workbench"
 		},
 		{
@@ -471,11 +611,15 @@
 			"project": "vscode-workbench"
 		},
 		{
+			"name": "vs/workbench/services/issue",
+			"project": "vscode-workbench"
+		},
+		{
 			"name": "vs/workbench/services/keybinding",
 			"project": "vscode-workbench"
 		},
 		{
-			"name": "vs/workbench/services/lifecycle",
+			"name": "vs/workbench/services/label",
 			"project": "vscode-workbench"
 		},
 		{
@@ -483,12 +627,32 @@
 			"project": "vscode-workbench"
 		},
 		{
+			"name": "vs/workbench/services/lifecycle",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/services/localization",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/services/log",
+			"project": "vscode-workbench"
+		},
+		{
 			"name": "vs/workbench/services/mcp",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/services/notification",
 			"project": "vscode-workbench"
 		},
 		{
 			"name": "vs/workbench/services/policies",
 			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/services/preferences",
+			"project": "vscode-preferences"
 		},
 		{
 			"name": "vs/workbench/services/progress",
@@ -499,7 +663,15 @@
 			"project": "vscode-workbench"
 		},
 		{
+			"name": "vs/workbench/services/request",
+			"project": "vscode-workbench"
+		},
+		{
 			"name": "vs/workbench/services/search",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/services/secrets",
 			"project": "vscode-workbench"
 		},
 		{
@@ -511,11 +683,27 @@
 			"project": "vscode-workbench"
 		},
 		{
+			"name": "vs/workbench/services/textMate",
+			"project": "vscode-workbench"
+		},
+		{
 			"name": "vs/workbench/services/themes",
 			"project": "vscode-workbench"
 		},
 		{
-			"name": "vs/workbench/services/textMate",
+			"name": "vs/workbench/services/userData",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/services/userDataProfile",
+			"project": "vscode-profiles"
+		},
+		{
+			"name": "vs/workbench/services/userDataSync",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/services/views",
 			"project": "vscode-workbench"
 		},
 		{
@@ -524,158 +712,6 @@
 		},
 		{
 			"name": "vs/workbench/services/workspaces",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/services/decorations",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/services/label",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/services/preferences",
-			"project": "vscode-preferences"
-		},
-		{
-			"name": "vs/workbench/services/notification",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/services/userData",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/services/userDataSync",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/services/editSessions",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/services/views",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/timeline",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/localHistory",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/services/authentication",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/services/extensionRecommendations",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/services/gettingStarted",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/services/host",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/userDataProfile",
-			"project": "vscode-profiles"
-		},
-		{
-			"name": "vs/workbench/services/userDataProfile",
-			"project": "vscode-profiles"
-		},
-		{
-			"name": "vs/workbench/services/localization",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/share",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/accessibility",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/services/issue",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/services/secrets",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/accountEntitlements",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/authentication",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/replNotebook",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/list",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/browserView",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/canvases",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/dropOrPasteInto",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/editTelemetry",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/inlineCompletions",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/mcp",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/meteredConnection",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/processExplorer",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/remoteCodingAgents",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/contrib/telemetry",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/services/accounts",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/services/chat",
-			"project": "vscode-workbench"
-		},
-		{
-			"name": "vs/workbench/services/request",
 			"project": "vscode-workbench"
 		}
 	],

@@ -1,6 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { getFloatingPortalRoot, isDshIdeShell } from "./floatingPortalRoot.js";
 import { IconCheckCircleOutlineRegular } from "./icons/index.js";
 import css from './Toast.module.css';
 /** Full-opacity hold before the fade starts, when the owner names none. */
@@ -45,7 +46,9 @@ export function Toast({ text, icon, tone, anchor, holdMs = HOLD_MS, actions, onD
     const latestOnDone = useRef(onDone);
     useLayoutEffect(() => { latestOnDone.current = onDone; }, [onDone]);
     useEffect(() => {
-        const timer = setTimeout(() => { latestOnDone.current(); }, holdMs + FADE_MS);
+        // IDE-DEF-07: floating portal toasts skip opacity fade (instant unmount after hold).
+        const lifetime = holdMs + (isDshIdeShell() ? 0 : FADE_MS);
+        const timer = setTimeout(() => { latestOnDone.current(); }, lifetime);
         return () => { clearTimeout(timer); };
     }, [holdMs]);
     // Anchor-centered placement re-measures on window resizes; the banner lives
@@ -68,6 +71,6 @@ export function Toast({ text, icon, tone, anchor, holdMs = HOLD_MS, actions, onD
             '--dsh-toast-hold': `${String(holdMs)}ms`,
         }, children: [tone === 'success'
                 ? _jsx("span", { className: `${css.icon} ${css.success}`, "aria-hidden": true, children: _jsx(IconCheckCircleOutlineRegular, {}) })
-                : icon !== undefined && _jsx("span", { className: css.icon, "aria-hidden": true, children: icon }), _jsxs("span", { className: css.text, children: [text, actions?.map(action => (_jsxs(Fragment, { children: [action.prefix, _jsx("button", { type: "button", className: css.action, onClick: action.onClick, children: action.label })] }, action.label)))] })] }), document.body);
+                : icon !== undefined && _jsx("span", { className: css.icon, "aria-hidden": true, children: icon }), _jsxs("span", { className: css.text, children: [text, actions?.map(action => (_jsxs(Fragment, { children: [action.prefix, _jsx("button", { type: "button", className: css.action, onClick: action.onClick, children: action.label })] }, action.label)))] })] }), getFloatingPortalRoot());
 }
 //# sourceMappingURL=Toast.js.map

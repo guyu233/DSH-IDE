@@ -79,7 +79,9 @@ class ExternalLinesDiffComputer implements ILinesDiffComputer {
 			const modifiedRange = new OffsetRange(r.range.start + delta, r.range.start + delta + r.newText.length);
 			delta += r.newText.length - originalRange.length;
 
-			if (options.ignoreTrimWhitespace && r.data.isTrimWhitespaceChange) {
+			// The trim-only annotation is optional on the diff provider's payload;
+			// older providers omit it entirely.
+			if (options.ignoreTrimWhitespace && (r.data as { readonly isTrimWhitespaceChange?: boolean }).isTrimWhitespaceChange) {
 				continue;
 			}
 			rangeMappings.push(new RangeMapping(originalTransformer.getRange(originalRange), modifiedTransformer.getRange(modifiedRange)));

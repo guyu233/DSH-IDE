@@ -98,7 +98,11 @@ class TranspileWorker {
 
 	readonly id = TranspileWorker.pool++;
 
-	private _worker = new threads.Worker(import.meta.filename);
+	// The worker runs this same TypeScript file, so it must inherit the parent's
+	// loader flags (this build runs Node with `--experimental-strip-types`).
+	// Without them the worker cannot parse `.ts` and never answers, which hangs
+	// the whole compile with no error.
+	private _worker = new threads.Worker(import.meta.filename, { execArgv: process.execArgv });
 	private _pending?: [resolve: Function, reject: Function, file: Vinyl[], options: ts.TranspileOptions, t1: number];
 	private _durations: number[] = [];
 

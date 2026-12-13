@@ -11,7 +11,7 @@ import { IInstantiationService } from '../../../../../platform/instantiation/com
 import { registerIcon } from '../../../../../platform/theme/common/iconRegistry.js';
 import { EditorInputCapabilities, IEditorSerializer, IUntypedEditorInput } from '../../../../common/editor.js';
 import { EditorInput } from '../../../../common/editor/editorInput.js';
-import { DSH_SIDEBAR_EDITOR_ID, DSH_SIDEBAR_SCHEME } from './dshSidebarIds.js';
+import { DSH_RIGHTBAR_GUIDE_KIND, DSH_SIDEBAR_EDITOR_ID, DSH_SIDEBAR_SCHEME } from './dshSidebarIds.js';
 
 const dshSidebarEditorIcon = registerIcon(
 	'dsh-sidebar-editor-label-icon',
@@ -19,26 +19,109 @@ const dshSidebarEditorIcon = registerIcon(
 	localize('dshRightbarEditorLabelIcon', 'Icon of the DSH Rightbar editor label.')
 );
 
+interface ISerializedDshSidebarEditorInput {
+	readonly kind: string;
+	readonly title?: string;
+}
+
+function resourceForKind(kind: string): URI {
+	return URI.from({
+		scheme: DSH_SIDEBAR_SCHEME,
+		path: `rightbar/${kind}`,
+	});
+}
+
+function defaultTitleForKind(kind: string): string {
+	switch (kind) {
+		case DSH_RIGHTBAR_GUIDE_KIND:
+			return localize('dshRightbarStart', "Start");
+		case 'timeline':
+			return localize('dshRightbarTimeline', "Timeline");
+		case 'session-inspector-log':
+			return localize('dshRightbarSessionLog', "Session log");
+		case 'files':
+			return localize('dshRightbarFiles', "Files");
+		case 'browser':
+			return localize('dshRightbarBrowser', "Browser");
+		default:
+			return kind;
+	}
+}
+
+function iconForKind(kind: string): ThemeIcon {
+	switch (kind) {
+		case DSH_RIGHTBAR_GUIDE_KIND:
+			return Codicon.compass;
+		case 'timeline':
+			return Codicon.history;
+		case 'session-inspector-log':
+			return Codicon.output;
+		case 'files':
+			return Codicon.folder;
+		case 'browser':
+			return Codicon.globe;
+		default:
+			return dshSidebarEditorIcon;
+	}
+}
+
 /**
- * Singleton editor input for the official DSH rightbar (Settings-style tab).
- * Left session sidebar remains an AuxBar ViewPane.
+ * Per-tool editor input for the official DSH rightbar canvas.
+ * Each kind (`guide`, `timeline`, …) is one IDE tab; all share {@link DshSidebarEditor}.
  */
 export class DshSidebarEditorInput extends EditorInput {
 
 	static readonly ID = DSH_SIDEBAR_EDITOR_ID;
 
-	static readonly RESOURCE = URI.from({
-		scheme: DSH_SIDEBAR_SCHEME,
-		path: 'rightbar',
-	});
+	private static readonly _byKind = new Map<string, DshSidebarEditorInput>();
 
-	private static _instance: DshSidebarEditorInput | undefined;
-
+	/** Open or reuse the Start (`guide`) tab. */
 	static getOrCreate(): DshSidebarEditorInput {
-		if (!DshSidebarEditorInput._instance || DshSidebarEditorInput._instance.isDisposed()) {
-			DshSidebarEditorInput._instance = new DshSidebarEditorInput();
+		return DshSidebarEditorInput.forKind(DSH_RIGHTBAR_GUIDE_KIND);
+	}
+
+	/** Open or reuse the IDE tab for a tool kind. */
+	static forKind(kind: string, title?: string): DshSidebarEditorInput {
+		const existing = DshSidebarEditorInput._byKind.get(kind);
+		if (existing && !existing.isDisposed()) {
+			if (title !== undefined && title.length > 0 && existing._title !== title) {
+				existing._title = title;
+				existing._onDidChangeLabel.fire();
+			}
+			return existing;
 		}
-		return DshSidebarEditorInput._instance;
+		const input = new DshSidebarEditorInput(kind, title);
+		DshSidebarEditorInput._byKind.set(kind, input);
+		return input;
+	}
+
+	static fromResource(resource: URI): DshSidebarEditorInput | undefined {
+		if (resource.scheme !== DSH_SIDEBAR_SCHEME) {
+			return undefined;
+		}
+		const parts = resource.path.replace(/^\//, '').split('/');
+		if (parts[0] !== 'rightbar' || !parts[1]) {
+			return undefined;
+		}
+		return DshSidebarEditorInput.forKind(parts[1]);
+	}
+
+	private _title: string | undefined;
+
+	constructor(
+		readonly kind: string = DSH_RIGHTBAR_GUIDE_KIND,
+		title?: string,
+	) {
+		super();
+		this._title = title;
+		this._register({
+			dispose: () => {
+				const current = DshSidebarEditorInput._byKind.get(this.kind);
+				if (current === this) {
+					DshSidebarEditorInput._byKind.delete(this.kind);
+				}
+			}
+		});
 	}
 
 	override get typeId(): string {
@@ -50,38 +133,61 @@ export class DshSidebarEditorInput extends EditorInput {
 	}
 
 	override get capabilities(): EditorInputCapabilities {
-		return EditorInputCapabilities.Readonly | EditorInputCapabilities.Singleton;
+		// No Singleton — one open input per kind is allowed concurrently.
+		return EditorInputCapabilities.Readonly;
 	}
 
-	readonly resource = DshSidebarEditorInput.RESOURCE;
+	/**
+	 * Computed on demand: a class-field initializer would run before the
+	 * `kind` parameter property is assigned, producing `rightbar/undefined`
+	 * and breaking editor resolution for every rightbar input.
+	 */
+	override get resource(): URI {
+		return resourceForKind(this.kind);
+	}
 
 	override getName(): string {
-		return localize('dshRightbarEditorName', "DSH Rightbar");
+		return (this._title && this._title.length > 0) ? this._title : defaultTitleForKind(this.kind);
 	}
 
 	override getIcon(): ThemeIcon {
-		return dshSidebarEditorIcon;
+		return iconForKind(this.kind);
 	}
 
 	override matches(other: EditorInput | IUntypedEditorInput): boolean {
 		if (super.matches(other)) {
 			return true;
 		}
-		return other instanceof DshSidebarEditorInput;
+		return other instanceof DshSidebarEditorInput && other.kind === this.kind;
 	}
 }
 
 export class DshSidebarEditorInputSerializer implements IEditorSerializer {
 
-	canSerialize(_editorInput: EditorInput): boolean {
-		return true;
+	canSerialize(editorInput: EditorInput): boolean {
+		return editorInput instanceof DshSidebarEditorInput;
 	}
 
-	serialize(_editorInput: EditorInput): string {
-		return '';
+	serialize(editorInput: EditorInput): string {
+		if (!(editorInput instanceof DshSidebarEditorInput)) {
+			return '';
+		}
+		const payload: ISerializedDshSidebarEditorInput = {
+			kind: editorInput.kind,
+			title: editorInput.getName(),
+		};
+		return JSON.stringify(payload);
 	}
 
-	deserialize(_instantiationService: IInstantiationService): EditorInput {
+	deserialize(_instantiationService: IInstantiationService, serializedEditor: string): EditorInput {
+		try {
+			const payload = JSON.parse(serializedEditor) as ISerializedDshSidebarEditorInput;
+			if (payload?.kind) {
+				return DshSidebarEditorInput.forKind(payload.kind, payload.title);
+			}
+		} catch {
+			// fall through
+		}
 		return DshSidebarEditorInput.getOrCreate();
 	}
 }

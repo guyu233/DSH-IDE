@@ -1,4 +1,8 @@
-import { IconEditOutlineRegular, IconTrashOutlineRegular, IconPinFillRegular, IconPinOutlineRegular, IconUnarchiveOutlineRegular, IconArchiveOutlineRegular, IconBranchOutlineRegular, IconCopyOutlineRegular, IconMailReadOutlineRegular, IconMailUnreadOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import {
+  IconEditOutlineRegular, IconTrashOutlineRegular, IconPinFillRegular, IconPinOutlineRegular,
+  IconUnarchiveOutlineRegular, IconArchiveOutlineRegular, IconBranchOutlineRegular, IconCopyOutlineRegular,
+  IconMailReadOutlineRegular, IconMailUnreadOutlineRegular, isDshIdeShell,
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { SessionMenu } from './session-actions/SessionMenu.tsx'
 import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
 /**
@@ -346,14 +350,22 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
   })
   ctx.effect(() => ctx.contextMenus.register({
     id: 'workspace.rename', target: 'workspace', order: 100,
-    resolve: ({ workspaceId, displayTitle }) => ctx.remoteAccess.source('workspace', workspaceId, 'workspace/rename').getSnapshot()
-      ? [{ id: 'rename', label: ctx.locale.bind(NS)('rename'), icon: { key: 'workspace.rename' }, run: () => { requestWorkspaceAction(workspaceId, displayTitle, 'rename') } }] : [],
+    resolve: ({ workspaceId, displayTitle }) => {
+      // G8 / IDE-DEF-17: IDE shell owns folder identity via Open Folder — no rename.
+      if (isDshIdeShell()) return []
+      return ctx.remoteAccess.source('workspace', workspaceId, 'workspace/rename').getSnapshot()
+        ? [{ id: 'rename', label: ctx.locale.bind(NS)('rename'), icon: { key: 'workspace.rename' }, run: () => { requestWorkspaceAction(workspaceId, displayTitle, 'rename') } }] : []
+    },
   }), 'workspace: rename menu action')
   ctx.effect(() => ctx.contextMenus.register({
     id: 'workspace.delete', target: 'workspace', order: 300,
-    resolve: ({ workspaceId, displayTitle }) => ctx.remoteAccess.source('workspace', workspaceId, 'workspace/delete').getSnapshot()
-      ? [{ id: 'delete', label: ctx.locale.bind(NS)('delete.workspace'), icon: { key: 'workspace.delete' }, danger: true, separatorBefore: true,
-        run: () => { requestWorkspaceAction(workspaceId, displayTitle, 'delete') } }] : [],
+    resolve: ({ workspaceId, displayTitle }) => {
+      // G8 / IDE-DEF-17: IDE shell owns folder identity via Open Folder — no delete.
+      if (isDshIdeShell()) return []
+      return ctx.remoteAccess.source('workspace', workspaceId, 'workspace/delete').getSnapshot()
+        ? [{ id: 'delete', label: ctx.locale.bind(NS)('delete.workspace'), icon: { key: 'workspace.delete' }, danger: true, separatorBefore: true,
+          run: () => { requestWorkspaceAction(workspaceId, displayTitle, 'delete') } }] : []
+    },
   }), 'workspace: delete menu action')
   // Archives every unarchived Session of the Workspace regardless of the current
   // list filter; a Host refusal for running work archives none of them.

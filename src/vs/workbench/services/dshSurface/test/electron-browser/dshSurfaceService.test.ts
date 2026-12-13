@@ -90,4 +90,47 @@ suite('DSH surface canvas lifetime', () => {
 
 		cleanupDom();
 	});
+
+	test('theme bridge exposes a connected floating portal root among theme roots', () => {
+		createSurface();
+		const theme = (globalThis as { __DSH_IDE_THEME__?: {
+			getFloatingPortalRoot(): HTMLElement | undefined;
+			getRoots(): readonly HTMLElement[];
+		} }).__DSH_IDE_THEME__;
+		assert.ok(theme);
+		const floating = theme!.getFloatingPortalRoot();
+		assert.ok(floating instanceof HTMLElement);
+		assert.ok(floating!.isConnected);
+		assert.ok(floating!.hasAttribute('data-dsh-floating-portal'));
+		assert.ok(theme!.getRoots().includes(floating!));
+		cleanupDom();
+		floating?.remove();
+	});
+
+	test('body third-party portal orphans become theme roots without painting body', async () => {
+		createSurface();
+		const theme = (globalThis as { __DSH_IDE_THEME__?: {
+			getRoots(): readonly HTMLElement[];
+		} }).__DSH_IDE_THEME__;
+		assert.ok(theme);
+
+		const orphan = document.createElement('div');
+		orphan.className = 'dsham_modalRoot';
+		document.body.append(orphan);
+
+		await new Promise<void>((resolve) => {
+			queueMicrotask(() => resolve());
+		});
+
+		assert.ok(orphan.hasAttribute('data-dsh-body-theme-orphan'));
+		assert.ok(theme!.getRoots().includes(orphan));
+		assert.ok(!theme!.getRoots().includes(document.body as unknown as HTMLElement));
+
+		orphan.remove();
+		await new Promise<void>((resolve) => {
+			queueMicrotask(() => resolve());
+		});
+		assert.ok(!theme!.getRoots().includes(orphan));
+		cleanupDom();
+	});
 });

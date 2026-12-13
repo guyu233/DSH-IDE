@@ -20,13 +20,14 @@ import { IViewDescriptorService } from '../../../../common/views.js';
 import { IViewPaneOptions, ViewPane } from '../../../../browser/parts/views/viewPane.js';
 import {
 	DSH_CHAT_MIN_WIDTH,
+	DSH_CHAT_MIN_HEIGHT,
 	DSH_SIDEBAR_DEFAULT_WIDTH,
 	DSH_SIDEBAR_SNAP_WIDTH,
 	DSH_SIDE_BY_SIDE_MIN_WIDTH,
 	DSH_SIDE_BY_SIDE_SHOW_WIDTH,
 	computeDshSideBySideSidebarWidth,
 } from '../../../../services/dshShell/common/dshSidebarLayout.js';
-import { createDshBootSkeleton } from '../../../../services/dshShell/electron-browser/dshShellChrome.js';
+import { createDshBootSkeleton } from '../../../../services/dshShell/browser/dshShellChrome.js';
 import {
 	DSH_MAIN_SLOT,
 	DSH_SIDEBAR_SLOT,
@@ -82,7 +83,12 @@ export class DshChatViewPane extends ViewPane {
 		@IStorageService private readonly storageService: IStorageService,
 	) {
 		super(options, keybindingService, contextMenuService, configurationService, contextKeyService, viewDescriptorService, instantiationService, openerService, themeService, hoverService);
-		this.minimumBodySize = DSH_CHAT_MIN_WIDTH;
+		// `minimumBodySize` is along the pane's layout axis: height in the vertical
+		// AuxBar, width in a horizontal Panel. Use the height floor for the AuxBar
+		// so the pane shrinks with its host instead of overflowing at short heights
+		// (G14); the conversation width floor is enforced by `layoutSplit` and the
+		// AuxBar width policy, not by the body minimum.
+		this.minimumBodySize = this.orientation === Orientation.VERTICAL ? DSH_CHAT_MIN_HEIGHT : DSH_CHAT_MIN_WIDTH;
 		const stored = this.storageService.getNumber(SIDEBAR_WIDTH_STORAGE_KEY, StorageScope.PROFILE, DSH_SIDEBAR_DEFAULT_WIDTH);
 		this.preferredSidebarWidth = Math.max(DSH_SIDEBAR_DEFAULT_WIDTH / 2, stored);
 	}

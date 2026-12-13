@@ -1757,6 +1757,16 @@ export class FileDragAndDrop implements ITreeDragAndDrop<ExplorerItem> {
 			if (fileResources.length) {
 				originalEvent.dataTransfer.setData(CodeDataTransfers.FILES, JSON.stringify(fileResources));
 			}
+			// IDE-DEF-23: `CodeDataTransfers.FILES` is a bare path list, so a consumer
+			// outside the workbench cannot tell a folder from a file — an Explorer URI
+			// carries no trailing slash. Publish the kind alongside it for the DSH drop
+			// bridge; `fillEditorsDragData` keeps its own behaviour untouched.
+			const typedResources = items
+				.filter(s => s.resource.scheme === Schemas.file)
+				.map(s => ({ path: s.resource.fsPath, kind: s.isDirectory ? 'folder' : 'file' }));
+			if (typedResources.length) {
+				originalEvent.dataTransfer.setData('application/vnd.dsh-ide.resource-kinds', JSON.stringify(typedResources));
+			}
 		}
 	}
 

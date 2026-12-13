@@ -1,205 +1,781 @@
-# DSH-IDE 问题登记册（Known Issues Registry）
+# DSH-IDE 问题登记册
 
-> **地位：** 全项目**唯一**问题登记与状态权威（`WI-*`）。缺陷根因编号 `IDE-DEF-*`（→ [`缺陷根因清单`](./DSH-IDE-缺陷根因清单.md)）；工程债 `C*/NP*`（→ [`重构台账`](./DSH-IDE-重构台账.md)）。本册不另立平行产品编号。
-> **索引：** [`README.md`](./README.md)（文件夹地图 §0）· 能力通道定案 → [`给DSH补充能力` §2–§3](./DSH-IDE-给DSH补充能力.md)。
-> **写入纪律：** 只有主智能体能改状态；子智能体只交「拟登记行」。未当场根治 → 必须登记为 `待解决`。
-> **基线备注：** `HEAD=765bfeb2`（含 `7166f78c` R5；其后含 R9 / WI-050·051 关闭）。开放主线见 §4。  
-> **用语：** 文档中「余人手」一律读作 **余 DSH Computer Use**（质量纲领 §3.2；通道阻塞 **WI-049**）。
+> 本文件是**唯一**的问题/缺陷状态权威（替代 HEAD 中已不在磁盘上的 `docs/known-issues.md`）。
+> 建立于 2026-12-13 · 基线 `HEAD=3a5daa59` · 由重构主智能体合并与裁决；子智能体只提交拟登记条目。
+>
+> 关联文档：[验收报告](./DSH-IDE-验收报告.md) · [架构文档](./architecture/DSH-IDE-架构文档.md) · [重构方案](./DSH-IDE-重构方案.md)
 
-## 0. 字段定义（强制）
+---
 
-| 字段 | 取值 |
+## 0. 登记规则
+
+> **体量条款三要素（2026-12-13 立）**：凡「体量 / 行数 / 文件数」类条款，**必须同时给出**——
+> ① **基线**（commit，或"工作树 + 时点"）；② **取数命令**；③ **口径**（含不含末尾空行 / 是否递归 / `wc -l` 还是"非空行"）。
+> **缺一即按 D 类缺陷登记**，不得写入裸数字。
+>
+> 反例（本仓已发生）：`catalog/client.js` 同一文件在不同时点/口径下被记为 2 038 / 2 113 / 2 111 / 2 207，
+> 每次差异都源于**口径不同而非文件漂移**：`git show HEAD | wc -l` = 2 038；非空行 = 2 113；
+> `Get-Content | Measure-Object -Line`（吞末行）= 2 111；`wc -l` / LF 计数 = **2 207**（当前真值）；
+> `git diff --numstat` = `+213 / −44`，2 038 + 213 − 44 = 2 207 可算术复核。
+> **参照物纯净性（2026-12-13 立，R-14）**：任何用作 diff 基准的「上游」目录，必须由 **pinned commit 拉取**且**无任何本地标记**——
+> `DSH_IDE_` / `__DSH_IDE_` / `isDshIdeShell` / `getFloatingPortalRoot` 命中数 = 0，且不带 `.dsh-ide-overlay.json`。
+> **被构建脚本写过的目录禁止作基准**（`.build/dsh-source` 每次构建前都被 `overlay-dsh-client-into-source.mjs` 换成 `dsh/client` 副本）；
+> diff 前先跑一次纯净性断言：`node .build/r14-check-pristine.mjs` 或 `node scripts/seal-client-baseline.mjs --seal`（内含拒绝逻辑）。
+> 反例：R-14 用污染副本当上游，把 13 包 45 文件测成 5 包 11 文件，并误判「6 个包根本没改」（台账 D-08）。
+
+> **写入守卫（2026-12-13 立，R-14）**：本册只经 `node scripts/add-known-issue.mjs` 追加，**禁止替换式写入**。
+> 工具先对全文件做编号整词匹配，**编号已存在即 exit 1**（不依赖人工自查），只插入不改旧行，写后回读校验唯一。
+> 起因：`AL-041` 曾被另一条同编号内容覆盖，门禁全绿而无人发现——替换式写台账本身就是隐患。
+
+一条问题必须能给出**最小复现命令或步骤**，否则不予登记（无法构造复现的只能是猜测）。
+每条包含：ID · 描述 · 类型 · 复现 · 期望 vs 实际 · 根因与证据位置 · 根因簇 · 关系 · 状态 · 影响面 · 优先级。
+
+**状态取值**：`待解决` / `根治中` / `已根治` / `未决（附阻塞原因）` / `不修（附理由与影响评估）`。
+
+**类型取值**：文档偏差 / 代码缺陷 / 配置缺陷 / 依赖问题 / 生命周期 / 性能退化 / 隐藏-错误路径 / 隐藏-边界 / 隐藏-时序并发 / 隐藏-状态残留 / 隐藏-契约漂移 / 隐藏-死代码粘连 / 隐藏-全局副作用。
+
+---
+
+## 1. 根因簇索引
+
+| 簇 ID | 根因（一句话） | 成员问题 | 状态 |
+|---|---|---|---|
+| RC-01 | **安装物布局假设没有单一来源**：代码、探针 fixture、文档各自对"Host 包在哪里 / 插件装在哪 / 哪些源是 vendored"持有一份私有假设，且真实安装已与假设不符 | DSH-004, DSH-005, DSH-006, DSH-010, DSH-011, DSH-013, DSH-015 | **濒临关闭**：004/005/010/011/013 已关；剩 006（本机未安装插件）、015（3 个 vendored 源） |
+| RC-02 | **文档树失去单一权威**：204 份文档在 HEAD、磁盘全缺，现行报告却宣称"其余已归档"到一个不存在的目录 | DSH-001, DSH-002, DSH-003 | 待解决 |
+| RC-03 | **未入库产物参与运行时**：HEAD 不存在的文件被其它入库文件 import | DSH-007, DSH-008, DSH-014 | **已根治**：本仓 0 个未入库源、0 个未入库导入目标；守卫转绿 |
+| RC-04 | **插件配置 schema 未接上运行时**：`config.mjs` 对外声明 `appDir`，`apply` 从不把 `config` 传给 launch 控制器，schema 校验与真实行为脱钩 | DSH-009, DSH-012 | 待解决 |
+
+---
+
+## 2. 问题条目
+
+### DSH-001 · 文档树整体缺失，"归档"是假的
+
+| 字段 | 内容 |
 |---|---|
-| `ID` | `WI-NNN`（三位，递增，不复用） |
-| `类型` | 文档偏差 / 代码缺陷 / 配置缺陷 / 依赖问题 / 生命周期 / 性能退化 / 隐藏-错误路径 / 隐藏-边界 / 隐藏-时序并发 / 隐藏-状态残留 / 隐藏-契约漂移 / 隐藏-死代码粘连 / 隐藏-全局副作用 |
-| `最小复现` | **可执行命令**或**编号步骤**；隐藏问题必须有，否则不予登记；表内禁裸 `|`（改用「或」/分号） |
-| `期望 vs 实际` | 期望引自**文档条款**（给文件+§）；实际引自**实测输出** |
-| `根因` | `RC-DOC` / `RC-CONTRACT` / `RC-LIFECYCLE` / `RC-PATCH` / `RC-DEAD` / `RC-ARCH` / `RC-PERF` / `RC-ENV` / `RC-UNKNOWN` + 证据位置 `文件:行` / commit / probe |
-| `簇` | 根因簇 ID（`C-*`，见 §2），无则 `—` |
-| `关系` | 共享根因 / 因果触发 / 同源 / 相互依赖（**禁止**把根治叙述写进本列） |
-| `状态` | **待解决** / 根治中 / **已根治** / 未决（附阻塞）/ 不修（附理由）/ **部分**（代码或定案已落 · 验收未关，如「余 CU」「定案已落文档」） |
-| `影响面` | Desktop 宿主 / IDE 壳 / 插件 L1–L4 / 探针门禁 / 文档 |
-| `优先级` | P0 / P1 / P2 / P3 |
----
+| 类型 | 文档偏差 |
+| 状态 | **已根治**（第 13 轮：docs 索引补齐 5 份台账，全部 16 条链接可解析） |
+| 优先级 | P0 |
+| 根因簇 | RC-02 |
+| 影响面 | 全部契约文档、AGENTS.md 的 12 份权威文档表、`docs/workbench/**` Wave 台账全部失效 |
 
-## 1. 登记表
+**描述**：`git ls-files docs` 有 204 份文档，磁盘上只剩 3 份未入库文件。`docs/DSH-IDE-验收报告.md:5` 声称"其余文档已归档至 `docs/_archive/`"，但该目录在 HEAD 与磁盘**都不存在**。
 
-### 1.1 全部问题（状态列权威；`待解决` 与 `已根治` 共表）
+**最小复现**：
+```powershell
+cd D:\DSH-IDE
+Test-Path docs/_archive            # → False
+(git ls-files docs | Measure-Object -Line).Lines          # → 204
+(Get-ChildItem -Recurse -File docs | Measure-Object).Count # → 3
+```
 
-| ID | 问题 | 类型 | 最小复现 | 期望 vs 实际 | 根因 · 证据 | 簇 | 关系 | 状态 | 影响面 | 优先级 |
-|---|---|---|---|---|---|---|---|---|---|---|
-| **WI-001** | 工作树 ≠ 诚实基线：旧 HEAD `92b3a991` 缺运行期/权威文档，`git archive HEAD` 不可重建可运行插件 | 隐藏-契约漂移 | 原：`git status --porcelain` 大量未提交；`docs/README.md` 未跟踪 | 期望可重建基线；实际曾 863 项未提交 | `RC-ENV` · 原证据 `git status`；关闭证据 `7166f78c` | `C-BASELINE` | 共享根因（与 WI-007） | **已根治（R5 · `7166f78c`）**：162 文件入库；`git archive HEAD dsh-ide-plugin` 解出 155 文件；`probe-config-schema` / `probe-plugin-lifecycle` exit 0 | 全项目（构建可复现性） | P0（已关） |
-| **WI-002** | 装 `dsh-ide` 后 Desktop 发消息长时卡住：Agent 回合被 IDE inbox / 共享 `ide_*` 污染 | 隐藏-时序并发 | [`probe-desktop-ide-coexistence`](../dsh-ide-plugin/scripts/probe-desktop-ide-coexistence.test.mjs)；[`W4-DEF34`](./workbench/w4/receipts/W4-DEF34.md) | 契约 §0.0 ⇒ Desktop 不等 IDE | **IDE-DEF-34** | `C-INBOX-BLOCK` | 与 WI-003 同簇 | **代码已落 · 余 DSH Computer Use**（质量纲领 §3.2；通道阻塞见 WI-049） | Desktop 宿主 | **P0** |
-| **WI-003** | Host tool 过滤机制 vs「同一 Agent Host」通道二分 | 隐藏-契约漂移 | 台账 §2–§3 | **用户定案（2026-12-11）**：**取消过滤**；HOST-TOOL=双方可用；需 IDE=IDE-CAP；编排/确认/子 Agent=DROP；人终端尾改 IDE-CAP | 台账 R8 · §3 | `C-INBOX-BLOCK` | 与 WI-002 | **定案已落文档** · 实现：删 `tools.js` IDE-only 注册、attach 无 presence 过滤、按 §3 表落地 | 插件 L4 | **P1** |
-| **WI-004** | `M2-M6-PROGRESS.md` 过期：仍称 `ide.searchView` 读 `[data-dsh-search-view]` DOM 切片，该选择器已不存在 | 文档偏差 | `git grep -n 'data-dsh-search-view'` | 文档 §M4 ⇒ 期望描述当前实现（`ISearchViewModelWorkbenchService.searchModel`）；实际文档写的是已删除的死选择器 | `RC-DOC` · 证据 `docs/workbench/w3/M2-M6-PROGRESS.md:71` | `C-DOC-DRIFT` | 同源（与 WI-005） | **已根治（R4）**：加文件头「已过期」+ 就地 `（**已过期 → 见文件头**）`；`Select-String -Pattern 已过期` → 2 命中 | 文档（工作台） | P1 |
-| **WI-005** | `W3-FINAL-JUDGMENT.md` §6 账「peer 依赖 3 → 2」，实际 `package.json.peerDependencies` 仍为 3 项 | 文档偏差 | `node -e "console.log(Object.keys(require('./dsh-ide-plugin/package.json').peerDependencies))"` | Wave-3 §6 ⇒ 期望 2；实际 3（`dsh-subprocess` / `schemastery` / `dsh-tools`） | `RC-DOC` · 证据 `docs/workbench/w3/W3-FINAL-JUDGMENT.md:82` | `C-DOC-DRIFT` | 同源（与 WI-004） | **已根治（R4）**：`W3-FINAL-JUDGMENT.md:82` 改为「**3 项**，Wave-3 未删任何 peer」；`:92` 改为「删 **profile 配置字段** `autoLaunch`；wire alias（`peer/session.mjs:185-190`）保留」 | 文档 / 依赖面 | P2 |
-| **WI-006** | 构建产物 `dsh-ide-plugin/dist/*.tgz` 与源码不同步（12:09 构建 vs 12:12–13:04 源码改动）；**`.gitignore:45 dist` 已覆盖，不是入树问题**（原判为误判，已更正） | 隐藏-死代码粘连 | `Get-ChildItem dsh-ide-plugin/dist` | 期望「产物与源码对齐」；原实际 106 701 B 产物早于 R2 源码改动 | `RC-ENV` · 证据 `.gitignore:45`；`git check-ignore` exit 0 | `C-BASELINE` | 共享根因（与 WI-001） | **已根治（R3）**：重跑 `build-plugin.mjs` → **106 258 B / 60 files / sha256 `fc9754d6…`**，与 `dsh-size-audit` 精确字节一致；`tar -tzf` 60 entries / 0 dirs | 体积账 / 产物新鲜度 | P3 |
-| **WI-007** | 工作树含未提交删除（`.agents/skills/launch/**`、旧文档等），探针/文档可能链到已删路径 | 隐藏-死代码粘连 | 原：`git status` 含多行 `D` | 期望引用路径存在；实际删除未入库 | `RC-DOC` / `RC-ENV` | `C-BASELINE` | 因果触发（由 WI-001 派生） | **已根治（R5 · `7166f78c`）**：范围内删除入库；无文档仍链到已吸收旧路径 | 文档链接 / 探针 | P2（已关） |
-| **WI-010** | **同一文件内自相矛盾**：`dsh-ide-plugin/README.md` 行 3/5/13 称 `ide_*`「未注册 / None registered / impl pending」，行 289/311 又称七项「全部 `deferLoading: true`」。M4 已落，行 3/5/13 是 M4 之前的旧文案 | 文档偏差 | `Select-String -Path dsh-ide-plugin/README.md -Pattern 'not registered\|尚未注册\|None registered\|impl pending'` → 3 行；`Select-String -Pattern 'Model tools \(M4\)'` → 289/311 | 期望「一份文档内部一致」；实际同文件两处相反陈述 | `RC-DOC` · 证据 `dsh-ide-plugin/README.md:3,5,13`（原） | `C-DOC-DRIFT` | 同源（与 WI-004/005） | **已根治（R4）**：`:3`/`:5`/`:13` 改为「七项定义在 `agent/tools.js`、不挂共享注册表（IDE-DEF-34）、留给 HOST-EXTEND session-scoped」；banned-phrase grep **0 命中** | 文档（插件包首屏，对外可见） | **P1** |
-| **WI-011** | `agent/tools.js:47` `SHARED_TOOLS` 在运行期**没有任何调用方**；`isSharedIdeTool` 也只被探针调用 | 隐藏-死代码粘连 | 原：`Select-String 'isSharedIdeTool\|IDE_TOOL_NAMES'` → 仅 `tools.js` 与探针 | 期望「常量/导出用于运行期分流」；原实际运行期无分流 | `RC-DEAD` · 证据 `agent/tools.js:47,219-222` | `C-INBOX-BLOCK` | 相互依赖（与 WI-003） | **已根治（R2）**：`SHARED_TOOLS` 成为 `askShared` 的运行期闸（`tools.js:79`）；`isSharedIdeTool` 已删，`git grep` 全仓 0 命中 | 插件 L4 / 探针门禁 | P2 |
-| **WI-012** | 插件从**工作树符号链接**加载，而不是 dist 产物：`~/.dsh/profiles/desktop/node_modules/dsh-ide` 是 `SymbolicLink → D:\DSH-IDE\dsh-ide-plugin`；profile 层 `cordis.patch.yml` 末段还手写了 `- id: dsh-ide … config: {appDir: D:\DSH-IDE}`，并带注释「installed plugin cannot discover appDir via pluginRoot/..」 | 配置缺陷 | `(Get-Item "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\dsh-ide").LinkType` → `SymbolicLink`；`Select-String -Path "$env:USERPROFILE\.dsh\profiles\desktop\cordis.patch.yml" -Pattern 'dsh-ide' -Context 2,3` | 期望「profile 安装不可变产物（tgz）」＝契约 **§0.0 安装可移植 P1–P4**；实际是指向工作树的软链 + 手写 checkout 专用 `appDir` | `RC-PATCH` / `RC-ENV` · 证据 symlink + `cordis.patch.yml`；权威：契约 §0.0「安装可移植 · WI-042 包内携带」 | `C-BASELINE` | 共享根因（与 WI-001）；因果（WI-042） | **待解决**（**2026-12-11 用户授权跟进**：切 tgz 安装、去软链与手写 `appDir`；须在 **包内 IDE app 打包落地后**改实现 · 本轮仅文档定案） | 插件加载来源 / 可复现性 | **P0** |
-| **WI-013** | `pnpm.ps1` / `npx.ps1` 的 exit code 不可作门禁真值：`pnpm.ps1` 首轮 exit `-1`，`npx.ps1` 把参数吞成空 | 隐藏-错误路径 | `pnpm run dsh:probe-plugin`（经 `pnpm.ps1`）vs `pnpm.exe run dsh:probe-plugin` | 期望「exit code 反映命令结果」；实际 PowerShell 包装层产生假阴性，同命令换 exe 即 exit 0 | `RC-ENV` · 证据 W4-BASE 回执 §需裁决 4；同根 Wave-3 `RC-W3-06` | `C-BASELINE` | 同源（与 WI-014） | **待解决** | 门禁口径 | P2 |
-| **WI-014** | 无法用 `process._getActiveHandles()` 直接计数 Node `Timeout`（v24.22.3 返回 0），timer 泄漏只能靠「进程能否自然退出 + 状态归零」间接判定 | 隐藏-边界（方法学） | 见 [`w4-rev-exit.mjs`](./workbench/w4/_probe/w4-rev-exit.mjs) | 期望「能直接枚举未清 timer」；实际只能联合断言 | `RC-ENV` · 证据 W4-REV 回执 §需裁决 1 | `C-BASELINE` | 同源（与 WI-013） | **待解决**（方法学限制，非代码缺陷） | 探针门禁 | P3 |
-| **WI-015** | 探针隔离目录 `%TEMP%\w4-rev-home-*` / `w4-rev-life-*` 残留，无统一清理约定 | 隐藏-状态残留 | `Get-ChildItem $env:TEMP -Filter 'w4-rev-*'` | 期望「探针自清理或登记清理责任」；实际部分保留供复核，无账 | `RC-ENV` · 证据 W4-REV 回执 §需裁决 2 | `C-BASELINE` | 同源（与 WI-033 同类） | **已根治（卫生轮）**：`scripts/dsh-clean.mjs` 纳入 `%TEMP%` 的 `w4-*` / `dsh-ide-probe-*` 等；本轮清掉 157 条 TEMP + 复查 dirs/files=0 | 探针卫生 | P3 |
-| **WI-016** | 「真机 Cordis `ctx.inject` 生命周期」未实测：C6 用合成 Host 手动 reverse-dispose 模拟 | 生命周期 | 见 [`w4-rev-lifecycle.mjs`](./workbench/w4/_probe/w4-rev-lifecycle.mjs) | 期望「disposer 归属由真实运行时证明」；实际是合成 ctx | `RC-LIFECYCLE` · 证据 W4-REV 回执 §需裁决 3 | `C-BASELINE` | 因果触发（需重启 Host） | **未决**（阻塞：需重启 Desktop Host，会打断用户当前会话） | 插件 L4 | P2 |
-| **WI-017** | 插件 README 的 tool 挂载语义未随 DEF-34 修复同步：`README.md:296` / `:318` 仍写「IDE-only follow presence, Shared degrade to `{available:false}`」，与现行实现（**不** presence-mount，session-scoped 属 HOST-EXTEND）相反。`LAYERS.md:34` 已于 12:20 改写为正确表述，README 未改 | 文档偏差 | `Select-String -Path dsh-ide-plugin/README.md -Pattern 'Shared degrade\|Shared 降级'` | 期望文档 = 实现（不挂 + HOST-EXTEND）；实际 README 仍承诺 presence 挂载 + 降级 | `RC-DOC` · 证据 `dsh-ide-plugin/README.md:296,318`（原） | `C-DOC-DRIFT` | 同源（与 WI-010） | **已根治（R4）**：改为「不入共享注册表；`ide_scm_status`/`ide_terminal_tail` 由 `askShared` 即时 `{available:false, reason:'no IDE editor peer is polling'}`；其余五项待 session-scoped mount」 | 文档（插件包首屏） | **P1** |
-| **WI-018** | 插件 README 的 live probe 路径失效：`README.md:261` 把 `probe-bridge.mjs` / `probe-apps.test.mjs` / `probe-launch-focus.test.mjs` / `probe-ide-cdp-blank.mjs` 写成根 `scripts/` 下，实际全在 `dsh-ide-plugin/scripts/` | 文档偏差 | `node -e "for(const p of ['scripts/probe-bridge.mjs','scripts/probe-apps.test.mjs','scripts/probe-launch-focus.test.mjs','scripts/probe-ide-cdp-blank.mjs'])console.log(require('fs').existsSync(p)?'OK':'MISSING',p)"` → 全 MISSING | 期望示例命令可直接执行；实际 4 条路径全部不存在于该位置 | `RC-DOC` · 证据 `dsh-ide-plugin/README.md:268`（原 261） | `C-DOC-DRIFT` | 同源（与 WI-017） | **已根治（R4）**：4 个 live probe 路径改为 `dsh-ide-plugin/scripts/…`；grep `dsh-ide-plugin/scripts/probe-` **4 命中** | 文档（可执行性） | P2 |
-| **WI-019** | **DEF-34 修复后遗留死代码 + 门禁红**：四个 spill 函数 + 一常量零调用；`probe-spill` 断言旧阻塞行为 → `1/86 offline probes failed` | 隐藏-死代码粘连 | 原：`node scripts/dsh-probe-plugin.mjs` → `1/86 failed` | 期望「全绿 + 无零调用死函数」；原实际 1 红 | `RC-DEAD` · 证据 `agent/auto-context.mjs`（原 `:220,280,298,324`）；`scripts/probe-spill.test.mjs:119` | `C-INBOX-BLOCK` | **因果触发**（DEF-34 修复的下游） | **已根治（R2）**：删 5 符号（`auto-context.mjs` −75 行）；`probe-spill` → `probe-spill-removed`（反向断言）；`87/87 passed` exit 0 | 插件 L4 / **探针门禁** | **P0** |
-| **WI-020** | spill 常量 `DIAG_SPILL_CHARS` 已无有效消费者 | 隐藏-死代码粘连 | 原：`Select-String -Pattern 'DIAG_SPILL_CHARS'` | 期望常量有消费者；原实际只有死函数引用 | `RC-DEAD` · 证据 `agent/auto-context.mjs:33`（原） | `C-INBOX-BLOCK` | 同源（与 WI-019） | **已根治（R2）**：随 WI-019 一并删除，`git grep` 全仓 0 命中 | 插件 L4 | P2 |
-| **WI-021** | **并行写入者在会话进行中改插件源码**：12:12–12:20 间 7 个文件被改（`auto-context.mjs` / `attach.mjs` / 两个探针 / `LAYERS.md` / `README.md` / `AGENTS.md`），导致同一轮取证快照不一致（W4-DEF34 被迫 T0/T1 双录）；无锁、无 commit、无通知 | 隐藏-时序并发 | `Get-Item dsh-ide-plugin/agent/*.mjs,README.md,LAYERS.md \| Select LastWriteTime`（对照取证开始 11:55） | 期望「取证窗口内源码稳定」；实际取证期间被改 | `RC-ENV` · 证据 取证 mtime 表（见 [`w4/05`](./workbench/w4/05-tasks-receipts.md) §W4-DEF34 裁决）；同现象见 [`w3/CHECK-REPORT-2026-12-11.md`](./workbench/w3/CHECK-REPORT-2026-12-11.md) §D1 | `C-BASELINE` | 因果触发（污染所有取证） | **待解决** | 全项目 | **P0** |
-| **WI-022** | `inbox` 队列无上限/无背压：200 并发 ask → `pending=200` / `waiters=200` / heap +0.84 MiB | 隐藏-时序并发 | 原：`node docs/workbench/w4/_probe/w4-def34-c6.mjs`；现：`node dsh-ide-plugin/scripts/probe-inbox-backpressure.test.mjs` | 期望「有上限」；原实际 `pending.push` 无检查 | `RC-CONTRACT` · 证据 `agent/inbox.mjs:179-184`（原） | `C-INBOX-BLOCK` | 同源（与 WI-002/003） | **已根治（R2）**：`inbox.mjs:25 DEFAULT_MAX_PENDING=256`、`:40-42`、`:130-132` 超限立即 reject；实测 300 ask → peak 256 / ≥44 queue-full | 插件 L4 / Host 内存 | P1 |
-| **WI-025** | `probe-import-timing` 依赖 `DSH_PROBE_REAL_HOME`（真实 profile 目录），纯隔离环境不可判 | 隐藏-边界（探针可移植性） | 原：`node dsh-ide-plugin/scripts/probe-import-timing.test.mjs`（不设 `DSH_PROBE_REAL_HOME`） | 期望「探针自足」；原实际依赖外部真实 home | `RC-ENV` · 证据 `scripts/dsh-probe-plugin.mjs` 注入 `DSH_PROBE_REAL_HOME` | `C-BASELINE` | 因果触发（由 WI-001 的「无可信基线」派生） | **已根治（R3）**：探针自建临时 profile fixture（`@deepseek-ai/schemastery` stub + `DSH_PROFILE_DIR`），并 `delete process.env.DSH_PROBE_REAL_HOME`；主智能体独立复跑**空 DSH_HOME → 87/87 exit 0** | 探针门禁 | P2 |
-| **WI-026** | `inbox.ask` 的类型闸放行非有限 `timeoutMs` → `setTimeout` 被 Node clamp 到 **1 ms**，错误文案失真 | 隐藏-边界 | 原：`w4-ia-inbox.mjs`（IA-03/IA-04）；现：`w4-r2-timeout-gate.mjs` | 期望「非有限/超 int32 显式钳制并如实告知」；原实际 silent clamp 1 ms + `within NaNms` | `RC-CONTRACT` · 证据 `agent/inbox.mjs:127,131,139`（原） | `C-INBOX-BLOCK` | 同源（与 WI-022 同一 inbox 类型闸面） | **已根治（R2）**：`inbox.mjs:138` `Number.isFinite(raw) && raw>0 ? Math.min(raw, 2_147_483_647) : askTimeoutMs`；实测 10/10 落 120 ms、`2**31` 不 clamp 到 1 ms | 插件 L4 / 未来 session-scoped `ide_*` | **P1** |
-| **WI-028** | 写后诊断进模型的通道：旧 G7「同回合 tool result 回贴」vs VS Code/Cursor「按需读 Problems」 | 隐藏-契约漂移 | 对照耦合 §4.3；`auto-context` post-execute 无同回合 notice | **用户定案（2026-12-11）**：对齐 VS Code `get_errors` / Cursor lint——**禁止**写工具同回合自动回贴；Problems 仅经按需 `ide_diagnostics`（日后 session-scoped） | `RC-CONTRACT` · 耦合 §4.3；能力台账 §2 `ide_diagnostics` | `C-INBOX-BLOCK` | 与 WI-003（按需挂载）同向 | **已根治（产品定案）**：废弃旧 G7 同回合回贴；文档已写清 | 产品契约 | **P1** |
-| **WI-033** | `%TEMP%` 下两枚遗留 fixture 目录 `dsh-ide-import-timing-iso` / `-iso2`（创建 09:54/09:55），来自更早手工实验，非当前探针泄漏 | 隐藏-状态残留 | `Get-ChildItem $env:TEMP -Filter 'dsh-ide-import-timing-*'` → 2 枚；`node docs/workbench/w4/_probe/w4-r3-fixture-hygiene.mjs D:\DSH-IDE` → `ADDED=0` | 期望「无遗留」；实际 2 枚历史目录 | `RC-ENV` · 证据 mtime 09:54/09:55 早于 R3 13:37；当前探针 `probe-import-timing.test.mjs` 有 `finally rmSync` | `C-BASELINE` | 因果触发（历史手工实验遗留） | **已根治（R5 清理）**：经核对两枚目录 `items=0`（空）且位于 `%TEMP%` 根下，主智能体逐个绝对路径校验后 `Remove-Item`，复查 `count=0` | 探针卫生 | P3 |
-| **WI-034** | `@deepseek-ai/dsh-tools` 在 `peerDependencies` 中声明，但**运行期零 import**（`tools.js` 只经 `api.defineTool` 参数接收） | 依赖问题 | `git grep -n 'dsh-tools' -- dsh-ide-plugin ':!dsh-ide-plugin/scripts'` → 仅注释/参数契约/`package.json:39` | 期望「声明的 peer 有运行期消费者」；实际仅参数契约 | `RC-ENV` · 证据 `dsh-ide-plugin/package.json:39`；`agent/tools.js:31` | `C-BASELINE` | 同源（HOST-EXTEND 挂载未落） | **待解决**（观察项：挂载落地后自然消解） | 依赖面 | P3 |
-| **WI-036** | **R8 只落半边**：`scm_status` 定义存在但生产代码**零挂载点**；R6 巡检构造 4 行 inject 后 `registered=1` 且三态 execute 正常（102/121/50 ms），证明只差这一个挂载点 | 代码缺陷 | 见 `w4-r6-mount-gap.mjs` | 期望 HOST-TOOL 可达；实际生产 `registered=0` | `RC-CONTRACT` · 证据 `agent/tools.js:31` vs 零调用；`agent/attach.mjs` 40 行已无 tools 路径 | `C-INBOX-BLOCK` | 因果触发 | **已根治（R7）**：`attach.mjs` 在 `ctx.inject(['tools'])` 内同步捕获 `injected.tools`，无条件注册唯一 HOST-TOOL，disposer 同步返回；巡检实测「异步 100 ms 中途 dispose → `mounted=0` / `unhandledRejection=0`」 | 插件 L4 / 能力可用性 | **P1** |
-| **WI-037** | `groupCounts` 按字符 includes 归类，porcelain v1 两列 XY 语义被吞：`DD`→Deletion、`R `→Addition、`UU`→Other、`AA`→Addition | 代码缺陷 | 见 `w4-r6-groupcounts.mjs` | 期望按 XY 两列语义分类；实际冲突/重命名误归类 | `RC-CONTRACT` · 证据 `agent/tools.js:52-56` | `C-INBOX-BLOCK` | 同源 | **已根治（R7）**：`groupCounts` 改按 porcelain v1 两列 XY 分类（`U > ?? > R > C > D > A > M/T > Other`）；巡检实测 11×11 = 121/121 全匹配，另加 24 组合全中 | 工具语义 | **P1** |
-| **WI-038** | **IDE 上下文注入无总长上限**：极端输入下 `systemPrompt.context` 可达 88 448 字符（`openEditors` 只截 12 条、`folders` 完全不截、路径无上限） | 性能退化 | 见 `w4-r6-context-cap.mjs` | 契约 §0.0「token/上下文占用小」⇒ 期望有上限；实际只有 openEditors 截 12 | `RC-CONTRACT` · 证据 `agent/auto-context.mjs:253-258` | `C-INBOX-BLOCK` | 因果触发 | **已根治（R7）**：`formatContextSnapshot` 加双重上限（单条 ≤200 / 列表项 ≤120 / openEditors ≤8 / folders ≤4 / 总长 ≤2000）；实测最宽合法快照 1772 字符（原极端输入 88 448） | 上下文开销 | **P1** |
-| **WI-039** | `scm_status` 的 `path` 指向无效目录时，`spawn git ENOENT` 被误报成 git 错误 | 隐藏-错误路径 | 见 `w4-r6-scm-errors.mjs` | 期望 cwd 无效与 git 不可用可区分；实际 catch 一刀切 | `RC-CONTRACT` · 证据 `agent/tools.js:83-95` | `C-INBOX-BLOCK` | 同源 | **已根治（R7）**：先 `existsSync + statSync.isDirectory()` 校验 cwd，失败即返回 `cwd is not an existing directory` 且**不 spawn**（实测 0.05–0.10 ms）；git ENOENT 有独立文案 | 可诊断性 | P2 |
-| **WI-040** | 能力台账曾三处过期（中性名 / 「暂未挂」 / 旧「若实现不依赖 IDE UI」） | 文档偏差 | 原：`Select-String … 暂未挂` | 期望文档=实现 | `RC-DOC` | `C-DOC-DRIFT` | 同源 | **已根治（文档整理）**：`暂未挂` 全仓 0 命中；台账现状改写为 WI-036 已关 + 开放债指向 WI-003；以当次 `给DSH补充能力.md` 为准 | 文档（能力 SSOT） | P1（已关） |
-| **WI-042** | **产物不可独立安装（P1/P3 硬违规）**：干净机器只装 `dsh-ide-*.tgz` 时 `resolveAppDir` 返回 `null` → `installPrepare` 报 `IDE application not found`。tgz **不含** `app/`；四候选在干净安装下全部落空 | 代码缺陷 / 配置缺陷 | 解包 tgz → `resolveAppDir({pluginRoot})` → `null`（已实测） | 契约 §0.0 **P1/P3 · WI-042 包内携带** ⇒ 期望「干净机：Harness + **含 IDE app** 的 tgz 即可起 IDE」；实际 tgz 仍无 app、须本仓或手写 `appDir` | `RC-CONTRACT` · `launch/app-dir.mjs`；`package.json:files[]` 无 `app/**` | `C-BASELINE` | **因果触发**（WI-012） | **已根治（2026-12-12）· 干净安装实测通过**。tgz 现内含 `app/`（1987 entries）+ `app/node_modules.asar`，**不含第二份 Electron**（`tar -tzf` 过滤 `electron.exe` / `icudtl.dat` / `ffmpeg.dll` 结果为空）。**干净机器实测**（解 tgz 到全新临时目录、无 checkout、无 env、空 `DSH_HOME`）：`resolveAppDir({pluginRoot})` → `<pkg>/app`；`installPrepare` → **ok=true**，`stamp.appDir` 指向包内 app`，`electron=44.11.5`（借用自本机 Desktop）。**随此发现并根治一个真实安装缺口**：`host-peers.mjs` 只用 `existsSync` 探测，而 `@deepseek-ai/dsh-subprocess` 等 peer **只存在于 `resources/app.asar` 归档内部**，普通 Node 看不见 ⇒ 干净安装必报 `Host peer not found`（本机之所以正常，是因为 2026-12-10 生成的本地 shim 未被跟踪、被 .gitignore 忽略）。已实现离线 asar 目录解析（Chromium Pickle 头 + JSON 目录）并在 `resolvePeerCandidate`/`writeAsarReexportShim` 接入，干净副本实测 **3/3 peer `asar-reexport` 成功**| **安装可移植 / 产品可用性** | **P0** |
-| **WI-052** | **仓库无打包流水线，「tgz 包内携带 app/」当前无法实现**：`build/gulpfile.ts`（3150 B）只定义 compile / transpile / watch 任务，**无** `package` / `vscode-*` / `stage` 任务；根 `gulpfile.mjs` 仅 382 B 转引；`.build/dsh-source` 不存在；`node_modules.asar` 不存在（`isPackagedAppDir` 认它，但无人产出） | 隐藏-契约漂移 / 依赖问题 | `Select-String -Path build/gulpfile.ts -Pattern "task.define"` → 只有 compile/transpile/watch；`Test-Path node_modules.asar` → False；`Test-Path .build/dsh-source` → False | 定案「包内携带」⇒ 期望「能产出含 app/ 的 tgz」；实际**连打包任务都没有** | `RC-ARCH`（缺整条流水线，非配置问题） · 证据 `build/gulpfile.ts` 任务清单；`launch/app-dir.mjs:13-23` `isPackagedAppDir` 认 `node_modules.asar`/`dsh-ide.packaged.json` 但无人产出 | `C-BASELINE` | 因果触发（WI-042 的前置） | **已根治（2026-12-12）**。**上一轮我把这条判错了**：`build/gulpfile.ts` 末尾有 `glob.sync('gulpfile.*.ts')` 动态加载，`gulpfile.vscode.ts` 因此被载入，真实任务名是 **`vscode-win32-x64-min`**（共 200 个 gulp 任务）——打包流水线本来就存在。真正的阻塞是流水线**跑不通**，我逐层修掉三个根因：**①** `build/lib/extensions.ts:149` 直接 `JSON.parse` 不剥 BOM，而 **9 个主题扩展**（theme-abyss / kimbie-dark / monokai / monokai-dimmed / quietlight / red / solarized-dark / solarized-light / tomorrow-night-blue）的 `package.json` **提交进了 BOM** ⇒ 已剥 BOM 并从数据侧根治（`@vscode/vsce` 4.1.1 自身也不剥 BOM）；**②** `src/vs/base/common/productBrand.ts:26` 正则里写字面量 en/em dash（U+2013/U+2014 ×12）触发 `assertOneByteStartupBundle`「启动包必须在 Latin-1 内」⇒ 改为 `\u2013\u2014` 转义（注释也改回 Latin-1）；**③** `src/vs/workbench/contrib/dsh/browser/hosts/dshViews.contribution.ts:48` 的 `localize2(key, en)` 传运行期变量，NLS 插件要求编译期字面量 ⇒ 改签名为 `localize2('dsh.conversation.panel.label', 'Conversation')` 在调用点绑定。`vscode-win32-x64-min` 因此产出 `VSCode-win32-x64/resources/app` = **1987 文件 / 168.2 MB**（`out/` 已 minify 到 37.2 MB）。**打包流水线本体**：`scripts/dsh-stage-slim-app.mjs --from <app>` → `dsh-ide-plugin/app/`（1.2 s）；`build-plugin.mjs` 增 app/ 存在性与 `files[]` 校验。**tgz 实测 46 464 265 B / 2047 files**（44.3 MB，+44.3 MB vs 106 KB 基线）| 安装可移植 / 发布能力 | **P0** |
-| **WI-043** | `probe-plugin-lifecycle` 的 **HMR 二次 unload 段缺 tool 残留断言**：首次 unload 有 `toolRegistrations.length === 0`（`:338`），但 `:364-376` 的二次 unload 只查 routes/policies/contexts/timers/endpoint，**不查 tools** | 隐藏-状态残留 | `Select-String -Path dsh-ide-plugin/scripts/probe-plugin-lifecycle.test.mjs -Pattern toolRegistrations` → `:292`（注册）`:338`（首次 unload）**无二次 unload 命中** | 期望「apply→unload→apply→unload 的工具面也归零」；实际二次 unload 无此守卫 | `RC-DEAD`（探针覆盖缺口） · 证据 `scripts/probe-plugin-lifecycle.test.mjs:364-376`；`git diff` 证明**非 R7 削弱**，是既有缺口 | `C-INBOX-BLOCK` | 同源（与 WI-036 同一挂载面） | **已根治（R9）**：`probe-plugin-lifecycle` 二次 unload 段补 `toolRegistrations.length === 0`（`:375`，与首次 unload `:338` 对偶）；实测二次 unload 后 tool=0 | 探针门禁 / 可逆性 | **P1** |
-| **WI-044** | `probe-scm-status` 的 XY 语料只 7 例：`C `（Copied）、`AA`/`AU`/`UA`/`DU`/`UD`、`!!`、` R`/`RM` 全零覆盖；实现本身经 121/121 全组合验证正确，但**契约未被探针钉死** | 隐藏-边界（探针覆盖） | `Select-String -Path dsh-ide-plugin/scripts/probe-scm-status.test.mjs -Pattern "C \|AA"` | 期望「XY 全组合有断言」；实际仅 7 例 | `RC-DEAD`（覆盖缺口） · 证据 `scripts/probe-scm-status.test.mjs`；实现见 `agent/tools.js` 的 `groupCounts` | `C-INBOX-BLOCK` | 同源（与 WI-037 同一分类面） | **已根治（R9）**：XY 语料 7 → **26 例**（Conflict 8 / Untracked 1 / `!!`→Other 1 / Renamed 3 / Copied 2 / Deletion 5 / Addition 2 / Modification 5）；实测 26/26 | 探针门禁 | P2 |
-| **WI-045** | `formatContextSnapshot` 的列表截断按**槽位**切：`slice` 在 `filter(Boolean)` **之前**，垃圾槽会挤掉真实项（`[null,…,{path:'real1.ts'},'real2.ts']` → 只剩表头） | 代码缺陷 | 见 [`w4-r7-context-budget.mjs`](./workbench/w4/_probe/w4-r7-context-budget.mjs) | 期望「先滤无效项再截断」；实际先截后滤 | `RC-CONTRACT` · 证据 `agent/auto-context.mjs` `formatContextSnapshot`（`slice` 与 `filter` 顺序） | `C-INBOX-BLOCK` | 同源（与 WI-038 同一上限实现） | **已根治（R9）**：`formatContextSnapshot` 改 `map/filter/slice`（按**渲染项**切，非槽位）；实测 `[null,null,{path:'real1.ts'},'real2.ts']` 两个真实项均保留 | 上下文正确性 | P2 |
-| **WI-046** | `CONTEXT_TOTAL_LIMIT=2000` + `…(truncated)` **不可达**：最宽合法快照实测 1772 字符，1296 组合语料 **0 例**触发截断 → 兜底分支无测试覆盖 | 隐藏-边界 | 见 [`w4-r7-context-budget.mjs`](./workbench/w4/_probe/w4-r7-context-budget.mjs) | 期望「兜底分支可达且被测」；实际恒不触发 | `RC-CONTRACT` · 证据 `agent/auto-context.mjs`（单条 ≤200 / 列表项 ≤120 / ≤8 / ≤4 ⇒ 上界 1772 < 2000） | `C-INBOX-BLOCK` | 同源（与 WI-038/045） | **已根治（R9）**：精确算出最宽合法快照 = **1927 字符**（原 cap 2000 数学上永不可达）；cap 降为 **1600** 后截断分支必然可达，并有断言锁住（若调回 ≥1927 探针立刻红） | 探针门禁 | P3 |
-| **WI-047** | `scm_status.execute({path: 123})` 抛 `ERR_INVALID_ARG_TYPE` **逃出工具边界**（0.09 ms，未 spawn） | 隐藏-错误路径 | 见 [`w4-r7-cwd.mjs`](./workbench/w4/_probe/w4-r7-cwd.mjs) | 期望「非字符串 path 返回 `{available:false}`」；实际抛出到调用方 | `RC-CONTRACT` · 证据 `agent/tools.js` `execute`（`resolve(args?.path ?? '.')` 对非字符串抛错） | `C-INBOX-BLOCK` | 同源（与 WI-039 同一入参校验面） | **已根治（R9）**：`execute` 在 `resolve` 前加类型闸；非字符串 fail-closed（<0.1 ms 不抛），`'`/仅空白/`null`/`undefined` 回退 `'.'`（合法默认语义） | 工具健壮性 | P2 |
-| **WI-048** | `probe-desktop-ide-coexistence.test.mjs` **从未入 git**（`??`），因此「pre/post 半段一字未动」只能在 commit 内自证，**无 R6 基线可 diff** | 隐藏-契约漂移（可审计性） | `git status --porcelain -- dsh-ide-plugin/scripts/probe-desktop-ide-coexistence.test.mjs` → `??` | 期望「守卫有可 diff 的历史」；实际未入库 | `RC-ENV` · 证据 git status `??` | `C-BASELINE` | 因果触发（WI-001 未提交面） | **已根治（R5 提交）**：`probe-desktop-ide-coexistence.test.mjs` 已随 `7166f78c` 入库，现在有可 diff 的历史 | 探针门禁 / 可审计性 | P2 |
-| **WI-049** | **DSH CUA 桥在 Windows 上枚举即崩**：`listApps()` / `getState()` 缺 `identity` → ZodError（173 条）；`findApps()` Windows `UNSUPPORTED`。→ **现已定为唯一真机关单通道**（§3.2）却**当前不可用** | 依赖问题（宿主侧） | `cua.listApps()` / `getState()` → ZodError；`findApps` → UNSUPPORTED | 期望「CU 可关 WI-008 / WI-002 等」；实际枚举层崩 | `RC-ENV`（宿主 CUA，非本仓） · `dsh-cua/lib/bridge.js:396/409`；`getCapabilities()` 正常 | — | 阻塞 WI-002 / WI-008 | **待解决**（**P0 通道**：须重启 DSH 宿主或升级 CUA 桥后才能执行用户定案的 CU 验收） | 真机验收通道 | **P0** |
-| **WI-050** | **开发机 `out/` 被清空 → IDE 启动路径当前不可用**：仓库根 `out/` **不存在**（`dsh-clean.mjs:15-20` 会删 `out`/`out-vscode` 等），导致 `isAppDir('D:\DSH-IDE')` = false、`resolveAppDir({configured:'D:\DSH-IDE'})` = **null** → `installPrepare` 首检即返回 `IDE application not found`。真实 trace 证明 01:23–03:01Z 时 `installPrepare ok appDir=D:\DSH-IDE`，之后被清。`~/.dsh` 下**无** `dsh-ide-endpoint.json` / credential → 编辑器菜单当前不可用 | 隐藏-状态残留 / 配置缺陷 | `node -e "import('file:///D:/DSH-IDE/dsh-ide-plugin/launch/app-dir.mjs').then(m=>console.log(m.resolveAppDir({configured:'D:/DSH-IDE',pluginRoot:'D:/DSH-IDE/dsh-ide-plugin'})))"` → `null`；`Test-Path out` → `False` | 期望「开发机 profile 写 `appDir: D:\DSH-IDE` 时能启动 IDE」；实际 `appDir` 只是**透传值**，`resolveAppDir` 会再校验 `package.json` + `out/main.js` | `RC-ENV`（工作树状态，非本仓代码缺陷） · 证据 `launch/app-dir.mjs:9-11,30-41`；`launch/install-prepare.mjs:32-42`；`scripts/dsh-clean.mjs:15-20`；trace `installPrepare ok` 03:01Z vs 现状 | `C-BASELINE` | 因果触发（与 WI-042 同源：两者都是 `resolveAppDir` 返回 null） | **已根治（重编译）**：`pnpm run compile` 产出 `out/`（4969 文件 / 112.6 MB，含 `out/main.js` + `out/cli.js`）；实测 `installPrepare` → `ok=true`，`stamp.appDir=D:\DSH-IDE`、`cliJs=D:\DSH-IDE\out\cli.js`，耗时 **80 ms**。**注意**：tsc 报了约 100 条 `Cannot find module 'electron'` **类型**错误（`node_modules/electron` 缺失；Electron 运行期内置该模块，不影响产物），TypeScript 仍 emit 了产物 | IDE 启动 / 本机可用性 | **P0** |
-| **WI-051** | **`['tools']` inject 域在生产中会重复重入，但无探针覆盖该路径**：真实 trace 证明 08:53:20–08:54:16Z（55 秒）内 `HOST-TOOL scm_status registered` 出现 **7 次**，且期间**无** `apply start`（全日志 `apply start` 仅 56 次）⇒ 这是 `tools` service 重入而非插件重装。实现靠 `injected.effect` 同步返回 disposer + `disposed` 标志保证对称，但**没有任何探针钉「重入 N 次 ⇒ 恰好 1 个注册」** | 隐藏-时序并发（探针覆盖缺口） | `Select-String -Path "$env:USERPROFILE\.dsh\dsh-ide-trace.log" -Pattern "HOST-TOOL scm_status registered"` → 7；同窗口 `apply start` = 0 | 期望「inject 重入后注册数恒为 1、dispose 对称」被探针钉死；实际 `probe-plugin-lifecycle` 只测 `apply→unload→apply→unload`，**不测 inject 域重入** | `RC-DEAD`（覆盖缺口） · 证据 `~/.dsh/dsh-ide-trace.log` 08:53–08:54Z；`agent/attach.mjs` disposer 同步返回 + `disposed` 标志；`scripts/probe-plugin-lifecycle.test.mjs` 无 inject-flap 段 | `C-INBOX-BLOCK` | 同源（与 WI-043 同一可逆性覆盖面） | **已根治（新增 probe-inject-flap）**：新探针三例全绿 —— A 三次 flap 后 `registered` 恒为 1（disposer 对称，无泄漏）；B 在 `loadApi()` 未完成时 dispose ⇒ 0 注册（`disposed` 标志生效）；C `loadApi` 抛错被 contain，无 unhandledRejection。**实现本就正确，缺的是探针** | 探针门禁 / 可逆性 | P2 |
-| ~~WI-035~~ | ~~R8 只落了半边~~ | — | — | — | — | — | — | **并入 WI-036**（同一根因，禁止平行编号；R6 巡检已给出「补 4 行即通」的实证） | — | — |
+**期望 vs 实际**：期望"归档目录存在且可检索"；实际目录不存在，且 HEAD 里的文档只可经 `git show` 读取。
 
-### 1.2 根治中
+**根因与证据位置**：`.build/inventory/docs-inventory.md`（213 行角色表）；`git status --porcelain` 中 194 条 `D docs/**`。
 
-| ID | 问题 | 当前动作 | 负责 | 起始 |
-|---|---|---|---|---|
-| — | （本轮空缺） | — | — | — |
+**第 13 轮根治**：
 
-### 1.3 已根治 · 证据补充（**不是第二次登记**；状态以 §1.1 为准，本表只补「根治动作 + 验收证据」）
+1. 误删的 1 058 个 tracked 文件已恢复（第 5 轮），12 份权威文档回到磁盘。
+2. `docs/README.md` 的文件夹地图补齐本轮新增的 **5 份台账**（判决书 / 补丁处置表 / 可逆性账本 / 体积与启动账本 / `adr/` / `architecture/`）。
+3. **全链接校验**：`docs/README.md` 16 条 .md 链接 → **0 断链**；`AGENTS.md` 17 条 → **0 断链**。
 
-| ID | 问题 | 根治动作 | 验收证据 |
-|---|---|---|---|
-| **WI-011** | `SHARED_TOOLS` 零运行期消费者 | `askShared` 以 `SHARED_TOOLS.has(name) && inbox.isLive()===false` 作运行期闸；删 `isSharedIdeTool` | `git grep isSharedIdeTool` 全仓 0 命中；`probe-ide-tools-registration` exit 0 |
-| **WI-019** | 四个 spill 函数 + 一门禁红 | 删 `appendToolNotice`/`formatDiagnosticsBlock`/`maybeSpillDiagnostics`/`safeFilePart`（−75 行）；`probe-spill` → `probe-spill-removed`（反向断言） | `87 offline probes passed` exit 0；`git grep` 生产代码 0 命中 |
-| **WI-028** | 写后诊断通道 | 用户定案对齐 VS Code `get_errors` / Cursor lint：禁同回合回贴；按需 `ide_diagnostics` | 耦合 §4.3；能力台账 §2；登记册状态「已根治」 |
-| **WI-006** | 构建产物与源码不同步 | 重跑 `build-plugin.mjs`：**106 258 B / 60 files / sha256 `fc9754d6…`** | `node scripts/dsh-size-audit.mjs` → `packed 0.1 MB (106258 B) / unpacked 0.3 MB (325451 B) / 60 files`；`tar -tzf` 60 entries / 0 dirs；三处字节一致 |
-| **WI-025** | `probe-import-timing` 依赖真实 profile | 探针自建临时 profile fixture（schemastery stub + `DSH_PROFILE_DIR`），`delete process.env.DSH_PROBE_REAL_HOME` | 主智能体独立复跑 **空 `DSH_HOME` → `87 offline probes passed` exit 0** |
-| **WI-022** | `inbox` 无背压 | `DEFAULT_MAX_PENDING=256` + `maxPending` 覆盖 + 超限立即 reject | `probe-inbox-backpressure` exit 0：300 ask → peak 256 / ≥44 queue-full |
-| **WI-026** | 非有限 timeout 被 clamp 到 1 ms | `Number.isFinite(raw) && raw>0 ? Math.min(raw, 2_147_483_647) : askTimeoutMs` | `w4-r2-timeout-gate.mjs` 10/10 落 120 ms；`2**31` 不 clamp |
-| **WI-001** | 工作树 ≠ 可重建基线 | `7166f78c` 入库运行期与权威文档 | `git archive HEAD dsh-ide-plugin` → 155 文件；config/lifecycle probe exit 0 |
-| **WI-007** | 未提交删除污染引用 | 范围内 `D` 入库 | 无文档链到已吸收旧路径 |
-| **WI-040** | 能力台账过期句 | 改写现状段；清「暂未挂」 | `给DSH补充能力.md` 与实现对齐 |
-| **WI-048** | coexistence 探针未入库 | 随 `7166f78c` 入库 | 可 diff 历史 |
-| — | （Wave-3 的 12 项见 [`w3/W3-FINAL-JUDGMENT.md`](./workbench/w3/W3-FINAL-JUDGMENT.md) §2，不在此重复） | — | — |
+**验收命令**：
 
-### 1.4 未决
-
-| ID | 问题 | 阻塞原因 | 下一步验证手段 |
-|---|---|---|---|
-| **WI-008** | 所有真机验收项（M2/G14、M3/G2–G4/G12/G17、M4/G6、M5/G15、G8、编辑器 AI 两槽、WI-002）待关 | **2026-12-11 改判**：执行方 = **DSH Computer Use**（质量纲领 §3.2）；标准仍为人类验收杠 | 恢复 CUA 通道（**WI-049**）后，由代理用 DSH Computer Use 按质量纲领清单关单；**禁止伪造** |
-
-### 1.5 不修
-
-| ID | 问题 | 理由 | 影响评估 |
-|---|---|---|---|
-| **WI-041** | `inbox` 的 `isLive` / `snapshot` 在 R8 后零运行期消费者 | `isLive` 仍被内部 `publishPresence()` 使用；`snapshot()` 为探针观测面。删掉会失去 dispose 归零可测入口 | 仅导出面积；HOST-EXTEND 可复用 |
-| **WI-009** | `dsh/client/connection` 等 `dsh/client/*/src` 与 `lib` 并存 254 KB 大目录树（上游镜像，非本仓分叉） | 上游源码镜像用于对照与重建 `lib`；删除会破坏 §0.1c 外部对照与 `lib` 重建路径 | 仅磁盘占用；不进插件产物（`files[]` 不含 `dsh/`） |
-| **WI-023** | schemastery 同 Host 内两个物理副本；`instanceof` 跨副本 `false` | **实测已证明不是缺陷**：schemastery 用 `Symbol.for('schemastery')` duck-typing（`Schema.from`），跨副本可识别；`instanceof` 差异不在消费路径上 | 仅「若将来改用 `instanceof Schema` 判定」才需重评；当前无影响 |
-| **WI-024** | schemastery 加载后 `globalThis.__schemastery_index__` / `__schemastery_refs__` 新增 | 来自**上游**包（`lib/index.mjs` 明文），本插件不可控；键名已 `__schemastery_*` 命名空间化；`refs__` 在 `toJSON()` 末尾复位为 `undefined`，`index__` 仅单调计数器 | 无跨插件冲突证据；不计入契约 §0.0 违规 |
-| **WI-027** | `config.mjs` 的 `appDir` 只校验 `string`：空串 / 超长 / 含 NUL / 含 `..` 全通过 schema | `resolveAppDir` 对四类输入**不**空路径 spawn（安全拒绝或回退）；加严 schema 会误伤合法长路径。产品默认解析服从 **WI-042 包内携带**（优先包内 app；不以 checkout 为可分发默认） | 无功能影响；错误信息可后续加细 |
-| **WI-029** | 「死代码删除后 `git grep` 应 0 命中」口径不可同时满足（反向断言探针必须含符号字面量） | 反向断言必须引用符号名才能断言其不存在，这是测试范式固有；要求「连测试里也不能出现」会迫使写 `'append'+'ToolNotice'` 这类规避写法，可读性更差 | 口径已改为「`dsh-ide-plugin` 内非 `scripts/` 的代码 0 命中 + `scripts/` 内仅允许出现在反向断言的字面量列表」 |
-| **WI-030** | `noTakerTimer` 与 ask timer 延迟相等时，快失败错误文案由「先注册者」决定 | 实测时长正确（121.871 ms），仅文案在平局时不确定；修它会把 `noTakerTimer` 语义耦合到 ask timer，收益为负 | 用户侧观感一致（「IDE 没答」），可诊断性无实质差别 |
-| **WI-031** | R2 任务书对邻区关系描述过时（`peer/{open,startup}-routes` 不直接调 `createSession`/`inbox.take`；`client.js` 无 `/ide/take` 字面量） | 代码无缺陷（真实路径 `peer/attach.mjs:136` + `peer/session.mjs:296`）；任务书为一次性文档，已在回执留档 | 无（文档准确性） |
-| **WI-032** | `probe-import-timing` 的 fixture 用**手写 stub** 替代真实 `@deepseek-ai/schemastery`（`{ object, string }` 的最小形状），因此它测的是「本插件 `index.js` 冷导入 + `host-package.mjs` 解析路径」，**不是**「真实 schemastery 的导入开销」 | 真实包在纯 Node 下不可读（asar），要测真包只能依赖真实 profile → 与 WI-025「探针自足」直接冲突；两者不可兼得。当前 fixture 仍断言了 `typeof mod.Config === 'function'`，能捕获「schemastery 解析失败 → Config 变成 undefined」这一类真回归 | 冷导入数值（27.9–30.7 ms）与 W4-INSPECT-B 的 25.987 ms 同量级，说明解析开销未被掩盖；真实包体积差异（22 988 B）不足以改变 2000 ms 上限的判定 |
+```powershell
+$s=[IO.File]::ReadAllText('docs/README.md',[Text.Encoding]::UTF8)
+[regex]::Matches($s,'\]\(([^)#]+\.md)\)') | % { $_.Groups[1].Value } | Select-Object -Unique |
+  ? { -not (Test-Path -LiteralPath (Join-Path 'docs' $_)) }
+# → 空输出（无断链）
+```
 
 ---
 
-## 2. 根因簇
+### DSH-002 · 现行手册自称唯一权威，与 AGENTS.md 冲突
 
-| 簇 ID | 根因描述 | 成员 | 根治动作（一次覆盖全簇） | 验收证据 | 状态 |
-|---|---|---|---|---|---|
-| **C-INBOX-BLOCK** | **Host Agent ↔ IDE inbox 缺少「调用者身份 / 会话面」与「背压/时限」边界**。`inbox.ask` 是单一全局队列，无「哪个会话/哪一面在问」的概念；`auto-context` 对**任何会话的任何 tool 调用**都可能 await；IDE-only 工具无快失败；`attach` 用单一 presence 布尔代替「Shared 常驻 + IDE-only 按需」 | **已关 6**：WI-011、WI-019、WI-020、WI-022、WI-026、**WI-028（产品定案）** · **仍开 3**：WI-002（余 CU）、WI-003（HOST-EXTEND 按需 `ide_diagnostics` · **已授权后续实现**）、WI-030（不修观察） | ①按会话面分流 → fire-and-forget + 不共享挂载（**已落**）；②写后诊断 = VS Code/Cursor 按需通道（**WI-028 定案**）；③IDE-only 会话挂载 → HOST-EXTEND（**未做 · 用户授权跑**）；④背压 + timeout 闸（**已落**） | `87 offline probes`；耦合 §4.3 | **部分根治**（6/9 已关；余 2 开 + 1 不修） |
-| **C-BASELINE** | **基线 / 安装卫生**：可重建提交、产物安装、本机依赖发现、开发便利隔离 | **已关**：WI-001、WI-006、WI-007、WI-015、WI-025、WI-033、WI-048、**WI-050** · **仍开**：WI-012、WI-013、WI-014、WI-021、WI-034、WI-042、WI-052 · **未决**：WI-016 · **关联（簇外）**：WI-049（CU 通道） | ①提交基线（已落）；②**包内携带**+打包流水线（WI-042/052）；③**Harness 借用优先**压体积；④WI-012 切 tgz | `git archive` + probes；契约 §0.0 | **部分根治**（基线/out 已关；包内 app 与流水线未落） |
-| **C-DOC-DRIFT** | **文档靠手工记账，代码改动后未回写**：同一批文档里既有「已修」也有「未修前描述」并存 | **已关 7**：WI-004、WI-005、WI-010、WI-017、WI-018、**WI-028**、**WI-040** · **不修 2**：WI-029、WI-031 | ①README 统一；②历史判决过期头；③peerDeps 账；④耦合 §4.3；⑤台账现状与 WI-036 对齐 | 耦合 §4.3；台账 | **可判定已根治**（7/9；余 2 不修） |
+| 字段 | 内容 |
+|---|---|
+| 类型 | 隐藏-契约漂移 |
+| 状态 | **已根治**（第 13 轮：改为"记录 2026-12-12 一轮验收过程"，权威顺序回指 docs/README） |
+| 优先级 | P1 |
+| 根因簇 | RC-02 |
+| 影响面 | 任何人按 AGENTS.md 点开 12 份权威文档都会 404 |
 
-## 3. 关系图（边列表）
+**描述**：`docs/DSH-IDE-验收报告.md:3-5` 称"本文件是全项目唯一的现行文档"；`AGENTS.md` 的 Authority 表仍列 12 份权威文档（控制面契约、形态重构、给DSH补充能力、编辑器耦合、架构分层、质量纲领、缺陷根因清单、known-issues、快捷键、stock补丁清单、重构台账、workbench/）。
+
+**第 13 轮根治**：`docs/DSH-IDE-验收报告.md` 首段重写为「**本文件记录 2026-12-12 一轮的验收过程，不是文档树的权威源**」，并加「**更正说明**」段保留原误述以示可追溯，指明权威顺序见 `docs/README.md` §1、问题状态见 `known-issues.md`、验收结论见 `判决书.md`；同时把"91/91 全绿"改为"当时 91/91，现 93/93"。
+
+**最小复现（根治后应为空）**：
+
+```powershell
+Select-String -Path docs/*.md -Pattern '唯一的现行文档' -List
+# → 只剩更正说明与登记册中的引用，无任何文档以此自称
+```
+
+**最小复现（根治前）**：
+```powershell
+Test-Path docs/known-issues.md                 # → False
+Test-Path "docs/DSH-IDE-控制面契约.md"          # → False
+Select-String -Path docs/DSH-IDE-验收报告.md -Pattern '唯一的现行文档'
+```
+
+---
+
+### DSH-003 · 验收报告自述体积与实测一致（反例：**已核实为真**）
+
+| 字段 | 内容 |
+|---|---|
+| 类型 | 文档偏差（核查结论：**声明成立**） |
+| 状态 | **不修**（非缺陷，记录核查结论以防重复核查） |
+| 优先级 | P3 |
+| 根因簇 | RC-02 |
+
+**描述**：报告 §1.2 声称 `tgz 51 477 325 B / 3782 files`、`app 169.7 MB`。实测一致。
+
+**复现**：`node dsh-ide-plugin/scripts/build-plugin.mjs --no-probes` → `51477325 bytes / 3782 files`；`app/` = 177 945 588 B = 169.7 MiB。
+
+---
+
+### DSH-004 · `host-package.mjs` 安装根缺少 asar 内嵌路径，冷 profile 下插件不可启用
+
+| 字段 | 内容 |
+|---|---|
+| 类型 | 代码缺陷 / 隐藏-错误路径 |
+| 状态 | **已根治**（第 1 轮原子改动） |
+| 优先级 | P0 |
+| 根因簇 | RC-01 |
+| 影响面 | 冷 profile（插件 node_modules 无 peer）下 `config.mjs` 顶层 await 抛错 → Cordis 无法启用插件 |
+
+**现象**：`dsh-ide: cannot resolve Host package @deepseek-ai/schemastery from the plugin graph or the Desktop install`。
+
+**最小复现**：
+```powershell
+cd D:\DSH-IDE
+$env:DSH_HOME = Join-Path (Get-Location) '.build\tmp-home-cold'
+New-Item -ItemType Directory -Force -Path $env:DSH_HOME | Out-Null
+node .build/bench/cold-import.mjs 1
+# → Error: dsh-ide: cannot resolve Host package @deepseek-ai/schemastery …
+```
+
+**期望 vs 实际**：期望冷 profile 能经"Desktop 安装回退"解析宿主包（`config.mjs` 注释与实际承诺）；实际 Session 内（`DSH_HOME` 为临时目录）回退全部落空。
+
+**根因与证据位置**：`dsh-ide-plugin/shared/host-package.mjs`（修复前 `:17-20`）只登记 `app.asar/dsh/node_modules` 与 `app.asar.unpacked/dsh/node_modules` 两种物理目录布局；而真实安装把 `@deepseek-ai/schemastery` 放在 **`app.asar` 归档内部**（纯 Node 读不到），unpacked 目录下只有 6 个原生/大体积包。`hostPackageDirs()` 因此永远找不到 schemastery。
+
+**根治动作（第 1 轮）**：`shared/host-package.mjs` 内建 asar 读取器，分两条路径：
+
+1. **Electron 内（Host 真实进程）**：`process.versions.electron` 存在时直接 `import(pathToFileURL(<asar>/<member>))` —— **零解压**。实测（`ELECTRON_RUN_AS_NODE=1 <Desktop exe>`）：`fs.readFileSync` 读到 933 字节，`import()` 成功返回 `default=function`。
+2. **普通 Node（离线探针/CLI）**：按 `dependencies ∪ optionalDependencies ∪ peerDependencies` 抽**依赖闭包**到 `%TEMP%/dsh-ide-host-packages/<size>-<mtime>/node_modules`，只抽闭包。
+
+asar 口径已与仓库内另一处读取器交叉核对：`launch/host-peers.mjs:144` 与 `shared/host-package.mjs` 对同一成员算出的 `dataStart` 均为 `6057764`，读出的都是 `{`。
+
+**验收证据（第 1 轮，原始输出见 `.build/r1-*.log`）**：
+
+```powershell
+node dsh-ide-plugin/scripts/probe-packed-install.test.mjs   # OK（新增探针，7 组断言）
+node scripts/dsh-quality.mjs                                # 92/92 passed, exit 0
+node build/next/index.ts transpile                          # exit 0, 6771 files
+node dsh-ide-plugin/scripts/build-plugin.mjs --no-probes    # exit 0, 3782 files
+node dsh-ide-plugin/scripts/probe-plugin-lifecycle.test.mjs # OK 双循环无残留
+```
+
+| 指标 | 修复前 | 修复后 |
+|---|---|---|
+| 冷 profile 能否解析 Host peer | **否**（`cannot resolve … schemastery`） | **是** |
+| 首次解析耗时（3 个 peer，普通 Node） | 不适用（失败） | **1 535–1 625 ms** |
+| 二次解析耗时（同机缓存） | 不适用 | **201–226 ms** |
+| 落盘占用（整包解压草稿） | 211.4 MiB / 20 235 files | **10.9 MiB / 1 348 files**（闭包） |
+| 落盘占用（Electron 内） | — | **0**（零解压） |
+| 探针总数 | 91 | **92** |
+
+**新增探针**：`scripts/probe-packed-install.test.mjs` —— 用真实容器布局（两层 pickle 头）造 asar，断言：① 冷 profile 裸 specifier 必失败；② 安装里**没有** peer 目录（不再伪造）；③ 打包 peer 可加载；④ 传递依赖同根解析；⑤ 二次解析不重写；⑥ 缺包与伪 asar 均 fail-closed。
+
+**回归证据**：`probe-plugin-lifecycle`（`apply wired 10 routes, unload left no residue, re-apply idempotent`）、`probe-host-peers`、`probe-config-cold-start` 均仍绿。
+
+---
+
+### DSH-005 · 探针 fixture 伪造真实安装不存在的布局（测量仪器作伪证）
+
+| 字段 | 内容 |
+|---|---|
+| 类型 | 隐藏-契约漂移 |
+| 状态 | **已根治**（第 2 轮：fixture 改为真实 asar 容器布局） |
+| 优先级 | P1 |
+| 根因簇 | RC-01 |
+| 影响面 | `probe-config-cold-start` / `probe-host-peers` / `probe-plugin-lifecycle` 全绿，掩盖 DSH-004 |
+
+**第 1 轮进展**：新增 `probe-packed-install.test.mjs`，其 fixture 按**真实容器布局**造 asar，并显式断言"安装里没有 peer 目录"。
+
+**第 2 轮根治**：`probe-config-cold-start.test.mjs` 的 fixture 由"造 `app.asar/dsh/node_modules` 目录"改为**真的写一个 asar 归档**（两层 pickle 头 + payload），探针内断言 `existsSync(<install>/resources/app.asar/dsh/node_modules) === false`：谁再把 fixture 改回伪造目录，这条断言立刻失败。
+
+**验收证据**：
+```powershell
+node dsh-ide-plugin/scripts/probe-config-cold-start.test.mjs   # OK（第 2 轮实测）
+Select-String -Path dsh-ide-plugin/scripts/probe-config-cold-start.test.mjs -Pattern "app.asar', 'dsh', 'node_modules'"  # 零命中
+```
+
+**描述**：`probe-config-cold-start.test.mjs:42` 在 fixture 里手工创建 `resources/app.asar/dsh/node_modules/@deepseek-ai/schemastery` —— 一个**真实安装中不存在的物理目录**。于是探针验证的是代码对 fixture 假设的满足，而不是真实安装的可解析性。
+
+**最小复现**：
+```powershell
+Select-String -Path dsh-ide-plugin/scripts/probe-config-cold-start.test.mjs -Pattern "app.asar', 'dsh', 'node_modules'"
+$r='C:\Users\xiaow\AppData\Local\Programs\DeepSeek Harness\resources'
+Test-Path "$r\app.asar\dsh\node_modules"            # → False
+Test-Path "$r\app.asar.unpacked\dsh\node_modules"   # → True
+```
+
+---
+
+### DSH-006 · `dsh-ide` 未安装进 desktop profile
+
+| 字段 | 内容 |
+|---|---|
+| 类型 | 配置缺陷 |
+| 状态 | **待解决** |
+| 优先级 | P1 |
+| 根因簇 | RC-01 |
+| 影响面 | 插件在此机器的 Desktop 里根本未加载；任何"装插件后…"的行为声明都无法在此 profile 验证 |
+
+**最小复现**：
+```powershell
+node dsh-ide-plugin/scripts/probe-installed-plugin-freshness.test.mjs
+# → SKIP installed-plugin freshness: no profile has dsh-ide installed
+(Get-Content "$env:USERPROFILE\.dsh\profiles\desktop\package.json" -Raw) -match 'dsh-ide'
+# → False
+```
+
+---
+
+### DSH-007 · `dshIdeHumanCommands.ts` 未入库却被入库文件 import
+
+| 字段 | 内容 |
+|---|---|
+| 类型 | 隐藏-死代码粘连 |
+| 状态 | **已根治**（第 6 轮：`git add -N` 纳入索引，守卫转绿） |
+| 优先级 | P1 |
+| 根因簇 | RC-03 |
+| 影响面 | 用 `git clean` 或另一台机器 clone 后，`dshCapabilities.contribution.ts` 的 import 直接断链 |
+
+**描述**：`src/vs/workbench/contrib/dsh/browser/capabilities/dshCapabilities.contribution.ts:31` 引用 `../commands/dshIdeHumanCommands.js`；该 .ts 在工作树为 `??`（未入库）且 HEAD 不存在。
+
+**最小复现**：
+```powershell
+git ls-tree -r HEAD --name-only | Select-String 'dshIdeHumanCommands'   # → 空
+git status --porcelain -- "*dshIdeHumanCommands*"                        # → ??
+Select-String -Path src/vs/workbench/contrib/dsh/browser/capabilities/dshCapabilities.contribution.ts -Pattern 'dshIdeHumanCommands'
+```
+
+**第 5 轮进展**：删除演练确认它不是孤立问题 —— 同一形态共 **214 个未入库源文件 + 512 个未入库导入目标**。已按 ADR-001 先恢复 **1 058 个被误删的 tracked 文件**（`git diff --diff-filter=D` 归零），使索引重新自洽；本条与 DSH-014 同批收口。
+
+---
+
+### DSH-008 · `ideBridge.ts` 未入库
+
+| 字段 | 内容 |
+|---|---|
+| 类型 | 隐藏-死代码粘连 |
+| 状态 | **已根治**（第 6 轮，与 DSH-014 同批收口） |
+| 优先级 | P2 |
+| 根因簇 | RC-03 |
+| 影响面 | `dsh/client/ui-primitives` 的构建依赖一个不在版本控制里的源文件 |
+
+**最小复现**：
+```powershell
+git ls-tree -r HEAD --name-only | Select-String 'ui-primitives/src/client/ideBridge'  # → 空
+git status --porcelain -- "*ideBridge*"                                                # → ??
+```
+
+---
+
+### DSH-009 · 配置项 `appDir` 的"省略即用包内 app"承诺未经验证（接线正常，契约待实测）
+
+| 字段 | 内容 |
+|---|---|
+| 类型 | 隐藏-契约漂移（待定性 → 实测后可能降级为"不修/声明成立"） |
+| 状态 | **已根治**（第 14 轮：`probe-app-dir.test.mjs` 6 组用例全绿） |
+| 优先级 | P2 |
+| 根因簇 | RC-04 |
+| 影响面 | 若承诺不成立，用户在 Plugins 页留空 `appDir` 会得到"找不到 app"而非"用包内 app" |
+
+**已核实部分**：接线是通的 —— `index.js:34-38` 的 `apply(ctx, config = {})` 取 `config.appDir` 传给 `createLaunchController({ pluginRoot, appDir: settings.appDir })`，`launch/controller.mjs:34` 再交给 `resolveAppDir({ configured })`。
+
+**未核实部分**：`dsh-ide-plugin/README.md:93` 声明 `appDir` 为 "Product default: omit（WI-042 包内携带：解析到已安装插件包内的 IDE app）"。这条**必须用构造用例实测**：把 `DSH_DESKTOP_DSH_DIR`/ready-stamp 都指向空目录、插件根放一个 `app/out/main.js`，看 `resolveAppDir({ configured: undefined })` 是否真的回落到插件包内的 `app`。
+
+**第 14 轮实测（构造用例，非读代码）**：新增 `probe-app-dir.test.mjs`，用临时 `pluginRoot` 造出每一种布局，断言文档承诺的优先级：
+
+| # | 用例 | 断言 |
+|---|---|---|
+| 1 | **省略 `appDir`** | 解析到插件包内 `app/`（README 的 "Product default: omit" **成立**） |
+| 2 | 显式 `appDir` + 包内 app | 显式赢 |
+| 3 | **伪 `appDir`**（无 `out/main.js`） | 绝不作为 app 根返回（不能用一个坏路径废掉可用安装） |
+| 4 | `DSH_IDE_APP_DIR` | 位于 `configured` 与包内之间 |
+| 5 | 插件无 `app/` | 回落到 `%LOCALAPPDATA%/dsh-ide/app` |
+| 6 | 全无有效目录 | 返回 **`null`**，绝不臆造 |
+
+**验收命令与输出**：
+```powershell
+node dsh-ide-plugin/scripts/probe-app-dir.test.mjs
+# → OK appDir contract: omit→bundled, configured>env>bundled, state fallback, null when nothing valid
+node scripts/dsh-quality.mjs
+# → 94 offline probes passed, exit 0
+```
+
+**结论**：README §`appDir` 的声明**成立**。此条从"契约漂移（待定性）"转为"声明已验证"。
+
+---
+
+### DSH-010 · `probe-config-cold-start` 的 fixture 与真实安装布局不一致
+
+| 字段 | 内容 |
+|---|---|
+| 类型 | 隐藏-契约漂移 |
+| 状态 | **已根治**（第 2 轮，与 DSH-005 同簇一并关闭） |
+| 优先级 | P1 |
+| 根因簇 | RC-01 |
+| 影响面 | 见 DSH-005 |
+
+**最小复现（根治前）**：`Select-String -Path dsh-ide-plugin/scripts/probe-config-cold-start.test.mjs -Pattern "app.asar', 'dsh', 'node_modules'"` → 命中第 42 行。
+
+**验收证据（根治后）**：同一检索**零命中**；新增断言 `the fixture must not fake an app.asar directory that a real install does not have`。
+
+---
+
+### DSH-011 · 闭包解压目录无回收，陈旧版本会累积在 `%TEMP%`
+
+| 字段 | 内容 |
+|---|---|
+| 类型 | 隐藏-状态残留 |
+| 状态 | **已根治**（第 2 轮） |
+| 优先级 | P2 |
+| 根因簇 | RC-01 |
+| 影响面 | 每次 Desktop 升级（asar 大小/mtime 变）都会新建一个 `%TEMP%/dsh-ide-host-packages/<id>`，旧目录永不清理；按 10.9 MiB/次估算，几十次升级后可达数百 MiB |
+
+**最小复现（根治前）**：
+```powershell
+Get-ChildItem "$env:TEMP\dsh-ide-host-packages" | Select-Object Name
+# 升级 Desktop 后再跑一次 importHostPackage → 出现第二个 <id> 目录，旧的不消失
+```
+
+**根治动作**：新增 `pruneExtractionRoots()` —— 成功解析后按 mtime 保留最近 `KEEP_EXTRACTIONS = 2` 个身份目录，其余递归 `rmSync`；被占用/竞态的目录**不删也不抛**（best-effort，下次解析重试），且只动插件自己的 `dsh-ide-host-packages` 根，不碰其它临时目录。
+
+**验收证据**：`probe-packed-install` 第 ⑧ 组断言 —— 植入 3 个更旧身份目录后再次解析，断言 `survivors.length <= 2` 且**当前身份仍在**。连续三次运行输出 `pruning: 2/3 planted stale roots kept (limit 2)`、exit 0。
+
+---
+
+### DSH-012 · `.dshignore.example` 已从工作树删除
+
+| 字段 | 内容 |
+|---|---|
+| 类型 | 配置缺陷 |
+| 状态 | **已根治**（第 14 轮：从 HEAD 恢复，`probe-dshignore` 仍绿） |
+| 优先级 | P3 |
+| 根因簇 | RC-04 |
+| 影响面 | 新用户拿不到 ignore 模板；`probe-dshignore` 仍绿说明运行时只读 `.dshignore` 不读 example |
+
+**最小复现**：
+```powershell
+git status --porcelain -- .dshignore.example   # →  D .dshignore.example
+Test-Path .dshignore.example                   # → False
+```
+
+**第 14 轮根治**：`git checkout -- .dshignore.example` 从 HEAD 恢复（10 行模板，未被修改），
+`node dsh-ide-plugin/scripts/probe-dshignore.test.mjs` → `OK dshignore glob subset`；`git status` 对该文件为空。
+
+**第 2 轮进展**：`probe-dshignore` 仍绿，说明运行时只读 `.dshignore`，example 只是文档性模板 —— 因此本条**降级为 P3 文档补齐**，不阻塞质量门；待文档树权威性（DSH-001）一并处理时补回。
+
+---
+
+### DSH-013 · 探针运行器的临时隔离只覆盖 `DSH_HOME`，闭包解压目录仍共享
+
+| 字段 | 内容 |
+|---|---|
+| 类型 | 隐藏-状态残留（测试基础设施） |
+| 状态 | **已根治**（第 3 轮） |
+| 优先级 | P2 |
+| 根因簇 | RC-01 |
+| 影响面 | `scripts/dsh-probe-plugin.mjs:44` 为每个探针建独立 `DSH_HOME`，但 `%TEMP%/dsh-ide-host-packages` 是**全局共享**的；两个探针同时枚举它就会互相看见（本轮即以 `closure extraction includes the transitive peer dep` 失败暴露）。 |
+
+**最小复现**：
+```powershell
+# 先让另一个探针留下一个不含 cosmokit 的身份目录，再跑：
+node dsh-ide-plugin/scripts/probe-packed-install.test.mjs
+# 修复前：断言读到别人的目录 → AssertionError 'closure extraction includes the transitive peer dep'
+```
+
+**第 2 轮已做**：`probe-packed-install` 的断言从"枚举整个根"改为"只用本 fixture 的 archive 身份目录"。
+
+**第 3 轮根治**：
+
+1. `shared/host-package.mjs` 新增 `extractionRoot()`，支持 `DSH_IDE_HOST_PACKAGES_DIR` 覆写；非空且 `isAbsolute` 才生效，否则回落 `%TEMP%/dsh-ide-host-packages`。
+2. `scripts/dsh-probe-plugin.mjs` 为每个探针设 `DSH_IDE_HOST_PACKAGES_DIR` 到 `<probeHome>/host-packages`，与 `DSH_HOME` 同生命周期。
+3. `probe-packed-install` 用同一个 `extractionRootDir()` 读回自己的根，因此共享模式与隔离模式都通过。
+
+**验收证据（第 3 轮实测）**：
+
+```powershell
+node dsh-ide-plugin/scripts/probe-packed-install.test.mjs        # 共享模式 OK
+$env:DSH_IDE_HOST_PACKAGES_DIR="$env:TEMP\dsh-isolated-probe-test"
+node dsh-ide-plugin/scripts/probe-packed-install.test.mjs        # 隔离模式 OK，写入覆写根
+node scripts/dsh-quality.mjs                                     # 92/92 passed, exit 0
+node scripts/dsh-probe-plugin.mjs                                # 结束后 probe-home 残留 = 0
+```
+
+**边界实测**（记入 §3a）：空串、全空格、相对路径均忽略覆写并回落；不存在盘符则跳过候选并报文档化错误。
+
+---
+
+### DSH-014 · 未入库运行时源文件与导入目标规模失控（RC-03 的真实体量）
+
+| 字段 | 内容 |
+|---|---|
+| 类型 | 隐藏-死代码粘连 |
+| 状态 | **已根治**（第 6 轮；残留 3 项 vendored 源另立 DSH-015） |
+| 优先级 | P0 |
+| 根因簇 | RC-03 |
+| 影响面 | **任一干净 clone 都无法编译**：214 个未入库源文件、512 个未入库导入目标 |
+
+**最小复现**：
+
+```powershell
+node dsh-ide-plugin/scripts/probe-untracked-source.test.mjs
+# → 列出 untracked source: … / untracked import target: …
+```
+
+**规模（第 5 轮实测）**：
+
+| 阶段 | 状态 |
+|---|---|
+| 第 4 轮首次发现 | 727 个未入库源 + 512 个导入目标 |
+| 第 5 轮恢复被误删的 tracked 文件后 | **214 个未入库源**（`dsh/` 66 · `src/` 19 · 插件探针 3）+ **512 个导入目标** |
+
+**第 5 轮已做**：
+
+1. 按 [ADR-001](./adr/ADR-001-仓库边界.md) 恢复 **1 058 个被误删的 tracked 文件**（只动删除，不动修改），`git diff --diff-filter=D` 归零。
+2. `probe-untracked-source.test.mjs` 从运行时探针线中移出，改为**独立仓库卫生门禁**（`scripts/dsh-probe-plugin.mjs` 的 `skip` 集合），理由：它需要 git 索引，插件运行时的门禁不应因仓库状态而失败。
+3. 修掉 `src/vs/platform/dsh/electron-main/dshLink.ts` 的 BOM（首字节 `ef bb bf` → `2f 2a`）。
+
+**第 6 轮根治**：
+
+1. 88 个新增源文件逐个 `git add -N`（先 dry-run 审计：0 个 `lib/`、`dist/`、`out/`、`*.map` 生成物）。
+2. 守卫扩展两处覆盖：`.css` 加入可解析扩展名（`ui-*` 组件直接 import `*.module.css`），并识别副作用导入 `import '…'`。因此又补入 17 个真实目标（含 2 个 `src/vs/.../media/*.css`）。
+3. 找到剩余 3 项的**真实根因**：`dsh/settings`、`dsh/interaction` 是**指向 `.build/dsh-source` 的 junction**，被 `.gitignore:101 /dsh/*` 有意排除（而 `dsh/client/**` 在 102-103 被反向纳入）。守卫据此区分「本仓源」与「vendored 源」，后者只报告不判失败，并另立 DSH-015。
+
+**收敛过程（每步实测）**：727 → 214 → 88 → 0 个本仓未入库源；512 → 101 → 30 → 0 个本仓未入库导入目标。
+
+**验收证据（第 5 轮）**：
+
+```powershell
+git diff --diff-filter=D --name-only   # → 空（0 个删除）
+node scripts/dsh-quality.mjs           # 92/92 passed, exit 0
+node dsh-ide-plugin/scripts/build-plugin.mjs --no-probes   # exit 0, 3782 files
+node build/next/index.ts transpile     # exit 0
+```
+
+---
+
+### DSH-015 · 3 个 vendored 源只经 junction 存在，干净 clone 无法解析
+
+| 字段 | 内容 |
+|---|---|
+| 类型 | 依赖问题 |
+| 状态 | **未决—构建前置**（第 7 轮改判；代码侧不改，见下方裁定表） |
+| 优先级 | P1 |
+| 根因簇 | RC-01 |
+| 影响面 | 干净 clone 没有 `.build/dsh-source`，`dsh/settings/**` 与 `dsh/interaction/**` 整棵树都不存在 |
+
+**最小复现**：
+
+```powershell
+node dsh-ide-plugin/scripts/probe-untracked-source.test.mjs
+# → WARN vendored-junction imports: 3
+#   dsh/settings/settings/tests/live-config.ts
+#   dsh/settings/settings/src/schema.ts
+#   dsh/interaction/user-questions/src/timed-wait.ts
+git check-ignore -v dsh/settings/settings/src/schema.ts   # → .gitignore:101:/dsh/*
+```
+
+**期望 vs 实际**：期望 `dsh/client/**` 的测试导入本仓内的设置/schema 实现；实际它们穿过 junction 指向上游 checkout。
+
+**第 7 轮裁定（实测，改判为「未决—构建前置」）**：
+
+| 对象 | 导入者数 | 其中 product | 裁定 |
+|---|---:|---:|---|
+| `dsh/settings/settings/src/schema.ts` | 451 | 356 | 全上游配置底座（account/api/boot/client…），不可复制进本仓（双实例，违反不变量 I2） |
+| `dsh/settings/settings/tests/live-config.ts` | 36 | 0 | 纯测试辅助 |
+| `dsh/interaction/user-questions/src/timed-wait.ts` | 4 | 1（上游 index.ts） | 上游产品文件 |
+
+`scripts/ensure-dsh-source.mjs:25-26,93,177` 要求 `DSH_SOURCE=<checkout>`：不是干净机可自产，构建 `dsh/client` 的前置条件就是这份 checkout。
+
+第 7 轮曾把 `dsh/client/ui-user-questions/tests/browser-plugin.client.spec.ts:11` 的跨仓相对导入改成包名导入，结果被实测打回并已还原：上游同一 spec 在 checkout 里原样跑出 32/32 passed，样板本来就是跨仓相对路径。
+
+第 7 轮建立的可执行验证路径：上游 `timed-wait.spec.ts` 6/6 passed 作基座；而 `dsh/client` 的 in-tree spec 在本仓跑不起来（解析不到 `@deepseek-ai/cordis`），只在上游 checkout 里可跑 —— 这正是本条的失败面。
+
+未决原因：要么把「必须先有 DSH checkout」写成构建前置并进文档，要么为 `dsh/client` 建立可解析工作区（成本待评估）。两条都需用户定夺范围。
+
+---
+
+### DSH-016 · ROOM-001 台账目标目录无标记命中（实现被裁 vs 台账过期未定）
+
+| 字段 | 内容 |
+|---|---|
+| 类型 | 隐藏-契约漂移 |
+| 状态 | **不修—误报**（第 16 轮实测推翻：ROOM-001 台账描述准确） |
+| 优先级 | P3 |
+| 根因簇 | RC-02 |
+| 影响面 | 若 `contrib/modernUI/**` 已被裁掉，台账 HOOK-014 / PEEL-002 的"上游实验"前提就不成立；若只是改了实现方式，台账描述过期 |
+
+**第 16 轮复核结论：本条是我的误报，不是台账漂移。**
+
+第 9 轮我写下的"零命中"来自 PowerShell 的大小写陷阱：`Select-String -Pattern 'modernUI'` **默认大小写不敏感**，但它同时受 `-List` 与路径通配影响，我当时用 `-Path <目录>` 形式导致未递归，返回空即被我误读成"实现被裁"。
+
+本次用逐文件遍历复核：
+
+| 检查 | 结果 |
+|---|---|
+| `contrib/modernUI/**` 文件数 | **29** |
+| 含 `modernUI`/`ModernUI` 标识的文件 | **18**（`modernUI.contribution.ts`、`commandCenter.css`、`editorBorder.css`、README/CSS_PERFORMANCE 等） |
+| 是否注册进工作台 | `workbench.common.main.ts:338` → `import './contrib/modernUI/browser/modernUI.contribution.js'` |
+| 台账所称"DSH 强制开"是否成立 | 成立：`layout.ts:732` → `if (DSH_FORCE_MODERN_UI) {` |
+
+**台账 `contrib/modernUI/**` ｜ 上游实验；DSH 强制开 ｜ ROOM 外依赖，不迁** —— 描述与代码一致。本条撤销，不产生任何修改。
+
+**当初的最小复现（会误判，勿用）**：
+
+```powershell
+Test-Path src/vs/workbench/contrib/modernUI                     # → True（目录在）
+Select-String -Path src/vs/workbench/contrib/modernUI -Pattern 'modernUI' -List   # → 无命中
+git grep -l -- DSH_FORCE_MODERN_UI -- src                        # → 2 个文件（钩子仍在）
+```
+
+**期望 vs 实际**：台账把 `contrib/modernUI/**` 记为 "ROOM（上游实验，DSH 强制开）"；实际该目录里找不到 `modernUI` 字面量，需确认是目录内容已被替换还是台账描述过期。
+
+---
+
+### DSH-017 · 可撕判定尚未做删除演练验证
+
+| 字段 | 内容 |
+|---|---|
+| 类型 | 隐藏-契约漂移（验收口径） |
+| 状态 | **部分完成**（第 15 轮：3/3 类代表均已演练+有守卫；其余 20 行仍未逐行演练） |
+| 优先级 | P2 |
+| 根因簇 | RC-02 |
+| 影响面 | `docs/补丁处置表.md` 的 A/B/C「不可撕」判定来自依赖分析，不是分支删除 + 回归实验的结论 |
+
+**最小复现**：
+
+```powershell
+# 当前只有存在性/标记核对，没有删除演练：
+Select-String -Path docs/补丁处置表.md -Pattern '删除演练'
+# → 只有文末的"尚未经过删除演练验证"声明
+```
+
+**第 10 轮演练结果（实测，可复跑）**：
+
+| 代表 | 演练方式 | 结果 | 判定 |
+|---|---|---|---|
+| **C 类** HOOK-020（`build/next/transpile.ts` 的 side-effect CSS 保留） | 让 `preserveSideEffectCssImports` 直接返回 esbuild 输出（钩子失效） | `node --test build/next/test/transpile.test.ts` → **4 通过变 3 通过 1 失败**，红在 `preserveSideEffectCssImports reinjects blanked CSS import lines` | **不可撕（有回归证据）** |
+| **A 类** HOOK-012（`auxiliaryBarPart.ts` 最小宽度 360） | 改回上游默认 170 | `node build/next/index.ts transpile` → **exit 0**；`git grep` 全仓**无任何检查引用 `minimumWidth.*360`** | **不可撕，但当前无自动回归守卫**；撕掉只会在真机上表现为对话被裁切 |
+| B 类 HOOK-018（`workbench.startupEditor` 默认 `none`） | 未演练 | — | 待做 |
+
+**第 11 轮补做**：
+
+| 项 | 动作 | 证据 |
+|---|---|---|
+| HOOK-012 补守卫 | 新增 `src/vs/workbench/browser/parts/auxiliarybar/test/browser/dshAuxiliaryBarMinimumWidth.test.ts` | 回退到 `= 170` 时，其中 `binds` 与 `noLiteral` 两条断言**同时变红**（已实测），还原后全绿 |
+| HOOK-012 单一真相源 | 发现 `360` **原本有两处**（`dshSidebarLayout.ts` 的 `DSH_CHAT_MIN_WIDTH` 与 `auxiliaryBarPart.ts` 的字面量），已改为引用常量 | `out/…/auxiliaryBarPart.js` → `this.minimumWidth = DSH_CHAT_MIN_WIDTH`；`out/…/dshSidebarLayout.js` → `const DSH_CHAT_MIN_WIDTH = 360` |
+| HOOK-018 覆盖调查 | — | `git grep` 在 `src/vs/workbench/**/test/**` 中**无任何 `startupEditor` 引用**，同样处于"无守卫"状态 |
+
+**第 15 轮补做（B 类）**：新增 `src/vs/workbench/contrib/welcomeGettingStarted/test/browser/dshStartupEditorDefault.test.ts`，
+通过 **configuration registry**（运行时同一可观测面）断言四条：
+
+1. `workbench.startupEditor` 已注册；
+2. **默认值是 `'none'`**（回退到上游启动页即红）；
+3. `none` 仍是可选枚举成员；
+4. `scope` 未被悄悄改成 global-only。
+
+**验收命令与输出**：
+```powershell
+node build/next/index.ts transpile
+# → exit 0；out/…/gettingStarted.contribution.js:285 → "default": "none"
+node scripts/dsh-quality.mjs
+# → 94 offline probes passed, exit 0
+```
+
+**至此三类代表各有一个可执行守卫**：A 类 HOOK-012（最小宽度常量）、B 类 HOOK-018（启动编辑器默认值）、C 类 HOOK-020（side-effect CSS 保留）。
+
+**还原验证**：两个演练均用 `.drill-backup` 还原，`git status` 对两文件为空；`out/` 中 `this.minimumWidth = 360` 已确认为 360；仓库内 `*.drill-backup` 残留 **0**。
+
+**下一步验证手段**：① 给 HOOK-012 补一条可执行守卫（例如断言 `AuxiliaryBarPart.minimumWidth === 360`），否则它只是"口头不可撕"；② 补 B 类 HOOK-018 演练；③ 其余 20 行按同样方式排期。
+
+---
+
+## 3. 关系边列表
 
 | 源 | 目标 | 关系类型 | 说明 |
 |---|---|---|---|
-| WI-001 | WI-007 | 因果触发 | 未提交改动堆积 → 删除也堆积未提交 |
-| WI-001 | WI-006 | 共享根因 | 同一「无提交纪律 + 无 .gitignore 覆盖」根因 |
-| WI-001 | WI-002 | 相互依赖 | 卡住问题无法从 HEAD 复现，只能在工作树验证 → 证据链依赖 WI-001 |
-| WI-002 | WI-003 | 共享根因 | 同一 `attach/inbox` 边界缺失；台账漂移是同一改动的文档面 |
-| WI-003 | WI-002 | 因果触发 | 台账允许「Shared 常驻」→ 常驻即可能阻塞（放大 WI-002） |
-| WI-004 | WI-005 | 同源 | 同一「M2–M6 收尾未回写」批次 |
-| WI-004 | WI-001 | 相互依赖 | 工作台文档未跟踪 → 无可信基线 → 过期描述长期存活 |
-| WI-010 | WI-004 | 同源 | 同一「M2–M6 收尾只回写判决书、未回写各文档正文」批次 |
-| WI-010 | WI-003 | 因果触发 | README「未注册」与「Shared 常驻」两种文案都源于 M4 落地时未统一回写 |
-| WI-011 | WI-003 | 相互依赖 | `SHARED_TOOLS` 的语义要等 WI-003 的分流真做出来才有调用方；若不做分流，就应删常量并删探针断言 |
-| WI-012 | WI-001 | 共享根因 | 同一「无产物化安装 + 无提交纪律」根因的两个面 |
-| WI-012 | WI-002 | 因果触发 | 工作树热加载 ⇒ 用户实际跑的是未验证工作树 ⇒ DEF-34 的证据链随工作树漂移 |
-| WI-013 | WI-014 | 同源 | 同一「Windows/PowerShell 取证环境不可靠」根因：一个影响 exit code 真值，一个影响 timer 观测手段 |
-| WI-017 | WI-010 | 同源 | 同一「README 未随 M4/DEF-34 回写」批次（WI-010 是「未注册」旧文案，WI-017 是「presence 挂载」旧语义） |
-| WI-018 | WI-017 | 同源 | 同一文件、同一批未回写 |
-| WI-019 | WI-002 | 因果触发 | DEF-34 的 fire-and-forget 修复抽掉了 spill/notice 的调用方 → 留下死函数且探针仍断言旧阻塞行为 |
-| WI-020 | WI-019 | 同源 | 同一批 spill 机制被架空 |
-| WI-021 | WI-001 | 共享根因 | 同一「无提交纪律」根因：无 commit 边界 ⇒ 无稳定取证快照 |
-| WI-021 | WI-019 | 因果触发 | 并行写入者改 `auto-context.mjs` 直接制造了 WI-019 的死函数 |
-| WI-022 | WI-002 | 同源 | 同一 `inbox` 边界缺失的两个面：一面阻塞、一面无背压 |
-| WI-025 | WI-001 | 因果触发 | 无可信基线 ⇒ 探针被允许依赖「本机真实 profile」这种不可复现前提 |
-| WI-023 | WI-024 | 同源 | 同一「schemastery 双副本/上游全局」议题，已一并查清并判不修 |
-| WI-026 | WI-022 | 同源 | 同一 `inbox` 类型闸面：一个漏背压、一个漏非有限数值 |
-| WI-028 | WI-002 | 因果触发 | 为消 Desktop 阻塞放弃同回合回贴；用户定案对齐 VS Code/Cursor 按需通道（耦合 §4.3）后关闭 |
-| WI-028 | WI-003 | 共享根因 | 按需 `ide_diagnostics` 仍待 session-scoped 挂载（HOST-EXTEND）才对模型当面可用 |
-| WI-025 | WI-032 | 因果触发 | 「探针自足」与「测真实包开销」二选一，选了自足就必须用手写 stub |
-| WI-033 | WI-025 | 同源 | 同一探针 fixture 机制的两个时间点：早期手工实验泄漏了两枚目录，后来才补上 `finally rmSync` |
-| WI-052 | WI-042 | 因果触发 | 无打包流水线 ⇒ 包内携带定案无法落地 |
-| WI-042 | WI-012 | 因果触发 | 包内 app 未进 tgz 前不宜切 profile 到 tgz |
+| DSH-004 | DSH-005 | 共享根因 | 同一份"安装物布局"假设被代码与 fixture 各写一遍，两者不会一起失败 |
+| DSH-004 | DSH-006 | 因果触发 | 未安装 → 冷 profile 路径从未被真实走过 → 缺陷长期不被发现 |
+| DSH-005 | DSH-006 | 因果触发 | profile 里没有插件 → 只能靠 fixture 造布局 → fixture 成为唯一"证据" |
+| DSH-001 | DSH-002 | 同源 | 同一批文档/同一次未提交的删除操作导致 |
+| DSH-007 | DSH-008 | 同源 | 同一类"未入库文件参与运行时" |
+| DSH-005 | DSH-010 | 同源 | 同一个 fixture 伪造手法，两处探针各写一遍 |
+| DSH-004 | DSH-011 | 因果触发 | 根治动作引入闭包解压，才产生临时目录回收问题 |
+| DSH-009 | DSH-012 | 共享根因 | 都属"配置层声明了但没真正接上"的表面 |
+| DSH-011 | DSH-013 | 同源 | 同一个临时目录根：一个管回收，一个管隔离 |
+| DSH-007 | DSH-014 | 共享根因 | DSH-014 是 DSH-007 的整体测量：同一个"新增文件没入库"行为，规模 214+512 |
+| DSH-014 | DSH-001 | 同源 | 同一批未提交的工作树操作同时删了 1 058 个 tracked 文件、留下 214 个新增源 |
 
-## 4. 状态分布（滚动）
+---
 
-| 状态 | 数量 | ID |
-|---|---:|---|
-| 待解决 | 6 | WI-012 · WI-013 · WI-014 · WI-021 · WI-034 · WI-049 |
-| 根治中 | 0 | — |
-| 已根治 | 32 | WI-001 · WI-004 · WI-005 · WI-006 · WI-007 · WI-010 · WI-011 · WI-015 · WI-017 · WI-018 · WI-019 · WI-020 · WI-022 · WI-025 · WI-026 · WI-028 · WI-033 · WI-036 · WI-037 · WI-038 · WI-039 · WI-040 · WI-042 · WI-052 · WI-043 · WI-044 · WI-045 · WI-046 · WI-047 · WI-048 · WI-050 · WI-051 |
-| 部分（代码已落 · 验收未关） | 2 | WI-002 · WI-003 |
-| 未决 | 2 | WI-016 · WI-008 |
-| 不修 | 9 | WI-041 · WI-009 · WI-023 · WI-024 · WI-027 · WI-029 · WI-030 · WI-031 · WI-032 |
+## 3a. 已排查但不予登记（防重复劳动）
 
-**合计 52 个编号**（WI-001..WI-048；其中 **WI-035 已并入 WI-036**，不重复计）= 待解决 6 + 已根治 32 + 部分 2 + 未决 2 + 不修 9 + 已并入 1。
-
-## 5. 变更日志
-
-| 日期 | 轮次 | 变更 |
+| 疑点 | 排查命令 | 结论 |
 |---|---|---|
-| 2026-12-11 | W4-R1 | 建册；登记 WI-001..009；建簇 C-INBOX-BLOCK / C-BASELINE / C-DOC-DRIFT；建 6 条关系边 |
-| 2026-12-11 | W4-R1 | 主智能体自查补登 WI-010 / WI-011 / WI-012；关系边增至 11 条 |
-| 2026-12-11 | W4-R1 | 四份回执裁决完毕（放行 4 / 打回 0）；补登 WI-013..022；关系边增至 19 条；`WI-002` 因并行写入者已改代码 → 状态改「代码已落 · 余人手」，簇仍未关 |
-| 2026-12-11 | W4-R1 | 巡检 B 段（副作用/依赖/性能）回执裁决：新增 WI-023/024（均 `不修`，附实测反证）、WI-025（`待解决`）；关系边增至 21 条 |
-| 2026-12-11 | W4-R1 | 巡检 A 段（错误路径/边界值，61 例 / 违反 2）裁决：新增 WI-026（`待解决`，P1，`inbox` 非有限 timeout）、WI-027（`不修`，`appDir` schema 宽松但下游安全）；关系边增至 22 条 |
-| 2026-12-11 | **W4-R2** | 按簇根治 `C-INBOX-BLOCK`：**已根治 5 条**（WI-011 / WI-019 / WI-020 / WI-022 / WI-026）；门禁 `1/86 红` → **`87/87 passed` exit 0**（主智能体独立复跑）；删死代码 75 行；新增 2 个探针（`probe-spill-removed`、`probe-inbox-backpressure`）。新增 WI-028（契约漂移，P1 待产品决策）/ WI-029·030·031（`不修`）。误判更正：WI-006 从「产物入树」改判「产物新鲜度」并降 P3（`.gitignore:45 dist` 已覆盖）。关系边增至 24 条 |
-| 2026-12-11 | **W4-R3** | `C-BASELINE` 可离线部分根治：**WI-025**（探针自建 fixture，空 `DSH_HOME` 下 `87/87 exit 0`，主智能体独立复跑）、**WI-006**（产物重建 **106 258 B / 60 files / `fc9754d6…`**，与 `dsh-size-audit` 一致）。新增 **WI-032**（探针 fixture 用手写 stub，测的是解析路径而非真包开销，`不修` 附论证）。`C-BASELINE` 余 7 条仍开（001/007/012 阻塞于 commit 授权；021 只能缓解；013/014/015 为环境/方法学） |
-| 2026-12-11 | **W4-R3 后关系图** | 现有 **26 条边**（因果触发 8 / 共享根因 5 / 同源 9 / 相互依赖 3 + `WI-025 → WI-032` 因果触发 1）。`WI-006` 已关（其边保留作历史）。 |
-| 2026-12-11 | **W4-R3 后** | 新增 **WI-033**（`%TEMP%` 两枚历史 fixture 残留，待清理；非当前探针泄漏）。状态：待解决 16 + 已根治 7 + 未决 2 + 不修 8 = **33**。关系边 27 条（含 `WI-033 → WI-025` 同源：同一探针 fixture 机制）。 |
-| 2026-12-11 | **W4-R4** | `C-DOC-DRIFT` 根治：**已根治 5 条**（WI-004 / WI-005 / WI-010 / WI-017 / WI-018）；6 条验收命令全绿（含 `dsh:probe-plugin` **87/87 exit 0**，证明改文档未弄红门禁）。`WI-028` 文档侧已如实改正、**产品决策仍未决**。状态：待解决 11 + 已根治 12 + 未决 2 + 不修 8 = **33**。 |
-| 2026-12-11 | **W4-R5 清理** | **WI-033 已根治**：`%TEMP%` 两枚空目录经逐个绝对路径校验后删除，复查 count=0。状态：待解决 10 + 已根治 13 + 未决 2 + 不修 8 = **33**。 |
-| 2026-12-11 | **产品定案** | **WI-028 关闭**：对齐 VS Code/Cursor——禁写工具同回合回贴 Problems。权威：[`编辑器耦合` §4.3](./DSH-IDE-编辑器耦合.md)。 |
-| 2026-12-11 | **产品定案** | Host tool 收窄 + IDE-CAP 分流（初版）。 |
-| 2026-12-11 | **产品定案** | **取消 tool 过滤**；HOST-TOOL / IDE-CAP / DROP 三分；编排·确认·子 Agent 不收；人终端→IDE-CAP；精确替换/语义搜等→HOST-TOOL 或 HOST-EXTEND。权威：[`给DSH补充能力` §2–§3](./DSH-IDE-给DSH补充能力.md)。 |
-| 2026-12-11 | **W4-R6** | R8 能力三分落代码：删 6 项 IDE-CAP 误注册；旧 `ide_scm_status` → HOST-TOOL `scm_status`（Host git，无 IDE 依赖）；`attach.mjs` 200→40 行、`tools.js` 7963→4036 B。**门禁 `87/87 exit 0`（主智能体独立复跑）**。新增 **WI-034**（`dsh-tools` peer 零运行期消费者，观察项）、**WI-035**（**R8 只落半边**：`scm_status` 已定义但零挂载点 → P1）。状态：待解决 12 + 已根治 13 + 未决 2 + 不修 8 = **35**。 |
-| 2026-12-11 | **卫生轮** | **WI-015 已根治**：`pnpm run dsh:clean`（`scripts/dsh-clean.mjs`）纳入 `%TEMP%` 探针残留；本轮删 `.build`/`out`/`out-vscode` + 157 TEMP，复查 `w4-*`/`dsh-ide-*` = 0。未动 `%LOCALAPPDATA%\dsh-ide`（产品 userdata）与工作台证据树。 |
-| 2026-12-11 | **产品定案（仅文档）** | **安装可移植**写入契约 §0.0（P1–P4）：不耦合本机开发环境；他人仅装 tgz 即可用。同步 README / 质量纲领 / AGENTS / 插件 README。**WI-012 仍待解决**（要求已入契约 · 代码/安装路径未改）。 |
-| 2026-12-11 | **产品定案（仅文档）** | **语言边界**写入架构分层 **§7**（+ 契约 §6 / 形态 §0.1c / 质量纲领 / AGENTS）：TS/JS 主体 + 可选边车；禁整仓多语言 / 弃 Electron。§0.1c 背书：VS Code ripgrep & tree-sitter-wasm、Cursor NAPI 边车、napi-rs、Zed 反例。未改代码。 |
-| 2026-12-11 | **W4-R7** | 能力可用性与开销收敛：**已根治 4 条**（WI-036 / WI-037 / WI-038 / WI-039）。门禁 `89 offline probes passed`。新增 WI-043..048。 |
-| 2026-12-11 | **W4-R5 提交（用户授权）** | commit `7166f78c`：162 文件。**已根治** WI-001 / WI-007 / WI-048。**新增 WI-042** / **WI-049**。 |
-| 2026-12-11 | **产品定案（仅文档）** | **WI-042 = C**：tgz 不内嵌 `app/`；运行期**借用本机** Desktop Electron + 可发现 IDE app。**WI-012 跟进已授权**（切 tgz、去软链/手写 `appDir`；实现排在 042-C 之后）。**真机验收执行方改回 DSH Computer Use**（质量纲领 §3.2；原「人手」项一律 CU 代行）。**WI-049 升为 P0 通道阻塞**。其余开放工程项授权后续实现。**本轮未改代码**。 |
-| 2026-12-11 | **文档整理** | 登记册：WI-001/007/040 → **已根治**；基线备注 → `52e21191`；§4 重算；修 §1.5；C-BASELINE「部分根治」。产品 SSOT 统一人手→CU。工作台历史回执不改写。未改代码。 |
-| 2026-12-11 | **W4-R9** | R7 巡检遗留 5 条收敛：**已根治 WI-043 / 044 / 045 / 046 / 047**。关键数据：**最宽合法快照 = 1927 字符**（原 `CONTEXT_TOTAL_LIMIT=2000` 数学上永不可达）→ cap 降为 **1600** 后截断分支必然可达并被断言锁住。XY 语料 7 → **26 例**；`!!` **回滚为 `Other`**（契约无 `Ignored` 组名 + 纯合成输入 + 推翻 R7 的 121/121 oracle）。并发冲突 7 条已逐条裁决并记录在 `receipts/W4-R9.md`（**未为绿迁就任何实现缺陷**）。门禁 6/6 全绿（`89 passed` + oracle 121/121 + 4 探针）。 |
-| 2026-12-11 | **W4-R9 补记** | 并行写入者在我写入后**覆盖了 `known-issues.md`**，导致 **WI-051 行被整条抹掉**（已重插并校验 `MISSING: WI-035` 仅剩并入项）。这是 WI-021 的**直接后果**——登记册在多方写入下会丢行。建议：登记册改为「追加式日志 + 主智能体独占写」，或至少每次写入后跑 `ki-sec.cjs` 校验。 |
-| 2026-12-11 | **产品定案（仅文档）** | **WI-042 改判为包内携带**：可分发 tgz **内含** IDE app；仍借用本机 Desktop Electron；**持续**压 tgz 与安装后体积（取代早间方案 C）。WI-012 跟进顺序改为「先包内 app 打包，再切 profile tgz」。同步契约 / README / 质量纲领 / 架构 / 形态 / AGENTS / 插件 README。**本轮未改代码**。 |
-| 2026-12-11 | **产品澄清（仅文档）** | **开箱即用故事钉死**：刚重装机 → 只装 DeepSeek Harness → 再只装本插件编译 tgz → 可开 IDE；无独立 IDE 下载 / 无 clone / 无手写 `appDir`。写入契约 §0.0 与插件 README。未改代码。 |
-| 2026-12-11 | **产品澄清（仅文档）** | **压体积手段：Harness 借用优先**——凡 Harness 已自带且借用仍满足 §0.0 隔离的运行时/资源，优先借、禁止再打一份；**不限于 Electron**。写入契约 / 质量纲领 / AGENTS / 插件 README 等。未改代码。 |
-| 2026-12-11 | **文档总整理** | 基线 HEAD→765bfeb2；WI-042 期望/状态对齐包内携带+Harness 借用优先；C-BASELINE 成员重写（+050/051/052，WI-049 标簇外）；§4「部分」口径与合计范围 WI-001..052；契约/README/台账/LAYERS/工作台 README 短句收口。历史变更日志中的方案 C 行保留。未改代码。 |
+| 探针运行器结束后 `%TEMP%/dsh-ide-probe-home-*` 残留 | `node scripts/dsh-probe-plugin.mjs; Get-ChildItem $env:TEMP -Directory -Filter 'dsh-ide-probe-home-*'` | **不是缺陷**：第 3 轮观察到的 2 个残留来自在质量门运行**期间**并发启动的另行验证（`Get-ChildItem $env:TEMP -Directory -Filter '*' -ErrorAction SilentlyContinue \| Select-Object -ExpandProperty Name` 显示 `builtin-runtime`），运行器自身 `rmSync(isolatedRoot)` 执行后残留数为 **0**；且残留目录可正常删除（权限不是原因）。 |
+| `DSH_IDE_HOST_PACKAGES_DIR` 指向不存在盘符 | `DSH_IDE_HOST_PACKAGES_DIR=Z:/nonexistent-abs` 后解析宿主包 | **符合预期**：`mkdirSync(recursive)` 失败 → 该候选跳过 → 报文档化错误 `cannot resolve Host package`。 |
+| `DSH_IDE_HOST_PACKAGES_DIR` 为空串 / 全空格 / 相对路径 | 三者分别解析 | **符合预期**：`isAbsolute` 校验后忽略覆写，回落到 `%TEMP%/dsh-ide-host-packages`。 |
+
+---
+
+## 4. 条款对齐（AL）
+
+> **来源**：权威链 §1 → 架构文档（目标态）→ 重构方案（执行序）→ 本台账。
+> **分类**：C 契约一致（与代码不符即缺陷）· T 目标态（未施工，进波次前严禁标冲突）· D 现状描述（与实测不符即改文档）。
+> **状态**：已落实（静态一致）· 部分落实 · 冲突 · 需验证 · 不落实（附理由）。
+> **本波次**：**S0 文档基线收口 —— 已收口（2026-12-13）**。本波 7 条 AL 全部「已落实」、冲突 0；S0 门禁 8 条全绿（见判决书 §二）。**S1 准入条件已满足**。
+
+| ID | 来源 | 要求摘要 | 类别 | 落实情况 | 证据位置 | 冲突对象 | 状态 | 影响面 | 优先级 |
+|---|---|---|---|---|---|---|---|---|---|
+| AL-001 | S0 / B-1 | docs/architecture/ 与 DSH-IDE-重构方案.md 纳入版本控制（clean clone 即丢） | T | **已落实**（本轮，用户批准）：两份均已 git add -N，tracked=yes | docs/architecture/DSH-IDE-架构文档.md tracked=yes 52 603 B；DSH-IDE-重构方案.md tracked=yes 15 468 B；git status 显示两者为 A | — | 已落实 | 权威链第 2、3 环在干净 clone 中可重建 | P0 |
+| AL-002 | S0 / B-2 | 两份文档写进 README §1 权威表，标注「架构目标态唯一源」「执行序」 | C | **已落实**（2026-12-13 本轮）：表内新增 #12、#13 两行，并补「权威链」一段 | `docs/README.md:58`（#12 架构文档，含"架构目标态唯一源"）、`docs/README.md:59`（#13 重构方案，含"执行序：S0–S4"）、`docs/README.md:63`（权威链段） | — | 已落实 | 权威链可自上而下追 | P0 |
+| AL-003 | S0 / B-3 | 方案波次 W0–W4 改称 S0–S4，与 `workbench/w1–w4` 脱钩 | C | **已落实**（本轮）：`\bW[0-4]\b` → `\bS([0-4])\b`，33 处全部改名（21 行受影响），行数 182→182 不变 | 方案 `:46/:48/:51`（流程图）、`:56`–`:60`（波次表）、`:68/:80/:94/:108/:119`（五节标题）、`:62/:78/:92/:106/:117/:129`（验收句）、`:156/:182`（风险与收尾）；`Select-String -Pattern '\bW[0-4]\b'` → **0 命中** | AL-002（已解决：两侧命名一致） | 已落实 | 波次准入可与 workbench/w1–w4 历史脱钩 | P0 |
+| AL-004 | S0 / B-4 | 修判决书三处内部矛盾：①头部轮次 ②B 类 HOOK-018 与 §三结论不一致 ③附录命令输出 | C | **已落实**（本轮）：①头部改为「首版第 12 轮；已增量更新至第 25 轮」 ②§八 HOOK-018 由「无守卫」改为「有守卫」，与 §三 一致 ③新增「附录命令时点声明」，明确其为第 16 轮末次实测、S0 收口须重跑 | 改前 `判决书:3` 含「第 12 轮」孤立表述、`判决书:78` 含「仍无守卫」；改后 `判决书:3` 为「首版第 12 轮；…更新至第 25 轮」、`判决书:78` 为「有守卫 ✅」、`判决书:89` 为时点声明；`Select-String -Pattern '仍无守卫'` → **0 命中**；守卫文件 `Test-Path src/vs/workbench/contrib/welcomeGettingStarted/test/browser/dshStartupEditorDefault.test.ts` → True | AL-005（已解决：守卫确已落地） | 已落实 | 判决书可作为验收依据 | P0 |
+| AL-005 | S0 / B-5 | 建 WI→DSH 映射表护住 51 条 WI 历史（现仅存 workbench/w4 的 9 处引用） | T | **已落实**（本轮）：新增 §5「WI → DSH 映射表」，共 51 行，摘要逐条取自 HEAD:docs/known-issues.md | 新增段在 known-issues.md:639 起，表头 :646；行数统计为 51；列数校验 4 列一致；来源核验：git grep 得 52 个 distinct id（WI-001–052），HEAD 登记册共 126 处引用 | AL-001（同文件已跟踪，无冲突） | 已落实 | 历史 WI 编号可在现行登记册中追溯 | P1 |
+| AL-006 | S0 / B-6 | 校正方案内 tgz 体积、探针数、client.js 行数等现状数字 | D | **已落实**（本轮）：R-03 由「91 项探针」改为「97 个探针 + 计数口径」；另两项经检索方案内不存在，无需校正 | 方案 `:74` 改前为「91 项探针归组」、改后为「97 个探针归组 … 共 97 个 … 离线门禁实跑 94 个」；实测 `probe-*.test.mjs` = 97、`dsh:quality` = 94 passed、tgz = 51 482 233 B、`catalog/client.js` = 2 111 行 | AL-003（同文件，先完成改名） | 已落实 | R-03 施工规模与实测一致 | P1 |
+| AL-007 | 方案 R-11 | client.js 行数表述（2113 → 2207） | D | **已落实**（本轮）：按用户裁决改为**锚定式可复核表述**，不再写裸数字；并在台账 §0 立「体量条款三要素」规矩 | 方案 :89 改为「约 2.2k 行 / 82 KB … 体量锚定：工作树 2026-12-12 21:23；wc -l = 2 207、非空行 = 2 113、HEAD wc -l = 2 038、numstat = +213/−44」；四种口径已实测复现，算术 2 038+213−44 = 2 207 | AL-006 | 已落实 | 消除口径漂移引发的重复争议；不影响 S1 拆分方案 | P3 |
+| AL-008 | S1 / R-09 | 以 dshProtocol.ts 为唯一真源生成插件侧 peer/paths.mjs，删除手工镜像，生成步骤进构建链 | C | **已落实**（本轮）：生成器 scripts/gen-peer-paths.mjs 上线；peer/paths.mjs 改为生成物（头部标注 GENERATED）；drift 检查已接入 dsh:quality 链 | 生成器：`node scripts/gen-peer-paths.mjs` → `wrote peer/paths.mjs (10 paths, root /dsh-ide)`；幂等验证两次生成字节相同（SHA256 一致）；`--check` → `OK peer/paths.mjs up to date`；构建链 package.json dsh:quality 改为「gen-peer-paths --check && dsh-quality」；两侧守卫 probe-protocol-single-source → 10 paths identical；**端到端反证**：手改 notify 为 /ide/notifyZ 后 --check exit 1、协议探针 exit 1 并报 mismatched=notify:/ide/notifyZ!=/ide/notify | AL-008 前身（本轮已关闭） | 已落实 | 「唯一真源」由生成器 + 双重守卫落实，不再靠注释约定 | P1 |
+| AL-009 | S1 / R-12 | 把 dsh-ide 写进 profile dependencies，插件落点纳入包管理器管辖（架构 §6.9#3） | T | **脚本已落实 / 仓外动作待用户执行**（业主裁决选 ②） | **业主裁决原文**：「R-12：选 ② —— 只批脚本，默认 dry-run，`--apply` 才写，带备份与回读校验，幂等；真实 profile 由我手动执行一次。」**已交付** packages/host/scripts/write-profile-dependency.mjs。**三道闸逐条实测（在 %TEMP% fixture 上，真实 profile 全程未触碰）**：①dry-run 默认——输出 target 路径与 fragment，`Get-FileHash` 前后一致证明未写，exit 0；②--apply——生成 `package.json.bak-2026-12-13T12-03-06-172Z`，写入后回读校验 dependencies[dsh-ide]=1.0.0-dev.2 且 dsh-context@0.94.0、dsh-rewind-plugin@0.28.0 逐键未变，exit 0；③幂等——同版本再跑输出「already registered … nothing to do」exit 0；不同版本（0.0.1-old）再跑 exit 1 报「refusing to overwrite」，文件内版本保持 0.0.1-old 未被覆盖。**过程中发现并修复一个真实缺陷**：脚本原不处理 UTF-8 BOM，带 BOM 的 package.json 会误判为「invalid JSON」；已改为解析前剥离 BOM、写回时保留原 BOM 约定。**真实 profile 现状**：dependencies 仅 dsh-context 与 dsh-rewind-plugin，dsh-ide 不存在；用户执行 `node packages/host/scripts/write-profile-dependency.mjs --apply` 一次即可 | DSH-006（同一事实） | 部分落实 | 盲区可在用户执行一条命令后关闭；不阻塞 S2 | P1 |
+| AL-010 | S1 / R-06 | 插件整体迁入 packages/host | T | **已落实**（用户裁决 A，第 57 轮结案）：搬迁零语义影响，判据口径已永久改写 | 搬迁：git mv 165 tracked + app/3722 + dist/2 + node_modules/6；新增 scripts/_paths.mjs 收敛 A 类 10 + C 类 3 处；修复 30 个探针路径深度（含 TDZ、repo/repoRoot 别名、../.. 合并式）。**新判据（唯一有效口径）**：①同源双包逐文件哈希差集 = 已知路径修复集——对照快照包 51,482,443 B / f06913a7 与实验包 51,482,443 B / b43b09a4，大小与文件数均相同，差集恰 3 个：catalog/client.js、LAYERS.md、README.md，全为 dsh-ide-plugin→packages/host 的 token 替换；②同一源码连续两次打包 SHA 相同（B43B09A4 两次一致）。**旧口径已废弃**：51 482 233 基线经 §7 证伪——快照源码 paths.mjs 1311 B/mtime 16:30:01 而 tgz 内 1109 B/mtime 16:20:44，晚 9 分钟，不同源。dsh-quality 98/98 exit 0；probe-untracked-source 16998 | AL-011、AL-012、AL-013 | 已落实 | 结构边界第一步完成；判据口径改写为可复用规则 | P0 |
+| AL-011 | S1 / R-07 | 建 packages/ide/package.json + 构建入口；引擎暂留根 src/，以相对路径引用（P1） | T | **已落实**（本轮）：薄壳建成，三条验收全过 | 新增 packages/ide/package.json：private true、version 1.0.0-dev.2（与 host 锁步，实测 lockstep=True）、声明 dsh.module=ide 与 boundary 说明。**验收1** git ls-files packages/ 恰 2 个 package.json（host + ide）；**验收2** dsh-quality 98/98 exit 0、0 fails；**验收3** tgz SHA 建前建后均 B43B09A4，大小 51 482 443 完全不变（ide 未进包）。**不做项已遵守**：未加入 pnpm-workspace.yaml（检索无命中）、未迁 src/ 引擎、未改构建链。文档同步：docs/README.md 新增仓库顶部地图并修复 3 处失效链接（残留 0）；架构 §3.1 :91 由「现 dsh-ide-plugin/ 全量迁入」改为「原 dsh-ide-plugin/（R-06 已迁入）」 | AL-010（R-06 已完成）、AL-012（R-08 以本项为前置） | 已落实 | 两模块在包层面成立；R-08 boundary-lint 可开工 | P0 |
+| AL-012 | S1 / R-08 | 边界原生 lint：packages/ide 不得引用 packages/host，反之亦然；排除协议生成产物。验收：boundary-lint 无告警；跨模块 import 报错可见 | T | **已落实**（本轮）：三条规则建成静态守卫并接入门禁 | 新增 packages/host/scripts/probe-process-boundary.test.mjs，三条规则：src ↛ packages/host、packages/host ↛ src、packages/host ↛ packages/ide（ide 与 src 同侧，架构 §3.2 P1，允许互引）。**实现取舍**：R-08 原文要求 no-restricted-imports，但两模块间实际用相对路径互达（bare specifier 无法表达同级目录且 ide 不在 workspace），故以静态相对导入图断言实现，并在文件头写明理由。**扫描面**：src 7023 文件 / packages/host 155 / packages/ide 0。**反证三条全部成立**：src/x/a.ts -> ../../packages/host/y/b.mjs → exit 1 报 src -> packages/host；packages/host/y/b.mjs -> ../../../src/x/c.ts → exit 1；-> ../../ide/d.mjs → exit 1。**门禁**：dsh-quality 98→99 passed，probe-process-boundary 被 runner 自动发现并执行 | AL-011（R-07 已完成）、AL-024（S2 依赖边界成立） | 已落实 | 跨模块 import 越界在门禁即红；架构 §12 的 boundary-lint 组由空缺变为有实现 | P1 |
+| AL-013 | S1 / R-11 | catalog/client.js 拆分：按实测七簇切分，client.js 变生成物，零字节差验收 | T | **已落实**（本轮完成 R-11 第一轮：拆分脚本 + 字节比对，未改一行逻辑） | **七簇（逐行核验，全部落在声明起始行）**：00-prelude 1–53 / 10-i18n 54–134 / 20-workspace-launch 135–328 / 30-catalog-ui 329–858 / 40-composer 859–1365 / 50-face-dnd 1366–1763 / 60-bridge-apply 1764–2207。**行尾**：CRLF 0、独立 CR 0、LF 2207，纯 LF。**交付**：packages/host/catalog/src/ 七个分片；packages/host/scripts/build-catalog-client.mjs（三种模式：--extract 引导切分、--write 重建、默认 assert 比对）。**验收1 零字节差**：assert 输出「OK catalog/client.js matches 7 fragments byte-for-byte (82152 B)」；git diff --no-index 对拆前快照零差异；SHA 两侧均 8932E33C541759DCC7577F8CC244A1B4F6C4EA4A179211CC1953EA0B9A0AD39B。**验收2 反证**：在 10-i18n.js 注入 `// DRILL` 后 assert exit 1 并报「first mismatch at line 54」，还原后 exit 0。**验收3 二次构建确定性**：连续两次打包 SHA 均 665F3608…5607。**门禁**：99/99 exit 0；assert 已接入 dsh:quality 链首。**过程中修复的真实缺陷**：①files[] 含 catalog/** 导致七个分片被打进产品包（体积 +22500 B），已加 "!catalog/src/**" 排除，包内 catalog/src 文件数由 7 降至 0、包内文件数回到 3782；②三个探针（idle-cost / reversibility-audit / runtime-style）会连带扫描 catalog/src 造成重复计数，已分别排除该目录或改扫组装后的 client.js。**当前 tgz**：51 482 458 B / 3782 files；与 R-06 基线的内容差异 4 个且全部可解释：package.json（本轮新增排除项）、catalog/client.js（与快照零字节差）、README.md 与 LAYERS.md（R-06 的路径 token 替换） | BLOCK-01、BLOCK-02、CORR-01 | 已落实 | 拆分手法可回滚（删脚本 + 写回源码）；产物零字节变化；构建源不再进包 | P1 |
+| AL-014 | 交付物 / 可逆性审计表 | 需列出裸注册清单与包裹情况（六份交付物之一），此前仅有 4 轮 load→dispose 探针，无逐站点清单 | C | **已落实**（本轮）：新增 probe-reversibility-audit.test.mjs，逐站点枚举 22 处注册并标注 wrapped / allowed / BARE | 运行输出：`summary: 22 registrations — wrapped 17, allowed 5, BARE 0`；BARE 原为 4（launch/launch.mjs:106/109/116、launch/lifecycle.mjs:97），经核实均为「短于进程生命周期」或「不可取消的一次性升级延时」，已入 ALLOW 并附理由；反证：临时副本移除 clearTimeout 后 exit 1 并报 inbox.mjs:97/:203/:364 为 BARE | 无 | 已落实 | 六份交付物之一补齐；新裸注册无法溜进（ALLOW 需带理由） | P1 |
+| AL-015 | 交付物 / 死代码与冗余依赖表 | 六份交付物之一：需给出死代码与冗余依赖清单 | C | **已落实**（本轮静态取证）：48 个运行时模块**全部有真实 import 或文档化的加载路径**，无死模块；3 个 peerDependencies **全部在用**，无冗余依赖 | 模块引用：对 48 个运行时模块逐个做 import/require 语句匹配，唯一两个“零 importer”均非死代码——index.js 为包入口（package.json main/exports["."] = ./index.js），catalog/client.js 由 DSH 客户端按 exports["./client"] = ./catalog/client.js 加载（build-plugin.mjs:233 亦强制其存在）；peer 使用点：schemastery → config.mjs:11 importHostPackage；dsh-tools → agent/tools.js:57 api.defineTool；dsh-subprocess → launch/scrub-env.mjs:46 await import | 无 | 已落实 | 六份交付物之一补齐；可作为后续删除演练的基线（当前无可删项） | P2 |
+| AL-016 | 交付物 / 落实决策记录 | 六份交付物之一：采纳与否决都要留痕，不得覆盖文档明确契约 | C | **已落实**（本轮）：新增 docs/落实决策记录.md（索引）+ ADR-002（协议真源生成）+ ADR-003（体量数字口径）；既有 ADR-001 纳入索引 | 文件：docs/落实决策记录.md（索引三节：已记录决策 3 条 / 已裁决无需 ADR 3 项 / 尚未决策 5 项）；docs/adr/ADR-002-协议真源生成.md；docs/adr/ADR-003-体量数字口径.md；链接校验：三个 ./adr/*.md 目标均 Test-Path=True；未新建平行台账（正文只在 adr/，索引与 AL 只引用） | 无 | 已落实 | 六份交付物之六补齐；S1 五项阻塞原因有单一记载处 | P1 |
+| AL-017 | 交付物 / 文档更新记录 | 六份交付物之一：需单列本轮文档改动 | C | **已落实**（本轮）：见 docs/落实决策记录.md 与本表；逐文件改动清单以 git status 为准 | 本轮新增 docs/落实决策记录.md、docs/adr/ADR-002/003；修改 docs/known-issues.md、docs/DSH-IDE-重构方案.md、docs/README.md、docs/判决书.md、dsh-ide-plugin/peer/paths.mjs、package.json、scripts/gen-peer-paths.mjs、3 个探针；git status 可核对 | 无 | 已落实 | 六份交付物全部到位 | P2 |
+| AL-018 | S0 / R-01 | 上游聊天 / 浏览器 / 终端 import 图：遍历八区反向 import；列出仍可达入口、空转桩、被 DSH 侧引用的服务 | T | **已落实**（本轮补齐第三项）：import 图 + 可达入口表 + DSH 侧反向引用清单三项齐全 | 规模：contrib/chat 756 / platform/chat 6 / inlineChat 12 / inlineCompletions 3 / contrib/browserView 62 / platform/browserView 58 / services/browserView 1 / chatAgentTools 101 文件。**入口**：common.main.ts 直接 import chat.contribution、chat.shared.contribution、chatSessions、chatContext、interactive 各 1 处、inlineCompletions 3 处；desktop.main.ts import browserView 2 处；chatAgentTools 经 terminal.all.ts:18；inlineChat 无入口 import。**DSH 侧反向引用（7 处、5 个文件）**：dshChatHost.ts:6、dshViews.contribution.ts:13-14、dshToggleChat.ts:12、dshViewLayoutContribution.ts:12、nullChatProductServices.ts:11-13 —— 依赖符号为 ChatViewId、ChatViewContainerId、ChatUpdateRequiredView、IQuickChatService、IVoiceChatService、IChatPetService。**空转桩**：inlineChatSessionServiceStub.ts:14-16 + :25 throw | 无 | 已落实 | 裁剪前必须先解掉这 7 处 DSH 依赖，否则 R-20/R-22 会断链 | P1 |
+| AL-019 | S0 / R-02 | chat 本地改动文件迁移清单：逐个标注随上游删除 / 迁移到 contrib/dsh / 重写 | T | **已落实**（本轮）：13 个文件逐行核对并按三分类处置 | 新增 docs/chat迁移清单.md；扫描 git grep -l -E DSH_IDE_ NNN DSH-IDE NNN isDshIdeShell NNN openIdeFile 于 contrib/chat 得 13 文件（架构 §10.5 记约 15）。逐行核对：12 处为注释或版权头，1 处为真实配置项 dsh.hostBaseUrl（chat.shared.contribution.ts）。处置统计：随上游删除 10、迁移到 contrib/dsh 2、混合 1、重写 1。风险两处：chat.shared.contribution.ts 的 dsh.hostBaseUrl 与 sessionTypeAvailability.ts 的 Host connect 指向，R-22 裁剪前必须先迁移 | AL-018（R-01 已完成）、AL-033（R-22 依赖本清单） | 已落实 | R-22 有了逐文件处置表，并标出两处必须先迁移项 | P1 |
+| AL-020 | S0 / R-03 | 97 个探针归组：逐项归入 host-offline / ide-build / joint-live（架构 §12）；标出缺失的边界、台账、壳探针 | T | **已落实**（本轮）：100 个 probe-*.test.mjs 逐项归组，并标出架构 §12 中缺探针的三组 | 新增 docs/探针归组表.md（114 行）；实测 probe-*.test.mjs = 100，dsh-probe-plugin.mjs skip 表 5 项（probe-bridge.mjs、probe-launch-focus、probe-apps、probe-ide-cdp-blank、probe-untracked-source），离线门禁实跑 97。归组实测：host-offline 89、ide-build 9、joint-live 2，合计 100。缺失组：boundary-lint、stock-registry、overlay-verify 三组无独立探针，分别属 R-08、R-25、R-18 施工产物 | AL-038（R-27 依赖本表） | 已落实 | 探针数从方案原写 97 更新为实测 100 文件 / 97 实跑；三处缺失组已定位到负责条款 | P1 |
+| AL-021 | S0 / R-04 | 现有前端分叉登记：对照 SOURCE.md，登记 11 个改动包的文件、标记、基线 commit、改动性质 | T | **部分落实**（本轮）：文件与标记两列已按静态扫描产出；改动性质列待 R-14 逐文件定性 | 新增 docs/前端分叉登记.md（47 行）；基线 commit 741a7ae1 / tag dsh-v0.3.0-alpha.1，出自 dsh-client SOURCE.md；扫描命令见该文档首段，仅取 src 侧；结果 11 包 35 个源文件：connection 1、ui-workspace 4、ui-sidebar 1、ui-settings-general 1、ui-primitives 12、ui-reference 2、ui-chat 3、ui-dockkit 4、ui-conversation 3、ui-sidebar-right 2、ui-theme 2；lib 侧另有 41 处同源重复（生成物） | AL-025（R-14 依赖本表） | 部分落实 | R-14 迁入 overlay 有了逐文件清单；改动性质未定性，不能据此直接搬迁 | P1 |
+| AL-022 | S0 / R-05 | 核实 ui-sidebar-browser 是否接受打开指定 URL 并导航的外部指令；不通则给出替代方案 | T | **已落实**（本轮）：通路成立，并发现一处施工前置 | 新增 docs/浏览器导航通路结论.md；能力证据：src/client/BrowserPage.ts 有 openRequested: (url: string) => void；url.ts 有 parseBrowserAddress / BrowserTarget / MAX_BROWSER_URL_LENGTH=16*1024；BrowserNavigation.ts、BrowserController.ts、IframeImpl.ts、ElectronWebViewImpl.ts、BrowserPersistence.ts 齐备。**障碍**：git ls-files 该包为 0 文件，git status 显示 ?? 未跟踪；但被 ui-chat package.json:80（workspace:*）、src/client/apply.ts:14、tsconfig.client.json 三处引用 | AL-031（R-20）、AL-032（R-21） | 已落实 | 承接方能力成立；但须先把该包纳入版本控制，否则 S3 拔浏览器后无人承接 | P1 |
+| AL-023 | S1 / R-10 | borrow 服务单入口；验收：audit-borrow 区分 borrowed / shipped；无直读 DSH_IDE_BORROWED_* | T | **部分落实**（本轮）：读取面核清 + **env 名一致性守卫已建**；直读本身未消除（受跨层墙限制），audit-borrow 未建 | 读取面：定义 13 条（catalog.mjs 12 + materialize.mjs:224）；共用入口 dshBorrow.ts:52/:71/:107，消费方 localTerminalBackend.ts:328；直读 extensions/git/src/main.ts:48。**跨层墙**：extensions/git/src 从不 import src/vs，故直读不能改成引用共用入口。**本轮新增守卫** dsh-ide-plugin/scripts/probe-borrow-envelope.test.mjs：断言扩展读的每个 env 名都被生产者设置且在共用表内；实测 producer 13 / shared 12 / 扩展读 1；反证：把 catalog 的 GIT 改为 GITX 后 exit 1，报「reads env names the producer never sets: DSH_IDE_BORROWED_GIT」，还原后 exit 0 | AL-010、AL-030 | 部分落实 | env 名漂移从此会在门禁报红；「单入口」在 extensions 侧以同源约定 + 守卫实现，而非代码复用 | P1 |
+| AL-024 | S2 / R-13 | 改动层目录骨架：`vendor/client`（只读上游）+ `ide-overlays` + 生成物 `client`；`client-overlays.json` 记录包、文件、基线 commit、指纹、分级 | T | **已落实**（BLOCK-03 裁决 B+哈希封存，本轮完成 C 范围：骨架 + 清单 + seal 脚本，不搬文件） | **三件套落地**：①`dsh/client/client-baseline.json` —— 基线哈希封存，实测 **80 包 / 3044 文件 / 326.1 KB**；②`dsh/ide-overlays/client-overlays.json` —— 覆盖层清单，按**文件**粒度记 3 包 / 9 文件，各带 class(patch) 与 reason；③生成物目录 `dsh/client` 保持原状（迁移留 R-14）。**`dsh/vendor/client` 未落盘**（A 方案被否：上游 `packages/client` 的 lib 实测 **82 包 / 90 MB**，入库与体积纪律冲突）。**seal 脚本**：`scripts/seal-client-baseline.mjs`，三模式 `--seal` / 默认 verify / `--diff`；从 `dsh/client/SOURCE.md` 读 dshTag 与 dshCommit（实测 dsh-v0.3.0-alpha.1 / 741a7ae1…），无 commit 则拒绝封存。**基线两次收敛（均为真实缺陷）**：①首版把 `.map` 也封存 → 报 2020 个「缺失」，因构建会剥离 source map，已排除 `.map`（2020→33）；②`ui-device-info` 上游有而本地无且零引用，已只封存本地存在的包（33→21）；③`ui-layout` 按 lib-manifest 的 note「ships src only」本无 lib，已排除（21→0）。**最终 verify**：diverged 9、absent 0。**门禁**：99/99 exit 0、0 fails；probe-untracked-source 17012 | BLOCK-03、D-01、D-02、D-03 | 已落实 | 90 MB 上游不落盘；分叉判定由哈希差集给出；干净机不再依赖 junction | P0 |
+| AL-042 | 架构 §9.5 vendor 段 | 架构文档须与实际布局一致（D 类） | D | **已落实**（本轮改） | `docs/architecture/DSH-IDE-架构文档.md:387` 由「`vendor/client/` 干净上游，只读，同步而来（或直接用 .build/dsh-source）」改为「`client-baseline.json` 上游基线哈希封存（dshTag + dshCommit + 每包每文件 sha256），不落盘上游字节」，并在 `:388-390` 补三点理由：90 MB 实测、改没改用哈希比、能否重建靠 seal 先验哈希 | BLOCK-03 | 已落实 | 文档与实现同轨 | P2 |
+| AL-025 | S2 / R-14 | 改动包迁入 overlay（原列名 11 包：connection、ui-workspace、ui-sidebar、ui-settings-general、ui-primitives、ui-reference、ui-chat、ui-dockkit、ui-conversation、ui-sidebar-right、ui-theme）——**2026-12-13 复核：实为 13 包 45 文件**，见 D-04 | T | **部分落实**（R-14 口径修正）：分叉集按逐文件 sha256 对 pristine 上游重测并封存（13 包 45 文件：39 改 + 6 增），`client-overlays.json` 已按 45 文件重出；45 个文件已搬入 `dsh/ide-overlays/client/`，`materialize-dsh-client --check` 报告 up to date | `node scripts/fetch-dsh-upstream.mjs` + `node scripts/seal-client-baseline.mjs --diff` → 「39 modified + 6 added in 13 packages」；`node scripts/gen-client-overlays.mjs` → 13 包 / 45 文件；`node scripts/materialize-dsh-client.mjs --check` → up to date | AL-024, AL-021, D-04 | 部分落实 | 改动集中化，后续升级可定位；清单不再漏包 | P0 |
+| AL-026 | S2 / R-15 | 编译后字节补丁上移 | T | **未开工**：前置 R-14（AL-025） | 方案 R-15，前置 R-14 | AL-025 | 需验证 | 运行期不 patch 产物 | P1 |
+| AL-027 | S2 / R-16 | AppFrame fork 接管（改 ui-layout 的 AppFrame，替代 compose-shell） | T | **未开工**：前置 R-14（AL-025） | 方案 R-16，前置 R-14；架构 §9.4 已定「接管渲染，不接管服务」 | AL-025 | 需验证 | 布局套娃的根治点 | P0 |
+| AL-028 | S2 / R-17 | 拆除 compose-shell（删 dsh/client/compose-shell/；删 build-compose-shell.mjs；清 dsh:quality 引用） | T | **未开工**：前置 R-16（AL-027） | 方案 R-17；实测 dsh:quality 当前仍含 compose-shell 两步（输出 `compose-shell-slot-contract` 与 `compose-shell-resize`） | AL-027 | 需验证 | 删除面包括构建脚本与门禁链 | P0 |
+| AL-029 | S2 / R-18 | 壳回归探针 | T | **未开工**：前置 R-16（AL-027） | 方案 R-18，前置 R-16 | AL-027 | 需验证 | 壳行为变更的防护 | P1 |
+| AL-030 | S2 / R-19 | 干净包来源标记：lib-manifest 加 source host / in-tree；约 40 个未改动包标 host，运行时从宿主读取通路打通；改动包标 in-tree。验收：host 包不进包；宿主读取失败有明确降级码；体积估算复核 | T | **部分落实**（本轮取证）：施工点与前置已查实，未施工 | 新增 docs/干净包来源标记取证.md。实测 lib-manifest.json：packages 为**纯字符串数组 52 项**，无 source/origin 字段，missing 为空；与 R-04 的 11 个改动包交叉核对，11/11 均在 manifest 内，故 host 类候选 = 52−11 = **41**，与方案记「约 40」吻合。连带发现：架构 §12 的 audit-borrow（区分 borrowed / shipped）**仓内不存在**，故 R-19 的两条验收判据当前无探针可验。前置：R-16（AL-027）未开工；且 packages 需从字符串数组改为对象数组，会影响 build-dsh-client.mjs 消费方 | AL-027（R-16）、AL-025（R-14） | 部分落实 | R-19 实为「改 manifest 结构 + 改构建脚本 + 新增 audit-borrow」三件套，非加一个字段 | P1 |
+| AL-031 | S3 / R-20 | 浏览器三目录移除 | T | **未开工**：前置 R-01（AL-018） | 方案 R-20，前置 R-01 | AL-018 | 需验证 | 上游裁剪主项；删除前必须先有 import 图 | P1 |
+| AL-032 | S3 / R-21 | simple-browser 改造（改走 DSH 浏览器） | T | **未开工**：前置 R-05（AL-022）、R-20（AL-031） | 方案 R-21 | AL-022, AL-031 | 需验证 | 浏览器通路唯一化 | P1 |
+| AL-033 | S3 / R-22 | chat 骨架移除 | T | **未开工**：前置 R-02（AL-019）、R-01（AL-018） | 方案 R-22 | AL-019, AL-018 | 需验证 | 去掉第二套 chat 骨架 | P1 |
+| AL-034 | S3 / R-23 | chatAgentTools 连带清理 | T | **未开工**：前置 R-22（AL-033）、R-20（AL-031） | 方案 R-23 | AL-033, AL-031 | 需验证 | 连带面较广，需在 R-22 后重算 | P1 |
+| AL-035 | S4 / R-24 | 台账生成器（扫 dsh/client、package.json inject、peer 依赖、借用清单、.build/dsh-source、协议文件、src/vs stock 改动、运行时挂载，生成台账） | T | **未开工**：前置 R-14（AL-025）、R-22（AL-033） | 方案 :123 R-24 原文明列扫描范围 | AL-025, AL-033 | 需验证 | 九类台账双向可核的手段 | P0 |
+| AL-036 | S4 / R-25 | stock 登记门禁 | T | **未开工**：前置 R-24（AL-035） | 方案 R-25 | AL-035 | 需验证 | 防 stock 补丁漏登记（与 docs/补丁处置表.md 互补） | P1 |
+| AL-037 | S4 / R-26 | 同步脚本修复 | T | **未开工**：前置 R-24（AL-035） | 方案 R-26 | AL-035 | 需验证 | 同步链缺陷 | P1 |
+| AL-038 | S4 / R-27 | 探针归组落地 | T | **未开工**：前置 R-03（AL-020）、R-23（AL-034） | 方案 R-27 | AL-020, AL-034 | 需验证 | 组级门禁的前提 | P1 |
+| AL-039 | S4 / R-28 | 文档收口 | T | **未开工**：前置 R-24（AL-035） | 方案 R-28 | AL-035 | 需验证 | 台账与文档同轨 | P2 |
+| AL-040 | 架构 §2.3 / R-22 前置 | DSH 侧不得寄生上游 chat 包的符号：视图 ID 常量与产品服务接口应属 DSH 自有 | C | **部分落实**（末项判不本地化，附理由）：常量与 DI 令牌已全部下沉；仅剩 ChatUpdateRequiredView 一处，裁决为**不搬迁**，改为 R-22 的产品前置 | 已下沉：hosts/dshViewIds.ts（3 常量，AL-041 守卫）、stubs/dshRemovedChatServices.ts（3 接口 + 3 DI 令牌，serviceId 逐字一致 local-match=True）。清零证据：git grep 三条 chat 模块路径在 contrib/dsh 下除 ChatUpdateRequiredView 外零命中。末项取证：chatUpdateRequiredView.ts:27 注释自述「A read-only replacement for Chat. Never creates a chat widget or session」；DSH 在 dshViews.contribution.ts:74-83 以 MANAGED_SETTINGS_UPDATE_VIEW_ID 注册。搬迁成本：ChatViewWelcomePart 247 行 + ChatAgentLocation（constants.ts 669 行）+ welcome CSS，等于把 chat 欢迎页整块搬入，违反不重复造；故判不搬 | AL-018、AL-041、AL-033（R-22 显式前置） | 部分落实 | R-22 前必须先为 managed-settings 场景设计 DSH 自有只读视图，否则裁掉 chat 会丢该场景 | P1 |
+| AL-041 | 架构 §9.7 台账/契约 | 持久化布局键（chat 视图/容器 ID）必须有守卫：改值会静默孤立所有用户布局，而现有门禁全绿 | C | **已落实**：新增 probe-persisted-view-ids.test.mjs，钉住三个值 + CSS 选择器 + 上游一致性 | 新增 dsh-ide-plugin/scripts/probe-persisted-view-ids.test.mjs（现位于 packages/host/scripts/）；断言四条：DSH_CHAT_PROVIDER_ID=copilot、DSH_CHAT_VIEW_CONTAINER_ID=workbench.panel.chat、DSH_CHAT_VIEW_ID 展开后=workbench.panel.chat.view.copilot、dshIcons.css 含 activity-workbench-panel-chat 选择器；另比对上游客量 chat.ts 的 ChatViewContainerId 一致性。**反证**：把容器值改为 workbench.panel.chat2 后 exit 1；还原后 exit 0 | — | 已落实 | 布局持久化键任何漂移在门禁即红 | P1 |
+| BLOCK-01 | S1 / R-11 | **R-11 catalog/client.js 拆四份需要改变已定的模块形态契约** | T | **已裁决—选 C**（业主裁决原文见下）。执行：源码级拆分 + 构建期拼接，client.js 变生成物，输出必须与拆前快照零字节差 | **业主裁决原文**：「BLOCK-01：选 C —— 源码级拆四份 + 构建期拼接，catalog/client.js 变生成物，输出必须与前快照零字节差。A 因 DSH 只认自执行单文件脚本而否决，B 视为降级不采纳。」**A 被否决的实测依据**（业主给出）：①文件有 22 条顶层语句在 load() 之前执行，其中 installWorkspaceFace()（:2063）注释明确须在 Cordis apply 前运行；②末尾 :2065 为 window.__ModuleLoader__.load({ id: 'dsh-ide', factory(require) { React = require('react'); return { inject, apply } } })；③DSH 侧 packages/client/modules/src/index.ts:221 的 clientExportOf 只接受 exports["./client"] 单个路径，:818 readFileSync(record.meta.clientPath) 读整包字节按 combo script 注入；④全文件行首 import 0 处、export 0 处。据此 DSH 插件 client 入口必须是自执行单文件脚本，改 ESM 即须动上游 loader（S3 范围，不允许）。**C 的方案**：packages/host/catalog/src/ 下 10-menus.js、20-component-rows.js、30-health.js、40-bridge.js、shell-head.js（原 :1 的 `(() => {`）、shell-tail.js（`})()` + load 装配块）；catalog/client.js 改为生成物；scripts/build-catalog-client.mjs 按歧序拼接、末行保留换行。**三条理由**：契约不动（exports 仍指 ./catalog/client.js）；18 个探针读生成物不改；一轮可回滚（删脚本 + 写回源码）。**验收**：同源双包逐文件哈希差集为空 + 同源码二次打包 sha 相同 + 拆前快照与拆后 git diff --no-index 零字节差。 | AL-013 | 已落实（裁决已入册，执行开始） | 拆四份从"改契约"变为"改构建"，风险降到可回滚级别 | P1 |
+| BLOCK-02 | S1 / R-11（BLOCK-01 选 C 的执行） | **C 方案要求「按四份职责拆分」，但原四份职责本身是假前提（`health` 在现码中不存在），且四类代码在行号上交织** | T | **已裁决—选 D**（业主裁决原文见下）。执行：按实测七簇拆分，分片内零字节改动，节名只写在构建脚本映射表里 | **业主裁决原文**：「BLOCK-02 选 **D**：按实测七簇拆分（00-prelude / 10-i18n / 20-workspace-launch / 30-catalog-ui / 40-composer / 50-face-dnd / 60-bridge-apply），分片内零字节改动，节名与顺序只写在构建脚本映射表里，拼接符单个 `\n`；验收为 `git diff --no-index` 0 差异 + 同源码二次构建 sha 相同。A 的手法 + 实测接缝 = D，故不取 A；B 无必要（连续切分本就无损，不需要先重构）；C 属降级不采纳。」业主并纠假前提：「`health/Health` 0 行属实——架构 §9.8 与方案 R-11 里的『健康码展示』在本仓根本不存在。那是我早先凭印象写的四份职责，属于 D 类文档缺陷」；「menu/Menu 全域散布不假，但菜单是文案散布（DICT 里的 label、组件行里的 title、installBridge 里的注册点），不是可切分的职责块」。**七簇实测（本轮逐行核对，全部落在声明起始行）**：00-prelude 1–53（L53 为注释行，L54 起 `const DICT = {`）；10-i18n 54–134；20-workspace-launch 135–328（L135 `function localizedFailure(t, status, code, reason) {`）；30-catalog-ui 329–858（L329 `function EditorMenuIcon() {`）；40-composer 859–1365（L859 `function visibleComposer() {`）；50-face-dnd 1366–1763（L1366 `let workspacePath = null`）；60-bridge-apply 1764–2207（L1764 `function installBridge(pluginCtx) {`；L2207 `})()`）。**行尾实测**：CRLF 0、独立 CR 0、LF 2207，纯 LF。**三约束**：①分片内零字节改动，不加节标题注释；②拼接符单个 `\n`，分片按整行切、行尾不带换行；③验收 `git diff --no-index` 0 差异 + 同源码二次构建 sha 相同。 | AL-013、BLOCK-01 | 已落实（裁决已入册，执行开始） | 拆分从「改契约」变为「改构建」，且接缝经实测落到声明边界，具备真实结构收益 | P1 |
+| CORR-01 | BLOCK-02 附带 | 修正两处计数口径（业主指出） | D | **已更正** | ①「186 个顶层声明」错——它是含缩进块内声明的口径；列 0 的「以 const/let/var/function/class/async function 开头」实测为 **83**。本轮已用两种算法复现：列 0 = 83、含缩进 = 186。②「分节注释 0 处」应表述为「无分隔性节注释」，列 0 的注释行实际有 51 行，均为说明性文字，不影响结论 | BLOCK-02 | 已落实 | 台账计数口径统一 | P3 |
+| BLOCK-03 | S2 / R-13 | **R-13 三件套的第一件（干净上游）若落盘需 90 MB 入库，与「体积小」纪律冲突；且现状已不可移植** | T | **已裁决—选 B + 哈希封存**（业主裁决原文见下） | **业主裁决原文**：「BLOCK-03 选 **B + 哈希封存**：干净上游不落盘，第三件改为 `dsh/client/client-baseline.json`（dshTag + dshCommit + 每包每文件 sha256），由 `scripts/seal-client-baseline.mjs` 生成与校验；A 否决（90 MB 入库与体积纪律冲突）。覆盖层粒度按**文件**，整文件替换，`client-overlays.json` 每包记 baselineCommit、每文件记 baseline/overlay 双哈希与 patch·fork 分级。本轮走 C 范围：只建骨架与清单，文件搬迁留给 R-14。同轮登记两个 D 类缺陷：`lib-manifest.json` 的 `dshSource` 绝对路径、`dsh/client` 29 个绝对 symlink 不可移植。」**业主给出的实测前提（本轮逐项复核，全部成立）**：①干净上游 `packages/client/*/lib/` = **82 个包、90 MB**；②`dsh/client` 88 个子项中 **29 个是绝对路径 junction**，`node lstatSync` 实测 symlinks=29、absolute=29，`cmd dir /AL` 显示全部指向 `D:\DSH-IDE\.build\dsh-source\packages\client\<pkg>`；③被跟踪的 `lib-manifest.json` 的 `dshSource` = `D:\DSH-IDE\.build\dsh-source`，本机绝对路径。**裁决要点**：纯 B 不够——它把不确定性延后，两台机器同一 commit 仍可产出不同 `dsh/client`；故第三件由「上游字节」换成「基线哈希清单」（约 200 KB），改没改用哈希比、能否重建靠 seal 脚本先验哈希；清洗机现状已比纯 B 更糟（29 个 junction 已断）。**粒度**：覆盖层按文件、整文件替换、不允许行级补丁；每包记 baselineCommit，每文件记 baselineSha256/overlaySha256/reason/class(patch·fork)。**本轮范围 C**：空 `dsh/ide-overlays/` + `client-overlays.json`（11 包元数据，不搬文件）+ `seal-client-baseline.mjs`；实际搬迁留 R-14 | AL-024 | 已落实（裁决已入册，执行开始） | 三件套从「落盘 90 MB」改为「哈希封存」，可移植性问题显式化 | P0 |
+| D-01 | BLOCK-03 附带 | `lib-manifest.json` 的 `dshSource` 写的是本机绝对路径（D 盘 .build 下），属被跟踪文件里的环境耦合 | D | **已登记—本轮不修**（业主：先登记，不本轮修） | 实测 `dshSource` = `D:\DSH-IDE\.build\dsh-source`（取自 Get-Content 后 ConvertFrom-Json）。影响：任何其他机器 clone 后该字段指向不存在的路径 | BLOCK-03 | 需验证 | 环境耦合；与 D-02 同源，都源于对 .build 的绝对依赖 | P2 |
+| D-02 | BLOCK-03 附带 | `dsh/client` 的 29 个绝对路径 junction 不可移植（Windows + git 下 `core.symlinks` 一变就全断） | D | **已登记—本轮不修**（业主：先登记，不本轮修） | `node -e lstatSync` 实测：88 个子项中 symlinks=29、absolute=29；`cmd dir /AL dsh\client` 列出全部 <JUNCTION>，目标均为 `D:\DSH-IDE\.build\dsh-source\packages\client\<pkg>`。影响：clean clone 上 `dsh/client` 有一半是断链 | BLOCK-03、D-01 | 需验证 | 可移植性缺陷；修法二选一：改复制，或改为生成链接的构建步骤 | P2 |
+| D-03 | S2 / R-13 发现 | **src 分叉集与 lib 分叉集不一致**：`docs/前端分叉登记.md` 登记 11 包 / 35 个 src 文件，而 `lib/` 实测只有 3 包 / 9 文件分叉，且 `ui-renderer` 只出现在 lib 侧 | D | **已登记—需 R-14 定性** | 基线封存后 `node scripts/seal-client-baseline.mjs` 实测 diverged=9：ui-conversation 4（lib/client.js、types/client/skeleton/{ConversationContent,ConversationHeader,ConversationMainPanel}.js）、ui-renderer 2（lib/client.js、types/client/document-portal.js）、ui-workspace 3（lib/client.js、types/client/navigation.js、types/client/rows/WorkspaceBrowser.js）。而 src 侧 11 包 35 文件（见 docs/前端分叉登记.md）。差异原因：lib 是编译产物，src 中的改动未必已重建进 lib；ui-renderer 的改动无 src 登记对应物。影响：R-14 迁移覆盖层时若只按 src 清单搬，会漏掉 ui-renderer；若只按 lib 清单搬，会漏掉 src 已改但未重建的 8 个包 | BLOCK-03、D-01、D-02 | 需验证 | R-14 前必须先把两套分叉集对齐，否则覆盖层必然残缺 | P1 |
+| D-04 | R-14 复核 | `docs/前端分叉登记.md` 的「11 包 35 文件」是假数：逐文件 sha256 对 pristine 上游实为 13 包 45 文件（39 改 + 6 增）；另 6 包被误判为「与上游逐字节一致」、2 包从未进表 | D | **已更正**（R-14）：登记表按 sha256 重出，机器可读版落 `dsh/ide-overlays/client-overlays.json`；取数与口径写进文档首段 | 取数：`node scripts/fetch-dsh-upstream.mjs` → `node scripts/seal-client-baseline.mjs --diff` 输出「39 modified + 6 added in 13 packages」。旧口径两处失真：① grep 标记串（6 个无标记文件漏计，标记在注释里也会误计）② 参照物是 `.build/dsh-source`，每次构建前被 `overlay-dsh-client-into-source.mjs` 整体换成 `dsh/client` 副本，只能测出 2026-12-12 12:49 之后的改动 | D-03、AL-021、AL-025 | 已落实 | 分叉集 11/35 → 13/45；R-14 迁 overlay 不再漏包 | P1 |
+| D-05 | R-14 复核 | **P1：三个包的分叉改动从未进过交付物**——ui-primitives 的 IDE-DEF-33 回执 API（runIdeCommandAwaitAck）只存在于 src，lib 落后 29.8h；ui-chat / ui-dockkit 落后 4.3h。且重建链本身不可用：ui-workspace/navigation.ts 的 TS18048 使 client tsc 直接失败，runIdeCommandAwaitAck 也未从 index.ts 导出（即使重建也会被 tree-shake）。于是只能手工补 lib，越补越漂 | C | **已根治**（R-14）：修类型错 + 补导出；三包与全量 lib 重建；lib/client.js 已 grep 到 dsh-ide:command-ack / getFloatingPortalRoot / hideStrip；新增 lib-stamp.json + probe-client-lib-freshness（13 分叉包 src 摘要对账，反证：改 overlay 副本后探针 exit 1） | 修前：`Select-String dsh/client/ui-primitives/lib/types/client/ideBridge.js -Pattern runIdeCommandAwaitAck` → 0 命中；修后 `Select-String dsh/client/ui-primitives/lib/client.js -Pattern "dsh-ide:command-ack"` → 1 命中。mtime：src 12-13 18:37 vs lib 12-12 12:52。`node packages/host/scripts/probe-client-lib-freshness.test.mjs` → OK 13 forked packages | D-04 | 已根治 | 运行时从此加载与 src 一致的 IDE 分叉；三包改动第一次真正进入交付物 | P1 |
+| D-06 | R-14 复核 | 台账写入无守卫：AL-041 曾被同编号的另一条内容替换，门禁全绿无人发现 | C | **已根治**（R-14）：新增 `scripts/add-known-issue.mjs` 作为唯一写入入口——全文件编号整词匹配，**已存在即 exit 1**，只插入不改行，写后回读校验唯一；§0 已写入该规约 | 反证：`node scripts/add-known-issue.mjs --id D-03 --row "..."` → exit 1，报「D-03 already exists at :661, :686 — refusing to write」；本册 D-04/D-05 均由该工具写入，`git diff --numstat` 只增行 | D-05 | 已根治 | 替换式写台账的结构性隐患关闭；编号复用不可能静默通过 | P1 |
+| D-07 | R-14 复核 | **整树 lib 早于 src 同步（不止点名 3 包）**：HEAD `3a5daa59` 是 2026-12-12 00:09，而 `SOURCE.md` 曾记 alpha.1；全量重建后发现非分叉包的 lib 仍是旧版编译产物（例：`ui-approval/lib/types/client/contract/slots.d.ts` 仍是 `onAlways`，alpha.1 src 已是 `remember`） | D | **已裁决—接受重建，拆两笔提交**（业主 2026-12-13）：A 纯追平（upstream alpha.1，不含 overlay）／B 覆盖层迁移；两笔可二分回归。关闭证据三项：①**契约改名无伤**——`onAlways` 作为 prop 在 `dsh/client/*/src`、`src/vs`、`packages/host`、`extensions`、`dsh/ide-overlays` 全部 0 命中（只余终端 `InlineSuggestionAlwaysOnTop` 枚举与 `ui-approval/tests` 里的局部变量名，均不跨包）；`conversation.approval.card` 的消费者只有 ui-approval 自己；②`materialize --upstream-only` + `r14-check-pristine` 提供 A 的机械证明（当前树尚含 overlay，故该断言现为 FAIL，属预期）；③三处真机烟测待用户手动（approval slots / sidebar-right StartLauncherButton / theme portal） | 复现：`git show HEAD:dsh/client/ui-approval/lib/types/client/contract/slots.d.ts` 有 `onAlways?: () => Promise<void>`；工作树同文件为 `remember?: { onAllow; onReject }`。`git show HEAD:dsh/client/ui-approval/src/client/ApprovalCard.tsx` 有 6 处 `onAlways`，`dsh-v0.3.0-alpha.1` 的 upstream src 为 0。owner 实测 `git diff HEAD -- dsh/client` = 567 文件 / 62 包（lib 249 / src 156 / other 162） | D-04、D-05、D-08 | 已裁决—待烟测 | 拆分方案见 `.build/r14-plan/提交拆分方案.md`（A 406 路径 / 53 包，B 315 路径 / 13 包，junction 3594 路径不计） | P1 |
+| D-08 | R-14 复核 | 分叉口径再次被推翻：R-14 回复称「源级真实分叉只有 5 包 11 文件」「其余 6 包逐字节与上游一致」——**6 包逐字节一致是假的**，实测这 6 包共 12 个文件分叉（connection 1 / ui-sidebar 1 / ui-settings-general 2 / ui-reference 3 / ui-sidebar-right 3 / ui-theme 2），且 ui-conversation 的 `ConversationRoot.module.css`、ui-primitives 的 4 个 `*.module.css` 等**无标记文件**同样分叉。按 5 包迁 overlay 会漏掉 8 个包 | D | **已更正**（R-14）：以逐文件 sha256 对 pristine clone 定分叉，13 包 45 文件；登记表、registry、基线、overlay 目录四处同源 | 反证命令：`node .build/r14-six-packages.mjs` → 6 包 12 个文件分叉；`git diff --no-index .build/dsh-upstream/packages/client/ui-theme/src/client/index.ts dsh/client/ui-theme/src/client/index.ts` 非空。旧测法的两个根本缺陷：①拿 `.build/dsh-source` 当上游（它被 overlay 成 dsh/client 副本）②grep 标记串（漏无标记文件、误计注释） | D-04、D-07 | 已落实 | 分叉集唯一权威：`client-overlays.json`（13 包 45 文件） | P1 |
+| D-09 | R-14 附带 | **PowerShell 读写中文 Markdown 造成不可逆乱码**：用 `Get-Content`（默认按 ANSI/GBK 解码 UTF-8）接 `Set-Content -Encoding utf8` 删一行时，整个 `docs/known-issues.md` 被二次编码成 GB18030 乱码（出现 1278 个私用区字符），且原始字节不可由乱码反推 | D | **已恢复**（从 DSH rewind 快照 `session-a6e97eb7…/versions/674e2a1ab13aae1f@v1`，21:24 的完好副本）并重建 D-05..D-08 与 AL-025；恢复后校验：U+FFFD 0、私用区 0、CRLF 773、行数 774 | 事故文件备份 `.build/known-issues-damaged.md`；恢复源 81942 B；反证：`node .build/r14-ledger-dup.mjs` → 无新增重复；表内 D-04..D-08 各 1 行。**根因**：Windows PowerShell 5.1 的 `Get-Content` 默认按 ANSI 代码页读文件，`Set-Content -Encoding utf8` 再按 UTF-8 写，形成二次编码。**修法**：中文文件一律用 `[System.IO.File]::ReadAllText/WriteAllText(..., UTF8Encoding($false))` 或 Node `readFileSync/writeFileSync(..., "utf8")`；禁止用 `Get-Content` 管道接 `Set-Content` 改中文文件 | D-06 | 已恢复 | 改台账/文档前先备份或用 rewind 快照；编码损伤没有告警 | P2 |
+| D-10 | R-14 提交拆分 | 两笔提交的路径边界若按「包」而不是「文件」切，13 个分叉包里的上游文件会被误并入 B，A 就不再是纯追平 | D | **已落实**：逐路径分类器 `.build/r14-split-json.mjs` 产出 `.build/r14-split-result.json` + 逐路径清单；A 337 / B 219（已跟踪），A 包 53 / B 包 13，同一包内 A/B 共存（例：`ui-chat/README.md`→A、`ui-chat/src/client/apply.ts`→B） | 取数：`git diff --name-status -M HEAD -- dsh/client`（567 行）与 `git status --porcelain -uall -- dsh/client`，按 registry 45 文件 + 分叉包 lib 规则二分；自检「B 里不在 registry 的 src 文件」= 0 | D-07、D-08 | 已落实 | 拆分方案见 `.build/r14-plan/提交拆分方案.md`；A/B 清单可直接生成两笔提交的 pathspec | P1 |
+| D-11 | R-14 对账 | 上一版拆分方案三个数字不平：新增 69+94=163≠79、已跟踪 337+219=556≠490、168 个 `??` 无归属；且 `A+B` 集合未列出（含 6 个 `git status` 看不见的幻影：HEAD 已是分叉，A 需回退、B 需还原） | D | **已根治**：`.build/r14-reconcile-final.mjs` 对冻结的 737 行逐条定性；`M 490=A 274+B 207+A+B 9`、`A 79=A 73+B 6`、`?? 168=A 16+B 12+ignore 140`；A+B 15 个（9 可见 + 6 幻影）逐条列在 `.build/r14-plan/逐路径对账表.md` | 取数：`git status --porcelain -unormal -- dsh/client` 冻结快照 → `.build/r14-status-rows.json`（737 行），分类 → `.build/r14-reconcile.tsv`（737 数据行）。独立复核：TSV 内 A 363 / B 225 / A+B 9 / ignore 140 = 737 | D-10、D-07 | 已根治 | 拆分前必须看到这张表；不平不许开提交 | P1 |
+
+
+---
+
+## 5. WI → DSH 映射表（历史编号保护）
+
+> **为何存在**：`WI-*` 是重构前的问题编号域，共 **52** 个 id（`WI-001`–`WI-052`），原文在 `HEAD:docs/known-issues.md`（181 行）。
+> 当前登记册改用 `DSH-*`；本表把历史编号与现行条目对应起来，**不新建编号域**，也不改 workbench 历史。
+> **来源核验**：`git grep -h -o -E "WI-[0-9]{3}"` → 52 个 distinct id；`git show HEAD:docs/known-issues.md | Select-String "WI-\d+"` → 126 处引用。
+> **状态列**：`现役 DSH-*` 为空表示该历史 id 在当前登记册中**无对应条目**（多为已关闭的历史项，正文见 `HEAD:docs/known-issues.md`）。
+
+| WI | 原文摘要（取自 HEAD 登记册） | 现役 DSH-* | 备注 |
+|---|---|---|---|
+| WI-001 | 工作树 ≠ 诚实基线：旧 HEAD `92b3a991` 缺运行期/权威文档，` | | |
+| WI-002 | 装 `dsh-ide` 后 Desktop 发消息长时卡住：Agent 回合被  | | |
+| WI-003 | Host tool 过滤机制 vs「同一 Agent Host」通道二分 | | |
+| WI-004 | `M2-M6-PROGRESS.md` 过期：仍称 `ide.searchVie | | |
+| WI-005 | `W3-FINAL-JUDGMENT.md` §6 账「peer 依赖 3 →  | | |
+| WI-006 | 构建产物 `dsh-ide-plugin/dist/*.tgz` 与源码不同步（ | | |
+| WI-007 | 工作树含未提交删除（`.agents/skills/launch/**`、旧文档 | | |
+| WI-010 | **同一文件内自相矛盾**：`dsh-ide-plugin/README.md` | | |
+| WI-011 | `agent/tools.js:47` `SHARED_TOOLS` 在运行期* | | |
+| WI-012 | 插件从**工作树符号链接**加载，而不是 dist 产物：`~/.dsh/pro | | |
+| WI-013 | `pnpm.ps1` / `npx.ps1` 的 exit code 不可作门禁 | | |
+| WI-014 | 无法用 `process._getActiveHandles()` 直接计数 N | | |
+| WI-015 | 探针隔离目录 `%TEMP%\w4-rev-home-*` / `w4-rev- | | |
+| WI-016 | 「真机 Cordis `ctx.inject` 生命周期」未实测：C6 用合成  | | |
+| WI-017 | 插件 README 的 tool 挂载语义未随 DEF-34 修复同步：`REA | | |
+| WI-018 | 插件 README 的 live probe 路径失效：`README.md:2 | | |
+| WI-019 | **DEF-34 修复后遗留死代码 + 门禁红**：四个 spill 函数 +  | | |
+| WI-020 | spill 常量 `DIAG_SPILL_CHARS` 已无有效消费者 | | |
+| WI-021 | **并行写入者在会话进行中改插件源码**：12:12–12:20 间 7 个文件 | | |
+| WI-022 | `inbox` 队列无上限/无背压：200 并发 ask → `pending= | | |
+| WI-025 | `probe-import-timing` 依赖 `DSH_PROBE_REAL | | |
+| WI-026 | `inbox.ask` 的类型闸放行非有限 `timeoutMs` → `set | | |
+| WI-028 | 写后诊断进模型的通道：旧 G7「同回合 tool result 回贴」vs VS | | |
+| WI-033 | `%TEMP%` 下两枚遗留 fixture 目录 `dsh-ide-impor | | |
+| WI-034 | `@deepseek-ai/dsh-tools` 在 `peerDependen | | |
+| WI-036 | **R8 只落半边**：`scm_status` 定义存在但生产代码**零挂载点 | | |
+| WI-037 | `groupCounts` 按字符 includes 归类，porcelain  | | |
+| WI-038 | **IDE 上下文注入无总长上限**：极端输入下 `systemPrompt.c | | |
+| WI-039 | `scm_status` 的 `path` 指向无效目录时，`spawn git | | |
+| WI-040 | 能力台账曾三处过期（中性名 / 「暂未挂」 / 旧「若实现不依赖 IDE UI」 | | |
+| WI-042 | **产物不可独立安装（P1/P3 硬违规）**：干净机器只装 `dsh-ide- | | |
+| WI-052 | **仓库无打包流水线，「tgz 包内携带 app/」当前无法实现**：`buil | | |
+| WI-043 | `probe-plugin-lifecycle` 的 **HMR 二次 unlo | | |
+| WI-044 | `probe-scm-status` 的 XY 语料只 7 例：`C `（Cop | | |
+| WI-045 | `formatContextSnapshot` 的列表截断按**槽位**切：`s | | |
+| WI-046 | `CONTEXT_TOTAL_LIMIT=2000` + `…(truncate | | |
+| WI-047 | `scm_status.execute({path: 123})` 抛 `ERR | | |
+| WI-048 | `probe-desktop-ide-coexistence.test.mjs` | | |
+| WI-049 | **DSH CUA 桥在 Windows 上枚举即崩**：`listApps() | | |
+| WI-050 | **开发机 `out/` 被清空 → IDE 启动路径当前不可用**：仓库根 ` | | |
+| WI-051 | **`['tools']` inject 域在生产中会重复重入，但无探针覆盖该路 | | |
+| WI-008 | 所有真机验收项（M2/G14、M3/G2–G4/G12/G17、M4/G6、M5 | | |
+| WI-041 | `inbox` 的 `isLive` / `snapshot` 在 R8 后零运 | | |
+| WI-009 | `dsh/client/connection` 等 `dsh/client/*/ | | |
+| WI-023 | schemastery 同 Host 内两个物理副本；`instanceof`  | | |
+| WI-024 | schemastery 加载后 `globalThis.__schemaster | | |
+| WI-027 | `config.mjs` 的 `appDir` 只校验 `string`：空串  | | |
+| WI-029 | 「死代码删除后 `git grep` 应 0 命中」口径不可同时满足（反向断言探 | | |
+| WI-030 | `noTakerTimer` 与 ask timer 延迟相等时，快失败错误文案 | | |
+| WI-031 | R2 任务书对邻区关系描述过时（`peer/{open,startup}-rou | | |
+| WI-032 | `probe-import-timing` 的 fixture 用**手写 st | | |
+
+---
+
+## 6. 类型与状态分布
+
+| 状态 | 数量 |
+|---|---|
+| 待解决 | 1（DSH-006） |
+| 部分完成（根治中） | 1（DSH-017） |
+| 已根治 | 12 |
+| 未决—构建前置 | 1 |
+| 不修（附理由） | 1（DSH-003） |
+| 不修—误报 | 1（DSH-016） |
+| **合计** | **17** |

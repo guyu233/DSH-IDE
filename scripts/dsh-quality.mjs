@@ -1,7 +1,7 @@
 /**
  * DSH product quality gate (offline).
  *
- * 1. dsh-ide-plugin offline probes (incl. launch hygiene)
+ * 1. packages/host offline probes (incl. launch hygiene)
  * 2. compose-shell slot contract (data-slot on portal wrappers + lib built)
  * 3. compose-shell resize Playwright test when esbuild exists (else skip)
  *
@@ -40,19 +40,32 @@ failed += run(
 	[join(repoRoot, 'dsh', 'client', 'compose-shell', 'tests', 'compose-shell-slot-contract.test.mjs')],
 ) === 0 ? 0 : 1
 
-let hasEsbuild = false
-try {
-	require.resolve('esbuild')
-	hasEsbuild = true
-} catch {
-	hasEsbuild = false
-}
-if (hasEsbuild) {
+/**
+ * The resize test bundles ComposeShell with esbuild, so it needs both the
+ * bundler AND React resolvable from the DSH client workspace. Checking only
+ * esbuild made the gate fail here (instead of skipping) as soon as esbuild was
+ * installed for the product build.
+ */
+const canBundleComposeShell = (() => {
+	try {
+		require.resolve('esbuild')
+	} catch {
+		return 'esbuild not installed'
+	}
+	try {
+		require.resolve('react', { paths: [join(repoRoot, 'dsh', 'client', 'compose-shell')] })
+		require.resolve('react-dom', { paths: [join(repoRoot, 'dsh', 'client', 'compose-shell')] })
+	} catch {
+		return 'react/react-dom not resolvable from the DSH client workspace'
+	}
+	return undefined;
+})();
+if (canBundleComposeShell === undefined) {
 	const composeTest = join(repoRoot, 'dsh', 'client', 'compose-shell', 'tests', 'compose-shell-resize.test.mjs')
 	failed += run('compose-shell-resize', process.execPath, ['--test', composeTest]) === 0 ? 0 : 1
 } else {
 	console.log('\n══ compose-shell-resize ══')
-	console.log('SKIP esbuild not installed in this checkout (slot contract already checked)')
+	console.log(`SKIP ${canBundleComposeShell} (slot contract already checked)`)
 }
 
 if (failed > 0) {

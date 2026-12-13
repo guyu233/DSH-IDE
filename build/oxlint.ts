@@ -181,7 +181,10 @@ export function formatCompact(diagnostics: readonly IOxlintDiagnostic[], cwd: st
 		const { line, column } = diagnostic.labels?.[0]?.span ?? { line: 0, column: 0 };
 		const rule = toEslintRuleId(diagnostic.code);
 		const severity = diagnostic.severity === 'error' ? 'Error' : 'Warning';
-		return { file: path.resolve(cwd, diagnostic.filename), line, column, text: `line ${line}, col ${column}, ${severity} - ${diagnostic.message}${rule ? ` (${rule})` : ''}` };
+		// Some diagnostics (configuration/unknown-rule errors) carry no filename;
+		// resolving `undefined` used to throw and mask the real problem.
+		const file = diagnostic.filename ? path.resolve(cwd, diagnostic.filename) : '<unknown>';
+		return { file, line, column, text: `line ${line}, col ${column}, ${severity} - ${diagnostic.message}${rule ? ` (${rule})` : ''}` };
 	});
 	lines.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.column - b.column);
 	return lines.map(line => `${line.file}: ${line.text}`).join('\n');

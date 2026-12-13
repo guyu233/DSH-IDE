@@ -3,6 +3,7 @@
 import { cloneElement, createContext, useCallback, useContext, useEffect, useId, useRef, useState, version } from 'react'
 import type { FocusEventHandler, MouseEventHandler, PointerEventHandler, ReactElement, Ref } from 'react'
 import { createPortal } from 'react-dom'
+import { getFloatingPortalRoot } from './floatingPortalRoot.ts'
 import { ShortcutKeys } from './ShortcutKeys.tsx'
 import { placeTooltip, type TooltipSide } from './tooltip-placement.ts'
 import { useDismissOnOutsidePointer } from './useDismissOnOutsidePointer.ts'
@@ -276,7 +277,7 @@ export function Tooltip({ label, shortcutKeys, side = 'right', align = 'center',
         },
         onBlur: (e) => { children.props.onBlur?.(e); triggers.current.focus = false; hide() },
       })}
-      {portal ? (content !== false && createPortal(content, document.body)) : content}
+      {portal ? (content !== false && createPortal(content, getFloatingPortalRoot())) : content}
     </TooltipSuppression.Provider>
   )
 }

@@ -60,6 +60,14 @@ export interface NativeParsedArgs {
 	'user-data-dir'?: string;
 	/** DeepSeek Harness host pid; IDE exits when this process disappears. */
 	'dsh-parent-pid'?: string;
+	/** Open the DSH Settings editor tab once the workbench restores (Cursor-style settings handoff). */
+	'dsh-open-settings'?: boolean;
+	/**
+	 * DSH startup intent for `window.restoreWindows` (`preserve|all|folders|one|none`).
+	 * The launcher speaks the intent; the window layer decides. An explicit user
+	 * setting always wins over this value.
+	 */
+	'dsh-restore-windows'?: string;
 	'prof-startup'?: boolean;
 	'prof-startup-prefix'?: string;
 	'prof-append-timers'?: string;

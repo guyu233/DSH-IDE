@@ -1,10 +1,54 @@
 /**
  * Decode the path a complete `@path` or `@"quoted path"` mention names.
+ * Strips Markdown-compatible `#L12` / `#L12-L18` fragments (IDE selection attach).
  * @param mention - mention spelling starting with `@`, without trailing sentence punctuation.
  * @returns the path that file and folder nodes carry.
  */
 export function mentionPath(mention) {
-    return mention.slice(1).replace(/^"|"$/gu, '');
+    const raw = mention.slice(1).replace(/^"|"$/gu, '');
+    const hash = raw.indexOf('#');
+    if (hash < 0)
+        return raw;
+    if (/^L\d+/iu.test(raw.slice(hash + 1)))
+        return raw.slice(0, hash);
+    return raw;
+}
+/**
+ * Parse `#L12` / `#L12-L18` from an `@mention` (IDE Chip open-back).
+ * @param mention - full mention including optional fragment.
+ * @returns line range, or undefined when absent / invalid.
+ */
+export function lineRangeFromMention(mention) {
+    const raw = mention.slice(1).replace(/^"|"$/gu, '');
+    const hash = raw.indexOf('#');
+    if (hash < 0)
+        return undefined;
+    const match = /^L(\d+)(?:-L(\d+))?$/iu.exec(raw.slice(hash + 1));
+    if (match === null)
+        return undefined;
+    const line = Number(match[1]);
+    if (!Number.isSafeInteger(line) || line < 1)
+        return undefined;
+    const endRaw = match[2] !== undefined ? Number(match[2]) : undefined;
+    const endLine = endRaw !== undefined && Number.isSafeInteger(endRaw) && endRaw >= line ? endRaw : undefined;
+    return endLine === undefined || endLine === line ? { line } : { line, endLine };
+}
+/**
+ * Chip labels from IDE selection attach look like `foo.ts (12)` or `foo.ts (12-18)`.
+ * @returns line range for openIdeFile, or undefined when the label has no range.
+ */
+export function lineRangeFromChipLabel(label) {
+    if (typeof label !== 'string' || label.length === 0)
+        return undefined;
+    const match = /\((\d+)(?:-(\d+))?\)\s*$/u.exec(label);
+    if (match === null)
+        return undefined;
+    const line = Number(match[1]);
+    if (!Number.isSafeInteger(line) || line < 1)
+        return undefined;
+    const endRaw = match[2] !== undefined ? Number(match[2]) : undefined;
+    const endLine = endRaw !== undefined && Number.isSafeInteger(endRaw) && endRaw >= line ? endRaw : undefined;
+    return endLine === undefined || endLine === line ? { line } : { line, endLine };
 }
 function nextPath(text, from, folder) {
     const tokens = /(?<!\S)(@"[^"\n]+"|@[^\s]+)/gu;

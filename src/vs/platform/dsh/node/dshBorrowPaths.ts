@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { existsSync } from 'fs';
-import { dirname } from 'path';
+import { dirname } from '../../../base/common/path.js';
 import { DSH_BORROW_ENV, type IDshBorrowManifest } from '../common/dshBorrow.js';
 import { readDshBorrowManifest } from './dshBorrowManifest.js';
 
@@ -41,11 +41,13 @@ function resolveToolPath(
 	manifest: IDshBorrowManifest | undefined,
 ): string | undefined {
 	const fromEnv = env[DSH_BORROW_ENV[id]];
+	// eslint-disable-next-line local/code-no-sync-fs -- tiny discovery/credential file read on the synchronous status path
 	if (typeof fromEnv === 'string' && fromEnv && existsSync(fromEnv)) {
 		return fromEnv;
 	}
 	const fromManifest = manifest?.resources?.[id]?.path
 		?? manifest?.envOverlay?.[DSH_BORROW_ENV[id]];
+	// eslint-disable-next-line local/code-no-sync-fs -- tiny discovery/credential file read on the synchronous status path
 	if (typeof fromManifest === 'string' && fromManifest && existsSync(fromManifest)) {
 		return fromManifest;
 	}

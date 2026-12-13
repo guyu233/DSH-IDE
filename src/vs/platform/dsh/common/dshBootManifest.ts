@@ -16,6 +16,7 @@ export const DSH_BOOT_MODULES_TO_REMOVE: readonly string[] = [
 	'@deepseek-ai/dsh-client-ui-shortcuts',
 	'dsh-better-sidebar',
 	'@deepseek-ai/dsh-experimental-inspector',
+	'@deepseek-ai/dsh-experimental-session-inspector',
 ];
 
 interface IDshBootManifestRecord {

@@ -27,7 +27,6 @@ packages:
   - extensions/markdown-language-features/test-workspace/checkbox-count-extension
   - extensions/markdown-math
   - extensions/merge-conflict
-  # mermaid-markdown-features: excluded from DSH packaging and workspace install (~mermaid 100MB+)
   - extensions/microsoft-authentication
   - extensions/notebook-renderers
   - extensions/npm
@@ -38,17 +37,10 @@ packages:
   - extensions/terminal-suggest
   - extensions/tunnel-forwarding
   - extensions/typescript-language-features
-  - extensions/vscode-api-tests
-  - extensions/vscode-colorize-perf-tests
-  - extensions/vscode-colorize-tests
-  - extensions/vscode-test-resolver
   - scripts
-  - test/automation
   - test/componentFixtures/playwright
   - test/monaco
-  - test/sanity
   - test/scenario
-  - test/smoke
   - test/unit
 pnpmfile: .pnpmfile.mjs
 nodeLinker: isolated

@@ -5,9 +5,9 @@ on:
         type: string
         required: true
       cli_affected:
-        description: Whether the pull request can affect the CLI crate, whose job is skipped when false
+        description: Whether the pull request can affect the CLI crate, whose job is skipped when false. Root cli/ was PEEL-deleted for DSH-IDE (2026-12-11); keep default false.
         type: boolean
-        default: true
+        default: false
       copilot_shim_affected:
         description: Whether the pull request can affect the Copilot shim crate, whose job is skipped when false
         type: boolean

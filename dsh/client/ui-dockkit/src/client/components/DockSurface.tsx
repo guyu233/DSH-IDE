@@ -76,6 +76,11 @@ export interface DockSurfaceProps {
    */
   readonly chrome?: ReactNode
   /**
+   * When true, omit the docked tab strip (IDE shell owns chrome). Tabs stay
+   * selectable via intents; strip UI is not drawn.
+   */
+  readonly hideStrip?: boolean
+  /**
    * Called with the room rule's latest readings whenever they change, so an
    * embedder driving splits programmatically can honour the same rule the
    * split control does. A pane absent from the map has not been measured.
@@ -174,7 +179,7 @@ function sameSizes(a: readonly number[], b: readonly number[]): boolean {
 /** The split tree and the gestures over it. */
 function Surface({
   state, canSplit, canAddTab, canCloseTab, intents, labels, renderTab, renderTabTitle, renderTabMenuItems,
-  getTabTriggerProps, tabMenuOpen, chrome, onRoom,
+  getTabTriggerProps, tabMenuOpen, chrome, hideStrip, onRoom,
   draw,
   dropZones = 'edges', minPaneFraction = MIN_PANE_FRACTION, hideSplitWhenBlocked = false,
 }: DockSurfaceProps & { readonly draw: (callbacks: PaneCallbacks, preview: SizePreview | undefined) => ReactNode }): ReactNode {
@@ -305,6 +310,7 @@ function Surface({
     getTabTriggerProps, tabMenuOpen,
     chromePaneId: topRightPaneId(state),
     chrome,
+    hideStrip: hideStrip === true,
   }
 
   return (

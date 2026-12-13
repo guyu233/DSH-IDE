@@ -2,6 +2,7 @@
 import { forwardRef, useId, useLayoutEffect, useRef, type ComponentPropsWithoutRef, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
+import { getFloatingPortalRoot } from './floatingPortalRoot.ts'
 import css from './MenuSurface.module.css'
 
 /** Context-menu transition durations in milliseconds, shared with its lifecycle owner. */
@@ -31,7 +32,7 @@ export const MenuSurface = forwardRef<HTMLDivElement, MenuSurfaceProps>(function
     // Nested React portals can insert the backing before its anchor. CSS anchor
     // positioning requires the anchor to precede the positioned element.
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- The portal ref is attached before layout effects run.
-    document.body.appendChild(backingRef.current!)
+    getFloatingPortalRoot().appendChild(backingRef.current!)
   }, [])
   const anchorStyle: CSSProperties & Record<`--dsh-menu-${string}`, string> = {
     '--dsh-menu-anchor': `--dsh-menu-${id.replace(/[^\w-]/g, '')}`,
@@ -48,7 +49,7 @@ export const MenuSurface = forwardRef<HTMLDivElement, MenuSurfaceProps>(function
     {createPortal(
       <div ref={backingRef} aria-hidden="true" data-menu-backing="" data-menu-phase={phase} className={clsx(css.backing, compact && css.compact)}
         style={{ ...anchorStyle, visibility: style?.visibility }} />,
-      document.body,
+      getFloatingPortalRoot(),
     )}
   </>
 })

@@ -15,7 +15,8 @@ import type {} from '@deepseek-ai/dsh-client-ui-sidebar-browser/client'
 import type {} from '@deepseek-ai/dsh-client-ui-input-trigger/client'
 // The `file` entry of `SidebarRightResourceParamsMap`, which types `{ params: { line } }` below.
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client'
-import { fileAddressFor } from '@deepseek-ai/dsh-util-workspace-path'
+import { isDshIdeShell, openIdeFile } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { fileAddressFor, resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path'
 // Type-only service and declaration merges used by the apply world.
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
@@ -292,6 +293,14 @@ export function apply(ctx: Context): void {
           // to land.
           openFile: async (path, options) => {
             const directory = sessionDirectory(ctx.sessions, sessionId)
+            // DSH-IDE: Explorer/editor own files — never open Rightbar document preview.
+            if (isDshIdeShell()) {
+              openIdeFile(resolveWorkspacePath(directory, path), {
+                ...options?.line === undefined ? {} : { line: options.line },
+              })
+              await Promise.resolve()
+              return
+            }
             const url = fileAddressFor(sessionId, directory, path)
             if (options?.line === undefined) ctx.sidebarRight.openResource(url)
             else ctx.sidebarRight.openResource(url, { params: { line: options.line } })

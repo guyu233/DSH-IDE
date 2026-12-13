@@ -8,9 +8,7 @@ import { CancellationToken, CancellationTokenSource } from '../../../base/common
 import { Disposable } from '../../../base/common/lifecycle.js';
 import { isUUID } from '../../../base/common/uuid.js';
 import { localize } from '../../../nls.js';
-import { IEnvironmentMainService } from '../../environment/electron-main/environmentMainService.js';
 import { ICodeWindow } from '../../window/electron-main/window.js';
-import { IWindowsMainService } from '../../windows/electron-main/windows.js';
 import { DSH_AGENTS_WINDOW_DISABLED } from '../../dsh/common/dshProductGuards.js';
 import { IOnboardingTryoutWindowRequest, isOnboardingTryoutSource, OnboardingTryoutWindowRequestResult } from '../common/onboardingTryoutHandoff.js';
 
@@ -24,10 +22,7 @@ interface IPendingOnboardingTryout {
 export class OnboardingTryoutHandoff extends Disposable {
 	private readonly pendingRequests = new Map<string, IPendingOnboardingTryout>();
 
-	constructor(
-		@IWindowsMainService private readonly _windowsMainService: IWindowsMainService,
-		@IEnvironmentMainService private readonly _environmentService: IEnvironmentMainService,
-	) {
+	constructor() {
 		super();
 	}
 

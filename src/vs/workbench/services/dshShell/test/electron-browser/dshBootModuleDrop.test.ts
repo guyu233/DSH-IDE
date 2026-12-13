@@ -13,8 +13,10 @@ import {
 	isDshShortcutBridgeReady,
 } from '../../common/dshShortcutInvoke.js';
 import { wrapDshShortcutsCoreRegistration } from '../../common/dshShortcutServiceFence.js';
+import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
 
 suite('DSH boot module drop', () => {
+	ensureNoDisposablesAreLeakedInTestSuite();
 
 	test('does not load UI shortcuts / bottom-panel modules; allows shortcuts core', () => {
 		const loaded: string[] = [];

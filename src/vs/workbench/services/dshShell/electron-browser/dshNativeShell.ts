@@ -8,10 +8,9 @@ import { dirname, join } from '../../../../base/common/path.js';
 import { URI } from '../../../../base/common/uri.js';
 import { process } from '../../../../base/parts/sandbox/electron-browser/globals.js';
 import { type DshIndexInjection, type IDshBootPayload } from '../../../../platform/dsh/common/dshProtocol.js';
-import type { IDshShellAttachment } from './dshTrustedTypes.js';
-import { dshTrustedPolicy } from './dshTrustedTypes.js';
+import { dshTrustedPolicy, type IDshShellAttachment } from '../browser/dshTrustedTypes.js';
 import { patchDshBootModuleDrop } from './dshBootModuleDrop.js';
-import { createDshShellChrome } from './dshShellChrome.js';
+import { createDshShellChrome } from '../browser/dshShellChrome.js';
 import { installDshShellFetchBridge } from './dshNativeShellTransport.js';
 import { resolveDshClientAssetSource } from '../common/dshClientAssetSource.js';
 import {
@@ -20,6 +19,7 @@ import {
 	resolveDshInTreePluginFsPath,
 } from '../common/dshClientInTreeAssets.js';
 import { rewriteDshShellGlobalSelectors } from '../common/dshShellStyleScope.js';
+import { mainWindow } from '../../../../base/browser/window.js';
 
 /**
  * Native DSH shell: load client bundles into the workbench document.
@@ -212,7 +212,7 @@ export async function mountDshNativeShell(
 					return;
 				}
 				settled = true;
-				window.clearTimeout(timer);
+				mainWindow.clearTimeout(timer);
 				listener.dispose();
 				resolve(ready);
 			};
@@ -221,7 +221,7 @@ export async function mountDshNativeShell(
 					finish(true);
 				}
 			});
-			const timer = window.setTimeout(() => finish(false), timeoutMs);
+			const timer = mainWindow.setTimeout(() => finish(false), timeoutMs);
 		});
 	};
 
@@ -315,6 +315,27 @@ export async function mountDshNativeShell(
 		onMuxState,
 	});
 	const bridgeFetch = globalThis.fetch;
+
+	// DSH-IDE: the DSH client's file-upload service prefers `__DSH_FILE_UPLOAD__`
+	// when a page owns its Host transport, and otherwise falls back to a short-lived
+	// Blob Worker. The workbench document runs under `trusted-types` with a CSP that
+	// differs from the Desktop shell, so that Worker fallback is the fragile path
+	// behind the "surface dies after picking a file" report (IDE-DEF-31, amplifier of
+	// IDE-DEF-25). Hand the service the same bridged fetch the rest of the runtime
+	// uses, resolved against the Host base so the document-relative upload route
+	// works unchanged.
+	const installHostFileUpload = (): void => {
+		const base = `${payload.baseUrl.replace(/\/$/, '')}/`;
+		(globalThis as { __DSH_FILE_UPLOAD__?: { fetch(input: string | URL, init: RequestInit): Promise<Response> } })
+			.__DSH_FILE_UPLOAD__ = {
+				fetch(input: string | URL, init: RequestInit): Promise<Response> {
+					const url = typeof input === 'string' ? new URL(input, base).href : input;
+					return globalThis.fetch(url, init);
+				},
+			};
+	};
+	installHostFileUpload();
+
 	let transport: ITransportHooks | undefined;
 
 	const installTransport = (value: unknown): void => {

@@ -10,8 +10,10 @@ import {
 	dshSurfaceStateFromBootDecision,
 	hasDshProductChromeBlocks,
 } from '../../common/dshSurfaceBootOutcome.js';
+import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
 
 suite('dshSurfaceBootOutcome', () => {
+	ensureNoDisposablesAreLeakedInTestSuite();
 	test('product chrome blocks detect official slots', () => {
 		assert.strictEqual(hasDshProductChromeBlocks([]), false);
 		assert.strictEqual(hasDshProductChromeBlocks(['toolbar']), false);

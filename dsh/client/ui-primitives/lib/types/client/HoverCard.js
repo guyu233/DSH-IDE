@@ -2,6 +2,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { createPortal } from 'react-dom';
+import { getFloatingPortalRoot } from "./floatingPortalRoot.js";
 import { writeClipboard } from "./clipboard.js";
 import { usePointerGrace } from "./pointer-grace.js";
 import { overlayTopMargin } from "./overlay-top-margin.js";
@@ -309,6 +310,6 @@ export function HoverCard({ anchor, content, openDelayMs = 500, disabled = false
             // open, matching Menu's shape.
             if (open)
                 armClose();
-        }, onPointerDownCapture: dismissFromAnchor, onClickCapture: dismissFromAnchor, children: [anchor, open && copyable && _jsx("span", { className: css.status, role: "status", children: copied ? copiedLabel : '' }), card !== false && createPortal(_jsxs("span", { ref: portalRef, className: css.portal, children: [pos.bridge !== undefined && _jsx("span", { className: css.bridge, style: pos.bridge, "data-hovercard-bridge": "", "aria-hidden": true }), card] }), document.body)] }));
+        }, onPointerDownCapture: dismissFromAnchor, onClickCapture: dismissFromAnchor, children: [anchor, open && copyable && _jsx("span", { className: css.status, role: "status", children: copied ? copiedLabel : '' }), card !== false && createPortal(_jsxs("span", { ref: portalRef, className: css.portal, children: [pos.bridge !== undefined && _jsx("span", { className: css.bridge, style: pos.bridge, "data-hovercard-bridge": "", "aria-hidden": true }), card] }), getFloatingPortalRoot())] }));
 }
 //# sourceMappingURL=HoverCard.js.map

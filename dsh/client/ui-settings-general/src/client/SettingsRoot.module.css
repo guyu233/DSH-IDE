@@ -135,6 +135,19 @@
   outline: none;
 }
 
+/* IDE editor tab: fill the PortalHost — no mask / fixed centered dialog. */
+.panel.embedded {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  min-width: 720px;
+  border-radius: 0;
+  box-shadow: none;
+}
+
 /* Nav rail (figma .Setting-nav 501:29958): the track's cells, pad
    (12,0), no own fill — the panel white shows through. */
 .nav {

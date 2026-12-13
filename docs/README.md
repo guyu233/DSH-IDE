@@ -1,17 +1,24 @@
 # DSH-IDE 文档索引
 
-产品 = [`dsh-ide-plugin/`](../dsh-ide-plugin/) + Code-OSS 壳。非上游 VS Code 合入目标。
+产品 = [`packages/host/`](../packages/host/) + Code-OSS 壳。非上游 VS Code 合入目标。
 
 **原则：** 一文一事 · 单一权威源 · 术语可验证 · 无隐喻/口语歧义。
 
 ---
 
 ## 0. 文件夹地图
+# 仓库顶部（R-06/R-07 后）
+packages/
+├── host/                              ← Host 插件（原 dsh-ide-plugin/，R-06 迁入）
+└── ide/                               ← IDE 模块薄壳（package.json only，R-07；引擎仍在根 src/）
+src/  build/  extensions/  resources/   ← IDE 引擎（R-07 未迁，仍在根）
+
 
 ```
 docs/
 ├── README.md                          ← 本索引（产品文档入口）
 ├── known-issues.md                    ← WI 问题登记册（状态唯一权威）
+├── 阻塞状态.md                        ← 恢复指针（**不是**事实源；BLOCK/AL 事实只在 known-issues.md）
 ├── DSH-IDE-控制面契约.md               ← §0.* 硬约束 / 产品底线
 ├── DSH-IDE-形态重构-Cursor对齐.md       ← M0–M6 程序
 ├── DSH-IDE-给DSH补充能力.md            ← 能力 SSOT（HOST-TOOL / IDE-CAP / DROP）
@@ -22,6 +29,12 @@ docs/
 ├── DSH-快捷键恢复与重叠清单.md
 ├── DSH-IDE-stock补丁清单.md            ← rebase HOOK/ROOM/PEEL
 ├── DSH-IDE-重构台账.md                 ← 插件工程债 C*/NP*（非产品 M/G）
+├── 判决书.md                            ← 验收判决（含全部验收命令输出）
+├── 补丁处置表.md                        ← stock HOOK/ROOM/PEEL 处置 + 删除演练记录
+├── 可逆性账本.md                        ← 4 轮 load→dispose 残留曲线
+├── 体积与启动账本.md                    ← 体积 / 启动 / dispose 数值与复跑命令
+├── adr/                                ← 架构决策记录（ADR-001 仓库边界 …）
+├── architecture/                       ← 架构唯一权威源
 └── workbench/                         ← Wave 运行态（非产品 SSOT）
     ├── README.md                      ← Wave 入口
     ├── w3/ · w4/                      ← 各波次六表 / 任务 / 回执 / 探针
@@ -29,7 +42,7 @@ docs/
     └── …
 ```
 
-插件包说明：[`dsh-ide-plugin/README.md`](../dsh-ide-plugin/README.md) · [`LAYERS.md`](../dsh-ide-plugin/LAYERS.md)。  
+插件包说明：[`packages/host/README.md`](../packages/host/README.md) · [`LAYERS.md`](../packages/host/LAYERS.md)。  
 代理入口：[`AGENTS.md`](../AGENTS.md)。
 
 ---
@@ -49,8 +62,12 @@ docs/
 | 9 | [`DSH-IDE-stock补丁清单.md`](./DSH-IDE-stock补丁清单.md) | rebase HOOK/ROOM/PEEL | — |
 | 10 | [`DSH-IDE-重构台账.md`](./DSH-IDE-重构台账.md) | Host 插件工程债（非产品 M/G/DEF） | C*/NP* |
 | 11 | [`known-issues.md`](./known-issues.md) | **问题登记册**（待解决/根治中/已根治/未决/不修）+ 根因簇 + 关系图 | **WI** |
+| 12 | [`architecture/DSH-IDE-架构文档.md`](./architecture/DSH-IDE-架构文档.md) | **架构目标态唯一源**：两进程边界、改动层、协议齿、不变量 | §1–§12 |
+| 13 | [`DSH-IDE-重构方案.md`](./DSH-IDE-重构方案.md) | **执行序**：S0–S4 波次、波次准入/门禁、R-* 施工项与不变量 I1–I9 | **S / R** |
 
 **问题状态唯一权威：** [`known-issues.md`](./known-issues.md)（`WI-*`）。`IDE-DEF-*` / `C*/NP*` / 工作台 `DEV-*` 的**开关状态**以登记册为准；专项文档只写症状与根因，不各自维护「已修/未修」平行账。
+
+**权威链（自上而下，下游不得覆盖上游）：** 本表 §1 → [`architecture/DSH-IDE-架构文档.md`](./architecture/DSH-IDE-架构文档.md)（**架构目标态唯一源**）→ [`DSH-IDE-重构方案.md`](./DSH-IDE-重构方案.md)（**执行序**：S0–S4 波次）→ [`known-issues.md`](./known-issues.md)（**状态唯一权威**）。条款对齐台账见登记册「条款对齐（AL）」段，编号 `AL-*`；**禁止另立编号域或新建平行台账**。
 
 **禁止**把 [`workbench/`](./workbench/README.md) 当作产品 SSOT（见 §4）。
 

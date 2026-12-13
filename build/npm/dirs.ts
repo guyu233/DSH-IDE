@@ -9,7 +9,7 @@ import { existsSync } from 'fs';
  * Members of the main pnpm workspace (`pnpm-workspace.yaml` at the repository root), in a fixed
  * order. `''` is the repository root. They share the root `pnpm-lock.yaml` and are installed by a
  * single `pnpm install` at the root. They include the built-in extensions, which the product build
- * bundles and the sanity tests. Their native modules build for Electron, with the `nativeBuild`
+ * bundles. Their native modules build for Electron, with the `nativeBuild`
  * field of the root `package.json`.
  */
 export const workspaceMembers = [
@@ -42,7 +42,6 @@ export const workspaceMembers = [
 	'extensions/markdown-language-features/test-workspace/checkbox-count-extension',
 	'extensions/markdown-math',
 	'extensions/merge-conflict',
-	// mermaid-markdown-features: not a workspace member (pack + install slim)
 	'extensions/microsoft-authentication',
 	'extensions/notebook-renderers',
 	'extensions/npm',
@@ -53,17 +52,10 @@ export const workspaceMembers = [
 	'extensions/terminal-suggest',
 	'extensions/tunnel-forwarding',
 	'extensions/typescript-language-features',
-	'extensions/vscode-api-tests',
-	'extensions/vscode-colorize-perf-tests',
-	'extensions/vscode-colorize-tests',
-	'extensions/vscode-test-resolver',
 	'scripts',
-	'test/automation',
 	'test/componentFixtures/playwright',
 	'test/monaco',
-	'test/sanity',
 	'test/scenario',
-	'test/smoke',
 	'test/unit',
 ];
 

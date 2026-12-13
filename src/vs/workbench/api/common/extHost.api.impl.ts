@@ -1,4 +1,4 @@
-﻿/*---------------------------------------------------------------------------------------------
+/*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
@@ -1955,7 +1955,27 @@ export function createApiFactoryAndRegisterActors(accessor: ServicesAccessor): I
 			onDidChangeChatRequestTools(...args) {
 				checkProposedApiEnabled(extension, 'chatParticipantAdditions');
 				return _asExtensionEvent(extHostChatAgents2.onDidChangeChatRequestTools)(...args);
-			}
+			},
+			// --- MCP definitions / gateway ---------------------------------
+			// The proposals are published in `vscode.d.ts`, but this editor build
+			// has no MCP extension host (the MCP product surface is peeled). Fail
+			// loudly instead of advertising a surface that cannot work.
+			get mcpServerDefinitions(): never {
+				checkProposedApiEnabled(extension, 'mcpServerDefinitions');
+				throw new Error('MCP server definitions are not supported in this build.');
+			},
+			onDidChangeMcpServerDefinitions: () => {
+				checkProposedApiEnabled(extension, 'mcpServerDefinitions');
+				throw new Error('MCP server definitions are not supported in this build.');
+			},
+			startMcpGateway: () => {
+				checkProposedApiEnabled(extension, 'mcpServerDefinitions');
+				throw new Error('MCP gateway is not supported in this build.');
+			},
+			registerMcpServerDefinitionProvider: () => {
+				checkProposedApiEnabled(extension, 'mcpServerDefinitions');
+				throw new Error('MCP server definition providers are not supported in this build.');
+			},
 		};
 
 		// namespace: speech
@@ -1970,8 +1990,11 @@ export function createApiFactoryAndRegisterActors(accessor: ServicesAccessor): I
 			}
 		};
 
+		// The assembled namespace is intentionally wider than the public typings
+		// (proposed namespaces appear only under their proposal flag). The double
+		// assertion keeps that deliberate structural gap explicit.
 		// eslint-disable-next-line local/code-no-dangerous-type-assertions
-		return <typeof vscode>{
+		return <typeof vscode><unknown>{
 			version: initData.version,
 			// namespaces
 			ai,

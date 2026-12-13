@@ -6,6 +6,7 @@
 import '../media/dshSettingsEditor.css';
 
 import { Disposable } from '../../../../../base/common/lifecycle.js';
+import { mainWindow } from '../../../../../base/browser/window.js';
 import { localize, localize2 } from '../../../../../nls.js';
 import { SyncDescriptor } from '../../../../../platform/instantiation/common/descriptors.js';
 import { Registry } from '../../../../../platform/registry/common/platform.js';
@@ -57,7 +58,7 @@ registerAction2(class OpenDshSettingsAction extends Action2 {
 });
 
 /**
- * Sole product entry for settings UI (also used by Accounts �?DSH Settings).
+ * Sole product entry for settings UI (also used by Accounts → DSH Settings).
  * DSH ViewContainer has no settings entry.
  */
 export async function openDshSettingsEditor(accessor: ServicesAccessor): Promise<void> {
@@ -85,8 +86,8 @@ class DshSettingsPortalPromoteContribution extends Disposable implements IWorkbe
 		this._register(this.dshSurfaceService.onDidChangeBlocks(() => this.onBlocksChanged()));
 		this._register(this.dshSurfaceService.onDidChangeState(() => this.onBlocksChanged()));
 		const onIdeOpen = (): void => { this.ensureEditorOpen(); };
-		window.addEventListener(DSH_OPEN_SETTINGS_EDITOR_EVENT, onIdeOpen);
-		this._register({ dispose: () => window.removeEventListener(DSH_OPEN_SETTINGS_EDITOR_EVENT, onIdeOpen) });
+		mainWindow.addEventListener(DSH_OPEN_SETTINGS_EDITOR_EVENT, onIdeOpen);
+		this._register({ dispose: () => mainWindow.removeEventListener(DSH_OPEN_SETTINGS_EDITOR_EVENT, onIdeOpen) });
 	}
 
 	private onBlocksChanged(): void {

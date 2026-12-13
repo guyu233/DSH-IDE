@@ -15,6 +15,7 @@ import {
 	invokeDshShortcutCommandWhenReady,
 } from '../../../../services/dshShell/common/dshShortcutInvoke.js';
 import { DSH_PORTAL_ADOPTED_ATTR, IDshSurfaceService } from '../../../../services/dshSurface/common/dshSurface.js';
+import { mainWindow } from '../../../../../base/browser/window.js';
 
 /** Editor host element where Host settings portal mounts under IDE. */
 export const DSH_SETTINGS_HOST_GLOBAL = '__DSH_IDE_SETTINGS_HOST__';
@@ -38,7 +39,7 @@ export function installSettingsEditorHost(host: HTMLElement): () => void {
 	const g = globalThis as Record<string, unknown>;
 	g[DSH_SETTINGS_HOST_GLOBAL] = host;
 	host.setAttribute(DSH_PORTAL_ADOPTED_ATTR, 'settings');
-	window.dispatchEvent(new CustomEvent(DSH_SETTINGS_HOST_READY_EVENT));
+	mainWindow.dispatchEvent(new CustomEvent(DSH_SETTINGS_HOST_READY_EVENT));
 	return () => {
 		if (g[DSH_SETTINGS_HOST_GLOBAL] === host) {
 			delete g[DSH_SETTINGS_HOST_GLOBAL];
@@ -99,7 +100,7 @@ export async function requestOpenHostSettings(): Promise<boolean> {
 
 /** Close the Host settings store via the published IDE event (no close-button sniff). */
 export function requestCloseHostSettings(): void {
-	window.dispatchEvent(new CustomEvent(DSH_REQUEST_CLOSE_SETTINGS_EVENT));
+	mainWindow.dispatchEvent(new CustomEvent(DSH_REQUEST_CLOSE_SETTINGS_EVENT));
 }
 
 /**

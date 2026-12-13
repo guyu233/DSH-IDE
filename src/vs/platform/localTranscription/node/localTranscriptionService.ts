@@ -515,7 +515,7 @@ export class LocalTranscriptionService extends Disposable implements ILocalTrans
 			if (generation !== this._generation || this._session !== session) {
 				return; // superseded/reset; drop stale append
 			}
-			return withTimeout(session.append(chunk), APPEND_TIMEOUT_MS, `Foundry Local audio append timed out after ${APPEND_TIMEOUT_MS}ms.`);
+			return withTimeout<void>(session.append(chunk), APPEND_TIMEOUT_MS, `Foundry Local audio append timed out after ${APPEND_TIMEOUT_MS}ms.`);
 		});
 		this._appendChain = result.catch(() => { /* keep the chain alive after a failed append */ });
 		return result;
@@ -570,7 +570,7 @@ export class LocalTranscriptionService extends Disposable implements ILocalTrans
 					}));
 				}
 
-				const model = await withTimeout(
+				const model: any = await withTimeout<any>(
 					this._manager.catalog.getModel(modelId),
 					MODEL_CATALOG_TIMEOUT_MS,
 					`Foundry Local model catalog lookup timed out after ${MODEL_CATALOG_TIMEOUT_MS}ms.`
@@ -640,7 +640,7 @@ export class LocalTranscriptionService extends Disposable implements ILocalTrans
 		const iterator = session.getStream()[Symbol.asyncIterator]();
 		try {
 			while (true) {
-				const { value: result, done } = await withTimeout(
+				const { value: result, done } = await withTimeout<IteratorResult<LiveAudioTranscriptionResponse>>(
 					iterator.next(),
 					STREAM_INACTIVITY_TIMEOUT_MS,
 					`Foundry Local transcription stream stalled for ${STREAM_INACTIVITY_TIMEOUT_MS}ms.`

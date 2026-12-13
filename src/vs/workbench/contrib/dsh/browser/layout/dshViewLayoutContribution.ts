@@ -9,7 +9,7 @@ import { addDisposableListener, getActiveWindow } from '../../../../../base/brow
 import { localize } from '../../../../../nls.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../../common/contributions.js';
 import { IViewDescriptorService, ViewContainerLocation } from '../../../../common/views.js';
-import { ChatViewContainerId, ChatViewId } from '../../../chat/browser/chat.js';
+import { DSH_CHAT_VIEW_CONTAINER_ID, DSH_CHAT_VIEW_ID } from '../hosts/dshViewIds.js';
 import { IWorkbenchLayoutService, Parts } from '../../../../services/layout/browser/layoutService.js';
 import { IEditorService } from '../../../../services/editor/common/editorService.js';
 import { IViewsService } from '../../../../services/views/common/viewsService.js';
@@ -79,8 +79,8 @@ export class DshViewLayoutContribution extends Disposable implements IWorkbenchC
 	}
 
 	private getChatPane(): DshChatViewPane | undefined {
-		return asDshChatViewPane(this.viewsService.getActiveViewWithId(ChatViewId))
-			?? asDshChatViewPane(this.viewsService.getViewWithId(ChatViewId));
+		return asDshChatViewPane(this.viewsService.getActiveViewWithId(DSH_CHAT_VIEW_ID))
+			?? asDshChatViewPane(this.viewsService.getViewWithId(DSH_CHAT_VIEW_ID));
 	}
 
 	private relabelSidebarTrigger(): void {
@@ -101,7 +101,7 @@ export class DshViewLayoutContribution extends Disposable implements IWorkbenchC
 
 	private async toggleSidebarPanel(): Promise<void> {
 		this.layoutService.setPartHidden(false, Parts.AUXILIARYBAR_PART);
-		await this.viewsService.openView(ChatViewId, false);
+		await this.viewsService.openView(DSH_CHAT_VIEW_ID, false);
 		const pane = this.getChatPane();
 		if (!pane) {
 			return;
@@ -142,7 +142,7 @@ export class DshViewLayoutContribution extends Disposable implements IWorkbenchC
 			return;
 		}
 		try {
-			await this.viewsService.openView(ChatViewId, false);
+			await this.viewsService.openView(DSH_CHAT_VIEW_ID, false);
 		} catch {
 			// Chat may already be visible.
 		}
@@ -188,7 +188,7 @@ export class DshViewLayoutContribution extends Disposable implements IWorkbenchC
 	}
 
 	private evaluate(): void {
-		const container = this.viewDescriptorService.getViewContainerById(ChatViewContainerId);
+		const container = this.viewDescriptorService.getViewContainerById(DSH_CHAT_VIEW_CONTAINER_ID);
 		if (!container) {
 			return;
 		}

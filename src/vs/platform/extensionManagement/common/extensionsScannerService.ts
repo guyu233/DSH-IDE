@@ -744,6 +744,12 @@ class ExtensionsScanner extends Disposable {
 		};
 		if (input.validate) {
 			extension = this.validate(extension, input);
+			// VSCODE_DEV scans the whole repo extensions/ tree. Unbuilt mains would
+			// otherwise activate and toast "Cannot find module …/out/…" on every
+			// extension-host reload. Mark them invalid so applyScanOptions drops them.
+			if (input.devMode && extension.isValid) {
+				extension = await this.validateDevModeEntryPoints(extension, input);
+			}
 		}
 		if (manifest.enabledApiProposals) {
 			manifest.originalEnabledApiProposals = manifest.enabledApiProposals;
@@ -764,6 +770,44 @@ class ExtensionsScanner extends Disposable {
 		extension.isValid = isValid;
 		extension.validations = [...extension.validations, ...validations];
 		return extension;
+	}
+
+	/**
+	 * Under VSCODE_DEV, skip extensions whose package.json points at a missing
+	 * load entry (typical for uncompiled *-tests / optional builtins).
+	 *
+	 * Only the entry this host loads is required: desktop uses `main`, web uses
+	 * `browser`. Requiring both would drop builtins like git-base that ship
+	 * `out/extension.js` but have not built `dist/browser/…`.
+	 */
+	private async validateDevModeEntryPoints(extension: IRelaxedScannedExtension, input: ExtensionScannerInput): Promise<IRelaxedScannedExtension> {
+		const entry = (typeof extension.manifest.main === 'string' && extension.manifest.main.length > 0
+			? extension.manifest.main
+			: typeof extension.manifest.browser === 'string' && extension.manifest.browser.length > 0
+				? extension.manifest.browser
+				: undefined);
+		if (!entry) {
+			return extension;
+		}
+		const candidates = entry.endsWith('.js')
+			? [joinPath(input.location, entry)]
+			: [joinPath(input.location, `${entry}.js`), joinPath(input.location, entry)];
+		for (const candidate of candidates) {
+			if (await this.fileService.exists(candidate)) {
+				return extension;
+			}
+		}
+		const message = localize(
+			'devModeMissingEntry',
+			"Extension entry '{0}' is missing (not built). Skipped while VSCODE_DEV is set.",
+			entry,
+		);
+		this.logService.trace(this.formatMessage(input.location, message));
+		return {
+			...extension,
+			isValid: false,
+			validations: [...extension.validations, [Severity.Error, message]],
+		};
 	}
 
 	private async scanExtensionManifest(extensionLocation: URI): Promise<IScannedExtensionManifest> {

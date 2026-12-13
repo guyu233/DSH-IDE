@@ -20,11 +20,12 @@ function bootThemeStyle(preference) {
 }
 /** Build the body script that installs the palette selector and font variables. */
 function bootThemeBodyScript(preference, fontSizes, fontFamilies) {
-    const sizes = FONT_ROLES.map(role => `\n  document.body.style.setProperty(${JSON.stringify(FONT_SIZE_SPECS[role].variable)}, ${JSON.stringify(`${fontSizes[role]}px`)})`).join('');
+    const sizes = FONT_ROLES.map(role => `\n    host.style.setProperty(${JSON.stringify(FONT_SIZE_SPECS[role].variable)}, ${JSON.stringify(`${fontSizes[role]}px`)})`).join('');
     const families = FONT_ROLES.flatMap((kind) => {
         const list = normalizeFontFamily(fontFamilies[kind]);
-        return list === '' ? [] : [`\n  document.body.style.setProperty(${JSON.stringify(fontFamilyVariable(kind))}, ${JSON.stringify(list)})`];
+        return list === '' ? [] : [`\n    host.style.setProperty(${JSON.stringify(fontFamilyVariable(kind))}, ${JSON.stringify(list)})`];
     }).join('');
+    // Prefer IDE theme roots (`__DSH_IDE_THEME__`); standalone Host keeps body.
     return `(() => {
   const preference = ${JSON.stringify(preference)}
   const systemDark = preference === 'system'
@@ -32,7 +33,12 @@ function bootThemeBodyScript(preference, fontSizes, fontFamilies) {
     && matchMedia('(prefers-color-scheme: dark)').matches
   const dark = preference === 'dark' || systemDark
   document.documentElement.dataset.dsThemeSource = preference
-  document.body.toggleAttribute('data-ds-dark-theme', dark)${sizes}${families}
+  const bridge = globalThis.__DSH_IDE_THEME__
+  const roots = bridge && typeof bridge.getRoots === 'function' ? bridge.getRoots() : null
+  const hosts = roots && roots.length ? roots : [document.body]
+  for (const host of hosts) {
+    host.toggleAttribute('data-ds-dark-theme', dark)${sizes}${families}
+  }
 })()`;
 }
 /**

@@ -115,6 +115,8 @@ export const OPTIONS: OptionDescriptions<Required<NativeParsedArgs>> = {
 	'locale': { type: 'string', cat: 'o', args: 'locale', description: localize('locale', "The locale to use (e.g. en-US or zh-TW).") },
 	'user-data-dir': { type: 'string', cat: 'o', args: 'dir', description: localize('userDataDir', "Specifies the directory that user data is kept in. Can be used to open multiple distinct instances of Code.") },
 	'dsh-parent-pid': { type: 'string', args: 'pid', description: localize('dshParentPid', "Process id of the DeepSeek Harness host. When that process exits, this IDE instance quits and releases locks.") },
+	'dsh-open-settings': { type: 'boolean', description: localize('dshOpenSettings', "Open the DSH Settings editor tab once the workbench restores.") },
+	'dsh-restore-windows': { type: 'string', args: 'mode', description: localize('dshRestoreWindows', "DeepSeek Harness startup intent for window restoration (preserve, all, folders, one, none). An explicit user setting always wins.") },
 	'profile': { type: 'string', 'cat': 'o', args: 'profileName', description: localize('profileName', "Opens the provided folder or workspace with the given profile and associates the profile with the workspace. If the profile does not exist, a new empty one is created.") },
 	'help': { type: 'boolean', cat: 'o', alias: 'h', description: localize('help', "Print usage.") },
 

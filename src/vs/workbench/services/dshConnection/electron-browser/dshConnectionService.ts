@@ -27,6 +27,7 @@ import {
 	tryHostConnectionReconnect,
 	whenHostConnectionPublished,
 } from '../common/dshHostConnectionBridge.js';
+import { mainWindow } from '../../../../base/browser/window.js';
 
 /** Host slots that imply official chrome is mounted (IDE suppresses settings.launcher). */
 const HOST_CHROME_SLOTS = new Set([
@@ -135,7 +136,7 @@ export class DshConnectionService extends Disposable implements IDshConnectionSe
 			rung: this.rung,
 		});
 		this.attachHostStateWatch();
-		window.setTimeout(() => {
+		mainWindow.setTimeout(() => {
 			if (!this.muxLive && this.surfaceBooted && this._state.phase === 'connecting') {
 				this.setState({
 					phase: 'connecting',
@@ -166,7 +167,7 @@ export class DshConnectionService extends Disposable implements IDshConnectionSe
 				rung: this.rung,
 			});
 			this.clearUiTimers();
-			this.recoveredTimer = window.setTimeout(() => {
+			this.recoveredTimer = mainWindow.setTimeout(() => {
 				this.recoveredTimer = undefined;
 				if (this._state.phase === 'recovered') {
 					this.setState({ phase: 'live', owner: this.resolveOwner('live'), rung: this.rung });
@@ -292,7 +293,7 @@ export class DshConnectionService extends Disposable implements IDshConnectionSe
 		this.clearReconnectTimer();
 		this.reconnectAttempt = Math.min(this.reconnectAttempt + 1, 32);
 		const delayMs = Math.floor(dshConnectionBackoffDelay(this.reconnectAttempt, RECOVERY));
-		this.reconnectTimer = window.setTimeout(() => {
+		this.reconnectTimer = mainWindow.setTimeout(() => {
 			this.reconnectTimer = undefined;
 			if (this._store.isDisposed || this._state.phase === 'live' || this._state.owner === 'host' || this.muxLive) {
 				return;
@@ -303,14 +304,14 @@ export class DshConnectionService extends Disposable implements IDshConnectionSe
 
 	private clearReconnectTimer(): void {
 		if (this.reconnectTimer !== undefined) {
-			window.clearTimeout(this.reconnectTimer);
+			mainWindow.clearTimeout(this.reconnectTimer);
 			this.reconnectTimer = undefined;
 		}
 	}
 
 	private clearUiTimers(): void {
 		if (this.recoveredTimer !== undefined) {
-			window.clearTimeout(this.recoveredTimer);
+			mainWindow.clearTimeout(this.recoveredTimer);
 			this.recoveredTimer = undefined;
 		}
 	}

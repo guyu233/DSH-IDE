@@ -3,14 +3,14 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { ChatViewId } from '../../../chat/browser/chat.js';
+import { DSH_CHAT_VIEW_ID } from './dshViewIds.js';
 import { IViewsService } from '../../../../services/views/common/viewsService.js';
 import { IDshSurfaceService } from '../../../../services/dshSurface/common/dshSurface.js';
 
 /**
  * Product Conversation door (控制面契约 §1.0 DOOR).
  *
- * Opens the `ChatViewId` slot, which is registered as `DshChatViewPane`
+ * Opens the `DSH_CHAT_VIEW_ID` slot, which is registered as `DshChatViewPane`
  * (CanvasHost) — not a stock `IChatWidget` ChatViewPane. Callers must not
  * read `.widget` / `loadSession` off this view.
  *
@@ -22,7 +22,7 @@ export async function revealDshProductChat(
 	dshSurface: IDshSurfaceService | undefined,
 	focus = true,
 ): Promise<void> {
-	await viewsService.openView(ChatViewId, focus);
+	await viewsService.openView(DSH_CHAT_VIEW_ID, focus);
 	if (dshSurface !== undefined) {
 		await dshSurface.ensureBooted();
 	}

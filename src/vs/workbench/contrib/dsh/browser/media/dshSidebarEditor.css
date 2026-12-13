@@ -37,6 +37,27 @@
 	min-height: 0;
 	width: 100%;
 	height: 100%;
+	position: relative;
+	overflow: hidden;
+}
+
+/*
+ * Editor tab = shown surface (Settings-style). Official panel CSS still slides
+ * docked hosts off-edge while collapsed; keep them painted while hosted here
+ * so a late expand pulse cannot leave a blank tab.
+ */
+.dsh-sidebar-editor-host .dsh-rightbar-canvas [data-sidebar-right-panel] {
+	width: 100% !important;
+	--dsh-sidebar-right-panel-width: 100% !important;
+	pointer-events: auto;
+}
+
+.dsh-sidebar-editor-host .dsh-rightbar-canvas [data-sidebar-right-panel] [data-dockkit-host='dock'],
+.dsh-sidebar-editor-host .dsh-rightbar-canvas [data-sidebar-right-panel] [data-dockkit-empty],
+.dsh-sidebar-editor-host .dsh-rightbar-canvas [data-sidebar-right-panel] [data-dockkit-divider] {
+	transform: none !important;
+	visibility: visible !important;
+	transition: none !important;
 }
 
 .dsh-sidebar-editor-placeholder {

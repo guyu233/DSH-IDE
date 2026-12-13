@@ -136,6 +136,16 @@ if (force && existsSync(sourceDir)) {
 }
 
 const stampPath = join(sourceDir, '.dsh-source-stamp.json')
+
+/**
+ * A checkout is only a repository when its git directory still carries HEAD.
+ * Measured 2026-12-13: `.build/dsh-source/.git` had been reduced to
+ * objects/refs/packed-refs/shallow, so `git -C` silently walked up to the
+ * DSH-IDE repository and every `fetch`/`checkout` below would have run against
+ * the wrong remote. Treat that state as "no repository" instead of trusting it.
+ */
+const hasRepo = existsSync(join(sourceDir, '.git', 'HEAD'))
+
 if (localRoot) {
 	if (!force && existsSync(stampPath) && existsSync(join(sourceDir, 'package.json'))) {
 		const stamp = JSON.parse(readFileSync(stampPath, 'utf8'))
@@ -148,7 +158,7 @@ if (localRoot) {
 	process.exit(0)
 }
 
-if (existsSync(join(sourceDir, '.git')) && existsSync(stampPath)) {
+if (hasRepo && existsSync(stampPath)) {
 	const stamp = JSON.parse(readFileSync(stampPath, 'utf8'))
 	const head = runCapture('git', ['rev-parse', 'HEAD'], sourceDir)
 	if (stamp.commit === PINNED && head.startsWith(PINNED.slice(0, 7))) {
@@ -170,10 +180,10 @@ if (
 }
 
 mkdirSync(dirname(sourceDir), { recursive: true })
-if (!existsSync(join(sourceDir, '.git'))) {
+if (!hasRepo) {
 	if (existsSync(sourceDir) && existsSync(join(sourceDir, 'package.json'))) {
 		throw new Error(
-			`.build/dsh-source exists without nested .git and stamp does not match ${PINNED.slice(0, 12)}. `
+			`.build/dsh-source exists without a usable .git (missing HEAD) and stamp does not match ${PINNED.slice(0, 12)}. `
 			+ `Re-run with --force, or set DSH_SOURCE to a full DSH checkout.`,
 		)
 	}

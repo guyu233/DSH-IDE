@@ -6,13 +6,14 @@
 import { $ } from '../../../../base/browser/dom.js';
 import { Emitter } from '../../../../base/common/event.js';
 import { Disposable, IDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
+import { mainWindow } from '../../../../base/browser/window.js';
 import { ipcRenderer } from '../../../../base/parts/sandbox/electron-browser/globals.js';
 import { DSH_BOOT_CHANNEL, DSH_ENDPOINT_CHANNEL, DSH_LAUNCH_CHANNEL, type IDshBootPayload } from '../../../../platform/dsh/common/dshProtocol.js';
 import { IWorkspaceContextService } from '../../../../platform/workspace/common/workspace.js';
 import { localize } from '../../../../nls.js';
 import { IDshConnectionService } from '../../dshConnection/common/dshConnection.js';
 import { getDshClientBridge } from '../common/dshClientBridge.js';
-import { DSH_PORTAL_ADOPTED_ATTR, DshSurfaceStatus, IDshSurfaceService, IDshSurfaceState } from '../common/dshSurface.js';
+import { DSH_BODY_THEME_ORPHAN_ATTR, DSH_FLOATING_PORTAL_ATTR, DSH_PORTAL_ADOPTED_ATTR, DshSurfaceStatus, IDshSurfaceService, IDshSurfaceState } from '../common/dshSurface.js';
 import { createDshBlockBridge, installDshBlockBridge, type IDshBlockBridge } from '../common/dshBlockBridge.js';
 import { createDshCanvasBridge, installDshCanvasBridge, type IDshCanvasBridge } from '../common/dshCanvasBridge.js';
 import {
@@ -21,9 +22,9 @@ import {
 	hasDshProductChromeBlocks,
 } from '../common/dshSurfaceBootOutcome.js';
 import { clearDshShortcutsRegistry } from '../../dshShell/common/dshShortcutInvoke.js';
-import { type IDshShellAttachment } from '../../dshShell/electron-browser/dshTrustedTypes.js';
+import { type IDshShellAttachment } from '../../dshShell/browser/dshTrustedTypes.js';
 import { mountDshNativeShell } from '../../dshShell/electron-browser/dshNativeShell.js';
-import { createDshShellChrome, type IDshShellChrome } from '../../dshShell/electron-browser/dshShellChrome.js';
+import { createDshShellChrome, type IDshShellChrome } from '../../dshShell/browser/dshShellChrome.js';
 import { clearDshThemeBridge, createDshThemeBridge, installDshThemeBridge, type IDshThemeBridge } from '../../dshShell/common/dshThemeBridge.js';
 import { isDark } from '../../../../platform/theme/common/theme.js';
 import { IThemeService } from '../../../../platform/theme/common/themeService.js';
@@ -54,10 +55,16 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 	private host: HTMLElement | undefined;
 	/** Hidden workbench-owned node that keeps the shell alive when no pane is attached. */
 	private surfaceParking: HTMLElement | undefined;
+	/**
+	 * Theme-bearing mount for floating React portals (menus / modals / toasts).
+	 * Lives on `document.body` so fixed/anchor UI escapes canvas containment.
+	 */
+	private floatingPortal: HTMLElement | undefined;
 	private chrome: IDshShellChrome | undefined;
 	private chromeBlocksListener: IDisposable | undefined;
 	private bootAttachment: IDshShellAttachment | undefined;
 	private bootStarted = false;
+	private launching = false;
 	private readonly canvasBridge: IDshCanvasBridge;
 	private readonly blockBridge: IDshBlockBridge;
 	private readonly themeBridge: IDshThemeBridge;
@@ -65,6 +72,15 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 	private mainCanvas: HTMLElement | undefined;
 	private sidebarCanvas: HTMLElement | undefined;
 	private rightbarCanvas: HTMLElement | undefined;
+	private attachWarmth: IDisposable | undefined;
+	private workspacePush: IDisposable | undefined;
+
+	/**
+	 * Direct body children from third-party portals that skip `getFloatingPortalRoot`
+	 * (archive `portalToBody`, fixed cards). ThemePresenter paints these nodes only —
+	 * never bare `document.body` (IDE-DEF-04).
+	 */
+	private readonly bodyThemeOrphans = new Set<HTMLElement>();
 
 	private preexistingPluginStyles = new Set<Element>();
 	private preexistingPortals = new Set<Element>();
@@ -82,8 +98,13 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 		this.themeBridge = createDshThemeBridge(
 			() => this.collectThemeRoots(),
 			() => isDark(this.themeService.getColorTheme().type) ? 'dark' : 'light',
+			// Menus / Modals / Toasts / plugin fixed overlays must mount here — never
+			// document.body (no tokens) and never under the shell transform CB.
+			() => this.floatingPortal ?? this.ensureFloatingPortal(),
 		);
 		installDshThemeBridge(this.themeBridge);
+		this.ensureFloatingPortal();
+		this.startBodyThemeOrphanWatch();
 		this._register(toDisposable(() => {
 			const g = globalThis as Record<string, unknown>;
 			if (g.__DSH_IDE_CANVAS__ === this.canvasBridge) {
@@ -191,7 +212,8 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 				: '.dsh-rightbar-canvas';
 		const canvas = $(className);
 		canvas.dataset.dshCanvas = kind;
-		canvas.style.cssText = 'width:100%;height:100%;min-width:0;min-height:0;flex:1 1 auto;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box;contain:strict;';
+		// contain:layout only — paint/strict traps position:fixed (IDE-DEF-01).
+		canvas.style.cssText = 'width:100%;height:100%;min-width:0;min-height:0;flex:1 1 auto;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box;contain:layout;';
 		return canvas;
 	}
 
@@ -258,9 +280,22 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 	}
 
 	findDocumentPortal(filter: (portal: HTMLElement) => boolean): HTMLElement | undefined {
-		for (const node of document.body.querySelectorAll<HTMLElement>('[data-document-portal]')) {
-			if (filter(node)) {
-				return node;
+		const search = (root: ParentNode): HTMLElement | undefined => {
+			for (const node of root.querySelectorAll<HTMLElement>('[data-document-portal]')) {
+				if (filter(node)) {
+					return node;
+				}
+			}
+			return undefined;
+		};
+		const onBody = search(document.body);
+		if (onBody) {
+			return onBody;
+		}
+		if (this.floatingPortal) {
+			const onFloating = search(this.floatingPortal);
+			if (onFloating) {
+				return onFloating;
 			}
 		}
 		// Also search under adopted portal hosts (already reparented off body).
@@ -378,6 +413,11 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 			if (payload.shell === undefined) {
 				throw new Error('dsh surface: Host boot payload did not publish shell assets');
 			}
+			// Offline chrome seeds a surface/#root for the connecting skeleton.
+			// Native shell creates its own chrome — dispose the offline tree first
+			// so the host never stacks two `.dsh-shell-surface` / `#root` nodes
+			// (orphan roots leave Cordis fibers disposed and `__DSH_IDE__` gone).
+			this.teardownChrome();
 			const attachment = await mountDshNativeShell(host, payload, reason => {
 				softOffline = reason instanceof Error ? reason.message : String(reason);
 			}, state => {
@@ -411,11 +451,13 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 			bootFailed,
 			localize('dshSurface.shellBootFailed', 'DSH 前端未能加载，请重试'),
 		);
+		// IDE-DEF-26: project folders[0] onto the bridge *before* Ready→warmAttachReady,
+		// so ensureEditableSession sees a real path on the first open attempt.
+		this.pushWorkspace();
 		this.setState(dshSurfaceStateFromBootDecision(decision));
 		if (decision.kind === 'ready' && decision.softOffline !== undefined) {
 			this.connectionService.notifyDisconnected(decision.softOffline);
 		}
-		this.pushWorkspace();
 	}
 
 	/** Always keep an IDE-owned shell skeleton so disconnect ≠ blank page. */
@@ -437,6 +479,13 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 	private bindChrome(chrome: IDshShellChrome | undefined): void {
 		this.chromeBlocksListener?.dispose();
 		this.chromeBlocksListener = undefined;
+		if (this.chrome !== undefined && this.chrome !== chrome) {
+			try {
+				this.chrome.dispose();
+			} catch {
+				/* previous chrome may already be torn down with the host */
+			}
+		}
 		this.chrome = chrome;
 		if (!chrome) {
 			return;
@@ -462,22 +511,48 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 	 * Project workbench folders[0] as this window's DSH workspace identity
 	 * (default session cwd / sidebar scope). Not a filesystem jail — absolute
 	 * @/read outside the folder remains allowed on the capability path.
+	 *
+	 * G16: the Host bridge may install a beat after `settleBootOutcome`. When
+	 * `setWorkspace` is missing, short-poll like {@link warmAttachReady} so a
+	 * folder that never changes again still reaches `getWorkspace() === folders[0]`.
 	 */
 	private pushWorkspace(): void {
-		const api = getDshClientBridge();
-		if (api === undefined || typeof api.setWorkspace !== 'function') {
+		this.workspacePush?.dispose();
+		this.workspacePush = undefined;
+		const tryPush = (): boolean => {
+			const api = getDshClientBridge();
+			if (api === undefined || typeof api.setWorkspace !== 'function') {
+				return false;
+			}
+			const folder = this.workspaceService.getWorkspace().folders[0];
+			if (folder === undefined) {
+				// Contract §0.1: an empty workbench clears the window's DSH identity.
+				// Keep the clear path here (not only in the client API) so a folder close
+				// cannot leave a stale workspace on the bridge. probe-attach-p1-gaps pins it.
+				api.setWorkspace('');
+				return true;
+			}
+			const path = folder.uri.fsPath;
+			// Skip no-op pushes once the bridge already holds this folder.
+			if (typeof api.getWorkspace === 'function' && api.getWorkspace() === path) {
+				return true;
+			}
+			api.setWorkspace(path);
+			return true;
+		};
+		if (tryPush()) {
 			return;
 		}
-		const folder = this.workspaceService.getWorkspace().folders[0];
-		if (folder === undefined) {
-			return;
-		}
-		const path = folder.uri.fsPath;
-		// Skip no-op pushes once the bridge already holds this folder.
-		if (typeof api.getWorkspace === 'function' && api.getWorkspace() === path) {
-			return;
-		}
-		api.setWorkspace(path);
+		const started = Date.now();
+		const handle = mainWindow.setInterval(() => {
+			if (tryPush() || Date.now() - started > 15_000 || this._store.isDisposed) {
+				mainWindow.clearInterval(handle);
+				if (this.workspacePush !== undefined) {
+					this.workspacePush = undefined;
+				}
+			}
+		}, 200);
+		this.workspacePush = this._register(toDisposable(() => mainWindow.clearInterval(handle)));
 	}
 
 	retry(): void {
@@ -494,30 +569,137 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 	}
 
 	open(): void {
-		if (this._store.isDisposed || this.state.status === DshSurfaceStatus.Ready) {
+		if (this._store.isDisposed || this.launching || this.bootStarted || this.state.status === DshSurfaceStatus.Ready) {
 			return;
 		}
 		this.ensureOfflineChrome();
 		this.setState({ status: DshSurfaceStatus.Booting, message: localize('dshSurface.startingDsh', '重新连接中') });
 		const folder = this.workspaceService.getWorkspace().folders[0]?.uri.fsPath;
-		void ipcRenderer.invoke(DSH_LAUNCH_CHANNEL, folder ?? null)
+		this.launching = true;
+		let launch: Promise<unknown>;
+		try {
+			launch = ipcRenderer.invoke(DSH_LAUNCH_CHANNEL, folder ?? null);
+		} catch (error) {
+			this.launching = false;
+			this.failLaunch(error);
+			return;
+		}
+		void launch
 			.then(result => {
-				const launch = result as { ok?: boolean; error?: string } | undefined;
-				if (launch?.ok === false) {
-					this.bootStarted = false;
-					this.ensureOfflineChrome();
-					const message = localize('dshSurface.launchFailedWithReason', 'Could not start DSH: {0}', launch.error ?? localize('dshSurface.unknownError', 'Unknown error'));
-					this.setState({ status: DshSurfaceStatus.Error, message });
+				this.launching = false;
+				if (this._store.isDisposed || this.state.status === DshSurfaceStatus.Ready) {
 					return;
 				}
-				setTimeout(() => this.retry(), 1500);
+				const launchResult = result as { ok?: boolean; error?: string } | undefined;
+				if (launchResult?.ok === false) {
+					this.failLaunch(launchResult.error ?? localize('dshSurface.unknownError', 'Unknown error'));
+					return;
+				}
+				this.startBoot();
 			})
 			.catch(error => {
-				this.bootStarted = false;
-				this.ensureOfflineChrome();
-				const message = localize('dshSurface.launchFailedWithReason', 'Could not start DSH: {0}', error instanceof Error ? error.message : String(error));
-				this.setState({ status: DshSurfaceStatus.Error, message });
+				this.launching = false;
+				this.failLaunch(error);
 			});
+	}
+
+	private failLaunch(error: unknown): void {
+		if (this._store.isDisposed || this.state.status === DshSurfaceStatus.Ready) {
+			return;
+		}
+		this.bootStarted = false;
+		this.ensureOfflineChrome();
+		const message = localize('dshSurface.launchFailedWithReason', 'Could not start DSH: {0}', error instanceof Error ? error.message : String(error));
+		this.setState({ status: DshSurfaceStatus.Error, message });
+	}
+
+	/**
+	 * Theme-bearing mount for floating React portals. Lives on `document.body`
+	 * so CSS-anchor / fixed menus escape canvas containment, but still
+	 * receives ThemePresenter tokens (unlike bare body).
+	 */
+	private ensureFloatingPortal(): HTMLElement {
+		if (!this.floatingPortal) {
+			const host = document.createElement('div');
+			host.setAttribute(DSH_FLOATING_PORTAL_ATTR, '');
+			// Zero box: fixed/anchor-positioned children use the viewport.
+			// pointer-events none on the host; children re-enable hit testing.
+			host.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;margin:0;padding:0;border:0;overflow:visible;z-index:2147483000;pointer-events:none;';
+			document.body.append(host);
+			this.floatingPortal = host;
+			this._register(toDisposable(() => {
+				this.floatingPortal?.remove();
+				this.floatingPortal = undefined;
+			}));
+			this.themeBridge.notify();
+		} else if (!this.floatingPortal.isConnected) {
+			document.body.append(this.floatingPortal);
+		}
+		return this.floatingPortal;
+	}
+
+	/**
+	 * IDE-DEF-04: third-party overlays that `createPortal(..., document.body)`
+	 * cannot be reparented without fighting React's portal container. Instead,
+	 * register matching body children as ThemePresenter roots (tokens on the
+	 * overlay node; bare body stays unthemed).
+	 */
+	private isBodyThemeOrphanCandidate(node: Node): node is HTMLElement {
+		if (!(node instanceof HTMLElement)) {
+			return false;
+		}
+		if (node === this.floatingPortal || node === this.surfaceParking || node === this.host) {
+			return false;
+		}
+		if (node.hasAttribute(DSH_FLOATING_PORTAL_ATTR)) {
+			return false;
+		}
+		if (node.classList.contains('dsh-surface-parking') || node.classList.contains('dsh-surface-host')) {
+			return false;
+		}
+		if (node.classList.contains('monaco-workbench') || node.id === 'workbench.main.container') {
+			return false;
+		}
+		return node.hasAttribute('data-document-portal')
+			|| node.classList.contains('dsham_modalRoot')
+			|| node.classList.contains('dsham_sidebarCardRoot')
+			|| node.classList.contains('dsham_moveSubmenu')
+			|| node.querySelector(':scope > .dsham_modalDialog, :scope > .dsham_sidebarCard') !== null;
+	}
+
+	private startBodyThemeOrphanWatch(): void {
+		const sync = (): void => {
+			let changed = false;
+			for (const child of Array.from(document.body.children)) {
+				if (!this.isBodyThemeOrphanCandidate(child) || this.bodyThemeOrphans.has(child)) {
+					continue;
+				}
+				this.bodyThemeOrphans.add(child);
+				child.setAttribute(DSH_BODY_THEME_ORPHAN_ATTR, '');
+				changed = true;
+			}
+			for (const node of [...this.bodyThemeOrphans]) {
+				if (node.isConnected && node.parentElement === document.body) {
+					continue;
+				}
+				this.bodyThemeOrphans.delete(node);
+				node.removeAttribute(DSH_BODY_THEME_ORPHAN_ATTR);
+				changed = true;
+			}
+			if (changed) {
+				this.themeBridge.notify();
+			}
+		};
+		const observer = new MutationObserver(sync);
+		observer.observe(document.body, { childList: true });
+		this._register(toDisposable(() => {
+			observer.disconnect();
+			for (const node of this.bodyThemeOrphans) {
+				node.removeAttribute(DSH_BODY_THEME_ORPHAN_ATTR);
+			}
+			this.bodyThemeOrphans.clear();
+		}));
+		sync();
 	}
 
 	private collectThemeRoots(): HTMLElement[] {
@@ -534,6 +716,16 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 		if (this.rightbarCanvas) {
 			roots.push(this.rightbarCanvas);
 		}
+		// Floating portal is a ThemePresenter host: without it, dark/system attrs and
+		// token overrides never reach MenuSurface / Toast / Modal portals.
+		if (this.floatingPortal && !roots.includes(this.floatingPortal)) {
+			roots.push(this.floatingPortal);
+		}
+		for (const orphan of this.bodyThemeOrphans) {
+			if (orphan.isConnected && !roots.includes(orphan)) {
+				roots.push(orphan);
+			}
+		}
 		for (const node of document.querySelectorAll<HTMLElement>(`[${DSH_PORTAL_ADOPTED_ATTR}]`)) {
 			if (!roots.includes(node)) {
 				roots.push(node);
@@ -545,6 +737,13 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 	private teardownChrome(): void {
 		this.chromeBlocksListener?.dispose();
 		this.chromeBlocksListener = undefined;
+		if (this.chrome !== undefined) {
+			try {
+				this.chrome.dispose();
+			} catch {
+				/* ignore dispose races during boot/retry */
+			}
+		}
 		this.chrome = undefined;
 		this.themeBridge.notify();
 	}
@@ -557,9 +756,15 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 		if (state.status === DshSurfaceStatus.Ready) {
 			// SurfaceBooted only — MuxLive comes from Host ConnectionHandle / mux probe.
 			this.connectionService.notifySurfaceBooted();
+			// Wave3: warm attach path so first Chip/Quote does not pay cold ensureAttachReady.
+			this.warmAttachReady();
 		} else if (state.status === DshSurfaceStatus.Booting) {
 			this.connectionService.notifyConnecting(state.message);
 		} else {
+			this.attachWarmth?.dispose();
+			this.attachWarmth = undefined;
+			this.workspacePush?.dispose();
+			this.workspacePush = undefined;
 			this.connectionService.notifyDisconnected(
 				state.message ?? localize('dshSurface.connectionError', '连接异常，刷新重试'),
 			);
@@ -567,7 +772,47 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 		this._onDidChangeState.fire(state);
 	}
 
+	/**
+	 * Fire-and-forget: open/create an editable Session as soon as the Host bridge exists.
+	 * Bridge may install a beat after Ready — short-poll, then stop.
+	 * Skip when the workbench has no folders[0]: warming must not open a foreign
+	 * Host workspace (Desktop registry leftover) in an empty IDE window.
+	 */
+	private warmAttachReady(): void {
+		this.attachWarmth?.dispose();
+		this.attachWarmth = undefined;
+		if (this.workspaceService.getWorkspace().folders[0] === undefined) {
+			return;
+		}
+		const tryWarm = (): boolean => {
+			const api = getDshClientBridge();
+			if (api === undefined || typeof api.ensureAttachReady !== 'function') {
+				return false;
+			}
+			void api.ensureAttachReady({ timeoutMs: 8000 }).catch(() => { /* warm is best-effort */ });
+			return true;
+		};
+		if (tryWarm()) {
+			return;
+		}
+		const started = Date.now();
+		const handle = mainWindow.setInterval(() => {
+			if (tryWarm() || Date.now() - started > 15_000 || this._store.isDisposed) {
+				mainWindow.clearInterval(handle);
+				if (this.attachWarmth !== undefined) {
+					this.attachWarmth = undefined;
+				}
+			}
+		}, 200);
+		this.attachWarmth = this._register(toDisposable(() => mainWindow.clearInterval(handle)));
+	}
+
 	override dispose(): void {
+		this.launching = false;
+		this.attachWarmth?.dispose();
+		this.attachWarmth = undefined;
+		this.workspacePush?.dispose();
+		this.workspacePush = undefined;
 		this.teardownChrome();
 		this.bootAttachment?.dispose();
 		this.bootAttachment = undefined;
@@ -579,9 +824,15 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 				style.remove();
 			}
 		}
-		for (const portal of Array.from(document.body.querySelectorAll('[data-document-portal]'))) {
-			if (!this.preexistingPortals.has(portal)) {
-				portal.remove();
+		const portalRoots: ParentNode[] = [document.body];
+		if (this.floatingPortal) {
+			portalRoots.push(this.floatingPortal);
+		}
+		for (const root of portalRoots) {
+			for (const portal of Array.from(root.querySelectorAll('[data-document-portal]'))) {
+				if (!this.preexistingPortals.has(portal)) {
+					portal.remove();
+				}
 			}
 		}
 

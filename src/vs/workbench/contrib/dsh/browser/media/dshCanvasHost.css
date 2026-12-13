@@ -17,7 +17,10 @@
 	flex-direction: column;
 	box-sizing: border-box;
 	overflow: hidden;
-	contain: strict;
+	/* layout-only: `contain:strict` (paint) creates a fixed containing block and
+	   misplaces in-slot `position:fixed` overlays (archive-manager cards, etc.).
+	   overflow:hidden still clips; see IDE-DEF-01. */
+	contain: layout;
 }
 
 [data-dsh-canvas="main"] [data-dsh-canvas-slot],
@@ -32,4 +35,21 @@
 
 [data-dsh-canvas="main"] {
 	overflow-x: hidden;
+}
+
+/*
+ * Session panel docking needs Conversation end-reserve + a live gutter. Under
+ * canvas `contain:strict` / AuxBar columns that gutter is wrong: the probe can
+ * report room, toggle flips `pinned`, and the "docked" panel paints clipped or
+ * not at all — so the list control looks dead. Force overlay-only in IDE.
+ */
+[data-dsh-canvas] [data-session-panel-probe] {
+	width: 0 !important;
+	max-width: 0 !important;
+	min-width: 0 !important;
+}
+
+/* Floating portal host children must receive clicks (host is pointer-events:none). */
+[data-dsh-floating-portal] > * {
+	pointer-events: auto;
 }

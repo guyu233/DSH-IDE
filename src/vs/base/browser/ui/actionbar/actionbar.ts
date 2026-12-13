@@ -8,7 +8,7 @@ import { StandardKeyboardEvent } from '../../keyboardEvent.js';
 import { ActionViewItem, BaseActionViewItem, IActionViewItemOptions } from './actionViewItems.js';
 import { createInstantHoverDelegate } from '../hover/hoverDelegateFactory.js';
 import { IHoverDelegate } from '../hover/hoverDelegate.js';
-import { ActionRunner, IAction, IActionRunner, IRunEvent, Separator } from '../../../common/actions.js';
+import { Action, ActionRunner, IAction, IActionRunner, IRunEvent, Separator } from '../../../common/actions.js';
 import { Emitter } from '../../../common/event.js';
 import { KeyCode, KeyMod } from '../../../common/keyCodes.js';
 import { Disposable, DisposableMap, DisposableStore, dispose, IDisposable } from '../../../common/lifecycle.js';
@@ -90,6 +90,7 @@ export class ActionBar extends Disposable implements IActionRunner {
 	get viewItems(): readonly IActionViewItem[] { return this._viewItems; }
 
 	private readonly viewItemDisposables = this._register(new DisposableMap<IActionViewItem>());
+	private readonly actionChangeDisposables = this._register(new DisposableMap<IActionViewItem>());
 	private previouslyFocusedItem?: number;
 	protected focusedItem?: number;
 	private focusTracker: DOM.IFocusTracker;
@@ -390,6 +391,18 @@ export class ActionBar extends Disposable implements IActionRunner {
 			item.setActionContext(this.context);
 			item.render(actionViewItemElement);
 
+			// Drop only this item's cached width when its action changes (label/tooltip/class/enabled/checked),
+			// so ActionBar.getWidth stays fresh without clearing every item's width.
+			if (action instanceof Action) {
+				const changeEvent = action.onDidChange(() => {
+					const itemIndex = this.viewItems.indexOf(item);
+					if (itemIndex >= 0) {
+						this.widthCache.delete(itemIndex);
+					}
+				});
+				this.actionChangeDisposables.set(item, changeEvent);
+			}
+
 			if (index === null || index < 0 || index >= this.actionsList.children.length) {
 				this.actionsList.appendChild(actionViewItemElement);
 				this._viewItems.push(item);
@@ -459,6 +472,7 @@ export class ActionBar extends Disposable implements IActionRunner {
 		this.widthCache.clear();
 		if (index >= 0 && index < this.viewItems.length) {
 			this.actionsList.childNodes[index].remove();
+			this.actionChangeDisposables.deleteAndDispose(this.viewItems[index]);
 			this.viewItemDisposables.deleteAndDispose(this.viewItems[index]);
 			dispose(this._viewItems.splice(index, 1));
 			this.refreshRole();
@@ -476,6 +490,7 @@ export class ActionBar extends Disposable implements IActionRunner {
 		}
 
 		this._viewItems = dispose(this._viewItems);
+		this.actionChangeDisposables.clearAndDisposeAll();
 		this.viewItemDisposables.clearAndDisposeAll();
 		DOM.clearNode(this.actionsList);
 		this.refreshRole();

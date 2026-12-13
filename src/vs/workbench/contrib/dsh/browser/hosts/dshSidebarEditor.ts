@@ -5,7 +5,7 @@
 
 import '../media/dshSidebarEditor.css';
 
-import { $, append, clearNode } from '../../../../../base/browser/dom.js';
+import { $, append, clearNode, getActiveWindow } from '../../../../../base/browser/dom.js';
 import { CancellationToken } from '../../../../../base/common/cancellation.js';
 import { DisposableStore, MutableDisposable } from '../../../../../base/common/lifecycle.js';
 import { localize } from '../../../../../nls.js';
@@ -17,15 +17,17 @@ import { EditorPane } from '../../../../browser/parts/editor/editorPane.js';
 import { IEditorOpenContext } from '../../../../common/editor.js';
 import { EditorInput } from '../../../../common/editor/editorInput.js';
 import { IEditorGroup } from '../../../../services/editor/common/editorGroupsService.js';
-import { createDshBootSkeleton } from '../../../../services/dshShell/electron-browser/dshShellChrome.js';
+import { createDshBootSkeleton } from '../../../../services/dshShell/browser/dshShellChrome.js';
 import { DSH_RIGHTBAR_SLOT, DshSurfaceStatus, IDshSurfaceService } from '../../../../services/dshSurface/common/dshSurface.js';
-import { DSH_SIDEBAR_EDITOR_ID } from './dshSidebarIds.js';
+import { DshSidebarEditorInput } from './dshSidebarEditorInput.js';
+import { DSH_RIGHTBAR_FOCUS_EVENT, DSH_RIGHTBAR_HOST_EVENT, DSH_SIDEBAR_EDITOR_ID } from './dshSidebarIds.js';
 
 /**
- * CanvasHost for the official DSH `rightbar` as an editor tab (Settings-style).
+ * CanvasHost for the official DSH `rightbar` as per-tool editor tabs.
  *
  * Session list stays in AuxBar `DshChatViewPane` (`sidebar` canvas column).
- * This pane is the only host for `.dsh-rightbar-canvas`.
+ * This pane is the only host for `.dsh-rightbar-canvas`; each input kind
+ * focuses the matching dockkit page while the shared canvas stays mounted.
  */
 export class DshSidebarEditor extends EditorPane {
 
@@ -64,6 +66,7 @@ export class DshSidebarEditor extends EditorPane {
 			return;
 		}
 		this.startHosting();
+		this.publishFocusKind(input);
 	}
 
 	override clearInput(): void {
@@ -75,9 +78,11 @@ export class DshSidebarEditor extends EditorPane {
 		super.setEditorVisible(visible);
 		if (!visible) {
 			this.mountLoop.clear();
+			this.publishHostActive(false);
 			this.dshSurfaceService.parkRightbarCanvas();
 		} else if (this.input) {
 			this.startHosting();
+			this.publishFocusKind(this.input);
 		}
 	}
 
@@ -91,6 +96,9 @@ export class DshSidebarEditor extends EditorPane {
 	override focus(): void {
 		this.host?.querySelector<HTMLElement>('.dsh-rightbar-canvas')?.focus();
 		this.host?.focus();
+		if (this.input) {
+			this.publishFocusKind(this.input);
+		}
 	}
 
 	private startHosting(): void {
@@ -108,6 +116,7 @@ export class DshSidebarEditor extends EditorPane {
 			append(host, canvas);
 		}
 		this.dshSurfaceService.mountRightbarCanvas(canvas);
+		this.publishHostActive(true);
 
 		store.add(this.dshSurfaceService.onDidChangeState(() => this.renderPlaceholder()));
 		store.add(this.dshSurfaceService.onDidChangeBlocks(() => this.renderPlaceholder()));
@@ -117,8 +126,26 @@ export class DshSidebarEditor extends EditorPane {
 
 	private stopHosting(): void {
 		this.mountLoop.clear();
+		this.publishHostActive(false);
 		this.dshSurfaceService.parkRightbarCanvas();
 		this.showPlaceholder(localize('dshRightbar.closed', "DSH Rightbar closed."));
+	}
+
+	/** Settings-style: editor tab visible ⇔ official rightbar expanded. */
+	private publishHostActive(active: boolean): void {
+		const win = getActiveWindow() as Window & { __DSH_IDE_RIGHTBAR_HOST_ACTIVE__?: boolean };
+		// Seat may mount after this event; keep a sync flag for the first paint.
+		win.__DSH_IDE_RIGHTBAR_HOST_ACTIVE__ = active;
+		win.dispatchEvent(new CustomEvent(DSH_RIGHTBAR_HOST_EVENT, { detail: { active } }));
+	}
+
+	/** Tell dockkit which tool page the active IDE tab represents. */
+	private publishFocusKind(input: EditorInput): void {
+		if (!(input instanceof DshSidebarEditorInput)) {
+			return;
+		}
+		const win = getActiveWindow();
+		win.dispatchEvent(new CustomEvent(DSH_RIGHTBAR_FOCUS_EVENT, { detail: { kind: input.kind } }));
 	}
 
 	private renderPlaceholder(): void {

@@ -14,9 +14,13 @@ export interface FileReferenceInjected extends PathPresenceInjected {
     /**
      * Open or reveal a file in the current Sidebar using the originating Session's authority.
      * @param path - decoded path from the reference.
+     * @param options - optional IDE line range parsed from the chip label / `#L` mention.
      * @throws if navigation fails; the reference keeps a local retry/close dialog.
      */
-    readonly openFile: (path: string) => void;
+    readonly openFile: (path: string, options?: {
+        line?: number;
+        endLine?: number;
+    }) => void;
     /** Resolve a reference from the live workspace root. @param path - Reference path. @returns Host path. */
     readonly resolveFilePath: (path: string) => string;
 }

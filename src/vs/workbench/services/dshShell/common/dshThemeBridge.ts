@@ -28,6 +28,11 @@ export type DshHostThemePreference = 'light' | 'dark' | 'system';
 
 export interface IDshThemeBridge {
 	getRoots(): readonly HTMLElement[];
+	/**
+	 * Theme-bearing mount for Menu / Modal / Tooltip / Toast portals.
+	 * Absent until the surface installs the floating portal host.
+	 */
+	getFloatingPortalRoot(): HTMLElement | undefined;
 	/** Workbench-resolved scheme for Host `system` preference paint. */
 	getColorScheme(): DshIdeColorScheme;
 	subscribe(listener: () => void): () => void;
@@ -50,12 +55,14 @@ export function isDshHostThemePreference(value: unknown): value is DshHostThemeP
 export function createDshThemeBridge(
 	getRoots: () => readonly HTMLElement[],
 	getColorScheme: () => DshIdeColorScheme,
+	getFloatingPortalRoot: () => HTMLElement | undefined = () => undefined,
 ): IDshThemeBridge {
 	const listeners = new Set<() => void>();
 	let applier: ((preference: DshHostThemePreference) => void) | undefined;
 	let lastHostPreference: DshHostThemePreference | undefined;
 	return {
 		getRoots,
+		getFloatingPortalRoot,
 		getColorScheme,
 		subscribe(listener) {
 			listeners.add(listener);
@@ -91,7 +98,7 @@ export function installDshThemeBridge(bridge: IDshThemeBridge): void {
 
 export function getDshThemeBridge(): IDshThemeBridge | undefined {
 	const value = (globalThis as Record<string, unknown>)[DSH_THEME_GLOBAL];
-	if (value && typeof value === 'object' && 'getRoots' in (value as object)) {
+	if (value && typeof value === 'object' && Object.hasOwn(value, 'getRoots')) {
 		return value as IDshThemeBridge;
 	}
 	return undefined;

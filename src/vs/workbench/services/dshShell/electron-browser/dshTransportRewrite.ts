@@ -63,6 +63,33 @@ export function rewriteDshFetchTarget(input: RequestInfo | URL, dshOrigin: strin
 }
 
 /**
+ * Host experimental-inspector Client ingest (`ws://127.0.0.1:<port>/ingest`).
+ *
+ * Under the IDE workbench Origin (`vscode-file://vscode-app`) the Host worker
+ * rejects the upgrade with 403 (`authorizedClient` Origin / token gate). The
+ * Client then reconnect-spams DevTools. Detect those URLs so the shell bridge
+ * can stub them instead of dialing.
+ */
+export function isDshInspectorIngestWebSocket(input: string | URL): boolean {
+	const raw = typeof input === 'string' ? input : input.href;
+	if (raw === '' || !/^(?:ws|wss):/i.test(raw)) {
+		return false;
+	}
+	try {
+		const parsed = new URL(raw);
+		if (parsed.protocol !== 'ws:' && parsed.protocol !== 'wss:') {
+			return false;
+		}
+		if (parsed.hostname !== '127.0.0.1' && parsed.hostname !== 'localhost' && parsed.hostname !== '[::1]' && parsed.hostname !== '::1') {
+			return false;
+		}
+		return parsed.pathname === '/ingest';
+	} catch {
+		return false;
+	}
+}
+
+/**
  * WebSocket/EventSource URLs are not covered by the fetch rewrite. Plugins often
  * pass a relative path or a `vscode-file://` URL; both must be resolved against
  * the one DSH origin so the origin can attach the ticket and Origin can
@@ -138,8 +165,12 @@ function extractWorkbenchPath(raw: string): string | undefined {
 }
 
 /**
- * Host route table is the only truth. No hardcoded prefix fallback — missing
- * routes means fail closed until Origin boot publishes the table.
+ * Host route table is the truth for named routes. Product data-plane prefixes
+ * (`/api`, `/assets`, `/plugins`, `/dsh-ide`) always rewrite even when the
+ * published table omits them (Host webServer often lists `/api` but not
+ * `/assets`). When `routes.fallback === true`, unknown absolute paths still
+ * hop through Origin — omitting that bit was fail-closed into `vscode-file://`
+ * and surfaced as renderer `TypeError: Failed to fetch`.
  *
  * Plugins commonly pass `/route?query=…`. Match on the pathname only so query
  * / hash never fail-closed into `vscode-file://` (Electron then refuses the load).
@@ -148,17 +179,32 @@ function isDshRequestPath(raw: string, routes?: IDshRouteTable): boolean {
 	if (/^(?:data:|blob:|https?:|vscode-file:|file:)/i.test(raw)) {
 		return false;
 	}
+	const path = pathnameOnly(raw);
+	if (isProductDataPlanePath(path)) {
+		return true;
+	}
 	if (routes === undefined) {
 		return false;
 	}
-	const path = pathnameOnly(raw);
 	if (routes.exact.some(route => normalizeRoutePath(route.path) === path)) {
 		return true;
 	}
-	return routes.prefixes.some(route => {
+	if (routes.prefixes.some(route => {
 		const prefix = normalizeRoutePath(route.path);
 		return path === prefix || path.startsWith(`${prefix}/`);
-	});
+	})) {
+		return true;
+	}
+	// Host published fallback: every other absolute path is Origin-forwarded.
+	return routes.fallback === true && path.startsWith('/');
+}
+
+/** Always-on data / control prefixes (Scheme D); never wait on route refresh. */
+function isProductDataPlanePath(path: string): boolean {
+	return path === '/api' || path.startsWith('/api/')
+		|| path === '/assets' || path.startsWith('/assets/')
+		|| path === '/plugins' || path.startsWith('/plugins/')
+		|| path === '/dsh-ide' || path.startsWith('/dsh-ide/');
 }
 
 /** Normalize a relative or path-only URL to `/pathname` (no query/hash). */
