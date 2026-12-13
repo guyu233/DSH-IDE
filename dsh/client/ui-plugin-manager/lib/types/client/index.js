@@ -3,7 +3,6 @@ import { PluginManagerPage } from "./PluginManagerPage.js";
 import { createPluginHeaderRef } from "./header-scroll.js";
 import { PluginRefreshToast } from "./PluginRefreshToast.js";
 import { PluginsPanelIcon } from "./PluginsPanelIcon.js";
-import { PluginsSettingsLink } from "./PluginsSettingsLink.js";
 import { configLedgerSource } from "./config-ledger.js";
 import { tabLedgerSource } from "./tab-ledger.js";
 import { PluginManagerController } from "./manager-store.js";
@@ -102,14 +101,6 @@ export function apply(ctx) {
                 },
             });
             yield () => { void disposeNavigation(); };
-            // Settings lists one entry that leads here.
-            yield ctx.slots.inject('settings.section', () => ctx.slots.register({
-                name: 'settings.section',
-                id: PANEL_ID,
-                order: 15,
-                label: () => t('settingsEntry'),
-                inject: () => ({ openPlugins: openList }),
-            }, PluginsSettingsLink));
         });
         yield ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
             name: 'sidebar.panellist',

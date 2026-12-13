@@ -447,6 +447,18 @@ export declare const IconScreenshotOutlineMedium: (props: IconProps) => React.JS
 export declare const IconWindowOutlineRegular: (props: IconProps) => React.JSX.Element;
 /** Application window with a title bar in 1.3px strokes. */
 export declare const IconWindowOutlineMedium: (props: IconProps) => React.JSX.Element;
+/** Framed terminal window with a command prompt in one-pixel strokes. */
+export declare const IconTerminalOutlineRegular: (props: IconProps) => React.JSX.Element;
+/** Framed terminal window with a command prompt in 1.3px strokes. */
+export declare const IconTerminalOutlineMedium: (props: IconProps) => React.JSX.Element;
+/** Lead bot with a secondary bot silhouette behind it in one-pixel strokes. */
+export declare const IconAgentsOutlineRegular: (props: IconProps) => React.JSX.Element;
+/** Lead bot with a secondary bot silhouette behind it in 1.3px strokes. */
+export declare const IconAgentsOutlineMedium: (props: IconProps) => React.JSX.Element;
+/** Opening double quotation mark beside two short text lines above two full-width text lines in one-pixel strokes. */
+export declare const IconQuoteOutlineRegular: (props: IconProps) => React.JSX.Element;
+/** Opening double quotation mark beside two short text lines above two full-width text lines in 1.3px strokes. */
+export declare const IconQuoteOutlineMedium: (props: IconProps) => React.JSX.Element;
 /** Regular floppy-disk save action. */
 export declare const IconSaveOutlineRegular: (props: IconProps) => React.JSX.Element;
 /** Medium floppy-disk save action. */

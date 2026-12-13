@@ -164,7 +164,7 @@ async function answerQuestion(ctx, owner, request, next, cards) {
         const opening = iterator === undefined ? undefined : await iterator.next();
         if (opening?.done === true)
             return await next();
-        const waterfall = createWaterfallRequest(opening === undefined ? undefined : Date.now() + opening.value.remainingMs, claimSignal, (channel) => { card.pending.detachWaterfall(channel); });
+        const waterfall = createWaterfallRequest(opening === undefined ? undefined : Date.now() + opening.value.remainingMs, claimSignal, (channel, withdrawn) => { card.pending.detachWaterfall(channel, withdrawn); });
         // Cancellation may win between the first claim frame and this continuation.
         // The request has already settled, so its channel must never reach the card.
         if (claimSignal.aborted)
@@ -174,6 +174,8 @@ async function answerQuestion(ctx, owner, request, next, cards) {
         if (iterator !== undefined) {
             claimEnded = (async () => {
                 await iterator.next();
+                // The Host stopped waiting before this Client settled the request.
+                card.pending.detachWaterfall(waterfall.channel, true);
                 throw new Error('the foreground question wait ended');
             })();
         }
@@ -312,7 +314,15 @@ export function apply(ctx) {
         select: ({ pendingInteraction }) => pendingInteraction instanceof PendingQuestion ? pendingInteraction : null,
         locale: NS,
         store: questionDraftStore,
-        inject: () => ({ keyedHooks: { questionCard: (key) => cards.source(key) } }),
+        inject: (sessionId) => ({
+            keyedHooks: { questionCard: (key) => cards.source(key) },
+            appendToDraft: (text) => {
+                const binding = ctx.sessions.binding(sessionId);
+                if (binding === undefined)
+                    return;
+                binding.ctx.get('conversation')?.input.requestDraftInitialization(binding, { prompt: text, whenDraftExists: 'append' });
+            },
+        }),
         children: { 'conversation.plan-review.actions': { kind: 'list', scope: 'session' } },
     }, QuestionComposer));
     ctx.uiConversation.events.register(questionReplyDefinition);

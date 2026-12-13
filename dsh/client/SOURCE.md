@@ -2,19 +2,27 @@
 
 - Upstream: https://github.com/deepseek-ai/deepseek-harness
 - Path: packages/client/<name>
-- Commit: da0d9842537f4ce472691d53ad9467eaa5a0b0a8
-- Tag: dsh-v0.2.3-alpha.4
-- Copied: 2026-12-06T10:48:21.2338634+08:00
-- Method: scripts/sync-dsh-client.ps1 -LocalRoot D:\deepseek-harness
+- Commit: 741a7ae1a55f760398cf93ae3fd9dbd97cb07e90
+- Tag: dsh-v0.3.0-alpha.1
+- Copied: 2026-12-12T10:51:01.5948052+08:00
+- Method: scripts/sync-dsh-client.ps1 (git sparse-checkout)
+
+**版本声明以 commit 为准**：`741a7ae1a55f760398cf93ae3fd9dbd97cb07e90`。Tag 只是这个 commit 的别名；
+任何「追平到 alpha.1」的验收都按 commit 比对，不按 tag 字符串——tag 可以重新指向，commit 不会。
 
 Do not invent packages from the IDE tree. Re-sync from GitHub when upgrading.
 
-**Local divergence (registered):** `connection/src/client/index.ts` keeps only `DSH_IDE_CONNECTION_PUBLISH` (`__DSH_CONNECTION__` publish) from `e8fab210`; see README §已登记分叉. The former in-tree connection EditorPeer fork was removed in Wave-3 FIX-8.
-
 Built `lib/`: `node scripts/build-dsh-client.mjs`. See `LIB_SOURCE.md`.
+
+`lib/` is committed on purpose (runtime loads it), so a src edit must end in a
+rebuild of the affected packages: `node scripts/build-dsh-client.mjs --only <pkg>`
+for one package, full build otherwise. `dsh/client/lib-stamp.json` records the
+`src` digest each lib came from. Editing emitted JS by hand breaks that chain:
+the next rebuild overwrites it, and until then the tree contains code no source
+produces.
 
 IDE tsconfig project references (tsserver): after `node scripts/ensure-dsh-source.mjs`, run
 `node scripts/link-dsh-client-tsconfig.mjs` so root `tsconfig.base*.json`, `vendor/`, and
 `dsh/<pkg>` resolve from `.build/dsh-source` without copying a second product tree.
 Do **not** put all of `.build` in `files.exclude` — junctions realpath into `.build/dsh-source`,
-and tsserver then reports TS6053 “File … not found”.
+and tsserver then reports TS6053 "File '…' not found".

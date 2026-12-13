@@ -69,23 +69,23 @@ function questionError(code) {
  * outcome for an event it already finished, so a cancel frame loses nothing.
  * @param deadline - Client-clock deadline in epoch milliseconds derived from the business claim's remaining duration.
  * @param signal - Delivery lifetime of the forwarded request.
- * @param onSettle - Called once with the channel when it settles or aborts.
+ * @param onSettle - Called once with the channel when it settles, and whether the request signal ended it.
  * @returns The channel to attach and the promise the listener awaits.
  */
 export function createWaterfallRequest(deadline, signal, onSettle) {
     const completion = Promise.withResolvers();
     const delegated = Symbol('pending question delegated');
     let settled = false;
-    const finish = (settle) => {
+    const finish = (settle, withdrawn = false) => {
         if (settled)
             return;
         settled = true;
         signal?.removeEventListener('abort', onAbort);
         settle();
-        onSettle(channel);
+        onSettle(channel, withdrawn);
     };
     const onAbort = () => {
-        finish(() => { completion.reject(questionError('ASK_ABORTED')); });
+        finish(() => { completion.reject(questionError('ASK_ABORTED')); }, true);
     };
     const channel = {
         deadline,
@@ -142,6 +142,8 @@ export class PendingQuestion {
     #engaged = false;
     #held = false;
     #closed = false;
+    #withdrawn = false;
+    #answersMoved = false;
     #siblings;
     #listeners = new Set();
     #snapshot;
@@ -257,6 +259,7 @@ export class PendingQuestion {
      */
     attachWaterfall(channel) {
         this.#waterfall = channel;
+        this.#withdrawn = false;
         this.#timedWait = channel.deadline !== undefined;
         if (!this.#held && !this.#engaged) {
             this.#deadline = channel.deadline;
@@ -270,11 +273,13 @@ export class PendingQuestion {
     /**
      * Drop a waterfall channel that settled or was cancelled; the card stays.
      * @param channel - the channel that ended.
+     * @param withdrawn - whether the request ended before this Client settled it.
      */
-    detachWaterfall(channel) {
+    detachWaterfall(channel, withdrawn = false) {
         if (this.#waterfall !== channel)
             return;
         this.#waterfall = undefined;
+        this.#withdrawn = withdrawn;
         this.#timedWait = false;
         this.#deadline = undefined;
         this.publish();
@@ -285,6 +290,26 @@ export class PendingQuestion {
      */
     hasWaterfall() {
         return this.#waterfall !== undefined;
+    }
+    /**
+     * Whether the last live request ended before this Client settled it: the Host
+     * withdrew it, as a `run_code` deadline or a stopped turn does, another Client
+     * answered it, or its delivery was lost.
+     * @returns the outcome of the last detached request; false while one is attached.
+     */
+    withdrawn() {
+        return this.#withdrawn;
+    }
+    /**
+     * Mark this card's answers as moved to the Session composer. Every mounted
+     * presentation of a closed, withdrawn card asks as it leaves; only the first moves them.
+     * @returns false when another presentation already moved them.
+     */
+    markAnswersMoved() {
+        if (this.#answersMoved)
+            return false;
+        this.#answersMoved = true;
+        return true;
     }
     /**
      * Attach the Remote answer path used once the question is continued.
@@ -377,7 +402,7 @@ export class PendingQuestion {
     delegate() {
         this.#waterfall?.delegate();
     }
-    /** Mark the card removed from the registry; the mounted composer clears its draft. */
+    /** Mark the card removed from the registry; the mounted composer clears or moves its draft. */
     close() {
         if (this.#closed)
             return;

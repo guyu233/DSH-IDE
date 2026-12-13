@@ -31,5 +31,5 @@ export type MarqueeTextProps = HTMLAttributes<HTMLSpanElement>;
  * {@link useHoverMarquee} marquees it, drops the ellipsis and fades whichever
  * edge still hides text. The children sit in an inner span, which travels.
  */
-export declare const MarqueeText: any;
+export declare const MarqueeText: import("react").ForwardRefExoticComponent<MarqueeTextProps & import("react").RefAttributes<HTMLSpanElement>>;
 //# sourceMappingURL=Marquee.d.ts.map

@@ -199,8 +199,14 @@ export const CompactionNodeView = memo(function CompactionNodeView({ node, openC
     }
     return _jsx(CompactionItem, { node: data, openCompaction: available ? openCompaction : undefined, t: t });
 });
-/** Divider between a forked Session's inherited history and its own messages. */
-export const InheritedHistoryNodeView = memo(function InheritedHistoryNodeView({ t }) {
+/**
+ * Divider between a forked Session's inherited history and its own messages. A rewind child draws none: it
+ * takes its source's place, so the inherited history is this conversation's own.
+ */
+export const InheritedHistoryNodeView = memo(function InheritedHistoryNodeView({ sessionId, useSessions, t }) {
+    const origin = useSessions(s => s.byId[sessionId]?.origin);
+    if (origin === 'rewind')
+        return null;
     return (_jsxs("div", { className: css.inheritedHistoryRow, role: "separator", "aria-label": t('message.inheritedHistory'), children: [_jsx("span", { className: css.inheritedHistoryLine, "aria-hidden": true }), _jsxs("span", { className: css.inheritedHistoryCaption, "aria-hidden": true, children: [_jsx(IconBranchOutlineRegular, { className: css.inheritedHistoryIcon }), _jsx("span", { className: css.inheritedHistoryLabel, children: t('message.inheritedHistory') })] }), _jsx("span", { className: css.inheritedHistoryLine, "aria-hidden": true })] }));
 });
 /** Correlated retry-chain keyed Chat renderer. */

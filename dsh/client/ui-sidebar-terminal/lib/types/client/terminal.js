@@ -7,6 +7,7 @@ import { Button, IconPlusOutlineRegular } from '@deepseek-ai/dsh-client-ui-primi
 import '@xterm/xterm/css/xterm.css';
 import css from './terminal.module.css';
 import { TerminalTheme } from "./terminal-theme.js";
+import { TerminalHandBack } from "./TerminalHandBack.js";
 import { observeTerminalCursor } from "./terminal-cursor.js";
 import { observeImeCommits } from "./terminal-ime.js";
 /**
@@ -45,12 +46,15 @@ export function TerminalBody({ useTabInfo, useTerminal, useTheme, view, t }) {
     const ended = state.info?.state === 'exited' || state.phase === 'closed';
     const retry = !ended && (state.phase === 'failed' || state.phase === 'disconnected');
     const readOnly = state.phase === 'connected' && state.info?.state === 'running' && !state.writable;
+    // An Agent terminal the person took over can go back to its Agent until that Agent gives the terminal up.
+    const returnable = state.phase === 'connected' && state.info?.state === 'running' && state.info.origin === 'agent'
+        && state.info.control === 'user' && state.info.agentReleased !== true;
     let retryKey = 'retry';
     if (state.phase === 'disconnected')
         retryKey = 'reconnect';
     return (_jsxs("section", { className: css.root, "data-sidebar-terminal": true, children: [(status !== undefined || retry || readOnly) && _jsxs("div", { className: css.status, role: "status", children: [status, readOnly && _jsxs(_Fragment, { children: [t('readonly'), " ", _jsx(Button, { variant: "outline", size: "sm", onClick: connectTerminal, children: t('control') })] }), retry && (state.info === undefined
                         ? _jsx(Button, { variant: "outline", size: "sm", onClick: refreshTerminal, children: t(retryKey) })
-                        : _jsx(Button, { variant: "outline", size: "sm", onClick: connectTerminal, children: t('reconnect') })), ended && newTerminal] }), state.info !== undefined && _jsx(TerminalScreen, { state: state, model: model, visible: tab.visible, label: t('title'), theme: theme }), error !== undefined && _jsx("p", { className: css.error, role: "alert", children: t('failed', { message: error }) })] }));
+                        : _jsx(Button, { variant: "outline", size: "sm", onClick: connectTerminal, children: t('reconnect') })), ended && newTerminal] }), returnable && _jsx(TerminalHandBack, { model: model, t: t }), state.info !== undefined && _jsx(TerminalScreen, { state: state, model: model, visible: tab.visible, label: t('title'), theme: theme }), error !== undefined && _jsx("p", { className: css.error, role: "alert", children: t('failed', { message: error }) })] }));
 }
 /**
  * xterm.js reports the person's input and terminal-protocol replies through the same data event, so input that

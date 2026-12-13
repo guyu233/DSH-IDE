@@ -21,5 +21,5 @@ export declare function Checkbox({ checked, onChange, label, disabled, title, cl
     className?: string | undefined;
     modalAutofocus?: boolean;
     indeterminate?: boolean;
-}): any;
+}): import("react").JSX.Element;
 //# sourceMappingURL=Checkbox.d.ts.map

@@ -2,10 +2,10 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { createPortal } from 'react-dom';
-import { writeClipboard } from './clipboard.js';
-import { usePointerGrace } from './pointer-grace.js';
-import { overlayTopMargin } from './overlay-top-margin.js';
-import { HoverCardGroupContext } from './HoverCardGroup.js';
+import { writeClipboard } from "./clipboard.js";
+import { usePointerGrace } from "./pointer-grace.js";
+import { overlayTopMargin } from "./overlay-top-margin.js";
+import { HoverCardGroupContext } from "./HoverCardGroup.js";
 import css from './HoverCard.module.css';
 /** Preview opacity transition and retained lifetime during dismissal. */
 const PREVIEW_FADE_MS = 100;
@@ -39,9 +39,12 @@ const ANCHORED = {};
  * included in the card's accessible name.
  * @param props.copyLabel - localized accessible activation-label prefix.
  * @param props.copiedLabel - localized visible success label.
+ * @param props.side - preferred horizontal side for compact cards (`end` defaults to right in LTR; `start` prefers left).
+ * @param props.gap - horizontal gap in pixels between anchor and compact card (defaults to 8).
+ * @param props.surface - compact card surface palette (`dark` stays dark in both themes; `theme` follows app light/dark surface).
  * @returns anchor wrapper with the conditional portaled card.
  */
-export function HoverCard({ anchor, content, openDelayMs = 500, disabled = false, grouped = false, copyText, copyLabel, copiedLabel, variant = 'compact', widthAnchorRef, inline = false, fitContent = false, }) {
+export function HoverCard({ anchor, content, openDelayMs = 500, disabled = false, grouped = false, copyText, copyLabel, copiedLabel, variant = 'compact', widthAnchorRef, inline = false, fitContent = false, side = 'end', gap, surface = 'dark', }) {
     const compact = variant !== 'preview' && !inline;
     const anchorName = `--dsh-hover-card-${useId().replace(/[^\w-]/g, '')}`;
     const rootRef = useRef(null);
@@ -247,11 +250,12 @@ export function HoverCard({ anchor, content, openDelayMs = 500, disabled = false
         cancelClose();
         close();
     };
-    const card = open && pos !== null && (_jsx("div", { ref: cardRef, className: clsx(css.card, compact && css.compact, variant === 'preview' && css.preview, inline && css.media, inline && fitContent && css.fitContent, copyable && css.copyable, copied && css.feedback), "data-closing": closing || undefined, style: {
+    const card = open && pos !== null && (_jsx("div", { ref: cardRef, className: clsx(css.card, compact && (side === 'start' ? css.compactStart : css.compact), compact && surface === 'theme' && css.surfaceTheme, variant === 'preview' && css.preview, inline && css.media, inline && fitContent && css.fitContent, copyable && css.copyable, copied && css.feedback), "data-closing": closing || undefined, style: {
             positionAnchor: compact ? anchorName : undefined,
             left: pos.left, top: pos.top, width: pos.width, maxWidth: pos.maxWidth, maxHeight: pos.maxHeight,
             minHeight: copied && copyHeightRef.current !== null ? copyHeightRef.current : undefined,
             '--dsh-hover-preview-fade': `${PREVIEW_FADE_MS}ms`,
+            ...compact && gap !== undefined ? { '--dsh-hover-card-gap': `${gap}px` } : {},
         }, role: copyable ? 'button' : undefined, tabIndex: copyable ? 0 : undefined, "aria-label": copyable ? `${copyLabel}: ${copyText}` : undefined, onClick: copyable
             ? (e) => {
                 const selection = window.getSelection();

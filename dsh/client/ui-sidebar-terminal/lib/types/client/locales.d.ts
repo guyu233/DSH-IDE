@@ -38,6 +38,12 @@ export declare const zh: {
     'badge.sandbox': string;
     'badge.readOnlyHint': string;
     'badge.workspaceWriteHint': string;
+    'handBack.action': string;
+    'handBack.hint': string;
+    'handBack.confirmTitle': string;
+    'handBack.confirmBody': string;
+    'handBack.cancel': string;
+    'handBack.close': string;
 };
 /** English terminal copy. */
 export declare const en: {
@@ -74,6 +80,12 @@ export declare const en: {
     'badge.sandbox': string;
     'badge.readOnlyHint': string;
     'badge.workspaceWriteHint': string;
+    'handBack.action': string;
+    'handBack.hint': string;
+    'handBack.confirmTitle': string;
+    'handBack.confirmBody': string;
+    'handBack.cancel': string;
+    'handBack.close': string;
 };
 /** Japanese copy, checked against the English keys. */
 export declare const ja: {
@@ -110,6 +122,12 @@ export declare const ja: {
     'badge.sandbox': string;
     'badge.readOnlyHint': string;
     'badge.workspaceWriteHint': string;
+    'handBack.action': string;
+    'handBack.hint': string;
+    'handBack.confirmTitle': string;
+    'handBack.confirmBody': string;
+    'handBack.cancel': string;
+    'handBack.close': string;
 };
 /** Spanish dictionary, checked against the English keys. */
 export declare const es: {
@@ -146,6 +164,12 @@ export declare const es: {
     'badge.sandbox': string;
     'badge.readOnlyHint': string;
     'badge.workspaceWriteHint': string;
+    'handBack.action': string;
+    'handBack.hint': string;
+    'handBack.confirmTitle': string;
+    'handBack.confirmBody': string;
+    'handBack.cancel': string;
+    'handBack.close': string;
 };
 /** French dictionary, checked against the English keys. */
 export declare const fr: {
@@ -182,6 +206,12 @@ export declare const fr: {
     'badge.sandbox': string;
     'badge.readOnlyHint': string;
     'badge.workspaceWriteHint': string;
+    'handBack.action': string;
+    'handBack.hint': string;
+    'handBack.confirmTitle': string;
+    'handBack.confirmBody': string;
+    'handBack.cancel': string;
+    'handBack.close': string;
 };
 /** German dictionary, checked against the English keys. */
 export declare const de: {
@@ -218,6 +248,12 @@ export declare const de: {
     'badge.sandbox': string;
     'badge.readOnlyHint': string;
     'badge.workspaceWriteHint': string;
+    'handBack.action': string;
+    'handBack.hint': string;
+    'handBack.confirmTitle': string;
+    'handBack.confirmBody': string;
+    'handBack.cancel': string;
+    'handBack.close': string;
 };
 /** Russian dictionary, checked against the English keys. */
 export declare const ru: {
@@ -254,6 +290,12 @@ export declare const ru: {
     'badge.sandbox': string;
     'badge.readOnlyHint': string;
     'badge.workspaceWriteHint': string;
+    'handBack.action': string;
+    'handBack.hint': string;
+    'handBack.confirmTitle': string;
+    'handBack.confirmBody': string;
+    'handBack.cancel': string;
+    'handBack.close': string;
 };
 /** Portuguese dictionary, checked against the English keys. */
 export declare const pt: {
@@ -290,5 +332,11 @@ export declare const pt: {
     'badge.sandbox': string;
     'badge.readOnlyHint': string;
     'badge.workspaceWriteHint': string;
+    'handBack.action': string;
+    'handBack.hint': string;
+    'handBack.confirmTitle': string;
+    'handBack.confirmBody': string;
+    'handBack.cancel': string;
+    'handBack.close': string;
 };
 //# sourceMappingURL=locales.d.ts.map

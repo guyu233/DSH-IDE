@@ -28,6 +28,7 @@ import { Button, IconPlusOutlineRegular, Modal, SegmentedControl } from '@deepse
 import { CustomProviderCard } from "./CustomProviderCard.js";
 import { deriveKeyRef, PI_AI_ADAPTER_NS, PI_AI_PROFILE_PATH, protocolChoices, providerUsable, reasoningLevelChoices } from "./store.js";
 import { ProviderEditor } from "./ProviderEditor.js";
+import { ModelsGuideLink } from "./ModelsGuideLink.js";
 import styles from './ModelsSection.module.css';
 /** Whether a settings layer holds no field: an absent layer, or one without a key. */
 function emptyLayer(layer) {
@@ -313,7 +314,7 @@ function Loaded({ injected, renderSlot }) {
                         return null;
                     const error = row.entry.error === undefined
                         ? null
-                        : _jsx("p", { role: "alert", className: styles['error'], children: row.entry.error });
+                        : (_jsxs("div", { className: styles['failure'], children: [_jsx("p", { role: "alert", className: styles['error'], children: row.entry.error }), _jsx(ModelsGuideLink, { t: t })] }));
                     if (needsSetup(row, anyUsable) && !dismissedSetup.has(row.entry.provider)) {
                         // First-run posture: the provider exists but has no key — the
                         // setup card IS its presence on the page, until the user closes it.

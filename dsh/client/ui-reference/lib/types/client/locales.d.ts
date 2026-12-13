@@ -11,6 +11,8 @@ export declare const NS = "reference";
 export declare const zh: {
     'menu.addToChat': string;
     'menu.addToChatFailed': string;
+    'drop.reference': string;
+    'drop.referenceFailed': string;
     'section.files': string;
     'section.subagents': string;
     'section.sessions': string;
@@ -39,6 +41,8 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 export declare const en: {
     'menu.addToChat': string;
     'menu.addToChatFailed': string;
+    'drop.reference': string;
+    'drop.referenceFailed': string;
     'section.files': string;
     'section.subagents': string;
     'section.sessions': string;
@@ -59,6 +63,8 @@ export declare const en: {
 export declare const ja: {
     'menu.addToChat': string;
     'menu.addToChatFailed': string;
+    'drop.reference': string;
+    'drop.referenceFailed': string;
     'section.files': string;
     'section.subagents': string;
     'section.sessions': string;
@@ -79,6 +85,8 @@ export declare const ja: {
 export declare const es: {
     'menu.addToChat': string;
     'menu.addToChatFailed': string;
+    'drop.reference': string;
+    'drop.referenceFailed': string;
     'section.files': string;
     'section.subagents': string;
     'section.sessions': string;
@@ -99,6 +107,8 @@ export declare const es: {
 export declare const fr: {
     'menu.addToChat': string;
     'menu.addToChatFailed': string;
+    'drop.reference': string;
+    'drop.referenceFailed': string;
     'section.files': string;
     'section.subagents': string;
     'section.sessions': string;
@@ -119,6 +129,8 @@ export declare const fr: {
 export declare const de: {
     'menu.addToChat': string;
     'menu.addToChatFailed': string;
+    'drop.reference': string;
+    'drop.referenceFailed': string;
     'section.files': string;
     'section.subagents': string;
     'section.sessions': string;
@@ -139,6 +151,8 @@ export declare const de: {
 export declare const ru: {
     'menu.addToChat': string;
     'menu.addToChatFailed': string;
+    'drop.reference': string;
+    'drop.referenceFailed': string;
     'section.files': string;
     'section.subagents': string;
     'section.sessions': string;
@@ -159,6 +173,8 @@ export declare const ru: {
 export declare const pt: {
     'menu.addToChat': string;
     'menu.addToChatFailed': string;
+    'drop.reference': string;
+    'drop.referenceFailed': string;
     'section.files': string;
     'section.subagents': string;
     'section.sessions': string;

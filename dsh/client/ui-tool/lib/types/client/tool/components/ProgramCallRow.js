@@ -2,7 +2,7 @@ import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-run
 /** Header row of a program call: what its sub-calls do, their count, and its description, above the rows it discloses. */
 import { useMemo } from 'react';
 import clsx from 'clsx';
-import { DisclosureRow, IconApiOutlineRegular, IconBranchOutlineRegular, IconBrowseOutlineRegular, IconChecklistOutlineRegular, IconClockOutlineRegular, IconCordisPluginOutlineRegular, IconCursorOutlineRegular, IconDeliverDocRegular, IconEditOutlineRegular, IconGlobeOutlineRegular, IconHubOutlineRegular, IconQuestionOutlineRegular, IconSearchOutlineRegular, IconSkillOutlineRegular, IconSparkleRegular, IconUsersOutlineRegular, TextShimmer, } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import { DisclosureRow, IconAgentsOutlineRegular, IconApiOutlineRegular, IconBranchOutlineRegular, IconBrowseOutlineRegular, IconChecklistOutlineRegular, IconClockOutlineRegular, IconCordisPluginOutlineRegular, IconCursorOutlineRegular, IconDeliverDocRegular, IconEditOutlineRegular, IconGlobeOutlineRegular, IconHubOutlineRegular, IconQuestionOutlineRegular, IconSearchOutlineRegular, IconSkillOutlineRegular, IconSparkleRegular, TextShimmer, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { localizeAutoReviewDenial } from "../models/auto-review-denial.js";
 import { sharedSubCallActivity } from "../models/sub-call-activity.js";
 import { toolRowModel } from "../models/tool-call-model.js";
@@ -23,7 +23,7 @@ const ACTIVITY_ICONS = {
     edit: _jsx(IconEditOutlineRegular, { size: 14 }),
     commands: _jsx(IconApiOutlineRegular, { size: 14 }),
     web: _jsx(IconGlobeOutlineRegular, { size: 14 }),
-    agents: _jsx(IconUsersOutlineRegular, { size: 14 }),
+    agents: _jsx(IconAgentsOutlineRegular, { size: 14 }),
     plan: _jsx(IconChecklistOutlineRegular, { size: 14 }),
     questions: _jsx(IconQuestionOutlineRegular, { size: 14 }),
     tasks: _jsx(IconClockOutlineRegular, { size: 14 }),

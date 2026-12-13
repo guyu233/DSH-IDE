@@ -54,17 +54,12 @@ function QueueThumb({ attachment, loadImage, label }) {
         ? _jsx("span", { className: css.thumb, "aria-hidden": true })
         : _jsx("img", { className: css.thumb, src: url, alt: label });
 }
-/** The inline editor of the row being edited; its change handler binds that row's id. */
-function QueueRowEditor({ rowId, value, label, setEditing, onSave, onCancel }) {
-    const change = useCallback((text) => { setEditing({ id: rowId, text }); }, [rowId, setEditing]);
-    return _jsx(InlineEditor, { value: value, label: label, onChange: change, onSave: onSave, onCancel: onCancel });
-}
 /**
  * Queue strip: one item renders directly; multiple items default to a
  * collapsible count header; an empty queue renders nothing. Local queued submissions
  * show sending status and disabled actions until their Host queue rows arrive.
  */
-export function QueueDock({ useSession, useProjection, updateQueue, notify, loadImage, renderFactorySlot, t }) {
+export function QueueDock({ useSession, useProjection, updateQueue, notify, loadImage, appendToDraft, renderFactorySlot, t, }) {
     const inbox = useProjection('inbox');
     const pendingSubmissions = useSession(s => s.pendingSubmissions);
     const queue = useMemo(() => {
@@ -84,21 +79,31 @@ export function QueueDock({ useSession, useProjection, updateQueue, notify, load
     const [collapsed, setCollapsed] = useState(true);
     const listId = useId();
     const cancelEdit = useCallback(() => { setEditing(null); }, []);
+    const changeEdit = useCallback((text) => {
+        setEditing(current => current === null ? null : { ...current, text });
+    }, []);
     useEffect(() => {
         if (rowCount === 0 && !collapsed)
             setCollapsed(true);
-        if (editing !== null && (!queueMutable || !queue.some(row => row.id === editing.id)))
-            setEditing(null);
-    }, [collapsed, editing, queue, queueMutable, rowCount]);
-    const applyAction = useCallback(async (itemId, action, failure) => {
+        // A save in flight decides its own edit.
+        if (editing === null || busy === editing.id || (queueMutable && queue.some(row => row.id === editing.id)))
+            return;
+        // The row left the queue unsaved: the agent took it, it was steered, or another
+        // Client removed it. Changed text moves to the composer instead of being dropped.
+        if (queueMutable && editing.text.trim() !== '' && editing.text !== editing.original && !appendToDraft(editing.text)) {
+            notify('error', t('queue.editFailed'));
+        }
+        setEditing(null);
+    }, [appendToDraft, busy, collapsed, editing, notify, queue, queueMutable, rowCount, t]);
+    const applyAction = useCallback(async (itemId, action, failure, succeeded) => {
         setBusy(itemId);
         try {
             await updateQueue(itemId, action);
-            return true;
+            // Batched with clearing busy, so a saved edit never looks unsaved once its row leaves.
+            succeeded?.();
         }
         catch {
             notify('error', failure);
-            return false;
         }
         finally {
             setBusy(current => current === itemId ? null : current);
@@ -107,9 +112,8 @@ export function QueueDock({ useSession, useProjection, updateQueue, notify, load
     const saveEdit = useCallback(async () => {
         if (editing === null || editing.text.trim() === '')
             return;
-        if (await applyAction(editing.id, { kind: 'edit', content: [{ type: 'text', text: editing.text }] }, t('queue.editFailed')))
-            setEditing(null);
-    }, [applyAction, editing, t]);
+        await applyAction(editing.id, { kind: 'edit', content: [{ type: 'text', text: editing.text }] }, t('queue.editFailed'), cancelEdit);
+    }, [applyAction, cancelEdit, editing, t]);
     // Control clicks discard the reply, so the click handler itself returns nothing.
     const commitEdit = useCallback(() => { void saveEdit(); }, [saveEdit]);
     if (rowCount === 0)
@@ -120,8 +124,11 @@ export function QueueDock({ useSession, useProjection, updateQueue, notify, load
     return (_jsx("div", { className: css.dock, "data-queue-dock": "", children: _jsxs("div", { className: css.panel, children: [rowCount > 1 && (_jsxs("button", { type: "button", className: css.header, "aria-controls": listId, "aria-expanded": expanded, disabled: interactionActive, onClick: () => { setCollapsed(value => !value); }, children: [_jsx("span", { className: css.lead, "aria-hidden": true, children: _jsx(IconQueueOutlineRegular, {}) }), _jsx("span", { className: css.count, children: t('queue.count', { n: rowCount }) }), !listVisible && pendingQueue.length > 0 && (_jsx("span", { className: css.status, role: "status", children: t('queue.sending') })), _jsx("span", { className: css.chevron, "aria-hidden": true, children: expanded ? _jsx(IconChevronDownOutlineRegular, {}) : _jsx(IconChevronUpOutlineRegular, {}) })] })), _jsxs("ul", { id: listId, className: css.list, hidden: !listVisible, children: [listVisible && queue.map((row) => {
                             const attachments = queueAttachments(row.content);
                             const text = textOf(row.content);
+                            // Disabled buttons fire no hover events, so these hints stay native titles.
+                            const editHint = text === null ? t('queue.edit.unsupported') : undefined;
+                            const steerHint = running ? undefined : t('queue.steer.unavailable');
                             return (_jsxs("li", { className: css.row, children: [rowCount === 1 && _jsx("span", { className: css.lead, "aria-hidden": true, children: _jsx(IconQueueOutlineRegular, {}) }), editing?.id === row.id
-                                        ? (_jsx(QueueRowEditor, { rowId: row.id, value: editing.text, label: t('queue.edit'), setEditing: setEditing, onSave: commitEdit, onCancel: cancelEdit }))
+                                        ? (_jsx(InlineEditor, { value: editing.text, label: t('queue.edit'), onChange: changeEdit, onSave: commitEdit, onCancel: cancelEdit }))
                                         : (_jsxs(_Fragment, { children: [attachments.length > 0 && (_jsx("span", { className: css.attachments, children: attachments.map((item, index) => item.type === 'image'
                                                         ? (_jsx(QueueThumb, { attachment: item.attachment, loadImage: loadImage, label: t('queue.image') }, `${item.attachment.attachmentId}:${index}`))
                                                         : (_jsx(QueueFile, { attachment: item.attachment, label: t('queue.file', { name: item.attachment.name }) }, `${item.attachment.attachmentId}:${item.attachment.name}:${index}`))) })), _jsx("span", { className: css.preview, children: renderFactorySlot('conversation.user.text', {
@@ -130,15 +137,12 @@ export function QueueDock({ useSession, useProjection, updateQueue, notify, load
                                                         interactive: false, ellipsis: true,
                                                     }) })] })), queueMutable && _jsx("div", { className: css.actions, children: editing?.id === row.id
                                             ? (_jsxs(_Fragment, { children: [_jsx(Tooltip, { portal: true, label: t('queue.save'), side: "bottom", delayMs: 500, children: _jsx("button", { type: "button", className: css.action, "aria-label": t('queue.save'), disabled: busy !== null || editing.text.trim() === '', onClick: () => { void saveEdit(); }, children: _jsx(IconCheckOutlineRegular, { size: 14 }) }) }), _jsx(Tooltip, { portal: true, label: t('queue.cancelEdit'), side: "bottom", delayMs: 500, children: _jsx("button", { type: "button", className: css.action, "aria-label": t('queue.cancelEdit'), disabled: busy !== null, onClick: () => { setEditing(null); }, children: _jsx(IconCloseOutlineRegular, { size: 14 }) }) })] }))
-                                            : (_jsxs(_Fragment, { children: [_jsx(Tooltip, { portal: true, label: t('queue.edit'), side: "bottom", delayMs: 500, disabled: text === null, children: _jsx("button", { type: "button", className: css.action, "aria-label": t('queue.edit'), 
-                                                            // Disabled buttons fire no hover events, so the
-                                                            // unsupported hint stays a native title.
-                                                            title: text === null ? t('queue.edit.unsupported') : undefined, disabled: busy !== null || text === null, onClick: () => {
+                                            : (_jsxs(_Fragment, { children: [_jsx(Tooltip, { portal: true, label: t('queue.edit'), side: "bottom", delayMs: 500, disabled: text === null, children: _jsx("button", { type: "button", className: css.action, "aria-label": t('queue.edit'), title: editHint, disabled: busy !== null || text === null, onClick: () => {
                                                                 if (text !== null)
-                                                                    setEditing({ id: row.id, text: text });
+                                                                    setEditing({ id: row.id, text, original: text });
                                                             }, children: _jsx(IconEditOutlineRegular, { size: 14 }) }) }), _jsx(Tooltip, { portal: true, label: t('queue.remove'), side: "bottom", delayMs: 500, children: _jsx("button", { type: "button", className: css.action, "aria-label": t('queue.remove'), disabled: busy !== null, onClick: () => {
                                                                 void applyAction(row.id, { kind: 'remove' }, t('queue.removeFailed'));
-                                                            }, children: _jsx(IconTrashOutlineRegular, { size: 14 }) }) }), _jsx(Tooltip, { portal: true, label: t('queue.steer'), side: "bottom", delayMs: 500, disabled: !running, children: _jsx("button", { type: "button", className: css.action, "aria-label": t('queue.steer'), title: running ? undefined : t('queue.steer.unavailable'), disabled: busy !== null || !running, onClick: () => {
+                                                            }, children: _jsx(IconTrashOutlineRegular, { size: 14 }) }) }), _jsx(Tooltip, { portal: true, label: t('queue.steer'), side: "bottom", delayMs: 500, disabled: !running, children: _jsx("button", { type: "button", className: css.action, "aria-label": t('queue.steer'), title: steerHint, disabled: busy !== null || !running, onClick: () => {
                                                                 void applyAction(row.id, { kind: 'steer' }, t('queue.steerFailed'));
                                                             }, children: _jsx(IconSendOutlineRegular, {}) }) })] })) })] }, row.id));
                         }), listVisible && pendingQueue.map((submission) => {
@@ -172,6 +176,11 @@ export const queueDockEntry = {
                     updateQueue: (itemId, action) => conversation.updateQueue(itemId, action),
                     notify: (level, text) => { conversation.input.for(actx).notify(level, text); },
                     loadImage: attachment => ctx.uiConversation.imageUrl(sessionId, attachment),
+                    appendToDraft: (text) => {
+                        const binding = ctx.sessions.binding(sessionId);
+                        return binding !== undefined
+                            && conversation.input.requestDraftInitialization(binding, { prompt: text, whenDraftExists: 'append' }) === 'applied';
+                    },
                 };
             },
         }, QueueDock));

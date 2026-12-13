@@ -337,53 +337,22 @@ export function Menu({ open, anchor, items = [], children, submenuBackLabel, sel
   close.current = onClose
   const anchorName = `--dsh-menu-trigger-${menuId.replace(/[^\w-]/g, '')}`
   const [externalAnchor, setExternalAnchor] = useState<HTMLElement | null>(null)
-  const portalAnchorRef = useRef<HTMLSpanElement>(null)
   const positioned = !portal || anchorRef === undefined || externalAnchor !== null
   // External refs can attach after this component or replace their element
   // without changing ref identity. Publish the anchor after all refs commit.
-  // Anchor-name lives on a body-portaled ghost (below), not on the trigger:
-  // Chromium skips hit-testing for body menus whose CSS position-anchor target
-  // sits under a foreign stacking context (e.g. .monaco-workbench { z-index: 1 }).
   useEffect(() => {
     if (!open || !portal || anchorRef === undefined) {
       setExternalAnchor(null)
       return
     }
-    setExternalAnchor(anchorRef.current)
+    const element = anchorRef.current
+    setExternalAnchor(element)
+    if (element === null) return
+    const previous = element.style.getPropertyValue('anchor-name')
+    const priority = element.style.getPropertyPriority('anchor-name')
+    element.style.setProperty('anchor-name', anchorName)
+    return () => { element.style.setProperty('anchor-name', previous, priority) }
   })
-  // Keep the body ghost's box aligned with the trigger so anchor()/anchor-size()
-  // still resolve. anchorPoint menus stay a 0×0 point at the captured client coords.
-  useLayoutEffect(() => {
-    if (!portal || !open) return
-    const ghost = portalAnchorRef.current
-    if (ghost === null) return
-    if (point !== undefined) {
-      ghost.style.left = `${point.x}px`
-      ghost.style.top = `${point.y}px`
-      ghost.style.width = '0px'
-      ghost.style.height = '0px'
-      return
-    }
-    const trigger = (anchorRef === undefined ? rootRef.current : externalAnchor)
-    if (trigger === null) return
-    const sync = (): void => {
-      const box = trigger.getBoundingClientRect()
-      ghost.style.left = `${box.left}px`
-      ghost.style.top = `${box.top}px`
-      ghost.style.width = `${box.width}px`
-      ghost.style.height = `${box.height}px`
-    }
-    sync()
-    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(sync)
-    observer?.observe(trigger)
-    trigger.ownerDocument.defaultView?.addEventListener('scroll', sync, true)
-    trigger.ownerDocument.defaultView?.addEventListener('resize', sync)
-    return () => {
-      observer?.disconnect()
-      trigger.ownerDocument.defaultView?.removeEventListener('scroll', sync, true)
-      trigger.ownerDocument.defaultView?.removeEventListener('resize', sync)
-    }
-  }, [portal, open, point, anchorRef, externalAnchor])
   useEffect(() => {
     if (!open || !portal || exiting !== undefined) return
     const currentAnchor = (): HTMLElement | null => returnFocus?.() ?? (anchorRef === undefined ? rootRef.current : anchorRef.current)
@@ -696,29 +665,6 @@ export function Menu({ open, anchor, items = [], children, submenuBackLabel, sel
     </MenuSurface>
   )
 
-  // Body ghost carries anchor-name for portaled lists. Keeping the named box
-  // on document.body (outside .monaco-workbench / canvas stacking contexts)
-  // restores hit-testing for CSS-anchor-positioned menus in the IDE shell.
-  const portalAnchor = portal && open
-    ? createPortal(
-      <span
-        ref={portalAnchorRef}
-        aria-hidden="true"
-        data-dsh-menu-portal-anchor=""
-        style={{
-          position: 'fixed',
-          left: point?.x ?? 0,
-          top: point?.y ?? 0,
-          width: 0,
-          height: 0,
-          anchorName,
-          pointerEvents: 'none',
-        }}
-      />,
-      document.body,
-    )
-    : null
-
   // Pointer-leave dismissal watches the WRAPPER, not the list: React's
   // enter/leave traversal runs over the React tree, so trigger and portaled
   // list are one region here. Aiming back at the trigger, or crossing the 4px
@@ -727,17 +673,13 @@ export function Menu({ open, anchor, items = [], children, submenuBackLabel, sel
     <span
       ref={rootRef}
       className={clsx(css.root, className)}
-      style={{
-        ...(!portal && anchorRef === undefined ? { anchorName } : {}),
-        ...(!portal && point !== undefined ? {
-          position: 'fixed' as const, left: point.x, top: point.y, width: 0, height: 0,
-        } : {}),
-      }}
+      style={{ anchorName: anchorRef === undefined ? anchorName : undefined, ...(point === undefined ? {} : {
+        position: 'fixed', left: point.x, top: point.y, width: 0, height: 0,
+      }) }}
       onPointerEnter={closeOnPointerLeave ? cancelClose : undefined}
       onPointerLeave={closeOnPointerLeave ? (event) => { if (open && menuHoverAllowed(event)) armClose() } : undefined}
     >
       {anchor}
-      {portalAnchor}
       {portal ? (list !== false && createPortal(list, document.body)) : list}
       {open && exiting === undefined && submenu.entry !== undefined && <SubmenuPanel key={submenu.entry.id}
         entry={submenu.entry} submenu={submenu} compact={compact} dense={dense} contextual={contextual}

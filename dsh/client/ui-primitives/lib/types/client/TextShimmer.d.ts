@@ -18,5 +18,5 @@ export interface TextShimmerProps {
  * @param props - localized text, running state, and owner styling.
  * @returns retained text and its optional decorative highlight.
  */
-export declare const TextShimmer: any;
+export declare const TextShimmer: import("react").MemoExoticComponent<({ children, active, className, contentClassName }: TextShimmerProps) => import("react").JSX.Element>;
 //# sourceMappingURL=TextShimmer.d.ts.map

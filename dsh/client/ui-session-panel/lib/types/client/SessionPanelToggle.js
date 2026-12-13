@@ -47,7 +47,7 @@ export function SessionPanelToggle({ sessionId, renderSlot, useDockable, useVisi
     const nameId = useId();
     const islandId = useId();
     const glowRef = useRef(null);
-    const discRef = useRef(null);
+    const trackRef = useRef(null);
     const glowController = useRef(null);
     const onToggle = useCallback(() => { toggle(sessionId); }, [sessionId, toggle]);
     // The activity sources report while the toggle is mounted, so a closed panel still counts what runs.
@@ -55,11 +55,14 @@ export function SessionPanelToggle({ sessionId, renderSlot, useDockable, useVisi
     // Create the border-glow controller once per mounted toggle and dispose it on unmount.
     useEffect(() => {
         const glow = glowRef.current;
-        const disc = discRef.current;
+        const track = trackRef.current;
         /* v8 ignore next -- both spans mount unconditionally inside the toggle button. */
-        if (glow === null || disc === null)
+        if (glow === null || track === null)
             return;
-        const controller = createBorderGlowController(glow, disc);
+        const controller = createBorderGlowController(glow, track, {
+            head: css.beadHead,
+            tail: css.beadTail,
+        });
         glowController.current = controller;
         return () => {
             controller.dispose();
@@ -74,6 +77,6 @@ export function SessionPanelToggle({ sessionId, renderSlot, useDockable, useVisi
     return (_jsx(Tooltip, { label: label, side: "bottom", delayMs: 500, children: _jsxs(Button, { size: "sm", id: toggleElementId(sessionId), className: css.trigger, "aria-expanded": open, "aria-controls": open ? panelElementId(sessionId) : undefined, "aria-disabled": available ? undefined : true, "aria-labelledby": labelledBy, "data-session-panel-toggle": "", "data-running": hasRunning ? '' : undefined, onClick: onToggle, children: [_jsx(Collapse, { shown: !summarized, className: css.glyph, children: _jsx(IconFlatListOutlineRegular, { size: 16 }) }), island.map(({ id, title, count }) => {
                     const shownCount = count !== undefined && count > 0 ? count : undefined;
                     return (_jsxs(Collapse, { shown: summarized && count !== 0, className: css.part, children: [_jsx("span", { className: css.icon, children: renderSlot('conversation.session.panel.activity.icon', {}, { entryKey: id }) }), _jsx(Collapse, { shown: running.every(part => part.id === id), className: css.title, children: title }), _jsx("span", { className: css.count, style: { '--digits': shownCount === undefined ? 0 : String(shownCount).length }, children: shownCount !== undefined && _jsx("span", { children: shownCount }, shownCount) })] }, id));
-                }), _jsx("span", { id: nameId, className: css.name, children: t('panel.name') }), summarized && (_jsx("span", { id: islandId, className: css.name, children: running.map(({ title, count }) => count === undefined ? title : t('island.part', { title, count })).join(t('island.separator')) })), _jsx("span", { ref: glowRef, className: css.glow, "aria-hidden": "true", children: _jsx("span", { ref: discRef, className: css.disc }) })] }) }));
+                }), _jsx("span", { id: nameId, className: css.name, children: t('panel.name') }), summarized && (_jsx("span", { id: islandId, className: css.name, children: running.map(({ title, count }) => count === undefined ? title : t('island.part', { title, count })).join(t('island.separator')) })), _jsx("span", { ref: glowRef, className: css.glow, "aria-hidden": "true", children: _jsx("span", { ref: trackRef, className: css.track }) })] }) }));
 }
 //# sourceMappingURL=SessionPanelToggle.js.map

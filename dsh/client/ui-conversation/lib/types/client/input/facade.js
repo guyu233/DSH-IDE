@@ -591,13 +591,11 @@ export class SessionInputShell {
         this.notices.set({ level, text, seq: this.noticeSeq });
     }
     /**
-     * Return the keyboard to the composer with the caret it last held. Lexical's
-     * own focus restores its stored selection; a bare DOM focus on the
-     * contenteditable would land the caret at the start instead.
+     * Return the keyboard to the composer with the caret its editor last held;
+     * a bare DOM focus on the contenteditable would land the caret at the start instead.
      */
     focus() {
-        this.editor.getRootElement()?.focus({ preventScroll: true });
-        this.editor.focus();
+        this.draftEditor.focus();
     }
     // ---- wiring-layer extras (not on the frozen SessionInput face) ----
     /**

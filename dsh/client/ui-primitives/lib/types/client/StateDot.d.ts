@@ -16,5 +16,5 @@ export declare function StateDot({ state, size, className, appearance }: {
     size?: number | undefined;
     className?: string | undefined;
     appearance?: 'dot' | 'step';
-}): any;
+}): import("react").JSX.Element;
 //# sourceMappingURL=StateDot.d.ts.map

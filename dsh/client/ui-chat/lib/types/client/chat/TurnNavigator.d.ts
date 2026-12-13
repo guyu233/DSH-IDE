@@ -6,6 +6,7 @@ interface TurnNavigatorProps {
     /** Turn whose jump is still paging history in; its mark pulses. */
     readonly busyTurn: number | null;
     readonly onNavigate: (item: TurnRailItem) => void;
+    readonly onHiddenBlur?: () => void;
     readonly t: ChatViewSlotProps['t'];
 }
 /** Imperative controls for known turns; unknown turn numbers are ignored. */

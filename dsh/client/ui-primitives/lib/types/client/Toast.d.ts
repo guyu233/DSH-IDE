@@ -45,5 +45,5 @@ export declare function Toast({ text, icon, tone, anchor, holdMs, actions, onDon
         onClick: () => void;
     }[];
     onDone: () => void;
-}): any;
+}): import("react").ReactPortal;
 //# sourceMappingURL=Toast.d.ts.map

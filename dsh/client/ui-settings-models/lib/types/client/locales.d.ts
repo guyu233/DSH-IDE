@@ -34,6 +34,8 @@ export declare const en: {
     readOnly: string;
     loadFailed: string;
     conflict: string;
+    modelsGuide: string;
+    modelsGuideUrl: string;
     retry: string;
     keyInput: string;
     keyReveal: string;
@@ -215,6 +217,8 @@ export declare const ja: {
     readOnly: string;
     loadFailed: string;
     conflict: string;
+    modelsGuide: string;
+    modelsGuideUrl: string;
     retry: string;
     keyInput: string;
     keyReveal: string;
@@ -390,6 +394,8 @@ export declare const es: {
     readOnly: string;
     loadFailed: string;
     conflict: string;
+    modelsGuide: string;
+    modelsGuideUrl: string;
     retry: string;
     keyInput: string;
     keyReveal: string;
@@ -565,6 +571,8 @@ export declare const fr: {
     readOnly: string;
     loadFailed: string;
     conflict: string;
+    modelsGuide: string;
+    modelsGuideUrl: string;
     retry: string;
     keyInput: string;
     keyReveal: string;
@@ -740,6 +748,8 @@ export declare const de: {
     readOnly: string;
     loadFailed: string;
     conflict: string;
+    modelsGuide: string;
+    modelsGuideUrl: string;
     retry: string;
     keyInput: string;
     keyReveal: string;
@@ -915,6 +925,8 @@ export declare const ru: {
     readOnly: string;
     loadFailed: string;
     conflict: string;
+    modelsGuide: string;
+    modelsGuideUrl: string;
     retry: string;
     keyInput: string;
     keyReveal: string;
@@ -1090,6 +1102,8 @@ export declare const pt: {
     readOnly: string;
     loadFailed: string;
     conflict: string;
+    modelsGuide: string;
+    modelsGuideUrl: string;
     retry: string;
     keyInput: string;
     keyReveal: string;

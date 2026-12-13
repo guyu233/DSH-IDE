@@ -14,5 +14,5 @@ export declare function SubmenuPanel({ entry, submenu, compact, dense, contextua
     onSelect: ((id: string) => void) | undefined;
     onClose: () => void;
     afterSelection: () => void;
-}): any;
+}): import("react").ReactPortal;
 //# sourceMappingURL=SubmenuPanel.d.ts.map

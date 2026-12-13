@@ -43,15 +43,29 @@ function clampWidth(px, min, max) {
 }
 
 // dsh/client/ui-layout/src/client/stores.ts
-function createLayoutStore() {
+function savedWidth(saved, key) {
+  if (typeof saved !== "object" || saved === null) return void 0;
+  const width = Reflect.get(saved, key);
+  return typeof width === "number" && Number.isFinite(width) ? width : void 0;
+}
+function restoreWidths(saved) {
+  const sidebar = savedWidth(saved, "sidebar");
+  const rightbar = savedWidth(saved, "rightbar");
+  return {
+    sidebar: sidebar === void 0 || sidebar <= 0 ? SIDEBAR_DEFAULT : clampWidth(sidebar, SIDEBAR_MIN, SIDEBAR_MAX),
+    rightbar: rightbar === void 0 ? null : Math.max(RIGHTBAR_MIN, Math.round(rightbar))
+  };
+}
+function createLayoutStore(saved) {
+  const widths = restoreWidths(saved);
   const handle = (0, import_dsh_client_store.defineStore)({
     init: () => ({
       panelInfo: { activePanelId: null },
       layoutInfo: {
-        sidebar: SIDEBAR_DEFAULT,
+        sidebar: widths.sidebar,
         viewportWidth: window.innerWidth,
         narrowExpanded: false,
-        rightbar: null,
+        rightbar: widths.rightbar,
         rightbarShown: false,
         rightbarTrack: false,
         rightbarFullscreen: false,
@@ -173,34 +187,9 @@ var FONT_FAMILY_VARIABLES = {
   code: "--dsh-font-family-code",
   terminal: "--dsh-font-family-terminal"
 };
-function ideThemeBridge() {
-  try {
-    const bridge = globalThis.__DSH_IDE_THEME__;
-    if (!bridge || typeof bridge.getRoots !== "function") return void 0;
-    return bridge;
-  } catch {
-    return void 0;
-  }
-}
-function ideThemeRoots() {
-  const roots = ideThemeBridge()?.getRoots?.();
-  if (!Array.isArray(roots) || roots.length === 0) return void 0;
-  return roots.filter((node) => node instanceof HTMLElement);
-}
-function resolvePaletteScheme(snapshot, ideMode) {
-  if (ideMode && snapshot.preference === "system") {
-    const scheme = ideThemeBridge()?.getColorScheme?.();
-    if (scheme === "light" || scheme === "dark") return scheme;
-  }
-  return snapshot.active.colorScheme;
-}
 var ThemePresenter = class {
   /** Token names this presenter wrote in the last apply (its retraction set). */
   appliedTokens = [];
-  /** Hosts that received the last apply (IDE roots or `[document.body]`). */
-  appliedHosts = [];
-  /** Whether the last apply used IDE theme roots (no body/html palette writes). */
-  appliedIdeMode = false;
   /** The single metadata node this presenter inserts and removes. */
   themeColorMeta;
   styleObserver;
@@ -219,75 +208,59 @@ var ThemePresenter = class {
     this.styleObserver.observe(document.head, { childList: true, subtree: true, characterData: true });
   }
   /**
-   * Project a snapshot onto palette hosts. IDE bridge present → theme roots only.
-   * Otherwise Desktop: `documentElement` + `document.body`.
+   * Project a snapshot onto the document: set root `color-scheme` and the body
+   * palette attribute from `active.colorScheme` (never the id — `system` is
+   * resolved upstream), publish the font sizes and font lists, then replace the
+   * previously applied token variables with `active.tokens`. Browser
+   * theme-color metadata follows the computed body background after those
+   * writes, so the rendered palette remains the color authority.
+   * @param snapshot - resolved theme snapshot from ctx.theme.
    */
   apply(snapshot) {
-    const ideRoots = ideThemeRoots();
-    const ideMode = ideRoots !== void 0 && ideRoots.length > 0;
-    const scheme = resolvePaletteScheme(snapshot, ideMode);
-    const source = snapshot.preference === "system" ? "system" : scheme;
-    const hosts = ideMode ? ideRoots : [document.body];
-    this.retractPalette();
-    if (!ideMode) {
-      document.documentElement.style.colorScheme = scheme;
-      document.documentElement.setAttribute(THEME_SOURCE_ATTRIBUTE, source);
+    const scheme = snapshot.active.colorScheme;
+    document.documentElement.style.colorScheme = scheme;
+    document.documentElement.setAttribute(
+      THEME_SOURCE_ATTRIBUTE,
+      snapshot.preference === "system" ? "system" : scheme
+    );
+    const body = document.body;
+    if (scheme === "dark") body.setAttribute(DARK_ATTRIBUTE, "");
+    else body.removeAttribute(DARK_ATTRIBUTE);
+    for (const [role, name] of Object.entries(FONT_SIZE_VARIABLES)) {
+      body.style.setProperty(name, `${snapshot.fontSizes[role]}px`);
     }
-    for (const host of hosts) {
-      host.style.colorScheme = scheme;
-      host.setAttribute(THEME_SOURCE_ATTRIBUTE, source);
-      if (scheme === "dark") host.setAttribute(DARK_ATTRIBUTE, "");
-      else host.removeAttribute(DARK_ATTRIBUTE);
-      for (const [role, name] of Object.entries(FONT_SIZE_VARIABLES)) {
-        host.style.setProperty(name, `${snapshot.fontSizes[role]}px`);
-      }
-      for (const [kind, name] of Object.entries(FONT_FAMILY_VARIABLES)) {
-        const list = snapshot.fontFamilies[kind];
-        if (list === "") host.style.removeProperty(name);
-        else host.style.setProperty(name, list);
-      }
-      for (const [name, value] of Object.entries(snapshot.active.tokens)) {
-        host.style.setProperty(name, value);
-      }
+    for (const [kind, name] of Object.entries(FONT_FAMILY_VARIABLES)) {
+      const list = snapshot.fontFamilies[kind];
+      if (list === "") body.style.removeProperty(name);
+      else body.style.setProperty(name, list);
     }
-    this.appliedTokens = Object.keys(snapshot.active.tokens);
-    this.appliedHosts = hosts;
-    this.appliedIdeMode = ideMode;
+    for (const name of this.appliedTokens) body.style.removeProperty(name);
+    this.appliedTokens = [];
+    for (const [name, value] of Object.entries(snapshot.active.tokens)) {
+      body.style.setProperty(name, value);
+      this.appliedTokens.push(name);
+    }
     this.refreshThemeColor();
   }
   refreshThemeColor() {
-    const sample = this.appliedHosts[0] ?? document.body;
-    this.themeColorMeta.content = getComputedStyle(sample).backgroundColor;
+    this.themeColorMeta.content = getComputedStyle(document.body).backgroundColor;
     if (!this.themeColorMeta.isConnected) document.head.append(this.themeColorMeta);
   }
-  retractPalette() {
-    for (const host of this.appliedHosts) {
-      host.style.removeProperty("color-scheme");
-      host.removeAttribute(THEME_SOURCE_ATTRIBUTE);
-      host.removeAttribute(DARK_ATTRIBUTE);
-      for (const name of Object.values(FONT_SIZE_VARIABLES)) host.style.removeProperty(name);
-      for (const name of Object.values(FONT_FAMILY_VARIABLES)) host.style.removeProperty(name);
-      for (const name of this.appliedTokens) host.style.removeProperty(name);
-    }
-    this.appliedTokens = [];
-    this.appliedHosts = [];
-  }
   /**
-   * Retract palette writes and the owned metadata node.
+   * Retract root color-scheme, the theme-source attribute, the palette
+   * attribute, token variables, the font sizes, font lists, and the owned metadata node.
    */
   dispose() {
     this.styleObserver?.disconnect();
     this.styleObserver = void 0;
-    const wasIde = this.appliedIdeMode;
-    this.retractPalette();
-    if (!wasIde) {
-      document.documentElement.style.removeProperty("color-scheme");
-      document.documentElement.removeAttribute(THEME_SOURCE_ATTRIBUTE);
-      document.body.removeAttribute(DARK_ATTRIBUTE);
-      for (const name of Object.values(FONT_SIZE_VARIABLES)) document.body.style.removeProperty(name);
-      for (const name of Object.values(FONT_FAMILY_VARIABLES)) document.body.style.removeProperty(name);
-    }
-    this.appliedIdeMode = false;
+    document.documentElement.style.removeProperty("color-scheme");
+    document.documentElement.removeAttribute(THEME_SOURCE_ATTRIBUTE);
+    const body = document.body;
+    body.removeAttribute(DARK_ATTRIBUTE);
+    for (const name of Object.values(FONT_SIZE_VARIABLES)) body.style.removeProperty(name);
+    for (const name of Object.values(FONT_FAMILY_VARIABLES)) body.style.removeProperty(name);
+    for (const name of this.appliedTokens) body.style.removeProperty(name);
+    this.appliedTokens = [];
     this.themeColorMeta.remove();
   }
 };
@@ -515,7 +488,7 @@ function ComposeShell(props) {
   const rightbarOwner = (0, import_react.useMemo)(
     () => ({
       width: rightbarTarget ? Math.max(rightbarWidth, 320) : 0,
-      viewportWidth: Math.max(viewportWidth, 1200),
+      viewportWidth,
       canShow: !!rightbarTarget
     }),
     [rightbarTarget, rightbarWidth, viewportWidth]

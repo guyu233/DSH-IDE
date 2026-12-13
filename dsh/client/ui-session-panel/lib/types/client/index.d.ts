@@ -1,13 +1,14 @@
 /**
  * Session panel plugin, browser half: a Session header toggle and a floating
- * panel in the Chat View's aside. The panel draws the titles of the sections
- * other plugins register, lays out the rows they mark, offers the fold control
- * their lists end with and the details their rows show on hover, and ships the
- * Environment section with the working folder row. The plugin also provides
- * the `sessionActivities` service, whose ongoing work the toggle shows.
+ * panel in the Chat View's aside. The panel draws the titles of custom
+ * environment/context sections registered in `conversation.session.panel.section`
+ * alongside live activity sections rendered uniformly from the
+ * `sessionPanelActivities` service, lays out marked rows, offers the fold control
+ * and row hover details Factories, and ships the Environment section with the
+ * working folder row.
  */
 import type { Context as ClientContext } from '@deepseek-ai/cordis';
-import { type SessionActivities } from './activities.ts';
+import { type SessionPanelActivities } from './activities.ts';
 import { type SessionPanelKey } from './locales.ts';
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
     interface LocaleNamespaceMap {
@@ -15,12 +16,12 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
         sessionPanel: SessionPanelKey;
     }
 }
-export type { EnvironmentSectionProps, PanelDetailsFact, PanelDetailsProps, PanelFoldProps, ProjectRowInjected, ProjectRowProps, SessionPanelDockable, SessionIsland, SessionIslandPart, SessionPanelInjected, SessionPanelPresentation, SessionPanelProbes, SessionPanelProps, SessionPanelSectionEntry, SessionPanelSectionOwnerProps, SessionPanelToggleInjected, SessionPanelToggleProps, SessionPanelVisibility, } from './slots.ts';
-export type { SessionActivities, SessionActivity, SessionActivitySource, SessionActivityStatus } from './activities.ts';
+export type { PanelDetailsFact, PanelDetailsProps, PanelDetailsStatus, PanelFoldProps, SessionPanelActivityItemContentOwnerProps, SessionPanelActivityItemDetailsOwnerProps, SessionPanelActivityItemStatusOwnerProps, SessionPanelPresentation, SessionPanelSectionOwnerProps, } from './slots.ts';
+export type { SessionPanelActivities, SessionPanelActivity, SessionPanelActivityItem, SessionPanelActivityItemAction, SessionPanelActivityItemDetails, SessionPanelActivityItemStatus, SessionPanelActivityItemUsage, } from './activities.ts';
 declare module '@deepseek-ai/cordis' {
     interface Context {
-        /** Where plugins report the work of Sessions; the Session island shows what is ongoing. */
-        sessionActivities: SessionActivities;
+        /** Where plugins report the work of Sessions; the Session panel and Session island read from it. */
+        sessionPanelActivities: SessionPanelActivities;
     }
 }
 /**
@@ -29,7 +30,7 @@ declare module '@deepseek-ai/cordis' {
  */
 export declare const inject: string[];
 /**
- * Client plugin body: register the dictionaries, provide `sessionActivities`,
+ * Client plugin body: register the dictionaries, provide `sessionPanelActivities`,
  * and register the fold control and row details Factories, the header toggle,
  * the panel, and the Environment section with its project row.
  * @param ctx - client root context.

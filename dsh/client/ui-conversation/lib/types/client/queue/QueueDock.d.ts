@@ -9,6 +9,11 @@ export interface QueueDockInjected {
     notify: (level: 'info' | 'error', text: string) => void;
     /** Resolve one durable queued image into a session-scoped browser URL. */
     loadImage: (attachment: ImageAttachmentRef) => Promise<string>;
+    /**
+     * Add text as new paragraphs after the Session composer's draft.
+     * @returns false when the composer refused it: it is sending a message, or the Session was released.
+     */
+    appendToDraft: (text: string) => boolean;
 }
 /** Full props of a dock entry: InputZone owner share + session standard kit + global seat + the locale seat. */
 export type QueueDockProps = PropsRuntime<'conversation.input.dock'> & QueueDockInjected & PropsLocale<'conversation'> & PropsRenderFactories;
@@ -17,7 +22,7 @@ export type QueueDockProps = PropsRuntime<'conversation.input.dock'> & QueueDock
  * collapsible count header; an empty queue renders nothing. Local queued submissions
  * show sending status and disabled actions until their Host queue rows arrive.
  */
-export declare function QueueDock({ useSession, useProjection, updateQueue, notify, loadImage, renderFactorySlot, t }: QueueDockProps): import("react").JSX.Element | null;
+export declare function QueueDock({ useSession, useProjection, updateQueue, notify, loadImage, appendToDraft, renderFactorySlot, t, }: QueueDockProps): import("react").JSX.Element | null;
 /** Registers queue actions backed by the session-scoped conversation service. */
 export declare const queueDockEntry: {
     name: string;

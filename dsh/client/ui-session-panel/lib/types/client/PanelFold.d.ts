@@ -5,7 +5,7 @@
  * every section fold through one control.
  */
 import type { ReactNode } from 'react';
-import type { FactoryComponentPropsOf } from '@deepseek-ai/dsh-client-ui-slots/client';
+import type { PanelFoldProps } from './slots.ts';
 /**
  * Render the fold control as a panel row whose body is the button: a chevron
  * in the icon column, down while rows are held back and up once they all
@@ -13,5 +13,5 @@ import type { FactoryComponentPropsOf } from '@deepseek-ai/dsh-client-ui-slots/c
  * @param props - whether the list shows every row, the copy for that state, and the toggle.
  * @returns the row.
  */
-export declare function PanelFold({ expanded, label, name, onToggle }: FactoryComponentPropsOf<'conversation.session.panel.fold'>): ReactNode;
+export declare function PanelFold({ expanded, label, name, onToggle }: PanelFoldProps): ReactNode;
 //# sourceMappingURL=PanelFold.d.ts.map

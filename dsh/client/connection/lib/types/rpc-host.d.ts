@@ -43,7 +43,7 @@ export declare class HostConnectionService extends Service implements HostConnec
     /**
      * Compose one shared-channel Fetch handler from exact routes and its interceptor.
      * @param channel - shared channel mounted by Connection.
-     * @returns Fetch handler that selects one owner/editor or returns 404.
+     * @returns Fetch handler that selects one owner or returns 404.
      */
     createSharedFetchHandler(channel: '/api'): ConnectionFetchHandler;
     private registerFetchRoute;

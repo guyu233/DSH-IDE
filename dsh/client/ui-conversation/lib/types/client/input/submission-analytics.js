@@ -6,6 +6,7 @@
 function analyticsPreset(id) {
     switch (id) {
         case 'cordis': return 'creator';
+        case 'chat': return 'chat';
         case 'ptc': return 'ptc';
         case 'minimal': return 'minimal';
         case 'standard': return 'standard';

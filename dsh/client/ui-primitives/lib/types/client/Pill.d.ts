@@ -9,5 +9,5 @@ export declare function Pill({ active, className, children, onClick, ...rest }: 
     active?: boolean;
     className?: string | undefined;
     children?: ReactNode;
-} & ButtonHTMLAttributes<HTMLButtonElement>): any;
+} & ButtonHTMLAttributes<HTMLButtonElement>): import("react").JSX.Element;
 //# sourceMappingURL=Pill.d.ts.map

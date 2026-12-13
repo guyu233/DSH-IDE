@@ -338,14 +338,6 @@ export function installConnection(ctx: Context, options: ConnectionInstallOption
     },
   }
   ctx.provide('connection', handle)
-  // DSH_IDE_CONNECTION_PUBLISH: IDE binds status via `__DSH_CONNECTION__` (no Cordis dig / poll).
-  const g = globalThis as { __DSH_CONNECTION__?: ConnectionHandle }
-  g.__DSH_CONNECTION__ = handle
-  ctx.effect(() => () => {
-    if (g.__DSH_CONNECTION__ === handle) {
-      delete g.__DSH_CONNECTION__
-    }
-  }, 'connection: clear __DSH_CONNECTION__')
 }
 
 /**
@@ -357,14 +349,9 @@ export function apply(ctx: Context, config: SyncedConfig<ConnectionConfig>): voi
   const globals = globalThis as ClientTransportGlobal
   const pageLocation = typeof location === 'undefined' ? undefined : location
   const transport = globals.__DSH_TRANSPORT__
-  // DSH_IDE_ORIGIN_FOLLOW_BROWSER_NETWORK: IDE Origin answers on loopback; do not pause on browser offline.
-  const hostRecovery = config.recovery.get()
-  const recovery = resolveConnectionConfig(transport === undefined
-    ? hostRecovery
-    : { ...hostRecovery, followBrowserNetwork: false })
   installConnection(ctx, {
     ...(transport === undefined ? {} : { transport }),
-    recovery,
+    recovery: resolveConnectionConfig(config.recovery.get()),
     ...(pageLocation === undefined ? {} : { location: pageLocation }),
   })
 }

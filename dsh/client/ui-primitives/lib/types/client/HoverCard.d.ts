@@ -22,9 +22,12 @@ import type { ReactNode, RefObject } from 'react';
  * included in the card's accessible name.
  * @param props.copyLabel - localized accessible activation-label prefix.
  * @param props.copiedLabel - localized visible success label.
+ * @param props.side - preferred horizontal side for compact cards (`end` defaults to right in LTR; `start` prefers left).
+ * @param props.gap - horizontal gap in pixels between anchor and compact card (defaults to 8).
+ * @param props.surface - compact card surface palette (`dark` stays dark in both themes; `theme` follows app light/dark surface).
  * @returns anchor wrapper with the conditional portaled card.
  */
-export declare function HoverCard({ anchor, content, openDelayMs, disabled, grouped, copyText, copyLabel, copiedLabel, variant, widthAnchorRef, inline, fitContent, }: {
+export declare function HoverCard({ anchor, content, openDelayMs, disabled, grouped, copyText, copyLabel, copiedLabel, variant, widthAnchorRef, inline, fitContent, side, gap, surface, }: {
     anchor: ReactNode;
     /** Inline media preview using the shared menu material and keyboard focus. */
     inline?: boolean;
@@ -35,6 +38,12 @@ export declare function HoverCard({ anchor, content, openDelayMs, disabled, grou
     grouped?: boolean;
     variant?: 'compact' | 'preview';
     widthAnchorRef?: RefObject<HTMLElement | null>;
+    /** Preferred horizontal side for compact cards (`end` defaults to right in LTR; `start` prefers left). */
+    side?: 'end' | 'start';
+    /** Horizontal gap in pixels between anchor and compact card (defaults to 8). */
+    gap?: number;
+    /** Compact card surface palette (`dark` stays dark in both themes; `theme` follows app light/dark surface). */
+    surface?: 'dark' | 'theme';
 } & ({
     copyText?: string | undefined;
     copyLabel: string;
@@ -43,5 +52,5 @@ export declare function HoverCard({ anchor, content, openDelayMs, disabled, grou
     copyText?: undefined;
     copyLabel?: string;
     copiedLabel?: string;
-})): any;
+})): import("react").JSX.Element;
 //# sourceMappingURL=HoverCard.d.ts.map

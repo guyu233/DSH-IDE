@@ -7,7 +7,8 @@ export declare const zh: {
     reject: string;
     allow: string;
     allowOnce: string;
-    allowAlways: string;
+    rememberChoice: string;
+    rememberChoiceForApp: string;
 };
 /** Approval dictionary key union. */
 export type ApprovalKey = keyof typeof zh;
@@ -19,7 +20,8 @@ export declare const en: {
     reject: string;
     allow: string;
     allowOnce: string;
-    allowAlways: string;
+    rememberChoice: string;
+    rememberChoiceForApp: string;
 };
 /** Japanese copy, checked against the English keys. */
 export declare const ja: {
@@ -29,7 +31,8 @@ export declare const ja: {
     reject: string;
     allow: string;
     allowOnce: string;
-    allowAlways: string;
+    rememberChoice: string;
+    rememberChoiceForApp: string;
 };
 /** Spanish dictionary, checked against the English keys. */
 export declare const es: {
@@ -39,7 +42,8 @@ export declare const es: {
     reject: string;
     allow: string;
     allowOnce: string;
-    allowAlways: string;
+    rememberChoice: string;
+    rememberChoiceForApp: string;
 };
 /** French dictionary, checked against the English keys. */
 export declare const fr: {
@@ -49,7 +53,8 @@ export declare const fr: {
     reject: string;
     allow: string;
     allowOnce: string;
-    allowAlways: string;
+    rememberChoice: string;
+    rememberChoiceForApp: string;
 };
 /** German dictionary, checked against the English keys. */
 export declare const de: {
@@ -59,7 +64,8 @@ export declare const de: {
     reject: string;
     allow: string;
     allowOnce: string;
-    allowAlways: string;
+    rememberChoice: string;
+    rememberChoiceForApp: string;
 };
 /** Russian dictionary, checked against the English keys. */
 export declare const ru: {
@@ -69,7 +75,8 @@ export declare const ru: {
     reject: string;
     allow: string;
     allowOnce: string;
-    allowAlways: string;
+    rememberChoice: string;
+    rememberChoiceForApp: string;
 };
 /** Portuguese dictionary, checked against the English keys. */
 export declare const pt: {
@@ -79,6 +86,7 @@ export declare const pt: {
     reject: string;
     allow: string;
     allowOnce: string;
-    allowAlways: string;
+    rememberChoice: string;
+    rememberChoiceForApp: string;
 };
 //# sourceMappingURL=locales.d.ts.map

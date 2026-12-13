@@ -19,5 +19,5 @@ export declare function InlineEditor({ value, label, onChange, onSave, onCancel,
     onSave: () => void;
     onCancel: () => void;
     className?: string;
-}): any;
+}): import("react").JSX.Element;
 //# sourceMappingURL=InlineEditor.d.ts.map

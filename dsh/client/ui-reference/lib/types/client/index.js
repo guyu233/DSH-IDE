@@ -7,6 +7,7 @@ import { formatFileMention } from '@deepseek-ai/dsh-file-reference/grammar';
 import { abbreviateHomePath, fileAddressFor, resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path';
 import { en, ja, es, fr, de, ru, pt, NS, zh } from "./locales.js";
 import { registerReferenceMenu } from "./context-menu.js";
+import { registerSessionDrop } from "./session-drop.js";
 /** Required services: the trigger registry, the Remote namespaces, and the copy. */
 export const inject = [
     'inputTriggers', 'locale', 'sessions', 'remote', 'remote.fileReferences',
@@ -20,6 +21,7 @@ export function apply(ctx) {
     ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-reference: dictionaries');
     const t = ctx.locale.bind(NS);
     ctx.inject(['contextMenus', 'conversation'], (menuCtx) => { registerReferenceMenu(menuCtx, t); });
+    ctx.inject(['conversation'], (dropCtx) => { registerSessionDrop(dropCtx, t); });
     const sessions = ctx.get('sessions');
     const presence = createPathPresence((sessionId, path, signal) => ctx.remote.workspaceFiles.stat(sessionId, path, signal));
     ctx.effect(() => () => { presence.dispose(); }, 'ui-reference: mention path stats');

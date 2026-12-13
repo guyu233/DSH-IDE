@@ -260,10 +260,14 @@ export function ComposeShell(props: ComposeShellProps) {
 		() => ({ collapsed: false, width: undefined, drawer: false, animating: false }),
 		[],
 	)
+	// Publish the measured host-box width only — never inflate to a Desktop
+	// AppFrame floor (was Math.max(..., 1200)). RightbarSeat uses
+	// viewportWidth < 768 for autoFullscreen; a fake ≥1200 forced wide-desktop
+	// layout decisions inside a narrow AuxBar/EditorPane (IDE-DEF-03 / G14).
 	const rightbarOwner = useMemo(
 		() => ({
 			width: rightbarTarget ? Math.max(rightbarWidth, 320) : 0,
-			viewportWidth: Math.max(viewportWidth, 1200),
+			viewportWidth,
 			canShow: !!rightbarTarget,
 		}),
 		[rightbarTarget, rightbarWidth, viewportWidth],

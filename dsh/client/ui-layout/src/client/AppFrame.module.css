@@ -37,15 +37,10 @@
   corner-shape: round;
 }
 
-/* Drag only the WCO free area (titlebar-area-*). A full-width band covers the
-   native caption buttons; under fractional DPI those hits often miss the OS
-   overlay and get eaten as window-drag, so minimize/close look dead. */
 :global([data-windows-titlebar]) .frame::before {
   content: '';
   position: absolute;
-  top: 0;
-  left: env(titlebar-area-x, 0px);
-  width: env(titlebar-area-width, 100%);
+  inset: 0 0 auto;
   height: var(--dsh-windows-titlebar-height);
   background: var(--dsw-specific-sidebar-fill);
   -webkit-app-region: drag;

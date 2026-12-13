@@ -198,11 +198,13 @@ export function ChatView({ useSession, useChat, useConversation, useSessions, re
         loadedTurns: turnNavigationItems,
         transcriptView,
     });
+    const { listRef } = scroll;
+    const focusTranscript = useCallback(() => { listRef.current?.focus({ preventScroll: true }); }, [listRef]);
     const interactionSurfaceRef = useRef(null);
     const interactionIds = useInteractionIds(ids => ids);
     const textInteraction = useTextInteraction(scroll.columnRef, interactionSurfaceRef, dispatchInteraction, interactionIds);
     const flowContext = useMemo(() => ({ motion: scroll.motion }), [scroll.motion]);
-    return (_jsxs("div", { className: css.frame, children: [scroll.initialized && (_jsx(TurnNavigator, { items: railItems, activeTurn: scroll.activeTurn, busyTurn: scroll.busyTurn, onNavigate: scroll.navigateToTurn, t: t })), _jsx(ChatAside, { renderSlot: renderSlot }), _jsx("div", { className: css.root, "data-chat-following-tail": scroll.followingTail ? '' : undefined, "data-conversation-overscroll": "none", "data-conversation-scroll-anchor": scroll.followingTail ? 'none' : undefined, children: _jsxs("div", { ref: scroll.listRef, className: css.scroll, children: [_jsxs("div", { ref: scroll.columnRef, className: css.column, "data-chat-flow": "", "data-chat-motion": deferCompletedTurns && scroll.initialized
+    return (_jsxs("div", { className: css.frame, children: [scroll.initialized && (_jsx(TurnNavigator, { items: railItems, activeTurn: scroll.activeTurn, busyTurn: scroll.busyTurn, onNavigate: scroll.navigateToTurn, onHiddenBlur: focusTranscript, t: t })), _jsx(ChatAside, { renderSlot: renderSlot }), _jsx("div", { className: css.root, "data-chat-following-tail": scroll.followingTail ? '' : undefined, "data-conversation-overscroll": "none", "data-conversation-scroll-anchor": scroll.followingTail ? 'none' : undefined, children: _jsxs("div", { ref: listRef, className: css.scroll, tabIndex: -1, children: [_jsxs("div", { ref: scroll.columnRef, className: css.column, "data-chat-flow": "", "data-chat-motion": deferCompletedTurns && scroll.initialized
                                 && (running || motionTail || pendingInputs.length > 0) ? '' : undefined, children: [openState === 'loading' && _jsx("div", { className: css.hint, children: t('chat.loadingHistory') }), openState === 'error' && openError !== null && (_jsx("div", { className: css.openError, children: t('chat.loadError', { message: openError.message, code: openError.code }) })), !inheritedFolded && (hasMore || historyWasPartial) && (_jsx("div", { className: css.older, ref: scroll.historyEdgeRef, "data-chat-history": historyLoadStatus, children: _jsx("button", { type: "button", disabled: !hasMore, onClick: scroll.loadEarlier, children: [
                                             ['more', t('chat.loadOlder')],
                                             ['loading', t('chat.loadingOlder')],

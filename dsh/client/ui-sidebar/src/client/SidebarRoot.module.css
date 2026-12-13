@@ -301,14 +301,11 @@
 /* Mark and name are independent slots; the shell owns their shared baseline,
    spacing, and height so either occupant can vary in width. */
 .brandIdentity {
-  /* Fixed intrinsic width (mark + wordmark); never flex-shrink under the
-     row — `.brand { overflow: hidden }` used to clip the harness badge into
-     a solid black stub when the AuxBar session column was tight. */
-  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   gap: 5px;
   height: 24px;
+  min-width: 0;
 }
 
 .brandMark {
@@ -319,10 +316,10 @@
 }
 
 .brandName {
-  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
   height: 24px;
   font-size: 18px;
   font-weight: 600;
@@ -887,22 +884,6 @@
 
 .collapsed .footArea {
   align-items: center;
-}
-
-/* IDE CanvasHost: ViewPane owns the column height. Stretch the workspace seat
-   into the remaining grid track and pin the footer — no layout-policy sniff. */
-:global([data-dsh-canvas="sidebar"]) .root:not(.collapsed) .scrollArea {
-  grid-template-rows: 8px max-content 2px minmax(0, 1fr);
-}
-
-:global([data-dsh-canvas="sidebar"]) .regionArea {
-  min-height: 0;
-  max-height: none;
-}
-
-:global([data-dsh-canvas="sidebar"]) .footArea {
-  flex: none;
-  margin-top: auto;
 }
 
 .collapsed .settingsArea,

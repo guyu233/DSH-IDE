@@ -20,5 +20,5 @@ export declare function Switch({ checked, onChange, label, disabled, title, clas
     className?: string | undefined;
     autoFocus?: boolean;
     describedBy?: string | undefined;
-}): any;
+}): import("react").JSX.Element;
 //# sourceMappingURL=Switch.d.ts.map

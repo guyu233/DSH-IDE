@@ -8,5 +8,5 @@ export declare function ImagePreview({ src, alt, loadingLabel, failedLabel }: {
     alt: string;
     loadingLabel: string;
     failedLabel: string;
-}): any;
+}): import("react").JSX.Element;
 //# sourceMappingURL=ImagePreview.d.ts.map

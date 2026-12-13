@@ -4,14 +4,21 @@
  * Factory, so the rows of every section describe themselves alike.
  */
 import type { ReactNode } from 'react';
-import type { FactoryComponentPropsOf } from '@deepseek-ai/dsh-client-ui-slots/client';
+import type { PanelDetailsProps } from './slots.ts';
 /**
- * Render a row's details on the HoverCard's dark surface in both themes: the
- * title, secondary lines, the state after its dot, and the measures on one
- * line, each after the 14px icon of its kind. Absent or empty parts render
- * nothing.
- * @param props - title, lines, state, and measures.
+ * Internal props allowing `ActivitySection` to pass its rendered status glyph
+ * and optional custom body without widening the public Factory contract.
+ */
+export interface PanelDetailsRenderProps extends PanelDetailsProps {
+    readonly statusIcon?: ReactNode | undefined;
+    readonly body?: ReactNode | undefined;
+}
+/**
+ * Render a row's details on the theme-following HoverCard surface:
+ * title, state (icon, label, and optional time), description lines, optional
+ * custom body, and optional usage measures. Absent or empty parts render nothing.
+ * @param props - title, state, description lines, usage measures, and optional internal status glyph and body.
  * @returns the card body.
  */
-export declare function PanelDetails({ title, lines, status, facts, }: FactoryComponentPropsOf<'conversation.session.panel.details'>): ReactNode;
+export declare function PanelDetails({ title, status, lines, facts, statusIcon, body, }: PanelDetailsRenderProps): ReactNode;
 //# sourceMappingURL=PanelDetails.d.ts.map

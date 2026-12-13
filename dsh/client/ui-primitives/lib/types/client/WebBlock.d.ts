@@ -57,5 +57,5 @@ export interface WebBlockLabels {
  * @param props - see {@link WebBlockProps}; `kind` selects the search or fetch body.
  * @returns the web card element.
  */
-export declare function WebBlock(props: WebBlockProps): any;
+export declare function WebBlock(props: WebBlockProps): import("react").JSX.Element;
 //# sourceMappingURL=WebBlock.d.ts.map

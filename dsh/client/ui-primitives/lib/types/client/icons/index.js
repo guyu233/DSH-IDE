@@ -6,8 +6,8 @@ import { jsx as _jsx } from "react/jsx-runtime";
  * sprite that ui-theme maintains, so a theme can replace the artwork without
  * touching callers and the artwork inherits `currentColor` and CSS variables.
  */
-import { ICON_ARTWORK, iconSymbolId } from './artwork.js';
-export { ICON_MEDIUM_STROKE, ICON_REGULAR_STROKE, ICON_SYMBOLS } from './artwork.js';
+import { ICON_ARTWORK, iconSymbolId } from "./artwork.js";
+export { ICON_MEDIUM_STROKE, ICON_REGULAR_STROKE, ICON_SYMBOLS } from "./artwork.js";
 /** Shared shield contour used by composite icons outside this module. */
 export const SHIELD_OUTLINE_PATH = 'M6.80132 2.14853C7.70663 1.80917 8.70422 1.80919 9.60952 2.14859L14.1296 3.84317V7.11961C14.1296 11.6089 10.7615 13.5975 8.20543 14.5779C5.64931 13.5975 2.28052 11.6089 2.28052 7.11961V3.84317L6.80132 2.14853Z';
 function productIcon(glyph, weight) {
@@ -460,6 +460,18 @@ export const IconScreenshotOutlineMedium = productIcon('screenshot-outline', 'me
 export const IconWindowOutlineRegular = productIcon('window-outline', 'regular');
 /** Application window with a title bar in 1.3px strokes. */
 export const IconWindowOutlineMedium = productIcon('window-outline', 'medium');
+/** Framed terminal window with a command prompt in one-pixel strokes. */
+export const IconTerminalOutlineRegular = productIcon('terminal-outline', 'regular');
+/** Framed terminal window with a command prompt in 1.3px strokes. */
+export const IconTerminalOutlineMedium = productIcon('terminal-outline', 'medium');
+/** Lead bot with a secondary bot silhouette behind it in one-pixel strokes. */
+export const IconAgentsOutlineRegular = productIcon('agents-outline', 'regular');
+/** Lead bot with a secondary bot silhouette behind it in 1.3px strokes. */
+export const IconAgentsOutlineMedium = productIcon('agents-outline', 'medium');
+/** Opening double quotation mark beside two short text lines above two full-width text lines in one-pixel strokes. */
+export const IconQuoteOutlineRegular = productIcon('quote-outline', 'regular');
+/** Opening double quotation mark beside two short text lines above two full-width text lines in 1.3px strokes. */
+export const IconQuoteOutlineMedium = productIcon('quote-outline', 'medium');
 /** Regular floppy-disk save action. */
 export const IconSaveOutlineRegular = productIcon('save-outline', 'regular');
 /** Medium floppy-disk save action. */

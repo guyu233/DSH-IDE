@@ -6,7 +6,6 @@ export declare const INSTALL_PATH_EXAMPLE = "/Users/name/my-plugin";
 /** Simplified Chinese dictionary and key source of truth. */
 export declare const zh: {
     panel: string;
-    settingsEntry: string;
     clientSyncing: string;
     clientSyncFailed: string;
     clientSyncRetry: string;
@@ -318,7 +317,6 @@ export type PluginManagerLocaleKey = keyof typeof zh;
 /** English dictionary checked against the Chinese key set. */
 export declare const en: {
     panel: string;
-    settingsEntry: string;
     clientSyncing: string;
     clientSyncFailed: string;
     clientSyncRetry: string;
@@ -636,7 +634,6 @@ export declare const ja: {
     platformLinux: string;
     platformWsl: string;
     panel: string;
-    settingsEntry: string;
     clientSyncing: string;
     clientSyncFailed: string;
     clientSyncRetry: string;
@@ -946,7 +943,6 @@ export declare const es: {
     platformLinux: string;
     platformWsl: string;
     panel: string;
-    settingsEntry: string;
     clientSyncing: string;
     clientSyncFailed: string;
     clientSyncRetry: string;
@@ -1256,7 +1252,6 @@ export declare const fr: {
     platformLinux: string;
     platformWsl: string;
     panel: string;
-    settingsEntry: string;
     clientSyncing: string;
     clientSyncFailed: string;
     clientSyncRetry: string;
@@ -1566,7 +1561,6 @@ export declare const de: {
     platformLinux: string;
     platformWsl: string;
     panel: string;
-    settingsEntry: string;
     clientSyncing: string;
     clientSyncFailed: string;
     clientSyncRetry: string;
@@ -1876,7 +1870,6 @@ export declare const ru: {
     platformLinux: string;
     platformWsl: string;
     panel: string;
-    settingsEntry: string;
     clientSyncing: string;
     clientSyncFailed: string;
     clientSyncRetry: string;
@@ -2186,7 +2179,6 @@ export declare const pt: {
     platformLinux: string;
     platformWsl: string;
     panel: string;
-    settingsEntry: string;
     clientSyncing: string;
     clientSyncFailed: string;
     clientSyncRetry: string;

@@ -472,6 +472,18 @@ export declare const ICON_ARTWORK: {
         size: number;
         svg: (strokeWidth: number) => string;
     };
+    'terminal-outline': {
+        size: number;
+        svg: (strokeWidth: number) => string;
+    };
+    'agents-outline': {
+        size: number;
+        svg: (strokeWidth: number) => string;
+    };
+    'quote-outline': {
+        size: number;
+        svg: (strokeWidth: number) => string;
+    };
 };
 /** Glyph name accepted by {@link iconSymbolId}. */
 export type IconGlyph = keyof typeof ICON_ARTWORK;

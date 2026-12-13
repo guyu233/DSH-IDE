@@ -1,16 +1,16 @@
-import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { Fragment, createElement, useCallback, useState } from 'react';
 import clsx from 'clsx';
 import { normalizeUri } from 'micromark-util-sanitize-uri';
-import { FenceCodeBlock, FenceMathBlock } from './FenceBlocks.js';
-import { isExplicitFilePath, parseFileLink } from './file-link.js';
-import { renderTexToReact } from './katex.js';
-import { LinkIconMedium, classifyLinkPath } from '../LinkIcon.js';
-import { useMarkdownDelegate } from './MarkdownDelegate.js';
-import { HoverCard } from '../HoverCard.js';
-import { DraggableImage } from '../DraggableImage.js';
-import { ImageLightbox } from '../ImageLightbox.js';
-import { ImagePreview } from '../ImagePreview.js';
+import { FenceCodeBlock, FenceMathBlock } from "./FenceBlocks.js";
+import { isExplicitFilePath, parseFileLink } from "./file-link.js";
+import { renderTexToReact } from "./katex.js";
+import { LinkIconMedium, classifyLinkPath } from "../LinkIcon.js";
+import { useMarkdownDelegate } from "./MarkdownDelegate.js";
+import { HoverCard } from "../HoverCard.js";
+import { DraggableImage } from "../DraggableImage.js";
+import { ImageLightbox } from "../ImageLightbox.js";
+import { ImagePreview } from "../ImagePreview.js";
 import css from './MarkdownText.module.css';
 function sanitizeUrl(url) {
     if (isExplicitFilePath(url))
@@ -353,11 +353,8 @@ function renderTable(node, key, context) {
     const align = node.align ?? null;
     const [headRow, ...bodyRows] = node.children;
     const columns = align === null ? headRow?.children.length ?? 0 : align.length;
-    // Four or more columns read as a comparison matrix: the block keeps the
-    // table at natural width and exposes the stable `md-table-wide` hook so a
-    // hosting layout (the chat transcript) can widen it past the message
-    // column. Narrower tables — and any table inside a blockquote — fill the
-    // column and wrap instead (deepsuite chat TableWrapper parity).
+    // The stable `md-table-wide` hook lets hosts style comparison tables.
+    // Narrower tables and tables inside blockquotes use the fill layout.
     const wide = columns >= 4 && context.inBlockquote !== true;
     return (_jsx("div", { className: clsx(css.tableScroll, wide ? 'md-table-wide' : css.tableFill), tabIndex: wide ? 0 : undefined, children: _jsxs("table", { children: [headRow !== undefined && _jsx("thead", { children: renderTableRow(headRow, 'th', align, 0, context) }), bodyRows.length > 0 && (_jsx("tbody", { children: bodyRows.map((row, index) => renderTableRow(row, 'td', align, index + 1, context)) }))] }) }, key));
 }

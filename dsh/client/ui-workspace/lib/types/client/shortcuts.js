@@ -33,18 +33,9 @@ export function installWorkspaceShortcuts(ctx, navigation, controls, archiveSess
     const t = ctx.locale.bind('workspace');
     const current = () => Object.values(ctx.sessions.list.getSnapshot().byId)
         .find(row => (row.retainedBy.mainView ?? 0) > 0);
-    // DSH_IDE_SINGLE_WORKSPACE: IDE folders[0] identity — block Add workspace shortcut.
-    const addReason = () => {
-        try {
-            const ide = globalThis.__DSH_IDE__?.getWorkspace?.();
-            if (typeof ide === 'string' && ide.length > 0)
-                return t('shortcut.noPicker');
-        }
-        catch { /* ignore */ }
-        return ctx.slots.entries('sidebar.workspaces.directoryFlow').length === 0
-            ? t('shortcut.noPicker')
-            : controls.state.getSnapshot().directoryBusy ? t('shortcut.directoryBusy') : null;
-    };
+    const addReason = () => ctx.slots.entries('sidebar.workspaces.directoryFlow').length === 0
+        ? t('shortcut.noPicker')
+        : controls.state.getSnapshot().directoryBusy ? t('shortcut.directoryBusy') : null;
     const register = (id, label, aliases, code, modifiers, webModifiers, resolve) => {
         ctx.effect(() => ctx.shortcuts.register({
             id: id, label, aliases, defaults: {

@@ -47,6 +47,14 @@ export declare function replyPairsOf(text: string): Pick<QuestionReplyData, 'que
  */
 export declare function replyAnswerValues(data: QuestionReplyData, id: string): string[];
 /**
+ * Clipboard text of one question with the answer the user gave.
+ * @param question - The question and its optional header.
+ * @param values - Answer values in display order; empty when the user skipped the question.
+ * @param t - Bound `question` namespace translator owning the answer labels.
+ * @returns The heading line followed by the answer line.
+ */
+export declare function answerBlockText(question: Pick<QuestionReplyQuestion, 'question' | 'header'>, values: readonly string[], t: PropsLocale<'question'>['t']): string;
+/**
  * Clipboard text of one answer batch: every question with the answer the user
  * gave, without question details or unselected options.
  * @param data - Projected reply to copy.

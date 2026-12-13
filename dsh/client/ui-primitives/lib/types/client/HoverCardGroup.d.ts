@@ -1,6 +1,14 @@
 import { type ReactNode } from 'react';
+interface GroupState {
+    isWarm: () => boolean;
+    enter: (overCard: boolean) => void;
+    leave: () => void;
+    containsCard: (target: EventTarget | null) => boolean;
+    shown: (owner: symbol, dismiss: () => void, element: HTMLElement) => void;
+    release: (owner: symbol) => void;
+}
 /** Private coordination shared only by opted-in HoverCards inside one mounted group. */
-export declare const HoverCardGroupContext: any;
+export declare const HoverCardGroupContext: import("react").Context<GroupState | null>;
 /**
  * Share first-display dwell across a list and its active portal, including the card's existing pointer grace.
  * @param props.children - list contents, including opted-in HoverCards.
@@ -12,5 +20,6 @@ export declare function HoverCardGroup({ children, className, as: Container }: {
     children: ReactNode;
     className?: string | undefined;
     as?: 'div' | 'span';
-}): any;
+}): import("react").JSX.Element;
+export {};
 //# sourceMappingURL=HoverCardGroup.d.ts.map

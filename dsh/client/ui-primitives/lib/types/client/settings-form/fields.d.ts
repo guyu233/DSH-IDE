@@ -52,7 +52,7 @@ export declare function SettingsValueField(props: Omit<SettingsFieldProps, 'hint
     numeric?: boolean;
     /** Placeholder shown while the draft is empty. */
     placeholder?: string;
-}): any;
+}): import("react").JSX.Element;
 /**
  * A write-only credential control. The value never rides a response, so the
  * control reports only whether one is configured and starts blank; a blank
@@ -66,5 +66,5 @@ export declare function SettingsSecretField(props: Pick<SettingsFieldProps, 'id'
     configured: boolean;
     /** Copy describing the configured state. */
     stateLabel: string;
-}): any;
+}): import("react").JSX.Element;
 //# sourceMappingURL=fields.d.ts.map

@@ -10,6 +10,7 @@
  * other side of the freeze boundary renders literally until the settled
  * full parse self-heals it.
  */
+import type { MarkdownFileMentions, MarkdownLabels, MarkdownPathImages } from './render.tsx';
 import 'katex/dist/katex.min.css';
 export type { MarkdownCodeLabels, MarkdownFileMentions, MarkdownLabels, MarkdownPathImages } from './render.tsx';
 /**
@@ -44,5 +45,14 @@ export type { MarkdownCodeLabels, MarkdownFileMentions, MarkdownLabels, Markdown
  * renders as markup, and unsafe protocols are disabled. Local links without an opener remain text;
  * absolute HTTP(S) images render directly.
  */
-export declare const MarkdownText: any;
+export declare const MarkdownText: import("react").MemoExoticComponent<({ text, streaming, labels, fileMentions, pathImages, variant, omitHtml, textInteractionSource, }: {
+    text: string;
+    streaming?: boolean;
+    labels: MarkdownLabels;
+    fileMentions?: MarkdownFileMentions | undefined;
+    pathImages?: MarkdownPathImages | undefined;
+    variant?: "body" | "compact";
+    omitHtml?: boolean;
+    textInteractionSource?: boolean;
+}) => import("react").JSX.Element>;
 //# sourceMappingURL=MarkdownText.d.ts.map

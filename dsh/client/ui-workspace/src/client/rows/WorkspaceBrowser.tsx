@@ -971,44 +971,15 @@ export function WorkspaceBrowser({
   // Ordering remains live while the rail or search replaces the list body.
   const list = useSessions(state => state)
   const storedWorkspaces = useWorkspaces(state => state.items)
-  // DSH_IDE_SINGLE_WORKSPACE: folders[0] is window identity (sidebar scope /
-  // default cwd), not a filesystem jail — absolute @/read outside still works.
-  const [ideWorkspacePath, setIdeWorkspacePath] = useState<string | undefined>(() => {
-    try {
-      const path = (globalThis as { __DSH_IDE__?: { getWorkspace?: () => string | null } }).__DSH_IDE__?.getWorkspace?.()
-      return typeof path === 'string' && path.length > 0 ? path : undefined
-    } catch {
-      return undefined
-    }
-  })
-  useEffect(() => {
-    const sync = (): void => {
-      try {
-        const path = (globalThis as { __DSH_IDE__?: { getWorkspace?: () => string | null } }).__DSH_IDE__?.getWorkspace?.()
-        setIdeWorkspacePath(typeof path === 'string' && path.length > 0 ? path : undefined)
-      } catch {
-        setIdeWorkspacePath(undefined)
-      }
-    }
-    sync()
-    window.addEventListener('dsh-ide:workspace', sync)
-    return () => window.removeEventListener('dsh-ide:workspace', sync)
-  }, [])
-  const ideScopedWorkspaces = useMemo(() => {
-    if (ideWorkspacePath === undefined) return storedWorkspaces
-    const norm = (p: string) => p.replace(/[\\/]+$/, '').toLowerCase()
-    const want = norm(ideWorkspacePath)
-    return storedWorkspaces.filter(workspace => norm(workspace.path) === want)
-  }, [storedWorkspaces, ideWorkspacePath])
   // The resolved name, not `t`, is the memo dependency: the bound seat keeps
   // its identity across a language switch.
   const defaultWorkspaceName = t('workspace.defaultName')
   const workspaces = useMemo(
-    () => ideScopedWorkspaces.map(workspace => ({
+    () => storedWorkspaces.map(workspace => ({
       ...workspace,
       title: workspaceDisplayTitle(workspace.title, defaultWorkspaceName),
     })),
-    [ideScopedWorkspaces, defaultWorkspaceName],
+    [storedWorkspaces, defaultWorkspaceName],
   )
   const workspacePhase = useWorkspaces(state => state.phase)
   const workspaceStreamState = useWorkspaces(state => state.state)
@@ -1016,8 +987,7 @@ export function WorkspaceBrowser({
   const pinnedSessionIds = useWorkspaces(state => state.pinnedSessionIds)
   // Live occupancy of this surface's directory-flow hole (the same source the
   // flow reads): a composition without a picking affordance can add nothing.
-  // IDE single-workspace mode hides "Add workspace" (change folder via IDE open).
-  const directoryFlowAvailable = useDirectoryFlow(occupied => occupied) && ideWorkspacePath === undefined
+  const directoryFlowAvailable = useDirectoryFlow(occupied => occupied)
   const groupBy = useStore(s => s.groupBy)
   const orderBy = useStore(s => s.orderBy)
   // Persisted view blobs written before the archived filter existed rehydrate

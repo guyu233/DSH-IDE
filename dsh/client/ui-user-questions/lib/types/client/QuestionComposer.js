@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import { Button, IconCheckOutlineRegular, IconChevronDownOutlineRegular, IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular, IconChevronUpOutlineRegular, IconCloseOutlineRegular, IconEditOutlineRegular, MarkdownText, Tooltip, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { planReviewOf } from "./contract/slots.js";
 import { PlanReviewPanel } from "./PlanReviewPanel.js";
+import { answerBlockText } from "./question-reply.js";
 import css from './QuestionComposer.module.css';
 /** A removed card can remain mounted until the composer seat updates. */
 const REMOVED_CARD = {
@@ -136,10 +137,71 @@ export function QuestionComposer(props) {
     const question = props.matched;
     const review = useMemo(() => planReviewOf(question.questions), [question]);
     return review === undefined
-        ? (_jsx(QuestionFlow, { pending: question, t: props.t, useStore: props.useStore, useQuestionCard: props.useQuestionCard, actions: props.actions }, question.key))
+        ? (_jsx(QuestionFlow, { pending: question, t: props.t, useStore: props.useStore, useQuestionCard: props.useQuestionCard, actions: props.actions, appendToDraft: props.appendToDraft }, question.key))
         : _jsx(PlanReviewPanel, { pending: question, review: review, t: props.t, renderSlot: props.renderSlot }, question.key);
 }
-function QuestionFlow({ pending, t, useStore, useQuestionCard, actions }) {
+/**
+ * Whether a selection still names the options a draft started with, in the same order.
+ * @param selected - the current selection.
+ * @param initial - the starting selection.
+ * @returns true when the selection is unchanged.
+ */
+function sameSelection(selected, initial) {
+    return selected.length === initial?.length && selected.every((label, index) => label === initial[index]);
+}
+/**
+ * The answer item a submission sends for one question: a multi-select custom
+ * answer keeps the selection, a single-select one replaces it.
+ * @param question - the asked question.
+ * @param draft - its draft.
+ * @returns the item; a skipped question selects nothing.
+ */
+function submittedAnswer(question, draft) {
+    if (draft.skipped)
+        return { id: question.id, selected: [] };
+    const custom = draft.custom.trim();
+    return {
+        id: question.id,
+        selected: custom === '' || question.multiSelect === true
+            ? draft.selected.map(label => submittedLabel(question, label))
+            : [],
+        ...(custom === '' ? {} : { custom }),
+    };
+}
+/**
+ * Answers to keep from a request that ended before it was submitted: each question
+ * before the current one and each question whose draft the user changed, with the
+ * answer a submission would send, written as the copy action of an answered question
+ * writes it. Questions without an answer, skipped ones included, and unchanged
+ * questions at or after the current index are left out.
+ * @param questions - the request's questions.
+ * @param progress - the current question index and one draft per question.
+ * @param initial - the drafts the card started with.
+ * @param t - question-namespace translator owning the answer labels.
+ * @returns the kept answers separated by blank lines; empty when there are none.
+ */
+function keptAnswersText(questions, progress, initial, t) {
+    return questions.flatMap((question, questionIndex) => {
+        // Drafts mirror questions 1:1.
+        const draft = progress.drafts[questionIndex];
+        const changed = draft.custom.trim() !== '' || !sameSelection(draft.selected, initial[questionIndex]?.selected);
+        if (questionIndex >= progress.index && !changed)
+            return [];
+        const answer = submittedAnswer(question, draft);
+        const values = answer.custom === undefined ? answer.selected : [...answer.selected, answer.custom];
+        return values.length === 0 ? [] : [answerBlockText(question, values, t)];
+    }).join('\n\n');
+}
+/**
+ * Whether a closed card's answers move to the Session composer: its last request
+ * ended before this Client settled it, and its call is not left answerable.
+ * @param pending - the card's carrier.
+ * @returns true when the draft moves instead of being cleared.
+ */
+function movesAnswers(pending) {
+    return pending.withdrawn() && pending.snapshot().state !== 'continued';
+}
+function QuestionFlow({ pending, t, useStore, useQuestionCard, actions, appendToDraft }) {
     const descriptionIdPrefix = useId();
     const questions = pending.questions;
     // A read-only card built from a settled call's transcript: the same panel
@@ -171,9 +233,7 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions }) {
     const index = validStored?.index ?? 0;
     const drafts = storedProgress?.drafts ?? initialDrafts;
     const restoredWait = storedProgress?.wait
-        ?? (storedProgress?.drafts.some((item, itemIndex) => item.selected.length !== initialDrafts[itemIndex]?.selected.length
-            || item.selected.some((label, labelIndex) => label !== initialDrafts[itemIndex]?.selected[labelIndex])
-            || item.custom !== '' || item.skipped) === true
+        ?? (storedProgress?.drafts.some((item, itemIndex) => !sameSelection(item.selected, initialDrafts[itemIndex]?.selected) || item.custom !== '' || item.skipped) === true
             ? 'editing' : undefined);
     const [busy, setBusy] = useState(null);
     const [error, setError] = useState(null);
@@ -196,9 +256,23 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions }) {
         setError({ key: 'error.resubmit' });
     }, [card.state]);
     useEffect(() => {
-        if (card.closed)
+        if (card.closed && !movesAnswers(pending))
             actions.clear(pending.key);
-    }, [actions, card.closed, pending.key]);
+    }, [actions, card.closed, pending]);
+    // A request can end before this Client answers it, as a `run_code` deadline or
+    // a stopped turn does. The draft then outlives the closed card until it
+    // unmounts, and its answers move to the Session composer once, also when the
+    // card is shown in more than one place.
+    const progressRef = useRef({ index, drafts });
+    useEffect(() => { progressRef.current = { index, drafts }; }, [index, drafts]);
+    useEffect(() => () => {
+        if (!pending.snapshot().closed || !movesAnswers(pending) || !pending.markAnswersMoved())
+            return;
+        const text = keptAnswersText(questions, progressRef.current, initialDrafts, t);
+        if (text !== '')
+            appendToDraft(text);
+        actions.clear(pending.key);
+    }, [actions, appendToDraft, initialDrafts, pending, questions, t]);
     useEffect(() => {
         actions.prune(pending.liveKeys());
     }, [actions, pending]);
@@ -346,19 +420,7 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions }) {
             return;
         }
         const answer = {
-            answers: questions.map((item, itemIndex) => {
-                const value = values[itemIndex];
-                if (value.skipped)
-                    return { id: item.id, selected: [] };
-                const custom = value.custom.trim();
-                return {
-                    id: item.id,
-                    selected: custom === '' || item.multiSelect === true
-                        ? value.selected.map(label => submittedLabel(item, label))
-                        : [],
-                    ...(custom === '' ? {} : { custom }),
-                };
-            }),
+            answers: questions.map((item, itemIndex) => submittedAnswer(item, values[itemIndex])),
         };
         setBusy('answer');
         setError(null);

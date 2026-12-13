@@ -52,6 +52,14 @@ export declare class DraftEditorRuntime {
      */
     private applyEdit;
     /**
+     * Focus the editor and restore its stored selection. Edits made while the
+     * editor is unfocused skip the DOM selection, and Lexical begins a focus made
+     * inside a drop event or outside any event from that stale DOM selection, so
+     * an editor that was unfocused has its stored selection applied again.
+     * Called from inside an update of this editor, it focuses without restoring.
+     */
+    focus(): void;
+    /**
      * Run a top-level edit now, or in a microtask when called from inside an
      * update of this editor (a key command handler). Nested edits and update
      * callbacks both run while the editor still counts as updating, so the

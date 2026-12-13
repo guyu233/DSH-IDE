@@ -1,5 +1,6 @@
-import { SessionActivityHub } from "./activities.js";
+import { SessionPanelActivityHub } from "./activities.js";
 import { EnvironmentSection } from "./EnvironmentSection.js";
+import { islandSource } from "./island.js";
 import { PanelDetails } from "./PanelDetails.js";
 import { PanelFold } from "./PanelFold.js";
 import { ProjectRow } from "./ProjectRow.js";
@@ -14,7 +15,7 @@ import { de, en, es, fr, ja, NS, pt, ru, zh } from "./locales.js";
  */
 export const inject = ['slots', 'locale', 'remote', 'uiResponsive'];
 /**
- * Client plugin body: register the dictionaries, provide `sessionActivities`,
+ * Client plugin body: register the dictionaries, provide `sessionPanelActivities`,
  * and register the fold control and row details Factories, the header toggle,
  * the panel, and the Environment section with its project row.
  * @param ctx - client root context.
@@ -24,9 +25,10 @@ export function apply(ctx) {
     const t = ctx.locale.bind(NS);
     const state = new SessionPanelState();
     ctx.effect(() => () => { state.dispose(); }, 'ui-session-panel: overlay follower and dock probes');
-    const sections = sectionSource(ctx);
-    const activities = new SessionActivityHub(sections);
-    const disposeActivities = ctx.reflect.provide('sessionActivities', activities);
+    const activities = new SessionPanelActivityHub();
+    const sections = sectionSource(ctx, activities.registeredActivities);
+    const island = islandSource(activities, sections);
+    const disposeActivities = ctx.reflect.provide('sessionPanelActivities', activities);
     ctx.effect(() => () => {
         void disposeActivities();
         activities.dispose();
@@ -47,7 +49,7 @@ export function apply(ctx) {
             'conversation.session.panel.activity.icon': { kind: 'keyed', scope: 'session', inline: true },
         },
         inject: () => ({
-            hooks: { visibility: state.visibility, dockable: state.dockable, island: activities.island },
+            hooks: { visibility: state.visibility, dockable: state.dockable, island },
             toggle: (sessionId) => { state.toggle(sessionId); },
             watchIsland: sessionId => activities.hold(sessionId),
         }),
@@ -58,9 +60,13 @@ export function apply(ctx) {
         children: {
             'conversation.session.panel.section': { kind: 'list', scope: 'session' },
             'conversation.session.panel.section.actions': { kind: 'keyed', scope: 'session' },
+            'conversation.session.panel.activity.item.status': { kind: 'keyed', scope: 'session', inline: true },
+            'conversation.session.panel.activity.item.details': { kind: 'keyed', scope: 'session' },
+            'conversation.session.panel.activity.item.content': { kind: 'keyed', scope: 'session' },
         },
         inject: () => ({
-            hooks: { visibility: state.visibility, sections, probes: state.probes },
+            hooks: { visibility: state.visibility, sections, probes: state.probes, activityItems: activities.items },
+            watchActivityItems: sessionId => activities.hold(sessionId),
             createProbeRef: (sessionId, probe) => state.createProbeRef(sessionId, probe),
             closeOverlay: (sessionId) => { state.closeOverlay(sessionId); },
             moveSection: (id, target, placement) => { sections.move(id, target, placement); },

@@ -67,6 +67,6 @@ export type SearchBlockProps = SearchMatchesBlockProps | SearchPathsBlockProps;
  * @param props - see {@link SearchBlockProps}.
  * @returns the search block element.
  */
-export declare function SearchBlock(props: SearchBlockProps): any;
+export declare function SearchBlock(props: SearchBlockProps): import("react").JSX.Element;
 export {};
 //# sourceMappingURL=SearchBlock.d.ts.map

@@ -1,7 +1,7 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 /** Keyed recorded-result rows sharing the compact detail body. */
 import { useMemo } from 'react';
-import { IconAgentPresetOutlineRegular, IconBranchOutlineRegular, IconChecklistOutlineRegular, IconClockOutlineRegular, IconCodeOutlineRegular, IconCordisPluginOutlineRegular, IconGoalOutlineRegular, IconSearchOutlineRegular, IconUsersOutlineRegular, } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import { IconAgentPresetOutlineRegular, IconAgentsOutlineRegular, IconBranchOutlineRegular, IconChecklistOutlineRegular, IconClockOutlineRegular, IconCodeOutlineRegular, IconCordisPluginOutlineRegular, IconGoalOutlineRegular, IconSearchOutlineRegular, IconTerminalOutlineRegular, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { CONVERSATION_NS as NS } from "../../locale.js";
 import { ToolRow } from "../components/ToolRow.js";
 import { detailsCardModel } from "../models/details-card-model.js";
@@ -13,11 +13,11 @@ const LSP_TITLE_KEYS = {
     goToImplementation: 'tool.title.findImplementation',
     hover: 'tool.title.hoverSymbol',
 };
-/** Agent delegation, discovery, and coordination share the two-person icon. */
+/** Agent delegation, discovery, and coordination share the dual-bot agents icon. */
 const AGENT_TOOLS = new Set(['subagent', 'subagent_fork', 'list_subagent_models', 'spawn_teammate', 'list_agents', 'send_message', 'session_send_message', 'interrupt_agent', 'wait_agent']);
 function detailIcon(toolName) {
     if (AGENT_TOOLS.has(toolName))
-        return _jsx(IconUsersOutlineRegular, { size: 14 });
+        return _jsx(IconAgentsOutlineRegular, { size: 14 });
     if (toolName.startsWith('schedule_'))
         return _jsx(IconClockOutlineRegular, { size: 14 });
     if (toolName.endsWith('_goal'))
@@ -28,7 +28,9 @@ function detailIcon(toolName) {
         return _jsx(IconCodeOutlineRegular, { size: 14 });
     if (toolName.startsWith('session_') || toolName === 'lsp')
         return _jsx(IconSearchOutlineRegular, { size: 14 });
-    if (toolName.startsWith('job_') || toolName.startsWith('team_task_'))
+    if (toolName.startsWith('job_'))
+        return _jsx(IconTerminalOutlineRegular, { size: 14 });
+    if (toolName.startsWith('team_task_'))
         return _jsx(IconChecklistOutlineRegular, {});
     if (toolName === 'workflow' || toolName === 'ralph')
         return _jsx(IconBranchOutlineRegular, { size: 14 });

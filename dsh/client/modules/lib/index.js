@@ -904,8 +904,8 @@ var ClientModuleRegistry = class extends Service {
 	constructor(ctx) {
 		super(ctx, "clientModules");
 		const { version } = createRequire(import.meta.url)("../package.json");
-		const commit = process.env.DSH_CLIENT_COMMIT_HASH;
-		this.release = commit === void 0 ? { version } : {
+		const commit = "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90";
+		this.release = {
 			version,
 			commit
 		};

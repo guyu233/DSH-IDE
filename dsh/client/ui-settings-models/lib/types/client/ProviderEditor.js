@@ -39,6 +39,7 @@ import { useInvalidFocus } from "./useInvalidFocus.js";
 import { protocolLabel } from "./protocol-label.js";
 import { protocolNeedsKey, protocolReasoningLevels } from "./protocol-rules.js";
 import { ApiKeyInput } from "./ApiKeyInput.js";
+import { ModelsGuideLink } from "./ModelsGuideLink.js";
 import { RetryPolicyEditor, retryPolicyDefaults, retryPolicyFailure } from "./RetryPolicyEditor.js";
 import styles from './ModelsSection.module.css';
 /** A user-section subtree as a plain draft object (absent → empty). */
@@ -241,14 +242,14 @@ export function ProviderEditor(props) {
             const failure = validateModels(schema.getPath(next, ['models']));
             /* v8 ignore next 3 -- unreachable from the card: the same failure refuses the save before it reaches this */
             if (failure !== undefined) {
-                return `${t('model')} ${String(failure.index + 1)}: ${t(failure.key)}`;
+                return { message: `${t('model')} ${String(failure.index + 1)}: ${t(failure.key)}` };
             }
         }
         /* v8 ignore next -- apply is only reachable from the rendered card, which required a resolved node */
         if (props.credentialOnly !== true && node !== undefined && settingsPath.length === 0) {
             const sectionError = schema.validate(node, next);
             if (sectionError !== undefined)
-                return sectionError;
+                return { message: sectionError };
         }
         const materializesNativeProfile = layout === 'pi-ai'
             && fallback === undefined
@@ -262,14 +263,16 @@ export function ProviderEditor(props) {
         if (keyRemoval !== undefined && keyRemoval.removed !== true) {
             const removed = await operations.removeCredential(keyRemoval.ref);
             if (removed !== undefined)
-                return removed;
+                return { message: removed };
             // A later settings failure cannot restore a secret that was deleted.
             setKeyDraft({ ...keyRemoval, removed: true });
         }
         if (ops.length > 0) {
             const written = await operations.writeSettings(ns, ops, expectedRevision);
+            if (written.kind === 'conflict')
+                return { message: t('conflict') };
             if (written.kind !== 'written')
-                return written.kind === 'conflict' ? t('conflict') : written.message;
+                return { message: written.message, refused: true };
             setCommittedOriginal(schema.getPath(written.view.user, settingsPath));
             setExpectedRevision(written.view.revision);
             setDraft(next);
@@ -277,7 +280,7 @@ export function ProviderEditor(props) {
         if (keyValue.length > 0) {
             const stored = await operations.storeCredential(keyRef, keyValue);
             if (stored !== undefined)
-                return stored;
+                return { message: stored };
         }
         setKeyDraft('');
         return undefined;
@@ -445,13 +448,13 @@ export function ProviderEditor(props) {
                                         ? null
                                         : (_jsx(RetryPolicyEditor, { policy: schema.getPath(draft, ['retryPolicy']), defaults: retryDefaults, failure: retryFailure, failureId: `${props.provider}-retry-failure`, t: t, disabled: disabled, onChange: changeRetry }))] })] }))] }));
     };
-    return (_jsxs("div", { ref: card, className: props.credentialOnly === true ? styles['addBlock'] : styles['editor'], children: [props.hideTitle === true
+    return (_jsxs("div", { ref: card, className: props.credentialOnly === true ? styles['addBlock'] : styles['editor'], "data-footer-note": failure !== undefined || undefined, children: [props.hideTitle === true
                 ? null
                 : (_jsxs("div", { className: styles['editorHeader'], children: [_jsx("span", { className: styles['editorTitle'], children: props.displayName }), props.provider !== props.displayName
                             ? _jsx("span", { className: styles['editorRoute'], children: props.provider })
                             : null] })), layout === 'unknown'
                 ? _jsx("p", { className: styles['advancedHint'], children: `${t('advancedHint')} (${namespace.ns})` })
-                : curatedFields(layout), _jsx(EditorFooter, { t: t, busy: busy, sticky: props.credentialOnly !== true, submitDisabled: disabled || layout === 'unknown'
-                    || (props.credentialRequired === true && keyValue.length === 0), submitLabelKey: props.submitLabelKey ?? 'apply', submitBusyLabelKey: props.submitBusyLabelKey ?? 'applying', cancelLabelKey: keyRemoval?.removed === true ? 'close' : props.cancelLabelKey ?? 'cancel', onCancel: onCancel, onSubmit: submit, children: failure !== undefined ? _jsx("p", { className: styles['error'], children: failure }) : null })] }));
+                : curatedFields(layout), _jsxs(EditorFooter, { t: t, busy: busy, sticky: props.credentialOnly !== true, submitDisabled: disabled || layout === 'unknown'
+                    || (props.credentialRequired === true && keyValue.length === 0), submitLabelKey: props.submitLabelKey ?? 'apply', submitBusyLabelKey: props.submitBusyLabelKey ?? 'applying', cancelLabelKey: keyRemoval?.removed === true ? 'close' : props.cancelLabelKey ?? 'cancel', onCancel: onCancel, onSubmit: submit, children: [failure === undefined ? null : _jsx("p", { className: styles['error'], children: failure.message }), failure?.refused === true ? _jsx(ModelsGuideLink, { t: t }) : null] })] }));
 }
 //# sourceMappingURL=ProviderEditor.js.map

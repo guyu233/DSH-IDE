@@ -1,7 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Recorded Turn triggers and compact manual-continuation receipts. */
 import { useId, useState } from 'react';
-import { IconAgentPresetOutlineRegular, IconClockOutlineRegular, IconBranchOutlineRegular, IconChevronDownOutlineRegular, IconContextInjectionOutlineRegular, IconCordisPluginOutlineRegular, IconGoalOutlineRegular, IconGlobeOutlineRegular, IconPaperPlaneOutlineRegular, IconQueueOutlineRegular, IconUsersOutlineRegular, IconPlayOutlineRegular, } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import { IconAgentsOutlineRegular, IconClockOutlineRegular, IconBranchOutlineRegular, IconChevronDownOutlineRegular, IconContextInjectionOutlineRegular, IconCordisPluginOutlineRegular, IconGoalOutlineRegular, IconGlobeOutlineRegular, IconPaperPlaneOutlineRegular, IconPlayOutlineRegular, IconTerminalOutlineRegular, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { formatMessageClock } from "./message-chrome.js";
 import { NoticeBody } from "./ContextBody.js";
 import { turnTriggerDetails } from "./turn-trigger.js";
@@ -11,12 +11,12 @@ const TRIGGER_ICONS = {
     request: IconContextInjectionOutlineRegular,
     goal: IconGoalOutlineRegular,
     agent: IconPaperPlaneOutlineRegular,
-    team: IconAgentPresetOutlineRegular,
-    subagent: IconUsersOutlineRegular,
+    team: IconAgentsOutlineRegular,
+    subagent: IconAgentsOutlineRegular,
     github: IconBranchOutlineRegular,
     webhook: IconGlobeOutlineRegular,
     schedule: IconClockOutlineRegular,
-    job: IconQueueOutlineRegular,
+    job: IconTerminalOutlineRegular,
     plugin: IconCordisPluginOutlineRegular,
 };
 /** Render recorded trigger attribution above the whole-Turn disclosure. */

@@ -2,7 +2,7 @@ import { createElement as _createElement } from "react";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Stable process container; display policy changes visibility, never member parents. */
 import { memo, useCallback, useEffect, useId, useRef, useState } from 'react';
-import { IconAgentPresetOutlineRegular, IconApiOutlineRegular, IconBrowseOutlineRegular, IconChevronDownOutlineRegular, IconChevronUpOutlineRegular, IconCodeOutlineRegular, IconContextInjectionOutlineRegular, IconEditOutlineRegular, IconGlobeOutlineRegular, IconPlanOutlineRegular, IconQuestionOutlineRegular, IconSearchOutlineRegular, IconSparkleRegular, IconThinkOutlineRegular, TextShimmer, } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import { IconAgentsOutlineRegular, IconApiOutlineRegular, IconBrowseOutlineRegular, IconChevronDownOutlineRegular, IconChevronUpOutlineRegular, IconCodeOutlineRegular, IconContextInjectionOutlineRegular, IconEditOutlineRegular, IconGlobeOutlineRegular, IconPlanOutlineRegular, IconQuestionOutlineRegular, IconSearchOutlineRegular, IconSparkleRegular, IconThinkOutlineRegular, TextShimmer, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { turnProcessOpen } from "../stores.js";
 import { ChatNodeSeat } from "./ChatNodeSeat.js";
 import { hiddenOrCollapsing } from "./flow-motion.js";
@@ -23,7 +23,7 @@ const PROCESS_ICONS = {
     code: _jsx(IconCodeOutlineRegular, { size: 14 }),
     webSearch: _jsx(IconGlobeOutlineRegular, {}),
     webFetch: _jsx(IconBrowseOutlineRegular, { size: 14 }),
-    subagents: _jsx(IconAgentPresetOutlineRegular, { size: 14 }),
+    subagents: _jsx(IconAgentsOutlineRegular, { size: 14 }),
     plan: _jsx(IconPlanOutlineRegular, {}),
     questions: _jsx(IconQuestionOutlineRegular, {}),
     tools: _jsx(IconSparkleRegular, { size: 14 }),

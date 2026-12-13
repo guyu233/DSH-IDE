@@ -83,7 +83,7 @@ export function installPluginReference(ctx, t) {
     const load = () => {
         if (pending === undefined) {
             pending = (async () => {
-                const result = await ctx.remote.pluginManager.listBundles();
+                const result = await ctx.remote.pluginManager.listBundles({});
                 if (!result.ok)
                     throw new Error(`pluginManager.listBundles failed: ${result.error.code}: ${result.error.message}`);
                 return result.value;
