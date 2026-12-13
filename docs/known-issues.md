@@ -840,6 +840,9 @@ node scripts/dsh-quality.mjs
 - R-21（simple-browser，前置 R-05、R-20）、R-23（前置 R-22、R-20）连带阻塞
 - 不「先做边角项」续命；不改判据；不自造范围
 
+
+**裁决结果（代理裁决者 r20-arbiter，2026-12-14）**：采纳 **A —— 连带删除 contrib/canvases**（含 workbench.desktop.main.ts:178 注册行）。理由：DSH 零引用；canvasService.ts:274 真调 createExternalBrowserView；R-22 后成孤儿；方案 B 等于 browserView 只改名不真删、playwright 12.1 MB 收益落空。代价：workbench.action.agentSessions.revealCanvas 等上游命令消失（DSH 不用）。
+
 ### BLOCK-05 · R-20 的删除面在物理上包含 R-22 的前置迁移
 
 **阻断类型**：④ 两条已定条款互斥（R-20「删三目录」与 R-22「删 chat 前必须先迁移 R-02 清单」在同一个文件集上相撞）
@@ -910,6 +913,9 @@ BLOCK-04 的裁决（连带删 canvases）可以由代理执行，因为它只�
 - 不提交、不继续删 chat
 - R-21 / R-23 阻塞
 
+
+**裁决结果（代理裁决者 r20r22-arbiter，2026-12-14）**：首裁 **A（合并）**，因「约 900+ 文件」前提被实测推翻（见 BLOCK-05A），**改判 R-22-narrow**：保留 chat/common/** 契约（上游 105 条 common import 依赖），只删 UI 增值子目录（chatPet / speechToText / chatDebug / chatManagement / feedbackSurvey / promptTimeline）+ inlineChat + inlineCompletions + R-20 四目录。实际删除集实测 **150 文件 / 1.74 MB**，需改 import 的编辑集 **30 文件**（见 .build/r22-delete-vs-edit.mjs）。
+
 ### BLOCK-05A · 代际递归闭包实测推翻「900+ 文件」的估算
 
 > 本节是对 BLOCK-05 的**补正记录**，不是新阻断。BLOCK-05 的结论（R-20 与 R-22 无法独立成立）成立；
@@ -978,3 +984,109 @@ R-22 原文「删 `contrib/chat`、`contrib/inlineChat`、`contrib/inlineComplet
 **代理建议 R-22-narrow**：保留 `chat/common` 契约（上游 tasks/terminal/debug 依赖它），只删 DSH 不用的 UI 增值子目录与 `inlineChat`/`inlineCompletions`（这两者外部依赖少）。这样 R-20 的 playground 退役收益（12.1 MB）仍可拿到，而不用重写主干。
 
 但这是**改【已定】决策的删除范围**，属决策级，需业主或授权裁决者重新裁决。
+
+### BLOCK-06 · S3 的删除在本地**无法验证**：`src/vs` 类型检查环境缺失，`dsh:quality` 不覆盖整树编译
+
+**阻断类型**：③ 判据失效（S3 各条判据里的「编译通过 / joint-live 绿 / 基础功能不受影响」在本机不可判定）
+
+> 这不是「R-20 范围」问题，而是**验收能力**问题。BLOCK-04/05/05A 解决的是「删哪些」，
+> 本条是「删完靠什么证明没坏」。没有这一条，S3 的任何删除都只能靠「事后真机」兜底，
+> 而真机按纪律只能由业主手动关闭 —— 代理无法交付「已落实」。
+
+## 1. 实测：整树类型检查不可能通过
+
+| 检查 | 结果 |
+|---|---|
+| `npx tsc --project ./src/tsconfig.json --noEmit --skipLibCheck` | **349 个 error**，全部为 `Cannot find module 'electron'` / `'original-fs'` / `Cannot find namespace 'Electron'` |
+| `npx gulp compile-client` | **tsc exited with 2**，同样的 349 个 error，1.1 分钟 |
+| `node_modules/electron` | **不存在** |
+| `package.json` 中的 electron 依赖 | **没有**（只有 `@vscode/gulp-electron` / `@vscode/test-electron` 两个构建期工具） |
+
+即：本仓从未在本机安装 Electron 的类型包，整个 `electron-main` 层（`src/mainImpl.ts`、`src/vs/code/electron-main/**`、`src/vs/platform/**/electron-main/**`）在类型检查上是**红的**。
+
+349 个 error 的分布（baseline，删除前）：
+
+```
+Electron/original-fs 相关  ≈ 330
+其余（真实代码问题）        ≈ 19
+其中 browserView/canvases   163   ← 这些本来就要删
+```
+
+删掉 browserView/canvases 会让 163 个消失，剩 ~186 个**仍是红的**。因此：
+
+> **「编译通过」这个判据在本机永远不可能满足**，无论 S3 删得对不对。
+
+## 2. `dsh:quality` 不覆盖 `src/vs` 编译
+
+`pnpm run dsh:quality` = `gen-peer-paths --check` + `build-catalog-cli` + `dsh-probe-plugin`（102 个离线探针）+ 两个壳探针。
+
+这些探针：
+- 16 个读 `src/vs`，但都是**结构断言**（grep 行、文件存在、正则匹配），不做类型检查、不打包 `src/vs`
+- 不运行 `gulp compile-client`
+- 不启动 IDE
+
+所以 `dsh:quality` 全绿**不证明** `src/vs` 改动可编译。它在 R-20 这种「改主干 import 图」的场景下是**不适格的门禁**。
+
+## 3. 已建的替代门禁及其边界
+
+本轮新增两个工具：
+
+| 工具 | 能证明 | **不能**证明 |
+|---|---|---|
+| `scripts/audit-imports.mjs` | 每个相对 import 都指向真实文件（无悬空） | 导出符号是否存在、类型是否匹配、运行时是否可达 |
+| `scripts/audit-imports-diff.mjs` | 相对基线**没有新增**悬空 import | 同上 |
+
+实测：当前工作树 `baseline 7, current 7, no new dangling imports`（已恢复到删除前状态）。
+
+**边界**：它能抓住「删了文件但忘了改 import」，抓不住「import 还在但符号被删」「类型不匹配」「运行期 DI 缺失」。R-20 的删除里有大量**符号级**变更（`IBrowserViewWorkbenchService`、`IChatService`、`ILanguageModelToolsService`），这些恰恰是悬空检查看不见的。
+
+## 4. 与 BLOCK-05 裁决的关系
+
+裁决给的 R-22-narrow 执行纲要要求：
+- 「`audit-imports-diff=0`」→ **可满足**
+- 「无 playwright / IChatService / ILanguageModelToolsService 残留」→ 可用 grep 满足
+- 「joint-live 绿」→ **不可满足**（需要跑 IDE）
+- 「兼容探针绿」→ 部分可满足（`dsh:quality` 里那 102 个）
+
+即：**能做的证据只有静态三类，缺「编译 + 运行」两类**。按「证据≠验收」的规矩，S3 的条目最多只能记 `需验证`，不能记 `已落实` —— 而完成判据要求「AL 台账无未开工、无停留超过一轮的部分落实」。
+
+## 5. 选项
+
+### A. 补齐类型检查环境（安装 electron 类型）
+- 做法：`pnpm add -D electron@<与目标运行时一致>` 或只装 `@types/electron`（若无，用 `electron` 包的 `electron.d.ts`）
+- 代价：一个 100+ MB 的 devDependency；会改 `package.json`/`pnpm-lock.yaml`（业主对锁文件敏感）
+- 收益：整树 tsc 可用，S3 每条都能给「编译通过」的真证据
+- 风险：Electron 版本必须与产品运行时匹配，否则类型与真实 API 漂移
+
+### B. 只装类型垫片（`src/typings/electron.d.ts`）
+- 做法：写最小 `declare module 'electron'` 垫片，只声明本仓用到的 API
+- 代价：垫片本身是「自造判据」；漏声明会假红，多声明会假绿
+- 结论：**违反「不自造判据」**
+
+### C. 承认「编译不可验」，S3 全部记 `需验证`，交业主真机
+- 做法：S3 只做静态可证部分（import 图、符号 grep、目录消失），其余全部列进 V 阶段真机清单
+- 代价：S3 的 4 条永远达不到「已落实」；完成判据无法关闭
+- 收益：诚实
+
+### D. 恢复「构建 `out/` 并由业主手动跑一次」
+- 说明：`out/` 已存在（`out/vs/workbench/workbench.desktop.main.js`），是历史构建产物，gitignored
+- 但**当前无法重新构建**（同 §1，tsc 红）
+- 若业主机器上有完整 Electron 依赖，可由业主执行 `npx gulp compile-client` 作为验收
+
+## 6. 代理建议
+
+**建议 A，但需业主确认两件事**：
+1. 装哪个 Electron 版本（必须等于产品运行时版本，否则类型不可信）
+2. 是否允许改 `package.json` / `pnpm-lock.yaml`
+
+若不允许改依赖，则只剩 **C**，且必须在开工前就把「S3 = 需验证，不可关闭」写进台账，避免做完才发现无法结案。
+
+## 7. 未答复前的状态
+
+- S3 **不施工**（R-20 已恢复到删除前状态，`audit-imports-diff` 0 新增悬空）
+- BLOCK-04（canvases 归属）、BLOCK-05/05A（R-20 与 R-22 范围）**已由代理裁决者裁决**：
+  - BLOCK-04 → 连带删 `contrib/canvases`
+  - BLOCK-05 → R-20+R-22 不可独立，合并
+  - BLOCK-05A → 改判 **R-22-narrow**（保留 `chat/common/**`，只删 UI 增值子目录 + inline 两目录）
+  - 但上述裁决的执行**全部卡在本条**：没法证明删完是好的
+- R-21 / R-23 连带阻塞
