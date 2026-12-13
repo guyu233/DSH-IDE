@@ -2,8 +2,8 @@
  * Copy editable dsh/client/<pkg> sources into `.build/dsh-source/packages/client/<pkg>`
  * (excluding generated lib/), so the DSH tsdown graph builds our tree.
  *
- * compose-shell is IDE-only and is not overlaid onto ui-layout here; the DSH
- * graph still builds upstream ui-layout, then DSH-IDE remaps at runtime.
+ * R-17: no IDE-only shell package remains; every client package (including
+ * ui-layout) is overlaid one-to-one and built from the same graph.
  */
 import {
 	cpSync,
@@ -22,7 +22,7 @@ const repoRoot = join(__dirname, '..')
 const srcRoot = join(repoRoot, 'dsh', 'client')
 const destRoot = join(repoRoot, '.build', 'dsh-source', 'packages', 'client')
 
-const SKIP_DIRS = new Set(['compose-shell', 'node_modules', '.git'])
+const SKIP_DIRS = new Set(['node_modules', '.git'])
 const SKIP_NAMES = new Set(['lib-manifest.json', 'CLOSURE.md', 'LIB_SOURCE.md', 'SOURCE.md', 'README.md'])
 
 if (!existsSync(destRoot)) {

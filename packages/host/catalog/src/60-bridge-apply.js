@@ -21,7 +21,7 @@ function installBridge(pluginCtx) {
 			const element = visibleComposer()
 			if (!element) return false
 			if (!writeComposer(element, text)) return false
-			// One host: Desktop slot or IDE compose-shell canvas — then Enter if no submit.
+			// One host: Desktop slot or IDE ui-layout canvas — then Enter if no submit.
 			const scope = element.closest('[data-slot="conversation.composer"], [data-dsh-compose-main]') || document
 			const submit = scope.querySelector('button[data-composer-submit]:not([disabled])')
 			if (submit instanceof HTMLButtonElement) {

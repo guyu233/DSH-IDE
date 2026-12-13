@@ -26,7 +26,7 @@ Upstream: **DSH** `packages/client`（公开仓名历史为 deepseek-harness）�
 - `ui-trajectory`
 - `ui-sidebar`
 - `ui-workspace`
-- `ui-layout`（**仅** `src/` 供 compose-shell 引用；**不**进入 `lib-manifest`、不发布 AppFrame `lib/`；运行时 id 由 `compose-shell/lib/client.js` 承接）
+- `ui-layout`（**R-16 起正常入包**：`AppFrame.tsx` 为整文件 portal fork，`index.ts` 只改渲染出口；服务面 `ctx.layout` 仍由本包提供；进入 `lib-manifest`）
 - `ui-session` / `ui-session-status` / `ui-session-panel`
 - `ui-theme` / `ui-primitives` / `ui-renderer` / `ui-dockkit` / `ui-responsive`
 - `ui-tool` / `ui-attachment` / `ui-reference` / `ui-commands`
@@ -48,11 +48,11 @@ host-asar 双轨已删：资产源恒为 in-tree `lib-manifest`；无 allowlist 
 ## 本地 bundle
 
 - 源码以 GitHub `src/` 为准。
-- **构建**：`DSH_SOURCE=<DSH checkout> node scripts/build-dsh-client.mjs`（或自动填充 `.build/dsh-source`）→ Typert/tsc/tsdown → 回填 `dsh/client/*/lib` → `compose-shell`。缓存不参与 IDE 启动。
+- **构建**：`DSH_SOURCE=<DSH checkout> node scripts/build-dsh-client.mjs`（或自动填充 `.build/dsh-source`）→ Typert/tsc/tsdown → 回填 `dsh/client/*/lib`。缓存不参与 IDE 启动。
 - 预设：`dsh/client/tsdown.client.ts`。
-- **运行时**：单包 `/plugins/@deepseek-ai/dsh-client-*` **只**映射到 `dsh/client/*/lib`（`lib-manifest.json`）；`ui-layout` 永远走 compose-shell。缺失包走 Host HTTP；**无** host-asar 双轨。
+- **运行时**：单包 `/plugins/@deepseek-ai/dsh-client-*` **只**映射到 `dsh/client/*/lib`（`lib-manifest.json`）；`ui-layout` 走自己的 `lib/client.js`（R-16/R-17 之后没有第二个壳包）。缺失包走 Host HTTP；**无** host-asar 双轨。
 
 ## 组合壳
 
-- Chat/Sidebar ViewPane 为 CanvasHost；`compose-shell` 经 `__DSH_IDE_CANVAS__` + `createPortal` 挂 `main` / `sidebar`（不再 SlotHost DOM steal）。
-- **`compose-shell/`**：由 `build-dsh-client.mjs` 末步打成 `lib/client.js`，以 `@deepseek-ai/dsh-client-ui-layout` id 替换 Host AppFrame；boot combo 去掉 ui-layout 字节，单包 URL 重映射到本包。
+- Chat/Sidebar ViewPane 为 CanvasHost；`ui-layout` 的 `AppFrame` 经 `__DSH_IDE_CANVAS__` + `createPortal` 挂 `main` / `sidebar` / `rightbar`（不再 SlotHost DOM steal）。
+- **`ui-layout/`**：`build-dsh-client.mjs` 按普通包编译 `lib/client.js`，模块 id 即 `@deepseek-ai/dsh-client-ui-layout`。R-17 已删除曾经的 `compose-shell` 替身包。

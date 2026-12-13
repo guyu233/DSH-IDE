@@ -1,5 +1,5 @@
 {
-	"generatedAt": "2026-12-13T16:32:57.365Z",
+	"generatedAt": "2026-12-13T17:08:08.137Z",
 	"method": "scripts/build-dsh-client.mjs",
 	"pipeline": [
 		"generate-typert",
@@ -8,13 +8,11 @@
 		"desktop bundle",
 		"compile-referenced-projects client",
 		"tsdown DSH_BUILD_FACE=client (official profile)",
-		"compose-shell",
 		"verify-client-overlays (no byte patches)"
 	],
 	"dshSource": "D:\\DSH-IDE\\.build\\dsh-source",
-	"note": "Build cache only (.build/dsh-source). Runtime backend is DSH via EditorPeer. ui-layout ships src only.",
+	"note": "Build cache only (.build/dsh-source). Runtime backend is DSH via EditorPeer.",
 	"packages": [
-		"compose-shell",
 		"config",
 		"connection",
 		"file-upload",
@@ -34,6 +32,7 @@
 		"ui-directory-picker-native",
 		"ui-dockkit",
 		"ui-input-trigger",
+		"ui-layout",
 		"ui-message-feedback",
 		"ui-model-selection",
 		"ui-plugin-manager",

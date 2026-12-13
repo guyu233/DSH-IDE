@@ -10,7 +10,7 @@
  * `document.body` / workbench chrome. No body-observer fallback path.
  *
  * DSH Appearance (`light` | `dark` | `system`) owns both Host UI and the
- * workbench chrome: compose-shell calls {@link IDshThemeBridge.applyHostPreference}
+ * workbench chrome: ui-layout AppFrame calls {@link IDshThemeBridge.applyHostPreference}
  * on every `theme/change`; the IDE applier maps that onto Light/Dark 2026 +
  * `window.autoDetectColorScheme`.
  *

@@ -271,7 +271,7 @@ The cross-volume fallback is deliberate: Host on `C:` with the checkout on `D:` 
 ```powershell
 pnpm run dsh:probe-plugin   # offline probes (skips 4 live/CDP opt-ins)
 pnpm run dsh:build-plugin   # manifest + probes + packed artifact
-pnpm run dsh:quality        # plugin probes + compose-shell contract/resize
+pnpm run dsh:quality        # plugin probes + shell contract/regression (R-18)
 ```
 
 Live probes need Host / IDE: `node packages/host/scripts/probe-bridge.mjs`, `node packages/host/scripts/probe-apps.test.mjs`, `node packages/host/scripts/probe-launch-focus.test.mjs`, `node packages/host/scripts/probe-ide-cdp-blank.mjs`.

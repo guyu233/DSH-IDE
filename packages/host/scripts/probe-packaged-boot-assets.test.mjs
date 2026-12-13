@@ -21,7 +21,7 @@ assert.ok(existsSync(join(app, 'out', 'main.js')), 'app/out/main.js missing — 
 
 const required = [
 	'dsh/client/lib-manifest.json',
-	'dsh/client/compose-shell/lib/client.js',
+	'dsh/client/ui-layout/lib/client.js',
 	'dsh/client/connection/lib/client.js',
 	'dsh/client/ui-conversation/lib/client.js',
 	'out/media/letterpress-light.svg',

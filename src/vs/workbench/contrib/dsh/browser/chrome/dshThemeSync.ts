@@ -15,7 +15,7 @@ import { IWorkbenchThemeService, ThemeSettings } from '../../../../services/them
  * DSH Appearance → workbench Color Theme.
  *
  * Product theme ownership is Host `ui-theme.preference` (light/dark/system).
- * This contribution installs the bridge applier so compose-shell `theme/change`
+ * This contribution installs the bridge applier so ui-layout AppFrame `theme/change`
  * keeps workbench chrome on Light/Dark 2026 (or OS auto-detect for system).
  */
 export class DshThemeSyncContribution extends Disposable implements IWorkbenchContribution {

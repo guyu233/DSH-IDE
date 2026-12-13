@@ -6,7 +6,7 @@
  * dirname(out)/dsh/client — WI-042 包内携带 must ship this tree or Conversation
  * boot fails with ERR_FILE_NOT_FOUND → renderer "Failed to fetch".
  *
- * Copies only: lib-manifest.json + <pkg>/lib/** for packages[] (+ compose-shell).
+ * Copies only: lib-manifest.json + <pkg>/lib/** for packages[] (R-16: ui-layout included).
  * Skips src/, tests, node_modules, .tsbuildinfo.
  *
  * Usage:
@@ -103,9 +103,9 @@ if (missing.length > 0) {
 }
 
 // Fail closed: shell boot entry must exist.
-const compose = join(destRoot, 'compose-shell', 'lib', 'client.js')
-if (!existsSync(compose)) {
-	console.error(`missing compose-shell entry: ${compose}`)
+const uiLayout = join(destRoot, 'ui-layout', 'lib', 'client.js')
+if (!existsSync(uiLayout)) {
+	console.error(`missing ui-layout entry: ${uiLayout}`)
 	process.exit(1)
 }
 if (!existsSync(join(destRoot, 'lib-manifest.json'))) {

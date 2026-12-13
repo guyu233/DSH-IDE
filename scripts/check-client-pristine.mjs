@@ -156,9 +156,7 @@ for (const pkg of readdirSync(upRoot, { withFileTypes: true })) {
 const MARKERS = ['DSH_IDE_', '__DSH_IDE_', 'isDshIdeShell', 'getFloatingPortalRoot', 'hideStrip', 'runIdeCommandAwaitAck']
 const markerHits = []
 for (const rel of listAt()) {
-	// compose-shell is IDE-only by construction (R-17 removes it); it is not
-	// upstream content, so it never counts against the pristine assertion.
-	if (!rel.includes('/src/') || JUNCTIONS.has(rel.split('/')[0]) || rel.startsWith('compose-shell/')) continue
+	if (!rel.includes('/src/') || JUNCTIONS.has(rel.split('/')[0])) continue
 	const buf = readAt(rel)
 	if (buf === null) continue
 	const text = buf.toString('utf8')

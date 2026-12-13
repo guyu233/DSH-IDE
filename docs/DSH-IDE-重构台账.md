@@ -11,7 +11,7 @@
 | 门 | 命令 | 说明 |
 |---|---|---|
 | 离线探针 | `pnpm run dsh:probe-plugin` | 去掉 4 条 opt-in（`probe-bridge` / `probe-launch-focus` / `probe-apps` / `probe-ide-cdp-blank`） |
-| 质量门 | `pnpm run dsh:quality` | probe-plugin + compose-shell 契约 |
+| 质量门 | `pnpm run dsh:quality` | probe-plugin + shell 契约/回归（R-18） |
 | 构建 | `pnpm run dsh:build-plugin` | `dist/dsh-ide-<ver>.tgz` + `SHA256SUMS.txt` |
 | 体积 | `pnpm run dsh:size` | 插件 packed/unpacked；`out/` 属 IDE 产物 |
 

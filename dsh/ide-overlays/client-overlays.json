@@ -99,6 +99,29 @@
 				}
 			}
 		},
+		"ui-layout": {
+			"baselineCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
+			"files": {
+				"src/client/AppFrame.module.css": {
+					"class": "patch",
+					"baselineSha256": "cc5b2ee200f817ab8fe124ff6058537f517bae8246b89d13c0914e5c8eb6f75a",
+					"overlaySha256": "c65529516e6551e7f354a6eb86955de51b7424101c07cb42922eb35f328ca592",
+					"reason": "see docs/前端分叉登记.md"
+				},
+				"src/client/AppFrame.tsx": {
+					"class": "patch",
+					"baselineSha256": "9376bd55ebbffd4f14043ca819a3a7006e627f8119454353017c4f68119f4610",
+					"overlaySha256": "4073d8d6d060e034471bfe0539b5e541df0ddf450d4cb39f1a1de32a90481d8a",
+					"reason": "see docs/前端分叉登记.md"
+				},
+				"src/client/index.ts": {
+					"class": "patch",
+					"baselineSha256": "38bdd0670d6b9e0d80fbee3075e76a32aaba46919dc3c06fbc8f8a82b337aff0",
+					"overlaySha256": "6098f702bffa5091e9136104625583bd6a433685aaa91627bdd31e6cec38d2f4",
+					"reason": "see docs/前端分叉登记.md"
+				}
+			}
+		},
 		"ui-plugin-manager": {
 			"baselineCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
 			"files": {

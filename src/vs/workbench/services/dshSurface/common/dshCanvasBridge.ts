@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 /**
- * Bridge between IDE ViewPane / editor canvases and the in-tree compose-shell.
+ * Bridge between IDE ViewPane / editor canvases and the in-tree ui-layout AppFrame.
  *
  * ComposeShell reads `globalThis[DSH_CANVAS_GLOBAL]` and portals `sidebar` /
  * `main` / `rightbar` into the registered containers. Product panels never

@@ -47,7 +47,7 @@
 
 ```powershell
 pnpm run dsh:quality
-# 等价于 probe-plugin（含 launch hygiene）+ compose-shell portal/resize 单测
+# 等价于 probe-plugin（含 launch hygiene）+ shell 契约/回归探针（R-18）
 ```
 
 覆盖控制面路径、`DshEditor` 鉴权、endpoint、locale 同步、scrub、borrow、asar 守卫、Launch 启动卫生（`VSCODE_DEV` / 无伪 `product.commit` / `settleBootOutcome` / 侧栏并排 **660**）等（见 `dsh-ide-plugin/scripts/probe-*.test.mjs`）。GitHub 必绿检查为 workflow **DSH Product**（`.github/workflows/dsh-product.yml`），不以整仓 Code-OSS PR Gate 为产品交付定义。

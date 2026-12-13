@@ -149,7 +149,7 @@ for (const required of [
 	'product.json',
 	'dsh-ide.packaged.json',
 	'dsh/client/lib-manifest.json',
-	'dsh/client/compose-shell/lib/client.js',
+	'dsh/client/ui-layout/lib/client.js',
 	'dsh/client/connection/lib/client.js',
 	'out/media/letterpress-light.svg',
 	'out/media/dsh-whale-mask.svg',

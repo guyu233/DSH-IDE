@@ -2,7 +2,7 @@
 /**
  * Offline launch-hygiene gate for EditorPeer / source-tree IDE.
  * Asserts VSCODE_DEV scrub, no fake product.commit, nativeBuild target,
- * critical natives / compose-shell / vscode-file worker allow (no launch-time fixOut).
+ * critical natives / ui-layout shell / vscode-file worker allow (no launch-time fixOut).
  */
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
@@ -44,10 +44,10 @@ assert.match(String(pkg.nativeBuild.target), /^\d+\.\d+\.\d+/, 'nativeBuild.targ
 }
 assert.ok(pkg.dependencies?.['@vscode/sqlite3'], '@vscode/sqlite3 must be a root dependency')
 
-// --- compose-shell product entry ---
+// --- ui-layout product entry (R-16: the only root registrar) ---
 assert.ok(
-	existsSync(join(repoRoot, 'dsh', 'client', 'compose-shell', 'lib', 'client.js')),
-	'compose-shell lib/client.js missing — run node scripts/build-compose-shell.mjs',
+	existsSync(join(repoRoot, 'dsh', 'client', 'ui-layout', 'lib', 'client.js')),
+	'ui-layout lib/client.js missing — run node scripts/build-dsh-client.mjs',
 )
 
 // --- side-by-side width contract (docs â?code) ---
@@ -106,4 +106,4 @@ assert.match(bootOutcomeSrc, /hasDshProductChromeBlocks/)
 	assert.match(brandClient, /OfficialBrandName/, 'official brand wordmark must be present')
 }
 
-console.log('OK launch hygiene: VSCODE_DEV, no product.commit, natives contract, compose-shell, 660, worker allow, settleBootOutcome, deviceid/account env')
+console.log('OK launch hygiene: VSCODE_DEV, no product.commit, natives contract, ui-layout shell, 660, worker allow, settleBootOutcome, deviceid/account env')

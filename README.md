@@ -37,7 +37,7 @@ Upstream VS Code merge conflicts are **out of scope**. Change the tree for DSH-I
 | `src/vs/platform/dsh/` | L0 control plane (Link, Origin, boot, main IPC) |
 | `src/vs/workbench/services/dsh{Connection,Shell,Surface,Account}/` | connection / shell / runtime / account |
 | `src/vs/workbench/contrib/dsh/` | thin ViewPane hosts, commands, capabilities |
-| `dsh/client/` | in-tree DSH client packages + `compose-shell` portals |
+| `dsh/client/` | in-tree DSH client packages（`ui-layout` 的 `AppFrame` 负责 portal 挂载） |
 | `src/`, `extensions/`, `build/` | editor engine (MIT Code-OSS lineage) |
 
 ## Develop

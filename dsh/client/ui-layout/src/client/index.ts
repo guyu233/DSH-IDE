@@ -7,6 +7,12 @@
  * ctx.layout selects the main panel and controls column geometry; Session
  * selection belongs to the Session Controller. A second effect seats the theme
  * presenter, which projects ctx.theme snapshots onto document.body.
+ *
+ * R-16: this file is the **render outlet only**. `AppFrame.tsx` is a whole-file
+ * fork that portals the six slots into IDE canvases; the service face below
+ * (`provide('layout')`, panel-info root hook, shortcut registration) is
+ * upstream's and must not be re-implemented — `ctx.layout` stays the single
+ * owner of panel selection and column geometry.
  */
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
@@ -249,10 +255,32 @@ export function apply(ctx: ClientContext): void {
   ctx.effect(() => {
     const presenter = new ThemePresenter()
     presenter.start()
-    presenter.apply(ctx.theme.getTheme())
-    const off = ctx.on('theme/change', (snapshot) => { presenter.apply(snapshot) })
+    type IdeThemeBridge = {
+      subscribe?(listener: () => void): () => void
+      applyHostPreference?(preference: 'light' | 'dark' | 'system'): void
+    }
+    const paint = (snapshot = ctx.theme.getTheme()) => {
+      presenter.apply(snapshot)
+      // DSH Appearance owns workbench chrome: push the preference across the IDE bridge.
+      const preference = snapshot.preference === 'light' || snapshot.preference === 'dark' || snapshot.preference === 'system'
+        ? snapshot.preference
+        : snapshot.active.colorScheme
+      try {
+        (globalThis as { __DSH_IDE_THEME__?: IdeThemeBridge }).__DSH_IDE_THEME__
+          ?.applyHostPreference?.(preference)
+      } catch {
+        /* bridge optional outside IDE */
+      }
+    }
+    paint()
+    const off = ctx.on('theme/change', paint)
+    // Roots change and workbench colorScheme flips both notify here; ThemePresenter
+    // resolves Host `system` against the bridge so AuxBar panels stay opaque.
+    const bridge = (globalThis as { __DSH_IDE_THEME__?: IdeThemeBridge }).__DSH_IDE_THEME__
+    const offRoots = bridge?.subscribe?.(() => { paint() })
     return () => {
       off()
+      offRoots?.()
       presenter.dispose()
     }
   }, 'ui-layout: theme presenter')

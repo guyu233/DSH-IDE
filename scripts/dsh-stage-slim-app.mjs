@@ -213,7 +213,7 @@ function assertPackagedDshSurface(appDir) {
 	const workbench = join(appDir, 'out', 'vs', 'workbench', 'workbench.desktop.main.js')
 	const checkoutDsh = join(appDir, 'out', 'vs', 'platform', 'dsh')
 	const clientManifest = join(appDir, 'dsh', 'client', 'lib-manifest.json')
-	const composeShell = join(appDir, 'dsh', 'client', 'compose-shell', 'lib', 'client.js')
+	const uiLayoutShell = join(appDir, 'dsh', 'client', 'ui-layout', 'lib', 'client.js')
 	const hasCheckoutLayout = existsSync(checkoutDsh)
 	const hasClientRuntime = existsSync(clientManifest) && existsSync(composeShell)
 	const mainText = existsSync(mainImpl) ? readFileSync(mainImpl, 'utf8') : ''
@@ -234,7 +234,7 @@ function assertPackagedDshSurface(appDir) {
 	const hasConnectionClient = existsSync(connectionClient)
 	const injectsInspector = /new Set\(\[\s*["']__DSH_REMOTE_ACCESS__["']\s*,\s*["']__DSH_INSPECTOR__["']/.test(mainText)
 	if (!hasClientRuntime) {
-		console.error('staged app missing dsh/client runtime (lib-manifest.json + compose-shell/lib/client.js)')
+		console.error('staged app missing dsh/client runtime (lib-manifest.json + ui-layout/lib/client.js)')
 		console.error(`  expected under ${join(appDir, 'dsh', 'client')}`)
 		process.exit(1)
 	}

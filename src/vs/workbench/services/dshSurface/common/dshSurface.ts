@@ -25,7 +25,7 @@ export interface IDshSurfaceState {
 
 /**
  * Official DSH slot names mounted into conversation / sidebar ViewPanes.
- * Matches compose-shell columns from `@deepseek-ai/dsh-client-ui-layout`.
+ * Matches ui-layout AppFrame columns from `@deepseek-ai/dsh-client-ui-layout`.
  */
 export const DSH_SIDEBAR_SLOT = 'sidebar';
 
@@ -84,7 +84,7 @@ export interface IDshSurfaceService {
 
 	/**
 	 * The window-level conversation canvas node. It outlives every ViewPane:
-	 * panes re-parent this same node, so compose-shell's portal keeps its
+	 * panes re-parent this same node, so ui-layout AppFrame's portal keeps its
 	 * container and the DSH subtree is never remounted.
 	 */
 	getMainCanvas(): HTMLElement;
@@ -96,7 +96,7 @@ export interface IDshSurfaceService {
 	getRightbarCanvas(): HTMLElement;
 
 	/**
-	 * Register the conversation canvas with the compose-shell bridge. Repeated
+	 * Register the conversation canvas with the ui-layout canvas bridge. Repeated
 	 * calls with the same node are no-ops.
 	 */
 	mountMainCanvas(canvas: HTMLElement): void;
@@ -107,13 +107,13 @@ export interface IDshSurfaceService {
 	 */
 	parkMainCanvas(): void;
 
-	/** Register the left session-sidebar canvas with the compose-shell bridge. */
+	/** Register the left session-sidebar canvas with the ui-layout canvas bridge. */
 	mountSidebarCanvas(canvas: HTMLElement): void;
 
 	/** Move the left session-sidebar canvas out of a disposed pane into surface parking. */
 	parkSidebarCanvas(): void;
 
-	/** Register the rightbar canvas with the compose-shell bridge. */
+	/** Register the rightbar canvas with the ui-layout canvas bridge. */
 	mountRightbarCanvas(canvas: HTMLElement): void;
 
 	/** Move the rightbar canvas out of a disposed editor into surface parking. */

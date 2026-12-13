@@ -8,7 +8,7 @@
 
 ## 原则
 
-- **零件组合**：Chat / Sidebar ViewPane 提供 CanvasHost；`compose-shell` 经 `createPortal` 把 `main` / `sidebar` 渲进画布，并替换 Host AppFrame。
+- **零件组合**：Chat / Sidebar ViewPane 提供 CanvasHost；`ui-layout` 的 `AppFrame`（R-16 整文件 fork）经 `createPortal` 把 `main` / `sidebar` / `rightbar` 渲进 IDE 画布。
 - **资产**：ModuleLoader 单包只走本仓 `dsh/client/*/lib`（`scripts/build-dsh-client.mjs`）；缺失则 Host HTTP。
 - **数据直连**：官方 connection → Host Mux / RPC（经 EditorPeer / Origin）；不开 ChatService 会话真相源。
 - **断连仍显示**：IDE 壳/骨架始终可挂。

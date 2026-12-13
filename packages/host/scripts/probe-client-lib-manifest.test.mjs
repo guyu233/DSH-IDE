@@ -33,7 +33,7 @@ for (const name of manifest.packages) {
 	}
 }
 assert.equal(broken.length, 0, `lib entry missing for: ${broken.join(', ')}`)
-assert.ok(manifest.packages.includes('compose-shell'), 'compose-shell must be in lib-manifest')
-assert.ok(hasEntry(join(clientRoot, 'compose-shell', 'lib')), 'compose-shell lib/client.js required')
+assert.ok(manifest.packages.includes('ui-layout'), 'ui-layout must be in lib-manifest (R-16)')
+assert.ok(hasEntry(join(clientRoot, 'ui-layout', 'lib')), 'ui-layout lib/client.js required')
 
 console.log(`OK client lib-manifest: ${manifest.packages.length} packages with entries`)

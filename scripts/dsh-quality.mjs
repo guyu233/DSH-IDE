@@ -2,8 +2,8 @@
  * DSH product quality gate (offline).
  *
  * 1. packages/host offline probes (incl. launch hygiene)
- * 2. compose-shell slot contract (data-slot on portal wrappers + lib built)
- * 3. compose-shell resize Playwright test when esbuild exists (else skip)
+ * 2. shell contract (six slots + portal mount points + ctx.layout report)
+ * 3. shell regression probe (R-18)
  *
  * CDP audits stay manual / nightly — they need a live EditorPeer IDE.
  *
@@ -35,38 +35,16 @@ function run(label, command, args) {
 let failed = 0
 failed += run('dsh:probe-plugin', process.execPath, [join(repoRoot, 'scripts', 'dsh-probe-plugin.mjs')]) === 0 ? 0 : 1
 failed += run(
-	'compose-shell-slot-contract',
+	'shell-contract',
 	process.execPath,
-	[join(repoRoot, 'dsh', 'client', 'compose-shell', 'tests', 'compose-shell-slot-contract.test.mjs')],
+	[join(repoRoot, 'packages', 'host', 'scripts', 'probe-dsh-shell-contract.test.mjs')],
 ) === 0 ? 0 : 1
 
-/**
- * The resize test bundles ComposeShell with esbuild, so it needs both the
- * bundler AND React resolvable from the DSH client workspace. Checking only
- * esbuild made the gate fail here (instead of skipping) as soon as esbuild was
- * installed for the product build.
- */
-const canBundleComposeShell = (() => {
-	try {
-		require.resolve('esbuild')
-	} catch {
-		return 'esbuild not installed'
-	}
-	try {
-		require.resolve('react', { paths: [join(repoRoot, 'dsh', 'client', 'compose-shell')] })
-		require.resolve('react-dom', { paths: [join(repoRoot, 'dsh', 'client', 'compose-shell')] })
-	} catch {
-		return 'react/react-dom not resolvable from the DSH client workspace'
-	}
-	return undefined;
-})();
-if (canBundleComposeShell === undefined) {
-	const composeTest = join(repoRoot, 'dsh', 'client', 'compose-shell', 'tests', 'compose-shell-resize.test.mjs')
-	failed += run('compose-shell-resize', process.execPath, ['--test', composeTest]) === 0 ? 0 : 1
-} else {
-	console.log('\n══ compose-shell-resize ══')
-	console.log(`SKIP ${canBundleComposeShell} (slot contract already checked)`)
-}
+failed += run(
+	'shell-regression',
+	process.execPath,
+	[join(repoRoot, 'packages', 'host', 'scripts', 'probe-dsh-shell-regression.test.mjs')],
+) === 0 ? 0 : 1
 
 if (failed > 0) {
 	console.error(`\n${failed} quality step(s) failed`)

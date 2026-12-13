@@ -4,207 +4,211 @@
 	"packages": {
 		"ui-primitives": {
 			"srcHash": "95c96e6525de1f8419078f0811e726e1157794c8aca253d1abf95e9dae819d0e",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"config": {
 			"srcHash": "257e6f24ddd74faa71c82ffdde83f8455828d84c26e859bfd9b664536700993a",
-			"at": "2026-12-13T16:32:56.889Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"connection": {
 			"srcHash": "8fb5390cafc0063db6cf71a01743f78b895614e561669a119a35b7f8e59e5a1a",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"file-upload": {
 			"srcHash": "44e30beb3e48e762d25ba9046e5dab2ffb10a0976e6685e5fdb82d9d2863d1de",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"locale": {
 			"srcHash": "8577cc0b38ff75cdf4a806e46d5b22767cce26f333b21edcd906d612fcde6957",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"modules": {
 			"srcHash": "52459fa5a019058992f048cb628811cae92273f3b18b74da436b3151a943eaae",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"resources": {
 			"srcHash": "fbff611720abdb7ae762954672a1a8058fa5fb04fba1b2767fa7086127cb776c",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"shortcuts": {
 			"srcHash": "dd0c951c1d357fa92c09cb41ef40642a007a35a6b3346cac3cbc97792319c0a4",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"store": {
 			"srcHash": "8ed5399bff141ef113791b70c02ed3948590e57d1bb119902b2479cf12e9e800",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-approval": {
 			"srcHash": "eea43e5341b2c60d8e4d34b632b5336ef705efea0df2f567e25cda99b5dd9c94",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-attachment": {
 			"srcHash": "0a3e4739404bee3cb3359a89ed8b5a4cff1df7c1dd8cd5eaafdc8faffd573637",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-brand-official": {
 			"srcHash": "c761ebf5f987222df3d538e9e11e3010a6f288899c227b58584c578baa86a535",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-chat": {
 			"srcHash": "4929f2beb898abaa978dd8ba796d3f8d7d71ba41ee322e8467daf7cd365716ce",
-			"at": "2026-12-13T16:48:19.957Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-commands": {
 			"srcHash": "9b8c4f90d865c5dd601a9f3d0a654711dbe3447f5d90c6f814bbca1fe2f9ec58",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-context-menu": {
 			"srcHash": "61233e7599dbc9398cbe35bc67110d3dda104716a0d5102a947fa92ad28cfadc",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-conversation": {
 			"srcHash": "4212f549c04a731b73831178db2dddffbd171e5f108c2b4c5948a725e933f82d",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-directory-picker-browse": {
 			"srcHash": "a7d28a05ee2940aeba49950200ff0cbc88397cd084c23e70fcfd067de2334c35",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-directory-picker-native": {
 			"srcHash": "9d97e9170df7d43b9fd08756028ed69720f34425e63a4af8d3af708ca2dfbdea",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-dockkit": {
 			"srcHash": "3a0f74efec73aaf117b2f6ce7ac0f5317afd1a3e63f5d377644619c22a5066f1",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-input-trigger": {
 			"srcHash": "22636438dcf084af6e6a14139394370909c1999d129b67cd5b2b781502544f18",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-message-feedback": {
 			"srcHash": "ffe3d6e14426764ac4fcc4b0676dc65078f67f6f03a472887b0749d2f5a81dc4",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-model-selection": {
 			"srcHash": "a2da1682cd8629920136fa2bb5fd33eb5cc76a13d43e9e5ba846bf1a4f9b6dae",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-plugin-manager": {
 			"srcHash": "34f62a3b9008db82e26b6c1bc04e9e48882fe1acd26a9b135ac87ccc69cfde1d",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-plugin-market": {
 			"srcHash": "c3d225bfc0acaca3219caed9ce3c2a0183cc57d0871cf612a217d95a8192c8b9",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-plugin-recommendations": {
 			"srcHash": "40189a5c1a0abf875cbb94f7282d850fc25103cc03a376a6d7ffc624935f4a0b",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-reference": {
 			"srcHash": "face708fc55ed9cb603e865706f76e6e7c08242a14716d22bc716cdef6f23892",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-renderer": {
 			"srcHash": "f40c4d5a170f3056a6182aea6997baec4c11edef862bb5d555181dbb72f6e004",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-responsive": {
 			"srcHash": "2db2cc1ae7af21baa0e0e99a00711bbbf745d105f23caa8b0fb717919dbe57a2",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-secret-mask": {
 			"srcHash": "494007e128a924dc2cad9b832a53a13e1a88562334b1e1813108f80b69f413fa",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-session": {
 			"srcHash": "f335bcf80fc0ae25bf0ec1c9fec6979119907c13cc96940cfc828c668446d6a1",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-session-panel": {
 			"srcHash": "cb7f1c270e7dedb402ec588d2c24b289a93b60c4ee61bb23b2fa4fbc5042c26a",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-session-status": {
 			"srcHash": "b3e5ae5e92cd4d1d39fed5e871ccce266927450ff0b358ec3ead07028c5b312b",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-settings": {
 			"srcHash": "b9363a1db5bdd3c45fc2b8c20e52e9ded7da622f653f01ea31a9b1fe01cfb6f3",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-settings-account": {
 			"srcHash": "8801b4858e9970c0d358651c713de6f79220e52e890ea1b1352a324da0562742",
-			"at": "2026-12-13T16:32:56.890Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-settings-agent-loop": {
 			"srcHash": "c5e6a3c9b8384966c4a076a3305687f3ef2e40821b58ddab96250bd39fa5d4ec",
-			"at": "2026-12-13T16:32:56.891Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-settings-general": {
 			"srcHash": "a9302a99f592fbb5f340ab77b9662699c37166133ea73a661be9afc746d391af",
-			"at": "2026-12-13T16:32:56.891Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-settings-models": {
 			"srcHash": "3d3aff320bf895b96fd254449847ee641851a995d8174a438e4f072c1d0adc96",
-			"at": "2026-12-13T16:32:56.891Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-settings-session-log": {
 			"srcHash": "eea1c705f98ee96ff66d7495d5cc47d866f059e136fb1d22410d917fd39f55a5",
-			"at": "2026-12-13T16:32:56.891Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-settings-shell": {
 			"srcHash": "7fde505c803b019766b0f2d0d4d18101f7002c9c65ad0d3f5861f965f5c9fdd3",
-			"at": "2026-12-13T16:32:56.891Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-settings-subagent": {
 			"srcHash": "5f1c3a387dee2be97ac9a4df37d826582286d59dd3573fc6070f8fe33e4e8e3b",
-			"at": "2026-12-13T16:32:56.891Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-settings-web-search": {
 			"srcHash": "42eaee4bd81c481aa01db79ced3c6f1c99bfcd7b0aadcbfb6fe60342e88670d0",
-			"at": "2026-12-13T16:32:56.891Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-sidebar": {
 			"srcHash": "08f2d17648ec280d19dc59f32a1d131566a5485e88af3e2c81b1839a9b3eb03e",
-			"at": "2026-12-13T16:32:56.891Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-sidebar-right": {
 			"srcHash": "20d1d9f0e4c115556fb65e6a633f0b90fc230424b09071b4521634a9849d2e9b",
-			"at": "2026-12-13T16:32:56.891Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-sidebar-terminal": {
 			"srcHash": "3858c5de6e3e020047a46879feb7f71e33d4345350d0c7e61268e9ddc25f8820",
-			"at": "2026-12-13T16:32:56.891Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-slots": {
 			"srcHash": "aab69552e50606aeb4e3c3740c5cd46f36e14f9acc551ecf1dc222a92d46ea61",
-			"at": "2026-12-13T16:32:56.891Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-theme": {
 			"srcHash": "5ba070c3d91a4ce7558e39bed11945070f16157e8584bb405a18a422932ccdcf",
-			"at": "2026-12-13T16:32:56.891Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-tool": {
 			"srcHash": "4b2bd70065339df8fc5bcc4f3fb735a3c8ce876498428f9ae0630d46e75e36d6",
-			"at": "2026-12-13T16:32:56.891Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-trajectory": {
 			"srcHash": "a537b3b497652bc96c3b1565a4c019cf49a06d6fb49fab65582223b7328f7770",
-			"at": "2026-12-13T16:32:56.891Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-user-questions": {
 			"srcHash": "de2cdbb02a3c58b17479ec63453f50fcd18b2c1cbc24f8c60f9d73c4f25bd216",
-			"at": "2026-12-13T16:32:56.891Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"ui-workspace": {
 			"srcHash": "d8731cf0c382b832ca8a18d54b49636335b965de779b55a03d208f9c4e1cab7c",
-			"at": "2026-12-13T16:32:56.891Z"
+			"at": "2026-12-13T17:08:08.029Z"
 		},
 		"web": {
 			"srcHash": "9091d1b4e63e3b35b05606fb379a16fd5642d70474bdd345af0b8f74212c172a",
-			"at": "2026-12-13T16:32:56.891Z"
+			"at": "2026-12-13T17:08:08.029Z"
+		},
+		"ui-layout": {
+			"srcHash": "03278174d216f2798063c25878080310043c03f4c902177a73c35d82664a80a7",
+			"at": "2026-12-13T17:08:08.029Z"
 		}
 	}
 }

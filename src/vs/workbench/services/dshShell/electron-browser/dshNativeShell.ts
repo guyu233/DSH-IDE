@@ -24,11 +24,11 @@ import { mainWindow } from '../../../../base/browser/window.js';
 /**
  * Native DSH shell: load client bundles into the workbench document.
  *
- * - Assets: in-tree `dsh/client` + compose-shell only (host-asar hybrid removed).
- * - Layout: ViewPanes register CanvasHosts; compose-shell portals main/sidebar
+ * - Assets: in-tree `dsh/client` only (host-asar hybrid removed).
+ * - Layout: ViewPanes register CanvasHosts; ui-layout AppFrame portals main/sidebar
  *   into those canvases (same @deepseek-ai/dsh-client-ui-layout id). The Host
  *   batch keeps its exact combo URL; ui-layout's registration is suppressed
- *   during that script and its single-package entry resolves to compose-shell.
+ *   during that script and its single-package entry resolves to ui-layout AppFrame.
  */
 
 interface IModuleRegistration {
@@ -104,7 +104,7 @@ export async function mountDshNativeShell(
 	container.dataset.dshClientAssetSource = assetSource;
 	container.dataset.dshComposeRoots = '1';
 	const clientRoot = resolveDshClientRoot();
-	const composeShellClientJs = join(clientRoot, 'compose-shell', 'lib', 'client.js');
+	const uiLayoutClientJs = join(clientRoot, 'ui-layout', 'lib', 'client.js');
 	// Batch URLs are served only as the exact Host-advertised combos; ui-layout
 	// is suppressed during the batch script instead (`dshBootModuleDrop`).
 	const bootManifest = payload.shell.manifest;
@@ -142,17 +142,17 @@ export async function mountDshNativeShell(
 		return FileAccess.uriToBrowserUri(URI.file(fsPath)).toString(true);
 	};
 
-	/** Compose: serve thin shell that registers as ui-layout. */
-	const tryComposeLayoutUrl = (reference: string): string | undefined => {
-		// Multi-module combos are Host resources keyed by their exact list; only
-		// a single-package ui-layout request may be replaced by compose-shell.
+	/** Serve ui-layout's own built lib (R-16/R-17: no second shell package). */
+	const tryUiLayoutUrl = (reference: string): string | undefined => {
+		// Multi-module combos are Host resources keyed by their exact list; only a
+		// single-package ui-layout request resolves to the in-tree lib.
 		if (isMultiModuleCombo(reference)) {
 			return undefined;
 		}
 		if (!isUiLayoutReference(reference)) {
 			return undefined;
 		}
-		return toBrowserFileUrl(composeShellClientJs);
+		return toBrowserFileUrl(uiLayoutClientJs);
 	};
 
 	const hasInTreePackage = (dirName: string): boolean => {
@@ -160,9 +160,9 @@ export async function mountDshNativeShell(
 	};
 
 	const tryInTreeUrlCandidates = (reference: string): string[] => {
-		const compose = tryComposeLayoutUrl(reference);
-		if (compose !== undefined) {
-			return [compose];
+		const uiLayout = tryUiLayoutUrl(reference);
+		if (uiLayout !== undefined) {
+			return [uiLayout];
 		}
 		const ref = parseDshInTreePluginUrl(singlePackageComboReference(reference) ?? reference);
 		if (ref === undefined || !hasInTreePackage(ref.dirName)) {

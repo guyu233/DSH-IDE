@@ -6,7 +6,7 @@
 /**
  * DSH client UI package asset source for the native shell.
  *
- * Product path is **in-tree only** (`dsh/client` + compose-shell). Host-asar
+ * Product path is **in-tree only** (`dsh/client`). Host-asar
  * hybrid was a temporary bridge and is removed — promote packages via
  * `build-dsh-client.mjs` instead of loading from Desktop asar.
  *

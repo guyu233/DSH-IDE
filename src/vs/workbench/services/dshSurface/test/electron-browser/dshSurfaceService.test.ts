@@ -59,7 +59,7 @@ suite('DSH surface canvas lifetime', () => {
 		surface.mountMainCanvas(canvas);
 		assert.strictEqual(registrations, 1);
 
-		// A re-created pane adopts the same node: the compose-shell portal keeps its
+		// A re-created pane adopts the same node: the ui-layout AppFrame portal keeps its
 		// container, so the DSH subtree is not remounted.
 		const secondPane = document.createElement('div');
 		secondPane.className = 'dsh-test-pane';

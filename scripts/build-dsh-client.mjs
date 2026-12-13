@@ -2,7 +2,7 @@
  * Build dsh/client ModuleLoader libs via the **DSH source graph** (build cache):
  *   ensure `.build/dsh-source` (or DSH_SOURCE) → overlay → pnpm install
  *   → Typert → host tsc → host tsdown → desktop bundle
- *   → client tsc → client tsdown → copy lib/ → compose-shell
+ *   → client tsc → client tsdown → copy lib/
  *
  * DSH-IDE has no product harness — this cache is compile-only; runtime is Door→DSH.
  *
@@ -41,7 +41,7 @@ const upstreamTreeMode = process.argv.includes('--upstream-only') || !existsSync
 /**
  * Targeted rebuild: `--only a,b` rebuilds those packages' `lib/` from the same
  * overlay + tsc + tsdown pipeline without paying for the host face, the desktop
- * bundle or compose-shell. Editing one file used to mean a full-workspace build
+ * bundle. Editing one file used to mean a full-workspace build
  * or a hand patch of the shipped JS — and the hand patches are exactly how
  * `lib/` fell behind `src/` (ui-primitives' IDE-DEF-33 ack never shipped).
  */
@@ -168,7 +168,7 @@ function hasClientLib(libDir) {
 }
 
 for (const ent of readdirSync(clientDest, { withFileTypes: true })) {
-	if (!ent.isDirectory() || ent.name === 'compose-shell' || ent.name === 'ui-layout') {
+	if (!ent.isDirectory()) {
 		continue
 	}
 	if (only !== null && !only.includes(ent.name)) {
@@ -253,7 +253,6 @@ for (const [name, digest] of Object.entries(builtSrc)) {
 writeFileSync(stampPath, `${JSON.stringify(libStamp, null, '\t')}\n`)
 
 if (only === null) {
-	run(process.execPath, [join(__dirname, 'build-compose-shell.mjs')], repoRoot)
 }
 // Re-verify IDE markers + official defines after lib copy (no rewrite).
 runNode('verify-client-overlays.mjs', upstreamTreeMode ? ['--upstream'] : [])
@@ -264,7 +263,7 @@ if (only !== null) {
 	process.exit(missing.length > 0 ? 1 : 0)
 }
 
-const packages = [...copied, 'compose-shell'].sort()
+const packages = [...copied].sort()
 const stamp = {
 	generatedAt: new Date().toISOString(),
 	method: 'scripts/build-dsh-client.mjs',
@@ -275,11 +274,11 @@ const stamp = {
 		'desktop bundle',
 		'compile-referenced-projects client',
 		'tsdown DSH_BUILD_FACE=client (official profile)',
-		'compose-shell',
+
 		'verify-client-overlays (no byte patches)',
 	],
 	dshSource: dshSourceDir,
-	note: 'Build cache only (.build/dsh-source). Runtime backend is DSH via EditorPeer. ui-layout ships src only.',
+	note: 'Build cache only (.build/dsh-source). Runtime backend is DSH via EditorPeer.',
 	packages,
 	missing: missing.sort(),
 }
@@ -289,8 +288,8 @@ writeFileSync(join(clientDest, 'LIB_SOURCE.md'), `# Built \`lib/\` provenance
 - Method: \`scripts/build-dsh-client.mjs\`
 - DSH source cache: \`.build/dsh-source\` (or \`DSH_SOURCE\`) @ commit in \`SOURCE.md\`
 - **Not a product harness.** Runtime is EditorPeer → DSH.
-- Pipeline: Typert → host \`tsc\` → host \`tsdown\` → desktop bundle → client \`tsc\` → client \`tsdown\` → copy \`lib/\` → compose-shell
-- \`ui-layout\`: src only; runtime id is compose-shell
+- Pipeline: Typert → host \`tsc\` → host \`tsdown\` → desktop bundle → client \`tsc\` → client \`tsdown\` → copy \`lib/\`
+- \`ui-layout\`: built from its own src (R-16); it is the only \`root\` registrar
 - Generated: ${stamp.generatedAt}
 - Packages: ${packages.length}
 ${missing.length ? `- Missing lib: ${missing.join(', ')}\n` : ''}
