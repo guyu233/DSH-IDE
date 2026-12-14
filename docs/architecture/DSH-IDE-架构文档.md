@@ -51,10 +51,12 @@ renderer / workbench
 
 | | Host 模块（DSH 侧） | IDE 模块（编辑器侧） |
 |---|---|---|
-| 目录（现状） | `dsh-ide-plugin/` | `src/vs/`、`dsh/client/`、`build/`、`extensions/`、`resources/`、`product.json`、`app/` 产物 |
-| 目录（目标） | `packages/host/` | `packages/ide/` |
+| 目录（现状 2026-12-14 实测） | `packages/host/`（R-06 已迁入，170 文件） | `packages/ide/`：`src/` `build/` `extensions/` `resources/` `test/` `product.json` 已迁入（P2-c，11,231 文件） |
+| 目录（目标） | `packages/host/` | `packages/ide/`（见 §3.1 归属分类） |
 | 进程 | DSH Host 进程内 | 独立 Electron 进程 |
 | 故障后果 | 只作废本插件 fiber | 只影响 IDE 窗口 |
+
+**落地状态**：进程边界、「相对导入图上互不引用」（T1 探针）、「原生 lint 双向拦截含 bare specifier」（T2，反证 4/4）**均已成立**；P2 物理搬迁已完成主体（P2-a～c），P2-d 收尾见 §3.2。
 
 ### 2.2 三条硬边界【已定】
 
@@ -62,7 +64,12 @@ renderer / workbench
 2. **不共享运行时状态**：不共享对象、单例、内存缓存、事件总线；唯一共享物是磁盘文件与 HTTP。
 3. **只经协议**：一切交互落在 §5 的 8 齿之内；协议之外新增交互必须先加齿。
 
-边界由原生 lint（`no-restricted-imports`）兜底，门禁组见 §12。
+**边界兜底的两级（2026-12-14 实测）**：
+
+| 级别 | 机制 | 现状 |
+|---|---|---|
+| T1 静态探针 | `packages/host/scripts/probe-process-boundary.test.mjs`：在相对导入图上断言 `src/**` ↔ `packages/host/**`、`packages/host/**` → `packages/ide/**` 无跨模块引用。实跑 exit 0（src 6752 / host 170 / ide 8384） | **已落地** |
+| T2 原生 lint | `eslint.config.js` 的 `no-restricted-imports`，双向禁 import，**同时覆盖相对路径与 bare specifier**；反证探针 `probe-boundary-lint.test.mjs` 实测 4/4 跨模块 import 为 lint error | **已落地**（R-29，`b91f012b`） |
 
 ### 2.3 职责划分（描述性，不入架构）
 
@@ -88,23 +95,53 @@ renderer / workbench
 
 ```
 packages/
-  host/                  # 原 dsh-ide-plugin/（R-06 已迁入）
+  host/                  # Host 模块：Cordis 插件（R-06 已迁入，169 文件）
     index.js  config.mjs
     catalog/  launch/  peer/  agent/  shared/
     cordis.patch.yml  package.json  scripts/
-  ide/                   # IDE 模块：壳 + 构建 + 产物
-    src/  build/  extensions/  resources/  product.json  package.json
+  ide/                   # IDE 模块：编辑器引擎 + 构建 + 产物（P2-c 已迁入）
+    src/  build/  extensions/  resources/  test/
+    product.json  package.json
     app/                 # 打包输入（out/main.js、out/cli.js）
 ```
 
-根目录保留：`node_modules/`、`.build/`（构建缓存）、`vendor/`、`pnpm-workspace.yaml`、仓库级 `scripts/`。
+**归属分类（2026-12-14 P2 收尾实测定案，见台账 D-13 / D-14）**：
+
+| 归入 `packages/ide/` | 留仓库根 | 排除（不属源码搬迁） |
+|---|---|---|
+| `src/`（7,891 文件 / 109.6 MB）、`build/` 构建脚本、`extensions/`（4,583 / 131.6 MB）、`resources/`（117 / 10.6 MB）、`test/`（1,602 / 31.7 MB）、`product.json` | `node_modules/`、`.build/`（构建缓存与 pristine 快照）、`docs/`、仓库级 `scripts/`、`pnpm-workspace.yaml`、根 `package.json`、`.vscode/`、`.eslint-plugin-local/`、**`dsh/`**、**`vendor/`**、**`native/`**、**`client.js`**、**`preload-app.cjs`** | `cli/`（Rust crate，`target/` 约 1.3 GB 为构建产物）、`out*` 构建产物、`*-d12.log` 临时日志、`.config/`、`.devcontainer/` |
+
+**为什么后五项留根**（原分类表曾把它们列为迁移对象，实测推翻）：
+
+| 项 | 实测性质 | 若迁移的后果 |
+|---|---|---|
+| `client.js`（128 KB） | `git check-ignore` 命中 `.gitignore:90`，`git ls-files` = 0 条；内容是 DSH 模块加载产物（`window.__ModuleLoader__.load({id:'@deepseek-ai/dsh-experimental-session-inspector'…})`） | 把产物当源码搬 |
+| `preload-app.cjs`（142 KB） | `.gitignore:91`，`git ls-files` = 0 条，构建产物 | 同上 |
+| `native/`（93 文件） | `.gitignore:156`，`git ls-files` = 0 条；由 `scripts/link-dsh-client-tsconfig.mjs:85` 以 junction 投影 `.build/dsh-source/native` | 上游投影当源码 |
+| `vendor/`（957 文件） | `link-dsh-client-tsconfig.mjs:78` 生成 junction | 同上 |
+| `dsh/`（4,804 tracked） | 55 个 junction 投影上游 + `client/`（52 真实包）+ `ide-overlays/`。**`dsh/client/<pkg>/` 的 tsconfig 以「上三级 = repoRoot」为锚点**：`ui-layout/tsconfig.json:2` = `"extends": "../../../tsconfig.base.client.json"`、`:15` = `"path": "../../../vendor/cordis"`；52 包中 **37 个**含 `../../` 及以上引用 | 37/52 包 tsconfig 解析全断；须连带迁 `vendor/` + 55 junction + 改 40 行 `.gitignore` 否定包含规则 |
+
+**`dsh/` 的定性**：跨模块共享的**构建期解析设施**，与 `.build/`、`vendor/`、`node_modules/` 同类，不是任一模块的私有源码。改动层（`ide-overlays/` + `client/` 生成物）在语义上归 IDE 模块（§9.5），物理位置留在仓库根以维持相对路径锚点。
 
 ### 3.2 迁移两步【已定】
 
-- **P1 边界成立**：新建 `packages/host`，插件整体移入；`packages/ide` 先做薄壳（`package.json` + 构建入口），引擎仍在根 `src/`，以相对路径引用。此时两个模块在包与引用权限上已经成立。
-- **P2 物理搬迁**：把 `src/`、`build/`、`extensions/`、`resources/`、`product.json` 移入 `packages/ide/`，同步 tsconfig、eslint、gulp、`.vscode` 任务与全部 `src/vs/...` 相对导入基准。
+- **P1 边界成立（已完成）**：`packages/host` 已迁入插件全量；`packages/ide` 为薄壳，引擎仍在根 `src/`，以相对路径引用。
+- **P2 物理搬迁（已完成 P2-a～c，P2-d 收尾中，R-30）**：引擎源迁入 `packages/ide/`，同步全部路径基准。
 
-成本实测：插件路径引用只有 **11 个文件 / 30 处**，P1 很便宜；P2 的贵点在引擎构建链对根路径的假设，属于机械但面广的改动。
+**P2 子步骤与实测结果**：
+
+| 步 | 内容 | 结果 |
+|---|---|---|
+| P2-a | 路径基准普查 | ✅ 已完成：`docs/S1.5-P2a-路径基准普查表.md`（539 行） |
+| P2-b | 配置先行，改路径基准 + `packages/ide` 入 workspace | ✅ 已完成（AL-051 已落实） |
+| P2-c | 物理搬迁 `src/` `build/` `extensions/` `resources/` `test/` `product.json` | ✅ 已完成（`e2e7e9b8`，11,231 文件 / 11,117 rename） |
+| P2-d | 路径收尾 + 4 项资产定性 + 文档同步 | 见下 |
+
+**P2-d 的实测结论（与初版计划不同）**：
+
+初版把 `native/`、`client.js`、`preload-app.cjs`、`dsh/client/`、`dsh/ide-overlays/` 一并列为迁移对象。实测三者的性质是产物或上游 junction，`dsh/` 的相对路径锚定 repoRoot（见 §3.1 两张表），**全部留根**，共 5 项不做搬迁。台账 D-13 / D-14 记录取证。
+
+因此「两个对等包」的验收口径修正为：**引擎源（`src/` `build/` `extensions/` `resources/` `test/` `product.json`）在 `packages/ide/`，构建期解析设施（`dsh/` `vendor/` `native/` `.build/`）共用留在根**——这是工程约束下的正确形态，不是未完成。
 
 ---
 
@@ -271,7 +308,7 @@ Host 模块与 DSH 同进程。`cordis-host-runner` 的 guard 能隔离：同步
 
 **依赖方向**：`L1 → 控制面 HTTP → L3 → L2 start`；`L4 → L3`（inbox 语义）；`L4 ↛ L2`。装配只在 `index.js`。
 
-**隔离与共存纪律**（沿用 `dsh-ide-plugin/LAYERS.md`）：
+**隔离与共存纪律**（沿用 `packages/host/LAYERS.md`）：
 
 - Host 故障不得拖垮 Desktop Host；同步抛错只应导致本插件 enable 失败。统一走 `shared/host-safe.mjs`（`reportPluginFault` / `hostSafeCallback` / `hostSafePromise`），不得 `queueMicrotask(throw)` 或未处理异步拒绝。
 - 共存基线 B1/B2/B3：装好 `dsh-ide` 后，Desktop DSH、兄弟第三方插件、IDE 内的 DSH 界面三者必须都可用；插件只做增量，不移除 / 禁用兄弟插件，不改写它们的 `node_modules`，不把 Host 核心种进 profile 根；菜单与槽位保持 `dsh-ide.*`。
@@ -692,7 +729,7 @@ P0 只读清点（无代码改动）→ P1 浏览器删除（独立、收益最�
 
 ### 14.1 本地（DSH-IDE）
 
-- `dsh-ide-plugin/`（L1–L4、探针、`launch/borrow/`、`LAYERS.md`）
+- `packages/host/`（原 `dsh-ide-plugin/`，L1–L4、探针、`launch/borrow/`、`LAYERS.md`）；`packages/ide/`（`src/` `build/` `extensions/` `resources/` `test/` `product.json`，P2-c 已迁入）
 - `src/vs/platform/dsh/`、`src/vs/workbench/services/dsh*`、`src/vs/workbench/contrib/dsh/`
 - `src/vs/workbench/contrib/terminal/electron-browser/localTerminalBackend.ts`、`src/vs/platform/terminal/common/terminal.ts`（`ITerminalBackendRegistry:1253`、`registerTerminalBackend:1262`、`TerminalBackendRegistry:1270`）
 - ~~`src/vs/workbench/contrib/browserView/`、`src/vs/platform/browserView/`、`src/vs/workbench/services/browserView/`~~ **已于 R-20 删除（2026-12-14，`01b5282d`）**

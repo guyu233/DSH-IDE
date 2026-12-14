@@ -3,6 +3,7 @@
 > 配套文档：[`architecture/DSH-IDE-架构文档.md`](architecture/DSH-IDE-架构文档.md)（架构唯一权威源）。本文只列重构任务、波次、依赖、门禁与验收口径；**本方案不施工**，任务落地顺序与改动范围以本文为准。
 > 基线：`HEAD=3a5daa59`（2026-12-12）；本轮：2026-12-13。
 > 验收原则：真机验收由用户手动关闭，禁止代理伪造；每完成一项实测四组体积数字（tgz / app / 主 chunk / 原生件）。
+> **落地状态（2026-12-14）**：S0～S4 与 S1.5（R-29 / R-31 已落实，R-30 主体 P2-c 已落实、P2-d 收尾中）均已推进；台账同步。
 
 ---
 
@@ -43,18 +44,19 @@
 ## 3. 波次总览
 
 ```
-S0 只读清点 ──► S1 结构边界 ──► S2 壳接管与改动层
-                    │                │
-                    └──────► S3 上游裁剪 ◄────┘
-                                   │
-                                   ▼
-                              S4 台账收口
+S0 只读清点 ──► S1 结构边界 ──► S1.5 模块物理成型 ──► S2 壳接管与改动层
+                    │                  │                     │
+                    └──────────► S3 上游裁剪 ◄───────────────┘
+                                       │
+                                       ▼
+                                  S4 台账收口
 ```
 
 | 波次 | 主题 | 前置 | 主要产物 | 门禁 |
 |---|---|---|---|---|
 | S0 | 只读清点，不动代码 | 无 | import 图、迁移清单、探针归组、分叉登记、通路结论 | 无代码改动；产出可审阅 |
-| S1 | 两模块结构边界 | S0 | `packages/host`、`packages/ide` 薄壳、边界 lint、协议生成、borrow 单入口、catalog 拆分 | boundary-lint 全绿；host-offline 探针全绿 |
+| S1 | 两模块结构边界 | S0 | `packages/host`、`packages/ide` 薄壳、边界 T1 探针、协议生成、borrow 单入口、catalog 拆分 | boundary-lint T1 绿；host-offline 探针全绿 |
+| S1.5 | 模块物理成型（P2） | S1 | 边界 T2 原生 lint、引擎源迁入 `packages/ide/`、路径基准与 workspace 同步 | T1 + T2 双绿；构建链可解析；5 项解析设施留根已取证 |
 | S2 | 壳接管与改动层 | S1 | overlay 三件套、改动包迁入（逐文件 sha256 实测 13 包 / 45 文件，见 R-14）、AppFrame fork、拆 compose-shell、壳回归探针 | overlay-verify 全绿；ide-build 全绿 |
 | S3 | 上游裁剪 | S0（R-01/02/05） | 浏览器 / chat / chatAgentTools 移除；simple-browser 改造 | joint-live 全绿；体积四组数字入账 |
 | S4 | 台账收口 | S2、S3 | 台账生成器、stock 门禁、同步脚本修复、探针归组落地 | 全部门禁组全绿；台账与实物双向可核 |
@@ -81,15 +83,27 @@ S2 与 S3 互不依赖，可并行；S4 必须在两者之后。
 
 | 编号 | 任务 | 文件级目标 | 门禁 / 验收 | 依赖 |
 |---|---|---|---|---|
-| R-06 | 插件整体迁入 `packages/host` | 现 `dsh-ide-plugin/` 全量迁入；保持 `index.js`、`config.mjs`、`catalog/ launch/ peer/ agent/ shared/`、`cordis.patch.yml`、`package.json`、`scripts/` | 包解析与注入路径不断；probe-boundary-closure / probe-config-cold-start 绿 | R-03 |
-| R-07 | `packages/ide` 薄壳 | 建 `packages/ide/package.json` + 构建入口；引擎暂留根 `src/`，以相对路径引用（P1） | 构建链可解析 | R-06 |
-| R-08 | 边界原生 lint | 加 `no-restricted-imports`：`packages/ide` 不得引用 `packages/host`，反之亦然；排除协议生成产物 | boundary-lint 无告警；跨模块 import 报错可见 | R-06、R-07 |
+| R-06 | 插件整体迁入 `packages/host` | 现 `dsh-ide-plugin/` 全量迁入；保持 `index.js`、`config.mjs`、`catalog/ launch/ peer/ agent/ shared/`、`cordis.patch.yml`、`package.json`、`scripts/` | 【已落实】包解析与注入路径不断；probe-boundary-closure / probe-config-cold-start 绿 | R-03 |
+| R-07 | `packages/ide` 薄壳 | 建 `packages/ide/package.json` + 构建入口；引擎暂留根 `src/`，以相对路径引用（P1） | 【已落实·薄壳】构建链可解析；P2 物理搬迁见 R-30 | R-06 |
+| R-08 | 边界原生 lint | 加 `no-restricted-imports`：`packages/ide` 不得引用 `packages/host`，反之亦然；排除协议生成产物 | 【部分落实】T1 静态探针已绿；T2 原生 lint 由 R-29 落地（`b91f012b`） | R-06、R-07 |
 | R-09 | 协议真源生成 | 以 `dshProtocol.ts` 为唯一真源，生成插件侧 `peer/paths.mjs`；删除手工镜像；生成步骤进构建链 | 两侧类型/常量一致；协议探针绿 | R-06 |
 | R-10 | borrow 服务单入口 | `DshBorrowService` 只在主进程维护一份；启动读一次、校验一次，env 快照投影到界面进程；移除界面侧重复读取（架构 §6.3） | audit-borrow 区分 `borrowed` / `shipped`；无直读 `DSH_IDE_BORROWED_*` | R-06 |
 | R-11 | `catalog/client.js` 拆分 | 七簇拆分（BLOCK-02 裁决 D，接缝经实测落到声明边界）：`00-prelude` 1–53 / `10-i18n` 54–134 / `20-workspace-launch` 135–328 / `30-catalog-ui` 329–858 / `40-composer` 859–1365 / `50-face-dnd` 1366–1763 / `60-bridge-apply` 1764–2207。分片落在 `catalog/src/`，`catalog/client.js` 变生成物；节名与顺序**只写在** `scripts/build-catalog-client.mjs` 的映射表里，分片内不加任何标题注释。**约束**：拼接符单个 `\n`；分片按整行切、行尾不带换行；验收 `git diff --no-index` 0 差异 + 同源码二次构建 sha 相同。**D 类更正**：原「菜单注册 / 组件行与开关 / 健康码展示 / __DSH_IDE__ 桥」四份职责为假前提——`health` 在 `packages/host/catalog` 命中 **0** 处，该职责在本仓不存在；菜单是文案散布（DICT 的 label、组件行 title、installBridge 注册点），非可切分职责块 | L1 边界探针绿；菜单与组件行行为不变 | R-06 |
 | R-12 | 修 pnpm 盲区 | 把 `dsh-ide` 写进 profile `dependencies`，插件落点纳入包管理器管辖（架构 §6.9#3） | 一次 `pnpm install` 后插件不被清掉 | R-06 |
 
 **S1 验收**：host-offline 探针全绿；`packages/host` 与 `packages/ide` 在包与引用权限上成立；无跨模块 import。
+
+### S1.5 · 模块物理成型（P2）
+
+> 前置 S1。把「薄壳 + 根目录引擎」变成两个对等包，并把边界兜底从 T1 探针升到 T2 原生 lint。对应架构 §3.1 归属分类、§3.2 P2 子步骤。**本波已基本完成**，状态见各行。
+
+| 编号 | 任务 | 文件级目标 | 门禁 / 验收 | 依赖 |
+|---|---|---|---|---|
+| R-29 | 边界 T2 原生 lint | `eslint.config.js` 加 `no-restricted-imports`，`packages/ide` ↔ `packages/host` 双向禁 import，规则同时覆盖相对路径与 bare specifier；排除协议生成产物 `packages/host/peer/paths.mjs`；补反证探针 | 【已落实 `b91f012b`】`probe-boundary-lint.test.mjs` 实测 4/4 跨模块 import 为 lint error；`eslint.config.js` +90 行 | R-06、R-07 |
+| R-31 | 路径基准与配置同步 | 普查 tsconfig / eslint / oxlint / gulp / `build/` 脚本 / `.vscode/tasks.json` / 根 `package.json` 74 个脚本 / `.eslint-allowed-*` / `pnpm-workspace.yaml` glob；`packages/ide` 入 workspace | 【已落实 AL-051 `2d9bb9a7`】`docs/S1.5-P2a-路径基准普查表.md` 539 行；build 侧配置同步 | R-29 |
+| R-30 | P2 物理搬迁 | 按架构 §3.1 分类把引擎源迁入 `packages/ide/`；逐目录 `git mv` 保历史 | 【P2-c 已落实 `e2e7e9b8`：11,231 文件 / 11,117 rename】P2-d 收尾另记；**5 项资产经实测留根不迁**（`dsh/` `vendor/` `native/` `client.js` `preload-app.cjs`，见台账 D-13 / D-14） | R-29、R-31 |
+
+**S1.5 验收**：引擎源在 `packages/ide/`；跨模块 import 由原生 lint 拦截且反证通过；构建链在新布局下可构建；5 项构建期解析设施留根并以台账记录理由。
 
 ### S2 · 壳接管与改动层
 
@@ -164,6 +178,8 @@ S2 与 S3 互不依赖，可并行；S4 必须在两者之后。
 | 架构决策 | 对应任务 |
 |---|---|
 | 两模块进程边界（§2、§3） | R-06、R-07、R-08 |
+| 模块物理成型 P2 与归属分类（§3.1、§3.2） | R-30、R-31 |
+| 边界 T2 原生 lint + bare specifier 覆盖（§2.2） | R-29 |
 | 协议单真源生成（§5） | R-09 |
 | borrow 主进程单入口（§6.3） | R-10 |
 | 修 pnpm 盲区（§6.9#3） | R-12 |
