@@ -3,7 +3,7 @@
 > **本文件由 `node scripts/gen-ledgers.mjs` 生成，请勿手改。**
 > JSON 真相在 `.build/ledgers/*.json`；本文件只是渲染视图。
 >
-> 生成时间：2026-12-14T03:24:37.993Z
+> 生成时间：2026-12-14T13:54:31.019Z
 
 ## 1. UI 包
 
@@ -188,7 +188,7 @@
 
 - tgz：`packages/host/dist/dsh-ide-1.0.0-dev.2.tgz` · **41242960** B · `7d323017def5db7d…`
 - baseline sha：`3049aefde11e0a0d…`
-- lib-stamp sha：`4f47730d55ce9fdd…`
+- lib-stamp sha：`c7de6f9b2285715f…`
 
 ## 7. 协议真源
 
@@ -358,8 +358,8 @@
 | `src/vs/workbench/services/dshShell/common/dshSidebarLayout.ts` | `0b8aa1785396…` |
 | `src/vs/workbench/services/dshShell/common/dshThemeBridge.ts` | `12a6e0a49bf0…` |
 | `src/vs/workbench/services/dshShell/electron-browser/dshBootModuleDrop.ts` | `5730506a81c7…` |
-| `src/vs/workbench/services/dshShell/electron-browser/dshNativeShell.ts` | `2aadf2d9ce85…` |
-| `src/vs/workbench/services/dshShell/electron-browser/dshNativeShellTransport.ts` | `a67a5d18de07…` |
+| `src/vs/workbench/services/dshShell/electron-browser/dshNativeShell.ts` | `40d8ee88c598…` |
+| `src/vs/workbench/services/dshShell/electron-browser/dshNativeShellTransport.ts` | `c805d8a3299b…` |
 | `src/vs/workbench/services/dshShell/electron-browser/dshShellChrome.ts` | `b1418f5a1310…` |
 | `src/vs/workbench/services/dshShell/electron-browser/dshShellStylesheetWrap.ts` | `950eb48b957b…` |
 | `src/vs/workbench/services/dshShell/electron-browser/dshTransportRewrite.ts` | `2c97f1c97c23…` |

@@ -78,10 +78,10 @@ export class DshOrigin {
 	/**
 	 * Echo an allowed request Origin for CORS.
 	 *
-	 * The workbench document is `vscode-file://鈥 while shell assets load from
-	 * this loopback as classic/module scripts 鈥?that is cross-origin. Returning
+	 * The workbench document is `vscode-file://…` while shell assets load from
+	 * this loopback as classic/module scripts — that is cross-origin. Returning
 	 * our own `http://127.0.0.1:<port>` as ACAO fails the browser CORS check and
-	 * surfaces as `dsh native shell: failed to load 鈥?assets/index-*.js`.
+	 * surfaces as `dsh native shell: failed to load …/assets/index-*.js`.
 	 */
 	private corsAllowOrigin(req: IncomingMessage): string | undefined {
 		const origin = req.headers.origin;
