@@ -54,18 +54,24 @@ assert.match(
 )
 
 const workbench = readFileSync(join(app, 'out/vs/workbench/workbench.desktop.main.js'), 'utf8')
+// Structural (minifier-independent): CLICK → playSpout, DBLCLICK → openDesktop,
+// and no openDesktop on the single-click path (§0.4 gesture contract).
 assert.match(
 	workbench,
-	/CLICK,t=>\{t\.button===0&&\(It\.stop\(t,!0\),this\.playSpout\(\)\)\}/,
+	/\.CLICK,t=>\{t\.button===0&&\(\w+\.stop\(t,!0\),this\.playSpout\(\)\)\}/,
 	'packaged workbench: click must spout only',
 )
 assert.match(
 	workbench,
-	/DBLCLICK,t=>\{t\.button===0&&\(It\.stop\(t,!0\),this\.dshAccountService\.openDesktop\(\)\)\}/,
+	/DBLCLICK,t=>\{t\.button===0&&\(\w+\.stop\(t,!0\),this\.dshAccountService\.openDesktop\(\)\)\}/,
 	'packaged workbench: dblclick must open Desktop',
 )
+assert.ok(
+	!/\.CLICK,t=>\{t\.button===0&&\(\w+\.stop\(t,!0\),this\.dshAccountService\.openDesktop\(\)\)\}/.test(workbench),
+	'packaged workbench: single click must NOT open Desktop',
+)
 assert.equal(
-	/CLICK,t=>\{t\.button===0&&\(It\.stop\(t,!0\),this\.dshAccountService\.openDesktop\(\),this\.playSpout\(\)\)\}/.test(workbench),
+	/\.CLICK,t=>\{t\.button===0&&\(\w+\.stop\(t,!0\),this\.dshAccountService\.openDesktop\(\),this\.playSpout\(\)\)\}/.test(workbench),
 	false,
 	'packaged workbench must not open Desktop on single click',
 )

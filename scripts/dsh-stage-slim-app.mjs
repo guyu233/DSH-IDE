@@ -215,7 +215,7 @@ function assertPackagedDshSurface(appDir) {
 	const clientManifest = join(appDir, 'dsh', 'client', 'lib-manifest.json')
 	const uiLayoutShell = join(appDir, 'dsh', 'client', 'ui-layout', 'lib', 'client.js')
 	const hasCheckoutLayout = existsSync(checkoutDsh)
-	const hasClientRuntime = existsSync(clientManifest) && existsSync(composeShell)
+	const hasClientRuntime = existsSync(clientManifest) && existsSync(uiLayoutShell)
 	const mainText = existsSync(mainImpl) ? readFileSync(mainImpl, 'utf8') : ''
 	const wbText = existsSync(workbench) ? readFileSync(workbench, 'utf8') : ''
 	const hasMain = mainText.includes('dshMainService') || mainText.includes('dsh-ide-endpoint')
@@ -460,7 +460,7 @@ function patchPackagedAccountsGesture(appDir) {
 	const from = 'this._register($(this.container,ne.CLICK,t=>{t.button===0&&(It.stop(t,!0),this.dshAccountService.openDesktop(),this.playSpout())}))'
 	const to = 'this._register($(this.container,ne.CLICK,t=>{t.button===0&&(It.stop(t,!0),this.playSpout())})),this._register($(this.container,ne.DBLCLICK,t=>{t.button===0&&(It.stop(t,!0),this.dshAccountService.openDesktop())}))'
 	if (!before.includes(from)) {
-		if (before.includes(to) || (before.includes('ne.DBLCLICK') && before.includes('playSpout()') && /CLICK,t=>\{t\.button===0&&\(It\.stop\(t,!0\),this\.playSpout\(\)\)\}/.test(before))) {
+		if (before.includes(to) || (/DBLCLICK/.test(before) && /playSpout\(\)/.test(before) && /openDesktop\(\)/.test(before))) {
 			console.log('accounts gesture already §0.4 (click spout / dblclick Desktop)')
 			return
 		}
