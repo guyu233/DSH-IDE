@@ -423,6 +423,7 @@ dsh/
 `lib-manifest.json` 给每个前端包标 `source: 'host' | 'in-tree'`：
 
 - **未改动的包（clean）**：`source: 'host'`，运行时从 Host 读取，不进 IDE 包。**R-19 实测（2026-12-14）**：38 个包；暂存客户端树 27.48 → 14.61 MB（-12.87 MB）；tgz 51 482 458 → 46 202 137 B（-5 280 321 B / -10.26%，文件数 3 782 → 2 800）。原「约 40 个 / 约 14 MB / 37 MB」为估算，按实测记：包数 38，客户端树接近估算，tgz 只到 46.2 MB（打包已压缩，且同期删掉 compose-shell）。
+- **后续实测（2026-12-14，R-20/R-22/R-23 之后重打）**：tgz **41 242 960 B / 2 399 文件**；主 chunk **17 226 586 B**。取数：`(Get-Item packages/host/dist/dsh-ide-1.0.0-dev.2.tgz).Length`；`tar -tzf` 计数。口径：含末行、含全部包内条目。详见 `docs/known-issues.md` BLOCK-10R。
 - **改动包**：`source: 'in-tree'`，留在树内，走 §9.5 改动层编译进包。**实测 14 个** = 原 13 个分叉包 + R-16 起转为分叉的 `ui-layout`。
 - **manifest 形状**：`packages` 保持字符串数组，含义收窄为 in-tree 子集；`sources` 覆盖全部已构建包；`hostPackages` 是 host 子集。这样 native shell / stager / 探针的既有读取面不变，分包仍可机械核验（`scripts/audit-borrow.mjs`）。
 - **宿主读取失败降级码**：`DSH_IDE_HOST_ASSET_UNREACHABLE`（clean 包取不到，升级或重试）与 `DSH_IDE_CLIENT_ASSET_MISSING`（两边都缺，安装不一致）。`error.name` 即码。

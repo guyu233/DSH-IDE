@@ -28,16 +28,18 @@
 | S2 | R-16 AppFrame fork | 已落实 | `12212263`；六槽位 portal 渲染器；`ctx.layout` 服务面保持上游实现未自实现 |
 | S2 | R-17 拆 compose-shell | 已落实 | `12212263`；目录与 8 个脚本特例清除 |
 | S2 | R-18 壳回归探针 | 已落实 | 5/5 静态检查（三挂载点/六槽位/panelInfo/SessionDrop） |
-| S2 | R-19 干净包标记 | 已落实 | `d19f7f15`；tgz **51 482 458 → 46 202 137 B（−5 280 321 B / −10.26%）**，文件 3 782 → 2 800（实测） |
+| S2 | R-19 干净包标记 | 已落实 | `d19f7f15`；**该阶段** tgz 51 482 458 → 46 202 137 B（−5 280 321 B / −10.26%），文件 3 782 → 2 800（实测） |
 | S3 | R-20 浏览器三目录 | 已落实 | `01b5282d`（169 文件 / −44 629 行）；playwright-core 退役；**BLOCK-10R 重建后真 chunk 符号全 0，主 chunk −750 886 B** |
-| S3 | R-21 simple-browser | **部分落实** | BLOCK-07R 裁决 A；webview 未退役（落点命令随 R-20 消失） |
-| S3 | R-22 chat 骨架 | **部分落实** | BLOCK-08R 裁决 B；删 inlineChat + 终端 chat 面；**保留 inlineCompletions**；chat 全删闭包 1 853 文件 |
+| S3 | R-21 simple-browser | **部分落实 + DEFER** | BLOCK-07R / BLOCK-07S；webview 未退役；转 S5 候选；红线「外链不回落系统浏览器」未破 |
+| S3 | R-22 chat 骨架 | **部分落实（降级）** | BLOCK-08R / BLOCK-08S；删 inlineChat + 终端 chat 面；**保留 inlineCompletions**；`contrib/chat` 骨架仍在（995 文件），降级为「接口级剥离待办」+ S5 候选 |
 | S3 | R-23 chatAgentTools | 已落实 | `b55daddd`（122 文件，含 114 删除）；**重建后真 chunk `ChatAgentTools` = 0** |
 | S4 | R-24 九类台账 | 已落实 | `59603f19`；JSON 真相 + MD 渲染，接入门禁 |
 | S4 | R-25 stock 门禁 | 已落实 | `547a7f68`；137=137；反证测试通过 |
 | S4 | R-26 同步脚本 | 已落实 | `38f7e435`；名单由 lib-manifest 生成，Ref 对齐 v0.3.0-alpha.1 |
 | S4 | R-27 探针归组 | 已落实 | `67255b98`；四组接入 dsh:quality |
 | S4 | R-28 文档收口 | 已落实 | `7584980a`；三份文档路径对齐，R-05 结论撤回 |
+
+| **汇总** | **S3 后重打（当前值）** | — | tgz **41 242 960 B / 2 399 文件**；主 chunk **17 226 586 B**（取数见 §3A） |
 
 **AL 台账**：49 条 → **已落实 45 / 部分落实 4 / 未开工 0**。
 
