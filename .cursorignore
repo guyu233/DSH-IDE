@@ -1,0 +1,12 @@
+node_modules/
+out/
+out-build/
+out-bundle-test/
+out-vscode/
+out-vscode-min/
+.build/
+packages/host/app/
+packages/host/dist/
+*.tgz
+dsh/client/*/lib/
+src/vs/**/test/
