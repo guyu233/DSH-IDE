@@ -29,10 +29,10 @@
 | S2 | R-17 拆 compose-shell | 已落实 | `12212263`；目录与 8 个脚本特例清除 |
 | S2 | R-18 壳回归探针 | 已落实 | 5/5 静态检查（三挂载点/六槽位/panelInfo/SessionDrop） |
 | S2 | R-19 干净包标记 | 已落实 | `d19f7f15`；tgz **51 482 458 → 46 202 137 B（−5 280 321 B / −10.26%）**，文件 3 782 → 2 800（实测） |
-| S3 | R-20 浏览器三目录 | 已落实 | `01b5282d`（169 文件 / −44 629 行）；playscript-core 退役；闸 3 产物符号全 0 |
+| S3 | R-20 浏览器三目录 | 已落实 | `01b5282d`（169 文件 / −44 629 行）；playwright-core 退役；**BLOCK-10R 重建后真 chunk 符号全 0，主 chunk −750 886 B** |
 | S3 | R-21 simple-browser | **部分落实** | BLOCK-07R 裁决 A；webview 未退役（落点命令随 R-20 消失） |
 | S3 | R-22 chat 骨架 | **部分落实** | BLOCK-08R 裁决 B；删 inlineChat + 终端 chat 面；**保留 inlineCompletions**；chat 全删闭包 1 853 文件 |
-| S3 | R-23 chatAgentTools | 已落实 | `b55daddd`（122 文件，含 114 删除） |
+| S3 | R-23 chatAgentTools | 已落实 | `b55daddd`（122 文件，含 114 删除）；**重建后真 chunk `ChatAgentTools` = 0** |
 | S4 | R-24 九类台账 | 已落实 | `59603f19`；JSON 真相 + MD 渲染，接入门禁 |
 | S4 | R-25 stock 门禁 | 已落实 | `547a7f68`；137=137；反证测试通过 |
 | S4 | R-26 同步脚本 | 已落实 | `38f7e435`；名单由 lib-manifest 生成，Ref 对齐 v0.3.0-alpha.1 |
@@ -57,6 +57,44 @@
 
 另附：`docs/DSH-IDE-验收报告.md`（本文件）与 `docs/DSH-IDE-台账.md`（九类台账，机器生成）。
 
+## 3A. 交付物重建（BLOCK-10R，2026-12-14）
+
+**此前 Gate 3 测错文件**：`out/vs/workbench/workbench.desktop.main.js` 只有 9 176 B，是 loader；
+真正的交付 chunk 是 `packages/host/app/out/vs/workbench/workbench.desktop.main.js`
+（原 17 977 472 B / mtime 12-12），其中 `ChatAgentTools` = 3。业主指出后重做。
+
+**重建命令**（esbuild 路径，不经 tsc，不受 D-12 阻挡）：
+
+```powershell
+node build/next/index.ts bundle --out out-vscode-min --target desktop --minify --nls
+npx gulp vscode-win32-x64-min-ci
+node scripts/dsh-stage-slim-app.mjs
+pnpm run dsh:build-plugin
+```
+
+**真 chunk 实测**：
+
+| 符号 | 重建前 | 重建后 |
+|---|---:|---:|
+| `ChatAgentTools` | 3 | **0** |
+| `BrowserViewMainService` | 0 | **0** |
+| `ICanvasService` | 0 | **0** |
+| `browserTabs` | — | **0** |
+| `TerminalChatWidget` | — | **0** |
+| `IChatService` | 1 | 1（BLOCK-08R narrow：chat 骨架保留） |
+| `inlineChat` | 21 | 18（DSH 契约常量名，非实现） |
+
+**体积**（`(Get-Item <path>).Length`）：
+
+| 项 | 重建前 | 重建后 | 差 |
+|---|---:|---:|---:|
+| 主 chunk | 17 977 472 B | 17 226 586 B | **−750 886 B** |
+| tgz | 46 202 137 B | 41 242 960 B | **−4 959 177 B（−10.73%）** |
+
+**过程中修掉 4 处 R-17/R-20 遗留缺陷**（提交 `20f8df20` / `da6cbc63`）：
+`build/next/standalone.ts:18` 的已删 preload 条目、`dsh-stage-slim-app.mjs:463` 与
+`:218` 的 minifier 脆弱匹配与已删变量引用、`probe-packaged-boot-assets.test.mjs` 的四处同类断言。
+
 ## 4. 未关闭项（必须由业主手动关闭，代理不得代关）
 
 ### 4.1 真机烟测（三项）
@@ -76,11 +114,10 @@
 | AL-009 | R-12 脚本已就绪，仓外动作（打包/安装）待业主执行 | 业主 |
 | AL-040 | `ChatUpdateRequiredView` 一处判不本地化（已裁决不搬迁） | 已裁决，记录即可 |
 
-### 4.3 体积未证实项
+### 4.3 体积（已实测，不再是「未证实」）
 
-`tgz` 在本轮 S3 删除后**未重新打包**（D-12：本机无 electron 类型，`gulp compile` 不可用）。
-R-20 / R-22 / R-23 的体积收益一律记「未证实」，不以源码行数或依赖目录体积折算。
-R-19 的 `−5 280 321 B` 是**真实重打实测**，不受此限。
+BLOCK-10R 已完成重建，S3 的体积收益已入账：**主 chunk −750 886 B；tgz −4 959 177 B（−10.73%）**。
+取数命令见 §3A。此前「未证实」的表述作废。
 
 ## 5. 结论
 
@@ -98,7 +135,8 @@ AL 台账：**53 行 = 已落实 45 / 部分落实 4 / 未开工 0**。4 条部�
 | S2/S3/S4 全部条目有归宿且各带证据 | ✅ |
 | 九类台账与实物双向可核 | ✅ `--check` 通过 |
 | 交付物（AL-014..017 全已落实，BLOCK-09R 口径） | ✅ |
-| `dsh:quality` 全绿 | ✅ |
+| `dsh:quality` 全绿 | ✅ （102 probes） |
+| S3 体积实测入账 | ✅ 主 chunk −750 886 B；tgz −4 959 177 B（−10.73%） |
 | 两笔提交落地且 A 笔可机械识别为纯追平 | ✅ `--ref d6691fcd` |
 | 真机项由业主手动关闭 | ⏳ **未关** |
 

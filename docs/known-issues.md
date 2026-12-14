@@ -675,10 +675,10 @@ node scripts/dsh-quality.mjs
 | AL-028 | S2 / R-17 | 拆除 compose-shell（删 dsh/client/compose-shell/；删 build-compose-shell.mjs；清 dsh:quality 引用） | T | **已落实**（2026-12-14）：dsh/client/compose-shell/ 与 scripts/build-compose-shell.mjs 已删；5 处特例与清单条目已清；CLOSURE.md/README.md 已重写 | 方案 R-17；实测 dsh:quality 当前仍含 compose-shell 两步（输出 `compose-shell-slot-contract` 与 `compose-shell-resize`） | AL-027 | 已落实 | 删除面包括构建脚本与门禁链 | P0 |
 | AL-029 | S2 / R-18 | 壳回归探针 | T | **已落实**（2026-12-14）：新增 probe-dsh-shell-contract.test.mjs 与 probe-dsh-shell-regression.test.mjs，接入 dsh:quality 取代被删的两个 compose-shell 测试 | 方案 R-18，前置 R-16 | AL-027 | 已落实 | 壳行为变更的防护 | P1 |
 | AL-030 | S2 / R-19 | 干净包来源标记：lib-manifest 加 source host / in-tree；约 40 个未改动包标 host，运行时从宿主读取通路打通；改动包标 in-tree。验收：host 包不进包；宿主读取失败有明确降级码；体积估算复核 | T | **已落实**（2026-12-14）：lib-manifest 增 sources（52 项）与 hostPackages（38 项），packages 收窄为 in-tree 14 项；stager 只复制 in-tree；两个降级码；audit-borrow 区分 shipped/borrowed | 新增 docs/干净包来源标记取证.md。实测 lib-manifest.json：packages 为**纯字符串数组 52 项**，无 source/origin 字段，missing 为空；与 R-04 的 11 个改动包交叉核对，11/11 均在 manifest 内，故 host 类候选 = 52−11 = **41**，与方案记「约 40」吻合。连带发现：架构 §12 的 audit-borrow（区分 borrowed / shipped）**仓内不存在**，故 R-19 的两条验收判据当前无探针可验。前置：R-16（AL-027）未开工；且 packages 需从字符串数组改为对象数组，会影响 build-dsh-client.mjs 消费方 | AL-027（R-16）、AL-025（R-14） | 已落实 | R-19 实为「改 manifest 结构 + 改构建脚本 + 新增 audit-borrow」三件套，非加一个字段 | P1 |
-| AL-031 | S3 / R-20 | 浏览器三目录移除 | T | **已落实**（2026-12-14）：三目录 + canvases + 浏览器扩展 API 全删；装配/服务/通道/auth 跳过块逐一切断；playwright-core 移出依赖 | 提交 01b5282d（169 文件 +18/-44629）；闸 1 NEW 0；闸 2 transpile exit 0；闸 3 out/ 8036 JS 中被删符号全 0；audit-imports-diff 0 新增悬空 | AL-018 | 已落实 | 上游裁剪主项；删除前必须先有 import 图 | P1 |
+| AL-031 | S3 / R-20 | 浏览器三目录移除 | T | **已落实**（2026-12-14）：三目录 + canvases + 浏览器扩展 API 全删；装配/服务/通道/auth 跳过块逐一切断；playwright-core 移出依赖 | 提交 01b5282d（169 文件 +18/-44 629）；**BLOCK-10R 重建后**在真 chunk `packages/host/app/out/vs/workbench/workbench.desktop.main.js` 实测：BrowserViewMainService / ICanvasService / browserTabs / TerminalChatWidget 全 = 0；主 chunk 17 977 472 → 17 226 586 B（−750 886 B）；tgz 46 202 137 → 41 242 960 B（−4 959 177 B / −10.73%）；闸 1 NEW 0；闸 2 transpile exit 0；audit-imports-diff 0 新增悬空 | AL-018 | 已落实 | 上游裁剪主项；删除前必须先有 import 图 | P1 |
 | AL-032 | S3 / R-21 | simple-browser 改造（改走 DSH 浏览器） | T | **部分落实**（2026-12-14，BLOCK-07R 裁决 A）：`externalUriOpener` 注册与 `simpleBrowser.show` / `simpleBrowser.api.open` 保留；但落点命令 `workbench.action.browser.open` 随 R-20 删除，DSH 侧无对应命令，`shouldUseIntegratedBrowser()` 恒 false → **自带 webview 未退役** | extensions/simple-browser/src/extension.ts:17,38-40,46-48,64-66,80-84,103-109；全仓 grep workbench.action.browser.open = 0；src/vs/workbench/contrib/dsh/** 无 openBrowserTab/openRequested = 0；BLOCK-07 / BLOCK-07R；docs/浏览器导航通路结论.md §1 已修订 | BLOCK-07R（R-05 前置未完成：ui-sidebar-browser 为 junction、无命令通道） | 部分落实 | 浏览器通路唯一化 | P1 |
 | AL-033 | S3 / R-22 | chat 骨架移除 | T | **部分落实**（2026-12-14，BLOCK-08R 裁决 B）：删 `contrib/inlineChat`（12 文件）与终端 chat 面（13 文件 + 2 个 chat 终端子部件）；**保留 `contrib/inlineCompletions`**（编辑器 IntelliSense 基础设施，非 chat 骨架）；`contrib/chat` 骨架整体未删（闭包实测 1853 文件，BLOCK-05A/08） | 提交 70b37ef4；新增 contrib/dsh/browser/stubs/dshInlineChatContract.ts 承接 21 处 import；闸 1 NEW 0；闸 2 exit 0；闸 3 out/ 无 inlineChat 目录；audit-imports-diff 0 新增悬空；BLOCK-08R | BLOCK-05A / BLOCK-08 / BLOCK-08R（chat 全删与编辑器/tasks/terminal 主干互斥） | 部分落实 | 去掉第二套 chat 骨架 | P1 |
-| AL-034 | S3 / R-23 | chatAgentTools 连带清理 | T | **已落实**（2026-12-14）：删 `terminalContrib/chatAgentTools`（114 文件 / 33 476 行）；清 `terminalContribExports.ts` 的 9 个枚举值与配置 spread；清终端 chat 命令 id / context key 再导出；`browserTools.contribution.ts` 引用随 R-20 消失 | 提交 b55daddd（122 文件）；src/**/*.ts grep chatAgentTools = 0；terminal.integrated.chatAgentTools.* = 0；闸 1 NEW 0；闸 2 exit 0 | — | 已落实 | 连带面较广，需在 R-22 后重算 | P1 |
+| AL-034 | S3 / R-23 | chatAgentTools 连带清理 | T | **已落实**（2026-12-14）：删 `terminalContrib/chatAgentTools`（114 文件 / 33 476 行）；清 `terminalContribExports.ts` 的 9 个枚举值与配置 spread；清终端 chat 命令 id / context key 再导出；`browserTools.contribution.ts` 引用随 R-20 消失 | 提交 b55daddd（122 文件）；**BLOCK-10R 重建后**真 chunk 实测 `ChatAgentTools` = 0；`src/**/*.ts` grep chatAgentTools = 0；`terminal.integrated.chatAgentTools.*` = 0；闸 1 NEW 0；闸 2 transpile exit 0 | — | 已落实 | 连带面较广，需在 R-22 后重算 | P1 |
 | AL-035 | S4 / R-24 | 台账生成器（扫 dsh/client、package.json inject、peer 依赖、借用清单、.build/dsh-source、协议文件、src/vs stock 改动、运行时挂载，生成台账） | T | **已落实**（2026-12-14）：九类台账生成器 `scripts/gen-ledgers.mjs`（JSON 真相 + MD 渲染），接入 dsh:quality；stock 类与 R-25 门禁 137=137 双向差集为 0 | 提交 59603f19；`node scripts/gen-ledgers.mjs --check` → OK 9 ledgers；docs/DSH-IDE-台账.md 377 行（机器生成）；ui-packages 81（52 real + 29 junction）、spine 10、peer 53、borrowed 52、protocol 31、stock 137、runtime 27 | — | 已落实 | 九类台账双向可核的手段 | P0 |
 | AL-036 | S4 / R-25 | stock 登记门禁 | T | **已落实**（2026-12-14）：`scripts/check-stock-registration.mjs` 扫描 `src/vs` 前 400 字节带 `DSH-IDE contributors` 头的文件，要求每个都在 `docs/DSH-IDE-stock补丁清单.md` 被点名，否则 exit 1；5 个 ROOM 前缀按目录规则排除并各带理由 | 137 个 DSH 头部文件全部登记；反证测试：临时写入未登记的 DSH 头文件 → 门禁 exit 1（已实测）；补登记 46 项（清单 §6 新增 13 行 + 目录级覆盖） | AL-035 | 已落实 | 防 stock 补丁漏登记（与 docs/补丁处置表.md 互补） | P1 |
 | AL-037 | S4 / R-26 | 同步脚本修复 | T | **已落实**（2026-12-14）：`sync-dsh-client.ps1` 的 `$PkgNames` 改由 `dsh/client/lib-manifest.json` 的 `sources` 生成（52 包）；默认 Ref 由 `dsh-v0.2.3-alpha.4` 对齐到 `dsh-v0.3.0-alpha.1`；新增 `scripts/gen-sync-package-list.mjs --check` 幂等校验 | `node scripts/gen-sync-package-list.mjs --check` → OK 52 packages in sync；此前硬编码 54 项与树内 81（52 real + 29 junction）脱节 | AL-035 | 已落实 | 同步链缺陷 | P1 |
@@ -1451,3 +1451,79 @@ node -e "...遍历 docs/README.md、docs/DSH-IDE-重构方案.md、
 **写入台账的确切措辞**：
 
 > 完成判据中的交付物项判定为：AL 台账中以「交付物 /」为前缀的条目全部存在且状态为已落实；不再使用「六份交付物」这一无权威定义、不可机械判定的数量表述。任务书另列的「死代码与冗余依赖清理表」按 AL-015 同一交付物处理，不重复计数。
+
+### BLOCK-10R · 判定解除：交付物已重建，Gate 3 在真 chunk 上通过
+
+**来源**：业主 2026-12-14 指出 Gate 3 测错文件。**业主判断成立**，据此重做。
+
+## 1. 业主指出的错误（已复验）
+
+| 文件 | 大小 | mtime | `ChatAgentTools` | `IChatService` | `inlineChat` |
+|---|---:|---|---:|---:|---:|
+| `out/vs/workbench/workbench.desktop.main.js`（**此前测的，是 loader**） | 9 176 B | 12-14 10:36 | — | — | — |
+| `packages/host/app/out/vs/workbench/workbench.desktop.main.js`（**真 chunk**） | **17 977 472 B** | **12-12 16:54** | **3** | **1** | **21** |
+
+即：S3 的源码删除**没有进入交付物**，此前「产物符号为 0」是在不含目标的样本上得出的。
+
+## 2. 解锁路径（业主给的方向正确）
+
+`build/next/index.ts bundle` 走 **esbuild**，不经过 tsc，因此不受 D-12（缺 electron 类型）阻挡。
+
+```
+node build/next/index.ts bundle --out out-vscode-min --target desktop --minify --nls
+→ exit 0，35.1 s，22 bundles
+```
+
+## 3. 过程中修掉的 4 处真实缺陷（全部是 R-17/R-20 遗留）
+
+| # | 文件:行 | 缺陷 | 后果 |
+|---|---|
+| 1 | `build/next/standalone.ts:18` | 仍列 `vs/platform/browserView/electron-browser/preload-browserView.ts`（R-20 已删） | esbuild `Could not resolve`，打包直接失败 |
+| 2 | `scripts/dsh-stage-slim-app.mjs:463` | §0.4 手势检测钉死旧压缩名 `ne.DBLCLICK`/`It.stop` | esbuild 重命名后误判「未应用」，stage 中止 |
+| 3 | `scripts/dsh-stage-slim-app.mjs:218` | 引用 R-17 已删除的 `composeShell` 变量 | `ReferenceError`，stage 中止 |
+| 4 | `packages/host/scripts/probe-packaged-boot-assets.test.mjs:59,64,70,74` | §0.4 断言同样钉死 `It.stop`；反向断言缺 `.CLICK` 边界 | 探针误报；反向断言还会匹配进 `DBLCLICK` |
+
+修复提交：`20f8df20`（#1）、`da6cbc63`（#2/#3/#4）。
+
+## 4. 重建结果（全部实测）
+
+**主 chunk**（`packages/host/app/out/vs/workbench/workbench.desktop.main.js`）：
+
+| 符号 | 重建前 | 重建后 |
+|---|---:|---:|
+| `ChatAgentTools` | 3 | **0** |
+| `BrowserViewMainService` | 0 | **0** |
+| `ICanvasService` | 0 | **0** |
+| `browserTabs` | — | **0** |
+| `TerminalChatWidget` | — | **0** |
+| `IChatService` | 1 | 1（BLOCK-08R narrow：chat 骨架保留） |
+| `inlineChat` | 21 | 18（`dshInlineChatContract.ts` 的常量名，非实现） |
+
+**体积**（取数：`(Get-Item <path>).Length`）：
+
+| 项 | 重建前 | 重建后 | 差 |
+|---|---:|---:|---:|
+| 主 chunk | 17 977 472 B | 17 226 586 B | **−750 886 B** |
+| tgz | 46 202 137 B | 41 242 960 B | **−4 959 177 B（−10.73%）** |
+
+## 5. Gate 3 重判（在真 chunk 上）
+
+```
+packages/host/app/out/vs/workbench/workbench.desktop.main.js
+  ChatAgentTools = 0
+  BrowserViewMainService = 0
+  ICanvasService = 0
+  browserTabs = 0
+  TerminalChatWidget = 0
+```
+
+**Gate 3 通过。** 此前 Gate 3 的结论作废，以本条为准。
+
+## 6. 复现命令（供复核）
+
+```powershell
+node build/next/index.ts bundle --out out-vscode-min --target desktop --minify --nls
+npx gulp vscode-win32-x64-min-ci        # 只跑打包任务，不下载 Electron
+node scripts/dsh-stage-slim-app.mjs
+pnpm run dsh:build-plugin               # 重打 tgz（含 102 探针）
+```
