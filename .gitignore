@@ -17,11 +17,11 @@ package-lock.json
 /extensionsCG/
 .vscode/extensions/**/out/
 extensions/**/dist/
-src/vs/base/browser/ui/codicons/codicon/codicon.ttf
+packages/ide/src/vs/base/browser/ui/codicons/codicon/codicon.ttf
 /out*/
-/extensions/**/out/
-build/node_modules
-build/darwin/.dmgbuild
+/packages/ide/extensions/**/out/
+packages/ide/build/node_modules
+packages/ide/build/darwin/.dmgbuild
 coverage/
 !/src/vs/platform/agentHost/test/node/e2e/coverage/
 test_data/
@@ -41,7 +41,7 @@ product.overrides.json
 .chat-simulation-data
 vscode-telemetry-docs/
 test-output.json
-test/componentFixtures/.screenshots/*
+packages/ide/test/componentFixtures/.screenshots/*
 dist
 .playwright-cli
 .playwright-mcp

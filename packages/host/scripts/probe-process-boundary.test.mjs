@@ -33,7 +33,7 @@ const repoRoot = join(here, '..', '..', '..')
 
 const HOST = join(repoRoot, 'packages', 'host')
 const IDE = join(repoRoot, 'packages', 'ide')
-const SRC = join(repoRoot, 'src')
+const SRC = join(repoRoot, 'packages', 'ide', 'src')
 
 const SOURCE_EXT = /\.(mjs|cjs|js|ts|tsx|mts|cts)$/
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'out', 'app', '.git'])

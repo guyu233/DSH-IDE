@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { SESSION_PATHS, SESSION_ROOT } from '../peer/paths.mjs'
 
 const { repoRoot: root } = await import(new URL('../../../scripts/_paths.mjs', import.meta.url).href)
-const protocol = readFileSync(join(root, 'src/vs/platform/dsh/common/dshProtocol.ts'), 'utf8')
+const protocol = readFileSync(join(root, 'packages/ide/src/vs/platform/dsh/common/dshProtocol.ts'), 'utf8')
 const pathsMod = readFileSync(join(root, 'packages/host/peer/paths.mjs'), 'utf8')
 
 assert.equal(SESSION_ROOT, '/dsh-ide')

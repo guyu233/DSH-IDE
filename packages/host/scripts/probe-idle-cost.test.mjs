@@ -17,10 +17,10 @@ const { pluginRoot: root } = await import(new URL('../../../scripts/_paths.mjs',
 const { repoRoot: repo } = await import(new URL('../../../scripts/_paths.mjs', import.meta.url).href)
 
 const roots = [
-	'src/vs/workbench/services/dshAccount',
-	'src/vs/workbench/services/dshConnection',
-	'src/vs/workbench/services/dshSurface',
-	'src/vs/platform/dsh',
+	'packages/ide/src/vs/workbench/services/dshAccount',
+	'packages/ide/src/vs/workbench/services/dshConnection',
+	'packages/ide/src/vs/workbench/services/dshSurface',
+	'packages/ide/src/vs/platform/dsh',
 	// Plugin Host half: the same rule applies to a plugin that runs inside the
 	// Desktop Host process. `launch/controller.mjs` is the one allowed bounded
 	// poll (2 s IDE liveness; `unref()` + stop on teardown).
@@ -34,13 +34,13 @@ const roots = [
 ]
 const allowed = new Set([
 	// Connecting-only dot animation; `stopDots()` clears it on `live`.
-	'src/vs/workbench/contrib/dsh/browser/chrome/dshStatusBar.contribution.ts',
+	'packages/ide/src/vs/workbench/contrib/dsh/browser/chrome/dshStatusBar.contribution.ts',
 	// Bounded short-poll: waits for the Host bridge to install after `Ready`,
 	// gives up after 15 s, and clears itself on success.
-	'src/vs/workbench/services/dshSurface/electron-browser/dshSurfaceService.ts',
+	'packages/ide/src/vs/workbench/services/dshSurface/electron-browser/dshSurfaceService.ts',
 	// Main-process parent-liveness poll (1 Hz); Node cannot await another
 	// process handle, and the IDE must quit with its DSH parent.
-	'src/vs/platform/dsh/electron-main/dshParentLifecycle.ts',
+	'packages/ide/src/vs/platform/dsh/electron-main/dshParentLifecycle.ts',
 	// Bounded IDE liveness poll (2 s); `unref()` + cleared by `stopIdeExitWatch`
 	// on teardown/exit. Node has no child-process exit handle for the IDE tree.
 	'packages/host/launch/controller.mjs',
@@ -73,16 +73,16 @@ for (const abs of files) {
 assert.deepEqual(offenders, [], `unbounded setInterval in DSH services: ${offenders.join(', ')}`)
 
 // The bounded surface poll must stay bounded.
-const surface = readFileSync(join(repo, 'src/vs/workbench/services/dshSurface/electron-browser/dshSurfaceService.ts'), 'utf8')
+const surface = readFileSync(join(repo, 'packages/ide/src/vs/workbench/services/dshSurface/electron-browser/dshSurfaceService.ts'), 'utf8')
 assert.match(surface, /clearInterval\(handle\)/, 'surface warm-up poll clears itself')
 assert.match(surface, /15_000/, 'surface warm-up poll has a hard deadline')
 
 // The account pill must refresh from events, not a timer.
-const composite = readFileSync(join(repo, 'src/vs/workbench/browser/parts/globalCompositeBar.ts'), 'utf8')
+const composite = readFileSync(join(repo, 'packages/ide/src/vs/workbench/browser/parts/globalCompositeBar.ts'), 'utf8')
 assert.doesNotMatch(composite, /setInterval\(\(\)\s*=>\s*\{\s*void this\.dshAccountService\.refresh\(\)/, 'account refresh must not poll on a timer')
 
 // And the service must actually subscribe to the triggers it claims.
-const account = readFileSync(join(repo, 'src/vs/workbench/services/dshAccount/browser/dshAccountService.ts'), 'utf8')
+const account = readFileSync(join(repo, 'packages/ide/src/vs/workbench/services/dshAccount/browser/dshAccountService.ts'), 'utf8')
 assert.match(account, /connectionService\.onDidChangeState/, 'account refresh listens for the Host link going live')
 assert.match(account, /addDisposableListener\((?:window|mainWindow), 'focus'/, 'account refresh listens for window focus')
 

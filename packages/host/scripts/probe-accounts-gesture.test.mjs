@@ -16,9 +16,9 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const { repoRoot: repo } = await import(new URL('../../../scripts/_paths.mjs', import.meta.url).href)
-const bar = readFileSync(join(repo, 'src/vs/workbench/browser/parts/globalCompositeBar.ts'), 'utf8')
-const account = readFileSync(join(repo, 'src/vs/workbench/services/dshAccount/browser/dshAccountService.ts'), 'utf8')
-const css = readFileSync(join(repo, 'src/vs/workbench/browser/parts/media/globalCompositeBar.css'), 'utf8')
+const bar = readFileSync(join(repo, 'packages/ide/src/vs/workbench/browser/parts/globalCompositeBar.ts'), 'utf8')
+const account = readFileSync(join(repo, 'packages/ide/src/vs/workbench/services/dshAccount/browser/dshAccountService.ts'), 'utf8')
+const css = readFileSync(join(repo, 'packages/ide/src/vs/workbench/browser/parts/media/globalCompositeBar.css'), 'utf8')
 
 // ---- Desktop open path: dsh:// only ----
 assert.match(account, /DSH_DESKTOP_OPEN_URL/, 'openDesktop must use the registered dsh:// protocol')

@@ -7,7 +7,7 @@
  *
  *   1. the producer  — `packages/host/launch/borrow/catalog.mjs` (`envKey` per row)
  *                      and `launch/borrow/materialize.mjs`
- *   2. the shared reader — `src/vs/platform/dsh/common/dshBorrow.ts` (`DSH_BORROW_ENV`)
+ *   2. the shared reader — `packages/ide/src/vs/platform/dsh/common/dshBorrow.ts` (`DSH_BORROW_ENV`)
  *   3. one extension — `extensions/git/src/main.ts` reads `DSH_IDE_BORROWED_GIT`
  *
  * (3) cannot import (2): `extensions/git/src` never imports `src/vs`, which is the

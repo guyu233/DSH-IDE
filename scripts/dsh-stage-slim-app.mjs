@@ -353,13 +353,13 @@ function ensureWorkbenchCssMedia(appDir) {
 	mkdirSync(legacyVsMediaDest, { recursive: true })
 	mkdirSync(fileAccessWhaleDest, { recursive: true })
 	const copies = [
-		[join(repoRoot, 'src/vs/workbench/browser/parts/editor/media/letterpress-light.svg'), 'letterpress-light.svg'],
-		[join(repoRoot, 'src/vs/workbench/browser/parts/editor/media/letterpress-dark.svg'), 'letterpress-dark.svg'],
-		[join(repoRoot, 'src/vs/workbench/browser/parts/editor/media/letterpress-hcLight.svg'), 'letterpress-hcLight.svg'],
-		[join(repoRoot, 'src/vs/workbench/browser/parts/editor/media/letterpress-hcDark.svg'), 'letterpress-hcDark.svg'],
-		[join(repoRoot, 'src/vs/workbench/contrib/dsh/browser/media/dsh-whale-mask.svg'), 'dsh-whale-mask.svg'],
-		[join(repoRoot, 'src/vs/workbench/contrib/dsh/browser/media/dsh-whale.svg'), 'dsh-whale.svg'],
-		[join(repoRoot, 'src/vs/workbench/browser/media/code-icon.svg'), 'code-icon.svg'],
+		[join(repoRoot, 'packages/ide/src/vs/workbench/browser/parts/editor/media/letterpress-light.svg'), 'letterpress-light.svg'],
+		[join(repoRoot, 'packages/ide/src/vs/workbench/browser/parts/editor/media/letterpress-dark.svg'), 'letterpress-dark.svg'],
+		[join(repoRoot, 'packages/ide/src/vs/workbench/browser/parts/editor/media/letterpress-hcLight.svg'), 'letterpress-hcLight.svg'],
+		[join(repoRoot, 'packages/ide/src/vs/workbench/browser/parts/editor/media/letterpress-hcDark.svg'), 'letterpress-hcDark.svg'],
+		[join(repoRoot, 'packages/ide/src/vs/workbench/contrib/dsh/browser/media/dsh-whale-mask.svg'), 'dsh-whale-mask.svg'],
+		[join(repoRoot, 'packages/ide/src/vs/workbench/contrib/dsh/browser/media/dsh-whale.svg'), 'dsh-whale.svg'],
+		[join(repoRoot, 'packages/ide/src/vs/workbench/browser/media/code-icon.svg'), 'code-icon.svg'],
 	]
 	let n = 0
 	for (const [src, name] of copies) {
@@ -371,8 +371,8 @@ function ensureWorkbenchCssMedia(appDir) {
 		cpSync(src, join(legacyVsMediaDest, name))
 		n++
 	}
-	cpSync(join(repoRoot, 'src/vs/workbench/contrib/dsh/browser/media/dsh-whale.svg'), join(fileAccessWhaleDest, 'dsh-whale.svg'))
-	cpSync(join(repoRoot, 'src/vs/workbench/contrib/dsh/browser/media/dsh-whale-mask.svg'), join(fileAccessWhaleDest, 'dsh-whale-mask.svg'))
+	cpSync(join(repoRoot, 'packages/ide/src/vs/workbench/contrib/dsh/browser/media/dsh-whale.svg'), join(fileAccessWhaleDest, 'dsh-whale.svg'))
+	cpSync(join(repoRoot, 'packages/ide/src/vs/workbench/contrib/dsh/browser/media/dsh-whale-mask.svg'), join(fileAccessWhaleDest, 'dsh-whale-mask.svg'))
 	console.log(`ensured out/media (${n} svg for CSS ../../media) + FileAccess contrib whale`)
 }
 

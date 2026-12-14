@@ -23,8 +23,8 @@ const { repoRoot: repo } = await import(new URL('../../../scripts/_paths.mjs', i
 const read = path => readFileSync(join(repo, path), 'utf8')
 
 const client = read('packages/host/catalog/client.js')
-const compose = read('src/vs/workbench/contrib/dsh/browser/commands/dshCompose.ts')
-const surface = read('src/vs/workbench/services/dshSurface/electron-browser/dshSurfaceService.ts')
+const compose = read('packages/ide/src/vs/workbench/contrib/dsh/browser/commands/dshCompose.ts')
+const surface = read('packages/ide/src/vs/workbench/services/dshSurface/electron-browser/dshSurfaceService.ts')
 const nav = read('dsh/client/ui-workspace/src/client/navigation.ts')
 const navBundle = read('dsh/client/ui-workspace/lib/client.js')
 
@@ -146,7 +146,7 @@ assert.doesNotMatch(
 )
 
 // ---- G2: named quote (Diagnostics) shares atomic attachSelection path ----------
-const commands = read('src/vs/workbench/contrib/dsh/browser/commands/dshCommands.ts')
+const commands = read('packages/ide/src/vs/workbench/contrib/dsh/browser/commands/dshCommands.ts')
 assert.match(compose, /tryAtomicAttachSelection/, 'G2 shares atomic attach helper')
 assert.match(compose, /attachNamedQuoteIntoDsh/, 'G2 keeps named-quote entry')
 assert.match(
@@ -165,8 +165,8 @@ const quoteLib = read('dsh/client/ui-primitives/lib/client.js')
 assert.match(quoteLib, /isActivatableIdeFilePath|ActivatableIdeFilePath/, 'G3 shipped ui-primitives lib carries path gate (rebuild after src)')
 
 // ---- G4: watermark / tip no dead chat.open ------------------------------------
-const watermark = read('src/vs/workbench/browser/parts/editor/editorGroupWatermark.ts')
-const tipCatalog = read('src/vs/workbench/contrib/chat/browser/chatTipCatalog.ts')
+const watermark = read('packages/ide/src/vs/workbench/browser/parts/editor/editorGroupWatermark.ts')
+const tipCatalog = read('packages/ide/src/vs/workbench/contrib/chat/browser/chatTipCatalog.ts')
 assert.match(watermark, /id: 'dsh\.toggleChat'/, 'G4 watermark uses dsh.toggleChat')
 assert.doesNotMatch(watermark, /workbench\.action\.chat\.open'/, 'G4 watermark has no chat.open id')
 assert.match(tipCatalog, /command:dsh\.toggleChat/, 'G4 tip.planMode links dsh.toggleChat')
@@ -223,7 +223,7 @@ assert.match(
 
 // IDE-DEF-23: folder kind must survive the drag, because a `file:` URI has no
 // trailing slash and the bare `CodeFiles` path list cannot express "directory".
-const explorerViewer = read('src/vs/workbench/contrib/files/browser/views/explorerViewer.ts')
+const explorerViewer = read('packages/ide/src/vs/workbench/contrib/files/browser/views/explorerViewer.ts')
 assert.match(
 	explorerViewer,
 	/application\/vnd\.dsh-ide\.resource-kinds/,

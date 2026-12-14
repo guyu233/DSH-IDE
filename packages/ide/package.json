@@ -16,5 +16,6 @@
     "module": "ide",
     "sibling": "packages/host",
     "boundary": "packages/ide must not import packages/host, and packages/host must not import packages/ide (architecture §2.2 boundary 1; enforced by R-08 boundary-lint)"
-  }
+  },
+  "type": "module"
 }

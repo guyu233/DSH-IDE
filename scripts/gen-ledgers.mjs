@@ -188,7 +188,7 @@ function runtimeMounts() {
 	const files = walk(root).map(rel).sort()
 	return {
 		generatedAt: new Date().toISOString(),
-		source: 'src/vs/workbench/services/dshShell',
+		source: 'packages/ide/src/vs/workbench/services/dshShell',
 		total: files.length,
 		files: files.map((f) => ({ path: f, sha256: sha256(join(repoRoot, f)) })),
 	}

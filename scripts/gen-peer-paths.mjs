@@ -1,7 +1,7 @@
 /**
  * Generate the plugin-side EditorPeer path table from its single truth.
  *
- * Refactor plan R-09 (S1): `src/vs/platform/dsh/common/dshProtocol.ts` is the one
+ * Refactor plan R-09 (S1): `packages/ide/src/vs/platform/dsh/common/dshProtocol.ts` is the one
  * source; `packages/host/peer/paths.mjs` is a **generated** artifact. Before this
  * script existed both tables were hand-written and `dshProtocol.ts:39` admitted the
  * mirror in a comment, so the two could drift with nothing catching it.

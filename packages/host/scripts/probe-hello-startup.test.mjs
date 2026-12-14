@@ -15,7 +15,7 @@ import { SESSION_PATHS } from '../peer/paths.mjs'
 const { pluginRoot: root, repoRoot } = await import(new URL('../../../scripts/_paths.mjs', import.meta.url).href)
 const sessionSrc = readFileSync(join(root, 'peer/session.mjs'), 'utf8')
 const protocol = readFileSync(
-	join(repoRoot, 'src/vs/platform/dsh/common/dshProtocol.ts'),
+	join(repoRoot, 'packages/ide/src/vs/platform/dsh/common/dshProtocol.ts'),
 	'utf8',
 )
 

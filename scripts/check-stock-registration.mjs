@@ -32,11 +32,11 @@ const SCAN_ROOT = 'src/vs'
  * file name. Keep this list short and justified — a broad entry defeats the gate.
  */
 const ROOM_PREFIXES = [
-	{ prefix: 'src/vs/platform/dsh/', reason: 'L0 gate room — ledger §1 covers platform/dsh/** as a whole' },
-	{ prefix: 'src/vs/workbench/services/dshAccount/', reason: 'account room — ledger §1' },
-	{ prefix: 'src/vs/workbench/services/dshConnection/', reason: 'connection room — ledger §1' },
-	{ prefix: 'src/vs/workbench/services/dshSurface/', reason: 'surface host room — ledger §1' },
-	{ prefix: 'src/vs/workbench/contrib/dsh/', reason: 'DSH workbench contributions — ledger §1' },
+	{ prefix: 'packages/ide/src/vs/platform/dsh/', reason: 'L0 gate room — ledger §1 covers platform/dsh/** as a whole' },
+	{ prefix: 'packages/ide/src/vs/workbench/services/dshAccount/', reason: 'account room — ledger §1' },
+	{ prefix: 'packages/ide/src/vs/workbench/services/dshConnection/', reason: 'connection room — ledger §1' },
+	{ prefix: 'packages/ide/src/vs/workbench/services/dshSurface/', reason: 'surface host room — ledger §1' },
+	{ prefix: 'packages/ide/src/vs/workbench/contrib/dsh/', reason: 'DSH workbench contributions — ledger §1' },
 ]
 
 function walk(dir, acc = []) {
@@ -86,7 +86,7 @@ const mentioned = (rel) => {
 		}
 
 		// Directory entry. The ledger writes workbench-relative paths
-		// (`workbench/services/dshShell/**`) while files are `src/vs/workbench/...`,
+		// (`workbench/services/dshShell/**`) while files are `packages/ide/src/vs/workbench/...`,
 		// so a directory covers a file when the file's path contains the entry as a
 		// path segment run followed by more segments.
 		const needle = '/' + entry + '/'

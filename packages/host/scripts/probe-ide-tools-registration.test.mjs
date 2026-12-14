@@ -47,7 +47,7 @@ assert.doesNotMatch(toolsSrc, /askShared|SHARED_TOOLS|isLive\(|inbox\.ask/, 'HOS
 
 // ---- IDE-side handler truth: IDE-CAP stays on the inbox path ------------------
 const handlersSrc = readFileSync(
-	join(repoRoot, 'src/vs/workbench/contrib/dsh/browser/capabilities/dshCapabilityHandlers.ts'),
+	join(repoRoot, 'packages/ide/src/vs/workbench/contrib/dsh/browser/capabilities/dshCapabilityHandlers.ts'),
 	'utf8',
 )
 assert.doesNotMatch(handlersSrc, /data-dsh-search-view/, 'ide.searchView must not use a phantom DOM selector')

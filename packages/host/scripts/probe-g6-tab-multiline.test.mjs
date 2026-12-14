@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 
 const { repoRoot: repo } = await import(new URL('../../../scripts/_paths.mjs', import.meta.url).href)
 const src = readFileSync(
-	join(repo, 'src/vs/workbench/contrib/dsh/browser/ai/dshInlineCompletions.contribution.ts'),
+	join(repo, 'packages/ide/src/vs/workbench/contrib/dsh/browser/ai/dshInlineCompletions.contribution.ts'),
 	'utf8',
 )
 

@@ -8,6 +8,6 @@
 // JavaScript pnpmfiles; the hooks are in TypeScript. They pass that field as npm_config_* variables
 // to every dependency install script, and pass the frozen lockfile of `pnpm ci` on to the separate
 // install roots. See build/npm/pnpm/nativeBuildEnv.ts.
-import { createNativeBuildHooks } from './build/npm/pnpm/nativeBuildEnv.ts';
+import { createNativeBuildHooks } from './packages/ide/build/npm/pnpm/nativeBuildEnv.ts';
 
 export const hooks = createNativeBuildHooks(import.meta.dirname, { exportFrozenLockfileOfCi: true });

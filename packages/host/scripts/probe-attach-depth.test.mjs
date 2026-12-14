@@ -127,7 +127,7 @@ assert.match(refIndex, /lineRangeFromChipLabel/, 'composer openReference falls b
 assert.match(refIndex, /endLine/, 'openIdeFile path must carry endLine for ranges')
 
 const tabSrc = fs.readFileSync(
-	path.join(repoRoot, 'src/vs/workbench/contrib/dsh/browser/ai/dshInlineCompletions.contribution.ts'),
+	path.join(repoRoot, 'packages/ide/src/vs/workbench/contrib/dsh/browser/ai/dshInlineCompletions.contribution.ts'),
 	'utf8',
 )
 assert.match(tabSrc, /acceptPartialOnAbort/, 'Tab settles early via partial-on-abort')
@@ -135,25 +135,25 @@ assert.match(tabSrc, /CancellationTokenSource/, 'Tab early settle cancels the st
 assert.match(tabSrc, /getVersionId\(\) !== versionId/, 'Tab version gate survives streaming')
 
 const surfaceSrc = fs.readFileSync(
-	path.join(repoRoot, 'src/vs/workbench/services/dshSurface/electron-browser/dshSurfaceService.ts'),
+	path.join(repoRoot, 'packages/ide/src/vs/workbench/services/dshSurface/electron-browser/dshSurfaceService.ts'),
 	'utf8',
 )
 assert.match(surfaceSrc, /warmAttachReady/, 'Surface Ready warms ensureAttachReady')
 
 const composeSrc = fs.readFileSync(
-	path.join(repoRoot, 'src/vs/workbench/contrib/dsh/browser/commands/dshCompose.ts'),
+	path.join(repoRoot, 'packages/ide/src/vs/workbench/contrib/dsh/browser/commands/dshCompose.ts'),
 	'utf8',
 )
 assert.match(composeSrc, /attachSelection/, 'IDE selection attach prefers atomic Host API')
 
 const openHandlers = fs.readFileSync(
-	path.join(repoRoot, 'src/vs/workbench/contrib/dsh/browser/capabilities/dshCapabilityHandlers.ts'),
+	path.join(repoRoot, 'packages/ide/src/vs/workbench/contrib/dsh/browser/capabilities/dshCapabilityHandlers.ts'),
 	'utf8',
 )
 assert.match(openHandlers, /endLine/, 'ide.openFile must accept endLine')
 
 const toggleChat = fs.readFileSync(
-	path.join(repoRoot, 'src/vs/workbench/contrib/dsh/browser/keybindings/dshToggleChat.ts'),
+	path.join(repoRoot, 'packages/ide/src/vs/workbench/contrib/dsh/browser/keybindings/dshToggleChat.ts'),
 	'utf8',
 )
 assert.match(toggleChat, /facts\.empty/, 'toggle-when-open must inspect selection')

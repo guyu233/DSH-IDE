@@ -56,7 +56,7 @@ let result
 try {
 	for (const c of CASES) { mkdirSync(dirname(c.file), { recursive: true }); writeFileSync(c.file, c.text, 'utf8') }
 	const relFiles = CASES.map(c => c.file.slice(repoRoot.length + 1).replaceAll('\\', '/'))
-	result = spawnSync(process.execPath, ['build/oxlint.ts', ...relFiles], {
+	result = spawnSync(process.execPath, ['packages/ide/build/oxlint.ts', ...relFiles], {
 		cwd: repoRoot,
 		encoding: 'utf8',
 		maxBuffer: 64 * 1024 * 1024,

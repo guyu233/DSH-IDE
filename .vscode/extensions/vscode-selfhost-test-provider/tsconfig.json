@@ -1,5 +1,5 @@
 {
-	"extends": "../../../extensions/tsconfig.base.json",
+	"extends": "../../../packages/ide/extensions/tsconfig.base.json",
 	"compilerOptions": {
 		"rootDir": "./src",
 		"outDir": "./out",
@@ -10,8 +10,8 @@
 	},
 	"include": [
 		"src/**/*",
-		"../../../src/vscode-dts/vscode.d.ts",
-		"../../../src/vscode-dts/vscode.proposed.testObserver.d.ts",
-		"../../../src/vscode-dts/vscode.proposed.testRelatedCode.d.ts"
+		"../../../packages/ide/src/vscode-dts/vscode.d.ts",
+		"../../../packages/ide/src/vscode-dts/vscode.proposed.testObserver.d.ts",
+		"../../../packages/ide/src/vscode-dts/vscode.proposed.testRelatedCode.d.ts"
 	]
 }

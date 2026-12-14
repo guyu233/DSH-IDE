@@ -14,7 +14,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const { repoRoot: repo } = await import(new URL('../../../scripts/_paths.mjs', import.meta.url).href)
-const helper = readFileSync(join(repo, 'src/vs/platform/environment/node/argvHelper.ts'), 'utf8')
+const helper = readFileSync(join(repo, 'packages/ide/src/vs/platform/environment/node/argvHelper.ts'), 'utf8')
 const launcher = readFileSync(join(repo, 'packages/host/launch/launch.mjs'), 'utf8')
 
 // The dev strip must be gated on "not a DSH-IDE launch".
@@ -34,7 +34,7 @@ assert.match(launcher, /`--dsh-parent-pid=\$\{parent\}`/, 'launcher passes --dsh
 assert.match(launcher, /extraArgs/, 'launcher forwards the folder path as extra args')
 
 // And the folder path must survive into the parsed args (stock extraction untouched).
-const windowsMain = readFileSync(join(repo, 'src/vs/platform/windows/electron-main/windowsMainService.ts'), 'utf8')
+const windowsMain = readFileSync(join(repo, 'packages/ide/src/vs/platform/windows/electron-main/windowsMainService.ts'), 'utf8')
 assert.match(windowsMain, /openConfig\.cli\._\.length \|\| openConfig\.cli\['folder-uri'\]/, 'CLI paths still drive getPathsToOpen')
 
 console.log('OK cli folder arg: DSH-IDE launches keep the folder argument (no dev app-path strip)')
