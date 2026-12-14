@@ -660,7 +660,7 @@ node scripts/dsh-quality.mjs
 | AL-014 | 交付物 / 可逆性审计表 | 需列出裸注册清单与包裹情况（六份交付物之一），此前仅有 4 轮 load→dispose 探针，无逐站点清单 | C | **已落实**（本轮）：新增 probe-reversibility-audit.test.mjs，逐站点枚举 22 处注册并标注 wrapped / allowed / BARE | 运行输出：`summary: 22 registrations — wrapped 17, allowed 5, BARE 0`；BARE 原为 4（launch/launch.mjs:106/109/116、launch/lifecycle.mjs:97），经核实均为「短于进程生命周期」或「不可取消的一次性升级延时」，已入 ALLOW 并附理由；反证：临时副本移除 clearTimeout 后 exit 1 并报 inbox.mjs:97/:203/:364 为 BARE | 无 | 已落实 | 六份交付物之一补齐；新裸注册无法溜进（ALLOW 需带理由） | P1 |
 | AL-015 | 交付物 / 死代码与冗余依赖表 | 六份交付物之一：需给出死代码与冗余依赖清单 | C | **已落实**（本轮静态取证）：48 个运行时模块**全部有真实 import 或文档化的加载路径**，无死模块；3 个 peerDependencies **全部在用**，无冗余依赖 | 模块引用：对 48 个运行时模块逐个做 import/require 语句匹配，唯一两个“零 importer”均非死代码——index.js 为包入口（package.json main/exports["."] = ./index.js），catalog/client.js 由 DSH 客户端按 exports["./client"] = ./catalog/client.js 加载（build-plugin.mjs:233 亦强制其存在）；peer 使用点：schemastery → config.mjs:11 importHostPackage；dsh-tools → agent/tools.js:57 api.defineTool；dsh-subprocess → launch/scrub-env.mjs:46 await import | 无 | 已落实 | 六份交付物之一补齐；可作为后续删除演练的基线（当前无可删项） | P2 |
 | AL-016 | 交付物 / 落实决策记录 | 六份交付物之一：采纳与否决都要留痕，不得覆盖文档明确契约 | C | **已落实**（本轮）：新增 docs/落实决策记录.md（索引）+ ADR-002（协议真源生成）+ ADR-003（体量数字口径）；既有 ADR-001 纳入索引 | 文件：docs/落实决策记录.md（索引三节：已记录决策 3 条 / 已裁决无需 ADR 3 项 / 尚未决策 5 项）；docs/adr/ADR-002-协议真源生成.md；docs/adr/ADR-003-体量数字口径.md；链接校验：三个 ./adr/*.md 目标均 Test-Path=True；未新建平行台账（正文只在 adr/，索引与 AL 只引用） | 无 | 已落实 | 六份交付物之六补齐；S1 五项阻塞原因有单一记载处 | P1 |
-| AL-017 | 交付物 / 文档更新记录 | 六份交付物之一：需单列本轮文档改动 | C | **已落实**（本轮）：见 docs/落实决策记录.md 与本表；逐文件改动清单以 git status 为准 | 本轮新增 docs/落实决策记录.md、docs/adr/ADR-002/003；修改 docs/known-issues.md、docs/DSH-IDE-重构方案.md、docs/README.md、docs/判决书.md、dsh-ide-plugin/peer/paths.mjs、package.json、scripts/gen-peer-paths.mjs、3 个探针；git status 可核对 | 无 | 已落实 | 六份交付物全部到位 | P2 |
+| AL-017 | 交付物 / 文档更新记录 | 六份交付物之一：需单列本轮文档改动 | C | **已落实**（本轮）：见 docs/落实决策记录.md 与本表；逐文件改动清单以 git status 为准 | 本轮新增 docs/落实决策记录.md、docs/adr/ADR-002/003；修改 docs/known-issues.md、docs/DSH-IDE-重构方案.md、docs/README.md、docs/判决书.md、**packages/host/peer/paths.mjs**（原记 `dsh-ide-plugin/peer/paths.mjs`，R-06 搬迁后路径已变）、package.json、scripts/gen-peer-paths.mjs、3 个探针；git status 可核对 | 无 | 已落实 | 六份交付物全部到位 | P2 |
 | AL-018 | S0 / R-01 | 上游聊天 / 浏览器 / 终端 import 图：遍历八区反向 import；列出仍可达入口、空转桩、被 DSH 侧引用的服务 | T | **已落实**（本轮补齐第三项）：import 图 + 可达入口表 + DSH 侧反向引用清单三项齐全 | 规模：contrib/chat 756 / platform/chat 6 / inlineChat 12 / inlineCompletions 3 / contrib/browserView 62 / platform/browserView 58 / services/browserView 1 / chatAgentTools 101 文件。**入口**：common.main.ts 直接 import chat.contribution、chat.shared.contribution、chatSessions、chatContext、interactive 各 1 处、inlineCompletions 3 处；desktop.main.ts import browserView 2 处；chatAgentTools 经 terminal.all.ts:18；inlineChat 无入口 import。**DSH 侧反向引用（7 处、5 个文件）**：dshChatHost.ts:6、dshViews.contribution.ts:13-14、dshToggleChat.ts:12、dshViewLayoutContribution.ts:12、nullChatProductServices.ts:11-13 —— 依赖符号为 ChatViewId、ChatViewContainerId、ChatUpdateRequiredView、IQuickChatService、IVoiceChatService、IChatPetService。**空转桩**：inlineChatSessionServiceStub.ts:14-16 + :25 throw | 无 | 已落实 | 裁剪前必须先解掉这 7 处 DSH 依赖，否则 R-20/R-22 会断链 | P1 |
 | AL-019 | S0 / R-02 | chat 本地改动文件迁移清单：逐个标注随上游删除 / 迁移到 contrib/dsh / 重写 | T | **已落实**（本轮）：13 个文件逐行核对并按三分类处置 | 新增 docs/chat迁移清单.md；扫描 git grep -l -E DSH_IDE_ NNN DSH-IDE NNN isDshIdeShell NNN openIdeFile 于 contrib/chat 得 13 文件（架构 §10.5 记约 15）。逐行核对：12 处为注释或版权头，1 处为真实配置项 dsh.hostBaseUrl（chat.shared.contribution.ts）。处置统计：随上游删除 10、迁移到 contrib/dsh 2、混合 1、重写 1。风险两处：chat.shared.contribution.ts 的 dsh.hostBaseUrl 与 sessionTypeAvailability.ts 的 Host connect 指向，R-22 裁剪前必须先迁移 | AL-018（R-01 已完成）、AL-033（R-22 依赖本清单） | 已落实 | R-22 有了逐文件处置表，并标出两处必须先迁移项 | P1 |
 | AL-020 | S0 / R-03 | 97 个探针归组：逐项归入 host-offline / ide-build / joint-live（架构 §12）；标出缺失的边界、台账、壳探针 | T | **已落实**（本轮）：100 个 probe-*.test.mjs 逐项归组，并标出架构 §12 中缺探针的三组 | 新增 docs/探针归组表.md（114 行）；实测 probe-*.test.mjs = 100，dsh-probe-plugin.mjs skip 表 5 项（probe-bridge.mjs、probe-launch-focus、probe-apps、probe-ide-cdp-blank、probe-untracked-source），离线门禁实跑 97。归组实测：host-offline 89、ide-build 9、joint-live 2，合计 100。缺失组：boundary-lint、stock-registry、overlay-verify 三组无独立探针，分别属 R-08、R-25、R-18 施工产物 | AL-038（R-27 依赖本表） | 已落实 | 探针数从方案原写 97 更新为实测 100 文件 / 97 实跑；三处缺失组已定位到负责条款 | P1 |
@@ -1485,6 +1485,23 @@ node build/next/index.ts bundle --out out-vscode-min --target desktop --minify -
 
 修复提交：`20f8df20`（#1）、`da6cbc63`（#2/#3/#4）。
 
+**关于 R-17「全仓无 compose-shell 引用」的口径（2026-12-14 核验后补）**：
+
+用 `grep -r compose-shell|composeShell` 扫 `scripts/` / `packages/host/` / `build/` 会得到 **6 处命中**，
+但它们**全部是注释或反向断言**，不是活代码：
+
+| 文件:行 | 内容性质 |
+|---|---|
+| `scripts/check-client-pristine.mjs:161` | 注释：说明 compose-shell 不是覆盖层候选 |
+| `packages/host/scripts/probe-dsh-shell-contract.test.mjs:51` | **反向断言**：`assert.ok(!manifest.packages.includes('compose-shell'))` |
+| `packages/host/scripts/probe-dsh-shell-contract.test.mjs:52` | 该断言的通过日志 |
+| `packages/host/scripts/probe-dsh-shell-regression.test.mjs:3` | 注释：说明本探针替代了旧的 compose-shell 测试 |
+| `dsh/client/ui-conversation/src/client/skeleton/ConversationHeader.tsx:14,49` | 注释：解释图标重定向的去向 |
+
+**判定**：R-17 的实质验收「不再有 compose-shell 的实现与装配」成立——
+无任何 `import` / `require` / 文件引用指向该目录，目录本身也已删除。
+上述 6 处是「证明它不在」的脚手架，保留它们正是为了防止回归。
+
 ## 4. 重建结果（全部实测）
 
 **主 chunk**（`packages/host/app/out/vs/workbench/workbench.desktop.main.js`）：
@@ -1497,7 +1514,7 @@ node build/next/index.ts bundle --out out-vscode-min --target desktop --minify -
 | `browserTabs` | — | **0** |
 | `TerminalChatWidget` | — | **0** |
 | `IChatService` | 1 | 1（BLOCK-08R narrow：chat 骨架保留） |
-| `inlineChat` | 21 | 18（`dshInlineChatContract.ts` 的常量名，非实现） |
+| `inlineChat` | 21 | **30**（`dshInlineChatContract.ts` 的常量名与上游命令 id 字面量，非实现） |
 
 **体积**（取数：`(Get-Item <path>).Length`）：
 

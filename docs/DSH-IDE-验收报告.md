@@ -84,7 +84,7 @@ pnpm run dsh:build-plugin
 | `browserTabs` | — | **0** |
 | `TerminalChatWidget` | — | **0** |
 | `IChatService` | 1 | 1（BLOCK-08R narrow：chat 骨架保留） |
-| `inlineChat` | 21 | 18（DSH 契约常量名，非实现） |
+| `inlineChat` | 21 | **30**（均为字符串/常量名：`"inlineChat.start"`、`inlineChatWidget.secondary`、`inlineChatFocused` 等；无实现代码） |
 
 **体积**（`(Get-Item <path>).Length`）：
 
