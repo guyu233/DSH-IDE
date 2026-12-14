@@ -510,9 +510,26 @@ dsh/
 
 **前提待验证**：`externalUriOpener` 要把 URL 交给 DSH 浏览器 tab，需要该 tab 能接受“打开指定 URL 并导航”的外部指令。`ui-sidebar-browser` 的 README 只描述了侧栏 tab、原生导航历史与 webview/iframe 宿主，未提及可被外部命令导航。动手前必须先确认这条通路；不通则 `externalUriOpener` 无处落地，外链仍会落系统浏览器。
 
-### 10.3 聊天骨架【已定：连根拔】
+### 10.3 聊天骨架【已定：接口级剥离待办（2026-12-14 降级）】
 
 范围：`contrib/chat`、`contrib/inlineChat`、`contrib/inlineCompletions`、`contrib/terminalContrib/chatAgentTools`，以及 `contrib/dsh/browser/dsh.contribution.ts:28-37` 列出的 DI 桩（`inlineChatSessionServiceStub`、`nullMcpGalleryManifestService`、`nullCustomizationMarketplaceService`、`nullChatProductServices`、`agentHostCustomizationService`）。
+
+
+**2026-12-14 降级记录（BLOCK-08S）**：本节原定「连根拔」。反向依赖实测显示 `contrib/chat`
+被 **43 个 `chat/common` 模块 / 205 个符号**编译期引用（`tasks` / `terminal` / `debug` /
+`notebook` / `markers` / `scm` / `search` 直接读 `ChatAgentLocation`、`ChatModeKind`、
+`ChatContextKeys` 等类型与常量），远超「3–5 个服务接口」，无法用运行时 stub 消掉。
+
+因此性质**降级为「接口级剥离待办」**：
+
+| 已完成（UI / 工具侧） | 文件数 | 提交 |
+|---|---:|---|
+| `contrib/inlineChat` | 12 | `70b37ef4` |
+| `terminalContrib/chatAgentTools` | 114 | `b55daddd` |
+| `contrib/browserView` ×3 + `contrib/canvases` | 152 | `01b5282d` |
+
+**骨架 `contrib/chat` 仍在**：995 文件 / 13.86 MB / 312 960 行 ts；`workbench.desktop.main.ts:188` 仍引用。
+登记为 **S5 候选**。**功能冻结**：不再接新功能、不再修 bug，唯一去向是删除或剥离。
 
 事实依据：DSH 的 contrib 对 `ILanguageModelToolsService` / `IChatService` / `IChatAgentService` 的引用为 **0 命中**，即 186k 行不是“被 DSH 用着”，而是“没删干净”。`dshViews.contribution.ts:57-71` 已用 `DshChatViewPane` 接管 `ChatViewId`，注释写明 `Ctor is DshChatViewPane, not stock ChatViewPane`。
 

@@ -676,8 +676,8 @@ node scripts/dsh-quality.mjs
 | AL-029 | S2 / R-18 | 壳回归探针 | T | **已落实**（2026-12-14）：新增 probe-dsh-shell-contract.test.mjs 与 probe-dsh-shell-regression.test.mjs，接入 dsh:quality 取代被删的两个 compose-shell 测试 | 方案 R-18，前置 R-16 | AL-027 | 已落实 | 壳行为变更的防护 | P1 |
 | AL-030 | S2 / R-19 | 干净包来源标记：lib-manifest 加 source host / in-tree；约 40 个未改动包标 host，运行时从宿主读取通路打通；改动包标 in-tree。验收：host 包不进包；宿主读取失败有明确降级码；体积估算复核 | T | **已落实**（2026-12-14）：lib-manifest 增 sources（52 项）与 hostPackages（38 项），packages 收窄为 in-tree 14 项；stager 只复制 in-tree；两个降级码；audit-borrow 区分 shipped/borrowed | 新增 docs/干净包来源标记取证.md。实测 lib-manifest.json：packages 为**纯字符串数组 52 项**，无 source/origin 字段，missing 为空；与 R-04 的 11 个改动包交叉核对，11/11 均在 manifest 内，故 host 类候选 = 52−11 = **41**，与方案记「约 40」吻合。连带发现：架构 §12 的 audit-borrow（区分 borrowed / shipped）**仓内不存在**，故 R-19 的两条验收判据当前无探针可验。前置：R-16（AL-027）未开工；且 packages 需从字符串数组改为对象数组，会影响 build-dsh-client.mjs 消费方 | AL-027（R-16）、AL-025（R-14） | 已落实 | R-19 实为「改 manifest 结构 + 改构建脚本 + 新增 audit-borrow」三件套，非加一个字段 | P1 |
 | AL-031 | S3 / R-20 | 浏览器三目录移除 | T | **已落实**（2026-12-14）：三目录 + canvases + 浏览器扩展 API 全删；装配/服务/通道/auth 跳过块逐一切断；playwright-core 移出依赖 | 提交 01b5282d（169 文件 +18/-44 629）；**BLOCK-10R 重建后**在真 chunk `packages/host/app/out/vs/workbench/workbench.desktop.main.js` 实测：BrowserViewMainService / ICanvasService / browserTabs / TerminalChatWidget 全 = 0；主 chunk 17 977 472 → 17 226 586 B（−750 886 B）；tgz 46 202 137 → 41 242 960 B（−4 959 177 B / −10.73%）；闸 1 NEW 0；闸 2 transpile exit 0；audit-imports-diff 0 新增悬空 | AL-018 | 已落实 | 上游裁剪主项；删除前必须先有 import 图 | P1 |
-| AL-032 | S3 / R-21 | simple-browser 改造（改走 DSH 浏览器） | T | **部分落实**（2026-12-14，BLOCK-07R 裁决 A）：`externalUriOpener` 注册与 `simpleBrowser.show` / `simpleBrowser.api.open` 保留；但落点命令 `workbench.action.browser.open` 随 R-20 删除，DSH 侧无对应命令，`shouldUseIntegratedBrowser()` 恒 false → **自带 webview 未退役** | extensions/simple-browser/src/extension.ts:17,38-40,46-48,64-66,80-84,103-109；全仓 grep workbench.action.browser.open = 0；src/vs/workbench/contrib/dsh/** 无 openBrowserTab/openRequested = 0；BLOCK-07 / BLOCK-07R；docs/浏览器导航通路结论.md §1 已修订 | BLOCK-07R（R-05 前置未完成：ui-sidebar-browser 为 junction、无命令通道） | 部分落实 | 浏览器通路唯一化 | P1 |
-| AL-033 | S3 / R-22 | chat 骨架移除 | T | **部分落实**（2026-12-14，BLOCK-08R 裁决 B）：删 `contrib/inlineChat`（12 文件）与终端 chat 面（13 文件 + 2 个 chat 终端子部件）；**保留 `contrib/inlineCompletions`**（编辑器 IntelliSense 基础设施，非 chat 骨架）；`contrib/chat` 骨架整体未删（闭包实测 1853 文件，BLOCK-05A/08） | 提交 70b37ef4；新增 contrib/dsh/browser/stubs/dshInlineChatContract.ts 承接 21 处 import；闸 1 NEW 0；闸 2 exit 0；闸 3 out/ 无 inlineChat 目录；audit-imports-diff 0 新增悬空；BLOCK-08R | BLOCK-05A / BLOCK-08 / BLOCK-08R（chat 全删与编辑器/tasks/terminal 主干互斥） | 部分落实 | 去掉第二套 chat 骨架 | P1 |
+| AL-032 | S3 / R-21 | simple-browser 改造（改走 DSH 浏览器） | T | **部分落实 + DEFER**（2026-12-14，BLOCK-07R → BLOCK-07S）：`externalUriOpener` 注册与 `simpleBrowser.show` / `simpleBrowser.api.open` 保留；自带 webview **未退役**；**转 DEFER（S5 候选）**——等 DSH 侧把 `openTabFromTarget` 暴露成 controller/route 再借用，不在本轮新增协议条目 | extensions/simple-browser/src/extension.ts:17,38-40,46-48,64-66,80-84,103-109；全仓 grep workbench.action.browser.open = 0；src/vs/workbench/contrib/dsh/** 无 openBrowserTab/openRequested = 0；BLOCK-07 / BLOCK-07R；docs/浏览器导航通路结论.md §1 已修订 | BLOCK-07R / BLOCK-07S（跨进程需新增协议条目，撞已定 8 齿契约） | 部分落实 | 浏览器通路唯一化 | P1 |
+| AL-033 | S3 / R-22 | chat 骨架移除 | T | **部分落实（降级）**（2026-12-14，BLOCK-08R → BLOCK-08S）：性质由「连根拔」**降级为「接口级剥离待办」**。已完成 UI/工具侧：`contrib/inlineChat`（12 文件）、`terminalContrib/chatAgentTools`（114 文件）、`contrib/browserView`×3 + `contrib/canvases`（152 文件）；**`contrib/chat` 骨架仍在**（995 文件 / 13.86 MB / 312 960 行 ts），`workbench.desktop.main.ts:188` 仍引用；登记 **S5 候选**；功能冻结生效 | 提交 70b37ef4；新增 contrib/dsh/browser/stubs/dshInlineChatContract.ts 承接 21 处 import；闸 1 NEW 0；闸 2 exit 0；闸 3 out/ 无 inlineChat 目录；audit-imports-diff 0 新增悬空；BLOCK-08R | BLOCK-05A / BLOCK-08 / BLOCK-08R / BLOCK-08S（反向依赖实测 43 模块 / 205 符号，编译期依赖无法 stub） | 部分落实 | 去掉第二套 chat 骨架 | P1 |
 | AL-034 | S3 / R-23 | chatAgentTools 连带清理 | T | **已落实**（2026-12-14）：删 `terminalContrib/chatAgentTools`（114 文件 / 33 476 行）；清 `terminalContribExports.ts` 的 9 个枚举值与配置 spread；清终端 chat 命令 id / context key 再导出；`browserTools.contribution.ts` 引用随 R-20 消失 | 提交 b55daddd（122 文件）；**BLOCK-10R 重建后**真 chunk 实测 `ChatAgentTools` = 0；`src/**/*.ts` grep chatAgentTools = 0；`terminal.integrated.chatAgentTools.*` = 0；闸 1 NEW 0；闸 2 transpile exit 0 | — | 已落实 | 连带面较广，需在 R-22 后重算 | P1 |
 | AL-035 | S4 / R-24 | 台账生成器（扫 dsh/client、package.json inject、peer 依赖、借用清单、.build/dsh-source、协议文件、src/vs stock 改动、运行时挂载，生成台账） | T | **已落实**（2026-12-14）：九类台账生成器 `scripts/gen-ledgers.mjs`（JSON 真相 + MD 渲染），接入 dsh:quality；stock 类与 R-25 门禁 137=137 双向差集为 0 | 提交 59603f19；`node scripts/gen-ledgers.mjs --check` → OK 9 ledgers；docs/DSH-IDE-台账.md 377 行（机器生成）；ui-packages 81（52 real + 29 junction）、spine 10、peer 53、borrowed 52、protocol 31、stock 137、runtime 27 | — | 已落实 | 九类台账双向可核的手段 | P0 |
 | AL-036 | S4 / R-25 | stock 登记门禁 | T | **已落实**（2026-12-14）：`scripts/check-stock-registration.mjs` 扫描 `src/vs` 前 400 字节带 `DSH-IDE contributors` 头的文件，要求每个都在 `docs/DSH-IDE-stock补丁清单.md` 被点名，否则 exit 1；5 个 ROOM 前缀按目录规则排除并各带理由 | 137 个 DSH 头部文件全部登记；反证测试：临时写入未登记的 DSH 头文件 → 门禁 exit 1（已实测）；补登记 46 项（清单 §6 新增 13 行 + 目录级覆盖） | AL-035 | 已落实 | 防 stock 补丁漏登记（与 docs/补丁处置表.md 互补） | P1 |
@@ -1527,3 +1527,125 @@ npx gulp vscode-win32-x64-min-ci        # 只跑打包任务，不下载 Electro
 node scripts/dsh-stage-slim-app.mjs
 pnpm run dsh:build-plugin               # 重打 tgz（含 102 探针）
 ```
+
+### BLOCK-08S · 按业主指示处置 BLOCK-08R：改为「接口级剥离待办」，并给出反向依赖实测
+
+**来源**：业主 2026-12-14 指示——接受 narrow，但这是**降级**，须写清楚，并给出三个条件。
+
+## 1. 业主给的事实（已复验）
+
+| 项 | 业主值 | 我方实测 | 口径 |
+|---|---:|---:|---|
+| `contrib/chat` 文件数 | **995** | **995** | `readdirSync` 递归全部文件（无 node_modules） |
+| 字节 | **14.5 MB** | **13.86 MB**（14 528 771 B） | 同上 |
+| 行数 | **342 419** | **312 960** | 仅 `.ts/.tsx`（753 文件），`split(/\r?\n/)`；差异来自 CSS/快照是否计入 |
+| 入口引用 | `workbench.desktop.main.ts:188` | **确认存在** | `import './contrib/chat/electron-browser/chat.contribution.js';` |
+
+**结论一致**：这不是「残留」，是**另一套聊天实现仍在入口上**。
+
+## 2. 条件 1 · 改性质（已执行）
+
+架构 §10.3 的「连根拔」**降级为「接口级剥离待办」**。当前完成的是 **UI / 工具侧**：
+- `contrib/inlineChat`（12 文件）—— 已删
+- `terminalContrib/chatAgentTools`（114 文件）—— 已删
+- `contrib/browserView` ×3 + `contrib/canvases`（152 文件）—— 已删
+
+**骨架 `contrib/chat` 仍在**，登记为 **S5 候选**，不写作「已裁剪」。
+
+## 3. 条件 2 · 功能冻结（已登记）
+
+`contrib/chat` 不再接新功能、不再修 bug；唯一去向是删除或剥离。
+
+## 4. 条件 3 · 可判定退出条件 —— 反向依赖实测（业主指定先做）
+
+测量方法：遍历 `src/vs` 中所有非 `contrib/chat` 的 `.ts/.tsx`，匹配
+`import { … } from '…/chat/common/…'`，统计**模块数 / 引用文件数 / 符号数**。
+
+```
+distinct chat/common modules imported externally: 43
+total distinct imported symbols: 205
+```
+
+Top 模块（引用文件数）：
+
+| 模块 | 引用文件 | 代表符号 |
+|---|---:|---|
+| `participants/chatAgents.js` | 21 | `IChatAgentService`, `IChatAgentImplementation`, …（10 个） |
+| `constants.js` | 20 | `ChatAgentLocation`, `ChatModeKind` |
+| `chatEntitlementService.js` | 19 | `IChatEntitlementService`, `ChatEntitlement` |
+| `actions/chatContextKeys.js` | 16 | `ChatContextKeys` |
+| `tools/languageModelToolsService.js` | 13 | `ILanguageModelToolsService`, `IToolData` |
+| `chatService/chatService.js` | 12 | `IChatService`, `IChatProgress` |
+| `chatSettings.js` | 11 | `ChatAIDisabledSettingId`, … |
+| `attachments/chatVariableEntries.js` | 10 | `IChatRequestVariableEntry`, … |
+| `chatSessionsService.js` | 7 | `IChatSessionsService`, … |
+| `model/chatUri.js` | 7 | `getChatSessionType`, `LocalChatSessionUri` |
+
+**判定**：业主给出的判据是「若只是 3–5 个服务接口 → 留接口删实现；若无解 → 谈长期共存」。
+
+实测 **43 个模块 / 205 个符号**，远超 3–5 个接口。
+
+**因此按业主自己的判据，结论是「无解 → 长期共存」**，不是「留接口删实现」。
+
+理由（结构性）：`tasks` / `terminal` / `debug` / `notebook` / `markers` / `scm` / `search`
+不是只注入 3–5 个服务，而是直接读 chat 的**类型与常量**（`ChatAgentLocation`、
+`ChatModeKind`、`ChatContextKeys` 等 205 个符号），这些是编译期依赖，无法用运行时 stub 消掉。
+
+## 5. 处置
+
+| 项 | 状态 |
+|---|---|
+| AL-033（R-22） | 维持 **部分落实**（narrow 已执行部分 + 骨架保留） |
+| 性质 | **接口级剥离待办**（原「连根拔」降级） |
+| 后续 | **S5 候选**：`contrib/chat` 骨架整体剥离，需先解决 43 模块 / 205 符号的编译期依赖 |
+| 功能冻结 | 生效 |
+
+**不写成「已裁剪」。**
+
+### BLOCK-07S · 按业主指示处置 BLOCK-07R：R-21 转 DEFER，不新增协议条目
+
+**来源**：业主 2026-12-14 指示——不新增协议条目，R-21 转 DEFER。
+
+## 1. 业主给的代码位置（已核实）
+
+`dsh/client/ui-sidebar-browser/src/client/index.ts`：
+
+| 行 | 内容 |
+|---|---|
+| :40 | `export const inject = ['slots', 'locale', 'sidebarRight', 'sidebarRightTabs']` |
+| :60 | `const target = ctx.sidebarRight.commandTarget(element)` |
+| :62 | `return { status: 'handled', run: () => { ctx.sidebarRight.openTabFromTarget('browser', target) } }` |
+| :68 | `const openTabs = ctx.sidebarRight.openTabs` |
+| :74 | `ctx.effect(() => ctx.sidebarRightTabs.register({ ...browserDefinition(t), keepMounted: desktop !== undefined }), 'ui-sidebar-browser.type')` |
+
+**核实结论**：路径存在，且 `openTabFromTarget` 确由 `sidebarRight` 这个 **Cordis client 服务**提供。
+
+## 2. 为什么仍是 DEFER（业主判断成立）
+
+| 事实 | 后果 |
+|---|---|
+| `ctx.sidebarRight` 是 **DSH client 进程内的 Cordis 服务** | IDE 在**另一个进程**（Electron main / renderer），无法直接调用 |
+| 跨进程调用必须新增 IPC/协议条目 | 改【已定】的 8 齿契约 |
+| 收益仅为「外链开在哪个浏览器」 | 代价 = 契约变更 + 两端联调 + 回归 |
+
+**判断：收益/代价不成立，不批。**
+
+## 3. 处置
+
+| 项 | 状态 |
+|---|---|
+| R-21（AL-032） | 维持 **部分落实**，并转 **DEFER** |
+| 后续 | **S5 候选**：等 DSH 侧把 `openTabFromTarget` 暴露成 controller 或 route 后再借用 |
+| 现状 | 外链继续开在 simple-browser 自带 webview —— **可接受的中间态** |
+
+## 4. 红线（不可破）
+
+**外链不得回落系统浏览器。** 这是 R-21 唯一必须守住的验收项，与 webview 是否退役无关。
+
+**当前实现是否守住**：`extensions/simple-browser/src/extension.ts:95-109` 的 `openExternalUri` 在
+`shouldUseIntegratedBrowser()` 为 false 时走 `manager.show(resolveUri, …)`（自带 webview），
+**不是** `vscode.env.openExternal`。即：**红线未破**。
+
+## 5. 不写成「已落实」
+
+R-21 的自带 webview 未退役，因此状态是 **部分落实 + DEFER**，不是已落实。
