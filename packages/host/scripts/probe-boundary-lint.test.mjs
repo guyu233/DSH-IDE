@@ -18,7 +18,7 @@
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -28,8 +28,8 @@ const repoRoot = join(here, '..', '..', '..')
 const CASES = [
 	{
 		name: 'src -> packages/host relative',
-		file: join(repoRoot, 'packages', 'ide', 'packages', 'ide', 'src', 'vs', 'platform', 'dsh', 'common', '__boundaryLintCounterexample.ts'),
-		text: "import { thing } from '../../../../../../../packages/host/launch/borrow/paths.mjs'\nexport const x = thing\n",
+		file: join(repoRoot, 'packages', 'ide', 'src', 'vs', 'platform', 'dsh', 'common', '__boundaryLintCounterexample.ts'),
+		text: "import { thing } from '../../../../../../packages/host/launch/borrow/paths.mjs'\nexport const x = thing\n",
 	},
 	{
 		name: 'packages/host -> src relative',
@@ -38,7 +38,7 @@ const CASES = [
 	},
 	{
 		name: 'src -> packages/host bare name',
-		file: join(repoRoot, 'packages', 'ide', 'packages', 'ide', 'src', 'vs', 'platform', 'dsh', 'common', '__boundaryLintCounterexampleBare.ts'),
+		file: join(repoRoot, 'packages', 'ide', 'src', 'vs', 'platform', 'dsh', 'common', '__boundaryLintCounterexampleBare.ts'),
 		text: "import 'dsh-ide'\n",
 	},
 	{
@@ -71,5 +71,13 @@ try {
 } finally {
 	for (const c of CASES) {
 		if (existsSync(c.file)) unlinkSync(c.file)
+		// mkdirSync({recursive:true}) above may have created directories that did
+		// not exist before; prune them so the probe leaves no empty scaffolding
+		// behind (R-30 P2-d: the first run created packages/ide/packages/ide/...).
+		let dir = dirname(c.file)
+		while (dir.length > repoRoot.length && existsSync(dir) && readdirSync(dir).length === 0) {
+			rmdirSync(dir)
+			dir = dirname(dir)
+		}
 	}
 }

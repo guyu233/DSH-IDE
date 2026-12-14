@@ -378,6 +378,13 @@ export function connectPeerPackage(source, dest) {
 	const dst = resolve(dest)
 	mkdirSync(dirname(dst), { recursive: true })
 
+	// Same path: nothing to connect. Reached when the probe root already resolves
+	// to the plugin-local link (e.g. TEMP on C: while the repo is on D:, so a
+	// fixture copy lands on the same path the peer is probed from).
+	if (src === dst) {
+		return 'present'
+	}
+
 	if (isInsideAsar(src)) {
 		return writeAsarReexportShim(src, dst)
 	}
@@ -395,6 +402,21 @@ export function connectPeerPackage(source, dest) {
 		rmSync(dst, { recursive: true, force: true })
 	}
 
+	// Each rung may fail *after* creating dst (a symlink needs elevation on
+	// Windows without Developer Mode; `mklink /J` cannot cross volumes). A
+	// half-created dst makes the later `cpSync(src, dst)` throw
+	// "src and dest cannot be the same", which surfaces as an install failure.
+	// Clear the partial entry before trying the next rung.
+	const clearPartial = () => {
+		try {
+			// force:true is a no-op when dst is absent; rmSync also unlinks a
+			// dangling symlink, which existsSync reports as missing.
+			rmSync(dst, { recursive: true, force: true })
+		} catch {
+			// best effort: the next rung reports its own error
+		}
+	}
+
 	const relTarget = relative(dirname(dst), src)
 	if (relTarget && relTarget !== '') {
 		try {
@@ -402,6 +424,7 @@ export function connectPeerPackage(source, dest) {
 			return 'symlink-rel'
 		} catch {
 			// Windows may require elevation for symlinks — try junction next
+			clearPartial()
 		}
 	}
 
@@ -409,6 +432,7 @@ export function connectPeerPackage(source, dest) {
 		makeJunction(src, dst)
 		return 'junction'
 	} catch {
+		clearPartial()
 		cpSync(src, dst, { recursive: true })
 		return 'copy'
 	}
