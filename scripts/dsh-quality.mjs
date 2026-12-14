@@ -1,7 +1,8 @@
 /**
  * DSH product quality gate (offline).
  *
- * 0. probe grouping (R-27): host-offline / ide-build / joint-live / boundary
+ * 0a. nine-class ledgers (R-24)
+ * 0b. probe grouping (R-27): host-offline / ide-build / joint-live / boundary
  * 1. packages/host offline probes (incl. launch hygiene)
  * 2. shell contract (six slots + portal mount points + ctx.layout report)
  * 3. shell regression probe (R-18)
@@ -34,6 +35,7 @@ function run(label, command, args) {
 }
 
 let failed = 0
+failed += run('ledgers', process.execPath, [join(repoRoot, 'scripts', 'gen-ledgers.mjs'), '--check']) === 0 ? 0 : 1
 failed += run('probe-groups', process.execPath, [join(repoRoot, 'scripts', 'probe-groups.mjs'), '--check']) === 0 ? 0 : 1
 failed += run('dsh:probe-plugin', process.execPath, [join(repoRoot, 'scripts', 'dsh-probe-plugin.mjs')]) === 0 ? 0 : 1
 failed += run(
