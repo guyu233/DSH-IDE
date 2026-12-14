@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { localize } from '../../../../../nls.js';
-import { Extensions as ConfigurationExtensions, IConfigurationRegistry } from '../../../../../platform/configuration/common/configurationRegistry.js';
+import { ConfigurationScope, Extensions as ConfigurationExtensions, IConfigurationRegistry } from '../../../../../platform/configuration/common/configurationRegistry.js';
 import { Registry } from '../../../../../platform/registry/common/platform.js';
 import { LayoutSettings, ModernUIDensity } from '../../../../services/layout/browser/layoutService.js';
 import { ThemeSettingDefaults, ThemeSettings } from '../../../../services/themes/common/workbenchThemeService.js';
@@ -47,3 +47,22 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
 		},
 		source: localize('dshChromeDefaults.source', "DSH-IDE"),
 	}]);
+
+/**
+ * Host connection settings migrated out of `contrib/chat` (R-22).
+ *
+ * `dsh.hostBaseUrl` used to live in `chat.shared.contribution.ts`; it is written
+ * automatically by the DSH-IDE plugin and read by the Host bridge, so it must
+ * outlive the chat skeleton.
+ */
+Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
+	.registerConfiguration({
+		properties: {
+			'dsh.hostBaseUrl': {
+				type: 'string',
+				default: '',
+				scope: ConfigurationScope.APPLICATION,
+				markdownDescription: localize('dsh.hostBaseUrl', "Address of the DeepSeek Harness host (written automatically by the DSH-IDE plugin)."),
+			},
+		},
+	});

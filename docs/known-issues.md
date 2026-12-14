@@ -1252,3 +1252,82 @@ R-21 要求「打开 DSH 浏览器 tab」。要落地必须先做**两件超出 
 
 - R-21 **不施工**（`extensions/simple-browser` 未改动）
 - R-23 与 R-22 不受此条影响，可独立推进
+
+### BLOCK-08 · R-22-narrow 的 `inlineCompletions` / `inlineChat` 仍然无法整体删除
+
+**阻断类型**：③ 判据失效（R-22 判据「删 `contrib/inlineCompletions`」与编辑器核心的既有依赖互斥）
+
+**背景**：BLOCK-05A 之后，代理裁决者把 R-22 改判为 **narrow**：保留 `chat/common/**` 契约，只删 UI 增值子目录 + `inlineChat` + `inlineCompletions`。用户本轮任务书仍写「删 `contrib/chat`、`contrib/inlineChat`、`contrib/inlineCompletions`」。执行前实测发现 `inlineCompletions` 不能整体删除。
+
+## 1. `inlineCompletions` 的实际依赖（实测）
+
+它不是 workbench 的一个普通特性，而是**编辑器补全机制的一部分**。`src/vs/editor/**` 直接 import：
+
+| 文件 | 行 | 内容 |
+|---|---|---|
+| `editor/contrib/suggest/browser/suggestModel.ts` | :31 | `import { getInlineCompletionsController } from '../../inlineCompletions/browser/controller/common.js';` |
+| 同上 | :32 | `import { InlineCompletionContextKeys } …` |
+| 同上 | :460 | `const inlineController = getInlineCompletionsController(this._editor);` |
+| `editor/contrib/hover/browser/contentHoverController.ts` | :15 | `import { InlineSuggestionHintsContentWidget } …` |
+| `editor/editor.all.ts` | :28 | `import './contrib/inlineCompletions/browser/inlineCompletions.contribution.js';` |
+
+`suggestModel.ts` 是**编辑器建议（IntelliSense）的核心**：它在 `:433` 判断 `value === 'offWhenInlineCompletions'`，在 `:450` 调 `_waitForInlineCompletionsAndTrigger`。删掉 `inlineCompletions` 会让建议补全的「等待内联补全」路径失效——这是**基础编辑体验**，不是 AI 特性。
+
+另有 18 个外部 importer（`workbench/api/*` 的 `inlineCompletionsProvider` 协议面、notebook、scm、comments、accessibleView、`workbench.common.main.ts` 等）。
+
+**即：`inlineCompletions` 是 VS Code 编辑器补全基础设施，不是「第二套 chat 骨架」。**
+
+## 2. `inlineChat` 的实际依赖（实测）
+
+21 个外部 importer，跨 `chat` / `codeEditor` / `interactive` / `notebook` / `replNotebook` / `terminalContrib` / `contrib/dsh`：
+
+| 文件 | 用途 |
+|---|---|
+| `codeEditor/browser/emptyTextEditorHint/emptyTextEditorHintController.ts` | 空编辑器提示的 inline chat 入口 |
+| `notebook/**` 7 个文件 | 单元格 inline chat |
+| `interactive/**` 2 个文件 | Interactive Window（其本身也是 chat 面） |
+| `contrib/dsh/browser/dsh.contribution.ts:29` | **DSH 自己的 DI 桩**：`import '../../inlineChat/browser/inlineChatSessionServiceStub.js';` |
+
+最后一条尤其关键：**DSH 侧有一个 stub 依赖 `inlineChat`**。删 `inlineChat` 必须同时改 DSH 的 DI 桩——而任务书写「清 `contrib/dsh/browser/dsh.contribution.ts` 的 DI 桩」，方向一致，但**没说要给 `IInlineChatSessionService` 找替代物**。
+
+## 3. 为什么这是阻断
+
+R-22 的原始判据是「无 `IChatService` / `ILanguageModelToolsService` 残留引用」+「`DshChatViewPane` 接管 `ChatViewId`」。它**没有要求删 `inlineCompletions`**——任务书里的「删 inlineCompletions」是超出原条款的新增要求，且与编辑器核心互斥。
+
+选择题：
+
+### A. 严格按任务书：删 `inlineChat` + `inlineCompletions`
+- 必须同时重写 `editor/contrib/suggest/browser/suggestModel.ts` 的内联补全等待逻辑、`contentHoverController.ts` 的 hints widget、`editor.all.ts` 的注册，以及 18 个 workbench importer
+- 代价：**改动编辑器建议核心**；`offWhenInlineCompletions` 这个用户设置项失去语义
+- 收益：满足字面要求
+
+### B. 只删 `inlineChat`，保留 `inlineCompletions`
+- 理由：`inlineCompletions` 是编辑器补全基础设施（`suggestModel.ts:31,433,450` 为证），不是 chat 骨架；`inlineChat` 才是「编辑器内 chat」这个 AI 面
+- 代价：与任务书字面不符；需在台账写明「inlineCompletions 不删」的理由
+- 收益：不动 IntelliSense；`inlineChat` 的 21 个 importer 中多数（notebook/interactive）本身也随 chat 面处理
+
+### C. 两个都不删，只做 R-22 的原条款（chat 骨架 + DI 桩 + DshChatViewPane 接管）
+- 理由：原判据只提 `IChatService`/`ILanguageModelToolsService` 与 `ChatViewId`
+- 代价：`inlineChat` 的 AI 面留下
+
+### D. 其他
+
+## 4. 代理建议
+
+**建议 B**。理由：
+1. `inlineCompletions` 的证据（`suggestModel.ts:31,433,450`）表明它是编辑器补全路径的一部分，删它等于改 IntelliSense——与「不再新建架构」和「基础功能不受影响」直接冲突
+2. `inlineChat` 是真正的「编辑器内 chat」AI 面，且其 21 个 importer 里 `contrib/dsh` 的 stub 正是任务书点名要清的 DI 桩，方向一致
+3. 任务书「删 inlineCompletions」与方案 R-22 原文不符（原文只写「删 contrib/chat、contrib/inlineChat、contrib/inlineCompletions」——**实际上原文确实写了**），所以这确实是改已定决策，须业主裁决
+
+**注意**：方案 R-22 原文（`docs/DSH-IDE-重构方案.md:114`）确实写了「删 `contrib/inlineCompletions`」。所以这不是任务书新增，而是**原条款与编辑器核心互斥**。
+
+## 5. 待谁决
+
+业主（或业主授权的代理裁决者）。
+
+## 6. 未答复前的状态
+
+- R-22 **不施工**（`contrib/chat` / `inlineChat` / `inlineCompletions` 均未删）
+- R-02 前置迁移已完成：`dsh.hostBaseUrl` 已迁至 `contrib/dsh/browser/chrome/dshChromeDefaults.contribution.ts`（含 `ConfigurationScope` 导入），闸 1 NEW 0
+- R-23 已完成（`b55daddd`）
+- 其余（R-24..R-28）可独立推进
