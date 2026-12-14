@@ -97,7 +97,7 @@ pnpm run dsh:build-plugin
 `build/next/standalone.ts:18` 的已删 preload 条目、`dsh-stage-slim-app.mjs:463` 与
 `:218` 的 minifier 脆弱匹配与已删变量引用、`probe-packaged-boot-assets.test.mjs` 的四处同类断言。
 
-## 4. 未关闭项（必须由业主手动关闭，代理不得代关）
+## 4. 人工环节与已裁决项（真机项须业主手动关闭）
 
 ### 4.1 真机烟测（三项）
 
@@ -107,37 +107,39 @@ pnpm run dsh:build-plugin
 | 2 | **sidebar-right `StartLauncherButton`** | 需要目视确认按钮位置、尺寸与点击行为 |
 | 3 | **theme portal** | 需要目视确认浮动层主题根与 body token 隔离 |
 
-### 4.2 阻断类未关闭项（各有 BLOCK 记录，非「部分落实」可掩盖）
+### 4.2 已裁决项（不是「未关闭」，是已定性）
 
-| ID | 内容 | 待谁 |
+| ID | 处置 | 归属 |
 |---|---|---|
-| BLOCK-07R | R-21 自带 webview 未退役（DSH 侧无 openBrowserTab 命令；ui-sidebar-browser 是 junction） | 业主决定是否补 DSH 侧命令通道 |
-| BLOCK-08R | R-22 的 `contrib/chat` 整体未删（闭包 1 853 文件，触及 tasks/terminal/debug/notebook 主干） | 业主决定是否接受 narrow 为终态 |
-| AL-009 | R-12 脚本已就绪，仓外动作（打包/安装）待业主执行 | 业主 |
-| AL-040 | `ChatUpdateRequiredView` 一处判不本地化（已裁决不搬迁） | 已裁决，记录即可 |
+| BLOCK-07R → **BLOCK-07S** | R-21 转 **DEFER / S5 候选**（不新增协议条目） | 已由业主 2026-12-14 裁决 |
+| BLOCK-08R → **BLOCK-08S** | `contrib/chat` 降级为**接口级剥离待办 / S5 候选**（三条件已落地） | 已由业主 2026-12-14 裁决 |
+| BLOCK-09 / BLOCK-09R | 「六份交付物」改判为 AL `交付物 /` 前缀全落实 | 已裁决 |
+| AL-040 | `ChatUpdateRequiredView` 判**不搬迁** | 已裁决 |
+
+### 4.2a 仍需业主动作（唯一真正未关闭的）
+
+| ID | 内容 |
+|---|---|
+| AL-009 | R-12 脚本已就绪，`node packages/host/scripts/write-profile-dependency.mjs --apply` 由业主执行一次 |
 
 ### 4.3 体积（已实测，不再是「未证实」）
 
 BLOCK-10R 已完成重建，S3 的体积收益已入账：**主 chunk −750 886 B；tgz −4 959 177 B（−10.73%）**。
 取数命令见 §3A。此前「未证实」的表述作废。
 
-### 4.4 DEFER / S5 候选（业主 2026-12-14 裁决）
+### 4.4 S5 候选的启动条件
 
-| 项 | 裁定 | 理由 |
-|---|---|---|
-| **R-21 自带 webview 退役** | **DEFER → S5 候选** | `openTabFromTarget` 是 DSH client 进程内的 Cordis 服务（`ui-sidebar-browser/src/client/index.ts:62`），IDE 跨进程调用须新增协议条目，撞已定 8 齿契约；收益仅为「外链开在哪个浏览器」，不划算。**红线「外链不回落系统浏览器」未破**（`extension.ts:106` 走 `manager.show`，不是 `openExternal`） |
-| **`contrib/chat` 骨架整体剥离** | **接口级剥离待办 → S5 候选** | 反向依赖实测 **43 个 `chat/common` 模块 / 205 个符号**被编译期引用（远超 3–5 个服务接口），无法用运行时 stub 消掉。已按业主三条件处置：①性质降级（架构 §10.3 已改）②功能冻结 ③退出条件已测量并判定「无解 → 长期共存」 |
-
-**S5 候选的启动条件**：
-- R-21：DSH 侧把 `openTabFromTarget` 暴露成 controller 或 route
-- chat 骨架：解决 43 模块 / 205 符号的编译期依赖（须重写 tasks/terminal/debug/notebook 的 chat 耦合）
+| S5 项 | 启动前提 |
+|---|---|
+| R-21 自带 webview 退役 | DSH 侧把 `openTabFromTarget` 暴露成 controller 或 route |
+| `contrib/chat` 骨架整体剥离 | 解决 **43 个 `chat/common` 模块 / 205 个符号**的编译期依赖（须重写 tasks/terminal/debug/notebook 的 chat 耦合） |
 
 ## 5. 结论
 
 **机械门禁全绿（11 项全部 exit 0）。S2 与 S4 全部条目已落实；S3 的 R-20/R-23 已落实，R-21/R-22 因条款内在冲突降级为部分落实并留有 BLOCK 记录。**
 
-AL 台账：**53 行 = 已落实 45 / 部分落实 4 / 未开工 0**。4 条部分落实各带明确冲突对象
-（AL-009 → DSH-006 仓外动作；AL-032 → BLOCK-07R；AL-033 → BLOCK-05A/08/08R；AL-040 → 已裁决不搬迁）。
+AL 台账：**49 条 = 已落实 45 / 部分落实 4 / 未开工 0**。4 条部分落实各带明确归属
+（AL-009 → 业主一条命令；AL-032 → BLOCK-07S DEFER；AL-033 → BLOCK-08S 接口级剥离待办；AL-040 → 已裁决不搬迁）。
 
 按完成判据逐条比对：
 
@@ -153,4 +155,9 @@ AL 台账：**53 行 = 已落实 45 / 部分落实 4 / 未开工 0**。4 条部�
 | 两笔提交落地且 A 笔可机械识别为纯追平 | ✅ `--ref d6691fcd` |
 | 真机项由业主手动关闭 | ⏳ **未关** |
 
-**因此本报告不能宣告「已完成」**：真机 3 项与 2 个 BLOCK 仍需业主裁决/手动关闭。
+**因此本报告不能宣告「已完成」**。剩余仅两类：
+
+1. **真机 3 项**（approval slots / sidebar-right `StartLauncherButton` / theme portal）—— 只能由业主手动关闭；
+2. **AL-009 一条命令**（`node packages/host/scripts/write-profile-dependency.mjs --apply`）—— 业主执行。
+
+其余全部为**已裁决并已登记**的状态（BLOCK-07S / 08S / 09R，AL-032/033/040），不构成未决事项。
