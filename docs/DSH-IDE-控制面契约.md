@@ -240,7 +240,7 @@ G14 实施前与实施中必须研读对照源；禁止无摘记实施。全程�
 
 | 对照源 | 阅读范围 | 提取项 |
 |---|---|---|
-| **本仓 DSH 前端** | `dsh/client/**`（`compose-shell`、conversation、workspace、settings、slots）、`services/dshSurface`、`contrib/dsh/hosts`、画布 CSS | DOM/slot 树；Desktop 整页假设落点；`__DSH_IDE_CANVAS__` 缺口 |
+| **本仓 DSH 前端** | `dsh/client/**`（`ui-layout/AppFrame`、conversation、workspace、settings、slots）、`services/dshSurface`、`contrib/dsh/hosts`、画布 CSS | DOM/slot 树；Desktop 整页假设落点；`__DSH_IDE_CANVAS__` 缺口 |
 | **本仓 workbench** | `ViewPane` / `EditorPane.layout`、`SplitView`/`Grid`、`minimumSize`/`snap`、AuxBar、titlebar；flex 子项 `min-width:0`、ellipsis、约束式 Part 布局 | 宿主维度传递；IDE 侧诚实 `layout`；内容侧容器约束 |
 | **GitHub 成熟相关项目** | 编辑器/Agent/面板嵌入（含 VS Code DnD、attachment 机制——**仅机制**） | 成熟边界与做法 |
 | **Cursor（及同类）** | 真机：AuxBar/侧栏随 sash 变窄时的折列/下限/输入区；公开材料中的 min-width 取舍 | Part 可拖窄时的可用性；**禁止**复制 Cursor Chat 视觉/IA（§0.1a） |
@@ -257,7 +257,7 @@ G14 实施前与实施中必须研读对照源；禁止无摘记实施。全程�
 | Editor 组 · `DshSidebarEditor` | 工具 rightbar 画布（每 kind 一标签） | 同上 |
 | Panel / 其它 Part | 仅产品显式挂载时 | 对应 Part layout；禁止 DSH 假定全窗高度 |
 
-**单路径：** 宿主 `layout` → CanvasHost / portal **100% 且 `min-width:0; min-height:0`** → compose-shell 发布画布几何 → **全量** `dsh/client` 按容器约束排版。Desktop 无桥时走整页 AppFrame；**Desktop 整页几何与 IDE 宿主盒几何不得在同一 DOM 树上争用宽度**。
+**单路径：** 宿主 `layout` → CanvasHost / portal **100% 且 `min-width:0; min-height:0`** → `ui-layout/AppFrame` 发布画布几何 → **全量** `dsh/client` 按容器约束排版。Desktop 无桥时走整页 AppFrame；**Desktop 整页几何与 IDE 宿主盒几何不得在同一 DOM 树上争用宽度**。
 
 #### 根治原则（合格标准）
 
@@ -265,7 +265,7 @@ G14 实施前与实施中必须研读对照源；禁止无摘记实施。全程�
 2. **布局根 = 当前宿主盒（Part/ViewPane/EditorPane），不是 `document` / 整窗视口。** 禁止以「外框足够宽」保留 Desktop `min-width`；禁止仅用整窗 `@media` 伪称已适配 IDE。
 3. **可伸缩优先于固定下限。** 折次要列 → 内容自滚 → 降密度；禁止抬 Part 最小宽 / 以 workbench `overflow:hidden` 充当适配。
 4. **宽与高均适配。** header / 列表 / transcript / composer / 设置分节在窄高下可滚可叠。
-5. **改 client / compose-shell / 画布几何；禁止 workbench 缺陷掩盖层。** IDE 侧仅传递诚实 `layout` 与盒模型。
+5. **改 client / `ui-layout/AppFrame` / 画布几何；禁止 workbench 缺陷掩盖层。** IDE 侧仅传递诚实 `layout` 与盒模型。
 6. **视觉质量是验收必要条件。** 主题经 `__DSH_IDE_THEME__`；无碎裂折行、无裁切、无密度突变；窄↔宽过渡稳定；可识别为 DSH 产品表面。
 7. **src → lib。** Runtime 仅加载 `dsh/client/*/lib`。
 8. **多层宿主 + Computer Use。** 整窗 / Part / ViewPane / 标签分栏均测；`audit-*` 必要但不充分；须 Computer Use 达人类验收标准（质量纲领 §3.2）。

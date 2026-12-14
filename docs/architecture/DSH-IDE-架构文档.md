@@ -338,7 +338,7 @@ IDE 独有的部分：`contrib/dsh`（Chat ViewPane、设置编辑器、侧栏�
 2. `ui-reference` 的 `SessionDrop` 跨层注册到 `shell.overlay`，该槽位现由壳渲染，重构时链路容易断。
 3. 被删模块的代码仍留在 Host 的 batch 字节里，只是不执行；`ui-shortcuts` 的体积一分没省。
 
-### 9.4 壳接管：删除 compose-shell，overlay 改造 AppFrame【已定】
+### 9.4 壳接管：删除 compose-shell，overlay 改造 AppFrame【已定 · 已执行 2026-12-14】
 
 **决定**：删除 `dsh/client/compose-shell/` 整个目录，不再自维护替身壳；改为用改动层（§9.5）直接改造 `ui-layout` 的 `AppFrame`。接受由此带来的“与上游永久分叉、需人工跟随”的维护成本。
 
@@ -677,13 +677,13 @@ P0 只读清点（无代码改动）→ P1 浏览器删除（独立、收益最�
 - `dsh-ide-plugin/`（L1–L4、探针、`launch/borrow/`、`LAYERS.md`）
 - `src/vs/platform/dsh/`、`src/vs/workbench/services/dsh*`、`src/vs/workbench/contrib/dsh/`
 - `src/vs/workbench/contrib/terminal/electron-browser/localTerminalBackend.ts`、`src/vs/platform/terminal/common/terminal.ts`（`ITerminalBackendRegistry:1253`、`registerTerminalBackend:1262`、`TerminalBackendRegistry:1270`）
-- `src/vs/workbench/contrib/browserView/`、`src/vs/platform/browserView/`、`src/vs/workbench/services/browserView/`
+- ~~`src/vs/workbench/contrib/browserView/`、`src/vs/platform/browserView/`、`src/vs/workbench/services/browserView/`~~ **已于 R-20 删除（2026-12-14，`01b5282d`）**
 - `extensions/simple-browser/package.json`（`externalUriOpener`、`onOpenExternalUri:http/https`）
 - `src/vs/workbench/contrib/chat/`、`src/vs/workbench/workbench.desktop.main.ts`
 - `dsh/client/`（`ui-sidebar-terminal`、`ui-sidebar-browser`、`lib-manifest.json`、`SOURCE.md`、`CLOSURE.md`）
-- `dsh/client/compose-shell/`、`dsh/client/ui-layout/`（`AppFrame.tsx` / `index.ts` / `service.ts` / `AppFrame.module.css` / `columns.ts`）
+- ~~`dsh/client/compose-shell/`~~ **已于 R-17 删除（2026-12-14，`12212263`）**；`dsh/client/ui-layout/`（`AppFrame.tsx` 整文件 fork / `index.ts` / `service.ts` / `AppFrame.module.css` / `columns.ts`）
 - `src/vs/platform/dsh/electron-main/dshBootHtml.ts`、`src/vs/platform/dsh/common/dshBootManifest.ts`
-- `src/vs/workbench/contrib/terminal/terminalContribExports.ts`、`src/vs/workbench/contrib/terminalContrib/chatAgentTools/`
+- `src/vs/workbench/contrib/terminal/terminalContribExports.ts`；~~`terminalContrib/chatAgentTools/`~~ **已于 R-23 删除（2026-12-14，`b55daddd`）**
 - `build/gulpfile.vscode.ts`（`createAsar` unpack 清单）、`build/lib/ripgrep.ts`（构建期裁剪）
 - `app/out/vs/workbench/workbench.desktop.main.js`（17.15 MB 单体 chunk）、`app/node_modules.asar.unpacked/node-pty/`、`node_modules/playwright-core/`
 - `scripts/sync-dsh-client.ps1`、`build-dsh-client.mjs`、`verify-client-overlays.mjs`、`overlay-dsh-client-into-source.mjs`

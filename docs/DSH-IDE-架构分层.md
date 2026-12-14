@@ -87,7 +87,7 @@ dsh/client/                 # 产品 L4；Runtime = */lib（src 变更须 rebuil
 ```
 contrib/dsh/browser/
   hosts/         # Chat / Sidebar / Settings（layout 传盒；内容排版在 client）
-  layout/        # 开门 / Welcome；G14 落点在 client/compose-shell/画布（契约 §0.3）
+  layout/        # 开门 / Welcome；G14 落点在 client/ui-layout/AppFrame 画布（契约 §0.3）
   chrome/        # Modern UI、主题、window.title（契约 §0.2）
   commands/      # Chip/Quote；dsh.ide.*
   ai/            # Tab / Inline / Fix
@@ -111,13 +111,13 @@ Settings / 工具 rightbar → Editor 标签 portal/画布
 
 | 要点 | 规则 |
 |---|---|
-| 挂载 | `compose-shell` `createPortal`；关面板 park，不拆 Cordis 树 |
+| 挂载 | `ui-layout/AppFrame`（整文件 fork）`createPortal` 六槽位；关面板 park，不拆 Cordis 树 |
 | IDE 几何 | `__DSH_IDE_CANVAS__` / `variant=embedded`；布局根 = 宿主盒（契约 §0.3 · **M2/G14**）；禁伪造 `viewportWidth≥1200`（缺陷清单 **IDE-DEF-03**） |
 | 主题 | 只写 `__DSH_IDE_THEME__` 根（含 `getFloatingPortalRoot()` / `data-dsh-floating-portal`）；**禁止**依赖 `document.body` token（Desktop body=主题根；IDE body 无 token） |
 | 浮层 | 官方 Menu/Modal/Toast/Tooltip → `getFloatingPortalRoot()`；Shell **不得**对 host 使用 `transform` / `contain:paint` 困住树内 `position:fixed`（已关 IDE-DEF-20/21）；canvas 已改 `contain: layout`（**IDE-DEF-01** 代码根因已拆；槽内 overflow 裁切与 CU 仍属 G14 验收） |
 | 打开文件/终端/Diff | `__DSH_IDE__.runCommand`，不进 Rightbar 文件面 |
 | Desktop | 无桥时仍整页 AppFrame；IDE 分支不得污染 Desktop |
-| 适配落点 | client / compose-shell / 画布；禁 workbench overflow 遏制 CSS |
+| 适配落点 | client / ui-layout AppFrame / 画布；禁 workbench overflow 遏制 CSS |
 | 审计 | `dsh:audit-adaptive` / `dsh:audit-settings` / `dsh:perf-resize`（需 CDP） |
 | 缺陷 SSOT | [`缺陷根因清单`](./DSH-IDE-缺陷根因清单.md)（含路径桥 DEF-25/31、Chip DEF-22–24、warm DEF-26、编辑器 AI DEF-27/30、Settings DEF-29） |
 

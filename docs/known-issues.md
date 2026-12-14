@@ -1331,3 +1331,22 @@ R-22 的原始判据是「无 `IChatService` / `ILanguageModelToolsService` 残�
 - R-02 前置迁移已完成：`dsh.hostBaseUrl` 已迁至 `contrib/dsh/browser/chrome/dshChromeDefaults.contribution.ts`（含 `ConfigurationScope` 导入），闸 1 NEW 0
 - R-23 已完成（`b55daddd`）
 - 其余（R-24..R-28）可独立推进
+
+### BLOCK-07R · R-21 降级（webview 未退役记已知限制）
+
+**裁决（代理裁决者 block07-arbiter，2026-12-14）**：采纳 **A —— R-21 降级**，不算硬阻断。
+
+理由（引用 BLOCK-07 事实编号）：
+
+1. **F1**：`extensions/simple-browser/src/extension.ts:17`、`:46-48`、`:64-66`、`:80-84`、`:103-109` 依赖 `workbench.action.browser.open`；该命令随 `contrib/browserView` 在 R-20（`01b5282d`）删除后全仓 **0 命中**，故 `shouldUseIntegratedBrowser()` 恒 false，回落自带 webview。
+2. **F2**：R-05 的 `BrowserPage.openRequested` 是 DSH 前端内部回调；`src/vs/workbench/contrib/dsh/**` 无对应 VS Code 命令，补一条属**新增能力通道**，撞「不再新建架构」。
+3. **F3**：`dsh/client/ui-sidebar-browser` 不在 HEAD 索引（`git ls-tree -r` 0 行），实为 Junction，却由 `ui-chat/package.json` 的 `workspace:*`、`ui-chat/src/client/apply.ts:14` 真依赖；入库违反 D-02「两笔都不动 junction」。
+4. 验收项「外链不回落系统浏览器」「保留 `simpleBrowser.show` 及快捷键」**仍成立**（F1 回落的是 webview，不是系统浏览器）；仅「**自带 webview 退役**」落空，适合记已知限制。
+5. 方案 B 同时触 D-02 与新通道，超出 R-21 的前置（R-05/R-20），不能由本阻断扩权。
+
+**执行动作**：
+- R-21 状态记为 **部分落实**：`externalUriOpener` 注册与 `simpleBrowser.show`/`simpleBrowser.api.open` 保留；`shouldUseIntegratedBrowser()` 因命令不存在恒 false（代码不改，行为退回 webview）。
+- 另立 WI 记录「R-21 自带 webview 未退役」。
+- **撤回 `docs/浏览器导航通路结论.md` 的「通路成立」过度表述**——该结论只证明了 DSH 前端内部有 `openRequested` 回调，未证明 IDE 扩展可触达。
+
+**不做**：不新增 `dsh.ide.openBrowserTab`，不改 `ui-sidebar-browser` 的 junction 状态。
