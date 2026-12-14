@@ -532,7 +532,7 @@ dsh/
 **骨架 `contrib/chat` 仍在**：995 文件 / 13.86 MB / 312 960 行 ts；`workbench.desktop.main.ts:188` 仍引用。
 登记为 **S5 候选**。**功能冻结**：不再接新功能、不再修 bug，唯一去向是删除或剥离。
 
-事实依据：DSH 的 contrib 对 `ILanguageModelToolsService` / `IChatService` / `IChatAgentService` 的引用为 **0 命中**，即 186k 行不是“被 DSH 用着”，而是“没删干净”。`dshViews.contribution.ts:57-71` 已用 `DshChatViewPane` 接管 `ChatViewId`，注释写明 `Ctor is DshChatViewPane, not stock ChatViewPane`。
+事实依据（2026-12-13 原始记录，**2026-12-14 已限定范围**）：DSH **自己的** contrib（`src/vs/workbench/contrib/dsh/**`）对 `ILanguageModelToolsService` / `IChatService` / `IChatAgentService` 的引用为 **0 命中**。但这只说明「DSH 不直接依赖」，**不等于**「整包可以删」——BLOCK-08S 的反向依赖实测显示：**上游** contrib（`tasks` / `terminal` / `debug` / `notebook` / `markers` / `scm` / `search`）通过 **43 个 `chat/common` 模块 / 205 个符号**在编译期依赖 chat（`ChatAgentLocation`、`ChatModeKind`、`ChatContextKeys` 等类型与常量）。因此「186k 行没删干净」的结论**不成立**，正确表述是「UI/工具侧已剥离，骨架仍被上游主干编译期引用」。
 
 **`chatAgentTools` 处置【已定】**：20,007 行整体删，不拆出保留“终端命令解析”部分。理由：`AutoApprove` / `AgentSandbox` / `BlockDetectedFileWrites` / `ShellIntegrationTimeout` 等设置的存在意义就是让 AI agent 在 VS Code 终端里跑命令；chat 栈拔掉后它们没有消费者，DSH 的 agent 跑命令走自己的 `terminalController`。连带清理：
 
