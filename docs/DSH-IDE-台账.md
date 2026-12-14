@@ -3,7 +3,7 @@
 > **本文件由 `node scripts/gen-ledgers.mjs` 生成，请勿手改。**
 > JSON 真相在 `.build/ledgers/*.json`；本文件只是渲染视图。
 >
-> 生成时间：2026-12-14T01:50:17.393Z
+> 生成时间：2026-12-14T02:22:34.241Z
 
 ## 1. UI 包
 
@@ -277,12 +277,12 @@
 | `src/vs/workbench/contrib/dsh/browser/media/dshRightbarDock.css` |
 | `src/vs/workbench/contrib/dsh/browser/media/dshSettingsEditor.css` |
 | `src/vs/workbench/contrib/dsh/browser/media/dshSidebarEditor.css` |
+| `src/vs/workbench/contrib/dsh/browser/stubs/dshInlineChatContract.ts` |
 | `src/vs/workbench/contrib/dsh/browser/stubs/dshRemovedChatServices.ts` |
 | `src/vs/workbench/contrib/dsh/browser/stubs/nullChatProductServices.ts` |
 | `src/vs/workbench/contrib/dsh/browser/stubs/nullCustomizationMarketplaceService.ts` |
 | `src/vs/workbench/contrib/dsh/browser/stubs/nullMcpGalleryManifestService.ts` |
 | `src/vs/workbench/contrib/dsh/electron-browser/dshOpenSettingsOnLaunch.contribution.ts` |
-| `src/vs/workbench/contrib/inlineChat/browser/inlineChatSessionServiceStub.ts` |
 | `src/vs/workbench/contrib/onboarding/browser/nullOnboarding.contribution.ts` |
 | `src/vs/workbench/contrib/speech/browser/nullSpeech.contribution.ts` |
 | `src/vs/workbench/contrib/welcomeGettingStarted/test/browser/dshStartupEditorDefault.test.ts` |
