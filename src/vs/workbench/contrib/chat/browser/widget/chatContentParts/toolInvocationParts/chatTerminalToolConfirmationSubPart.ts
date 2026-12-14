@@ -27,7 +27,6 @@ import { IMarkdownRenderer } from '../../../../../../../platform/markdown/browse
 import { IStorageService, StorageScope, StorageTarget } from '../../../../../../../platform/storage/common/storage.js';
 import { IPreferencesService } from '../../../../../../services/preferences/common/preferences.js';
 import { ITerminalChatService } from '../../../../../terminal/browser/terminal.js';
-import { TerminalContribCommandId, TerminalContribSettingId } from '../../../../../terminal/terminalContribExports.js';
 import { ChatContextKeys } from '../../../../common/actions/chatContextKeys.js';
 import { migrateLegacyTerminalToolSpecificData } from '../../../../common/chat.js';
 import { IChatToolInvocation, ToolConfirmKind, type IChatTerminalToolInvocationData, type ILegacyChatTerminalToolInvocationData } from '../../../../common/chatService/chatService.js';
@@ -43,6 +42,7 @@ import { CodeBlockPart, ICodeBlockRenderOptions } from '../codeBlockPart.js';
 import { BaseChatToolInvocationSubPart } from './chatToolInvocationSubPart.js';
 import { buildCustomOptionButtons } from './abstractToolConfirmationSubPart.js';
 import { createApprovalReasonBadge, createToolRiskBadge } from './toolRiskBadgeHelper.js';
+import { TerminalContribCommandId } from '../../../../../terminal/terminalContribExports.js';
 
 export const enum TerminalToolConfirmationStorageKeys {
 	TerminalAutoApproveWarningAccepted = 'chat.tools.terminal.autoApprove.warningAccepted'
@@ -116,7 +116,7 @@ export class ChatTerminalToolConfirmationSubPart extends BaseChatToolInvocationS
 		const isReadOnly = !!terminalData.presentationOverrides || terminalData.editable === false;
 
 		const hasCustomOptions = !!state.confirmationMessages.customOptions?.length;
-		const autoApproveEnabled = this.configurationService.getValue(TerminalContribSettingId.EnableAutoApprove) === true
+		const autoApproveEnabled = this.configurationService.getValue('terminal.integrated.enableAutoApprove') === true
 			&& (!hasCustomOptions || terminalData.autoApproveRuleResolvable === true);
 		// Custom actions typically come pre-computed from the run in terminal tool, but they can
 		// also be generated asynchronously for confirmations that arrive without them (eg. agent
@@ -387,19 +387,19 @@ export class ChatTerminalToolConfirmationSubPart extends BaseChatToolInvocationS
 
 						// Handle workspace-scoped rules
 						if (workspaceRules.length > 0) {
-							const inspect = this.configurationService.inspect(TerminalContribSettingId.AutoApprove);
+							const inspect = this.configurationService.inspect('terminal.integrated.autoApprove');
 							const oldValue = (inspect.workspaceValue as Record<string, unknown> | undefined) ?? {};
 							if (isObject(oldValue)) {
 								const newValue: Record<string, unknown> = { ...oldValue };
 								for (const rule of workspaceRules) {
 									newValue[rule.key] = rule.value;
 								}
-								await this.configurationService.updateValue(TerminalContribSettingId.AutoApprove, newValue, ConfigurationTarget.WORKSPACE);
+								await this.configurationService.updateValue('terminal.integrated.autoApprove', newValue, ConfigurationTarget.WORKSPACE);
 							} else {
 								this.preferencesService.openSettings({
 									jsonEditor: true,
 									target: ConfigurationTarget.WORKSPACE,
-									revealSetting: { key: TerminalContribSettingId.AutoApprove },
+									revealSetting: { key: 'terminal.integrated.autoApprove' },
 								});
 								throw new ErrorNoTelemetry(`Cannot add new rule, existing workspace setting is unexpected format`);
 							}
@@ -407,19 +407,19 @@ export class ChatTerminalToolConfirmationSubPart extends BaseChatToolInvocationS
 
 						// Handle user-scoped rules
 						if (userRules.length > 0) {
-							const inspect = this.configurationService.inspect(TerminalContribSettingId.AutoApprove);
+							const inspect = this.configurationService.inspect('terminal.integrated.autoApprove');
 							const oldValue = (inspect.userValue as Record<string, unknown> | undefined) ?? {};
 							if (isObject(oldValue)) {
 								const newValue: Record<string, unknown> = { ...oldValue };
 								for (const rule of userRules) {
 									newValue[rule.key] = rule.value;
 								}
-								await this.configurationService.updateValue(TerminalContribSettingId.AutoApprove, newValue, ConfigurationTarget.USER);
+								await this.configurationService.updateValue('terminal.integrated.autoApprove', newValue, ConfigurationTarget.USER);
 							} else {
 								this.preferencesService.openSettings({
 									jsonEditor: true,
 									target: ConfigurationTarget.USER,
-									revealSetting: { key: TerminalContribSettingId.AutoApprove },
+									revealSetting: { key: 'terminal.integrated.autoApprove' },
 								});
 								throw new ErrorNoTelemetry(`Cannot add new rule, existing setting is unexpected format`);
 							}
@@ -465,7 +465,7 @@ export class ChatTerminalToolConfirmationSubPart extends BaseChatToolInvocationS
 					case 'configure': {
 						this.preferencesService.openSettings({
 							target: ConfigurationTarget.USER,
-							query: `@id:${TerminalContribSettingId.AutoApprove}`,
+							query: `@id:${'terminal.integrated.autoApprove'}`,
 						});
 						doComplete = false;
 						break;

@@ -31,7 +31,6 @@ import { CommandsRegistry } from '../../../../../platform/commands/common/comman
 import { ITelemetryService } from '../../../../../platform/telemetry/common/telemetry.js';
 import { IPreferencesService, IOpenSettingsOptions } from '../../../../services/preferences/common/preferences.js';
 import { ConfigurationTarget } from '../../../../../platform/configuration/common/configuration.js';
-import { TerminalChatAgentToolsSettingId } from '../../chatAgentTools/common/terminalChatAgentToolsConfiguration.js';
 import { IMarkdownString } from '../../../../../base/common/htmlContent.js';
 const INLINE_CHAT_CATEGORY = localize2('cat', "Inline Chat");
 
@@ -563,7 +562,7 @@ CommandsRegistry.registerCommand(TerminalChatCommandId.OpenTerminalSettingsLink,
 		const options: IOpenSettingsOptions = {
 			jsonEditor: true,
 			revealSetting: {
-				key: TerminalChatAgentToolsSettingId.AutoApprove,
+				key: 'terminal.integrated.autoApprove',
 			}
 		};
 		switch (target) {
@@ -577,7 +576,7 @@ CommandsRegistry.registerCommand(TerminalChatCommandId.OpenTerminalSettingsLink,
 				// Fallback if something goes wrong
 				preferencesService.openSettings({
 					target: ConfigurationTarget.USER,
-					query: `@id:${TerminalChatAgentToolsSettingId.AutoApprove}`,
+					query: `@id:${'terminal.integrated.autoApprove'}`,
 				});
 				break;
 			}
