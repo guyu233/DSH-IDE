@@ -31,7 +31,6 @@ import { IChatContextService } from '../contextContrib/chatContextService.js';
 import { ITextModel } from '../../../../../editor/common/model.js';
 import { IRange, Range } from '../../../../../editor/common/core/range.js';
 import { Selection } from '../../../../../editor/common/core/selection.js';
-import { BrowserEditorInput } from '../../../browserView/common/browserEditorInput.js';
 import { CustomEditorInput } from '../../../customEditor/browser/customEditorInput.js';
 
 export class ChatImplicitContextContribution extends Disposable implements IWorkbenchContribution {
@@ -122,14 +121,6 @@ export class ChatImplicitContextContribution extends Disposable implements IWork
 						this.updateImplicitContext();
 					}));
 				}
-				const browserEditor = this.findActiveBrowserEditor();
-				if (browserEditor) {
-					activeEditorDisposables.add(browserEditor.onceModelResolves(model => {
-						activeEditorDisposables.add(model.onDidChangeSharingState(() => this.updateImplicitContext()));
-						this.updateImplicitContext();
-					}));
-				}
-
 				this.updateImplicitContext();
 			})));
 		this._register(autorun((reader) => {
@@ -202,14 +193,6 @@ export class ChatImplicitContextContribution extends Disposable implements IWork
 		const activeEditorPane = this.editorService.activeEditorPane;
 		if (activeEditorPane?.input instanceof WebviewInput) {
 			return activeEditorPane as WebviewEditor;
-		}
-		return undefined;
-	}
-
-	private findActiveBrowserEditor(): BrowserEditorInput | undefined {
-		const activeEditorPane = this.editorService.activeEditorPane;
-		if (activeEditorPane?.input instanceof BrowserEditorInput) {
-			return activeEditorPane.input;
 		}
 		return undefined;
 	}
@@ -301,11 +284,6 @@ export class ChatImplicitContextContribution extends Disposable implements IWork
 			}
 		}
 
-		const browser = this.findActiveBrowserEditor();
-		if (browser?.isSharingAvailable && useSuggestedContext) {
-			newValue = browser.resource;
-		}
-
 		const uri = newValue instanceof URI ? newValue : (isStringImplicitContextValue(newValue) ? undefined : newValue?.uri);
 		if (uri && (
 			await this.ignoredFilesService.fileIsIgnored(uri, cancelTokenSource.token) ||
@@ -334,7 +312,7 @@ export class ChatImplicitContextContribution extends Disposable implements IWork
 				// existing values so the attachment bar stays visible.
 				// But when there's no active editor at all, clear the values.
 				const hasActiveEditor = !!this.editorService.activeEditor;
-				if (newValue !== undefined || !widget.input.implicitContext.hasValue || !hasActiveEditor || browser || customEditor) {
+				if (newValue !== undefined || !widget.input.implicitContext.hasValue || !hasActiveEditor || customEditor) {
 					widget.input.implicitContext.setValues([{ value: newValue, isSelection }, { value: providerContext, isSelection: false }]);
 				}
 			} else {

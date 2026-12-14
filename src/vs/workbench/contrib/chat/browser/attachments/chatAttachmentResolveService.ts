@@ -26,12 +26,9 @@ import { getOutputViewModelFromId } from '../../../notebook/browser/controller/c
 import { getNotebookEditorFromEditorPane } from '../../../notebook/browser/notebookBrowser.js';
 import { SCMHistoryItemTransferData } from '../../../scm/browser/scmHistoryChatContext.js';
 import { CHAT_ATTACHABLE_IMAGE_MIME_TYPES, getAttachableImageExtension } from '../../common/model/chatModel.js';
-import { IBrowserViewVariableEntry, IChatRequestVariableEntry, OmittedState, IDiagnosticVariableEntry, IDiagnosticVariableEntryFilterData, ISymbolVariableEntry, ISCMHistoryItemVariableEntry } from '../../common/attachments/chatVariableEntries.js';
+import { IChatRequestVariableEntry, OmittedState, IDiagnosticVariableEntry, IDiagnosticVariableEntryFilterData, ISymbolVariableEntry, ISCMHistoryItemVariableEntry } from '../../common/attachments/chatVariableEntries.js';
 import { imageToHash } from '../widget/input/editor/chatPasteProviders.js';
 import { resizeImage } from '../chatImageUtils.js';
-import { BrowserViewUri } from '../../../../../platform/browserView/common/browserViewUri.js';
-import { BrowserEditorInput } from '../../../browserView/common/browserEditorInput.js';
-import { BrowserViewSharingState, IBrowserViewWorkbenchService } from '../../../browserView/common/browserView.js';
 
 export const IChatAttachmentResolveService = createDecorator<IChatAttachmentResolveService>('IChatAttachmentResolveService');
 
@@ -41,7 +38,6 @@ export interface IChatAttachmentResolveService {
 	resolveEditorAttachContext(editor: EditorInput | IDraggedResourceEditorInput): Promise<IChatRequestVariableEntry | undefined>;
 	resolveUntitledEditorAttachContext(editor: IDraggedResourceEditorInput): Promise<IChatRequestVariableEntry | undefined>;
 	resolveResourceAttachContext(resource: URI, isDirectory: boolean): Promise<IChatRequestVariableEntry | undefined>;
-	resolveBrowserViewAttachContext(browserId: string): Promise<IBrowserViewVariableEntry | undefined>;
 
 	resolveImageEditorAttachContext(resource: URI, data?: VSBuffer, mimeType?: string): Promise<IChatRequestVariableEntry | undefined>;
 	resolveImageAttachContext(images: ImageTransferData[]): Promise<IChatRequestVariableEntry[]>;
@@ -60,20 +56,11 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
 		@IEditorService private editorService: IEditorService,
 		@IExtensionService private extensionService: IExtensionService,
 		@IDialogService private dialogService: IDialogService,
-		@IBrowserViewWorkbenchService private browserViewService: IBrowserViewWorkbenchService,
 	) { }
 
 	// --- EDITORS ---
 
 	public async resolveEditorAttachContext(editor: EditorInput | IDraggedResourceEditorInput): Promise<IChatRequestVariableEntry | undefined> {
-		if (!(editor instanceof EditorInput) && editor.options?.override === BrowserEditorInput.EDITOR_ID) {
-			const browserEditor = [...this.browserViewService.getKnownBrowserViews().values()].find(candidate => candidate.matches(editor));
-			if (!browserEditor) {
-				return undefined;
-			}
-			editor = browserEditor;
-		}
-
 		// untitled editor
 		if (isUntitledResourceEditorInput(editor)) {
 			return await this.resolveUntitledEditorAttachContext(editor);
@@ -84,11 +71,6 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
 		const resource = (editor as EditorInput | IDraggedResourceEditorInput).resource;
 		if (!resource) {
 			return undefined;
-		}
-
-		const browser = BrowserViewUri.parse(resource);
-		if (browser) {
-			return await this.resolveBrowserViewAttachContext(browser.id);
 		}
 
 		let stat;
@@ -144,48 +126,6 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
 			id: resource.toString(),
 			name: basename(resource),
 			omittedState
-		};
-	}
-
-	public async resolveBrowserViewAttachContext(browserId: string): Promise<IBrowserViewVariableEntry | undefined> {
-		const views = this.browserViewService.getKnownBrowserViews();
-		const editor = views.get(browserId);
-		if (!editor) {
-			return undefined;
-		}
-
-		// Ensure the model is resolved so we can prompt for sharing
-		if (!editor.model) {
-			await editor.resolve();
-		}
-		let model = editor.model;
-		if (!model) {
-			return undefined;
-		}
-		if (model.sharingState === BrowserViewSharingState.BlockedByNetworkPolicy || model.sharingState === BrowserViewSharingState.Unavailable) {
-			return undefined;
-		}
-
-		// Prompt user to share the page with the agent if not already shared
-		if (model.sharingState === BrowserViewSharingState.Available) {
-			const sharedModel = await model.setSharedWithAgent(true);
-			if (!sharedModel) {
-				return undefined; // User denied sharing
-			}
-			model = sharedModel;
-		}
-
-		const sharedEditor = views.get(model.id);
-		if (!sharedEditor) {
-			return undefined;
-		}
-		return {
-			kind: 'browserView',
-			id: sharedEditor.resource.toString(),
-			name: sharedEditor.getName(),
-			value: sharedEditor.resource,
-			browserId: sharedEditor.id,
-			modelDescription: `Browser page: ${sharedEditor.getTitle()}. The pageId is "${sharedEditor.id}".`
 		};
 	}
 

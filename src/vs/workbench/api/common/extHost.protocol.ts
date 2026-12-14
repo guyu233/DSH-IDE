@@ -35,7 +35,7 @@ import { ILocalizedString } from '../../../platform/action/common/action.js';
 import { ConfigurationTarget, IConfigurationChange, IConfigurationData, IConfigurationOverrides } from '../../../platform/configuration/common/configuration.js';
 import { LinkPresentationKind } from '../../../platform/dataChannel/common/dataChannel.js';
 import { ConfigurationScope } from '../../../platform/configuration/common/configurationRegistry.js';
-import { IEditorOptions, ViewColumn } from '../../../platform/editor/common/editor.js';
+import { ViewColumn } from '../../../platform/editor/common/editor.js';
 import { IExtensionIdWithVersion } from '../../../platform/extensionManagement/common/extensionStorage.js';
 import { ExtensionIdentifier, IExtensionDescription } from '../../../platform/extensions/common/extensions.js';
 import * as files from '../../../platform/files/common/files.js';
@@ -107,7 +107,6 @@ import { IExtHostDocumentSaveDelegate } from './extHostDocumentData.js';
 import { TerminalShellExecutionCommandLineConfidence } from './extHostTypes.js';
 import * as tasks from './shared/tasks.js';
 import { PromptsType } from '../../contrib/chat/common/promptSyntax/promptTypes.js';
-import { CDPEvent, CDPRequest, CDPResponse } from '../../../platform/browserView/common/cdp/types.js';
 
 export type IconPathDto =
 	| UriComponents
@@ -704,7 +703,6 @@ export interface TerminalLaunchConfig {
 	shellIntegrationNonce?: string;
 	titleTemplate?: string;
 }
-
 
 export interface MainThreadTerminalServiceShape extends IDisposable {
 	$createTerminal(extHostTerminalId: string, config: TerminalLaunchConfig): Promise<void>;
@@ -1456,30 +1454,6 @@ export interface ExtHostSpeechShape {
 	$createKeywordRecognitionSession(handle: number, session: number): Promise<void>;
 	$cancelKeywordRecognitionSession(session: number): Promise<void>;
 	$createVoiceLiveSession(handle: number, sdp: string | undefined, token: CancellationToken): Promise<IVoiceLiveSessionResult | undefined>;
-}
-
-export interface BrowserTabDto {
-	id: string;
-	url: string;
-	title: string;
-	favicon: string | undefined;
-}
-
-export interface MainThreadBrowsersShape extends IDisposable {
-	$openBrowserTab(url: string, viewColumn?: EditorGroupColumn, options?: IEditorOptions): Promise<BrowserTabDto>;
-	$closeBrowserTab(browserId: string): Promise<void>;
-	$startCDPSession(sessionId: string, browserId: string): Promise<void>;
-	$closeCDPSession(sessionId: string): Promise<void>;
-	$sendCDPMessage(sessionId: string, message: CDPRequest): Promise<void>;
-}
-
-export interface ExtHostBrowsersShape {
-	$onDidOpenBrowserTab(browser: BrowserTabDto): void;
-	$onDidCloseBrowserTab(browserId: string): void;
-	$onDidChangeActiveBrowserTab(browserId: string | undefined): void;
-	$onDidChangeBrowserTabState(browser: BrowserTabDto): void;
-	$onCDPSessionMessage(sessionId: string, message: CDPResponse | CDPEvent): void;
-	$onCDPSessionClosed(sessionId: string): void;
 }
 
 export interface MainThreadLanguageModelsShape extends IDisposable {
@@ -3336,7 +3310,6 @@ export interface IStackFrameFocusDto {
 	frameId: number;
 }
 
-
 export interface ExtHostDebugServiceShape {
 	$substituteVariables(folder: UriComponents | undefined, config: IConfig): Promise<IConfig>;
 	$runInTerminal(args: DebugProtocol.RunInTerminalRequestArguments, sessionId: string): Promise<number | undefined>;
@@ -3363,7 +3336,6 @@ export interface ExtHostDebugServiceShape {
 	$editVisualizerTreeItem(element: number, value: string): Promise<IDebugVisualizationTreeItem.Serialized | undefined>;
 	$disposeVisualizedTree(element: number): void;
 }
-
 
 export interface DecorationRequest {
 	readonly id: number;
@@ -3694,7 +3666,6 @@ export interface TunnelDto {
 	protocol: string | undefined;
 }
 
-
 export interface ExtHostTunnelServiceShape {
 	$forwardPort(tunnelOptions: TunnelOptions, tunnelCreationOptions: TunnelCreationOptions): Promise<TunnelDto | string | undefined>;
 	$closeTunnel(remote: { host: string; port: number }, silent?: boolean): Promise<void>;
@@ -3750,7 +3721,6 @@ export interface ExtHostTestingShape {
 	/** Disposes followup actions for a test (failure) message */
 	$disposeTestFollowups(id: number[]): void;
 }
-
 
 export const enum IAuthResourceMetadataSource {
 	Header = 'header',
@@ -3835,7 +3805,6 @@ export interface MainThreadTestingShape {
 	$updateTestRunConfig(controllerId: string, configId: number, update: Partial<ITestRunProfile>): void;
 	/** Removes a previously-published test run config */
 	$removeTestProfile(controllerId: string, configId: number): void;
-
 
 	// --- test run handling:
 
@@ -3927,8 +3896,6 @@ export type IChatSessionHistoryItemDto = {
 };
 
 export type IChatSessionRequestHistoryItemDto = Extract<IChatSessionHistoryItemDto, { type: 'request' }>;
-
-
 
 export interface ChatSessionContentContextDto {
 	readonly initialSessionOptions?: ReadonlyArray<{ optionId: string; value: string }>;
@@ -4167,7 +4134,6 @@ export const MainContext = {
 	MainThreadChatOutputRenderer: createProxyIdentifier<MainThreadChatOutputRendererShape>('MainThreadChatOutputRenderer'),
 	MainThreadChatContext: createProxyIdentifier<MainThreadChatContextShape>('MainThreadChatContext'),
 	MainThreadChatDebug: createProxyIdentifier<MainThreadChatDebugShape>('MainThreadChatDebug'),
-	MainThreadBrowsers: createProxyIdentifier<MainThreadBrowsersShape>('MainThreadBrowsers'),
 };
 
 export const ExtHostContext = {
@@ -4248,5 +4214,4 @@ export const ExtHostContext = {
 	ExtHostDataChannels: createProxyIdentifier<ExtHostDataChannelsShape>('ExtHostDataChannels'),
 	ExtHostChatSessions: createProxyIdentifier<ExtHostChatSessionsShape>('ExtHostChatSessions'),
 	ExtHostGitExtension: createProxyIdentifier<ExtHostGitExtensionShape>('ExtHostGitExtension'),
-	ExtHostBrowsers: createProxyIdentifier<ExtHostBrowsersShape>('ExtHostBrowsers'),
 };
