@@ -2,69 +2,70 @@
 # DSH-IDE has no harness — this only copies UI package sources into the IDE tree.
 # Usage:
 #   powershell -File scripts/sync-dsh-client.ps1 -LocalRoot <DSH checkout>
-#   powershell -File scripts/sync-dsh-client.ps1 -Ref dsh-v0.2.3-alpha.4
+#   powershell -File scripts/sync-dsh-client.ps1 -Ref dsh-v0.3.0-alpha.1
 param(
-	[string]$Ref = 'dsh-v0.2.3-alpha.4',
+	[string]$Ref = 'dsh-v0.3.0-alpha.1',
 	[string]$LocalRoot = ''
 )
 $ErrorActionPreference = 'Stop'
 $RepoRoot = Resolve-Path (Join-Path $PSScriptRoot '..')
 $Dest = Join-Path $RepoRoot 'dsh/client'
 
+# Package list is generated from dsh/client/lib-manifest.json (`sources`) so it
+# cannot drift from the tree again. Regenerate: node scripts/gen-sync-package-list.mjs
 $PkgNames = @(
-	'modules',
-	'ui-slots',
-	'ui-conversation',
-	'ui-chat',
-	'ui-sidebar',
-	'ui-sidebar-right',
-	'ui-workspace',
-	'ui-layout',
-	'connection',
-	'shortcuts',
-	'ui-theme',
-	'ui-session',
-	'ui-session-status',
-	'ui-session-panel',
-	'ui-primitives',
-	'ui-renderer',
-	'ui-tool',
-	'store',
-	'web',
-	'locale',
 	'config',
-	'ui-dockkit',
-	'ui-responsive',
-	'ui-brand-official',
-	'ui-context-menu',
-	'ui-input-trigger',
-	'ui-attachment',
-	'ui-reference',
-	'ui-commands',
-	'ui-model-selection',
-	'ui-trajectory',
-	'ui-approval',
-	'ui-user-questions',
-	'ui-secret-mask',
-	'ui-message-feedback',
+	'connection',
 	'file-upload',
+	'locale',
+	'modules',
 	'resources',
-	# graduated from host-asar (2026-12-06)
-	'ui-plugin-market',
+	'shortcuts',
+	'store',
+	'ui-approval',
+	'ui-attachment',
+	'ui-brand-official',
+	'ui-chat',
+	'ui-commands',
+	'ui-context-menu',
+	'ui-conversation',
+	'ui-directory-picker-browse',
+	'ui-directory-picker-native',
+	'ui-dockkit',
+	'ui-input-trigger',
+	'ui-layout',
+	'ui-message-feedback',
+	'ui-model-selection',
 	'ui-plugin-manager',
+	'ui-plugin-market',
 	'ui-plugin-recommendations',
-	'ui-sidebar-terminal',
+	'ui-primitives',
+	'ui-reference',
+	'ui-renderer',
+	'ui-responsive',
+	'ui-secret-mask',
+	'ui-session',
+	'ui-session-panel',
+	'ui-session-status',
 	'ui-settings',
-	'ui-settings-general',
 	'ui-settings-account',
+	'ui-settings-agent-loop',
+	'ui-settings-general',
 	'ui-settings-models',
 	'ui-settings-session-log',
 	'ui-settings-shell',
 	'ui-settings-subagent',
 	'ui-settings-web-search',
-	'ui-settings-agent-loop',
-	'ui-directory-picker-browse',
-	'ui-directory-picker-native'
+	'ui-sidebar',
+	'ui-sidebar-right',
+	'ui-sidebar-terminal',
+	'ui-slots',
+	'ui-theme',
+	'ui-tool',
+	'ui-trajectory',
+	'ui-user-questions',
+	'ui-workspace',
+	'web'
 )
 
 function Copy-ClientPkgs([string]$ClientSrc, [string]$Commit, [string]$Method) {
