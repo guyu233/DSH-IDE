@@ -157,6 +157,10 @@ const MARKERS = ['DSH_IDE_', '__DSH_IDE_', 'isDshIdeShell', 'getFloatingPortalRo
 const markerHits = []
 for (const rel of listAt()) {
 	if (!rel.includes('/src/') || JUNCTIONS.has(rel.split('/')[0])) continue
+	// Same scope as the byte-compare above: only baseline packages are asserted.
+	// A directory that upstream never shipped (compose-shell) is not an overlay
+	// candidate at all, so its markers are not a "purity" failure.
+	if (scope && !scope.has(rel.split('/')[0])) continue
 	const buf = readAt(rel)
 	if (buf === null) continue
 	const text = buf.toString('utf8')
