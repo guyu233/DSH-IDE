@@ -116,3 +116,28 @@
 - `keybindingService` 里一行策略调用
 - `globalCompositeBar` 账号按钮渲染
 - `revealDshProductChat` 调用点（仅 `dsh.toggleChat` + `IChatWidgetService`）
+
+## 6. DSH 头部 stock 文件补登记（R-25）
+
+> 来源：`node scripts/check-stock-registration.mjs`（2026-12-14）。该脚本扫描 `src/vs` 前 400 字节里
+> 带 `DSH-IDE contributors` 版权头的文件，要求每一个都在本清单中被点名；否则视为「未登记的 stock 补丁」报红。
+> 本节登记的是此前各节按目录概括、未逐文件点名的部分。
+
+| 文件 | 类型 | 说明 |
+|---|---|---|
+| `src/vs/platform/chatContracts/common/mcpConfigTypes.ts` | 新增房间 | MCP 配置契约类型（chat 剥离后保留的类型面） |
+| `src/vs/workbench/services/dshEditorAi/browser/dshEditorAi.contribution.ts` | 新增房间 | 编辑器 AI 槽注册 |
+| `src/vs/workbench/services/dshEditorAi/browser/dshEditorAiService.ts` | 新增房间 | 编辑器 AI 槽服务 |
+| `src/vs/workbench/services/dshEditorAi/common/dshEditorAi.ts` | 新增房间 | 编辑器 AI 槽契约 |
+| `src/vs/workbench/contrib/onboarding/browser/nullOnboarding.contribution.ts` | PEEL 替换 | 上游 onboarding 面移除后的空实现 |
+| `src/vs/workbench/contrib/speech/browser/nullSpeech.contribution.ts` | PEEL 替换 | 上游 speech 面移除后的空实现 |
+| `src/vs/workbench/contrib/chat/browser/chatPetService.ts` | PEEL 替换 | chat pet 面移除后的空服务 |
+| `src/vs/workbench/contrib/chat/browser/chatStatus/chatStatusItemService.ts` | PEEL 替换 | chat 状态项 |
+| `src/vs/workbench/contrib/chat/browser/speechToText/chatSpeechToTextServiceUnavailable.ts` | PEEL 替换 | 语音转写不可用占位 |
+| `src/vs/workbench/contrib/chat/browser/widget/input/chatInputOnboardingHosts.ts` | PEEL 替换 | chat 输入区 onboarding 宿主 |
+| `src/vs/workbench/contrib/inlineChat/browser/inlineChatSessionServiceStub.ts` | PEEL 替换 | inline chat DI 桩（R-22 需清理） |
+| `src/vs/workbench/browser/parts/auxiliarybar/test/browser/dshAuxiliaryBarMinimumWidth.test.ts` | 测试 | AuxBar 最小宽度门禁 |
+| `src/vs/workbench/contrib/welcomeGettingStarted/test/browser/dshStartupEditorDefault.test.ts` | 测试 | 启动编辑器默认 none 门禁 |
+| `src/vs/workbench/services/keybinding/test/browser/dshKeybindingPolicy.test.ts` | 测试 | 键位策略门禁 |
+| `src/vs/workbench/services/keybinding/test/browser/dshKeychordLeader.test.ts` | 测试 | 键弦 leader 门禁 |
+| `src/vs/workbench/services/keybinding/test/browser/keychordLeader.test.ts` | 测试 | 上游键弦 leader 测试（含 DSH 调整） |
