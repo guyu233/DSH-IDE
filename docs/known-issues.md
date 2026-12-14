@@ -1153,3 +1153,102 @@ S3 的判据统一改写为：
 - 「无 X 残留」→ 结构 grep = 0
 - 「基础功能不受影响」→ **业主真机手动**（代理不得代关）
 - 「体积下降」→ 闸 3 重打 tgz 实测字节，不按源码行数折算
+
+### BLOCK-07 · R-21 的落点（DSH 浏览器 tab）在 R-20 之后不存在，且承接包不在版本控制内
+
+**阻断类型**：③ 判据失效（R-21 的判据「外链改开 DSH 浏览器 tab」在本仓无可调用的落点）
+
+**原始条款（R-21，`docs/DSH-IDE-重构方案.md:113`）**：
+
+> simple-browser 改造 | `externalUriOpener` 落点从自带 webview 改为打开 DSH 浏览器 tab；保留 `simpleBrowser.show` 命令 id；自带 webview 退役；按 R-05 通路结论落地 | 外链仍不回落系统浏览器；命令 id 与快捷键绑定不断 | R-05、R-20
+
+## 1. 事实
+
+### F1 · R-21 的代码**已经**（部分）实现，但它调用的命令被 R-20 删掉了
+
+`extensions/simple-browser/src/extension.ts` 现状（未改动，HEAD 即如此）：
+
+| 行 | 内容 |
+|---|---|
+| :17 | `const integratedBrowserCommand = 'workbench.action.browser.open';` |
+| :38-40 | `shouldUseIntegratedBrowser()` → `vscode.commands.getCommands(true)` 里找该命令 |
+| :46-48 | `openInIntegratedBrowser(url)` → `executeCommand(integratedBrowserCommand, url)` |
+| :64-66 | `simpleBrowser.show` 命中时优先走 integrated browser |
+| :80-84 | `simpleBrowser.api.open` 同样 |
+| :95-99 | `canOpenExternalUri` 命中时返回 `ExternalUriOpenerPriority.None` |
+| :103-109 | `openExternalUri` 走 integrated browser |
+
+**即：R-21 想要的「改开 DSH 浏览器 tab」已经写成「改开 workbench 集成浏览器」。**
+
+而 `workbench.action.browser.open` 是 `contrib/browserView` 的命令，**R-20（提交 01b5282d）已把它连同整个目录删除**。实测：
+
+```
+node -e '...walk src... if (t.includes("workbench.action.browser.open"))...'
+→ 0 个文件
+```
+
+**结论**：R-20 之后，`shouldUseIntegratedBrowser()` 永远返回 `false`，simple-browser 静默回落到自带 webview —— 与 R-21 的目标（webview 退役）**正好相反**。
+
+### F2 · DSH 侧没有可调用的「打开 URL 并导航」命令
+
+`src/vs/workbench/contrib/dsh/**` 全量搜索 browser 相关命令 → **0 个**涉及 `ui-sidebar-browser` 的命令注册。
+
+`docs/浏览器导航通路结论.md`（R-05）说通路「成立」，依据是 `BrowserPage.openRequested: (url: string) => void`。但：
+- 那是 **DSH 前端插件内部**的回调，不是 VS Code 命令
+- 没有任何 `dsh.ide.*` / `dsh.*` 命令把它暴露给 IDE 侧
+- 所以扩展（`extensions/simple-browser`）无法通过 `vscode.commands.executeCommand` 触达它
+
+### F3 · 承接包 `ui-sidebar-browser` 不在版本控制内
+
+```
+git ls-tree -r --name-only HEAD -- dsh/client/ui-sidebar-browser  → 0
+(Get-Item dsh\client\ui-sidebar-browser -Force).LinkType         → Junction
+```
+
+且它是**真实依赖**：`ui-chat/package.json` 的 `workspace:*`、`ui-chat/src/client/apply.ts:14` 的 `import type {}`。
+
+`docs/浏览器导航通路结论.md` §3 已把这点列为「R-20/R-21 施工时必须先解决的前置」，但**从未被解决**。
+
+## 2. 为什么这是阻断而不是代理可自决
+
+R-21 要求「打开 DSH 浏览器 tab」。要落地必须先做**两件超出 R-21 范围**的事：
+
+1. **把 `ui-sidebar-browser` 从 junction 变成可入库的包**（D-02 的一类问题，业主已定「两笔都不动 junction」）
+2. **在 DSH 侧新增一个 VS Code 命令**（如 `dsh.ide.openBrowserTab`），把 URL 转发进 `BrowserPage.openRequested` —— 这是**新增能力通道**，属于「不再新建架构」的禁区
+
+代理若自行做这两件，等于：
+- 改 D-02 的既定处置（junction 不动）
+- 新增一条 IDE↔DSH 的协议面（未在架构 §10.2 定义）
+
+## 3. 选项
+
+### A. R-21 降级为「保留命令 id + 保留 externalUriOpener 注册，落点暂时维持 workbench 集成浏览器（已随 R-20 删除）→ 改为不开任何 tab，只保证不回落系统浏览器」
+- 做法：把 `openInIntegratedBrowser` 的实现改成空操作/提示；`shouldUseIntegratedBrowser()` 恒 false 时 webview 仍在（等于维持现状）
+- 代价：**R-21 的「自带 webview 退役」落空**；只是把「已坏」变成「明确标注已知限制」
+- 收益：不新增协议面、不动 D-02
+
+### B. 先补 DSH 侧命令 + 把 `ui-sidebar-browser` 入库，再做 R-21
+- 做法：
+  1. D-02 子项：`ui-sidebar-browser` 从 junction 改为入库包（或复制实体）
+  2. 在 `contrib/dsh/browser/commands/` 新增 `dsh.ide.openBrowserTab`，调用 DSH 前端的 `openRequested`
+  3. `simple-browser` 的 `integratedBrowserCommand` 改为该命令 id
+- 代价：触及 D-02 既定处置 + 新增一条能力通道；工作量跨 S2/S3
+- 收益：真正满足 R-21 + R-05 的原始意图
+
+### C. 其他
+
+## 4. 代理建议
+
+**建议 A（降级）**，把「真正的 DSH 浏览器 tab 落点」作为独立条目登记，理由是：
+- R-21 的原始前提写的是「按 R-05 通路结论落地」，而 R-05 结论里**已经写明承接包不在版本控制内**是必须先解决的前置 —— 该前置从未完成
+- 补它需要动 D-02 与新增协议面，两者都超出「不再新建架构」
+- 但若业主认为 D-02 可以就地解决，则 B 也可行
+
+## 5. 待谁决
+
+业主（或业主授权的代理裁决者）。
+
+## 6. 未答复前的状态
+
+- R-21 **不施工**（`extensions/simple-browser` 未改动）
+- R-23 与 R-22 不受此条影响，可独立推进
