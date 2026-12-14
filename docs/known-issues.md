@@ -1350,3 +1350,27 @@ R-22 的原始判据是「无 `IChatService` / `ILanguageModelToolsService` 残�
 - **撤回 `docs/浏览器导航通路结论.md` 的「通路成立」过度表述**——该结论只证明了 DSH 前端内部有 `openRequested` 回调，未证明 IDE 扩展可触达。
 
 **不做**：不新增 `dsh.ide.openBrowserTab`，不改 `ui-sidebar-browser` 的 junction 状态。
+
+### BLOCK-08R · 裁决结果：只删 inlineChat，保留 inlineCompletions
+
+**裁决（代理裁决者 block08-arbiter，2026-12-14）**：采纳 **B**。BLOCK-08 是**执行边界**阻断，不是 R-22 全部目标阻断。
+
+**理由（引用 BLOCK-08 事实编号）**：
+
+1. **F1 复核**：`suggestModel.ts:31-32,434,460` 与 `contentHoverController.ts:15`、`editor.all.ts:28` 直接依赖 `inlineCompletions`；它是 IntelliSense / 幽灵文本基础设施，不是 chat 骨架。删它必须改编辑器建议核心，风险外溢。
+2. 编辑器 AI 两槽本身注册在 `inlineCompletionsProvider`：`dshInlineCompletions.contribution.ts:11,69,264`。整体删除会直接打掉 Tab 补全产品面。
+3. **F2**：`inlineChat` 才是「编辑器内 chat」AI 面；21 个外部 importer 覆盖 notebook / interactive / terminal；DSH stub 位于 `dsh.contribution.ts:29`，`inlineChatSessionService.ts:14-19` 还依赖 `IChatService` 等 chat 契约；删除方向与 R-22 的 DI 清理一致。
+4. `chat/common` 已按 R-22-narrow 收敛为契约保留：`chatService.ts:2135`、`languageModelToolsService.ts:644`；`ChatViewId` 定义在 `chat/browser/chat.ts:654`，DSH 侧 `dshViews.contribution.ts:69` 已用 `DshChatViewPane` 接管实际视图。把 `inlineCompletions` 算作 chat 是**错误归类**。
+
+**删除集**：`src/vs/workbench/contrib/inlineChat/**`（全部）
+
+**保留集**：
+- `src/vs/editor/contrib/inlineCompletions/**` 全树
+- `editor/contrib/suggest/browser/suggestModel.ts`、`editor/contrib/hover/browser/contentHoverController.ts`、`editor/editor.all.ts:28`
+- `workbench/api/*` 的 `inlineCompletionsProvider` 声明与 `workbench.common.main.ts` 相关 import
+- `contrib/dsh/browser/ai/dshInlineCompletions.contribution.ts`、`dshInlineEditWidget.ts`
+- `contrib/chat/common/**` 契约
+
+**编辑集（切 import）**：`dsh.contribution.ts:28-29,31`、`emptyTextEditorHintController.ts:30`、`notebook/browser/**` 7 处、`interactive/browser/*`、`replNotebook/browser/repl.contribution.ts:40`、`terminalContrib/chat/browser/terminalChatWidget.ts:28-29`、`chat/browser/actions/chatTitleActions.ts:18`、`chat/browser/chatEditing/chatEditingEditorContextKeys.ts:15`，以及 inlineChat 专属测试。
+
+**闸门**：新增悬空 import = 0；`inlineChat` 目录不存在；`inlineCompletions` 目录存在；`IInlineChatSessionService` 仅指向 DSH stub。

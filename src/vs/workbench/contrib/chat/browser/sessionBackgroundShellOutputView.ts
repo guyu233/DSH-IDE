@@ -26,7 +26,6 @@ import { DecorationSelector, getTerminalCommandDecorationState } from '../../ter
 import { ChatContextKeys } from '../common/actions/chatContextKeys.js';
 import type { ChatBackgroundShellOutput } from '../common/sessionChatPills.js';
 import { getChatMarkdownRenderOptions } from './widget/chatContentMarkdownRenderer.js';
-import './widget/chatContentParts/media/chatTerminalToolProgressPart.css';
 
 const enum BackgroundShellOutputViewConstants {
 	/**

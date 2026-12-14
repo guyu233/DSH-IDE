@@ -26,8 +26,8 @@ import { IInstantiationService, ServicesAccessor } from '../../../../../platform
 import { KeybindingWeight } from '../../../../../platform/keybinding/common/keybindingsRegistry.js';
 import { INotificationService } from '../../../../../platform/notification/common/notification.js';
 import { IQuickInputService, IQuickPickItem, QuickPickInput } from '../../../../../platform/quickinput/common/quickInput.js';
-import { InlineChatController } from '../../../inlineChat/browser/inlineChatController.js';
-import { CTX_INLINE_CHAT_FOCUSED } from '../../../inlineChat/common/inlineChat.js';
+import { InlineChatController } from '../../../dsh/browser/stubs/dshInlineChatContract.js';
+import { CTX_INLINE_CHAT_FOCUSED } from '../../../dsh/browser/stubs/dshInlineChatContract.js';
 import { changeCellToKind, runDeleteAction } from './cellOperations.js';
 import { CELL_TITLE_CELL_GROUP_ID, CELL_TITLE_OUTPUT_GROUP_ID, CellToolbarOrder, INotebookActionContext, INotebookCellActionContext, INotebookCommandContext, NOTEBOOK_EDITOR_WIDGET_ACTION_WEIGHT, NotebookAction, NotebookCellAction, NotebookMultiCellAction, executeNotebookCondition, findTargetCellEditor } from './coreActions.js';
 import { NotebookChangeTabDisplaySize, NotebookIndentUsingSpaces, NotebookIndentUsingTabs, NotebookIndentationToSpacesAction, NotebookIndentationToTabsAction } from './notebookIndentationActions.js';
@@ -96,7 +96,7 @@ registerAction2(class EditCellAction extends NotebookCellAction {
 const quitEditCondition = ContextKeyExpr.and(
 	NOTEBOOK_EDITOR_FOCUSED,
 	InputFocusedContext,
-	CTX_INLINE_CHAT_FOCUSED.toNegated()
+	CTX_INLINE_CHAT_FOCUSED.negate()
 );
 registerAction2(class QuitEditCellAction extends NotebookCellAction {
 	constructor() {

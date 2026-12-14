@@ -25,8 +25,8 @@ import './hosts/dshSidebar.contribution.js';
 import './layout/dshViewLayoutContribution.js';
 import './media/dshIcons.css';
 import './media/dshCanvasHost.css';
-// Inline-chat UI is stripped; keep a no-op IInlineChatSessionService for DI consumers.
-import '../../inlineChat/browser/inlineChatSessionServiceStub.js';
+// Inline-chat UI removed (R-22); DSH-owned contract + no-op service below.
+import './stubs/dshInlineChatContract.js';
 // Agents-window customization service removed; Null stub for leftover MCP / stock DI.
 import '../../chat/browser/agentSessions/agentHost/agentHostCustomizationService.js';
 // A3: stock MCP gallery Electron DI removed — unavailable stub for leftover marketplace inject.

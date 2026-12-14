@@ -9,7 +9,7 @@ import { EditorContributionInstantiation, registerEditorContribution } from '../
 import { IConfigurationService } from '../../../../../../platform/configuration/common/configuration.js';
 import { IChatAgentService } from '../../../../chat/common/participants/chatAgents.js';
 import { EmptyTextEditorHintContribution } from '../../../../codeEditor/browser/emptyTextEditorHint/emptyTextEditorHintController.js';
-import { IInlineChatSessionService } from '../../../../inlineChat/browser/inlineChatSessionService.js';
+import { IInlineChatSessionService } from '../../../../dsh/browser/stubs/dshInlineChatContract.js';
 import { getNotebookEditorFromEditorPane } from '../../notebookBrowser.js';
 import { IEditorService } from '../../../../../services/editor/common/editorService.js';
 import { IInstantiationService } from '../../../../../../platform/instantiation/common/instantiation.js';
