@@ -30,8 +30,8 @@ const { repoRoot } = await import(new URL('../../../scripts/_paths.mjs', import.
 
 const CATALOG = join(repoRoot, 'packages/host', 'launch', 'borrow', 'catalog.mjs')
 const MATERIALIZE = join(repoRoot, 'packages/host', 'launch', 'borrow', 'materialize.mjs')
-const SHARED = join(repoRoot, 'src', 'vs', 'platform', 'dsh', 'common', 'dshBorrow.ts')
-const GIT_EXT = join(repoRoot, 'extensions', 'git', 'src', 'main.ts')
+const SHARED = join(repoRoot, 'packages', 'ide', 'src', 'vs', 'platform', 'dsh', 'common', 'dshBorrow.ts')
+const GIT_EXT = join(repoRoot, 'packages', 'ide', 'extensions', 'git', 'src', 'main.ts')
 
 /** Every `DSH_IDE_BORROWED_*` literal in a file. */
 function envNamesIn(file) {

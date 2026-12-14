@@ -27,8 +27,8 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const { repoRoot } = await import(new URL('../../../scripts/_paths.mjs', import.meta.url).href)
 
-const IDS_FILE = join(repoRoot, 'src', 'vs', 'workbench', 'contrib', 'dsh', 'browser', 'hosts', 'dshViewIds.ts')
-const CSS_FILE = join(repoRoot, 'src', 'vs', 'workbench', 'contrib', 'dsh', 'browser', 'media', 'dshIcons.css')
+const IDS_FILE = join(repoRoot, 'packages', 'ide', 'src', 'vs', 'workbench', 'contrib', 'dsh', 'browser', 'hosts', 'dshViewIds.ts')
+const CSS_FILE = join(repoRoot, 'packages', 'ide', 'src', 'vs', 'workbench', 'contrib', 'dsh', 'browser', 'media', 'dshIcons.css')
 
 /** Frozen expectations. Changing these values is a data-migration event. */
 const EXPECTED_PROVIDER = 'copilot'
@@ -75,7 +75,7 @@ assert.ok(
 // The upstream constants this was downstreamed from must still agree, otherwise
 // the two layers now disagree about the same persisted key.
 const upstream = readFileSync(
-	join(repoRoot, 'src', 'vs', 'workbench', 'contrib', 'chat', 'browser', 'chat.ts'),
+	join(repoRoot, 'packages', 'ide', 'src', 'vs', 'workbench', 'contrib', 'chat', 'browser', 'chat.ts'),
 	'utf8',
 )
 const upstreamContainer = /ChatViewContainerId = '([^']+)'/.exec(upstream)

@@ -28,7 +28,7 @@ const repoRoot = join(here, '..', '..', '..')
 const CASES = [
 	{
 		name: 'src -> packages/host relative',
-		file: join(repoRoot, 'packages', 'ide', 'src', 'vs', 'platform', 'dsh', 'common', '__boundaryLintCounterexample.ts'),
+		file: join(repoRoot, 'packages', 'ide', 'packages', 'ide', 'src', 'vs', 'platform', 'dsh', 'common', '__boundaryLintCounterexample.ts'),
 		text: "import { thing } from '../../../../../../../packages/host/launch/borrow/paths.mjs'\nexport const x = thing\n",
 	},
 	{
@@ -38,7 +38,7 @@ const CASES = [
 	},
 	{
 		name: 'src -> packages/host bare name',
-		file: join(repoRoot, 'packages', 'ide', 'src', 'vs', 'platform', 'dsh', 'common', '__boundaryLintCounterexampleBare.ts'),
+		file: join(repoRoot, 'packages', 'ide', 'packages', 'ide', 'src', 'vs', 'platform', 'dsh', 'common', '__boundaryLintCounterexampleBare.ts'),
 		text: "import 'dsh-ide'\n",
 	},
 	{

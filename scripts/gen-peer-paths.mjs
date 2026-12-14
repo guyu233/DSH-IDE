@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repoRoot = join(here, '..')
-const SOURCE = join(repoRoot, 'src', 'vs', 'platform', 'dsh', 'common', 'dshProtocol.ts')
+const SOURCE = join(repoRoot, 'packages', 'ide', 'src', 'vs', 'platform', 'dsh', 'common', 'dshProtocol.ts')
 const TARGET = join(repoRoot, 'packages/host', 'peer', 'paths.mjs')
 const checkOnly = process.argv.includes('--check')
 

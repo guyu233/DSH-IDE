@@ -35,7 +35,7 @@ const materialize = readFileSync(join(root, 'launch/borrow/materialize.mjs'), 'u
 assert.match(materialize, /systemCommand/)
 assert.match(materialize, /resolveSystemExecutable/)
 
-const gitMain = readFileSync(join(repoRoot, 'extensions/git/src/main.ts'), 'utf8')
+const gitMain = readFileSync(join(repoRoot, 'packages/ide/extensions/git/src/main.ts'), 'utf8')
 assert.match(gitMain, /DSH_IDE_BORROWED_GIT/)
 assert.match(gitMain, /pathHints = \[borrowedGit/)
 

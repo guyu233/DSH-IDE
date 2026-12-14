@@ -157,7 +157,7 @@ function buildSnapshot() {
 
 // ── 7. protocol-truth ──────────────────
 function protocolTruth() {
-	const p = join(repoRoot, 'src', 'vs', 'platform', 'dsh', 'common', 'dshProtocol.ts')
+	const p = join(repoRoot, 'packages', 'ide', 'src', 'vs', 'platform', 'dsh', 'common', 'dshProtocol.ts')
 	if (!existsSync(p)) return { generatedAt: new Date().toISOString(), source: rel(p), missing: true }
 	const text = readFileSync(p, 'utf8')
 	const exports = [...text.matchAll(/export\s+(?:const|interface|type|enum|function|class)\s+(\w+)/g)].map((m) => m[1])
@@ -173,7 +173,7 @@ function protocolTruth() {
 
 // ── 8. stock-changes ───────────────────
 function stockChanges() {
-	const root = join(repoRoot, 'src', 'vs')
+	const root = join(repoRoot, 'packages', 'ide', 'src', 'vs')
 	const files = []
 	for (const f of walk(root)) {
 		const head = readFileSync(f, 'utf8').slice(0, 400)
@@ -184,7 +184,7 @@ function stockChanges() {
 
 // ── 9. runtime-mounts ──────────────────
 function runtimeMounts() {
-	const root = join(repoRoot, 'src', 'vs', 'workbench', 'services', 'dshShell')
+	const root = join(repoRoot, 'packages', 'ide', 'src', 'vs', 'workbench', 'services', 'dshShell')
 	const files = walk(root).map(rel).sort()
 	return {
 		generatedAt: new Date().toISOString(),

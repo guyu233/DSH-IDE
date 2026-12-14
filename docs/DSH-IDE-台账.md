@@ -3,7 +3,7 @@
 > **本文件由 `node scripts/gen-ledgers.mjs` 生成，请勿手改。**
 > JSON 真相在 `.build/ledgers/*.json`；本文件只是渲染视图。
 >
-> 生成时间：2026-12-14T13:54:31.019Z
+> 生成时间：2026-12-14T14:16:10.116Z
 
 ## 1. UI 包
 
@@ -192,7 +192,7 @@
 
 ## 7. 协议真源
 
-来源：`src/vs/platform/dsh/common/dshProtocol.ts` · 总数 **31**
+来源：`packages/ide/src/vs/platform/dsh/common/dshProtocol.ts` · 总数 **31**
 
 - 导出 31 项：`DSH_CHANNEL_NAME`, `DSH_BOOT_CHANNEL`, `DSH_LAUNCH_CHANNEL`, `DSH_ENDPOINT_CHANNEL`, `DSH_SESSION_ROOT`, `DSH_SESSION`, `DSH_IDE_NOTIFY_CONTEXT_DIRTY`, `DSH_IDE_NOTIFY_SURFACE_CLOSED`, `IDshIdeNotifyEvent`, `DshIdeCapabilityName`, `IDshIdeCapabilityJob`, `IDshIdeCapabilityResult`, `DSH_EDITOR_AUTH_SCHEME`, `dshEditorAuthorization`, `IDshWebRoute`, `IDshRouteTable`, `DSH_RPC`, `IDshAccountClientMetadata`, `dshAccountClientMetadata`, `IDshEndpoint`, `IDshEditorCredential`, `IDshHello`, `IDshLaunchState`, `IDshEndpointInfo`, `IDshStatus`, `IDshLaunchResult`, `DshIndexInjection`, `IDshShellBoot`, `IDshBootPayload`, `IDshMainService`, `IDshMainService`
 
@@ -202,175 +202,175 @@
 
 | 文件 |
 |---|
-| `src/vs/platform/chatContracts/common/mcpConfigTypes.ts` |
-| `src/vs/platform/dsh/common/dshBootManifest.ts` |
-| `src/vs/platform/dsh/common/dshBorrow.ts` |
-| `src/vs/platform/dsh/common/dshColorThemePolicy.ts` |
-| `src/vs/platform/dsh/common/dshConnectionRecovery.ts` |
-| `src/vs/platform/dsh/common/dshProductGuards.ts` |
-| `src/vs/platform/dsh/common/dshProtocol.ts` |
-| `src/vs/platform/dsh/electron-main/dshBootHtml.ts` |
-| `src/vs/platform/dsh/electron-main/dshLink.ts` |
-| `src/vs/platform/dsh/electron-main/dshMainService.ts` |
-| `src/vs/platform/dsh/electron-main/dshOrigin.ts` |
-| `src/vs/platform/dsh/electron-main/dshParentLifecycle.ts` |
-| `src/vs/platform/dsh/electron-main/dshWindowRestore.ts` |
-| `src/vs/platform/dsh/node/dshBorrowManifest.ts` |
-| `src/vs/platform/dsh/node/dshBorrowPaths.ts` |
-| `src/vs/platform/dsh/test/common/dshBootManifest.test.ts` |
-| `src/vs/platform/dsh/test/common/dshBorrowEnvPaths.test.ts` |
-| `src/vs/platform/dsh/test/common/dshColorThemePolicy.test.ts` |
-| `src/vs/platform/dsh/test/common/dshConnectionRecovery.test.ts` |
-| `src/vs/platform/dsh/test/common/dshLinkAuth.test.ts` |
-| `src/vs/platform/dsh/test/common/dshLinkLaunch.test.ts` |
-| `src/vs/platform/dsh/test/node/dshBorrowPaths.test.ts` |
-| `src/vs/platform/dsh/test/node/dshOriginSecurity.test.ts` |
-| `src/vs/workbench/browser/parts/auxiliarybar/test/browser/dshAuxiliaryBarMinimumWidth.test.ts` |
-| `src/vs/workbench/contrib/chat/browser/chatPetService.ts` |
-| `src/vs/workbench/contrib/chat/browser/chatStatus/chatStatusItemService.ts` |
-| `src/vs/workbench/contrib/chat/browser/speechToText/chatSpeechToTextServiceUnavailable.ts` |
-| `src/vs/workbench/contrib/chat/browser/widget/input/chatInputOnboardingHosts.ts` |
-| `src/vs/workbench/contrib/dsh/browser/ai/dshInlineCompletions.contribution.ts` |
-| `src/vs/workbench/contrib/dsh/browser/ai/dshInlineEditWidget.ts` |
-| `src/vs/workbench/contrib/dsh/browser/ai/dshSelectionAffordance.ts` |
-| `src/vs/workbench/contrib/dsh/browser/ai/media/dshInlineEdit.css` |
-| `src/vs/workbench/contrib/dsh/browser/ai/media/dshSelectionAffordance.css` |
-| `src/vs/workbench/contrib/dsh/browser/capabilities/dshCapabilities.contribution.ts` |
-| `src/vs/workbench/contrib/dsh/browser/capabilities/dshCapabilityHandlers.ts` |
-| `src/vs/workbench/contrib/dsh/browser/capabilities/dshDiffProposals.ts` |
-| `src/vs/workbench/contrib/dsh/browser/capabilities/dshEditorContextBridge.ts` |
-| `src/vs/workbench/contrib/dsh/browser/capabilities/dshIdeContext.ts` |
-| `src/vs/workbench/contrib/dsh/browser/capabilities/dshIgnore.ts` |
-| `src/vs/workbench/contrib/dsh/browser/chrome/dshChromeDefaults.contribution.ts` |
-| `src/vs/workbench/contrib/dsh/browser/chrome/dshStatusBar.contribution.ts` |
-| `src/vs/workbench/contrib/dsh/browser/chrome/dshThemeSync.ts` |
-| `src/vs/workbench/contrib/dsh/browser/commands/dshCodeActions.contribution.ts` |
-| `src/vs/workbench/contrib/dsh/browser/commands/dshCommands.ts` |
-| `src/vs/workbench/contrib/dsh/browser/commands/dshCompose.ts` |
-| `src/vs/workbench/contrib/dsh/browser/commands/dshDiffCommands.ts` |
-| `src/vs/workbench/contrib/dsh/browser/commands/dshIdeCommandBridge.ts` |
-| `src/vs/workbench/contrib/dsh/browser/commands/dshIdeHumanCommands.ts` |
-| `src/vs/workbench/contrib/dsh/browser/commands/dshSessionAi.ts` |
-| `src/vs/workbench/contrib/dsh/browser/commands/dshWelcomeBanner.ts` |
-| `src/vs/workbench/contrib/dsh/browser/dsh.contribution.ts` |
-| `src/vs/workbench/contrib/dsh/browser/hosts/dshChatHost.ts` |
-| `src/vs/workbench/contrib/dsh/browser/hosts/dshChatViewPane.ts` |
-| `src/vs/workbench/contrib/dsh/browser/hosts/dshRightbarDock.ts` |
-| `src/vs/workbench/contrib/dsh/browser/hosts/dshSettings.contribution.ts` |
-| `src/vs/workbench/contrib/dsh/browser/hosts/dshSettingsEditor.ts` |
-| `src/vs/workbench/contrib/dsh/browser/hosts/dshSettingsEditorInput.ts` |
-| `src/vs/workbench/contrib/dsh/browser/hosts/dshSettingsHost.ts` |
-| `src/vs/workbench/contrib/dsh/browser/hosts/dshSettingsIds.ts` |
-| `src/vs/workbench/contrib/dsh/browser/hosts/dshSidebar.contribution.ts` |
-| `src/vs/workbench/contrib/dsh/browser/hosts/dshSidebarEditor.ts` |
-| `src/vs/workbench/contrib/dsh/browser/hosts/dshSidebarEditorInput.ts` |
-| `src/vs/workbench/contrib/dsh/browser/hosts/dshSidebarIds.ts` |
-| `src/vs/workbench/contrib/dsh/browser/hosts/dshViewIds.ts` |
-| `src/vs/workbench/contrib/dsh/browser/hosts/dshViews.contribution.ts` |
-| `src/vs/workbench/contrib/dsh/browser/keybindings/dshKeybindingMigration.ts` |
-| `src/vs/workbench/contrib/dsh/browser/keybindings/dshKeybindings.contribution.ts` |
-| `src/vs/workbench/contrib/dsh/browser/keybindings/dshProductKeybindings.ts` |
-| `src/vs/workbench/contrib/dsh/browser/keybindings/dshToggleChat.ts` |
-| `src/vs/workbench/contrib/dsh/browser/layout/dshViewLayoutContribution.ts` |
-| `src/vs/workbench/contrib/dsh/browser/media/dshCanvasHost.css` |
-| `src/vs/workbench/contrib/dsh/browser/media/dshChatViewPane.css` |
-| `src/vs/workbench/contrib/dsh/browser/media/dshRightbarDock.css` |
-| `src/vs/workbench/contrib/dsh/browser/media/dshSettingsEditor.css` |
-| `src/vs/workbench/contrib/dsh/browser/media/dshSidebarEditor.css` |
-| `src/vs/workbench/contrib/dsh/browser/stubs/dshInlineChatContract.ts` |
-| `src/vs/workbench/contrib/dsh/browser/stubs/dshRemovedChatServices.ts` |
-| `src/vs/workbench/contrib/dsh/browser/stubs/nullChatProductServices.ts` |
-| `src/vs/workbench/contrib/dsh/browser/stubs/nullCustomizationMarketplaceService.ts` |
-| `src/vs/workbench/contrib/dsh/browser/stubs/nullMcpGalleryManifestService.ts` |
-| `src/vs/workbench/contrib/dsh/electron-browser/dshOpenSettingsOnLaunch.contribution.ts` |
-| `src/vs/workbench/contrib/onboarding/browser/nullOnboarding.contribution.ts` |
-| `src/vs/workbench/contrib/speech/browser/nullSpeech.contribution.ts` |
-| `src/vs/workbench/contrib/welcomeGettingStarted/test/browser/dshStartupEditorDefault.test.ts` |
-| `src/vs/workbench/services/dshAccount/browser/dshAccount.contribution.ts` |
-| `src/vs/workbench/services/dshAccount/browser/dshAccountService.ts` |
-| `src/vs/workbench/services/dshAccount/common/dshAccount.ts` |
-| `src/vs/workbench/services/dshConnection/common/dshConnection.ts` |
-| `src/vs/workbench/services/dshConnection/common/dshHostConnectionBridge.ts` |
-| `src/vs/workbench/services/dshConnection/electron-browser/dshConnection.contribution.ts` |
-| `src/vs/workbench/services/dshConnection/electron-browser/dshConnectionService.ts` |
-| `src/vs/workbench/services/dshEditorAi/browser/dshEditorAi.contribution.ts` |
-| `src/vs/workbench/services/dshEditorAi/browser/dshEditorAiService.ts` |
-| `src/vs/workbench/services/dshEditorAi/common/dshEditorAi.ts` |
-| `src/vs/workbench/services/dshShell/browser/dshShellChrome.ts` |
-| `src/vs/workbench/services/dshShell/browser/dshTrustedTypes.ts` |
-| `src/vs/workbench/services/dshShell/common/dshClientAssetSource.ts` |
-| `src/vs/workbench/services/dshShell/common/dshClientInTreeAssets.ts` |
-| `src/vs/workbench/services/dshShell/common/dshHostThemeApply.ts` |
-| `src/vs/workbench/services/dshShell/common/dshShellStage.ts` |
-| `src/vs/workbench/services/dshShell/common/dshShellStyleScope.ts` |
-| `src/vs/workbench/services/dshShell/common/dshShortcutInvoke.ts` |
-| `src/vs/workbench/services/dshShell/common/dshShortcutServiceFence.ts` |
-| `src/vs/workbench/services/dshShell/common/dshSidebarLayout.ts` |
-| `src/vs/workbench/services/dshShell/common/dshThemeBridge.ts` |
-| `src/vs/workbench/services/dshShell/electron-browser/dshBootModuleDrop.ts` |
-| `src/vs/workbench/services/dshShell/electron-browser/dshNativeShell.ts` |
-| `src/vs/workbench/services/dshShell/electron-browser/dshNativeShellTransport.ts` |
-| `src/vs/workbench/services/dshShell/electron-browser/dshShellChrome.ts` |
-| `src/vs/workbench/services/dshShell/electron-browser/dshShellStylesheetWrap.ts` |
-| `src/vs/workbench/services/dshShell/electron-browser/dshTransportRewrite.ts` |
-| `src/vs/workbench/services/dshShell/electron-browser/dshTrustedTypes.ts` |
-| `src/vs/workbench/services/dshShell/test/common/dshClientHostAsarPolicy.test.ts` |
-| `src/vs/workbench/services/dshShell/test/common/dshClientInTreeAssets.test.ts` |
-| `src/vs/workbench/services/dshShell/test/common/dshHostThemeApply.test.ts` |
-| `src/vs/workbench/services/dshShell/test/common/dshShellStage.test.ts` |
-| `src/vs/workbench/services/dshShell/test/common/dshShellStyleScope.test.ts` |
-| `src/vs/workbench/services/dshShell/test/common/dshSidebarLayout.test.ts` |
-| `src/vs/workbench/services/dshShell/test/electron-browser/dshBootModuleDrop.test.ts` |
-| `src/vs/workbench/services/dshShell/test/electron-browser/dshInspectorIngestGuard.test.ts` |
-| `src/vs/workbench/services/dshShell/test/electron-browser/dshNativeShell.test.ts` |
-| `src/vs/workbench/services/dshSurface/common/dshBlockBridge.ts` |
-| `src/vs/workbench/services/dshSurface/common/dshCanvasBridge.ts` |
-| `src/vs/workbench/services/dshSurface/common/dshClientBridge.ts` |
-| `src/vs/workbench/services/dshSurface/common/dshSurface.ts` |
-| `src/vs/workbench/services/dshSurface/common/dshSurfaceBootOutcome.ts` |
-| `src/vs/workbench/services/dshSurface/electron-browser/dshSurface.contribution.ts` |
-| `src/vs/workbench/services/dshSurface/electron-browser/dshSurfaceService.ts` |
-| `src/vs/workbench/services/dshSurface/test/common/dshSurfaceBootOutcome.test.ts` |
-| `src/vs/workbench/services/dshSurface/test/electron-browser/dshSurfaceService.test.ts` |
-| `src/vs/workbench/services/keybinding/common/dshKeybindingCatalog.ts` |
-| `src/vs/workbench/services/keybinding/common/dshKeybindingPolicy.ts` |
-| `src/vs/workbench/services/keybinding/common/dshKeychordLeader.ts` |
-| `src/vs/workbench/services/keybinding/common/keychordLeader.ts` |
-| `src/vs/workbench/services/keybinding/test/browser/dshKeybindingPolicy.test.ts` |
-| `src/vs/workbench/services/keybinding/test/browser/dshKeychordLeader.test.ts` |
-| `src/vs/workbench/services/keybinding/test/browser/keychordLeader.test.ts` |
+| `packages/ide/src/vs/platform/chatContracts/common/mcpConfigTypes.ts` |
+| `packages/ide/src/vs/platform/dsh/common/dshBootManifest.ts` |
+| `packages/ide/src/vs/platform/dsh/common/dshBorrow.ts` |
+| `packages/ide/src/vs/platform/dsh/common/dshColorThemePolicy.ts` |
+| `packages/ide/src/vs/platform/dsh/common/dshConnectionRecovery.ts` |
+| `packages/ide/src/vs/platform/dsh/common/dshProductGuards.ts` |
+| `packages/ide/src/vs/platform/dsh/common/dshProtocol.ts` |
+| `packages/ide/src/vs/platform/dsh/electron-main/dshBootHtml.ts` |
+| `packages/ide/src/vs/platform/dsh/electron-main/dshLink.ts` |
+| `packages/ide/src/vs/platform/dsh/electron-main/dshMainService.ts` |
+| `packages/ide/src/vs/platform/dsh/electron-main/dshOrigin.ts` |
+| `packages/ide/src/vs/platform/dsh/electron-main/dshParentLifecycle.ts` |
+| `packages/ide/src/vs/platform/dsh/electron-main/dshWindowRestore.ts` |
+| `packages/ide/src/vs/platform/dsh/node/dshBorrowManifest.ts` |
+| `packages/ide/src/vs/platform/dsh/node/dshBorrowPaths.ts` |
+| `packages/ide/src/vs/platform/dsh/test/common/dshBootManifest.test.ts` |
+| `packages/ide/src/vs/platform/dsh/test/common/dshBorrowEnvPaths.test.ts` |
+| `packages/ide/src/vs/platform/dsh/test/common/dshColorThemePolicy.test.ts` |
+| `packages/ide/src/vs/platform/dsh/test/common/dshConnectionRecovery.test.ts` |
+| `packages/ide/src/vs/platform/dsh/test/common/dshLinkAuth.test.ts` |
+| `packages/ide/src/vs/platform/dsh/test/common/dshLinkLaunch.test.ts` |
+| `packages/ide/src/vs/platform/dsh/test/node/dshBorrowPaths.test.ts` |
+| `packages/ide/src/vs/platform/dsh/test/node/dshOriginSecurity.test.ts` |
+| `packages/ide/src/vs/workbench/browser/parts/auxiliarybar/test/browser/dshAuxiliaryBarMinimumWidth.test.ts` |
+| `packages/ide/src/vs/workbench/contrib/chat/browser/chatPetService.ts` |
+| `packages/ide/src/vs/workbench/contrib/chat/browser/chatStatus/chatStatusItemService.ts` |
+| `packages/ide/src/vs/workbench/contrib/chat/browser/speechToText/chatSpeechToTextServiceUnavailable.ts` |
+| `packages/ide/src/vs/workbench/contrib/chat/browser/widget/input/chatInputOnboardingHosts.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/ai/dshInlineCompletions.contribution.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/ai/dshInlineEditWidget.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/ai/dshSelectionAffordance.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/ai/media/dshInlineEdit.css` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/ai/media/dshSelectionAffordance.css` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/capabilities/dshCapabilities.contribution.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/capabilities/dshCapabilityHandlers.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/capabilities/dshDiffProposals.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/capabilities/dshEditorContextBridge.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/capabilities/dshIdeContext.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/capabilities/dshIgnore.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/chrome/dshChromeDefaults.contribution.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/chrome/dshStatusBar.contribution.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/chrome/dshThemeSync.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/commands/dshCodeActions.contribution.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/commands/dshCommands.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/commands/dshCompose.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/commands/dshDiffCommands.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/commands/dshIdeCommandBridge.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/commands/dshIdeHumanCommands.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/commands/dshSessionAi.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/commands/dshWelcomeBanner.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/dsh.contribution.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/hosts/dshChatHost.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/hosts/dshChatViewPane.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/hosts/dshRightbarDock.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/hosts/dshSettings.contribution.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/hosts/dshSettingsEditor.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/hosts/dshSettingsEditorInput.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/hosts/dshSettingsHost.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/hosts/dshSettingsIds.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/hosts/dshSidebar.contribution.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/hosts/dshSidebarEditor.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/hosts/dshSidebarEditorInput.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/hosts/dshSidebarIds.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/hosts/dshViewIds.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/hosts/dshViews.contribution.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/keybindings/dshKeybindingMigration.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/keybindings/dshKeybindings.contribution.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/keybindings/dshProductKeybindings.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/keybindings/dshToggleChat.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/layout/dshViewLayoutContribution.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/media/dshCanvasHost.css` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/media/dshChatViewPane.css` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/media/dshRightbarDock.css` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/media/dshSettingsEditor.css` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/media/dshSidebarEditor.css` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/stubs/dshInlineChatContract.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/stubs/dshRemovedChatServices.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/stubs/nullChatProductServices.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/stubs/nullCustomizationMarketplaceService.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/browser/stubs/nullMcpGalleryManifestService.ts` |
+| `packages/ide/src/vs/workbench/contrib/dsh/electron-browser/dshOpenSettingsOnLaunch.contribution.ts` |
+| `packages/ide/src/vs/workbench/contrib/onboarding/browser/nullOnboarding.contribution.ts` |
+| `packages/ide/src/vs/workbench/contrib/speech/browser/nullSpeech.contribution.ts` |
+| `packages/ide/src/vs/workbench/contrib/welcomeGettingStarted/test/browser/dshStartupEditorDefault.test.ts` |
+| `packages/ide/src/vs/workbench/services/dshAccount/browser/dshAccount.contribution.ts` |
+| `packages/ide/src/vs/workbench/services/dshAccount/browser/dshAccountService.ts` |
+| `packages/ide/src/vs/workbench/services/dshAccount/common/dshAccount.ts` |
+| `packages/ide/src/vs/workbench/services/dshConnection/common/dshConnection.ts` |
+| `packages/ide/src/vs/workbench/services/dshConnection/common/dshHostConnectionBridge.ts` |
+| `packages/ide/src/vs/workbench/services/dshConnection/electron-browser/dshConnection.contribution.ts` |
+| `packages/ide/src/vs/workbench/services/dshConnection/electron-browser/dshConnectionService.ts` |
+| `packages/ide/src/vs/workbench/services/dshEditorAi/browser/dshEditorAi.contribution.ts` |
+| `packages/ide/src/vs/workbench/services/dshEditorAi/browser/dshEditorAiService.ts` |
+| `packages/ide/src/vs/workbench/services/dshEditorAi/common/dshEditorAi.ts` |
+| `packages/ide/src/vs/workbench/services/dshShell/browser/dshShellChrome.ts` |
+| `packages/ide/src/vs/workbench/services/dshShell/browser/dshTrustedTypes.ts` |
+| `packages/ide/src/vs/workbench/services/dshShell/common/dshClientAssetSource.ts` |
+| `packages/ide/src/vs/workbench/services/dshShell/common/dshClientInTreeAssets.ts` |
+| `packages/ide/src/vs/workbench/services/dshShell/common/dshHostThemeApply.ts` |
+| `packages/ide/src/vs/workbench/services/dshShell/common/dshShellStage.ts` |
+| `packages/ide/src/vs/workbench/services/dshShell/common/dshShellStyleScope.ts` |
+| `packages/ide/src/vs/workbench/services/dshShell/common/dshShortcutInvoke.ts` |
+| `packages/ide/src/vs/workbench/services/dshShell/common/dshShortcutServiceFence.ts` |
+| `packages/ide/src/vs/workbench/services/dshShell/common/dshSidebarLayout.ts` |
+| `packages/ide/src/vs/workbench/services/dshShell/common/dshThemeBridge.ts` |
+| `packages/ide/src/vs/workbench/services/dshShell/electron-browser/dshBootModuleDrop.ts` |
+| `packages/ide/src/vs/workbench/services/dshShell/electron-browser/dshNativeShell.ts` |
+| `packages/ide/src/vs/workbench/services/dshShell/electron-browser/dshNativeShellTransport.ts` |
+| `packages/ide/src/vs/workbench/services/dshShell/electron-browser/dshShellChrome.ts` |
+| `packages/ide/src/vs/workbench/services/dshShell/electron-browser/dshShellStylesheetWrap.ts` |
+| `packages/ide/src/vs/workbench/services/dshShell/electron-browser/dshTransportRewrite.ts` |
+| `packages/ide/src/vs/workbench/services/dshShell/electron-browser/dshTrustedTypes.ts` |
+| `packages/ide/src/vs/workbench/services/dshShell/test/common/dshClientHostAsarPolicy.test.ts` |
+| `packages/ide/src/vs/workbench/services/dshShell/test/common/dshClientInTreeAssets.test.ts` |
+| `packages/ide/src/vs/workbench/services/dshShell/test/common/dshHostThemeApply.test.ts` |
+| `packages/ide/src/vs/workbench/services/dshShell/test/common/dshShellStage.test.ts` |
+| `packages/ide/src/vs/workbench/services/dshShell/test/common/dshShellStyleScope.test.ts` |
+| `packages/ide/src/vs/workbench/services/dshShell/test/common/dshSidebarLayout.test.ts` |
+| `packages/ide/src/vs/workbench/services/dshShell/test/electron-browser/dshBootModuleDrop.test.ts` |
+| `packages/ide/src/vs/workbench/services/dshShell/test/electron-browser/dshInspectorIngestGuard.test.ts` |
+| `packages/ide/src/vs/workbench/services/dshShell/test/electron-browser/dshNativeShell.test.ts` |
+| `packages/ide/src/vs/workbench/services/dshSurface/common/dshBlockBridge.ts` |
+| `packages/ide/src/vs/workbench/services/dshSurface/common/dshCanvasBridge.ts` |
+| `packages/ide/src/vs/workbench/services/dshSurface/common/dshClientBridge.ts` |
+| `packages/ide/src/vs/workbench/services/dshSurface/common/dshSurface.ts` |
+| `packages/ide/src/vs/workbench/services/dshSurface/common/dshSurfaceBootOutcome.ts` |
+| `packages/ide/src/vs/workbench/services/dshSurface/electron-browser/dshSurface.contribution.ts` |
+| `packages/ide/src/vs/workbench/services/dshSurface/electron-browser/dshSurfaceService.ts` |
+| `packages/ide/src/vs/workbench/services/dshSurface/test/common/dshSurfaceBootOutcome.test.ts` |
+| `packages/ide/src/vs/workbench/services/dshSurface/test/electron-browser/dshSurfaceService.test.ts` |
+| `packages/ide/src/vs/workbench/services/keybinding/common/dshKeybindingCatalog.ts` |
+| `packages/ide/src/vs/workbench/services/keybinding/common/dshKeybindingPolicy.ts` |
+| `packages/ide/src/vs/workbench/services/keybinding/common/dshKeychordLeader.ts` |
+| `packages/ide/src/vs/workbench/services/keybinding/common/keychordLeader.ts` |
+| `packages/ide/src/vs/workbench/services/keybinding/test/browser/dshKeybindingPolicy.test.ts` |
+| `packages/ide/src/vs/workbench/services/keybinding/test/browser/dshKeychordLeader.test.ts` |
+| `packages/ide/src/vs/workbench/services/keybinding/test/browser/keychordLeader.test.ts` |
 
 ## 9. 运行时挂载
 
-来源：`src/vs/workbench/services/dshShell` · 总数 **27**
+来源：`packages/ide/src/vs/workbench/services/dshShell` · 总数 **27**
 
 | 文件 | sha256 |
 |---|---|
-| `src/vs/workbench/services/dshShell/browser/dshShellChrome.ts` | `1078c7fadaa2…` |
-| `src/vs/workbench/services/dshShell/browser/dshTrustedTypes.ts` | `ce6662ce238e…` |
-| `src/vs/workbench/services/dshShell/common/dshClientAssetSource.ts` | `69b013f69da1…` |
-| `src/vs/workbench/services/dshShell/common/dshClientInTreeAssets.ts` | `98572603184e…` |
-| `src/vs/workbench/services/dshShell/common/dshHostThemeApply.ts` | `e13a2c552d1e…` |
-| `src/vs/workbench/services/dshShell/common/dshShellStage.ts` | `f3eddbd6a17e…` |
-| `src/vs/workbench/services/dshShell/common/dshShellStyleScope.ts` | `cdf470e4f628…` |
-| `src/vs/workbench/services/dshShell/common/dshShortcutInvoke.ts` | `29d7a2202ba4…` |
-| `src/vs/workbench/services/dshShell/common/dshShortcutServiceFence.ts` | `f67f09e08504…` |
-| `src/vs/workbench/services/dshShell/common/dshSidebarLayout.ts` | `0b8aa1785396…` |
-| `src/vs/workbench/services/dshShell/common/dshThemeBridge.ts` | `12a6e0a49bf0…` |
-| `src/vs/workbench/services/dshShell/electron-browser/dshBootModuleDrop.ts` | `5730506a81c7…` |
-| `src/vs/workbench/services/dshShell/electron-browser/dshNativeShell.ts` | `40d8ee88c598…` |
-| `src/vs/workbench/services/dshShell/electron-browser/dshNativeShellTransport.ts` | `c805d8a3299b…` |
-| `src/vs/workbench/services/dshShell/electron-browser/dshShellChrome.ts` | `b1418f5a1310…` |
-| `src/vs/workbench/services/dshShell/electron-browser/dshShellStylesheetWrap.ts` | `950eb48b957b…` |
-| `src/vs/workbench/services/dshShell/electron-browser/dshTransportRewrite.ts` | `2c97f1c97c23…` |
-| `src/vs/workbench/services/dshShell/electron-browser/dshTrustedTypes.ts` | `df994803fb8a…` |
-| `src/vs/workbench/services/dshShell/test/common/dshClientHostAsarPolicy.test.ts` | `8cc7594266bc…` |
-| `src/vs/workbench/services/dshShell/test/common/dshClientInTreeAssets.test.ts` | `61fb562b5c07…` |
-| `src/vs/workbench/services/dshShell/test/common/dshHostThemeApply.test.ts` | `910bf9330fae…` |
-| `src/vs/workbench/services/dshShell/test/common/dshShellStage.test.ts` | `d220609b73c8…` |
-| `src/vs/workbench/services/dshShell/test/common/dshShellStyleScope.test.ts` | `be333080a1fa…` |
-| `src/vs/workbench/services/dshShell/test/common/dshSidebarLayout.test.ts` | `a4bb2c009ece…` |
-| `src/vs/workbench/services/dshShell/test/electron-browser/dshBootModuleDrop.test.ts` | `3b34148cd191…` |
-| `src/vs/workbench/services/dshShell/test/electron-browser/dshInspectorIngestGuard.test.ts` | `4e3c3c3b6090…` |
-| `src/vs/workbench/services/dshShell/test/electron-browser/dshNativeShell.test.ts` | `2125ba05e640…` |
+| `packages/ide/src/vs/workbench/services/dshShell/browser/dshShellChrome.ts` | `1078c7fadaa2…` |
+| `packages/ide/src/vs/workbench/services/dshShell/browser/dshTrustedTypes.ts` | `ce6662ce238e…` |
+| `packages/ide/src/vs/workbench/services/dshShell/common/dshClientAssetSource.ts` | `69b013f69da1…` |
+| `packages/ide/src/vs/workbench/services/dshShell/common/dshClientInTreeAssets.ts` | `98572603184e…` |
+| `packages/ide/src/vs/workbench/services/dshShell/common/dshHostThemeApply.ts` | `e13a2c552d1e…` |
+| `packages/ide/src/vs/workbench/services/dshShell/common/dshShellStage.ts` | `f3eddbd6a17e…` |
+| `packages/ide/src/vs/workbench/services/dshShell/common/dshShellStyleScope.ts` | `cdf470e4f628…` |
+| `packages/ide/src/vs/workbench/services/dshShell/common/dshShortcutInvoke.ts` | `29d7a2202ba4…` |
+| `packages/ide/src/vs/workbench/services/dshShell/common/dshShortcutServiceFence.ts` | `f67f09e08504…` |
+| `packages/ide/src/vs/workbench/services/dshShell/common/dshSidebarLayout.ts` | `0b8aa1785396…` |
+| `packages/ide/src/vs/workbench/services/dshShell/common/dshThemeBridge.ts` | `12a6e0a49bf0…` |
+| `packages/ide/src/vs/workbench/services/dshShell/electron-browser/dshBootModuleDrop.ts` | `5730506a81c7…` |
+| `packages/ide/src/vs/workbench/services/dshShell/electron-browser/dshNativeShell.ts` | `c91fb9cd7089…` |
+| `packages/ide/src/vs/workbench/services/dshShell/electron-browser/dshNativeShellTransport.ts` | `526ba65353f2…` |
+| `packages/ide/src/vs/workbench/services/dshShell/electron-browser/dshShellChrome.ts` | `b1418f5a1310…` |
+| `packages/ide/src/vs/workbench/services/dshShell/electron-browser/dshShellStylesheetWrap.ts` | `950eb48b957b…` |
+| `packages/ide/src/vs/workbench/services/dshShell/electron-browser/dshTransportRewrite.ts` | `2c97f1c97c23…` |
+| `packages/ide/src/vs/workbench/services/dshShell/electron-browser/dshTrustedTypes.ts` | `df994803fb8a…` |
+| `packages/ide/src/vs/workbench/services/dshShell/test/common/dshClientHostAsarPolicy.test.ts` | `8cc7594266bc…` |
+| `packages/ide/src/vs/workbench/services/dshShell/test/common/dshClientInTreeAssets.test.ts` | `61fb562b5c07…` |
+| `packages/ide/src/vs/workbench/services/dshShell/test/common/dshHostThemeApply.test.ts` | `910bf9330fae…` |
+| `packages/ide/src/vs/workbench/services/dshShell/test/common/dshShellStage.test.ts` | `d220609b73c8…` |
+| `packages/ide/src/vs/workbench/services/dshShell/test/common/dshShellStyleScope.test.ts` | `be333080a1fa…` |
+| `packages/ide/src/vs/workbench/services/dshShell/test/common/dshSidebarLayout.test.ts` | `a4bb2c009ece…` |
+| `packages/ide/src/vs/workbench/services/dshShell/test/electron-browser/dshBootModuleDrop.test.ts` | `3b34148cd191…` |
+| `packages/ide/src/vs/workbench/services/dshShell/test/electron-browser/dshInspectorIngestGuard.test.ts` | `4e3c3c3b6090…` |
+| `packages/ide/src/vs/workbench/services/dshShell/test/electron-browser/dshNativeShell.test.ts` | `2125ba05e640…` |
 

@@ -25,7 +25,7 @@ const pluginRoot = join(here, '..')
 const { repoRoot } = await import(new URL('../../../scripts/_paths.mjs', import.meta.url).href)
 
 const PLUGIN_PATHS = join(pluginRoot, 'peer', 'paths.mjs')
-const HOST_PROTOCOL = join(repoRoot, 'src', 'vs', 'platform', 'dsh', 'common', 'dshProtocol.ts')
+const HOST_PROTOCOL = join(repoRoot, 'packages', 'ide', 'src', 'vs', 'platform', 'dsh', 'common', 'dshProtocol.ts')
 
 const pluginSource = readFileSync(PLUGIN_PATHS, 'utf8')
 const hostSource = readFileSync(HOST_PROTOCOL, 'utf8')

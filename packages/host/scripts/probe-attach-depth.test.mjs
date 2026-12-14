@@ -53,7 +53,7 @@ assert.match(source, /request\.onDelta\(text\)/, 'onDelta must pass accumulated 
 assert.match(source, /detail:\s*\{\s*path:\s*null\s*\}/, 'setWorkspace must be able to clear identity')
 {
 	const surfaceSrc = fs.readFileSync(
-		path.join(repoRoot, 'src', 'vs', 'workbench', 'services', 'dshSurface', 'electron-browser', 'dshSurfaceService.ts'),
+		path.join(repoRoot, 'packages', 'ide', 'src', 'vs', 'workbench', 'services', 'dshSurface', 'electron-browser', 'dshSurfaceService.ts'),
 		'utf8',
 	)
 	assert.match(surfaceSrc, /setWorkspace\(''\)/, 'pushWorkspace clears bridge when no folders[0]')

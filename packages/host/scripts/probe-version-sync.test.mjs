@@ -10,7 +10,7 @@ const pluginRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 const { repoRoot } = await import(new URL('../../../scripts/_paths.mjs', import.meta.url).href)
 
 const pkg = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8'))
-const product = JSON.parse(readFileSync(join(repoRoot, 'product.json'), 'utf8'))
+const product = JSON.parse(readFileSync(join(repoRoot, 'packages', 'ide', 'product.json'), 'utf8'))
 
 assert.equal(typeof pkg.version, 'string')
 assert.equal(typeof product.version, 'string')
