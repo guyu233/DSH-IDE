@@ -98,7 +98,7 @@
 				"applyTo": "closedDocuments",
 				"fileLocation": [
 					"relative",
-					"${workspaceFolder}/src"
+					"${workspaceFolder}/packages/ide/src"
 				],
 				"pattern": {
 					"regexp": "^(.+?):(\\d+):(\\d+): ERROR: (.+)$",
@@ -128,7 +128,7 @@
 				"applyTo": "closedDocuments",
 				"fileLocation": [
 					"relative",
-					"${workspaceFolder}/src"
+					"${workspaceFolder}/packages/ide/src"
 				],
 				"pattern": {
 					"regexp": "^(.+?):(\\d+):(\\d+): ERROR: (.+)$",
@@ -220,7 +220,7 @@
 					"applyTo": "closedDocuments",
 					"fileLocation": [
 						"relative",
-						"${workspaceFolder}/extensions/copilot"
+						"${workspaceFolder}/packages/ide/extensions/copilot"
 					],
 					"pattern": {
 						"regexp": "\\] ([^(]+)\\((\\d+,\\d+)\\): (.*)$",
@@ -388,7 +388,7 @@
 			],
 			"group": "build",
 			"label": "tsec-compile-check",
-			"detail": "Runs the tsec security rules over src/tsconfig.tsec.json"
+			"detail": "Runs the tsec security rules over packages/ide/src/tsconfig.tsec.json"
 		},
 		{
 			"label": "Launch Monaco Editor Vite",
@@ -518,7 +518,7 @@
 		{
 			"label": "Component Explorer Server",
 			"type": "shell",
-			"command": "pnpm exec component-explorer serve -p ./test/componentFixtures/component-explorer.json -vv --kill-if-running",
+			"command": "pnpm exec component-explorer serve -p ./packages/ide/test/componentFixtures/component-explorer.json -vv --kill-if-running",
 			"isBackground": true,
 			"inAgents": true,
 			"problemMatcher": {

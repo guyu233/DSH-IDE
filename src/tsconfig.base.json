@@ -17,10 +17,10 @@
 		"useDefineForClassFields": false,
 		"paths": {
 			"electron": [
-				"../.build/typings/electron.d.ts"
+				"../../../.build/typings/electron.d.ts"
 			],
 			"electron/*": [
-				"../.build/typings/electron.d.ts"
+				"../../../.build/typings/electron.d.ts"
 			]
 		},
 		"lib": [

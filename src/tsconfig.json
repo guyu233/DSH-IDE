@@ -9,7 +9,7 @@
 		"resolveJsonModule": true,
 		"isolatedModules": false,
 		"skipLibCheck": true,
-		"outDir": "../out",
+		"outDir": "../../../out",
 		"types": [
 			"@webgpu/types",
 			"mocha",

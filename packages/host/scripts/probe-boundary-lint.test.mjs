@@ -18,7 +18,7 @@
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, unlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -28,17 +28,17 @@ const repoRoot = join(here, '..', '..', '..')
 const CASES = [
 	{
 		name: 'src -> packages/host relative',
-		file: join(repoRoot, 'src', 'vs', 'platform', 'dsh', 'common', '__boundaryLintCounterexample.ts'),
-		text: "import { thing } from '../../../../../packages/host/launch/borrow/paths.mjs'\nexport const x = thing\n",
+		file: join(repoRoot, 'packages', 'ide', 'src', 'vs', 'platform', 'dsh', 'common', '__boundaryLintCounterexample.ts'),
+		text: "import { thing } from '../../../../../../../packages/host/launch/borrow/paths.mjs'\nexport const x = thing\n",
 	},
 	{
 		name: 'packages/host -> src relative',
 		file: join(repoRoot, 'packages', 'host', 'scripts', '__boundaryLintCounterexample.mjs'),
-		text: "import { SESSION_ROOT } from '../../../src/vs/platform/dsh/common/dshProtocol.ts'\nexport const x = SESSION_ROOT\n",
+		text: "import { SESSION_ROOT } from '../../ide/src/vs/platform/dsh/common/dshProtocol.ts'\nexport const x = SESSION_ROOT\n",
 	},
 	{
 		name: 'src -> packages/host bare name',
-		file: join(repoRoot, 'src', 'vs', 'platform', 'dsh', 'common', '__boundaryLintCounterexampleBare.ts'),
+		file: join(repoRoot, 'packages', 'ide', 'src', 'vs', 'platform', 'dsh', 'common', '__boundaryLintCounterexampleBare.ts'),
 		text: "import 'dsh-ide'\n",
 	},
 	{
@@ -54,7 +54,7 @@ for (const c of CASES) {
 
 let result
 try {
-	for (const c of CASES) writeFileSync(c.file, c.text, 'utf8')
+	for (const c of CASES) { mkdirSync(dirname(c.file), { recursive: true }); writeFileSync(c.file, c.text, 'utf8') }
 	const relFiles = CASES.map(c => c.file.slice(repoRoot.length + 1).replaceAll('\\', '/'))
 	result = spawnSync(process.execPath, ['build/oxlint.ts', ...relFiles], {
 		cwd: repoRoot,

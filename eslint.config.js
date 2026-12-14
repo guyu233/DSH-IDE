@@ -102,7 +102,7 @@ export default [
 			'local/code-policy-localization-key-match': 'warn',
 			'local/code-no-localization-template-literals': 'error',
 			'local/code-no-icons-in-localized-strings': 'warn',
-			'local/code-no-http-import': ['warn', { target: 'src/vs/**' }],
+			'local/code-no-http-import': ['warn', { target: 'packages/ide/src/vs/**' }],
 			'local/code-no-deep-import-of-internal': ['error', { '.*Internal': true, 'searchExtTypesInternal': false }],
 			'local/code-no-private-agent-host-meta-import': 'error',
 			'local/code-layering': ['warn', codeLayers],
@@ -120,7 +120,7 @@ export default [
 	},
 	{
 		files: [
-			'src/vs/workbench/**/*.ts',
+			'packages/ide/src/vs/workbench/**/*.ts',
 		],
 		rules: {
 			'local/code-agent-host-uri-mapping': 'error',
@@ -129,20 +129,20 @@ export default [
 	// Production filesystem operations must not block the event loop.
 	{
 		files: [
-			'src/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-			'extensions/**/src/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
+			'packages/ide/src/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
+			'packages/ide/extensions/**/src/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
 		],
 		ignores: [
 			// Bootstrap entry points and the AMD loader retain their startup I/O.
-			'src/*',
-			'src/vs/amdX.ts',
-			'src/vs/code/electron-main/main.ts',
+			'packages/ide/src/*',
+			'packages/ide/src/vs/amdX.ts',
+			'packages/ide/src/vs/code/electron-main/main.ts',
 			// Core synchronous helpers and startup/shutdown infrastructure.
-			'src/vs/base/node/pfs.ts',
-			'src/vs/platform/environment/node/wait.ts',
-			'src/vs/workbench/api/node/extHostCLIServer.ts',
-			'src/vs/workbench/api/node/extHostExtensionService.ts',
-			'src/vs/workbench/api/node/extHostStoragePaths.ts',
+			'packages/ide/src/vs/base/node/pfs.ts',
+			'packages/ide/src/vs/platform/environment/node/wait.ts',
+			'packages/ide/src/vs/workbench/api/node/extHostCLIServer.ts',
+			'packages/ide/src/vs/workbench/api/node/extHostExtensionService.ts',
+			'packages/ide/src/vs/workbench/api/node/extHostStoragePaths.ts',
 			'**/test/**',
 			'**/tests/**',
 			'**/fixtures/**',
@@ -150,11 +150,11 @@ export default [
 			'**/scripts/**',
 			'**/script/**',
 			'**/build/**',
-			'extensions/vscode-test-resolver/**',
-			'extensions/vscode-api-tests/**',
+			'packages/ide/extensions/vscode-test-resolver/**',
+			'packages/ide/extensions/vscode-api-tests/**',
 			// These isolated CLI/askpass processes do not share the application's event loop.
-			'src/vs/code/node/cli.ts',
-			'extensions/git/src/askpass-main.ts',
+			'packages/ide/src/vs/code/node/cli.ts',
+			'packages/ide/extensions/git/src/askpass-main.ts',
 		],
 		rules: {
 			'local/code-no-sync-fs': 'error',
@@ -163,9 +163,9 @@ export default [
 	// Enforce this rule in migrated areas only.
 	{
 		files: [
-			'src/vs/platform/agentHost/node/claude/**/*.ts',
-			'src/vs/workbench/api/browser/mainThreadMcp.ts',
-			'src/vs/workbench/api/common/extHostQuickOpen.ts',
+			'packages/ide/src/vs/platform/agentHost/node/claude/**/*.ts',
+			'packages/ide/src/vs/workbench/api/browser/mainThreadMcp.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostQuickOpen.ts',
 		],
 		rules: {
 			'local/code-prefer-event-or-observable': 'error',
@@ -203,7 +203,7 @@ export default [
 	// Disallow common telemetry properties in event data
 	{
 		files: [
-			'src/**/*.ts',
+			'packages/ide/src/**/*.ts',
 		],
 		rules: {
 			'local/code-no-telemetry-common-property': 'warn',
@@ -213,7 +213,7 @@ export default [
 	// which src/tsconfig.defineClassFields.json checks (see define-class-fields-check in package.json)
 	{
 		files: [
-			'src/**/*.ts',
+			'packages/ide/src/**/*.ts',
 		],
 		rules: {
 			'local/code-no-parameter-property-before-init': 'warn',
@@ -235,140 +235,140 @@ export default [
 			'.eslint-plugin-local/**/*.ts', // Explicitly include files under dot directories
 		],
 		ignores: [
-			'src/bootstrap-node.ts',
+			'packages/ide/src/bootstrap-node.ts',
 			'build/lib/extensions.ts',
 			'build/lib/test/render.test.ts',
-			'extensions/debug-auto-launch/src/extension.ts',
-			'extensions/emmet/src/updateImageSize.ts',
-			'extensions/emmet/src/util.ts',
-			'extensions/github-authentication/src/node/fetch.ts',
-			'extensions/tunnel-forwarding/src/extension.ts',
-			'extensions/typescript-language-features/src/utils/platform.ts',
-			'extensions/typescript-language-features/web/src/webServer.ts',
-			'src/vs/base/browser/broadcast.ts',
-			'src/vs/base/browser/canIUse.ts',
-			'src/vs/base/browser/dom.ts',
-			'src/vs/base/browser/markdownRenderer.ts',
-			'src/vs/base/browser/touch.ts',
-			'src/vs/base/common/async.ts',
-			'src/vs/base/common/desktopEnvironmentInfo.ts',
-			'src/vs/base/common/objects.ts',
-			'src/vs/base/common/observableInternal/logging/consoleObservableLogger.ts',
-			'src/vs/base/common/observableInternal/logging/debugger/devToolsLogger.ts',
-			'src/vs/base/test/common/snapshot.ts',
-			'src/vs/base/test/common/timeTravelScheduler.ts',
-			'src/vs/editor/browser/controller/editContext/native/debugEditContext.ts',
-			'src/vs/editor/browser/gpu/gpuUtils.ts',
-			'src/vs/editor/browser/gpu/taskQueue.ts',
-			'src/vs/editor/browser/view.ts',
-			'src/vs/editor/browser/widget/diffEditor/diffEditorWidget.ts',
-			'src/vs/editor/browser/widget/diffEditor/utils.ts',
-			'src/vs/editor/browser/widget/multiDiffEditor/multiDiffEditorWidgetImpl.ts',
-			'src/vs/editor/common/config/editorOptions.ts',
-			'src/vs/editor/contrib/dropOrPasteInto/browser/copyPasteContribution.ts',
-			'src/vs/editor/contrib/dropOrPasteInto/browser/copyPasteController.ts',
-			'src/vs/editor/contrib/dropOrPasteInto/browser/edit.ts',
-			'src/vs/editor/contrib/inlineCompletions/browser/model/provideInlineCompletions.ts',
-			'src/vs/editor/contrib/inlineCompletions/browser/view/ghostText/ghostTextView.ts',
-			'src/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/inlineEditsViews/debugVisualization.ts',
-			'src/vs/platform/accessibilitySignal/browser/accessibilitySignalService.ts',
-			'src/vs/platform/configuration/common/configuration.ts',
-			'src/vs/platform/configuration/common/configurationModels.ts',
-			'src/vs/platform/contextkey/browser/contextKeyService.ts',
-			'src/vs/platform/contextkey/test/common/scanner.test.ts',
-			'src/vs/platform/dataChannel/browser/forwardingTelemetryService.ts',
-			'src/vs/platform/hover/browser/hoverService.ts',
-			'src/vs/platform/hover/browser/hoverWidget.ts',
-			'src/vs/platform/instantiation/common/instantiationService.ts',
-			'src/vs/platform/mcp/common/mcpManagementCli.ts',
-			'src/vs/workbench/api/browser/mainThreadChatSessions.ts',
-			'src/vs/workbench/api/browser/mainThreadDebugService.ts',
-			'src/vs/workbench/api/browser/mainThreadTesting.ts',
-			'src/vs/workbench/api/common/extHost.api.impl.ts',
-			'src/vs/workbench/api/common/extHostChatAgents2.ts',
-			'src/vs/workbench/api/common/extHostChatSessions.ts',
-			'src/vs/workbench/api/common/extHostDebugService.ts',
-			'src/vs/workbench/api/common/extHostNotebookKernels.ts',
-			'src/vs/workbench/api/common/extHostQuickOpen.ts',
-			'src/vs/workbench/api/common/extHostRequireInterceptor.ts',
-			'src/vs/workbench/api/common/extHostTypeConverters.ts',
-			'src/vs/workbench/api/common/extHostTypes.ts',
-			'src/vs/workbench/api/node/loopbackServer.ts',
-			'src/vs/workbench/api/node/proxyResolver.ts',
-			'src/vs/workbench/api/test/common/extHostTypeConverters.test.ts',
-			'src/vs/workbench/api/test/common/testRPCProtocol.ts',
-			'src/vs/workbench/api/worker/extHostExtensionService.ts',
-			'src/vs/workbench/browser/parts/paneCompositeBar.ts',
-			'src/vs/workbench/browser/parts/titlebar/titlebarPart.ts',
-			'src/vs/workbench/browser/workbench.ts',
-			'src/vs/workbench/common/notifications.ts',
-			'src/vs/workbench/contrib/accessibility/browser/accessibleView.ts',
-			'src/vs/workbench/contrib/chat/browser/attachments/chatAttachmentResolveService.ts',
-			'src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatAttachmentsContentPart.ts',
-			'src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatConfirmationWidget.ts',
-			'src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatElicitationContentPart.ts',
-			'src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatReferencesContentPart.ts',
-			'src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatTreeContentPart.ts',
-			'src/vs/workbench/contrib/chat/browser/widget/chatContentParts/toolInvocationParts/abstractToolConfirmationSubPart.ts',
-			'src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingSession.ts',
-			'src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingSessionStorage.ts',
-			'src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatInlineAnchorWidget.ts',
-			'src/vs/workbench/contrib/chat/browser/accessibility/chatResponseAccessibleView.ts',
-			'src/vs/workbench/contrib/chat/browser/widget/input/editor/chatInputCompletions.ts',
-			'src/vs/workbench/contrib/chat/common/model/chatModel.ts',
-			'src/vs/workbench/contrib/chat/test/common/promptSyntax/testUtils/mockFilesystem.test.ts',
-			'src/vs/workbench/contrib/chat/test/common/promptSyntax/testUtils/mockFilesystem.ts',
-			'src/vs/workbench/contrib/chat/test/common/tools/builtinTools/manageTodoListTool.test.ts',
-			'src/vs/workbench/contrib/debug/browser/debugAdapterManager.ts',
-			'src/vs/workbench/contrib/debug/browser/variablesView.ts',
-			'src/vs/workbench/contrib/debug/browser/watchExpressionsView.ts',
-			'src/vs/workbench/contrib/debug/common/debugModel.ts',
-			'src/vs/workbench/contrib/debug/common/debugger.ts',
-			'src/vs/workbench/contrib/debug/common/replAccessibilityAnnouncer.ts',
-			'src/vs/workbench/contrib/editSessions/browser/editSessionsStorageService.ts',
-			'src/vs/workbench/contrib/editTelemetry/browser/helpers/documentWithAnnotatedEdits.ts',
-			'src/vs/workbench/contrib/extensions/common/extensionQuery.ts',
-			'src/vs/workbench/contrib/interactive/browser/interactiveEditorInput.ts',
-			'src/vs/workbench/contrib/issue/browser/issueFormService.ts',
-			'src/vs/workbench/contrib/issue/browser/issueQuickAccess.ts',
-			'src/vs/workbench/contrib/markers/browser/markersView.ts',
-			'src/vs/workbench/contrib/mcp/browser/mcpElicitationService.ts',
-			'src/vs/workbench/contrib/mcp/common/mcpLanguageModelToolContribution.ts',
-			'src/vs/workbench/contrib/mcp/common/mcpResourceFilesystem.ts',
-			'src/vs/workbench/contrib/mcp/common/mcpSamplingLog.ts',
-			'src/vs/workbench/contrib/mcp/common/mcpServer.ts',
-			'src/vs/workbench/contrib/mcp/common/mcpServerRequestHandler.ts',
-			'src/vs/workbench/contrib/mcp/test/common/mcpRegistryTypes.ts',
-			'src/vs/workbench/contrib/mcp/test/common/mcpServerRequestHandler.test.ts',
-			'src/vs/workbench/contrib/notebook/browser/controller/cellOutputActions.ts',
-			'src/vs/workbench/contrib/notebook/browser/controller/chat/notebook.chat.contribution.ts',
-			'src/vs/workbench/contrib/notebook/browser/controller/coreActions.ts',
-			'src/vs/workbench/contrib/notebook/browser/view/renderers/backLayerWebView.ts',
-			'src/vs/workbench/contrib/notebook/browser/viewParts/notebookKernelView.ts',
-			'src/vs/workbench/contrib/output/browser/outputView.ts',
-			'src/vs/workbench/contrib/preferences/browser/settingsTree.ts',
-			'src/vs/workbench/contrib/remoteTunnel/electron-browser/remoteTunnel.contribution.ts',
-			'src/vs/workbench/contrib/testing/browser/explorerProjections/listProjection.ts',
-			'src/vs/workbench/contrib/testing/browser/explorerProjections/treeProjection.ts',
-			'src/vs/workbench/contrib/testing/browser/testCoverageBars.ts',
-			'src/vs/workbench/contrib/testing/browser/testExplorerActions.ts',
-			'src/vs/workbench/contrib/testing/browser/testingOutputPeek.ts',
-			'src/vs/workbench/contrib/testing/browser/testingProgressUiService.ts',
-			'src/vs/workbench/contrib/testing/browser/testResultsView/testResultsTree.ts',
-			'src/vs/workbench/contrib/testing/common/testCoverageService.ts',
-			'src/vs/workbench/contrib/testing/common/testResultService.ts',
-			'src/vs/workbench/contrib/testing/common/testingChatAgentTool.ts',
-			'src/vs/workbench/contrib/testing/test/browser/testObjectTree.ts',
-			'src/vs/workbench/contrib/themes/browser/themes.contribution.ts',
-			'src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.contribution.ts',
-			'src/vs/workbench/services/environment/electron-browser/environmentService.ts',
-			'src/vs/workbench/services/keybinding/common/keybindingIO.ts',
-			'src/vs/workbench/services/preferences/common/preferencesValidation.ts',
-			'src/vs/workbench/services/remote/common/tunnelModel.ts',
-			'src/vs/workbench/services/search/common/textSearchManager.ts',
-			'src/vs/workbench/test/browser/workbenchTestServices.ts',
-			'src/vs/platform/agentHost/common/state/protocol/**',
-			'test/automation/src/playwrightDriver.ts',
+			'packages/ide/extensions/debug-auto-launch/src/extension.ts',
+			'packages/ide/extensions/emmet/src/updateImageSize.ts',
+			'packages/ide/extensions/emmet/src/util.ts',
+			'packages/ide/extensions/github-authentication/src/node/fetch.ts',
+			'packages/ide/extensions/tunnel-forwarding/src/extension.ts',
+			'packages/ide/extensions/typescript-language-features/src/utils/platform.ts',
+			'packages/ide/extensions/typescript-language-features/web/src/webServer.ts',
+			'packages/ide/src/vs/base/browser/broadcast.ts',
+			'packages/ide/src/vs/base/browser/canIUse.ts',
+			'packages/ide/src/vs/base/browser/dom.ts',
+			'packages/ide/src/vs/base/browser/markdownRenderer.ts',
+			'packages/ide/src/vs/base/browser/touch.ts',
+			'packages/ide/src/vs/base/common/async.ts',
+			'packages/ide/src/vs/base/common/desktopEnvironmentInfo.ts',
+			'packages/ide/src/vs/base/common/objects.ts',
+			'packages/ide/src/vs/base/common/observableInternal/logging/consoleObservableLogger.ts',
+			'packages/ide/src/vs/base/common/observableInternal/logging/debugger/devToolsLogger.ts',
+			'packages/ide/src/vs/base/test/common/snapshot.ts',
+			'packages/ide/src/vs/base/test/common/timeTravelScheduler.ts',
+			'packages/ide/src/vs/editor/browser/controller/editContext/native/debugEditContext.ts',
+			'packages/ide/src/vs/editor/browser/gpu/gpuUtils.ts',
+			'packages/ide/src/vs/editor/browser/gpu/taskQueue.ts',
+			'packages/ide/src/vs/editor/browser/view.ts',
+			'packages/ide/src/vs/editor/browser/widget/diffEditor/diffEditorWidget.ts',
+			'packages/ide/src/vs/editor/browser/widget/diffEditor/utils.ts',
+			'packages/ide/src/vs/editor/browser/widget/multiDiffEditor/multiDiffEditorWidgetImpl.ts',
+			'packages/ide/src/vs/editor/common/config/editorOptions.ts',
+			'packages/ide/src/vs/editor/contrib/dropOrPasteInto/browser/copyPasteContribution.ts',
+			'packages/ide/src/vs/editor/contrib/dropOrPasteInto/browser/copyPasteController.ts',
+			'packages/ide/src/vs/editor/contrib/dropOrPasteInto/browser/edit.ts',
+			'packages/ide/src/vs/editor/contrib/inlineCompletions/browser/model/provideInlineCompletions.ts',
+			'packages/ide/src/vs/editor/contrib/inlineCompletions/browser/view/ghostText/ghostTextView.ts',
+			'packages/ide/src/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/inlineEditsViews/debugVisualization.ts',
+			'packages/ide/src/vs/platform/accessibilitySignal/browser/accessibilitySignalService.ts',
+			'packages/ide/src/vs/platform/configuration/common/configuration.ts',
+			'packages/ide/src/vs/platform/configuration/common/configurationModels.ts',
+			'packages/ide/src/vs/platform/contextkey/browser/contextKeyService.ts',
+			'packages/ide/src/vs/platform/contextkey/test/common/scanner.test.ts',
+			'packages/ide/src/vs/platform/dataChannel/browser/forwardingTelemetryService.ts',
+			'packages/ide/src/vs/platform/hover/browser/hoverService.ts',
+			'packages/ide/src/vs/platform/hover/browser/hoverWidget.ts',
+			'packages/ide/src/vs/platform/instantiation/common/instantiationService.ts',
+			'packages/ide/src/vs/platform/mcp/common/mcpManagementCli.ts',
+			'packages/ide/src/vs/workbench/api/browser/mainThreadChatSessions.ts',
+			'packages/ide/src/vs/workbench/api/browser/mainThreadDebugService.ts',
+			'packages/ide/src/vs/workbench/api/browser/mainThreadTesting.ts',
+			'packages/ide/src/vs/workbench/api/common/extHost.api.impl.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostChatAgents2.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostChatSessions.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostDebugService.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostNotebookKernels.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostQuickOpen.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostRequireInterceptor.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostTypeConverters.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostTypes.ts',
+			'packages/ide/src/vs/workbench/api/node/loopbackServer.ts',
+			'packages/ide/src/vs/workbench/api/node/proxyResolver.ts',
+			'packages/ide/src/vs/workbench/api/test/common/extHostTypeConverters.test.ts',
+			'packages/ide/src/vs/workbench/api/test/common/testRPCProtocol.ts',
+			'packages/ide/src/vs/workbench/api/worker/extHostExtensionService.ts',
+			'packages/ide/src/vs/workbench/browser/parts/paneCompositeBar.ts',
+			'packages/ide/src/vs/workbench/browser/parts/titlebar/titlebarPart.ts',
+			'packages/ide/src/vs/workbench/browser/workbench.ts',
+			'packages/ide/src/vs/workbench/common/notifications.ts',
+			'packages/ide/src/vs/workbench/contrib/accessibility/browser/accessibleView.ts',
+			'packages/ide/src/vs/workbench/contrib/chat/browser/attachments/chatAttachmentResolveService.ts',
+			'packages/ide/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatAttachmentsContentPart.ts',
+			'packages/ide/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatConfirmationWidget.ts',
+			'packages/ide/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatElicitationContentPart.ts',
+			'packages/ide/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatReferencesContentPart.ts',
+			'packages/ide/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatTreeContentPart.ts',
+			'packages/ide/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/toolInvocationParts/abstractToolConfirmationSubPart.ts',
+			'packages/ide/src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingSession.ts',
+			'packages/ide/src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingSessionStorage.ts',
+			'packages/ide/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatInlineAnchorWidget.ts',
+			'packages/ide/src/vs/workbench/contrib/chat/browser/accessibility/chatResponseAccessibleView.ts',
+			'packages/ide/src/vs/workbench/contrib/chat/browser/widget/input/editor/chatInputCompletions.ts',
+			'packages/ide/src/vs/workbench/contrib/chat/common/model/chatModel.ts',
+			'packages/ide/src/vs/workbench/contrib/chat/test/common/promptSyntax/testUtils/mockFilesystem.test.ts',
+			'packages/ide/src/vs/workbench/contrib/chat/test/common/promptSyntax/testUtils/mockFilesystem.ts',
+			'packages/ide/src/vs/workbench/contrib/chat/test/common/tools/builtinTools/manageTodoListTool.test.ts',
+			'packages/ide/src/vs/workbench/contrib/debug/browser/debugAdapterManager.ts',
+			'packages/ide/src/vs/workbench/contrib/debug/browser/variablesView.ts',
+			'packages/ide/src/vs/workbench/contrib/debug/browser/watchExpressionsView.ts',
+			'packages/ide/src/vs/workbench/contrib/debug/common/debugModel.ts',
+			'packages/ide/src/vs/workbench/contrib/debug/common/debugger.ts',
+			'packages/ide/src/vs/workbench/contrib/debug/common/replAccessibilityAnnouncer.ts',
+			'packages/ide/src/vs/workbench/contrib/editSessions/browser/editSessionsStorageService.ts',
+			'packages/ide/src/vs/workbench/contrib/editTelemetry/browser/helpers/documentWithAnnotatedEdits.ts',
+			'packages/ide/src/vs/workbench/contrib/extensions/common/extensionQuery.ts',
+			'packages/ide/src/vs/workbench/contrib/interactive/browser/interactiveEditorInput.ts',
+			'packages/ide/src/vs/workbench/contrib/issue/browser/issueFormService.ts',
+			'packages/ide/src/vs/workbench/contrib/issue/browser/issueQuickAccess.ts',
+			'packages/ide/src/vs/workbench/contrib/markers/browser/markersView.ts',
+			'packages/ide/src/vs/workbench/contrib/mcp/browser/mcpElicitationService.ts',
+			'packages/ide/src/vs/workbench/contrib/mcp/common/mcpLanguageModelToolContribution.ts',
+			'packages/ide/src/vs/workbench/contrib/mcp/common/mcpResourceFilesystem.ts',
+			'packages/ide/src/vs/workbench/contrib/mcp/common/mcpSamplingLog.ts',
+			'packages/ide/src/vs/workbench/contrib/mcp/common/mcpServer.ts',
+			'packages/ide/src/vs/workbench/contrib/mcp/common/mcpServerRequestHandler.ts',
+			'packages/ide/src/vs/workbench/contrib/mcp/test/common/mcpRegistryTypes.ts',
+			'packages/ide/src/vs/workbench/contrib/mcp/test/common/mcpServerRequestHandler.test.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/controller/cellOutputActions.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/controller/chat/notebook.chat.contribution.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/controller/coreActions.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/view/renderers/backLayerWebView.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/viewParts/notebookKernelView.ts',
+			'packages/ide/src/vs/workbench/contrib/output/browser/outputView.ts',
+			'packages/ide/src/vs/workbench/contrib/preferences/browser/settingsTree.ts',
+			'packages/ide/src/vs/workbench/contrib/remoteTunnel/electron-browser/remoteTunnel.contribution.ts',
+			'packages/ide/src/vs/workbench/contrib/testing/browser/explorerProjections/listProjection.ts',
+			'packages/ide/src/vs/workbench/contrib/testing/browser/explorerProjections/treeProjection.ts',
+			'packages/ide/src/vs/workbench/contrib/testing/browser/testCoverageBars.ts',
+			'packages/ide/src/vs/workbench/contrib/testing/browser/testExplorerActions.ts',
+			'packages/ide/src/vs/workbench/contrib/testing/browser/testingOutputPeek.ts',
+			'packages/ide/src/vs/workbench/contrib/testing/browser/testingProgressUiService.ts',
+			'packages/ide/src/vs/workbench/contrib/testing/browser/testResultsView/testResultsTree.ts',
+			'packages/ide/src/vs/workbench/contrib/testing/common/testCoverageService.ts',
+			'packages/ide/src/vs/workbench/contrib/testing/common/testResultService.ts',
+			'packages/ide/src/vs/workbench/contrib/testing/common/testingChatAgentTool.ts',
+			'packages/ide/src/vs/workbench/contrib/testing/test/browser/testObjectTree.ts',
+			'packages/ide/src/vs/workbench/contrib/themes/browser/themes.contribution.ts',
+			'packages/ide/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.contribution.ts',
+			'packages/ide/src/vs/workbench/services/environment/electron-browser/environmentService.ts',
+			'packages/ide/src/vs/workbench/services/keybinding/common/keybindingIO.ts',
+			'packages/ide/src/vs/workbench/services/preferences/common/preferencesValidation.ts',
+			'packages/ide/src/vs/workbench/services/remote/common/tunnelModel.ts',
+			'packages/ide/src/vs/workbench/services/search/common/textSearchManager.ts',
+			'packages/ide/src/vs/workbench/test/browser/workbenchTestServices.ts',
+			'packages/ide/src/vs/platform/agentHost/common/state/protocol/**',
+			'packages/ide/test/automation/src/playwrightDriver.ts',
 			'.eslint-plugin-local/**/*',
 		],
 		rules: {
@@ -378,13 +378,13 @@ export default [
 	// Guard the agent host protocol `_meta` bag: no untyped field access or casts.
 	{
 		files: [
-			'src/vs/platform/agentHost/**/*.ts',
-			'src/vs/workbench/contrib/chat/browser/agentSessions/**/*.ts',
-			'src/vs/workbench/services/agentHost/**/*.ts',
-			'src/vs/workbench/contrib/sessions/**/*.ts',
-			'src/vs/workbench/contrib/sessionChanges/**/*.ts',
-			'src/vs/workbench/services/sessions/**/*.ts',
-			'src/vs/workbench/browser/parts/sessions/**/*.ts',
+			'packages/ide/src/vs/platform/agentHost/**/*.ts',
+			'packages/ide/src/vs/workbench/contrib/chat/browser/agentSessions/**/*.ts',
+			'packages/ide/src/vs/workbench/services/agentHost/**/*.ts',
+			'packages/ide/src/vs/workbench/contrib/sessions/**/*.ts',
+			'packages/ide/src/vs/workbench/contrib/sessionChanges/**/*.ts',
+			'packages/ide/src/vs/workbench/services/sessions/**/*.ts',
+			'packages/ide/src/vs/workbench/browser/parts/sessions/**/*.ts',
 		],
 		ignores: [
 			// Tests assert on the raw `_meta` wire shape on purpose (verifying
@@ -394,12 +394,12 @@ export default [
 			'**/*.integrationTest.ts',
 			// This directory is the validation boundary for typed metadata
 			// readers. Callers elsewhere must consume those readers.
-			'src/vs/platform/agentHost/common/meta/**',
+			'packages/ide/src/vs/platform/agentHost/common/meta/**',
 			// Copilot SDK metadata is already typed and is not an AHP `_meta`
 			// bag. Keep its access isolated in one adapter.
-			'src/vs/platform/agentHost/node/copilot/copilotSdkMeta.ts',
+			'packages/ide/src/vs/platform/agentHost/node/copilot/copilotSdkMeta.ts',
 			// Codex's own generated app-server protocol (not AHP `_meta`).
-			'src/vs/platform/agentHost/node/codex/protocol/**',
+			'packages/ide/src/vs/platform/agentHost/node/codex/protocol/**',
 		],
 		rules: {
 			'local/code-no-untyped-meta-access': 'warn',
@@ -409,423 +409,423 @@ export default [
 	{
 		files: [
 			// Extensions
-			'extensions/git/src/**/*.ts',
-			'extensions/git-base/src/**/*.ts',
-			'extensions/github/src/**/*.ts',
+			'packages/ide/extensions/git/src/**/*.ts',
+			'packages/ide/extensions/git-base/src/**/*.ts',
+			'packages/ide/extensions/github/src/**/*.ts',
 			// vscode
-			'src/**/*.ts',
+			'packages/ide/src/**/*.ts',
 		],
 		ignores: [
 			// Extensions
-			'extensions/git/src/commands.ts',
-			'extensions/git/src/decorators.ts',
-			'extensions/git/src/git.ts',
-			'extensions/git/src/util.ts',
-			'extensions/git-base/src/decorators.ts',
-			'extensions/github/src/util.ts',
+			'packages/ide/extensions/git/src/commands.ts',
+			'packages/ide/extensions/git/src/decorators.ts',
+			'packages/ide/extensions/git/src/git.ts',
+			'packages/ide/extensions/git/src/util.ts',
+			'packages/ide/extensions/git-base/src/decorators.ts',
+			'packages/ide/extensions/github/src/util.ts',
 			// vscode d.ts
-			'src/vs/amdX.ts',
-			'src/vs/monaco.d.ts',
-			'src/vscode-dts/**',
+			'packages/ide/src/vs/amdX.ts',
+			'packages/ide/src/vs/monaco.d.ts',
+			'packages/ide/src/vscode-dts/**',
 			// Base
-			'src/vs/base/browser/dom.ts',
-			'src/vs/base/browser/mouseEvent.ts',
-			'src/vs/base/node/processes.ts',
-			'src/vs/base/common/arrays.ts',
-			'src/vs/base/common/async.ts',
-			'src/vs/base/common/console.ts',
-			'src/vs/base/common/decorators.ts',
-			'src/vs/base/common/errorMessage.ts',
-			'src/vs/base/common/errors.ts',
-			'src/vs/base/common/event.ts',
-			'src/vs/base/common/hotReload.ts',
-			'src/vs/base/common/hotReloadHelpers.ts',
-			'src/vs/base/common/json.ts',
-			'src/vs/base/common/jsonSchema.ts',
-			'src/vs/base/common/lifecycle.ts',
-			'src/vs/base/common/map.ts',
-			'src/vs/base/common/marshalling.ts',
-			'src/vs/base/common/objects.ts',
-			'src/vs/base/common/performance.ts',
-			'src/vs/base/common/platform.ts',
-			'src/vs/base/common/processes.ts',
-			'src/vs/base/common/types.ts',
-			'src/vs/base/common/uriIpc.ts',
-			'src/vs/base/common/verifier.ts',
-			'src/vs/base/common/observableInternal/base.ts',
-			'src/vs/base/common/observableInternal/changeTracker.ts',
-			'src/vs/base/common/observableInternal/set.ts',
-			'src/vs/base/common/observableInternal/transaction.ts',
-			'src/vs/base/common/worker/webWorkerBootstrap.ts',
-			'src/vs/base/test/common/mock.ts',
-			'src/vs/base/test/common/snapshot.ts',
-			'src/vs/base/test/common/timeTravelScheduler.ts',
-			'src/vs/base/test/common/troubleshooting.ts',
-			'src/vs/base/test/common/utils.ts',
-			'src/vs/base/browser/ui/breadcrumbs/breadcrumbsWidget.ts',
-			'src/vs/base/browser/ui/grid/grid.ts',
-			'src/vs/base/browser/ui/grid/gridview.ts',
-			'src/vs/base/browser/ui/list/listPaging.ts',
-			'src/vs/base/browser/ui/list/listView.ts',
-			'src/vs/base/browser/ui/list/listWidget.ts',
-			'src/vs/base/browser/ui/list/rowCache.ts',
-			'src/vs/base/browser/ui/sash/sash.ts',
-			'src/vs/base/browser/ui/table/tableWidget.ts',
-			'src/vs/base/parts/ipc/common/ipc.net.ts',
-			'src/vs/base/parts/ipc/common/ipc.ts',
-			'src/vs/base/parts/ipc/electron-main/ipcMain.ts',
-			'src/vs/base/parts/ipc/node/ipc.cp.ts',
-			'src/vs/base/common/observableInternal/experimental/reducer.ts',
-			'src/vs/base/common/observableInternal/experimental/utils.ts',
-			'src/vs/base/common/observableInternal/logging/consoleObservableLogger.ts',
-			'src/vs/base/common/observableInternal/logging/debugGetDependencyGraph.ts',
-			'src/vs/base/common/observableInternal/logging/logging.ts',
-			'src/vs/base/common/observableInternal/observables/baseObservable.ts',
-			'src/vs/base/common/observableInternal/observables/derived.ts',
-			'src/vs/base/common/observableInternal/observables/derivedImpl.ts',
-			'src/vs/base/common/observableInternal/observables/observableFromEvent.ts',
-			'src/vs/base/common/observableInternal/observables/observableSignalFromEvent.ts',
-			'src/vs/base/common/observableInternal/reactions/autorunImpl.ts',
-			'src/vs/base/common/observableInternal/utils/utils.ts',
-			'src/vs/base/common/observableInternal/utils/utilsCancellation.ts',
-			'src/vs/base/parts/ipc/test/node/testService.ts',
-			'src/vs/base/common/observableInternal/logging/debugger/debuggerRpc.ts',
-			'src/vs/base/common/observableInternal/logging/debugger/devToolsLogger.ts',
-			'src/vs/base/common/observableInternal/logging/debugger/rpc.ts',
-			'src/vs/base/test/browser/ui/grid/util.ts',
+			'packages/ide/src/vs/base/browser/dom.ts',
+			'packages/ide/src/vs/base/browser/mouseEvent.ts',
+			'packages/ide/src/vs/base/node/processes.ts',
+			'packages/ide/src/vs/base/common/arrays.ts',
+			'packages/ide/src/vs/base/common/async.ts',
+			'packages/ide/src/vs/base/common/console.ts',
+			'packages/ide/src/vs/base/common/decorators.ts',
+			'packages/ide/src/vs/base/common/errorMessage.ts',
+			'packages/ide/src/vs/base/common/errors.ts',
+			'packages/ide/src/vs/base/common/event.ts',
+			'packages/ide/src/vs/base/common/hotReload.ts',
+			'packages/ide/src/vs/base/common/hotReloadHelpers.ts',
+			'packages/ide/src/vs/base/common/json.ts',
+			'packages/ide/src/vs/base/common/jsonSchema.ts',
+			'packages/ide/src/vs/base/common/lifecycle.ts',
+			'packages/ide/src/vs/base/common/map.ts',
+			'packages/ide/src/vs/base/common/marshalling.ts',
+			'packages/ide/src/vs/base/common/objects.ts',
+			'packages/ide/src/vs/base/common/performance.ts',
+			'packages/ide/src/vs/base/common/platform.ts',
+			'packages/ide/src/vs/base/common/processes.ts',
+			'packages/ide/src/vs/base/common/types.ts',
+			'packages/ide/src/vs/base/common/uriIpc.ts',
+			'packages/ide/src/vs/base/common/verifier.ts',
+			'packages/ide/src/vs/base/common/observableInternal/base.ts',
+			'packages/ide/src/vs/base/common/observableInternal/changeTracker.ts',
+			'packages/ide/src/vs/base/common/observableInternal/set.ts',
+			'packages/ide/src/vs/base/common/observableInternal/transaction.ts',
+			'packages/ide/src/vs/base/common/worker/webWorkerBootstrap.ts',
+			'packages/ide/src/vs/base/test/common/mock.ts',
+			'packages/ide/src/vs/base/test/common/snapshot.ts',
+			'packages/ide/src/vs/base/test/common/timeTravelScheduler.ts',
+			'packages/ide/src/vs/base/test/common/troubleshooting.ts',
+			'packages/ide/src/vs/base/test/common/utils.ts',
+			'packages/ide/src/vs/base/browser/ui/breadcrumbs/breadcrumbsWidget.ts',
+			'packages/ide/src/vs/base/browser/ui/grid/grid.ts',
+			'packages/ide/src/vs/base/browser/ui/grid/gridview.ts',
+			'packages/ide/src/vs/base/browser/ui/list/listPaging.ts',
+			'packages/ide/src/vs/base/browser/ui/list/listView.ts',
+			'packages/ide/src/vs/base/browser/ui/list/listWidget.ts',
+			'packages/ide/src/vs/base/browser/ui/list/rowCache.ts',
+			'packages/ide/src/vs/base/browser/ui/sash/sash.ts',
+			'packages/ide/src/vs/base/browser/ui/table/tableWidget.ts',
+			'packages/ide/src/vs/base/parts/ipc/common/ipc.net.ts',
+			'packages/ide/src/vs/base/parts/ipc/common/ipc.ts',
+			'packages/ide/src/vs/base/parts/ipc/electron-main/ipcMain.ts',
+			'packages/ide/src/vs/base/parts/ipc/node/ipc.cp.ts',
+			'packages/ide/src/vs/base/common/observableInternal/experimental/reducer.ts',
+			'packages/ide/src/vs/base/common/observableInternal/experimental/utils.ts',
+			'packages/ide/src/vs/base/common/observableInternal/logging/consoleObservableLogger.ts',
+			'packages/ide/src/vs/base/common/observableInternal/logging/debugGetDependencyGraph.ts',
+			'packages/ide/src/vs/base/common/observableInternal/logging/logging.ts',
+			'packages/ide/src/vs/base/common/observableInternal/observables/baseObservable.ts',
+			'packages/ide/src/vs/base/common/observableInternal/observables/derived.ts',
+			'packages/ide/src/vs/base/common/observableInternal/observables/derivedImpl.ts',
+			'packages/ide/src/vs/base/common/observableInternal/observables/observableFromEvent.ts',
+			'packages/ide/src/vs/base/common/observableInternal/observables/observableSignalFromEvent.ts',
+			'packages/ide/src/vs/base/common/observableInternal/reactions/autorunImpl.ts',
+			'packages/ide/src/vs/base/common/observableInternal/utils/utils.ts',
+			'packages/ide/src/vs/base/common/observableInternal/utils/utilsCancellation.ts',
+			'packages/ide/src/vs/base/parts/ipc/test/node/testService.ts',
+			'packages/ide/src/vs/base/common/observableInternal/logging/debugger/debuggerRpc.ts',
+			'packages/ide/src/vs/base/common/observableInternal/logging/debugger/devToolsLogger.ts',
+			'packages/ide/src/vs/base/common/observableInternal/logging/debugger/rpc.ts',
+			'packages/ide/src/vs/base/test/browser/ui/grid/util.ts',
 			// Platform
-			'src/vs/platform/commands/common/commands.ts',
-			'src/vs/platform/contextkey/browser/contextKeyService.ts',
-			'src/vs/platform/contextkey/common/contextkey.ts',
-			'src/vs/platform/contextview/browser/contextView.ts',
-			'src/vs/platform/debug/common/extensionHostDebugIpc.ts',
-			'src/vs/platform/debug/electron-main/extensionHostDebugIpc.ts',
-			'src/vs/platform/diagnostics/common/diagnostics.ts',
-			'src/vs/platform/download/common/downloadIpc.ts',
-			'src/vs/platform/extensions/common/extensions.ts',
-			'src/vs/platform/instantiation/common/descriptors.ts',
-			'src/vs/platform/instantiation/common/extensions.ts',
-			'src/vs/platform/instantiation/common/instantiation.ts',
-			'src/vs/platform/instantiation/common/instantiationService.ts',
-			'src/vs/platform/instantiation/common/serviceCollection.ts',
-			'src/vs/platform/keybinding/common/keybinding.ts',
-			'src/vs/platform/keybinding/common/keybindingResolver.ts',
-			'src/vs/platform/keybinding/common/keybindingsRegistry.ts',
-			'src/vs/platform/keybinding/common/resolvedKeybindingItem.ts',
-			'src/vs/platform/languagePacks/node/languagePacks.ts',
-			'src/vs/platform/list/browser/listService.ts',
-			'src/vs/platform/log/browser/log.ts',
-			'src/vs/platform/log/common/log.ts',
-			'src/vs/platform/log/common/logIpc.ts',
-			'src/vs/platform/log/electron-main/logIpc.ts',
-			'src/vs/platform/meteredConnection/electron-main/meteredConnectionChannel.ts',
-			'src/vs/platform/observable/common/wrapInHotClass.ts',
-			'src/vs/platform/observable/common/wrapInReloadableClass.ts',
-			'src/vs/platform/policy/common/policyIpc.ts',
-			'src/vs/platform/profiling/common/profilingTelemetrySpec.ts',
-			'src/vs/platform/quickinput/browser/quickInputActions.ts',
-			'src/vs/platform/quickinput/common/quickInput.ts',
-			'src/vs/platform/registry/common/platform.ts',
-			'src/vs/platform/remote/browser/browserSocketFactory.ts',
-			'src/vs/platform/remote/browser/remoteAuthorityResolverService.ts',
-			'src/vs/platform/remote/common/remoteAgentConnection.ts',
-			'src/vs/platform/remote/common/remoteAuthorityResolver.ts',
-			'src/vs/platform/remote/electron-browser/electronRemoteResourceLoader.ts',
-			'src/vs/platform/remote/electron-browser/remoteAuthorityResolverService.ts',
-			'src/vs/platform/remoteTunnel/node/remoteTunnelService.ts',
-			'src/vs/platform/request/common/request.ts',
-			'src/vs/platform/request/common/requestIpc.ts',
-			'src/vs/platform/request/electron-utility/requestService.ts',
-			'src/vs/platform/request/node/proxy.ts',
-			'src/vs/platform/telemetry/browser/errorTelemetry.ts',
-			'src/vs/platform/telemetry/common/errorTelemetry.ts',
-			'src/vs/platform/telemetry/common/remoteTelemetryChannel.ts',
-			'src/vs/platform/telemetry/node/errorTelemetry.ts',
-			'src/vs/platform/theme/common/iconRegistry.ts',
-			'src/vs/platform/theme/common/tokenClassificationRegistry.ts',
-			'src/vs/platform/update/common/updateIpc.ts',
-			'src/vs/platform/update/electron-main/updateService.snap.ts',
-			'src/vs/platform/url/common/urlIpc.ts',
-			'src/vs/platform/userDataProfile/common/userDataProfileIpc.ts',
-			'src/vs/platform/userDataProfile/electron-main/userDataProfileStorageIpc.ts',
-			'src/vs/platform/userDataSync/common/abstractSynchronizer.ts',
-			'src/vs/platform/userDataSync/common/extensionsMerge.ts',
-			'src/vs/platform/userDataSync/common/extensionsSync.ts',
-			'src/vs/platform/userDataSync/common/globalStateMerge.ts',
-			'src/vs/platform/userDataSync/common/globalStateSync.ts',
-			'src/vs/platform/userDataSync/common/settingsMerge.ts',
-			'src/vs/platform/userDataSync/common/settingsSync.ts',
-			'src/vs/platform/userDataSync/common/userDataSync.ts',
-			'src/vs/platform/userDataSync/common/userDataSyncIpc.ts',
-			'src/vs/platform/userDataSync/common/userDataSyncServiceIpc.ts',
-			'src/vs/platform/webview/common/webviewManagerService.ts',
-			'src/vs/platform/instantiation/test/common/instantiationServiceMock.ts',
-			'src/vs/platform/keybinding/test/common/mockKeybindingService.ts',
+			'packages/ide/src/vs/platform/commands/common/commands.ts',
+			'packages/ide/src/vs/platform/contextkey/browser/contextKeyService.ts',
+			'packages/ide/src/vs/platform/contextkey/common/contextkey.ts',
+			'packages/ide/src/vs/platform/contextview/browser/contextView.ts',
+			'packages/ide/src/vs/platform/debug/common/extensionHostDebugIpc.ts',
+			'packages/ide/src/vs/platform/debug/electron-main/extensionHostDebugIpc.ts',
+			'packages/ide/src/vs/platform/diagnostics/common/diagnostics.ts',
+			'packages/ide/src/vs/platform/download/common/downloadIpc.ts',
+			'packages/ide/src/vs/platform/extensions/common/extensions.ts',
+			'packages/ide/src/vs/platform/instantiation/common/descriptors.ts',
+			'packages/ide/src/vs/platform/instantiation/common/extensions.ts',
+			'packages/ide/src/vs/platform/instantiation/common/instantiation.ts',
+			'packages/ide/src/vs/platform/instantiation/common/instantiationService.ts',
+			'packages/ide/src/vs/platform/instantiation/common/serviceCollection.ts',
+			'packages/ide/src/vs/platform/keybinding/common/keybinding.ts',
+			'packages/ide/src/vs/platform/keybinding/common/keybindingResolver.ts',
+			'packages/ide/src/vs/platform/keybinding/common/keybindingsRegistry.ts',
+			'packages/ide/src/vs/platform/keybinding/common/resolvedKeybindingItem.ts',
+			'packages/ide/src/vs/platform/languagePacks/node/languagePacks.ts',
+			'packages/ide/src/vs/platform/list/browser/listService.ts',
+			'packages/ide/src/vs/platform/log/browser/log.ts',
+			'packages/ide/src/vs/platform/log/common/log.ts',
+			'packages/ide/src/vs/platform/log/common/logIpc.ts',
+			'packages/ide/src/vs/platform/log/electron-main/logIpc.ts',
+			'packages/ide/src/vs/platform/meteredConnection/electron-main/meteredConnectionChannel.ts',
+			'packages/ide/src/vs/platform/observable/common/wrapInHotClass.ts',
+			'packages/ide/src/vs/platform/observable/common/wrapInReloadableClass.ts',
+			'packages/ide/src/vs/platform/policy/common/policyIpc.ts',
+			'packages/ide/src/vs/platform/profiling/common/profilingTelemetrySpec.ts',
+			'packages/ide/src/vs/platform/quickinput/browser/quickInputActions.ts',
+			'packages/ide/src/vs/platform/quickinput/common/quickInput.ts',
+			'packages/ide/src/vs/platform/registry/common/platform.ts',
+			'packages/ide/src/vs/platform/remote/browser/browserSocketFactory.ts',
+			'packages/ide/src/vs/platform/remote/browser/remoteAuthorityResolverService.ts',
+			'packages/ide/src/vs/platform/remote/common/remoteAgentConnection.ts',
+			'packages/ide/src/vs/platform/remote/common/remoteAuthorityResolver.ts',
+			'packages/ide/src/vs/platform/remote/electron-browser/electronRemoteResourceLoader.ts',
+			'packages/ide/src/vs/platform/remote/electron-browser/remoteAuthorityResolverService.ts',
+			'packages/ide/src/vs/platform/remoteTunnel/node/remoteTunnelService.ts',
+			'packages/ide/src/vs/platform/request/common/request.ts',
+			'packages/ide/src/vs/platform/request/common/requestIpc.ts',
+			'packages/ide/src/vs/platform/request/electron-utility/requestService.ts',
+			'packages/ide/src/vs/platform/request/node/proxy.ts',
+			'packages/ide/src/vs/platform/telemetry/browser/errorTelemetry.ts',
+			'packages/ide/src/vs/platform/telemetry/common/errorTelemetry.ts',
+			'packages/ide/src/vs/platform/telemetry/common/remoteTelemetryChannel.ts',
+			'packages/ide/src/vs/platform/telemetry/node/errorTelemetry.ts',
+			'packages/ide/src/vs/platform/theme/common/iconRegistry.ts',
+			'packages/ide/src/vs/platform/theme/common/tokenClassificationRegistry.ts',
+			'packages/ide/src/vs/platform/update/common/updateIpc.ts',
+			'packages/ide/src/vs/platform/update/electron-main/updateService.snap.ts',
+			'packages/ide/src/vs/platform/url/common/urlIpc.ts',
+			'packages/ide/src/vs/platform/userDataProfile/common/userDataProfileIpc.ts',
+			'packages/ide/src/vs/platform/userDataProfile/electron-main/userDataProfileStorageIpc.ts',
+			'packages/ide/src/vs/platform/userDataSync/common/abstractSynchronizer.ts',
+			'packages/ide/src/vs/platform/userDataSync/common/extensionsMerge.ts',
+			'packages/ide/src/vs/platform/userDataSync/common/extensionsSync.ts',
+			'packages/ide/src/vs/platform/userDataSync/common/globalStateMerge.ts',
+			'packages/ide/src/vs/platform/userDataSync/common/globalStateSync.ts',
+			'packages/ide/src/vs/platform/userDataSync/common/settingsMerge.ts',
+			'packages/ide/src/vs/platform/userDataSync/common/settingsSync.ts',
+			'packages/ide/src/vs/platform/userDataSync/common/userDataSync.ts',
+			'packages/ide/src/vs/platform/userDataSync/common/userDataSyncIpc.ts',
+			'packages/ide/src/vs/platform/userDataSync/common/userDataSyncServiceIpc.ts',
+			'packages/ide/src/vs/platform/webview/common/webviewManagerService.ts',
+			'packages/ide/src/vs/platform/instantiation/test/common/instantiationServiceMock.ts',
+			'packages/ide/src/vs/platform/keybinding/test/common/mockKeybindingService.ts',
 			// Editor
-			'src/vs/editor/standalone/browser/standaloneEditor.ts',
-			'src/vs/editor/standalone/browser/standaloneLanguages.ts',
-			'src/vs/editor/standalone/browser/standaloneServices.ts',
-			'src/vs/editor/test/browser/testCodeEditor.ts',
-			'src/vs/editor/test/common/testTextModel.ts',
-			'src/vs/editor/contrib/bracketMatching/browser/bracketMatching.ts',
-			'src/vs/editor/contrib/codeAction/browser/codeAction.ts',
-			'src/vs/editor/contrib/codeAction/browser/codeActionCommands.ts',
-			'src/vs/editor/contrib/codeAction/common/types.ts',
-			'src/vs/editor/contrib/colorPicker/browser/colorDetector.ts',
-			'src/vs/editor/contrib/diffEditorBreadcrumbs/browser/contribution.ts',
-			'src/vs/editor/contrib/dropOrPasteInto/browser/dropIntoEditorContribution.ts',
-			'src/vs/editor/contrib/find/browser/findController.ts',
-			'src/vs/editor/contrib/find/browser/findModel.ts',
-			'src/vs/editor/contrib/gotoSymbol/browser/goToCommands.ts',
-			'src/vs/editor/contrib/gotoSymbol/browser/symbolNavigation.ts',
-			'src/vs/editor/contrib/hover/browser/hoverActions.ts',
-			'src/vs/editor/contrib/inlineCompletions/browser/structuredLogger.ts',
-			'src/vs/editor/contrib/inlineCompletions/browser/utils.ts',
-			'src/vs/editor/contrib/smartSelect/browser/smartSelect.ts',
-			'src/vs/editor/contrib/stickyScroll/browser/stickyScrollModelProvider.ts',
-			'src/vs/editor/contrib/unicodeHighlighter/browser/unicodeHighlighter.ts',
-			'src/vs/editor/contrib/wordHighlighter/browser/wordHighlighter.ts',
-			'src/vs/editor/standalone/common/monarch/monarchCommon.ts',
-			'src/vs/editor/standalone/common/monarch/monarchCompile.ts',
-			'src/vs/editor/standalone/common/monarch/monarchLexer.ts',
-			'src/vs/editor/standalone/common/monarch/monarchTypes.ts',
-			'src/vs/editor/contrib/inlineCompletions/browser/controller/commands.ts',
-			'src/vs/editor/contrib/inlineCompletions/browser/model/inlineCompletionsModel.ts',
-			'src/vs/editor/contrib/inlineCompletions/browser/model/typingSpeed.ts',
-			'src/vs/editor/contrib/inlineCompletions/test/browser/utils.ts',
-			'src/vs/editor/contrib/inlineCompletions/browser/view/ghostText/ghostTextView.ts',
-			'src/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/components/gutterIndicatorView.ts',
-			'src/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/inlineEditsViews/debugVisualization.ts',
-			'src/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/utils/utils.ts',
+			'packages/ide/src/vs/editor/standalone/browser/standaloneEditor.ts',
+			'packages/ide/src/vs/editor/standalone/browser/standaloneLanguages.ts',
+			'packages/ide/src/vs/editor/standalone/browser/standaloneServices.ts',
+			'packages/ide/src/vs/editor/test/browser/testCodeEditor.ts',
+			'packages/ide/src/vs/editor/test/common/testTextModel.ts',
+			'packages/ide/src/vs/editor/contrib/bracketMatching/browser/bracketMatching.ts',
+			'packages/ide/src/vs/editor/contrib/codeAction/browser/codeAction.ts',
+			'packages/ide/src/vs/editor/contrib/codeAction/browser/codeActionCommands.ts',
+			'packages/ide/src/vs/editor/contrib/codeAction/common/types.ts',
+			'packages/ide/src/vs/editor/contrib/colorPicker/browser/colorDetector.ts',
+			'packages/ide/src/vs/editor/contrib/diffEditorBreadcrumbs/browser/contribution.ts',
+			'packages/ide/src/vs/editor/contrib/dropOrPasteInto/browser/dropIntoEditorContribution.ts',
+			'packages/ide/src/vs/editor/contrib/find/browser/findController.ts',
+			'packages/ide/src/vs/editor/contrib/find/browser/findModel.ts',
+			'packages/ide/src/vs/editor/contrib/gotoSymbol/browser/goToCommands.ts',
+			'packages/ide/src/vs/editor/contrib/gotoSymbol/browser/symbolNavigation.ts',
+			'packages/ide/src/vs/editor/contrib/hover/browser/hoverActions.ts',
+			'packages/ide/src/vs/editor/contrib/inlineCompletions/browser/structuredLogger.ts',
+			'packages/ide/src/vs/editor/contrib/inlineCompletions/browser/utils.ts',
+			'packages/ide/src/vs/editor/contrib/smartSelect/browser/smartSelect.ts',
+			'packages/ide/src/vs/editor/contrib/stickyScroll/browser/stickyScrollModelProvider.ts',
+			'packages/ide/src/vs/editor/contrib/unicodeHighlighter/browser/unicodeHighlighter.ts',
+			'packages/ide/src/vs/editor/contrib/wordHighlighter/browser/wordHighlighter.ts',
+			'packages/ide/src/vs/editor/standalone/common/monarch/monarchCommon.ts',
+			'packages/ide/src/vs/editor/standalone/common/monarch/monarchCompile.ts',
+			'packages/ide/src/vs/editor/standalone/common/monarch/monarchLexer.ts',
+			'packages/ide/src/vs/editor/standalone/common/monarch/monarchTypes.ts',
+			'packages/ide/src/vs/editor/contrib/inlineCompletions/browser/controller/commands.ts',
+			'packages/ide/src/vs/editor/contrib/inlineCompletions/browser/model/inlineCompletionsModel.ts',
+			'packages/ide/src/vs/editor/contrib/inlineCompletions/browser/model/typingSpeed.ts',
+			'packages/ide/src/vs/editor/contrib/inlineCompletions/test/browser/utils.ts',
+			'packages/ide/src/vs/editor/contrib/inlineCompletions/browser/view/ghostText/ghostTextView.ts',
+			'packages/ide/src/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/components/gutterIndicatorView.ts',
+			'packages/ide/src/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/inlineEditsViews/debugVisualization.ts',
+			'packages/ide/src/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/utils/utils.ts',
 			// Workbench
-			'src/vs/workbench/api/browser/mainThreadChatSessions.ts',
-			'src/vs/workbench/api/common/extHost.api.impl.ts',
-			'src/vs/workbench/api/common/extHost.protocol.ts',
-			'src/vs/workbench/api/common/extHostChatSessions.ts',
-			'src/vs/workbench/api/common/extHostCodeInsets.ts',
-			'src/vs/workbench/api/common/extHostCommands.ts',
-			'src/vs/workbench/api/common/extHostConsoleForwarder.ts',
-			'src/vs/workbench/api/common/extHostDataChannels.ts',
-			'src/vs/workbench/api/common/extHostDebugService.ts',
-			'src/vs/workbench/api/common/extHostExtensionActivator.ts',
-			'src/vs/workbench/api/common/extHostExtensionService.ts',
-			'src/vs/workbench/api/common/extHostFileSystemConsumer.ts',
-			'src/vs/workbench/api/common/extHostFileSystemEventService.ts',
-			'src/vs/workbench/api/common/extHostLanguageFeatures.ts',
-			'src/vs/workbench/api/common/extHostLanguageModelTools.ts',
-			'src/vs/workbench/api/common/extHostMcp.ts',
-			'src/vs/workbench/api/common/extHostMemento.ts',
-			'src/vs/workbench/api/common/extHostMessageService.ts',
-			'src/vs/workbench/api/common/extHostNotebookDocument.ts',
-			'src/vs/workbench/api/common/extHostNotebookDocumentSaveParticipant.ts',
-			'src/vs/workbench/api/common/extHostRequireInterceptor.ts',
-			'src/vs/workbench/api/common/extHostRpcService.ts',
-			'src/vs/workbench/api/common/extHostSCM.ts',
-			'src/vs/workbench/api/common/extHostSearch.ts',
-			'src/vs/workbench/api/common/extHostStatusBar.ts',
-			'src/vs/workbench/api/common/extHostStoragePaths.ts',
-			'src/vs/workbench/api/common/extHostTelemetry.ts',
-			'src/vs/workbench/api/common/extHostTesting.ts',
-			'src/vs/workbench/api/common/extHostTextEditor.ts',
-			'src/vs/workbench/api/common/extHostTimeline.ts',
-			'src/vs/workbench/api/common/extHostTreeViews.ts',
-			'src/vs/workbench/api/common/extHostTypeConverters.ts',
-			'src/vs/workbench/api/common/extHostTypes.ts',
-			'src/vs/workbench/api/common/extHostTypes/es5ClassCompat.ts',
-			'src/vs/workbench/api/common/extHostTypes/location.ts',
-			'src/vs/workbench/api/common/extHostWebview.ts',
-			'src/vs/workbench/api/common/extHostWebviewMessaging.ts',
-			'src/vs/workbench/api/common/extHostWebviewPanels.ts',
-			'src/vs/workbench/api/common/extHostWebviewView.ts',
-			'src/vs/workbench/api/common/extHostWorkspace.ts',
-			'src/vs/workbench/api/common/extensionHostMain.ts',
-			'src/vs/workbench/api/node/extHostAuthentication.ts',
-			'src/vs/workbench/api/node/extHostCLIServer.ts',
-			'src/vs/workbench/api/node/extHostConsoleForwarder.ts',
-			'src/vs/workbench/api/node/extHostDownloadService.ts',
-			'src/vs/workbench/api/node/extHostExtensionService.ts',
-			'src/vs/workbench/api/node/extHostMcpNode.ts',
-			'src/vs/workbench/api/node/extensionHostProcess.ts',
-			'src/vs/workbench/api/node/proxyResolver.ts',
-			'src/vs/workbench/api/test/common/testRPCProtocol.ts',
-			'src/vs/workbench/api/worker/extHostConsoleForwarder.ts',
-			'src/vs/workbench/api/worker/extHostExtensionService.ts',
-			'src/vs/workbench/api/worker/extensionHostWorker.ts',
-			'src/vs/workbench/contrib/accessibility/browser/accessibilityConfiguration.ts',
-			'src/vs/workbench/contrib/accessibilitySignals/browser/commands.ts',
-			'src/vs/workbench/contrib/authentication/browser/actions/manageTrustedMcpServersForAccountAction.ts',
-			'src/vs/workbench/contrib/bulkEdit/browser/bulkTextEdits.ts',
-			'src/vs/workbench/contrib/bulkEdit/browser/preview/bulkEditPane.ts',
-			'src/vs/workbench/contrib/bulkEdit/browser/preview/bulkEditPreview.ts',
-			'src/vs/workbench/contrib/codeEditor/browser/inspectEditorTokens/inspectEditorTokens.ts',
-			'src/vs/workbench/contrib/codeEditor/browser/outline/documentSymbolsOutline.ts',
-			'src/vs/workbench/contrib/codeEditor/electron-browser/selectionClipboard.ts',
-			'src/vs/workbench/contrib/commands/common/commands.contribution.ts',
-			'src/vs/workbench/contrib/comments/browser/commentsTreeViewer.ts',
-			'src/vs/workbench/contrib/comments/browser/commentsView.ts',
-			'src/vs/workbench/contrib/comments/browser/reactionsAction.ts',
-			'src/vs/workbench/contrib/customEditor/browser/customEditorInputFactory.ts',
-			'src/vs/workbench/contrib/customEditor/browser/customEditors.ts',
-			'src/vs/workbench/contrib/customEditor/common/customEditor.ts',
-			'src/vs/workbench/contrib/debug/browser/debugActionViewItems.ts',
-			'src/vs/workbench/contrib/debug/browser/debugAdapterManager.ts',
-			'src/vs/workbench/contrib/debug/browser/debugCommands.ts',
-			'src/vs/workbench/contrib/debug/browser/debugConfigurationManager.ts',
-			'src/vs/workbench/contrib/debug/browser/debugEditorActions.ts',
-			'src/vs/workbench/contrib/debug/browser/debugEditorContribution.ts',
-			'src/vs/workbench/contrib/debug/browser/debugHover.ts',
-			'src/vs/workbench/contrib/debug/browser/debugService.ts',
-			'src/vs/workbench/contrib/debug/browser/debugSession.ts',
-			'src/vs/workbench/contrib/debug/browser/rawDebugSession.ts',
-			'src/vs/workbench/contrib/debug/browser/repl.ts',
-			'src/vs/workbench/contrib/debug/browser/replViewer.ts',
-			'src/vs/workbench/contrib/debug/browser/variablesView.ts',
-			'src/vs/workbench/contrib/debug/browser/watchExpressionsView.ts',
-			'src/vs/workbench/contrib/debug/common/abstractDebugAdapter.ts',
-			'src/vs/workbench/contrib/debug/common/debugger.ts',
-			'src/vs/workbench/contrib/debug/common/replModel.ts',
-			'src/vs/workbench/contrib/debug/test/common/mockDebug.ts',
-			'src/vs/workbench/contrib/editSessions/common/workspaceStateSync.ts',
-			'src/vs/workbench/contrib/editTelemetry/browser/helpers/documentWithAnnotatedEdits.ts',
-			'src/vs/workbench/contrib/editTelemetry/browser/helpers/utils.ts',
-			'src/vs/workbench/contrib/editTelemetry/browser/telemetry/arcTelemetrySender.ts',
-			'src/vs/workbench/contrib/extensions/browser/extensionEditor.ts',
-			'src/vs/workbench/contrib/extensions/browser/extensionRecommendationNotificationService.ts',
-			'src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts',
-			'src/vs/workbench/contrib/extensions/browser/extensionsActions.ts',
-			'src/vs/workbench/contrib/extensions/browser/extensionsActivationProgress.ts',
-			'src/vs/workbench/contrib/extensions/browser/extensionsViewer.ts',
-			'src/vs/workbench/contrib/extensions/browser/extensionsViews.ts',
-			'src/vs/workbench/contrib/extensions/browser/extensionsWorkbenchService.ts',
-			'src/vs/workbench/contrib/extensions/common/extensions.ts',
-			'src/vs/workbench/contrib/extensions/electron-browser/runtimeExtensionsEditor.ts',
-			'src/vs/workbench/contrib/inlineChat/browser/inlineChatActions.ts',
-			'src/vs/workbench/contrib/inlineChat/browser/inlineChatController.ts',
-			'src/vs/workbench/contrib/inlineChat/browser/inlineChatStrategies.ts',
-			'src/vs/workbench/contrib/markdown/browser/markdownDocumentRenderer.ts',
-			'src/vs/workbench/contrib/markers/browser/markers.contribution.ts',
-			'src/vs/workbench/contrib/markers/browser/markersView.ts',
-			'src/vs/workbench/contrib/mergeEditor/browser/commands/commands.ts',
-			'src/vs/workbench/contrib/mergeEditor/browser/utils.ts',
-			'src/vs/workbench/contrib/mergeEditor/browser/view/editorGutter.ts',
-			'src/vs/workbench/contrib/mergeEditor/browser/view/mergeEditor.ts',
-			'src/vs/workbench/contrib/notebook/browser/contrib/clipboard/notebookClipboard.ts',
-			'src/vs/workbench/contrib/notebook/browser/contrib/find/notebookFind.ts',
-			'src/vs/workbench/contrib/notebook/browser/contrib/layout/layoutActions.ts',
-			'src/vs/workbench/contrib/notebook/browser/contrib/profile/notebookProfile.ts',
-			'src/vs/workbench/contrib/notebook/browser/contrib/troubleshoot/layout.ts',
-			'src/vs/workbench/contrib/notebook/browser/controller/chat/cellChatActions.ts',
-			'src/vs/workbench/contrib/notebook/browser/controller/coreActions.ts',
-			'src/vs/workbench/contrib/notebook/browser/controller/editActions.ts',
-			'src/vs/workbench/contrib/notebook/browser/controller/notebookIndentationActions.ts',
-			'src/vs/workbench/contrib/notebook/browser/controller/sectionActions.ts',
-			'src/vs/workbench/contrib/notebook/browser/diff/diffComponents.ts',
-			'src/vs/workbench/contrib/notebook/browser/diff/inlineDiff/notebookDeletedCellDecorator.ts',
-			'src/vs/workbench/contrib/notebook/browser/notebookBrowser.ts',
-			'src/vs/workbench/contrib/notebook/browser/outputEditor/notebookOutputEditor.ts',
-			'src/vs/workbench/contrib/notebook/browser/services/notebookEditorServiceImpl.ts',
-			'src/vs/workbench/contrib/notebook/browser/view/notebookCellList.ts',
-			'src/vs/workbench/contrib/notebook/browser/view/renderers/backLayerWebView.ts',
-			'src/vs/workbench/contrib/notebook/browser/view/renderers/webviewMessages.ts',
-			'src/vs/workbench/contrib/notebook/browser/view/renderers/webviewPreloads.ts',
-			'src/vs/workbench/contrib/notebook/browser/viewModel/markupCellViewModel.ts',
-			'src/vs/workbench/contrib/notebook/browser/viewParts/notebookEditorStickyScroll.ts',
-			'src/vs/workbench/contrib/notebook/browser/viewParts/notebookHorizontalTracker.ts',
-			'src/vs/workbench/contrib/notebook/browser/viewParts/notebookKernelQuickPickStrategy.ts',
-			'src/vs/workbench/contrib/notebook/common/model/notebookCellTextModel.ts',
-			'src/vs/workbench/contrib/notebook/common/model/notebookMetadataTextModel.ts',
-			'src/vs/workbench/contrib/notebook/common/model/notebookTextModel.ts',
-			'src/vs/workbench/contrib/notebook/common/notebookCommon.ts',
-			'src/vs/workbench/contrib/notebook/common/notebookEditorModelResolverServiceImpl.ts',
-			'src/vs/workbench/contrib/notebook/test/browser/testNotebookEditor.ts',
-			'src/vs/workbench/contrib/performance/electron-browser/startupProfiler.ts',
-			'src/vs/workbench/contrib/preferences/browser/preferences.contribution.ts',
-			'src/vs/workbench/contrib/preferences/browser/preferencesRenderers.ts',
-			'src/vs/workbench/contrib/preferences/browser/settingsEditor2.ts',
-			'src/vs/workbench/contrib/preferences/browser/settingsTree.ts',
-			'src/vs/workbench/contrib/preferences/browser/settingsTreeModels.ts',
-			'src/vs/workbench/contrib/remote/browser/tunnelView.ts',
-			'src/vs/workbench/contrib/search/browser/AISearch/aiSearchModel.ts',
-			'src/vs/workbench/contrib/search/browser/AISearch/aiSearchModelBase.ts',
-			'src/vs/workbench/contrib/search/browser/notebookSearch/notebookSearchModel.ts',
-			'src/vs/workbench/contrib/search/browser/notebookSearch/notebookSearchModelBase.ts',
-			'src/vs/workbench/contrib/search/browser/notebookSearch/searchNotebookHelpers.ts',
-			'src/vs/workbench/contrib/search/browser/replace.ts',
-			'src/vs/workbench/contrib/search/browser/replaceService.ts',
-			'src/vs/workbench/contrib/search/browser/searchActionsCopy.ts',
-			'src/vs/workbench/contrib/search/browser/searchActionsBase.ts',
-			'src/vs/workbench/contrib/search/browser/searchActionsFind.ts',
-			'src/vs/workbench/contrib/search/browser/searchActionsNav.ts',
-			'src/vs/workbench/contrib/search/browser/searchActionsRemoveReplace.ts',
-			'src/vs/workbench/contrib/search/browser/searchActionsTextQuickAccess.ts',
-			'src/vs/workbench/contrib/search/browser/searchActionsTopBar.ts',
-			'src/vs/workbench/contrib/search/browser/searchMessage.ts',
-			'src/vs/workbench/contrib/search/browser/searchResultsView.ts',
-			'src/vs/workbench/contrib/search/browser/searchTreeModel/fileMatch.ts',
-			'src/vs/workbench/contrib/search/browser/searchTreeModel/folderMatch.ts',
-			'src/vs/workbench/contrib/search/browser/searchTreeModel/searchModel.ts',
-			'src/vs/workbench/contrib/search/browser/searchTreeModel/searchResult.ts',
-			'src/vs/workbench/contrib/search/browser/searchTreeModel/searchTreeCommon.ts',
-			'src/vs/workbench/contrib/search/browser/searchTreeModel/textSearchHeading.ts',
-			'src/vs/workbench/contrib/search/browser/searchView.ts',
-			'src/vs/workbench/contrib/search/test/browser/mockSearchTree.ts',
-			'src/vs/workbench/contrib/searchEditor/browser/searchEditor.contribution.ts',
-			'src/vs/workbench/contrib/searchEditor/browser/searchEditorActions.ts',
-			'src/vs/workbench/contrib/searchEditor/browser/searchEditorInput.ts',
-			'src/vs/workbench/contrib/snippets/browser/commands/configureSnippets.ts',
-			'src/vs/workbench/contrib/snippets/browser/commands/insertSnippet.ts',
-			'src/vs/workbench/contrib/snippets/browser/snippetsService.ts',
-			'src/vs/workbench/contrib/testing/common/storedValue.ts',
-			'src/vs/workbench/contrib/testing/test/browser/testObjectTree.ts',
-			'src/vs/workbench/contrib/typeHierarchy/browser/typeHierarchy.contribution.ts',
-			'src/vs/workbench/contrib/typeHierarchy/common/typeHierarchy.ts',
-			'src/vs/workbench/contrib/webview/browser/overlayWebview.ts',
-			'src/vs/workbench/contrib/webview/browser/webview.ts',
-			'src/vs/workbench/contrib/webview/browser/webviewElement.ts',
-			'src/vs/workbench/contrib/webviewPanel/browser/webviewEditor.ts',
-			'src/vs/workbench/contrib/webviewPanel/browser/webviewEditorInputSerializer.ts',
-			'src/vs/workbench/contrib/webviewPanel/browser/webviewWorkbenchService.ts',
-			'src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStartedService.ts',
-			'src/vs/workbench/contrib/welcomeWalkthrough/browser/walkThroughPart.ts',
-			'src/vs/workbench/services/authentication/common/authentication.ts',
-			'src/vs/workbench/services/authentication/test/browser/authenticationQueryServiceMocks.ts',
-			'src/vs/workbench/services/commands/common/commandService.ts',
-			'src/vs/workbench/services/configurationResolver/common/configurationResolver.ts',
-			'src/vs/workbench/services/configurationResolver/common/configurationResolverExpression.ts',
-			'src/vs/workbench/services/extensions/common/extensionHostManager.ts',
-			'src/vs/workbench/services/extensions/common/extensionsRegistry.ts',
-			'src/vs/workbench/services/extensions/common/lazyPromise.ts',
-			'src/vs/workbench/services/extensions/common/polyfillNestedWorker.protocol.ts',
-			'src/vs/workbench/services/extensions/common/rpcProtocol.ts',
-			'src/vs/workbench/services/extensions/worker/polyfillNestedWorker.ts',
-			'src/vs/workbench/services/keybinding/browser/keybindingService.ts',
-			'src/vs/workbench/services/keybinding/browser/keyboardLayoutService.ts',
-			'src/vs/workbench/services/keybinding/common/keybindingEditing.ts',
-			'src/vs/workbench/services/keybinding/common/keymapInfo.ts',
-			'src/vs/workbench/services/language/common/languageService.ts',
-			'src/vs/workbench/services/outline/browser/outline.ts',
-			'src/vs/workbench/services/outline/browser/outlineService.ts',
-			'src/vs/workbench/services/preferences/common/preferences.ts',
-			'src/vs/workbench/services/preferences/common/preferencesModels.ts',
-			'src/vs/workbench/services/preferences/common/preferencesValidation.ts',
-			'src/vs/workbench/services/remote/common/tunnelModel.ts',
-			'src/vs/workbench/services/search/common/replace.ts',
-			'src/vs/workbench/services/search/common/search.ts',
-			'src/vs/workbench/services/search/common/searchExtConversionTypes.ts',
-			'src/vs/workbench/services/search/common/searchExtTypes.ts',
-			'src/vs/workbench/services/search/node/fileSearch.ts',
-			'src/vs/workbench/services/search/node/rawSearchService.ts',
-			'src/vs/workbench/services/search/node/ripgrepTextSearchEngine.ts',
-			'src/vs/workbench/services/textMate/common/TMGrammarFactory.ts',
-			'src/vs/workbench/services/themes/browser/fileIconThemeData.ts',
-			'src/vs/workbench/services/themes/browser/productIconThemeData.ts',
-			'src/vs/workbench/services/themes/common/colorThemeData.ts',
-			'src/vs/workbench/services/themes/common/plistParser.ts',
-			'src/vs/workbench/services/themes/common/themeExtensionPoints.ts',
-			'src/vs/workbench/services/themes/common/workbenchThemeService.ts',
-			'src/vs/workbench/test/browser/workbenchTestServices.ts',
-			'src/vs/workbench/test/common/workbenchTestServices.ts',
-			'src/vs/workbench/test/electron-browser/workbenchTestServices.ts',
+			'packages/ide/src/vs/workbench/api/browser/mainThreadChatSessions.ts',
+			'packages/ide/src/vs/workbench/api/common/extHost.api.impl.ts',
+			'packages/ide/src/vs/workbench/api/common/extHost.protocol.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostChatSessions.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostCodeInsets.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostCommands.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostConsoleForwarder.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostDataChannels.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostDebugService.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostExtensionActivator.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostExtensionService.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostFileSystemConsumer.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostFileSystemEventService.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostLanguageFeatures.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostLanguageModelTools.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostMcp.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostMemento.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostMessageService.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostNotebookDocument.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostNotebookDocumentSaveParticipant.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostRequireInterceptor.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostRpcService.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostSCM.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostSearch.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostStatusBar.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostStoragePaths.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostTelemetry.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostTesting.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostTextEditor.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostTimeline.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostTreeViews.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostTypeConverters.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostTypes.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostTypes/es5ClassCompat.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostTypes/location.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostWebview.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostWebviewMessaging.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostWebviewPanels.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostWebviewView.ts',
+			'packages/ide/src/vs/workbench/api/common/extHostWorkspace.ts',
+			'packages/ide/src/vs/workbench/api/common/extensionHostMain.ts',
+			'packages/ide/src/vs/workbench/api/node/extHostAuthentication.ts',
+			'packages/ide/src/vs/workbench/api/node/extHostCLIServer.ts',
+			'packages/ide/src/vs/workbench/api/node/extHostConsoleForwarder.ts',
+			'packages/ide/src/vs/workbench/api/node/extHostDownloadService.ts',
+			'packages/ide/src/vs/workbench/api/node/extHostExtensionService.ts',
+			'packages/ide/src/vs/workbench/api/node/extHostMcpNode.ts',
+			'packages/ide/src/vs/workbench/api/node/extensionHostProcess.ts',
+			'packages/ide/src/vs/workbench/api/node/proxyResolver.ts',
+			'packages/ide/src/vs/workbench/api/test/common/testRPCProtocol.ts',
+			'packages/ide/src/vs/workbench/api/worker/extHostConsoleForwarder.ts',
+			'packages/ide/src/vs/workbench/api/worker/extHostExtensionService.ts',
+			'packages/ide/src/vs/workbench/api/worker/extensionHostWorker.ts',
+			'packages/ide/src/vs/workbench/contrib/accessibility/browser/accessibilityConfiguration.ts',
+			'packages/ide/src/vs/workbench/contrib/accessibilitySignals/browser/commands.ts',
+			'packages/ide/src/vs/workbench/contrib/authentication/browser/actions/manageTrustedMcpServersForAccountAction.ts',
+			'packages/ide/src/vs/workbench/contrib/bulkEdit/browser/bulkTextEdits.ts',
+			'packages/ide/src/vs/workbench/contrib/bulkEdit/browser/preview/bulkEditPane.ts',
+			'packages/ide/src/vs/workbench/contrib/bulkEdit/browser/preview/bulkEditPreview.ts',
+			'packages/ide/src/vs/workbench/contrib/codeEditor/browser/inspectEditorTokens/inspectEditorTokens.ts',
+			'packages/ide/src/vs/workbench/contrib/codeEditor/browser/outline/documentSymbolsOutline.ts',
+			'packages/ide/src/vs/workbench/contrib/codeEditor/electron-browser/selectionClipboard.ts',
+			'packages/ide/src/vs/workbench/contrib/commands/common/commands.contribution.ts',
+			'packages/ide/src/vs/workbench/contrib/comments/browser/commentsTreeViewer.ts',
+			'packages/ide/src/vs/workbench/contrib/comments/browser/commentsView.ts',
+			'packages/ide/src/vs/workbench/contrib/comments/browser/reactionsAction.ts',
+			'packages/ide/src/vs/workbench/contrib/customEditor/browser/customEditorInputFactory.ts',
+			'packages/ide/src/vs/workbench/contrib/customEditor/browser/customEditors.ts',
+			'packages/ide/src/vs/workbench/contrib/customEditor/common/customEditor.ts',
+			'packages/ide/src/vs/workbench/contrib/debug/browser/debugActionViewItems.ts',
+			'packages/ide/src/vs/workbench/contrib/debug/browser/debugAdapterManager.ts',
+			'packages/ide/src/vs/workbench/contrib/debug/browser/debugCommands.ts',
+			'packages/ide/src/vs/workbench/contrib/debug/browser/debugConfigurationManager.ts',
+			'packages/ide/src/vs/workbench/contrib/debug/browser/debugEditorActions.ts',
+			'packages/ide/src/vs/workbench/contrib/debug/browser/debugEditorContribution.ts',
+			'packages/ide/src/vs/workbench/contrib/debug/browser/debugHover.ts',
+			'packages/ide/src/vs/workbench/contrib/debug/browser/debugService.ts',
+			'packages/ide/src/vs/workbench/contrib/debug/browser/debugSession.ts',
+			'packages/ide/src/vs/workbench/contrib/debug/browser/rawDebugSession.ts',
+			'packages/ide/src/vs/workbench/contrib/debug/browser/repl.ts',
+			'packages/ide/src/vs/workbench/contrib/debug/browser/replViewer.ts',
+			'packages/ide/src/vs/workbench/contrib/debug/browser/variablesView.ts',
+			'packages/ide/src/vs/workbench/contrib/debug/browser/watchExpressionsView.ts',
+			'packages/ide/src/vs/workbench/contrib/debug/common/abstractDebugAdapter.ts',
+			'packages/ide/src/vs/workbench/contrib/debug/common/debugger.ts',
+			'packages/ide/src/vs/workbench/contrib/debug/common/replModel.ts',
+			'packages/ide/src/vs/workbench/contrib/debug/test/common/mockDebug.ts',
+			'packages/ide/src/vs/workbench/contrib/editSessions/common/workspaceStateSync.ts',
+			'packages/ide/src/vs/workbench/contrib/editTelemetry/browser/helpers/documentWithAnnotatedEdits.ts',
+			'packages/ide/src/vs/workbench/contrib/editTelemetry/browser/helpers/utils.ts',
+			'packages/ide/src/vs/workbench/contrib/editTelemetry/browser/telemetry/arcTelemetrySender.ts',
+			'packages/ide/src/vs/workbench/contrib/extensions/browser/extensionEditor.ts',
+			'packages/ide/src/vs/workbench/contrib/extensions/browser/extensionRecommendationNotificationService.ts',
+			'packages/ide/src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts',
+			'packages/ide/src/vs/workbench/contrib/extensions/browser/extensionsActions.ts',
+			'packages/ide/src/vs/workbench/contrib/extensions/browser/extensionsActivationProgress.ts',
+			'packages/ide/src/vs/workbench/contrib/extensions/browser/extensionsViewer.ts',
+			'packages/ide/src/vs/workbench/contrib/extensions/browser/extensionsViews.ts',
+			'packages/ide/src/vs/workbench/contrib/extensions/browser/extensionsWorkbenchService.ts',
+			'packages/ide/src/vs/workbench/contrib/extensions/common/extensions.ts',
+			'packages/ide/src/vs/workbench/contrib/extensions/electron-browser/runtimeExtensionsEditor.ts',
+			'packages/ide/src/vs/workbench/contrib/inlineChat/browser/inlineChatActions.ts',
+			'packages/ide/src/vs/workbench/contrib/inlineChat/browser/inlineChatController.ts',
+			'packages/ide/src/vs/workbench/contrib/inlineChat/browser/inlineChatStrategies.ts',
+			'packages/ide/src/vs/workbench/contrib/markdown/browser/markdownDocumentRenderer.ts',
+			'packages/ide/src/vs/workbench/contrib/markers/browser/markers.contribution.ts',
+			'packages/ide/src/vs/workbench/contrib/markers/browser/markersView.ts',
+			'packages/ide/src/vs/workbench/contrib/mergeEditor/browser/commands/commands.ts',
+			'packages/ide/src/vs/workbench/contrib/mergeEditor/browser/utils.ts',
+			'packages/ide/src/vs/workbench/contrib/mergeEditor/browser/view/editorGutter.ts',
+			'packages/ide/src/vs/workbench/contrib/mergeEditor/browser/view/mergeEditor.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/contrib/clipboard/notebookClipboard.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/contrib/find/notebookFind.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/contrib/layout/layoutActions.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/contrib/profile/notebookProfile.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/contrib/troubleshoot/layout.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/controller/chat/cellChatActions.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/controller/coreActions.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/controller/editActions.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/controller/notebookIndentationActions.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/controller/sectionActions.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/diff/diffComponents.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/diff/inlineDiff/notebookDeletedCellDecorator.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/notebookBrowser.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/outputEditor/notebookOutputEditor.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/services/notebookEditorServiceImpl.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/view/notebookCellList.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/view/renderers/backLayerWebView.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/view/renderers/webviewMessages.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/view/renderers/webviewPreloads.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/viewModel/markupCellViewModel.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/viewParts/notebookEditorStickyScroll.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/viewParts/notebookHorizontalTracker.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/viewParts/notebookKernelQuickPickStrategy.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/common/model/notebookCellTextModel.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/common/model/notebookMetadataTextModel.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/common/model/notebookTextModel.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/common/notebookCommon.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/common/notebookEditorModelResolverServiceImpl.ts',
+			'packages/ide/src/vs/workbench/contrib/notebook/test/browser/testNotebookEditor.ts',
+			'packages/ide/src/vs/workbench/contrib/performance/electron-browser/startupProfiler.ts',
+			'packages/ide/src/vs/workbench/contrib/preferences/browser/preferences.contribution.ts',
+			'packages/ide/src/vs/workbench/contrib/preferences/browser/preferencesRenderers.ts',
+			'packages/ide/src/vs/workbench/contrib/preferences/browser/settingsEditor2.ts',
+			'packages/ide/src/vs/workbench/contrib/preferences/browser/settingsTree.ts',
+			'packages/ide/src/vs/workbench/contrib/preferences/browser/settingsTreeModels.ts',
+			'packages/ide/src/vs/workbench/contrib/remote/browser/tunnelView.ts',
+			'packages/ide/src/vs/workbench/contrib/search/browser/AISearch/aiSearchModel.ts',
+			'packages/ide/src/vs/workbench/contrib/search/browser/AISearch/aiSearchModelBase.ts',
+			'packages/ide/src/vs/workbench/contrib/search/browser/notebookSearch/notebookSearchModel.ts',
+			'packages/ide/src/vs/workbench/contrib/search/browser/notebookSearch/notebookSearchModelBase.ts',
+			'packages/ide/src/vs/workbench/contrib/search/browser/notebookSearch/searchNotebookHelpers.ts',
+			'packages/ide/src/vs/workbench/contrib/search/browser/replace.ts',
+			'packages/ide/src/vs/workbench/contrib/search/browser/replaceService.ts',
+			'packages/ide/src/vs/workbench/contrib/search/browser/searchActionsCopy.ts',
+			'packages/ide/src/vs/workbench/contrib/search/browser/searchActionsBase.ts',
+			'packages/ide/src/vs/workbench/contrib/search/browser/searchActionsFind.ts',
+			'packages/ide/src/vs/workbench/contrib/search/browser/searchActionsNav.ts',
+			'packages/ide/src/vs/workbench/contrib/search/browser/searchActionsRemoveReplace.ts',
+			'packages/ide/src/vs/workbench/contrib/search/browser/searchActionsTextQuickAccess.ts',
+			'packages/ide/src/vs/workbench/contrib/search/browser/searchActionsTopBar.ts',
+			'packages/ide/src/vs/workbench/contrib/search/browser/searchMessage.ts',
+			'packages/ide/src/vs/workbench/contrib/search/browser/searchResultsView.ts',
+			'packages/ide/src/vs/workbench/contrib/search/browser/searchTreeModel/fileMatch.ts',
+			'packages/ide/src/vs/workbench/contrib/search/browser/searchTreeModel/folderMatch.ts',
+			'packages/ide/src/vs/workbench/contrib/search/browser/searchTreeModel/searchModel.ts',
+			'packages/ide/src/vs/workbench/contrib/search/browser/searchTreeModel/searchResult.ts',
+			'packages/ide/src/vs/workbench/contrib/search/browser/searchTreeModel/searchTreeCommon.ts',
+			'packages/ide/src/vs/workbench/contrib/search/browser/searchTreeModel/textSearchHeading.ts',
+			'packages/ide/src/vs/workbench/contrib/search/browser/searchView.ts',
+			'packages/ide/src/vs/workbench/contrib/search/test/browser/mockSearchTree.ts',
+			'packages/ide/src/vs/workbench/contrib/searchEditor/browser/searchEditor.contribution.ts',
+			'packages/ide/src/vs/workbench/contrib/searchEditor/browser/searchEditorActions.ts',
+			'packages/ide/src/vs/workbench/contrib/searchEditor/browser/searchEditorInput.ts',
+			'packages/ide/src/vs/workbench/contrib/snippets/browser/commands/configureSnippets.ts',
+			'packages/ide/src/vs/workbench/contrib/snippets/browser/commands/insertSnippet.ts',
+			'packages/ide/src/vs/workbench/contrib/snippets/browser/snippetsService.ts',
+			'packages/ide/src/vs/workbench/contrib/testing/common/storedValue.ts',
+			'packages/ide/src/vs/workbench/contrib/testing/test/browser/testObjectTree.ts',
+			'packages/ide/src/vs/workbench/contrib/typeHierarchy/browser/typeHierarchy.contribution.ts',
+			'packages/ide/src/vs/workbench/contrib/typeHierarchy/common/typeHierarchy.ts',
+			'packages/ide/src/vs/workbench/contrib/webview/browser/overlayWebview.ts',
+			'packages/ide/src/vs/workbench/contrib/webview/browser/webview.ts',
+			'packages/ide/src/vs/workbench/contrib/webview/browser/webviewElement.ts',
+			'packages/ide/src/vs/workbench/contrib/webviewPanel/browser/webviewEditor.ts',
+			'packages/ide/src/vs/workbench/contrib/webviewPanel/browser/webviewEditorInputSerializer.ts',
+			'packages/ide/src/vs/workbench/contrib/webviewPanel/browser/webviewWorkbenchService.ts',
+			'packages/ide/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStartedService.ts',
+			'packages/ide/src/vs/workbench/contrib/welcomeWalkthrough/browser/walkThroughPart.ts',
+			'packages/ide/src/vs/workbench/services/authentication/common/authentication.ts',
+			'packages/ide/src/vs/workbench/services/authentication/test/browser/authenticationQueryServiceMocks.ts',
+			'packages/ide/src/vs/workbench/services/commands/common/commandService.ts',
+			'packages/ide/src/vs/workbench/services/configurationResolver/common/configurationResolver.ts',
+			'packages/ide/src/vs/workbench/services/configurationResolver/common/configurationResolverExpression.ts',
+			'packages/ide/src/vs/workbench/services/extensions/common/extensionHostManager.ts',
+			'packages/ide/src/vs/workbench/services/extensions/common/extensionsRegistry.ts',
+			'packages/ide/src/vs/workbench/services/extensions/common/lazyPromise.ts',
+			'packages/ide/src/vs/workbench/services/extensions/common/polyfillNestedWorker.protocol.ts',
+			'packages/ide/src/vs/workbench/services/extensions/common/rpcProtocol.ts',
+			'packages/ide/src/vs/workbench/services/extensions/worker/polyfillNestedWorker.ts',
+			'packages/ide/src/vs/workbench/services/keybinding/browser/keybindingService.ts',
+			'packages/ide/src/vs/workbench/services/keybinding/browser/keyboardLayoutService.ts',
+			'packages/ide/src/vs/workbench/services/keybinding/common/keybindingEditing.ts',
+			'packages/ide/src/vs/workbench/services/keybinding/common/keymapInfo.ts',
+			'packages/ide/src/vs/workbench/services/language/common/languageService.ts',
+			'packages/ide/src/vs/workbench/services/outline/browser/outline.ts',
+			'packages/ide/src/vs/workbench/services/outline/browser/outlineService.ts',
+			'packages/ide/src/vs/workbench/services/preferences/common/preferences.ts',
+			'packages/ide/src/vs/workbench/services/preferences/common/preferencesModels.ts',
+			'packages/ide/src/vs/workbench/services/preferences/common/preferencesValidation.ts',
+			'packages/ide/src/vs/workbench/services/remote/common/tunnelModel.ts',
+			'packages/ide/src/vs/workbench/services/search/common/replace.ts',
+			'packages/ide/src/vs/workbench/services/search/common/search.ts',
+			'packages/ide/src/vs/workbench/services/search/common/searchExtConversionTypes.ts',
+			'packages/ide/src/vs/workbench/services/search/common/searchExtTypes.ts',
+			'packages/ide/src/vs/workbench/services/search/node/fileSearch.ts',
+			'packages/ide/src/vs/workbench/services/search/node/rawSearchService.ts',
+			'packages/ide/src/vs/workbench/services/search/node/ripgrepTextSearchEngine.ts',
+			'packages/ide/src/vs/workbench/services/textMate/common/TMGrammarFactory.ts',
+			'packages/ide/src/vs/workbench/services/themes/browser/fileIconThemeData.ts',
+			'packages/ide/src/vs/workbench/services/themes/browser/productIconThemeData.ts',
+			'packages/ide/src/vs/workbench/services/themes/common/colorThemeData.ts',
+			'packages/ide/src/vs/workbench/services/themes/common/plistParser.ts',
+			'packages/ide/src/vs/workbench/services/themes/common/themeExtensionPoints.ts',
+			'packages/ide/src/vs/workbench/services/themes/common/workbenchThemeService.ts',
+			'packages/ide/src/vs/workbench/test/browser/workbenchTestServices.ts',
+			'packages/ide/src/vs/workbench/test/common/workbenchTestServices.ts',
+			'packages/ide/src/vs/workbench/test/electron-browser/workbenchTestServices.ts',
 			// Tests
 			'**/*.test.ts',
 			'**/*.integrationTest.ts'
@@ -867,7 +867,7 @@ export default [
 	// vscode tests specific rules
 	{
 		files: [
-			'src/vs/**/*.test.ts'
+			'packages/ide/src/vs/**/*.test.ts'
 		],
 		rules: {
 			'local/code-ensure-no-disposables-leak-in-test': [
@@ -875,7 +875,7 @@ export default [
 				{
 					// Files should (only) be removed from the list they adopt the leak detector
 					'exclude': [
-						'src/vs/workbench/services/userActivity/test/browser/domActivityTracker.test.ts',
+						'packages/ide/src/vs/workbench/services/userActivity/test/browser/domActivityTracker.test.ts',
 					]
 				}
 			],
@@ -893,10 +893,10 @@ export default [
 	// git extension - ban non-type imports from git.d.ts (use git.constants for runtime values)
 	{
 		files: [
-			'extensions/git/src/**/*.ts',
+			'packages/ide/extensions/git/src/**/*.ts',
 		],
 		ignores: [
-			'extensions/git/src/api/git.constants.ts',
+			'packages/ide/extensions/git/src/api/git.constants.ts',
 		],
 		rules: {
 			'no-restricted-imports': 'off',
@@ -1047,7 +1047,7 @@ export default [
 	// common/browser layer
 	{
 		files: [
-			'src/**/{common,browser}/**/*.ts'
+			'packages/ide/src/**/{common,browser}/**/*.ts'
 		],
 		rules: {
 			'local/code-amd-node-module': 'warn'
@@ -1056,8 +1056,8 @@ export default [
 	// node/electron layer
 	{
 		files: [
-			'src/*.ts',
-			'src/**/{node,electron-main,electron-utility}/**/*.ts'
+			'packages/ide/src/*.ts',
+			'packages/ide/src/**/{node,electron-main,electron-utility}/**/*.ts'
 		],
 		rules: {
 			'no-restricted-globals': [
@@ -1082,27 +1082,27 @@ export default [
 	// that would be synchronously loaded on startup
 	{
 		files: [
-			'src/vs/code/electron-main/**/*.ts',
-			'src/vs/code/node/**/*.ts',
-			'src/vs/platform/*/electron-main/**/*.ts',
-			'src/vs/platform/*/node/**/*.ts',
+			'packages/ide/src/vs/code/electron-main/**/*.ts',
+			'packages/ide/src/vs/code/node/**/*.ts',
+			'packages/ide/src/vs/platform/*/electron-main/**/*.ts',
+			'packages/ide/src/vs/platform/*/node/**/*.ts',
 		],
 		rules: {
 			'local/code-no-static-node-module-import': [
 				'error',
 				// Files that run in separate processes, not on the electron-main startup path
-				'src/vs/platform/agentHost/node/**/*.ts',
-				'src/vs/platform/files/node/watcher/**/*.ts',
-				'src/vs/platform/terminal/node/**/*.ts',
+				'packages/ide/src/vs/platform/agentHost/node/**/*.ts',
+				'packages/ide/src/vs/platform/files/node/watcher/**/*.ts',
+				'packages/ide/src/vs/platform/terminal/node/**/*.ts',
 				// Files that use small, safe modules
-				'src/vs/platform/environment/node/argv.ts',
+				'packages/ide/src/vs/platform/environment/node/argv.ts',
 			]
 		}
 	},
 	// browser/electron-browser layer
 	{
 		files: [
-			'src/**/{browser,electron-browser}/**/*.ts'
+			'packages/ide/src/**/{browser,electron-browser}/**/*.ts'
 		],
 		rules: {
 			'local/code-no-global-document-listener': 'warn',
@@ -1446,7 +1446,7 @@ export default [
 	// electron-utility layer
 	{
 		files: [
-			'src/**/electron-utility/**/*.ts'
+			'packages/ide/src/**/electron-utility/**/*.ts'
 		],
 		rules: {
 			'no-restricted-imports': [
@@ -1468,7 +1468,7 @@ export default [
 	},
 	{
 		files: [
-			'src/**/*.ts'
+			'packages/ide/src/**/*.ts'
 		],
 		rules: {
 			'no-restricted-imports': [
@@ -1607,7 +1607,7 @@ export default [
 				// which will be substituted with one or more layers.
 				//
 				// When /~ is used in the target, the rule will be expanded to 14 distinct rules.
-				// e.g. 'src/vs/base/~' will be expanded to:
+				// e.g. 'packages/ide/src/vs/base/~' will be expanded to:
 				//  - src/vs/base/common
 				//  - src/vs/base/worker
 				//  - src/vs/base/browser
@@ -1622,26 +1622,26 @@ export default [
 				//  - src/vs/base/test/electron-main
 				//
 				// When /~ is used in the restrictions, it will be replaced with the correct
-				// layers that can be used e.g. 'src/vs/base/electron-browser' will be able
+				// layers that can be used e.g. 'packages/ide/src/vs/base/electron-browser' will be able
 				// to import '{common,browser,electron-sanbox}', etc.
 				//
 				// It is possible to use /~ in the restrictions property even without using it in
 				// the target property by adding a layer property.
 				{
-					'target': 'src/vs/base/~',
+					'target': 'packages/ide/src/vs/base/~',
 					'restrictions': [
 						'vs/base/~'
 					]
 				},
 				{
-					'target': 'src/vs/base/parts/*/~',
+					'target': 'packages/ide/src/vs/base/parts/*/~',
 					'restrictions': [
 						'vs/base/~',
 						'vs/base/parts/*/~'
 					]
 				},
 				{
-					'target': 'src/vs/platform/agentHost/node/diffWorkerMain.ts',
+					'target': 'packages/ide/src/vs/platform/agentHost/node/diffWorkerMain.ts',
 					'layer': 'node',
 					'restrictions': [
 						'vs/base/~',
@@ -1651,7 +1651,7 @@ export default [
 					]
 				},
 				{
-					'target': 'src/vs/platform/agentHost/~',
+					'target': 'packages/ide/src/vs/platform/agentHost/~',
 					'restrictions': [
 						'vs/base/~',
 						'vs/base/parts/*/~',
@@ -1673,7 +1673,7 @@ export default [
 					]
 				},
 				{
-					'target': 'src/vs/platform/*/~',
+					'target': 'packages/ide/src/vs/platform/*/~',
 					'restrictions': [
 						'vs/base/~',
 						'vs/base/parts/*/~',
@@ -1686,7 +1686,7 @@ export default [
 					]
 				},
 				{
-					'target': 'src/vs/editor/~',
+					'target': 'packages/ide/src/vs/editor/~',
 					'restrictions': [
 						'vs/base/~',
 						'vs/base/parts/*/~',
@@ -1697,7 +1697,7 @@ export default [
 					]
 				},
 				{
-					'target': 'src/vs/editor/contrib/*/~',
+					'target': 'packages/ide/src/vs/editor/contrib/*/~',
 					'restrictions': [
 						'vs/base/~',
 						'vs/base/parts/*/~',
@@ -1707,7 +1707,7 @@ export default [
 					]
 				},
 				{
-					'target': 'src/vs/editor/standalone/~',
+					'target': 'packages/ide/src/vs/editor/standalone/~',
 					'restrictions': [
 						'vs/base/~',
 						'vs/base/parts/*/~',
@@ -1719,7 +1719,7 @@ export default [
 					]
 				},
 				{
-					'target': 'src/vs/editor/editor.all.ts',
+					'target': 'packages/ide/src/vs/editor/editor.all.ts',
 					'layer': 'browser',
 					'restrictions': [
 						'vs/base/~',
@@ -1730,7 +1730,7 @@ export default [
 					]
 				},
 				{
-					'target': 'src/vs/editor/editor.worker.start.ts',
+					'target': 'packages/ide/src/vs/editor/editor.worker.start.ts',
 					'layer': 'worker',
 					'restrictions': [
 						'vs/base/~',
@@ -1740,7 +1740,7 @@ export default [
 					]
 				},
 				{
-					'target': 'src/vs/editor/{editor.api.ts,editor.main.ts}',
+					'target': 'packages/ide/src/vs/editor/{editor.api.ts,editor.main.ts}',
 					'layer': 'browser',
 					'restrictions': [
 						'vs/base/~',
@@ -1753,9 +1753,9 @@ export default [
 				},
 				{
 					// Component fixtures render desktop UI for screenshots. They are test-only and must
-					// precede 'src/vs/workbench/~', which also matches them; the first matching target
+					// precede 'packages/ide/src/vs/workbench/~', which also matches them; the first matching target
 					// wins.
-					'target': 'src/vs/workbench/test/browser/componentFixtures/**',
+					'target': 'packages/ide/src/vs/workbench/test/browser/componentFixtures/**',
 					'layer': 'browser',
 					'test': true,
 					'restrictions': [
@@ -1772,7 +1772,7 @@ export default [
 					]
 				},
 				{
-					'target': 'src/vs/workbench/~',
+					'target': 'packages/ide/src/vs/workbench/~',
 					'restrictions': [
 						'vs/base/~',
 						'vs/base/parts/*/~',
@@ -1789,7 +1789,7 @@ export default [
 					]
 				},
 				{
-					'target': 'src/vs/workbench/api/~',
+					'target': 'packages/ide/src/vs/workbench/api/~',
 					'restrictions': [
 						'vscode',
 						'@vscode/internal-github',
@@ -1806,7 +1806,7 @@ export default [
 					]
 				},
 				{
-					'target': 'src/vs/workbench/services/*/~',
+					'target': 'packages/ide/src/vs/workbench/services/*/~',
 					'restrictions': [
 						'vs/base/~',
 						'vs/base/parts/*/~',
@@ -1833,7 +1833,7 @@ export default [
 					// Session providers: may import shared sessions code and sibling providers.
 					// Other code, including vs/workbench/contrib/sessions/~, cannot import them: the import pattern
 					// 'vs/workbench/contrib/*/~' expands to layer folders and does not match 'contrib/sessions/providers/*/'.
-					'target': 'src/vs/workbench/contrib/sessions/providers/*/~',
+					'target': 'packages/ide/src/vs/workbench/contrib/sessions/providers/*/~',
 					'restrictions': [
 						'vs/base/~',
 						'vs/base/parts/*/~',
@@ -1850,7 +1850,7 @@ export default [
 				},
 				{
 					// Shared sessions model, services and UI: the desktop Agents window builds on them, never the reverse.
-					'target': 'src/vs/workbench/contrib/sessions/~',
+					'target': 'packages/ide/src/vs/workbench/contrib/sessions/~',
 					'restrictions': [
 						'vs/base/~',
 						'vs/base/parts/*/~',
@@ -1865,7 +1865,7 @@ export default [
 					]
 				},
 				{
-					'target': 'src/vs/workbench/contrib/*/~',
+					'target': 'packages/ide/src/vs/workbench/contrib/*/~',
 					'restrictions': [
 						'vs/base/~',
 						'vs/base/parts/*/~',
@@ -1894,7 +1894,7 @@ export default [
 					]
 				},
 				{
-					'target': 'src/vs/workbench/contrib/terminalContrib/*/~',
+					'target': 'packages/ide/src/vs/workbench/contrib/terminalContrib/*/~',
 					'restrictions': [
 						'vs/base/~',
 						'vs/base/parts/*/~',
@@ -1925,7 +1925,7 @@ export default [
 					]
 				},
 				{
-					'target': 'src/vs/code/~',
+					'target': 'packages/ide/src/vs/code/~',
 					'restrictions': [
 						'vs/base/~',
 						'vs/base/parts/*/~',
@@ -1944,21 +1944,21 @@ export default [
 					]
 				},
 				{
-					'target': 'src/vs/workbench/contrib/terminal/terminal.all.ts',
+					'target': 'packages/ide/src/vs/workbench/contrib/terminal/terminal.all.ts',
 					'layer': 'browser',
 					'restrictions': [
 						'vs/workbench/contrib/**'
 					]
 				},
 				{
-					'target': 'src/vs/workbench/contrib/terminal/terminalContribChatExports.ts',
+					'target': 'packages/ide/src/vs/workbench/contrib/terminal/terminalContribChatExports.ts',
 					'layer': 'browser',
 					'restrictions': [
 						'vs/workbench/contrib/terminalContrib/*/~'
 					]
 				},
 				{
-					'target': 'src/vs/workbench/contrib/terminal/terminalContribExports.ts',
+					'target': 'packages/ide/src/vs/workbench/contrib/terminal/terminalContribExports.ts',
 					'layer': 'browser',
 					'restrictions': [
 						'vs/platform/*/~',
@@ -1966,7 +1966,7 @@ export default [
 					]
 				},
 				{
-					'target': 'src/vs/workbench/workbench.common.main.ts',
+					'target': 'packages/ide/src/vs/workbench/workbench.common.main.ts',
 					'layer': 'browser',
 					'restrictions': [
 						'vs/base/~',
@@ -1984,7 +1984,7 @@ export default [
 					]
 				},
 				{
-					'target': 'src/vs/workbench/workbench.desktop.main.ts',
+					'target': 'packages/ide/src/vs/workbench/workbench.desktop.main.ts',
 					'layer': 'electron-browser',
 					'restrictions': [
 						'vs/base/*/~',
@@ -2001,32 +2001,32 @@ export default [
 					]
 				},
 				{
-					'target': 'src/vs/amdX.ts',
+					'target': 'packages/ide/src/vs/amdX.ts',
 					'restrictions': [
 						'vs/base/common/*'
 					]
 				},
 				{
-					'target': 'src/vs/{monaco.d.ts,nls.ts}',
+					'target': 'packages/ide/src/vs/{monaco.d.ts,nls.ts}',
 					'restrictions': []
 				},
 				{
-					'target': 'src/vscode-dts/**',
+					'target': 'packages/ide/src/vscode-dts/**',
 					'restrictions': []
 				},
 				{
-					'target': 'src/vs/nls.ts',
+					'target': 'packages/ide/src/vs/nls.ts',
 					'restrictions': [
 						'vs/*'
 					]
 				},
 				{
-					'target': 'src/{bootstrap-cli.ts,bootstrap-esm.ts,bootstrap-fork.ts,bootstrap-import.ts,bootstrap-meta.ts,bootstrap-node.ts,bootstrap-server.ts,cli.ts,main.ts,mainImpl.ts}',
+					'target': 'packages/ide/src/{bootstrap-cli.ts,bootstrap-esm.ts,bootstrap-fork.ts,bootstrap-import.ts,bootstrap-meta.ts,bootstrap-node.ts,bootstrap-server.ts,cli.ts,main.ts,mainImpl.ts}',
 					'restrictions': [
 						'vs/**/common/*',
 						'vs/**/node/*',
 						'vs/nls.js',
-						'src/*.js',
+						'packages/ide/src/*.js',
 						'*' // node.js
 					]
 				},
@@ -2035,16 +2035,16 @@ export default [
 	},
 	{
 		files: [
-			'test/**/*.ts'
+			'packages/ide/test/**/*.ts'
 		],
 		rules: {
 			'local/code-import-patterns': [
 				'warn',
 				{
-					'target': 'test/smoke/**',
+					'target': 'packages/ide/test/smoke/**',
 					'restrictions': [
-						'test/automation',
-						'test/smoke/**',
+						'packages/ide/test/automation',
+						'packages/ide/test/smoke/**',
 						'@vscode/*',
 						'@parcel/*',
 						'@playwright/*',
@@ -2052,16 +2052,16 @@ export default [
 					]
 				},
 				{
-					'target': 'test/sanity/**',
+					'target': 'packages/ide/test/sanity/**',
 					'restrictions': [
-						'test/sanity/**',
+						'packages/ide/test/sanity/**',
 						'*' // node modules
 					]
 				},
 				{
-					'target': 'test/automation/**',
+					'target': 'packages/ide/test/automation/**',
 					'restrictions': [
-						'test/automation/**',
+						'packages/ide/test/automation/**',
 						'@vscode/*',
 						'@parcel/*',
 						'playwright-core/**',
@@ -2070,9 +2070,9 @@ export default [
 					]
 				},
 				{
-					'target': 'test/integration/**',
+					'target': 'packages/ide/test/integration/**',
 					'restrictions': [
-						'test/integration/**',
+						'packages/ide/test/integration/**',
 						'@vscode/*',
 						'@parcel/*',
 						'@playwright/*',
@@ -2080,16 +2080,16 @@ export default [
 					]
 				},
 				{
-					'target': 'test/unit/**',
+					'target': 'packages/ide/test/unit/**',
 					'restrictions': [
-						'test/unit/**',
+						'packages/ide/test/unit/**',
 						'*' // node modules
 					]
 				},
 				{
-					'target': 'test/monaco/**',
+					'target': 'packages/ide/test/monaco/**',
 					'restrictions': [
-						'test/monaco/**',
+						'packages/ide/test/monaco/**',
 						'@vscode/*',
 						'@parcel/*',
 						'@playwright/*',
@@ -2097,10 +2097,10 @@ export default [
 					]
 				},
 				{
-					'target': 'test/scenario/**',
+					'target': 'packages/ide/test/scenario/**',
 					'restrictions': [
-						'test/automation',
-						'test/scenario/**',
+						'packages/ide/test/automation',
+						'packages/ide/test/scenario/**',
 						'@vscode/*',
 						'@parcel/*',
 						'@playwright/*',
@@ -2108,9 +2108,9 @@ export default [
 					]
 				},
 				{
-					'target': 'test/componentFixtures/playwright/**',
+					'target': 'packages/ide/test/componentFixtures/playwright/**',
 					'restrictions': [
-						'test/componentFixtures/playwright/**',
+						'packages/ide/test/componentFixtures/playwright/**',
 						'@playwright/*',
 						'*' // node modules
 					]
@@ -2119,16 +2119,16 @@ export default [
 		}
 	},
 	{
-		files: ['src/vs/**/*.ts'],
+		files: ['packages/ide/src/vs/**/*.ts'],
 		rules: {
 			'local/code-no-legacy-notification-parsing': ['error', {
 				allowedFiles: [
-					'src/vs/workbench/api/browser/mainThreadMessageService.ts',
-					'src/vs/workbench/api/browser/mainThreadProgress.ts',
-					'src/vs/platform/notification/test/common/notificationMessage.test.ts',
-					'src/vs/workbench/test/common/notifications.test.ts',
-					'src/vs/workbench/test/browser/notificationsList.test.ts',
-					'src/vs/workbench/services/progress/test/browser/progressService.test.ts',
+					'packages/ide/src/vs/workbench/api/browser/mainThreadMessageService.ts',
+					'packages/ide/src/vs/workbench/api/browser/mainThreadProgress.ts',
+					'packages/ide/src/vs/platform/notification/test/common/notificationMessage.test.ts',
+					'packages/ide/src/vs/workbench/test/common/notifications.test.ts',
+					'packages/ide/src/vs/workbench/test/browser/notificationsList.test.ts',
+					'packages/ide/src/vs/workbench/services/progress/test/browser/progressService.test.ts',
 				],
 			}],
 		},
@@ -2138,13 +2138,13 @@ export default [
 		// to Copilot. Only the Copilot chat sessions provider may consume them; the
 		// rest of the Agents window (sessions workbench) must stay provider-agnostic.
 		files: [
-			'src/vs/workbench/contrib/sessions/**/*.ts',
-			'src/vs/workbench/contrib/sessionChanges/**/*.ts',
-			'src/vs/workbench/services/sessions/**/*.ts',
-			'src/vs/workbench/browser/parts/sessions/**/*.ts'
+			'packages/ide/src/vs/workbench/contrib/sessions/**/*.ts',
+			'packages/ide/src/vs/workbench/contrib/sessionChanges/**/*.ts',
+			'packages/ide/src/vs/workbench/services/sessions/**/*.ts',
+			'packages/ide/src/vs/workbench/browser/parts/sessions/**/*.ts'
 		],
 		ignores: [
-			'src/vs/workbench/contrib/sessions/providers/copilotChatSessions/**/*.ts'
+			'packages/ide/src/vs/workbench/contrib/sessions/providers/copilotChatSessions/**/*.ts'
 		],
 		rules: {
 			'no-restricted-imports': [
@@ -2167,14 +2167,14 @@ export default [
 	{
 		// Sessions depends on chat, never the reverse: contrib/chat must not import contrib/sessions.
 		files: [
-			'src/vs/workbench/contrib/chat/**/*.ts'
+			'packages/ide/src/vs/workbench/contrib/chat/**/*.ts'
 		],
 		ignores: [
 			// Existing violations; remove entries as they are fixed (https://github.com/microsoft/vscode/issues/346756)
-			'src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostCustomizationService.ts',
-			'src/vs/workbench/contrib/chat/browser/chatTipCatalog.ts',
-			'src/vs/workbench/contrib/chat/test/browser/chatTipService.test.ts',
-			'src/vs/workbench/contrib/chat/test/browser/widget/chatContentParts/chatToolAuthenticationSubPart.test.ts'
+			'packages/ide/src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostCustomizationService.ts',
+			'packages/ide/src/vs/workbench/contrib/chat/browser/chatTipCatalog.ts',
+			'packages/ide/src/vs/workbench/contrib/chat/test/browser/chatTipService.test.ts',
+			'packages/ide/src/vs/workbench/contrib/chat/test/browser/widget/chatContentParts/chatToolAuthenticationSubPart.test.ts'
 		],
 		rules: {
 			'local/code-no-restricted-path-imports': [
@@ -2182,7 +2182,7 @@ export default [
 				{
 					'paths': [
 						{
-							'pattern': 'src/vs/workbench/contrib/sessions/**',
+							'pattern': 'packages/ide/src/vs/workbench/contrib/sessions/**',
 							'message': 'contrib/chat must not import from contrib/sessions: Sessions depends on chat, never the reverse. See https://github.com/microsoft/vscode/issues/346756'
 						}
 					]
@@ -2192,13 +2192,13 @@ export default [
 	},
 	{
 		files: [
-			'src/vs/workbench/contrib/notebook/browser/view/renderers/*.ts'
+			'packages/ide/src/vs/workbench/contrib/notebook/browser/view/renderers/*.ts'
 		],
 		rules: {
 			'local/code-no-runtime-import': [
 				'error',
 				{
-					'src/vs/workbench/contrib/notebook/browser/view/renderers/webviewPreloads.ts': [
+					'packages/ide/src/vs/workbench/contrib/notebook/browser/view/renderers/webviewPreloads.ts': [
 						'**/*'
 					]
 				}
@@ -2206,7 +2206,7 @@ export default [
 			'local/code-limited-top-functions': [
 				'error',
 				{
-					'src/vs/workbench/contrib/notebook/browser/view/renderers/webviewPreloads.ts': [
+					'packages/ide/src/vs/workbench/contrib/notebook/browser/view/renderers/webviewPreloads.ts': [
 						'webviewPreloads',
 						'preloadsScriptStr'
 					]
@@ -2217,8 +2217,8 @@ export default [
 	// Terminal
 	{
 		files: [
-			'src/vs/workbench/contrib/terminal/**/*.ts',
-			'src/vs/workbench/contrib/terminalContrib/**/*.ts',
+			'packages/ide/src/vs/workbench/contrib/terminal/**/*.ts',
+			'packages/ide/src/vs/workbench/contrib/terminalContrib/**/*.ts',
 		],
 		rules: {
 			'ts-eslint-js/naming-convention': [
@@ -2244,10 +2244,10 @@ export default [
 	// Ban dynamic require() and import() calls in extensions to ensure tree-shaking works
 	{
 		files: [
-			'extensions/**/*.{ts,tsx}',
+			'packages/ide/extensions/**/*.{ts,tsx}',
 		],
 		ignores: [
-			'extensions/**/*.test.ts',
+			'packages/ide/extensions/**/*.test.ts',
 		],
 		rules: {
 			'eslint-js/no-restricted-syntax': [
@@ -2266,7 +2266,7 @@ export default [
 	// markdown-language-features
 	{
 		files: [
-			'extensions/markdown-language-features/**/*.ts',
+			'packages/ide/extensions/markdown-language-features/**/*.ts',
 		],
 		rules: {
 			'eslint-js/no-restricted-syntax': [
@@ -2281,13 +2281,13 @@ export default [
 	// Additional extension strictness rules
 	{
 		files: [
-			'extensions/markdown-language-features/src/**/*.ts',
-			'extensions/markdown-language-features/notebook/**/*.ts',
-			'extensions/markdown-language-features/preview-src/**/*.ts',
-			'extensions/mermaid-markdown-features/preview-src/chat/**/*.ts',
-			'extensions/mermaid-markdown-features/src/**/*.ts',
-			'extensions/simple-browser/**/*.ts',
-			'extensions/typescript-language-features/**/*.ts',
+			'packages/ide/extensions/markdown-language-features/src/**/*.ts',
+			'packages/ide/extensions/markdown-language-features/notebook/**/*.ts',
+			'packages/ide/extensions/markdown-language-features/preview-src/**/*.ts',
+			'packages/ide/extensions/mermaid-markdown-features/preview-src/chat/**/*.ts',
+			'packages/ide/extensions/mermaid-markdown-features/src/**/*.ts',
+			'packages/ide/extensions/simple-browser/**/*.ts',
+			'packages/ide/extensions/typescript-language-features/**/*.ts',
 		],
 		// These rules need type information: oxlint runs them with --type-aware (see typeAwareLintFolders in build/lib/changedFiles.ts).
 		rules: {
@@ -2299,8 +2299,8 @@ export default [
 	// Allow querySelector/querySelectorAll in test files - it's acceptable for test assertions
 	{
 		files: [
-			'src/**/test/**/*.ts',
-			'extensions/**/test/**/*.ts',
+			'packages/ide/src/**/test/**/*.ts',
+			'packages/ide/extensions/**/test/**/*.ts',
 		],
 		rules: {
 			'eslint-js/no-restricted-syntax': [
@@ -2336,8 +2336,8 @@ export default [
 	// door clients or invent a second credential path.
 	{
 		files: [
-			'src/vs/workbench/services/dshSurface/**/*.ts',
-			'src/vs/workbench/contrib/dsh/**/*.ts',
+			'packages/ide/src/vs/workbench/services/dshSurface/**/*.ts',
+			'packages/ide/src/vs/workbench/contrib/dsh/**/*.ts',
 		],
 		rules: {
 			'no-restricted-imports': [
@@ -2358,11 +2358,11 @@ export default [
 	// `header/header`, which hides real lint problems behind header noise.
 	{
 		files: [
-			'src/vs/platform/dsh/**/*.ts',
-			'src/vs/workbench/contrib/dsh/**/*.ts',
-			'src/vs/workbench/services/dsh*/**/*.ts',
+			'packages/ide/src/vs/platform/dsh/**/*.ts',
+			'packages/ide/src/vs/workbench/contrib/dsh/**/*.ts',
+			'packages/ide/src/vs/workbench/services/dsh*/**/*.ts',
 			// DSH product hooks that live beside a stock service (thin keybinding hook).
-			'src/vs/workbench/services/**/dsh*.ts',
+			'packages/ide/src/vs/workbench/services/**/dsh*.ts',
 		],
 		rules: {
 			'header/header': [
@@ -2392,10 +2392,10 @@ export default [
 	{
 		name: 'dsh-ide-module-boundary-ide',
 		files: [
-			'src/**/*.ts',
-			'src/**/*.tsx',
-			'src/**/*.mts',
-			'src/**/*.cts',
+			'packages/ide/src/**/*.ts',
+			'packages/ide/src/**/*.tsx',
+			'packages/ide/src/**/*.mts',
+			'packages/ide/src/**/*.cts',
 			'packages/ide/**/*.ts',
 			'packages/ide/**/*.tsx',
 			'packages/ide/**/*.mts',
@@ -2455,7 +2455,7 @@ export default [
 				{
 					'paths': [
 						{
-							'pattern': 'src/**',
+							'pattern': 'packages/ide/src/**',
 							'message': 'Host module must not import the IDE module by relative path (architecture §2.2 boundary 1 / T2 R-29).'
 						},
 						{

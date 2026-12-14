@@ -1,47 +1,48 @@
 packages:
+  - packages/ide
   - .eslint-plugin-local
   - .vscode/extensions/vscode-selfhost-import-aid
   - .vscode/extensions/vscode-selfhost-test-provider
   - .vscode/extensions/vscode-pr-pinger
-  - extensions
-  - extensions/configuration-editing
-  - extensions/css-language-features
-  - extensions/css-language-features/server
-  - extensions/debug-auto-launch
-  - extensions/debug-server-ready
-  - extensions/emmet
-  - extensions/extension-editing
-  - extensions/git
-  - extensions/git-base
-  - extensions/github
-  - extensions/github-authentication
-  - extensions/grunt
-  - extensions/gulp
-  - extensions/html-language-features
-  - extensions/html-language-features/server
-  - extensions/ipynb
-  - extensions/jake
-  - extensions/json-language-features
-  - extensions/json-language-features/server
-  - extensions/markdown-language-features
-  - extensions/markdown-language-features/test-workspace/checkbox-count-extension
-  - extensions/markdown-math
-  - extensions/merge-conflict
-  - extensions/microsoft-authentication
-  - extensions/notebook-renderers
-  - extensions/npm
-  - extensions/php-language-features
-  - extensions/references-view
-  - extensions/search-result
-  - extensions/simple-browser
-  - extensions/terminal-suggest
-  - extensions/tunnel-forwarding
-  - extensions/typescript-language-features
+  - packages/ide/extensions
+  - packages/ide/extensions/configuration-editing
+  - packages/ide/extensions/css-language-features
+  - packages/ide/extensions/css-language-features/server
+  - packages/ide/extensions/debug-auto-launch
+  - packages/ide/extensions/debug-server-ready
+  - packages/ide/extensions/emmet
+  - packages/ide/extensions/extension-editing
+  - packages/ide/extensions/git
+  - packages/ide/extensions/git-base
+  - packages/ide/extensions/github
+  - packages/ide/extensions/github-authentication
+  - packages/ide/extensions/grunt
+  - packages/ide/extensions/gulp
+  - packages/ide/extensions/html-language-features
+  - packages/ide/extensions/html-language-features/server
+  - packages/ide/extensions/ipynb
+  - packages/ide/extensions/jake
+  - packages/ide/extensions/json-language-features
+  - packages/ide/extensions/json-language-features/server
+  - packages/ide/extensions/markdown-language-features
+  - packages/ide/extensions/markdown-language-features/test-workspace/checkbox-count-extension
+  - packages/ide/extensions/markdown-math
+  - packages/ide/extensions/merge-conflict
+  - packages/ide/extensions/microsoft-authentication
+  - packages/ide/extensions/notebook-renderers
+  - packages/ide/extensions/npm
+  - packages/ide/extensions/php-language-features
+  - packages/ide/extensions/references-view
+  - packages/ide/extensions/search-result
+  - packages/ide/extensions/simple-browser
+  - packages/ide/extensions/terminal-suggest
+  - packages/ide/extensions/tunnel-forwarding
+  - packages/ide/extensions/typescript-language-features
   - scripts
-  - test/componentFixtures/playwright
-  - test/monaco
-  - test/scenario
-  - test/unit
+  - packages/ide/test/componentFixtures/playwright
+  - packages/ide/test/monaco
+  - packages/ide/test/scenario
+  - packages/ide/test/unit
 pnpmfile: .pnpmfile.mjs
 nodeLinker: isolated
 # Don't hoist the workspace packages by their names (emmet, gulp, npm, git, ...) into
