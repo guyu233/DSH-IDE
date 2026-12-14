@@ -2377,4 +2377,94 @@ export default [
 			],
 		},
 	},
+	// DSH-IDE module boundary — T2 native lint (architecture §2.2 boundary 1 / refactor R-29).
+	// The Host module runs inside the DSH process; the IDE module is a separate
+	// Electron process. They may only talk over the wire protocol, never by
+	// importing each other. R-29 makes this the native lint gate for both
+	// directions, covering relative specifiers and bare specifiers (package
+	// name / alias). `probe-process-boundary.test.mjs` is the static T1 probe.
+	//
+	// `packages/ide` and the root `src/` are the SAME side (§3.2 P1: the engine
+	// stays at the root until P2 moves it into packages/ide), so ide <-> src is
+	// allowed and is deliberately not restricted here.
+	// `packages/host/peer/paths.mjs` is the protocol generated artifact and is
+	// excluded from the host block.
+	{
+		name: 'dsh-ide-module-boundary-ide',
+		files: [
+			'src/**/*.ts',
+			'src/**/*.tsx',
+			'src/**/*.mts',
+			'src/**/*.cts',
+			'packages/ide/**/*.ts',
+			'packages/ide/**/*.tsx',
+			'packages/ide/**/*.mts',
+			'packages/ide/**/*.cts',
+		],
+		rules: {
+			'no-restricted-imports': [
+				2,
+				{
+					'patterns': [
+						{
+							'group': ['**/packages/host/**', 'dsh-ide', 'dsh-ide/*', '@deepseek-ai/dsh-ide', '@deepseek-ai/dsh-ide/*'],
+							'message': 'IDE module must not import the Host module (architecture §2.2). Cross the wire protocol in src/vs/platform/dsh/common/dshProtocol.ts instead.'
+						}
+					]
+				}
+			],
+			'local/code-no-restricted-path-imports': [
+				'error',
+				{
+					'paths': [
+						{
+							'pattern': 'packages/host/**',
+							'message': 'IDE module must not import the Host module by relative path (architecture §2.2 boundary 1 / T2 R-29).'
+						}
+					]
+				}
+			]
+		},
+	},
+	{
+		name: 'dsh-ide-module-boundary-host',
+		files: [
+			'packages/host/**/*.ts',
+			'packages/host/**/*.tsx',
+			'packages/host/**/*.mts',
+			'packages/host/**/*.cts',
+			'packages/host/**/*.js',
+			'packages/host/**/*.mjs',
+			'packages/host/**/*.cjs',
+		],
+		ignores: ['packages/host/peer/paths.mjs'],
+		rules: {
+			'no-restricted-imports': [
+				2,
+				{
+					'patterns': [
+						{
+							'group': ['**/src/vs/**', '**/src/**', '**/packages/ide/**', 'vs/**', 'dsh-ide-ide', 'dsh-ide-ide/*', '@deepseek-ai/dsh-ide-ide', '@deepseek-ai/dsh-ide-ide/*'],
+							'message': 'Host module must not import the IDE module (architecture §2.2). Cross the wire protocol in peer/paths.mjs (generated from dshProtocol.ts) instead.'
+						}
+					]
+				}
+			],
+			'local/code-no-restricted-path-imports': [
+				'error',
+				{
+					'paths': [
+						{
+							'pattern': 'src/**',
+							'message': 'Host module must not import the IDE module by relative path (architecture §2.2 boundary 1 / T2 R-29).'
+						},
+						{
+							'pattern': 'packages/ide/**',
+							'message': 'Host module must not import the IDE module by relative path (architecture §2.2 boundary 1 / T2 R-29).'
+						}
+					]
+				}
+			]
+		},
+	},
 ];
