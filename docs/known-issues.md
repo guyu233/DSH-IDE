@@ -1090,3 +1090,65 @@ Electron/original-fs 相关  ≈ 330
   - BLOCK-05A → 改判 **R-22-narrow**（保留 `chat/common/**`，只删 UI 增值子目录 + inline 两目录）
   - 但上述裁决的执行**全部卡在本条**：没法证明删完是好的
 - R-21 / R-23 连带阻塞
+
+### D-12 · S3-COMPILE-01：本机 `src/vs` 类型检查天生红，S3 验收改用三道闸（业主裁决）
+
+**类别**：D（现状描述 / 判据口径）
+**来源**：业主裁决（2026-12-14，答复 BLOCK-06）
+
+## 1. 事实
+
+| 检查 | 实测 |
+|---|---|
+| `node_modules/electron` | 不存在 |
+| `node_modules/@types/electron` | 不存在 |
+| `src/typings/electron.d.ts` | 不存在 |
+| `src/tsconfig.json` 的 `types[]` | 无 electron |
+| `npx tsc -p src/tsconfig.json --noEmit --skipLibCheck` | **349 条 error** |
+| `npx gulp compile-client` | **tsc exited with 2**（同样 349 条） |
+| 349 条的构成 | 绝大多数是 `TS2307 Cannot find module 'electron'/'original-fs'`、`TS2503 Cannot find namespace 'Electron'` |
+
+**结论**：「删除后能编译」在本机**永远不可判定**，与删得对不对无关。
+
+## 2. 业主裁决：不装 electron、不写 shim，改三道闸
+
+原文要点（2026-12-14）：
+
+> 不要安装 electron，也不要写 shim；改用「错误集差分 + 转译 + 产物断言」三道闸。
+> 安装会动 lockfile + node_modules，而 S3 正在删目录——两件事同轮，回归无法归因。shim d.ts 更不行：它会把"模块真的不存在"伪装成"类型正确"，制造假绿。
+
+## 3. 三道闸（已实现，全部可跑）
+
+| 闸 | 命令 | 判据 | 实测（干净树） |
+|---|---|
+| **1 错误集差分** | `node scripts/tsc-error-set.mjs --snapshot .build/s3-tsc-before.txt` / `--diff .build/s3-tsc-before.txt` | **NEW = 0**；总数允许下降 | 基线 **178** 条（按 `file: code: message` 去重，不含行列——编辑会平移行列） |
+| **2 转译** | `node build/next/index.ts transpile` | **exit 0**（只转译不检查类型，不受 349 条影响） | **exit 0**，6779 文件，约 5 秒 |
+| **3 产物断言** | 重建 `out/` 后 grep 被删能力的独有符号 = 0；重打 tgz 记字节差 | 产物里真的没了 | 待 R-20 完成时执行 |
+
+配套结构闸：`node scripts/audit-imports.mjs` / `audit-imports-diff.mjs`（相对基线**0 新增**悬空相对 import），实测基线 7 / 当前 7 / 0 新增。
+
+## 4. 闸 1 的两个工程细节（都已实测踩过）
+
+1. **错误身份不能含行列**。首版用 `file(line,col): code: message`，删掉几行后同文件后续诊断全部平移，一次正确批次被判成「349 removed / 396 new」。改为 `file: code: message`（多重出现记 `[xN]`）后基线收敛到 **178** 条。
+2. **基线必须从删除前的树取**。首版在已删目录的工作树上取基线，得到 14 条——把「已删文件带走的错误」当成基线，闸就废了。正确做法：`git stash push --include-untracked` → 在 HEAD 干净树取基线 → `git stash pop`。
+3. **tsc 可执行路径**：本仓用 `@typescript/typescript6` 别名，没有 `node_modules/typescript/bin/tsc`；必须走 `node_modules/.bin/tsc.cmd`。首版按前者解析，静默报「0 error」——**假绿**。现在脚本在找不到编译器时 **exit 2**，绝不报 0。
+
+## 5. 边界（必须记住）
+
+| 工具 | 能证明 | **不能**证明 |
+|---|---|---|
+| 闸 1 错误集差分 | 没有引入新的**类型/语法**错误 | 符号语义是否还对、运行期是否可达 |
+| 闸 2 transpile | 能产出 JS（可构建） | 类型正确 |
+| 闸 3 产物断言 | 被删能力真的不在产物里 | 未删能力是否还正常 |
+| `audit-imports` | 无悬空相对 import | 导出符号是否存在、类型是否匹配 |
+
+**真绿（tsc 0 error）留待单独一轮补 electron devDependency**，不与删除同轮——否则回归不可归因。
+
+## 6. 对 S3 各条的影响
+
+S3 的判据统一改写为：
+
+- 「编译通过」→ **闸 1 NEW = 0 且闸 2 exit 0**
+- 「无 X 残留」→ 结构 grep = 0
+- 「基础功能不受影响」→ **业主真机手动**（代理不得代关）
+- 「体积下降」→ 闸 3 重打 tgz 实测字节，不按源码行数折算
