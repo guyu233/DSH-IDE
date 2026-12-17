@@ -15,9 +15,6 @@
  * `tools` is captured synchronously inside `inject(['tools'], …)`; dsh-tools is
  * imported asynchronously, then registration/failure stays inside the fiber-safe
  * boundary. Plugin faults are reported and dispose this scope only.
- *
- * Test seam: offline probes cannot load the installed dsh-tools asar shim, so
- * `attachAgent(ctx, inbox, { toolsApi })` accepts a function returning the api.
  */
 import { installIdeAutoContext } from './auto-context.ts'
 import { registerIdeTools } from './agent-tools.ts'
@@ -36,8 +33,7 @@ const loadToolsApi = () => import('@deepseek-ai/dsh-tools')
  *   dispose: Function,
  * }} inbox
  */
-export function attachAgent(ctx, inbox, options: { toolsApi?: Function } = {}) {
-	const loadApi = typeof options.toolsApi === 'function' ? options.toolsApi : loadToolsApi
+export function attachAgent(ctx, inbox) {
 	ctx.inject(['tools'], (injected) => {
 		const tools = injected.tools
 		injected.effect(() => {
@@ -45,7 +41,7 @@ export function attachAgent(ctx, inbox, options: { toolsApi?: Function } = {}) {
 			let dispose
 			void (async () => {
 				try {
-					const api = await loadApi()
+					const api = await loadToolsApi()
 					if (disposed) return
 					dispose = registerIdeTools(tools, inbox, api)
 					trace('HOST-TOOL scm_status registered (unconditional, no presence gate)')

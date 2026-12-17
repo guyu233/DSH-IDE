@@ -12,13 +12,15 @@
  * generation's `effect` disposers run first. A registration that survives a
  * flap is a leak — the model would see duplicate `scm_status` tools.
  *
- * Also pins: a flap that lands while `loadApi()` is still pending must not
+ * Also pins: a flap that lands while `loadToolsApi()` is still pending must not
  * register at all (the `disposed` flag), and must not raise an unhandled
  * rejection.
  */
 import assert from 'node:assert/strict'
+import { installDshToolsMock } from './_dsh-tools-mock.mjs'
 import { attachAgent } from '../src/adapters/dsh-channel/agent-attach.ts'
 
+const dshToolsMock = installDshToolsMock()
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 /** Minimal Cordis-shaped ctx whose `inject` can be re-run (flap). */
@@ -99,12 +101,11 @@ const inbox = {
 	dispose() {},
 }
 
-const api = { defineTool: (d) => d }
-
 // ---- A. three flaps => exactly one live registration -------------------
 {
 	const { ctx, registered, flap } = makeFlappableCtx()
-	attachAgent(ctx, inbox, { toolsApi: async () => api })
+	dshToolsMock.setMode('ok')
+	attachAgent(ctx, inbox)
 	await sleep(20)
 	assert.deepEqual(registered.map((t) => t.name), ['scm_status'], 'first generation registers exactly one HOST-TOOL')
 
@@ -120,30 +121,29 @@ const api = { defineTool: (d) => d }
 	console.log('A ok: 3 flaps -> registered stays 1 (disposer symmetry holds)')
 }
 
-// ---- B. flap while loadApi() is pending => no registration at all -------
+// ---- B. flap while loadToolsApi() is pending => no registration at all -------
 {
 	const { ctx, registered, flap } = makeFlappableCtx()
-	let resolveApi
-	const slowApi = () => new Promise((r) => { resolveApi = r })
-	attachAgent(ctx, inbox, { toolsApi: slowApi })
+	dshToolsMock.setMode('pending')
+	attachAgent(ctx, inbox)
 	flap(false)                  // dispose generation 1 while its api is still pending
-	resolveApi(api)
+	dshToolsMock.resolvePending()
 	await sleep(30)
-	assert.equal(registered.length, 0, 'a generation disposed before loadApi resolved must not register')
+	assert.equal(registered.length, 0, 'a generation disposed before loadToolsApi resolved must not register')
 	console.log('B ok: dispose-before-load leaves 0 registrations')
 }
 
 // ---- C. no unhandled rejection across all of the above -----------------
 {
 	const { ctx, flap, unhandledCount, reasons } = makeFlappableCtx()
-	attachAgent(ctx, inbox, {
-		toolsApi: async () => { throw new Error('probe: simulated dsh-tools load failure') },
-	})
+	dshToolsMock.setMode('fail')
+	attachAgent(ctx, inbox)
 	await sleep(20)
 	flap()
 	await sleep(20)
-	assert.equal(unhandledCount(), 0, 'a failing loadApi must not raise an unhandled rejection; got: ' + JSON.stringify(reasons))
+	assert.equal(unhandledCount(), 0, 'a failing loadToolsApi must not raise an unhandled rejection; got: ' + JSON.stringify(reasons))
 	console.log('C ok: load failure stays contained (no unhandledRejection)')
 }
 
+dshToolsMock.uninstall()
 console.log('OK inject flap: registration symmetric across re-inject; pending load never registers; failures contained')

@@ -11,6 +11,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { installDshToolsMock } from './_dsh-tools-mock.mjs'
 import { attachAgent } from '../src/adapters/dsh-channel/agent-attach.ts'
 import { installIdeAutoContext } from '../src/adapters/dsh-channel/auto-context.ts'
 
@@ -118,7 +119,8 @@ const inbox = {
 	dispose() {},
 }
 
-attachAgent(ctx, inbox, { toolsApi: async () => ({ defineTool: (definition) => definition }) })
+const dshToolsMock = installDshToolsMock()
+attachAgent(ctx, inbox)
 const toolsCbs = injectCallbacks.get('tools') ?? []
 assert.ok(toolsCbs.length >= 1, 'attach installs the tools inject for auto-context hooks')
 const attachToolState = {
@@ -223,5 +225,6 @@ disposeAuto()
 for (const d of effects.splice(0).reverse()) {
 	try { d() } catch { /* probe cleanup */ }
 }
+dshToolsMock.uninstall()
 
 console.log('OK desktop⊥ide coexistence: no shared ide_* mount; tool hooks non-blocking')
