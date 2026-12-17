@@ -37,3 +37,5 @@ import './stubs/nullMcpGalleryManifestService.js';
 import './stubs/nullCustomizationMarketplaceService.js';
 // Stock QuickChat / Pet / Voice product DI → inert stubs (Conversation is DSH).
 import './stubs/nullChatProductServices.js';
+// W4.2 Q52: null owner for update/telemetry/customEndpoint DI tokens (Lazy registerSingleton).
+import './stubs/dshNullProductServices.contribution.js';
