@@ -2387,7 +2387,7 @@ export default [
 	// `packages/workbench` and the root `src/` are the SAME side (§3.2 P1: the engine
 	// stays at the root until P2 moves it into packages/workbench), so ide <-> src is
 	// allowed and is deliberately not restricted here.
-	// `packages/host/src/peer/paths.ts` is the protocol generated artifact and is
+	// `packages/host/src/adapters/dsh-channel/paths.ts` is the protocol generated artifact and is
 	// excluded from the host block.
 	{
 		name: 'dsh-ide-module-boundary-ide',
@@ -2437,7 +2437,7 @@ export default [
 			'packages/host/**/*.mjs',
 			'packages/host/**/*.cjs',
 		],
-		ignores: ['packages/host/src/peer/paths.ts'],
+		ignores: ['packages/host/src/adapters/dsh-channel/paths.ts'],
 		rules: {
 			'no-restricted-imports': [
 				2,
@@ -2445,7 +2445,7 @@ export default [
 					'patterns': [
 						{
 							'group': ['**/src/vs/**', '**/src/**', '**/packages/workbench/**', 'vs/**', 'dsh-ide-workbench', 'dsh-ide-workbench/*', '@deepseek-ai/dsh-ide-workbench', '@deepseek-ai/dsh-ide-workbench/*'],
-							'message': 'Host module must not import the IDE module (architecture §2.2). Cross the wire protocol in peer/paths.mjs (generated from dshProtocol.ts) instead.'
+							'message': 'Host module must not import the IDE module (architecture §2.2). Cross the wire protocol in adapters/dsh-channel/paths.ts (generated from dshProtocol.ts) instead.'
 						}
 					]
 				}

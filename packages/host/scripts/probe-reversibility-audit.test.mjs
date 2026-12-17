@@ -46,9 +46,6 @@ const ALLOW = new Map([
 	['src/adapters/runtime/launch.ts:106', 'ChildProcess error listener; guarded by `settle()`, child is unref\'d'],
 	['src/adapters/runtime/launch.ts:109', 'ChildProcess exit listener; guarded by `settle()`, child is unref\'d'],
 	['src/adapters/runtime/launch.ts:116', 'ChildProcess spawn listener; fires once, then `settle()`'],
-	// SIGTERM → SIGKILL escalation delay: intentionally one-shot, and the plugin
-	// must NOT cancel it (cancelling would let a hung IDE survive a stop request).
-	['src/launch/lifecycle.ts:97', 'one-shot SIGKILL escalation delay; must not be cancelled'],
 ])
 
 const SOURCE_EXT = /\.(mjs|js|ts)$/

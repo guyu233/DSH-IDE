@@ -1,9 +1,9 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * installPrepare must actually run (execution-level, synthetic fixture).
  *
  * installPrepare became async and loads borrow/materialize on
- * demand, and assertReadyStamp moved to src/launch/ready-stamp.ts. The existing
+ * demand, and assertReadyStamp moved to src/adapters/runtime/ready-stamp.ts. The existing
  * probe-install-prepare only pins source shape, so this probe executes the real
  * path against a test-owned synthetic Desktop install:
  *   installPrepare -> dynamic materialize -> ready-stamp -> assertReadyStamp
@@ -156,3 +156,4 @@ try {
 	rmSync(fixtureReal, { recursive: true, force: true })
 	assert.equal(existsSync(fixtureReal), false, 'fixture removed')
 }
+

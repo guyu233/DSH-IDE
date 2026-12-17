@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * Idle-cost guard for DSH background services.
  *
@@ -22,11 +22,8 @@ const roots = [
 	'packages/workbench/src/vs/workbench/services/dshSurface',
 	'packages/workbench/src/vs/platform/dsh',
 	// Plugin Host half: the same rule applies to a plugin that runs inside the
-	// Desktop Host process. `src/launch/controller.ts` is the one allowed bounded
+	// Desktop Host process. `src/kernel/lifecycle/controller.ts` is the one allowed bounded
 	// poll (2 s IDE liveness; `unref()` + stop on teardown).
-	'packages/host/src/agent',
-	'packages/host/src/peer',
-	'packages/host/src/launch',
 	'packages/host/src/kernel',
 	'packages/host/src/shared',
 	// catalog/src/ are the build fragments for catalog/client.js; only the
@@ -88,3 +85,4 @@ assert.match(account, /connectionService\.onDidChangeState/, 'account refresh li
 assert.match(account, /addDisposableListener\((?:window|mainWindow), 'focus'/, 'account refresh listens for window focus')
 
 console.log('OK idle cost: no unbounded DSH timers; account refresh is event-driven')
+

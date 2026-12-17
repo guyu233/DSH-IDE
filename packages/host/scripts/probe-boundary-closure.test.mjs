@@ -1,7 +1,7 @@
-/**
+﻿/**
  * Apply-time module closure must not contain install-only borrow machinery.
  *
- * src/launch/borrow/materialize.ts states "Install-time materialize only (γ).
+ * src/adapters/runtime/borrow/materialize.ts states "Install-time materialize only (γ).
  * Runtime start must not call this." — but a barrel import pulled it into the
  * static closure of index.js, so every plugin apply parsed it. This probe pins
  * the load-time boundary, not just the call-time one.
@@ -80,3 +80,4 @@ assert.equal(
 )
 
 console.log(`OK apply-time closure: ${closure.size} modules, no install-only borrow machinery`)
+
