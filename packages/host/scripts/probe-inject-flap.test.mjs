@@ -17,7 +17,7 @@
  * rejection.
  */
 import assert from 'node:assert/strict'
-import { attachAgent } from '../agent/attach.mjs'
+import { attachAgent } from '../src/adapters/dsh-channel/agent-attach.ts'
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 

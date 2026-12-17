@@ -34,12 +34,14 @@ const {
 	SURFACE_DESKTOP,
 	SURFACE_IDE,
 	normalizeStartupTarget,
-	readStartupState,
-	recordLastSurface,
 	resolveStartupLaunch,
 	restoreModeForStartupTarget,
+} = await import(pathToFileURL(join(root, 'src/kernel/config/startup-policy.ts')).href)
+const {
+	readStartupState,
+	recordLastSurface,
 	setStartupTarget,
-} = await import(pathToFileURL(join(root, 'launch/startup-window.mjs')).href)
+} = await import(pathToFileURL(join(root, 'src/adapters/runtime/startup-store.ts')).href)
 
 // ---- surface -------------------------------------------------------------
 assert.deepEqual(STARTUP_TARGETS, ['ide', 'desktop', 'last'], 'three product targets in UI order')
@@ -102,10 +104,11 @@ assert.equal(resolveStartupLaunch({ ...readStartupState(freshEnv) }).launchIde, 
 
 // ---- public getStartup exposes the policy decision ------------------------
 {
-	const controllerSrc = readFileSync(join(root, 'launch/controller.mjs'), 'utf8')
-	assert.match(controllerSrc, /launchIde: policy\.launchIde/)
+	const controllerSrc = readFileSync(join(root, 'src/kernel/lifecycle/controller.ts'), 'utf8')
+	const authoritySrc = readFileSync(join(root, 'src/kernel/config/authority.ts'), 'utf8')
+	assert.match(authoritySrc, /launchIde: policy\.launchIde/)
 	assert.match(controllerSrc, /getStartup\(\)/)
-	assert.match(controllerSrc, /resolveStartupLaunch\(\{ \.\.\.stored \}\)/)
+	assert.match(authoritySrc, /resolveStartupLaunch\(\{ \.\.\.stored \}\)/)
 }
 
 // ---- rejections and file shape ------------------------------------------

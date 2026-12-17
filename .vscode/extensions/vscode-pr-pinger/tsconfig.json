@@ -1,5 +1,5 @@
 {
-	"extends": "../../../packages/ide/extensions/tsconfig.base.json",
+	"extends": "../../../packages/workbench/extensions/tsconfig.base.json",
 	"compilerOptions": {
 		"rootDir": "./src",
 		"outDir": "./out",
@@ -9,6 +9,6 @@
 	},
 	"include": [
 		"src/**/*",
-		"../../../packages/ide/src/vscode-dts/vscode.d.ts"
+		"../../../packages/workbench/src/vscode-dts/vscode.d.ts"
 	]
 }

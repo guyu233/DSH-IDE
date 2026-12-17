@@ -66,7 +66,7 @@ function postReq(body) {
 
 // ---- 1. inject-scope flap must not teardown Launch -----------------------
 {
-	const { attachPeer } = await import('../peer/attach.mjs')
+	const { attachPeer } = await import('../src/adapters/dsh-channel/attach.ts')
 
 	const connection = {
 		disposed: false,
@@ -170,7 +170,7 @@ function makeScopeCallbacks(disposers) {
 
 // ---- 2. concurrent launch must be rejected as busy ----------------------
 {
-	const { createOpenRouteHandlers } = await import('../peer/open-routes.mjs')
+	const { createOpenRouteHandlers } = await import('../src/adapters/dsh-channel/open-routes.ts')
 	let starts = 0
 	const handlers = createOpenRouteHandlers({
 		admitsLaunch: (_req, peer) => peer?.principal?.kind === 'editor',
@@ -192,7 +192,7 @@ function makeScopeCallbacks(disposers) {
 
 // ---- 3. auto-context must not own an unbounded heartbeat ----------------
 {
-	const { installIdeAutoContext } = await import('../agent/auto-context.mjs')
+	const { installIdeAutoContext } = await import('../src/adapters/dsh-channel/auto-context.ts')
 	const originalSetInterval = globalThis.setInterval
 	let intervals = 0
 	globalThis.setInterval = (...args) => {
@@ -224,7 +224,7 @@ function makeScopeCallbacks(disposers) {
 
 // ---- 4. inbox timeout clamp ---------------------------------
 {
-	const { createSession } = await import('../peer/session.mjs')
+	const { createSession } = await import('../src/adapters/dsh-channel/session.ts')
 	const routes = []
 	const webServer = {
 		port: 46001,
@@ -266,8 +266,13 @@ function makeScopeCallbacks(disposers) {
 
 // ---- 5. start() must not spawn after the controller was disposed ---------
 {
-	const { createLaunchController } = await import('../launch/controller.mjs')
-	const controller = createLaunchController({ pluginRoot: root, appDir: join(fixture, 'no-app') })
+	const { createLifecycleKernel } = await import('../src/kernel/lifecycle/controller.ts')
+	const { createRuntimeAdapter } = await import('../src/adapters/runtime/runtime-adapter.ts')
+	const controller = createLifecycleKernel({
+		runtime: createRuntimeAdapter({ pluginRoot: root, configuredAppDir: join(fixture, 'no-app') }),
+		clock: { now: () => Date.now() },
+		trace: () => {},
+	})
 	controller.teardown('unit-test')
 	const outcome = await controller.start('after-teardown')
 	assert.equal(outcome.ok, false, 'a disposed controller must not launch')
@@ -276,7 +281,7 @@ function makeScopeCallbacks(disposers) {
 
 // ---- 6. read-only control routes reject writers ------------------
 {
-	const { createSession } = await import('../peer/session.mjs')
+	const { createSession } = await import('../src/adapters/dsh-channel/session.ts')
 	const routes = []
 	const session = createSession({
 		appDir: null,

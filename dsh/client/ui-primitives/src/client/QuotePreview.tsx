@@ -105,7 +105,7 @@ export function QuotePreview({ text, summary, removal }: QuotePreviewProps): JSX
     event.preventDefault()
     event.stopPropagation()
     const range = lineRangeFromQuoteSummary(summary)
-    openIdeFile(
+    void openIdeFile(
       summary.title,
       range === undefined
         ? undefined

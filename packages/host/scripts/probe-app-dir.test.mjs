@@ -43,7 +43,7 @@ try {
 	assert.ok(!relative(TMP_ROOT, fixtureReal).startsWith('..'), 'refusing non-temp root')
 	// Resolved from this script, not the cwd: the probe runner starts probes with
 	// cwd = plugin root.
-	const { resolveAppDir } = await import(new URL('../launch/app-dir.mjs', import.meta.url).href)
+	const { resolveAppDir } = await import(new URL('../src/adapters/runtime/app-dir.ts', import.meta.url).href)
 
 	const bundledRoot = join(fixture, 'plugin-with-app')
 	const bundledApp = makeApp(join(bundledRoot, 'app'), 'bundled')

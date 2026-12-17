@@ -4,7 +4,7 @@
  * Wire: omit/false focus = ensure-running (L2 isEnsureOnlyFocus). Intentional focus needs focus:true.
  * Side-effectful (may spawn IDE). Skip when no endpoint. Set DSH_IDE_PROBE_LAUNCH=0 to force skip.
  */
-import { CREDENTIAL_FILE, ENDPOINT_FILE, readCredential, readEndpoint } from '../peer/endpoint.mjs'
+import { CREDENTIAL_FILE, ENDPOINT_FILE, readCredential, readEndpoint } from '../src/adapters/dsh-channel/endpoint.ts'
 
 if (process.env.DSH_IDE_PROBE_LAUNCH === '0') {
 	console.log('SKIP DSH_IDE_PROBE_LAUNCH=0')

@@ -20,7 +20,7 @@ try {
 		clearCredential,
 		clearEndpoint,
 		readEndpoint,
-	} = await import('../peer/endpoint.mjs')
+	} = await import('../src/adapters/dsh-channel/endpoint.ts')
 
 	assert.equal(ENDPOINT_FILE, join(dir, 'dsh-ide-endpoint.json'))
 	assert.equal(CREDENTIAL_FILE, join(dir, 'dsh-ide-editor-credential.json'))

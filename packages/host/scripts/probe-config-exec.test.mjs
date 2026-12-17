@@ -40,7 +40,7 @@ if (schemastery === undefined) {
 	process.exit(0)
 }
 
-const source = readFileSync(join(root, 'config.mjs'), 'utf8')
+const source = readFileSync(join(root, 'src', 'config.ts'), 'utf8')
 assert.match(source, /importHostPackage\('@deepseek-ai\/schemastery'\)/,
 	'config.mjs must resolve the schemastery peer through the Desktop fallback (Host imports it before apply)')
 

@@ -23,7 +23,7 @@ function walk(dir) {
 		if (statSync(abs).isDirectory()) {
 			if (name === 'node_modules' || name === 'dist') continue
 			out.push(...walk(abs))
-		} else if (/\.(js|mjs)$/.test(name)) {
+		} else if (/\.(ts|js|mjs)$/.test(name)) {
 			out.push(abs)
 		}
 	}
@@ -42,8 +42,8 @@ assert.equal(
 )
 
 // --- No third-party disk mutation -----------------------------------------------
-const runtimeDirs = ['agent', 'peer', 'launch', 'catalog', 'shared']
-const runtimeFiles = [join(root, 'index.js')]
+const runtimeDirs = ['src/adapters', 'src/kernel', 'catalog', 'src/shared']
+const runtimeFiles = [join(root, 'src/index.ts')]
 for (const dir of runtimeDirs) runtimeFiles.push(...walk(join(root, dir)))
 
 const forbiddenMutation = [
@@ -61,11 +61,11 @@ for (const abs of runtimeFiles) {
 	}
 }
 
-const index = readFileSync(join(root, 'index.js'), 'utf8')
+const index = readFileSync(join(root, 'src/index.ts'), 'utf8')
 assert.doesNotMatch(index, /patchBetterSidebar|better-sidebar/)
 assert.match(index, /ensureHostPeers/, 'peers wire into this plugin only')
 
-const hostPeers = readFileSync(join(root, 'launch/host-peers.mjs'), 'utf8')
+const hostPeers = readFileSync(join(root, 'src/adapters/runtime/host-peers.ts'), 'utf8')
 assert.match(hostPeers, /pluginRoot/, 'peer connect must be rooted at this plugin')
 assert.doesNotMatch(hostPeers, /profiles[/\\]desktop[/\\]node_modules[/\\]@deepseek-ai/, 'must not plant Host cores in profile root')
 

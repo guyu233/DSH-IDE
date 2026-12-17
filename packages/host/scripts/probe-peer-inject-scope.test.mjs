@@ -7,7 +7,7 @@
  * flap would stack a second session registration and a second shutdown.
  */
 import assert from 'node:assert/strict'
-import { attachPeer } from '../peer/attach.mjs'
+import { attachPeer } from '../src/adapters/dsh-channel/attach.ts'
 
 const connection = {
 	disposed: false,

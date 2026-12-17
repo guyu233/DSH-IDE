@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const { formatContextSnapshot } = await import(pathToFileURL(join(root, 'agent', 'auto-context.mjs')).href)
+const { formatContextSnapshot } = await import(pathToFileURL(join(root, 'src', 'adapters', 'dsh-channel', 'auto-context.ts')).href)
 const long = 'x'.repeat(5000)
 const snap = {
 	activeFile: long,

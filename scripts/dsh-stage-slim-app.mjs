@@ -27,7 +27,7 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { PRUNE_AFTER_BORROW } from '../packages/host/launch/borrow/catalog.mjs'
+import { PRUNE_AFTER_BORROW } from '../packages/host/src/adapters/runtime/borrow/catalog.ts'
 
 const require = createRequire(import.meta.url)
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -98,6 +98,26 @@ const ASAR_DELETE_PATHS = [
 	// Optional / unused at IDE runtime (keep Browser playwright-core).
 	'@vscode/deviceid',
 	'vscode-textmate-tests',
+]
+
+/**
+ * Unpack globs applied when repacking node_modules.asar. Must stay aligned with
+ * the unpack globs in packages/workbench/build/gulpfile.vscode.ts: plain
+ * `asar.createPackage` drops the header `unpacked` flags, putting .node/.dll/
+ * worker files back inside the archive. Electron then extracts .node to a temp
+ * file, so node-pty's GetModuleHandleA("conpty.node") fails (error 126).
+ */
+const ASAR_UNPACK_GLOBS = [
+	'**/*.node',
+	'**/@vscode/ripgrep-universal/bin/**',
+	'**/@devcontainers/cli/**',
+	'**/node-pty/build/Release/*',
+	'**/node-pty/build/Release/conpty/*',
+	'**/node-pty/lib/worker/conoutSocketWorker.js',
+	'**/node-pty/lib/shared/conout.js',
+	'**/node-pty/package.json',
+	'**/*.wasm',
+	'**/@vscode/vsce-sign/bin/*',
 ]
 
 const WIN32_ICON_KEEP = new Set([
@@ -353,13 +373,13 @@ function ensureWorkbenchCssMedia(appDir) {
 	mkdirSync(legacyVsMediaDest, { recursive: true })
 	mkdirSync(fileAccessWhaleDest, { recursive: true })
 	const copies = [
-		[join(repoRoot, 'packages/ide/src/vs/workbench/browser/parts/editor/media/letterpress-light.svg'), 'letterpress-light.svg'],
-		[join(repoRoot, 'packages/ide/src/vs/workbench/browser/parts/editor/media/letterpress-dark.svg'), 'letterpress-dark.svg'],
-		[join(repoRoot, 'packages/ide/src/vs/workbench/browser/parts/editor/media/letterpress-hcLight.svg'), 'letterpress-hcLight.svg'],
-		[join(repoRoot, 'packages/ide/src/vs/workbench/browser/parts/editor/media/letterpress-hcDark.svg'), 'letterpress-hcDark.svg'],
-		[join(repoRoot, 'packages/ide/src/vs/workbench/contrib/dsh/browser/media/dsh-whale-mask.svg'), 'dsh-whale-mask.svg'],
-		[join(repoRoot, 'packages/ide/src/vs/workbench/contrib/dsh/browser/media/dsh-whale.svg'), 'dsh-whale.svg'],
-		[join(repoRoot, 'packages/ide/src/vs/workbench/browser/media/code-icon.svg'), 'code-icon.svg'],
+		[join(repoRoot, 'packages/workbench/src/vs/workbench/browser/parts/editor/media/letterpress-light.svg'), 'letterpress-light.svg'],
+		[join(repoRoot, 'packages/workbench/src/vs/workbench/browser/parts/editor/media/letterpress-dark.svg'), 'letterpress-dark.svg'],
+		[join(repoRoot, 'packages/workbench/src/vs/workbench/browser/parts/editor/media/letterpress-hcLight.svg'), 'letterpress-hcLight.svg'],
+		[join(repoRoot, 'packages/workbench/src/vs/workbench/browser/parts/editor/media/letterpress-hcDark.svg'), 'letterpress-hcDark.svg'],
+		[join(repoRoot, 'packages/workbench/src/vs/workbench/contrib/dsh/browser/media/dsh-whale-mask.svg'), 'dsh-whale-mask.svg'],
+		[join(repoRoot, 'packages/workbench/src/vs/workbench/contrib/dsh/browser/media/dsh-whale.svg'), 'dsh-whale.svg'],
+		[join(repoRoot, 'packages/workbench/src/vs/workbench/browser/media/code-icon.svg'), 'code-icon.svg'],
 	]
 	let n = 0
 	for (const [src, name] of copies) {
@@ -371,8 +391,8 @@ function ensureWorkbenchCssMedia(appDir) {
 		cpSync(src, join(legacyVsMediaDest, name))
 		n++
 	}
-	cpSync(join(repoRoot, 'packages/ide/src/vs/workbench/contrib/dsh/browser/media/dsh-whale.svg'), join(fileAccessWhaleDest, 'dsh-whale.svg'))
-	cpSync(join(repoRoot, 'packages/ide/src/vs/workbench/contrib/dsh/browser/media/dsh-whale-mask.svg'), join(fileAccessWhaleDest, 'dsh-whale-mask.svg'))
+	cpSync(join(repoRoot, 'packages/workbench/src/vs/workbench/contrib/dsh/browser/media/dsh-whale.svg'), join(fileAccessWhaleDest, 'dsh-whale.svg'))
+	cpSync(join(repoRoot, 'packages/workbench/src/vs/workbench/contrib/dsh/browser/media/dsh-whale-mask.svg'), join(fileAccessWhaleDest, 'dsh-whale-mask.svg'))
 	console.log(`ensured out/media (${n} svg for CSS ../../media) + FileAccess contrib whale`)
 }
 
@@ -615,7 +635,22 @@ async function slimNodeModulesAsar(asarPath) {
 			}
 		}
 		rmSync(asarPath, { force: true })
-		await asar.createPackage(extractDir, asarPath)
+		await asar.createPackageWithOptions(extractDir, asarPath, {
+			unpack: `{${ASAR_UNPACK_GLOBS.join(',')}}`,
+			dot: true,
+		})
+		const packState = asar.listPackage(asarPath, { isPack: true })
+		for (const rel of [
+			'node-pty/build/Release/conpty.node',
+			'node-pty/build/Release/conpty/conpty.dll',
+			'node-pty/lib/worker/conoutSocketWorker.js',
+			'node-pty/package.json',
+		]) {
+			const suffix = `/${rel}`
+			if (!packState.some(line => line.startsWith('unpack : ') && line.replaceAll('\\', '/').endsWith(suffix))) {
+				throw new Error(`node_modules.asar lost unpack flag for ${rel} (asar repack must preserve native/worker unpacking)`)
+			}
+		}
 		const after = statSync(asarPath).size
 		console.log(`node_modules.asar ${(before / 1e6).toFixed(1)} → ${(after / 1e6).toFixed(1)} MB (tree cut ~${(saved / 1e6).toFixed(1)} MB)`)
 	} finally {

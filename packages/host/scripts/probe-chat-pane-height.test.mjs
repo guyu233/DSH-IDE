@@ -17,8 +17,8 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const { repoRoot: repo } = await import(new URL('../../../scripts/_paths.mjs', import.meta.url).href)
-const pane = readFileSync(join(repo, 'packages/ide/src/vs/workbench/contrib/dsh/browser/hosts/dshChatViewPane.ts'), 'utf8')
-const layout = readFileSync(join(repo, 'packages/ide/src/vs/workbench/services/dshShell/common/dshSidebarLayout.ts'), 'utf8')
+const pane = readFileSync(join(repo, 'packages/workbench/src/vs/workbench/contrib/dsh/browser/hosts/dshChatViewPane.ts'), 'utf8')
+const layout = readFileSync(join(repo, 'packages/workbench/src/vs/workbench/services/dshShell/common/dshSidebarLayout.ts'), 'utf8')
 
 // A dedicated, small height floor exists and is distinct from the width floor.
 assert.match(layout, /export const DSH_CHAT_MIN_HEIGHT\s*=\s*\d+/, 'DSH_CHAT_MIN_HEIGHT must be defined')

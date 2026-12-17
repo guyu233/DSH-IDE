@@ -4,7 +4,7 @@
  * live endpoint enumeration.
  */
 import assert from 'node:assert/strict'
-import { installEditorAccessPolicy } from '../peer/editor-access.mjs'
+import { installEditorAccessPolicy } from '../src/adapters/dsh-channel/editor-access.ts'
 
 let registered
 const disposers = []

@@ -26,13 +26,13 @@ import {
 	peerRelativeCandidates,
 	resolvePeerCandidate,
 	writeAsarReexportShim,
-} from '../launch/host-peers.mjs'
+} from '../src/adapters/runtime/host-peers.ts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const src = readFileSync(join(root, 'launch/host-peers.mjs'), 'utf8')
-const index = readFileSync(join(root, 'index.js'), 'utf8')
-const attach = readFileSync(join(root, 'agent/attach.mjs'), 'utf8')
-const install = readFileSync(join(root, 'launch/install-prepare.mjs'), 'utf8')
+const src = readFileSync(join(root, 'src/adapters/runtime/host-peers.ts'), 'utf8')
+const index = readFileSync(join(root, 'src/index.ts'), 'utf8')
+const attach = readFileSync(join(root, 'src/adapters/dsh-channel/agent-attach.ts'), 'utf8')
+const install = readFileSync(join(root, 'src/adapters/runtime/install-prepare.ts'), 'utf8')
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 
 assert.ok(pkg.peerDependencies?.['@deepseek-ai/dsh-tools'], 'dsh-tools must be a peerDependency (HOST-TOOL registrar takes defineTool via api param; peer declared for future mount)')

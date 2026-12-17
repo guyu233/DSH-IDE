@@ -24,7 +24,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const { repoRoot } = await import(new URL('../../../scripts/_paths.mjs', import.meta.url).href)
-const modulePath = join(repoRoot, 'packages/host/launch/borrow/fs.mjs')
+const modulePath = join(repoRoot, 'packages/host/src/adapters/runtime/borrow/fs.ts')
 const { CrossDeviceLinkError, hardlinkOnly, linkOrCopy, materializeFile } = await import(pathToFileURL(modulePath).href)
 
 const systemTemp = mkdtempSync(join(tmpdir(), 'dsh-xdev-src-'))

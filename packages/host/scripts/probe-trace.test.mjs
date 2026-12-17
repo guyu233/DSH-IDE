@@ -15,7 +15,7 @@ import { pathToFileURL } from 'node:url'
 const home = mkdtempSync(join(tmpdir(), 'dsh-ide-trace-'))
 process.env.DSH_HOME = home
 
-const { trace } = await import(pathToFileURL(join(import.meta.dirname, '..', 'shared', 'trace.mjs')).href)
+const { trace } = await import(pathToFileURL(join(import.meta.dirname, '..', 'src', 'shared', 'trace.ts')).href)
 const logPath = join(home, 'dsh-ide-trace.log')
 
 // ---- writes under DSH_HOME, never the real home ---------------------------

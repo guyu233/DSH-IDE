@@ -295,10 +295,10 @@ export function apply(ctx: Context): void {
             const directory = sessionDirectory(ctx.sessions, sessionId)
             // DSH-IDE: Explorer/editor own files — never open Rightbar document preview.
             if (isDshIdeShell()) {
-              openIdeFile(resolveWorkspacePath(directory, path), {
+              // W3: openIdeFile is a Promise (bridge bus); the open path awaits it.
+              await openIdeFile(resolveWorkspacePath(directory, path), {
                 ...options?.line === undefined ? {} : { line: options.line },
               })
-              await Promise.resolve()
               return
             }
             const url = fileAddressFor(sessionId, directory, path)

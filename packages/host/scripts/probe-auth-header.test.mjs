@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { presentedCredential } from '../peer/credential.mjs'
+import { presentedCredential } from '../src/adapters/dsh-channel/credential.ts'
 
 assert.equal(presentedCredential({ headers: { authorization: 'DshEditor abc' }, url: '/' }), 'abc')
 assert.equal(presentedCredential({ headers: {}, url: '/dsh-ide/ide/inbox?ticket=leak' }), undefined)

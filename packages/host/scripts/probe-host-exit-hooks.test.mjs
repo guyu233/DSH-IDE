@@ -7,11 +7,12 @@
  * callback alive forever.
  */
 import assert from 'node:assert/strict'
-import { createLifecycle } from '../launch/lifecycle.mjs'
+import { createProcessControl } from '../src/adapters/runtime/process-control.ts'
+import { createProcessOwnership } from '../src/kernel/process/ownership.ts'
 
 const SIGNALS = ['exit', 'SIGINT', 'SIGTERM']
 const before = Object.fromEntries(SIGNALS.map((s) => [s, process.listenerCount(s)]))
-const lifecycle = createLifecycle()
+const lifecycle = createProcessOwnership({ control: createProcessControl() })
 
 const calls = []
 const release = lifecycle.installHostExitHooks((signal) => calls.push(signal))

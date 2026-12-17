@@ -18,19 +18,12 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const source = readFileSync(join(root, 'catalog', 'client.js'), 'utf8')
 
 let registration
+const busRequests = []
+const busResult = (rpcId, result) => ({ type: 'server-response', rpcId, result })
 const sandbox = {
 	window: {
 		__ModuleLoader__: { load(value) { registration = value } },
-		dispatchEvent(event) {
-			if (event?.type === 'dsh-ide:query-editor-context' && event.detail) {
-				event.detail.snapshot = {
-					activeFile: 'D:/work/main.ts',
-					cursor: { line: 10, column: 2 },
-					openEditors: ['D:/work/main.ts'],
-					folders: [{ name: 'work', path: 'D:/work' }],
-				}
-			}
-		},
+		dispatchEvent() {},
 		addEventListener() {},
 		removeEventListener() {},
 	},
@@ -45,7 +38,21 @@ const sandbox = {
 	setTimeout,
 	clearTimeout,
 	AbortController,
-	fetch: async () => { throw new Error('fetch must not run during apply') },
+	fetch: async (url, init) => {
+		if (url !== '/dsh-ide/ide/bus' || init?.method !== 'POST') throw new Error('fetch must not run during apply')
+		const envelope = JSON.parse(init.body)
+		busRequests.push(envelope)
+		if (envelope.method === 'dsh.ide.getEditorContext') {
+			return { ok: true, status: 200, json: async () => busResult(envelope.rpcId, { ok: true, value: {
+				status: 'ok',
+				activeFile: 'D:/work/main.ts',
+				cursor: { line: 10, column: 2 },
+				openEditors: ['D:/work/main.ts'],
+				folders: [{ name: 'work', path: 'D:/work' }],
+			} }) }
+		}
+		return { ok: true, status: 200, json: async () => busResult(envelope.rpcId, { ok: false, error: { code: 'unknown-command', message: 'command not found: ' + envelope.method, details: { phase: 'dispatch', retryable: false, commandId: envelope.method } } }) }
+	},
 	HTMLElement: class {},
 	InputEvent: class {},
 	Node: class {},
@@ -195,7 +202,20 @@ assert.equal(typeof sandbox.window.__DSH_IDE__.insertQuote, 'function')
 assert.equal(typeof sandbox.window.__DSH_IDE__.canAttachReferences, 'function')
 assert.equal(typeof sandbox.window.__DSH_IDE__.ensureAttachReady, 'function')
 assert.equal(typeof sandbox.window.__DSH_IDE__.getEditorContext, 'function')
-assert.equal(sandbox.window.__DSH_IDE__.getEditorContext()?.activeFile, 'D:/work/main.ts')
+assert.equal(typeof sandbox.window.__DSH_IDE__.request, 'function', 'bridge bus main entry is exposed')
+const editorContext = await sandbox.window.__DSH_IDE__.getEditorContext()
+assert.equal(editorContext?.status, 'ok')
+assert.equal(editorContext?.activeFile, 'D:/work/main.ts')
+assert.equal(busRequests.length, 1, 'getEditorContext is one clientRequestSchema envelope on the bus')
+assert.equal(busRequests[0].type, 'client-request')
+assert.equal(busRequests[0].method, 'dsh.ide.getEditorContext')
+assert.equal(typeof busRequests[0].rpcId, 'string')
+assert.deepEqual(busRequests[0].payload, { args: [] })
+const yes = await sandbox.window.__DSH_IDE__.hasCommand('workbench.action.browser.open')
+assert.equal(yes, false, 'unknown command reply is a structured error, not a fake success')
+const runResult = await sandbox.window.__DSH_IDE__.runCommand('dsh.openSettings')
+assert.equal(runResult.ok, false)
+assert.equal(runResult.error.code, 'unknown-command')
 assert.equal(sandbox.window.__DSH_IDE__.canAttachReferences(), true)
 assert.equal(await sandbox.window.__DSH_IDE__.ensureAttachReady({ timeoutMs: 200 }), true)
 assert.equal(sandbox.window.__DSH_IDE__.setWorkspace('D:/work'), true)

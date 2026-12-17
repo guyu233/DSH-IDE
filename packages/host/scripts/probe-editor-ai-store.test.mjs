@@ -22,7 +22,7 @@ try {
 		writeEditorAiState,
 		getEditorAiPolicy,
 		EDITOR_AI_KINDS,
-	} = await import(pathToFileURL(join(root, 'peer/editor-ai-store.mjs')).href)
+	} = await import(pathToFileURL(join(root, 'src/adapters/dsh-channel/editor-ai-store.ts')).href)
 
 	assert.deepEqual(EDITOR_AI_KINDS, ['tab', 'inlineEdit'])
 	assert.equal(normalizeEditorAiSlot(null), null)
@@ -53,9 +53,9 @@ try {
 	assert.equal(bad.ok, false)
 	assert.equal(bad.code, 'bad-request')
 
-	const pathsSrc = readFileSync(join(root, 'peer/paths.mjs'), 'utf8')
+	const pathsSrc = readFileSync(join(root, 'src/adapters/dsh-channel/paths.ts'), 'utf8')
 	assert.match(pathsSrc, /editorAi:\s*`\$\{SESSION_ROOT\}\/editor-ai`/)
-	const sessionSrc = readFileSync(join(root, 'peer/session.mjs'), 'utf8')
+	const sessionSrc = readFileSync(join(root, 'src/adapters/dsh-channel/session.ts'), 'utf8')
 	assert.match(sessionSrc, /createEditorAiRouteHandlers/)
 	assert.match(sessionSrc, /SESSION_PATHS\.editorAi/)
 

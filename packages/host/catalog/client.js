@@ -428,7 +428,12 @@ function DshIdeSettingsSection({ t, notify, getLlm, getRemote }) {
 	const onClick = () => {
 		if (embedded) {
 			const bridge = window.__DSH_IDE__
-			if (bridge && typeof bridge.runCommand === 'function' && bridge.runCommand('dsh.openSettings')) {
+			if (bridge && typeof bridge.runCommand === 'function') {
+				// W3: runCommand is a Promise bus request — success means {ok:true}, not "dispatched".
+				void bridge.runCommand('dsh.openSettings').then((result) => {
+					if (result !== null && typeof result === 'object' && result.ok === true) return
+					notify(t('failure'), false)
+				})
 				return
 			}
 			notify(t('failure'), false)
@@ -1365,6 +1370,84 @@ async function completeWithLlm(pluginCtx, request) {
 // (see packages/host/LAYERS.md "Unload contract").
 let workspacePath = null
 
+/** W3 bridge bus: Host control route (DSH_SESSION.bus); clientRequestSchema in → serverResponseSchema out. */
+const DSH_IDE_BUS_ROUTE = '/dsh-ide/ide/bus'
+
+let busRpcSeq = 0
+
+function nextBusRpcId() {
+	busRpcSeq += 1
+	return 'bus-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8) + '-' + busRpcSeq.toString(36)
+}
+
+function busError(code, message, details) {
+	return {
+		ok: false,
+		error: { code, message, details: Object.assign({ phase: 'dispatch', retryable: false, commandId: null }, details || {}) },
+	}
+}
+
+/**
+ * Send one clientRequestSchema envelope to the Host bridge bus and await the
+ * serverResponseSchema envelope. Association is by rpcId; a local timer
+ * synthesizes timeout (the late reply is dropped). No zod here — the Host
+ * validator is the one authoritative envelope check (08 §2.2).
+ *
+ * @param {string} method workbench command id (pass-through, no whitelist)
+ * @param {{args: unknown[]}} [payload]
+ * @param {{timeoutMs?: number}} [options]
+ * @returns {Promise<{ok: true, value: unknown} | {ok: false, error: {code: string, message: string, details: object}}>}
+ */
+async function busRequest(method, payload, options) {
+	const id = typeof method === 'string' ? method.trim() : ''
+	if (id.length === 0) return busError('invalid-payload', 'bus method must be a non-empty string', { phase: 'validate' })
+	const timeoutMs = options && typeof options.timeoutMs === 'number' && options.timeoutMs > 0 ? options.timeoutMs : 5000
+	const signal = options && options.signal
+	if (signal && signal.aborted) return busError('cancelled', 'bus request was cancelled', { phase: 'wait', commandId: id })
+	const rpcId = nextBusRpcId()
+	const envelope = { type: 'client-request', rpcId, method: id, payload: payload === undefined ? { args: [] } : payload }
+	const controller = typeof AbortController === 'function' ? new AbortController() : undefined
+	let timer
+	const timeout = new Promise((resolve) => {
+		timer = setTimeout(() => {
+			try { controller?.abort() } catch { /* ignore */ }
+			resolve(busError('timeout', 'bus request timed out after ' + timeoutMs + 'ms', { phase: 'wait', retryable: true, commandId: id }))
+		}, timeoutMs)
+	})
+	const work = (async () => {
+		try {
+			const response = await fetch(DSH_IDE_BUS_ROUTE, {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'content-type': 'application/json', accept: 'application/json' },
+				body: JSON.stringify(envelope),
+				signal: controller?.signal,
+			})
+			let body
+			try { body = await response.json() } catch { body = undefined }
+			if (response.ok !== true) {
+				const message = body && typeof body.message === 'string' ? body.message : 'bus route answered ' + response.status
+				return busError('surface-unavailable', message, { commandId: id })
+			}
+			if (!body || typeof body !== 'object' || body.type !== 'server-response' || body.rpcId !== rpcId || !body.result || typeof body.result.ok !== 'boolean') {
+				return busError('internal', 'bus response is not a serverResponseSchema envelope', { phase: 'settle', commandId: id })
+			}
+			return body.result
+		} catch {
+			return busError('surface-unavailable', 'IDE bridge is not available', { commandId: id })
+		}
+	})()
+	const cancelled = new Promise((resolve) => {
+		if (!signal || typeof signal.addEventListener !== 'function') return
+		signal.addEventListener('abort', () => resolve(busError('cancelled', 'bus request was cancelled', { phase: 'wait', commandId: id })), { once: true })
+	})
+	try {
+		return await Promise.race([work, timeout, cancelled])
+	} finally {
+		clearTimeout(timer)
+	}
+}
+
 /**
  * Eager workspace + command face (no Cordis). Full Chip/compose API is layered
  * on by {@link installBridge} once `apply` runs.
@@ -1396,33 +1479,23 @@ function installWorkspaceFace() {
 		getWorkspace() {
 			return workspacePath
 		},
-		/**
-		 * Dispatch a workbench command into the IDE shell.
-		 *
-		 * The optional fifth-shape `options` carries a caller request id so the IDE's
-		 * `dsh-ide:command-ack` receipt can be correlated back (IDE-DEF-33); without
-		 * it the call behaves exactly as before (fire-and-forget).
-		 */
-		runCommand(id, ...args) {
-			if (typeof id !== 'string' || id.trim().length === 0) return false
-			let requestId = ''
-			const last = args.length > 0 ? args[args.length - 1] : undefined
-			if (last !== null && typeof last === 'object' && typeof last.runCommandRequestId === 'string') {
-				requestId = last.runCommandRequestId
-				args = args.slice(0, -1)
-			}
-			window.dispatchEvent(new CustomEvent('dsh-ide:command', {
-				detail: requestId === ''
-					? { id: id.trim(), args }
-					: { id: id.trim(), args, requestId },
-			}))
-			return true
+		/** W3 bridge bus main entry: clientRequestSchema → serverResponse (Promise, never throws). */
+		request(method, payload, options) {
+			return busRequest(method, payload, options)
 		},
+		/** Run one workbench command over the bus: payload {args} → Promise<{ok,value}|{ok,error}>. */
+		runCommand(id, ...args) {
+			if (typeof id !== 'string' || id.trim().length === 0) {
+				return Promise.resolve(busError('invalid-payload', 'command id must be a non-empty string', { phase: 'validate' }))
+			}
+			return busRequest(id, { args })
+		},
+		/** Whether the workbench has registered this command id (bus request dsh.ide.hasCommand). */
 		hasCommand(id) {
-			if (typeof id !== 'string' || id.trim().length === 0) return false
-			const detail = { id: id.trim(), ok: false }
-			window.dispatchEvent(new CustomEvent('dsh-ide:has-command', { detail }))
-			return detail.ok === true
+			if (typeof id !== 'string' || id.trim().length === 0) return Promise.resolve(false)
+			return busRequest('dsh.ide.hasCommand', { args: [{ id: id.trim() }] }).then((result) =>
+				result !== null && typeof result === 'object' && result.ok === true
+					&& result.value !== null && typeof result.value === 'object' && result.value.exists === true)
 		},
 	}
 	window.__DSH_IDE__ = Object.freeze(face)
@@ -1524,17 +1597,17 @@ function fileUrlToPath(href) {
  * @param {string} path - POSIX-style path as carried by the drag payload.
  * @returns {'file' | 'folder'} the path's kind.
  */
-function kindForPath(path) {
+async function kindForPath(path) {
 	const normalized = String(path).replace(/\\/g, '/')
 	const slashSaysFolder = normalized.endsWith('/')
 	try {
 		const api = globalThis.__DSH_IDE__
-		if (api !== undefined && typeof api.runCommand === 'function') {
-			// `dsh.ide.statPath` answers synchronously from the resolved stat.
-			const asked = api.runCommand('dsh.ide.statPath', { path: normalized })
-			if (asked === true) {
-				const answer = globalThis.__DSH_IDE_STAT_ANSWER__
-				if (answer === 'folder' || answer === 'file') return answer
+		if (api !== undefined && typeof api.request === 'function') {
+			// W3: the stat probe is a bus request (dsh.ide.statPath handler is async).
+			const result = await api.request('dsh.ide.statPath', { args: [{ path: normalized }] })
+			if (result !== null && typeof result === 'object' && result.ok === true) {
+				const kind = result.value && result.value.kind
+				if (kind === 'folder' || kind === 'file') return kind
 			}
 		}
 	} catch {
@@ -1544,13 +1617,13 @@ function kindForPath(path) {
 }
 
 /** Decode one IDE drop entry (file URI, path, or URI-with-#L) into a Chip request. */
-function decodeIdeResourceRef(raw) {
+async function decodeIdeResourceRef(raw) {
 	if (typeof raw !== 'string' || raw.trim().length === 0) return undefined
 	const trimmed = raw.trim()
 	const looksLikeUri = /^[a-zA-Z][a-zA-Z0-9+.-]*:/u.test(trimmed)
 	if (!looksLikeUri) {
 		const path = trimmed.replace(/\\/g, '/')
-		const kind = kindForPath(path)
+		const kind = await kindForPath(path)
 		return { path: normalizeFsPath(path) || path, kind }
 	}
 	let href = trimmed
@@ -1562,7 +1635,7 @@ function decodeIdeResourceRef(raw) {
 	}
 	const path = fileUrlToPath(href)
 	if (!path) return undefined
-	const kind = kindForPath(path)
+	const kind = await kindForPath(path)
 	return {
 		path: normalizeFsPath(path) || path,
 		kind,
@@ -1574,7 +1647,7 @@ function decodeIdeResourceRef(raw) {
  * Revive VS Code marshalling `CodeEditors` payload without importing workbench.
  * URI components use `$mid` / `scheme`+`path`; selection may sit on `options`.
  */
-function parseCodeEditorsPayload(raw) {
+async function parseCodeEditorsPayload(raw) {
 	try {
 		const data = JSON.parse(raw)
 		if (!Array.isArray(data)) return []
@@ -1583,7 +1656,7 @@ function parseCodeEditorsPayload(raw) {
 			const resource = editor?.resource
 			if (resource === undefined || resource === null) continue
 			if (typeof resource === 'string') {
-				const ref = decodeIdeResourceRef(resource)
+				const ref = await decodeIdeResourceRef(resource)
 				if (!ref) continue
 				const sel = editor?.options?.selection
 				if (sel && Number.isFinite(sel.startLineNumber)) {
@@ -1601,7 +1674,7 @@ function parseCodeEditorsPayload(raw) {
 				else if (/^\/[A-Za-z]:/u.test(path)) path = path.slice(1)
 			}
 			if (!path && typeof resource.external === 'string') {
-				const ref = decodeIdeResourceRef(resource.external)
+				const ref = await decodeIdeResourceRef(resource.external)
 				if (ref) out.push(ref)
 				continue
 			}
@@ -1626,7 +1699,7 @@ function parseCodeEditorsPayload(raw) {
 	}
 }
 
-function extractIdeDropReferences(dataTransfer) {
+async function extractIdeDropReferences(dataTransfer) {
 	const seen = new Set()
 	const refs = []
 	/**
@@ -1669,7 +1742,7 @@ function extractIdeDropReferences(dataTransfer) {
 	// Mutual exclusion, mirroring VS Code: editors win when present; only an
 	// editors-free drag is read from the resource lists.
 	const editorsRaw = dataTransfer.getData(IDE_DND_MIME.EDITORS)
-	const editorRefs = editorsRaw ? parseCodeEditorsPayload(editorsRaw) : []
+	const editorRefs = editorsRaw ? await parseCodeEditorsPayload(editorsRaw) : []
 	if (editorRefs.length > 0) {
 		for (const ref of editorRefs) add(ref)
 	} else {
@@ -1678,7 +1751,7 @@ function extractIdeDropReferences(dataTransfer) {
 			try {
 				const arr = JSON.parse(resourcesRaw)
 				if (Array.isArray(arr)) {
-					for (const item of arr) add(decodeIdeResourceRef(String(item)))
+					for (const item of arr) add(await decodeIdeResourceRef(String(item)))
 				}
 			} catch { /* ignore invalid transfer */ }
 		}
@@ -1686,12 +1759,12 @@ function extractIdeDropReferences(dataTransfer) {
 
 	const internal = dataTransfer.getData(IDE_DND_MIME.INTERNAL_URI_LIST)
 	if (internal) {
-		for (const line of parseUriList(internal)) add(decodeIdeResourceRef(line))
+		for (const line of parseUriList(internal)) add(await decodeIdeResourceRef(line))
 	}
 
 	const uriList = dataTransfer.getData(IDE_DND_MIME.URI_LIST)
 	if (uriList) {
-		for (const line of parseUriList(uriList)) add(decodeIdeResourceRef(line))
+		for (const line of parseUriList(uriList)) add(await decodeIdeResourceRef(line))
 	}
 
 	const codeFiles = dataTransfer.getData(IDE_DND_MIME.CODE_FILES)
@@ -1703,7 +1776,7 @@ function extractIdeDropReferences(dataTransfer) {
 					const normalized = String(path).replace(/\\/g, '/')
 					// IDE-DEF-23: prefer the kind the Explorer published alongside the
 					// path list; a bare path list cannot express "directory".
-					add({ path: normalized, kind: resourceKinds.get(normalized) ?? kindForPath(normalized) })
+					add({ path: normalized, kind: resourceKinds.get(normalized) ?? await kindForPath(normalized) })
 				}
 			}
 		} catch { /* ignore invalid transfer */ }
@@ -1725,12 +1798,12 @@ function installIdeMimeDropAdapter(api) {
 			if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'
 		} catch { /* ignore */ }
 	}
-	const onDrop = (event) => {
+	const onDrop = async (event) => {
 		if (!transferHasIdeResourceMime(event.dataTransfer)) return
 		if (!isComposerDropTarget(event.target)) return
 		event.preventDefault()
 		event.stopPropagation()
-		const refs = extractIdeDropReferences(event.dataTransfer)
+		const refs = await extractIdeDropReferences(event.dataTransfer)
 		if (refs.length === 0) return
 		for (const ref of refs) {
 			const request = {
@@ -1979,13 +2052,12 @@ function installBridge(pluginCtx) {
 			return lastEditorAiRoutes.inlineEdit ?? lastEditorAiRoutes.tab
 		},
 		/**
-		 * Live IDE editor short-facts (same-window sync query).
-		 * Workbench fills `detail.snapshot` via `dsh-ide:query-editor-context`.
+		 * Live IDE editor short-facts over the W3 bridge bus (async).
+		 * `dsh.ide.getEditorContext` value: {status:'ok'|'no-document', folders, openEditors, ...}.
 		 */
 		getEditorContext() {
-			const detail = { snapshot: null }
-			window.dispatchEvent(new CustomEvent('dsh-ide:query-editor-context', { detail }))
-			return detail.snapshot
+			return busRequest('dsh.ide.getEditorContext', { args: [] }).then((result) =>
+				result !== null && typeof result === 'object' && result.ok === true ? result.value : null)
 		},
 		focus() {
 			const input = resolveSessionInput(pluginCtx)
@@ -2017,26 +2089,21 @@ function installBridge(pluginCtx) {
 		getWorkspace() {
 			return workspacePath
 		},
+		/** W3 bridge bus main entry: clientRequestSchema → serverResponse (Promise, never throws). */
+		request(method, payload, options) {
+			return busRequest(method, payload, options)
+		},
 		runCommand(id, ...args) {
-			if (typeof id !== 'string' || id.trim().length === 0) return false
-			let requestId = ''
-			const last = args.length > 0 ? args[args.length - 1] : undefined
-			if (last !== null && typeof last === 'object' && typeof last.runCommandRequestId === 'string') {
-				requestId = last.runCommandRequestId
-				args = args.slice(0, -1)
+			if (typeof id !== 'string' || id.trim().length === 0) {
+				return Promise.resolve(busError('invalid-payload', 'command id must be a non-empty string', { phase: 'validate' }))
 			}
-			window.dispatchEvent(new CustomEvent('dsh-ide:command', {
-				detail: requestId === ''
-					? { id: id.trim(), args }
-					: { id: id.trim(), args, requestId },
-			}))
-			return true
+			return busRequest(id, { args })
 		},
 		hasCommand(id) {
-			if (typeof id !== 'string' || id.trim().length === 0) return false
-			const detail = { id: id.trim(), ok: false }
-			window.dispatchEvent(new CustomEvent('dsh-ide:has-command', { detail }))
-			return detail.ok === true
+			if (typeof id !== 'string' || id.trim().length === 0) return Promise.resolve(false)
+			return busRequest('dsh.ide.hasCommand', { args: [{ id: id.trim() }] }).then((result) =>
+				result !== null && typeof result === 'object' && result.ok === true
+					&& result.value !== null && typeof result.value === 'object' && result.value.exists === true)
 		},
 	}
 	window.__DSH_IDE__ = Object.freeze(api)

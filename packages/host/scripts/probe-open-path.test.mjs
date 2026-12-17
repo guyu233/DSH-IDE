@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { parseOpenBody } from '../peer/open-path.mjs'
+import { parseOpenBody } from '../src/adapters/dsh-channel/open-path.ts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 assert.equal(existsSync(join(root, 'launch/open-path.mjs')), false, 'launch/open-path.mjs must be deleted')

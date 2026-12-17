@@ -12,7 +12,7 @@
  *   1. src -> packages/host, relative path
  *   2. packages/host -> src, relative path
  *   3. src -> packages/host, bare package name dsh-ide
- *   4. packages/host -> packages/ide, bare package name dsh-ide-ide
+ *   4. packages/host -> packages/workbench, bare package name dsh-ide-workbench
  *
  * Usage: node packages/host/scripts/probe-boundary-lint.test.mjs
  */
@@ -28,23 +28,23 @@ const repoRoot = join(here, '..', '..', '..')
 const CASES = [
 	{
 		name: 'src -> packages/host relative',
-		file: join(repoRoot, 'packages', 'ide', 'src', 'vs', 'platform', 'dsh', 'common', '__boundaryLintCounterexample.ts'),
-		text: "import { thing } from '../../../../../../packages/host/launch/borrow/paths.mjs'\nexport const x = thing\n",
+		file: join(repoRoot, 'packages', 'workbench', 'src', 'vs', 'platform', 'dsh', 'common', '__boundaryLintCounterexample.ts'),
+		text: "import { thing } from '../../../../../../packages/host/src/adapters/runtime/borrow/paths.ts'\nexport const x = thing\n",
 	},
 	{
 		name: 'packages/host -> src relative',
 		file: join(repoRoot, 'packages', 'host', 'scripts', '__boundaryLintCounterexample.mjs'),
-		text: "import { SESSION_ROOT } from '../../ide/src/vs/platform/dsh/common/dshProtocol.ts'\nexport const x = SESSION_ROOT\n",
+		text: "import { SESSION_ROOT } from '../../workbench/src/vs/platform/dsh/common/dshProtocol.ts'\nexport const x = SESSION_ROOT\n",
 	},
 	{
 		name: 'src -> packages/host bare name',
-		file: join(repoRoot, 'packages', 'ide', 'src', 'vs', 'platform', 'dsh', 'common', '__boundaryLintCounterexampleBare.ts'),
+		file: join(repoRoot, 'packages', 'workbench', 'src', 'vs', 'platform', 'dsh', 'common', '__boundaryLintCounterexampleBare.ts'),
 		text: "import 'dsh-ide'\n",
 	},
 	{
-		name: 'packages/host -> packages/ide bare name',
+		name: 'packages/host -> packages/workbench bare name',
 		file: join(repoRoot, 'packages', 'host', 'scripts', '__boundaryLintCounterexampleBare.mjs'),
-		text: "import 'dsh-ide-ide'\n",
+		text: "import 'dsh-ide-workbench'\n",
 	},
 ]
 
@@ -56,7 +56,7 @@ let result
 try {
 	for (const c of CASES) { mkdirSync(dirname(c.file), { recursive: true }); writeFileSync(c.file, c.text, 'utf8') }
 	const relFiles = CASES.map(c => c.file.slice(repoRoot.length + 1).replaceAll('\\', '/'))
-	result = spawnSync(process.execPath, ['packages/ide/build/oxlint.ts', ...relFiles], {
+	result = spawnSync(process.execPath, ['packages/workbench/build/oxlint.ts', ...relFiles], {
 		cwd: repoRoot,
 		encoding: 'utf8',
 		maxBuffer: 64 * 1024 * 1024,
@@ -73,7 +73,7 @@ try {
 		if (existsSync(c.file)) unlinkSync(c.file)
 		// mkdirSync({recursive:true}) above may have created directories that did
 		// not exist before; prune them so the probe leaves no empty scaffolding
-		// behind (R-30 P2-d: the first run created packages/ide/packages/ide/...).
+		// behind (R-30 P2-d: the first run created packages/workbench/packages/workbench/...).
 		let dir = dirname(c.file)
 		while (dir.length > repoRoot.length && existsSync(dir) && readdirSync(dir).length === 0) {
 			rmdirSync(dir)

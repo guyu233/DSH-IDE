@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const { groupCounts, registerIdeTools } = await import(pathToFileURL(join(root, 'agent', 'tools.js')).href)
+const { groupCounts, registerIdeTools } = await import(pathToFileURL(join(root, 'src', 'adapters', 'dsh-channel', 'agent-tools.ts')).href)
 
 // ---- WI-037 / WI-044: XY classification via the probe seam ---------------
 // Priority is the task-book order: Conflict(U) > ?? > R > C > D > A > M/T > Other.

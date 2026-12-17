@@ -24,7 +24,7 @@
 				"src/client/apply.ts": {
 					"class": "patch",
 					"baselineSha256": "424e6b3441d6271b0e7bdf88070f41281b4496be2ed2b3c1b3a323dd7cbf681c",
-					"overlaySha256": "064016b5243eb73fbcb0916ece73b275ef8e36577e7ebe68b345f3e4e63c3ada",
+					"overlaySha256": "ca545b4b1bdd2259a7c33bf12b62338b3546ca09f792ef60ae80f6c7b8ed1928",
 					"reason": "isDshIdeShell / openIdeFile：文件打开转 IDE，浮层改挂主题 portal root"
 				},
 				"src/client/chat/StatsPills.tsx": {
@@ -151,7 +151,7 @@
 				"src/client/ideBridge.ts": {
 					"class": "fork",
 					"baselineSha256": null,
-					"overlaySha256": "ee0580150716d5b9a78c6712dcf2e713717190a5b7a08860d2f1f1b884849a0f",
+					"overlaySha256": "53cbaee8307060672c6719354c8b52bc2d5c518db45643173aeecbd541c9b6f7",
 					"reason": "floatingPortalRoot / ideBridge：IDE 命令桥 + 浮层主题根"
 				},
 				"src/client/ImageLightbox.tsx": {
@@ -205,7 +205,7 @@
 				"src/client/QuotePreview.tsx": {
 					"class": "patch",
 					"baselineSha256": "3d98164de6b3c74ae950ea92574e7cde37c880f82505fa5ce7588d0ce54d672d",
-					"overlaySha256": "87ad260ebb0650239ea6093c01cc8e182c8e9bd37a50f0cd4c4500a2f9a7fc8c",
+					"overlaySha256": "1e034f30bc026c18005174c7ee21a1239b991292b004ab860f04e0e1667b9acc",
 					"reason": "floatingPortalRoot / ideBridge：IDE 命令桥 + 浮层主题根"
 				},
 				"src/client/SubmenuPanel.tsx": {
@@ -246,7 +246,7 @@
 				"src/client/index.ts": {
 					"class": "patch",
 					"baselineSha256": "bce65b95eb4e506cb2a6a93550f7e980a3a68f4b224c19ceb675031d86326e08",
-					"overlaySha256": "92549945c14330b742b017959362a80cd08f2fa22874ae7cb7598a31422ad8a0",
+					"overlaySha256": "9380ce6fd25645088aa26785c5e9ad7abe98b1f65a16452c56215e0a949ee348",
 					"reason": "openIdeFile：引用打开转 IDE"
 				},
 				"src/client/user-text-rules.ts": {
@@ -308,7 +308,7 @@
 				"src/client/shell/StartLauncherButton.tsx": {
 					"class": "fork",
 					"baselineSha256": null,
-					"overlaySha256": "be40ae918712f0b860b1d7d3d7abe23b81a9ddb6cccf295fbca09e7a6c4e3e3d",
+					"overlaySha256": "7b303fbf811b745c1460b0c2792bb63fa4aecd5929a95d05a5eb3d3c66c4bcb2",
 					"reason": "右侧栏 IDE 启动器（StartLauncherButton / GuideLauncher）"
 				},
 				"src/client/tabs/guide/GuideLauncher.tsx": {

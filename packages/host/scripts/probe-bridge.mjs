@@ -16,7 +16,7 @@ import {
 	ENDPOINT_FILE,
 	readCredential as loadCredential,
 	readEndpoint as loadEndpoint,
-} from '../peer/endpoint.mjs'
+} from '../src/adapters/dsh-channel/endpoint.ts'
 
 function fail(message) {
 	console.error(`FAIL ${message}`)

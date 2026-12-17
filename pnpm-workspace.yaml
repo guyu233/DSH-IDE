@@ -1,48 +1,48 @@
 packages:
-  - packages/ide
+  - packages/workbench
   - .eslint-plugin-local
   - .vscode/extensions/vscode-selfhost-import-aid
   - .vscode/extensions/vscode-selfhost-test-provider
   - .vscode/extensions/vscode-pr-pinger
-  - packages/ide/extensions
-  - packages/ide/extensions/configuration-editing
-  - packages/ide/extensions/css-language-features
-  - packages/ide/extensions/css-language-features/server
-  - packages/ide/extensions/debug-auto-launch
-  - packages/ide/extensions/debug-server-ready
-  - packages/ide/extensions/emmet
-  - packages/ide/extensions/extension-editing
-  - packages/ide/extensions/git
-  - packages/ide/extensions/git-base
-  - packages/ide/extensions/github
-  - packages/ide/extensions/github-authentication
-  - packages/ide/extensions/grunt
-  - packages/ide/extensions/gulp
-  - packages/ide/extensions/html-language-features
-  - packages/ide/extensions/html-language-features/server
-  - packages/ide/extensions/ipynb
-  - packages/ide/extensions/jake
-  - packages/ide/extensions/json-language-features
-  - packages/ide/extensions/json-language-features/server
-  - packages/ide/extensions/markdown-language-features
-  - packages/ide/extensions/markdown-language-features/test-workspace/checkbox-count-extension
-  - packages/ide/extensions/markdown-math
-  - packages/ide/extensions/merge-conflict
-  - packages/ide/extensions/microsoft-authentication
-  - packages/ide/extensions/notebook-renderers
-  - packages/ide/extensions/npm
-  - packages/ide/extensions/php-language-features
-  - packages/ide/extensions/references-view
-  - packages/ide/extensions/search-result
-  - packages/ide/extensions/simple-browser
-  - packages/ide/extensions/terminal-suggest
-  - packages/ide/extensions/tunnel-forwarding
-  - packages/ide/extensions/typescript-language-features
+  - packages/workbench/extensions
+  - packages/workbench/extensions/configuration-editing
+  - packages/workbench/extensions/css-language-features
+  - packages/workbench/extensions/css-language-features/server
+  - packages/workbench/extensions/debug-auto-launch
+  - packages/workbench/extensions/debug-server-ready
+  - packages/workbench/extensions/emmet
+  - packages/workbench/extensions/extension-editing
+  - packages/workbench/extensions/git
+  - packages/workbench/extensions/git-base
+  - packages/workbench/extensions/github
+  - packages/workbench/extensions/github-authentication
+  - packages/workbench/extensions/grunt
+  - packages/workbench/extensions/gulp
+  - packages/workbench/extensions/html-language-features
+  - packages/workbench/extensions/html-language-features/server
+  - packages/workbench/extensions/ipynb
+  - packages/workbench/extensions/jake
+  - packages/workbench/extensions/json-language-features
+  - packages/workbench/extensions/json-language-features/server
+  - packages/workbench/extensions/markdown-language-features
+  - packages/workbench/extensions/markdown-language-features/test-workspace/checkbox-count-extension
+  - packages/workbench/extensions/markdown-math
+  - packages/workbench/extensions/merge-conflict
+  - packages/workbench/extensions/microsoft-authentication
+  - packages/workbench/extensions/notebook-renderers
+  - packages/workbench/extensions/npm
+  - packages/workbench/extensions/php-language-features
+  - packages/workbench/extensions/references-view
+  - packages/workbench/extensions/search-result
+  - packages/workbench/extensions/simple-browser
+  - packages/workbench/extensions/terminal-suggest
+  - packages/workbench/extensions/tunnel-forwarding
+  - packages/workbench/extensions/typescript-language-features
   - scripts
-  - packages/ide/test/componentFixtures/playwright
-  - packages/ide/test/monaco
-  - packages/ide/test/scenario
-  - packages/ide/test/unit
+  - packages/workbench/test/componentFixtures/playwright
+  - packages/workbench/test/monaco
+  - packages/workbench/test/scenario
+  - packages/workbench/test/unit
 pnpmfile: .pnpmfile.mjs
 nodeLinker: isolated
 # Don't hoist the workspace packages by their names (emmet, gulp, npm, git, ...) into
@@ -84,6 +84,7 @@ allowBuilds:
   '@azure/msal-node-runtime@0.20.1': true
   '@parcel/watcher@2.5.6': true
   '@playwright/browser-chromium@1.61.1': true
+  '@playwright/browser-chromium@1.65.2': false
   '@vscode/deviceid@0.1.5': true
   '@vscode/fs-copyfile@2.0.0': true
   '@vscode/native-watchdog@1.4.6': true
@@ -126,7 +127,7 @@ overrides:
   '@vscode/web-editors@0.0.2-76>@vscode/hubrpc': 0.0.2-20
   '@vscode/web-editors@0.0.2-104>@vscode/hubrpc': 0.0.2-54
   '@vscode/web-editors@0.0.2-41>@vscode/hubrpc': 0.0.2-15
-  '@azure/msal-node-extensions@5.3.2>keytar': file:extensions/microsoft-authentication/packageMocks/keytar
+  '@azure/msal-node-extensions@5.3.2>keytar': file:packages/workbench/extensions/microsoft-authentication/packageMocks/keytar
 # @vscode/extension-telemetry requires @microsoft/applicationinsights-common without declaring it. Each
 # version gets the one of its @microsoft/applicationinsights-web-basic, which the extensions bundle
 # anyway, instead of the one that pnpm happens to hoist for the whole workspace.

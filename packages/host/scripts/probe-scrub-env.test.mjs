@@ -3,7 +3,7 @@
  * ideLaunchEnv must drop Electron / parent-editor identity and stamp DSH_PARENT_PID.
  */
 import assert from 'node:assert/strict'
-import { ideLaunchEnv } from '../launch/scrub-env.mjs'
+import { ideLaunchEnv } from '../src/adapters/runtime/scrub-env.ts'
 
 const scrubbed = () => ({
 	PATH: '/usr/bin',
@@ -19,6 +19,17 @@ const scrubbed = () => ({
 
 const withCred = ideLaunchEnv(scrubbed, 4242, {}, { editorCredential: 'secret-editor' })
 assert.equal(withCred.DSH_EDITOR_CREDENTIAL, 'secret-editor')
+
+// W2.5 closure: a custom DSH_HOME is re-stamped into the IDE child env so the
+// IDE main reads the Host's isolated endpoint instead of ~/.dsh (scrub drops DSH_*).
+const prevDshHome = process.env.DSH_HOME
+process.env.DSH_HOME = 'C:\\temp\\custom-dsh-home'
+const withHome = ideLaunchEnv(scrubbed, 4242, {})
+assert.equal(withHome.DSH_HOME, 'C:\\temp\\custom-dsh-home')
+delete process.env.DSH_HOME
+const withHomeAbsent = ideLaunchEnv(scrubbed, 4242, {})
+assert.equal(withHomeAbsent.DSH_HOME, undefined)
+if (prevDshHome !== undefined) process.env.DSH_HOME = prevDshHome
 
 const env = ideLaunchEnv(scrubbed, 4242, {
 	DSH_IDE_BORROWED_NODE: 'C:\\DSH\\node.exe',

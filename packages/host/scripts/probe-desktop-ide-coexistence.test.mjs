@@ -11,12 +11,12 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { attachAgent } from '../agent/attach.mjs'
-import { installIdeAutoContext } from '../agent/auto-context.mjs'
+import { attachAgent } from '../src/adapters/dsh-channel/agent-attach.ts'
+import { installIdeAutoContext } from '../src/adapters/dsh-channel/auto-context.ts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const attachSrc = readFileSync(join(root, 'agent', 'attach.mjs'), 'utf8')
-const autoSrc = readFileSync(join(root, 'agent', 'auto-context.mjs'), 'utf8')
+const attachSrc = readFileSync(join(root, 'src', 'adapters', 'dsh-channel', 'agent-attach.ts'), 'utf8')
+const autoSrc = readFileSync(join(root, 'src', 'adapters', 'dsh-channel', 'auto-context.ts'), 'utf8')
 
 // ---- static: no shared-registry presence mount ---------------------------
 assert.doesNotMatch(attachSrc, /\btools\.register\s*\(/, 'attach must not call tools.register (R8)')

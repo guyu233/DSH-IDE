@@ -105,7 +105,7 @@ try {
 	// script's own location, so the probe works from any cwd (the runner starts
 	// probes with cwd = plugin root).
 	const sourceRoot = new URL('..', import.meta.url)
-	for (const entry of ['shared']) cpSync(new URL(`${entry}/`, sourceRoot), join(pluginRoot, entry), { recursive: true })
+	cpSync(new URL('src/shared/', sourceRoot), join(pluginRoot, 'src', 'shared'), { recursive: true })
 
 	const home = join(fixture, 'dsh-home')
 	process.env.DSH_HOME = home
@@ -128,7 +128,7 @@ try {
 	assert.equal(existsSync(join(fixture, 'install/resources/app.asar/dsh/node_modules')), false, 'packed install has no peer directory')
 	assert.equal(existsSync(join(fixture, 'install/resources/app.asar.unpacked/dsh/node_modules')), false, 'packed install has no unpacked peer directory')
 
-	const { importHostPackage, asarMember } = await import(pathToFileURL(join(pluginRoot, 'shared/host-package.mjs')).href)
+	const { importHostPackage, asarMember } = await import(pathToFileURL(join(pluginRoot, 'src/shared/host-package.ts')).href)
 
 	// The archive reader itself: exact member text, and null for absent ones.
 	const manifest = asarMember(join(fixture, 'install/resources/app.asar'), ['dsh', 'node_modules', '@deepseek-ai', 'schemastery', 'package.json'])

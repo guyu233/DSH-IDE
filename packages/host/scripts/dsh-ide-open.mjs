@@ -6,14 +6,16 @@
  * Usage: dsh-ide-open <absolute-directory>
  */
 import { isAbsolute } from 'node:path'
-import { userDataDir } from '../launch/borrow/paths.mjs'
-import { assertReadyStamp, INSTALL_INCOMPLETE } from '../launch/ready-stamp.mjs'
-import { decideOpenIde } from '../launch/open-ide.mjs'
-import { launch, resolveLiveIdePid } from '../launch/launch.mjs'
-import { createLifecycle, isProcessAlive } from '../launch/lifecycle.mjs'
-import { readEndpoint } from '../peer/endpoint.mjs'
+import { userDataDir } from '../dist/adapters/runtime/borrow/paths.js'
+import { assertReadyStamp, INSTALL_INCOMPLETE } from '../dist/adapters/runtime/ready-stamp.js'
+import { decideOpenIde } from '../dist/kernel/lifecycle/open-ide.js'
+import { launch, resolveLiveIdePid } from '../dist/adapters/runtime/launch.js'
+import { createProcessControl } from '../dist/adapters/runtime/process-control.js'
+import { createProcessOwnership } from '../dist/kernel/process/ownership.js'
+import { readEndpoint } from '../dist/adapters/dsh-channel/endpoint.js'
 
-const lifecycle = createLifecycle()
+const lifecycle = createProcessOwnership({ control: createProcessControl() })
+const isProcessAlive = createProcessControl().isAlive
 const folder = process.argv[2]
 if (typeof folder !== 'string' || !isAbsolute(folder)) {
 	console.error('usage: dsh-ide-open <absolute-directory>')
@@ -47,5 +49,5 @@ await launch({
 	existingIdePid: livePid,
 	parentPid: resolveHostParentPid(),
 	kind: decision.kind,
-	lifecycle,
+	trackIde: (pid) => lifecycle.trackIde(pid),
 })

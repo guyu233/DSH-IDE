@@ -10,12 +10,12 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { readBoundedBodyFromRequest } from '../peer/body.mjs'
+import { readBoundedBodyFromRequest } from '../src/adapters/dsh-channel/body.ts'
 import { Readable } from 'node:stream'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const bodySrc = readFileSync(join(root, 'peer/body.mjs'), 'utf8')
-const sessionSrc = readFileSync(join(root, 'peer/session.mjs'), 'utf8')
+const bodySrc = readFileSync(join(root, 'src/adapters/dsh-channel/body.ts'), 'utf8')
+const sessionSrc = readFileSync(join(root, 'src/adapters/dsh-channel/session.ts'), 'utf8')
 
 assert.doesNotMatch(bodySrc, /MAX_FORWARDED_BODY_BYTES/, 'Door forward budget name must be gone')
 assert.doesNotMatch(bodySrc, /300\s*\*\s*1024\s*\*\s*1024/, '300 MiB Door ceiling must be gone')
@@ -27,11 +27,11 @@ assert.match(sessionSrc, /MAX_CONTROL_JSON_BODY_BYTES/)
 assert.doesNotMatch(sessionSrc, /MAX_FORWARDED_BODY_BYTES/)
 assert.equal(
 	(sessionSrc.match(/readJsonText\(req,\s*res,\s*\{\s*maxBytes:\s*MAX_CONTROL_JSON_BODY_BYTES\s*\}\)/g) ?? []).length,
-	2,
-	'result + notify must share the control JSON budget (and its media-type gate)',
+	3,
+	'result + notify + process must share the control JSON budget (and its media-type gate)',
 )
 
-const { MAX_CONTROL_JSON_BODY_BYTES } = await import('../peer/body.mjs')
+const { MAX_CONTROL_JSON_BODY_BYTES } = await import('../src/adapters/dsh-channel/body.ts')
 assert.equal(MAX_CONTROL_JSON_BODY_BYTES, 4 * 1024 * 1024)
 
 async function asRequest(bytes) {

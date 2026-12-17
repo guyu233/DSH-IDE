@@ -216,13 +216,12 @@ function installBridge(pluginCtx) {
 			return lastEditorAiRoutes.inlineEdit ?? lastEditorAiRoutes.tab
 		},
 		/**
-		 * Live IDE editor short-facts (same-window sync query).
-		 * Workbench fills `detail.snapshot` via `dsh-ide:query-editor-context`.
+		 * Live IDE editor short-facts over the W3 bridge bus (async).
+		 * `dsh.ide.getEditorContext` value: {status:'ok'|'no-document', folders, openEditors, ...}.
 		 */
 		getEditorContext() {
-			const detail = { snapshot: null }
-			window.dispatchEvent(new CustomEvent('dsh-ide:query-editor-context', { detail }))
-			return detail.snapshot
+			return busRequest('dsh.ide.getEditorContext', { args: [] }).then((result) =>
+				result !== null && typeof result === 'object' && result.ok === true ? result.value : null)
 		},
 		focus() {
 			const input = resolveSessionInput(pluginCtx)
@@ -254,26 +253,21 @@ function installBridge(pluginCtx) {
 		getWorkspace() {
 			return workspacePath
 		},
+		/** W3 bridge bus main entry: clientRequestSchema → serverResponse (Promise, never throws). */
+		request(method, payload, options) {
+			return busRequest(method, payload, options)
+		},
 		runCommand(id, ...args) {
-			if (typeof id !== 'string' || id.trim().length === 0) return false
-			let requestId = ''
-			const last = args.length > 0 ? args[args.length - 1] : undefined
-			if (last !== null && typeof last === 'object' && typeof last.runCommandRequestId === 'string') {
-				requestId = last.runCommandRequestId
-				args = args.slice(0, -1)
+			if (typeof id !== 'string' || id.trim().length === 0) {
+				return Promise.resolve(busError('invalid-payload', 'command id must be a non-empty string', { phase: 'validate' }))
 			}
-			window.dispatchEvent(new CustomEvent('dsh-ide:command', {
-				detail: requestId === ''
-					? { id: id.trim(), args }
-					: { id: id.trim(), args, requestId },
-			}))
-			return true
+			return busRequest(id, { args })
 		},
 		hasCommand(id) {
-			if (typeof id !== 'string' || id.trim().length === 0) return false
-			const detail = { id: id.trim(), ok: false }
-			window.dispatchEvent(new CustomEvent('dsh-ide:has-command', { detail }))
-			return detail.ok === true
+			if (typeof id !== 'string' || id.trim().length === 0) return Promise.resolve(false)
+			return busRequest('dsh.ide.hasCommand', { args: [{ id: id.trim() }] }).then((result) =>
+				result !== null && typeof result === 'object' && result.ok === true
+					&& result.value !== null && typeof result.value === 'object' && result.value.exists === true)
 		},
 	}
 	window.__DSH_IDE__ = Object.freeze(api)

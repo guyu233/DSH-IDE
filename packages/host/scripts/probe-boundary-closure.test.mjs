@@ -1,7 +1,7 @@
 /**
  * Apply-time module closure must not contain install-only borrow machinery.
  *
- * launch/borrow/materialize.mjs states "Install-time materialize only (γ).
+ * src/launch/borrow/materialize.ts states "Install-time materialize only (γ).
  * Runtime start must not call this." — but a barrel import pulled it into the
  * static closure of index.js, so every plugin apply parsed it. This probe pins
  * the load-time boundary, not just the call-time one.
@@ -12,7 +12,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const entry = join(root, 'index.js')
+const entry = join(root, 'src/index.ts')
 
 const resolveSpec = (from, spec) => {
 	if (!spec.startsWith('.')) return null
@@ -48,16 +48,16 @@ while (stack.length > 0) {
 const closure = new Set([...seen].map((f) => relative(root, f).split(sep).join('/')))
 
 const INSTALL_ONLY = [
-	'launch/borrow/materialize.mjs',
-	'launch/borrow/catalog.mjs',
-	'launch/borrow/electron.mjs',
-	'launch/borrow/shims.mjs',
-	'launch/borrow/system-path.mjs',
+	'src/adapters/runtime/borrow/materialize.ts',
+	'src/adapters/runtime/borrow/catalog.ts',
+	'src/adapters/runtime/borrow/electron.ts',
+	'src/adapters/runtime/borrow/shims.ts',
+	'src/adapters/runtime/borrow/system-path.ts',
 ]
 const APPLY_NEEDED = [
-	'launch/borrow/paths.mjs',
-	'launch/borrow/discover.mjs',
-	'launch/borrow/fs.mjs',
+	'src/adapters/runtime/borrow/paths.ts',
+	'src/adapters/runtime/borrow/discover.ts',
+	'src/adapters/runtime/borrow/fs.ts',
 ]
 
 for (const mod of INSTALL_ONLY) {

@@ -7,11 +7,11 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { SESSION_PATHS, SESSION_ROOT } from '../peer/paths.mjs'
+import { SESSION_PATHS, SESSION_ROOT } from '../src/adapters/dsh-channel/paths.ts'
 
 const { repoRoot: root } = await import(new URL('../../../scripts/_paths.mjs', import.meta.url).href)
-const protocol = readFileSync(join(root, 'packages/ide/src/vs/platform/dsh/common/dshProtocol.ts'), 'utf8')
-const pathsMod = readFileSync(join(root, 'packages/host/peer/paths.mjs'), 'utf8')
+const protocol = readFileSync(join(root, 'packages/workbench/src/vs/platform/dsh/common/dshProtocol.ts'), 'utf8')
+const pathsMod = readFileSync(join(root, 'packages/host/src/adapters/dsh-channel/paths.ts'), 'utf8')
 
 assert.equal(SESSION_ROOT, '/dsh-ide')
 assert.match(protocol, /export const DSH_SESSION_ROOT = '\/dsh-ide'/)

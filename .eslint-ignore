@@ -57,5 +57,5 @@
 !.vscode
 
 # Vendored third-party libraries
-packages/ide/src/vs/base/common/lit-html/**
-packages/ide/src/vs/base/common/signals-core/**
+packages/workbench/src/vs/base/common/lit-html/**
+packages/workbench/src/vs/base/common/signals-core/**

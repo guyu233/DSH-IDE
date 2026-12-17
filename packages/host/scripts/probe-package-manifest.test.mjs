@@ -43,19 +43,15 @@ assert.match(patch, /insert:\s*\n\s*-\s*id:\s*dsh-ide/)
 assert.match(patch, /name:\s*['"]?dsh-ide['"]?/)
 
 const files = pkg.files ?? []
-assert.ok(files.includes('config.mjs'), 'config.mjs must ship')
+assert.ok(files.includes('dist/**'), 'dist/** must ship')
 assert.ok(files.includes('docs/**'))
 assert.ok(files.includes('catalog/**'))
-assert.ok(files.includes('launch/**'))
-assert.ok(files.includes('peer/**'))
-assert.ok(files.includes('agent/**'))
-assert.ok(files.includes('shared/**'))
 assert.ok(files.includes('icon.svg'))
 assert.ok(!files.some((entry) => entry === 'logo.svg' || entry === 'logo.png' || entry === 'icon.png'), 'duplicate artwork must not ship')
 
-const configSource = readFileSync(join(root, 'config.mjs'), 'utf8')
+const configSource = readFileSync(join(root, 'src', 'config.ts'), 'utf8')
 assert.match(configSource, /export const Config = z\.object\(/)
-assert.match(readFileSync(join(root, 'index.js'), 'utf8'), /export \{ Config \} from '\.\/config\.mjs'/)
+assert.match(readFileSync(join(root, 'src', 'index.ts'), 'utf8'), /export \{ Config \} from '\.\/config\.ts'/)
 
 for (const language of ['en', 'zh']) {
 	const locale = JSON.parse(readFileSync(join(root, 'catalog', 'locale', `${language}.json`), 'utf8'))

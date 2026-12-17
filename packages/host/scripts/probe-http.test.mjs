@@ -7,7 +7,7 @@
  * the wire contract (status, headers, body) without a live Host.
  */
 import assert from 'node:assert/strict'
-import { sendJson, writeFetchResponse } from '../peer/http.mjs'
+import { sendJson, writeFetchResponse } from '../src/adapters/dsh-channel/http.ts'
 
 function fakeResponse() {
 	const calls = { head: [], chunks: [], ended: false }

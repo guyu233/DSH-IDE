@@ -8,7 +8,7 @@
  * future eager dependency cannot silently return to the apply path.
  *
  * The probe runner gives every offline probe an isolated DSH_HOME. Build a
- * minimal profile fixture there so `shared/host-package.mjs` can resolve
+ * minimal profile fixture there so `src/shared/host-package.ts` can resolve
  * schemastery exactly as it does on an installed profile; the probe must not
  * depend on DSH_PROBE_REAL_HOME.
  */
@@ -48,7 +48,7 @@ process.env.DSH_PROFILE_DIR = join(fixtureRoot, 'profiles', 'desktop')
 const started = performance.now()
 let mod
 try {
-	mod = await import('../index.js')
+	mod = await import('../src/index.ts')
 } finally {
 	rmSync(fixtureRoot, { recursive: true, force: true })
 }

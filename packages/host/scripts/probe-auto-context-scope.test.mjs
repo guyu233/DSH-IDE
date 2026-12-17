@@ -12,10 +12,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { installIdeAutoContext } from '../agent/auto-context.mjs'
+import { installIdeAutoContext } from '../src/adapters/dsh-channel/auto-context.ts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const source = readFileSync(join(root, 'agent/auto-context.mjs'), 'utf8')
+const source = readFileSync(join(root, 'src/adapters/dsh-channel/auto-context.ts'), 'utf8')
 
 assert.match(
 	source,

@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
-const entry = join(root, 'index.js')
+const entry = join(root, 'dist', 'index.js')
 
 const resolveSpec = (from, spec) => {
 	if (!spec.startsWith('.')) return null

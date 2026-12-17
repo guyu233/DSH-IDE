@@ -8,26 +8,27 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const launch = readFileSync(join(root, 'launch/launch.mjs'), 'utf8')
-const controller = readFileSync(join(root, 'launch/controller.mjs'), 'utf8')
-const fsBorrow = readFileSync(join(root, 'launch/borrow/fs.mjs'), 'utf8')
-const scrub = readFileSync(join(root, 'launch/scrub-env.mjs'), 'utf8')
-const materialize = readFileSync(join(root, 'launch/borrow/materialize.mjs'), 'utf8')
+const launch = readFileSync(join(root, 'src/adapters/runtime/launch.ts'), 'utf8')
+const controller = readFileSync(join(root, 'src/kernel/lifecycle/controller.ts'), 'utf8')
+const fsBorrow = readFileSync(join(root, 'src/adapters/runtime/borrow/fs.ts'), 'utf8')
+const scrub = readFileSync(join(root, 'src/adapters/runtime/scrub-env.ts'), 'utf8')
+const materialize = readFileSync(join(root, 'src/adapters/runtime/borrow/materialize.ts'), 'utf8')
 
 assert.equal(existsSync(join(root, 'launch/fix-out.mjs')), false)
 assert.equal(existsSync(join(root, 'launch/focus-window.mjs')), false)
 assert.equal(existsSync(join(root, 'launch/open-path.mjs')), false)
-assert.ok(existsSync(join(root, 'launch/install-prepare.mjs')))
+assert.ok(existsSync(join(root, 'src/adapters/runtime/install-prepare.ts')))
 
 assert.match(launch, /resolveLiveIdePid/)
 assert.match(launch, /readCodeLockPid/)
 assert.match(launch, /ELECTRON_RUN_AS_NODE/)
 assert.doesNotMatch(launch, /materializeBorrow|skipMaterialize|ensureElectronRuntime|ensureVSCodeApp/)
 assert.match(launch, /waitForCodeLockPid/, 'cold start must wait for code.lock contract')
-assert.match(launch, /spawnWindowsIde/, 'Windows must Start-Process via spawn-windows, not nested Electron spawn')
+assert.match(launch, /spawnWindowsIde/, 'Windows must use the spawn-windows helper (direct child_process.spawn, Q1)')
 {
-	const spawnWindows = readFileSync(join(root, 'launch/spawn-windows.mjs'), 'utf8')
-	assert.match(spawnWindows, /Start-Process/, 'Windows spawn must use Start-Process so VSCODE_DEV inherits')
+	const spawnWindows = readFileSync(join(root, 'src/adapters/runtime/spawn-windows.ts'), 'utf8')
+	assert.match(spawnWindows, /child_process\.spawn|from 'node:child_process'/, 'Windows spawn is direct child_process.spawn (Q1)')
+	assert.doesNotMatch(spawnWindows, /Start-Process/, 'the PowerShell Start-Process shell is gone (Q1 定直接 spawn)')
 	assert.doesNotMatch(spawnWindows, /Invoke-CimMethod[\s\S]*Win32_Process/, 'must not Create via WMI (drops Process env)')
 }
 assert.match(launch, /startIdeProcess/, 'all kinds share one start helper')
@@ -37,7 +38,7 @@ assert.doesNotMatch(launch, /\bpreferPid\b|\bsoftAdopt\b/, 'must not soft-adopt 
 assert.match(launch, /Do not treat the Create \/ helper pid|Do not treat the helper/)
 assert.match(launch, /code\.lock missing/)
 assert.match(launch, /requires a valid ready stamp/)
-assert.ok(existsSync(join(root, 'launch/spawn-windows.mjs')))
+assert.ok(existsSync(join(root, 'src/adapters/runtime/spawn-windows.ts')))
 // focus/open-folder must not keep a Windows-only CLI nest-spawn branch
 assert.doesNotMatch(
 	launch,

@@ -39,7 +39,7 @@ export function apply(ctx) {
                 openFile: (path, options) => {
                     const directory = sessionDirectory(sessions, sessionId);
                     if (isDshIdeShell()) {
-                        openIdeFile(resolveWorkspacePath(directory, path), options?.line !== undefined
+                        void openIdeFile(resolveWorkspacePath(directory, path), options?.line !== undefined
                             ? {
                                 line: options.line,
                                 ...(options.endLine !== undefined ? { endLine: options.endLine } : {}),
@@ -149,7 +149,7 @@ export function apply(ctx) {
             // Prefer `#L` in the mention grammar; label `(L)` / `(L-L)` is the fallback.
             const range = lineRangeFromMention(ref) ?? lineRangeFromChipLabel(label);
             if (isDshIdeShell()) {
-                openIdeFile(resolveWorkspacePath(directory, path), range === undefined
+                void openIdeFile(resolveWorkspacePath(directory, path), range === undefined
                     ? undefined
                     : range.endLine === undefined
                         ? { line: range.line }

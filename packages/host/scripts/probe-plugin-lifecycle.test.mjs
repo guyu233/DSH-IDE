@@ -145,12 +145,8 @@ try {
 
 	// Copy the runtime tree (never node_modules / scripts / dist).
 	const sourceRoot = join(new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
-	for (const entry of ['index.js', 'config.mjs', 'package.json']) {
-		cpSync(join(sourceRoot, entry), join(pluginRoot, entry))
-	}
-	for (const dir of ['agent', 'launch', 'peer', 'shared']) {
-		cpSync(join(sourceRoot, dir), join(pluginRoot, dir), { recursive: true })
-	}
+	cpSync(join(sourceRoot, 'package.json'), join(pluginRoot, 'package.json'))
+	cpSync(join(sourceRoot, 'src'), join(pluginRoot, 'src'), { recursive: true })
 	// The borrow layer only writes the dsh-ide.cmd shim when this shipped CLI
 	// helper is present (package.json files[] ships it).
 	mkdirSync(join(pluginRoot, 'scripts'), { recursive: true })
@@ -277,12 +273,12 @@ try {
 	// ---- install-time peer wiring (must precede import) -------------------
 	// index.js statically re-exports config.mjs, which imports the schemastery
 	// peer — so peers are wired at install time, before the Host imports us.
-	const { ensureHostPeers } = await import(pathToFileURL(join(pluginRoot, 'launch/host-peers.mjs')).href)
+	const { ensureHostPeers } = await import(pathToFileURL(join(pluginRoot, 'src/adapters/runtime/host-peers.ts')).href)
 	const wired = ensureHostPeers({ pluginRoot, env: process.env })
 	assert.equal(wired.ok, true, `host peers must wire before import: ${wired.error}`)
 
 	// ---- apply -----------------------------------------------------------
-	const entry = await import(pathToFileURL(join(pluginRoot, 'index.js')).href)
+	const entry = await import(pathToFileURL(join(pluginRoot, 'src', 'index.ts')).href)
 	entry.apply(ctx, { appDir })
 
 	assert.ok(routes.length > 0, 'session control routes registered')

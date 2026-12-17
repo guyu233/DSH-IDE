@@ -19,6 +19,8 @@
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { setFlagsFromString } from 'node:v8'
+import { runInNewContext } from 'node:vm'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
@@ -26,6 +28,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const ELECTRON_VERSION = '44.11.5'
 const CYCLES = 4
+/**
+ * Q53: the heap ledger measures retained memory, not one-time V8 compilation.
+ * A first load pays a one-time compile cost (bytecode / feedback vectors, ~400 KB)
+ * that stays resident forever and is not a per-cycle leak. Warm up before the
+ * baseline so the ledger compares steady state to steady state.
+ */
+const WARMUP_CYCLES = 20
 
 /**
  * `--phases` runs one load and one dispose in a brand-new process and prints a
@@ -129,7 +138,13 @@ function restoreEnv() {
 const liveTimers = () => (process._getActiveHandles?.() ?? []).filter((h) => h?.constructor?.name === 'Timeout').length
 const activeHandles = () => (process._getActiveHandles?.() ?? []).length
 const envKeys = () => Object.keys(process.env).length
-const heapMb = () => Math.round(process.memoryUsage().heapUsed / 1024 / 1024)
+/** Q53: force a full GC before reading heapUsed — without it the number includes uncollected garbage and is ±1-2 MB noise. */
+setFlagsFromString('--expose_gc')
+const gcForHeap = runInNewContext('gc')
+const heapMb = () => {
+	for (let i = 0; i < 3; i++) gcForHeap()
+	return Math.round(process.memoryUsage().heapUsed / 1024 / 1024)
+}
 
 let sampleSeq = 0
 function sample(label, state) {
@@ -162,12 +177,8 @@ try {
 	writeSyntheticApp(appDir)
 
 	const sourceRoot = join(new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
-	for (const entry of ['index.js', 'config.mjs', 'package.json']) {
-		cpSync(join(sourceRoot, entry), join(pluginRoot, entry))
-	}
-	for (const dir of ['agent', 'launch', 'peer', 'shared']) {
-		cpSync(join(sourceRoot, dir), join(pluginRoot, dir), { recursive: true })
-	}
+	cpSync(join(sourceRoot, 'package.json'), join(pluginRoot, 'package.json'))
+	cpSync(join(sourceRoot, 'dist'), join(pluginRoot, 'dist'), { recursive: true })
 	mkdirSync(join(pluginRoot, 'scripts'), { recursive: true })
 	cpSync(join(sourceRoot, 'scripts', 'dsh-ide-open.mjs'), join(pluginRoot, 'scripts', 'dsh-ide-open.mjs'))
 
@@ -263,10 +274,10 @@ try {
 		return scope
 	}
 
-	const { ensureHostPeers } = await import(pathToFileURL(join(pluginRoot, 'launch/host-peers.mjs')).href)
+	const { ensureHostPeers } = await import(pathToFileURL(join(pluginRoot, 'dist/adapters/runtime/host-peers.js')).href)
 	const wired = ensureHostPeers({ pluginRoot, env: process.env })
 	assert.equal(wired.ok, true, `host peers must wire before import: ${wired.error}`)
-	const entry = await import(pathToFileURL(join(pluginRoot, 'index.js')).href)
+	const entry = await import(pathToFileURL(join(pluginRoot, 'dist', 'index.js')).href)
 
 	const rows = []
 	const baseline = sample('baseline', state)
@@ -300,6 +311,11 @@ try {
 		const pick = ({ signals, routes, policies, contexts, tools, auth }) => ({ signals, routes, policies, contexts, tools, auth })
 		process.stdout.write(JSON.stringify({ load: pick(loaded), dispose: pick(disposed) }) + '\n')
 	} else {
+	for (let warm = 0; warm < WARMUP_CYCLES; warm += 1) {
+		await loadOnce('warm ' + warm)
+		await disposeAll('warm ' + warm)
+	}
+	const baseline = sample('baseline', state)
 	for (let cycle = 1; cycle <= CYCLES; cycle += 1) {
 		// A cycle must start from the same Host state the previous dispose left,
 		// otherwise "routes stayed at 10" could just as well mean a leak that the

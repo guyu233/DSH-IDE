@@ -6,8 +6,8 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { PATH_ONLY } from '../launch/borrow/catalog.mjs'
-import { resolveSystemExecutable } from '../launch/borrow/system-path.mjs'
+import { PATH_ONLY } from '../src/adapters/runtime/borrow/catalog.ts'
+import { resolveSystemExecutable } from '../src/adapters/runtime/borrow/system-path.ts'
 
 const { pluginRoot: root, repoRoot } = await import(new URL('../../../scripts/_paths.mjs', import.meta.url).href)
 
@@ -27,15 +27,15 @@ if (!resolved) {
 assert.ok(existsSync(resolved), `resolved git exists: ${resolved}`)
 assert.match(resolved, /git(\.exe)?$/i)
 
-const shims = readFileSync(join(root, 'launch/borrow/shims.mjs'), 'utf8')
+const shims = readFileSync(join(root, 'src/adapters/runtime/borrow/shims.ts'), 'utf8')
 assert.match(shims, /git\.cmd/)
 assert.match(shims, /tools\.git/)
 
-const materialize = readFileSync(join(root, 'launch/borrow/materialize.mjs'), 'utf8')
+const materialize = readFileSync(join(root, 'src/adapters/runtime/borrow/materialize.ts'), 'utf8')
 assert.match(materialize, /systemCommand/)
 assert.match(materialize, /resolveSystemExecutable/)
 
-const gitMain = readFileSync(join(repoRoot, 'packages/ide/extensions/git/src/main.ts'), 'utf8')
+const gitMain = readFileSync(join(repoRoot, 'packages/workbench/extensions/git/src/main.ts'), 'utf8')
 assert.match(gitMain, /DSH_IDE_BORROWED_GIT/)
 assert.match(gitMain, /pathHints = \[borrowedGit/)
 

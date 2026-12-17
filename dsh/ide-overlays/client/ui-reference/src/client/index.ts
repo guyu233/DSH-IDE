@@ -87,7 +87,7 @@ export function apply(ctx: ClientContext): void {
         openFile: (path, options) => {
           const directory = sessionDirectory(sessions, sessionId)
           if (isDshIdeShell()) {
-            openIdeFile(
+            void openIdeFile(
               resolveWorkspacePath(directory, path),
               options?.line !== undefined
                 ? {
@@ -210,7 +210,7 @@ export function apply(ctx: ClientContext): void {
       // Prefer `#L` in the mention grammar; label `(L)` / `(L-L)` is the fallback.
       const range = lineRangeFromMention(ref) ?? lineRangeFromChipLabel(label)
       if (isDshIdeShell()) {
-        openIdeFile(
+        void openIdeFile(
           resolveWorkspacePath(directory, path),
           range === undefined
             ? undefined

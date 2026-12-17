@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { defineConfig } from 'oxlint';
-import { toOxlintConfig } from './packages/ide/build/lib/oxlintConfig.ts';
+import { toOxlintConfig } from './packages/workbench/build/lib/oxlintConfig.ts';
 import eslintConfig from './eslint.config.js';
 
 // oxlint runs the rules of eslint.config.js, converted when oxlint loads this file. See build/lib/oxlintConfig.ts.

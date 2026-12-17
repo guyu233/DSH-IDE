@@ -1,8 +1,8 @@
 /**
  * Generate the plugin-side EditorPeer path table from its single truth.
  *
- * Refactor plan R-09 (S1): `packages/ide/src/vs/platform/dsh/common/dshProtocol.ts` is the one
- * source; `packages/host/peer/paths.mjs` is a **generated** artifact. Before this
+ * Refactor plan R-09 (S1): `packages/workbench/src/vs/platform/dsh/common/dshProtocol.ts` is the one
+ * source; `packages/host/src/adapters/dsh-channel/paths.ts` is a **generated** artifact. Before this
  * script existed both tables were hand-written and `dshProtocol.ts:39` admitted the
  * mirror in a comment, so the two could drift with nothing catching it.
  *
@@ -21,8 +21,8 @@ import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repoRoot = join(here, '..')
-const SOURCE = join(repoRoot, 'packages', 'ide', 'src', 'vs', 'platform', 'dsh', 'common', 'dshProtocol.ts')
-const TARGET = join(repoRoot, 'packages/host', 'peer', 'paths.mjs')
+const SOURCE = join(repoRoot, 'packages', 'workbench', 'src', 'vs', 'platform', 'dsh', 'common', 'dshProtocol.ts')
+const TARGET = join(repoRoot, 'packages/host', 'src', 'adapters', 'dsh-channel', 'paths.ts')
 const checkOnly = process.argv.includes('--check')
 
 const source = readFileSync(SOURCE, 'utf8')

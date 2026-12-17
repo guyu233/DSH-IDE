@@ -5,9 +5,9 @@
  * The Host publishes borrowed tool paths as `DSH_IDE_BORROWED_*` environment
  * variables; three places name them:
  *
- *   1. the producer  — `packages/host/launch/borrow/catalog.mjs` (`envKey` per row)
- *                      and `launch/borrow/materialize.mjs`
- *   2. the shared reader — `packages/ide/src/vs/platform/dsh/common/dshBorrow.ts` (`DSH_BORROW_ENV`)
+ *   1. the producer  — `packages/host/src/adapters/runtime/borrow/catalog.ts` (`envKey` per row)
+ *                      and `src/adapters/runtime/borrow/materialize.ts`
+ *   2. the shared reader — `packages/workbench/src/vs/platform/dsh/common/dshBorrow.ts` (`DSH_BORROW_ENV`)
  *   3. one extension — `extensions/git/src/main.ts` reads `DSH_IDE_BORROWED_GIT`
  *
  * (3) cannot import (2): `extensions/git/src` never imports `src/vs`, which is the
@@ -28,10 +28,10 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const { repoRoot } = await import(new URL('../../../scripts/_paths.mjs', import.meta.url).href)
 
-const CATALOG = join(repoRoot, 'packages/host', 'launch', 'borrow', 'catalog.mjs')
-const MATERIALIZE = join(repoRoot, 'packages/host', 'launch', 'borrow', 'materialize.mjs')
-const SHARED = join(repoRoot, 'packages', 'ide', 'src', 'vs', 'platform', 'dsh', 'common', 'dshBorrow.ts')
-const GIT_EXT = join(repoRoot, 'packages', 'ide', 'extensions', 'git', 'src', 'main.ts')
+const CATALOG = join(repoRoot, 'packages/host', 'src', 'adapters', 'runtime', 'borrow', 'catalog.ts')
+const MATERIALIZE = join(repoRoot, 'packages/host', 'src', 'adapters', 'runtime', 'borrow', 'materialize.ts')
+const SHARED = join(repoRoot, 'packages', 'workbench', 'src', 'vs', 'platform', 'dsh', 'common', 'dshBorrow.ts')
+const GIT_EXT = join(repoRoot, 'packages', 'workbench', 'extensions', 'git', 'src', 'main.ts')
 
 /** Every `DSH_IDE_BORROWED_*` literal in a file. */
 function envNamesIn(file) {

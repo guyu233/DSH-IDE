@@ -58,8 +58,14 @@ export function StartLauncherButton({
     setOpen(false)
     // IDE Integrated Browser — do not open a DSH Rightbar browser tab.
     if (kind === 'browser') {
-      const bridge = (globalThis as { __DSH_IDE__?: { runCommand?: (id: string, ...args: unknown[]) => boolean } }).__DSH_IDE__
-      if (bridge?.runCommand?.('workbench.action.browser.open')) return
+      const bridge = (globalThis as { __DSH_IDE__?: { request?: (method: string, payload?: unknown) => Promise<{ ok: boolean }> } }).__DSH_IDE__
+      if (typeof bridge?.request === 'function') {
+        // W3 bridge bus: Promise reply — only a real {ok:true} counts as handled.
+        void bridge.request('workbench.action.browser.open', { args: [] }).then((result) => {
+          if (result?.ok !== true) openTab(kind)
+        })
+        return
+      }
     }
     // openTab (launcher) places the dockkit page and emits dsh-ide:rightbar-open.
     openTab(kind)

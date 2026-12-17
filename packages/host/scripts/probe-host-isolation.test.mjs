@@ -12,14 +12,14 @@ import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const layers = ['agent', 'peer', 'launch', 'catalog', 'shared', 'index.js']
+const layers = ['src/adapters', 'src/kernel', 'catalog', 'src/shared', 'src/index.ts']
 
 function walk(dir) {
 	const out = []
 	for (const name of readdirSync(dir)) {
 		const abs = join(dir, name)
 		if (statSync(abs).isDirectory()) out.push(...walk(abs))
-		else if (/\.(js|mjs)$/.test(name)) out.push(abs)
+		else if (/\.(ts|js|mjs)$/.test(name)) out.push(abs)
 	}
 	return out
 }
@@ -27,8 +27,8 @@ function walk(dir) {
 const files = []
 for (const entry of layers) {
 	const abs = join(root, entry)
-	if (entry.endsWith('.js')) {
-		if (statSync(abs).isFile()) files.push(abs)
+	if (statSync(abs).isFile()) {
+		files.push(abs)
 		continue
 	}
 	files.push(...walk(abs))
@@ -48,20 +48,20 @@ for (const abs of files) {
 	}
 }
 
-const hostSafe = readFileSync(join(root, 'shared/host-safe.mjs'), 'utf8')
+const hostSafe = readFileSync(join(root, 'src/shared/host-safe.ts'), 'utf8')
 assert.match(hostSafe, /export function reportPluginFault/)
 assert.match(hostSafe, /export function hostSafeCallback/)
 assert.match(hostSafe, /export function hostSafePromise/)
 
-const attach = readFileSync(join(root, 'agent/attach.mjs'), 'utf8')
+const attach = readFileSync(join(root, 'src/adapters/dsh-channel/agent-attach.ts'), 'utf8')
 assert.match(attach, /installIdeAutoContext/)
 assert.doesNotMatch(attach.replace(/\/\*[\s\S]*?\*\//g, ''), /\bqueueMicrotask\s*\(/)
 
-const peer = readFileSync(join(root, 'peer/attach.mjs'), 'utf8')
+const peer = readFileSync(join(root, 'src/adapters/dsh-channel/attach.ts'), 'utf8')
 assert.match(peer, /hostSafeCallback\(/)
 assert.match(peer, /tryPublishDiscovery|reportPluginFault/)
 
-const index = readFileSync(join(root, 'index.js'), 'utf8')
+const index = readFileSync(join(root, 'src/index.ts'), 'utf8')
 assert.match(index, /reportPluginFault/)
 assert.match(index, /Host isolation|host-safe/)
 

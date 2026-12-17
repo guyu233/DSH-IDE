@@ -7,11 +7,11 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const peerRoot = join(dirname(fileURLToPath(import.meta.url)), '../peer')
+const peerRoot = join(dirname(fileURLToPath(import.meta.url)), '../src/adapters/dsh-channel')
 assert.equal(existsSync(join(peerRoot, 'door.js')), false, 'door.js must be deleted')
 assert.equal(existsSync(join(peerRoot, 'ticket.mjs')), false, 'ticket.mjs must be deleted')
 
-const files = readdirSync(peerRoot).filter((n) => /\.(mjs|js)$/.test(n))
+const files = readdirSync(peerRoot).filter((n) => /\.(ts|mjs|js)$/.test(n))
 for (const name of files) {
 	const text = readFileSync(join(peerRoot, name), 'utf8')
 	assert.doesNotMatch(text, /createTicket\s*\(/, `${name}: createTicket`)

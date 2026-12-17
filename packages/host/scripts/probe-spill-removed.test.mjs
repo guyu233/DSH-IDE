@@ -9,9 +9,9 @@
  */
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { installIdeAutoContext } from '../agent/auto-context.mjs'
+import { installIdeAutoContext } from '../src/adapters/dsh-channel/auto-context.ts'
 
-const source = await readFile(new URL('../agent/auto-context.mjs', import.meta.url), 'utf8')
+const source = await readFile(new URL('../src/adapters/dsh-channel/auto-context.ts', import.meta.url), 'utf8')
 
 for (const symbol of [
 	'appendToolNotice',

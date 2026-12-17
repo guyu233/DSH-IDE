@@ -28,7 +28,7 @@ assert.match(source, /acceptPartialOnAbort/)
 assert.match(source, /insertQuote/)
 assert.match(source, /canAttachReferences/)
 assert.match(source, /getEditorContext/)
-assert.match(source, /dsh-ide:query-editor-context/)
+assert.match(source, /dsh\.ide\.getEditorContext/, 'W3: editor context query goes over the bridge bus command')
 assert.match(source, /request\.onDelta\(text\)/, 'onDelta must pass accumulated text, not raw delta')
 
 // No degradation lane: openWorkspace is the only cold-start path (AGENTS.md).
@@ -53,7 +53,7 @@ assert.match(source, /request\.onDelta\(text\)/, 'onDelta must pass accumulated 
 assert.match(source, /detail:\s*\{\s*path:\s*null\s*\}/, 'setWorkspace must be able to clear identity')
 {
 	const surfaceSrc = fs.readFileSync(
-		path.join(repoRoot, 'packages', 'ide', 'src', 'vs', 'workbench', 'services', 'dshSurface', 'electron-browser', 'dshSurfaceService.ts'),
+		path.join(repoRoot, 'packages', 'workbench', 'src', 'vs', 'workbench', 'services', 'dshSurface', 'electron-browser', 'dshSurfaceService.ts'),
 		'utf8',
 	)
 	assert.match(surfaceSrc, /setWorkspace\(''\)/, 'pushWorkspace clears bridge when no folders[0]')
@@ -127,7 +127,7 @@ assert.match(refIndex, /lineRangeFromChipLabel/, 'composer openReference falls b
 assert.match(refIndex, /endLine/, 'openIdeFile path must carry endLine for ranges')
 
 const tabSrc = fs.readFileSync(
-	path.join(repoRoot, 'packages/ide/src/vs/workbench/contrib/dsh/browser/ai/dshInlineCompletions.contribution.ts'),
+	path.join(repoRoot, 'packages/workbench/src/vs/workbench/contrib/dsh/browser/ai/dshInlineCompletions.contribution.ts'),
 	'utf8',
 )
 assert.match(tabSrc, /acceptPartialOnAbort/, 'Tab settles early via partial-on-abort')
@@ -135,25 +135,25 @@ assert.match(tabSrc, /CancellationTokenSource/, 'Tab early settle cancels the st
 assert.match(tabSrc, /getVersionId\(\) !== versionId/, 'Tab version gate survives streaming')
 
 const surfaceSrc = fs.readFileSync(
-	path.join(repoRoot, 'packages/ide/src/vs/workbench/services/dshSurface/electron-browser/dshSurfaceService.ts'),
+	path.join(repoRoot, 'packages/workbench/src/vs/workbench/services/dshSurface/electron-browser/dshSurfaceService.ts'),
 	'utf8',
 )
 assert.match(surfaceSrc, /warmAttachReady/, 'Surface Ready warms ensureAttachReady')
 
 const composeSrc = fs.readFileSync(
-	path.join(repoRoot, 'packages/ide/src/vs/workbench/contrib/dsh/browser/commands/dshCompose.ts'),
+	path.join(repoRoot, 'packages/workbench/src/vs/workbench/contrib/dsh/browser/commands/dshCompose.ts'),
 	'utf8',
 )
 assert.match(composeSrc, /attachSelection/, 'IDE selection attach prefers atomic Host API')
 
 const openHandlers = fs.readFileSync(
-	path.join(repoRoot, 'packages/ide/src/vs/workbench/contrib/dsh/browser/capabilities/dshCapabilityHandlers.ts'),
+	path.join(repoRoot, 'packages/workbench/src/vs/workbench/contrib/dsh/browser/capabilities/dshCapabilityHandlers.ts'),
 	'utf8',
 )
 assert.match(openHandlers, /endLine/, 'ide.openFile must accept endLine')
 
 const toggleChat = fs.readFileSync(
-	path.join(repoRoot, 'packages/ide/src/vs/workbench/contrib/dsh/browser/keybindings/dshToggleChat.ts'),
+	path.join(repoRoot, 'packages/workbench/src/vs/workbench/contrib/dsh/browser/keybindings/dshToggleChat.ts'),
 	'utf8',
 )
 assert.match(toggleChat, /facts\.empty/, 'toggle-when-open must inspect selection')

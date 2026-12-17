@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Shared JSON control-body gate (`peer/json-body.mjs`).
+ * Shared JSON control-body gate (`src/adapters/dsh-channel/json-body.ts`).
  *
  * The gate owns the two failures every `/dsh-ide/*` POST shares: wrong media
  * type (415) and over-ceiling body (413). Routes must not invent their own
@@ -8,8 +8,8 @@
  */
 import assert from 'node:assert/strict'
 import { Readable } from 'node:stream'
-import { readJsonText } from '../peer/json-body.mjs'
-import { MAX_CONTROL_JSON_BODY_BYTES } from '../peer/body.mjs'
+import { readJsonText } from '../src/adapters/dsh-channel/json-body.ts'
+import { MAX_CONTROL_JSON_BODY_BYTES } from '../src/adapters/dsh-channel/body.ts'
 
 function res() {
 	return {

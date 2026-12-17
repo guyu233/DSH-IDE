@@ -6,9 +6,9 @@
   "description": "DSH-IDE editor product as a Host plugin: catalog menu entry, borrow/launch, EditorPeer session, and ide.* agent tools.",
   "license": "MIT",
   "icon": "./icon.svg",
-  "main": "./index.js",
+  "main": "./dist/index.js",
   "exports": {
-    ".": "./index.js",
+    ".": "./dist/index.js",
     "./client": "./catalog/client.js",
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./locale/*.json": "./catalog/locale/*.json",
@@ -16,14 +16,9 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "index.js",
-    "config.mjs",
+    "dist/**",
     "catalog/**",
     "!catalog/src/**",
-    "launch/**",
-    "peer/**",
-    "agent/**",
-    "shared/**",
     "docs/**",
     "cordis.patch.yml",
     "scripts/dsh-ide-open.mjs",

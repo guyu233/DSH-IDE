@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import {
 	decideOpenIde,
 	isEnsureOnlyFocus,
-} from '../launch/open-ide.mjs'
+} from '../src/kernel/lifecycle/open-ide.ts'
 
 assert.equal(decideOpenIde({ live: false, path: 'D:\\proj' }).kind, 'cold')
 assert.equal(decideOpenIde({ live: false, path: 'D:\\proj' }).path, 'D:\\proj')

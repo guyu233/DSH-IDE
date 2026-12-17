@@ -13,8 +13,8 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const config = readFileSync(join(root, 'config.mjs'), 'utf8')
-const index = readFileSync(join(root, 'index.js'), 'utf8')
+const config = readFileSync(join(root, 'src', 'config.ts'), 'utf8')
+const index = readFileSync(join(root, 'src', 'index.ts'), 'utf8')
 const patchYml = readFileSync(join(root, 'cordis.patch.yml'), 'utf8')
 
 // ---- schema surface ------------------------------------------------------
@@ -24,7 +24,7 @@ assert.doesNotMatch(config, /autoLaunch/, 'row config must not declare autoLaunc
 assert.doesNotMatch(config, /z\.any\(\)|z\.unknown\(\)/, 'no untyped escape hatch in the config schema')
 
 // ---- the row the Plugins page renders must come from the same schema -----
-assert.match(index, /export \{ Config \} from '\.\/config\.mjs'/, 'index must re-export Config')
+assert.match(index, /export \{ Config \} from '\.\/config\.ts'/, 'index must re-export Config')
 
 // ---- config layer: insert-only, one namespaced row, no sibling mutation ---
 assert.match(patchYml, /^- insert:/m, 'patch must be an insert')

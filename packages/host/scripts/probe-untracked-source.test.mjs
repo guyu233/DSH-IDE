@@ -31,13 +31,13 @@ const { repoRoot } = await import(new URL('../../../scripts/_paths.mjs', import.
 /** Source roots that ship or compile into the product. */
 const ROOTS = [
 	'packages/host',
-	'packages/ide/src/vs/platform/dsh',
-	'packages/ide/src/vs/workbench/contrib/dsh',
-	'packages/ide/src/vs/workbench/services/dshAccount',
-	'packages/ide/src/vs/workbench/services/dshConnection',
-	'packages/ide/src/vs/workbench/services/dshEditorAi',
-	'packages/ide/src/vs/workbench/services/dshShell',
-	'packages/ide/src/vs/workbench/services/dshSurface',
+	'packages/workbench/src/vs/platform/dsh',
+	'packages/workbench/src/vs/workbench/contrib/dsh',
+	'packages/workbench/src/vs/workbench/services/dshAccount',
+	'packages/workbench/src/vs/workbench/services/dshConnection',
+	'packages/workbench/src/vs/workbench/services/dshEditorAi',
+	'packages/workbench/src/vs/workbench/services/dshShell',
+	'packages/workbench/src/vs/workbench/services/dshSurface',
 	'dsh/client',
 ]
 

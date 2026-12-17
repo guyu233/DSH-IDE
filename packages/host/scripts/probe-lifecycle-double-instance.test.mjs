@@ -2,13 +2,14 @@
  * Two lifecycle instances must not share PID or process-level hook state.
  */
 import assert from 'node:assert/strict'
-import { createLifecycle } from '../launch/lifecycle.mjs'
+import { createProcessControl } from '../src/adapters/runtime/process-control.ts'
+import { createProcessOwnership } from '../src/kernel/process/ownership.ts'
 
 const SIGNALS = ['exit', 'SIGINT', 'SIGTERM']
 const baseline = Object.fromEntries(SIGNALS.map((signal) => [signal, process.listenerCount(signal)]))
 
-const a = createLifecycle()
-const b = createLifecycle()
+const a = createProcessOwnership({ control: createProcessControl() })
+const b = createProcessOwnership({ control: createProcessControl() })
 
 const releaseA = a.installHostExitHooks(() => {})
 for (const signal of SIGNALS) {

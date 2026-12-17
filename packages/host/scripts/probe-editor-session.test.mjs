@@ -4,8 +4,8 @@
  * No Host factory is installed, wrapped, or restored.
  */
 import assert from 'node:assert/strict'
-import { EDITOR_AUTH_SCHEME, authorizationHeader } from '../peer/credential.mjs'
-import { mountEditorSession, presentAsOwnerSurface } from '../peer/editor-session.mjs'
+import { EDITOR_AUTH_SCHEME, authorizationHeader } from '../src/adapters/dsh-channel/credential.ts'
+import { mountEditorSession, presentAsOwnerSurface } from '../src/adapters/dsh-channel/editor-session.ts'
 
 const editorAuthorization = authorizationHeader
 const legacyFactoryName = 'create' + 'Editor' + 'Peer'

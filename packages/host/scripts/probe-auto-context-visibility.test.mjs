@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const source = readFileSync(join(root, 'agent/auto-context.mjs'), 'utf8')
+const source = readFileSync(join(root, 'src/adapters/dsh-channel/auto-context.ts'), 'utf8')
 
 assert.match(source, /post-edit format skipped/, 'format failure path still named')
 assert.match(source, /post-edit diagnostics skipped/, 'diagnostics failure path still named')

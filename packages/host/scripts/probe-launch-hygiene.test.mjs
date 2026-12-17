@@ -8,7 +8,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ideLaunchEnv } from '../launch/scrub-env.mjs'
+import { ideLaunchEnv } from '../src/adapters/runtime/scrub-env.ts'
 
 const scriptsDir = dirname(fileURLToPath(import.meta.url))
 const pluginRoot = join(scriptsDir, '..')
@@ -30,7 +30,7 @@ const packagedEnv = ideLaunchEnv(() => ({ PATH: '/usr/bin' }), 1, {}, { packaged
 assert.equal(packagedEnv.VSCODE_DEV, undefined, 'slim plugin/app must not stamp VSCODE_DEV')
 
 // --- product.json must not pretend to be packaged ---
-const product = JSON.parse(readFileSync(join(repoRoot, 'packages', 'ide', 'product.json'), 'utf8'))
+const product = JSON.parse(readFileSync(join(repoRoot, 'packages', 'workbench', 'product.json'), 'utf8'))
 assert.equal(product.commit, undefined, 'product.commit must be unset in source tree (asar AMD path)')
 
 // --- nativeBuild tracks borrowed Desktop Electron major ---
@@ -52,7 +52,7 @@ assert.ok(
 
 // --- side-by-side width contract (docs â?code) ---
 const layoutSrc = readFileSync(
-	join(repoRoot, 'packages', 'ide', 'src', 'vs', 'workbench', 'services', 'dshShell', 'common', 'dshSidebarLayout.ts'),
+	join(repoRoot, 'packages', 'workbench', 'src', 'vs', 'workbench', 'services', 'dshShell', 'common', 'dshSidebarLayout.ts'),
 	'utf8',
 )
 assert.match(layoutSrc, /DSH_SIDE_BY_SIDE_MIN_WIDTH\s*=\s*DSH_CHAT_MIN_WIDTH\s*\+\s*DSH_SIDEBAR_DEFAULT_WIDTH/)
@@ -60,7 +60,7 @@ assert.match(layoutSrc, /\/\/ 660/)
 
 // --- frameless worker vscode-file allow (Electron 44+) ---
 const appSrc = readFileSync(
-	join(repoRoot, 'packages', 'ide', 'src', 'vs', 'code', 'electron-main', 'app.ts'),
+	join(repoRoot, 'packages', 'workbench', 'src', 'vs', 'code', 'electron-main', 'app.ts'),
 	'utf8',
 )
 assert.match(
@@ -71,7 +71,7 @@ assert.match(
 
 // --- surface must not Ready+empty after bootFailed ---
 const surfaceSrc = readFileSync(
-	join(repoRoot, 'packages', 'ide', 'src', 'vs', 'workbench', 'services', 'dshSurface', 'electron-browser', 'dshSurfaceService.ts'),
+	join(repoRoot, 'packages', 'workbench', 'src', 'vs', 'workbench', 'services', 'dshSurface', 'electron-browser', 'dshSurfaceService.ts'),
 	'utf8',
 )
 assert.match(surfaceSrc, /settleBootOutcome/)
@@ -79,7 +79,7 @@ assert.match(surfaceSrc, /decideDshSurfaceBootOutcome|hasDshProductChromeBlocks/
 assert.match(surfaceSrc, /bootFailed/)
 
 const bootOutcomeSrc = readFileSync(
-	join(repoRoot, 'packages', 'ide', 'src', 'vs', 'workbench', 'services', 'dshSurface', 'common', 'dshSurfaceBootOutcome.ts'),
+	join(repoRoot, 'packages', 'workbench', 'src', 'vs', 'workbench', 'services', 'dshSurface', 'common', 'dshSurfaceBootOutcome.ts'),
 	'utf8',
 )
 assert.match(bootOutcomeSrc, /decideDshSurfaceBootOutcome/)
@@ -87,7 +87,7 @@ assert.match(bootOutcomeSrc, /hasDshProductChromeBlocks/)
 
 // --- deviceid: native addon or registry fallback must exist ---
 {
-	const idSrc = readFileSync(join(repoRoot, 'packages', 'ide', 'src', 'vs', 'base', 'node', 'id.ts'), 'utf8')
+	const idSrc = readFileSync(join(repoRoot, 'packages', 'workbench', 'src', 'vs', 'base', 'node', 'id.ts'), 'utf8')
 	assert.match(idSrc, /getWindowsDevDeviceIdFromRegistry/, 'id.ts must fall back to DeveloperTools registry')
 	assert.match(idSrc, /SOFTWARE\\\\Microsoft\\\\DeveloperTools/, 'registry path must match @vscode/deviceid')
 	const accountClient = readFileSync(

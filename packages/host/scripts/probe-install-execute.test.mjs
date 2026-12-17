@@ -3,7 +3,7 @@
  * installPrepare must actually run (execution-level, synthetic fixture).
  *
  * installPrepare became async and loads borrow/materialize on
- * demand, and assertReadyStamp moved to launch/ready-stamp.mjs. The existing
+ * demand, and assertReadyStamp moved to src/launch/ready-stamp.ts. The existing
  * probe-install-prepare only pins source shape, so this probe executes the real
  * path against a test-owned synthetic Desktop install:
  *   installPrepare -> dynamic materialize -> ready-stamp -> assertReadyStamp
@@ -15,10 +15,10 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
-import { assertReadyStamp } from '../launch/ready-stamp.mjs'
-import { installPrepare } from '../launch/install-prepare.mjs'
-import { borrowManifestPath, readyStampPath } from '../launch/borrow/paths.mjs'
-import { readBorrowManifest } from '../launch/borrow/manifest.mjs'
+import { assertReadyStamp } from '../dist/adapters/runtime/ready-stamp.js'
+import { installPrepare } from '../dist/adapters/runtime/install-prepare.js'
+import { borrowManifestPath, readyStampPath } from '../dist/adapters/runtime/borrow/paths.js'
+import { readBorrowManifest } from '../dist/adapters/runtime/borrow/manifest.js'
 
 const ELECTRON_VERSION = '44.11.5'
 const TMP_ROOT = realpathSync.native(tmpdir())

@@ -36,28 +36,29 @@ const pluginRoot = join(here, '..')
 const ALLOW = new Map([
 	// A `new Promise` timeout that is intentionally one-shot: the promise settles
 	// or the caller's signal aborts; there is no stored handle to clear.
-	['agent/inbox.mjs:142', 'one-shot promise timeout; settles once, handle is local'],
-	['agent/inbox.mjs:239', 'one-shot promise timeout; settles once, handle is local'],
+	['src/kernel/capability/inbox.ts:142', 'one-shot promise timeout; settles once, handle is local'],
+	['src/kernel/capability/inbox.ts:239', 'one-shot promise timeout; settles once, handle is local'],
 	// Polling wait that resolves on the next tick; nothing to clear.
-	['launch/launch.mjs:86', 'single-shot poll delay inside a promise'],
+	['src/adapters/runtime/launch.ts:86', 'single-shot poll delay inside a promise'],
 	// ChildProcess listeners during a single launch attempt: `settle()` makes them
 	// no-ops after the first event, and the child is unref'd, so the process can
 	// exit without them. They live shorter than the plugin fiber by construction.
-	['launch/launch.mjs:106', 'ChildProcess error listener; guarded by `settle()`, child is unref\'d'],
-	['launch/launch.mjs:109', 'ChildProcess exit listener; guarded by `settle()`, child is unref\'d'],
-	['launch/launch.mjs:116', 'ChildProcess spawn listener; fires once, then `settle()`'],
+	['src/adapters/runtime/launch.ts:106', 'ChildProcess error listener; guarded by `settle()`, child is unref\'d'],
+	['src/adapters/runtime/launch.ts:109', 'ChildProcess exit listener; guarded by `settle()`, child is unref\'d'],
+	['src/adapters/runtime/launch.ts:116', 'ChildProcess spawn listener; fires once, then `settle()`'],
 	// SIGTERM → SIGKILL escalation delay: intentionally one-shot, and the plugin
 	// must NOT cancel it (cancelling would let a hung IDE survive a stop request).
-	['launch/lifecycle.mjs:97', 'one-shot SIGKILL escalation delay; must not be cancelled'],
+	['src/launch/lifecycle.ts:97', 'one-shot SIGKILL escalation delay; must not be cancelled'],
 ])
 
-const SOURCE_EXT = /\.(mjs|js)$/
+const SOURCE_EXT = /\.(mjs|js|ts)$/
 
 function walk(dir, acc = []) {
 	for (const entry of readdirSync(dir, { withFileTypes: true })) {
 		const path = join(dir, entry.name)
 		if (entry.isDirectory()) {
-			if (['node_modules', 'app', 'dist', 'scripts', 'src'].includes(entry.name)) continue
+			if (['node_modules', 'app', 'dist', 'scripts'].includes(entry.name)) continue
+			if (entry.name === 'src' && path !== join(pluginRoot, 'src')) continue
 			walk(path, acc)
 			continue
 		}

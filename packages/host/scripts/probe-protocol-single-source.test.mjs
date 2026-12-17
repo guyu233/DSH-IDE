@@ -3,9 +3,9 @@
  * Protocol single-source guard (refactor plan R-09 / S1).
  *
  * R-09 requires `dshProtocol.ts` to be the ONE truth and the plugin-side
- * `peer/paths.mjs` to be derived from it. Today both are hand-written:
+ * `src/adapters/dsh-channel/paths.ts` to be derived from it. Today both are hand-written:
  * `dshProtocol.ts:39` says so in a comment ("mirrored from
- * `packages/host/peer/paths.mjs`"), which is a C-class contract defect: the two
+ * `packages/host/src/adapters/dsh-channel/paths.ts`"), which is a C-class contract defect: the two
  * tables can drift with no build step catching it.
  *
  * Until the generator exists, this probe is the mechanical check: it parses both
@@ -24,8 +24,8 @@ const here = dirname(fileURLToPath(import.meta.url))
 const pluginRoot = join(here, '..')
 const { repoRoot } = await import(new URL('../../../scripts/_paths.mjs', import.meta.url).href)
 
-const PLUGIN_PATHS = join(pluginRoot, 'peer', 'paths.mjs')
-const HOST_PROTOCOL = join(repoRoot, 'packages', 'ide', 'src', 'vs', 'platform', 'dsh', 'common', 'dshProtocol.ts')
+const PLUGIN_PATHS = join(pluginRoot, 'src', 'adapters', 'dsh-channel', 'paths.ts')
+const HOST_PROTOCOL = join(repoRoot, 'packages', 'workbench', 'src', 'vs', 'platform', 'dsh', 'common', 'dshProtocol.ts')
 
 const pluginSource = readFileSync(PLUGIN_PATHS, 'utf8')
 const hostSource = readFileSync(HOST_PROTOCOL, 'utf8')
@@ -42,19 +42,19 @@ function collectPaths(source, rootName) {
 
 const pluginRootMatch = pluginSource.match(/export const SESSION_ROOT = '([^']+)'/)
 const hostRootMatch = hostSource.match(/export const DSH_SESSION_ROOT = '([^']+)'/)
-assert.ok(pluginRootMatch, 'peer/paths.mjs must declare SESSION_ROOT')
+assert.ok(pluginRootMatch, 'src/adapters/dsh-channel/paths.ts must declare SESSION_ROOT')
 assert.ok(hostRootMatch, 'dshProtocol.ts must declare DSH_SESSION_ROOT')
 
 assert.equal(
 	pluginRootMatch[1],
 	hostRootMatch[1],
-	`session root drifted: peer/paths.mjs has '${pluginRootMatch[1]}', dshProtocol.ts has '${hostRootMatch[1]}'`,
+	`session root drifted: src/adapters/dsh-channel/paths.ts has '${pluginRootMatch[1]}', dshProtocol.ts has '${hostRootMatch[1]}'`,
 )
 
 const pluginPaths = collectPaths(pluginSource, 'SESSION_ROOT')
 const hostPaths = collectPaths(hostSource, 'DSH_SESSION_ROOT')
 
-assert.ok(pluginPaths.size > 0, 'peer/paths.mjs must declare SESSION_PATHS entries')
+assert.ok(pluginPaths.size > 0, 'src/adapters/dsh-channel/paths.ts must declare SESSION_PATHS entries')
 assert.ok(hostPaths.size > 0, 'dshProtocol.ts must declare its mirrored path table')
 
 const onlyPlugin = [...pluginPaths.keys()].filter((key) => !hostPaths.has(key))

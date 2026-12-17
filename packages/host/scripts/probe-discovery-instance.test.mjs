@@ -22,7 +22,7 @@ try {
 		readEndpoint,
 		writeCredential,
 		writeEndpoint,
-	} = await import('../peer/endpoint.mjs')
+	} = await import('../src/adapters/dsh-channel/endpoint.ts')
 
 	writeEndpoint({ port: 4242, peerId: 'peer-1', instanceId: 'new', host: '127.0.0.1' })
 	writeCredential({ credential: 'new-secret', peerId: 'peer-1', instanceId: 'new' })

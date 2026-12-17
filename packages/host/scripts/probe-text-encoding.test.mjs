@@ -56,11 +56,11 @@ const TEXT_EXTENSIONS = new Set([
 const IGNORED_DIRS = new Set(['node_modules', '.git', '.build', 'out', 'build', 'dist', 'coverage'])
 const MAX_SIZE = 8 * 1024 * 1024
 const MAX_REPORTED = 50
-const DSH_ROOTS = ['docs', 'scripts', 'packages/host', 'packages/ide/src/vs/platform/dsh', 'packages/ide/src/vs/workbench/contrib/dsh']
+const DSH_ROOTS = ['docs', 'scripts', 'packages/host', 'packages/workbench/src/vs/platform/dsh', 'packages/workbench/src/vs/workbench/contrib/dsh']
 
 function isDshOwned(rel) {
 	if (DSH_ROOTS.some(root => rel === root || rel.startsWith(`${root}/`) || rel.startsWith(`${root}${sep}`))) return true
-	return rel.startsWith('packages/ide/src/vs/workbench/services/dsh')
+	return rel.startsWith('packages/workbench/src/vs/workbench/services/dsh')
 }
 
 function looksBinary(buffer) {

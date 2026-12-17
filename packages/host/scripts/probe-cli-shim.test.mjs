@@ -13,8 +13,8 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const shims = readFileSync(join(root, 'launch/borrow/shims.mjs'), 'utf8')
-const materialize = readFileSync(join(root, 'launch/borrow/materialize.mjs'), 'utf8')
+const shims = readFileSync(join(root, 'src/adapters/runtime/borrow/shims.ts'), 'utf8')
+const materialize = readFileSync(join(root, 'src/adapters/runtime/borrow/materialize.ts'), 'utf8')
 
 assert.match(shims, /tools\.electron/, 'shim builder accepts the borrowed Electron executable')
 assert.match(shims, /ELECTRON_RUN_AS_NODE=1/, 'dsh-ide.cmd runs Electron as node (asar-aware fs)')

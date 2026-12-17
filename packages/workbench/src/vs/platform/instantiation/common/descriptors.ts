@@ -1,0 +1,23 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) Microsoft Corporation. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+export class SyncDescriptor<T> {
+
+	readonly ctor: any;
+	readonly staticArguments: unknown[];
+	readonly supportsDelayedInstantiation: boolean;
+	readonly supportsLazyInstantiation: boolean;
+
+	constructor(ctor: new (...args: any[]) => T, staticArguments: unknown[] = [], supportsDelayedInstantiation: boolean = false, supportsLazyInstantiation: boolean = false) {
+		this.ctor = ctor;
+		this.staticArguments = staticArguments;
+		this.supportsDelayedInstantiation = supportsDelayedInstantiation;
+		this.supportsLazyInstantiation = supportsLazyInstantiation;
+	}
+}
+
+export interface SyncDescriptor0<T> {
+	readonly ctor: new () => T;
+}

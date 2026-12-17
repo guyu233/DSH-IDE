@@ -71,7 +71,7 @@ export function QuotePreview({ text, summary, removal }) {
         event.preventDefault();
         event.stopPropagation();
         const range = lineRangeFromQuoteSummary(summary);
-        openIdeFile(summary.title, range === undefined
+        void openIdeFile(summary.title, range === undefined
             ? undefined
             : range.endLine === undefined
                 ? { line: range.line }

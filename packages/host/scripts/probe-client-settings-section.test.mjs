@@ -24,9 +24,7 @@ const sandbox = {
 		__ModuleLoader__: { load(value) { registration = value } },
 		addEventListener() {},
 		removeEventListener() {},
-		dispatchEvent(event) {
-			if (event?.type === 'dsh-ide:command') commands.push(event.detail)
-		},
+		dispatchEvent() {},
 	},
 	document: {
 		querySelector() { return null },
@@ -55,6 +53,15 @@ const sandbox = {
 				ok: true,
 				status: 200,
 				json: async () => ({ ok: true, target: null }),
+				text: async () => '',
+			})
+		}
+		if (url === '/dsh-ide/ide/bus') {
+			commands.push({ method: body?.method, args: body?.payload?.args })
+			return Promise.resolve({
+				ok: true,
+				status: 200,
+				json: async () => ({ type: 'server-response', rpcId: body?.rpcId, result: { ok: true, value: null } }),
 				text: async () => '',
 			})
 		}
@@ -133,15 +140,16 @@ assert.equal(commands.length, 0, 'Desktop must not run a workbench command')
 requests.length = 0
 sandbox.window.__DSH_IDE_CANVAS__ = {}
 sandbox.window.__DSH_IDE__ = {
-	runCommand(id, ...args) { commands.push({ id, args }); return true },
+	runCommand(id, ...args) { commands.push({ method: id, args }); return Promise.resolve({ ok: true, value: null }) },
 }
 const embeddedPanel = section.component({ close() {} })
 const embeddedButton = embeddedPanel.children.find((child) => child?.props?.['data-dsh-ide-settings-open'] === 'editor')
 assert.ok(embeddedButton, 'settings panel still renders inside IDE')
 await embeddedButton.props.onClick()
+await Promise.resolve()
 assert.equal(requests.length, 0, 'inside IDE must not relaunch')
 assert.equal(commands.length, 1, 'inside IDE runs exactly one command')
-assert.equal(commands[0].id, 'dsh.openSettings')
+assert.equal(commands[0].method, 'dsh.openSettings')
 delete sandbox.window.__DSH_IDE_CANVAS__
 delete sandbox.window.__DSH_IDE__
 

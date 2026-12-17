@@ -11,10 +11,10 @@
  *
  *   1. `src/**`            must not import `packages/host/**`
  *   2. `packages/host/**`  must not import `src/**`
- *   3. `packages/host/**`  must not import `packages/ide/**`
+ *   3. `packages/host/**`  must not import `packages/workbench/**`
  *
- * `packages/ide` and `src/` are the SAME side (architecture §3.2 P1: the engine
- * stays at the root while `packages/ide` is a thin shell), so ide → src and
+ * `packages/workbench` and `src/` are the SAME side (architecture §3.2 P1: the engine
+ * stays at the root while `packages/workbench` is a thin shell), so ide → src and
  * src → ide are both allowed.
  *
  * Only relative specifiers are resolved: a bare specifier (`node:fs`,
@@ -32,8 +32,8 @@ const here = dirname(fileURLToPath(import.meta.url))
 const repoRoot = join(here, '..', '..', '..')
 
 const HOST = join(repoRoot, 'packages', 'host')
-const IDE = join(repoRoot, 'packages', 'ide')
-const SRC = join(repoRoot, 'packages', 'ide', 'src')
+const IDE = join(repoRoot, 'packages', 'workbench')
+const SRC = join(repoRoot, 'packages', 'workbench', 'src')
 
 const SOURCE_EXT = /\.(mjs|cjs|js|ts|tsx|mts|cts)$/
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'out', 'app', '.git'])
@@ -109,7 +109,7 @@ check('src -> packages/host', walk(SRC), [['packages/host', HOST]])
 // 2. Host plugin must not reach into the engine
 check('packages/host -> src', walk(HOST), [['src', SRC]])
 // 3. Host plugin must not reach into the IDE module
-check('packages/host -> packages/ide', walk(HOST), [['packages/ide', IDE]])
+check('packages/host -> packages/workbench', walk(HOST), [['packages/workbench', IDE]])
 // (ide -> src and ide -> nothing else are allowed: same side, architecture §3.2)
 
 const scanned = {
@@ -125,6 +125,6 @@ assert.deepEqual(
 )
 
 console.log(
-	`OK process boundary: src ${scanned.src} files, packages/host ${scanned.host}, packages/ide ${scanned.ide}; ` +
+	`OK process boundary: src ${scanned.src} files, packages/host ${scanned.host}, packages/workbench ${scanned.ide}; ` +
 		'no src<->host and no host->ide relative imports',
 )

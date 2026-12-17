@@ -8,8 +8,8 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const launch = readFileSync(join(root, 'launch/launch.mjs'), 'utf8')
-const install = readFileSync(join(root, 'launch/install-prepare.mjs'), 'utf8')
+const launch = readFileSync(join(root, 'src/adapters/runtime/launch.ts'), 'utf8')
+const install = readFileSync(join(root, 'src/adapters/runtime/install-prepare.ts'), 'utf8')
 
 assert.equal(existsSync(join(root, 'launch/fix-out.mjs')), false, 'launch/fix-out.mjs must be deleted')
 assert.equal(existsSync(join(root, 'launch/focus-window.mjs')), false, 'launch/focus-window.mjs must be deleted')

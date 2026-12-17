@@ -3,7 +3,7 @@
  * Online: GET /dsh-ide/apps with editor credential ? { apps: ["dsh-ide"] }.
  * Skips cleanly when no EditorPeer discovery is published.
  */
-import { CREDENTIAL_FILE, ENDPOINT_FILE, readCredential, readEndpoint } from '../peer/endpoint.mjs'
+import { CREDENTIAL_FILE, ENDPOINT_FILE, readCredential, readEndpoint } from '../src/adapters/dsh-channel/endpoint.ts'
 
 const endpoint = readEndpoint()
 const cred = readCredential()

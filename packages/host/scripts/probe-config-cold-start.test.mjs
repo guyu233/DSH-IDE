@@ -59,14 +59,11 @@ function writeAsar(target, tree) {
 }
 
 try {
-	// Cold plugin copy: index/config/package only, no node_modules.
+	// Cold plugin copy: TypeScript src + package.json only, no node_modules.
 	const plugin = join(fixture, 'plugin')
 	mkdirSync(plugin, { recursive: true })
-	for (const file of ['index.js', 'config.mjs', 'package.json']) {
-		cpSync(join(root, file), join(plugin, file))
-	}
-	mkdirSync(join(plugin, 'shared'), { recursive: true })
-	cpSync(join(root, 'shared', 'host-package.mjs'), join(plugin, 'shared', 'host-package.mjs'))
+	cpSync(join(root, 'package.json'), join(plugin, 'package.json'))
+	cpSync(join(root, 'src'), join(plugin, 'src'), { recursive: true })
 
 	// Packed Desktop install with a self-contained schemastery stub. The probe
 	// owns resolution (plugin graph → Desktop install), not schema semantics —
@@ -105,7 +102,7 @@ try {
 		'the fixture must not fake an app.asar directory that a real install does not have',
 	)
 
-	const run = spawnSync(process.execPath, ['--input-type=module', '-e', "const m = await import('./config.mjs'); if (!m.Config) process.exit(3); console.log('CONFIG OK')"], {
+	const run = spawnSync(process.execPath, ['--input-type=module', '-e', "const m = await import('./src/config.ts'); if (!m.Config) process.exit(3); console.log('CONFIG OK')"], {
 		cwd: plugin,
 		encoding: 'utf8',
 		env: {
@@ -116,7 +113,7 @@ try {
 		},
 	})
 	assert.equal(run.status, 0, `cold config import failed:\n${run.stderr || run.stdout}`)
-	assert.match(run.stdout, /CONFIG OK/, 'config.mjs must import from a cold profile')
+	assert.match(run.stdout, /CONFIG OK/, 'config.ts must import from a cold profile')
 } finally {
 	rmSync(fixture, { recursive: true, force: true })
 }

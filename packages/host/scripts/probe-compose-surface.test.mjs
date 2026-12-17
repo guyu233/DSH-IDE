@@ -15,7 +15,7 @@ const { pluginRoot: root } = await import(new URL('../../../scripts/_paths.mjs',
 const { repoRoot: repo } = await import(new URL('../../../scripts/_paths.mjs', import.meta.url).href)
 const client = readFileSync(join(root, 'catalog/client.js'), 'utf8')
 const compose = readFileSync(
-	join(repo, 'packages/ide/src/vs/workbench/contrib/dsh/browser/commands/dshCompose.ts'),
+	join(repo, 'packages/workbench/src/vs/workbench/contrib/dsh/browser/commands/dshCompose.ts'),
 	'utf8',
 )
 

@@ -9,13 +9,13 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { createSession } from '../peer/session.mjs'
-import { SESSION_PATHS } from '../peer/paths.mjs'
+import { createSession } from '../src/adapters/dsh-channel/session.ts'
+import { SESSION_PATHS } from '../src/adapters/dsh-channel/paths.ts'
 
 const { pluginRoot: root, repoRoot } = await import(new URL('../../../scripts/_paths.mjs', import.meta.url).href)
-const sessionSrc = readFileSync(join(root, 'peer/session.mjs'), 'utf8')
+const sessionSrc = readFileSync(join(root, 'src/adapters/dsh-channel/session.ts'), 'utf8')
 const protocol = readFileSync(
-	join(repoRoot, 'packages/ide/src/vs/platform/dsh/common/dshProtocol.ts'),
+	join(repoRoot, 'packages/workbench/src/vs/platform/dsh/common/dshProtocol.ts'),
 	'utf8',
 )
 

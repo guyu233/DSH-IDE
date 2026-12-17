@@ -1,0 +1,97 @@
+/**
+ * dsh-ide Host plugin — composition root only.
+ *
+ * One apply() reads: createRuntimeAdapter → createKernel → createBridgeAdapter
+ * → createDshChannelAdapter. Everything else is injected through kernel ports.
+ * Layers (boundaries must not cross):
+ *   catalog/  L1 product entry in DSH pages (client + locale)
+ *   kernel/   pure kernel modules (five: lifecycle/process/config/capability/bridge)
+ *   adapters/ runtime (borrow/launch/state), dsh-channel (EditorPeer/agent), bridge (command bus)
+ *   shared/   non-business helpers (trace, host-safe faults, Host-package fallback)
+ *
+ * Ownership: inbox is created by createKernel (kernel.broker) and given to Peer + Agent.
+ * Install prepare runs on apply (plugin enable) — not on menu click.
+ *
+ * Host isolation: plugin faults must never become Desktop Host uncaughtExceptions.
+ * Sync throw from `apply` = Cordis enable failure (plugin-only). Async paths report
+ * PLUGIN FAULT via shared/host-safe.mjs and keep DSH running.
+ */
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { createRuntimeAdapter } from './adapters/runtime/runtime-adapter.ts'
+import { createKernel } from './kernel/create.ts'
+import { createBridgeAdapter } from './adapters/bridge/command-bus.ts'
+import { createDshChannelAdapter } from './adapters/dsh-channel/dsh-channel-adapter.ts'
+import { formatPluginError, reportPluginFault } from './shared/host-safe.ts'
+import { trace } from './shared/trace.ts'
+
+// src/index.ts lives one level below the plugin root (dist/index.js mirrors it)
+const here = join(dirname(fileURLToPath(import.meta.url)), '..')
+
+export const name = 'dsh-ide'
+export const inject = ['webServer', 'connection', 'connection.authentication']
+export { Config } from './config.ts'
+
+export function apply(ctx, config: { appDir?: string } = {}) {
+	const settings = config ?? {}
+	const runtime = createRuntimeAdapter({ pluginRoot: here, configuredAppDir: settings.appDir })
+	const kernel = createKernel({ runtime, clock: { now: () => Date.now() }, trace })
+	const broker = kernel.broker
+	const bridge = createBridgeAdapter({ broker, isSurfaceClosed: kernel.getIdeSurfaceClosed })
+	const dsh = createDshChannelAdapter(ctx, { kernel, broker, bridge })
+
+	const startup = kernel.getStartup()
+	trace(`apply start appDir=${kernel.appDir ?? '(pending install)'} startup=${startup.target} launchIde=${startup.launchIde} source=${startup.source}`)
+
+	// Wire Host peerDependencies into plugin node_modules before apply uses them.
+	// Fail closed: missing peers ⇒ plugin must not load a half-working Agent surface.
+	const peers = runtime.install.ensureHostPeers({ pluginRoot: here })
+	if (!peers.ok) {
+		const error = new Error(`dsh-ide: host peers required before apply (${peers.error})`)
+		reportPluginFault('apply/host-peers', error)
+		// Sync throw → Cordis disables this plugin only; Host keeps running.
+		throw error
+	}
+	trace(`host peers ready: ${peers.linked.map((row) => `${row.name}:${row.action}`).join(',')}`)
+
+	ctx.effect(() => () => {
+		try {
+			broker.dispose()
+		} catch (error) {
+			reportPluginFault('apply/inbox-dispose', error)
+		}
+	}, 'dsh-ide: inbox')
+
+	// IDE→Host: the editor surface closed. This is the fact `startupWindow: last`
+	// resumes from; on platforms where the editor app outlives its last window,
+	// process exit cannot carry it.
+	ctx.effect(() => broker.subscribeNotify((event) => {
+		if (event?.kind !== 'ide.surface.closed') return
+		kernel.noteIdeSurfaceClosed()
+	}), 'dsh-ide: surface-close notify')
+
+	ctx.effect(() => {
+		let disposed = false
+		void kernel.install('apply').then((outcome) => {
+			if (disposed) return
+			if (outcome.ok) {
+				trace(`install ready appDir=${outcome.stamp?.appDir}`)
+			} else {
+				reportPluginFault('apply/install-prepare', new Error(String(outcome.error ?? 'install failed')))
+			}
+		}).catch((error) => {
+			if (!disposed) reportPluginFault('apply/install-prepare', error)
+		})
+		return () => {
+			disposed = true
+		}
+	}, 'dsh-ide: install-prepare')
+
+	try {
+		dsh.attachPeer()
+		dsh.attachAgent()
+	} catch (error) {
+		reportPluginFault('apply/attach', error)
+		throw new Error(`dsh-ide: apply failed — ${formatPluginError(error).split('\n')[0]}`, { cause: error })
+	}
+}

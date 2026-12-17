@@ -19,15 +19,18 @@ import { existsSync, writeFileSync, mkdirSync, appendFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { resolveAppDir } from '../packages/host/launch/app-dir.mjs'
-import { discoverDsh } from '../packages/host/launch/borrow/discover.mjs'
-import { stateRoot, userDataDir } from '../packages/host/launch/borrow/paths.mjs'
-import { assertReadyStamp } from '../packages/host/launch/ready-stamp.mjs'
-import { INSTALL_INCOMPLETE } from '../packages/host/launch/ready-stamp.mjs'
-import { decideOpenIde } from '../packages/host/launch/open-ide.mjs'
-import { launch, resolveLiveIdePid } from '../packages/host/launch/launch.mjs'
-import { createLifecycle, isProcessAlive } from '../packages/host/launch/lifecycle.mjs'
-import { ENDPOINT_FILE, readEndpoint } from '../packages/host/peer/endpoint.mjs'
+import { resolveAppDir } from '../packages/host/src/adapters/runtime/app-dir.ts'
+import { discoverDsh } from '../packages/host/src/adapters/runtime/borrow/discover.ts'
+import { stateRoot, userDataDir } from '../packages/host/src/adapters/runtime/borrow/paths.ts'
+import { assertReadyStamp } from '../packages/host/src/adapters/runtime/ready-stamp.ts'
+import { INSTALL_INCOMPLETE } from '../packages/host/src/adapters/runtime/ready-stamp.ts'
+import { decideOpenIde } from '../packages/host/src/kernel/lifecycle/open-ide.ts'
+import { launch, resolveLiveIdePid } from '../packages/host/src/adapters/runtime/launch.ts'
+import { createProcessControl } from '../packages/host/src/adapters/runtime/process-control.ts'
+import { createProcessOwnership } from '../packages/host/src/kernel/process/ownership.ts'
+const isProcessAlive = createProcessControl().isAlive
+const createLifecycle = () => createProcessOwnership({ control: createProcessControl() })
+import { ENDPOINT_FILE, readEndpoint } from '../packages/host/src/adapters/dsh-channel/endpoint.ts'
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 process.env.DSH_IDE_LOG ||= 'trace'
@@ -103,7 +106,7 @@ const result = await launch({
 	existingIdePid: livePid,
 	parentPid,
 	kind: decision.kind,
-	lifecycle,
+	trackIde: (pid) => lifecycle.trackIde(pid),
 })
 
 console.log(JSON.stringify({

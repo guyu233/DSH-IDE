@@ -7,14 +7,14 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { mapLaunchFailure } from '../peer/open-routes.mjs'
+import { mapLaunchFailure } from '../src/adapters/dsh-channel/open-routes.ts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const openRoutes = readFileSync(join(root, 'peer/open-routes.mjs'), 'utf8')
-const bridge = readFileSync(join(root, 'peer/bridge.js'), 'utf8')
-const attach = readFileSync(join(root, 'peer/attach.mjs'), 'utf8')
-const session = readFileSync(join(root, 'peer/session.mjs'), 'utf8')
-const endpoint = readFileSync(join(root, 'peer/endpoint.mjs'), 'utf8')
+const openRoutes = readFileSync(join(root, 'src/adapters/dsh-channel/open-routes.ts'), 'utf8')
+const bridge = readFileSync(join(root, 'src/adapters/dsh-channel/bridge.ts'), 'utf8')
+const attach = readFileSync(join(root, 'src/adapters/dsh-channel/attach.ts'), 'utf8')
+const session = readFileSync(join(root, 'src/adapters/dsh-channel/session.ts'), 'utf8')
+const endpoint = readFileSync(join(root, 'src/adapters/dsh-channel/endpoint.ts'), 'utf8')
 
 assert.match(openRoutes, /launch-busy/)
 assert.match(openRoutes, /mapLaunchFailure/)

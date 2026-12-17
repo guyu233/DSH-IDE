@@ -9,7 +9,7 @@
  */
 import assert from 'node:assert/strict'
 import { Readable } from 'node:stream'
-import { createStartupRouteHandlers } from '../peer/startup-routes.mjs'
+import { createStartupRouteHandlers } from '../src/adapters/dsh-channel/startup-routes.ts'
 
 /** Resolve when the handler answers; every case must answer exactly once. */
 function capture() {

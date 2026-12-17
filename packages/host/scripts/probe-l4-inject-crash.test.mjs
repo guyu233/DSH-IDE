@@ -25,7 +25,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 // Read-only view of the real profile (the probe runner isolates DSH_HOME).
 const realHome = process.env.DSH_PROBE_REAL_HOME ?? process.env.DSH_HOME ?? join(homedir(), '.dsh')
 const installedAttach = join(realHome, 'profiles', 'desktop', 'node_modules', 'dsh-ide', 'agent', 'attach.mjs')
-const sourceAttach = join(root, 'agent', 'attach.mjs')
+const sourceAttach = join(root, 'src', 'adapters', 'dsh-channel', 'agent-attach.ts')
 
 /** Minimal Cordis-shaped inject: sync fiber only. */
 function createFakeInjectCtx() {

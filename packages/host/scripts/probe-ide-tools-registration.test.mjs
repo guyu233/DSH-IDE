@@ -12,7 +12,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const { pluginRoot: root, repoRoot } = await import(new URL('../../../scripts/_paths.mjs', import.meta.url).href)
-const toolsSrc = readFileSync(join(root, 'agent', 'tools.js'), 'utf8')
+const toolsSrc = readFileSync(join(root, 'src', 'adapters', 'dsh-channel', 'agent-tools.ts'), 'utf8')
 
 // ---- approved name set ----------------------------------------------------
 const APPROVED = ['scm_status']
@@ -47,7 +47,7 @@ assert.doesNotMatch(toolsSrc, /askShared|SHARED_TOOLS|isLive\(|inbox\.ask/, 'HOS
 
 // ---- IDE-side handler truth: IDE-CAP stays on the inbox path ------------------
 const handlersSrc = readFileSync(
-	join(repoRoot, 'packages/ide/src/vs/workbench/contrib/dsh/browser/capabilities/dshCapabilityHandlers.ts'),
+	join(repoRoot, 'packages/workbench/src/vs/workbench/contrib/dsh/browser/capabilities/dshCapabilityHandlers.ts'),
 	'utf8',
 )
 assert.doesNotMatch(handlersSrc, /data-dsh-search-view/, 'ide.searchView must not use a phantom DOM selector')
@@ -71,7 +71,7 @@ const api = {
 	},
 }
 
-const { registerIdeTools, IDE_TOOL_NAMES } = await import(pathToFileURL(join(root, 'agent', 'tools.js')).href)
+const { registerIdeTools, IDE_TOOL_NAMES } = await import(pathToFileURL(join(root, 'src', 'adapters', 'dsh-channel', 'agent-tools.ts')).href)
 assert.deepEqual([...IDE_TOOL_NAMES], APPROVED, 'exported name list must equal the approved set')
 
 const registered = []

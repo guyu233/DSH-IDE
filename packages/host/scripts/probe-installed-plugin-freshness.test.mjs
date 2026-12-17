@@ -41,7 +41,7 @@ function runtimeFiles(root) {
 			else if (/\.(mjs|js)$/.test(entry.name)) out.push(rel)
 		}
 	}
-	for (const dir of ['agent', 'launch', 'peer', 'shared']) walk(join(root, dir), dir)
+	for (const dir of ['adapters', 'kernel', 'shared']) walk(join(root, dir), dir)
 	return out
 }
 

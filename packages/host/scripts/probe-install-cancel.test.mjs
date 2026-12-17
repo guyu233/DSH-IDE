@@ -21,7 +21,7 @@ process.env.DSH_HOME = join(fixture, 'dsh-home')
 process.env.LOCALAPPDATA = join(fixture, 'localappdata')
 
 try {
-	const { installPrepare } = await import('../launch/install-prepare.mjs')
+	const { installPrepare } = await import('../src/adapters/runtime/install-prepare.ts')
 	const controller = new AbortController()
 	controller.abort()
 	const outcome = await installPrepare({
@@ -37,10 +37,10 @@ try {
 		'aborted install must not write a ready stamp',
 	)
 
-	const install = readFileSync(join(root, 'launch/install-prepare.mjs'), 'utf8')
+	const install = readFileSync(join(root, 'src/adapters/runtime/install-prepare.ts'), 'utf8')
 	assert.match(install, /signal\?: AbortSignal/, 'installPrepare must accept an AbortSignal')
 	assert.match(install, /signal\?\.aborted === true/, 'installPrepare must check the signal')
-	const controllerSrc = readFileSync(join(root, 'launch/controller.mjs'), 'utf8')
+	const controllerSrc = readFileSync(join(root, 'src/kernel/lifecycle/controller.ts'), 'utf8')
 	assert.match(controllerSrc, /const installAbort = new AbortController\(\)/, 'controller owns one install abort')
 	assert.match(controllerSrc, /installAbort\.abort\(\)/, 'teardown must abort the in-flight install')
 	assert.equal(

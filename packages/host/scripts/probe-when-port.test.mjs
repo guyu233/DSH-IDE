@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
-import { whenWebServerPort } from '../peer/when-port.mjs'
+import { whenWebServerPort } from '../src/adapters/dsh-channel/when-port.ts'
 
 {
 	let got

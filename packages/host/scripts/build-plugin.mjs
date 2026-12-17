@@ -125,10 +125,12 @@ if (!existsSync(overlayRegistry)) {
 const runtimeFiles = walk(pluginRoot).filter((path) => (
 	/\.(js|mjs|json|yml|yaml|md|svg|png|jpe?g|webp)$/i.test(path)
 	&& path !== 'package.json'
+	&& path !== 'tsconfig.json'
 	&& !path.startsWith('scripts/')
 	&& !path.startsWith('app/')
 ))
 runtimeFiles.push('scripts/dsh-ide-open.mjs')
+if (!existsSync(join(pluginRoot, 'dist', 'index.js'))) fail('dist/index.js is missing — run node packages/host/scripts/build-host.mjs first')
 const unpacked = runtimeFiles.filter((path) => !files.some((pattern) => matchesFilesPattern(path, pattern)))
 if (unpacked.length > 0) fail(`files[] does not ship: ${unpacked.join(', ')}`)
 
@@ -233,6 +235,7 @@ const distDir = join(pluginRoot, 'dist')
 mkdirSync(distDir, { recursive: true })
 for (const entry of readdirSync(distDir)) {
 	if (entry.startsWith(`${pkg.name}-`) && entry.endsWith('.tgz')) rmSync(join(distDir, entry), { force: true })
+	if (entry === 'SHA256SUMS.txt') rmSync(join(distDir, entry), { force: true })
 }
 
 console.log('\n-- npm pack --')
@@ -258,10 +261,10 @@ const artifactPath = join(distDir, artifact.filename)
 if (!existsSync(artifactPath)) fail(`packed tarball is missing: ${artifactPath}`)
 
 const packedPaths = new Set((artifact.files ?? []).map((file) => file.path))
-for (const required of ['package.json', 'index.js', 'config.mjs', 'cordis.patch.yml', 'catalog/client.js', 'catalog/locale/en.json', 'catalog/locale/zh.json', 'docs/DETAIL.md', 'docs/DETAIL.zh.md', 'docs/preview.svg', 'icon.svg']) {
+for (const required of ['package.json', 'dist/index.js', 'dist/config.js', 'cordis.patch.yml', 'catalog/client.js', 'catalog/locale/en.json', 'catalog/locale/zh.json', 'docs/DETAIL.md', 'docs/DETAIL.zh.md', 'docs/preview.svg', 'icon.svg']) {
 	if (!packedPaths.has(required)) fail(`packed tarball omits ${required}`)
 }
-for (const forbidden of ['node_modules', 'scripts/probe-', 'dist/']) {
+for (const forbidden of ['node_modules', 'scripts/probe-', 'dist/dsh-ide-', 'dist/SHA256SUMS.txt']) {
 	if ([...packedPaths].some((path) => path.startsWith(forbidden))) fail(`packed tarball includes ${forbidden}`)
 }
 

@@ -19,7 +19,7 @@ try {
 		readCredential,
 		ENDPOINT_FILE,
 		CREDENTIAL_FILE,
-	} = await import('../peer/endpoint.mjs')
+	} = await import('../src/adapters/dsh-channel/endpoint.ts')
 
 	assert.throws(
 		() => writeEndpoint({ version: 2, port: 1, ticket: 'nope' }),

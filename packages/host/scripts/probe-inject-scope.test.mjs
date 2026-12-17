@@ -12,7 +12,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const source = readFileSync(join(root, 'peer/attach.mjs'), 'utf8')
+const source = readFileSync(join(root, 'src/adapters/dsh-channel/attach.ts'), 'utf8')
 
 const injectAt = source.indexOf("ctx.inject(['webServer'")
 assert.ok(injectAt > 0, 'peer attach must inject webServer/connection')

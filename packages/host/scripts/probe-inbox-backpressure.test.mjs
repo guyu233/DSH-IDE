@@ -3,7 +3,7 @@
  * W4-FIX-INBOX T3: inbox backpressure, dispose cleanup, timeout gate.
  */
 import assert from 'node:assert/strict'
-import { createInbox } from '../agent/inbox.mjs'
+import { createInbox } from '../src/kernel/capability/inbox.ts'
 
 const unhandled = []
 const onUnhandled = (reason) => unhandled.push(reason)

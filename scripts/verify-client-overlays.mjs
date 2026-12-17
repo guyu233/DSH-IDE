@@ -89,7 +89,7 @@ const LIB_MARKERS = [
 const FORK_FEATURES = [
 	['ui-chat', 'lib/client.js', ['getFloatingPortalRoot'], 'StatsPills / TurnUsagePanel floating portal'],
 	['ui-dockkit', 'lib/client.js', ['hideStrip', 'getFloatingPortalRoot'], 'hideStrip dock chrome'],
-	['ui-primitives', 'lib/client.js', ['dsh-ide:command-ack', 'runIdeCommandAwaitAck', 'getFloatingPortalRoot'], 'IDE-DEF-33 command ack'],
+	['ui-primitives', 'lib/client.js', ['runIdeCommandAwaitAck', 'getFloatingPortalRoot', 'dsh.ide.openFile'], 'IDE-DEF-33 command ack → W3 bridge bus (request envelope)'],
 	['ui-renderer', 'lib/types/client/document-portal.js', ['getFloatingPortalRoot'], 'IDE-DEF-06 theme portal'],
 ]
 

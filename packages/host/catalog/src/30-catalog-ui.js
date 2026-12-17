@@ -100,7 +100,12 @@ function DshIdeSettingsSection({ t, notify, getLlm, getRemote }) {
 	const onClick = () => {
 		if (embedded) {
 			const bridge = window.__DSH_IDE__
-			if (bridge && typeof bridge.runCommand === 'function' && bridge.runCommand('dsh.openSettings')) {
+			if (bridge && typeof bridge.runCommand === 'function') {
+				// W3: runCommand is a Promise bus request — success means {ok:true}, not "dispatched".
+				void bridge.runCommand('dsh.openSettings').then((result) => {
+					if (result !== null && typeof result === 'object' && result.ok === true) return
+					notify(t('failure'), false)
+				})
 				return
 			}
 			notify(t('failure'), false)
