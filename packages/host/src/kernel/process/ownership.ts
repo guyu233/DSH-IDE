@@ -1,5 +1,5 @@
 /**
- * W4.1 M2 — 进程归属登记内核（纯化形态 of launch/lifecycle.ts 的 createLifecycle()）.
+ * W4.1 M2 — 进程归属登记内核（纯化形态 of packages/host/src/kernel/lifecycle 的 createLifecycle()）.
  *
  * Pure: all OS process calls go through ProcessControlPort (adapters/runtime/process-control.ts).
  * Keeps the single registry per instance, reverse-registration dispose, Q21 ladder wiring.

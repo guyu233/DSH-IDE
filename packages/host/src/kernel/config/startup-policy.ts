@@ -1,6 +1,6 @@
 /**
  * W4.1 M3 — startup window policy: pure decision (no IO).
- * Split from launch/startup-window.ts. State IO lives in adapters/runtime/startup-store.ts.
+ * Split from packages/host/src/kernel/config/startup-policy.ts. State IO lives in adapters/runtime/startup-store.ts.
  */
 export const STARTUP_TARGETS = Object.freeze(['ide', 'desktop', 'last'])
 export const DEFAULT_STARTUP_TARGET = 'desktop'

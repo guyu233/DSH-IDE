@@ -5,7 +5,7 @@
 
 /**
  * Shape of `%LOCALAPPDATA%/dsh-ide/borrow-manifest.json` written by
- * `packages/host/launch/borrow` when the Host materialises Desktop resources.
+ * `packages/host/src/adapters/runtime/borrow` when the Host materialises Desktop resources.
  */
 export interface IDshBorrowResource {
 	readonly kind: string;

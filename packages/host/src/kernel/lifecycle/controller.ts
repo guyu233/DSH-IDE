@@ -1,5 +1,5 @@
 /**
- * W4.1 M1 — lifecycle kernel (rewritten from launch/controller.ts).
+ * W4.1 M1 — lifecycle kernel (rewritten from packages/host/src/kernel/lifecycle/controller.ts).
  *
  * Pure: only kernel modules + injected RuntimePort / Clock / TraceSink.
  * Every concrete runtime leaf (install/launch/state/appDir/process/sampler) is a port.

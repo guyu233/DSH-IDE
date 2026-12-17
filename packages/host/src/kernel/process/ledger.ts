@@ -1,5 +1,5 @@
 /**
- * W4.1 M2 — process ledger diff (pure; no IO). Split from launch/process-ledger.ts (W2.5 Q49③).
+ * W4.1 M2 — process ledger diff (pure; no IO). Split from packages/host/src/kernel/process/ledger.ts (W2.5 Q49③).
  *
  * Watermarks: deliberately EMPTY until measured (docs/README.md 写作要求 3).
  */

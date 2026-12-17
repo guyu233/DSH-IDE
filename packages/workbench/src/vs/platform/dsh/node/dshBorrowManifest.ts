@@ -16,7 +16,7 @@ export type { IDshBorrowManifest, IDshBorrowResource };
 /**
  * Product state root for the DSH-IDE borrow layer.
  *
- * Mirrors the Host plugin `stateRoot()` (packages/host/launch/borrow/paths.mjs):
+ * Mirrors the Host plugin `stateRoot()` (packages/host/src/adapters/runtime/borrow/paths.ts):
  *   join(LOCALAPPDATA || join(os.homedir(), 'AppData', 'Local'), 'dsh-ide')
  *
  * OS home comes from node:os, so this decision belongs to the Node layer (its only

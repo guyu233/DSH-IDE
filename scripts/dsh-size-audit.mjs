@@ -25,7 +25,7 @@ const reportPath = join(repoRoot, 'scripts', 'dsh-size-report.json')
 const EXCLUDE_DIRS = new Set(['node_modules', '.build', '.git'])
 // Cache-only exclusion for a PACKAGED app: its node_modules (or asar/.unpacked) are
 // shipped dependency assets, so keep them; only local build cache and VCS metadata
-// stay excluded. isPackagedAppDir() from launch/app-dir.mjs decides which applies.
+// stay excluded. isPackagedAppDir() from packages/host/src/adapters/runtime/app-dir.ts decides which applies.
 const EXCLUDE_CACHE_ONLY = new Set(['.build', '.git'])
 
 function dirSize(abs, { maxDepth = 2, depth = 0, exclude = EXCLUDE_DIRS } = {}) {

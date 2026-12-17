@@ -1,6 +1,6 @@
 /**
  * W4.1 Runtime adapter — on-demand RSS / handle sampling (W2.5 Q49③).
- * Split from launch/process-ledger.ts: sampling is Runtime implementation (port ProcessSamplerPort).
+ * Split from packages/host/src/kernel/process/ledger.ts: sampling is Runtime implementation (port ProcessSamplerPort).
  * No daemon: a short-lived Windows PowerShell query or /proc read on POSIX.
  */
 import { execFile } from 'node:child_process'

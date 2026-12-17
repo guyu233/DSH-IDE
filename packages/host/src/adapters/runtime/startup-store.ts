@@ -1,6 +1,6 @@
 /**
  * W4.1 Runtime adapter — startup-window.json state store (StateStorePort impl).
- * Split from launch/startup-window.ts: fs reads/writes + stateRoot path; policy is pure (kernel/config).
+ * Split from packages/host/src/adapters/runtime/startup-store.ts: fs reads/writes + stateRoot path; policy is pure (kernel/config).
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
