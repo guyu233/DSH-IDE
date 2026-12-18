@@ -3,7 +3,7 @@
 > **本文件由 `node scripts/gen-ledgers.mjs` 生成，请勿手改。**
 > JSON 真相在 `.build/ledgers/*.json`；本文件只是渲染视图。
 >
-> 生成时间：2026-12-16T18:12:25.435Z
+> 生成时间：2026-12-18T01:07:55.046Z
 
 ## 1. UI 包
 
@@ -198,7 +198,7 @@
 
 ## 8. stock 改动
 
-来源：`src/vs copyright headers` · 总数 **140**
+来源：`src/vs copyright headers` · 总数 **141**
 
 | 文件 |
 |---|
@@ -207,12 +207,12 @@
 | `packages/workbench/src/vs/platform/dsh/common/dshBorrow.ts` |
 | `packages/workbench/src/vs/platform/dsh/common/dshColorThemePolicy.ts` |
 | `packages/workbench/src/vs/platform/dsh/common/dshConnectionRecovery.ts` |
+| `packages/workbench/src/vs/platform/dsh/common/dshNullUpdateService.ts` |
 | `packages/workbench/src/vs/platform/dsh/common/dshProductGuards.ts` |
 | `packages/workbench/src/vs/platform/dsh/common/dshProtocol.ts` |
 | `packages/workbench/src/vs/platform/dsh/electron-main/dshBootHtml.ts` |
 | `packages/workbench/src/vs/platform/dsh/electron-main/dshLink.ts` |
 | `packages/workbench/src/vs/platform/dsh/electron-main/dshMainService.ts` |
-| `packages/workbench/src/vs/platform/dsh/electron-main/dshNullUpdateService.ts` |
 | `packages/workbench/src/vs/platform/dsh/electron-main/dshOrigin.ts` |
 | `packages/workbench/src/vs/platform/dsh/electron-main/dshParentLifecycle.ts` |
 | `packages/workbench/src/vs/platform/dsh/electron-main/dshProcessReport.ts` |
@@ -280,6 +280,7 @@
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/media/dshSettingsEditor.css` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/media/dshSidebarEditor.css` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/stubs/dshInlineChatContract.ts` |
+| `packages/workbench/src/vs/workbench/contrib/dsh/browser/stubs/dshNullProductServices.contribution.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/stubs/dshRemovedChatServices.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/stubs/dshTerminalChatServiceStub.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/stubs/nullChatProductServices.ts` |
