@@ -70,10 +70,10 @@ else {
 			applicationName: 'dsh-ide',
 			dataFolderName: '.dsh-ide',
 			urlProtocol: 'dsh-ide',
-			reportIssueUrl: 'https://github.com/microsoft/vscode/issues/new',
+			reportIssueUrl: 'https://github.com/guyu233/DSH-IDE/issues',
 			licenseName: 'MIT',
-			licenseUrl: 'https://github.com/microsoft/vscode/blob/main/LICENSE.txt',
-			serverLicenseUrl: 'https://github.com/microsoft/vscode/blob/main/LICENSE.txt',
+			licenseUrl: 'https://github.com/guyu233/DSH-IDE/blob/main/LICENSE.txt',
+			serverLicenseUrl: 'https://github.com/guyu233/DSH-IDE/blob/main/LICENSE.txt',
 		});
 	}
 }

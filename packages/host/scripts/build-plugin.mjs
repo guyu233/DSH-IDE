@@ -149,6 +149,10 @@ for (const required of [
 	'out/main.js',
 	'out/cli.js',
 	'product.json',
+	'LICENSE.txt',
+	'ThirdPartyNotices.txt',
+	'cglicenses.json',
+	'cgmanifest.json',
 	'dsh-ide.packaged.json',
 	'dsh/client/lib-manifest.json',
 	'dsh/client/ui-layout/lib/client.js',
@@ -261,7 +265,7 @@ const artifactPath = join(distDir, artifact.filename)
 if (!existsSync(artifactPath)) fail(`packed tarball is missing: ${artifactPath}`)
 
 const packedPaths = new Set((artifact.files ?? []).map((file) => file.path))
-for (const required of ['package.json', 'dist/index.js', 'dist/config.js', 'cordis.patch.yml', 'catalog/client.js', 'catalog/locale/en.json', 'catalog/locale/zh.json', 'docs/DETAIL.md', 'docs/DETAIL.zh.md', 'docs/preview.svg', 'icon.svg']) {
+for (const required of ['package.json', 'dist/index.js', 'dist/config.js', 'cordis.patch.yml', 'catalog/client.js', 'catalog/locale/en.json', 'catalog/locale/zh.json', 'docs/DETAIL.md', 'docs/DETAIL.zh.md', 'docs/preview.svg', 'icon.svg', 'app/LICENSE.txt', 'app/ThirdPartyNotices.txt', 'app/cglicenses.json', 'app/cgmanifest.json']) {
 	if (!packedPaths.has(required)) fail(`packed tarball omits ${required}`)
 }
 for (const forbidden of ['node_modules', 'scripts/probe-', 'dist/dsh-ide-', 'dist/SHA256SUMS.txt']) {

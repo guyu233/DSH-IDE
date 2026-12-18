@@ -161,6 +161,13 @@ if (existsSync(pluginApp)) {
 }
 mkdirSync(dirname(pluginApp), { recursive: true })
 cpSync(stagingFrom, pluginApp, { recursive: true })
+
+// Compliance (C-R1): the OSS licence inventory files travel with the packaged app.
+// gulp only copies LICENSE.txt / ThirdPartyNotices.txt; the CG manifests are added here
+// so root and staged app copies stay byte-identical (probe-compliance pins the SHA-256).
+for (const name of ['cglicenses.json', 'cgmanifest.json']) {
+	cpSync(join(repoRoot, name), join(pluginApp, name))
+}
 if (stagingFrom !== source) {
 	rmSync(stagingFrom, { recursive: true, force: true })
 }
