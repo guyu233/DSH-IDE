@@ -129,7 +129,7 @@ function buildGroup() {
 			{ name: 'gulp vscode-win32-x64-min', cmd: process.execPath, args: ['--experimental-strip-types', '--max-old-space-size=8192', './node_modules/gulp/bin/gulp.js', 'vscode-win32-x64-min'] },
 			{ name: 'stage slim app', cmd: process.execPath, args: ['scripts/dsh-stage-slim-app.mjs'] },
 			{ name: 'build-plugin', cmd: process.execPath, args: ['packages/host/scripts/build-host.mjs'] , next: { cmd: process.execPath, args: ['packages/host/scripts/build-plugin.mjs'] } },
-			{ name: 'dsh:quality', cmd: process.execPath, args: ['scripts/gen-peer-paths.mjs', '--check'] , chain: [['scripts/gen-peer-paths.mjs', '--check'], ['packages/host/scripts/build-catalog-client.mjs'], ['scripts/dsh-quality.mjs']] },
+			{ name: 'dsh:quality', cmd: process.execPath, args: ['scripts/gen-peer-paths.mjs', '--check'] , chain: [['scripts/gen-peer-paths.mjs', '--check'], ['packages/host/scripts/build-catalog-client.mjs'], ['scripts/gen-ledgers.mjs'], ['scripts/dsh-quality.mjs']] },
 		]
 		const results = []
 		const runOne = (name, cmd, args) => { const t = Date.now(); const r = spawnSync(cmd, args, { cwd: repoRoot, stdio: 'inherit', env: process.env }); return { name, ms: Date.now() - t, exit: r.status ?? 1 } }

@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "kind": "dsh-opt-baseline",
-  "label": "stage1-baseline",
-  "recordedAt": "2026-12-20T15:17:37.801Z",
+  "label": "stage8-final",
+  "recordedAt": "2026-12-20T18:51:08.566Z",
   "machine": {
     "os": "Windows_NT 10.0.26300",
     "arch": "x64",
@@ -12,56 +12,56 @@
     "node": "v24.22.1"
   },
   "repo": {
-    "head": "7c98aea9c8ad5ac64931debc4e60a393c1a48334",
+    "head": "8e775f8db954335af92e6d9c417eb0fc06076978",
     "branch": "main",
     "dirty": true
   },
   "commands": {
     "connected": "$env:ELECTRON_RUN_AS_NODE='1'; & \"<Desktop>\\DeepSeek Harness.exe\" scripts/dsh-opt-connected.mjs --runs 3 --idle-seconds 5 --settle-seconds 8 --drift-seconds 120 --drift-runs 1 --multi-window --out .build/opt/connected/report.json",
     "cdp": "$env:ELECTRON_RUN_AS_NODE='1'; & \"<Desktop>\\DeepSeek Harness.exe\" scripts/dsh-opt-cdp-audits.mjs",
-    "gates": "node scripts/dsh-opt-gates.mjs stage1-baseline",
-    "build": "node scripts/dsh-opt-baseline.mjs --build --record --label stage1-baseline",
-    "baseline": "node scripts/dsh-opt-baseline.mjs --record --label stage1-baseline"
+    "gates": "node scripts/dsh-opt-gates.mjs stage8-final",
+    "build": "node scripts/dsh-opt-baseline.mjs --build --record --label stage8-final",
+    "baseline": "node scripts/dsh-opt-baseline.mjs --record --label stage8-final"
   },
   "groups": {
     "size": {
       "tgz": {
         "name": "dsh-ide-1.0.0-dev.2.tgz",
-        "bytes": 37728314,
-        "files": 2908,
-        "unpackedBytes": 139885016
+        "bytes": 31738894,
+        "files": 1970,
+        "unpackedBytes": 112726790
       },
-      "stagedAppBytes": 138074535,
-      "asarBytes": 22207778,
+      "stagedAppBytes": 110916127,
+      "asarBytes": 12047117,
       "asarUnpackedBytes": 17991691,
       "inTreePackages": 14,
-      "inTreeLibBytes": 15850314,
+      "inTreeLibBytes": 13950405,
       "inTreeLibByPackage": {
-        "connection": 331136,
-        "ui-chat": 1750922,
-        "ui-conversation": 2041346,
-        "ui-dockkit": 368165,
-        "ui-layout": 214146,
-        "ui-plugin-manager": 1203247,
-        "ui-primitives": 6208125,
-        "ui-reference": 233201,
-        "ui-renderer": 240986,
-        "ui-settings-general": 439468,
-        "ui-settings-models": 760324,
-        "ui-sidebar-right": 587957,
-        "ui-theme": 586311,
-        "ui-workspace": 884980
+        "connection": 214169,
+        "ui-chat": 1520478,
+        "ui-conversation": 1836601,
+        "ui-dockkit": 330987,
+        "ui-layout": 109104,
+        "ui-plugin-manager": 998250,
+        "ui-primitives": 6123961,
+        "ui-reference": 93138,
+        "ui-renderer": 212607,
+        "ui-settings-general": 278520,
+        "ui-settings-models": 660273,
+        "ui-sidebar-right": 450042,
+        "ui-theme": 420989,
+        "ui-workspace": 701286
       },
-      "dshClientBytes": 51269841,
-      "extensionsBytes": 40650647,
-      "appOutBytes": 31960198,
-      "appDshClientBytes": 15895280
+      "dshClientBytes": 45171282,
+      "extensionsBytes": 36676126,
+      "appOutBytes": 29616883,
+      "appDshClientBytes": 12170789
     },
     "latency": {
-      "source": ".build\\opt\\connected\\report.json",
+      "source": ".build\\opt\\connected\\stage8-final\\report.json",
       "runs": 3,
-      "windowReadyMs": 2181,
-      "dshUsableMs": 4387,
+      "windowReadyMs": 1805,
+      "dshUsableMs": 4614,
       "cdp": {
         "ok": true,
         "audits": [
@@ -82,42 +82,42 @@
             "exit": 0
           }
         ],
-        "windowReadyMs": 386,
-        "dshUsableMs": 4606
+        "windowReadyMs": 378,
+        "dshUsableMs": 4376
       }
     },
     "resource": {
       "runs": 3,
       "ideProcessCount": 7,
       "hostProcessCount": 4,
-      "ideWorkingSetBytes": 1190989824,
-      "hostWorkingSetBytes": 623714304,
-      "ideHandles": 3621,
+      "ideWorkingSetBytes": 1174724608,
+      "hostWorkingSetBytes": 607248384,
+      "ideHandles": 3601,
       "hostHandles": 953,
-      "idleCpuPercentOfOneCore": 0.85,
-      "hostIdleCpuPercentOfOneCore": 2,
-      "ideIdleWorkingSetBytes": 1190965248,
-      "hostIdleWorkingSetBytes": 624070656,
+      "idleCpuPercentOfOneCore": 0.86,
+      "hostIdleCpuPercentOfOneCore": 0.57,
+      "ideIdleWorkingSetBytes": 1171628032,
+      "hostIdleWorkingSetBytes": 519323648,
       "drift": {
-        "ideWorkingSetDeltaBytes": -199692288,
+        "ideWorkingSetDeltaBytes": -193048576,
         "ideHandlesDelta": -63,
         "ideProcessesDelta": 0,
-        "hostWorkingSetDeltaBytes": -991232,
+        "hostWorkingSetDeltaBytes": -770048,
         "hostHandlesDelta": -9,
         "hostProcessesDelta": 0,
-        "ideIdleCpuPercentOfOneCore": 1.78,
-        "hostIdleCpuPercentOfOneCore": 0.65,
+        "ideIdleCpuPercentOfOneCore": 1.43,
+        "hostIdleCpuPercentOfOneCore": 0.63,
         "elapsedSeconds": 124.9
       },
       "multiWindow": {
         "before": {
           "pages": 1,
           "ideProcesses": 7,
-          "ideWorkingSetBytes": 1191784448,
-          "ideHandles": 3627
+          "ideWorkingSetBytes": 1164234752,
+          "ideHandles": 3587
         },
         "secondLaunch": {
-          "pid": 10836,
+          "pid": 48964,
           "reused": false,
           "kind": "cold",
           "earlyExit": false
@@ -132,115 +132,115 @@
         "withTwo": {
           "pages": 2,
           "ideProcesses": 10,
-          "ideWorkingSetBytes": 1696968704,
-          "ideHandles": 4811
+          "ideWorkingSetBytes": 1705451520,
+          "ideHandles": 4792
         },
         "afterClose": {
           "pages": 1,
           "closedBackToOne": true,
           "ideProcesses": 7,
-          "ideWorkingSetBytes": 1147461632,
-          "ideHandles": 3575
+          "ideWorkingSetBytes": 1148276736,
+          "ideHandles": 3569
         }
       }
     },
     "quality": {
-      "label": "stage1-baseline",
+      "label": "stage8-final",
       "total": 18,
       "green": 18,
-      "totalMs": 206422,
+      "totalMs": 80541,
       "offlineProbes": 109,
       "workbenchProbes": 25,
       "gates": [
         {
           "name": "typecheck-client",
           "exit": 0,
-          "ms": 60147
+          "ms": 40545
         },
         {
           "name": "dsh-quality",
           "exit": 0,
-          "ms": 136567
+          "ms": 29503
         },
         {
           "name": "boundary-scan",
           "exit": 0,
-          "ms": 7035
+          "ms": 8009
         },
         {
           "name": "client-delta",
           "exit": 0,
-          "ms": 169
+          "ms": 185
         },
         {
           "name": "lib-freshness",
           "exit": 0,
-          "ms": 85
+          "ms": 143
         },
         {
           "name": "audit-borrow",
           "exit": 0,
-          "ms": 83
+          "ms": 114
         },
         {
           "name": "surface-validate",
           "exit": 0,
-          "ms": 68
+          "ms": 58
         },
         {
           "name": "gen-ledgers-check",
           "exit": 0,
-          "ms": 393
+          "ms": 447
         },
         {
           "name": "probe-groups-check",
           "exit": 0,
-          "ms": 53
+          "ms": 58
         },
         {
           "name": "gen-client-overlays-check",
           "exit": 0,
-          "ms": 170
+          "ms": 214
         },
         {
           "name": "sync-client-overlays-check",
           "exit": 0,
-          "ms": 55
+          "ms": 72
         },
         {
           "name": "verify-client-overlays",
           "exit": 0,
-          "ms": 80
+          "ms": 117
         },
         {
           "name": "materialize-check",
           "exit": 0,
-          "ms": 724
+          "ms": 265
         },
         {
           "name": "gen-sync-package-list-check",
           "exit": 0,
-          "ms": 44
+          "ms": 50
         },
         {
           "name": "scan-packaged-artifacts",
           "exit": 0,
-          "ms": 99
+          "ms": 118
         },
         {
           "name": "gen-peer-paths-check",
           "exit": 0,
-          "ms": 39
+          "ms": 54
         },
         {
           "name": "catalog-client-check",
           "exit": 0,
-          "ms": 72
+          "ms": 103
         },
         {
           "name": "coexistence-probes",
           "exit": 0,
-          "ms": 539
+          "ms": 486
         }
       ]
     },
@@ -252,12 +252,12 @@
           "heuristicTokens": 9
         },
         "typical": {
-          "chars": 483,
-          "heuristicTokens": 121
+          "chars": 388,
+          "heuristicTokens": 97
         },
         "widestLegal": {
-          "chars": 1600,
-          "heuristicTokens": 400
+          "chars": 720,
+          "heuristicTokens": 180
         }
       },
       "ideCapModelDeclarations": {
@@ -322,7 +322,7 @@
       }
     },
     "build": {
-      "measuredAt": "2026-12-20T15:24:38.022Z",
+      "measuredAt": "2026-12-20T18:53:26.186Z",
       "machine": {
         "os": "Windows_NT 10.0.26300",
         "arch": "x64",
@@ -334,38 +334,38 @@
       "steps": [
         {
           "name": "gulp vscode-win32-x64-min",
-          "ms": 127321,
+          "ms": 72756,
           "exit": 0
         },
         {
           "name": "stage slim app",
-          "ms": 9519,
+          "ms": 8801,
           "exit": 0
         },
         {
           "name": "build-plugin",
-          "ms": 148433,
+          "ms": 25558,
           "exit": 0,
           "parts": [
             {
               "name": "build-host",
-              "ms": 181,
+              "ms": 143,
               "exit": 0
             },
             {
               "name": "build-plugin.mjs",
-              "ms": 148252,
+              "ms": 25415,
               "exit": 0
             }
           ]
         },
         {
           "name": "dsh:quality",
-          "ms": 134155,
-          "exit": 1
+          "ms": 29755,
+          "exit": 0
         }
       ],
-      "totalMs": 419428
+      "totalMs": 136870
     }
   }
 }
