@@ -183,7 +183,7 @@ for (const name of packages) {
 	}
 	const libDest = join(destRoot, name, 'lib')
 	mkdirSync(dirname(libDest), { recursive: true })
-	cpSync(libSrc, libDest, { recursive: true })
+	cpSync(libSrc, libDest, { recursive: true, filter: (src) => !/\.(tsbuildinfo|d\.ts|d\.ts\.map|js\.map)$/.test(src) })
 	// Shell resolve prefers lib/client.js; connection (and similar) only ship
 	// client.browser.js — alias so vscode-file loads do not ERR_FILE_NOT_FOUND.
 	ensureClientJsAlias(libDest)

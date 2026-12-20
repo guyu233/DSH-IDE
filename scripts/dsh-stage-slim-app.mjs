@@ -84,7 +84,13 @@ const EXTENSION_ALLOWLIST = new Set([
 const ASAR_DELETE_PATHS = [
 	'node-pty/prebuilds',
 	'katex',
-	'@vscode/codicons/src',
+	// Whole codicons package: the workbench CSS references out/media/codicon.ttf;
+	// no built file imports @vscode/codicons (stage-2 measured 2.69 MB packed).
+	'@vscode/codicons',
+	// Windows terminal sandbox is unsupported (isTerminalSandboxSupported returns
+	// false on Windows); the package and its duplicated real-files copies are dead
+	// weight on this target (stage-2 measured 2.83 MB packed + 2.88 MB real).
+	'@vscode/sandbox-runtime',
 	// Optional tree-sitter grammars (keep typescript/css/regex/ini + runtime).
 	'@vscode/tree-sitter-wasm/wasm/tree-sitter-bash.wasm',
 	'@vscode/tree-sitter-wasm/wasm/tree-sitter-powershell.wasm',
@@ -120,10 +126,10 @@ const ASAR_UNPACK_GLOBS = [
 	'**/@vscode/vsce-sign/bin/*',
 ]
 
+/** Icons the packaged main process can actually reference (windows.ts / windowImpl.ts). */
 const WIN32_ICON_KEEP = new Set([
 	'code.ico',
-	'code_70x70.png',
-	'code_150x150.png',
+	'sessions.ico',
 ])
 
 const args = process.argv.slice(2)
@@ -188,13 +194,17 @@ for (const row of PRUNE_AFTER_BORROW) {
 
 pruneExtensions(join(pluginApp, 'extensions'))
 pruneMarkdownKatexAssets(join(pluginApp, 'extensions', 'markdown-language-features'))
+pruneMarkdownEditorSrc(join(pluginApp, 'extensions', 'markdown-language-features'))
+pruneTsLocales(join(pluginApp, 'extensions', 'node_modules', 'typescript', 'lib'))
 pruneOutDts(join(pluginApp, 'out'))
+pruneOutNlsDead(join(pluginApp, 'out'))
 pruneWelcomeSvg(join(pluginApp, 'out'))
+pruneDuplicateSandboxNodeModules(join(pluginApp, 'node_modules'))
 ensureWorkbenchCssMedia(pluginApp)
 patchPackagedAccountsGesture(pluginApp)
 patchPackagedInspectorIngestGuard(pluginApp)
 patchPackagedDef26PushBeforeWarm(pluginApp)
-pruneWin32Icons(join(pluginApp, 'resources', 'win32'))
+pruneWin32Icons(join(pluginApp, 'packages', 'workbench', 'resources', 'win32'))
 await slimNodeModulesAsar(join(pluginApp, 'node_modules.asar'))
 
 // Native shell boots from dirname(out)/dsh/client/lib-manifest.json (in-tree only).
@@ -584,6 +594,57 @@ function pruneMarkdownKatexAssets(mdRoot) {
 	}
 }
 
+function pruneMarkdownEditorSrc(mdRoot) {
+	const src = join(mdRoot, 'markdown-editor-src')
+	if (!existsSync(src)) return
+	const saved = dirBytes(src)
+	rmSync(src, { recursive: true, force: true })
+	console.log(`markdown-editor-src removed (~${(saved / 1e6).toFixed(1)} MB); only dist/ is loaded`)
+}
+
+/** Keep TypeScript diagnostic locales for the product's languages (en built-in, zh-cn, zh-tw). */
+function pruneTsLocales(tsLib) {
+	const TS_LOCALE_KEEP = new Set(['zh-cn', 'zh-tw'])
+	if (!existsSync(tsLib)) return
+	let removed = 0
+	let saved = 0
+	for (const name of readdirSync(tsLib)) {
+		const p = join(tsLib, name)
+		let st
+		try { st = statSync(p) } catch { continue }
+		if (!st.isDirectory() || TS_LOCALE_KEEP.has(name)) continue
+		saved += dirBytes(p)
+		rmSync(p, { recursive: true, force: true })
+		removed++
+	}
+	console.log(`typescript locales: removed ${removed} non-en/zh dirs (~${(saved / 1e6).toFixed(1)} MB); kept zh-cn/zh-tw`)
+}
+
+/** out/nls.metadata.json is a build-time artifact no shipped file reads; nls.messages.js is never loaded (runtime reads nls.messages.json). */
+function pruneOutNlsDead(outRoot) {
+	for (const name of ['nls.metadata.json', 'nls.messages.js']) {
+		const p = join(outRoot, name)
+		if (!existsSync(p)) continue
+		const saved = statSync(p).size
+		rmSync(p, { force: true })
+		console.log(`removed out/${name} (~${(saved / 1e6).toFixed(1)} MB)`)
+	}
+}
+
+/** The sandbox runtime is duplicated into real node_modules for a subprocess that Windows never starts. */
+function pruneDuplicateSandboxNodeModules(nodeModules) {
+	if (!existsSync(nodeModules)) return
+	let saved = 0
+	for (const rel of ['@vscode/sandbox-runtime', '@pondwader/socks5-server', 'shell-quote']) {
+		const p = join(nodeModules, ...rel.split('/'))
+		if (!existsSync(p)) continue
+		saved += dirBytes(p)
+		rmSync(p, { recursive: true, force: true })
+		console.log(`removed duplicated node_modules/${rel}`)
+	}
+	if (saved) console.log(`duplicated sandbox node_modules removed (~${(saved / 1e6).toFixed(1)} MB)`)
+}
+
 function pruneWin32Icons(win32Root) {
 	if (!existsSync(win32Root)) {
 		return
@@ -628,6 +689,12 @@ async function slimNodeModulesAsar(asarPath) {
 			rmSync(p, { recursive: true, force: true })
 			console.log(`asar removed ${rel}`)
 		}
+		// Source maps inside node_modules.asar are never loaded at runtime (stage-2
+		// measured 4.63 MB; xterm bundles dominate). Remove every *.map.
+		for (const mapFile of listFiles(extractDir).filter((f) => f.endsWith('.map'))) {
+			saved += statSync(mapFile).size
+			rmSync(mapFile, { force: true })
+		}
 		// Drop non-win32 ripgrep bins if still inside asar (not only unpacked).
 		const rgBin = join(extractDir, '@vscode', 'ripgrep', 'bin')
 		if (existsSync(rgBin)) {
@@ -663,6 +730,22 @@ async function slimNodeModulesAsar(asarPath) {
 	} finally {
 		rmSync(extractDir, { recursive: true, force: true })
 	}
+}
+
+function listFiles(root) {
+	const out = []
+	const stack = [root]
+	while (stack.length) {
+		const cur = stack.pop()
+		let entries
+		try { entries = readdirSync(cur, { withFileTypes: true }) } catch { continue }
+		for (const ent of entries) {
+			const p = join(cur, ent.name)
+			if (ent.isDirectory()) stack.push(p)
+			else if (ent.isFile()) out.push(p)
+		}
+	}
+	return out
 }
 
 function pruneNamed(root, named) {
