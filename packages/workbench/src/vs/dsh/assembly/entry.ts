@@ -8,8 +8,10 @@
  * `workbench/contrib/dsh/browser/dsh.contribution.ts`.
  *
  * Registers the surface assembly service and one Workbench contribution that
- * initializes it after restore. Surface entries themselves are loaded by the
- * assembly service only for installed + enabled surfaces.
+ * initializes it when services are ready (BlockRestore), so reading the
+ * manifest and importing enabled surface entries overlaps UI restore. Surface
+ * entries themselves are loaded by the assembly service only for installed +
+ * enabled surfaces; with none enabled no DSH runtime is started.
  */
 
 import { InstantiationType, registerSingleton } from '../../platform/instantiation/common/extensions.js';
@@ -28,4 +30,6 @@ class DshSurfaceAssemblyContribution implements IWorkbenchContribution {
 	}
 }
 
-registerWorkbenchContribution2(DshSurfaceAssemblyContribution.ID, DshSurfaceAssemblyContribution, WorkbenchPhase.AfterRestored);
+// OO-13 (stage 3): start manifest/entry loading at Ready instead of idling until
+// AfterRestored; initialize() is async and never blocks the restore itself.
+registerWorkbenchContribution2(DshSurfaceAssemblyContribution.ID, DshSurfaceAssemblyContribution, WorkbenchPhase.BlockRestore);

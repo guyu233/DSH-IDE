@@ -122,4 +122,8 @@ export class DshViewLayoutContribution extends Disposable implements IWorkbenchC
 	}
 }
 
-registerWorkbenchContribution2(DshViewLayoutContribution.ID, DshViewLayoutContribution, WorkbenchPhase.AfterRestored);
+// OO-13 (stage 3): the conversation surface is the visible start surface. Its
+// first mount (ensureBooted) starts at Ready instead of waiting for the idle
+// Restored batch, overlapping the DSH shell boot with the rest of restore.
+// With the conversation surface disabled this module is never imported.
+registerWorkbenchContribution2(DshViewLayoutContribution.ID, DshViewLayoutContribution, WorkbenchPhase.BlockRestore);
