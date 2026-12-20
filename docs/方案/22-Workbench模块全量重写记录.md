@@ -897,6 +897,6 @@
 - `npx tsc --project ./packages/workbench/src/tsconfig.json --noEmit --skipLibCheck` exit 0。
 - `node scripts/dsh-workbench-probes.mjs`：25/25 通过（含新增 `probe-wave5-closeout`）。
 - `node scripts/dsh-client-delta.mjs --check` OK（13 包 / 41 patch + 6 fork）；`probe-client-lib-freshness` OK；`sync-client-overlays --check` OK；`verify-client-overlays` OK。
-- `pnpm run dsh:build-plugin` exit 0：tgz **37,521,168 B / 2849 files / sha256 `09f9aeef752f33f3dd013a78b208b72b852f1b3ff35c44e49dcf835d8aebc873`**（109 offline probes 全绿）。
-- `node .build/wave5/run-gates.mjs run3`：见 `.build/wave5/raw/run3/gates-summary.json`（18 门禁）。
+- `pnpm run dsh:build-plugin` exit 0：tgz **37,523,036 B / 2849 files / sha256 `e0e5138416910096b461c14c502195af126cce3ea0fb26e34d36d8739b98cf46`**（109 offline probes 全绿；含更新后的 `ui-primitives/lib/client.js` 1,659,335 B 与失败横幅代码）。
+- `node .build/wave5/run-gates.mjs run3`：18/18 exit 0（typecheck-client 0 error；dsh-quality 109 offline + 25 workbench；boundary 6529 files / 76,372 edges / 0 violations；probe-groups 148）。
 
