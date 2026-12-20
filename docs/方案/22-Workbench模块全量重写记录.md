@@ -873,3 +873,30 @@
 - **用户手动验收清单**：① Desktop DSH 在 IDE 打开时仍可发消息（B1）；② 第三方插件共存（B2）；③ IDE 内 DSH 表面可用（B3）；④ 选区浮条仅「Add to DSH Session」、Cmd/Ctrl+Shift+K 统一命令、Fix 通知 Apply；⑤ 设置页「单次生成（Fix 等）」两槽保存/重载；⑥ `+→文件`/OS 落盘/粘贴文件生成行号引用；⑦ Tab 在无模型/无 llm 时给出一次明确警告；⑧ rightbar 默认 disabled 下 persisted 页签重启恢复（波 3 遗留【待确认】）。
 - **下一阶段候选**：R-22 `dshTerminalChatServiceStub.ts` no-op stub 清理；C4 `__DSH_IDE__` 后续类型收口/停用（须先进 21 号契约与台账，且满足「Workbench 不再消费 + surface 全由新装配根承载 + 共存探针全绿」）；60 条件化收口仍留候选；stock Chat 残留清理（波 1 起 dormant 代码）。
 
+
+
+### 波 5 补收尾：DEF-29 / DEF-32 / DEF-33 代码闭环（2026-12-20）
+
+> 状态：**自动化门禁全绿；真机手动验收 open；改动待提交。**
+
+#### 1. 改动
+
+| 项 | 根因 | 修复 | 证据 |
+|---|---|---|---|
+| IDE-DEF-29 | `DshSettingsPortalPromoteContribution.ensureEditorOpen()` 见到已存在 `DshSettingsEditorInput` 直接 `return`；Host `settings.open` 在设置标签被其他编辑器盖住时不会 reveal，modal 被 portal 进后台标签 | 改为取已有 input 并 `editorService.openEditor(existing ?? getOrCreate(), { pinned: true, activation: EditorActivation.ACTIVATE })`；隐藏时的 `stopHosting(true)` 释放 host 保持 | `dshSettings.contribution.ts`；`probe-dsh-layout-root`、`probe-wave5-closeout` |
+| IDE-DEF-33 | `ideBridge.dispatch()` 以 `isDshIdeShell()`（读 `__DSH_IDE_THEME__`）为闸，theme 桥晚于 `__DSH_IDE__` 时命令静默 no-op；bridge 抛错直接冒泡；失败没有用户可见提示 | `dispatch()` 直接以 `__DSH_IDE__.request` 为能力（去掉 theme 桥闸）；try/catch 把抛错映射为 `{ok:false, code:'surface-unavailable'}`；`openIdeFile/showIdeDiff/openIdeTerminal` 经 `reportFailures` 在 `getFloatingPortalRoot()` 内渲染 5s `role=alert` 失败提示（`[data-dsh-ide-command-failure]`，不落 `document.body`、无新通道）；成功仍返回真实 `{ok:true}` 回执 | `dsh/client/ui-primitives/src/client/ideBridge.ts`；重建 `lib/client.js`；`probe-wave5-closeout` |
+| IDE-DEF-32 | 既有探针只静态断言 MIME 常量与正则，没有运行时证明「CodeEditors 与 ResourceURLs 互斥、按 path 去重、published folder kind 胜出」 | 新增 `probe-wave5-closeout` 直接执行 `ideMimeDnd.ts` 的 `extractIdeDropReferences`：CodeEditors+ResourceURLs 同路径 → 1 条且带 editors 行号；ResourceURLs-only + published folder kind → `folder`；重复 CodeFiles → 1 条；空 CodeEditors 回落 ResourceURLs 仍工作；并断言 built catalog 含同样逻辑 | `probe-wave5-closeout.test.mjs` |
+
+- `dsh/client/ui-primitives/src/client/ideBridge.ts` 改动已按 WB-Q3 overlay 流程：`gen-client-overlays` → `sync-client-overlays` → `node scripts/build-dsh-client.mjs --only ui-primitives` → `verify-client-overlays` / `dsh-client-delta --check` / `probe-client-lib-freshness` 全绿；`lib-stamp.json` 仅 `ui-primitives` 更新。
+- 新增探针 `packages/workbench/test/dsh-probes/probe-wave5-closeout.test.mjs`（workbench probes 24→25；probe-groups total 147→148）。
+- 未改：C1/C2/C3/C4 成员与错误码闭集、Host 生命周期、Desktop 壳；未新增能力通道。
+- 遗留（不在本轮范围）：R-22 `dshTerminalChatServiceStub.ts` 仍被 `dsh.contribution.ts` 导入、`ITerminalChatService` 仍被 stock terminal/chat 文件注入——删除会连带改 stock terminal 接口/消费者，按「stock 五层机制不动」保留为候选，不冒充已关闭；真机手动项见波 5 §7。
+
+#### 2. 验证
+
+- `npx tsc --project ./packages/workbench/src/tsconfig.json --noEmit --skipLibCheck` exit 0。
+- `node scripts/dsh-workbench-probes.mjs`：25/25 通过（含新增 `probe-wave5-closeout`）。
+- `node scripts/dsh-client-delta.mjs --check` OK（13 包 / 41 patch + 6 fork）；`probe-client-lib-freshness` OK；`sync-client-overlays --check` OK；`verify-client-overlays` OK。
+- `pnpm run dsh:build-plugin` exit 0：tgz **37,521,168 B / 2849 files / sha256 `09f9aeef752f33f3dd013a78b208b72b852f1b3ff35c44e49dcf835d8aebc873`**（109 offline probes 全绿）。
+- `node .build/wave5/run-gates.mjs run3`：见 `.build/wave5/raw/run3/gates-summary.json`（18 门禁）。
+

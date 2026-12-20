@@ -145,7 +145,7 @@
 				"src/client/ideBridge.ts": {
 					"class": "fork",
 					"baselineSha256": null,
-					"overlaySha256": "53cbaee8307060672c6719354c8b52bc2d5c518db45643173aeecbd541c9b6f7",
+					"overlaySha256": "08d7c8f78045f452339d88ab68a83e7e3c969ba4e3da0579cd55af68bd296cbf",
 					"reason": "floatingPortalRoot / ideBridge：IDE 命令桥 + 浮层主题根"
 				},
 				"src/client/ImageLightbox.tsx": {

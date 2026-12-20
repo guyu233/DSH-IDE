@@ -5,7 +5,7 @@
  * W3 bridge bus: one request envelope in, one serverResponseSchema envelope out
  * (result = {ok:true,value} | {ok:false,error:{code,message,details}}).
  */
-import { isDshIdeShell } from './floatingPortalRoot.ts'
+import { getFloatingPortalRoot } from './floatingPortalRoot.ts'
 
 /** One serverResponseSchema result arm as seen by the client. */
 interface DshIdeBusResult {
@@ -49,17 +49,57 @@ function unavailable(): IdeCommandResult {
 }
 
 async function dispatch(id: string, args: unknown[], timeoutMs?: number): Promise<IdeCommandResult> {
-  if (!isDshIdeShell()) return unavailable()
+  // IDE-DEF-33: the bridge object itself is the capability. `isDshIdeShell()`
+  // reads the theme bridge, which can land a beat after `__DSH_IDE__`; gating
+  // on it turned working commands into silent no-ops.
   const api = bridge()
   if (typeof api?.request !== 'function') return unavailable()
-  const result = await api.request(id, { args }, timeoutMs === undefined ? undefined : { timeoutMs })
-  if (result !== null && typeof result === 'object' && result.ok === true) return { ok: true }
-  const error = result?.error
-  return {
-    ok: false,
-    error: typeof error?.message === 'string' ? error.message : 'command failed',
-    ...(typeof error?.code === 'string' ? { code: error.code } : {}),
+  try {
+    const result = await api.request(id, { args }, timeoutMs === undefined ? undefined : { timeoutMs })
+    if (result !== null && typeof result === 'object' && result.ok === true) return { ok: true }
+    const error = result?.error
+    return {
+      ok: false,
+      error: typeof error?.message === 'string' ? error.message : 'command failed',
+      ...(typeof error?.code === 'string' ? { code: error.code } : {}),
+    }
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
+      code: 'surface-unavailable',
+    }
   }
+}
+
+/**
+ * IDE-DEF-33: a human click that fails must say why. Renders one transient
+ * banner inside the themed floating root (never `document.body`, which has no
+ * tokens under DSH-IDE). No new channel: this is local DOM only.
+ */
+function showCommandFailure(result: IdeCommandResult): void {
+  if (typeof document === 'undefined') return
+  const root = getFloatingPortalRoot()
+  let node = root.querySelector<HTMLElement>('[data-dsh-ide-command-failure]')
+  if (node === null) {
+    node = document.createElement('div')
+    node.setAttribute('data-dsh-ide-command-failure', '')
+    node.setAttribute('role', 'alert')
+    node.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100000;max-width:min(560px,90vw);padding:10px 14px;border-radius:8px;background:var(--dsw-alias-surface-l2,#2b2b2b);color:var(--dsw-alias-text-l1,#fff);box-shadow:0 4px 16px rgba(0,0,0,.35);font-size:13px;'
+    root.appendChild(node)
+  }
+  const detail = result.error !== undefined && result.error.length > 0 ? result.error : (result.code ?? 'command failed')
+  node.textContent = `DSH-IDE: ${detail}`
+  const holder = node as HTMLElement & { __dshTimer?: ReturnType<typeof setTimeout> }
+  if (holder.__dshTimer !== undefined) clearTimeout(holder.__dshTimer)
+  holder.__dshTimer = setTimeout(() => { node?.remove() }, 5000)
+}
+
+function reportFailures(promise: Promise<IdeCommandResult>): Promise<IdeCommandResult> {
+  return promise.then(result => {
+    if (!result.ok) showCommandFailure(result)
+    return result
+  })
 }
 
 /**
@@ -91,7 +131,7 @@ export function openIdeFile(path: string, options?: {
   if (options?.line !== undefined) detail.line = options.line
   if (options?.endLine !== undefined) detail.endLine = options.endLine
   if (options?.column !== undefined) detail.column = options.column
-  return runIdeCommand(DSH_IDE_OPEN_FILE, detail)
+  return reportFailures(runIdeCommand(DSH_IDE_OPEN_FILE, detail))
 }
 
 /**
@@ -103,14 +143,14 @@ export function showIdeDiff(args: {
   original?: string
   title?: string
 }): Promise<IdeCommandResult> {
-  return runIdeCommand(DSH_IDE_SHOW_DIFF, args)
+  return reportFailures(runIdeCommand(DSH_IDE_SHOW_DIFF, args))
 }
 
 /**
  * Create a new IDE terminal, optionally with cwd.
  */
 export function openIdeTerminal(cwd?: string): Promise<IdeCommandResult> {
-  return cwd !== undefined && cwd.length > 0
+  return reportFailures(cwd !== undefined && cwd.length > 0
     ? runIdeCommand(DSH_IDE_NEW_TERMINAL, { cwd })
-    : runIdeCommand(DSH_IDE_NEW_TERMINAL)
+    : runIdeCommand(DSH_IDE_NEW_TERMINAL))
 }

@@ -9,6 +9,7 @@ import { Disposable } from '../../../../../base/common/lifecycle.js';
 import { mainWindow } from '../../../../../base/browser/window.js';
 import { localize, localize2 } from '../../../../../nls.js';
 import { SyncDescriptor } from '../../../../../platform/instantiation/common/descriptors.js';
+import { EditorActivation } from '../../../../../platform/editor/common/editor.js';
 import { Registry } from '../../../../../platform/registry/common/platform.js';
 import { registerAction2, Action2 } from '../../../../../platform/actions/common/actions.js';
 import { ServicesAccessor } from '../../../../../platform/instantiation/common/instantiation.js';
@@ -109,12 +110,15 @@ class DshSettingsPortalPromoteContribution extends Disposable implements IWorkbe
 		if (this.opening) {
 			return;
 		}
-		if (this.editorService.editors.some(editor => editor instanceof DshSettingsEditorInput)) {
-			return;
-		}
+		const existing = this.editorService.editors.find(editor => editor instanceof DshSettingsEditorInput);
 		this.opening = true;
-		void this.editorService.openEditor(DshSettingsEditorInput.getOrCreate(), { pinned: true })
-			.finally(() => { this.opening = false; });
+		// IDE-DEF-29: an already-open Settings tab must be REVEALED (not skipped) —
+		// a Host `settings.open` while the tab sits behind another editor used to
+		// leave the modal adopted into a background tab.
+		void this.editorService.openEditor(existing ?? DshSettingsEditorInput.getOrCreate(), {
+			pinned: true,
+			activation: EditorActivation.ACTIVATE,
+		}).finally(() => { this.opening = false; });
 	}
 }
 
