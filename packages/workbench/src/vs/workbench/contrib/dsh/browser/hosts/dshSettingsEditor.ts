@@ -89,9 +89,15 @@ export class DshSettingsEditor extends EditorPane {
 	override setEditorVisible(visible: boolean): void {
 		super.setEditorVisible(visible);
 		if (!visible) {
-			this.openLoop.clear();
-			this.portalWatch.clear();
+			// IDE-DEF-29: hiding the editor must release the Host settings portal
+			// host as well. Clearing only the open loop left
+			// `__DSH_IDE_SETTINGS_HOST__` / `data-dsh-portal-adopted` installed on a
+			// hidden tab, so a later Host `settings.open` adopted the modal into an
+			// invisible container. Stop hosting completely; the Host modal closes
+			// through the existing request-close path.
+			this.stopHosting(true);
 		} else if (this.input) {
+			this.closingFromEditor = false;
 			this.startHosting();
 		}
 	}

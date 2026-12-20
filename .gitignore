@@ -186,3 +186,9 @@ packages/host/app/
 /dsh/client/ui-subagent/
 /dsh/client/ui-workflow-run/
 # END dsh-client-tsconfig-links
+
+# catalog/client.js is a generated artifact (H26=A): built by build-catalog-client.mjs, not in git
+packages/host/catalog/client.js
+packages/host/native/target/
+packages/host/native/*.node
+packages/host/native/packages/**/*.node

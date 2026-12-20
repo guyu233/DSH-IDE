@@ -5,8 +5,9 @@
 
 import { localize } from '../../nls.js';
 import product from '../../platform/product/common/product.js';
-import '../../platform/chatContracts/electron-browser/agentHostService.js';
-import '../../platform/chatContracts/electron-browser/remoteAgentHostService.js';
+// W1-CUT: stock Agent Host Connections renderer providers removed (WB-Q14).
+// import '../../platform/chatContracts/electron-browser/agentHostService.js';
+// import '../../platform/chatContracts/electron-browser/remoteAgentHostService.js';
 import { INativeWindowConfiguration, IWindowsConfiguration } from '../../platform/window/common/window.js';
 import { Workbench } from '../browser/workbench.js';
 import { NativeWindow } from './window.js';

@@ -17,6 +17,8 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, wri
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
+import { scanPackagedApp } from '../../../scripts/dsh-scan-packaged-artifacts.mjs'
+import { validateStagedManifest } from '../../../scripts/dsh-staged-manifest.mjs'
 
 const pluginRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const { repoRoot } = await import(new URL('../../../scripts/_paths.mjs', import.meta.url).href)
@@ -89,6 +91,12 @@ if (!existsSync(join(pluginRoot, 'catalog', 'locale', 'en.json'))) fail('catalog
 
 const files = Array.isArray(pkg.files) ? pkg.files : []
 if (files.length === 0) fail('files[] is required')
+
+// H26=A: client.js is a generated artifact — always build it before validating/packing.
+{
+	const built = spawnSync(process.execPath, [join(pluginRoot, 'scripts', 'build-catalog-client.mjs')], { stdio: 'inherit' })
+	if (built.status !== 0) fail('build-catalog-client failed')
+}
 
 // ---- R-14 split gate: refuse to pack a tree without the overlay registry.
 //
@@ -167,6 +175,25 @@ for (const required of [
 	const mainImpl = readFileSync(join(appRoot, 'out/mainImpl.js'), 'utf8')
 	if (/new Set\(\[\s*["']__DSH_REMOTE_ACCESS__["']\s*,\s*["']__DSH_INSPECTOR__["']/.test(mainImpl)) {
 		fail('app/out/mainImpl.js still injects __DSH_INSPECTOR__ — run scripts/dsh-strip-inspector-injection.mjs --into app')
+	}
+}
+// Dev-only change detection data (baseline hashes, overlay registry, stamp,
+// change report) must never travel inside app/ or the plugin tgz. The staged
+// tree carries only modified package libs + a minimal routing manifest.
+{
+	const clientDir = join(appRoot, 'dsh', 'client')
+	const stagedManifest = readJson(join(clientDir, 'lib-manifest.json'))
+	for (const problem of validateStagedManifest(stagedManifest)) {
+		fail(`staged lib-manifest.json invalid: ${problem}`)
+	}
+	const stagedDirs = readdirSync(clientDir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort()
+	const declared = [...stagedManifest.packages].sort()
+	if (stagedDirs.length !== declared.length || stagedDirs.some((name, i) => name !== declared[i])) {
+		fail(`staged dsh/client packages mismatch: dirs=[${stagedDirs.join(', ')}] manifest=[${declared.join(', ')}]`)
+	}
+	const packaged = scanPackagedApp(appRoot)
+	for (const problem of packaged.problems) {
+		fail(problem)
 	}
 }
 {
@@ -268,8 +295,21 @@ const packedPaths = new Set((artifact.files ?? []).map((file) => file.path))
 for (const required of ['package.json', 'dist/index.js', 'dist/config.js', 'cordis.patch.yml', 'catalog/client.js', 'catalog/locale/en.json', 'catalog/locale/zh.json', 'docs/DETAIL.md', 'docs/DETAIL.zh.md', 'docs/preview.svg', 'icon.svg', 'app/LICENSE.txt', 'app/ThirdPartyNotices.txt', 'app/cglicenses.json', 'app/cgmanifest.json']) {
 	if (!packedPaths.has(required)) fail(`packed tarball omits ${required}`)
 }
-for (const forbidden of ['node_modules', 'scripts/probe-', 'dist/dsh-ide-', 'dist/SHA256SUMS.txt']) {
-	if ([...packedPaths].some((path) => path.startsWith(forbidden))) fail(`packed tarball includes ${forbidden}`)
+for (const forbidden of [
+	'node_modules',
+	'scripts/probe-',
+	'dist/dsh-ide-',
+	'dist/SHA256SUMS.txt',
+	'app/dsh/client/client-baseline.json',
+	'app/dsh/client/client-overlays.json',
+	'app/dsh/client/lib-stamp.json',
+	'app/dsh/client/SOURCE.md',
+	'dsh/ide-overlays/',
+	'.build/',
+]) {
+	if ([...packedPaths].some((path) => path === forbidden || path.startsWith(`${forbidden}/`) || (forbidden.endsWith('/') && path.startsWith(forbidden)) || (forbidden.startsWith('app/') && path === forbidden))) {
+		fail(`packed tarball includes ${forbidden}`)
+	}
 }
 
 const bytes = readFileSync(artifactPath)

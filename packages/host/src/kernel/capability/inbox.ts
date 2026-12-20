@@ -2,8 +2,20 @@
  * Reverse capability inbox: Host tools enqueue work; the IDE long-polls and
  * posts results. Credentials stay in the main process / Peer layer — this
  * module only queues JSON (ask / take / complete).
+ *
+ * H19=B state machine — jobs Map is the single source of truth:
+ *   jobs: Map<id, Job>   one Job per ask, exactly one of three states
+ *   queued → taken → settled
+ *   queue: string[]      ids of jobs that are still queued (ask order)
+ *   pollers: []          waiting IDE long-poll takers
+ *
+ * There is no per-job no-taker timer: a queued job carries
+ * noTakerDeadline = enqueuedAt + noTakerGraceMs and ONE queue-level scan
+ * timer walks only ids still in queue. A taken job is no longer in queue, so
+ * the scan structurally cannot kill it (the P0 bug).
  */
 import { randomUUID } from 'node:crypto'
+import { DshIdeError } from '../errors.ts'
 
 const DEFAULT_ASK_TIMEOUT_MS = 30_000
 const DEFAULT_POLL_TIMEOUT_MS = 25_000
@@ -24,14 +36,41 @@ const NO_TAKER_STALE_MS = 5_000
 /** Hard cap on outstanding asks; excess callers are rejected instead of queued. */
 const DEFAULT_MAX_PENDING = 256
 
-/**
- * @typedef {{
- *   id: string,
- *   capability: string,
- *   args: unknown,
- *   enqueuedAt: number,
- * }} IdeCapabilityJob
- */
+export type InboxJobState = 'queued' | 'taken' | 'settled'
+
+export interface IdeCapabilityJob {
+	id: string
+	capability: string
+	args: unknown
+	enqueuedAt: number
+}
+
+interface Job extends IdeCapabilityJob {
+	state: InboxJobState
+	noTakerDeadline: number | null
+	timeoutTimer: ReturnType<typeof setTimeout> | undefined
+	onAbort?: () => void
+	signal?: AbortSignal
+	timeoutMs: number
+	resolve: (value: unknown) => void
+	reject: (error: Error) => void
+}
+
+interface Poller {
+	resolve: (job: IdeCapabilityJob | null) => void
+	timer: ReturnType<typeof setTimeout> | undefined
+}
+
+/** The only legal job-state transitions (queued → taken → settled). */
+const JOB_TRANSITIONS: Readonly<Record<InboxJobState, readonly InboxJobState[]>> = {
+	queued: ['taken', 'settled'],
+	taken: ['settled'],
+	settled: [],
+}
+
+function toJobView(job: Job): IdeCapabilityJob {
+	return { id: job.id, capability: job.capability, args: job.args, enqueuedAt: job.enqueuedAt }
+}
 
 export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: number, noTakerGraceMs?: number, maxPending?: number } = {}) {
 	const askTimeoutMs = typeof options.askTimeoutMs === 'number' ? options.askTimeoutMs : DEFAULT_ASK_TIMEOUT_MS
@@ -41,25 +80,28 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 		? Math.floor(options.maxPending)
 		: DEFAULT_MAX_PENDING
 
-	/** @type {IdeCapabilityJob[]} */
-	const pending = []
-	/** @type {Map<string, { resolve: (v: unknown) => void, reject: (e: Error) => void, timer: NodeJS.Timeout, noTakerTimer?: NodeJS.Timeout, onAbort?: () => void }>} */
-	const waiters = new Map()
-	/** @type {Array<{ resolve: (job: IdeCapabilityJob | null) => void, timer: NodeJS.Timeout }>} */
-	const pollers = []
+	/** THE single source of truth for jobs (queued / taken / settled). */
+	const jobs = new Map<string, Job>()
+	/** ids of jobs still queued — ask order; taken jobs are removed here. */
+	const queue: string[] = []
+	/** Waiting IDE long-poll takers. */
+	const pollers: Poller[] = []
 	const presenceListeners = new Set<(live: boolean) => void>()
 	const notifyListeners = new Set<(event: { kind: string }) => void>()
 	let disposed = false
 	let lastTakerAt = 0
 	let presenceLive = false
 	/** @type {ReturnType<typeof setTimeout> | undefined} */
-	let presenceIdleTimer
+	let presenceIdleTimer: ReturnType<typeof setTimeout> | undefined
+	/** ONE queue-level no-taker scan timer for the whole inbox. */
+	let noTakerScanTimer: ReturnType<typeof setTimeout> | undefined
+	let noTakerScanDeadline: number | null = null
 
 	function hasPoller() {
 		return pollers.length > 0
 	}
 
-	function lastTakerWithin(ms) {
+	function lastTakerWithin(ms: number) {
 		return lastTakerAt > 0 && Date.now() - lastTakerAt < ms
 	}
 
@@ -98,36 +140,118 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 		}, NO_TAKER_STALE_MS + 50)
 	}
 
-	function wakePoller() {
-		if (pending.length === 0 || pollers.length === 0) return
-		const job = pending.shift()
-		const poller = pollers.shift()
-		if (job === undefined || poller === undefined) return
-		clearTimeout(poller.timer)
-		const waiter = waiters.get(job.id)
-		if (waiter?.noTakerTimer !== undefined) {
-			clearTimeout(waiter.noTakerTimer)
-			waiter.noTakerTimer = undefined
+	/** Move a job along its only legal state path; an illegal edge is a programming error. */
+	function transition(job: Job, next: InboxJobState): void {
+		if (!JOB_TRANSITIONS[job.state].includes(next)) {
+			throw new DshIdeError('inbox.illegal-transition', `dsh-ide inbox job ${job.id}: illegal state transition ${job.state} -> ${next}`)
 		}
-		poller.resolve(job)
+		job.state = next
+	}
+
+	/** Earliest noTakerDeadline among jobs that are still queued (queue-only scan view). */
+	function nextNoTakerDeadline(): number | null {
+		let earliest: number | null = null
+		for (const id of queue) {
+			const job = jobs.get(id)
+			if (job === undefined || job.state !== 'queued' || job.noTakerDeadline === null) continue
+			if (earliest === null || job.noTakerDeadline < earliest) earliest = job.noTakerDeadline
+		}
+		return earliest
+	}
+
+	function clearNoTakerScan() {
+		if (noTakerScanTimer !== undefined) clearTimeout(noTakerScanTimer)
+		noTakerScanTimer = undefined
+		noTakerScanDeadline = null
+	}
+
+	/** Re-arm the ONE queue-level scan timer to the earliest queued deadline. */
+	function rescheduleNoTakerScan() {
+		const next = nextNoTakerDeadline()
+		if (next === null) {
+			clearNoTakerScan()
+			return
+		}
+		if (noTakerScanTimer !== undefined && noTakerScanDeadline !== null && noTakerScanDeadline <= next) return
+		if (noTakerScanTimer !== undefined) clearTimeout(noTakerScanTimer)
+		noTakerScanDeadline = next
+		noTakerScanTimer = setTimeout(scanNoTakerDeadlines, Math.max(0, next - Date.now()))
+	}
+
+	/** Queue-level scan: walks ONLY ids still in queue (taken jobs left queue, cannot be hit). */
+	function scanNoTakerDeadlines() {
+		noTakerScanTimer = undefined
+		noTakerScanDeadline = null
+		const now = Date.now()
+		for (const id of [...queue]) {
+			const job = jobs.get(id)
+			if (job === undefined || job.state !== 'queued' || job.noTakerDeadline === null) continue
+			if (job.noTakerDeadline <= now) {
+				settle(job, {
+					ok: false,
+					error: new DshIdeError('inbox.no-taker', `IDE did not answer ${job.capability} within ${job.timeoutMs}ms: no editor peer is polling. Open the Editor from the session menu and retry.`),
+				})
+			}
+		}
+		rescheduleNoTakerScan()
+	}
+
+	/**
+	 * The ONE settlement path (idempotent): deletes the job, removes its queue
+	 * id, clears its total-timeout timer, unbinds the abort listener and
+	 * resolves/rejects exactly once.
+	 */
+	function settle(job: Job, outcome: { ok: boolean; value?: unknown; error?: Error }): boolean {
+		if (job.state === 'settled') return false
+		transition(job, 'settled')
+		jobs.delete(job.id)
+		const index = queue.indexOf(job.id)
+		if (index >= 0) queue.splice(index, 1)
+		if (job.timeoutTimer !== undefined) clearTimeout(job.timeoutTimer)
+		if (job.signal !== undefined && job.onAbort !== undefined) job.signal.removeEventListener('abort', job.onAbort)
+		job.noTakerDeadline = null
+		rescheduleNoTakerScan()
+		if (outcome.ok) job.resolve(outcome.value)
+		else job.reject(outcome.error as Error)
+		return true
+	}
+
+	/**
+	 * The ONE delivery path: hand the next queued job to one poller.
+	 * Both the synchronous take() branch and wakePoller() funnel through here.
+	 */
+	function deliverNext(poller: Poller): boolean {
+		while (queue.length > 0) {
+			const id = queue.shift()
+			if (id === undefined) break
+			const job = jobs.get(id)
+			if (job === undefined || job.state !== 'queued') continue
+			transition(job, 'taken')
+			job.noTakerDeadline = null
+			if (poller.timer !== undefined) clearTimeout(poller.timer)
+			rescheduleNoTakerScan()
+			poller.resolve(toJobView(job))
+			return true
+		}
+		return false
 	}
 
 	/**
 	 * Host tool execute: enqueue a capability call and wait for the IDE result.
-	 * @param {string} capability
-	 * @param {unknown} args
-	 * @param {{ signal?: AbortSignal, timeoutMs?: number }} [exec]
+	 * @param capability
+	 * @param args
+	 * @param exec
 	 */
 	function ask(capability: string, args: unknown = {}, exec: { signal?: AbortSignal, timeoutMs?: number } = {}) {
 		if (disposed) {
-			return Promise.reject(new Error('dsh-ide inbox is disposed'))
+			return Promise.reject(new DshIdeError('inbox.disposed', 'dsh-ide inbox is disposed'))
 		}
 		if (typeof capability !== 'string' || capability.length === 0) {
-			return Promise.reject(new Error('capability name is required'))
+			return Promise.reject(new DshIdeError('inbox.invalid-capability', 'capability name is required'))
 		}
-		if (pending.length >= maxPending) {
-			return Promise.reject(new Error(
-				`dsh-ide inbox queue is full (${pending.length}/${maxPending}); IDE is not draining requests`,
+		if (queue.length >= maxPending) {
+			return Promise.reject(new DshIdeError('inbox.queue-full',
+				`dsh-ide inbox queue is full (${queue.length}/${maxPending}); IDE is not draining requests`,
 			))
 		}
 
@@ -137,91 +261,65 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 		const signal = exec.signal
 
 		return new Promise((resolve, reject) => {
-			const timer = setTimeout(() => {
-				const waiter = waiters.get(id)
-				waiters.delete(id)
-				if (waiter?.noTakerTimer !== undefined) clearTimeout(waiter.noTakerTimer)
-				if (signal !== undefined) signal.removeEventListener('abort', onAbort)
-				const index = pending.findIndex(job => job.id === id)
-				if (index >= 0) pending.splice(index, 1)
-				reject(new Error(`IDE did not answer ${capability} within ${timeoutMs}ms. Open the Editor from the session menu and retry.`))
-			}, timeoutMs)
-
-			const onAbort = () => {
-				const waiter = waiters.get(id)
-				waiters.delete(id)
-				clearTimeout(timer)
-				if (waiter?.noTakerTimer !== undefined) clearTimeout(waiter.noTakerTimer)
-				const index = pending.findIndex(job => job.id === id)
-				if (index >= 0) pending.splice(index, 1)
-				reject(new Error(`IDE capability ${capability} was cancelled`))
-			}
-
-			if (signal !== undefined) {
-				if (signal.aborted) {
-					clearTimeout(timer)
-					reject(new Error(`IDE capability ${capability} was cancelled`))
-					return
-				}
-				signal.addEventListener('abort', onAbort, { once: true })
-			}
-
-			waiters.set(id, {
-				resolve: (value) => {
-					if (signal !== undefined) signal.removeEventListener('abort', onAbort)
-					clearTimeout(timer)
-					const waiter = waiters.get(id)
-					if (waiter?.noTakerTimer !== undefined) clearTimeout(waiter.noTakerTimer)
-					resolve(value)
-				},
-				reject: (error) => {
-					if (signal !== undefined) signal.removeEventListener('abort', onAbort)
-					clearTimeout(timer)
-					const waiter = waiters.get(id)
-					if (waiter?.noTakerTimer !== undefined) clearTimeout(waiter.noTakerTimer)
-					reject(error)
-				},
-				timer,
-				onAbort,
-			})
-
-			pending.push({
+			const job: Job = {
 				id,
 				capability,
 				args: args ?? {},
 				enqueuedAt: Date.now(),
-			})
+				state: 'queued',
+				noTakerDeadline: null,
+				timeoutTimer: undefined,
+				timeoutMs,
+				resolve,
+				reject,
+			}
+
+			job.timeoutTimer = setTimeout(() => {
+				if (job.state === 'settled') return
+				settle(job, { ok: false, error: new DshIdeError('inbox.timeout', `IDE did not answer ${capability} within ${timeoutMs}ms. Open the Editor from the session menu and retry.`) })
+			}, timeoutMs)
+
+			const onAbort = () => {
+				if (job.state === 'settled') return
+				settle(job, { ok: false, error: new DshIdeError('inbox.cancelled', `IDE capability ${capability} was cancelled`) })
+			}
+			job.onAbort = onAbort
+
+			if (signal !== undefined) {
+				if (signal.aborted) {
+					clearTimeout(job.timeoutTimer)
+					reject(new DshIdeError('inbox.cancelled', `IDE capability ${capability} was cancelled`))
+					return
+				}
+				job.signal = signal
+				signal.addEventListener('abort', onAbort, { once: true })
+			}
+
+			jobs.set(id, job)
+			queue.push(id)
 
 			// No deliverable poller right now: fail fast after the short re-arm
 			// grace instead of holding the ask for its full timeout. The grace
 			// covers a long-poll that just returned (the IDE re-arms immediately);
 			// a closed IDE is past it and answers "no editor peer is polling".
 			if (!canAcceptAsk()) {
-				const waiter = waiters.get(id)
-				const noTakerTimer = setTimeout(() => {
-					const current = waiters.get(id)
-					if (current === undefined) return
-					waiters.delete(id)
-					clearTimeout(timer)
-					if (signal !== undefined) signal.removeEventListener('abort', onAbort)
-					const index = pending.findIndex(job => job.id === id)
-					if (index >= 0) pending.splice(index, 1)
-					reject(new Error(
-						`IDE did not answer ${capability} within ${timeoutMs}ms: no editor peer is polling. Open the Editor from the session menu and retry.`,
-					))
-				}, Math.max(1, Math.min(noTakerGraceMs, timeoutMs)))
-				if (waiter !== undefined) waiter.noTakerTimer = noTakerTimer
+				job.noTakerDeadline = Date.now() + Math.max(1, Math.min(noTakerGraceMs, timeoutMs))
+				rescheduleNoTakerScan()
 			}
-			wakePoller()
+
+			if (pollers.length > 0) {
+				const poller = pollers.shift()
+				if (poller !== undefined) deliverNext(poller)
+			}
 		})
 	}
 
 	/**
 	 * IDE long-poll: returns one job, or null when the wait times out empty.
-	 * @param {number} [timeoutMs]
-	 * @returns {Promise<IdeCapabilityJob | null>}
+	 * @param timeoutMs
+	 * @returns
 	 */
-	function take(timeoutMs = pollTimeoutMs) {
+	function take(timeoutMs = pollTimeoutMs): Promise<IdeCapabilityJob | null> {
 		if (disposed) return Promise.resolve(null)
 		lastTakerAt = Date.now()
 		if (presenceIdleTimer !== undefined) {
@@ -229,19 +327,22 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 			presenceIdleTimer = undefined
 		}
 		publishPresence()
-		if (pending.length > 0) {
-			schedulePresenceIdle()
-			return Promise.resolve(pending.shift() ?? null)
-		}
+
 		return new Promise((resolve) => {
+			const poller: Poller = { resolve: (job) => resolve(job), timer: undefined }
+			if (deliverNext(poller)) {
+				schedulePresenceIdle()
+				return
+			}
 			const timer = setTimeout(() => {
-				const index = pollers.findIndex(entry => entry.resolve === resolve)
+				const index = pollers.findIndex(entry => entry.resolve === poller.resolve)
 				if (index >= 0) pollers.splice(index, 1)
 				schedulePresenceIdle()
 				publishPresence()
 				resolve(null)
 			}, timeoutMs)
-			pollers.push({ resolve, timer })
+			poller.timer = timer
+			pollers.push(poller)
 			publishPresence()
 		})
 	}
@@ -250,10 +351,8 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 	 * IDE long-poll presence for lazy `ide.*` tool registration.
 	 * `listener(true)` while an editor is polling (or within the stale grace);
 	 * `listener(false)` once the IDE has been silent long enough.
-	 * @param {(live: boolean) => void} listener
-	 * @returns {() => void}
 	 */
-	function subscribePresence(listener) {
+	function subscribePresence(listener: (live: boolean) => void) {
 		if (typeof listener !== 'function') return () => {}
 		presenceListeners.add(listener)
 		try {
@@ -268,10 +367,8 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 
 	/**
 	 * IDE→Host fire-and-forget events (editor context dirty, …).
-	 * @param {(event: { kind: string }) => void} listener
-	 * @returns {() => void}
 	 */
-	function subscribeNotify(listener) {
+	function subscribeNotify(listener: (event: { kind: string }) => void) {
 		if (typeof listener !== 'function') return () => {}
 		notifyListeners.add(listener)
 		return () => {
@@ -281,9 +378,8 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 
 	/**
 	 * Accept one IDE notify body and fan out to Host listeners.
-	 * @param {{ kind?: unknown }} body
 	 */
-	function notify(body) {
+	function notify(body: { kind?: unknown }) {
 		if (disposed) return { ok: false, error: 'inbox disposed' }
 		if (body === null || typeof body !== 'object' || typeof body.kind !== 'string' || body.kind.length === 0) {
 			return { ok: false, error: 'kind is required' }
@@ -301,25 +397,23 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 
 	/**
 	 * IDE posts the tool result (or error) for a job id.
-	 * @param {{ id: string, ok: boolean, value?: unknown, error?: string }} body
 	 */
-	function complete(body) {
+	function complete(body: { id: string, ok: boolean, value?: unknown, error?: string }) {
 		if (disposed) return { ok: false, error: 'inbox disposed' }
 		if (body === null || typeof body !== 'object' || typeof body.id !== 'string') {
 			return { ok: false, error: 'id is required' }
 		}
-		const waiter = waiters.get(body.id)
-		if (waiter === undefined) {
+		const job = jobs.get(body.id)
+		if (job === undefined) {
 			return { ok: false, error: 'unknown or expired job id' }
 		}
-		waiters.delete(body.id)
-		if (waiter.noTakerTimer !== undefined) clearTimeout(waiter.noTakerTimer)
+		if (job.state === 'queued') transition(job, 'taken')
 		if (body.ok === true) {
-			waiter.resolve(body.value ?? null)
+			settle(job, { ok: true, value: body.value ?? null })
 		} else {
-			waiter.reject(new Error(typeof body.error === 'string' && body.error.length > 0
+			settle(job, { ok: false, error: new DshIdeError('inbox.remote-error', typeof body.error === 'string' && body.error.length > 0
 				? body.error
-				: `IDE capability failed for ${body.id}`))
+				: `IDE capability failed for ${body.id}`) })
 		}
 		return { ok: true }
 	}
@@ -331,16 +425,15 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 			clearTimeout(presenceIdleTimer)
 			presenceIdleTimer = undefined
 		}
+		clearNoTakerScan()
 		for (const poller of pollers.splice(0)) {
-			clearTimeout(poller.timer)
+			if (poller.timer !== undefined) clearTimeout(poller.timer)
 			poller.resolve(null)
 		}
-		pending.length = 0
-		for (const [id, waiter] of waiters) {
-			waiters.delete(id)
-			if (waiter.noTakerTimer !== undefined) clearTimeout(waiter.noTakerTimer)
-			waiter.reject(new Error('dsh-ide inbox disposed'))
+		for (const job of [...jobs.values()]) {
+			settle(job, { ok: false, error: new DshIdeError('inbox.disposed', 'dsh-ide inbox disposed') })
 		}
+		queue.length = 0
 		publishPresence()
 		presenceListeners.clear()
 		notifyListeners.clear()
@@ -348,8 +441,8 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 
 	function snapshot() {
 		return {
-			pending: pending.length,
-			waiters: waiters.size,
+			pending: queue.length,
+			waiters: jobs.size,
 			pollers: pollers.length,
 			disposed,
 			live: presenceLive,

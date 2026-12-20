@@ -75,6 +75,7 @@ export function apply(ctx) {
                     'plugins.add.actions': { kind: 'list', scope: 'root' },
                     'plugins.tab': { kind: 'list', scope: 'root' },
                     'plugins.item': { kind: 'list', scope: 'root' },
+                    'plugins.item.control': { kind: 'keyed', scope: 'root' },
                     'plugins.bundle.activation': { kind: 'keyed', scope: 'root' },
                     'plugins.bundle.config': { kind: 'keyed', scope: 'root' },
                     'plugins.row.config': { kind: 'keyed', scope: 'root' },
@@ -94,6 +95,10 @@ export function apply(ctx) {
             };
             const disposeNavigation = ctx.reflect.provide('pluginNavigation', {
                 openList,
+                openItem: (id) => {
+                    openList();
+                    instance.actions.setView({ kind: 'item', id });
+                },
                 openBundle: (packageName) => {
                     ctx.layout.selectPanel(PANEL_ID);
                     instance.actions.setTab('installed');

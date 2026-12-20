@@ -41,7 +41,7 @@ export function loadBusRpcSchema() {
 		schemaPromise = importHostPackage(SCHEMA_MODULE).then((mod) => {
 			for (const name of ['clientRequestSchema', 'serverResponseSchema', 'rpcErrorSchema', 'rpcIdSchema', 'rpcResultSchema', 'rpcMessageSchema']) {
 				if (typeof (mod as any)[name] === 'undefined') {
-					throw new Error(`dsh-ide command-bus: ${SCHEMA_MODULE} missing export ${name}`)
+					throw /* plain-error: local invariant message text preserved (H21) */ new Error(`dsh-ide command-bus: ${SCHEMA_MODULE} missing export ${name}`)
 				}
 			}
 			return mod as Record<string, any>
@@ -150,8 +150,16 @@ async function readJsonText(req: any, res: any, options: { maxBytes?: number } =
  * HTTP status: 200 for a well-formed envelope whether result.ok true|false
  * (the result arm carries the error code); auth/415/413 as other routes.
  */
+function deliveryFromInbox(inbox: any, isSurfaceClosed?: () => boolean) {
+	return {
+		isSurfaceClosed: () => (typeof isSurfaceClosed === 'function' ? isSurfaceClosed() === true : false),
+		pollerSnapshot: () => (typeof inbox?.snapshot === 'function' ? inbox.snapshot() : null),
+		ask: (capability: string, args: unknown, opts: { timeoutMs: number }) => inbox.ask(capability, args, opts) as Promise<unknown>,
+	}
+}
+
 export function createCommandBusRouteHandlers(deps: { admitsLaunch: Function, inbox: any, getIdeSurfaceClosed?: () => boolean }) {
-	const bus = createCommandBus({ inbox: deps.inbox, isSurfaceClosed: deps.getIdeSurfaceClosed })
+	const bus = createCommandBus({ deliver: deliveryFromInbox(deps.inbox, deps.getIdeSurfaceClosed) })
 
 	function handleBus(req: any, res: any, peer?: any) {
 		if (!deps.admitsLaunch(req, peer)) {

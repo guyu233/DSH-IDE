@@ -21,6 +21,7 @@ import { readBorrowManifest } from './borrow/manifest.ts'
 import { borrowManifestPath, userDataDir } from './borrow/paths.ts'
 import { readStartupState, writeStartupState } from './startup-store.ts'
 import { snapshotResourceLedger } from './process-sampler.ts'
+import { nativeGate } from '../native/native-gate.ts'
 
 export function createRuntimeAdapter(options: { pluginRoot: string; configuredAppDir?: string }): RuntimePort {
 	const pluginRoot = options.pluginRoot
@@ -33,13 +34,13 @@ export function createRuntimeAdapter(options: { pluginRoot: string; configuredAp
 				appDir: input.appDir ?? configuredAppDir,
 				signal: input.signal,
 			})
-			return outcome as any
+			return outcome
 		},
 		assertReadyStamp() {
-			return assertReadyStamp() as any
+			return assertReadyStamp()
 		},
 		ensureHostPeers(input) {
-			return ensureHostPeers({ pluginRoot: input.pluginRoot }) as any
+			return ensureHostPeers({ pluginRoot: input.pluginRoot })
 		},
 	}
 
@@ -67,10 +68,10 @@ export function createRuntimeAdapter(options: { pluginRoot: string; configuredAp
 
 	const state: StateStorePort = {
 		readStartupState() {
-			return readStartupState() as any
+			return readStartupState()
 		},
 		writeStartupState(patch) {
-			return writeStartupState(patch) as any
+			return writeStartupState(patch)
 		},
 		readBorrowManifest() {
 			return readBorrowManifest()
@@ -85,9 +86,11 @@ export function createRuntimeAdapter(options: { pluginRoot: string; configuredAp
 
 	const sampler: ProcessSamplerPort = {
 		async snapshot(entries) {
-			return (await snapshotResourceLedger(entries)) as any
+			return (await snapshotResourceLedger(entries))
 		},
 	}
+
+	const native = { gate: () => nativeGate(pluginRoot) }
 
 	return {
 		process: createProcessControl(),
@@ -96,5 +99,6 @@ export function createRuntimeAdapter(options: { pluginRoot: string; configuredAp
 		appDir,
 		state,
 		sampler,
+		native,
 	}
 }

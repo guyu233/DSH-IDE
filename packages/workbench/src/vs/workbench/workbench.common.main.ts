@@ -133,7 +133,7 @@ import './services/editor/common/customEditorLabelService.js';
 import './services/dataChannel/browser/dataChannelService.js';
 import './services/github/browser/githubService.js';
 import './services/inlineCompletions/common/inlineCompletionsUnification.js';
-import './services/chat/common/chatEntitlementService.js';
+// W1-CUT import './services/chat/common/chatEntitlementService.js';
 import './services/log/common/defaultLogLevels.js';
 
 import { InstantiationType, registerSingleton } from '../platform/instantiation/common/extensions.js';
@@ -217,14 +217,14 @@ import './contrib/notebook/browser/notebook.contribution.js';
 import './contrib/speech/browser/nullSpeech.contribution.js';
 
 // Chat
-import '../platform/chatContracts/browser/agentHostConnectionsService.js';
-import './contrib/chat/browser/chat.shared.contribution.js';
-import './contrib/chat/browser/chat.contribution.js';
+// W1-CUT import '../platform/chatContracts/browser/agentHostConnectionsService.js';
+// W1-CUT import './contrib/chat/browser/chat.shared.contribution.js';
+// W1-CUT import './contrib/chat/browser/chat.contribution.js';
 import './contrib/dsh/browser/dsh.contribution.js';
 
-import './contrib/chat/browser/chatSessions/chatSessions.contribution.js';
+// W1-CUT import './contrib/chat/browser/chatSessions/chatSessions.contribution.js';
 // Worktree support of the editor window, not of the Agents window or its mobile package
-import './contrib/chat/browser/contextContrib/chatContext.contribution.js';
+// W1-CUT import './contrib/chat/browser/contextContrib/chatContext.contribution.js';
 import './contrib/imageCarousel/browser/imageCarousel.contribution.js';
 
 // Screenshot Tool

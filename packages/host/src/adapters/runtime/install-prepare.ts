@@ -5,7 +5,7 @@
  *
  * This module is install-only: the controller imports it dynamically so the
  * apply-time module closure stays free of the borrow materialize machinery.
- * Stamp validation lives in ./ready-stamp.mjs.
+ * Stamp validation lives in ./ready-stamp.ts.
  */
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -13,7 +13,8 @@ import { APP_DIR_MISSING_HINT, resolveAppDir } from './app-dir.ts'
 import { discoverDsh } from './borrow/discover.ts'
 import { EXE_NAME, readyStampPath, shimBinDir, stateRoot } from './borrow/paths.ts'
 import { ensureHostPeers } from './host-peers.ts'
-import { READY_STAMP_VERSION } from './ready-stamp.ts'
+import { READY_STAMP_VERSION, invalidateReadyStampCache } from './ready-stamp.ts'
+import { invalidateDiscoverCache } from './borrow/discover.ts'
 
 /**
  * Full install-time materialize + write ready-stamp.
@@ -110,6 +111,8 @@ export async function installPrepare(options: { pluginRoot: string, appDir?: str
 	}
 	mkdirSync(dirname(stampFile), { recursive: true })
 	writeFileSync(stampFile, `${JSON.stringify(stamp, null, 2)}\n`, 'utf8')
+	invalidateReadyStampCache(env)
+	invalidateDiscoverCache()
 
 	return { ok: true, stamp, borrow }
 }

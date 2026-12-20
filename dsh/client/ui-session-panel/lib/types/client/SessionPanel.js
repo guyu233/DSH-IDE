@@ -224,18 +224,15 @@ export function SessionPanel({ sessionId, useVisibility, useSections, useProbes,
         setCollapsedSections(current => ({ ...current, [id]: current[id] !== true }));
     }, []);
     const activityEntries = [];
-    let budgetItems = 0;
     for (const section of sections) {
         if (section.kind !== 'activity')
             continue;
-        // Sections collapsed to title-only or whose fold was manually opened do not count toward the 10-item budget.
-        if (collapsedSections[section.id] === true || expandedSections[section.id] === true)
+        // Sections collapsed to title-only do not count toward the 10-item budget; manually expanding a fold does not alter the budget.
+        if (collapsedSections[section.id] === true)
             continue;
         const items = itemsByActivity?.get(section.id) ?? EMPTY_ITEMS;
-        if (items.length > 0) {
+        if (items.length > 0)
             activityEntries.push({ id: section.id, items });
-            budgetItems += items.length;
-        }
     }
     const autoCollapsed = selectAutoCollapsedSections(activityEntries, ACTIVITY_PANEL_FOLD_THRESHOLD);
     const dismissOverlay = useCallback(() => { closeOverlay(sessionId); }, [closeOverlay, sessionId]);
@@ -264,8 +261,7 @@ export function SessionPanel({ sessionId, useVisibility, useSections, useProbes,
                     return (_jsxs("section", { className: css.section, "aria-labelledby": titleId, "data-session-panel-section": section.id, "data-section-collapsed": sectionCollapsed ? '' : undefined, "data-dragging": reorder.dragged === section.id ? '' : undefined, "data-drop-target": reorder.target?.id === section.id ? reorder.target.placement : undefined, ...reorder.section(section.id), children: [_jsxs("div", { className: css.head, children: [_jsx("h2", { id: titleId, className: css.titleHeading, children: _jsx("button", { type: "button", className: css.headToggle, "data-section-collapse": "", "aria-expanded": !sectionCollapsed, onClick: () => { toggleSectionCollapsed(section.id); }, children: _jsx("span", { className: css.title, children: section.label }) }) }), section.kind === 'activity' && (_jsx("span", { className: css.badges, "data-activity-badges": "", children: _jsxs("span", { className: `${css.badge} ${css.badgeTotal}`, "data-activity-badge": "total", children: [_jsx("span", { "aria-hidden": "true", children: items.length }), _jsx("span", { className: css.srOnly, children: t('activity.badge.total', { count: items.length }) })] }) })), _jsx("span", { className: css.headFoldIcon, "aria-hidden": "true", "data-section-fold-icon": "", children: sectionCollapsed
                                             ? _jsx(IconChevronRightOutlineRegular, { size: 14 })
                                             : _jsx(IconChevronDownOutlineRegular, { size: 14 }) }), _jsx("div", { className: css.actions, children: renderSlot('conversation.session.panel.section.actions', {}, { entryKey: section.id }) }), section.id !== ENVIRONMENT_SECTION_ID && (_jsx("span", { className: css.grip, "aria-hidden": "true", "data-session-panel-grip": "", ...reorder.grip(section.id), children: _jsx(IconDragHandleOutlineRegular, { size: 14 }) }))] }), _jsx("div", { className: css.body, hidden: sectionCollapsed, children: section.kind === 'activity'
-                                    ? (_jsx(ActivitySection, { activityId: section.id, sectionTitle: section.label, items: items, dismissOverlay: owner.dismissOverlay, canHover: canHover, fold: autoCollapsed.has(section.id)
-                                            || (expandedSections[section.id] === true && budgetItems + items.length > ACTIVITY_PANEL_FOLD_THRESHOLD), expanded: expandedSections[section.id] ?? false, onExpandedChange: setSectionExpanded, renderSlot: renderSlot, useContextMenu: useContextMenu, t: t }))
+                                    ? (_jsx(ActivitySection, { activityId: section.id, sectionTitle: section.label, items: items, dismissOverlay: owner.dismissOverlay, canHover: canHover, fold: autoCollapsed.has(section.id), expanded: expandedSections[section.id] ?? false, onExpandedChange: setSectionExpanded, renderSlot: renderSlot, useContextMenu: useContextMenu, t: t }))
                                     : renderSlot('conversation.session.panel.section', owner, { only: section.id }) })] }, section.id));
                 }) }))] }));
 }

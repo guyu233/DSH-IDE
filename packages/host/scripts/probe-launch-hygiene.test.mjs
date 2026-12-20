@@ -55,8 +55,12 @@ const layoutSrc = readFileSync(
 	join(repoRoot, 'packages', 'workbench', 'src', 'vs', 'workbench', 'services', 'dshShell', 'common', 'dshSidebarLayout.ts'),
 	'utf8',
 )
-assert.match(layoutSrc, /DSH_SIDE_BY_SIDE_MIN_WIDTH\s*=\s*DSH_CHAT_MIN_WIDTH\s*\+\s*DSH_SIDEBAR_DEFAULT_WIDTH/)
-assert.match(layoutSrc, /\/\/ 660/)
+// WB-Q4/Q13: single source for the host-box floors; inner columns belong to ui-layout AppFrame.
+assert.match(layoutSrc, /export const DSH_CHAT_MIN_WIDTH\s*=\s*360/)
+assert.match(layoutSrc, /export const DSH_CHAT_MIN_HEIGHT\s*=\s*120/)
+assert.ok(!/resolveDshSidebarLayout|computeDshSideBySideSidebarWidth/.test(layoutSrc),
+	'no second in-pane split / one-shot widen policy: the embedded AppFrame grid owns inner columns')
+
 
 // --- frameless worker vscode-file allow (Electron 44+) ---
 const appSrc = readFileSync(

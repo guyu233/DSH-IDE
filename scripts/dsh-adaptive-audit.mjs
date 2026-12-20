@@ -44,7 +44,11 @@ const evaluate = async (expression, timeoutMs = 15000) => {
 
 /** One measurement pass for the current viewport. */
 const MEASURE = `(() => {
-	const canvas = document.querySelector('[data-dsh-canvas="main"]');
+	// Wave 2 (WB-Q4): the DSH shell has one real host box inside the AuxBar
+	// ViewPane; AppFrame lays out its own grid inside it (no main/sidebar
+	// canvases any more). Measure that box; fall back to the old canvases only
+	// for pre-wave-2 builds.
+	const canvas = document.querySelector('.dsh-surface-host') ?? document.querySelector('[data-dsh-canvas="main"]');
 	const sidebar = document.querySelector('[data-dsh-canvas="sidebar"]');
 	const scope = canvas ?? document.body;
 	const box = scope.getBoundingClientRect();
@@ -86,9 +90,13 @@ const MEASURE = `(() => {
 // Surface tabs exist only in some DSH client generations. The current client
 // renders one conversation surface with no tab row, so the audit falls back to
 // measuring that surface instead of reporting every width as "missing".
-const TABBED_SURFACES = ['Chat', 'Trajectory', 'Context']
 const detectedTabs = await evaluate(`[...document.querySelectorAll('button[role="tab"]')].map(button => button.textContent.trim())`)
-const SURFACES = Array.isArray(detectedTabs) && detectedTabs.length > 0 ? TABBED_SURFACES : ['Conversation']
+// Only measure the tabs this client actually renders. The shipped rc.4 client
+// has Chat + Trajectory (Context lives behind "More conversation views"); a
+// hard-coded Context entry reported "missing" at every width even though the
+// surface was never offered. Unknown tab labels still get reported by the
+// per-width `missing` path below.
+const SURFACES = Array.isArray(detectedTabs) && detectedTabs.length > 0 ? detectedTabs : ['Conversation']
 const widthsArg = option('widths', '')
 const WIDTHS = widthsArg ? widthsArg.split(',').map(value => Number(value.trim())).filter(Number.isFinite) : [600, 720, 900, 1100, 1400, 1920]
 // G14 height axis: the AuxBar pane must shrink with its host and keep the
@@ -102,10 +110,10 @@ const settle = async () => {
 	for (let attempt = 0; attempt < 20; attempt++) {
 		await new Promise(resolve => setTimeout(resolve, 150))
 		const current = await evaluate(`(() => {
-			const canvas = document.querySelector('[data-dsh-canvas="main"]');
+			const canvas = document.querySelector('.dsh-surface-host') ?? document.querySelector('[data-dsh-canvas="main"]');
 			const aux = document.querySelector('.part.auxiliarybar');
 			if (!canvas || !aux) return 'pending';
-			return [canvas.clientWidth, canvas.scrollWidth, Math.round(aux.getBoundingClientRect().width)].join(':');
+			return [canvas.clientWidth, canvas.scrollWidth, Math.round(canvas.getBoundingClientRect().height), Math.round(aux.getBoundingClientRect().width)].join(':');
 		})()`)
 		if (current !== 'pending' && current === previous) {
 			return

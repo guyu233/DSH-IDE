@@ -273,7 +273,7 @@ export function TabPanel({ state, pane, callbacks }) {
     return (_jsxs("section", { className: css.pane, "data-dockkit-pane": pane.id, tabIndex: -1, "data-dockkit-pane-active": state.activePaneId === pane.id || undefined, onClick: () => {
             if (state.activePaneId !== pane.id)
                 callbacks.onFocusPane(pane.id);
-        }, children: [_jsx(TabStrip, { state: state, pane: pane, callbacks: callbacks }), _jsxs("div", { className: css.paneBody, "data-dockkit-pane-body": "", children: [active === undefined
+        }, children: [!callbacks.hideStrip && _jsx(TabStrip, { state: state, pane: pane, callbacks: callbacks }), _jsxs("div", { className: css.paneBody, "data-dockkit-pane-body": "", children: [active === undefined
                         ? _jsx("p", { className: css.empty, children: callbacks.labels.emptyPane })
                         : _jsx(TabBody, { tab: active, renderTab: callbacks.renderTab }), _jsx(PaneDropHints, { pane: pane, callbacks: callbacks })] })] }));
 }

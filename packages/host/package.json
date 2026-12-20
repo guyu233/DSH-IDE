@@ -25,15 +25,18 @@
     "README.md",
     "LAYERS.md",
     "icon.svg",
-    "app/**"
+    "app/**",
+    "native/**",
+    "!native/target/**",
+    "!native/src/**"
   ],
   "engines": {
-    "dsh": "^0.3.0-alpha.1"
+    "dsh": "^0.3.0-rc.4"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-subprocess": "^0.3.0-alpha.1",
+    "@deepseek-ai/dsh-subprocess": "^0.3.0-rc.4",
     "@deepseek-ai/schemastery": "^3.19.0 || >=3.20.0-0 <4.0.0-0",
-    "@deepseek-ai/dsh-tools": "^0.3.0-alpha.1"
+    "@deepseek-ai/dsh-tools": "^0.3.0-rc.4"
   },
   "dsh": {
     "bundle": {

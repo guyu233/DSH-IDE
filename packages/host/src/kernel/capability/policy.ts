@@ -38,8 +38,22 @@ export function shouldRefreshContext(state: ContextRefreshState): boolean {
 
 export type InboxErrorCode = 'surface-unavailable' | 'cancelled' | 'timeout' | 'degraded' | 'internal'
 
-/** Classify an inbox.ask rejection into the frozen top-level code (verbatim from command-bus.ts:101-110). */
+/** H21=A: DshIdeError code -> the frozen top-level inbox code (the code table is the truth). */
+const INBOX_ERROR_CODE_MAP: Readonly<Record<string, InboxErrorCode>> = {
+	'inbox.no-taker': 'surface-unavailable',
+	'inbox.disposed': 'surface-unavailable',
+	'inbox.cancelled': 'cancelled',
+	'inbox.timeout': 'timeout',
+	'inbox.queue-full': 'degraded',
+}
+
+/** Classify an inbox.ask rejection into the frozen top-level code: by typed code first. */
 export function classifyInboxError(error: unknown): InboxErrorCode {
+	const code = typeof (error as { code?: unknown } | null)?.code === 'string' ? (error as { code: string }).code : null
+	if (code !== null && code in INBOX_ERROR_CODE_MAP) return INBOX_ERROR_CODE_MAP[code]
+	if (code !== null && code.startsWith('inbox.')) return 'internal'
+	// Foreign (non-typed) error values: conservative message fallback keeps the
+	// classifyInboxError contract for arbitrary Error throws in current probes.
 	const text = error instanceof Error ? error.message : String(error)
 	if (text.includes('no editor peer is polling')) return 'surface-unavailable'
 	if (text.includes('was cancelled')) return 'cancelled'

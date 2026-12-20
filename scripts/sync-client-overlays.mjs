@@ -31,6 +31,12 @@ for (const [pkg, { files }] of Object.entries(registry.packages)) {
 	for (const [rel, row] of Object.entries(files)) {
 		const live = join(liveRoot, pkg, rel)
 		const dest = join(overlayRoot, pkg, rel)
+		if (row.class === 'delete') {
+			// A deletion has no overlay bytes; the live tree must not carry the file.
+			if (existsSync(live)) problems.push(`deleted file still present in live source: ${pkg}/${rel}`)
+			if (existsSync(dest)) problems.push(`stale overlay copy for deleted file: ${pkg}/${rel}`)
+			continue
+		}
 		wanted.add(`${pkg}/${rel}`)
 		if (!existsSync(live)) { problems.push(`missing live file: ${pkg}/${rel}`); continue }
 		const liveSha = sha256(live)

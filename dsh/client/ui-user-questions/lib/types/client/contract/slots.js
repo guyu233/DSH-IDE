@@ -134,6 +134,7 @@ export class PendingQuestion {
     #waterfall;
     #rpc;
     #seat;
+    #autoReject;
     #timedWait = false;
     #timer;
     #deadline;
@@ -208,6 +209,7 @@ export class PendingQuestion {
         return {
             state: this.#state,
             waitState,
+            ...(this.#autoReject === undefined ? {} : { autoReject: this.#autoReject }),
             countdown: this.#timedWait
                 ? {
                     remainingMs: this.#deadline === undefined
@@ -334,6 +336,14 @@ export class PendingQuestion {
         if (this.#state === state)
             return;
         this.#state = state;
+        this.publish();
+    }
+    /**
+     * Display the blocking request deadline separately from the editable foreground wait.
+     * @param countdown - Remaining time and hold action, or undefined when observation ends.
+     */
+    setAutoReject(countdown) {
+        this.#autoReject = countdown;
         this.publish();
     }
     /** Stop this Client's countdown indefinitely; the waterfall then waits like a blocking question. */

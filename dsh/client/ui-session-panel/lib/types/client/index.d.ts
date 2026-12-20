@@ -16,7 +16,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
         sessionPanel: SessionPanelKey;
     }
 }
-export type { PanelDetailsFact, PanelDetailsProps, PanelDetailsStatus, PanelFoldProps, SessionPanelActivityItemContentOwnerProps, SessionPanelActivityItemDetailsOwnerProps, SessionPanelActivityItemStatusOwnerProps, SessionPanelPresentation, SessionPanelSectionOwnerProps, } from './slots.ts';
+export type { PanelDetailsFact, PanelDetailsProps, PanelDetailsStatus, PanelFoldProps, SessionPanelActivityItemActionsOwnerProps, SessionPanelActivityItemContentOwnerProps, SessionPanelActivityItemDetailsOwnerProps, SessionPanelActivityItemStatusOwnerProps, SessionPanelPresentation, SessionPanelSectionOwnerProps, } from './slots.ts';
 export type { SessionPanelActivities, SessionPanelActivity, SessionPanelActivityItem, SessionPanelActivityItemAction, SessionPanelActivityItemDetails, SessionPanelActivityItemStatus, SessionPanelActivityItemUsage, } from './activities.ts';
 declare module '@deepseek-ai/cordis' {
     interface Context {

@@ -77,12 +77,28 @@ for (const [pkg, entry] of Object.entries(overlays.packages)) {
 	// The registry is derived from the live src; a stale row means a fork was
 	// edited (or added) without re-running scripts/gen-client-overlays.mjs.
 	for (const [rel, row] of Object.entries(entry.files)) {
-		const sha = createHash('sha256').update(readFileSync(join(clientRoot, pkg, rel))).digest('hex')
+		const liveFile = join(clientRoot, pkg, rel)
+		const overlayFile = join(overlaySrc, rel)
+		if (row.class === 'delete') {
+			if (existsSync(liveFile)) {
+				problems.push(`${pkg}/${rel}: registered as delete but still present in live source`)
+				break
+			}
+			if (existsSync(overlayFile)) {
+				problems.push(`${pkg}/${rel}: overlay copy present for deleted file`)
+				break
+			}
+			continue
+		}
+		if (!existsSync(liveFile)) {
+			problems.push(`${pkg}/${rel}: missing live source file`)
+			break
+		}
+		const sha = createHash('sha256').update(readFileSync(liveFile)).digest('hex')
 		if (sha !== row.overlaySha256) {
 			problems.push(`${pkg}/${rel}: registry overlaySha256 is stale — re-run node scripts/gen-client-overlays.mjs`)
 			break
 		}
-		const overlayFile = join(overlaySrc, rel)
 		if (!existsSync(overlayFile)) {
 			problems.push(`${pkg}/${rel}: missing from the overlay layer — copy it under dsh/ide-overlays/client/${pkg}/`)
 			break

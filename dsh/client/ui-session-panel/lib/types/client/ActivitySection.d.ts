@@ -8,7 +8,8 @@
  * Computes elapsed/relative times automatically from numeric `time` timestamps
  * (or renders literal string labels directly), owns
  * the hover-revealed two-press stop confirmation, and dispatches custom status
- * overrides, hover-card bodies, and expanded drawers through keyed slots.
+ * overrides, hover-card bodies, expanded drawers, and row-end controls through
+ * keyed slots.
  */
 import { type ReactNode } from 'react';
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client';
@@ -67,7 +68,7 @@ export declare function formatActivityRelativeTime(at: number, now: number, t: T
 export declare function formatActivityTokens(tokens: number, t: TranslateNS<typeof NS>): string;
 /** Props of one activity section in the Session panel. */
 export interface ActivitySectionProps {
-    /** Activity id, also keying the item status and expanded content slots. */
+    /** Activity id, also keying the item status, details, content, and actions slots. */
     readonly activityId: string;
     /** Localized section title, used in accessible fold labels. */
     readonly sectionTitle: string;

@@ -50,6 +50,21 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
             owner: SessionPanelActivityItemContentOwnerProps;
         };
         /**
+         * Optional controls at the end of one activity's item rows, keyed by the
+         * activity's `id`, for operations besides the row's own `action`, such as
+         * opening the item in another place. While the key is occupied, the entry
+         * renders in that column of every row of the activity instead of the
+         * `goto` arrow, since pressing the row already navigates; an `expand`
+         * chevron stays after it. An entry that renders nothing for an item
+         * leaves that row's column empty.
+         */
+        'conversation.session.panel.activity.item.actions': {
+            kind: 'keyed';
+            scope: 'session';
+            inline: true;
+            owner: SessionPanelActivityItemActionsOwnerProps;
+        };
+        /**
          * Custom sections of the Session panel for static environment or workspace
          * context (such as Environment and Change requests). `id` addresses the
          * section, `order` sorts ascending until the reader drags sections into
@@ -118,6 +133,15 @@ export interface SessionPanelActivityItemDetailsOwnerProps {
 export interface SessionPanelActivityItemContentOwnerProps {
     /** Activity item id within its activity. */
     readonly itemId: string;
+}
+/** Owner props passed to `conversation.session.panel.activity.item.actions` entries. */
+export interface SessionPanelActivityItemActionsOwnerProps {
+    /** Activity item id within its activity. */
+    readonly itemId: string;
+    /** Current lifecycle status of the activity item. */
+    readonly status: SessionPanelActivityItemStatus;
+    /** Close the overlay, for example after a control opened another surface; no effect while docked. */
+    readonly dismissOverlay: () => void;
 }
 /** Current reported activity items indexed by Session, then by activity id. */
 export type SessionPanelActivityItemsBySession = ReadonlyMap<SessionId, ReadonlyMap<string, readonly SessionPanelActivityItem[]>>;
@@ -306,7 +330,7 @@ export interface ProjectRowInjected {
 /** Full props of the header toggle. */
 export type SessionPanelToggleProps = PropsRuntime<'conversation.session.header.utilities'> & PropsRenderSlots<'conversation.session.panel.activity.icon'> & InjectFace<SessionPanelToggleInjected> & PropsLocale<typeof NS>;
 /** Full props of the panel. */
-export type SessionPanelProps = PropsRuntime<'conversation.chat.aside'> & PropsRenderSlots<'conversation.session.panel.section' | 'conversation.session.panel.section.actions' | 'conversation.session.panel.activity.item.status' | 'conversation.session.panel.activity.item.details' | 'conversation.session.panel.activity.item.content'> & InjectFace<SessionPanelInjected> & PropsLocale<typeof NS>;
+export type SessionPanelProps = PropsRuntime<'conversation.chat.aside'> & PropsRenderSlots<'conversation.session.panel.section' | 'conversation.session.panel.section.actions' | 'conversation.session.panel.activity.item.status' | 'conversation.session.panel.activity.item.details' | 'conversation.session.panel.activity.item.content' | 'conversation.session.panel.activity.item.actions'> & InjectFace<SessionPanelInjected> & PropsLocale<typeof NS>;
 /** Full props of the built-in Environment section. */
 export type EnvironmentSectionProps = PropsRuntime<'conversation.session.panel.section'> & PropsRenderSlots<'conversation.session.panel.environment.row'>;
 /** Full props of the project row. */

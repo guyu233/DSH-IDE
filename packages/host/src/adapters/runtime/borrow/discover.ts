@@ -3,8 +3,8 @@
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { execFileSync } from 'node:child_process'
 import { EXE_NAME } from './paths.ts'
+import * as nativeBinding from '../../native/index.ts'
 
 const VERSION_FILE = 'version'
 
@@ -26,48 +26,68 @@ function readElectronVersion(root) {
 	return readFileSync(join(root, VERSION_FILE), 'utf8').trim().replace(/^v/, '')
 }
 
-function readAppPaths() {
+export interface RegistryDiscoveryLike { appPaths?: string | null; uninstall?: string | null }
+
+/** Probe seam: tests may replace the native registry lookup with a fixture. */
+let registryDiscoveryOverride: (() => RegistryDiscoveryLike | null) | null = null
+
+export function setRegistryDiscoveryForProbe(fn: (() => RegistryDiscoveryLike | null) | null): void {
+	registryDiscoveryOverride = fn
+	discoveryCache.clear()
+}
+
+/** R2/H6: Win32 Registry API direct read via the Rust discover module (no reg.exe child). */
+function readRegistryDiscovery(): RegistryDiscoveryLike | null {
+	if (registryDiscoveryOverride !== null) return registryDiscoveryOverride()
 	try {
-		const output = execFileSync(
-			'reg',
-			['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\DeepSeek Harness.exe', '/ve'],
-			{ encoding: 'utf8', windowsHide: true, timeout: 4000 },
-		)
-		const match = output.match(/REG_SZ\s+(.+)/)
-		if (!match) return null
-		return match[1].trim().replace(/^"|"$/g, '')
+		return nativeBinding.loadNative(nativeBinding.nativePluginRoot()).discoverRegistry()
 	} catch {
 		return null
 	}
 }
 
-function readUninstallLocation() {
-	try {
-		const output = execFileSync(
-			'reg',
-			['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall', '/s', '/f', 'DeepSeek Harness'],
-			{ encoding: 'utf8', windowsHide: true, timeout: 6000 },
-		)
-		const location = output.match(/InstallLocation\s+REG_SZ\s+(.+)/)
-		if (location) return location[1].trim()
-		const icon = output.match(/DisplayIcon\s+REG_SZ\s+(.+)/)
-		if (icon) {
-			const text = icon[1].trim()
-			const argument = text.lastIndexOf(',')
-			const path = argument >= 0 && /^,\d+\s*$/.test(text.slice(argument)) ? text.slice(0, argument) : text
-			return path.trim().replace(/^"|"$/g, '')
-		}
-	} catch {
-		// registry lookup is best-effort
-	}
-	return null
+function readAppPaths(): string | null {
+	const found = readRegistryDiscovery()
+	return found?.appPaths ?? null
+}
+
+function readUninstallLocation(): string | null {
+	const found = readRegistryDiscovery()
+	return found?.uninstall ?? null
 }
 
 /**
  * Probe for a DSH installation. Never assumes a fixed path:
  * environment → Programs → process location → registry.
  */
+/** H20=A P1 — same fingerprint cache policy as ready-stamp: keyed on the candidate env. */
+const discoveryCache = new Map<string, ReturnType<typeof discoverDsh>>()
+
+function discoveryEnvKey(): string {
+	return JSON.stringify([
+		process.env.DSH_DESKTOP_PRIMARY_RUNTIME_DIR ?? null,
+		process.env.DSH_DESKTOP_DSH_DIR ?? null,
+		process.env.DSH_DESKTOP_PNPM_ENTRY ?? null,
+		process.env.LOCALAPPDATA ?? null,
+		process.execPath ?? null,
+	])
+}
+
+/** Active invalidation: install/start/setState critical actions clear the cache. */
+export function invalidateDiscoverCache(): void {
+	discoveryCache.clear()
+}
+
 export function discoverDsh() {
+	const cacheKey = discoveryEnvKey()
+	const cached = discoveryCache.get(cacheKey)
+	if (cached !== undefined) return cached
+	const result = discoverDshUncached()
+	if (result.root !== null) discoveryCache.set(cacheKey, result)
+	return result
+}
+
+function discoverDshUncached() {
 	const tried = []
 	const candidates = [
 		['env:DSH_DESKTOP_PRIMARY_RUNTIME_DIR', process.env.DSH_DESKTOP_PRIMARY_RUNTIME_DIR],

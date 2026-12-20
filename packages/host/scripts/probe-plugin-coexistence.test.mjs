@@ -71,9 +71,9 @@ assert.doesNotMatch(hostPeers, /profiles[/\\]desktop[/\\]node_modules[/\\]@deeps
 
 // --- Client surface stays namespaced --------------------------------------------
 const client = readFileSync(join(root, 'catalog/client.js'), 'utf8')
-assert.match(client, /const NS = 'dsh-ide'/)
-assert.match(client, /key:\s*'dsh-ide\.editor'/)
-const menuIds = [...client.matchAll(/contextMenus\.register\(\{\s*[\s\S]*?id:\s*'([^']+)'/g)].map((m) => m[1])
+assert.match(client, /const NS = "dsh-ide"/)
+assert.match(client, /key:\s*"dsh-ide\.editor"/)
+const menuIds = [...client.matchAll(/contextMenus\.register\(\{\s*[\s\S]*?id:\s*["']([^"']+)["']/g)].map((m) => m[1])
 assert.ok(menuIds.length > 0, 'catalog must register at least one context menu')
 for (const id of menuIds) {
 	assert.match(id, /^dsh-ide\./, `context menu id must be namespaced: ${id}`)

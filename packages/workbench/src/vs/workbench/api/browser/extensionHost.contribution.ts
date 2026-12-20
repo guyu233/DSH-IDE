@@ -1,4 +1,4 @@
-﻿/*---------------------------------------------------------------------------------------------
+/*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
@@ -19,10 +19,11 @@ import { CSSExtensionPoint } from '../../services/themes/browser/cssExtensionPoi
 import './mainThreadAgentEditorComments.js';
 import './mainThreadLocalization.js';
 import './mainThreadBulkEdits.js';
-import './mainThreadLanguageModels.js';
-import './mainThreadChatAgents2.js';
-import './mainThreadChatCodeMapper.js';
-import './mainThreadLanguageModelTools.js';
+// W1-CUT: stock Chat/AI extension-host API participants removed from the product path (WB-Q14).
+// import './mainThreadLanguageModels.js';
+// import './mainThreadChatAgents2.js';
+// import './mainThreadChatCodeMapper.js';
+// import './mainThreadLanguageModelTools.js';
 import './mainThreadEmbeddings.js';
 import './mainThreadCodeInsets.js';
 import './mainThreadCLICommands.js';
@@ -91,15 +92,16 @@ import './mainThreadTesting.js';
 import './mainThreadSecretState.js';
 import './mainThreadShare.js';
 import './mainThreadProfileContentHandlers.js';
-import './mainThreadAiRelatedInformation.js';
-import './mainThreadAiEmbeddingVector.js';
-import './mainThreadAiSettingsSearch.js';
-import './mainThreadChatContext.js';
-import './mainThreadChatDebug.js';
-import './mainThreadChatStatus.js';
-import './mainThreadChatInputNotification.js';
-import './mainThreadChatOutputRenderer.js';
-import './mainThreadChatSessions.js';
+// W1-CUT: stock AI extension-host participants (related info, embeddings, settings search, chat context/debug/status/input/output/sessions).
+// import './mainThreadAiRelatedInformation.js';
+// import './mainThreadAiEmbeddingVector.js';
+// import './mainThreadAiSettingsSearch.js';
+// import './mainThreadChatContext.js';
+// import './mainThreadChatDebug.js';
+// import './mainThreadChatStatus.js';
+// import './mainThreadChatInputNotification.js';
+// import './mainThreadChatOutputRenderer.js';
+// import './mainThreadChatSessions.js';
 import './mainThreadDataChannels.js';
 import './mainThreadMeteredConnection.js';
 import './mainThreadGitExtensionService.js';

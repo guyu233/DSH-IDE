@@ -1,9 +1,12 @@
 /**
  * DSH product quality gate (offline).
  *
- * 0a. nine-class ledgers (R-24)
+ * 0a. ten-class ledgers (R-24 + Workbench stage-0 boundary registration)
  * 0b. probe grouping (R-27): host-offline / ide-build / joint-live / boundary
+ * 0c. verify-typed-errors (H21=A): no bare built-in Error in product source
+ * 0d. Workbench stage-0 contract probes: boundary / surface manifest / packaging gates / host release
  * 1. packages/host offline probes (incl. launch hygiene)
+ * 1b. packages/workbench/test/dsh-probes offline probes (H18=C)
  * 2. shell contract (six slots + portal mount points + ctx.layout report)
  * 3. shell regression probe (R-18)
  *
@@ -36,18 +39,42 @@ function run(label, command, args) {
 
 let failed = 0
 failed += run('ledgers', process.execPath, [join(repoRoot, 'scripts', 'gen-ledgers.mjs'), '--check']) === 0 ? 0 : 1
+failed += run('verify-typed-errors', process.execPath, [join(repoRoot, 'scripts', 'verify-typed-errors.mjs')]) === 0 ? 0 : 1
 failed += run('probe-groups', process.execPath, [join(repoRoot, 'scripts', 'probe-groups.mjs'), '--check']) === 0 ? 0 : 1
+for (const probe of [
+	'probe-workbench-boundary.test.mjs',
+	'probe-workbench-surface-manifest.test.mjs',
+	'probe-workbench-surface-assembly.test.mjs',
+	'probe-workbench-packaging-gates.test.mjs',
+	'probe-dsh-host-release.test.mjs',
+	'probe-workbench-runtime-regressions.test.mjs',
+]) {
+	failed += run(probe.replace(/^probe-|\.test\.mjs$/g, ''), process.execPath, [join(repoRoot, 'scripts', probe)]) === 0 ? 0 : 1
+}
 failed += run('dsh:probe-plugin', process.execPath, [join(repoRoot, 'scripts', 'dsh-probe-plugin.mjs')]) === 0 ? 0 : 1
+failed += run('dsh:workbench-probes', process.execPath, [join(repoRoot, 'scripts', 'dsh-workbench-probes.mjs')]) === 0 ? 0 : 1
+failed += run(
+	'workbench-authority',
+	process.execPath,
+	[join(repoRoot, 'packages', 'workbench', 'test', 'dsh-probes', 'probe-workbench-authority.test.mjs')],
+) === 0 ? 0 : 1
+
+failed += run(
+	'shell-assets',
+	process.execPath,
+	[join(repoRoot, 'packages', 'workbench', 'test', 'dsh-probes', 'probe-dsh-shell-assets.test.mjs')],
+) === 0 ? 0 : 1
+
 failed += run(
 	'shell-contract',
 	process.execPath,
-	[join(repoRoot, 'packages', 'host', 'scripts', 'probe-dsh-shell-contract.test.mjs')],
+	[join(repoRoot, 'packages', 'workbench', 'test', 'dsh-probes', 'probe-dsh-shell-contract.test.mjs')],
 ) === 0 ? 0 : 1
 
 failed += run(
 	'shell-regression',
 	process.execPath,
-	[join(repoRoot, 'packages', 'host', 'scripts', 'probe-dsh-shell-regression.test.mjs')],
+	[join(repoRoot, 'packages', 'workbench', 'test', 'dsh-probes', 'probe-dsh-shell-regression.test.mjs')],
 ) === 0 ? 0 : 1
 
 if (failed > 0) {

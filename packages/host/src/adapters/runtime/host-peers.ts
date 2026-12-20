@@ -27,6 +27,7 @@ import { pathToFileURL } from 'node:url'
 import { discoverDsh } from './borrow/discover.ts'
 import { INSTALL_REL } from './borrow/paths.ts'
 import { makeJunction } from './borrow/fs.ts'
+import { asarMember } from '../../shared/asar.ts'
 
 /**
  * Relative locations of a Host-shipped package under a Desktop install root.
@@ -112,41 +113,11 @@ function readAsarPackageManifest(asarPath, rel) {
 
 /**
  * Read one UTF-8 member out of an `app.asar` archive, offline.
- *
- * The asar header is a Chromium Pickle holding a JSON directory:
- * `[u32 payloadSize][u32 headerStringLen][header chars][pad to 4]`, and file
- * payloads are addressed by `offset` relative to the end of that header block.
- *
- * @param {string} asarPath
- * @param {string[]} rel  path inside the archive, e.g. ['dsh','node_modules','x','package.json']
- * @returns {string | null}
+ * H20=A: delegates to the shared streaming asar reader (shared/asar.ts) —
+ * only the header and the requested member are read, never the whole archive.
  */
-function readAsarMemberText(asarPath, rel) {
-	let fd
-	try {
-		fd = readFileSync(asarPath)
-	} catch {
-		return null
-	}
-	try {
-		const headerLen = fd.readUInt32LE(4)
-		const headerText = fd.subarray(8, 8 + headerLen).toString('utf8')
-		const brace = headerText.indexOf('{')
-		const lastBrace = headerText.lastIndexOf('}')
-		if (brace < 0 || lastBrace <= brace) return null
-		const directory = JSON.parse(headerText.slice(brace, lastBrace + 1))
-		let node = directory
-		for (const segment of rel) {
-			node = node?.files?.[segment]
-			if (!node) return null
-		}
-		if (!node || typeof node.offset !== 'string') return null
-		const dataStart = 8 + Math.ceil(headerLen / 4) * 4
-		const start = dataStart + Number(node.offset)
-		return fd.subarray(start, start + Number(node.size)).toString('utf8')
-	} catch {
-		return null
-	}
+function readAsarMemberText(asarPath: string, rel: string[]): string | null {
+	return asarMember(asarPath, rel)
 }
 
 /**
@@ -292,7 +263,7 @@ export function writeAsarReexportShim(sourcePkgDir, dest) {
 	const isRealArchive = asarSplit !== null && isFile(asarSplit.asarPath)
 	if (isRealArchive) {
 		const manifest = readAsarPackageManifest(asarSplit.asarPath, asarSplit.innerRel)
-		if (!manifest) throw new Error(`host peer: ${src} is not readable inside ${asarSplit.asarPath}`)
+		if (!manifest) throw /* plain-error: local invariant message text preserved (H21) */ new Error(`host peer: ${src} is not readable inside ${asarSplit.asarPath}`)
 		srcPkg = manifest
 		const exported = manifest.exports?.['.']
 		const main = typeof exported === 'string'

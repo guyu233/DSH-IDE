@@ -2,7 +2,7 @@
 export const FILE_UPLOAD_PATH = '/api/session/uploadFileBinary';
 /**
  * Browser-relative form of {@link FILE_UPLOAD_PATH}; see
- * .agents/notes/implemented/architecture/2026-09-14-web-document-relative-app-routes.md.
+ * scripts/verify-client-route-resolution.ts.
  */
 export const FILE_UPLOAD_ROUTE = FILE_UPLOAD_PATH.slice(1);
 //# sourceMappingURL=protocol.js.map

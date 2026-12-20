@@ -39,7 +39,7 @@ function debugLaunchArgs() {
 	if (raw !== undefined && raw !== '') {
 		const n = Number(raw)
 		if (!Number.isInteger(n) || n <= 0) {
-			throw new Error(`DSH_IDE_CDP must be a positive port number, got ${JSON.stringify(raw)}`)
+			throw /* plain-error: local invariant message text preserved (H21) */ new Error(`DSH_IDE_CDP must be a positive port number, got ${JSON.stringify(raw)}`)
 		}
 		args.push(`--remote-debugging-port=${n}`)
 	}
@@ -110,7 +110,7 @@ function spawnDetached(exe: string, args: string[], { cwd, env, windowsHide = fa
 			if (code === 0) {
 				settle(() => resolvePromise({ pid: child.pid, earlyExit: true }))
 			} else {
-				settle(() => reject(new Error(`launcher exited with code ${String(code)}, signal ${String(signalName)}`)))
+				settle(() => reject(/* plain-error: local invariant message text preserved (H21) */ new Error(`launcher exited with code ${String(code)}, signal ${String(signalName)}`)))
 			}
 		})
 		child.on('spawn', () => {
@@ -186,17 +186,17 @@ export async function launch({
 	trackIde,
 }) {
 	if (!trackIde || typeof trackIde !== 'function') {
-		throw new Error('launch requires a lifecycle instance')
+		throw /* plain-error: local invariant message text preserved (H21) */ new Error('launch requires a lifecycle instance')
 	}
 	if (kind !== 'focus' && kind !== 'open-folder' && kind !== 'cold') {
-		throw new Error(`launch requires kind focus|open-folder|cold, got ${JSON.stringify(kind)}`)
+		throw /* plain-error: local invariant message text preserved (H21) */ new Error(`launch requires kind focus|open-folder|cold, got ${JSON.stringify(kind)}`)
 	}
 	if (!stamp || typeof stamp.appDir !== 'string' || typeof stamp.runtimeDir !== 'string') {
-		throw new Error('launch requires a valid ready stamp (installPrepare first)')
+		throw /* plain-error: local invariant message text preserved (H21) */ new Error('launch requires a valid ready stamp (installPrepare first)')
 	}
 	const parent = Number(parentPid)
 	if (!Number.isInteger(parent) || parent <= 0) {
-		throw new Error(`launch requires a live parent pid, got ${JSON.stringify(parentPid)}`)
+		throw /* plain-error: local invariant message text preserved (H21) */ new Error(`launch requires a live parent pid, got ${JSON.stringify(parentPid)}`)
 	}
 
 	const appDir = stamp.appDir
@@ -211,15 +211,15 @@ export async function launch({
 	}
 
 	if ((kind === 'focus' || kind === 'open-folder') && !livePid) {
-		throw new Error(`launch kind=${kind} requires a live IDE (code.lock / tracked pid); re-decide as cold`)
+		throw /* plain-error: local invariant message text preserved (H21) */ new Error(`launch kind=${kind} requires a live IDE (code.lock / tracked pid); re-decide as cold`)
 	}
 
 	if (!existsSync(cliJs)) {
-		throw new Error(`IDE cli.js missing at ${cliJs}; runtime requires installPrepare (no GUI handoff)`)
+		throw /* plain-error: local invariant message text preserved (H21) */ new Error(`IDE cli.js missing at ${cliJs}; runtime requires installPrepare (no GUI handoff)`)
 	}
 	const exe = join(runtimeDir, EXE_NAME)
 	if (!existsSync(exe)) {
-		throw new Error(`borrowed Electron missing at ${exe}; reload plugin to repair`)
+		throw /* plain-error: local invariant message text preserved (H21) */ new Error(`borrowed Electron missing at ${exe}; reload plugin to repair`)
 	}
 
 	const manifest = readBorrowManifest()
@@ -282,9 +282,9 @@ export async function launch({
 	if (!primary) {
 		trackIde(null)
 		if (started.earlyExit) {
-			throw new Error(`IDE launcher exited before writing code.lock (waited ${CODE_LOCK_WAIT_MS}ms)`)
+			throw /* plain-error: local invariant message text preserved (H21) */ new Error(`IDE launcher exited before writing code.lock (waited ${CODE_LOCK_WAIT_MS}ms)`)
 		}
-		throw new Error(`IDE process started but code.lock missing (waited ${CODE_LOCK_WAIT_MS}ms)`)
+		throw /* plain-error: local invariant message text preserved (H21) */ new Error(`IDE process started but code.lock missing (waited ${CODE_LOCK_WAIT_MS}ms)`)
 	}
 	trackIde(primary)
 	trace(`launch cold primary=${primary} spawn=${started.pid} earlyExit=${started.earlyExit}`)

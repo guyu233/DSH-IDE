@@ -5,8 +5,7 @@ function sameStep(left, right) {
         && left.turn.turn === right.turn.turn && left.step.step === right.step.step;
 }
 /* jscpd:ignore-start -- Target-owned Definitions intentionally keep their event
- * state machines independent; see ../../../../../.agents/notes/implemented/
- * architecture/2026-08-09-client-conversation-node-assembly.md. */
+ * state machines independent. See ../../../../../docs/subsystems/conversation.md. */
 /**
  * Definition retaining each `system/message` surface node for the Trajectory
  * request-header Definition, which reads it through `reader.previous` and

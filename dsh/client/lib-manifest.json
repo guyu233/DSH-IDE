@@ -1,5 +1,5 @@
 {
-	"generatedAt": "2026-12-15T15:50:35.169Z",
+	"generatedAt": "2026-12-19T17:58:53.159Z",
 	"method": "scripts/build-dsh-client.mjs",
 	"pipeline": [
 		"generate-typert",
@@ -12,6 +12,11 @@
 	],
 	"dshSource": "D:\\DSH-IDE\\.build\\dsh-source",
 	"note": "Build cache only (.build/dsh-source). Runtime backend is DSH via EditorPeer.",
+	"baseline": {
+		"dshTag": "dsh-v0.3.0-rc.4",
+		"dshCommit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
+		"dshVersion": "0.3.0-rc.4"
+	},
 	"packages": [
 		"connection",
 		"ui-chat",
@@ -23,7 +28,6 @@
 		"ui-reference",
 		"ui-renderer",
 		"ui-settings-general",
-		"ui-sidebar",
 		"ui-sidebar-right",
 		"ui-theme",
 		"ui-workspace"
@@ -71,7 +75,7 @@
 		"ui-settings-shell": "host",
 		"ui-settings-subagent": "host",
 		"ui-settings-web-search": "host",
-		"ui-sidebar": "in-tree",
+		"ui-sidebar": "host",
 		"ui-sidebar-right": "in-tree",
 		"ui-sidebar-terminal": "host",
 		"ui-slots": "host",
@@ -115,6 +119,7 @@
 		"ui-settings-shell",
 		"ui-settings-subagent",
 		"ui-settings-web-search",
+		"ui-sidebar",
 		"ui-sidebar-terminal",
 		"ui-slots",
 		"ui-tool",

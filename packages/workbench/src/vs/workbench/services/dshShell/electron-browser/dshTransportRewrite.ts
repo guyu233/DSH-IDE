@@ -55,7 +55,15 @@ export function rewriteDshFetchTarget(input: RequestInfo | URL, dshOrigin: strin
 		return undefined;
 	}
 	const path = absolute.pathname;
-	const requestPath = extractWorkbenchPath(path) ?? path;
+	// Only paths that actually belong to the workbench document are DSH Host
+	// routes. A plain local file (e.g. the in-tree `dsh/client/lib-manifest.json`
+	// read by the native shell) is served by Electron's vscode-file handler; with
+	// a Host route table that has `fallback: true`, forwarding the absolute
+	// filesystem pathname to the Host turned it into a 404 and aborted the boot.
+	const requestPath = extractWorkbenchPath(path);
+	if (requestPath === undefined) {
+		return undefined;
+	}
 	if (!isDshRequestPath(requestPath, routes)) {
 		return undefined;
 	}

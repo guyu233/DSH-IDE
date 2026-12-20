@@ -168,6 +168,39 @@ export function createSession(options) {
 		return false
 	}
 
+	/**
+	 * H20=A: the one route gate for the session control surface (auth + method +
+	 * the same error response). 'read' = GET/HEAD only (method first), 'post' =
+	 * POST only (auth first). The delegated handlers (startup / editor-ai / open
+	 * routes / bus) keep their own identical gates.
+	 */
+	function guard(req, res, peerScope, mode: 'read' | 'post' | 'get'): boolean {
+		if (mode === 'read') {
+			if (!requireReadMethod(req, res)) return false
+			if (!admitsLaunch(req, peerScope)) {
+				sendJson(res, 401, { ok: false, error: 'unauthorized' })
+				return false
+			}
+			return true
+		}
+		if (!admitsLaunch(req, peerScope)) {
+			sendJson(res, 401, { ok: false, error: 'unauthorized' })
+			return false
+		}
+		if (mode === 'get') {
+			if ((req.method ?? 'GET') !== 'GET') {
+				sendJson(res, 405, { ok: false, error: 'method not allowed' })
+				return false
+			}
+			return true
+		}
+		if ((req.method ?? 'GET') !== 'POST') {
+			sendJson(res, 405, { ok: false, error: 'method not allowed' })
+			return false
+		}
+		return true
+	}
+
 	function register() {
 		const add = (route) => disposables.push(webServer.register(route))
 
@@ -176,11 +209,7 @@ export function createSession(options) {
 			path: SESSION_PATHS.hello,
 			auth: 'required',
 			handler: (req, res, peerScope) => {
-				if (!requireReadMethod(req, res)) return
-				if (!admitsLaunch(req, peerScope)) {
-					sendJson(res, 401, { ok: false, error: 'unauthorized' })
-					return
-				}
+				if (!guard(req, res, peerScope, 'read')) return
 				const launch = getState()
 				const startup = getStartup()
 				const launchIde = startup?.launchIde === true
@@ -216,11 +245,7 @@ export function createSession(options) {
 			path: SESSION_PATHS.render,
 			auth: 'required',
 			handler: (req, res, peerScope) => {
-				if (!requireReadMethod(req, res)) return
-				if (!admitsLaunch(req, peerScope)) {
-					sendJson(res, 401, { ok: false, error: 'unauthorized' })
-					return
-				}
+				if (!guard(req, res, peerScope, 'read')) return
 				catchAsync('render', res, () => serveRender(req, res))
 			},
 		})
@@ -230,11 +255,7 @@ export function createSession(options) {
 			path: SESSION_PATHS.routes,
 			auth: 'required',
 			handler: (req, res, peerScope) => {
-				if (!requireReadMethod(req, res)) return
-				if (!admitsLaunch(req, peerScope)) {
-					sendJson(res, 401, { ok: false, error: 'unauthorized' })
-					return
-				}
+				if (!guard(req, res, peerScope, 'read')) return
 				sendJson(res, 200, { ok: true, ...routeSnapshot() })
 			},
 		})
@@ -274,16 +295,9 @@ export function createSession(options) {
 			path: SESSION_PATHS.inbox,
 			auth: 'required',
 			handler: (req, res, peerScope) => {
-				if (!admitsLaunch(req, peerScope)) {
-					sendJson(res, 401, { ok: false, error: 'unauthorized' })
-					return
-				}
-				if ((req.method ?? 'GET') !== 'GET') {
-					sendJson(res, 405, { ok: false, error: 'method not allowed' })
-					return
-				}
+				if (!guard(req, res, peerScope, 'get')) return
 				if (!inbox) {
-					throw new Error('dsh-ide session: inbox required (agent/peer assembly bug)')
+					throw /* plain-error: local invariant message text preserved (H21) */ new Error('dsh-ide session: inbox required (agent/peer assembly bug)')
 				}
 				let timeoutMs = 25_000
 				try {
@@ -321,16 +335,9 @@ export function createSession(options) {
 			path: SESSION_PATHS.result,
 			auth: 'required',
 			handler: (req, res, peerScope) => {
-				if (!admitsLaunch(req, peerScope)) {
-					sendJson(res, 401, { ok: false, error: 'unauthorized' })
-					return
-				}
-				if ((req.method ?? 'GET') !== 'POST') {
-					sendJson(res, 405, { ok: false, error: 'method not allowed' })
-					return
-				}
+				if (!guard(req, res, peerScope, 'post')) return
 				if (!inbox) {
-					throw new Error('dsh-ide session: inbox required (agent/peer assembly bug)')
+					throw /* plain-error: local invariant message text preserved (H21) */ new Error('dsh-ide session: inbox required (agent/peer assembly bug)')
 				}
 				catchAsync('result', res, async () => {
 					const text = await readJsonText(req, res, { maxBytes: MAX_CONTROL_JSON_BODY_BYTES })
@@ -353,16 +360,9 @@ export function createSession(options) {
 			path: SESSION_PATHS.notify,
 			auth: 'required',
 			handler: (req, res, peerScope) => {
-				if (!admitsLaunch(req, peerScope)) {
-					sendJson(res, 401, { ok: false, error: 'unauthorized' })
-					return
-				}
-				if ((req.method ?? 'GET') !== 'POST') {
-					sendJson(res, 405, { ok: false, error: 'method not allowed' })
-					return
-				}
+				if (!guard(req, res, peerScope, 'post')) return
 				if (!inbox || typeof inbox.notify !== 'function') {
-					throw new Error('dsh-ide session: inbox.notify required (agent/peer assembly bug)')
+					throw /* plain-error: local invariant message text preserved (H21) */ new Error('dsh-ide session: inbox.notify required (agent/peer assembly bug)')
 				}
 				catchAsync('notify', res, async () => {
 					const text = await readJsonText(req, res, { maxBytes: MAX_CONTROL_JSON_BODY_BYTES })
@@ -385,14 +385,7 @@ export function createSession(options) {
 			path: SESSION_PATHS.process,
 			auth: 'required',
 			handler: (req, res, peerScope) => {
-				if (!admitsLaunch(req, peerScope)) {
-					sendJson(res, 401, { ok: false, error: 'unauthorized' })
-					return
-				}
-				if ((req.method ?? 'GET') !== 'POST') {
-					sendJson(res, 405, { ok: false, error: 'method not allowed' })
-					return
-				}
+				if (!guard(req, res, peerScope, 'post')) return
 				catchAsync('process', res, async () => {
 					const text = await readJsonText(req, res, { maxBytes: MAX_CONTROL_JSON_BODY_BYTES })
 					if (text === undefined) return

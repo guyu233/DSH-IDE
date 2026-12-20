@@ -28,56 +28,42 @@ const stubExec = (fn) => { cp.execFileSync = fn; syncBuiltinESMExports() }
 const fixture = mkdtempSync(join(tmpdir(), 'dsh-w4-p4-'))
 try {
 	// ===================================================================
-	// A6 — resolveSystemExecutable: where.exe first, manual PATH fallback
+	// A6 — resolveSystemExecutable (H27=A): pure JS PATH+PATHEXT walk, no where.exe child
 	// ===================================================================
 	const sysPath = await import('../src/adapters/runtime/borrow/system-path.ts')
 
 	// A real executable file (isExecutableFile needs existsSync -> accessSync X_OK).
-	const whereHit = join(fixture, 'where-hit.exe')
-	writeFileSync(whereHit, '')
 	const pathHit = join(fixture, 'git.EXE')
 	writeFileSync(pathHit, '')
 
-	// --- win32 where hit: called exactly once, returns the first hit, no manual walk
+	// --- win32 PATH hit: pure JS PATH+PATHEXT scan finds the executable, no child process
 	{
-		let calls = []
-		stubExec((file, args, options) => { calls.push({ file, args, options }); return whereHit + '\n' })
-		const out = sysPath.resolveSystemExecutable('git', { PATH: join(fixture, 'nope') })
-		assert.equal(out, whereHit, 'A6: where hit returns the first hit')
-		assert.equal(calls.length, 1, 'A6: where.exe called exactly once on a hit')
-		assert.deepEqual(calls[0].args, ['git'], 'A6: where argv is [command]')
-		assert.equal(calls[0].options.timeout, 4000, 'A6: where timeout 4000')
-		assert.equal(calls[0].options.windowsHide, true, 'A6: where windowsHide')
+		let calls = 0
+		stubExec(() => { calls += 1; return '' })
+		const out = sysPath.resolveSystemExecutable('git', { PATH: fixture, PATHEXT: '.EXE;.CMD' })
+		assert.equal(out, pathHit, 'A6: PATH+PATHEXT walk finds the executable')
+		assert.equal(calls, 0, 'A6: H27=A no where.exe subprocess (pure JS PATH walk)')
 	}
 
-	// --- where fails: manual PATH + PATHEXT scan (case-insensitive PATH key)
+	// --- case-insensitive PATH key (Path) + PATHEXT scan
 	{
-		let calls = []
-		stubExec((file, args, options) => { calls.push({ file, args, options }); throw new Error('where failed') })
 		const out = sysPath.resolveSystemExecutable('git', {
 			Path: join(fixture, 'nope') + ';' + fixture,
 			PATHEXT: '.EXE;.CMD',
 		})
 		assert.equal(out, pathHit, 'A6: manual PATH+PATHEXT fallback finds the executable')
-		assert.equal(calls.length, 1, 'A6: where attempted once before manual fallback')
 	}
 
-	// --- where returns a non-existent path -> manual fallback still runs
+	// --- missing executable -> null (no fabricated path)
 	{
-		let calls = 0
-		stubExec(() => { calls += 1; return join(fixture, 'missing.exe') + '\n' })
-		const out = sysPath.resolveSystemExecutable('git', { PATH: fixture, PATHEXT: '.EXE' })
-		assert.equal(out, pathHit, 'A6: non-executable where result falls back to PATH walk')
-		assert.equal(calls, 1, 'A6: where called once on non-executable result')
+		const out = sysPath.resolveSystemExecutable('git', { PATH: join(fixture, 'nope'), PATHEXT: '.EXE' })
+		assert.equal(out, null, 'A6: missing command returns null')
 	}
 
-	// --- absolute path never calls where
+	// --- absolute path returned as-is
 	{
-		let calls = 0
-		stubExec(() => { calls += 1; return '' })
-		const out = sysPath.resolveSystemExecutable(whereHit, { PATH: '' })
-		assert.equal(out, whereHit, 'A6: absolute existing path returned as-is')
-		assert.equal(calls, 0, 'A6: absolute path does not call where.exe')
+		const out = sysPath.resolveSystemExecutable(pathHit, { PATH: '' })
+		assert.equal(out, pathHit, 'A6: absolute existing path returned as-is')
 		assert.equal(sysPath.resolveSystemExecutable('', {}), null, 'A6: empty command -> null')
 	}
 
@@ -103,16 +89,14 @@ try {
 		Object.assign(process.env, patch)
 	}
 	try {
-		// --- candidate order: env×3 → localPrograms → process.execPath
+		// --- candidate order: env×3 → localPrograms → process.execPath (registry: native)
+		discover.setRegistryDiscoveryForProbe(() => null)
 		setEnv({ DSH_DESKTOP_DSH_DIR: rootA })
-		stubExec(() => { throw new Error('no registry') })
 		let found = discover.discoverDsh()
 		assert.equal(found.root, rootA, 'A7: env candidate wins')
 
 		// all three env names appear before localPrograms in tried order
 		setEnv({ LOCALAPPDATA: join(fixture, 'no-local-programs') })
-		let seenEnv = 0
-		// localPrograms path doesn't exist -> falls through; execPath is real process -> walk up.
 		found = discover.discoverDsh()
 		const sources = found.tried.map((row) => row.source)
 		assert.deepEqual(
@@ -121,36 +105,24 @@ try {
 			'A7: candidate order after env trio is localPrograms then process.execPath',
 		)
 
-		// --- registry: readAppPaths hit -> readUninstallLocation never called
+		// --- registry: R2 native discover; App Paths hit short-circuits the Uninstall lookup（同输入结果一致）
 		setEnv({})
-		let registryCalls = []
-		stubExec((file, args, options) => {
-			registryCalls.push({ file, args, options })
-			if (args.includes('/ve')) return 'HKEY_CURRENT_USER\\...\\App Paths\\DeepSeek Harness.exe\n    (Default)    REG_SZ    C:\\fake\\app.exe\n'
-			throw new Error('should not call uninstall')
-		})
-		discover.discoverDsh()
-		assert.equal(registryCalls.length, 1, 'A7: App Paths hit short-circuits the Uninstall query')
-		assert.equal(registryCalls[0].args[1].includes('App Paths'), true, 'A7: first query is App Paths')
-		assert.equal(registryCalls[0].options.timeout, 4000, 'A7: App Paths timeout 4000')
+		const regRoot = makeInstallRoot(join(fixture, 'reg-root'))
+		discover.setRegistryDiscoveryForProbe(() => ({ appPaths: join(regRoot, EXE_NAME), uninstall: null }))
+		const hit = discover.discoverDsh()
+		assert.equal(hit.source, 'registry', 'A7: native App Paths hit reaches registry source')
+		assert.equal(hit.root, regRoot, 'A7: native App Paths root resolved')
 
-		// --- App Paths miss -> Uninstall query with timeout 6000
-		registryCalls = []
-		stubExec((file, args, options) => {
-			registryCalls.push({ file, args, options })
-			if (args.includes('/ve')) throw new Error('not found')
-			return 'InstallLocation    REG_SZ    C:\\fake\\install\n'
-		})
-		discover.discoverDsh()
-		assert.equal(registryCalls.length, 2, 'A7: App Paths miss -> Uninstall query runs')
-		assert.equal(registryCalls[0].options.timeout, 4000, 'A7: App Paths timeout 4000 exact')
-		assert.equal(registryCalls[1].options.timeout, 6000, 'A7: Uninstall timeout 6000 exact')
-		assert.deepEqual(registryCalls[1].args, ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall', '/s', '/f', 'DeepSeek Harness'], 'A7: Uninstall reg query argv exact')
+		// --- App Paths miss -> Uninstall fallback
+		discover.setRegistryDiscoveryForProbe(() => ({ appPaths: null, uninstall: regRoot }))
+		const viaUninstall = discover.discoverDsh()
+		assert.equal(viaUninstall.source, 'registry', 'A7: native Uninstall fallback reaches registry source')
 
 		// --- both miss -> root null
-		stubExec(() => { throw new Error('nothing') })
+		discover.setRegistryDiscoveryForProbe(() => ({}))
 		found = discover.discoverDsh()
 		assert.equal(found.root, null, 'A7: both queries miss -> root null')
+		discover.setRegistryDiscoveryForProbe(null)
 	} finally {
 		for (const k of Object.keys(process.env)) if (!(k in savedEnv)) delete process.env[k]
 		for (const [k, v] of Object.entries(savedEnv)) process.env[k] = v

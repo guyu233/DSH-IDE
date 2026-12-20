@@ -57,7 +57,6 @@ requireMarker('connection/src/client/index.ts', 'DSH_IDE_ORIGIN_FOLLOW_BROWSER_N
 requireMarker('connection/src/client/index.ts', 'DSH_IDE_CONNECTION_PUBLISH', 'connection-publish')
 requireMarker('ui-workspace/src/client/rows/WorkspaceBrowser.tsx', 'DSH_IDE_SINGLE_WORKSPACE', 'single-workspace(browser)')
 requireMarker('ui-workspace/src/client/shortcuts.ts', 'DSH_IDE_SINGLE_WORKSPACE', 'single-workspace(shortcuts)')
-requireMarker('ui-sidebar/src/client/SidebarRoot.tsx', 'DSH_IDE_SHELL_CHROME', 'shell-chrome')
 requireMarker('ui-settings-general/src/client/SettingsRoot.tsx', 'DSH_IDE_SETTINGS_HOST', 'settings-host')
 
 // `--source-only` runs before the rebuild: `lib/` still holds the previous
@@ -80,7 +79,6 @@ const LIB_MARKERS = [
 	['connection', 'lib/client.browser.js', ['followBrowserNetwork:!1', 'followBrowserNetwork: false', 'followBrowserNetwork:false'], 'origin follow=false (browser)'],
 	['ui-workspace', 'lib/types/client/rows/WorkspaceBrowser.js', ['DSH_IDE_SINGLE_WORKSPACE'], 'single-workspace(browser)'],
 	['ui-workspace', 'lib/types/client/shortcuts.js', ['DSH_IDE_SINGLE_WORKSPACE'], 'single-workspace(shortcuts)'],
-	['ui-sidebar', 'lib/types/client/SidebarRoot.js', ['DSH_IDE_SHELL_CHROME'], 'shell-chrome'],
 	['ui-settings-general', 'lib/types/client/SettingsRoot.js', ['DSH_IDE_SETTINGS_HOST'], 'settings-host'],
 ]
 
@@ -108,18 +106,14 @@ const SETTINGS_EMBED = [
 ]
 
 // Shell chrome (formerly `_patch-ide-shell-chrome-libs.mjs`): the settings
-// portal and the canvas-gated sidebar toggle, authored in the two root
-// components under `ui-settings-general` / `ui-sidebar`.
+// portal authored in the root component under `ui-settings-general`.
+// Wave 2: ui-sidebar is upstream again (the embedded AppFrame grid owns the
+// sidebar); its IDE chrome fork is withdrawn and has no lib markers.
 const SHELL_CHROME = [
 	['ui-settings-general', 'lib/client.js', [
 		'__DSH_IDE_SETTINGS_HOST__', 'IdeSettingsPortal', '__DSH_IDE_CANVAS__!=null',
 		'DSH_OPEN_SETTINGS_EDITOR_EVENT', 'IdeSettingsPortal,{children:panel}',
 	], 'settings portal'],
-	['ui-sidebar', 'lib/client.js', [
-		'__DSH_IDE_CANVAS__!=null',
-		'__DSH_IDE_CANVAS__!=null?null:(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Tooltip',
-		'darwinDesktop&&toggle!==null&&(0,react_jsx_runtime.jsx)(`div`,{className:SidebarRoot_module_css_default.topStrip',
-	], 'sidebar chrome'],
 ]
 
 function assertAny(rel, needles, label) {

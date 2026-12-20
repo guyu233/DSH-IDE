@@ -30,7 +30,9 @@ function walk(dir, out = []) {
 		// `app/` is the packaged IDE application (WI-042): a third-party build
 		// output shipped verbatim, not plugin source. Its formatting is owned by
 		// the IDE's own bundler and must not be held to plugin style.
-		if (['node_modules', 'dist', '.git', 'app', 'src'].includes(entry.name)) continue
+		// `native/` is the Rust crate + vendored windows-process-tree 0.8.0 prebuilt
+		// assets (third-party, verbatim) — same class as app/: not plugin source.
+		if (['node_modules', 'dist', '.git', 'app', 'src', 'native'].includes(entry.name)) continue
 		const full = join(dir, entry.name)
 		if (entry.isDirectory()) walk(full, out)
 		else if (/\.(mjs|js)$/.test(entry.name)) out.push(full)

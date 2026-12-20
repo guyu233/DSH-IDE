@@ -24,7 +24,11 @@ import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
-const dirs = [join(repoRoot, 'packages', 'host', 'scripts'), join(repoRoot, 'scripts')]
+const dirs = [
+	join(repoRoot, 'packages', 'host', 'scripts'),
+	join(repoRoot, 'packages', 'workbench', 'test', 'dsh-probes'),
+	join(repoRoot, 'scripts'),
+]
 
 function probes() {
 	const out = []

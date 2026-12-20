@@ -5,6 +5,7 @@ export declare const zh: {
     'detail.aria': string;
     escalation: string;
     reject: string;
+    rejectCountdown: string;
     allow: string;
     allowOnce: string;
     rememberChoice: string;
@@ -18,6 +19,7 @@ export declare const en: {
     'detail.aria': string;
     escalation: string;
     reject: string;
+    rejectCountdown: string;
     allow: string;
     allowOnce: string;
     rememberChoice: string;
@@ -29,6 +31,7 @@ export declare const ja: {
     'detail.aria': string;
     escalation: string;
     reject: string;
+    rejectCountdown: string;
     allow: string;
     allowOnce: string;
     rememberChoice: string;
@@ -40,6 +43,7 @@ export declare const es: {
     'detail.aria': string;
     escalation: string;
     reject: string;
+    rejectCountdown: string;
     allow: string;
     allowOnce: string;
     rememberChoice: string;
@@ -51,6 +55,7 @@ export declare const fr: {
     'detail.aria': string;
     escalation: string;
     reject: string;
+    rejectCountdown: string;
     allow: string;
     allowOnce: string;
     rememberChoice: string;
@@ -62,6 +67,7 @@ export declare const de: {
     'detail.aria': string;
     escalation: string;
     reject: string;
+    rejectCountdown: string;
     allow: string;
     allowOnce: string;
     rememberChoice: string;
@@ -73,6 +79,7 @@ export declare const ru: {
     'detail.aria': string;
     escalation: string;
     reject: string;
+    rejectCountdown: string;
     allow: string;
     allowOnce: string;
     rememberChoice: string;
@@ -84,6 +91,7 @@ export declare const pt: {
     'detail.aria': string;
     escalation: string;
     reject: string;
+    rejectCountdown: string;
     allow: string;
     allowOnce: string;
     rememberChoice: string;

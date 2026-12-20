@@ -3,7 +3,9 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-/* Single Chat ViewPane: main + session sidebar columns + in-pane sash. */
+/* DSH host box: the AuxBar ViewPane body is a plain container for the single
+   embedded DSH host (`.dsh-surface-host`). The official ui-layout AppFrame owns
+   the inner grid, sidebar, conversation and rightbar editor portal. */
 
 .chat-viewpane.dsh-compose {
 	display: flex;
@@ -12,48 +14,13 @@
 	min-height: 0;
 }
 
-.dsh-chat-split {
-	display: flex;
-	flex-direction: row;
+.chat-viewpane.dsh-compose > .dsh-surface-host {
 	flex: 1 1 auto;
-	min-width: 0;
-	min-height: 0;
 	width: 100%;
 	height: 100%;
-	overflow: hidden;
-	position: relative;
-}
-
-.dsh-chat-main-column,
-.dsh-chat-sidebar-column {
-	display: flex;
-	flex-direction: column;
 	min-width: 0;
 	min-height: 0;
-	height: 100%;
-	overflow: hidden;
+	display: flex;
+	flex-direction: column;
 	box-sizing: border-box;
-}
-
-.dsh-chat-main-column {
-	flex: 1 1 auto;
-}
-
-.dsh-chat-sidebar-column {
-	flex: 0 0 auto;
-	border-left: 1px solid var(--vscode-panel-border, transparent);
-}
-
-.dsh-chat-split.dsh-sessions-hidden .dsh-chat-sidebar-column {
-	display: none;
-}
-
-.dsh-chat-split.dsh-sessions-hidden .dsh-chat-main-column {
-	width: 100% !important;
-	flex: 1 1 auto;
-}
-
-/* Drag fluency: skip hit-testing Host transcription while the sash moves. */
-.dsh-chat-split.dsh-sash-dragging [data-dsh-canvas] {
-	pointer-events: none;
 }

@@ -1,103 +1,78 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
 /**
- * Shell frame — **portal renderer** (R-16 fork of upstream `AppFrame.tsx`).
+ * Three-column shell frame, registered into the built-in 'root' slot (the web
+ * shell renders only 'root'). Owns the grid tracks (sidebar | center |
+ * rightbar), the drag handles (pointer capture + rAF throttle), the column
+ * solve (columns.ts), and the child-slot render decisions: the sidebar slot
+ * receives live parameters from that solve. The root-scoped main slot selects
+ * the Conversation or a global panel. Each column occupant owns its Session
+ * binding and reports the geometry it needs.
  *
- * Upstream's frame solves three CSS grid tracks and renders the columns inline.
- * In DSH-IDE the IDE workbench owns the physical boxes: an AuxiliaryBar
- * ViewPane, the editor/CanvasHost area and a right ViewPane each publish a real
- * DOM element through `__DSH_IDE_CANVAS__`. This component therefore renders no
- * grid: it portals each slot into the element the IDE handed over, and parks a
- * slot off-screen when its canvas has not been published yet (boot order is not
- * guaranteed, and a slot must never leak into the wrong document position).
+ * The right column is a track, not a box: its occupant draws its panel anchored
+ * to the frame's right edge at the resolved normal width, and the
+ * track only decides whether the centre makes room for it. The occupant reports
+ * shown/track/fullscreen through `ctx.layout`; fullscreen keeps the reported
+ * track but hides the outer resize handle. Everything arrives through the framework
+ * shares — zero cordis or framework imports, zero self-made hooks.
  *
- * What is deliberately NOT re-implemented here: `ctx.layout`. The service face
- * (`provide('layout')`), the panel-info root hook and the shortcut registration
- * all stay in `index.ts`, unchanged from upstream. This file only consumes
- * `actions.setViewportWidth` / `actions.setSidebar`, exactly like the upstream
- * frame did — the numbers now come from the IDE canvases instead of a
- * ResizeObserver on a grid the IDE does not render.
- *
- * Geometry ownership: the IDE hosts own their canvases. This shell never writes
- * width, height, position or transform onto a canvas or its slot wrapper; it
- * only fills what it is given.
- *
- * Slots rendered (all six, unchanged from upstream): `sidebar`, `main`,
- * `rightbar`, `shell.bottom`, `shell.overlay`, `shell.leading`.
+ * DSH-IDE (WB-Q4/Q13): this frame is the embedded host box the Workbench places
+ * in the Auxiliary Bar ViewPane. Its own ResizeObserver supplies the real box
+ * geometry for the sidebar / conversation columns. Only the `rightbar` slot is
+ * portalled: the IDE hosts it as an editor tab (`__DSH_IDE_CANVAS__.rightbar`)
+ * and the frame measures that editor canvas for the occupant's width. There is
+ * no park host and no fake viewport floor.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { CENTER_MIN, clampWidth, computeColumns, RIGHTBAR_DEFAULT_RATIO, RIGHTBAR_MAX_RATIO, RIGHTBAR_MIN, SIDEBAR_AUTO_COLLAPSE, SIDEBAR_COLLAPSED, SIDEBAR_DEFAULT, SIDEBAR_DRAWER_BREAKPOINT } from "./columns.js";
 import css from './AppFrame.module.css';
-const DSH_CANVAS_GLOBAL = '__DSH_IDE_CANVAS__';
-const DSH_BLOCKS_GLOBAL = '__DSH_IDE_BLOCKS__';
-/**
- * Publish the set of nested `[data-slot]` names under our own portal roots, so
- * the IDE chrome can reason about which blocks are mounted without scanning the
- * whole document.
- */
-function publishBlocks(scopes) {
-    const bridge = globalThis[DSH_BLOCKS_GLOBAL];
-    if (!bridge || typeof bridge.setNames !== 'function')
-        return;
-    const names = new Set();
-    for (const scope of scopes) {
-        if (!scope)
-            continue;
-        for (const element of scope.querySelectorAll('[data-slot]')) {
-            const slot = element.getAttribute('data-slot');
-            if (slot)
-                names.add(slot);
-        }
-    }
-    bridge.setNames([...names]);
-}
-function getBridge() {
-    const value = globalThis[DSH_CANVAS_GLOBAL];
-    if (value && typeof value === 'object' && 'subscribe' in value)
-        return value;
-    return undefined;
+function getCanvasBridge() {
+    const value = globalThis.__DSH_IDE_CANVAS__;
+    return value && typeof value === 'object' && 'subscribe' in value ? value : undefined;
 }
 /**
- * Wait for the Surface to publish `__DSH_IDE_CANVAS__`. A trap on assignment,
- * not an interval poll: the bridge may arrive before or after this effect runs.
+ * Wait for the IDE canvas bridge when it is not installed yet. The bridge is
+ * normally published by the surface service before boot; this trap keeps the
+ * editor-tab seat working when a host boots it later.
  */
 function whenCanvasBridge(onReady) {
-    const existing = getBridge();
+    const existing = getCanvasBridge();
     if (existing) {
         onReady(existing);
         return () => { };
     }
     const g = globalThis;
-    let current = g[DSH_CANVAS_GLOBAL];
+    let current = g.__DSH_IDE_CANVAS__;
     let disposed = false;
-    const descriptor = Object.getOwnPropertyDescriptor(g, DSH_CANVAS_GLOBAL);
+    const descriptor = Object.getOwnPropertyDescriptor(g, '__DSH_IDE_CANVAS__');
     const restore = () => {
         try {
             if (descriptor)
-                Object.defineProperty(g, DSH_CANVAS_GLOBAL, descriptor);
+                Object.defineProperty(g, '__DSH_IDE_CANVAS__', descriptor);
             else {
-                delete g[DSH_CANVAS_GLOBAL];
+                delete g.__DSH_IDE_CANVAS__;
                 if (current !== undefined)
-                    g[DSH_CANVAS_GLOBAL] = current;
+                    g.__DSH_IDE_CANVAS__ = current;
             }
         }
-        catch { /* may be non-configurable after Surface installs it */ }
-    };
-    const notify = () => {
-        if (disposed)
-            return;
-        const bridge = getBridge();
-        if (!bridge)
-            return;
-        disposed = true;
-        restore();
-        onReady(bridge);
+        catch { /* may be non-configurable after the surface installs it */ }
     };
     try {
-        Object.defineProperty(g, DSH_CANVAS_GLOBAL, {
+        Object.defineProperty(g, '__DSH_IDE_CANVAS__', {
             configurable: true,
             enumerable: true,
             get: () => current,
-            set: (value) => { current = value; notify(); },
+            set: (value) => {
+                current = value;
+                if (disposed)
+                    return;
+                const bridge = getCanvasBridge();
+                if (!bridge)
+                    return;
+                disposed = true;
+                restore();
+                onReady(bridge);
+            },
         });
     }
     catch {
@@ -105,183 +80,326 @@ function whenCanvasBridge(onReady) {
     }
     return () => { disposed = true; restore(); };
 }
-/** Track one canvas kind from the IDE bridge. */
-function useIdeCanvas(kind) {
-    const [target, setTarget] = useState(() => getBridge()?.[kind] ?? null);
+/** Track the IDE editor-tab canvas that hosts the `rightbar` slot. */
+function useRightbarTarget() {
+    const [target, setTarget] = useState(() => getCanvasBridge()?.rightbar ?? null);
     useEffect(() => {
         let unsubscribe;
         const attach = (bridge) => {
-            setTarget(bridge[kind] ?? null);
+            setTarget(bridge.rightbar ?? null);
             if (unsubscribe === undefined)
-                unsubscribe = bridge.subscribe(() => setTarget(bridge[kind] ?? null));
+                unsubscribe = bridge.subscribe?.(() => setTarget(bridge.rightbar ?? null));
         };
         const stopWatch = whenCanvasBridge(attach);
         return () => { stopWatch(); unsubscribe?.(); };
-    }, [kind]);
+    }, []);
     return target;
 }
-/**
- * Measure a canvas's content width, debounced 80 ms. `fallback` is used until the
- * first non-zero measurement; `-1` marks "sidebar not measured yet".
- */
-function useCanvasWidth(el, fallback) {
-    const [width, setWidth] = useState(fallback);
-    const lastWidth = useRef(0);
+/** Measure the real editor canvas handed over by the Workbench (0 until mounted). */
+function useCanvasWidth(el) {
+    const [width, setWidth] = useState(0);
     useLayoutEffect(() => {
         if (!el) {
-            lastWidth.current = fallback;
-            setWidth(fallback);
+            setWidth(0);
             return;
         }
-        const publish = (next) => { lastWidth.current = next; setWidth(next); };
-        let timer;
-        const schedule = (next) => {
-            if (next <= 0) {
-                if (timer !== undefined) {
-                    window.clearTimeout(timer);
-                    timer = undefined;
-                }
-                lastWidth.current = 0;
-                setWidth(0);
-                return;
-            }
-            if (Math.abs(next - lastWidth.current) < 1 && timer === undefined)
-                return;
-            if (timer !== undefined)
-                window.clearTimeout(timer);
-            timer = window.setTimeout(() => { timer = undefined; publish(next); }, 80);
+        const measure = () => {
+            const next = Math.round(el.getBoundingClientRect().width);
+            setWidth(previous => previous === next ? previous : next);
         };
-        const initial = el.clientWidth;
-        if (initial > 0) {
-            lastWidth.current = initial;
-            setWidth(initial);
-        }
-        else {
-            lastWidth.current = 0;
-            setWidth(0);
-        }
+        measure();
         if (typeof ResizeObserver === 'undefined')
             return;
-        const observer = new ResizeObserver(entries => {
-            const entry = entries.at(-1);
-            if (entry !== undefined)
-                schedule(entry.contentRect.width);
+        const observer = new ResizeObserver(measure);
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [el]);
+    return width;
+}
+/**
+ * Inert attribute props. React 18 forwards `inert` only as a string, and React 19 treats an empty
+ * string as false; a non-empty string sets the attribute under both. Typed `object` because React 18's
+ * DOM types omit `inert` and React 19's declare it boolean.
+ */
+function inertProps(inert) {
+    return inert ? { inert: 'inert' } : {};
+}
+/** Center column grid item (session-body building block). */
+function CenterColumn(props) {
+    return _jsx("div", { className: css.centerCol, ...inertProps(props.inert), children: props.children });
+}
+/** Subscribe to the main key without subscribing the column frame to each panel id. */
+function MainPanel({ usePanelInfo, renderSlot }) {
+    const panelId = usePanelInfo(info => info.activePanelId);
+    return _jsx("div", { className: css.mainPanel, "data-global-panel": panelId !== null || undefined, children: renderSlot('main', {}, { entryKey: panelId ?? 'conversation' }) });
+}
+/**
+ * Right column grid item. Zero-width unless the occupant asked for a track; the
+ * occupant's panel is positioned against the column's right edge, which never
+ * moves, so it can hang over the centre when there is no track.
+ */
+function RightbarColumn(props) {
+    return _jsx("div", { className: css.rightbarCol, "data-rightbar-col": true, ...inertProps(props.inert), children: props.children });
+}
+/**
+ * One drag handle: pointer capture, rAF-throttled dx reports against the drag-start origin.
+ * A press that never leaves its origin reports nothing, so it cannot replace a
+ * width preference with the rendered drag base.
+ * `side` keys the hover-reveal CSS to the owning column.
+ */
+function DragHandle(props) {
+    const [dragging, setDragging] = useState(false);
+    const origin = useRef(0);
+    const latest = useRef(0);
+    const moved = useRef(false);
+    const frame = useRef(null);
+    const capture = useRef(null);
+    const callbacks = useRef({ onStart: props.onStart, onDrag: props.onDrag, onEnd: props.onEnd });
+    callbacks.current = { onStart: props.onStart, onDrag: props.onDrag, onEnd: props.onEnd };
+    const endDrag = useCallback(() => {
+        const active = capture.current;
+        if (active === null)
+            return;
+        capture.current = null;
+        if (frame.current !== null) {
+            cancelAnimationFrame(frame.current);
+            frame.current = null;
+        }
+        if (active.element.hasPointerCapture(active.id))
+            active.element.releasePointerCapture(active.id);
+        setDragging(false);
+        callbacks.current.onEnd();
+    }, []);
+    useEffect(() => endDrag, [endDrag]);
+    const onPointerDown = useCallback((e) => {
+        if (e.button !== 0 || capture.current !== null)
+            return;
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        capture.current = { element: e.currentTarget, id: e.pointerId };
+        origin.current = e.clientX;
+        latest.current = e.clientX;
+        moved.current = false;
+        callbacks.current.onStart();
+        setDragging(true);
+    }, []);
+    const onPointerMove = useCallback((e) => {
+        if (capture.current?.id !== e.pointerId)
+            return;
+        latest.current = e.clientX;
+        if (e.clientX !== origin.current)
+            moved.current = true;
+        if (!moved.current)
+            return;
+        frame.current ??= requestAnimationFrame(() => {
+            frame.current = null;
+            callbacks.current.onDrag(latest.current - origin.current);
+        });
+    }, []);
+    const onPointerUp = useCallback((e) => {
+        if (capture.current?.id !== e.pointerId)
+            return;
+        if (moved.current || e.clientX !== origin.current)
+            callbacks.current.onDrag(e.clientX - origin.current);
+        endDrag();
+    }, [endDrag]);
+    const onPointerCancel = useCallback((e) => {
+        if (capture.current?.id === e.pointerId)
+            endDrag();
+    }, [endDrag]);
+    return (_jsx("div", { className: css.handle, style: { left: props.left }, "data-side": props.side, "data-dragging": dragging || undefined, onPointerDown: onPointerDown, onPointerMove: onPointerMove, onPointerUp: onPointerUp, onPointerCancel: onPointerCancel, onLostPointerCapture: onPointerCancel }));
+}
+/** The three-column frame (see module doc). */
+export function AppFrame({ useStore, usePanelInfo, useFoldedLandscape, useSidebarOccupied, actions, renderSlot, }) {
+    const layoutInfo = useStore(state => state.layoutInfo);
+    const frameRef = useRef(null);
+    const viewport = layoutInfo.viewportWidth;
+    const foldedLandscape = useFoldedLandscape(matches => matches);
+    const sidebarOccupied = useSidebarOccupied(occupied => occupied);
+    // The Workbench hosts the rightbar surface as an editor tab. While that
+    // editor canvas is available the frame does not reserve a right track; the
+    // occupant is measured from the real editor box instead.
+    const rightbarTarget = useRightbarTarget();
+    const rightbarCanvasWidth = useCanvasWidth(rightbarTarget);
+    const rightbarHosted = rightbarTarget !== null;
+    // Track the frame's own box (not the window): rAF-throttled ResizeObserver.
+    useLayoutEffect(() => {
+        const el = frameRef.current;
+        /* v8 ignore next -- the ref is always attached by effect time: the frame div renders unconditionally. */
+        if (el === null)
+            return;
+        let raf = null;
+        let disposed = false;
+        const measure = () => {
+            const width = el.getBoundingClientRect().width;
+            if (width > 0)
+                actions.setViewportWidth(width);
+        };
+        measure();
+        const observer = new ResizeObserver(() => {
+            if (disposed)
+                return;
+            raf ??= requestAnimationFrame(() => {
+                raf = null;
+                measure();
+            });
         });
         observer.observe(el);
         return () => {
-            if (timer !== undefined)
-                window.clearTimeout(timer);
+            disposed = true;
             observer.disconnect();
+            if (raf !== null)
+                cancelAnimationFrame(raf);
         };
-    }, [el, fallback]);
-    return width;
-}
-/** Fill the host box exactly; never impose a size of our own. */
-const canvasFillStyle = {
-    width: '100%',
-    height: '100%',
-    minWidth: 0,
-    minHeight: 0,
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'stretch',
-    overflow: 'hidden',
-    boxSizing: 'border-box',
-};
-/** Center panel: keyed main slot, independent of panel-id churn in the frame. */
-function MainPanel(props) {
-    const panelId = props.usePanelInfo(info => info.activePanelId);
-    return (_jsx("div", { "data-dsh-canvas-slot-main": "", style: canvasFillStyle, children: props.renderSlot('main', {}, { entryKey: panelId ?? 'conversation' }) }));
-}
-/** The portal frame (see module doc). */
-export function AppFrame(props) {
-    const { renderSlot, usePanelInfo, actions } = props;
-    const sidebarTarget = useIdeCanvas('sidebar');
-    const mainTarget = useIdeCanvas('main');
-    const rightbarTarget = useIdeCanvas('rightbar');
-    const mainWidth = useCanvasWidth(mainTarget, 0);
-    const measuredSidebarWidth = useCanvasWidth(sidebarTarget, -1);
-    const rightbarWidth = useCanvasWidth(rightbarTarget, 0);
-    const sidebarWidth = measuredSidebarWidth > 0 ? measuredSidebarWidth : 280;
-    // Never inflate to a Desktop AppFrame floor: a fake ≥1200 forced wide-desktop
-    // layout decisions inside a narrow AuxBar / EditorPane (IDE-DEF-03 / G14).
-    const viewportWidth = Math.max(mainWidth > 0 ? mainWidth : 320, 320);
-    const published = useRef({ viewport: -1, sidebar: -1 });
-    // Report canvas geometry into the shared layout store. The service face is
-    // upstream's; only the measurement source changed (canvas, not grid).
-    useEffect(() => {
-        if (published.current.viewport !== viewportWidth) {
-            published.current.viewport = viewportWidth;
-            actions.setViewportWidth(viewportWidth);
-        }
-        if (published.current.sidebar !== sidebarWidth) {
-            published.current.sidebar = sidebarWidth;
-            actions.setSidebar(Math.max(sidebarWidth, 200));
-        }
-    }, [actions, sidebarWidth, viewportWidth]);
-    const sidebarOwner = useMemo(() => ({ collapsed: false, width: sidebarWidth, drawer: false, animating: false }), [sidebarWidth]);
-    const rightbarOwner = useMemo(() => ({
-        width: rightbarTarget ? Math.max(rightbarWidth, 320) : 0,
-        viewportWidth,
-        canShow: !!rightbarTarget,
-    }), [rightbarTarget, rightbarWidth, viewportWidth]);
-    const sidebar = useMemo(() => renderSlot('sidebar', sidebarOwner), [renderSlot, sidebarOwner]);
-    const main = useMemo(() => _jsx(MainPanel, { usePanelInfo: usePanelInfo, renderSlot: renderSlot }), [usePanelInfo, renderSlot]);
-    const rightbar = useMemo(() => renderSlot('rightbar', rightbarOwner), [renderSlot, rightbarOwner]);
-    const leading = useMemo(() => renderSlot('shell.leading', {}), [renderSlot]);
-    const bottom = useMemo(() => renderSlot('shell.bottom', {}), [renderSlot]);
-    const overlays = useMemo(() => renderSlot('shell.overlay', {}), [renderSlot]);
-    const mainSlotStyle = useMemo(() => ({ ...canvasFillStyle, position: 'relative' }), []);
-    const parkStyle = {
-        position: 'fixed',
-        left: 0,
-        top: 0,
-        width: 0,
-        height: 0,
-        overflow: 'hidden',
-        visibility: 'hidden',
-        pointerEvents: 'none',
-        zIndex: -1,
-    };
-    const parkRef = useRef(null);
-    // `__DSH_IDE_BLOCKS__`: this shell owns the portal trees, so it publishes the
-    // nested slot names. Subtree observe stays on these hosts only — chrome never
-    // scans the document.
+    }, [actions]);
+    const narrow = viewport < SIDEBAR_AUTO_COLLAPSE;
+    const windowsTitlebar = document.documentElement.hasAttribute('data-windows-titlebar');
+    const drawer = sidebarOccupied && viewport < SIDEBAR_DRAWER_BREAKPOINT && !windowsTitlebar;
+    const centeredSidebar = foldedLandscape && viewport >= SIDEBAR_DRAWER_BREAKPOINT;
+    const sidebarCollapsed = !sidebarOccupied || (narrow ? !layoutInfo.narrowExpanded : layoutInfo.sidebar === 0);
+    const drawerOpen = drawer && !sidebarCollapsed;
+    // Entering drawer mode from a collapsed rail hides the backing immediately.
+    const [sidebarTransition, setSidebarTransition] = useState({ drawer, collapsed: sidebarCollapsed, instant: true });
+    if (sidebarTransition.drawer !== drawer || sidebarTransition.collapsed !== sidebarCollapsed) {
+        setSidebarTransition({ drawer, collapsed: sidebarCollapsed, instant: drawer && sidebarCollapsed && sidebarTransition.collapsed });
+    }
+    const sidebarPreference = sidebarCollapsed
+        ? 0
+        : layoutInfo.sidebar === 0 ? SIDEBAR_DEFAULT : layoutInfo.sidebar;
+    const rightbarPreference = layoutInfo.rightbar ?? viewport * RIGHTBAR_DEFAULT_RATIO;
+    const rightbarTrackPreference = rightbarHosted ? 0 : rightbarPreference;
+    // Desktop reopen controls occupy the frame's shell.leading seat (macOS) or
+    // the Windows caption row; neither platform keeps an icon rail.
+    const darwin = document.documentElement.dataset.platform === 'darwin';
+    const collapsedWidth = !sidebarOccupied || drawer || darwin || windowsTitlebar ? 0 : SIDEBAR_COLLAPSED;
+    // Opening on a narrow frame collapses the left sidebar. Eligibility must
+    // include that space before the occupant's first shown report arrives.
+    const normal = computeColumns(viewport, !layoutInfo.rightbarShown && narrow ? 0 : sidebarPreference, rightbarTrackPreference, collapsedWidth, centeredSidebar);
+    const cols = computeColumns(viewport, drawer ? 0 : sidebarPreference, !rightbarHosted && layoutInfo.rightbarTrack ? rightbarPreference : 0, collapsedWidth, centeredSidebar);
+    const colsRef = useRef(cols);
+    colsRef.current = cols;
+    const rightbarWidth = useRef(normal.rightbar);
+    rightbarWidth.current = normal.rightbar;
+    // The drag base is the rendered width captured at drag start (grabbing a
+    // concession-clamped panel must not jump back to the stored preference);
+    // it stays frozen for the whole gesture so dx deltas do not compound.
+    const sidebarBase = useRef(0);
+    const rightbarBase = useRef(0);
+    // Track-level transitions pause for the whole gesture: eased tracks would
+    // detach the column edge from the pointer (AppFrame.module.css).
+    const [dragging, setDragging] = useState(false);
+    // Track easing is scoped to discrete open/close and fold changes: data-animating
+    // goes up when the sidebar presentation or the rightbar track flips and comes down
+    // at transition end (timeout as the reduced-motion/covered-frame fallback).
+    // Steady-state viewport updates stay instant (AppFrame.module.css), and so
+    // does a toggle arriving together with a viewport change — that is the
+    // responsive auto-collapse firing mid window-resize, where easing would
+    // chase the live window edge. The counter restarts the settle window when a
+    // re-toggle interrupts a running transition.
+    const [animating, setAnimating] = useState(0);
+    const trackToggle = `${sidebarCollapsed}:${layoutInfo.rightbarTrack}:${centeredSidebar}`;
+    const previousToggle = useRef(trackToggle);
+    const previousViewport = useRef(viewport);
+    // Arm the transition before child layout effects measure the new column widths.
+    const animateTracks = previousViewport.current === viewport && (animating > 0 || previousToggle.current !== trackToggle);
     useLayoutEffect(() => {
-        const scopes = [sidebarTarget, mainTarget, rightbarTarget, parkRef.current];
-        const publish = () => publishBlocks(scopes);
-        publish();
-        if (typeof MutationObserver === 'undefined')
+        const viewportChanged = previousViewport.current !== viewport;
+        previousViewport.current = viewport;
+        if (viewportChanged) {
+            previousToggle.current = trackToggle;
+            setAnimating(0);
             return;
-        const observer = new MutationObserver(publish);
-        for (const scope of scopes)
-            if (scope)
-                observer.observe(scope, { childList: true, subtree: true });
-        return () => { observer.disconnect(); };
-    }, [sidebarTarget, mainTarget, rightbarTarget]);
-    return (_jsxs(_Fragment, { children: [sidebarTarget
-                ? createPortal(_jsx("div", { className: css.fill, "data-dsh-canvas-slot": "sidebar", "data-slot": "sidebar", style: canvasFillStyle, children: sidebar }), sidebarTarget)
-                : null, mainTarget
-                ? createPortal(_jsx("div", { className: css.fill, "data-dsh-canvas-slot": "main", "data-slot": "main", style: mainSlotStyle, onPointerOverCapture: event => {
-                        const trigger = event.target?.closest('[data-sidebar-right-expand]');
-                        if (trigger === null || trigger === undefined)
-                            return;
-                        const label = 'Open conversation sidebar';
-                        if (trigger.getAttribute('aria-label') !== label) {
-                            trigger.setAttribute('aria-label', label);
-                            trigger.setAttribute('title', label);
-                        }
-                    }, onClickCapture: event => {
-                        // Header right-panel glyph → session sidebar ViewPane (not the official rightbar).
-                        const trigger = event.target?.closest('[data-sidebar-right-expand]');
-                        if (trigger === null || trigger === undefined)
-                            return;
-                        event.preventDefault();
-                        event.stopPropagation();
-                        window.dispatchEvent(new CustomEvent('dsh-ide:toggle-sidebar-panel'));
-                    }, children: main }), mainTarget)
-                : null, rightbarTarget
-                ? createPortal(_jsx("div", { className: css.fill, "data-dsh-canvas-slot": "rightbar", "data-slot": "rightbar", style: canvasFillStyle, children: rightbar }), rightbarTarget)
-                : null, _jsxs("div", { ref: parkRef, "data-dsh-shell-park": "", style: parkStyle, children: [!sidebarTarget ? _jsx("div", { "data-dsh-canvas-slot": "sidebar-park", children: sidebar }) : null, !mainTarget ? _jsx("div", { "data-dsh-canvas-slot": "main-park", children: main }) : null, !rightbarTarget ? _jsx("div", { "data-dsh-canvas-slot": "rightbar-park", children: rightbar }) : null, leading, bottom, overlays] })] }));
+        }
+        if (previousToggle.current === trackToggle)
+            return;
+        previousToggle.current = trackToggle;
+        setAnimating(token => token + 1);
+    }, [trackToggle, viewport]);
+    useEffect(() => {
+        if (animating === 0)
+            return;
+        const frame = frameRef.current;
+        /* v8 ignore next -- the ref is always attached by effect time: the frame div renders unconditionally. */
+        if (frame === null)
+            return;
+        const settle = () => { setAnimating(0); };
+        const onTransitionEnd = (event) => {
+            if (event.target === frame && event.propertyName === 'grid-template-columns')
+                settle();
+        };
+        frame.addEventListener('transitionend', onTransitionEnd);
+        const timer = setTimeout(settle, 600);
+        return () => {
+            frame.removeEventListener('transitionend', onTransitionEnd);
+            clearTimeout(timer);
+        };
+    }, [animating]);
+    const onDragEnd = useCallback(() => { setDragging(false); }, []);
+    const onSidebarStart = useCallback(() => { sidebarBase.current = colsRef.current.sidebar; setDragging(true); }, []);
+    const onSidebarDrag = useCallback((dx) => {
+        actions.setSidebar(sidebarBase.current + dx);
+    }, [actions]);
+    const onRightbarStart = useCallback(() => { rightbarBase.current = rightbarWidth.current; setDragging(true); }, []);
+    const onRightbarDrag = useCallback((dx) => {
+        actions.setRightbar(rightbarBase.current - dx);
+    }, [actions]);
+    // The rendered template lets the grid solve the squeeze natively: the centre
+    // declares its protected minimum and the right column bids up to the clamped
+    // preference, so a window resize lands in the same layout pass as the frame
+    // edge. The JS solve lags the viewport by a ResizeObserver + rAF frame; when
+    // it priced the squeeze itself, the centre column absorbed each width change
+    // whole and was corrected two frames later — visible jitter. cols keeps only
+    // the discrete decisions (track present, collapse state) and the drag base.
+    const rightbarMax = cols.rightbar === 0 ? 0 : clampWidth(rightbarPreference, RIGHTBAR_MIN, viewport * RIGHTBAR_MAX_RATIO);
+    const sidebarWidth = drawer
+        ? Math.min(layoutInfo.sidebar || SIDEBAR_DEFAULT, Math.max(0, viewport - 48))
+        : cols.sidebar;
+    const sidebarAnimating = animateTracks && !dragging;
+    const sidebar = useMemo(() => renderSlot('sidebar', {
+        collapsed: sidebarCollapsed,
+        width: sidebarWidth,
+        drawer,
+        animating: sidebarAnimating,
+    }), [renderSlot, sidebarCollapsed, sidebarWidth, drawer, sidebarAnimating]);
+    const main = useMemo(() => (_jsx(MainPanel, { usePanelInfo: usePanelInfo, renderSlot: renderSlot })), [usePanelInfo, renderSlot]);
+    const rightbarProps = rightbarHosted
+        ? {
+            width: rightbarCanvasWidth > 0 ? rightbarCanvasWidth : Math.max(RIGHTBAR_MIN, Math.round(viewport * RIGHTBAR_DEFAULT_RATIO)),
+            // The occupant renders in the editor-tab canvas, so that box is its
+            // frame width (auto-fullscreen threshold included), not the host box.
+            viewportWidth: rightbarCanvasWidth > 0 ? rightbarCanvasWidth : viewport,
+            canShow: true,
+        }
+        : { width: normal.rightbar, viewportWidth: viewport, canShow: normal.rightbar > 0 };
+    const rightbar = useMemo(() => renderSlot('rightbar', rightbarProps), [renderSlot, rightbarProps.width, rightbarProps.viewportWidth, rightbarProps.canShow]);
+    const overlays = useMemo(() => renderSlot('shell.overlay', {}), [renderSlot]);
+    // The leading seat serves drawers and fully hidden macOS sidebars.
+    // Windows native captions keep their controls in the caption row instead.
+    // AppFrame.module.css reserves clearance for the seat's rendered controls.
+    const leading = useMemo(() => renderSlot('shell.leading', {}), [renderSlot]);
+    const leadingMounted = drawer || darwin && sidebarCollapsed;
+    // DSH-IDE: the official rightbar expands inside the host grid, but the
+    // Workbench hosts it as an editor tab. Ask the IDE to open that tab when the
+    // occupant reports itself shown; the canvas then mounts and the portal takes
+    // over. Repeated reports are idempotent (openEditor focuses the same input).
+    const rightbarShown = layoutInfo.rightbarShown;
+    useEffect(() => {
+        if (!rightbarShown || rightbarHosted)
+            return;
+        try {
+            ;
+            globalThis.dispatchEvent?.(new CustomEvent('dsh-ide:rightbar-open', { detail: { kind: 'guide' } }));
+        }
+        catch {
+            /* IDE bridge optional outside DSH-IDE */
+        }
+    }, [rightbarShown, rightbarHosted]);
+    return (_jsxs("div", { ref: frameRef, className: css.frame, style: {
+            ...(windowsTitlebar
+                ? { '--dsh-windows-sidebar-width': `${cols.sidebar}px` } : {}),
+            gridTemplateColumns: `${cols.sidebar}px minmax(${cols.rightbar === 0 ? 0 : CENTER_MIN}px, 1fr) minmax(0px, ${rightbarMax}px)`,
+        }, "data-sidebar-collapsed": sidebarCollapsed || undefined, "data-sidebar-drawer": drawer || undefined, "data-sidebar-instant": drawer && sidebarCollapsed && sidebarTransition.instant || undefined, "data-rightbar-collapsed": cols.rightbar === 0 || undefined, "data-rightbar-fullscreen": layoutInfo.rightbarFullscreen || undefined, "data-rightbar-instant": layoutInfo.rightbarInstant || undefined, "data-dragging": dragging || undefined, "data-animating": animateTracks || undefined, children: [drawer && _jsx("div", { className: css.drawerMask, "data-sidebar-mask": true, "aria-hidden": "true", onClick: drawerOpen ? () => { actions.toggleSidebar(); } : undefined }), _jsx("div", { className: css.sidebarCol, style: drawer ? { width: sidebarWidth } : undefined, ...inertProps(drawer && sidebarCollapsed), children: sidebar }), _jsxs(_Fragment, { children: [_jsx(CenterColumn, { inert: drawerOpen, children: main }), _jsx(RightbarColumn, { inert: drawerOpen, children: rightbarHosted && rightbarTarget
+                            ? createPortal(_jsx("div", { "data-dsh-canvas-slot": "rightbar", style: { display: 'contents' }, children: rightbar }), rightbarTarget)
+                            : rightbar })] }), _jsx("div", { className: css.bottomRow, "data-shell-bottom": true, ...inertProps(drawerOpen), children: renderSlot('shell.bottom', {}) }), _jsx("div", { className: css.overlayLayer, "data-shell-overlay": true, children: overlays }), leadingMounted && (_jsx("div", { className: css.leadingSeat, "data-shell-leading": true, ...inertProps(drawerOpen), children: leading })), !drawer && !centeredSidebar && !sidebarCollapsed && _jsx(DragHandle, { side: "sidebar", left: cols.sidebar, onStart: onSidebarStart, onDrag: onSidebarDrag, onEnd: onDragEnd }), layoutInfo.rightbarShown && !layoutInfo.rightbarFullscreen && normal.rightbar > 0 && (_jsx(DragHandle, { side: "rightbar", left: viewport - normal.rightbar, onStart: onRightbarStart, onDrag: onRightbarDrag, onEnd: onDragEnd }))] }));
 }
 //# sourceMappingURL=AppFrame.js.map

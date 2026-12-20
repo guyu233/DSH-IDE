@@ -5,13 +5,29 @@
  * this module must stay free of install-time borrow machinery. It imports only
  * leaf modules (paths + discover + app-dir).
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { isAppDir } from './app-dir.ts'
 import { discoverDsh } from './borrow/discover.ts'
 import { EXE_NAME, readyStampPath } from './borrow/paths.ts'
 
 export const READY_STAMP_VERSION = 1
+
+/** H20=A P1 — file-fingerprint (mtime + size) stroke cache for getState() hot path. */
+interface StampCacheEntry { fingerprint: string; result: { ok: boolean; stamp?: any; error?: string } }
+const stampCache = new Map<string, StampCacheEntry>()
+
+function stampFingerprint(env: NodeJS.ProcessEnv): string | null {
+	try {
+		const st = statSync(readyStampPath(env))
+		return `${st.mtimeMs}:${st.size}`
+	} catch { return null }
+}
+
+/** Active invalidation: install/start/setState critical actions clear the cache. */
+export function invalidateReadyStampCache(env: NodeJS.ProcessEnv = process.env): void {
+	stampCache.clear()
+}
 export const INSTALL_INCOMPLETE =
 	'dsh-ide install incomplete; reload plugin to repair (or compile out/ + ensure Desktop)'
 
@@ -34,6 +50,23 @@ function readReadyStamp(env = process.env) {
  * @returns {{ ok: true, stamp: object } | { ok: false, error: string }}
  */
 export function assertReadyStamp(options: { stamp?: any, env?: NodeJS.ProcessEnv } = {}) {
+	const env = options.env ?? process.env
+	const explicit = options.stamp !== undefined
+	if (!explicit) {
+		const fp = stampFingerprint(env)
+		if (fp !== null) {
+			const hit = stampCache.get(readyStampPath(env) + '|' + fp)
+			if (hit !== undefined) return hit.result as any
+		}
+		const computed = computeReadyStamp(options)
+		const after = stampFingerprint(env)
+		if (after !== null) stampCache.set(readyStampPath(env) + '|' + after, { fingerprint: after, result: computed as any })
+		return computed as any
+	}
+	return computeReadyStamp(options)
+}
+
+function computeReadyStamp(options: { stamp?: any, env?: NodeJS.ProcessEnv } = {}) {
 	const env = options.env ?? process.env
 	const stamp = options.stamp !== undefined ? options.stamp : readReadyStamp(env)
 	if (!stamp || stamp.version !== READY_STAMP_VERSION) {

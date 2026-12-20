@@ -9,7 +9,8 @@ import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-run
  * Computes elapsed/relative times automatically from numeric `time` timestamps
  * (or renders literal string labels directly), owns
  * the hover-revealed two-press stop confirmation, and dispatches custom status
- * overrides, hover-card bodies, and expanded drawers through keyed slots.
+ * overrides, hover-card bodies, expanded drawers, and row-end controls through
+ * keyed slots.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HoverCard, HoverCardGroup, IconChevronDownOutlineRegular, IconChevronUpOutlineRegular, IconRightUpOutlineRegular, IconStopFillRegular, relativeTime, Tooltip, } from '@deepseek-ai/dsh-client-ui-primitives/client';
@@ -263,6 +264,8 @@ function ActivityItemRow({ activityId, item, expanded, stopping, now, canHover, 
     const stopButtonRef = useRef(null);
     // Keep the item hover card closed while hovering the stop button, which owns its own tooltip.
     const [onStopButton, setOnStopButton] = useState(false);
+    // Row-end controls name themselves in their own tooltips, so the hover card stays closed over them too.
+    const [onActions, setOnActions] = useState(false);
     const rowTime = rowTimeOf(item.status, item.time, now, t);
     const trailingTime = stopping ? t('activity.stop.stopping') : rowTime;
     const statusLabel = stopping
@@ -310,13 +313,11 @@ function ActivityItemRow({ activityId, item, expanded, stopping, now, canHover, 
     else {
         bodyElement = _jsx("span", { className: css.rowBody, children: bodyContent });
     }
-    let trailingAction = null;
-    if (isExpand) {
-        trailingAction = (_jsx("span", { className: css.chevron, "aria-hidden": "true", "data-activity-action": "expand", children: _jsx(IconChevronDownOutlineRegular, { size: 14, className: expanded ? css.chevronOpen : undefined }) }));
-    }
-    else if (isGoto) {
-        trailingAction = (_jsx("span", { className: css.gotoIcon, "aria-hidden": "true", "data-activity-action": "goto", children: _jsx(IconRightUpOutlineRegular, { size: 14 }) }));
-    }
+    // An activity's own row-end controls take the goto arrow's place: pressing the row already navigates.
+    const gotoArrow = isGoto
+        ? (_jsx("span", { className: css.gotoIcon, "aria-hidden": "true", "data-activity-action": "goto", children: _jsx(IconRightUpOutlineRegular, { size: 14 }) }))
+        : undefined;
+    const actions = (_jsx("span", { className: css.actions, "data-activity-actions": "", onPointerEnter: () => { setOnActions(true); }, onPointerLeave: () => { setOnActions(false); }, children: renderSlot('conversation.session.panel.activity.item.actions', { itemId: item.id, status: item.status, dismissOverlay }, { entryKey: activityId, fallback: gotoArrow }) }));
     const rowLine = (_jsxs("div", { ...interactive ? {} : menuTriggerProps, className: interactive ? `${css.rowLine} ${css.rowInteractive}` : css.rowLine, "data-activity-row": item.id, "data-activity-status": item.status, "data-activity-stopping": stopping ? 'true' : undefined, "data-expanded": isExpand ? String(expanded) : undefined, "data-stop-capable": stop === undefined ? undefined : 'true', "data-stop-active": stopActive ? 'true' : undefined, onPointerLeave: handleRowPointerLeave, children: [bodyElement, stop !== undefined && (_jsx(Tooltip, { label: stopTitle, side: "bottom", align: "end", delayMs: 500, portal: true, children: _jsx("button", { ref: stopButtonRef, type: "button", className: stopClassNameOf(stop.state), "data-stop-state": stop.state, "aria-label": stopAria, onPointerEnter: () => { setOnStopButton(true); }, onPointerLeave: () => { setOnStopButton(false); }, onBlur: () => {
                         if (canHover)
                             onDisarmStop(item.id);
@@ -324,10 +325,10 @@ function ActivityItemRow({ activityId, item, expanded, stopping, now, canHover, 
                         if (stop.state === 'armed')
                             setOnStopButton(false);
                         stop.onPress();
-                    }, children: stopContent }) })), trailingAction] }));
+                    }, children: stopContent }) })), actions, isExpand && (_jsx("span", { className: css.chevron, "aria-hidden": "true", "data-activity-action": "expand", children: _jsx(IconChevronDownOutlineRegular, { size: 14, className: expanded ? css.chevronOpen : undefined }) }))] }));
     const hoverDetails = buildHoverDetails(item, statusNode, statusLabel, rowTime, t);
     const hoverBody = renderSlot('conversation.session.panel.activity.item.details', { itemId: item.id }, { entryKey: activityId });
-    return (_jsxs("li", { className: css.item, "data-activity-item": item.id, children: [_jsx(HoverCard, { grouped: true, side: "start", gap: 16, surface: "theme", disabled: expanded || (onStopButton && stop !== undefined), content: _jsx(PanelDetails, { ...hoverDetails, body: hoverBody }), anchor: rowLine }), isExpand && expanded && (_jsx("div", { className: css.content, "data-activity-content": item.id, children: renderSlot('conversation.session.panel.activity.item.content', { itemId: item.id }, { entryKey: activityId }) }))] }));
+    return (_jsxs("li", { className: css.item, "data-activity-item": item.id, children: [_jsx(HoverCard, { grouped: true, side: "start", gap: 16, surface: "theme", disabled: expanded || onActions || (onStopButton && stop !== undefined), content: _jsx(PanelDetails, { ...hoverDetails, body: hoverBody }), anchor: rowLine }), isExpand && expanded && (_jsx("div", { className: css.content, "data-activity-content": item.id, children: renderSlot('conversation.session.panel.activity.item.content', { itemId: item.id }, { entryKey: activityId }) }))] }));
 }
 /**
  * Render one activity section as a single ordered list (active items

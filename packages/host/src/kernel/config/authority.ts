@@ -2,18 +2,17 @@
  * W4.1 M3 — 配置权威：appDir 裁决 + startup-window 政策 view/write（纯，无 IO）。
  * 只经 StateStorePort / AppDirPort。
  */
-import type { AppDirPort, StateStorePort, StartupTarget, StartupView, Surface } from '../ports.ts'
+import type { AppDirPort, StateStorePort, StartupTarget, StartupView, StartupWriteOutcome } from '../ports.ts'
 import { DEFAULT_STARTUP_TARGET, normalizeStartupTarget, resolveStartupLaunch } from './startup-policy.ts'
 
 export interface ConfigAuthority {
 	getAppDir(): string | null
 	getStartup(): StartupView
-	setStartup(value: unknown): any
-	noteSurface(surface: Surface): any
+	setStartup(value: unknown): StartupWriteOutcome
 }
 
-export function createConfigAuthority(deps: { state: StateStorePort; appDir: AppDirPort; pluginRoot: string; configured?: string }): ConfigAuthority {
-	const { state, appDir, pluginRoot, configured } = deps
+export function createConfigAuthority(deps: { state: StateStorePort; appDir: AppDirPort }): ConfigAuthority {
+	const { state, appDir } = deps
 
 	function getStartup(): StartupView {
 		const stored = state.readStartupState()
@@ -37,16 +36,12 @@ export function createConfigAuthority(deps: { state: StateStorePort; appDir: App
 		return { ok: true, ...getStartup() }
 	}
 
-	function noteSurface(surface: Surface) {
-		return state.writeStartupState({ lastSurface: surface })
-	}
 
 	return {
 		getAppDir() {
-			return appDir.resolve({ configured, pluginRoot })
+			return appDir.resolve({})
 		},
 		getStartup,
 		setStartup,
-		noteSurface,
 	}
 }

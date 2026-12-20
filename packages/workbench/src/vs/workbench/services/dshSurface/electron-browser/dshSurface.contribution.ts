@@ -7,6 +7,8 @@ import { InstantiationType, registerSingleton } from '../../../../platform/insta
 import { IDshSurfaceService } from '../common/dshSurface.js';
 import { DshSurfaceService } from './dshSurfaceService.js';
 
-// Eager so EditorPeer connection / status consumers resolve immediately.
-// Full native-shell + client mount waits for first Chat/Settings ensureBooted().
-registerSingleton(IDshSurfaceService, DshSurfaceService, InstantiationType.Eager);
+// Wave 1 (WB-Q22 / 21 §3.4): Lazy — the window-level DSH runtime is created only
+// when the first installed + enabled surface actually mounts (conversation at
+// startup, settings/rightbar/plugin-manager on demand). With zero enabled
+// surfaces nothing ever resolves this service, so no DSH frontend runtime starts.
+registerSingleton(IDshSurfaceService, DshSurfaceService, InstantiationType.Lazy);

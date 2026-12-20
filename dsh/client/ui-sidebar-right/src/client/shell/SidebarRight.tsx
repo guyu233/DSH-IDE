@@ -33,7 +33,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { CSSProperties, RefObject, ReactNode } from 'react'
 import type { ContextMenuTarget } from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client'
-import { IconPanelLeftOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { IconPanelLeftOutlineRegular, Tooltip, isDshIdeShell } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type {
   HostObservable, InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore,
 } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -363,6 +363,9 @@ function SidebarPanel(panel: PanelProps & { width: number; panelRef: RefObject<H
       <div className={css.panelBody}>
         <DockLayout
           state={surface.layout}
+          // DSH-IDE: the Workbench editor tab already draws the rightbar tab
+          // chrome; the nested dockkit strip must stay unmounted (wave 2).
+          hideStrip={isDshIdeShell()}
           canSplit={canSplit(surface.layout) && dockPaneIds(surface.layout).length < 2}
           dropZones="horizontal"
           minPaneFraction={0.2}
@@ -425,6 +428,21 @@ export function RightbarSeat({
 
   // Read only when the fullscreen command runs, after this commit has settled.
   useLayoutEffect(() => { reportAutoFullscreen(autoFullscreen) }, [reportAutoFullscreen, autoFullscreen])
+
+  // DSH-IDE: the Workbench hosts this panel as an editor tab. When the IDE
+  // reports that the rightbar editor was closed (not merely hidden), collapse
+  // the official panel so the next expand request opens the tab again. The
+  // frame then sees the real transition and forwards dsh-ide:rightbar-open.
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const onDispose = (event: Event): void => {
+      const detail = (event as CustomEvent<{ kind?: string }>).detail
+      if (!detail?.kind) return
+      if (surface?.layout.expanded) actions.setExpanded(sessionId, false)
+    }
+    window.addEventListener('dsh-ide:rightbar-dispose', onDispose)
+    return () => { window.removeEventListener('dsh-ide:rightbar-dispose', onDispose) }
+  }, [actions, sessionId, surface?.layout.expanded])
 
   // The open/close slide needs no pulse of its own: the shell's window drag
   // watcher (ui-web) measures the marked rows every frame the surface moves and

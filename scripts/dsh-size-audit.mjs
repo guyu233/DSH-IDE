@@ -136,7 +136,8 @@ if (pack.status === 0 && pack.stdout) {
 	console.error(pack.stderr || pack.stdout || 'npm pack failed')
 }
 
-const { resolveAppDir, isPackagedAppDir } = await import(pathToFileURL(join(pluginRoot, 'launch', 'app-dir.mjs')).href)
+// Host rewrite moved app-dir from launch/ to src/adapters/runtime/app-dir.ts (Node 24 imports .ts directly).
+const { resolveAppDir, isPackagedAppDir } = await import(pathToFileURL(join(pluginRoot, 'src', 'adapters', 'runtime', 'app-dir.ts')).href)
 const resolvedAppDir = resolveAppDir({ pluginRoot })
 
 // Caliber: an explicit/independent app dir (DSH_IDE_APP_DIR) is measured as a tree.

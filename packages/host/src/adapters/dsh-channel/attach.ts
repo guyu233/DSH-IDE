@@ -41,12 +41,12 @@ export function attachPeer(ctx, launch, inbox, extras: { bridge?: any } = {}) {
 
 	function publishDiscovery(port) {
 		if (typeof port !== 'number' || port <= 0) {
-			throw new Error(`dsh-ide peer: invalid webServer.port ${port}`)
+			throw /* plain-error: local invariant message text preserved (H21) */ new Error(`dsh-ide peer: invalid webServer.port ${port}`)
 		}
 		const credential = bridge.credential
 		const peerId = bridge.peerId
 		if (typeof credential !== 'string' || !peerId) {
-			throw new Error('dsh-ide peer: EditorPeer not mounted before publish')
+			throw /* plain-error: local invariant message text preserved (H21) */ new Error('dsh-ide peer: EditorPeer not mounted before publish')
 		}
 		writeEndpoint({
 			version: 2,
@@ -123,7 +123,7 @@ export function attachPeer(ctx, launch, inbox, extras: { bridge?: any } = {}) {
 		const webServer = inner.webServer
 		if (!connection || !webServer) {
 			// Sync throw inside inject → Cordis fails this plugin enable only.
-			throw new Error('dsh-ide peer: webServer/connection missing after inject')
+			throw /* plain-error: local invariant message text preserved (H21) */ new Error('dsh-ide peer: webServer/connection missing after inject')
 		}
 
 		let mounted
@@ -131,10 +131,10 @@ export function attachPeer(ctx, launch, inbox, extras: { bridge?: any } = {}) {
 			mounted = bridge.ensureMounted(connection)
 		} catch (error) {
 			reportPluginFault('L3/editor-peer-mount', error)
-			throw new Error(`dsh-ide peer: EditorPeer mount failed (${error?.message ?? error})`, { cause: error })
+			throw /* plain-error: local invariant message text preserved (H21) */ new Error(`dsh-ide peer: EditorPeer mount failed (${error?.message ?? error})`, { cause: error })
 		}
 		if (!mounted) {
-			throw new Error('dsh-ide peer: EditorPeer mount failed')
+			throw /* plain-error: local invariant message text preserved (H21) */ new Error('dsh-ide peer: EditorPeer mount failed')
 		}
 
 		const session = createSession({

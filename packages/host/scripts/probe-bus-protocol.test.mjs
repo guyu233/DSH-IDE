@@ -15,7 +15,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 const root = join(here, '..', '..', '..')
 const read = (rel) => readFileSync(join(root, rel), 'utf8')
 
-const catalogSrc = ['00-prelude.js', '10-i18n.js', '20-workspace-launch.js', '30-catalog-ui.js', '40-composer.js', '50-face-dnd.js', '60-bridge-apply.js']
+const catalogSrc = ['00-prelude.ts', '10-i18n.ts', '20-workspace-launch.ts', '30-catalog-ui.ts', '40-composer.ts', '50-face-dnd.ts', '60-bridge-apply.ts']
 	.map(f => read('packages/host/catalog/src/' + f)).join('\n')
 const catalogClient = read('packages/host/catalog/client.js')
 const workbenchDir = 'packages/workbench/src/vs/workbench/contrib/dsh/browser'
@@ -45,7 +45,7 @@ assert.match(wbBus, /executeDshBusCommand/, 'workbench bus executor exists')
 assert.match(wbBus, /CommandsRegistry\.getCommand\(method\)/, 'bus dispatch goes through CommandsRegistry.getCommand')
 assert.match(wbBus, /commandService\.executeCommand\(method, \.\.\.normalized\.args\)/, 'bus dispatch executes the workbench command')
 assert.match(read(workbenchDir + '/capabilities/dshCapabilityHandlers.ts'), /case 'ide\.bus'/, 'inbox carrier capability wired')
-assert.match(read('packages/host/catalog/src/50-face-dnd.js'), /const DSH_IDE_BUS_ROUTE = '\/dsh-ide\/ide\/bus'/, 'catalog page half posts the bus route')
+assert.match(read('packages/host/catalog/src/50-face-dnd.ts'), /const DSH_IDE_BUS_ROUTE = '\/dsh-ide\/ide\/bus'/, 'catalog page half posts the bus route')
 assert.match(catalogSrc, /request\(method, payload, options\)/, 'catalog face exposes request()')
 
 // 3. no bridge-schema directory / no fourth workspace package / no second envelope copy

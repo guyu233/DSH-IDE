@@ -1,0 +1,28 @@
+{
+  "name": "dsh-ide-native",
+  "version": "1.0.0-dev.2",
+  "description": "DSH-IDE Host native addon entry (napi-rs 3.x)",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "optionalDependencies": {
+    "dsh-ide-native-win32-x64-msvc": "1.0.0-dev.2"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "dsh-ide-native.win32-x64-msvc.node"
+  ],
+  "license": "MIT",
+  "napi": {
+    "name": "dsh-ide-native",
+    "triples": {
+      "defaults": false,
+      "additional": [
+        "x86_64-pc-windows-msvc"
+      ]
+    }
+  },
+  "scripts": {
+    "build:native": "napi build --platform --release"
+  }
+}

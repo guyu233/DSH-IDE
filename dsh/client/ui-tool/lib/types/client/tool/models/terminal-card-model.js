@@ -157,7 +157,7 @@ function collapse(body, rooted, separator = '/') {
     }
     return kept.join(separator);
 }
-function shellCall(name, args) {
+function shellCall(block, { name, args }) {
     if (name !== 'bash' && name !== 'pwsh')
         return null;
     const { command, description, timeoutMs, workdir, run_in_background: background } = args;
@@ -172,14 +172,15 @@ function shellCall(name, args) {
     // Escalation fields stay unchecked: their validity depends on the Session's
     // sandbox mode, which only the Host knows, and a rejected call settles as an
     // error result on the generic body.
-    if (description === undefined) {
-        // Standard dsh-tool-bash and dsh-tool-pwsh schemas require `description`;
-        // persistent shell providers omit it. Their parameter roots stay open, so
-        // unrelated fields do not change their running-card behavior.
-        return { kind: 'shell', command, description: undefined, workdir: undefined, persistent: true, background: false };
-    }
-    if (typeof description !== 'string' || description.trim() === '')
+    if (description !== undefined && (typeof description !== 'string' || description.trim() === ''))
         return null;
+    // Only one-shot Bash records cwd. Until a result identifies it, a command alone
+    // can also be a persistent shell call with no single exit status.
+    if (description === undefined) {
+        const oneShotBash = name === 'bash' && 'kind' in block && recordedAbsolutePath(block.meta, 'cwd') !== undefined;
+        if (!oneShotBash)
+            return { kind: 'shell', command, description, workdir: undefined, persistent: true, background: false };
+    }
     return {
         kind: 'shell',
         command,
@@ -196,7 +197,7 @@ function shellCall(name, args) {
  */
 export function isBackgroundShellCall(block) {
     const parsed = parsedToolCall(block);
-    return parsed !== null && shellCall(parsed.name, parsed.args)?.background === true;
+    return parsed !== null && shellCall(block, parsed)?.background === true;
 }
 /**
  * Identify a settled root call from the persistent Bash or PowerShell tool.
@@ -211,7 +212,7 @@ export function isSettledPersistentShellCall(block) {
     const parsed = parsedToolCall(block);
     if (parsed === null)
         return false;
-    return shellCall(parsed.name, parsed.args)?.persistent === true;
+    return shellCall(block, parsed)?.persistent === true;
 }
 /**
  * Identify a settled foreground shell preview whose spill footer can hide the exit marker.
@@ -224,7 +225,7 @@ export function isSpilledShellCall(block) {
     const parsed = parsedToolCall(block);
     if (parsed === null)
         return false;
-    const call = shellCall(parsed.name, parsed.args);
+    const call = shellCall(block, parsed);
     if (call === null || call.background)
         return false;
     const output = singleResultText(block);
@@ -277,7 +278,7 @@ export function terminalCardModel(block, sessionCwd) {
     const parsed = parsedToolCall(block);
     if (parsed === null)
         return null;
-    const call = shellCall(parsed.name, parsed.args) ?? terminalSendCall(parsed.name, parsed.args);
+    const call = shellCall(block, parsed) ?? terminalSendCall(parsed.name, parsed.args);
     if (call === null || (call.kind === 'terminal-send' && call.background))
         return null;
     const copy = call.kind === 'shell'

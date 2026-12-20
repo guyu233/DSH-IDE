@@ -20,6 +20,13 @@ import {
 } from '../src/adapters/bridge/command-bus.ts'
 import { createInbox } from '../src/kernel/capability/inbox.ts'
 
+/** Build the W4.1 CapabilityDeliveryPort from a real inbox (legacy inbox shape removed by H5). */
+const delivery = (inbox, isSurfaceClosed) => ({
+	isSurfaceClosed: () => (typeof isSurfaceClosed === 'function' ? isSurfaceClosed() === true : false),
+	pollerSnapshot: () => inbox.snapshot(),
+	ask: (capability, args, opts) => inbox.ask(capability, args, opts),
+})
+
 const validRequest = (rpcId, method = 'dsh.ide.getEditorContext', args = []) => ({
 	type: 'client-request', rpcId, method, payload: { args },
 })
@@ -68,7 +75,7 @@ async function main() {
 	// 4. Dispatch through the existing inbox: success + envelope echoed by rpcId.
 	{
 		const inbox = createInbox({ askTimeoutMs: 5_000, pollTimeoutMs: 50, noTakerGraceMs: 10 })
-		const bus = createCommandBus({ inbox, timeoutMs: 2_000 })
+		const bus = createCommandBus({ deliver: delivery(inbox), timeoutMs: 2_000 })
 		const takePromise = inbox.take(200)
 		const pending = bus.dispatch(validRequest('rpc-ok-1', 'dsh.ide.getEditorContext', [{ a: 1 }]))
 		const job = await takePromise
@@ -86,7 +93,7 @@ async function main() {
 	// 5. A workbench-side error result passes through untouched (unknown-command etc.).
 	{
 		const inbox = createInbox({ askTimeoutMs: 5_000, pollTimeoutMs: 50, noTakerGraceMs: 10 })
-		const bus = createCommandBus({ inbox, timeoutMs: 2_000 })
+		const bus = createCommandBus({ deliver: delivery(inbox), timeoutMs: 2_000 })
 		const takePromise = inbox.take(200)
 		const pending = bus.dispatch(validRequest('rpc-unk-1', 'no.such.command', []))
 		const job = await takePromise
@@ -100,7 +107,7 @@ async function main() {
 	// 6. timeout: the inbox ask rejects 'did not answer' -> top-level timeout with phase wait.
 	{
 		const inbox = createInbox({ askTimeoutMs: 5_000, pollTimeoutMs: 50, noTakerGraceMs: 10 })
-		const bus = createCommandBus({ inbox, timeoutMs: 80 })
+		const bus = createCommandBus({ deliver: delivery(inbox), timeoutMs: 80 })
 		const takePromise = inbox.take(200)
 		const pending = bus.dispatch(validRequest('rpc-to-1'))
 		const job = await takePromise
@@ -116,7 +123,7 @@ async function main() {
 	// 7. surface-unavailable: no poller -> immediate structured error, never queues/pretends.
 	{
 		const inbox = createInbox({ askTimeoutMs: 5_000, pollTimeoutMs: 50, noTakerGraceMs: 10 })
-		const bus = createCommandBus({ inbox, timeoutMs: 2_000 })
+		const bus = createCommandBus({ deliver: delivery(inbox), timeoutMs: 2_000 })
 		const res = await bus.dispatch(validRequest('rpc-unavail-1'))
 		assert.equal(res.result.ok, false)
 		assert.equal(res.result.error.code, 'surface-unavailable')
@@ -127,7 +134,7 @@ async function main() {
 	// 7b. surface-closed gate: a closed editor window answers surface-unavailable at once.
 	{
 		const inbox = createInbox({ askTimeoutMs: 5_000, pollTimeoutMs: 50, noTakerGraceMs: 10 })
-		const bus = createCommandBus({ inbox, timeoutMs: 2_000, isSurfaceClosed: () => true })
+		const bus = createCommandBus({ deliver: delivery(inbox, () => true), timeoutMs: 2_000 })
 		const before = Date.now()
 		const res = await bus.dispatch(validRequest('rpc-closed-1'))
 		assert.equal(res.result.ok, false)
@@ -147,7 +154,7 @@ async function main() {
 	// 9. concurrent requests: responses match by rpcId, order does not matter.
 	{
 		const inbox = createInbox({ askTimeoutMs: 5_000, pollTimeoutMs: 50, noTakerGraceMs: 10 })
-		const bus = createCommandBus({ inbox, timeoutMs: 2_000 })
+		const bus = createCommandBus({ deliver: delivery(inbox), timeoutMs: 2_000 })
 		const t1 = inbox.take(200)
 		const p1 = bus.dispatch(validRequest('rpc-a', 'cmd.a', []))
 		const t2 = inbox.take(200)
@@ -167,7 +174,7 @@ async function main() {
 	// 10. same rpcId re-request: answered from the table, one execution only.
 	{
 		const inbox = createInbox({ askTimeoutMs: 5_000, pollTimeoutMs: 50, noTakerGraceMs: 10 })
-		const bus = createCommandBus({ inbox, timeoutMs: 2_000 })
+		const bus = createCommandBus({ deliver: delivery(inbox), timeoutMs: 2_000 })
 		const takePromise = inbox.take(200)
 		const p1 = bus.dispatch(validRequest('rpc-dup'))
 		const p2 = bus.dispatch(validRequest('rpc-dup'))

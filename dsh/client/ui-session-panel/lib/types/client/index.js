@@ -63,6 +63,7 @@ export function apply(ctx) {
             'conversation.session.panel.activity.item.status': { kind: 'keyed', scope: 'session', inline: true },
             'conversation.session.panel.activity.item.details': { kind: 'keyed', scope: 'session' },
             'conversation.session.panel.activity.item.content': { kind: 'keyed', scope: 'session' },
+            'conversation.session.panel.activity.item.actions': { kind: 'keyed', scope: 'session', inline: true },
         },
         inject: () => ({
             hooks: { visibility: state.visibility, sections, probes: state.probes, activityItems: activities.items },

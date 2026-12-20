@@ -52,11 +52,11 @@ export function groupCounts(porcelain) {
  */
 export function registerIdeTools(tools, _inbox, api) {
 	if (!tools || typeof tools.register !== 'function') {
-		throw new Error('dsh-ide: registerIdeTools requires inject-scoped tools.register')
+		throw /* plain-error: local invariant message text preserved (H21) */ new Error('dsh-ide: registerIdeTools requires inject-scoped tools.register')
 	}
 	const defineTool = api?.defineTool
 	if (typeof defineTool !== 'function') {
-		throw new Error('dsh-ide: registerIdeTools requires @deepseek-ai/dsh-tools defineTool')
+		throw /* plain-error: local invariant message text preserved (H21) */ new Error('dsh-ide: registerIdeTools requires @deepseek-ai/dsh-tools defineTool')
 	}
 
 	const disposers = []
@@ -109,7 +109,7 @@ export function registerIdeTools(tools, _inbox, api) {
 			}
 			try {
 				const { stdout: inside } = await runGit(cwd, ['rev-parse', '--is-inside-work-tree'], exec?.signal)
-				if (inside.trim() !== 'true') return unavailable(new Error('not inside a git work tree'))
+				if (inside.trim() !== 'true') return unavailable(/* plain-error: local invariant message text preserved (H21) */ new Error('not inside a git work tree'))
 				const { stdout } = await runGit(cwd, ['status', '--porcelain=v1', '--untracked-files=normal'], exec?.signal)
 				return {
 					repositoryCount: 1,

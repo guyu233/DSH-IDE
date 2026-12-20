@@ -47,7 +47,7 @@ export function apply(ctx, config: { appDir?: string } = {}) {
 	// Fail closed: missing peers ⇒ plugin must not load a half-working Agent surface.
 	const peers = runtime.install.ensureHostPeers({ pluginRoot: here })
 	if (!peers.ok) {
-		const error = new Error(`dsh-ide: host peers required before apply (${peers.error})`)
+		const error = /* plain-error: local invariant message text preserved (H21) */ new Error(`dsh-ide: host peers required before apply (${peers.error})`)
 		reportPluginFault('apply/host-peers', error)
 		// Sync throw → Cordis disables this plugin only; Host keeps running.
 		throw error
@@ -77,7 +77,7 @@ export function apply(ctx, config: { appDir?: string } = {}) {
 			if (outcome.ok) {
 				trace(`install ready appDir=${outcome.stamp?.appDir}`)
 			} else {
-				reportPluginFault('apply/install-prepare', new Error(String(outcome.error ?? 'install failed')))
+				reportPluginFault('apply/install-prepare', /* plain-error: local invariant message text preserved (H21) */ new Error(String(outcome.error ?? 'install failed')))
 			}
 		}).catch((error) => {
 			if (!disposed) reportPluginFault('apply/install-prepare', error)
@@ -92,6 +92,6 @@ export function apply(ctx, config: { appDir?: string } = {}) {
 		dsh.attachAgent()
 	} catch (error) {
 		reportPluginFault('apply/attach', error)
-		throw new Error(`dsh-ide: apply failed — ${formatPluginError(error).split('\n')[0]}`, { cause: error })
+		throw /* plain-error: local invariant message text preserved (H21) */ new Error(`dsh-ide: apply failed — ${formatPluginError(error).split('\n')[0]}`, { cause: error })
 	}
 }

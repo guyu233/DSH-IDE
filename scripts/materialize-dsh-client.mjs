@@ -78,6 +78,10 @@ if (!upstreamOnly) {
 	for (const [pkg, { files }] of Object.entries(registry.packages)) {
 		for (const [rel, row] of Object.entries(files)) {
 			const source = join(overlayRoot, pkg, rel)
+			if (row.class === 'delete') {
+				if (existsSync(source)) problems.push(`overlay copy present for deleted file ${pkg}/${rel}`)
+				continue
+			}
 			if (!existsSync(source)) {
 				problems.push(`missing overlay file ${pkg}/${rel}`)
 				continue
@@ -107,7 +111,11 @@ for (const pkg of readdirSync(liveRoot, { withFileTypes: true })) {
 	if (!upstreamOnly) {
 		for (const [rel, row] of Object.entries(registry.packages[pkg.name]?.files ?? {})) {
 			if (!rel.startsWith('src/')) continue
-			want.set(rel.slice(4), { source: join(overlayRoot, pkg.name, rel), digest: row.overlaySha256 })
+			if (row.class === 'delete') {
+				want.delete(rel.slice(4))
+			} else {
+				want.set(rel.slice(4), { source: join(overlayRoot, pkg.name, rel), digest: row.overlaySha256 })
+			}
 		}
 	}
 	for (const [rel, entry] of want) {
@@ -142,6 +150,10 @@ if (!upstreamOnly) {
 		for (const [rel, row] of Object.entries(files)) {
 			const source = join(overlayRoot, pkg, rel)
 			const target = join(liveRoot, pkg, rel)
+			if (row.class === 'delete') {
+				rmSync(target, { force: true })
+				continue
+			}
 			mkdirSync(dirname(target), { recursive: true })
 			cpSync(source, target)
 			if (sha256(target) !== row.overlaySha256) fail(`post-write digest mismatch ${pkg}/${rel}`)

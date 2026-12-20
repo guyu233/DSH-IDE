@@ -1,0 +1,51 @@
+{
+	"schema": 1,
+	"comment": "WB-Q21 / D1 (2026-12-18): official release build identifiers (DSH 构建标识, NOT upstream git commits and NOT the dev detection baseline). Development-time evidence only; staged into lib-manifest.json baseline.acceptedReleaseBuildIds by scripts/dsh-stage-client-runtime.mjs. Runtime never reads this file. Whitelist only prevents official release builds from being misjudged as a version mismatch; it does not prove artifact integrity and adds no signature verification.",
+	"sourceBaseline": {
+		"tag": "dsh-v0.3.0-rc.4",
+		"commit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
+		"commitSubject": "release(dsh): 0.3.0-rc.4 (Merge PR #10727; release branch head 8039a8d2a7422394893b1e0ea5c1f1dc6e5a5b8e)"
+	},
+	"verifiedAt": "2026-12-18",
+	"entries": [
+		{
+			"buildId": "63fc956",
+			"version": "0.3.0-rc.4",
+			"verifiedAt": "2026-12-18",
+			"upstreamCommit": null,
+			"upstreamCommitNote": "Not resolvable in upstream git history: full tag fetch rev-list --all over 32052 commits had 0 prefix hits; git cat-file/fetch failed; GitHub API commits/63fc956 422; commit page 404; commit search 0. It is the commit value baked into official release builds via DSH_CLIENT_COMMIT_HASH at build time.",
+			"evidence": [
+				{
+					"channel": "desktop-feed",
+					"url": "https://download.deepseek.com/dsh-desk/feeds/win-x64/develop.yml",
+					"installerUrl": "https://download.deepseek.com/dsh-desk/bin/win-x64/develop/deepseek-harness-0.3.0-rc.4-win-x64.exe",
+					"installerSize": 312770552,
+					"installerSha512": "AYLh6jISFc+/y5DwdfcSds8VV/2vd6mUOAnhzzVlV2p9Yf1XrPIPwnSiuXnSsKFO53K2+9pFQ/DJ6QPoQMq3bg==",
+					"releaseDate": "2026-12-17T12:12:25.032Z",
+					"observed": "Installed resources/app.asar package.json version=0.3.0-rc.4; dsh/node_modules/@deepseek-ai/dsh-client-modules/lib/index.js contains const commit = \"63fc956\"; local updater pending installer size/sha512 equals the feed.",
+					"evidenceFile": ".build/wave0/raw/desktop-update-feed-develop.yml"
+				},
+				{
+					"channel": "npm",
+					"package": "@deepseek-ai/dsh-client-modules",
+					"version": "0.3.0-rc.4",
+					"tarballUrl": "https://registry.npmjs.org/@deepseek-ai/dsh-client-modules/-/dsh-client-modules-0.3.0-rc.4.tgz",
+					"tarballSize": 169476,
+					"tarballSha512Hex": "b71fd1eb0bce6407261154feb3bd52f363d74f3a6632f2a47c9042fb2a00b05c818146902d37a24591f318fd205185e4bc7de145d0baeeafef339424db65b7ed",
+					"tarballShasum": "7a03830bfae5ccab5d584245ca415b3aa1eaf00d",
+					"publishedAt": "2026-12-17T12:12:45Z",
+					"observed": "package/lib/index.js contains commit = \"63fc956\"; its sha256 69d8114394c526ad62b32c775c8caedde31d782beadef872d22e4d913ec1188d equals the installed app.asar member; ui-sidebar/lib/client.js also embeds 0.3.0-rc.4-63fc956.",
+					"evidenceFile": ".build/wave0/raw/npm-vs-tag-modules-diff.json"
+				}
+			],
+			"sourceMatch": {
+				"method": "npm@0.3.0-rc.4 tarballs vs upstream tag 22a53e17 packages/client tree, file-by-file sha256 (excluding published lib/ and package.json)",
+				"packagesCompared": 15,
+				"commonFilesSha256Equal": 817,
+				"diffFiles": 0,
+				"evidenceFiles": [".build/wave0/raw/npm-vs-tag-modules-diff.json", ".build/wave0/raw/npm-vs-tag-14pkgs-diff.json"]
+			},
+			"scope": "win-x64 Desktop develop feed + npm @deepseek-ai release packages for 0.3.0-rc.4 only; other platforms/channels/builds require separate verification and entries."
+		}
+	]
+}

@@ -132,6 +132,65 @@ class QuestionCards {
         }
     }
 }
+/** Observe a blocking deadline without claiming the wait or settling the answer locally. */
+async function watchTimeout(ctx, pending, id, signal) {
+    const { sessionId } = pending;
+    let holding = false;
+    const release = () => { holding = false; };
+    // Set once the stream has failed and can no longer broadcast a hold.
+    let confirmHold;
+    const hold = () => {
+        if (holding || signal.aborted)
+            return;
+        holding = true;
+        // The stream confirms a hold while it lives. A failed RPC leaves the next gesture free to retry.
+        void ctx.remote.userQuestions.holdTimeout(sessionId, id).then((result) => {
+            release();
+            if (result.ok && result.value)
+                confirmHold?.();
+        }, release);
+    };
+    const visible = () => (ctx.sessions.list.getSnapshot().byId[sessionId]?.retainedBy.mainView ?? 0) > 0;
+    let wasVisible = visible();
+    const unsubscribe = ctx.sessions.list.subscribe(() => {
+        const active = visible();
+        if (active && !wasVisible)
+            hold();
+        wasVisible = active;
+    });
+    let timer;
+    try {
+        for await (const frame of ctx.remote.userQuestions.watchTimeout(sessionId, id, signal)) {
+            if ('held' in frame || signal.aborted)
+                return;
+            const deadline = Date.now() + frame.remainingMs;
+            const tick = () => {
+                const remainingMs = Math.max(0, deadline - Date.now());
+                if (remainingMs === 0)
+                    clearInterval(timer);
+                pending.setAutoReject({ remainingMs, hold });
+            };
+            clearInterval(timer);
+            timer = setInterval(tick, 1000);
+            tick();
+        }
+    }
+    catch (error) {
+        if (signal.aborted)
+            return;
+        ctx.logger.warn('question countdown stream failed: %s', error);
+        // An observed deadline never moves, so the countdown and its hold stay valid without the stream.
+        const ended = Promise.withResolvers();
+        confirmHold = ended.resolve;
+        signal.addEventListener('abort', () => { ended.resolve(); }, { once: true });
+        await ended.promise;
+    }
+    finally {
+        clearInterval(timer);
+        unsubscribe();
+        pending.setAutoReject(undefined);
+    }
+}
 /** Present one forwarded request through its card until the waterfall settles. */
 async function answerQuestion(ctx, owner, request, next, cards) {
     const sessionId = ctx.sessions.scopeOf(owner);
@@ -157,6 +216,7 @@ async function answerQuestion(ctx, owner, request, next, cards) {
             };
         }, 'ui-user-questions: foreground claim')
         : undefined;
+    const observation = request.timeout === undefined ? undefined : watchTimeout(ctx, card.pending, request.timeout.id, claimSignal);
     const completed = Promise.withResolvers();
     const finishRequest = card.trackRequest(completed.promise);
     try {
@@ -184,6 +244,8 @@ async function answerQuestion(ctx, owner, request, next, cards) {
         }
         catch (error) {
             if (waterfall.isDelegation(error)) {
+                if (observation !== undefined)
+                    claimLifetime.abort();
                 await releaseClaim?.();
                 return await next();
             }
@@ -191,8 +253,11 @@ async function answerQuestion(ctx, owner, request, next, cards) {
         }
     }
     finally {
-        if (releaseClaim === undefined)
+        if (releaseClaim === undefined) {
             claimLifetime.abort();
+            if (observation !== undefined)
+                await observation;
+        }
         else if (claimEnded === undefined)
             await releaseClaim();
         else {

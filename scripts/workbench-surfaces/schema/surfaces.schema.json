@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dsh.local/schemas/workbench-surface/surfaces.schema.json",
+  "title": "DSH Workbench user surface manifest",
+  "description": "Strict v1 schema for <user data>/dsh-ide/surfaces.json (JSONC).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "surfaces"],
+  "properties": {
+    "schema": {
+      "const": 1,
+      "description": "Schema version. Version 1 only."
+    },
+    "surfaces": {
+      "type": "object",
+      "additionalProperties": false,
+      "propertyNames": {
+        "enum": ["conversation", "settings", "rightbar", "plugin-manager"]
+      },
+      "description": "Overrides keyed by known builtin surface id. Missing entries inherit builtin defaults.",
+      "properties": {
+        "conversation": { "$ref": "#/$defs/override" },
+        "settings": { "$ref": "#/$defs/override" },
+        "rightbar": { "$ref": "#/$defs/override" },
+        "plugin-manager": { "$ref": "#/$defs/override" }
+      }
+    }
+  },
+  "$defs": {
+    "override": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "installed": {
+          "type": "boolean"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "slot": {
+          "enum": ["auxiliaryBar", "editorTab"],
+          "description": "Must be listed in the surface descriptor's allowedSlots; enforced by the JS validator."
+        }
+      }
+    }
+  }
+}

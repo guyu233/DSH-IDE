@@ -185,7 +185,7 @@ import './contrib/mergeEditor/electron-browser/mergeEditor.contribution.js';
 import './contrib/multiDiffEditor/browser/multiDiffEditor.contribution.js';
 
 // Chat
-import './contrib/chat/electron-browser/chat.contribution.js';
+// W1-CUT import './contrib/chat/electron-browser/chat.contribution.js';
 
 // Encryption
 import './contrib/encryption/electron-browser/encryption.contribution.js';
@@ -209,3 +209,10 @@ import './contrib/keybindings/electron-browser/systemWideKeybindings.contributio
 
 
 export { main } from './electron-browser/desktop.main.js';
+
+// Wave 1 (WB-Q22): single registered renderer assembly-root HOOK. Loads the
+// product layer `vs/dsh/assembly` (surface manifest resolution + lazy surface
+// entries). Registered in scripts/workbench-boundary-scan.mjs
+// ENTRY_HOOK_ALLOWLIST and docs/方案/03-补丁台账.md. Appended at EOF so the
+// historical line numbers pinned by probes (41/66/86/188) do not shift.
+import '../dsh/assembly/entry.js';

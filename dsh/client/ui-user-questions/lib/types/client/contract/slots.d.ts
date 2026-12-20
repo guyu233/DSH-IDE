@@ -123,6 +123,11 @@ export interface QuestionCardSnapshot {
         readonly remainingMs: number;
         readonly running: boolean;
     } | undefined;
+    /** Host-enforced expiry of a blocking request. Only the Host can cancel or expire it. */
+    readonly autoReject?: {
+        readonly remainingMs: number;
+        readonly hold: () => void;
+    };
     /** Channel a submission would use right now. */
     readonly channel: 'waterfall' | 'rpc' | 'none';
     /**
@@ -238,6 +243,11 @@ export declare class PendingQuestion {
      * @param state - `open` or `continued`.
      */
     setState(state: UserQuestionState): void;
+    /**
+     * Display the blocking request deadline separately from the editable foreground wait.
+     * @param countdown - Remaining time and hold action, or undefined when observation ends.
+     */
+    setAutoReject(countdown: QuestionCardSnapshot['autoReject']): void;
     /** Stop this Client's countdown indefinitely; the waterfall then waits like a blocking question. */
     takeTime(): void;
     /**

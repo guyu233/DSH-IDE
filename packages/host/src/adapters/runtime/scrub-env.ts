@@ -45,12 +45,12 @@ export async function loadScrubbedParentEnv() {
 	try {
 		mod = await import('@deepseek-ai/dsh-subprocess')
 	} catch (error) {
-		throw new Error(
+		throw /* plain-error: local invariant message text preserved (H21) */ new Error(
 			`dsh-ide launch: @deepseek-ai/dsh-subprocess required for scrubbedParentEnv (${error?.message ?? error})`,
 		)
 	}
 	if (typeof mod.scrubbedParentEnv !== 'function') {
-		throw new Error('dsh-ide launch: @deepseek-ai/dsh-subprocess.scrubbedParentEnv missing')
+		throw /* plain-error: local invariant message text preserved (H21) */ new Error('dsh-ide launch: @deepseek-ai/dsh-subprocess.scrubbedParentEnv missing')
 	}
 	return mod.scrubbedParentEnv
 }

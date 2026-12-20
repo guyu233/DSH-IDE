@@ -1,14 +1,14 @@
 {
-	"$comment": "Overlay registry (plan R-13/R-14, architecture §9.5). Derived, do not hand-edit: `node scripts/seal-client-baseline.mjs --seal && node scripts/gen-client-overlays.mjs`. Per package: baselineCommit. Per file: class (patch = modified upstream file, fork = file upstream lacks), baselineSha256 (null for fork), overlaySha256, reason. Whole-file replacement only.",
+	"$comment": "Overlay registry (plan R-13/R-14, architecture §9.5). Derived, do not hand-edit: `node scripts/seal-client-baseline.mjs --seal && node scripts/gen-client-overlays.mjs`. Generated from scripts/dsh-client-delta.mjs. Per package: baselineCommit. Per file: class (patch = modified upstream file, fork = file upstream lacks, delete = upstream file removed), baselineSha256 (null for fork), overlaySha256 (null for delete), reason. Whole-file replacement only.",
 	"schema": 2,
 	"surface": "src",
-	"dshTag": "dsh-v0.3.0-alpha.1",
-	"dshCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
+	"dshTag": "dsh-v0.3.0-rc.4",
+	"dshCommit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
 	"baseline": "dsh/client/client-baseline.json",
 	"sourceRegistry": "docs/前端分叉登记.md",
 	"packages": {
 		"connection": {
-			"baselineCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
+			"baselineCommit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
 			"files": {
 				"src/client/index.ts": {
 					"class": "patch",
@@ -19,7 +19,7 @@
 			}
 		},
 		"ui-chat": {
-			"baselineCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
+			"baselineCommit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
 			"files": {
 				"src/client/apply.ts": {
 					"class": "patch",
@@ -42,18 +42,12 @@
 			}
 		},
 		"ui-conversation": {
-			"baselineCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
+			"baselineCommit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
 			"files": {
 				"src/client/skeleton/ConversationContent.tsx": {
 					"class": "patch",
 					"baselineSha256": "c08beb968279fc048a24318277cd233ad30a43853d3fa4332cf8a3b247f57c01",
 					"overlaySha256": "c4e7a74114d065e7356e3dec770c5677f7fe5351e28d5a238fe2362285d9dae9",
-					"reason": "会话骨架 IDE 壳适配（isDshIdeShell / 单工作区身份）"
-				},
-				"src/client/skeleton/ConversationHeader.tsx": {
-					"class": "patch",
-					"baselineSha256": "ef253335f6964a30aab9654a07e33540e9f35a51e19a84cf1caa67cc36df04de",
-					"overlaySha256": "64e4b997d0e1538543accac808faecd4f3ab2429cb7b831d3799c8f4bf95ee60",
 					"reason": "会话骨架 IDE 壳适配（isDshIdeShell / 单工作区身份）"
 				},
 				"src/client/skeleton/ConversationMainPanel.tsx": {
@@ -71,7 +65,7 @@
 			}
 		},
 		"ui-dockkit": {
-			"baselineCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
+			"baselineCommit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
 			"files": {
 				"src/client/components/DockSurface.tsx": {
 					"class": "patch",
@@ -96,34 +90,34 @@
 					"baselineSha256": "6a64e282685360516d2075f40d45519a047517e79c3df9e6b9339f285fb80d4c",
 					"overlaySha256": "90a4fd39c9e6b658dfa8d8f75a21cf9fbd498781e27569443335c10f0289c5c3",
 					"reason": "hideStrip 收起 dock 条；浮层改挂主题 portal root"
+				},
+				"src/client/components/TabPanel.tsx": {
+					"class": "patch",
+					"baselineSha256": "2834a5c3c781022692a9bbf038bdfbc8cd6e6e0025907cc31b0a1b539cd2b717",
+					"overlaySha256": "35b0550c7484f80cd56562c9c72e5532a147b8ee4aec39d13a6d952b4622b6b9",
+					"reason": "hideStrip 收起 dock 条；浮层改挂主题 portal root"
 				}
 			}
 		},
 		"ui-layout": {
-			"baselineCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
+			"baselineCommit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
 			"files": {
-				"src/client/AppFrame.module.css": {
-					"class": "patch",
-					"baselineSha256": "cc5b2ee200f817ab8fe124ff6058537f517bae8246b89d13c0914e5c8eb6f75a",
-					"overlaySha256": "c65529516e6551e7f354a6eb86955de51b7424101c07cb42922eb35f328ca592",
-					"reason": "see docs/前端分叉登记.md"
-				},
 				"src/client/AppFrame.tsx": {
 					"class": "patch",
 					"baselineSha256": "9376bd55ebbffd4f14043ca819a3a7006e627f8119454353017c4f68119f4610",
-					"overlaySha256": "4073d8d6d060e034471bfe0539b5e541df0ddf450d4cb39f1a1de32a90481d8a",
+					"overlaySha256": "7a9a889aaf3ad1f6f7782ac20dde49c41962e7666415a175707522e28b868161",
 					"reason": "see docs/前端分叉登记.md"
 				},
 				"src/client/index.ts": {
 					"class": "patch",
 					"baselineSha256": "38bdd0670d6b9e0d80fbee3075e76a32aaba46919dc3c06fbc8f8a82b337aff0",
-					"overlaySha256": "6098f702bffa5091e9136104625583bd6a433685aaa91627bdd31e6cec38d2f4",
+					"overlaySha256": "2ecb81ecb2a94602af8d6f1b2a957c7b6e414234205f5f0db00fec1f5f8a4a18",
 					"reason": "see docs/前端分叉登记.md"
 				}
 			}
 		},
 		"ui-plugin-manager": {
-			"baselineCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
+			"baselineCommit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
 			"files": {
 				"src/client/PluginsSettingsLink.tsx": {
 					"class": "fork",
@@ -134,7 +128,7 @@
 			}
 		},
 		"ui-primitives": {
-			"baselineCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
+			"baselineCommit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
 			"files": {
 				"src/client/floatingPortalRoot.ts": {
 					"class": "fork",
@@ -144,8 +138,8 @@
 				},
 				"src/client/HoverCard.tsx": {
 					"class": "patch",
-					"baselineSha256": "42e9fb60968dfe70abf8f187c2e1ad83a3d69377fd885ae6a8649e6c4b94a9dc",
-					"overlaySha256": "28f3d87d2d69c77bd61553496b3964cdbf1387e9e8fa59b8aa21d34778f2056b",
+					"baselineSha256": "d8b948688085e5716a3fcb8d71a579681d9acf2839e336ae39c1010202d15ac2",
+					"overlaySha256": "e305ef99342ca8fa9a675b7303e82dab9cb28e5f8db286fe36ad334a7e7c3aa9",
 					"reason": "floatingPortalRoot / ideBridge：IDE 命令桥 + 浮层主题根"
 				},
 				"src/client/ideBridge.ts": {
@@ -235,7 +229,7 @@
 			}
 		},
 		"ui-reference": {
-			"baselineCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
+			"baselineCommit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
 			"files": {
 				"src/client/FileReference.tsx": {
 					"class": "patch",
@@ -258,7 +252,7 @@
 			}
 		},
 		"ui-renderer": {
-			"baselineCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
+			"baselineCommit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
 			"files": {
 				"src/client/document-portal.tsx": {
 					"class": "patch",
@@ -269,7 +263,7 @@
 			}
 		},
 		"ui-settings-general": {
-			"baselineCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
+			"baselineCommit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
 			"files": {
 				"src/client/SettingsRoot.module.css": {
 					"class": "patch",
@@ -285,20 +279,15 @@
 				}
 			}
 		},
-		"ui-sidebar": {
-			"baselineCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
-			"files": {
-				"src/client/SidebarRoot.tsx": {
-					"class": "patch",
-					"baselineSha256": "21bf1b0a892f8f434660f1ad0221b57cf055a97f6e65b345cbb653dc793cc63a",
-					"overlaySha256": "cb2d2128cd51130bd7aba46c4669480420215934903fed57d20b9a2aaf840754",
-					"reason": "DSH_IDE_SHELL_CHROME：侧栏壳 chrome 由 IDE 接管"
-				}
-			}
-		},
 		"ui-sidebar-right": {
-			"baselineCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
+			"baselineCommit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
 			"files": {
+				"src/client/shell/SidebarRight.tsx": {
+					"class": "patch",
+					"baselineSha256": "ee9991f8c8f1e778a1b5a8b7089c311a50ee33c219bb76d48c57fdb1c8928b99",
+					"overlaySha256": "afb553f73d3491cf0c4884d55629ca551eb48c2fbc0b0406f028a55ee6f2fe4e",
+					"reason": "右侧栏 IDE 启动器（StartLauncherButton / GuideLauncher）"
+				},
 				"src/client/shell/StartLauncherButton.module.css": {
 					"class": "fork",
 					"baselineSha256": null,
@@ -320,7 +309,7 @@
 			}
 		},
 		"ui-theme": {
-			"baselineCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
+			"baselineCommit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
 			"files": {
 				"src/boot-theme.ts": {
 					"class": "patch",
@@ -337,7 +326,7 @@
 			}
 		},
 		"ui-workspace": {
-			"baselineCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
+			"baselineCommit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
 			"files": {
 				"src/client/index.ts": {
 					"class": "patch",

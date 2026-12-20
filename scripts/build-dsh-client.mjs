@@ -26,6 +26,7 @@ import { createHash } from 'node:crypto'
 import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
+import { detectDshClientChanges, verifyOverlayRegistry } from './dsh-client-delta.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const repoRoot = join(__dirname, '..')
@@ -109,6 +110,22 @@ function pnpm(args, env = {}) {
 }
 
 runNode('ensure-dsh-source.mjs')
+
+// Single truth for the hybrid split: live src vs sealed baseline. If the
+// registry is stale, a modified package could be marked `host` and silently
+// borrow the Host's unmodified bundle — fail before building anything.
+const clientChanges = detectDshClientChanges({ repoRoot })
+let forkedPackages = new Set()
+if (!upstreamTreeMode) {
+	const drift = [...clientChanges.problems, ...verifyOverlayRegistry(clientChanges, { repoRoot })]
+	if (drift.length > 0) {
+		console.error(`build-dsh-client: client change detection failed (${drift.length} problem(s)):`)
+		for (const problem of drift.slice(0, 20)) console.error(`  ${problem}`)
+		console.error('run: node scripts/gen-client-overlays.mjs && node scripts/sync-client-overlays.mjs')
+		process.exit(1)
+	}
+	forkedPackages = new Set(clientChanges.forkedPackages)
+}
 // Source markers only — ModuleLoader libs are verified after copy (stale libs would false-fail).
 if (upstreamTreeMode) {
 	console.log('== upstream-only client tree: skip IDE overlay markers (commit A is pristine by definition)')
@@ -272,16 +289,18 @@ if (only !== null) {
  * `packages` stays the in-tree boot list (unchanged shape, unchanged readers).
  * `sources` carries the full map so the stager can prove what it skipped.
  */
-const registryPathForSources = join(repoRoot, 'dsh', 'ide-overlays', 'client-overlays.json')
-const forkedPackages = existsSync(registryPathForSources)
-	? new Set(Object.keys(JSON.parse(readFileSync(registryPathForSources, 'utf8')).packages ?? {}))
-	: new Set()
 const sourceOf = (name) => (forkedPackages.has(name) ? 'in-tree' : 'host')
 const allBuilt = [...copied].sort()
+const unbuiltForked = [...forkedPackages].filter((name) => !allBuilt.includes(name))
+if (unbuiltForked.length > 0) {
+	console.error(`build-dsh-client: forked package(s) did not produce a lib/: ${unbuiltForked.join(', ')}`)
+	process.exit(1)
+}
 const inTreePackages = allBuilt.filter((name) => sourceOf(name) === 'in-tree')
 const hostPackages = allBuilt.filter((name) => sourceOf(name) === 'host')
 const packages = inTreePackages
 const sources = Object.fromEntries(allBuilt.map((name) => [name, sourceOf(name)]))
+const clientEnvForManifest = officialClientEnv()
 const stamp = {
 	generatedAt: new Date().toISOString(),
 	method: 'scripts/build-dsh-client.mjs',
@@ -297,6 +316,11 @@ const stamp = {
 	],
 	dshSource: dshSourceDir,
 	note: 'Build cache only (.build/dsh-source). Runtime backend is DSH via EditorPeer.',
+	baseline: {
+		dshTag: clientChanges.identity.dshTag ?? clientChanges.baseline.dshTag,
+		dshCommit: clientChanges.identity.dshCommit ?? clientChanges.baseline.dshCommit,
+		dshVersion: clientEnvForManifest.DSH_CLIENT_VERSION,
+	},
 	packages,
 	sources,
 	hostPackages,

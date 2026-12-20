@@ -72,4 +72,4 @@
 3. 外部实证：`ctx.subprocess.spawnTerminal()` 已被真实插件用于真实 PTY（`host/terminal.js:403`），与 W0-1 的 `SubprocessTerminalSpawnSpec` 对得上。
 4. 工作区菜单无 slot 的证据（`99-main.js:7,73`）：后续若要改 DSH 客户端插槽/贡献点，可把它当作“现有 slot 缺口”的一个样本。
 
-> 本文只是外部调研笔记，不改任何代码/锁定决策；DSH-IDE 路线仍以 [`重写决策台账.md`](./重写决策台账.md) 与 [`../方案/01-总体落地方案.md`](../方案/01-总体落地方案.md) 为准。
+> 本文只是外部调研笔记，不改任何代码/锁定决策；DSH-IDE 路线仍以 [`重写决策台账.md`](./重写决策台账.md) 与 [`../archive/foundation-phase/01-总体落地方案.md`](../archive/foundation-phase/01-总体落地方案.md) 为准。

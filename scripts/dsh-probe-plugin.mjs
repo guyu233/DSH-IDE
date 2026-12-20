@@ -3,6 +3,8 @@
  *
  * Runs probe-*.test.mjs scripts that do not require a live Host or IDE window.
  * Bridge / launch-focus probes stay opt-in (need Host / cold start).
+ * Workbench/IDE-facing probes live in packages/workbench/test/dsh-probes and
+ * run through scripts/dsh-workbench-probes.mjs (H18=C).
  *
  * Usage: node scripts/dsh-probe-plugin.mjs
  * Exit 0 only if every offline probe exits 0.
@@ -27,6 +29,9 @@ const skip = new Set([
 	// Keeping it in the runtime probe line would make the plugin's own gate fail on
 	// repository state, which a shipped user install cannot have (DSH-014).
 	'probe-untracked-source.test.mjs',
+	// Opt-in true-device resource ledger reconciliation (H10=A): needs a live Host
+	// + staged IDE window, run manually with the record path argument.
+	'probe-resource-live.mjs',
 ])
 
 const probes = readdirSync(scriptsDir)

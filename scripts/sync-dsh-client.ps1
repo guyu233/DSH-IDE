@@ -1,10 +1,10 @@
-﻿# Sync dsh/client/* from DSH packages/client (upstream repo historically named deepseek-harness).
+# Sync dsh/client/* from DSH packages/client (upstream repo historically named deepseek-harness).
 # DSH-IDE has no harness — this only copies UI package sources into the IDE tree.
 # Usage:
 #   powershell -File scripts/sync-dsh-client.ps1 -LocalRoot <DSH checkout>
-#   powershell -File scripts/sync-dsh-client.ps1 -Ref dsh-v0.3.0-alpha.1
+#   powershell -File scripts/sync-dsh-client.ps1 -Ref dsh-v0.3.0-rc.4
 param(
-	[string]$Ref = 'dsh-v0.3.0-alpha.1',
+	[string]$Ref = 'dsh-v0.3.0-rc.4',
 	[string]$LocalRoot = ''
 )
 $ErrorActionPreference = 'Stop'

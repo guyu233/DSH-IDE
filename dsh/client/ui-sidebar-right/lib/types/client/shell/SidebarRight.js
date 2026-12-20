@@ -31,7 +31,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
  * domain follows each session's store commits, including sessions off screen.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { IconPanelLeftOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import { IconPanelLeftOutlineRegular, Tooltip, isDshIdeShell } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { canSplit, dockPaneIds, DockLayout, findPaneContentTab } from '@deepseek-ai/dsh-client-ui-dockkit/client';
 import { GUIDE_KIND, isContentTab, pageAddress } from "../contract/seed.js";
 import { dockLabels } from "../labels.js";
@@ -168,7 +168,10 @@ function SidebarPanel(panel) {
         // Fullscreen is 1px wider than the viewport: the first column's divider,
         // which separates the panel from the conversation, sits past the window's
         // left edge where the frame clips it, and slides into view with the panel.
-        style: { '--dsh-sidebar-right-panel-width': fullscreen ? 'calc(100vw + 1px)' : `${width}px` }, "data-sidebar-right-session": sessionId, "data-sidebar-right-panel": fullscreen ? 'fullscreen' : 'push', "data-sidebar-right-open": expanded || undefined, "data-sidebar-right-opening": opening || undefined, onTransitionEnd: opening ? () => { setOpening(false); } : undefined, "aria-hidden": (!expanded && surface.layout.floats.length === 0) || undefined, children: _jsx("div", { className: css.panelBody, children: _jsx(DockLayout, { state: surface.layout, canSplit: canSplit(surface.layout) && dockPaneIds(surface.layout).length < 2, dropZones: "horizontal", minPaneFraction: 0.2, canAddTab: canAddTab, canCloseTab: canDockCloseTab, intents: intentsFor(sessionId, actions, openTab, panel.closeTab, panel.splitPane), labels: dockLabels(t, panel.shortcuts.find(entry => entry.id === 'pane.split'), panel.shortcuts.find(entry => entry.id === 'page.close')), renderTab: bodiesFor(panel), renderTabTitle: titlesFor(panel), active: panel.active, keepMounted: keepTabMounted, getTabTriggerProps: panel.getTabTriggerProps, tabMenuOpen: panel.tabMenuOpen, chrome: _jsx(PanelChrome, { sessionId: sessionId, fullscreen: fullscreen, actions: actions, t: t, shortcuts: panel.shortcuts, toggleFullscreen: panel.toggleFullscreen }), onRoom: reportRoom }) }) }));
+        style: { '--dsh-sidebar-right-panel-width': fullscreen ? 'calc(100vw + 1px)' : `${width}px` }, "data-sidebar-right-session": sessionId, "data-sidebar-right-panel": fullscreen ? 'fullscreen' : 'push', "data-sidebar-right-open": expanded || undefined, "data-sidebar-right-opening": opening || undefined, onTransitionEnd: opening ? () => { setOpening(false); } : undefined, "aria-hidden": (!expanded && surface.layout.floats.length === 0) || undefined, children: _jsx("div", { className: css.panelBody, children: _jsx(DockLayout, { state: surface.layout, 
+                // DSH-IDE: the Workbench editor tab already draws the rightbar tab
+                // chrome; the nested dockkit strip must stay unmounted (wave 2).
+                hideStrip: isDshIdeShell(), canSplit: canSplit(surface.layout) && dockPaneIds(surface.layout).length < 2, dropZones: "horizontal", minPaneFraction: 0.2, canAddTab: canAddTab, canCloseTab: canDockCloseTab, intents: intentsFor(sessionId, actions, openTab, panel.closeTab, panel.splitPane), labels: dockLabels(t, panel.shortcuts.find(entry => entry.id === 'pane.split'), panel.shortcuts.find(entry => entry.id === 'page.close')), renderTab: bodiesFor(panel), renderTabTitle: titlesFor(panel), active: panel.active, keepMounted: keepTabMounted, getTabTriggerProps: panel.getTabTriggerProps, tabMenuOpen: panel.tabMenuOpen, chrome: _jsx(PanelChrome, { sessionId: sessionId, fullscreen: fullscreen, actions: actions, t: t, shortcuts: panel.shortcuts, toggleFullscreen: panel.toggleFullscreen }), onRoom: reportRoom }) }) }));
 }
 /**
  * The right column's occupant: stable tab containers, docked or floating.
@@ -203,6 +206,23 @@ export function RightbarSeat({ sessionId, width, viewportWidth, canShow, useStor
     }, [actions, sessionId, shown, fullscreen, canShow]);
     // Read only when the fullscreen command runs, after this commit has settled.
     useLayoutEffect(() => { reportAutoFullscreen(autoFullscreen); }, [reportAutoFullscreen, autoFullscreen]);
+    // DSH-IDE: the Workbench hosts this panel as an editor tab. When the IDE
+    // reports that the rightbar editor was closed (not merely hidden), collapse
+    // the official panel so the next expand request opens the tab again. The
+    // frame then sees the real transition and forwards dsh-ide:rightbar-open.
+    useEffect(() => {
+        if (typeof window === 'undefined')
+            return;
+        const onDispose = (event) => {
+            const detail = event.detail;
+            if (!detail?.kind)
+                return;
+            if (surface?.layout.expanded)
+                actions.setExpanded(sessionId, false);
+        };
+        window.addEventListener('dsh-ide:rightbar-dispose', onDispose);
+        return () => { window.removeEventListener('dsh-ide:rightbar-dispose', onDispose); };
+    }, [actions, sessionId, surface?.layout.expanded]);
     // The open/close slide needs no pulse of its own: the shell's window drag
     // watcher (ui-web) measures the marked rows every frame the surface moves and
     // sets the recall mark itself (electron#32341).

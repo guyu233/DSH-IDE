@@ -15,7 +15,7 @@ import type { createNavigationStore } from './navigation-store.ts';
 import type { PluginHeaderLayoutFace } from './header-scroll.ts';
 import { type PluginManagerFace } from './manager-store.ts';
 /** Full component props assembled by the main slot renderer. */
-export type PluginManagerPageProps = PropsRuntime<'main'> & PropsLocale<'pluginManager'> & PropsRenderSlots<'plugins.item' | 'plugins.bundle.config' | 'plugins.row.config' | 'plugins.bundle.activation' | 'plugins.add.actions' | 'plugins.tab' | 'plugins.detail.actions' | 'plugins.detail.badge' | 'plugins.detail.section'> & PropsRenderFactories & InjectFace<PluginManagerFace & PluginHeaderLayoutFace> & InjectFace<ClientSyncFace> & PropsStore<ReturnType<typeof createNavigationStore>>;
+export type PluginManagerPageProps = PropsRuntime<'main'> & PropsLocale<'pluginManager'> & PropsRenderSlots<'plugins.item' | 'plugins.item.control' | 'plugins.bundle.config' | 'plugins.row.config' | 'plugins.bundle.activation' | 'plugins.add.actions' | 'plugins.tab' | 'plugins.detail.actions' | 'plugins.detail.badge' | 'plugins.detail.section'> & PropsRenderFactories & InjectFace<PluginManagerFace & PluginHeaderLayoutFace> & InjectFace<ClientSyncFace> & PropsStore<ReturnType<typeof createNavigationStore>>;
 /** This page's client plugin synchronization, read from the page's module system. */
 export interface ClientSyncFace {
     readonly hooks: {

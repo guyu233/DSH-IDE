@@ -49,7 +49,7 @@ export function spawnWindowsIde(exe, args, { cwd, env }) {
 	})
 	const pid = child.pid
 	if (!Number.isInteger(pid) || pid <= 0) {
-		throw new Error(`Windows IDE direct spawn returned invalid pid: ${JSON.stringify(pid)}`)
+		throw /* plain-error: local invariant message text preserved (H21) */ new Error(`Windows IDE direct spawn returned invalid pid: ${JSON.stringify(pid)}`)
 	}
 	child.unref?.()
 	return { pid, child }

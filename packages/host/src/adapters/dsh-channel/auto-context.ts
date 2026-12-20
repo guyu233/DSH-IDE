@@ -110,7 +110,7 @@ export function installIdeAutoContext(ctx, inbox, trace) {
 	ctx.inject(['systemPrompt'], (injected) => {
 		const systemPrompt = injected.systemPrompt
 		if (!systemPrompt || typeof systemPrompt.context !== 'function') {
-			reportPluginFault('L4/systemPrompt-inject', new Error('systemPrompt.context missing after inject'))
+			reportPluginFault('L4/systemPrompt-inject', /* plain-error: local invariant message text preserved (H21) */ new Error('systemPrompt.context missing after inject'))
 			return
 		}
 		// Owned by the inject scope: a systemPrompt re-injection re-runs this

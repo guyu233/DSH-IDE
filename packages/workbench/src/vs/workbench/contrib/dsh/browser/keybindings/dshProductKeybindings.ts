@@ -16,15 +16,16 @@ import { EditorContextKeys } from '../../../../../editor/common/editorContextKey
 import { getDshKeyRemaps } from '../../../../services/keybinding/common/dshKeybindingCatalog.js';
 import { KEYCHORD_LEADER_COMMAND_ID } from '../../../../services/keybinding/common/dshKeychordLeader.js';
 import { DSH_OPEN_SETTINGS_COMMAND_ID } from '../hosts/dshSettingsIds.js';
-import { DSH_TOGGLE_CHAT_COMMAND_ID, DSH_TOGGLE_SIDEBAR_COMMAND_ID, DshToggleChatAction, DshToggleSidebarAction } from './dshToggleChat.js';
+import { DSH_TOGGLE_CHAT_COMMAND_ID, DSH_TOGGLE_SIDEBAR_COMMAND_ID } from './dshToggleChat.js';
 
 /**
  * DSH-IDE product keyboard layer (sole key owner).
  * Remaps come from {@link getDshKeyRemaps}; Host shortcuts only receive invoke.
  */
 
-registerAction2(DshToggleChatAction);
-registerAction2(DshToggleSidebarAction);
+// Wave 1 (WB-Q22): DshToggleChatAction / DshToggleSidebarAction are registered
+// by the conversation surface entry so a disabled/uninstalled surface never
+// gets a live executable entry. The keybinding rules below stay global.
 
 registerAction2(class KeychordLeaderAction extends Action2 {
 	constructor() {

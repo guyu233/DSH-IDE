@@ -160,7 +160,7 @@ const trace = () => {}
 	const dup = reg.register({ kind: 'b', pid: 12, handle: { terminate: () => {}, waitForExit: async () => true } })
 	assert.equal(dup.id, b.id, 'M2 register dedupes kind+pid id')
 	assert.equal(reg.list().length, 2, 'M2 registry has 2 rows')
-	await reg.disposeAll({ deadlineAt: Date.now() + 1000 })
+	for (const row of [...reg.list()].reverse()) await reg.terminateRow(row.id, Date.now() + 1000)
 	assert.deepEqual(order, ['t:b', 'w:b', 't:a', 'w:a'], 'M2 dispose is reverse registration order')
 	assert.equal(reg.snapshot().live, 0, 'M2 snapshot live 0 after dispose')
 

@@ -39,7 +39,7 @@ export function presentAsOwnerSurface(peer) {
  */
 export function mountEditorSession(connection, trace) {
 	if (typeof connection?.createPeer !== 'function' || typeof connection?.authentication?.register !== 'function') {
-		throw new Error('dsh-ide peer: connection.createPeer / authentication.register missing')
+		throw /* plain-error: local invariant message text preserved (H21) */ new Error('dsh-ide peer: connection.createPeer / authentication.register missing')
 	}
 	const credential = randomBytes(24).toString('hex')
 	const peer = connection.createPeer({

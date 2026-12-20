@@ -8,6 +8,7 @@ export declare const zh: {
     'status.sent': string;
     'wait.takeTime': string;
     'wait.countdown': string;
+    'wait.rejectCountdown': string;
     'wait.paused': string;
     'wait.held': string;
     'wait.continued': string;
@@ -44,6 +45,7 @@ export declare const en: {
     'status.sent': string;
     'wait.takeTime': string;
     'wait.countdown': string;
+    'wait.rejectCountdown': string;
     'wait.paused': string;
     'wait.held': string;
     'wait.continued': string;
@@ -78,6 +80,7 @@ export declare const ja: {
     'status.sent': string;
     'wait.takeTime': string;
     'wait.countdown': string;
+    'wait.rejectCountdown': string;
     'wait.paused': string;
     'wait.held': string;
     'wait.continued': string;
@@ -112,6 +115,7 @@ export declare const es: {
     'status.sent': string;
     'wait.takeTime': string;
     'wait.countdown': string;
+    'wait.rejectCountdown': string;
     'wait.paused': string;
     'wait.held': string;
     'wait.continued': string;
@@ -146,6 +150,7 @@ export declare const fr: {
     'status.sent': string;
     'wait.takeTime': string;
     'wait.countdown': string;
+    'wait.rejectCountdown': string;
     'wait.paused': string;
     'wait.held': string;
     'wait.continued': string;
@@ -180,6 +185,7 @@ export declare const de: {
     'status.sent': string;
     'wait.takeTime': string;
     'wait.countdown': string;
+    'wait.rejectCountdown': string;
     'wait.paused': string;
     'wait.held': string;
     'wait.continued': string;
@@ -214,6 +220,7 @@ export declare const ru: {
     'status.sent': string;
     'wait.takeTime': string;
     'wait.countdown': string;
+    'wait.rejectCountdown': string;
     'wait.paused': string;
     'wait.held': string;
     'wait.continued': string;
@@ -248,6 +255,7 @@ export declare const pt: {
     'status.sent': string;
     'wait.takeTime': string;
     'wait.countdown': string;
+    'wait.rejectCountdown': string;
     'wait.paused': string;
     'wait.held': string;
     'wait.continued': string;

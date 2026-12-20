@@ -17,7 +17,7 @@ assert.equal(pkg.private, true)
 assert.equal(pkg.dsh?.bundle?.patch, './cordis.patch.yml')
 assert.equal(pkg.dsh?.client?.platform, 'web')
 assert.equal(pkg.dsh?.client?.immediately, true, 'client half must load at boot to register menus')
-	assert.match(pkg.engines?.dsh ?? '', /^\^0\.3\.0-alpha\.1$/)
+	assert.match(pkg.engines?.dsh ?? '', /^\^0\.3\.0-rc\.4$/)
 
 	// Peer ranges must accept the versions the live Desktop actually ships.
 	// `>=3.19.0 <4` silently excluded the prerelease `3.20.0-alpha.3`, making

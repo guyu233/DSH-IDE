@@ -41,6 +41,7 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, isAbsolute, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { asarMember, readAsarHeader } from './asar.ts'
 
 /** Relative Host package roots inside a Desktop install (extracted layout). */
 const HOST_PACKAGE_ROOTS = [
@@ -164,27 +165,6 @@ function declaredEntry(manifest) {
 	return typeof entry === 'string' && entry.length > 0 ? entry : null
 }
 
-/**
- * Extract the JSON text of an `app.asar` header. The container is a two-level
- * Chromium pickle:
- *
- *   uint32 payloadPickleSize   // fixed: 4 (the header pickle is the payload)
- *   uint32 headerPickleSize    // size of the header pickle, i.e. JSON + 4
- *   uint32 jsonSize            // size of the JSON header
- *   jsonSize bytes of JSON     // the first 4 are pickle padding, the last NULs
- *   payload bytes              // member offsets are relative to here - 4
- *
- * @param {Buffer} header bytes read from the archive start
- * @returns {string | null} the JSON text, or `null` when it is not framed
- */
-function asarHeaderText(header) {
-	let end = header.length
-	while (end > 0 && header[end - 1] === 0) end -= 1
-	const start = header.indexOf(0x7b /* { */)
-	if (start < 0 || start >= end || header[end - 1] !== 0x7d /* } */) return null
-	return header.subarray(start, end).toString('utf8')
-}
-
 /** Absolute `app.asar` paths of the installs that ship one, in probe order. */
 function asarArchives(env = process.env) {
 	const out = []
@@ -196,65 +176,8 @@ function asarArchives(env = process.env) {
 	return out
 }
 
-/**
- * Parse an `app.asar` header.
- * @param {string} archive
- * @returns {{ root: Record<string, any>, payloadStart: number } | null}
- */
-function readAsarHeader(archive) {
-	let handle
-	try {
-		handle = openSync(archive, 'r')
-		const head = Buffer.alloc(16)
-		if (readSync(handle, head, 0, 16, 0) !== 16) return null
-		const headerPickleSize = head.readUInt32LE(4)
-		const jsonSize = head.readUInt32LE(8)
-		if (jsonSize === 0 || jsonSize + 4 !== headerPickleSize) return null
-		const header = Buffer.alloc(jsonSize)
-		if (readSync(handle, header, 0, jsonSize, 12) !== jsonSize) return null
-		const text = asarHeaderText(header)
-		if (text === null) return null
-		return { root: JSON.parse(text), payloadStart: 8 + headerPickleSize }
-	} catch {
-		return null
-	} finally {
-		if (handle !== undefined) closeSync(handle)
-	}
-}
-
-/**
- * Read one member out of an `app.asar` archive, or `null` when the archive is
- * absent, not an asar, or does not carry that member.
- *
- * The header is decoded once per call and only the requested member is read,
- * so the cost is two small reads even though the archive is hundreds of MiB.
- * @param {string} archive absolute `app.asar` path
- * @param {string[]} segments member path inside the archive
- * @returns {string | null} the member text
- */
-export function asarMember(archive, segments) {
-	const header = readAsarHeader(archive)
-	if (header === null) return null
-	let handle
-	try {
-		handle = openSync(archive, 'r')
-		let node = header.root
-		for (const segment of segments) {
-			node = node?.files?.[segment]
-			if (node === undefined) return null
-		}
-		const size = Number(node?.size)
-		const offset = Number(node?.offset)
-		if (!Number.isInteger(size) || !Number.isInteger(offset) || size < 0) return null
-		const body = Buffer.alloc(size)
-		if (readSync(handle, body, 0, size, header.payloadStart + offset) !== size) return null
-		return body.toString('utf8')
-	} catch {
-		return null
-	} finally {
-		if (handle !== undefined) closeSync(handle)
-	}
-}
+/** Re-export the shared streaming asar reader (H20=A: one implementation). */
+export { asarMember } from './asar.ts'
 
 /**
  * Import a Host package, falling back to the Desktop install only when the bare
@@ -284,7 +207,7 @@ export async function importHostPackage(name, env = process.env) {
 		const loaded = await loadPackedPackage(archive, name)
 		if (loaded !== null) return loaded
 	}
-	throw new Error(
+	throw /* plain-error: local invariant message text preserved (H21) */ new Error(
 		`dsh-ide: cannot resolve Host package ${name} from the plugin graph or the Desktop install`,
 	)
 }

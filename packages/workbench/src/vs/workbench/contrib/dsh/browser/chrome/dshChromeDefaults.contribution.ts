@@ -40,6 +40,10 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
 			// Cursor-like composition. Variables resolve from workbench services /
 			// product.json — do not substitute literals for appName or state.
 			'window.title': '${dirty}${activeEditorShort}${separator}${rootName}${separator}${appName}${separator}${activeEditorState}',
+			// WB-Q23 (A): the default product layout keeps the right full-height
+			// Auxiliary Bar visible in a workspace; the Terminal stays collapsed and
+			// Settings/rightbar/plugin-manager open only on demand.
+			'workbench.secondarySideBar.defaultVisibility': 'visibleInWorkspace',
 			[ThemeSettings.COLOR_THEME]: ThemeSettingDefaults.COLOR_THEME_DARK,
 			[ThemeSettings.PREFERRED_DARK_THEME]: ThemeSettingDefaults.COLOR_THEME_DARK,
 			[ThemeSettings.PREFERRED_LIGHT_THEME]: ThemeSettingDefaults.COLOR_THEME_LIGHT,

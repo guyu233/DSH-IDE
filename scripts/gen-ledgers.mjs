@@ -16,6 +16,7 @@
  *   7. protocol-truth    — dshProtocol.ts contract surface
  *   8. stock-changes     — DSH-headed files under src/vs
  *   9. runtime-mounts    — dshShell service files (the runtime mount layer)
+ *  10. workbench-boundary — Workbench stage-0 contract probe registry + vs/dsh import rules
  *
  * Usage:
  *   node scripts/gen-ledgers.mjs            # write .build/ledgers/*.json + docs/DSH-IDE-台账.md
@@ -194,6 +195,33 @@ function runtimeMounts() {
 	}
 }
 
+// ── 10. workbench-boundary ──────────────────
+function workbenchBoundary() {
+	const scriptsDir = join(repoRoot, 'scripts')
+	const probes = readdirSync(scriptsDir)
+		.filter((name) => /^probe-(?:workbench-|dsh-host-release).*\.test\.mjs$/.test(name))
+		.sort()
+	const probeList = probes.map((name) => ({ path: 'scripts/' + name, sha256: sha256(join(scriptsDir, name)) }))
+	return {
+		generatedAt: new Date().toISOString(),
+		source: 'scripts/workbench-boundary-scan.mjs rules + scripts/probe-*.test.mjs registry',
+		rules: [
+			'dsh-imports-host-src',
+			'dsh-imports-client-src',
+			'dsh-imports-disallowed-vs-layer',
+			'stock-imports-dsh',
+			'code-imports-dsh-unregistered',
+		],
+		codeHookAllowlist: [],
+		entryHookAllowlist: [{
+			file: 'packages/workbench/src/vs/workbench/workbench.desktop.main.ts',
+			specifier: '../dsh/assembly/entry.js',
+		}],
+		total: probeList.length,
+		probes: probeList,
+	}
+}
+
 const LEDGERS = {
 	'ui-packages': uiPackages,
 	'spine-packages': spinePackages,
@@ -204,12 +232,13 @@ const LEDGERS = {
 	'protocol-truth': protocolTruth,
 	'stock-changes': stockChanges,
 	'runtime-mounts': runtimeMounts,
+	'workbench-boundary': workbenchBoundary,
 }
 
 // ── render ─────────────────
 function renderMarkdown(all) {
 	const lines = [
-		'# DSH-IDE 台账（九类 · 机器生成）',
+		'# DSH-IDE 台账（十类 · 机器生成）',
 		'',
 		'> **本文件由 `node scripts/gen-ledgers.mjs` 生成，请勿手改。**',
 		'> JSON 真相在 `.build/ledgers/*.json`；本文件只是渲染视图。',
@@ -227,6 +256,7 @@ function renderMarkdown(all) {
 		'protocol-truth': '7. 协议真源',
 		'stock-changes': '8. stock 改动',
 		'runtime-mounts': '9. 运行时挂载',
+		'workbench-boundary': '10. Workbench 边界探针登记',
 	}
 	for (const key of Object.keys(LEDGERS)) {
 		const data = all[key]
@@ -257,6 +287,12 @@ function renderMarkdown(all) {
 		} else if (key === 'runtime-mounts') {
 			lines.push('| 文件 | sha256 |', '|---|---|')
 			for (const f of data.files) lines.push('| `' + f.path + '` | `' + f.sha256.slice(0, 12) + '…` |')
+		} else if (key === 'workbench-boundary') {
+			lines.push('- 规则：' + data.rules.map((r) => '`' + r + '`').join(', '))
+			lines.push('- vs/code HOOK 白名单：' + (data.codeHookAllowlist.length ? data.codeHookAllowlist.join(', ') : '（空）'))
+			lines.push('- 渲染入口装配根 HOOK 白名单：' + (data.entryHookAllowlist?.length ? data.entryHookAllowlist.map((h) => '`' + h.file + '` → `' + h.specifier + '`').join('; ') : '（空）'))
+			lines.push('', '| 探针 | sha256 |', '|---|---|')
+			for (const p of data.probes) lines.push('| `' + p.path + '` | `' + p.sha256.slice(0, 12) + '…` |')
 		}
 		lines.push('')
 	}

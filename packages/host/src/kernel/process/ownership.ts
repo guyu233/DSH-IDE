@@ -26,7 +26,7 @@ export function createProcessOwnership(deps: { control: ProcessControlPort; trac
 	let idePid: number | null = null
 
 	/** W2 D1: the host-fiber process registry — this lifecycle's single table. */
-	const registry = createProcessRegistry()
+	const registry = createProcessRegistry(trace)
 
 	function getIdePid() {
 		return idePid

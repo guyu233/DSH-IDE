@@ -15,7 +15,8 @@ import type { ReactNode, RefObject } from 'react';
  * @param props.inline - keep the anchor in prose; show a contained preview on hover or keyboard focus.
  * Its hover region connects the anchor and preview across the visual gap.
  * @param props.fitContent - size an inline card to its content within the usual width cap.
- * @param props.disabled - suppress opening; turning true dismisses an open card.
+ * @param props.disabled - suppress opening; turning true dismisses an open card,
+ * and turning false while a hover-capable pointer remains inside the anchor without an intervening anchor press restarts the dwell delay.
  * @param props.grouped - share first-display dwell across the surrounding list and active portal.
  * Group replacement removes the previous card immediately, including a fading preview.
  * @param props.copyText - optional primary value copied by activation and

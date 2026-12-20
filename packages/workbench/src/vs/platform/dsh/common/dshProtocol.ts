@@ -36,9 +36,11 @@ export const DSH_ENDPOINT_CHANNEL = 'dsh-ide:endpoint';
 export const DSH_SESSION_ROOT = '/dsh-ide';
 
 /**
- * EditorPeer control methods, mirrored from `packages/host/peer/paths.mjs`
- * (`SESSION_PATHS`). Data plane (`/api`, `/assets`, mux) is Host-native —
- * Origin forwards directly.
+ * EditorPeer control methods (C1 EditorPeer Contract). This table is the ONE
+ * source: `node scripts/gen-peer-paths.mjs` generates the Host-side
+ * `packages/host/src/adapters/dsh-channel/paths.ts` (`SESSION_PATHS`) from it
+ * (drift gate: `gen-peer-paths.mjs --check`). Data plane (`/api`, `/assets`,
+ * mux) is Host-native — Origin forwards directly.
  */
 export const DSH_SESSION = {
 	hello: `${DSH_SESSION_ROOT}/hello`,

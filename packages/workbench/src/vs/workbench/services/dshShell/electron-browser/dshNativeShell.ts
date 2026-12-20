@@ -14,21 +14,24 @@ import { createDshShellChrome } from '../browser/dshShellChrome.js';
 import { installDshShellFetchBridge } from './dshNativeShellTransport.js';
 import { resolveDshClientAssetSource } from '../common/dshClientAssetSource.js';
 import {
+	dshClientPackageDirName,
 	dshInTreeClientEntryCandidates,
 	parseDshInTreePluginUrl,
 	resolveDshInTreePluginFsPath,
 } from '../common/dshClientInTreeAssets.js';
+import { checkDshHostRelease, type IDshClientBaseline } from '../common/dshHostRelease.js';
 import { rewriteDshShellGlobalSelectors } from '../common/dshShellStyleScope.js';
 import { mainWindow } from '../../../../base/browser/window.js';
 
 /**
  * Native DSH shell: load client bundles into the workbench document.
  *
- * - Assets: in-tree `dsh/client` only (host-asar hybrid removed).
+ * - Assets: in-tree candidates are in-tree only (host-asar hybrid removed);
+ *   clean packages resolve to the Host HTTP lane, with a baseline release gate.
  * - Layout: ViewPanes register CanvasHosts; ui-layout AppFrame portals main/sidebar
  *   into those canvases (same @deepseek-ai/dsh-client-ui-layout id). The Host
- *   batch keeps its exact combo URL; ui-layout's registration is suppressed
- *   during that script and its single-package entry resolves to ui-layout AppFrame.
+ *   batch keeps its exact combo URL when fully clean; mixed batches are split
+ *   per entry so in-tree AppFrame wins.
  */
 
 interface IModuleRegistration {
@@ -120,7 +123,8 @@ export async function mountDshNativeShell(
 		}
 	}
 	const inTreeClientRoot = clientRoot;
-	const inTreePackages = await loadInTreePackageManifest(inTreeClientRoot);
+	const inTreeManifest = await loadInTreeClientManifest(inTreeClientRoot);
+	const inTreePackages = inTreeManifest.packages;
 	const scripts: HTMLScriptElement[] = [];
 	const links: HTMLElement[] = [];
 	const originalTransport = Object.getOwnPropertyDescriptor(globalThis, DSH_TRANSPORT_GLOBAL);
@@ -248,14 +252,26 @@ export async function mountDshNativeShell(
 		patchModuleLoader();
 		const comboEntries = multiModuleComboEntries(url);
 		if (comboEntries !== undefined) {
-			// The Host advertises one exact combo URL per batch. Split it into
-			// per-entry single-package loads so in-tree dsh/client libs win;
-			// never rewrite the combo string itself.
+			// A fully clean batch is the Host's own exact combo; load it in one
+			// request. Only batches that contain an in-tree package are split into
+			// per-entry loads so our built libs win; never rewrite the combo string.
+			const containsInTree = comboEntries.some(id => {
+				const dirName = dshClientPackageDirName(id);
+				return dirName !== undefined && hasInTreePackage(dirName);
+			});
+			if (!containsInTree) {
+				try {
+					await loadScript(toHostAbsolute(url), false);
+					return;
+				} catch (error) {
+					throw degrade('DSH_IDE_HOST_ASSET_UNREACHABLE', url, error);
+				}
+			}
 			const loads: Promise<void>[] = [];
 			for (const id of comboEntries) {
 				const entryUrl = entryUrlById.get(id);
 				if (entryUrl === undefined) {
-					continue;
+					throw degrade('DSH_IDE_CLIENT_ASSET_MISSING', id, 'Host boot manifest has no entry URL for combo member');
 				}
 				const candidates = tryLocalUrlCandidates(entryUrl);
 				if (candidates.length > 0) {
@@ -271,45 +287,29 @@ export async function mountDshNativeShell(
 		}
 		const candidates = tryLocalUrlCandidates(url);
 		if (candidates.length > 0) {
-			let lastError: unknown;
-			for (const candidate of candidates) {
-				try {
-					await loadScript(candidate, false);
-					return;
-				} catch (error) {
-					lastError = error;
-				}
-			}
-			// Fall through to Host when the local lib is missing (R-19: a `source: host`
-			// package is deliberately absent from dsh/client, so this is the normal path
-			// for it — not an error).
-			try {
-				await loadScript(toHostAbsolute(url), false);
-				return;
-			} catch {
-				throw degrade('DSH_IDE_HOST_ASSET_UNREACHABLE', url, lastError);
-			}
+			// An in-tree package must never silently borrow the Host's copy when its
+			// local lib is missing/corrupt: that would ship the unmodified upstream UI.
+			await loadFirstCandidate(candidates, url);
+			return;
 		}
 		try {
 			await loadScript(toHostAbsolute(url), false);
 		} catch (error) {
-			throw degrade('DSH_IDE_CLIENT_ASSET_MISSING', url, error);
+			throw degrade('DSH_IDE_HOST_ASSET_UNREACHABLE', url, error);
 		}
 	};
 
 	const loadFirstCandidate = async (candidates: readonly string[], originalUrl: string): Promise<void> => {
+		let lastError: unknown;
 		for (const candidate of candidates) {
 			try {
 				await loadScript(candidate, false);
 				return;
-			} catch {
+			} catch (error) {
+				lastError = error;
 			}
 		}
-		try {
-			await loadScript(toHostAbsolute(originalUrl), false);
-		} catch (error) {
-			throw degrade('DSH_IDE_CLIENT_ASSET_MISSING', originalUrl, error);
-		}
+		throw degrade('DSH_IDE_CLIENT_ASSET_MISSING', originalUrl, lastError ?? 'no local candidate loaded');
 	};
 
 	const resolveAsset = (url: string): string => toAbsolute(url);
@@ -443,6 +443,14 @@ export async function mountDshNativeShell(
 	}
 
 	try {
+		// Hybrid split gate: in-tree forks come from our baseline, clean packages
+		// come from the running Host. Refuse to boot when the Host release differs
+		// from the baseline our forks were built against.
+		const hostRelease = (bootManifest as { readonly release?: unknown } | null)?.release;
+		const releaseCheck = checkDshHostRelease(hostRelease, inTreeManifest.baseline);
+		if (!releaseCheck.ok) {
+			throw degrade(releaseCheck.code, 'host-release', releaseCheck.message);
+		}
 		// The bootstrap registration must be in the queue before the official
 		// shell calls `__ModuleLoader__.create`.
 		await loadScript(payload.shell.bootstrapUrl, false);
@@ -501,14 +509,19 @@ function resolveDshClientRoot(): string {
 	return join(dirname(outRoot), 'dsh', 'client');
 }
 
+interface IInTreeClientManifest {
+	readonly packages: ReadonlySet<string>;
+	readonly baseline?: IDshClientBaseline;
+}
+
 /** Package dirs listed by `scripts/build-dsh-client.mjs` (`lib-manifest.json`). */
-async function loadInTreePackageManifest(clientRoot: string): Promise<ReadonlySet<string>> {
+async function loadInTreeClientManifest(clientRoot: string): Promise<IInTreeClientManifest> {
 	const url = FileAccess.uriToBrowserUri(URI.file(join(clientRoot, 'lib-manifest.json'))).toString(true);
 	const response = await fetch(url);
 	if (!response.ok) {
 		throw new Error(`dsh native shell: in-tree requires ${join(clientRoot, 'lib-manifest.json')} (run node scripts/build-dsh-client.mjs); HTTP ${response.status}`);
 	}
-	const body = await response.json() as { packages?: unknown };
+	const body = await response.json() as { packages?: unknown; baseline?: unknown };
 	if (!Array.isArray(body.packages) || body.packages.length === 0) {
 		throw new Error(`dsh native shell: in-tree lib-manifest.json has no packages[]; run node scripts/build-dsh-client.mjs`);
 	}
@@ -516,7 +529,10 @@ async function loadInTreePackageManifest(clientRoot: string): Promise<ReadonlySe
 	if (packages.length === 0) {
 		throw new Error(`dsh native shell: in-tree lib-manifest.json packages[] has no string entries`);
 	}
-	return new Set(packages);
+	const baseline = typeof body.baseline === 'object' && body.baseline !== null
+		? body.baseline as IDshClientBaseline
+		: undefined;
+	return { packages: new Set(packages), baseline };
 }
 
 /**
@@ -527,7 +543,11 @@ export type DshShellDegradationCode =
 	/** A clean package could not be fetched from the Host (upgrade or retry). */
 	| 'DSH_IDE_HOST_ASSET_UNREACHABLE'
 	/** Neither in-tree nor Host could satisfy the entry (inconsistent install). */
-	| 'DSH_IDE_CLIENT_ASSET_MISSING';
+	| 'DSH_IDE_CLIENT_ASSET_MISSING'
+	/** Host boot manifest did not carry a comparable release identity. */
+	| 'DSH_IDE_HOST_VERSION_UNVERIFIED'
+	/** Host frontend release differs from the baseline our in-tree forks target. */
+	| 'DSH_IDE_HOST_VERSION_MISMATCH';
 
 function degrade(code: DshShellDegradationCode, reference: string, cause: unknown): Error {
 	const detail = cause instanceof Error ? cause.message : String(cause);

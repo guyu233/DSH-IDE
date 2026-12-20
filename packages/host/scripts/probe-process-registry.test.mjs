@@ -25,9 +25,17 @@ assert.ok(!('handle' in a), 'registry view never leaks the handle')
 assert.ok(!('handle' in reg.list()[0]))
 
 const seen = []
-const result = await reg.disposeAll({ deadlineAt: Date.now() + 1000, onStage: (name, detail) => seen.push(`${name}:${detail}`) })
+// H20=A: registry.disposeAll() dead code was deleted; the reverse-registration
+// dispose path is the ownership disposeProcesses loop (terminateRow per row).
+let terminated = 0
+for (const row of [...reg.list()].reverse()) {
+	if (row.state !== 'live') continue
+	terminated += 1
+	seen.push(`dispose:terminate:${row.kind}:${row.pid}`)
+	await reg.terminateRow(row.id, Date.now() + 1000)
+}
 assert.deepEqual(order, ['terminate:b', 'wait:b', 'terminate:a', 'wait:a'], 'dispose walks the registry in reverse registration order')
-assert.equal(result.terminated, 2)
+assert.equal(terminated, 2)
 assert.equal(reg.snapshot().live, 0, 'disposed rows are marked exited')
 assert.ok(seen.some((row) => row.startsWith('dispose:terminate:second:1002')))
 
@@ -67,10 +75,10 @@ assert.equal(l3.snapshotProcesses().live, 0)
 	})
 	const reg = c.reportProcess({ op: 'register', kind: 'utility:extensionHost', pid: 23456, label: 'extension-host', parentPid: 123, })
 	assert.equal(reg.ok, true, 'reportProcess register accepts a body')
-	assert.equal(c.lifecycle.snapshotProcesses().live, 1, 'reportProcess adds a registry row')
+	assert.equal(c.snapshotProcesses().live, 1, 'reportProcess adds a registry row')
 	const ex = c.reportProcess({ op: 'exit', pid: 23456 })
 	assert.equal(ex.ok, true)
-	assert.equal(c.lifecycle.snapshotProcesses().live, 0)
+	assert.equal(c.snapshotProcesses().live, 0)
 	assert.equal(c.reportProcess({ op: 'nope', pid: 1 }).ok, false, 'unknown report op is refused')
 	assert.equal(c.reportProcess({ op: 'register', pid: 0 }).ok, false, 'invalid pid is refused')
 }

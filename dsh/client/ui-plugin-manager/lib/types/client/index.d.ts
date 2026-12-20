@@ -21,6 +21,10 @@ declare module '@deepseek-ai/cordis' {
              * @param packageName - npm package name of the bundle.
              */
             openBundle(packageName: string): void;
+            /** Open a registered built-in settings page.
+             * @param id Registration id of the settings item.
+             */
+            openItem(id: string): void;
             /** Open the Plugins main list without opening a dialog or changing the current Session. */
             openList(): void;
         };

@@ -24,12 +24,13 @@ export interface IDshSurfaceState {
 }
 
 /**
- * Official DSH slot names mounted into conversation / sidebar ViewPanes.
- * Matches ui-layout AppFrame columns from `@deepseek-ai/dsh-client-ui-layout`.
+ * Official DSH slot names rendered by the embedded ui-layout AppFrame.
+ * `sidebar` and `main` render inline in the frame (AuxBar ViewPane host box);
+ * `rightbar` is portalled into the IDE editor-tab canvas.
  */
 export const DSH_SIDEBAR_SLOT = 'sidebar';
 
-/** Conversation column (`main`); Chat ViewPane host. */
+/** Conversation column (`main`); inline inside the frame. */
 export const DSH_MAIN_SLOT = 'main';
 
 /** Official DSH right panel (`rightbar`); editor-tab CanvasHost. */
@@ -66,12 +67,12 @@ export interface IDshSurfaceService {
 	 */
 	readonly onDidChangeBlocks: Event<readonly string[]>;
 
-	/** Fires when conversation/sidebar canvas registration changes. */
+	/** Fires when the host mount or the rightbar editor canvas registration changes. */
 	readonly onDidChangeCanvases: Event<void>;
 
 	/**
 	 * Ensure the window-level runtime exists and boot has been started.
-	 * Creates a hidden parking host when no product panel has mounted yet.
+	 * The host parks in a zero-box node when no ViewPane is showing it.
 	 * Resolves when status is Ready or Error (does not throw on Error).
 	 */
 	ensureBooted(): Promise<IDshSurfaceState>;
@@ -82,42 +83,33 @@ export interface IDshSurfaceService {
 	/** Live DOM for an official slot, or `undefined` if it is not mounted yet. */
 	getBlock(slot: string): HTMLElement | undefined;
 
-	/**
-	 * The window-level conversation canvas node. It outlives every ViewPane:
-	 * panes re-parent this same node, so ui-layout AppFrame's portal keeps its
-	 * container and the DSH subtree is never remounted.
-	 */
-	getMainCanvas(): HTMLElement;
-
-	/** The window-level left session-sidebar canvas (AuxBar ViewPane). */
-	getSidebarCanvas(): HTMLElement;
-
 	/** The window-level rightbar canvas (editor tab). */
 	getRightbarCanvas(): HTMLElement;
-
-	/**
-	 * Register the conversation canvas with the ui-layout canvas bridge. Repeated
-	 * calls with the same node are no-ops.
-	 */
-	mountMainCanvas(canvas: HTMLElement): void;
-
-	/**
-	 * Move the conversation canvas out of a disposed pane into surface parking.
-	 * Registration and the React subtree stay alive for the next pane.
-	 */
-	parkMainCanvas(): void;
-
-	/** Register the left session-sidebar canvas with the ui-layout canvas bridge. */
-	mountSidebarCanvas(canvas: HTMLElement): void;
-
-	/** Move the left session-sidebar canvas out of a disposed pane into surface parking. */
-	parkSidebarCanvas(): void;
 
 	/** Register the rightbar canvas with the ui-layout canvas bridge. */
 	mountRightbarCanvas(canvas: HTMLElement): void;
 
 	/** Move the rightbar canvas out of a disposed editor into surface parking. */
 	parkRightbarCanvas(): void;
+
+	/**
+	 * The single DSH host element (`.dsh-surface-host`). Every DSH surface is
+	 * rendered inside this one tree: the embedded AppFrame grid, its inline
+	 * sidebar/main columns and the floating portal roots.
+	 */
+	getSurfaceHost(): HTMLElement;
+
+	/**
+	 * Put the host inside the visible Workbench container (the AuxBar ViewPane
+	 * body) and make sure boot has started. The same node is re-parented, so the
+	 * DSH subtree is never remounted.
+	 */
+	mountSurfaceHost(parent: HTMLElement): void;
+
+	/**
+	 * Keep the host alive in the zero-box parking node when no ViewPane shows it.
+	 */
+	parkSurfaceHost(): void;
 	/**
 	 * Find a Host `[data-document-portal]` matching `filter`
 	 * (e.g. settings modal).

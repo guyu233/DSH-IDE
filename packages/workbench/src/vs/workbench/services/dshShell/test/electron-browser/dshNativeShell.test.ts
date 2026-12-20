@@ -103,6 +103,21 @@ suite('DSH native shell fetch bridge', () => {
 			undefined,
 		);
 	});
+
+	test('keeps local vscode-file assets out of the Host fallback route', () => {
+		// The native shell reads the in-tree lib-manifest.json through
+		// FileAccess (vscode-file://). A Host route table with fallback:true must
+		// not forward that absolute filesystem path to the Host (404 → boot abort).
+		const withFallback: IDshRouteTable = { ...routes, fallback: true };
+		const localManifest = 'vscode-file://vscode-app/d:/DSH-IDE/packages/host/app/dsh/client/lib-manifest.json';
+		assert.strictEqual(rewriteDshFetchTarget(localManifest, origin, withFallback), undefined);
+		assert.strictEqual(rewriteDshFetchTarget(localManifest, origin, routes), undefined);
+		// Workbench-document paths under /api still route to the Host.
+		assert.strictEqual(
+			rewriteDshFetchTarget('vscode-file://vscode-app/d:/DSH-IDE/packages/host/app/out/vs/code/electron-browser/workbench/workbench.html/api/status', origin, withFallback),
+			`${origin}/api/status`,
+		);
+	});
 });
 
 suite('DSH native shell combo expansion', () => {

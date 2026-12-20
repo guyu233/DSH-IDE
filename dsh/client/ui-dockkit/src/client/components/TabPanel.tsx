@@ -474,7 +474,10 @@ export function TabPanel({ state, pane, callbacks }: TabPanelProps): ReactNode {
         if (state.activePaneId !== pane.id) callbacks.onFocusPane(pane.id)
       }}
     >
-      <TabStrip state={state} pane={pane} callbacks={callbacks} />
+      {/* DSH-IDE (wave 2): an empty pane is the common rightbar case (all tool
+          tabs live on the Workbench editor tab row). The IDE owns that chrome,
+          so the nested dockkit strip must stay unmounted here too. */}
+      {!callbacks.hideStrip && <TabStrip state={state} pane={pane} callbacks={callbacks} />}
       <div className={css.paneBody} data-dockkit-pane-body="">
         {active === undefined
           ? <p className={css.empty}>{callbacks.labels.emptyPane}</p>

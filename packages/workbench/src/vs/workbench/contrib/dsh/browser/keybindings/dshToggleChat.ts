@@ -14,11 +14,10 @@ import { ICodeEditorService } from '../../../../../editor/browser/services/codeE
 import { IWorkspaceContextService } from '../../../../../platform/workspace/common/workspace.js';
 import { getDshClientBridge } from '../../../../services/dshSurface/common/dshClientBridge.js';
 import { IDshSurfaceService } from '../../../../services/dshSurface/common/dshSurface.js';
-import { DSH_AVAILABLE_RESERVE, DSH_SIDE_BY_SIDE_MIN_WIDTH } from '../../../../services/dshShell/common/dshSidebarLayout.js';
+import { invokeDshShortcutCommandWhenReady } from '../../../../services/dshShell/common/dshShortcutInvoke.js';
 import { absolutePathLabel, readSelection } from '../capabilities/dshIdeContext.js';
 import { attachFileReferenceIntoDsh, attachSelectionIntoDsh, resolveAttachServices } from '../commands/dshCompose.js';
 import { revealDshProductChat } from '../hosts/dshChatHost.js';
-import { asDshChatViewPane } from '../hosts/dshChatViewPane.js';
 
 export const DSH_TOGGLE_CHAT_COMMAND_ID = 'dsh.toggleChat';
 export const DSH_TOGGLE_SIDEBAR_COMMAND_ID = 'dsh.toggleSidebar';
@@ -101,8 +100,12 @@ export class DshToggleChatAction extends Action2 {
 }
 
 /**
- * Toggle the in-pane DSH session sidebar (sessions / workspaces).
- * Widens the Auxiliary Bar once when both columns do not yet fit.
+ * Toggle the official DSH sidebar inside the embedded host box.
+ *
+ * WB-Q4/Q13: the sidebar is owned by ui-layout's AppFrame (`sidebar.left.toggle`
+ * shortcut → `ctx.layout.toggleSidebar()`). This Workbench action only makes
+ * sure the host box is visible and forwards the command through the captured
+ * DSH shortcuts registry — it never resizes the Auxiliary Bar itself.
  */
 export class DshToggleSidebarAction extends Action2 {
 	constructor() {
@@ -120,24 +123,7 @@ export class DshToggleSidebarAction extends Action2 {
 
 		layoutService.setPartHidden(false, Parts.AUXILIARYBAR_PART);
 		await viewsService.openView(DSH_CHAT_VIEW_ID, false);
-		const pane = asDshChatViewPane(viewsService.getActiveViewWithId(DSH_CHAT_VIEW_ID))
-			?? asDshChatViewPane(viewsService.getViewWithId(DSH_CHAT_VIEW_ID));
-		if (!pane) {
-			return;
-		}
-
-		if (pane.isSessionsSidebarVisible()) {
-			pane.setSessionsSidebarVisible(false);
-			return;
-		}
-
-		const width = layoutService.getSize(Parts.AUXILIARYBAR_PART).width;
-		const available = Math.max(0, globalThis.innerWidth - DSH_AVAILABLE_RESERVE);
-		const target = Math.min(DSH_SIDE_BY_SIDE_MIN_WIDTH, available);
-		if (target > width) {
-			layoutService.resizePart(Parts.AUXILIARYBAR_PART, target - width, 0);
-		}
-		pane.setSessionsSidebarVisible(true);
+		await invokeDshShortcutCommandWhenReady('sidebar.left.toggle', { region: 'page', modal: null, source: 'menu' });
 	}
 }
 

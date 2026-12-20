@@ -5,7 +5,6 @@
  */
 import { existsSync, accessSync, constants } from 'node:fs'
 import { delimiter, isAbsolute, join } from 'node:path'
-import { execFileSync } from 'node:child_process'
 
 function pathEnvValue(env = process.env) {
 	if (process.platform === 'win32') {
@@ -45,11 +44,6 @@ export function resolveSystemExecutable(command, env = process.env) {
 		return isExecutableFile(name) ? name : null
 	}
 
-	if (process.platform === 'win32') {
-		const viaWhere = resolveViaWhere(name, env)
-		if (viaWhere) return viaWhere
-	}
-
 	const pathValue = pathEnvValue(env)
 	const dirs = pathValue.split(delimiter).filter(Boolean)
 	const extensions =
@@ -66,28 +60,6 @@ export function resolveSystemExecutable(command, env = process.env) {
 				return candidate
 			}
 		}
-	}
-	return null
-}
-
-/** `where.exe` first hit — closest to Windows shell / DSH PATH walk. */
-function resolveViaWhere(command, env) {
-	try {
-		const output = execFileSync('where.exe', [command], {
-			encoding: 'utf8',
-			windowsHide: true,
-			timeout: 4000,
-			env,
-		})
-		const first = output
-			.split(/\r?\n/)
-			.map((l) => l.trim())
-			.find((l) => l.length > 0)
-		if (first && isExecutableFile(first)) {
-			return first
-		}
-	} catch {
-		// Fall through to manual PATH walk.
 	}
 	return null
 }

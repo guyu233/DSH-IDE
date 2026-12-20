@@ -37,7 +37,11 @@ const workbench = readFileSync(artifact, 'utf8')
 const MUST_CONTAIN = [
 	'workbench.panel.chat',
 	'dsh.toggleChat',
-	'dsh.chat.sessionsSidebarWidth',
+	// Wave 2 (WB-Q4/Q13): the in-pane session split (and its
+	// `dsh.chat.sessionsSidebarWidth` storage key) was withdrawn — the official
+	// ui-layout AppFrame renders the sidebar column inside the host box. The
+	// stable product anchors are now the two Conversation commands.
+	'dsh.toggleSidebar',
 ]
 
 // Deleted features are asserted by contract strings, never by class names.

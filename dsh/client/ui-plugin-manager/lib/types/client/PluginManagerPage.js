@@ -124,7 +124,9 @@ const ITEM_ARTWORK = new Map([
     ['web-search', PluginArtworkSearch],
 ]);
 /** An official plugin's card and page artwork; plugins without their own get the default. */
-function itemArtwork(id) {
+function itemArtwork(id, icon) {
+    if (icon !== undefined && !ITEM_ARTWORK.has(id))
+        return _jsx(PackageArtwork, { src: icon });
     const Artwork = ITEM_ARTWORK.get(id) ?? PluginArtworkDefault;
     return _jsx(Artwork, { size: CARD_ARTWORK_SIZE });
 }
@@ -227,7 +229,7 @@ function StatusTag({ status, t }) {
 /** The head every card shares: the artwork, the name that opens the page beside its tags, its one-liner, and what sits at the end. */
 function CardHead({ title, t, onOpen, icon, tags, description, end }) {
     const descriptionId = useId();
-    return (_jsxs("div", { className: css.cardHead, children: [_jsx("span", { className: css.cardIcon, "aria-hidden": "true", children: icon }), _jsxs("div", { className: css.cardMain, children: [_jsxs("div", { className: css.titleRow, children: [_jsx("button", { type: "button", className: `${css.cardTitle} ${css.cardOpen}`, "aria-label": t('openDetail', { name: title }), "aria-describedby": description === undefined ? undefined : descriptionId, onClick: onOpen, children: title }), tags] }), description === undefined ? null : _jsx("span", { className: css.cardDesc, id: descriptionId, children: description })] }), end === undefined ? null : _jsx("div", { className: css.cardEnd, children: end })] }));
+    return (_jsxs("div", { className: css.cardHead, children: [_jsx("span", { className: css.cardIcon, "aria-hidden": "true", children: icon }), _jsxs("div", { className: css.cardMain, children: [_jsxs("div", { className: css.titleRow, children: [_jsx("button", { type: "button", className: `${css.cardTitle} ${css.cardOpen}`, "aria-label": t('openDetail', { name: title }), "aria-describedby": description === undefined ? undefined : descriptionId, onClick: onOpen, children: title }), tags] }), description === undefined ? null : _jsx("span", { className: css.cardDesc, id: descriptionId, children: description })] }), _jsx("div", { className: css.cardEnd, children: end })] }));
 }
 /** First-read placeholders share the core configuration group's card and text-line layout. */
 function ListSkeleton({ label }) {
@@ -291,10 +293,10 @@ function PackageCard({ pkg, t, resolveText, busy, highlighted, newer, onOpen, on
  * One official plugin as a card that opens its page: its icon, its title from
  * the registration, and the one-liner the entry renders in its summary view.
  */
-function ItemCard({ item, t, onOpen, renderSlot }) {
+function ItemCard({ item, icon, t, onOpen, renderSlot }) {
     const { id } = item;
     const open = useCallback(() => { onOpen(id); }, [id, onOpen]);
-    return (_jsx("li", { className: `${css.card} ${css.cardLink}`, "data-plugin-item": item.id, children: _jsx(CardHead, { title: item.label, t: t, onOpen: open, icon: itemArtwork(item.id), description: renderSlot('plugins.item', { view: 'summary' }, { only: item.id }) }) }));
+    return (_jsx("li", { className: `${css.card} ${css.cardLink}`, "data-plugin-item": item.id, children: _jsx(CardHead, { title: item.label, t: t, onOpen: open, icon: itemArtwork(item.id, icon), end: renderSlot('plugins.item.control', {}, { entryKey: item.id }), description: renderSlot('plugins.item', { view: 'summary' }, { only: item.id }) }) }));
 }
 /** One row as the detail slots see it. */
 function rowRef(row) {
@@ -317,9 +319,9 @@ function packageRef(pkg) {
  * contributed actions, its title with the contributed badges over its
  * one-liner, the form the entry renders, and the contributed sections.
  */
-function ItemDetail({ item, t, onBack, renderSlot, form }) {
+function ItemDetail({ item, icon, t, onBack, renderSlot, form }) {
     const subject = { kind: 'item', id: item.id };
-    return (_jsxs("div", { className: css.detail, "data-plugin-item-detail": item.id, children: [_jsx(DetailTop, { crumbLabel: t('backToList'), crumbText: t('crumbRoot'), onBack: onBack, icon: itemArtwork(item.id), actions: _jsx("div", { className: css.detailActions, children: renderSlot('plugins.detail.actions', { subject }) }) }), _jsxs("div", { className: css.detailMain, children: [_jsxs("div", { className: css.titleRow, children: [_jsx("h3", { className: css.detailTitle, children: item.label }), renderSlot('plugins.detail.badge', { subject })] }), _jsx("p", { className: css.detailDesc, children: renderSlot('plugins.item', { view: 'summary' }, { only: item.id }) })] }), _jsxs("div", { className: css.detailSections, children: [_jsx("section", { className: css.detailSection, "data-plugin-config": true, children: renderSlot('plugins.item', { view: 'page', form }, { only: item.id }) }), renderSlot('plugins.detail.section', { subject })] })] }));
+    return (_jsxs("div", { className: css.detail, "data-plugin-item-detail": item.id, children: [_jsx(DetailTop, { crumbLabel: t('backToList'), crumbText: t('crumbRoot'), onBack: onBack, icon: itemArtwork(item.id, icon), actions: _jsxs("div", { className: css.detailActions, children: [renderSlot('plugins.item.control', {}, { entryKey: item.id }), renderSlot('plugins.detail.actions', { subject })] }) }), _jsxs("div", { className: css.detailMain, children: [_jsxs("div", { className: css.titleRow, children: [_jsx("h3", { className: css.detailTitle, children: item.label }), renderSlot('plugins.detail.badge', { subject })] }), _jsx("p", { className: css.detailDesc, children: renderSlot('plugins.item', { view: 'summary' }, { only: item.id }) })] }), _jsxs("div", { className: css.detailSections, children: [_jsx("section", { className: css.detailSection, "data-plugin-config": true, children: renderSlot('plugins.item', { view: 'page', form }, { only: item.id }) }), renderSlot('plugins.detail.section', { subject })] })] }));
 }
 /**
  * A row's configuration page keeps its technical identity beside local package
@@ -852,7 +854,8 @@ export function PluginManagerPage(props) {
     const updatePkg = state.update === null ? undefined : state.packages.find(pkg => pkg.name === state.update?.packageName);
     const packageBusy = (pkg) => bundleBusy(state, pkg.name);
     const packageCard = (pkg) => (_jsx(PackageCard, { pkg: pkg, t: t, resolveText: resolveText, busy: packageBusy(pkg), highlighted: state.highlight === pkg.name, newer: versionUpdate(state.versions[pkg.name]), onOpen: openPackage, onSetEnabled: setPackageEnabled }, pkg.name));
-    const basicCards = ledger.items.map(item => (_jsx(ItemCard, { item: item, t: t, renderSlot: renderSlot, onOpen: openItemCard }, `item:${item.id}`)));
+    const rowIcons = new Map(state.packages.flatMap(pkg => pkg.rows.flatMap(row => row.meta?.icon ? [[row.rowId, row.meta.icon]] : [])));
+    const basicCards = ledger.items.map(item => (_jsx(ItemCard, { icon: rowIcons.get(item.id), item: item, t: t, renderSlot: renderSlot, onOpen: openItemCard }, `item:${item.id}`)));
     const renderGroup = (id, heading, cards) => {
         const offersMore = id === 'extensions' && more.length > 0;
         if (cards.length === 0 && !offersMore)
@@ -888,7 +891,7 @@ export function PluginManagerPage(props) {
                         : null, onInstalled && loaded && openPkg !== undefined && openRow === undefined
                         ? (_jsx(PackageDetail, { pkg: openPkg, t: t, resolveText: resolveText, busy: packageBusy(openPkg), rowBusy: rowInFlight, configured: ledger.bundles.has(openPkg.name), configure: configure(openPkg), sections: bundleSections(openPkg), renderFactory: props.renderFactorySlot, renderSlot: renderSlot, inMore: backToMore, detail: (_jsx(BundleDetailSection, { name: openPkg.name, version: openPkg.version, fromNpm: openPkg.availability === 'missing', language: language, details: bundleDetails, t: t, load: props.loadDetail, retry: props.retryDetail, image: props.detailImage })), onBack: backFromPackage, onSetEnabled: setPackageEnabled, onUninstall: uninstallPackage, onUpdate: updatePackage, onSetRowEnabled: setRowEnabled, versions: state.versions[openPkg.name], onEnsureVersions: props.ensureVersions, onCheckVersions: checkPackageVersions, onUpdateVersion: updatePackageVersion }))
                         : null, onInstalled && loaded && openItem !== undefined
-                        ? _jsx(ItemDetail, { form: formFor(openItem.id), item: openItem, t: t, renderSlot: renderSlot, onBack: backToList })
+                        ? _jsx(ItemDetail, { icon: rowIcons.get(openItem.id), form: formFor(openItem.id), item: openItem, t: t, renderSlot: renderSlot, onBack: backToList })
                         : null, loaded && installedCards
                         ? basicCards.length === 0 && official.length === 0 && mine.length === 0 && state.status !== 'error'
                             ? _jsx("div", { className: css.installedPanel, ...installedPanel, children: _jsx("p", { className: css.empty, children: t('empty') }) })

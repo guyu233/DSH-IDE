@@ -14,18 +14,19 @@ DSH (Host) ──packages/host EditorPeer──► DSH-IDE window
 
 | Owns | Does not own |
 |---|---|
-| Editor, SCM, Debug, Tasks, layout, product chrome | Chat / agent runtime UI |
-| `ide.*` capabilities + auto-context / `@` attach | Second ChatService or Copilot surface |
-| Borrowed Desktop Electron / toolchain | A second Electron runtime |
+| Editor, SCM, Debug, Tasks, layout, product chrome | Agent runtime / second harness (DSH is sole runtime) |
+| `ide.*` capabilities + auto-context / `@` attach | A second Electron runtime |
+| Workbench composition of IDE-native and DSH surfaces | Stock VS Code Chat / AI surfaces (stripped in Workbench rewrite plan) |
 
-Authoritative docs hub: [`docs/README.md`](docs/README.md). Issue/defect register: [`docs/known-issues.md`](docs/known-issues.md) (single source of problem status). Acceptance verdict: [`docs/判决书.md`](docs/判决书.md) · ledgers: [`可逆性`](docs/可逆性账本.md) · [`体积与启动`](docs/体积与启动账本.md) · [`补丁处置`](docs/补丁处置表.md) · [`ADR`](docs/adr/ADR-001-仓库边界.md).
+**Documentation hub:** [`docs/README.md`](docs/README.md). Decision ledger: [`docs/笔记/重写决策台账.md`](docs/笔记/重写决策台账.md) (old Q1–Q58 + Workbench WB-Q1–WB-Q31). Historical docs: [`docs/archive/README.md`](docs/archive/README.md).
 
-- [`docs/DSH-IDE-控制面契约.md`](docs/DSH-IDE-控制面契约.md) — hard law
-- [`docs/DSH-IDE-形态重构-Cursor对齐.md`](docs/DSH-IDE-形态重构-Cursor对齐.md) — refactor program
-- [`docs/DSH-IDE-架构分层.md`](docs/DSH-IDE-架构分层.md) — disk rooms + CanvasHost
-- [`docs/DSH-IDE-给DSH补充能力.md`](docs/DSH-IDE-给DSH补充能力.md) — capability / tools
-- [`docs/DSH-IDE-质量纲领.md`](docs/DSH-IDE-质量纲领.md) — quality bars
-- [`packages/host/README.md`](packages/host/README.md) — Host plugin L1–L4
+- [`docs/architecture/01-现状架构.md`](docs/architecture/01-现状架构.md) — current architecture baseline
+- [`docs/architecture/02-目标架构范式.md`](docs/architecture/02-目标架构范式.md) — target architecture & N1–N7 naming
+- [`docs/architecture/03-骨架与触点.md`](docs/architecture/03-骨架与触点.md) — skeleton layers & wiring points
+- [`docs/方案/18-Host模块全量重写优化方案.md`](docs/方案/18-Host模块全量重写优化方案.md) / [`19-Host模块全量重写记录.md`](docs/方案/19-Host模块全量重写记录.md) — Host module full rewrite (done, wave 0–4 gates passed, not committed)
+- [`docs/方案/20-Workbench模块全量重写方案.md`](docs/方案/20-Workbench模块全量重写方案.md) — Workbench module rewrite plan (WB-Q1–WB-Q31; stage 0/wave 0/1/2 green; wave 3 pre-closeout frozen, pending execution)
+- [`docs/前端分叉登记.md`](docs/前端分叉登记.md) — DSH client forks (13 packages / 47 files)
+- [`packages/host/README.md`](packages/host/README.md) — Host plugin overview & route map; [`packages/host/LAYERS.md`](packages/host/LAYERS.md) — disk layer map
 
 Upstream VS Code merge conflicts are **out of scope**. Change the tree for DSH-IDE product quality.
 
@@ -33,12 +34,10 @@ Upstream VS Code merge conflicts are **out of scope**. Change the tree for DSH-I
 
 | Path | Role |
 |---|---|
-| `packages/host/` | DSH Host plugin: catalog, launch/borrow, EditorPeer, `ide.*` |
-| `src/vs/platform/dsh/` | L0 control plane (Link, Origin, boot, main IPC) |
-| `src/vs/workbench/services/dsh{Connection,Shell,Surface,Account}/` | connection / shell / runtime / account |
-| `src/vs/workbench/contrib/dsh/` | thin ViewPane hosts, commands, capabilities |
-| `dsh/client/` | in-tree DSH client packages（`ui-layout` 的 `AppFrame` 负责 portal 挂载） |
-| `src/`, `extensions/`, `build/` | editor engine (MIT Code-OSS lineage) |
+| `packages/host/` | DSH Host plugin: catalog, launch/borrow, EditorPeer, `ide.*`, native sidecar |
+| `packages/workbench/src/vs/` | Workbench module: Code-OSS shell + DSH rooms (`platform/dsh`, `services/dsh*`, `contrib/dsh`; target product layer `vs/dsh`) |
+| `dsh/client/` | DSH client forks (82 packages; only 14 modified packages in-tree/staged, the rest borrow Host; see `docs/前端分叉登记.md`) |
+| `packages/workbench/src/vs/` (stock paths), `extensions/`, `build/` | editor engine (MIT Code-OSS lineage) |
 
 ## Develop
 
@@ -55,6 +54,7 @@ Quality gates (offline plugin probes need no Host; CDP audits need IDE with `--r
 
 ```powershell
 pnpm run dsh:probe-plugin
+pnpm run dsh:quality
 pnpm run dsh:audit-adaptive -- --port 9229
 pnpm run dsh:audit-settings -- --port 9229
 pnpm run dsh:perf-resize -- --port 9229

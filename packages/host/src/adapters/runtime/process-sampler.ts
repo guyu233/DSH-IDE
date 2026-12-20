@@ -3,10 +3,11 @@
  * Split from packages/host/src/kernel/process/ledger.ts: sampling is Runtime implementation (port ProcessSamplerPort).
  * No daemon: a short-lived Windows PowerShell query or /proc read on POSIX.
  */
-import { execFile } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import type { ProcessRegistryRecord } from '../../kernel/process/registry.ts'
 import { diffProcessLedger, RESOURCE_LEDGER_WATERMARKS } from '../../kernel/process/ledger.ts'
+import * as nativeBinding from '../native/index.ts'
+import { snapshotProcessTree } from '../native/control.ts'
 
 export interface ProcessResourceSample {
 	pid: number
@@ -21,26 +22,19 @@ export interface ProcessSampleBatch {
 }
 
 function queryWindows(pids: number[]): Promise<ProcessSampleBatch> {
-	const list = pids.join(',')
-	// Short-lived: one PowerShell invocation per sample call, exits immediately.
-	const script = `$ids = @(${list}); Get-Process -Id $ids -ErrorAction SilentlyContinue | ForEach-Object { "{0} {1} {2}" -f $_.Id, $_.WorkingSet64, $_.HandleCount }`
-	return new Promise((resolve) => {
-		execFile('powershell', ['-NoProfile', '-Command', script], { timeout: 10_000, windowsHide: true, maxBuffer: 1024 * 1024 }, (error, stdout) => {
-			const at = Date.now()
-			if (error) return resolve({ at, samples: pids.map((pid) => ({ pid, rssBytes: null, handles: null })), error: String(error?.message ?? error) })
-			const samples: ProcessResourceSample[] = pids.map((pid) => ({ pid, rssBytes: null, handles: null }))
-			for (const line of String(stdout).split(/\r?\n/)) {
-				const parts = line.trim().split(/\s+/)
-				if (parts.length < 3) continue
-				const pid = Number(parts[0])
-				const s = samples.find((x) => x.pid === pid)
-				if (!s) continue
-				s.rssBytes = Number(parts[1]) || null
-				s.handles = Number(parts[2]) || null
-			}
-			resolve({ at, samples })
+	// R1/H6: Rust sampler via napi (sysinfo RSS + Win32 GetProcessHandleCount) — no PowerShell child.
+	try {
+		const batch = nativeBinding.loadNative(nativeBinding.nativePluginRoot()).sampleProcesses(pids)
+		return Promise.resolve({
+			at: typeof batch.at === 'number' ? Math.trunc(batch.at) : Date.now(),
+			samples: pids.map((pid) => {
+				const hit = batch.samples.find((s) => s.pid === pid)
+				return { pid, rssBytes: hit?.rssBytes ?? null, handles: hit?.handles ?? null }
+			}),
 		})
-	})
+	} catch (error) {
+		return Promise.resolve({ at: Date.now(), samples: pids.map((pid) => ({ pid, rssBytes: null, handles: null })), error: String((error as Error)?.message ?? error) })
+	}
 }
 
 async function queryPosix(pids: number[]): Promise<ProcessSampleBatch> {
@@ -73,9 +67,24 @@ export async function sampleProcessUsage(pids: number[]): Promise<ProcessSampleB
 export async function snapshotResourceLedger(entries: readonly ProcessRegistryRecord[]) {
 	const livePids = entries.filter((row) => row.state === 'live').map((row) => row.pid)
 	const sample = await sampleProcessUsage(livePids)
+	// H22 step 2: merge the C live tree (pid/ppid/name/memory/commandLine) with the Rust
+	// sampler numeric metrics (RSS/handles) by pid — both surfaces participate.
+	const treeRows: Array<{ pid: number; ppid: number; name: string; memory?: number; commandLine?: string }> = []
+	for (const pid of livePids) {
+		const rows = await snapshotProcessTree(pid)
+		for (const row of rows) {
+			if (!treeRows.some((existing) => existing.pid === row.pid)) treeRows.push(row)
+		}
+	}
+	const samples = sample.samples.map((row) => {
+		const observed = treeRows.find((t) => t.pid === row.pid)
+		return observed === undefined
+			? row
+			: { ...row, ppid: observed.ppid, name: observed.name, memory: observed.memory, commandLine: observed.commandLine }
+	})
 	return {
 		diff: diffProcessLedger(entries),
-		samples: sample.samples,
+		samples,
 		sampledAt: sample.at,
 		watermarks: RESOURCE_LEDGER_WATERMARKS,
 		...(sample.error ? { sampleError: sample.error } : {}),

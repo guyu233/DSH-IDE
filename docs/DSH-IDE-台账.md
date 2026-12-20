@@ -1,9 +1,9 @@
-# DSH-IDE 台账（九类 · 机器生成）
+# DSH-IDE 台账（十类 · 机器生成）
 
 > **本文件由 `node scripts/gen-ledgers.mjs` 生成，请勿手改。**
 > JSON 真相在 `.build/ledgers/*.json`；本文件只是渲染视图。
 >
-> 生成时间：2026-12-18T01:07:55.046Z
+> 生成时间：2026-12-20T01:26:04.748Z
 
 ## 1. UI 包
 
@@ -14,55 +14,55 @@
 | `config` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `connection` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
 | `file-upload` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `hmr` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `hmr` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
 | `locale` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `modules` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `product-analytics` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
-| `remote-connection` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `product-analytics` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
+| `remote-connection` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
 | `resources` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `script-realm` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
-| `script-realm-iframe` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `script-realm` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
+| `script-realm-iframe` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
 | `shortcuts` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `store` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-account-notifications` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
-| `ui-action-cards` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
-| `ui-agent-preset` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
-| `ui-agent-team` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-account-notifications` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
+| `ui-action-cards` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
+| `ui-agent-preset` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
+| `ui-agent-team` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
 | `ui-approval` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `ui-attachment` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `ui-brand-official` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `ui-chat` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
 | `ui-commands` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-connector-account` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-connector-account` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
 | `ui-context-menu` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `ui-conversation` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
-| `ui-creation-recommendations` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
-| `ui-deliverables` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
-| `ui-device-info` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-creation-recommendations` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
+| `ui-deliverables` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
+| `ui-device-info` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
 | `ui-directory-picker-browse` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `ui-directory-picker-native` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `ui-dockkit` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
-| `ui-entry-customization` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
-| `ui-file-actions` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
-| `ui-file-drag` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
-| `ui-goal` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-entry-customization` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
+| `ui-file-actions` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
+| `ui-file-drag` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
+| `ui-goal` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
 | `ui-input-trigger` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-jobs` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-jobs` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
 | `ui-layout` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
 | `ui-message-feedback` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `ui-model-selection` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-open-in-app` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
-| `ui-permission-presets` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
-| `ui-plan` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-open-in-app` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
+| `ui-permission-presets` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
+| `ui-plan` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
 | `ui-plugin-manager` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
 | `ui-plugin-market` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `ui-plugin-recommendations` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `ui-primitives` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
-| `ui-react` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-react` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
 | `ui-reference` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
 | `ui-renderer` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
 | `ui-responsive` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-schedule` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-schedule` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
 | `ui-secret-mask` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `ui-session` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `ui-session-panel` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
@@ -76,21 +76,21 @@
 | `ui-settings-shell` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `ui-settings-subagent` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `ui-settings-web-search` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-shortcuts` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
-| `ui-sidebar` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
-| `ui-sidebar-browser` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
-| `ui-sidebar-documentpreview` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
-| `ui-sidebar-files` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-shortcuts` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
+| `ui-sidebar` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-sidebar-browser` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
+| `ui-sidebar-documentpreview` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
+| `ui-sidebar-files` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
 | `ui-sidebar-right` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
 | `ui-sidebar-terminal` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-skill` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-skill` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
 | `ui-slots` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-subagent` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-subagent` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
 | `ui-theme` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
 | `ui-tool` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `ui-trajectory` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `ui-user-questions` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-workflow-run` | 0.3.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-workflow-run` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
 | `ui-workspace` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
 | `web` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 
@@ -180,15 +180,16 @@
 
 来源：`dsh/client/lib-manifest.json sources` · 总数 **52**
 
-- **host** (38)：`config`, `file-upload`, `locale`, `modules`, `resources`, `shortcuts`, `store`, `ui-approval`, `ui-attachment`, `ui-brand-official`, `ui-commands`, `ui-context-menu`, `ui-directory-picker-browse`, `ui-directory-picker-native`, `ui-input-trigger`, `ui-message-feedback`, `ui-model-selection`, `ui-plugin-market`, `ui-plugin-recommendations`, `ui-responsive`, `ui-secret-mask`, `ui-session`, `ui-session-panel`, `ui-session-status`, `ui-settings`, `ui-settings-account`, `ui-settings-agent-loop`, `ui-settings-models`, `ui-settings-session-log`, `ui-settings-shell`, `ui-settings-subagent`, `ui-settings-web-search`, `ui-sidebar-terminal`, `ui-slots`, `ui-tool`, `ui-trajectory`, `ui-user-questions`, `web`
-- **in-tree** (14)：`connection`, `ui-chat`, `ui-conversation`, `ui-dockkit`, `ui-layout`, `ui-plugin-manager`, `ui-primitives`, `ui-reference`, `ui-renderer`, `ui-settings-general`, `ui-sidebar`, `ui-sidebar-right`, `ui-theme`, `ui-workspace`
+- **host** (39)：`config`, `file-upload`, `locale`, `modules`, `resources`, `shortcuts`, `store`, `ui-approval`, `ui-attachment`, `ui-brand-official`, `ui-commands`, `ui-context-menu`, `ui-directory-picker-browse`, `ui-directory-picker-native`, `ui-input-trigger`, `ui-message-feedback`, `ui-model-selection`, `ui-plugin-market`, `ui-plugin-recommendations`, `ui-responsive`, `ui-secret-mask`, `ui-session`, `ui-session-panel`, `ui-session-status`, `ui-settings`, `ui-settings-account`, `ui-settings-agent-loop`, `ui-settings-models`, `ui-settings-session-log`, `ui-settings-shell`, `ui-settings-subagent`, `ui-settings-web-search`, `ui-sidebar`, `ui-sidebar-terminal`, `ui-slots`, `ui-tool`, `ui-trajectory`, `ui-user-questions`, `web`
+- **in-tree** (13)：`connection`, `ui-chat`, `ui-conversation`, `ui-dockkit`, `ui-layout`, `ui-plugin-manager`, `ui-primitives`, `ui-reference`, `ui-renderer`, `ui-settings-general`, `ui-sidebar-right`, `ui-theme`, `ui-workspace`
 
 ## 6. 构建快照
 
 来源：`dist tgz + client baseline + lib stamp` · 总数 **—**
 
-- baseline sha：`3049aefde11e0a0d…`
-- lib-stamp sha：`ee41bf812de599f8…`
+- tgz：`packages/host/dist/dsh-ide-1.0.0-dev.2.tgz` · **37520697** B · `9108aeb05d1adbaa…`
+- baseline sha：`5a0cf465bfe9b2cd…`
+- lib-stamp sha：`460722e1e48fbcd6…`
 
 ## 7. 协议真源
 
@@ -198,10 +199,20 @@
 
 ## 8. stock 改动
 
-来源：`src/vs copyright headers` · 总数 **141**
+来源：`src/vs copyright headers` · 总数 **154**
 
 | 文件 |
 |---|
+| `packages/workbench/src/vs/dsh/assembly/entry.ts` |
+| `packages/workbench/src/vs/dsh/assembly/surfaceAssembly.ts` |
+| `packages/workbench/src/vs/dsh/assembly/surfaceAssemblyService.ts` |
+| `packages/workbench/src/vs/dsh/assembly/surfaceCatalog.ts` |
+| `packages/workbench/src/vs/dsh/assembly/surfaceManifest.ts` |
+| `packages/workbench/src/vs/dsh/assembly/surfaceManifestAction.ts` |
+| `packages/workbench/src/vs/dsh/surfaces/conversation/index.ts` |
+| `packages/workbench/src/vs/dsh/surfaces/plugin-manager/index.ts` |
+| `packages/workbench/src/vs/dsh/surfaces/rightbar/index.ts` |
+| `packages/workbench/src/vs/dsh/surfaces/settings/index.ts` |
 | `packages/workbench/src/vs/platform/chatContracts/common/mcpConfigTypes.ts` |
 | `packages/workbench/src/vs/platform/dsh/common/dshBootManifest.ts` |
 | `packages/workbench/src/vs/platform/dsh/common/dshBorrow.ts` |
@@ -286,6 +297,7 @@
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/stubs/nullChatProductServices.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/stubs/nullCustomizationMarketplaceService.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/stubs/nullMcpGalleryManifestService.ts` |
+| `packages/workbench/src/vs/workbench/contrib/dsh/browser/stubs/stockAiNullServices.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/electron-browser/dshOpenSettingsOnLaunch.contribution.ts` |
 | `packages/workbench/src/vs/workbench/contrib/onboarding/browser/nullOnboarding.contribution.ts` |
 | `packages/workbench/src/vs/workbench/contrib/speech/browser/nullSpeech.contribution.ts` |
@@ -304,6 +316,7 @@
 | `packages/workbench/src/vs/workbench/services/dshShell/browser/dshTrustedTypes.ts` |
 | `packages/workbench/src/vs/workbench/services/dshShell/common/dshClientAssetSource.ts` |
 | `packages/workbench/src/vs/workbench/services/dshShell/common/dshClientInTreeAssets.ts` |
+| `packages/workbench/src/vs/workbench/services/dshShell/common/dshHostRelease.ts` |
 | `packages/workbench/src/vs/workbench/services/dshShell/common/dshHostThemeApply.ts` |
 | `packages/workbench/src/vs/workbench/services/dshShell/common/dshShellStage.ts` |
 | `packages/workbench/src/vs/workbench/services/dshShell/common/dshShellStyleScope.ts` |
@@ -320,6 +333,7 @@
 | `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshTrustedTypes.ts` |
 | `packages/workbench/src/vs/workbench/services/dshShell/test/common/dshClientHostAsarPolicy.test.ts` |
 | `packages/workbench/src/vs/workbench/services/dshShell/test/common/dshClientInTreeAssets.test.ts` |
+| `packages/workbench/src/vs/workbench/services/dshShell/test/common/dshHostRelease.test.ts` |
 | `packages/workbench/src/vs/workbench/services/dshShell/test/common/dshHostThemeApply.test.ts` |
 | `packages/workbench/src/vs/workbench/services/dshShell/test/common/dshShellStage.test.ts` |
 | `packages/workbench/src/vs/workbench/services/dshShell/test/common/dshShellStyleScope.test.ts` |
@@ -346,7 +360,7 @@
 
 ## 9. 运行时挂载
 
-来源：`packages/workbench/src/vs/workbench/services/dshShell` · 总数 **27**
+来源：`packages/workbench/src/vs/workbench/services/dshShell` · 总数 **29**
 
 | 文件 | sha256 |
 |---|---|
@@ -354,27 +368,46 @@
 | `packages/workbench/src/vs/workbench/services/dshShell/browser/dshTrustedTypes.ts` | `ce6662ce238e…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/common/dshClientAssetSource.ts` | `69b013f69da1…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/common/dshClientInTreeAssets.ts` | `98572603184e…` |
+| `packages/workbench/src/vs/workbench/services/dshShell/common/dshHostRelease.ts` | `3e2df609c376…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/common/dshHostThemeApply.ts` | `e13a2c552d1e…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/common/dshShellStage.ts` | `f3eddbd6a17e…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/common/dshShellStyleScope.ts` | `cdf470e4f628…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/common/dshShortcutInvoke.ts` | `29d7a2202ba4…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/common/dshShortcutServiceFence.ts` | `f67f09e08504…` |
-| `packages/workbench/src/vs/workbench/services/dshShell/common/dshSidebarLayout.ts` | `0b8aa1785396…` |
+| `packages/workbench/src/vs/workbench/services/dshShell/common/dshSidebarLayout.ts` | `44497bbfaa11…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/common/dshThemeBridge.ts` | `12a6e0a49bf0…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshBootModuleDrop.ts` | `5730506a81c7…` |
-| `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshNativeShell.ts` | `c91fb9cd7089…` |
+| `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshNativeShell.ts` | `76a147dee2de…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshNativeShellTransport.ts` | `526ba65353f2…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshShellChrome.ts` | `b1418f5a1310…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshShellStylesheetWrap.ts` | `950eb48b957b…` |
-| `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshTransportRewrite.ts` | `2c97f1c97c23…` |
+| `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshTransportRewrite.ts` | `dc1fa154041e…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshTrustedTypes.ts` | `df994803fb8a…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/test/common/dshClientHostAsarPolicy.test.ts` | `8cc7594266bc…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/test/common/dshClientInTreeAssets.test.ts` | `61fb562b5c07…` |
+| `packages/workbench/src/vs/workbench/services/dshShell/test/common/dshHostRelease.test.ts` | `1ef7837043e5…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/test/common/dshHostThemeApply.test.ts` | `910bf9330fae…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/test/common/dshShellStage.test.ts` | `d220609b73c8…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/test/common/dshShellStyleScope.test.ts` | `be333080a1fa…` |
-| `packages/workbench/src/vs/workbench/services/dshShell/test/common/dshSidebarLayout.test.ts` | `a4bb2c009ece…` |
+| `packages/workbench/src/vs/workbench/services/dshShell/test/common/dshSidebarLayout.test.ts` | `647b10bd8cf9…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/test/electron-browser/dshBootModuleDrop.test.ts` | `3b34148cd191…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/test/electron-browser/dshInspectorIngestGuard.test.ts` | `4e3c3c3b6090…` |
-| `packages/workbench/src/vs/workbench/services/dshShell/test/electron-browser/dshNativeShell.test.ts` | `2125ba05e640…` |
+| `packages/workbench/src/vs/workbench/services/dshShell/test/electron-browser/dshNativeShell.test.ts` | `87ed60b751b4…` |
+
+## 10. Workbench 边界探针登记
+
+来源：`scripts/workbench-boundary-scan.mjs rules + scripts/probe-*.test.mjs registry` · 总数 **6**
+
+- 规则：`dsh-imports-host-src`, `dsh-imports-client-src`, `dsh-imports-disallowed-vs-layer`, `stock-imports-dsh`, `code-imports-dsh-unregistered`
+- vs/code HOOK 白名单：（空）
+- 渲染入口装配根 HOOK 白名单：`packages/workbench/src/vs/workbench/workbench.desktop.main.ts` → `../dsh/assembly/entry.js`
+
+| 探针 | sha256 |
+|---|---|
+| `scripts/probe-dsh-host-release.test.mjs` | `86dde594dc67…` |
+| `scripts/probe-workbench-boundary.test.mjs` | `6c33e48ee756…` |
+| `scripts/probe-workbench-packaging-gates.test.mjs` | `c89a1f6e7876…` |
+| `scripts/probe-workbench-runtime-regressions.test.mjs` | `b254d1e43e6c…` |
+| `scripts/probe-workbench-surface-assembly.test.mjs` | `ad18070c0c47…` |
+| `scripts/probe-workbench-surface-manifest.test.mjs` | `052fe0c976b7…` |
 

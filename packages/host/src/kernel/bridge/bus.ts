@@ -46,12 +46,9 @@ export const makeErrorResult = busError
 export const makeSuccessResult = busSuccess
 
 export interface CommandBusDeps {
-	/** Preferred W4.1 port shape. */
-	deliver?: CapabilityDeliveryPort
-	/** Legacy (W3 probe) shape: the real inbox + optional surface-closed gate. */
-	inbox?: { ask: Function, snapshot?: Function }
+	/** W4.1 port shape only (legacy inbox shape removed per H5), */
+	deliver: CapabilityDeliveryPort
 	timeoutMs?: number
-	isSurfaceClosed?: () => boolean
 }
 
 /**
@@ -60,18 +57,16 @@ export interface CommandBusDeps {
  * - same rpcId re-request is answered from the in-flight/settled table (no re-execute).
  * - no poller -> surface-unavailable immediately (never queues/pretends).
  */
+export interface ServerResponseEnvelope { type: 'server-response'; rpcId: string; result: unknown }
+
 export function createCommandBus(options: CommandBusDeps) {
 	const timeoutMs = typeof options.timeoutMs === 'number' && options.timeoutMs > 0 ? options.timeoutMs : 15_000
-	const deliver: CapabilityDeliveryPort = options.deliver ?? {
-		isSurfaceClosed: () => (typeof options.isSurfaceClosed === 'function' ? options.isSurfaceClosed() === true : false),
-		pollerSnapshot: () => (typeof options.inbox?.snapshot === 'function' ? options.inbox.snapshot() as any : null),
-		ask: (capability, args, opts) => options.inbox!.ask(capability, args, opts) as Promise<unknown>,
-	}
-	const seen = new Map<string, Promise<any>>()
+	const deliver: CapabilityDeliveryPort = options.deliver
+	const seen = new Map<string, Promise<ServerResponseEnvelope>>()
 	const recentOrder: string[] = []
 	const MAX_SEEN = 64
 
-	function remember(rpcId: string, promise: Promise<any>) {
+	function remember(rpcId: string, promise: Promise<ServerResponseEnvelope>) {
 		seen.set(rpcId, promise)
 		recentOrder.push(rpcId)
 		while (recentOrder.length > MAX_SEEN) {
@@ -80,28 +75,29 @@ export function createCommandBus(options: CommandBusDeps) {
 		}
 	}
 
-	async function dispatch(envelope: { rpcId: string, method: string, payload: unknown }) {
+	async function dispatch(envelope: { rpcId: string, method: string, payload: unknown }): Promise<ServerResponseEnvelope> {
 		const rpcId = envelope.rpcId
 		const existing = seen.get(rpcId)
 		if (existing !== undefined) return existing
 		const promise = (async () => {
 			try {
 				if (deliver.isSurfaceClosed() === true) {
-					return { type: 'server-response', rpcId, result: busError('surface-unavailable', 'editor surface is closed', { phase: 'dispatch', retryable: false, commandId: envelope.method }) }
+					return { type: 'server-response' as const, rpcId, result: busError('surface-unavailable', 'editor surface is closed', { phase: 'dispatch', retryable: false, commandId: envelope.method }) }
 				}
 				const snap = deliver.pollerSnapshot()
 				if (snap && snap.pollers === 0 && snap.live !== true) {
-					return { type: 'server-response', rpcId, result: busError('surface-unavailable', 'no editor peer is polling', { phase: 'dispatch', retryable: false, commandId: envelope.method }) }
+					return { type: 'server-response' as const, rpcId, result: busError('surface-unavailable', 'no editor peer is polling', { phase: 'dispatch', retryable: false, commandId: envelope.method }) }
 				}
 				const value = await deliver.ask(DSH_IDE_BUS_CAPABILITY, { rpcId, method: envelope.method, payload: envelope.payload }, { timeoutMs })
-				const result = value !== null && typeof value === 'object' && typeof (value as any).ok === 'boolean'
-					? value as any
+				const candidate = value as { ok?: unknown } | null
+				const result = candidate !== null && typeof candidate === 'object' && typeof candidate.ok === 'boolean'
+					? value
 					: busError('internal', 'workbench returned a malformed bus result', { phase: 'settle' })
-				return { type: 'server-response', rpcId, result }
+				return { type: 'server-response' as const, rpcId, result }
 			} catch (error) {
 				const code = classifyInboxError(error)
 				const message = error instanceof Error ? error.message : String(error)
-				return { type: 'server-response', rpcId, result: busError(code, message, { phase: code === 'timeout' || code === 'cancelled' ? 'wait' : 'dispatch', retryable: code === 'timeout', commandId: envelope.method }) }
+				return { type: 'server-response' as const, rpcId, result: busError(code, message, { phase: code === 'timeout' || code === 'cancelled' ? 'wait' : 'dispatch', retryable: code === 'timeout', commandId: envelope.method }) }
 			}
 		})()
 		remember(rpcId, promise)

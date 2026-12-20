@@ -16,8 +16,11 @@ import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { LINK_INTO_APP, PATH_ONLY, PRUNE_AFTER_BORROW } from '../src/adapters/runtime/borrow/catalog.ts'
-import { discoverDsh } from '../src/adapters/runtime/borrow/discover.ts'
+import { discoverDsh, setRegistryDiscoveryForProbe } from '../src/adapters/runtime/borrow/discover.ts'
 import { materializeBorrow } from '../src/adapters/runtime/borrow/materialize.ts'
+
+// R2: the native registry probe returns the real machine's Desktop; probe uses env candidates only.
+setRegistryDiscoveryForProbe(() => null)
 import { readBorrowManifest } from '../src/adapters/runtime/borrow/manifest.ts'
 import { borrowManifestPath } from '../src/adapters/runtime/borrow/paths.ts'
 import { isAppDir, resolveAppDir } from '../src/adapters/runtime/app-dir.ts'

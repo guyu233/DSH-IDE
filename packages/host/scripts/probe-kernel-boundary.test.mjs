@@ -66,6 +66,7 @@ function layerOf(rel) {
 	if (PENDING_TREES.some((p) => rel.startsWith(p))) return 'PENDING'
 	if (rel.startsWith('kernel/')) return 'K'
 	if (rel.startsWith('adapters/runtime/')) return 'AR'
+	if (rel.startsWith('adapters/native/')) return 'AN'
 	if (rel.startsWith('adapters/dsh-channel/')) return 'AC'
 	if (rel.startsWith('adapters/bridge/')) return 'AB'
 	if (rel.startsWith('shared/')) return 'S'
@@ -129,7 +130,8 @@ for (const abs of files) {
 				if (toLayer === 'S') return KERNEL_S_WHITELIST.has(toRel)
 				return false
 			}
-			if (fromLayer === 'AR') return toLayer === 'K' || toLayer === 'S'
+			if (fromLayer === 'AR') return toLayer === 'K' || toLayer === 'S' || toLayer === 'AN'
+			if (fromLayer === 'AN') return toLayer === 'K' || toLayer === 'S'
 			if (fromLayer === 'AC') {
 				if (toLayer === 'K' || toLayer === 'S') return true
 				if (toLayer === 'AB') return fromRel === AC_TO_AB_EDGE.from && toRel === AC_TO_AB_EDGE.to

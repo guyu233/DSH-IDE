@@ -1,8 +1,7 @@
 import { PartialArguments } from '@deepseek-ai/dsh-util-values';
 import { trajectoryNode } from "./trajectory-definition-common.js";
 /* jscpd:ignore-start -- Target-owned Definitions intentionally keep their event
- * state machines independent; see ../../../../../.agents/notes/implemented/
- * architecture/2026-08-09-client-conversation-node-assembly.md. */
+ * state machines independent. See ../../../../../docs/subsystems/conversation.md. */
 const MAX_DEPTH = 256;
 function dispatchTree(root) {
     return { calls: new Map([[root.callId, root]]), children: new Map(), parents: new Map() };

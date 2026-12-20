@@ -32,8 +32,11 @@ import { IThemeService } from '../../../../platform/theme/common/themeService.js
 /**
  * Window-level DSH frontend runtime (ModuleLoader / Cordis / slots / React).
  *
- * Product panes register canvases; they do not own document globals or boot.
- * SlotHost DOM-steal (adopt/park/release) was removed — CanvasHost + portals only.
+ * WB-Q4/Q13: there is ONE embedded DSH host box. The Auxiliary Bar ViewPane
+ * mounts `.dsh-surface-host`; the official ui-layout AppFrame renders its real
+ * grid (sidebar | conversation) inside that box. Only the `rightbar` slot is
+ * portalled into the Workbench editor-tab canvas. Geometry always comes from
+ * the real Part / ViewPane / EditorPane boxes — never a fake parked viewport.
  */
 export class DshSurfaceService extends Disposable implements IDshSurfaceService {
 
@@ -51,7 +54,7 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 	private _state: IDshSurfaceState = { status: DshSurfaceStatus.Booting };
 	get state(): IDshSurfaceState { return this._state; }
 
-	/** Live shell host (`.dsh-surface-host`), parked until canvases / attach need it. */
+	/** Live shell host (`.dsh-surface-host`), parked until a ViewPane mounts it. */
 	private host: HTMLElement | undefined;
 	/** Hidden workbench-owned node that keeps the shell alive when no pane is attached. */
 	private surfaceParking: HTMLElement | undefined;
@@ -68,10 +71,10 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 	private readonly canvasBridge: IDshCanvasBridge;
 	private readonly blockBridge: IDshBlockBridge;
 	private readonly themeBridge: IDshThemeBridge;
-	/** Window-level canvas nodes; panes adopt and park them, never replace them. */
-	private mainCanvas: HTMLElement | undefined;
-	private sidebarCanvas: HTMLElement | undefined;
+	/** Window-level editor canvas node for the `rightbar` slot. */
 	private rightbarCanvas: HTMLElement | undefined;
+	/** Publishes official `[data-slot]` names from the host subtree. */
+	private blockObserver: MutationObserver | undefined;
 	private attachWarmth: IDisposable | undefined;
 	private workspacePush: IDisposable | undefined;
 
@@ -169,103 +172,109 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 	}
 
 	listBlocks(): readonly string[] {
-		return this.chrome?.listBlocks() ?? [];
+		return this.blockBridge.names;
 	}
 
 	getBlock(slot: string): HTMLElement | undefined {
-		const canvas = slot === 'main'
-			? this.canvasBridge.main
-			: slot === 'sidebar'
-				? this.canvasBridge.sidebar
-				: slot === 'rightbar'
-					? this.canvasBridge.rightbar
-					: undefined;
-		if (canvas) {
-			const inCanvas = canvas.querySelector<HTMLElement>(`[data-slot="${CSS.escape(slot)}"]`);
-			if (inCanvas) {
-				return inCanvas;
-			}
+		const inHost = this.host?.querySelector<HTMLElement>(`[data-slot="${CSS.escape(slot)}"]`);
+		if (inHost) {
+			return inHost;
 		}
-		return this.chrome?.getBlock(slot);
-	}
-
-	getMainCanvas(): HTMLElement {
-		this.mainCanvas ??= this.createCanvas('main');
-		return this.mainCanvas;
-	}
-
-	getSidebarCanvas(): HTMLElement {
-		this.sidebarCanvas ??= this.createCanvas('sidebar');
-		return this.sidebarCanvas;
+		return this.canvasBridge.rightbar?.querySelector<HTMLElement>(`[data-slot="${CSS.escape(slot)}"]`) ?? undefined;
 	}
 
 	getRightbarCanvas(): HTMLElement {
-		this.rightbarCanvas ??= this.createCanvas('rightbar');
+		if (!this.rightbarCanvas) {
+			const canvas = $('.dsh-rightbar-canvas');
+			canvas.dataset.dshCanvas = 'rightbar';
+			// contain:layout only — paint/strict traps position:fixed (IDE-DEF-01).
+			canvas.style.cssText = 'width:100%;height:100%;min-width:0;min-height:0;flex:1 1 auto;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box;contain:layout;';
+			this.rightbarCanvas = canvas;
+		}
 		return this.rightbarCanvas;
-	}
-
-	private createCanvas(kind: 'main' | 'sidebar' | 'rightbar'): HTMLElement {
-		const className = kind === 'main'
-			? '.dsh-main-canvas'
-			: kind === 'sidebar'
-				? '.dsh-sidebar-canvas'
-				: '.dsh-rightbar-canvas';
-		const canvas = $(className);
-		canvas.dataset.dshCanvas = kind;
-		// contain:layout only — paint/strict traps position:fixed (IDE-DEF-01).
-		canvas.style.cssText = 'width:100%;height:100%;min-width:0;min-height:0;flex:1 1 auto;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box;contain:layout;';
-		return canvas;
-	}
-
-	mountMainCanvas(canvas: HTMLElement): void {
-		this.ensureSurfaceHost();
-		this.startBoot();
-		const changed = this.canvasBridge.main !== canvas;
-		this.canvasBridge.setMain(canvas);
-		this.chrome?.observeCanvas(canvas);
-		this.themeBridge.notify();
-		if (changed) {
-			this._onDidChangeCanvases.fire();
-			this._onDidChangeBlocks.fire(this.listBlocks());
-		}
-	}
-
-	parkMainCanvas(): void {
-		this.parkCanvas(this.canvasBridge.main);
-	}
-
-	mountSidebarCanvas(canvas: HTMLElement): void {
-		this.ensureSurfaceHost();
-		this.startBoot();
-		const changed = this.canvasBridge.sidebar !== canvas;
-		this.canvasBridge.setSidebar(canvas);
-		this.chrome?.observeCanvas(canvas);
-		this.themeBridge.notify();
-		if (changed) {
-			this._onDidChangeCanvases.fire();
-			this._onDidChangeBlocks.fire(this.listBlocks());
-		}
-	}
-
-	parkSidebarCanvas(): void {
-		this.parkCanvas(this.canvasBridge.sidebar);
 	}
 
 	mountRightbarCanvas(canvas: HTMLElement): void {
 		this.ensureSurfaceHost();
 		this.startBoot();
 		const changed = this.canvasBridge.rightbar !== canvas;
+		if (changed && this.blockObserver) {
+			this.blockObserver.observe(canvas, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-slot'] });
+		}
 		this.canvasBridge.setRightbar(canvas);
 		this.chrome?.observeCanvas(canvas);
 		this.themeBridge.notify();
 		if (changed) {
 			this._onDidChangeCanvases.fire();
-			this._onDidChangeBlocks.fire(this.listBlocks());
 		}
+		this.refreshBlocks();
 	}
 
 	parkRightbarCanvas(): void {
-		this.parkCanvas(this.canvasBridge.rightbar);
+		// Unregister the editor canvas: the frame falls back to its inline
+		// right column until the next `dsh-ide:rightbar-open` mounts the tab
+		// again. Keeping the stale canvas registered would portal the panel
+		// into the hidden parking node and swallow re-open requests.
+		this.canvasBridge.setRightbar(undefined);
+		this.parkCanvas(this.rightbarCanvas);
+		this._onDidChangeCanvases.fire();
+		this.themeBridge.notify();
+	}
+
+	getSurfaceHost(): HTMLElement {
+		return this.ensureSurfaceHost();
+	}
+
+	mountSurfaceHost(parent: HTMLElement): void {
+		const host = this.ensureSurfaceHost();
+		if (host.parentElement !== parent) {
+			parent.append(host);
+		}
+		// A real container: the frame's own ResizeObserver measures this box.
+		host.style.width = '';
+		host.style.height = '';
+		host.style.visibility = '';
+		host.style.pointerEvents = '';
+		this.startBoot();
+		this.themeBridge.notify();
+		this.refreshBlocks();
+	}
+
+	/** Publish official `[data-slot]` names found anywhere under the host tree. */
+	private refreshBlocks(): void {
+		const host = this.host;
+		if (!host) {
+			return;
+		}
+		const names = new Set<string>();
+		const roots: ParentNode[] = [host];
+		if (this.canvasBridge.rightbar) {
+			roots.push(this.canvasBridge.rightbar);
+		}
+		for (const root of roots) {
+			for (const node of root.querySelectorAll<HTMLElement>('[data-slot]')) {
+				const name = node.dataset.slot;
+				if (name) {
+					names.add(name);
+				}
+			}
+		}
+		this.blockBridge.setNames([...names]);
+	}
+
+	private startBlockObserver(host: HTMLElement): void {
+		if (this.blockObserver) {
+			return;
+		}
+		this.blockObserver = new MutationObserver(() => this.refreshBlocks());
+		this.blockObserver.observe(host, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-slot'] });
+		if (this.canvasBridge.rightbar) {
+			this.blockObserver.observe(this.canvasBridge.rightbar, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-slot'] });
+		}
+		this._register(toDisposable(() => {
+			this.blockObserver?.disconnect();
+			this.blockObserver = undefined;
+		}));
 	}
 
 	/** Keep the registered canvas (and the portal mounted in it) alive, just detached from its pane. */
@@ -351,8 +360,9 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 	}
 
 	/**
-	 * Create the shell host if needed and keep it under surface parking.
-	 * Product UI portals into ViewPane canvases; this host stays parked.
+	 * Create the single shell host if needed and park it until a ViewPane mounts
+	 * it. The host subtree is observed so official `[data-slot]` names publish
+	 * regardless of whether the AppFrame renders inline or via the rightbar portal.
 	 */
 	private ensureSurfaceHost(): HTMLElement {
 		if (this.host === undefined) {
@@ -363,6 +373,7 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 			// IDE-owned chrome/skeleton first — page is visible even before Host
 			// assets or Mux come up (parts assembly / offline-friendly).
 			this.ensureOfflineChrome();
+			this.startBlockObserver(host);
 			this.parkSurfaceHost();
 			this.connectionService.attachHost(host);
 		} else if (!this.host.isConnected) {
@@ -371,10 +382,11 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 		}
 		this.ensureOfflineChrome();
 		this.themeBridge.notify();
+		this.refreshBlocks();
 		return this.host;
 	}
 
-	private parkSurfaceHost(): void {
+	parkSurfaceHost(): void {
 		const host = this.host;
 		if (!host) {
 			return;
@@ -383,15 +395,20 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 		if (host.parentElement !== parking) {
 			parking.append(host);
 		}
-		// Keep a minimal box so AppFrame can still mount slots while parked.
-		host.style.width = '1024px';
-		host.style.height = '768px';
+		// Zero-box parking: the host is not a layout root while no ViewPane shows
+		// it. No fake geometry is handed to the DSH frame (WB-Q4).
+		host.style.width = '';
+		host.style.height = '';
 		host.style.visibility = 'hidden';
 		host.style.pointerEvents = 'none';
 	}
 
 	private startBoot(): void {
-		if (this.bootStarted) {
+		if (this.bootStarted || this.state.status === DshSurfaceStatus.Ready) {
+			// `mountSurfaceHost` is called again whenever the ViewPane re-parents
+			// the host while the surface is already Ready; booting again would
+			// execute the whole DSH client bundle twice in the same document
+			// (client-modules rejects duplicate factory registration).
 			return;
 		}
 		this.bootStarted = true;
@@ -462,7 +479,12 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 
 	/** Always keep an IDE-owned shell skeleton so disconnect ≠ blank page. */
 	private ensureOfflineChrome(): void {
-		if (this.chrome) {
+		if (this.chrome || this.bootStarted) {
+			// While the native shell is loading, `runBoot` owns the chrome tree
+			// (it tears the offline skeleton down before mounting the official
+			// one). Re-creating an offline chrome here would stack a second
+			// `.dsh-shell-surface` / `#root` and double-execute the boot manifest
+			// (duplicate client-modules factory registration).
 			return;
 		}
 		const host = this.host;
@@ -495,9 +517,7 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 			this.connectionService.notifyBlocks(blocks);
 		});
 		this._register(toDisposable(() => this.chromeBlocksListener?.dispose()));
-		const blocks = chrome.listBlocks();
-		this._onDidChangeBlocks.fire(blocks);
-		this.connectionService.notifyBlocks(blocks);
+		this.refreshBlocks();
 	}
 
 	private requireHost(): HTMLElement {
@@ -707,12 +727,6 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 		if (this.host) {
 			roots.push(this.host);
 		}
-		if (this.mainCanvas) {
-			roots.push(this.mainCanvas);
-		}
-		if (this.sidebarCanvas) {
-			roots.push(this.sidebarCanvas);
-		}
 		if (this.rightbarCanvas) {
 			roots.push(this.rightbarCanvas);
 		}
@@ -838,10 +852,6 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 
 		this.host?.remove();
 		this.host = undefined;
-		this.mainCanvas?.remove();
-		this.mainCanvas = undefined;
-		this.sidebarCanvas?.remove();
-		this.sidebarCanvas = undefined;
 		this.rightbarCanvas?.remove();
 		this.rightbarCanvas = undefined;
 		this.surfaceParking?.remove();

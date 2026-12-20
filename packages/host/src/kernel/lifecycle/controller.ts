@@ -4,7 +4,7 @@
  * Pure: only kernel modules + injected RuntimePort / Clock / TraceSink.
  * Every concrete runtime leaf (install/launch/state/appDir/process/sampler) is a port.
  */
-import type { Clock, LifecycleKernel, RuntimePort, TraceSink } from '../ports.ts'
+import type { Clock, LifecycleCommands, LifecycleKernel, LifecycleLedger, LifecyclePhase, LifecycleQueries, LifecycleState, LifecycleStateView, ReportProcessBody, ReportProcessResult, RuntimePort, TraceSink } from '../ports.ts'
 import { createShutdownSequence, raceWithDeadline } from './shutdown-sequence.ts'
 import { decideOpenIde, isEnsureOnlyFocus } from './open-ide.ts'
 import { createProcessOwnership } from '../process/ownership.ts'
@@ -31,15 +31,47 @@ const INSTALL_INCOMPLETE = 'dsh-ide install incomplete; reload plugin to repair 
 export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock; trace: TraceSink }): LifecycleKernel {
 	const { runtime, clock, trace } = deps
 	const lifecycle = createProcessOwnership({ control: runtime.process, trace })
-	const authority = createConfigAuthority({ state: runtime.state, appDir: runtime.appDir, pluginRoot: '', configured: undefined })
+	const authority = createConfigAuthority({ state: runtime.state, appDir: runtime.appDir })
 
-	let state = {
+	let state: LifecycleState = {
 		phase: 'idle',
 		at: null,
 		reason: null,
 		error: null,
 		runtime: null,
 		userDataDir: null,
+	}
+
+	/**
+	 * H25=A — explicit phase state machine: the allowed-transition table and a
+	 * forward-only guard (除了进入 disposed 终态外禁止回退/非法迁移). An illegal
+	 * transition is refused explicitly and recorded to trace (never applied).
+	 */
+	const LIFECYCLE_TRANSITIONS: Readonly<Record<LifecyclePhase, readonly LifecyclePhase[]>> = {
+		idle: ['installing', 'failed', 'closing'],
+		installing: ['ready', 'install-failed', 'closing'],
+		'install-failed': ['installing', 'closing'],
+		ready: ['installing', 'launched', 'running', 'failed', 'closing'],
+		launched: ['running', 'stopped', 'closing', 'failed'],
+		running: ['stopped', 'closing', 'failed'],
+		stopped: ['installing', 'closing'],
+		failed: ['installing', 'closing'],
+		closing: ['disposed'],
+		disposed: [],
+	}
+
+	function canTransition(from: LifecyclePhase, to: LifecyclePhase): boolean {
+		return LIFECYCLE_TRANSITIONS[from]?.includes(to) === true
+	}
+
+	function transitionPhase(next: LifecyclePhase): boolean {
+		if (state.phase === next) return true
+		if (!canTransition(state.phase, next)) {
+			trace(`lifecycle phase transition rejected: ${state.phase} -> ${next}`)
+			return false
+		}
+		state = { ...state, phase: next }
+		return true
 	}
 
 	let disposed = false
@@ -103,7 +135,13 @@ export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock
 		ideExitWatch = null
 	}
 
-	function mark(phase, reason, extra = {}) {
+	function mark(phase: LifecyclePhase, reason: string | null, extra: Partial<LifecycleState> = {}): LifecycleState {
+		if (state.phase !== phase && !canTransition(state.phase, phase)) {
+			trace(`lifecycle phase transition rejected: ${state.phase} -> ${phase}`)
+			// 只进不退：disposed 终态不可回退 — the response still carries the reason/error
+			// but the stored phase stays at the terminal state.
+			return { ...state, reason, ...extra }
+		}
 		state = {
 			...state,
 			phase,
@@ -125,24 +163,25 @@ export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock
 	 * Host keeps the one authoritative table; `handle` is a pid-level
 	 * terminate→waitForExit pair (graceful terminate, then kill step).
 	 */
-	function reportProcess(body) {
+	function reportProcess(body: ReportProcessBody): ReportProcessResult {
 		if (body === null || typeof body !== 'object') return { ok: false, error: 'process report is an object' }
-		const op = body.op
-		const pid = Number(body.pid)
+		const op = (body as { op?: unknown }).op
+		const pid = Number((body as { pid?: unknown }).pid)
 		if (!Number.isInteger(pid) || pid <= 0) return { ok: false, error: 'pid must be a positive integer' }
 		if (op === 'exit') {
 			const marked = lifecycle.noteProcessExit(pid)
-			return { ok: true, op, pid, marked, live: lifecycle.snapshotProcesses().live }
+			return { ok: true, op: 'exit', pid, marked, live: lifecycle.snapshotProcesses().live }
 		}
 		if (op !== 'register') return { ok: false, error: `unknown process report op: ${String(op)}` }
+		const b = body as { kind?: unknown; label?: unknown; parentPid?: unknown }
 		const record = lifecycle.registerProcess({
-			kind: typeof body.kind === 'string' && body.kind ? body.kind : 'ide-subprocess',
+			kind: typeof b.kind === 'string' && b.kind ? b.kind : 'ide-subprocess',
 			pid,
-			label: typeof body.label === 'string' ? body.label : '',
-			parentPid: Number.isInteger(body.parentPid) ? body.parentPid : null,
+			label: typeof b.label === 'string' ? b.label : '',
+			parentPid: Number.isInteger(b.parentPid) ? b.parentPid as number : null,
 			source: 'ide-main',
 		})
-		return { ok: true, op, id: record.id, live: lifecycle.snapshotProcesses().live }
+		return { ok: true, op: 'register', id: record.id, live: lifecycle.snapshotProcesses().live }
 	}
 
 	/**
@@ -154,6 +193,7 @@ export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock
 	function teardown(reason) {
 		if (disposed) return shutdown.snapshot()
 		disposed = true
+		transitionPhase('closing')
 		installAbort.abort()
 		trace(`teardown reason=${reason} refuse=1`)
 		// Cursor's "Last Used Windows": resume from the surface the user was in
@@ -166,9 +206,10 @@ export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock
 		trace(`teardown lastSurface=${surface} ideOpenAtExit=${ideOpenAtExit} ok=${recorded.ok}`)
 		stopIdeExitWatch()
 		// Keep borrow + ready-stamp for fast re-enable; Desktop drift invalidates stamp.
-		state = { ...state, phase: state.phase === 'launched' || state.phase === 'ready' || state.phase === 'running' ? 'stopped' : state.phase }
+		// H25=A: phase enters closing (above) and only reaches the disposed terminal
+		// state when the five-step ladder settles; no back-edge exists in the table.
 		const running = shutdown.run(reason)
-		void running.catch((error) => trace(`shutdown sequence failed: ${error}`))
+		void running.then(() => transitionPhase('disposed')).catch((error) => trace(`shutdown sequence failed: ${error}`))
 		return running
 	}
 
@@ -203,7 +244,7 @@ export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock
 		}
 	}
 
-	async function start(reason: any, startOptions: { path?: string, forceFocus?: boolean, openSettings?: boolean, restoreWindows?: string, editorCredential?: string } = {}) {
+	async function start(reason: string, startOptions: { path?: string, forceFocus?: boolean, openSettings?: boolean, restoreWindows?: string, editorCredential?: string } = {}) {
 		if (disposed) return { ok: false, ...mark('failed', reason, { error: 'plugin is unloading' }), pid: null }
 
 		// Wait for in-flight install so apply→start does not race the stamp.
@@ -222,6 +263,16 @@ export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock
 		// IDE that its already-run teardown will not reap.
 		if (disposed) {
 			return { ok: false, ...mark('failed', reason, { error: 'plugin is unloading' }), pid: null }
+		}
+
+		const nativeGateResult = runtime.native?.gate()
+		if (nativeGateResult !== undefined && !nativeGateResult.ok) {
+			trace(`start blocked: ${nativeGateResult.error}`)
+			return {
+				ok: false,
+				...mark('failed', reason, { error: nativeGateResult.error ?? 'native-unavailable' }),
+				pid: null,
+			}
 		}
 
 		const ready = runtime.install.assertReadyStamp()
@@ -281,12 +332,22 @@ export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock
 				stamp: ready.stamp,
 				extraArgs,
 				existingIdePid,
-				kind: decision.kind as any,
+				kind: decision.kind as 'focus' | 'open-folder' | 'cold',
 				trackIde: (pid) => lifecycle.trackIde(pid),
 				editorCredential: typeof startOptions.editorCredential === 'string'
 					? startOptions.editorCredential
 					: undefined,
 			})
+			// H22 step 1: Job Object attach + C initial process-tree observation (trace / resource ledger source).
+			if (typeof runtime.process.attachJob === 'function') {
+				const attached = runtime.process.attachJob(result.pid)
+				trace(`native job attach pid=${result.pid} ok=${attached}`)
+			}
+			if (typeof runtime.process.observeTree === 'function') {
+				void runtime.process.observeTree(result.pid).then((rows) => {
+					trace(`native process tree pid=${result.pid} count=${rows.length} rows=${rows.map((row) => `${row.pid}:${row.name}:${row.memory ?? 0}`).join(',')}`)
+				}).catch(() => {})
+			}
 			if (disposed) {
 				lifecycle.killIdeTree(result.pid, 'plugin-unload-race')
 				return { ok: false, ...mark('failed', reason, { error: 'plugin is unloading' }), pid: null }
@@ -387,6 +448,6 @@ export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock
 		teardown,
 		onPeerReady,
 		installHostExitHooks: lifecycle.installHostExitHooks,
-		lifecycle,
+		snapshotProcesses: () => lifecycle.snapshotProcesses(),
 	}
 }

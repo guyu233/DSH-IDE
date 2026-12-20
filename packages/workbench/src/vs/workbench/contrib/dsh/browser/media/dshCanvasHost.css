@@ -3,11 +3,10 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-/* CanvasHost geometry: ViewPane / editor canvases own document-flow fill.
-   Narrow chat, park, and sidebar stretch live in Host CSS — not here. */
+/* CanvasHost geometry for the one remaining Workbench canvas: the rightbar
+   editor tab. The sidebar and conversation columns are rendered inline by the
+   official ui-layout AppFrame inside the embedded host box. */
 
-[data-dsh-canvas="main"],
-[data-dsh-canvas="sidebar"],
 [data-dsh-canvas="rightbar"] {
 	width: 100%;
 	height: 100%;
@@ -23,8 +22,6 @@
 	contain: layout;
 }
 
-[data-dsh-canvas="main"] [data-dsh-canvas-slot],
-[data-dsh-canvas="sidebar"] [data-dsh-canvas-slot],
 [data-dsh-canvas="rightbar"] [data-dsh-canvas-slot] {
 	flex: 1 1 auto;
 	min-width: 0;
@@ -33,21 +30,9 @@
 	height: 100%;
 }
 
-[data-dsh-canvas="main"] {
-	overflow-x: hidden;
-}
-
-/*
- * Session panel docking needs Conversation end-reserve + a live gutter. Under
- * canvas `contain:strict` / AuxBar columns that gutter is wrong: the probe can
- * report room, toggle flips `pinned`, and the "docked" panel paints clipped or
- * not at all — so the list control looks dead. Force overlay-only in IDE.
- */
-[data-dsh-canvas] [data-session-panel-probe] {
-	width: 0 !important;
-	max-width: 0 !important;
-	min-width: 0 !important;
-}
+/* IDE-DEF-18 withdrawn (wave 2): the Session panel probe is no longer forced
+   to zero width. The session list expands inside the host box on demand; the
+   panel's own container query decides its dock/overlay presentation. */
 
 /* Floating portal host children must receive clicks (host is pointer-events:none). */
 [data-dsh-floating-portal] > * {

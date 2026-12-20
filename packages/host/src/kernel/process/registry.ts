@@ -10,11 +10,13 @@
  * five-step ladder walks the table in reverse registration order during the
  * dispose step and only falls back to force-kill in the kill step.
  *
- * Ownership is the plugin fiber's: index.ts wraps this registry in one
- * `ctx.effect` (its disposer runs the shutdown sequence). The DSH subprocess
- * service dispose is a backstop only — it waits for the whole composition to
- * unload and does not fire on a plugin unload (W0-1).
+ * Ownership is the plugin fiber's: `adapters/dsh-channel/attach.ts` registers one
+ * outer-scope `ctx.effect` disposer that runs the shutdown sequence (teardown →
+ * drain → flush → dispose → kill). The DSH subprocess service dispose is a
+ * backstop only — it waits for the whole composition to unload and does not
+ * fire on a plugin unload (W0-1).
  */
+
 
 export interface ProcessHandle {
 	/** Start the provider's termination procedure on this managed range. */
@@ -44,8 +46,10 @@ export interface ProcessRegistryRecord {
 	exitedAt: number | null
 }
 
-interface InternalRecord extends ProcessRegistryRecord {
-	handle: ProcessHandle | null
+export interface ProcessRegistrySnapshot {
+	total: number
+	live: number
+	entries: ProcessRegistryRecord[]
 }
 
 export interface ProcessRegistry {
@@ -53,12 +57,20 @@ export interface ProcessRegistry {
 	noteExit(pid: number): boolean
 	noteExitById(id: string): boolean
 	list(): ProcessRegistryRecord[]
-	snapshot(): { total: number, live: number, entries: ProcessRegistryRecord[] }
-	/** Dispose step for one row: terminate() then waitForExit() up to deadlineAt. */
+	snapshot(): ProcessRegistrySnapshot
 	terminateRow(id: string, deadlineAt: number): Promise<boolean>
-	disposeAll(options?: { deadlineAt?: number, onStage?: (name: string, detail?: string) => void }): Promise<{ terminated: number, forced: number }>
-	clear(): void
 }
+
+interface InternalRecord extends ProcessRegistryRecord {
+	handle: ProcessHandle | null
+}
+
+
+
+
+/** H20=A P1: exited rows are kept bounded to the most recent 256 (FIFO prune). */
+export const MAX_EXITED_ROWS = 256
+
 
 function view(record: InternalRecord): ProcessRegistryRecord {
 	const { handle: _handle, ...rest } = record
@@ -71,9 +83,21 @@ function view(record: InternalRecord): ProcessRegistryRecord {
  * Ordering: registration order is spawn order; the dispose step iterates it
  * in reverse (effect 逆序) so dependants go before their parents.
  */
-export function createProcessRegistry(): ProcessRegistry {
+export function createProcessRegistry(onTrace?: (line: string) => void): ProcessRegistry {
 	let nextId = 0
 	const rows: InternalRecord[] = []
+	const trace = onTrace ?? (() => {})
+
+	function pruneExited(): void {
+		let exited = 0
+		for (const row of rows) if (row.state === 'exited') exited += 1
+		while (exited > MAX_EXITED_ROWS) {
+			const index = rows.findIndex((row) => row.state === 'exited')
+			if (index < 0) break
+			rows.splice(index, 1)
+			exited -= 1
+		}
+	}
 
 	function register(input: ProcessRegistryInput): ProcessRegistryRecord {
 		const live = rows.find((row) => row.state === 'live' && row.pid === input.pid && row.kind === input.kind)
@@ -91,6 +115,8 @@ export function createProcessRegistry(): ProcessRegistry {
 			handle: input.handle ?? null,
 		}
 		rows.push(row)
+		pruneExited()
+		trace(`process register id=${row.id} kind=${row.kind} pid=${row.pid} parentPid=${row.parentPid ?? '-'} source=${row.source}`)
 		return view(row)
 	}
 
@@ -103,6 +129,11 @@ export function createProcessRegistry(): ProcessRegistry {
 				marked = true
 			}
 		}
+		if (marked) {
+			pruneExited()
+			const kinds = rows.filter((row) => row.pid === pid && row.state === 'exited').map((row) => row.kind).join(',')
+			trace(`process exit pid=${pid} kinds=${kinds}`)
+		}
 		return marked
 	}
 
@@ -111,6 +142,8 @@ export function createProcessRegistry(): ProcessRegistry {
 		if (!row) return false
 		row.state = 'exited'
 		row.exitedAt = Date.now()
+		pruneExited()
+		trace(`process exit id=${row.id} kind=${row.kind} pid=${row.pid}`)
 		return true
 	}
 
@@ -143,6 +176,7 @@ export function createProcessRegistry(): ProcessRegistry {
 			if (gone) {
 				row.state = 'exited'
 				row.exitedAt = Date.now()
+				trace(`process exit id=${row.id} kind=${row.kind} pid=${row.pid} via=terminate-row`)
 			}
 			return gone
 		} catch {
@@ -150,39 +184,5 @@ export function createProcessRegistry(): ProcessRegistry {
 		}
 	}
 
-	function clear(): void {
-		rows.length = 0
-	}
-
-	/**
-	 * Dispose step: reverse registration order, terminate() then waitForExit()
-	 * against the pre-computed deadline. Returns counts; the caller (kill step)
-	 * force-kills whatever is still live afterwards.
-	 */
-	async function disposeAll(options: { deadlineAt?: number, onStage?: (name: string, detail?: string) => void } = {}) {
-		let terminated = 0
-		let forced = 0
-		const deadlineAt = options.deadlineAt ?? Date.now() + 2_000
-		const live = rows.filter((row) => row.state === 'live' && row.pid > 0)
-		for (const row of [...live].reverse()) {
-			if (row.state !== 'live') continue
-			terminated += 1
-			try {
-				options.onStage?.('dispose:terminate', `${row.kind}:${row.pid}`)
-				await row.handle?.terminate?.()
-			} catch { /* provider may be gone already */ }
-			try {
-				const remaining = Math.max(1, deadlineAt - Date.now())
-				const signal = AbortSignal.timeout(remaining)
-				const gone = row.handle ? await row.handle.waitForExit(signal) : true
-				if (gone) {
-					row.state = 'exited'
-					row.exitedAt = Date.now()
-				}
-			} catch { /* waitForExit throws when the range is unobservable — leave to kill step */ }
-		}
-		return { terminated, forced }
-	}
-
-	return { register, noteExit, noteExitById, list, snapshot, terminateRow, disposeAll, clear }
+	return { register, noteExit, noteExitById, list, snapshot, terminateRow }
 }

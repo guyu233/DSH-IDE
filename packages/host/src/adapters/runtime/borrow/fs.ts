@@ -2,8 +2,7 @@
  * Filesystem primitives for borrow materialisation (hardlink / junction).
  * Fail closed — no silent copy degradation lane.
  */
-import { copyFileSync, existsSync, linkSync, mkdirSync, rmSync, statSync, utimesSync } from 'node:fs'
-import { execFileSync } from 'node:child_process'
+import { copyFileSync, existsSync, linkSync, mkdirSync, rmSync, statSync, symlinkSync, utimesSync } from 'node:fs'
 import { dirname } from 'node:path'
 
 export function envEnabled(name, env = process.env) {
@@ -17,7 +16,7 @@ export function envEnabled(name, env = process.env) {
  * different volumes (`EXDEV`). Distinct from a permission/IO failure: only
  * this case may fall back to a copy.
  */
-export class CrossDeviceLinkError extends Error {
+export class CrossDeviceLinkError extends /* plain-error: typed error class — it declares code EXDEV itself (H21) */ Error {
 	code: string
 	src: string
 	dst: string
@@ -39,7 +38,7 @@ export function hardlinkOnly(src, dst) {
 		if (error?.code === 'EXDEV') {
 			throw new CrossDeviceLinkError(src, dst, error)
 		}
-		throw new Error(`borrow hardlink failed ${src} → ${dst}: ${error?.message ?? error}`)
+		throw /* plain-error: local invariant message text preserved (H21) */ new Error(`borrow hardlink failed ${src} → ${dst}: ${error?.message ?? error}`)
 	}
 }
 
@@ -88,13 +87,11 @@ export function sameFile(src, dst) {
 
 export function makeJunction(target, linkPath) {
 	try {
-		execFileSync('cmd', ['/c', 'mklink', '/J', linkPath, target], {
-			windowsHide: true,
-			stdio: 'ignore',
-		})
+		// H27=A: Node's own junction symlink (Windows-only; normalizes to an absolute target, NTFS directory only).
+		symlinkSync(target, linkPath, 'junction')
 		return 'junction'
 	} catch (error) {
-		throw new Error(`borrow junction failed ${linkPath} → ${target}: ${error?.message ?? error}`)
+		throw /* plain-error: local invariant message text preserved (H21) */ new Error(`borrow junction failed ${linkPath} → ${target}: ${error?.message ?? error}`)
 	}
 }
 

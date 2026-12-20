@@ -4,7 +4,9 @@
  *
  * One row per forked file, whole-file granularity, with both hashes:
  * `baselineSha256` (upstream) and `overlaySha256` (ours). `class` is `patch`
- * for a modified upstream file and `fork` for a file upstream does not have.
+ * for a modified upstream file, `fork` for a file upstream does not have, and
+ * `delete` for an upstream file removed on purpose. The live-vs-baseline diff
+ * itself comes from `scripts/dsh-client-delta.mjs` so there is one detector.
  *
  * The registry is derived, never hand-written: run this after
  * `scripts/seal-client-baseline.mjs --seal`.
@@ -13,28 +15,15 @@
  *   node scripts/gen-client-overlays.mjs           # write the registry
  *   node scripts/gen-client-overlays.mjs --check   # fail when the file is stale
  */
-import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { dirname, join, relative, sep } from 'node:path'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { detectDshClientChanges } from './dsh-client-delta.mjs'
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
-const liveRoot = join(repoRoot, 'dsh', 'client')
-const baselinePath = join(liveRoot, 'client-baseline.json')
+const baselinePath = join(repoRoot, 'dsh', 'client', 'client-baseline.json')
 const registryPath = join(repoRoot, 'dsh', 'ide-overlays', 'client-overlays.json')
 const check = process.argv.includes('--check')
-
-const sha256 = (file) => createHash('sha256').update(readFileSync(file)).digest('hex')
-
-function walkFiles(dir, acc = [], base = dir) {
-	if (!existsSync(dir)) return acc
-	for (const entry of readdirSync(dir, { withFileTypes: true })) {
-		const path = join(dir, entry.name)
-		if (entry.isDirectory()) walkFiles(path, acc, base)
-		else if (entry.isFile()) acc.push(relative(base, path).split(sep).join('/'))
-	}
-	return acc
-}
 
 /** Why a package deviates from upstream. One line per package, product-level. */
 const PACKAGE_REASONS = {
@@ -47,8 +36,7 @@ const PACKAGE_REASONS = {
 	'ui-reference': 'openIdeFile：引用打开转 IDE',
 	'ui-renderer': 'document portal 挂载到 __DSH_IDE_THEME__ 浮层根（IDE-DEF-06）',
 	'ui-settings-general': 'DSH_IDE_SETTINGS_HOST / DSH_IDE_SHELL_CHROME：设置宿主嵌入 IDE 壳',
-	'ui-sidebar': 'DSH_IDE_SHELL_CHROME：侧栏壳 chrome 由 IDE 接管',
-	'ui-sidebar-right': '右侧栏 IDE 启动器（StartLauncherButton / GuideLauncher）',
+	'ui-sidebar-right': '右侧栏 IDE 启动器 + 编辑器页签宿主（StartLauncherButton / SidebarRight dispose 收口）',
 	'ui-theme': 'DSH_IDE_THEME__：主题写入只经 IDE 主题根',
 	'ui-workspace': 'DSH_IDE_SINGLE_WORKSPACE：单工作区身份与导航',
 }
@@ -69,48 +57,41 @@ if (!existsSync(baselinePath)) {
 	console.error('gen-client-overlays: missing dsh/client/client-baseline.json (run seal-client-baseline --seal)')
 	process.exit(1)
 }
-const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'))
-if (baseline.surface !== 'src') {
-	console.error(`gen-client-overlays: baseline surface is ${String(baseline.surface ?? '(none)')}, expected src`)
+
+const diff = detectDshClientChanges({ repoRoot })
+if (diff.problems.length > 0) {
+	console.error(`gen-client-overlays: baseline problem(s):\n  ${diff.problems.join('\n  ')}`)
 	process.exit(1)
 }
 
 const packages = {}
-for (const [pkg, { files }] of Object.entries(baseline.packages)) {
-	const rows = {}
-	for (const [rel, upstreamSha] of Object.entries(files)) {
-		const live = join(liveRoot, pkg, rel)
-		if (!existsSync(live)) continue
-		const liveSha = sha256(live)
-		if (liveSha === upstreamSha) continue
-		rows[rel] = {
-			class: 'patch',
-			baselineSha256: upstreamSha,
-			overlaySha256: liveSha,
-			reason: FILE_REASONS[`${pkg}/${rel.replace(/^src\//, '')}`] ?? PACKAGE_REASONS[pkg] ?? 'see docs/前端分叉登记.md',
-		}
+const existing = existsSync(registryPath) ? JSON.parse(readFileSync(registryPath, 'utf8')) : undefined
+for (const [display, info] of Object.entries(diff.details)) {
+	const slash = display.indexOf('/')
+	const pkg = display.slice(0, slash)
+	const rel = display.slice(slash + 1)
+	const rows = packages[pkg]?.files ?? {}
+	const previousReason = existing?.packages?.[pkg]?.files?.[rel]?.reason
+	rows[rel] = {
+		class: info.class,
+		baselineSha256: info.baselineSha256,
+		overlaySha256: info.overlaySha256,
+		reason: previousReason ?? FILE_REASONS[`${pkg}/${rel.replace(/^src\//, '')}`] ?? PACKAGE_REASONS[pkg] ?? 'see docs/前端分叉登记.md',
 	}
-	const sealed = new Set(Object.keys(files))
-	for (const rel of walkFiles(join(liveRoot, pkg, 'src'))) {
-		if (sealed.has(`src/${rel}`)) continue
-		rows[`src/${rel}`] = {
-			class: 'fork',
-			baselineSha256: null,
-			overlaySha256: sha256(join(liveRoot, pkg, 'src', rel)),
-			reason: FILE_REASONS[`${pkg}/${rel}`] ?? PACKAGE_REASONS[pkg] ?? 'see docs/前端分叉登记.md',
-		}
-	}
-	if (Object.keys(rows).length === 0) continue
-	const sorted = Object.fromEntries(Object.entries(rows).sort(([a], [b]) => a.localeCompare(b)))
-	packages[pkg] = { baselineCommit: baseline.dshCommit, files: sorted }
+	packages[pkg] = { baselineCommit: diff.baseline.dshCommit, files: rows }
+}
+for (const [pkg, entry] of Object.entries(packages)) {
+	entry.files = Object.fromEntries(Object.entries(entry.files).sort(([a], [b]) => a.localeCompare(b)))
 }
 
+const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'))
 const registry = {
 	$comment:
 		'Overlay registry (plan R-13/R-14, architecture §9.5). Derived, do not hand-edit: ' +
 		'`node scripts/seal-client-baseline.mjs --seal && node scripts/gen-client-overlays.mjs`. ' +
-		'Per package: baselineCommit. Per file: class (patch = modified upstream file, fork = file upstream lacks), ' +
-		'baselineSha256 (null for fork), overlaySha256, reason. Whole-file replacement only.',
+		'Generated from scripts/dsh-client-delta.mjs. Per package: baselineCommit. Per file: class ' +
+		'(patch = modified upstream file, fork = file upstream lacks, delete = upstream file removed), ' +
+		'baselineSha256 (null for fork), overlaySha256 (null for delete), reason. Whole-file replacement only.',
 	schema: 2,
 	surface: 'src',
 	dshTag: baseline.dshTag,

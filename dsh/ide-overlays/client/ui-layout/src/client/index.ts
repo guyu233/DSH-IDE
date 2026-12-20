@@ -258,9 +258,50 @@ export function apply(ctx: ClientContext): void {
     type IdeThemeBridge = {
       subscribe?(listener: () => void): () => void
       applyHostPreference?(preference: 'light' | 'dark' | 'system'): void
+      getRoots?(): readonly HTMLElement[]
+    }
+    // DSH-IDE (WB-Q4): the IDE rewrites DSH global CSS onto its theme hosts, so
+    // the tokens ThemePresenter writes to document.body must also reach every
+    // bridge root (host box, rightbar canvas, floating portal, adopted portals).
+    // Mirror only the custom properties / dark attribute the presenter owns.
+    const mirrored = new Map<HTMLElement, string[]>()
+    const mirrorRoots = (): void => {
+      const bridge = (globalThis as { __DSH_IDE_THEME__?: IdeThemeBridge }).__DSH_IDE_THEME__
+      const roots = bridge?.getRoots?.() ?? []
+      const bodyStyle = document.body.style
+      const source = document.documentElement.getAttribute('data-ds-theme-source')
+      const colorScheme = document.documentElement.style.colorScheme
+      const dark = document.body.hasAttribute('data-ds-dark-theme')
+      for (const root of roots) {
+        const previous = mirrored.get(root)
+        if (previous) for (const name of previous) root.style.removeProperty(name)
+        const next: string[] = []
+        for (let index = 0; index < bodyStyle.length; index++) {
+          const name = bodyStyle.item(index)
+          if (!name.startsWith('--')) continue
+          root.style.setProperty(name, bodyStyle.getPropertyValue(name))
+          next.push(name)
+        }
+        mirrored.set(root, next)
+        root.toggleAttribute('data-ds-dark-theme', dark)
+        if (source === null) root.removeAttribute('data-ds-theme-source')
+        else root.setAttribute('data-ds-theme-source', source)
+        root.style.colorScheme = colorScheme
+      }
+      for (const root of [...mirrored.keys()]) {
+        if (!roots.includes(root)) {
+          const previous = mirrored.get(root)
+          if (previous) for (const name of previous) root.style.removeProperty(name)
+          root.removeAttribute('data-ds-dark-theme')
+          root.removeAttribute('data-ds-theme-source')
+          root.style.colorScheme = ''
+          mirrored.delete(root)
+        }
+      }
     }
     const paint = (snapshot = ctx.theme.getTheme()) => {
       presenter.apply(snapshot)
+      mirrorRoots()
       // DSH Appearance owns workbench chrome: push the preference across the IDE bridge.
       const preference = snapshot.preference === 'light' || snapshot.preference === 'dark' || snapshot.preference === 'system'
         ? snapshot.preference
@@ -282,6 +323,14 @@ export function apply(ctx: ClientContext): void {
       off()
       offRoots?.()
       presenter.dispose()
+      for (const root of mirrored.keys()) {
+        const previous = mirrored.get(root)
+        if (previous) for (const name of previous) root.style.removeProperty(name)
+        root.removeAttribute('data-ds-dark-theme')
+        root.removeAttribute('data-ds-theme-source')
+        root.style.colorScheme = ''
+      }
+      mirrored.clear()
     }
   }, 'ui-layout: theme presenter')
 }

@@ -28,7 +28,7 @@ function writeSecureJson(file, facts) {
 
 export function writeEndpoint(facts) {
 	if (facts.ticket !== undefined) {
-		throw new Error('dsh-ide peer: product endpoint must not include ticket (Scheme D)')
+		throw /* plain-error: local invariant message text preserved (H21) */ new Error('dsh-ide peer: product endpoint must not include ticket (Scheme D)')
 	}
 	writeSecureJson(ENDPOINT_FILE, {
 		...facts,
@@ -39,7 +39,7 @@ export function writeEndpoint(facts) {
 
 export function writeCredential(facts) {
 	if (typeof facts.credential !== 'string' || facts.credential.length === 0) {
-		throw new Error('dsh-ide peer: credential required')
+		throw /* plain-error: local invariant message text preserved (H21) */ new Error('dsh-ide peer: credential required')
 	}
 	writeSecureJson(CREDENTIAL_FILE, {
 		version: 1,

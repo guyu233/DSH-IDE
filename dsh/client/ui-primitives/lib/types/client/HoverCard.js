@@ -33,7 +33,8 @@ const ANCHORED = {};
  * @param props.inline - keep the anchor in prose; show a contained preview on hover or keyboard focus.
  * Its hover region connects the anchor and preview across the visual gap.
  * @param props.fitContent - size an inline card to its content within the usual width cap.
- * @param props.disabled - suppress opening; turning true dismisses an open card.
+ * @param props.disabled - suppress opening; turning true dismisses an open card,
+ * and turning false while a hover-capable pointer remains inside the anchor without an intervening anchor press restarts the dwell delay.
  * @param props.grouped - share first-display dwell across the surrounding list and active portal.
  * Group replacement removes the previous card immediately, including a fading preview.
  * @param props.copyText - optional primary value copied by activation and
@@ -56,6 +57,8 @@ export function HoverCard({ anchor, content, openDelayMs = 500, disabled = false
     const copyHeightRef = useRef(null);
     const copyEpochRef = useRef(0);
     const copyingRef = useRef(false);
+    const hoveredRef = useRef(false);
+    const prevDisabledRef = useRef(disabled);
     const mountedRef = useRef(true);
     const [phase, setPhase] = useState('closed');
     const open = phase !== 'closed';
@@ -108,14 +111,24 @@ export function HoverCard({ anchor, content, openDelayMs = 500, disabled = false
         const timer = setTimeout(() => { setPhase('closed'); }, PREVIEW_FADE_MS);
         return () => { clearTimeout(timer); };
     }, [closing]);
-    // Owner disabling mid-hover (menu opened, drag started) starts dismissal.
+    // Owner disabling mid-hover (menu opened, drag started, nested control hovered)
+    // starts dismissal; re-enabling while a hover-capable pointer remains inside the
+    // anchor restarts the dwell delay without requiring another pointerenter.
     useEffect(() => {
-        if (!disabled)
+        const wasDisabled = prevDisabledRef.current;
+        prevDisabledRef.current = disabled;
+        if (disabled) {
+            clearTimer();
+            cancelClose();
+            close();
             return;
-        clearTimer();
-        cancelClose();
-        close();
-    }, [disabled, cancelClose, close]);
+        }
+        if (wasDisabled && hoveredRef.current) {
+            cancelClose();
+            clearTimer();
+            timerRef.current = setTimeout(() => { setPhase('open'); }, openDelayMs);
+        }
+    }, [disabled, openDelayMs, cancelClose, clearTimer, close]);
     useEffect(() => {
         mountedRef.current = true;
         return () => {
@@ -247,6 +260,7 @@ export function HoverCard({ anchor, content, openDelayMs = 500, disabled = false
         // Portal content is a React child, but its clicks and text selection do not activate the anchor.
         if (portalRef.current?.contains(event.target))
             return;
+        hoveredRef.current = false;
         clearTimer();
         cancelClose();
         close();
@@ -288,9 +302,12 @@ export function HoverCard({ anchor, content, openDelayMs = 500, disabled = false
                 close();
             }
         } : undefined, onPointerEnter: (event) => {
-            if (disabled || event.pointerType === 'touch')
+            if (event.pointerType === 'touch')
                 return;
             if (event.pointerType === 'mouse' && !window.matchMedia('(any-hover: hover)').matches)
+                return;
+            hoveredRef.current = true;
+            if (disabled)
                 return;
             // Coming back inside during the grace (the gap, or the card itself)
             // keeps the current card rather than restarting the dwell.
@@ -305,6 +322,7 @@ export function HoverCard({ anchor, content, openDelayMs = 500, disabled = false
             else
                 timerRef.current = setTimeout(() => { setPhase('open'); }, openDelayMs);
         }, onPointerLeave: () => {
+            hoveredRef.current = false;
             clearTimer();
             // Leaving a closed card schedules a no-op close; only arm while
             // open, matching Menu's shape.

@@ -1,0 +1,16 @@
+{
+  "name": "dsh-ide-native-win32-x64-msvc",
+  "version": "1.0.0-dev.2",
+  "description": "DSH-IDE Host native addon (sampler/discover/control) for Windows x64 MSVC",
+  "os": [
+    "win32"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "files": [
+    "dsh-ide-native.win32-x64-msvc.node",
+    "package.json"
+  ],
+  "license": "MIT"
+}
