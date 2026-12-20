@@ -10,7 +10,9 @@ const onUnhandled = (reason) => unhandled.push(reason)
 process.on('unhandledRejection', onUnhandled)
 
 // 1. 300 concurrent asks: hard cap, explicit backpressure rejections, no leaks.
-const inbox = createInbox({ askTimeoutMs: 60_000, noTakerGraceMs: 60_000 })
+// Stage-6: the grace only needs to be long enough for the synchronous peak
+// assertion; 60 s was a pure wall-clock wait for the 256 accepted asks.
+const inbox = createInbox({ askTimeoutMs: 60_000, noTakerGraceMs: 200 })
 const settled = []
 for (let i = 0; i < 300; i += 1) {
   settled.push(inbox.ask('ide.diagnostics', { i }, { timeoutMs: 60_000 }).then(

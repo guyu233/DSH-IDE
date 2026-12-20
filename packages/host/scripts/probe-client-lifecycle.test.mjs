@@ -55,6 +55,9 @@ const sandbox = {
 			activeTimers.delete(id)
 			fn()
 		}, ms)
+		// Stage-6: the probe asserts the launch timer is armed, then finishes;
+		// an unreferenced timer must not keep the probe process alive for 20 s.
+		id.unref?.()
 		activeTimers.add(id)
 		return id
 	},

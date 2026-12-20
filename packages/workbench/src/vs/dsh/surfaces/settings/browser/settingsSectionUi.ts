@@ -72,11 +72,17 @@ export function DshIdeSettingsSection({ t, notify, getLlm, getRemote }: { t: (ke
 	const embedded = isEmbeddedInDshIde()
 	const onClick = () => {
 		if (embedded) {
-			const bridge = (window as any).__DSH_IDE__
+			// C4 typed facade (stage-6): no `(window as any).__DSH_IDE__`; the bridge
+			// shape lives in dshClientBridge.ts and this file is bundled standalone
+			// into the Host catalog, so read the same global shape structurally.
+			type SettingsBridge = {
+				readonly runCommand?: (id: string, ...args: unknown[]) => Promise<unknown>
+			}
+			const bridge = (window as unknown as { __DSH_IDE__?: SettingsBridge }).__DSH_IDE__
 			if (bridge && typeof bridge.runCommand === 'function') {
 				// W3: runCommand is a Promise bus request — success means {ok:true}, not "dispatched".
-				void bridge.runCommand('dsh.openSettings').then((result: any) => {
-					if (result !== null && typeof result === 'object' && result.ok === true) return
+				void bridge.runCommand('dsh.openSettings').then((result: unknown) => {
+					if (result !== null && typeof result === 'object' && (result as { ok?: unknown }).ok === true) return
 					notify(t('failure'), false)
 				})
 				return

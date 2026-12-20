@@ -27,6 +27,9 @@ function walk(dir, out = []) {
 	if (!existsSync(dir)) return out
 	for (const entry of readdirSync(dir, { withFileTypes: true })) {
 		if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name === 'out') continue
+		// Stage-6: probe-boundary-lint writes these transient, deliberately broken
+		// fixtures for the duration of its own run (parallel-safe probe line).
+		if (entry.name.startsWith('__boundaryLintCounterexample')) continue
 		const full = join(dir, entry.name)
 		if (entry.isDirectory()) walk(full, out)
 		else if (/\.(m?js)$/.test(entry.name)) out.push(full)

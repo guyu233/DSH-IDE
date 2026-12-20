@@ -6,12 +6,16 @@
  * Workbench/IDE-facing probes live in packages/workbench/test/dsh-probes and
  * run through scripts/dsh-workbench-probes.mjs (H18=C).
  *
- * Usage: node scripts/dsh-probe-plugin.mjs
+ * Stage-6 (OO-16): probes run concurrently, each with its own throwaway
+ * $DSH_HOME / DSH_IDE_HOST_PACKAGES_DIR. Output is buffered per probe and
+ * printed in the original sorted order so the log stays deterministic.
+ *
+ * Usage: node scripts/dsh-probe-plugin.mjs [--concurrency N]
  * Exit 0 only if every offline probe exits 0.
  */
-import { spawnSync } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
-import { homedir, tmpdir } from 'node:os'
+import { cpus, homedir, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -43,7 +47,10 @@ if (probes.length === 0) {
 	process.exit(2)
 }
 
-let failed = 0
+const flag = process.argv.indexOf('--concurrency')
+const requested = flag >= 0 ? Number(process.argv[flag + 1]) : 0
+const concurrency = Math.max(1, Math.min(probes.length, Number.isFinite(requested) && requested > 0 ? Math.floor(requested) : Math.min(8, Math.max(2, cpus().length - 1))))
+
 /**
  * Every probe runs against its own throwaway $DSH_HOME. Probes that import
  * runtime modules resolve state-file paths at import time; without this, a
@@ -52,32 +59,59 @@ let failed = 0
  */
 const realDshHome = process.env.DSH_HOME ?? join(homedir(), '.dsh')
 const isolatedRoot = mkdtempSync(join(tmpdir(), 'dsh-ide-probe-home-'))
-for (const name of probes) {
-	const path = join(scriptsDir, name)
-	const probeHome = join(isolatedRoot, name.replace(/[^\w.-]+/g, '_'))
-	mkdirSync(probeHome, { recursive: true })
-	console.log(`\n── ${name} ──`)
-	const result = spawnSync(process.execPath, [path], {
-		cwd: pluginRoot,
-		stdio: 'inherit',
-		env: {
-			...process.env,
-			DSH_HOME: probeHome,
-			// Opt-in read-only view of the real profile for freshness checks.
-			DSH_PROBE_REAL_HOME: realDshHome,
-			// Host peers extracted out of the Desktop `app.asar` go under
-			// DSH_IDE_HOST_PACKAGES_DIR. Each probe gets its own tree so one
-			// probe can never see another's extraction (DSH-013).
-			DSH_IDE_HOST_PACKAGES_DIR: join(probeHome, 'host-packages'),
-		},
+
+function runProbe(name) {
+	return new Promise((resolve) => {
+		const path = join(scriptsDir, name)
+		const probeHome = join(isolatedRoot, name.replace(/[^\w.-]+/g, '_'))
+		mkdirSync(probeHome, { recursive: true })
+		const child = spawn(process.execPath, [path], {
+			cwd: pluginRoot,
+			stdio: ['ignore', 'pipe', 'pipe'],
+			env: {
+				...process.env,
+				DSH_HOME: probeHome,
+				// Opt-in read-only view of the real profile for freshness checks.
+				DSH_PROBE_REAL_HOME: realDshHome,
+				// Host peers extracted out of the Desktop `app.asar` go under
+				// DSH_IDE_HOST_PACKAGES_DIR. Each probe gets its own tree so one
+				// probe can never see another's extraction (DSH-013).
+				DSH_IDE_HOST_PACKAGES_DIR: join(probeHome, 'host-packages'),
+			},
+		})
+		let stdout = ''
+		let stderr = ''
+		child.stdout.setEncoding('utf8'); child.stdout.on('data', (chunk) => { stdout += chunk })
+		child.stderr.setEncoding('utf8'); child.stderr.on('data', (chunk) => { stderr += chunk })
+		child.on('error', (error) => resolve({ name, status: null, stdout, stderr: stderr + String(error?.message ?? error) + '\n' }))
+		child.on('close', (status) => resolve({ name, status, stdout, stderr }))
 	})
+}
+
+const results = new Array(probes.length)
+let next = 0
+async function worker() {
+	while (next < probes.length) {
+		const index = next++
+		results[index] = await runProbe(probes[index])
+	}
+}
+const started = Date.now()
+await Promise.all(Array.from({ length: concurrency }, () => worker()))
+
+let failed = 0
+for (const result of results) {
+	console.log(`\n── ${result.name} ──`)
+	if (result.stdout) process.stdout.write(result.stdout.endsWith('\n') ? result.stdout : result.stdout + '\n')
+	if (result.stderr) process.stderr.write(result.stderr.endsWith('\n') ? result.stderr : result.stderr + '\n')
 	if (result.status !== 0) {
 		failed += 1
-		console.error(`${name} failed with exit ${result.status ?? 'null'}`)
+		console.error(`${result.name} failed with exit ${result.status ?? 'null'}`)
 	}
 }
 
 rmSync(isolatedRoot, { recursive: true, force: true })
+console.log(`\n(${probes.length} offline probes, concurrency ${concurrency}, ${Date.now() - started} ms)`)
 
 if (failed > 0) {
 	console.error(`\n${failed}/${probes.length} offline probes failed`)
