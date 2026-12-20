@@ -1,8 +1,8 @@
 import z from "@deepseek-ai/schemastery";
 //#region lib/types/index.js
-/** Live welcome preference. */
-const Config = z.object({ welcomeNoticeVersion: z.string().volatile() });
-/** The browser consumes the configuration form projection.
+/** Live runtime preferences. */
+const Config = z.object({});
+/**
 * @param ctx Plugin context used for optional settings presentation.
 */
 function apply(ctx) {

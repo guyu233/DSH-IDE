@@ -41,9 +41,8 @@ const CHILD_NAMES = Object.keys(CHILD_SPECS) as Array<keyof typeof CHILD_SPECS>
 
 /** Sections the signed-out web-app roster registers, in navigation order. */
 const PRODUCT_SECTIONS: readonly string[] = ['general', 'models', 'agent-presets', 'remote-connection']
-/** Onboarding steps the web-app roster registers, in coordinator order; both come from ui-settings-models. */
+/** Onboarding steps the web-app roster registers, in coordinator order; comes from ui-settings-models. */
 const PRODUCT_ONBOARDING: readonly { id: string; order: number }[] = [
-  { id: 'welcome-notice', order: -100 },
   { id: 'deepseek-official', order: 0 },
 ]
 
@@ -143,11 +142,11 @@ describe('ui-settings-general shell', () => {
     const { onboardingSteps } = injectedOf(c).hooks
     expect(onboardingSteps.getSnapshot()).toEqual(PRODUCT_ONBOARDING)
     c.ctx.slots.register({ name: 'settings.onboarding', id: 'credential', order: 0 } as never, () => null)
-    c.ctx.slots.register({ name: 'settings.onboarding', id: 'welcome', order: -100 } as never, () => null)
+    c.ctx.slots.register({ name: 'settings.onboarding', id: 'early-step', order: -100 } as never, () => null)
     c.ctx.slots.register({ name: 'settings.onboarding', id: 'default-order' } as never, () => null)
     const steps = onboardingSteps.getSnapshot()
     expect(steps.filter(step => !PRODUCT_ONBOARDING.some(known => known.id === step.id))).toEqual([
-      { id: 'welcome', order: -100 },
+      { id: 'early-step', order: -100 },
       { id: 'credential', order: 0 },
       { id: 'default-order', order: 0 },
     ])

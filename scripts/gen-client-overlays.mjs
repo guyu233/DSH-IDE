@@ -36,6 +36,7 @@ const PACKAGE_REASONS = {
 	'ui-reference': 'openIdeFile：引用打开转 IDE',
 	'ui-renderer': 'document portal 挂载到 __DSH_IDE_THEME__ 浮层根（IDE-DEF-06）',
 	'ui-settings-general': 'DSH_IDE_SETTINGS_HOST / DSH_IDE_SHELL_CHROME：设置宿主嵌入 IDE 壳',
+	'ui-settings-models': '删除 Preview Notice 欢迎/预览弹窗（组件、状态、文案、注册与测试）；去除 ui-settings-general.welcomeNoticeVersion 配置',
 	'ui-sidebar-right': '右侧栏 IDE 启动器 + 编辑器页签宿主（StartLauncherButton / SidebarRight dispose 收口）',
 	'ui-theme': 'DSH_IDE_THEME__：主题写入只经 IDE 主题根',
 	'ui-workspace': 'DSH_IDE_SINGLE_WORKSPACE：单工作区身份与导航',
@@ -51,6 +52,13 @@ const FILE_REASONS = {
 	'ui-reference/src/client/FileReference.tsx': 'openFile 增加行区间参数（#L 引用在 IDE 里定位到行）',
 	'ui-reference/src/client/index.ts': 'openIdeFile：引用打开转 IDE',
 	'ui-workspace/src/client/rows/WorkspaceBrowser.tsx': 'DSH_IDE_SINGLE_WORKSPACE：单工作区浏览',
+	'ui-settings-models/client/index.ts': '删除 Preview Notice 注册与 welcome 状态依赖（只保留 Models 与官方 DeepSeek 引导）',
+	'ui-settings-models/client/locales.ts': '删除 8 种语言的 Preview Notice 欢迎文案（welcomeTitle/Body/Continue/Error）',
+	'ui-settings-models/client/WelcomeNotice.tsx': '删除 Preview Notice 组件',
+	'ui-settings-models/client/WelcomeNotice.module.css': '删除 Preview Notice 样式',
+	'ui-settings-models/client/welcome-store.ts': '删除 Preview Notice 确认状态 store',
+	'ui-settings-models/onboarding-copy.ts': '删除 Preview Notice 版本/确认字段常量',
+	'ui-settings-general/index.ts': '删除 welcomeNoticeVersion 配置（Preview Notice 的持久化字段）',
 }
 
 if (!existsSync(baselinePath)) {

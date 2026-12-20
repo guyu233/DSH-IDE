@@ -165,10 +165,6 @@ export declare const en: {
     settingsPathUnresolvable: string;
     create: string;
     creating: string;
-    welcomeTitle: string;
-    welcomeBody: string;
-    welcomeContinue: string;
-    welcomeError: string;
     onboardingTitle: string;
     onboardingDescription: string;
     onboardingLater: string;
@@ -348,10 +344,6 @@ export declare const ja: {
     settingsPathUnresolvable: string;
     create: string;
     creating: string;
-    welcomeTitle: string;
-    welcomeBody: string;
-    welcomeContinue: string;
-    welcomeError: string;
     onboardingTitle: string;
     onboardingDescription: string;
     onboardingLater: string;
@@ -525,10 +517,6 @@ export declare const es: {
     settingsPathUnresolvable: string;
     create: string;
     creating: string;
-    welcomeTitle: string;
-    welcomeBody: string;
-    welcomeContinue: string;
-    welcomeError: string;
     onboardingTitle: string;
     onboardingDescription: string;
     onboardingLater: string;
@@ -702,10 +690,6 @@ export declare const fr: {
     settingsPathUnresolvable: string;
     create: string;
     creating: string;
-    welcomeTitle: string;
-    welcomeBody: string;
-    welcomeContinue: string;
-    welcomeError: string;
     onboardingTitle: string;
     onboardingDescription: string;
     onboardingLater: string;
@@ -879,10 +863,6 @@ export declare const de: {
     settingsPathUnresolvable: string;
     create: string;
     creating: string;
-    welcomeTitle: string;
-    welcomeBody: string;
-    welcomeContinue: string;
-    welcomeError: string;
     onboardingTitle: string;
     onboardingDescription: string;
     onboardingLater: string;
@@ -1056,10 +1036,6 @@ export declare const ru: {
     settingsPathUnresolvable: string;
     create: string;
     creating: string;
-    welcomeTitle: string;
-    welcomeBody: string;
-    welcomeContinue: string;
-    welcomeError: string;
     onboardingTitle: string;
     onboardingDescription: string;
     onboardingLater: string;
@@ -1233,10 +1209,6 @@ export declare const pt: {
     settingsPathUnresolvable: string;
     create: string;
     creating: string;
-    welcomeTitle: string;
-    welcomeBody: string;
-    welcomeContinue: string;
-    welcomeError: string;
     onboardingTitle: string;
     onboardingDescription: string;
     onboardingLater: string;

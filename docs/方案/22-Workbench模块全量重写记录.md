@@ -896,7 +896,7 @@
 
 - `npx tsc --project ./packages/workbench/src/tsconfig.json --noEmit --skipLibCheck` exit 0。
 - `node scripts/dsh-workbench-probes.mjs`：25/25 通过（含新增 `probe-wave5-closeout`）。
-- `node scripts/dsh-client-delta.mjs --check` OK（13 包 / 41 patch + 6 fork）；`probe-client-lib-freshness` OK；`sync-client-overlays --check` OK；`verify-client-overlays` OK。
+- 波 2 时 `dsh-client-delta --check` OK（13 包 / 41 patch + 6 fork）；2026-12-20 删除 Preview Notice 后为 14 包 / 44 patch + 6 fork + 4 delete；`probe-client-lib-freshness` OK；`sync-client-overlays --check` OK；`verify-client-overlays` OK。
 - `pnpm run dsh:build-plugin` exit 0：tgz **37,523,036 B / 2849 files / sha256 `e0e5138416910096b461c14c502195af126cce3ea0fb26e34d36d8739b98cf46`**（109 offline probes 全绿；含更新后的 `ui-primitives/lib/client.js` 1,659,335 B 与失败横幅代码）。
 - `node .build/wave5/run-gates.mjs run3`：18/18 exit 0（typecheck-client 0 error；dsh-quality 109 offline + 25 workbench；boundary 6529 files / 76,372 edges / 0 violations；probe-groups 148）。
 
@@ -944,3 +944,54 @@
 - `gen-ledgers --check` / `probe-groups --check` OK。
 - 真机手动验收清单不变（22 号波 5 §7），未代签。
 
+
+
+### 2026-12-20 · 彻底删除 Preview Notice（欢迎/预览弹窗）
+
+> 状态：**代码、构建产物、文档均已删除；隔离 CDP 四审计复跑全绿，新隔离 profile 首启 DOM 无 Preview Notice 文案/弹窗。** 用户要求「从项目里彻底删掉，不是隐藏而是代码删掉，不要再显示」；未修改上游 rc.4 的版本号语义，只删除本地分叉。
+
+#### 1. 背景
+
+- rc.4 的 `ui-settings-models` 自带产品级 Preview Notice（`welcomeBody` 写 “DeepSeek Harness 0.2 is still in preview…”）；它是上游 `WELCOME_NOTICE_VERSION = '2026-09-28.1'` 版本化弹窗，不是版本错配。此前按「不改上游无成本」保留；本轮用户明确要求删除，故转为 overlay 分叉彻底移除。
+
+#### 2. 代码删除（不是隐藏/禁用）
+
+- `dsh/client/ui-settings-models/src/client/WelcomeNotice.tsx`、`WelcomeNotice.module.css`、`welcome-store.ts`：删除组件、样式、确认状态 store。
+- `dsh/client/ui-settings-models/src/onboarding-copy.ts`：删除 `WELCOME_NOTICE_VERSION` / `WELCOME_NOTICE_ACK_FIELD` / `WELCOME_NOTICE_SETTINGS_NAMESPACE`。
+- `dsh/client/ui-settings-models/src/client/locales.ts`：删除 8 种语言（en/zh/ja/es/fr/de/ru/pt）的 `welcomeTitle`/`welcomeBody`/`welcomeContinue`/`welcomeError` 共 32 条文案。
+- `dsh/client/ui-settings-models/src/client/index.ts`：删除 WelcomeNotice 导入、welcomeController/welcomeInjected、`welcome-notice` slot 注册、dispose；只保留 Models 设置与官方 DeepSeek 凭据引导（`deepseek-official`）。
+- `dsh/client/ui-settings-general/src/index.ts`：删除 `welcomeNoticeVersion` volatile 配置字段（Config 变为空对象）；`tests/config.host.spec.ts` 删除对应 live Config 测试（保留 `omitsGeneratedPage`）。
+- 测试：删除 `welcome-notice.client.spec.tsx`、`welcome-store.client.spec.ts`；`apply.client.spec.ts`、`groups.client.spec.tsx`、`shell.client.spec.ts` 更新 onboarding 步骤断言（仅 `deepseek-official`；原 `welcome-notice` 预期移除；通用排序测试用 `early-step` 替代 `welcome` 占位）。
+- 文档：`ui-settings-models` / `ui-settings-general` 的 README.md 与 README.zh.md 删除 Preview Notice 描述。
+
+#### 3. Overlay 分叉与构建链
+
+- `ui-settings-models` 首次进入 overlay 分叉：`dsh/ide-overlays/client-overlays.json` 14 包 / 54 文件（44 patch + 6 fork + 4 delete）；`docs/前端分叉登记.md` 同步重生成。
+- `gen-client-overlays.mjs` 新增 `ui-settings-models` 包级 reason 与文件级 reason（`ui-settings-general/index.ts` 的 welcomeNoticeVersion 删除）；修复 reason 查表键（`src/` 前缀被剥离后的键）。
+- `gen-client-overlays` → `sync-client-overlays`（materialize 50 files, 0 updated）→ `materialize --check`（14 packages）→ `verify-client-overlays`（OK）→ `build-dsh-client.mjs` 全量 exit 0（done 14 packages，`lib-manifest.json` 14 in-tree / 38 host；`ui-settings-models` 从 host-borrow 变 in-tree）。
+- `dsh-stage-client-runtime.mjs --into packages/host/app` exit 0：staged `app/dsh/client` 14/14 包、lib 15.9 MB；staged `ui-settings-models/lib/*.js` 与 `ui-settings-general/lib/*.js` 均无 `Preview Notice|welcomeBody|welcomeTitle|WelcomeNotice|welcomeNoticeVersion|预览版说明` 命中；`lib/types/**` 无残留。
+- `pnpm run dsh:build-plugin` exit 0：109 offline probes 全绿；tgz **37,728,411 B / 2908 files / sha256 `391c5c730e51e3a81451ccf5d6a6cedaf6d36e231aa84ee9194cac87756f2124`**（比删除前 37,523,640 B 增约 205 KB：`ui-settings-models` 整包从 host-borrow 变 in-tree 携带）。
+
+#### 4. 验证
+
+- `node scripts/build-dsh-client.mjs` exit 0；`probe-client-lib-freshness`：14 forked packages built from current src；`probe-client-lib-manifest`：14 packages with entries。
+- **单测**（`.build/dsh-source` vitest）：
+  - `ui-settings-models`：12 files / 507 tests 全过。
+  - `ui-settings-general`：23 failed / 108 passed（5 files failed）。**基线对照（HEAD 同一组测试、同一 vitest）**：23 failed / 630 passed（5 files failed），错误完全同类 —— `react-dom` 未在 `ui-layout/package.json` 声明导致 `client-test-runtime` 无法 import（该 import 在 HEAD 已存在，非本轮引入）；`settings-root.client.spec.tsx` 的 `keeps the section it opened on when a row registers ahead of it` 断言失败（HEAD 同样失败，非本轮引入）。本轮改动的 `apply.client.spec.ts`/`groups.client.spec.tsx`/`shell.client.spec.ts` 均通过；`config.host.spec.ts` 通过。
+- **隔离 CDP（`.build/wave5/cdp-final/report.json`，`ok=true`）**：
+  - 新隔离 profile 首启检查 `previewNotice: {"hasPreviewNotice":false,"hasDialogCopy":false,"dialogs":0,"bodyLength":704}`（DOM 无 Preview Notice 文案、无 dialog）。
+  - 四审计 adaptive / rightbar / settings / perf-resize 均 exit 0（600/900/1400px 均通过，600px settings host=170、rightbar host=170）。
+  - `IDE closed=true`、`host closed=true`，无残留。
+
+#### 5. 未改动 / 已知项
+
+- 上游 `dsh/client/client-baseline.json` 保留 rc.4 原始哈希（用于 overlay 比对，不属于运行时代码；Preview Notice 文件在此清单中只是基线记录，class 为 delete）。
+- `react-dom` 缺失（`ui-layout`）与 `settings-root` 单测失败是 **HEAD 既有问题**，不在本轮范围；未修改它们。
+- `pnpm run dsh:quality` / 全量门禁与真机手动验收见下一节。
+
+
+#### 6. 全量门禁与收口（删除后）
+
+- ode .build/wave5/run-gates.mjs run5：**18/18 exit 0**；typecheck 0 error；dsh:quality 109 offline + 25 workbench；boundary 6529 files / 76,376 edges / 0 violations；client-delta 14 包 / 44 patch + 6 fork + 4 delete；lib-freshness / audit-borrow / overlay / materialize / ledger / scan-packaged-artifacts / coexistence 全绿。
+- 隔离 CDP（删除后）：四审计全 exit 0；新隔离 profile 首启 hasPreviewNotice=false, hasDialogCopy=false, dialogs=0；IDE/Host 已关闭无残留；清理隔离 run 目录 697 MB（保留日志与 report.json）。
+- 提交：代码、overlay、staged app、tgz、文档、ledger 一并提交；真机手动验收仍未代签。

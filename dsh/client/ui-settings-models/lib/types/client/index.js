@@ -1,12 +1,9 @@
 import { ModelsSection } from "./ModelsSection.js";
 import { DeepSeekOnboardingDialog } from "./DeepSeekOnboardingDialog.js";
-import { WelcomeNotice } from "./WelcomeNotice.js";
-import { WelcomeNoticeStore } from "./welcome-store.js";
 import { ModelsSettingsStore } from "./store.js";
 import { createModelsOperations } from "./operations.js";
 import { createSettingsSchemaOperations } from "./schema-operations.js";
 import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
-import { WELCOME_NOTICE_SETTINGS_NAMESPACE } from "../onboarding-copy.js";
 /** Dictionary namespace owned by this plugin. */
 const NS = 'settings.models';
 /** Credential-onboarding choice while the Host sends none; the Host schema default. */
@@ -68,17 +65,10 @@ export function apply(ctx, config) {
         schema,
         t,
     });
-    const welcomeController = new WelcomeNoticeStore(ctx.configForms.get(WELCOME_NOTICE_SETTINGS_NAMESPACE));
-    const welcomeInjected = () => ({
-        controller: welcomeController,
-        hooks: { welcome: welcomeController.store },
-        t,
-    });
     // Pushed invalidations converge every open surface without polling. The
     // configForms injection makes ui-settings activate first, and remote
     // dispatch preserves listener order; its listener therefore starts the
-    // mirror refresh before this store joins that refresh. The welcome notice
-    // follows its settings scope, so it needs no subscription here.
+    // mirror refresh before this store joins that refresh.
     ctx.effect(() => {
         const refreshModels = () => { refreshIfLoaded(controller); };
         const disposers = [
@@ -89,7 +79,6 @@ export function apply(ctx, config) {
             ctx.on('connection/reset', refreshModels),
         ];
         return () => {
-            welcomeController.dispose();
             for (const dispose of disposers)
                 dispose();
         };
@@ -105,13 +94,6 @@ export function apply(ctx, config) {
             'settings.models.footer': { kind: 'list', scope: 'root' },
         },
     }, ModelsSection));
-    if (!nativeShell)
-        ctx.slots.inject('settings.onboarding', () => ctx.slots.register({
-            name: 'settings.onboarding',
-            id: 'welcome-notice',
-            order: -100,
-            inject: welcomeInjected,
-        }, WelcomeNotice));
     ctx.slots.inject('settings.onboarding', () => ctx.slots.register({
         name: 'settings.onboarding',
         id: 'deepseek-official',

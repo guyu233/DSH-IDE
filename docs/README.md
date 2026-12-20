@@ -24,7 +24,7 @@ docs/
 - **Host 模块**：H1–H27 全量重写已定案并执行（波 0–波 4 全过闸：`dsh:probe-plugin` 109×2、`dsh:quality` 绿、`build-host --check` 68 files、host tsc 0 error、隔离真 Host 真机验收 `ok=true`）；方案 [`方案/18-Host模块全量重写优化方案.md`](./方案/18-Host模块全量重写优化方案.md)，记录 [`方案/19-Host模块全量重写记录.md`](./方案/19-Host模块全量重写记录.md)。**基线 commit `fe6422ac`（2026-12-20）；用户手动真机 UI 验收未做。**
 - **Workbench 模块**：重写方案已定稿 [`方案/20-Workbench模块全量重写方案.md`](./方案/20-Workbench模块全量重写方案.md)（WB-Q1–WB-Q31），契约基线 [`方案/21-Workbench契约基线.md`](./方案/21-Workbench契约基线.md) 已确认 **v1.0**；阶段 0、波 0、波 1、波 2、波 3、波 4 已完成、自动化门禁全绿（波 3：四 surface 独立化与生命周期 dispose、M5 30/40/50 迁入 Workbench canonical 模块并在 catalog 构建期嵌入、构建期路由对账、17/17 门禁、连接态 3 轮性能实测；波 4：编辑器 AI 表面收敛与统一 dsh.addToSession、选区单引用、退场 Inline Edit 浮窗/终端 Cmd+K、DEF-24/25/27/30/31 根治、typed 错误码、上传钩生命周期、3 项单变量性能优化、18/18 门禁）；波 4 未 commit、真机手动验收 open；波 5 未开工，停上等用户明确放行波 5。记录见 [`方案/22-Workbench模块全量重写记录.md`](./方案/22-Workbench模块全量重写记录.md)。基线 commit `fe6422ac`（2026-12-20）。
 
-- **DSH Client 分叉区**：基线 `dsh-v0.3.0-rc.4`=`22a53e17…`；当前 13 包 / 47 文件（41 patch + 6 fork；波 2 后），机器真源 `dsh/ide-overlays/client-overlays.json`，人读表 [`前端分叉登记.md`](./前端分叉登记.md)；混合借用路线：改动包 `in-tree` 不借宿主、未改包 `host` 借宿主（当前 manifest 52 条：13 in-tree / 39 host）；自动改动检测与不打包门禁（WB-Q20）、Host 版本门禁（WB-Q21，D1 `acceptedReleaseBuildIds`）已实施；官方 build id 证据见 `dsh/client/RELEASE-PROVENANCE.json`（dev-only，不打包）。
+- **DSH Client 分叉区**：基线 `dsh-v0.3.0-rc.4`=`22a53e17…`；当前 14 包 / 54 文件（44 patch + 6 fork + 4 delete；2026-12-20 删除 Preview Notice 后），机器真源 `dsh/ide-overlays/client-overlays.json`，人读表 [`前端分叉登记.md`](./前端分叉登记.md)；混合借用路线：改动包 `in-tree` 不借宿主、未改包 `host` 借宿主（当前 manifest 52 条：14 in-tree / 38 host）；自动改动检测与不打包门禁（WB-Q20）、Host 版本门禁（WB-Q21，D1 `acceptedReleaseBuildIds`）已实施；官方 build id 证据见 `dsh/client/RELEASE-PROVENANCE.json`（dev-only，不打包）。
 - **旧真源归档**：五份 Workbench 重写前旧真源（形态重构 M0–M6 / 缺陷根因清单 33 个 `IDE-DEF-*` / known-issues / 编辑器耦合 / 给DSH补充能力）已恢复并只读归档到 [`archive/workbench-pre-rewrite/`](./archive/workbench-pre-rewrite/)，说明见 [`archive/README.md`](./archive/README.md)；逐条对账已在 Workbench 波 0 完成并回填 20 号方案 §4.1（逐条表 `.build/wave0/reconcile/reconciliation.md`）。
 - **地基阶段历史（已归档）**：W0–W5 + 合规收口工程项已完成；原 `方案/01`–`17` 中除持续维护的 [`方案/03-补丁台账.md`](./方案/03-补丁台账.md) 外，方案/记录与全部已执行开工提示词共 31 份已迁至 [`archive/foundation-phase/`](./archive/foundation-phase/)，索引见 [`archive/README.md`](./archive/README.md)；`docs/方案/` 只保留当前有效文档（03 / 18 / 19 / 20 / 21 / Workbench 提示词含阶段 0 续工；22 记录首节写契约落地、开工后追加）。Host 全量重写在其上继续。未 git commit 的当前工作树包含 Host 重写与文档整理，`git commit` 仅在用户明确要求时执行。
 
@@ -44,7 +44,7 @@ docs/
 | [`方案/21-Workbench契约基线.md`](./方案/21-Workbench契约基线.md) | **Workbench 契约基线已确认 v1.0**（跨模块契约、surface 装配、行为变化评审表、机械门禁、Q1–Q8 确认记录） |
 | [`方案/22-Workbench模块全量重写记录.md`](./方案/22-Workbench模块全量重写记录.md) | **Workbench 施工记录**：§0 阶段 0、波 0–波 5 已完成并全绿（波 3/4 已提交 `e3947393`；波 5 收口记录见 22 号）；真机手动验收 open |
 | [`笔记/README.md`](./笔记/README.md) | 笔记目录索引（活跃笔记 / 已归档历史笔记） |
-| [`前端分叉登记.md`](./前端分叉登记.md) | `dsh/client` 分叉 13 包 / 47 文件逐项登记 |
+| [`前端分叉登记.md`](./前端分叉登记.md) | `dsh/client` 分叉 14 包 / 54 文件逐项登记 |
 | [`DSH-IDE-台账.md`](./DSH-IDE-台账.md) | 机器生成视图（`node scripts/gen-ledgers.mjs`，勿手改） |
 | [`archive/README.md`](./archive/README.md) | 历史归档来源、替代关系与对账落点（foundation-phase / workbench-pre-rewrite / notes-history） |
 | [`../packages/host/README.md`](../packages/host/README.md) / [`../packages/host/LAYERS.md`](../packages/host/LAYERS.md) | Host 插件说明与磁盘层矩阵（同源 `probe-kernel-boundary`） |

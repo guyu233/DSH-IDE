@@ -276,6 +276,53 @@
 					"baselineSha256": "8aab78f745986195db930e7c60df168c3f7873b8a9eee19a31dc44b36408aea2",
 					"overlaySha256": "b012c3299410e760ddcca767db096963ac0e856ba5512b30baf1d3f2a74f7591",
 					"reason": "DSH_IDE_SETTINGS_HOST / DSH_IDE_SHELL_CHROME：设置宿主嵌入 IDE 壳"
+				},
+				"src/index.ts": {
+					"class": "patch",
+					"baselineSha256": "618db17b05c37fdd54267e6016b7af5f751ec77f7c6a07e4cb323ca1a3c8fa1c",
+					"overlaySha256": "7ac60cb112bb1e96f2d141e0203b318b177326b7c1148bc3f365d7fd38cf5ce4",
+					"reason": "DSH_IDE_SETTINGS_HOST / DSH_IDE_SHELL_CHROME：设置宿主嵌入 IDE 壳"
+				}
+			}
+		},
+		"ui-settings-models": {
+			"baselineCommit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
+			"files": {
+				"src/client/index.ts": {
+					"class": "patch",
+					"baselineSha256": "c21a92f6ce2062c58f6e8d53b862ee71d419c2aba434ab98daf0f78c7f82c43a",
+					"overlaySha256": "3190ebac49f9f833778bc3185f51aec02ef65145dc919eceff1d88c54ae2d9f2",
+					"reason": "删除 Preview Notice 注册与 welcome 状态依赖（只保留 Models 与官方 DeepSeek 引导）"
+				},
+				"src/client/locales.ts": {
+					"class": "patch",
+					"baselineSha256": "cce46d04eae474c92301f79e37373029f121089bf3ea23e04d2460c96fc0e6b7",
+					"overlaySha256": "9cd4ad04ce41ced1077b786fe55d837cf146dd55e08d0f3618c5b2ee461146c3",
+					"reason": "删除 8 种语言的 Preview Notice 欢迎文案（welcomeTitle/Body/Continue/Error）"
+				},
+				"src/client/welcome-store.ts": {
+					"class": "delete",
+					"baselineSha256": "01e4fc8ca890bc73a8375a76b3a0439dceeda9967b5ca7a249a9d531cb36fb3e",
+					"overlaySha256": null,
+					"reason": "删除 Preview Notice 确认状态 store"
+				},
+				"src/client/WelcomeNotice.module.css": {
+					"class": "delete",
+					"baselineSha256": "4765269e05cb3edaff0d2983421575b902263663e05596db853e00de373df438",
+					"overlaySha256": null,
+					"reason": "删除 Preview Notice 样式"
+				},
+				"src/client/WelcomeNotice.tsx": {
+					"class": "delete",
+					"baselineSha256": "9d39882ff50ca7952b4834b0380bc2f8d547371cb11243779d01d4289283d846",
+					"overlaySha256": null,
+					"reason": "删除 Preview Notice 组件"
+				},
+				"src/onboarding-copy.ts": {
+					"class": "delete",
+					"baselineSha256": "28b187200bbe4a3ffa840537f9cea12d228da835703b51cd5cf3afaf41d7e6f8",
+					"overlaySha256": null,
+					"reason": "删除 Preview Notice 版本/确认字段常量"
 				}
 			}
 		},

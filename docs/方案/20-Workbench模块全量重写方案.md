@@ -18,7 +18,7 @@
   - 新增 Workbench 模块内产品层 `src/vs/dsh/`（WB-Q2，仿 VS Code `vs/sessions`「加层不合并」）；不新增包/模块，不增第三模块；
   - 彻底剥离 VS Code 原生 Chat/AI 栈（WB-Q14，边界见 §3.5）；
   - stock 五层 `base / platform / editor / workbench / code` 机制不动（WB-Q1）。
-- `dsh/client/`（82 包）：DSH Client 分叉区，归 Workbench 模块侧；当前 13 包 / 47 文件（41 patch + 6 fork），机器真源 `dsh/ide-overlays/client-overlays.json`，人读表 [`../前端分叉登记.md`](../前端分叉登记.md)。
+- `dsh/client/`（82 包）：DSH Client 分叉区，归 Workbench 模块侧；当前 14 包 / 54 文件（44 patch + 6 fork + 4 delete；2026-12-20 删除 Preview Notice 后），机器真源 `dsh/ide-overlays/client-overlays.json`，人读表 [`../前端分叉登记.md`](../前端分叉登记.md)。
 - 对应构建/探针/门禁/文档（Workbench 侧 18 个探针、`scripts/dsh-workbench-probes.mjs`、边界规则、打包与 CDP 审计）。
 
 **明确不在范围**：
@@ -30,7 +30,7 @@
 **当前状态（2026-12-20）**：
 - Host 模块 H1–H27 方案与波 0–波 4 执行已落盘（见 18/19），基线 commit `fe6422ac`（2026-12-20），用户手动真机 UI 验收未做。
 - Workbench 讨论已定 WB-Q1–WB-Q16、WB-Q20–WB-Q31；**21 号契约基线已确认 v1.0**，波 3 前置收口口径已冻结（WB-Q30/WB-Q31）。
-- 阶段 0、波 0–波 5 已完成并全绿；波 2 后分叉账本为 13 包 / 47 文件（41 patch + 6 fork，波 3/4/5 未改 client 分叉）。波 3 完成 surface 独立化、M5 30/40/50 搬迁、构建期路由对账、17 项门禁与 3 轮性能实测；波 4 完成编辑器 AI 表面收敛（统一 `dsh.addToSession`、选区单引用、退场 Inline Edit 浮窗/终端 Cmd+K、设置第二槽改「单次生成」）、DEF-24/25/27/30/31 等根治、typed 错误码、上传钩生命周期与 3 项单变量性能优化（bundle JS −6,251 B / CSS −1,258 B），18 项门禁与 3 轮连接态实测；波 5 完成 B1/B2/B3 共存探针复核、桥接依赖评估（保留 Host 组合根）、tgz 路径指纹清洗与重打、文档/提示词归档、最终门禁 ×2（记录见 22）；波 3/4 已提交 `e3947393`；真机手动验收 open。
+- 阶段 0、波 0–波 5 已完成并全绿；波 2 后分叉账本为 13 包 / 47 文件（41 patch + 6 fork）；2026-12-20 删除 Preview Notice 后为 14 包 / 54 文件（44 patch + 6 fork + 4 delete）。波 3 完成 surface 独立化、M5 30/40/50 搬迁、构建期路由对账、17 项门禁与 3 轮性能实测；波 4 完成编辑器 AI 表面收敛（统一 `dsh.addToSession`、选区单引用、退场 Inline Edit 浮窗/终端 Cmd+K、设置第二槽改「单次生成」）、DEF-24/25/27/30/31 等根治、typed 错误码、上传钩生命周期与 3 项单变量性能优化（bundle JS −6,251 B / CSS −1,258 B），18 项门禁与 3 轮连接态实测；波 5 完成 B1/B2/B3 共存探针复核、桥接依赖评估（保留 Host 组合根）、tgz 路径指纹清洗与重打、文档/提示词归档、最终门禁 ×2（记录见 22）；波 3/4 已提交 `e3947393`；真机手动验收 open。
 - 现有路线基础（R-19）：被改包标为 `in-tree` 并随包；未改包标为 `host` 借用宿主；staged `app/` 只放 in-tree 包。自动改动检测、打包门禁、Host 版本门禁与加载优化已随波 0/1/2 落地并持续维护。
 
 ---
@@ -222,7 +222,7 @@ packages/workbench/src/vs/
 - 打包门禁：`app/`、asar、tgz 内禁止出现 baseline / overlay registry / change report / `lib-stamp.json` / `SOURCE.md` 等开发资料。**阶段 0 已落地**：`packages/host/scripts/build-plugin.mjs` 调 `scripts/dsh-scan-packaged-artifacts.mjs`（磁盘 + 全部 `*.asar`，仓内 `asar` 3.0.3 无新依赖）+ tgz 禁入清单扩展；fixture 验证通过。
 - Host 前端版本门禁（WB-Q21，2026-12-18 D1 裁决）：源码 commit 与发布构建标识分两命名空间——Host `release.commit` 与 baseline `dshCommit` 都是源码 commit 时按 ≥7 位前缀/全等匹配；否则 Host `release.commit` 命中 `acceptedReleaseBuildIds` 白名单**且** `release.version` 与 `dshVersion` 完全一致才放行；未知标识/版本不一致/空清单/非法格式/重复项 fail-closed。白名单来源：开发期 `dsh/client/RELEASE-PROVENANCE.json`（构建 ID、version、通道、tarball/安装包 sha512/sha1、与 tag 源码 sha256 比对、核验日期），由 stage 写入 staged `lib-manifest.json` 的 `baseline`，运行时不硬编码；保留既有「Host 未发布 commit 时按版本 fallback」。白名单只承担官方发布构建被误判为版本不匹配的兼容判断，不证明字节未篡改、不新增签名校验。**阶段 0 fixture**：`dshHostRelease` 单测与探针（D1 后扩展）。
 - 既有相关探针/脚本继续复用：`verify-client-overlays`、`probe-client-lib-freshness`、`audit-borrow`、`probe-packaged-boot-assets`。
-- 当前 R-19 现状基线（波 2 后）：13 包 / 47 文件 in-tree（41 patch + 6 fork），39 包 host（`dsh/client/lib-manifest.json` sources 共 52 条）；后续每波重测并记录新数字。
+- 当前 R-19 现状基线（2026-12-20 删除 Preview Notice 后）：14 包 / 54 文件 in-tree（44 patch + 6 fork + 4 delete），38 包 host（`dsh/client/lib-manifest.json` sources 共 52 条）；后续每波重测并记录新数字。
 - **阶段 0 新登记探针（已接入 `scripts/dsh-quality.mjs` / `probe-groups` / `gen-ledgers` 第 10 类 `workbench-boundary`）**：`scripts/probe-workbench-boundary.test.mjs`（静态 import 边界，11 self-test + 真实扫描 6513 文件 0 违规）、`scripts/probe-workbench-surface-manifest.test.mjs`（21 cases）、`scripts/probe-workbench-packaging-gates.test.mjs`（6 cases）、`scripts/probe-dsh-host-release.test.mjs`（11 cases）。证据见 22 号 §0.3，最终 `dsh:quality` exit 0（`.build/contract-landing/raw/dsh-quality-stage0-final.log`）。
 
 ### 4.6 跨模块归属审计（WB-Q16 / M5）
@@ -251,8 +251,8 @@ packages/workbench/src/vs/
 
 ### 5.2 当前 R-19 实现事实（仓库现状，施工前复核）
 
-- `build-dsh-client.mjs`：按 `client-overlays.json` 的包集合决定 `sources`；波 2 后当前 13 包 `in-tree`、其余 39 包 `host`；`packages` 只列 in-tree。
-- `dsh-stage-client-runtime.mjs`：清空目标后只复制 `packages`（13 包）与 manifest；`app/dsh/client` 只有 in-tree 包。
+- `build-dsh-client.mjs`：按 `client-overlays.json` 的包集合决定 `sources`；2026-12-20 删除 Preview Notice 后当前 14 包 `in-tree`、其余 38 包 `host`；`packages` 只列 in-tree。
+- `dsh-stage-client-runtime.mjs`：清空目标后只复制 `packages`（当前 14 包）与 manifest；`app/dsh/client` 只有 in-tree 包。
 - `dshNativeShell.ts`：in-tree 包走本地 URL 候选；纯 Host combo 整批加载，混入 in-tree 包的 combo 按包拆分；in-tree 本地候选失败不再回退 Host；启动时通过 `checkDshHostRelease` 比对 Host boot manifest release 与 `lib-manifest.json` 的 `baseline`（fail-closed）。**2026-12-18 阶段 0 前置裁决 Q1=A：上述 `dshHostRelease.ts` / `dshNativeShell.ts` / `dshProtocol.ts` 注释改动为阶段 0 前已落盘基线，不计作阶段 0 新写产品代码；阶段 0 已补单测/探针（各 11 cases）、在 22 号 §0.1 登记并完成 `gen-ledgers` 刷新（仅吸收期望路径）。**
 - **阶段 0 已完成项（2026-12-18，见 22 号 §0）**：报告输出名统一为 `.build/dsh-client-change-report.json`（`dsh-client-delta.mjs`，旧名残留已删）；asar 内部开发资料扫描门禁（`scripts/dsh-scan-packaged-artifacts.mjs` + `build-plugin.mjs` 接入）；stage manifest 精简为 `schema`/`packages`/`baseline{dshTag,dshCommit,dshVersion}`（去掉 `stagedAt`/`stagedMethod`，`build-plugin` 门禁同步，`scripts/dsh-staged-manifest.mjs` 共享校验）；`checkDshHostRelease` 测试/fixture（单测 + 探针）；`gen-ledgers` 刷新（`stock-changes` 143 / `runtime-mounts` 29 / 新第 10 类 `workbench-boundary` 4）后 `pnpm run dsh:quality` 基线全绿（exit 0，`.build/contract-landing/raw/dsh-quality-stage0-final.log`）。
 
@@ -261,7 +261,7 @@ packages/workbench/src/vs/
 1. **自动改动检测 + fail-closed 门禁**（§4.5 / §5.1）：消除“改了文件但名单未更新→静默借宿主顶掉改动”的漏洞；删除文件纳入识别；基线/overlay 不一致直接失败。
 2. **Host combo 整批加载**：combo 内没有任何 in-tree 包时，直接加载 Host 原始 combo URL 一次；只要混入 in-tree 包才按包拆分。未知包 id 不静默跳过，按 fail-closed/明确报错处理。
 3. **只复制/stage/提交 in-tree 包**：全量编译可保留用于类型/依赖检查，但 `dsh/client` 与 staged app 不保留未改包 `lib`；host 包目录禁止出现在 `app/dsh/client`。
-4. **减少分叉面（随重写波次）**：复核 47 文件/13 包中可由官方扩展点替代或架构变化后不再需要的项（例如 WB-Q13 单宿主盒后 `ui-layout` 旧整壳 fork 已撤回；`ui-sidebar-right` 等剩余 fork 逐项评估；`connection`、`ui-theme`、`ui-plugin-manager` 等继续复核）。每减少一个 in-tree 包，即少带一个完整 bundle。
+4. **减少分叉面（随重写波次）**：复核当前 54 文件/14 包中可由官方扩展点替代或架构变化后不再需要的项（例如 WB-Q13 单宿主盒后 `ui-layout` 旧整壳 fork 已撤回；`ui-sidebar-right` 等剩余 fork 逐项评估；`connection`、`ui-theme`、`ui-plugin-manager` 等继续复核）。每减少一个 in-tree 包，即少带一个完整 bundle。
 5. **DSH Client 升级同步**：WB-Q7 同步到 `0.3.0-rc.4` 后重封基线、重放/复核 overlay，记录新的包数/文件数/体积。
 6. **版本兼容门禁**：WB-Q21 启动前比对 Host DSH 版本/commit 与基线；不一致 fail-closed，不允许旧 in-tree + 新 host 混跑。
 
