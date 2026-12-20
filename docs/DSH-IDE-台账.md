@@ -3,7 +3,7 @@
 > **本文件由 `node scripts/gen-ledgers.mjs` 生成，请勿手改。**
 > JSON 真相在 `.build/ledgers/*.json`；本文件只是渲染视图。
 >
-> 生成时间：2026-12-20T18:17:34.848Z
+> 生成时间：2026-12-20T18:36:47.087Z
 
 ## 1. UI 包
 
@@ -187,7 +187,7 @@
 
 来源：`dist tgz + client baseline + lib stamp` · 总数 **—**
 
-- tgz：`packages/host/dist/dsh-ide-1.0.0-dev.2.tgz` · **31738842** B · `bbf2358c6e4500ee…`
+- tgz：`packages/host/dist/dsh-ide-1.0.0-dev.2.tgz` · **31738773** B · `9e36da8eaeaa0b53…`
 - baseline sha：`5a0cf465bfe9b2cd…`
 - lib-stamp sha：`3b2efdd2533d7ab5…`
 
@@ -199,7 +199,7 @@
 
 ## 8. stock 改动
 
-来源：`src/vs copyright headers` · 总数 **158**
+来源：`src/vs copyright headers` · 总数 **156**
 
 | 文件 |
 |---|
@@ -272,7 +272,6 @@
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/dsh.contribution.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/hosts/dshChatHost.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/hosts/dshChatViewPane.ts` |
-| `packages/workbench/src/vs/workbench/contrib/dsh/browser/hosts/dshRightbarDock.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/hosts/dshSettings.contribution.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/hosts/dshSettingsEditor.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/hosts/dshSettingsEditorInput.ts` |
@@ -291,7 +290,6 @@
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/layout/dshViewLayoutContribution.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/media/dshCanvasHost.css` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/media/dshChatViewPane.css` |
-| `packages/workbench/src/vs/workbench/contrib/dsh/browser/media/dshRightbarDock.css` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/media/dshSettingsEditor.css` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/media/dshSidebarEditor.css` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/stubs/dshInlineChatContract.ts` |
