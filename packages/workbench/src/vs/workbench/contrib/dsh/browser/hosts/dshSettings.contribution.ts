@@ -27,7 +27,7 @@ import {
 	isSettingsAdoptedIntoEditor,
 } from './dshSettingsHost.js';
 
-Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane(
+const dshSettingsPaneRegistration = Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane(
 	EditorPaneDescriptor.create(
 		DshSettingsEditor,
 		DshSettingsEditor.ID,
@@ -36,12 +36,12 @@ Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane
 	[new SyncDescriptor(DshSettingsEditorInput)]
 );
 
-Registry.as<IEditorFactoryRegistry>(EditorExtensions.EditorFactory).registerEditorSerializer(
+const dshSettingsSerializerRegistration = Registry.as<IEditorFactoryRegistry>(EditorExtensions.EditorFactory).registerEditorSerializer(
 	DshSettingsEditorInput.ID,
 	DshSettingsEditorInputSerializer
 );
 
-registerAction2(class OpenDshSettingsAction extends Action2 {
+const dshSettingsActionRegistration = registerAction2(class OpenDshSettingsAction extends Action2 {
 	constructor() {
 		super({
 			id: DSH_OPEN_SETTINGS_COMMAND_ID,
@@ -56,6 +56,13 @@ registerAction2(class OpenDshSettingsAction extends Action2 {
 		await openDshSettingsEditor(accessor);
 	}
 });
+
+/** Wave 3: surface-owned registrations, disposed when `settings` is unloaded. */
+export function disposeDshSettingsSurface(): void {
+	dshSettingsActionRegistration.dispose();
+	dshSettingsSerializerRegistration.dispose();
+	dshSettingsPaneRegistration.dispose();
+}
 
 /**
  * Sole product entry for settings UI (also used by Accounts → DSH Settings).

@@ -54,9 +54,13 @@ export interface IDshSurfaceAssemblyService {
 	isInstalled(id: string): boolean;
 	isEnabled(id: string): boolean;
 	availabilityOf(id: string): DshSurfaceAvailability;
+	/** Dispose one surface's owned resources (wave 3 lifecycle); idempotent. */
+	disposeSurface(id: string): void;
 }
 
-const SURFACE_ENTRY_LOADERS: Readonly<Record<string, () => Promise<{ activate?: () => void | Promise<void> }>>> = {
+export type DshSurfaceEntry = { activate?: () => void | Promise<void | (() => void)> };
+
+const SURFACE_ENTRY_LOADERS: Readonly<Record<string, () => Promise<DshSurfaceEntry>>> = {
 	conversation: () => import('../surfaces/conversation/index.js'),
 	settings: () => import('../surfaces/settings/index.js'),
 	rightbar: () => import('../surfaces/rightbar/index.js'),
@@ -80,6 +84,9 @@ export class DshSurfaceAssemblyService extends Disposable implements IDshSurface
 
 	private _active: readonly string[] = [];
 	get active(): readonly string[] { return this._active; }
+
+	/** Per-surface disposers returned by `entry.activate()` (wave 3 lifecycle). */
+	private readonly surfaceDisposers = new Map<string, () => void>();
 
 	readonly manifestFile: string;
 	private initPromise: Promise<void> | undefined;
@@ -149,7 +156,10 @@ export class DshSurfaceAssemblyService extends Disposable implements IDshSurface
 			}
 			try {
 				const entry = await loader();
-				await entry.activate?.();
+				const dispose = await entry.activate?.();
+				if (typeof dispose === 'function') {
+					this.surfaceDisposers.set(id, dispose);
+				}
 			} catch (error) {
 				// Entry load failure is fail-closed for that surface; record and surface it.
 				this._errors = [...this._errors, { file: this.manifestFile, entry: `surfaces.${id}.entry`, reason: `entry failed to load: ${error instanceof Error ? error.message : String(error)}` }];
@@ -205,6 +215,31 @@ export class DshSurfaceAssemblyService extends Disposable implements IDshSurface
 			return 'not-installed';
 		}
 		return state.enabled ? 'active' : 'disabled';
+	}
+
+	/**
+	 * Wave 3 (21 §3.3): dispose one surface's subscriptions / DnD adapter / DOM
+	 * without touching the other surfaces. Idempotent; unknown ids are a no-op.
+	 */
+	disposeSurface(id: string): void {
+		const dispose = this.surfaceDisposers.get(id);
+		if (dispose === undefined) {
+			return;
+		}
+		this.surfaceDisposers.delete(id);
+		try {
+			dispose();
+		} catch {
+			// Disposal of one surface must never prevent the remaining surfaces
+			// (or Workbench shutdown) from being cleaned up.
+		}
+	}
+
+	override dispose(): void {
+		for (const id of [...this.surfaceDisposers.keys()]) {
+			this.disposeSurface(id);
+		}
+		super.dispose();
 	}
 }
 

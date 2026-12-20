@@ -6,7 +6,7 @@
  * and capability hooks remain hooks, never tools.
  */
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -41,17 +41,25 @@ assert.match(autoSrc, /waitStable:\s*true/, 'Wave 2 ROOT: IDE marker-stable diag
 assert.match(autoSrc, /Last edited:/, 'Wave 2 last-edited path in systemPrompt')
 
 const { repoRoot: ideRoot } = await import(new URL('../../../scripts/_paths.mjs', import.meta.url).href)
-const inlineEdit = readFileSync(join(ideRoot, 'packages/workbench/src/vs/workbench/contrib/dsh/browser/ai/dshInlineEditWidget.ts'), 'utf8')
-assert.match(inlineEdit, /EmbeddedDiffEditorWidget/, 'Inline Edit ROOT: EmbeddedDiffEditor preview')
-assert.match(inlineEdit, /PeekViewWidget/, 'Inline Edit ROOT: PeekView host')
-assert.match(inlineEdit, /baseVersionId/, 'Inline Edit Accept must guard model version')
-assert.match(inlineEdit, /onDelta/, 'Inline Edit streams into modified model')
+// Wave 4 (WB-Q6/Q24): the standalone Inline Edit PeekView widget is retired.
+assert.equal(existsSync(join(ideRoot, 'packages/workbench/src/vs/workbench/contrib/dsh/browser/ai/dshInlineEditWidget.ts')), false, 'Inline Edit widget file is removed')
+assert.equal(existsSync(join(ideRoot, 'packages/workbench/src/vs/workbench/contrib/dsh/browser/ai/media/dshInlineEdit.css')), false, 'Inline Edit CSS is removed')
 
 const fixAi = readFileSync(join(ideRoot, 'packages/workbench/src/vs/workbench/contrib/dsh/browser/commands/dshSessionAi.ts'), 'utf8')
 assert.match(fixAi, /range\.isEmpty\(\)/, 'Fix must expand only empty marker ranges')
-assert.match(fixAi, /autoGenerate:\s*true/, 'Fix ROOT: opens Inline Edit preview, not blind apply')
-assert.doesNotMatch(fixAi, /executeEdits\('dsh\.fixWithSession'/, 'Fix must not apply without preview')
+assert.doesNotMatch(fixAi, /autoGenerate:\s*true/, 'Fix must not open the retired Inline Edit preview')
+assert.doesNotMatch(fixAi, /PeekViewWidget|DshInlineEditWidget/, 'Fix must not reference the retired widget')
+assert.match(fixAi, /kind:\s*'inlineEdit'/, 'Fix reuses the general single-shot slot (wire key inlineEdit kept)')
+assert.match(fixAi, /notification\.prompt\(/, 'Fix offers an explicit Apply action instead of blind apply')
+assert.match(fixAi, /getVersionId\(\) !== versionId/, 'Fix Apply must guard model version')
+assert.match(fixAi, /executeEdits\('dsh\.fixWithSession'/, 'Fix applies only from the user-chosen Apply action')
 assert.doesNotMatch(fixAi, /intersecting\.startLine - 1/, 'Fix must not always expand ±1 line')
+assert.doesNotMatch(fixAi, /id:\s*'dsh\.inlineEdit'/, 'dsh.inlineEdit is not registered')
+assert.doesNotMatch(fixAi, /id:\s*'dsh\.terminalGenerate'/, 'dsh.terminalGenerate is not registered')
+assert.match(fixAi, /id:\s*DSH_ADD_TO_SESSION_COMMAND_ID/, 'unified dsh.addToSession command is registered')
+const addTo = readFileSync(join(ideRoot, 'packages/workbench/src/vs/workbench/contrib/dsh/browser/commands/dshAddToSession.ts'), 'utf8')
+assert.match(addTo, /DSH_ADD_TO_SESSION_COMMAND_ID = 'dsh\.addToSession'/, 'unified command id is dsh.addToSession')
+assert.match(fixAi, /KeyMod\.CtrlCmd \| KeyMod\.Shift \| KeyCode\.KeyK/, 'Cmd/Ctrl+Shift+K now belongs to the unified add-to-session command')
 
 const tab = readFileSync(join(ideRoot, 'packages/workbench/src/vs/workbench/contrib/dsh/browser/ai/dshInlineCompletions.contribution.ts'), 'utf8')
 assert.match(tab, /fill-in-the-middle|<MID>/, 'Tab must use FIM-style prompting')

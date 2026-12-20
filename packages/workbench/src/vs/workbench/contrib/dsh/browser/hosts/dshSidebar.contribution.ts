@@ -46,7 +46,7 @@ export {
 	DSH_RIGHTBAR_OPEN_EVENT,
 } from './dshSidebarIds.js';
 
-Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane(
+const dshRightbarPaneRegistration = Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane(
 	EditorPaneDescriptor.create(
 		DshSidebarEditor,
 		DshSidebarEditor.ID,
@@ -55,12 +55,12 @@ Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane
 	[new SyncDescriptor(DshSidebarEditorInput)]
 );
 
-Registry.as<IEditorFactoryRegistry>(EditorExtensions.EditorFactory).registerEditorSerializer(
+const dshRightbarSerializerRegistration = Registry.as<IEditorFactoryRegistry>(EditorExtensions.EditorFactory).registerEditorSerializer(
 	DshSidebarEditorInput.ID,
 	DshSidebarEditorInputSerializer
 );
 
-registerAction2(class OpenDshRightbarAction extends Action2 {
+const dshRightbarActionRegistration = registerAction2(class OpenDshRightbarAction extends Action2 {
 	constructor() {
 		super({
 			id: DSH_OPEN_SIDEBAR_COMMAND_ID,
@@ -74,6 +74,13 @@ registerAction2(class OpenDshRightbarAction extends Action2 {
 		await openDshRightbarEditor(accessor);
 	}
 });
+
+/** Wave 3: surface-owned registrations, disposed when `rightbar` is unloaded. */
+export function disposeDshRightbarSurface(): void {
+	dshRightbarActionRegistration.dispose();
+	dshRightbarSerializerRegistration.dispose();
+	dshRightbarPaneRegistration.dispose();
+}
 
 /** Sole product entry for official rightbar UI (F1 + reveal → Start). */
 export async function openDshRightbarEditor(accessor: ServicesAccessor, kind: string = DSH_RIGHTBAR_GUIDE_KIND, title?: string): Promise<void> {

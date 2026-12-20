@@ -147,6 +147,7 @@ assert.doesNotMatch(
 
 // ---- G2: named quote (Diagnostics) shares atomic attachSelection path ----------
 const commands = read('packages/workbench/src/vs/workbench/contrib/dsh/browser/commands/dshCommands.ts')
+const attachImpl = read('packages/workbench/src/vs/workbench/contrib/dsh/browser/commands/dshAddToSession.ts')
 assert.match(compose, /tryAtomicAttachSelection/, 'G2 shares atomic attach helper')
 assert.match(compose, /attachNamedQuoteIntoDsh/, 'G2 keeps named-quote entry')
 assert.match(
@@ -156,8 +157,8 @@ assert.match(
 )
 
 // ---- G3: diagnostics L… + QuotePreview path gate ------------------------------
-assert.match(commands, /detail: `L\$\{range\}`/, 'G3 diagnostics Quote summary carries L… detail')
-assert.match(commands, /lineStart, lineEnd/, 'G3 diagnostics chip carries line range')
+assert.match(attachImpl, /detail: `L\$\{range\}`/, 'G3 diagnostics Quote summary carries L… detail')
+assert.match(attachImpl, /lineStart, lineEnd/, 'G3 diagnostics chip carries line range')
 const quotePreview = read('dsh/client/ui-primitives/src/client/QuotePreview.tsx')
 assert.match(quotePreview, /isActivatableIdeFilePath/, 'G3 QuotePreview gates activate on filesystem path')
 assert.match(quotePreview, /isActivatableIdeFilePath\(summary\.title\)/, 'G3 activate requires path-like title')

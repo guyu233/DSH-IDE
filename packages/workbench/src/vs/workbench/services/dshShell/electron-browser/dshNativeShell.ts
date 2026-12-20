@@ -79,6 +79,7 @@ const DSH_BOOT_READY_GLOBAL = '__DSH_BOOT_READY__';
 const DSH_TRANSPORT_GLOBAL = '__DSH_TRANSPORT__';
 const DSH_DESKTOP_BOOT_GLOBAL = 'dshDesktopBoot';
 const DSH_MODULES_ID = '@deepseek-ai/dsh-client-modules';
+const DSH_FILE_UPLOAD_GLOBAL = '__DSH_FILE_UPLOAD__';
 
 /**
  * Mount the official DSH shell into `container`.
@@ -330,6 +331,9 @@ export async function mountDshNativeShell(
 	// IDE-DEF-25). Hand the service the same bridged fetch the rest of the runtime
 	// uses, resolved against the Host base so the document-relative upload route
 	// works unchanged.
+	// IDE-DEF-31: remember the previous value so dispose (and boot failure) restore
+	// the global instead of leaking the shell's hook for the rest of the window.
+	const originalFileUpload = Object.getOwnPropertyDescriptor(globalThis, DSH_FILE_UPLOAD_GLOBAL);
 	const installHostFileUpload = (): void => {
 		const base = `${payload.baseUrl.replace(/\/$/, '')}/`;
 		(globalThis as { __DSH_FILE_UPLOAD__?: { fetch(input: string | URL, init: RequestInit): Promise<Response> } })
@@ -339,6 +343,13 @@ export async function mountDshNativeShell(
 					return globalThis.fetch(url, init);
 				},
 			};
+	};
+	const restoreFileUpload = (): void => {
+		if (originalFileUpload === undefined) {
+			delete (globalThis as Record<string, unknown>)[DSH_FILE_UPLOAD_GLOBAL];
+		} else {
+			Object.defineProperty(globalThis, DSH_FILE_UPLOAD_GLOBAL, originalFileUpload);
+		}
 	};
 	installHostFileUpload();
 
@@ -464,6 +475,7 @@ export async function mountDshNativeShell(
 		// Keep surface/frame/#root + content skeleton so disconnect never blanks
 		// the pane. Connection chrome is owned by IDshConnectionService.
 		disposeFailedScripts();
+		restoreFileUpload();
 		const message = error instanceof Error ? error.message : String(error);
 		onFailure?.(error instanceof Error ? error : new Error(message));
 		container.dataset.dshShellStage = 'failed';
@@ -487,6 +499,7 @@ export async function mountDshNativeShell(
 		disposeFailedScripts();
 		chrome.dispose();
 		restoreFetch();
+		restoreFileUpload();
 		if (originalTransport === undefined) {
 			delete global[DSH_TRANSPORT_GLOBAL];
 		} else {

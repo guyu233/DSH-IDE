@@ -31,7 +31,8 @@ export interface IDshCompleteRequest {
 	readonly acceptPartialOnAbort?: boolean;
 	/**
 	 * Which DSH-IDE editor-AI model slot to use.
-	 * `tab` = Tab completions; `inlineEdit` = Inline Edit / Fix / terminal NL (default).
+	 * `tab` = Tab completions; `inlineEdit` = the general single-shot generation
+	 * slot (Fix etc.; the wire/storage key keeps its historical name).
 	 */
 	readonly kind?: DshEditorAiKind;
 }

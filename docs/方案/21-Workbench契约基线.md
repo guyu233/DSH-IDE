@@ -1,7 +1,7 @@
 # 21 · Workbench 模块契约基线（已确认 v1.0）
 
 > 状态：**已确认 v1.0（2026-12-18，用户确认）**。依据：WB-Q29=A（契约工作包 4 项）、WB-Q22=A、WB-Q23=A、WB-Q25=A、WB-Q28=A，[`20-Workbench模块全量重写方案.md`](./20-Workbench模块全量重写方案.md) §2/§4/§5，以及 2026-12-18 用户确认的 Q1–Q8 最终口径（见 §6）。
-> 施工状态：**阶段 0、波 0、波 1、波 2 已完成并全绿；波 3 前置收口已执行（WB-Q30/WB-Q31，2026-12-20，自动化门禁全绿，未进入波 3 产品搬迁）**。执行记录见 [`22-Workbench模块全量重写记录.md`](./22-Workbench模块全量重写记录.md)「波 3 前置收口执行记录」；前置阶段不改波 3 产品搬迁、M5 拆搬、surface 拆分或编辑器 AI 入口，停在用户手动验收与放行之前。
+> 施工状态：**阶段 0、波 0、波 1、波 2、波 3 已完成、自动化门禁全绿（2026-12-20）；波 4 未开工，等待用户明确放行。** 波 3 执行记录见 [`22-Workbench模块全量重写记录.md`](./22-Workbench模块全量重写记录.md)「波 3 · Surface 拆分、装配生命周期与 M5 跨模块归属搬迁」；行为变化见本文 §4.3。前置收口记录仍保留在 22 号。真机人工验收仍为 open。
 > 外部参照：默认对照 VS Code / deepseek-harness 默认分支最新代码与文档、Cursor 最新版本；2026-12-18 按用户要求补充对照 WorkBuddy Code 5.0 的界面布局机制。外部方案只作机制参考，结论以本文件为准。
 > 术语：产品包 / Host 模块 / Workbench 模块 / C1 EditorPeer 契约 / C2 IDE 命令总线 / C3 DSH 连接面按 [`../architecture/02-目标架构范式.md`](../architecture/02-目标架构范式.md) §7（N1–N6）。本文中 **surface（表面）** = 在 IDE 宿主边界上可独立启停、可挂到某个 Workbench 区域的顶层界面单元；**slot（挂载位置）** = Workbench 提供的区域槽位。
 
@@ -69,6 +69,11 @@
 - **返回值/错误态现状**：bus 结果 `{ok:true,value}` / `{ok:false,error:{code,message,details}}`，`busRequest()` 自身不抛；错误码现状 `invalid-payload/cancelled/timeout/surface-unavailable/internal`（`50-face-dnd.ts:13-79`），Workbench bus executor 另有 `unknown-command/handler-threw`（`dshIdeBus.ts:42-107`）；布尔 API 多数只返回 `false`，`attachSelection` 将错误码放 `getAttachBlocker()`；`complete()` 抛 `Error` 无 typed code；`getEditorContext()` 将 bus 失败折成 `null`；无统一超时策略/重试退避/取消语义/版本协商/错误码枚举【待确认】。
 - **波 3 禁止事项**：不加字段、不加方法、不加事件；发现 C4 缺口先停下上报，允许 Workbench 适配层隔离旧调用，C4 本身不现场扩口；不改 C1/C2/C3 既有信封、错误码闭集、超时/取消语义，不新增第四类运行时通道；默认不改 `packages/host/src/**`（确属 Host 问题经用户批准才最小修复，否则 Workbench 适配层隔离）；不调旧 `send*`、Inline Edit、终端 Cmd+K（留波 4）；不大规模删 stock Chat 残留（只补依赖清单）。
 - **完整清单**：22 号记录「波 3 前置收口执行记录 §6」逐项列出提供方、消费方、20+6 成员、调用点、生命周期与未决边界；原始只读报告 `.build/wave3-pre/c4-inventory.md`（证据不入 git）。
+- **波 4 补全（W4-5，2026-12-20；不新增 C4 成员）**：
+  - **错误码**：`complete()` 抛出的 Error 带 `code` 属性，取值固定为 `llm-unavailable`（`ctx.llm` 未就绪/无 `stream`）、`no-model`（设置槽为空且目录无默认）、`empty-prompt`（缺 `user` 文本）、`stream-error`（模型流 `finish.kind=error`）、`aborted`（`finish.kind=aborted` 且无可用部分文本）、`slots-unavailable`（GET `/dsh-ide/editor-ai` 失败；**不回退目录默认、不 lazy POST 覆盖**）。Workbench 侧 `DshEditorAiError.code` 同集合（另含内部 `bridge-unavailable` / `cancelled` / `complete-failed`），UI 以 `code` 判定而非消息文本。bus 自身错误码闭集仍为 `invalid-payload/cancelled/timeout/surface-unavailable/internal` + Workbench executor 的 `unknown-command/handler-threw`，不变。
+  - **超时**：`ensureAttachReady` 5s（Workbench `waitForAttachReady` 同为 5s）；bus 默认 5s（`runIdeCommand`），`runIdeCommandAwaitAck` 本地 5s、`request` 显式 `timeoutMs` 可覆盖；Host bridge `bus` 默认 15s（`IDE_CAPABILITY_REGISTRY.ide.bus`）；`ide.context/ide.format/ide.diagnostics` 20s；`queueAttach` 最长 120s；launch 20s。新调用必须复用这些既有预算，不新增第四类通道。
+  - **取消**：`complete()` 的 `signal`（AbortSignal）由 Workbench `CancellationToken` 桥接并在结束时 `dispose`；`aborted` 且已有部分文本且 `acceptPartialOnAbort` 时返回部分结果（Tab 早 settle 依赖此语义）。bus 取消走 `cancelled`。
+  - **生命周期**：`__DSH_FILE_UPLOAD__` 由 `dshNativeShell` 安装，保存原属性描述符，在 **dispose 与 boot 失败两条路径** 恢复原值（原本不存在则 `delete`）；`__DSH_TRANSPORT__`/`__DSH_BOOT__`/`__DSH_BOOT_READY__`/`dshDesktopBoot` 原有恢复逻辑不变。`__DSH_HOST_PATHS__` 仍由 preload 的 `contextBridge` 安装（`webUtils.getPathForFile`），三手势（+→文件 / OS 落盘 / 粘贴文件）共用。Tab provider 的 per-editor content 监听随 `editor.onDidDispose` 释放；设置页目录轮询改为有界退避（250/500/1000/2000ms，最多 4 次）且只重试目录、不重复 GET 槽。
 
 ---
 
@@ -213,6 +218,30 @@ surface = 独立目录 + `surface.json` 描述 + 独立入口的 Workbench 内�
 | W2-6 | Session panel 探针强制零宽（DEF-18） | 撤回 `[data-session-panel-probe] { width: 0 !important }`，不再人为压零宽；只保留 rightbar 画布与 floating portal 规则 | 无 | 由 DSH 自身布局/可见性决定 | 波 2 |
 | W2-7 | 主题 token 覆盖 | ui-layout ThemePresenter 新增 `mirrorRoots()`：DSH 主题 inline `--*`、`data-ds-dark-theme`、theme-source/colorScheme 镜像到 `__DSH_IDE_THEME__.getRoots()`（宿主盒 + rightbar 画布 + floating/adopted/orphans） | 无外部契约变化；主题仍只经 `__DSH_IDE_THEME__` 根写入 | 浮动/body portal 主题路径保留（DEF-04/06/20） | 波 2 |
 | W2-8 | 本地 `vscode-file:` 资产经 DSH fetch 桥 | 仅 workbench 文档路径（`extractWorkbenchPath` 命中）转发到 Host；普通本地文件（如 in-tree `lib-manifest.json`）保持由 Electron vscode-file 处理器读取 | 无协议变化；`rewriteDshFetchTarget` 行为收窄 | 修复 Host `fallback:true` 下本地资产 404 导致 boot 中止 | 波 2 |
+
+### 4.3 波 3 行为变化登记（2026-12-20，实现落地）
+
+| # | 领域 / 现有行为 | 目标行为 | 影响的外部契约 | 替代 / 迁移 | 波次 |
+|---|---|---|---|---|---|
+| W3-1 | M5 `30-catalog-ui.ts` 的设置页 React/DOM 组件（`DshIdeSettingsSection` / `DshStartupWindowRow` / `DshEditorAiSettingsRow` / `EditorHeroOption` / `DshIdeSettingsIcon`）内联在 Host catalog | 纯 React/DOM 组件迁入 Workbench `settings` surface（`vs/dsh/surfaces/settings/browser/settingsSectionUi.ts`，canonical 源）；Host catalog 的 `30-catalog-ui.ts` 只保留 `EditorMenuIcon` 注册壳 | 无命令 id / 设置键 / 路由 / C4 变化；`settings.section`、`settings.section.icon`、`conversation.hero.options` 注册与文案键不变 | `build-catalog-client.mjs` 构建期把 canonical 源嵌入 catalog 单文件 IIFE（单副本，Desktop 与 IDE 共用一份源）；Workbench 侧新增 `settings/browser/dshIdeNls.ts` 文案镜像（与 Host `10-i18n.ts` 键集一致） | 波 3 |
+| W3-2 | M5 `40-composer.ts` 的 composer DOM 辅助（`COMPOSER_SELECTOR`/`visibleComposer`/`writeComposer`/`withMentionLineFragment`/`formatFileMention`/`pathBasename`/`normalizeFsPath`/`resolveMentionPath`）内联在 Host catalog | 纯 DOM 辅助迁入 Workbench `conversation` surface（`vs/dsh/surfaces/conversation/browser/composerDom.ts`，canonical 源）；Host `40-composer.ts` 只保留 `sleep`、`resolveComposerBinding`/`resolveSessionInput` 与桥接壳 | 无 C1/C2/C3/C4 变化；`@mention` / `#L` 格式不变 | 同一 canonical 源在 catalog 构建期嵌入（单副本）；`60-bridge-apply.ts` 组合根不搬（留波 5 条件评估） | 波 3 |
+| W3-3 | M5 `50-face-dnd.ts` 的 IDE MIME DnD adapter 由 Host catalog 的 `installBridge` 安装 | adapter 迁入 Workbench `conversation` surface（`vs/dsh/surfaces/conversation/browser/ideMimeDnd.ts` + `dshConversationDndContribution.ts`，`AfterRestored` 注册）；IDE 内由 conversation surface 安装并在卸载时 dispose；Desktop DSH 仍由 catalog 安装嵌入的同一份源 | 无 MIME 名称 / 投递语义 / C4 字段变化；`dsh.ide.statPath` 在 IDE 内走 `ICommandService` 模块内调用（不经 C2），Desktop 仍经既有 C2 | `60-bridge-apply.ts` 仅在 `!isEmbeddedInDshIde()` 时安装 catalog adapter（防双监听）；`dsh.ide.statPath` 结果形状与 `dsh.ide.bus` 一致 | 波 3 |
+| W3-4 | 四个 surface 入口 `activate()` 返回 `void`，装配服务只记录加载失败 | 每个入口 `activate()` 返回 disposer；`IDshSurfaceAssemblyService.disposeSurface(id)` 可单独释放（幂等）且 `dispose()` 释放全部；conversation 释放 actions + DnD adapter，settings/rightbar 释放 pane/serializer/action 注册，plugin-manager 释放 action | 新增内部服务方法 `disposeSurface`（非 C1–C4 通道）；命令 id / persisted id / manifest schema 1 不变 | 既有入口与清单不变；`scripts/probe-workbench-wave3-migration.test.mjs` 覆盖入口契约与 DnD 实测 | 波 3 |
+| W3-5 | 路由常量（`LAUNCH_ROUTE`/`STARTUP_ROUTE`/`EDITOR_AI_ROUTE`/`DSH_IDE_BUS_ROUTE`）在 catalog 源手写，无构建期对账 | 保持运行时 C1 表 `dshProtocol.ts` 为唯一真源；`build-catalog-client.mjs` 在每次构建时把 catalog 源的四个路由字面量与 `DSH_SESSION` 逐项比对（fail-closed），漂移即构建失败 | 无运行时路由变化 | 仅构建期校验，不新增运行时表/生成物 | 波 3 |
+| W3-6 | 设置页/rightbar 面在 surface 禁用后仍可能保留已注册的 editor pane/serializer/action | 入口 disposer 释放这些注册；默认 disabled 的 rightbar/plugin-manager 行为不变 | 无外部契约变化 | `dshSettings.contribution.ts` / `dshSidebar.contribution.ts` 导出 `disposeDshSettingsSurface()` / `disposeDshRightbarSurface()` | 波 3 |
+
+---
+
+### 4.4 波 4 行为变化登记（2026-12-20，开工登记；实现后已回填：W4-1…W4-6 与 §2.4 波 4 补全一致）
+
+| # | 领域 / 现有行为 | 目标行为 | 影响的外部契约 | 替代 / 迁移 | 波次 |
+|---|---|---|---|---|---|
+| W4-1 | 独立 Inline Edit 浮窗（dsh.inlineEdit、DshInlineEditWidget、选区 Inline Edit 按钮、dshInlineEdit.css）与终端 Cmd+K 提示条（dsh.terminalGenerate 命令/菜单/QuickInput 提示） | 全部退场：删除命令、菜单、选区按钮、组件与 CSS；不保留旧别名；dsh.fixWithSession 保留 id 但改为单次 ctx.llm + 通知承接（无独立浮窗）；dsh.suggestAtCursor 保留 | dsh.inlineEdit、dsh.terminalGenerate 不再注册；DshInlineEditWidget 删除；dsh.fixWithSession id 与单次修复语义保留；Ctrl/Cmd+Shift+K 从旧 Inline Edit 改为统一命令 | 新增统一命令 dsh.addToSession（「加入当前 DSH 会话」）承接；原 send* id 保留并按统一交互调整；dsh.sendSelectionFromSearch 的匹配附加改为单引用 | 波 4 |
+| W4-2 | 选区附加 = 文件 Chip + Quote 双胶囊（attachSelection 带 text/summary） | 选区附加改为一个带行号的引用：addFileReference({path,lineStart,lineEnd}) → @path#Lx-Ly + label `base (x-y)`，不插 Quote；dsh.sendSelection、dsh.sendSelectionFromSearch、dsh.toggleChat 选区路径、选区浮条按钮共用 | attachSelection C4 保留（原子 Chip+Quote 供 Diagnostics/Diff/Terminal 等有文本的 named quote）；选区不再产生 QuoteNode；send* id 保留 | attachSelectionIntoDsh 改走 tryAtomicAttachSelection 的 chip-only 请求（busy 重试/排队保持）；Diagnostics/Diff/Terminal 形态不变 | 波 4 |
+| W4-3 | 编辑器 AI 设置两槽：Tab 补全 / Inline Edit；文案称 Fix 与终端生成复用 Inline Edit | 第二个槽改为通用「单次生成」槽（Fix 等单次 ctx.llm 生成复用）；文案/标签/提示更新；持久化与 wire 键 inlineEdit 保留以兼容既有设置文件 | dsh.editor.tabCompletion.enabled/allowMultiline 保留；/dsh-ide/editor-ai 两槽形状与 inlineEdit 键不变（不迁移、不改名） | dshIdeNls.ts 与 Host 10-i18n.ts 同步改文案；设置行 data-dsh-ide-editor-ai-slot 仍为 tab/inlineEdit | 波 4 |
+| W4-4 | 编辑器 AI 可用性只看 __DSH_IDE__.complete 存在（DEF-30）；GET 设置失败被当作未设置并写回默认（DEF-27）；complete() 裸 Error 无 typed code | complete 走 typed 错误码（llm-unavailable / no-model / empty-prompt / stream-error / aborted / slots-unavailable）；GET 设置失败直接报 slots-unavailable，不回退默认、不 POST 覆盖；只有 GET 成功且槽为空才用目录默认并 lazy 持久化；Workbench 以 DshEditorAiError.code 判定，Tab 不再以假就绪门控静默吞错，Fix 显示真实原因 | 无新增 C4 字段/方法/事件；complete 错误对象增加 code 属性（同一 window 内 Error 透传）；IDshEditorAiService 为 Workbench 内部接口，可改 | 40-composer.ts 区分 slots-unavailable；dshEditorAiService.ts 包装 DshEditorAiError；Tab/Fix 改按错误码处理 | 波 4 |
+| W4-5 | C4 错误态/超时/生命周期只有零散约定（ensureAttachReady 5s/8s、bus 5s、capability 15s、queueAttach 2min、__DSH_FILE_UPLOAD__ 安装后不恢复） | 在 21 §2.4 记录统一错误码/超时/取消/生命周期口径；dshNativeShell 保存并恢复 __DSH_FILE_UPLOAD__ 原值（dispose/failure 均恢复）；不新增 C4 成员 | 无 C1/C2/C3 变化；__DSH_FILE_UPLOAD__ 全局在 shell dispose 后恢复原状 | 新探针覆盖三手势（+→文件 / OS 落盘 / 粘贴文件）与上传钩恢复 | 波 4 |
+| W4-6 | 性能/体积热点：Tab provider 为每个编辑器挂 content 监听且不移除；设置页无模型时 40×250ms 轮询；Inline Edit 组件/CSS 仍在 bundle | 单变量优化并记录前后数据：编辑器监听随编辑器 dispose 释放；设置页目录轮询改为有界退避（只重试目录、不重复 GET 设置）；删除 Inline Edit 组件/CSS 后的 bundle 字节对比 | 无用户可见契约变化；设置页行为仍会自动刷新目录 | 新探针钉生命周期；性能用同一脚本 3 轮中位数（不 --record） | 波 4 |
 
 ---
 

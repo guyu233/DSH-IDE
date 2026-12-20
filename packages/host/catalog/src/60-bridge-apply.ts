@@ -271,7 +271,11 @@ function installBridge(pluginCtx) {
 		},
 	}
 	window.__DSH_IDE__ = Object.freeze(api)
-	const disposeIdeMimeDrop = installIdeMimeDropAdapter(api)
+	// Wave 3 (M5): the IDE MIME DnD adapter is owned by the Workbench conversation
+	// surface inside DSH-IDE (`dshConversationDndContribution.ts`). Only Desktop
+	// (no Workbench) installs the catalog copy here, so the composer never gets
+	// two capture-phase adapters.
+	const disposeIdeMimeDrop = isEmbeddedInDshIde() ? () => {} : installIdeMimeDropAdapter(api)
 	return () => {
 		resetBridgeState()
 		disposeIdeMimeDrop()

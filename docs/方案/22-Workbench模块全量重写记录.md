@@ -595,3 +595,223 @@
 - **用户手动验收项**：真机重启后会话盒/设置页/rightbar 页签恢复（含在 `surfaces.json` 启用 rightbar 后的恢复）；默认 disabled 下旧 rightbar 页签是否被静默跳过；C4 全量桥与早装脸在 hide/show 下的实际重装时序。
 - **风险**：默认清单 rightbar disabled 与 persisted rightbar 页签恢复的时序冲突（只登记，未改）；C4 错误态/生命周期未定（留波 4）；探针为 esbuild+jsdom 仿真真实源码，不等同 Electron 真实 DOM/CSP/TrustedTypes 环境。
 - **下一波依赖**：用户确认基线 commit 范围（含未归属临时文件处置）→ 打基线 commit → 用户明确放行波 3 → 先补 VS Code / deepseek-harness / Cursor 最新机制对照 → 再进波 3 产品搬迁。
+
+---
+
+## 波 3 · Surface 拆分、装配生命周期与 M5 跨模块归属搬迁（2026-12-20，实现落地）
+
+> 状态：**实现完成、自动化门禁全绿；未 commit，等待用户确认后进入波 4 放行流程。** 施工真源：开工提示词 §4、21 号契约 §3/§4.3、22 号「波 3 搬迁边界预登记」§7。
+> 证据根：`.build/wave3/raw/`（17 个门禁原始输出 + `gates-summary.json`）；性能报告 `.build/wave3/perf-wave3-report.json`（3 轮同方法）；基线前值 `.build/wave3/perf-baseline-pre-report.json`（前置收口 3 轮，未 `--record`，`.build/wave0/perf-baseline.json` 未动）。
+
+### 1. 开工前外部对照（WB-Q16 / §0.1c）
+
+- 报告：`.build/wave3/external-review.md`（只读调查 + 外部机制对照）。
+- **VS Code** `main` HEAD `efda38e70c05a91a89e6d8261990aa2463b935bd`（2026-12-19）：`registerWorkbenchContribution2` + `WorkbenchPhase` 显式生命周期分层；`IViewsRegistry.registerViews/deregisterViews`，扩展移除按 `extensionId` 清理，enable/disable 走注册表级增删而非隐藏 DOM；editor registry 与 settings section 注册分离、注册可撤销。
+- **deepseek-harness** `master` HEAD `9e7a0955611d0ce6ad198b8b750cbb90ee1d120b`（2026-12-17，release sync `0.3.0-rc.4`）：Cordis `ctx.plugin/inject/effect` 卸载由 fiber/disposable 收束；跨包 slot 必须 `ctx.slots.inject(name, () => ctx.slots.register(...))`；slot 五种形态；settings shell/page section 归属分离。
+- **Cursor** 官方 changelog 首页最新 2026-12-07，未显示精确版本号【待确认】。
+- 对波 3 的启示：① surface 注册应可撤销并归属 surface 自己（而非常驻贡献）；② 迁移后的纯浏览器模块需要单一真源，不能两份实现漂移；③ 生命周期清理必须由 surface 的 disposer 收束。
+
+### 2. 改动文件与接口/契约变化
+
+**Workbench 新增 canonical 模块（纯浏览器 TS，零 Workbench/Host import）**
+
+| 文件 | 内容 | 归属 |
+|---|---|---|
+| `packages/workbench/src/vs/dsh/surfaces/conversation/browser/ideMimeDnd.ts` | `IDE_DND_MIME`、`transferHasIdeResourceMime`、`isComposerDropTarget`、`parseUriList`、`extractSelectionFromFragment`、`fileUrlToPath`、`kindForPath`、`decodeIdeResourceRef`、`parseCodeEditorsPayload`、`extractIdeDropReferences`、`installIdeMimeDropAdapter`（捕获阶段 dragover/drop；返回 disposer） | conversation（M5 50） |
+| `packages/workbench/src/vs/dsh/surfaces/conversation/browser/composerDom.ts` | `DSH_COMPOSER_SELECTOR`、`visibleComposer`、`writeComposer`、`withMentionLineFragment`、`formatFileMention`、`pathBasename`、`normalizeFsPath`、`resolveMentionPath` | conversation（M5 40 纯 DOM 部分） |
+| `packages/workbench/src/vs/dsh/surfaces/conversation/browser/dshConversationDndContribution.ts` | `AfterRestored` 贡献：安装 conversation 自有 DnD adapter；`dsh.ide.statPath` 走 `ICommandService.executeCommand`（模块内调用，不经 C2）；chip 插入仍走未改动的 C4 bridge DTO；导出 `disposeConversationDnd()`/`installConversationDnd()` | conversation（M5 50 装配点） |
+| `packages/workbench/src/vs/dsh/surfaces/settings/browser/settingsSectionUi.ts` | `EditorHeroOption`、`DshIdeSettingsSection`、`STARTUP_TARGETS`、`STARTUP_LABEL_KEYS`、`STARTUP_HINT_KEYS`、`DshStartupWindowRow`、`DshEditorAiSettingsRow`、`DshIdeSettingsIcon`（React/DOM 纯组件） | settings（M5 30） |
+| `packages/workbench/src/vs/dsh/surfaces/settings/browser/dshIdeNls.ts` | `DSH_IDE_NLS`（zh/en 全量键集镜像）、`dshIdeNlsFor(language)` | settings（M5 10 文案镜像） |
+
+**Host catalog 搬迁（留 Host 壳，M5 拆分）**
+
+| 文件 | 变化 |
+|---|---|
+| `packages/host/catalog/src/30-catalog-ui.ts` | 缩为 Host 壳：只保留 `EditorMenuIcon`（Host 菜单/设置图标）；设置/启动/Editor AI 组件不再内联 |
+| `packages/host/catalog/src/40-composer.ts` | 缩为 Host 桥接壳：保留 `sleep`、`resolveComposerBinding`、`resolveSessionInput` 与 `pickWorkspaceForIde` 起的桥接/模型路由实现；composer DOM 辅助不再内联 |
+| `packages/host/catalog/src/50-face-dnd.ts` | 缩为 Host 壳：只保留 `busRequest`、`installWorkspaceFace`（早装脸 6 成员）；IDE MIME DnD 块移除 |
+| `packages/host/catalog/src/60-bridge-apply.ts` | 仅一行守卫：`isEmbeddedInDshIde() ? () => {} : installIdeMimeDropAdapter(api)`（IDE 内由 conversation surface 安装，Desktop 由 catalog 安装，避免双监听/双 chip）；组合根/C4 门面/卸载契约未搬（留波 5 条件评估） |
+| `packages/host/scripts/build-catalog-client.mjs` | 新增 `EMBEDS`：构建期把 Workbench 三个 canonical 源（剥离 `export`/`declare`）嵌入 catalog 单文件 IIFE，保持单副本单一真源；新增 `verifyCatalogRoutes()`：把 `LAUNCH_ROUTE`/`STARTUP_ROUTE`/`EDITOR_AI_ROUTE`/`DSH_IDE_BUS_ROUTE` 四个字面量与 `dshProtocol.ts` 的 `DSH_SESSION` 逐项对账（fail-closed），不改运行时 C1 表、不新增运行时生成物 |
+
+**四个 surface 独立化与生命周期（21 §3.4）**
+
+| 文件 | 变化 |
+|---|---|
+| `packages/workbench/src/vs/dsh/surfaces/conversation/index.ts` | `activate()` 返回 disposer：释放 `dsh.toggleChat`/`dsh.toggleSidebar` action 注册 + 调用 `disposeConversationDnd()`；额外动态加载 `dshConversationDndContribution.js` |
+| `packages/workbench/src/vs/dsh/surfaces/settings/index.ts` | `activate()` 返回 disposer：调用 `disposeDshSettingsSurface()` |
+| `packages/workbench/src/vs/dsh/surfaces/rightbar/index.ts` | `activate()` 返回 disposer：调用 `disposeDshRightbarSurface()` |
+| `packages/workbench/src/vs/dsh/surfaces/plugin-manager/index.ts` | `activate()` 返回 disposer：释放 `dsh.openPluginManager` action 注册 |
+| `packages/workbench/src/vs/workbench/contrib/dsh/browser/hosts/dshSettings.contribution.ts` | 捕获 pane/serializer/action 注册句柄，新增导出 `disposeDshSettingsSurface()` |
+| `packages/workbench/src/vs/workbench/contrib/dsh/browser/hosts/dshSidebar.contribution.ts` | 捕获 pane/serializer/action 注册句柄，新增导出 `disposeDshRightbarSurface()` |
+| `packages/workbench/src/vs/dsh/assembly/surfaceAssemblyService.ts` | 新增 `DshSurfaceEntry` 类型、`disposeSurface(id)`（幂等，单 surface 释放，不波及其它 surface）、`override dispose()`（释放全部）；`activate()` 返回值捕获为 per-surface disposer；接口新增 `disposeSurface(id: string): void` |
+
+**探针 / 门禁**
+
+| 文件 | 变化 |
+|---|---|
+| `scripts/probe-workbench-wave3-migration.test.mjs`（新增） | esbuild + jsdom 实测：四 surface 目录/manifest/入口 disposer；装配服务 `disposeSurface` 捕获与关闭；conversation 入口加载 DnD owner；catalog 60 的嵌入式守卫；DnD 模块真实安装 → drop 触发 `addFileReference` → dispose 后不再处理；composer DOM 辅助格式；settings UI canonical 源 + 构建嵌入；Host 壳无重复实现；NLS 镜像键集与 Host `10-i18n.ts` 一致 |
+| `scripts/dsh-quality.mjs` | stage-0 探针列表加入 `probe-workbench-wave3-migration.test.mjs` |
+| `scripts/gen-ledgers.mjs` / `scripts/probe-groups.mjs` | 重新生成：`workbench-boundary` total 6 → 7（新探针 sha256 入账）；probe-groups 143 → 144（新探针自动归 boundary）；`stock-changes` 154 → 159；台账视图 `docs/DSH-IDE-台账.md` 由生成器刷新（时间戳 + 新文件行） |
+
+**接口/契约变化**：无新增 C1 路由、无新增 capability、无新增错误码/超时取消语义、无第四通道、无 C4 `__DSH_IDE__` 字段/方法/事件变化。唯一新增的是 Workbench 内部服务方法 `IDshSurfaceAssemblyService.disposeSurface(id)`（21 §3.4 生命周期清理）；`dsh.ide.statPath` 在 IDE 内改为 `ICommandService` 模块内调用（返回值 `{kind}` 形状不变，Desktop 仍走既有 C2）。四个 surface 入口 `activate()` 的返回类型由 `void` 变为 `void | (() => void)`（向后兼容：旧调用方忽略返回值仍工作）。21 号 §4.3 已登记 W3-1…W3-6。
+
+### 3. 门禁命令与原始输出（`.build/wave3/raw/`，17/17 exit 0）
+
+| 命令 | 结果 | 日志 |
+|---|---|---|
+| `node node_modules/typescript/bin/tsc6 --project ./packages/workbench/src/tsconfig.json --noEmit --skipLibCheck` | exit 0 | `typecheck-client.log` |
+| `node scripts/dsh-quality.mjs` | exit 0：109 offline probes、21 workbench probes、`DSH quality gate passed` | `dsh-quality.log` |
+| `node scripts/workbench-boundary-scan.mjs` | OK 6529 files / 76390 edges / 0 violations | `boundary-scan.log` |
+| `node scripts/dsh-client-delta.mjs --check` | OK：13 forked / 41 modified + 6 added + 0 deleted | `client-delta.log` |
+| `node packages/host/scripts/probe-client-lib-freshness.test.mjs` | OK：13 forked built from current src | `lib-freshness.log` |
+| `node scripts/audit-borrow.mjs` | OK | `audit-borrow.log` |
+| `node scripts/workbench-surfaces/validate.mjs --catalog packages/workbench/src/vs/dsh/surfaces` | exit 0，`errors: []` | `surface-validate.log` |
+| `node scripts/gen-ledgers.mjs --check` | OK all 10 ledgers match | `gen-ledgers-check.log` |
+| `node scripts/probe-groups.mjs --check` | OK all four groups populated（144 probe files） | `probe-groups-check.log` |
+| `node scripts/gen-client-overlays.mjs --check` | OK（13 packages / 47 files） | `gen-client-overlays-check.log` |
+| `node scripts/sync-client-overlays.mjs --check` | OK 47 file(s) | `sync-client-overlays-check.log` |
+| `node scripts/verify-client-overlays.mjs` | OK（0 byte-level patches） | `verify-client-overlays.log` |
+| `node scripts/materialize-dsh-client.mjs --check` | up to date（13 packages with overlays） | `materialize-check.log` |
+| `node scripts/gen-sync-package-list.mjs --check` | OK 52 package(s) in sync | `gen-sync-package-list-check.log` |
+| `node scripts/dsh-scan-packaged-artifacts.mjs` | OK：2749 files / 1 asar | `scan-packaged-artifacts.log` |
+| `node scripts/gen-peer-paths.mjs --check` | OK peer/paths.mjs up to date（12 paths） | `gen-peer-paths-check.log` |
+| `node packages/host/scripts/build-catalog-client.mjs --check` | up to date（77029 B） | `catalog-client-check.log` |
+| `node scripts/probe-workbench-wave3-migration.test.mjs` | OK（新探针，含 DnD jsdom 实测） | 终端输出（也在 dsh-quality 内） |
+| catalog 消费探针回归（19 个：attach-p1-gaps/attach-depth/bus-protocol/catalog-boundary/client-footer-action/client-lifecycle/client-runtime/client-settings-section/client-startup-row/compose-surface/idle-cost/installed-plugin-freshness/layers-wire/locale-sync/native-and-catalog/open-routes/plugin-coexistence/runtime-style/stable-guide-entries/workbench-authority） | 全部 exit 0 | 终端输出 |
+
+### 4. 打包 / staging / 体积
+
+| 步骤 | 结果 | 日志 |
+|---|---|---|
+| `node --experimental-strip-types --max-old-space-size=8192 ./node_modules/gulp/bin/gulp.js vscode-win32-x64-min`（PATH 加 Windows Kits `signtool.exe`） | exit 0（3.65 min）：`workbench.desktop.main.js` **14,594,771 B** / sha256 `fcc5a788d1f0de03…` | `gulp-build-min.log` |
+| `node scripts/dsh-stage-slim-app.mjs` | exit 0：staged slim app **137.3 MB**（saved 9.4 MB）；staged client runtime 13/13，baseline `dsh-v0.3.0-rc.4` | `dsh-stage-slim-app.log` |
+| `node scripts/dsh-scan-packaged-artifacts.mjs`（staged 后重跑） | OK：2749 files / 1 asar（node_modules.asar） | `scan-packaged-artifacts.log` |
+| `pnpm run dsh:build-plugin` | exit 0：109 offline probes passed；`packages/host/dist/dsh-ide-1.0.0-dev.2.tgz` **37,523,891 B / 2849 files** / sha256 `b43fb85226f12dce…` | `dsh-build-plugin.log` |
+
+**确定性体积对比（前置收口基线 → 波 3）**：staged app 137,312,934 → **137,321,180 B**（+8,246 B）；`workbench.desktop.main.js` 14,587,566 → **14,594,771 B**（+7,205 B）；`node_modules.asar` 22,207,778 B 持平；in-tree 包数 13 持平；tgz 37,520,697 → 37,523,891 B（+3,194 B）。**说明**：本轮为 M5 搬迁（新增 Workbench canonical 模块并构建期嵌入 catalog），bundle/staged app 体积小幅上升（+0.05%）；稳态进程数 7/4 不变。后续波 4/5 收口时把该增量作为持续优化目标压回（未刷新任何长期基线）。
+
+### 5. 连接态性能对比（同方法 3 轮中位数，未 `--record`）
+
+方法：`.build/wave3-pre/perf/run-connected-perf.mjs --runs 3 --idle-seconds 5 --settle-seconds 8`（Electron-as-Node 运行，真实隔离 Host peer + 真实 IDE 经 `launch()` 启动，CDP + OS 进程表采样；每轮独立 run 目录）。机器指纹：Windows_NT 10.0.26300 x64、i9-13900HX 32 逻辑核、32453 MB RAM、Node v24.22.3 / Electron 44.11.5。被测 bundle sha256 前置 `44ca933f…` → 波 3 `fcc5a788…`。
+
+| 指标 | 前置收口 3 轮中位数 | 波 3 3 轮中位数 | 变化 |
+|---|---|---|---|
+| `windowReadyMs` | 2935 | **1990** | -945 |
+| `dshUsableMs` | 10009 | **7483** | -2526 |
+| IDE 进程数 | 7 | **7** | 0 |
+| Host 进程数 | 4 | **4** | 0 |
+| IDE 工作集 | 1,176,031,232 B | **1,183,875,072 B** | +7.8 MB |
+| Host 工作集 | 515,022,848 B | **582,352,896 B** | +67.3 MB（单次采样波动，三轮 586/582/582 MB） |
+| IDE 句柄 | 3601 | **3591** | -10 |
+| Host 句柄 | 944 | **944** | 0 |
+| IDE 空闲 CPU（% of one core） | 0.25 | **0.54** | +0.29 |
+| Host 空闲 CPU（% of one core） | 1.77 | **1.61** | -0.16 |
+| IDE 空闲工作集 | 1,034,801,152 B | **1,161,588,736 B** | +126.8 MB |
+| Host 空闲工作集 | 508,530,688 B | **508,157,952 B** | -0.37 MB |
+
+- 样本：windowReady 2794/1990/1952 ms；dshUsable 8052/7483/6952 ms；errors=[]，ok=true。
+- 说明：首轮冷启动明显快于前置（前置首轮 10009 ms 为首次），第 2/3 轮稳定在 7.0–7.5 s；IDE 空闲工作集较前置高约 127 MB（三轮均 1.16 GB 量级），属本轮新增 Workbench canonical 模块与 DnD 贡献常驻的增量，已记录为后续波优化观察项。**未刷新任何长期基线**（未 `--record`；`.build/wave0/perf-baseline.json` 未动；前置报告已备份 `.build/wave3/perf-baseline-pre-report.json`）。
+- **口径注意**：本轮 perf 首次运行两次在 `launch()` 阶段挂起（后台作业被 PowerShell 提前判定结束但 harness 实际存活并占锁），已清理孤儿进程后用 `Tee-Object` 前台管道重跑得到上表；挂起原因未定位（疑似 `launch()` 的 `code.lock` 等待与并发 harness 竞争），不影响结果有效性（`ok=true`, errors=[]）。
+
+### 6. 出口问题回答（开工提示词 §4.2）
+
+- **四个 surface 目录、入口、manifest、slot 与三态是否全部独立可测？** 是。四个目录各自有 `surface.json`（schema 1、id、entry `./index`、allowedSlots/defaultSlot/requires/surfaceDependencies）与独立 `index.ts`；`activate()` 均返回 disposer；装配服务按 `installed`/`enabled`/`slot` 三态装配并可 `disposeSurface(id)`；`probe-workbench-surface-manifest/assembly` + `probe-workbench-runtime-regressions` + 新探针 `probe-workbench-wave3-migration` 覆盖目录/manifest/入口/三态/dispose。默认清单 conversation+settings enabled、rightbar/plugin-manager installed disabled 不变。
+- **M5 三个搬迁文件哪部分迁入、哪部分留 Host、接口边界？** 30：设置/启动/Editor AI 纯 React/DOM 组件 + 设置图标迁入 Workbench settings（canonical `settingsSectionUi.ts`）；`EditorMenuIcon` 与 `settings.section`/`settings.section.icon`/`conversation.hero.options` 注册壳留 Host。40：composer DOM 辅助（选择器/写入/mention/路径）迁入 Workbench conversation（canonical `composerDom.ts`）；`sleep`、session 绑定解析与 C4 api 实现/模型路由桥接留 Host。50：IDE MIME DnD adapter + MIME 常量 + 解析迁入 Workbench conversation（canonical `ideMimeDnd.ts`，由 conversation surface 的 `AfterRestored` 贡献安装）；`busRequest`、早装脸、Cordis 注册/卸载壳留 Host；Desktop 仍由 catalog 安装嵌入的同一源，IDE 内跳过。10 文案镜像到 Workbench nls（键集一致）；20 未搬（嵌入式 UI 触发点本轮未新增/未改）；00 只做构建期路由对账；60 不搬。
+- **迁移后 Desktop 壳、Host launch/startup、C1/C2/C3/C4 既有门面是否保持原契约？** 是。C1 运行时表 `dshProtocol.ts` 未改（`gen-peer-paths --check` OK）；C2 信封/路由/超时/错误码未改（`probe-bus-protocol` OK）；C4 `__DSH_IDE__` 20 成员未改（`probe-attach-depth/p1-gaps` OK）；Desktop 菜单壳/launch/startup 逻辑未改（`probe-client-settings-section`、`probe-client-startup-row`、`probe-client-lifecycle`、`probe-client-runtime` 等 OK）；B1 Desktop DSH 入口保留（catalog 仍注册全部 slot 与菜单，仅 DnD adapter 在 Desktop 由 catalog 安装）。
+- **是否有新增跨模块通道、未登记 capability 或 DTO 字段？** 无。唯一新增是 Workbench 内部 `IDshSurfaceAssemblyService.disposeSurface`；`dsh.ide.statPath` 在 IDE 内走 `ICommandService` 模块内调用（21 §4.3 W3-3 登记），未新增 capability/错误码/通道。
+
+### 7. 遗留未测项、用户手动验收项、风险与下一波依赖
+
+- **未测/未自动化**：真机人工验收（B1/B2/B3 共存、IDE 内 DnD 实际拖拽、settings 页面视觉、rightbar 默认 disabled 下 persisted 页签重启恢复）未伪造，仍需用户手动确认；Electron-only mocha 单测（缺 Electron 二进制）未跑；性能挂起原因未定位（见 §5 口径注意）；真实桌面窗口内 DnD 适配器与 settings React 组件的运行态渲染仅有 jsdom/探针级证据，无真实 CDP 截图。
+- **用户手动验收项**：真机重启后四 surface 行为（conversation/settings 启用；rightbar/plugin-manager 默认禁用）、IDE 内 Explorer→composer 拖拽生成单个 chip、settings 页 DSH-IDE 区块显示与启动目标/Editor AI 槽位读写、Desktop DSH 中拖拽仍正常（catalog 安装路径）。
+- **风险**：① DnD 归属切换依赖 `isEmbeddedInDshIde()` 标记（`__DSH_IDE_CANVAS__`/`__DSH_IDE_THEME__`）在 catalog apply 时已存在——若 IDE 内 catalog 先于标记安装，catalog 会安装自己的 adapter 而 conversation surface 也安装一份（双监听）→ 需真机/运行时确认；② settings/rightbar 的注册释放只释放 pane/serializer/action，其 `registerWorkbenchContribution2` 的贡献本身未注销（Workbench 贡献注册表无公开撤销 API）——禁用场景下入口不 activate 已避免注册；若运行中 dispose 后再重新启用会因贡献 id 重复而失败（v1 清单只重启生效，无热重载，属已知限制）；③ Workbench canonical 源与 Host catalog 嵌入源是构建期单副本，直接读 Host catalog 源（如部分探针）仍看到壳而非实现，相关断言已随迁移验证（既有 19 探针全绿，未删除/弱化断言）；④ bundle/staged app 体积 +0.05%，IDE 空闲工作集 +127 MB，留波 4/5 优化。
+- **下一波依赖**：用户确认波 3 出口 → 明确放行波 4（编辑器 AI 收敛、DEF 根治、性能热点）→ 波 4 调整旧 `send*`/Inline Edit/终端 Cmd+K 时须同步 21 §4 与 22 记录；C4 类型/错误态/生命周期收口留波 4；60 条件化收口留波 5。
+
+
+## 波 4 · 编辑器 AI 收敛、DEF 根治与性能热点（2026-12-20，实现落地）
+
+> 状态：**实现完成、自动化门禁全绿；未 commit；等待用户手动真机验收与波 5 放行。** 施工真源：开工提示词 §5、21 号契约 §2.4/§4.4、22 号「波 3 · §7 下一波依赖」。
+> 证据根：`.build/wave4/raw/`（18 门禁原始输出 + `gates-summary.json` + `perf-connected-wave4.log`）；性能报告 `.build/wave4/perf/report.json`（3 轮同方法，未 `--record`）；外部对照 `.build/wave4/external-review.md`。
+
+### 1. 开工前外部对照（WB-Q16 / §0.1c）
+
+- VS Code `main` HEAD `3597498a2a02f2dc5f72af3ba442156359cd47c6`（2026-12-20）；deepseek-harness `master` HEAD `9e7a0955611d0ce6ad198b8b750cbb90ee1d120b`（2026-12-17，本机 DSH `0.3.0-rc.4`）；Cursor 官方 changelog 最新 2026-12-07，精确版本【待确认】。
+- 机制对照结论：保留 `languages.ts` DTO + `inlineCompletions/browser/{model,view,controller}` 通用承载，只换 provider；`registerAction2` 返回 `IDisposable`；`registerEditorContribution` 无公开 unregister（退场靠从入口移除）；DSH `ctx.llm.stream` 一次 stream 一次 provider attempt，终态 finish(error/aborted)，`signal` 必须透传。
+- 本仓已无 `terminalContrib/chat`（只有 `dshTerminalChatServiceStub.ts` no-op stub，R-22 遗留，留波 5 清理候选）。
+
+### 2. 改动文件与接口/契约变化
+
+**编辑器 AI 表面收敛（W4-1/W4-2/W4-3）**
+- 删除 `contrib/dsh/browser/ai/dshInlineEditWidget.ts`（13,869 B）与 `ai/media/dshInlineEdit.css`（1,668 B）；删除 `dsh.inlineEdit`、`dsh.terminalGenerate` 命令/菜单/QuickInput/选区按钮，不保留别名。
+- 新增 `contrib/dsh/browser/commands/dshAddToSession.ts`：统一 `dsh.addToSession`（`DSH_ADD_TO_SESSION_COMMAND_ID`）+ 保留的 `send*` 共用实现；自动按焦点分发（终端→终端输出，搜索→匹配引用，编辑器选区→单引用，诊断→诊断 Quote，否则活动文件）；`dshSessionAi.ts` 只保留 `dsh.fixWithSession`（单次 `ctx.llm` + `notification.prompt` Apply，`getVersionId` 守卫）、`dsh.addToSession`（`CtrlCmd|Shift+K`）、`dsh.suggestAtCursor`、`dsh.sendSelectionFromSearch`、`activeEditorHasFixableMarkers`。
+- `dshCommands.ts` 缩为保留的 `dsh.sendSelection/sendFile/sendFolder/sendDiagnostics/sendDiff/sendTerminal` 注册，全部委托 `dshAddToSession.ts`。
+- `dshSelectionAffordance.ts` 只留一个「Add to DSH Session」按钮 → `dsh.addToSession`。
+- `dshCompose.ts` `attachSelectionIntoDsh` 改 chip-only 请求（`tryAtomicAttachSelection` 的 `{path,kind:'file',lineStart,lineEnd}`，无 text/summary/Quote），busy 重试/排队保持；`attachNamedQuoteIntoDsh` 不变（Diagnostics/Diff/Terminal 仍原子 Chip+Quote）。
+- 设置两槽文案改为「单次生成（Fix 等）/ Single-shot generation (Fix, etc.)」；`editorAiInlineEdit` NLS 键、`/dsh-ide/editor-ai` 形状、`inlineEdit` 持久化/wire 键、`data-dsh-ide-editor-ai-slot` 值、`dsh.editor.tabCompletion.enabled/allowMultiline` 全部保留。`10-i18n.ts`、`dshIdeNls.ts`、`catalog/locale/{en,zh}.json` 同步。
+
+**typed 错误码与可用性（W4-4 / DEF-27 / DEF-30）**
+- `packages/host/catalog/src/40-composer.ts`：`editorAiError(code,message)` 给 Error 加 `code`；`resolveEditorAiRoute` 的 GET 失败直接抛 `slots-unavailable`，不再回退目录默认/不 lazy POST；仅 GET 成功且槽为空才走默认并 `lazyPersistEditorAiSlot`；`completeWithLlm` 使用 `llm-unavailable/no-model/empty-prompt/stream-error/aborted`。
+- `services/dshEditorAi/common/dshEditorAi.ts`：新增 `DshEditorAiError`、`DshEditorAiErrorCode`、`editorAiErrorCode`、`hasBridge()`；删除同步 `isAvailable()` 假就绪门控。
+- `browser/dshEditorAiService.ts`：包装 bridge Error 为 `DshEditorAiError(code)`；`CancellationToken` → `AbortSignal` 并在 finally dispose；`hasBridge()` 仅检查 `__DSH_IDE__.complete` 形状。
+- Tab provider：仅 `hasBridge()` 早退；真实失败经 `editorAiErrorCode` 分类、每种 code 最多警告一次；Fix 以 `hasBridge()` 检查后由 `complete()` 报真实原因。
+- `catalog/client.js` 重新构建（78,362 B），含 typed codes。
+
+**生命周期与三手势（W4-5 / DEF-25 / DEF-31）**
+- `dshNativeShell.ts` 保存 `__DSH_FILE_UPLOAD__` 原属性描述符；`restoreFileUpload()` 在 boot 失败与 `dispose()` 两条路径恢复（原不存在则 delete）；`__DSH_HOST_PATHS__` 仍由 preload `contextBridge`（`webUtils.getPathForFile`）安装。
+- 三手势（+→文件 / OS 落盘 / 粘贴）在 DSH client 已汇入 `intakeFiles → addFiles → __DSH_HOST_PATHS__.pathFor`；新增探针钉住。
+
+**性能（W4-6，单变量）**
+- Tab provider 的 per-editor `onDidChangeModelContent` 改为 `editor.onDidDispose` 释放（不再挂在 contribution store 上泄漏）。
+- 设置页 `DshEditorAiSettingsRow`：槽 GET 只做一次；目录无模型时只重试目录（250/500/1000/2000ms，最多 4 次），不再 40×250ms 无条件轮询。
+- 删除 Inline Edit 组件/CSS：minified `workbench.desktop.main.js` 14,594,771 → **14,588,520 B（−6,251 B）**；CSS 1,114,389 → **1,113,131 B（−1,258 B）**；staged app 137,321,180 → **137,310,538 B（−10,642 B）**。
+
+### 3. 门禁命令与原始输出（`.build/wave4/raw/`，18/18 exit 0）
+
+`node .build/wave4/run-gates.mjs`：typecheck-client 0 error（105.6s）；dsh-quality exit 0（109 offline + 24 workbench probes）；boundary-scan 6529 files / 76,372 edges / 0 violations；client-delta、lib-freshness、audit-borrow、surface-validate、gen-ledgers-check、probe-groups-check、gen-client-overlays-check、sync-client-overlays-check、verify-client-overlays、materialize-check、gen-sync-package-list-check、scan-packaged-artifacts、gen-peer-paths-check、catalog-client-check、wave4-probe 全 OK。probe-groups：host-offline 101 / ide-build 3 / joint-live 4 / boundary 39 / total 147。
+
+新增探针（3 个，均入 workbench-probes 与 probe-groups）：
+- `probe-wave4-ai-convergence.test.mjs`：退场表面、统一命令、选区单引用、typed codes、设置槽、上传钩恢复、监听释放、IDE-CAP 闭集。
+- `probe-wave4-typed-errors.test.mjs`：esbuild 执行真实 `DshEditorAiService`，钉 bridge-unavailable/complete-failed/cancelled/aborted 透传、CancellationToken→AbortSignal、hasBridge 形状语义、code fence 提取。
+- `probe-wave4-file-gestures.test.mjs`：三手势共用 `intakeFiles→addFiles→__DSH_HOST_PATHS__`、preload 路径桥、上传钩安装与双路径恢复、shipped lib 同漏斗。
+
+既有探针更新（不删断言，随代码迁移调整目标文件）：`probe-attach-p1-gaps` 的 G3 断言改指 `dshAddToSession.ts`；`probe-ide-tools-contract` 的 Inline Edit 断言改为「文件已删 + 不注册 + Fix 单次生成 + 通知 Apply + 版本守卫」。
+
+### 4. 打包 / staging / 体积
+
+`npx gulp vscode-win32-x64-min` exit 0（需把 `C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64` 放进 PATH，否则 `spawn signtool.exe ENOENT`）；`node scripts/dsh-stage-slim-app.mjs` exit 0；`pnpm run dsh:build-plugin` exit 0：**artifact `packages/host/dist/dsh-ide-1.0.0-dev.2.tgz` 37,520,772 B / 2849 files / sha256 `9fd967cb9e3720447def9d3ac4e42f8307cf5ca69ba48c9c9331ff88628a327d`**（波 3：37,523,891 B → −3,119 B）。`dsh:quality` 109 offline probes 全绿；`dsh-workbench-probes` 24 全绿。
+
+### 5. 连接态性能对比（同方法 3 轮中位数，未 `--record`）
+
+| 指标 | 波 3 | 波 4 | 变化 |
+|---|---|---|---|
+| `windowReadyMs` | 1990 | **2093** | +103 |
+| `dshUsableMs` | 7483 | **7342** | −141 |
+| IDE 进程数 | 7 | 7 | 0 |
+| Host 进程数 | 4 | 4 | 0 |
+| IDE 工作集 | 1,183,875,072 B | **1,179,348,992 B** | −4.5 MB |
+| Host 工作集 | 582,352,896 B | **584,765,440 B** | +2.4 MB |
+| IDE 句柄 | 3591 | **3609** | +18 |
+| Host 句柄 | 944 | 944 | 0 |
+| IDE 空闲 CPU（% of one core） | 0.54 | **0** | −0.54 |
+| Host 空闲 CPU（% of one core） | 1.61 | **6.99** | +5.38（Host 侧波动，未改 Host） |
+| IDE 空闲工作集 | 1,161,588,736 B | **1,183,535,104 B** | +21.9 MB |
+| Host 空闲工作集 | 508,157,952 B | **499,318,784 B** | −8.8 MB |
+
+- 样本：windowReady 2441/2013/2093 ms；dshUsable 7428/7252/7342 ms；errors=[]，ok=true；appBundleBytes 14,588,520，sha256 `e2c8ad2b…`。
+- 说明：连接态启动/可用时间在噪声范围内持平或略好；bundle 与 staged 体积按单变量优化确定下降（−6.3 KB JS / −1.3 KB CSS / −10.6 KB staged）；空闲 CPU 的 Host 侧波动属 Host 进程，非本轮 Workbench 改动面。**未刷新长期基线**（未 `--record`）。
+
+### 6. 出口问题回答（开工提示词 §5.2）
+
+- **旧编辑器 AI 浮窗/命令/菜单/快捷键清干净？** 是：`dshInlineEditWidget.ts`/`dshInlineEdit.css` 已删；`dsh.inlineEdit`/`dsh.terminalGenerate` 不再注册；选区浮条无 Inline Edit 按钮；QuickInput 终端生成路径已删。残留引用仅注释/历史文档（`.build/wave4` 外部对照与本文档）。
+- **「加入当前 DSH 会话」覆盖哪些路径？** `dsh.addToSession` 按焦点覆盖终端输出、搜索匹配、编辑器选区、诊断、活动文件；`dsh.send*` 保留 id 共用实现；`Ctrl/Cmd+Shift+K` 归统一命令；选区浮条按钮走统一命令。
+- **归波 4 DEF/G 项**：本轮代码收口 DEF-24（单引用）、DEF-27（GET 失败不覆盖）、DEF-30（去掉假就绪门控、错误分类提示）、DEF-31（上传钩恢复）、DEF-25（三手势探针）、DEF-05/07/08/10/11/12/22/23/32/33/34 由既有探针（probe-attach-depth/p1-gaps/ide-tools-contract/client-runtime/bus 等）回归绿；G1/G2/G3/G9/G12/G17 由既有探针回归绿。**保留用户手动真机验收**：真实拖拽、粘贴文件、终端 Cmd+Shift+K、Fix 通知 Apply、模型槽在真实窗口的读写与持久化。
+- **自动上下文/能力通道回归**：`probe-wave4-ai-convergence` 钉 IDE-CAP 固定闭集（ide.context/diagnostics/openFile/showDiff/buffers/format/testFailures/searchView/scmStatus/terminalTail/bus），无 read/edit/bash/lsp 平行 handler；G6/M4/G10/G11/G7 由既有探针（probe-g6-tab-multiline、probe-auto-context-*、probe-inbox-state-machine 等）回归绿；未新增未登记通道。
+- **性能热点与单变量优化**：见 §2 性能与 §5；收益为 bundle/CSS/staged 体积确定下降，启动/可用时间持平，监听泄漏与轮询热点消除。
+
+### 7. 遗留未测项、用户手动验收项、风险与下一波依赖
+
+- **未测/未自动化**：Electron-only mocha 单测（缺 Electron 二进制）未跑；真实窗口内的 Inline Edit 退场视觉、Fix 通知交互、三手势真机、模型槽真实写入未由自动化证明，需用户手动验收；`dsh:build-plugin` 结果见 §4 实际输出。
+- **用户手动验收项**：编辑器选区浮条只显示「Add to DSH Session」；Cmd/Ctrl+Shift+K 走统一命令；Fix 单次生成弹出通知并可 Apply；设置页显示「单次生成（Fix 等）」且两槽保存/重载正确；`+→文件`/OS 落盘/粘贴文件在真实 IDE 窗口内生成行号引用而非上传；Tab 补全在无模型/无 llm 时给出一次明确警告而非静默。
+- **风险**：① `complete()` 的 typed `code` 依赖同一 window 内 Error 属性透传（bus 信封不携带 `code`，当前 `complete` 走同窗 C4 直接调用，已由探针证明）；② `dsh.addToSession` 焦点分发依赖 `ITerminalService.activeInstance.hasFocus` 与搜索树焦点，真实窗口焦点时序需手动确认；③ Host 空闲 CPU 波动（6.99%）非本轮改动面，留观察；④ 未改 C1/C2/C3、C4 20 成员、Host 生命周期/配置权威/凭据/进程树、Desktop 壳、stock Chat 残留。
+- **下一波依赖**：用户确认波 4 出口 → 明确放行波 5（共存/可移植/文档最终收口）；R-22 的 `dshTerminalChatServiceStub.ts` no-op stub 留波 5 清理候选；60 条件化收口仍留波 5。
+

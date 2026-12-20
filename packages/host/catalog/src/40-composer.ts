@@ -1,50 +1,11 @@
-function visibleComposer() {
-	const node = document.querySelector(COMPOSER_SELECTOR)
-	if (!node) return null
-	const element = node
-	if (element.offsetParent === null && element.getClientRects().length === 0) return null
-	return element
-}
+// Host catalog part 40 (bridge shell).
+// Pure composer DOM helpers (COMPOSER_SELECTOR / visibleComposer / writeComposer /
+// mention formatting / path resolution) now live in Workbench:
+//   packages/workbench/src/vs/dsh/surfaces/conversation/browser/composerDom.ts
+// and are embedded into catalog/client.js at build time (single source of truth).
 
-function writeComposer(element, text) {
-	if (!(element instanceof HTMLElement) || !element.isContentEditable) return false
-	element.focus()
-	document.execCommand('insertText', false, text)
-	element.dispatchEvent(new InputEvent('input', { bubbles: true, data: text, inputType: 'insertText' }))
-	return true
-}
-
-/**
- * Append Markdown-compatible `#L12` / `#L12-L18` to an `@mention` (inside quotes when quoted).
- * Open-back parsers strip this fragment from the filesystem path.
- * Mention spelling matches `@deepseek-ai/dsh-file-reference/grammar` `formatFileMention`
- * (catalog cannot require that package).
- */
-function withMentionLineFragment(mention, start, end) {
-	if (start === undefined) return mention
-	const frag = end !== undefined && end !== start ? `#L${start}-L${end}` : `#L${start}`
-	if (mention.startsWith('@"') && mention.endsWith('"')) {
-		return `${mention.slice(0, -1)}${frag}"`
-	}
-	return `${mention}${frag}`
-}
-
-function formatFileMention(path, kind) {
-	if (typeof path !== 'string' || path.length === 0) return undefined
-	const normalized = path.replace(/\\/g, '/')
-	if (/[\u0000-\u001f\u007f-\u009f"]/u.test(normalized)) return undefined
-	const value = kind === 'directory' || kind === 'folder'
-		? (normalized.endsWith('/') ? normalized : `${normalized}/`)
-		: normalized
-	if (/\s/u.test(value)) {
-		return kind === 'directory' || kind === 'folder' ? `@"${value}` : `@"${value}"`
-	}
-	return `@${value}`
-}
-
-function pathBasename(path) {
-	const parts = String(path).replace(/\\/g, '/').split('/').filter(Boolean)
-	return parts.at(-1) ?? String(path)
+function sleep(ms) {
+	return new Promise(resolve => setTimeout(resolve, ms))
 }
 
 /** Main-view Session binding, else first retained binding. */
@@ -76,31 +37,6 @@ function resolveSessionInput(pluginCtx) {
 	} catch {
 		return undefined
 	}
-}
-
-function sleep(ms) {
-	return new Promise(resolve => setTimeout(resolve, ms))
-}
-
-function normalizeFsPath(path) {
-	return String(path).replace(/\\/g, '/').replace(/\/+$/u, '')
-}
-
-/**
- * Prefer absolute paths (Desktop ui-reference style). Relative paths join
- * the IDE workspace root when known.
- */
-function resolveMentionPath(path, workspaceRoot) {
-	const trimmed = String(path).trim().replace(/\\/g, '/')
-	if (trimmed.length === 0) return trimmed
-	if (/^[a-zA-Z]:\//u.test(trimmed) || trimmed.startsWith('/') || trimmed.startsWith('//')) {
-		return trimmed
-	}
-	if (typeof workspaceRoot === 'string' && workspaceRoot.length > 0) {
-		const root = normalizeFsPath(workspaceRoot)
-		return `${root}/${trimmed.replace(/^\.\//u, '')}`
-	}
-	return trimmed
 }
 
 /*! Resolve a Host workspace row for this IDE window. Only match workspaceRoot (folders[0]). Never fall back to Host `items[0]` — that would open a Desktop leftover when the IDE has no folder open. */
@@ -381,18 +317,36 @@ function lazyPersistEditorAiSlot(kind, route) {
 }
 
 /**
+ * Build one Error carrying a stable `code` (wave 4 / IDE-DEF-27/30).
+ * Workbench re-wraps it as DshEditorAiError and UI branches on `code`.
+ */
+function editorAiError(code, message) {
+	const error = new Error(message)
+	error.code = code
+	return error
+}
+
+/**
  * Editor AI model route: persisted DSH-IDE slot, else first catalog model + min effort.
  * Never reads Conversation session modelSelection.
+ *
+ * IDE-DEF-27: a failed GET must NOT be treated as "unset". Otherwise a transient
+ * Host/route failure falls through to the catalog default and lazy-persists it,
+ * overwriting the user's saved slots. Only a successful GET with an empty slot
+ * may use the catalog default (and lazily persist it).
  */
 async function resolveEditorAiRoute(pluginCtx, kind) {
 	const slotKind = normalizeEditorAiKind(kind)
 	const llm = pluginCtx.llm
 	const remote = pluginCtx.remote
-	let slots = null
+	let slots
 	try {
 		slots = await fetchEditorAiSlots()
-	} catch {
-		slots = null
+	} catch (error) {
+		throw editorAiError(
+			'slots-unavailable',
+			pluginCtx.locale.bind(NS)('errorSlotsUnavailable', { reason: String(error?.message ?? error) }),
+		)
 	}
 	const saved = slots?.[slotKind] ?? null
 	if (saved) {
@@ -423,7 +377,7 @@ async function resolveEditorAiRoute(pluginCtx, kind) {
 	}
 	const fallback = await resolveCatalogDefaultRoute(remote, llm)
 	if (!fallback) {
-		throw new Error(pluginCtx.locale.bind(NS)('errorNoModel'))
+		throw editorAiError('no-model', pluginCtx.locale.bind(NS)('errorNoModel'))
 	}
 	lastEditorAiRoutes[slotKind] = fallback
 	lazyPersistEditorAiSlot(slotKind, fallback)
@@ -434,12 +388,12 @@ async function completeWithLlm(pluginCtx, request) {
 	const t = pluginCtx.locale.bind(NS)
 	const llm = pluginCtx.llm
 	if (!llm || typeof llm.stream !== 'function') {
-		throw new Error(t('errorLlmUnavailable'))
+		throw editorAiError('llm-unavailable', t('errorLlmUnavailable'))
 	}
 	const system = typeof request?.system === 'string' ? request.system : undefined
 	const user = typeof request?.user === 'string' ? request.user : ''
 	if (user.trim().length === 0) {
-		throw new Error(t('errorEmptyPrompt'))
+		throw editorAiError('empty-prompt', t('errorEmptyPrompt'))
 	}
 	const route = await resolveEditorAiRoute(pluginCtx, request?.kind)
 	const signal = request?.signal instanceof AbortSignal ? request.signal : undefined
@@ -480,7 +434,7 @@ async function completeWithLlm(pluginCtx, request) {
 	}
 	if (finish?.kind === 'error' || finish?.kind === 'aborted') {
 		const message = finish?.failure?.message || finish.kind
-		throw new Error(`DSH 模型调用失败：${message}`)
+		throw editorAiError(finish.kind === 'aborted' ? 'aborted' : 'stream-error', `DSH 模型调用失败：${message}`)
 	}
 	return {
 		text,

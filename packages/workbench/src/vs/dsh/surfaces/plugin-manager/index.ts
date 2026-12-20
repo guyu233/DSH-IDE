@@ -56,6 +56,9 @@ class OpenDshPluginManagerAction extends Action2 {
 	}
 }
 
-export async function activate(): Promise<void> {
-	registerAction2(OpenDshPluginManagerAction);
+export async function activate(): Promise<() => void> {
+	const registration = registerAction2(OpenDshPluginManagerAction);
+	return () => {
+		registration.dispose();
+	};
 }

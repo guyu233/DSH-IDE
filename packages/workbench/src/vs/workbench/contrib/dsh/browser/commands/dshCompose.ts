@@ -29,14 +29,6 @@ export function lineRangeLabel(startLine: number, endLine: number): string {
 	return startLine === endLine ? `${startLine}` : `${startLine}-${endLine}`;
 }
 
-function firstLinePreview(text: string, max = 120): string {
-	const line = text.trim().split(/\r?\n/, 1)[0] ?? '';
-	if (line.length <= max) {
-		return line.length > 0 ? line : text.slice(0, max);
-	}
-	return `${line.slice(0, max - 1)}…`;
-}
-
 function attachUnavailableMessage(
 	api: IDshClientBridge | undefined,
 	connection?: IDshConnectionService,
@@ -249,9 +241,12 @@ async function tryAtomicAttachSelection(
 }
 
 /**
- * DSH-native selection attach: Reference Chip (file + `#L` + label) + Quote (exact text).
- * Prefers Host `attachSelection` (atomic phase gate + undo on Quote failure).
- * Ready wait happens once up front so chip+quote do not race cold start twice.
+ * DSH-native selection attach (wave 4 / IDE-DEF-24): ONE line-numbered
+ * Reference Chip (`@path#Lx-Ly` + label `base (x-y)`), no QuoteNode.
+ *
+ * The chip-only request still goes through the Host `attachSelection` phase
+ * gate (busy retry + `queueAttach`), so a busy/claimed composer behaves the
+ * same as before while the composer no longer gets a second Quote capsule.
  */
 export async function attachSelectionIntoDsh(
 	services: IDshAttachServices,
@@ -261,21 +256,11 @@ export async function attachSelectionIntoDsh(
 	if (api === undefined) {
 		return false;
 	}
-	const range = lineRangeLabel(facts.startLine, facts.endLine);
-	const base = pathBasename(facts.path);
-	const summary: IDshQuoteSummary = {
-		label: `${base} (${range})`,
-		title: facts.path,
-		detail: `L${range}`,
-		body: firstLinePreview(facts.text),
-	};
 	return tryAtomicAttachSelection(services, api, {
 		path: facts.path,
 		kind: 'file',
 		lineStart: facts.startLine,
 		lineEnd: facts.endLine,
-		text: facts.text,
-		summary,
 	});
 }
 

@@ -5,12 +5,34 @@
 
 import { CancellationToken } from '../../../../base/common/cancellation.js';
 import { getDshClientBridge } from '../../dshSurface/common/dshClientBridge.js';
-import { IDshEditorAiCompleteOptions, IDshEditorAiCompleteResult, IDshEditorAiService } from '../common/dshEditorAi.js';
+import {
+	DshEditorAiError,
+	DshEditorAiErrorCode,
+	IDshEditorAiCompleteOptions,
+	IDshEditorAiCompleteResult,
+	IDshEditorAiService,
+} from '../common/dshEditorAi.js';
+
+const KNOWN_CODES: readonly DshEditorAiErrorCode[] = [
+	'llm-unavailable', 'no-model', 'empty-prompt', 'stream-error', 'aborted',
+	'slots-unavailable', 'bridge-unavailable', 'cancelled', 'complete-failed',
+];
+
+function asCode(value: unknown): DshEditorAiErrorCode | undefined {
+	return typeof value === 'string' && (KNOWN_CODES as readonly string[]).includes(value)
+		? value as DshEditorAiErrorCode
+		: undefined;
+}
 
 export class DshEditorAiService implements IDshEditorAiService {
 	declare readonly _serviceBrand: undefined;
 
-	isAvailable(): boolean {
+	/**
+	 * Shape probe only: the C4 bridge always exposes `complete`, so this does
+	 * NOT mean `ctx.llm` is ready (IDE-DEF-30). Callers that need real
+	 * readiness must call {@link complete} and handle `DshEditorAiError.code`.
+	 */
+	hasBridge(): boolean {
 		const bridge = getDshClientBridge();
 		return bridge !== undefined && typeof bridge.complete === 'function';
 	}
@@ -18,12 +40,12 @@ export class DshEditorAiService implements IDshEditorAiService {
 	async complete(options: IDshEditorAiCompleteOptions): Promise<IDshEditorAiCompleteResult> {
 		const bridge = getDshClientBridge();
 		if (bridge === undefined || typeof bridge.complete !== 'function') {
-			throw new Error('DSH 编辑器 AI 桥未就绪：请确认 Host 插件已激活且模型目录可用。');
+			throw new DshEditorAiError('bridge-unavailable', 'DSH 编辑器 AI 桥未就绪：请确认 Host 插件已激活且模型目录可用。');
 		}
 
 		const token = options.token ?? CancellationToken.None;
 		if (token.isCancellationRequested) {
-			throw new Error('已取消');
+			throw new DshEditorAiError('cancelled', '已取消');
 		}
 
 		const controller = new AbortController();
@@ -40,6 +62,13 @@ export class DshEditorAiService implements IDshEditorAiService {
 				acceptPartialOnAbort: options.acceptPartialOnAbort,
 				kind: options.kind,
 			});
+		} catch (error) {
+			if (error instanceof DshEditorAiError) {
+				throw error;
+			}
+			const code = asCode((error as { code?: unknown } | undefined)?.code) ?? 'complete-failed';
+			const message = error instanceof Error ? error.message : String(error);
+			throw new DshEditorAiError(code, message);
 		} finally {
 			subscription.dispose();
 		}

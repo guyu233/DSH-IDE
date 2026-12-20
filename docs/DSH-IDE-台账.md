@@ -3,7 +3,7 @@
 > **本文件由 `node scripts/gen-ledgers.mjs` 生成，请勿手改。**
 > JSON 真相在 `.build/ledgers/*.json`；本文件只是渲染视图。
 >
-> 生成时间：2026-12-20T01:26:04.748Z
+> 生成时间：2026-12-20T08:50:20.768Z
 
 ## 1. UI 包
 
@@ -187,7 +187,7 @@
 
 来源：`dist tgz + client baseline + lib stamp` · 总数 **—**
 
-- tgz：`packages/host/dist/dsh-ide-1.0.0-dev.2.tgz` · **37520697** B · `9108aeb05d1adbaa…`
+- tgz：`packages/host/dist/dsh-ide-1.0.0-dev.2.tgz` · **37520772** B · `9fd967cb9e372044…`
 - baseline sha：`5a0cf465bfe9b2cd…`
 - lib-stamp sha：`460722e1e48fbcd6…`
 
@@ -199,7 +199,7 @@
 
 ## 8. stock 改动
 
-来源：`src/vs copyright headers` · 总数 **154**
+来源：`src/vs copyright headers` · 总数 **158**
 
 | 文件 |
 |---|
@@ -209,9 +209,14 @@
 | `packages/workbench/src/vs/dsh/assembly/surfaceCatalog.ts` |
 | `packages/workbench/src/vs/dsh/assembly/surfaceManifest.ts` |
 | `packages/workbench/src/vs/dsh/assembly/surfaceManifestAction.ts` |
+| `packages/workbench/src/vs/dsh/surfaces/conversation/browser/composerDom.ts` |
+| `packages/workbench/src/vs/dsh/surfaces/conversation/browser/dshConversationDndContribution.ts` |
+| `packages/workbench/src/vs/dsh/surfaces/conversation/browser/ideMimeDnd.ts` |
 | `packages/workbench/src/vs/dsh/surfaces/conversation/index.ts` |
 | `packages/workbench/src/vs/dsh/surfaces/plugin-manager/index.ts` |
 | `packages/workbench/src/vs/dsh/surfaces/rightbar/index.ts` |
+| `packages/workbench/src/vs/dsh/surfaces/settings/browser/dshIdeNls.ts` |
+| `packages/workbench/src/vs/dsh/surfaces/settings/browser/settingsSectionUi.ts` |
 | `packages/workbench/src/vs/dsh/surfaces/settings/index.ts` |
 | `packages/workbench/src/vs/platform/chatContracts/common/mcpConfigTypes.ts` |
 | `packages/workbench/src/vs/platform/dsh/common/dshBootManifest.ts` |
@@ -244,9 +249,7 @@
 | `packages/workbench/src/vs/workbench/contrib/chat/browser/speechToText/chatSpeechToTextServiceUnavailable.ts` |
 | `packages/workbench/src/vs/workbench/contrib/chat/browser/widget/input/chatInputOnboardingHosts.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/ai/dshInlineCompletions.contribution.ts` |
-| `packages/workbench/src/vs/workbench/contrib/dsh/browser/ai/dshInlineEditWidget.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/ai/dshSelectionAffordance.ts` |
-| `packages/workbench/src/vs/workbench/contrib/dsh/browser/ai/media/dshInlineEdit.css` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/ai/media/dshSelectionAffordance.css` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/capabilities/dshCapabilities.contribution.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/capabilities/dshCapabilityHandlers.ts` |
@@ -257,6 +260,7 @@
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/chrome/dshChromeDefaults.contribution.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/chrome/dshStatusBar.contribution.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/chrome/dshThemeSync.ts` |
+| `packages/workbench/src/vs/workbench/contrib/dsh/browser/commands/dshAddToSession.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/commands/dshCodeActions.contribution.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/commands/dshCommands.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/commands/dshCompose.ts` |
@@ -377,7 +381,7 @@
 | `packages/workbench/src/vs/workbench/services/dshShell/common/dshSidebarLayout.ts` | `44497bbfaa11…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/common/dshThemeBridge.ts` | `12a6e0a49bf0…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshBootModuleDrop.ts` | `5730506a81c7…` |
-| `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshNativeShell.ts` | `76a147dee2de…` |
+| `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshNativeShell.ts` | `5873b7fce533…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshNativeShellTransport.ts` | `526ba65353f2…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshShellChrome.ts` | `b1418f5a1310…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshShellStylesheetWrap.ts` | `950eb48b957b…` |
@@ -396,7 +400,7 @@
 
 ## 10. Workbench 边界探针登记
 
-来源：`scripts/workbench-boundary-scan.mjs rules + scripts/probe-*.test.mjs registry` · 总数 **6**
+来源：`scripts/workbench-boundary-scan.mjs rules + scripts/probe-*.test.mjs registry` · 总数 **7**
 
 - 规则：`dsh-imports-host-src`, `dsh-imports-client-src`, `dsh-imports-disallowed-vs-layer`, `stock-imports-dsh`, `code-imports-dsh-unregistered`
 - vs/code HOOK 白名单：（空）
@@ -410,4 +414,5 @@
 | `scripts/probe-workbench-runtime-regressions.test.mjs` | `b254d1e43e6c…` |
 | `scripts/probe-workbench-surface-assembly.test.mjs` | `ad18070c0c47…` |
 | `scripts/probe-workbench-surface-manifest.test.mjs` | `052fe0c976b7…` |
+| `scripts/probe-workbench-wave3-migration.test.mjs` | `ae23940a5bbd…` |
 

@@ -12,7 +12,9 @@ import { ICommandService } from '../../../../../platform/commands/common/command
 import './media/dshSelectionAffordance.css';
 
 /**
- * Floating selection affordance: Add to DSH / Inline Edit (Cursor-like).
+ * Floating selection affordance (wave 4 / WB-Q6): one "Add to DSH Session"
+ * button. The old separate "Inline Edit" button is retired with the Inline
+ * Edit PeekView widget (`dsh.inlineEdit` is no longer registered).
  */
 class DshSelectionAffordanceWidget implements IContentWidget {
 	readonly allowEditorOverflow = true;
@@ -27,7 +29,7 @@ class DshSelectionAffordanceWidget implements IContentWidget {
 		this.dom.className = 'dsh-selection-affordance';
 		const addBtn = document.createElement('button');
 		addBtn.type = 'button';
-		addBtn.textContent = localize('dsh.affordance.add', 'Add to DSH');
+		addBtn.textContent = localize('dsh.affordance.add', 'Add to DSH Session');
 		addBtn.onmousedown = (e) => {
 			// Keep editor selection while clicking the affordance.
 			e.preventDefault();
@@ -36,22 +38,9 @@ class DshSelectionAffordanceWidget implements IContentWidget {
 		addBtn.onclick = (e) => {
 			e.preventDefault();
 			e.stopPropagation();
-			void commandService.executeCommand('dsh.sendSelection');
-		};
-		const editBtn = document.createElement('button');
-		editBtn.type = 'button';
-		editBtn.textContent = localize('dsh.affordance.edit', 'Inline Edit');
-		editBtn.onmousedown = (e) => {
-			e.preventDefault();
-			e.stopPropagation();
-		};
-		editBtn.onclick = (e) => {
-			e.preventDefault();
-			e.stopPropagation();
-			void commandService.executeCommand('dsh.inlineEdit');
+			void commandService.executeCommand('dsh.addToSession');
 		};
 		this.dom.appendChild(addBtn);
-		this.dom.appendChild(editBtn);
 	}
 
 	getId(): string {
