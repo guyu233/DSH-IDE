@@ -1,6 +1,6 @@
 # dsh-ide
 
-> **状态（2026-12-18）**：Host 模块已完成 H1–H27 全量重写（方案 [`docs/方案/18-Host模块全量重写优化方案.md`](../../docs/方案/18-Host模块全量重写优化方案.md)，记录 [`19-Host模块全量重写记录.md`](../../docs/方案/19-Host模块全量重写记录.md)，波 0–波 4 全过闸，未 git commit）。当前磁盘分层与门禁矩阵以 [`LAYERS.md`](./LAYERS.md) 和 `src/` 实际目录为准；下方历史段落中旧路径/旧分层图（如有）仅作沿革参考。Workbench 重写方案见 [`docs/方案/20-Workbench模块全量重写方案.md`](../../docs/方案/20-Workbench模块全量重写方案.md)（施工暂缓，待契约完成）。
+> **状态（2026-12-20）**：Host 模块已完成 H1–H27 全量重写（方案 [`docs/方案/18-Host模块全量重写优化方案.md`](../../docs/方案/18-Host模块全量重写优化方案.md)，记录 [`19-Host模块全量重写记录.md`](../../docs/方案/19-Host模块全量重写记录.md)，波 0–波 4 全过闸）。Workbench 重写阶段 0 与波 0–波 5 已完成并全绿（记录见 [`22-Workbench模块全量重写记录.md`](../../docs/方案/22-Workbench模块全量重写记录.md)；波 3/4 已提交 `e3947393`；真机手动验收 open）。当前磁盘分层与门禁矩阵以 [`LAYERS.md`](./LAYERS.md) 和 `src/` 实际目录为准；下方历史段落中旧路径/旧分层图（如有）仅作沿革参考。
 
 **DSH-IDE** is DSH's editor product, delivered as this Host plugin. It adds **Editor / 编辑器** to a Session's Session, Session-header, and Workspace menus: open or focus the DSH-IDE window for the selected folder. No workspace directory means the menu item stays hidden; a second click reuses the existing window. The plugin mounts a Host **EditorPeer** session, supplies IDE capabilities to DSH (**one HOST-TOOL `scm_status` via Host git; six IDE-CAP names stay in inbox/capability handlers and never enter the shared tools registry — R8 / IDE-DEF-34 coexistence**), and cleans up the IDE process tree when DSH exits.
 
@@ -32,7 +32,7 @@ Docs hub: [`docs/README.md`](../../docs/README.md). Capability ledger (historica
 
 **产品秉持（与底线同级）：** 对 DSH 本体与其他插件**无伤**；高性能；低占用；体积小；操作舒适；**token / 上下文占用小**（短事实自动上下文；Problems 按需；禁默认灌全文/全量诊断；IDE-CAP 不进共享 Host tools）。质量/真机验收口径见 [`docs/方案/20-Workbench模块全量重写方案.md`](../../docs/方案/20-Workbench模块全量重写方案.md) §4.3 与 [`docs/README.md`](../../docs/README.md)。
 
-**安装可移植（契约 §0.0 P1–P4 · 硬约束）：** 本插件**不得**耦合开发者本机工作树。他人在干净机器上仅用 `dsh-ide-*.tgz`（或 Plugins → Add plugin）安装后须能正常启用与主路径使用；**禁止**把「profile `node_modules/dsh-ide` → 本仓 SymbolicLink」或「`cordis.patch.yml` 手写开发机 `appDir`（如 `D:\DSH-IDE`）」当作产品安装前提。
+**安装可移植（契约 §0.0 P1–P4 · 硬约束）：** 本插件**不得**耦合开发者本机工作树。他人在干净机器上仅用 `dsh-ide-*.tgz`（或 Plugins → Add plugin）安装后须能正常启用与主路径使用；**禁止**把「profile `node_modules/dsh-ide` → 本仓 SymbolicLink」或「`cordis.patch.yml` 手写开发机 `appDir`（如 `<repo-root>`）」当作产品安装前提。
 
 **WI-042 包内携带（已落地）：** **开箱即用**——干净机只需：①安装 DeepSeek Harness；②在 Harness 里装本插件编译产物 `dsh-ide-*.tgz`。不必再下 IDE、不必 clone、不必手写 `appDir`。tgz **内含** IDE app（包内 `app/`）。压体积：**Harness 借用优先**——凡 Harness 已自带且借用仍满足 §0.0 隔离的运行时/资源，**优先借、禁止再打一份**；**不限于 Electron**（Electron / ripgrep / node-pty / primary-runtime 等见 `launch/borrow/`）。另须持续精简 `out/` / PEEL / `dsh:size` 回归。**WI-012 已关（2026-12-12）**：profile 用 tgz 实装 + `config: {}`（无手写 checkout `appDir`）。详见契约 §0.0 · [`known-issues` 归档 WI-042 / WI-012](../../docs/archive/workbench-pre-rewrite/known-issues.md)（均已关；历史归档）。
 

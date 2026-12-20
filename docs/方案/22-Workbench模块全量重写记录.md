@@ -815,3 +815,61 @@
 - **风险**：① `complete()` 的 typed `code` 依赖同一 window 内 Error 属性透传（bus 信封不携带 `code`，当前 `complete` 走同窗 C4 直接调用，已由探针证明）；② `dsh.addToSession` 焦点分发依赖 `ITerminalService.activeInstance.hasFocus` 与搜索树焦点，真实窗口焦点时序需手动确认；③ Host 空闲 CPU 波动（6.99%）非本轮改动面，留观察；④ 未改 C1/C2/C3、C4 20 成员、Host 生命周期/配置权威/凭据/进程树、Desktop 壳、stock Chat 残留。
 - **下一波依赖**：用户确认波 4 出口 → 明确放行波 5（共存/可移植/文档最终收口）；R-22 的 `dshTerminalChatServiceStub.ts` no-op stub 留波 5 清理候选；60 条件化收口仍留波 5。
 
+
+
+## 波 5 · 收口、共存、可移植、文档与最终验收（2026-12-20，收口完成）
+
+> 状态：**实现收口完成、自动化门禁全绿；未 commit 本轮文档/包体改动；真机手动验收 open。** 施工真源：开工提示词 §6（已归档至 `docs/archive/workbench-rewrite/`）、21 号契约 §2.4/§5、22 号波 4 节「下一波依赖」。
+> 证据根：`.build/wave5/raw/`（run1/run2 各 18 门禁原始输出 + `gates-summary.json`）；最终 tgz `packages/host/dist/dsh-ide-1.0.0-dev.2.tgz`；连接态最终复核 `.build/wave5/perf/report.json`。
+
+### 1. 共存与隔离最终复核（B1/B2/B3）
+
+- `probe-host-isolation`：OK（75 runtime files scanned；L3/L4 report PLUGIN FAULT；no microtask-throw）。
+- `probe-plugin-coexistence`：OK（insert-only patch；no sibling mutation；namespaced client surface）。
+- `probe-desktop-ide-coexistence`：OK（no shared `ide_*` mount；tool hooks non-blocking）。
+- 未发现需修复的隔离/生命周期/环境变量污染；B1/B2/B3 的**真实窗口手动确认**仍列用户手动验收（见 §5）。
+
+### 2. 桥接依赖条件化收口评估
+
+- **结论：前置条件不满足，保留 Host 组合根 `60-bridge-apply.ts` 与卸载契约，不提前停用 60、不删 Desktop 壳。**
+- 依据（`__DSH_IDE__` 仍被消费）：
+  - Workbench：`settingsSectionUi.ts:75` 读 `window.__DSH_IDE__` 调 `runCommand('dsh.openSettings')`；`dshEditorAiService.hasBridge()` 读 `complete`；`dshClientBridge.ts:153` 读全量桥（compose/attach/queue/ensureAttachReady/focus/request…）；`dshSurfaceService.ts:436` 注释与生命周期依赖。
+  - DSH client live：`dsh/client/ui-primitives/src/client/ideBridge.ts:44` 读 `__DSH_IDE__.request`（`runIdeCommand/openIdeFile/showIdeDiff/runIdeCommandAwaitAck`）；`QuotePreview`、`ui-reference/index.ts`、`ui-conversation/apply.ts` 经 `ideBridge` 间接消费。
+  - Host catalog 自消费：`20/30/40/50/60`（早装脸 + 全量桥 + 设置/启动/launcher）。
+- 21 号契约未新增 C4 成员；波 5 只在 21 §2.4 与架构 01 记录评估结论，不改 C1/C2/C3/C4。
+
+### 3. 安装可移植与包体收口
+
+- `dsh:build-plugin` exit 0（109 offline probes 全绿）：最终 tgz **37,520,763 B / 2849 files / sha256 `bc356ab89bf5a4d8c9241c6c39d75e633068689beefd1052d2413654f11cdae7`**；含 `package/app/out/main.js`、`package/app/node_modules.asar`、`package/catalog/client.js`（IDE app 随包）。
+- tgz 扫描（`.build/wave5/scan-tgz.mjs`）：0 软链；0 凭据/密钥模式命中；无 `.build`、`client-baseline.json`、`client-overlays.json`、`lib-stamp.json`、`SOURCE.md`、change report 等开发检测资料。
+- **发现并修复**：tgz 内 `package/README.md` 与 `package/native/README.md` 含开发机路径指纹（`D:\DSH-IDE`、`C:/Users/xiaow/.cargo/...`），已改为 `<repo-root>` 与通用 `cargo build --release` 并重打（`37,520,772 → 37,520,763 B`）。
+- 复扫仅剩 13 个 `.node` 原生二进制调试串含构建期路径（非运行依赖、非软链）；文本条目 0 命中。`dsh-scan-packaged-artifacts` 扫 2749 files / 1 asar OK。
+- 体积基线：staged app 137,310,538 B（波 4）；tgz 37,520,763 B（波 4 37,520,772 B；波 3 37,523,891 B）；minified `workbench.desktop.main.js` 14,588,520 B、CSS 1,113,131 B（与波 4 相同，本轮未改产品 bundle）。
+
+### 4. 最终门禁（`.build/wave5/raw/run1` 与 `run2`）
+
+- `node .build/wave5/run-gates.mjs run1`：**18/18 exit 0**；`run2`：**18/18 exit 0**。
+  - typecheck-client 0 error（run1 103.8s / run2 120.4s）；dsh-quality exit 0（109 offline + 24 workbench probes）；boundary-scan 6529 files / 76,372 edges / 0 violations；client-delta、lib-freshness、audit-borrow、surface-validate、gen-ledgers-check、probe-groups-check、gen-client-overlays-check、sync-client-overlays-check、verify-client-overlays、materialize-check、gen-sync-package-list-check、scan-packaged-artifacts、gen-peer-paths-check、catalog-client-check、coexistence-probes 全 OK。
+  - probe-groups：host-offline 101 / ide-build 3 / joint-live 4 / boundary 39 / total 147。
+- 连接态最终复核（同方法 3 轮中位数，未 `--record`）：`windowReadyMs` 2067、`dshUsableMs` 6761、IDE/Host 进程 7/4、IDE/Host 句柄 3589/944、IDE 空闲 CPU 0.55%、Host 空闲 CPU 6.90%、IDE/Host 空闲工作集 1,173,000,192 / 502,599,680 B；`ok=true`、`errors=[]`；三轮 `ideClosed=true`、`hostClosed=true`，无残留 IDE/Host 进程（`Get-CimInstance` 仅命中工具自身命令行）。appBundleBytes 14,588,520 / sha256 `e2c8ad2b…`。
+
+### 5. 文档与台账收口
+
+- 20/21/22/`docs/DSH-IDE-台账.md`/`docs/笔记/重写决策台账.md`/`docs/README.md`/`docs/方案/README.md`/`docs/archive/README.md`/`AGENTS.md`/`docs/architecture/01-现状架构.md`/`packages/host/README.md`/`packages/host/LAYERS.md` 同步到「阶段 0 + 波 0–5 完成、波 3/4 提交 `e3947393`、真机手动验收 open」。
+- 5 份已执行 Workbench 开工提示词归档到 `docs/archive/workbench-rewrite/`（加归档头，正文保留）；`docs/方案/` 只保留当前有效方案/记录/台账/README；所有提示词/归档链接已校验解析（0 broken）。
+- 21 §2.4 波 4 补全（错误码/超时/取消/生命周期）+ §4.4 W4-1…W4-6 回填；03 补丁台账追加 W4-1…W4-10 与波 5 条目。
+- `gen-ledgers --check` OK（10/10）；`probe-groups --check` OK；`catalog-client --check` OK。
+
+### 6. 出口问题回答（开工提示词 §6.2）
+
+- **B1/B2/B3、隔离探针、打包可移植、包体/体积基线是否闭环？** 自动化侧全绿（三共存探针、tgz 扫描与 asar 扫描、门禁 ×2、连接态 3 轮）；真实窗口的手动验收（Desktop 在 IDE 打开时发消息、兄弟插件、IDE 内三手势/Fix/设置槽）列为用户手动清单，不代签。
+- **既有桥接依赖哪些保留、哪些条件化停用？** 全部保留（C4 `__DSH_IDE__` 20 成员 + 早装脸 + 60 组合根 + 卸载契约）；评估依据见 §2，未满足停用前提，未提前删壳。
+- **文档、台账、架构、补丁登记是否与代码一致？** 是（见 §5；链接校验 0 broken；ledgers/probe-groups/catalog-client 校验 OK）。
+- **最终产物能否在干净安装路径下启动；无法验证的部分有何证据与限制？** 隔离真 Host + staged app 的 3 轮连接态启动/关闭/残留自动化通过（`ok=true`，3/3 closed，无残留）；干净机 tgz 安装后的真实手动启动与交互未自动化，列用户手动清单；tgz 已清洗可读文本中的开发机路径指纹，原生二进制调试串仍含构建路径（不影响运行）。
+
+### 7. 遗留未测项、用户手动验收清单、下一阶段候选
+
+- **未测/未自动化**：Electron-only mocha 单测（缺 Electron 二进制）；真实桌面窗口内 B1/B2/B3 手动确认；真实 IDE 窗口内三手势/选区浮条/Fix 通知/设置槽/终端 Cmd+Shift+K 的视觉与交互；干净机仅装 tgz 的端到端启动。
+- **用户手动验收清单**：① Desktop DSH 在 IDE 打开时仍可发消息（B1）；② 第三方插件共存（B2）；③ IDE 内 DSH 表面可用（B3）；④ 选区浮条仅「Add to DSH Session」、Cmd/Ctrl+Shift+K 统一命令、Fix 通知 Apply；⑤ 设置页「单次生成（Fix 等）」两槽保存/重载；⑥ `+→文件`/OS 落盘/粘贴文件生成行号引用；⑦ Tab 在无模型/无 llm 时给出一次明确警告；⑧ rightbar 默认 disabled 下 persisted 页签重启恢复（波 3 遗留【待确认】）。
+- **下一阶段候选**：R-22 `dshTerminalChatServiceStub.ts` no-op stub 清理；C4 `__DSH_IDE__` 后续类型收口/停用（须先进 21 号契约与台账，且满足「Workbench 不再消费 + surface 全由新装配根承载 + 共存探针全绿」）；60 条件化收口仍留候选；stock Chat 残留清理（波 1 起 dormant 代码）。
+

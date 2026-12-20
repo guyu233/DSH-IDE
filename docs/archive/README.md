@@ -13,7 +13,7 @@
 | 阶段记录 | [`04-W1-命名目录记录.md`](./foundation-phase/04-W1-命名目录记录.md)、[`05-W2前拨乱反正记录.md`](./foundation-phase/05-W2前拨乱反正记录.md)、[`06-W2进程归属记录.md`](./foundation-phase/06-W2进程归属记录.md)、[`07-W2.5地基装配根记录.md`](./foundation-phase/07-W2.5地基装配根记录.md)、[`09-W3桥总线记录.md`](./foundation-phase/09-W3桥总线记录.md)、[`11-W4.1内核与适配器记录.md`](./foundation-phase/11-W4.1内核与适配器记录.md)、[`12-W4收尾记录.md`](./foundation-phase/12-W4收尾记录.md)、[`13-W5清理与裁剪盘点.md`](./foundation-phase/13-W5清理与裁剪盘点.md)、[`14-W5清理与裁剪记录.md`](./foundation-phase/14-W5清理与裁剪记录.md)、[`15-W5旧脚手架删除白名单.md`](./foundation-phase/15-W5旧脚手架删除白名单.md)、[`16-W5.2执行记录.md`](./foundation-phase/16-W5.2执行记录.md)、[`17-合规收口记录.md`](./foundation-phase/17-合规收口记录.md) | W1–W5、合规收口的逐波施工记录与白名单（历史事实） |
 | 已执行开工提示词 | [`开工提示词.md`](./foundation-phase/开工提示词.md)、[`开工提示词-W2前收尾.md`](./foundation-phase/开工提示词-W2前收尾.md)、[`开工提示词-W2进程归属.md`](./foundation-phase/开工提示词-W2进程归属.md)、[`开工提示词-W2.5地基装配根.md`](./foundation-phase/开工提示词-W2.5地基装配根.md)、[`开工提示词-W2.5续工.md`](./foundation-phase/开工提示词-W2.5续工.md)、[`开工提示词-W2.5闸门收口.md`](./foundation-phase/开工提示词-W2.5闸门收口.md)、[`开工提示词-W3桥总线.md`](./foundation-phase/开工提示词-W3桥总线.md)、[`开工提示词-W4.0设计冻结.md`](./foundation-phase/开工提示词-W4.0设计冻结.md)、[`开工提示词-W4.1内核与适配器.md`](./foundation-phase/开工提示词-W4.1内核与适配器.md)、[`开工提示词-W4.2至W4.7收尾.md`](./foundation-phase/开工提示词-W4.2至W4.7收尾.md)、[`开工提示词-W5.0盘点与白名单.md`](./foundation-phase/开工提示词-W5.0盘点与白名单.md)、[`开工提示词-W5.1至W5收口.md`](./foundation-phase/开工提示词-W5.1至W5收口.md)、[`开工提示词-W5最终收尾与W5.2前置.md`](./foundation-phase/开工提示词-W5最终收尾与W5.2前置.md)、[`开工提示词-合规收口与地基框架阶段收尾.md`](./foundation-phase/开工提示词-合规收口与地基框架阶段收尾.md)、[`开工提示词-Host模块全量重写优化.md`](./foundation-phase/开工提示词-Host模块全量重写优化.md) | 各波次已执行完的施工交接稿（保留原文，不再作为施工入口） |
 
-> 现行 Host 方案/记录见 [`../方案/18-Host模块全量重写优化方案.md`](../方案/18-Host模块全量重写优化方案.md) / [`../方案/19-Host模块全量重写记录.md`](../方案/19-Host模块全量重写记录.md)；当前 Workbench 方案与提示词见 [`../方案/20-Workbench模块全量重写方案.md`](../方案/20-Workbench模块全量重写方案.md) / [`../方案/开工提示词-Workbench模块全量重写.md`](../方案/开工提示词-Workbench模块全量重写.md)。
+> 现行 Host 方案/记录见 [`../方案/18-Host模块全量重写优化方案.md`](../方案/18-Host模块全量重写优化方案.md) / [`../方案/19-Host模块全量重写记录.md`](../方案/19-Host模块全量重写记录.md)；当前 Workbench 方案与提示词见 [`../方案/20-Workbench模块全量重写方案.md`](../方案/20-Workbench模块全量重写方案.md) / [`../方案/开工提示词-Workbench模块全量重写.md`](./workbench-rewrite/开工提示词-Workbench模块全量重写.md)。
 
 ## workbench-pre-rewrite/
 
@@ -42,3 +42,14 @@
 | [`2026-12-18-Host模块优化空间评估.md`](./notes-history/2026-12-18-Host模块优化空间评估.md) | 2026-12-18 Host 优化评估快照（R1–R4） | 台账 H1–H27、[`18-Host模块全量重写优化方案.md`](../方案/18-Host模块全量重写优化方案.md)、[`19-Host模块全量重写记录.md`](../方案/19-Host模块全量重写记录.md) |
 
 > 活跃笔记（仍保留在 `docs/笔记/`）见 [`../笔记/README.md`](../笔记/README.md)。
+## workbench-rewrite/
+
+2026-12-20 整理：Workbench 重写阶段 0 与波 0–波 5 已全部完成，原 `docs/方案/` 中 5 份已执行的开工提示词迁入本目录，统一加归档头，正文保留历史事实；仅作追溯，不作现行约束。现行方案/记录见 [`../../方案/20-Workbench模块全量重写方案.md`](../../方案/20-Workbench模块全量重写方案.md) / [`../../方案/22-Workbench模块全量重写记录.md`](../../方案/22-Workbench模块全量重写记录.md)。
+
+| 文件 | 说明 |
+|---|---|
+| [`开工提示词-Workbench模块全量重写.md`](./workbench-rewrite/开工提示词-Workbench模块全量重写.md) | Workbench 早期总施工提示词（历史口径） |
+| [`开工提示词-Workbench阶段0续工.md`](./workbench-rewrite/开工提示词-Workbench阶段0续工.md) | 阶段 0 续工提示词 |
+| [`开工提示词-Workbench波0.md`](./workbench-rewrite/开工提示词-Workbench波0.md) | 波 0 开工提示词 |
+| [`开工提示词-Workbench波1至波5.md`](./workbench-rewrite/开工提示词-Workbench波1至波5.md) | 波 1–波 5 总施工提示词 |
+| [`开工提示词-Workbench波3前置收口.md`](./workbench-rewrite/开工提示词-Workbench波3前置收口.md) | 波 3 前置收口提示词 |

@@ -1,5 +1,7 @@
 # 开工提示词・Workbench 波 3 前置收口（可整段转发）
 
+> **归档（2026-12-20）**：Workbench 重写阶段 0 与波 0–波 5 已全部完成，本提示词已从 `docs/方案/` 迁入 `docs/archive/workbench-rewrite/`，仅作历史追溯，不作为现行约束。现行入口：[docs/README.md](../../README.md)、[docs/方案/README.md](../../方案/README.md)、[22 号施工记录](../../方案/22-Workbench模块全量重写记录.md)。
+
 > 执行范围：
 >
 > **波 3 产品搬迁之前的前置收口**
