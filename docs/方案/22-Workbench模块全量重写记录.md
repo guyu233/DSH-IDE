@@ -436,7 +436,7 @@
 
 ## 波 3 前置收口决策（2026-12-20，已执行；未进入波 3 产品搬迁）
 
-> 状态：**前置收口方向已由用户确认；前置清单已于 2026-12-20 执行，自动化门禁全绿（见下「波 3 前置收口执行记录」）；未改波 3 产品源码，未 git commit。** 仍需用户手动验收与明确放行波 3。
+> 状态：**前置收口方向已由用户确认；前置清单已于 2026-12-20 执行，自动化门禁全绿（见下「波 3 前置收口执行记录」）；未改波 3 产品源码。** 基线 commit `fe6422ac`（2026-12-20）已按用户确认口径打出；仍需用户手动验收与明确放行波 3。
 
 ### 1. 已冻结口径
 
@@ -475,7 +475,7 @@
 
 ## 波 3 前置收口执行记录（2026-12-20，自动化门禁全绿；未进入波 3 产品搬迁）
 
-> 状态：**前置收口 8 项全部执行；自动化门禁全绿；未 git commit；未进入波 3 产品搬迁，等待用户手动真机验收与明确放行波 3（WB-Q26/WB-Q31）。**
+> 状态：**前置收口 8 项全部执行；自动化门禁全绿；基线 commit `fe6422ac`（2026-12-20）已打出；未进入波 3 产品搬迁，等待用户手动真机验收与明确放行波 3（WB-Q26/WB-Q31）。**
 > 施工边界：本阶段只新增 1 个探针脚本并接入 `dsh-quality.mjs`、刷新 ledger；未新增/修改 Workbench 或 Host 产品运行时源码；未扩 C4（未加字段/方法/事件）；未调旧 `send*`/Inline Edit/终端 Cmd+K；未大规模删 stock Chat 残留；未改 C1/C2/C3 信封、错误码闭集、超时/取消语义；未新增第四类运行时通道。`packages/host/catalog/client.js` 为 `dsh:quality` 重建的 gitignored 生成物，不入 git。
 
 ### 1. 基线 commit 范围、文件分类、提交说明
@@ -490,8 +490,8 @@
 | 未归属本地临时（untracked） | 2 | **不入基线、不丢弃、待用户确认**：`$null`（0 B 文件）、`Microsoft/Windows/PowerShell/ModuleAnalysisCache`（PowerShell 模块分析缓存，4567 B）；均为会话工具/Shell 产生的本地副产物，与产品无关 |
 
 - `.build/**` 原始证据、隔离 profile、node_modules/runtime 副本、tarball、asar、大体积截图/日志全部 gitignored，不入基线。
-- 未运行 `git commit`；待用户确认未归属临时文件与手动验收项后，按已批准口径打成一个基线 commit。
-- **建议提交说明**：`chore: freeze workbench wave 3 pre-closeout baseline`，正文摘要 Host 重写 H1–H27、阶段 0、Workbench 波 0/1/2、波 3 前置收口（5 项运行时探针 + 3 轮连接态性能基线 + C4 现状登记 + 状态恢复只读核验）；不含 `.build/` 证据与本地临时文件。
+- 用户确认后已按批准口径打成基线 commit **`fe6422ac`**（`chore: freeze workbench wave 3 pre-closeout baseline`，2026-12-20，360 files changed / +21641 / -6336；分支 `main`；未 push）。未归属临时文件 `$null`、`Microsoft/` 未入 commit，仍留在工作树待确认。
+- **实际提交说明**：`chore: freeze workbench wave 3 pre-closeout baseline`，正文摘要 Host 重写 H1–H27、阶段 0、Workbench 波 0/1/2、波 3 前置收口（5 项运行时探针 + 3 轮连接态性能基线 + C4 现状登记 + 状态恢复只读核验）；不含 `.build/` 证据与本地临时文件。
 
 ### 2. 完整门禁命令与原始输出路径
 

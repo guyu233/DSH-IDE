@@ -260,7 +260,7 @@ surface = 独立目录 + `surface.json` 描述 + 独立入口的 Workbench 内�
 - [x] 完成后**停下上报**，由用户明确放行下一阶段；之后任何契约变更都必须先改 21 号契约 + 台账 + 探针，再改实现；不得在施工中静默变更边界。（阶段 0、波 0/1/2 已全绿；波 3 前置收口决策已冻结，等待前置执行完成后再放行波 3。）
 - [x] 波 0（基线冻结与对账）完成（2026-12-18，D1 裁决后）：§5.2 `acceptedReleaseBuildIds` 命名空间落地（`dshHostRelease.ts` 纯函数 + 单测 18 / 探针 19；`RELEASE-PROVENANCE.json` → stage 脚本写入 staged baseline；运行时不硬编码）；rc.4 同步（tag `22a53e17…`）+ overlay 48 文件重放 + 14 包重建；staging/真实打包/隔离真 Host 验收；性能体积实测（含未测项如实记录）；旧真源对账与 M5 审计只读交付；最终 `dsh:quality` exit 0（109+18）、typecheck 0 error、18 探针×2、全部 ledger/overlay/delta/freshness/borrow 门禁通过。记录 22 号 §1.4。
 - [x] 波 1（产品层骨架/装配根/stock AI 剥离）与波 2（布局根/默认布局/布局 DEF 收口）完成并全绿；波 2 后分叉账本为 13 包 / 47 文件（41 patch + 6 fork）。记录 22 号波 1、波 2 节。
-- [x] **波 3 前置收口（2026-12-20 自动化门禁全绿；未 git commit；停在用户手动验收与放行前）**：基线 commit 清单与门禁复核（16/16 exit 0）；真实连接态 3 轮性能基线（`dshUsableMs` 中位数 10009 ms、ready 2935 ms、IDE 7 进程/1,176,031,232 B/3601 句柄/空闲 0.25%、Host 4 进程/515,022,848 B/944 句柄/空闲 1.77%）；5 项运行时回归探针接入 `dsh:quality`（5/5 green）与 ledger（workbench-boundary 5→6、probe-groups 142→143）；旧 persisted 布局/状态恢复只读核验（id 未改名，会话盒/设置页成立，rightbar 默认 disabled 下 persisted 页签恢复【待确认】）；C4 现状清单与禁止事项登记（§2.4）。波 3 产品搬迁、surface 拆分、M5 拆搬、编辑器 AI 入口调整未开工。
+- [x] **波 3 前置收口（2026-12-20 自动化门禁全绿；基线 commit `fe6422ac`；停在用户手动验收与放行前）**：基线 commit 清单与门禁复核（16/16 exit 0）；真实连接态 3 轮性能基线（`dshUsableMs` 中位数 10009 ms、ready 2935 ms、IDE 7 进程/1,176,031,232 B/3601 句柄/空闲 0.25%、Host 4 进程/515,022,848 B/944 句柄/空闲 1.77%）；5 项运行时回归探针接入 `dsh:quality`（5/5 green）与 ledger（workbench-boundary 5→6、probe-groups 142→143）；旧 persisted 布局/状态恢复只读核验（id 未改名，会话盒/设置页成立，rightbar 默认 disabled 下 persisted 页签恢复【待确认】）；C4 现状清单与禁止事项登记（§2.4）。波 3 产品搬迁、surface 拆分、M5 拆搬、编辑器 AI 入口调整未开工。
 
 ---
 
