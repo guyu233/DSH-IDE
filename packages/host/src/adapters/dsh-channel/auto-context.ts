@@ -215,13 +215,23 @@ function pathFromToolArgs(exec) {
 	return undefined
 }
 
-/** Token/context footprint: field + list + total caps (WI-038). */
-const CONTEXT_FIELD_LIMIT = 200
-const CONTEXT_LIST_ITEM_LIMIT = 120
-const CONTEXT_MAX_OPEN_EDITORS = 8
-const CONTEXT_MAX_FOLDERS = 4
-/** Keep below the widest legal snapshot (~1772 with prior 2000) so the truncated branch is reachable (WI-046). */
-const CONTEXT_TOTAL_LIMIT = 1_600
+/**
+ * Token/context footprint: field + list + total caps (WI-038).
+ * Stage-5 optimization: the snapshot is injected on every user message, so keep
+ * the typical case short (active file + cursor/selection + a few editors) and
+ * the widest legal case bounded. The active file is not repeated in the
+ * Open-editors list: its path and cursor already appear on the Active-file line.
+ */
+const CONTEXT_FIELD_LIMIT = 160
+const CONTEXT_LIST_ITEM_LIMIT = 80
+const CONTEXT_MAX_OPEN_EDITORS = 4
+const CONTEXT_MAX_FOLDERS = 2
+/**
+ * Below the widest legal untruncated snapshot (873 chars with these caps) so the
+ * truncated branch stays reachable from a legal snapshot (WI-046), and well
+ * inside the widest-case budget (≤ 320 heuristic tokens).
+ */
+const CONTEXT_TOTAL_LIMIT = 720
 const CONTEXT_TRUNCATED = '…(truncated)'
 
 const clipContextText = (value, max) => {
@@ -263,9 +273,12 @@ export function formatContextSnapshot(snap, editedPath = '') {
 	}
 	if (Array.isArray(snap.openEditors)) {
 		// Filter invalid slots before capping count so garbage does not crowd out real paths (WI-045).
+		// Drop the active file: its path + cursor are already on the Active-file line (stage-5 token cut).
+		const activeEditor = typeof snap.activeFile === 'string' ? snap.activeFile : ''
 		const editors = snap.openEditors
-			.map(value => clipContextText(contextListItem(value), CONTEXT_LIST_ITEM_LIMIT))
-			.filter(Boolean)
+			.map(value => contextListItem(value))
+			.filter(value => value.length > 0 && (activeEditor.length === 0 || value !== activeEditor))
+			.map(value => clipContextText(value, CONTEXT_LIST_ITEM_LIMIT))
 			.slice(0, CONTEXT_MAX_OPEN_EDITORS)
 		if (editors.length > 0) lines.push(`Open editors: ${editors.join(', ')}`)
 	}

@@ -22,13 +22,17 @@ const snap = {
 	folders: Array.from({ length: 20 }, (_, i) => `${long}-folder-${i}`),
 }
 const out = formatContextSnapshot(snap, long)
-assert.ok(out.length <= 1600, `snapshot must stay <=1600 chars (got ${out.length})`)
-const editorsLine = out.split('\n').find(line => line.startsWith('Open editors: ')) ?? ''
-const foldersLine = out.split('\n').find(line => line.startsWith('Folders: ')) ?? ''
+assert.ok(out.length <= 720, `snapshot must stay <=720 chars (got ${out.length})`)
+// List caps are asserted on readable (untruncated) inputs; the pathological
+// snapshot above only has to stay inside the total cap.
+const editorsOut = formatContextSnapshot({ openEditors: Array.from({ length: 100 }, (_, i) => `editor-${i}.ts`) })
+const editorsLine = editorsOut.split('\n').find(line => line.startsWith('Open editors: ')) ?? ''
 assert.ok(editorsLine, 'open editors line present')
+assert.ok(editorsLine.slice('Open editors: '.length).split(', ').length <= 4, 'at most 4 open editors')
+const foldersOut = formatContextSnapshot({ folders: Array.from({ length: 20 }, (_, i) => `/folder-${i}`) })
+const foldersLine = foldersOut.split('\n').find(line => line.startsWith('Folders: ')) ?? ''
 assert.ok(foldersLine, 'folders line present')
-assert.ok(editorsLine.slice('Open editors: '.length).split(', ').length <= 8, 'at most 8 open editors')
-assert.ok(foldersLine.slice('Folders: '.length).split(' | ').length <= 4, 'at most 4 folders')
+assert.ok(foldersLine.slice('Folders: '.length).split(' | ').length <= 2, 'at most 2 folders')
 
 for (const bad of [undefined, null, '', 0, [], { openEditors: null, folders: undefined },
 	{ activeFile: 42, lastEditedPath: null, openEditors: [undefined, null, 7], folders: [null, 3] }]) {
@@ -36,9 +40,9 @@ for (const bad of [undefined, null, '', 0, [], { openEditors: null, folders: und
 }
 
 // ---- WI-046: the total cap and its `…(truncated)` branch must be REACHABLE ---
-// The field caps (200 / 120 / 8 / 4) pin the widest legal snapshot at 1927
-// chars: header 16 + 200 + 200 + selection 20 + editors 988 + folders 498
-// + 5 newlines. With CONTEXT_TOTAL_LIMIT = 1600 that ceiling necessarily
+// Stage-5 caps (160 / 80 / 4 / 2) pin the widest legal snapshot at 873
+// chars: header 16 + 160 + 160 + selection 20 + editors 340 + folders 172
+// + 5 newlines. With CONTEXT_TOTAL_LIMIT = 720 that ceiling still necessarily
 // truncates, so a widest-legal snapshot is a *guaranteed* reachability driver —
 // nothing pathological is needed, and the branch cannot become dead code while
 // the cap stays below the field-cap ceiling.
@@ -52,8 +56,8 @@ const widest = {
 }
 const widestOut = formatContextSnapshot(widest)
 assert.ok(widestOut.endsWith(TRUNCATED), `widest legal snapshot must truncate (got ${widestOut.length} chars)`)
-assert.ok(widestOut.length <= 1600, `truncated output must honour the cap (got ${widestOut.length})`)
-assert.equal(widestOut.length, 1600, 'truncated output fills the cap exactly')
+assert.ok(widestOut.length <= 720, `truncated output must honour the cap (got ${widestOut.length})`)
+assert.equal(widestOut.length, 720, 'truncated output fills the cap exactly')
 
 // ---- WI-045: junk slots must not crowd out real entries ---------------------
 // The original defect sliced raw slots BEFORE filtering, so leading garbage
@@ -73,4 +77,13 @@ assert.match(
 	'junk-first folder slots preserve both real folders, in order',
 )
 
-console.log(`OK auto-context budget: ${out.length} -> ${widestOut.length} chars (truncated), 8 open editors, 4 folders, junk slots preserved`)
+// ---- Stage-5: active file is not repeated in Open editors; typical stays short ----
+const activePath = 'packages/workbench/src/vs/workbench/contrib/dsh/browser/capabilities/dshCapabilityHandlers.ts'
+const deduped = formatContextSnapshot({ activeFile: activePath, cursor: { line: 76, column: 18 }, openEditors: [activePath, 'scripts/dsh-opt-baseline.mjs'] })
+const dedupedLine = deduped.split('\n').find(line => line.startsWith('Open editors: ')) ?? ''
+assert.ok(!dedupedLine.includes('dshCapabilityHandlers.ts'), 'active file must not be duplicated in Open editors')
+assert.ok(dedupedLine.includes('scripts/dsh-opt-baseline.mjs'), 'other open editors remain listed')
+const typicalOut = formatContextSnapshot({ activeFile: activePath, cursor: { line: 76, column: 18 }, selection: { startLine: 76, startColumn: 1, endLine: 90, endColumn: 2 }, openEditors: [activePath, 'packages/workbench/src/vs/platform/dsh/common/dshProtocol.ts', 'packages/host/src/adapters/dsh-channel/auto-context.ts', 'packages/host/src/adapters/dsh-channel/agent-tools.ts', 'scripts/dsh-opt-baseline.mjs'], folders: [{ path: 'd:\\DSH-IDE' }] })
+assert.ok(typicalOut.length <= 400, `typical snapshot must stay <=400 chars / 100 tokens (got ${typicalOut.length})`)
+
+console.log(`OK auto-context budget: ${out.length} -> ${widestOut.length} chars (truncated), 4 open editors, 2 folders, junk slots preserved, typical ${typicalOut.length} chars`)
