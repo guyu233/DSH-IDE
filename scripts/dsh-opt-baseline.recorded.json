@@ -1,0 +1,371 @@
+{
+  "schema": 1,
+  "kind": "dsh-opt-baseline",
+  "label": "stage1-baseline",
+  "recordedAt": "2026-12-20T15:17:37.801Z",
+  "machine": {
+    "os": "Windows_NT 10.0.26300",
+    "arch": "x64",
+    "cpuModel": "13th Gen Intel(R) Core(TM) i9-13900HX",
+    "cpuCount": 32,
+    "totalMemMB": 32453,
+    "node": "v24.22.1"
+  },
+  "repo": {
+    "head": "7c98aea9c8ad5ac64931debc4e60a393c1a48334",
+    "branch": "main",
+    "dirty": true
+  },
+  "commands": {
+    "connected": "$env:ELECTRON_RUN_AS_NODE='1'; & \"<Desktop>\\DeepSeek Harness.exe\" scripts/dsh-opt-connected.mjs --runs 3 --idle-seconds 5 --settle-seconds 8 --drift-seconds 120 --drift-runs 1 --multi-window --out .build/opt/connected/report.json",
+    "cdp": "$env:ELECTRON_RUN_AS_NODE='1'; & \"<Desktop>\\DeepSeek Harness.exe\" scripts/dsh-opt-cdp-audits.mjs",
+    "gates": "node scripts/dsh-opt-gates.mjs stage1-baseline",
+    "build": "node scripts/dsh-opt-baseline.mjs --build --record --label stage1-baseline",
+    "baseline": "node scripts/dsh-opt-baseline.mjs --record --label stage1-baseline"
+  },
+  "groups": {
+    "size": {
+      "tgz": {
+        "name": "dsh-ide-1.0.0-dev.2.tgz",
+        "bytes": 37728314,
+        "files": 2908,
+        "unpackedBytes": 139885016
+      },
+      "stagedAppBytes": 138074535,
+      "asarBytes": 22207778,
+      "asarUnpackedBytes": 17991691,
+      "inTreePackages": 14,
+      "inTreeLibBytes": 15850314,
+      "inTreeLibByPackage": {
+        "connection": 331136,
+        "ui-chat": 1750922,
+        "ui-conversation": 2041346,
+        "ui-dockkit": 368165,
+        "ui-layout": 214146,
+        "ui-plugin-manager": 1203247,
+        "ui-primitives": 6208125,
+        "ui-reference": 233201,
+        "ui-renderer": 240986,
+        "ui-settings-general": 439468,
+        "ui-settings-models": 760324,
+        "ui-sidebar-right": 587957,
+        "ui-theme": 586311,
+        "ui-workspace": 884980
+      },
+      "dshClientBytes": 51269841,
+      "extensionsBytes": 40650647,
+      "appOutBytes": 31960198,
+      "appDshClientBytes": 15895280
+    },
+    "latency": {
+      "source": ".build\\opt\\connected\\report.json",
+      "runs": 3,
+      "windowReadyMs": 2181,
+      "dshUsableMs": 4387,
+      "cdp": {
+        "ok": true,
+        "audits": [
+          {
+            "name": "adaptive",
+            "exit": 0
+          },
+          {
+            "name": "rightbar",
+            "exit": 0
+          },
+          {
+            "name": "settings",
+            "exit": 0
+          },
+          {
+            "name": "perf-resize",
+            "exit": 0
+          }
+        ],
+        "windowReadyMs": 386,
+        "dshUsableMs": 4606
+      }
+    },
+    "resource": {
+      "runs": 3,
+      "ideProcessCount": 7,
+      "hostProcessCount": 4,
+      "ideWorkingSetBytes": 1190989824,
+      "hostWorkingSetBytes": 623714304,
+      "ideHandles": 3621,
+      "hostHandles": 953,
+      "idleCpuPercentOfOneCore": 0.85,
+      "hostIdleCpuPercentOfOneCore": 2,
+      "ideIdleWorkingSetBytes": 1190965248,
+      "hostIdleWorkingSetBytes": 624070656,
+      "drift": {
+        "ideWorkingSetDeltaBytes": -199692288,
+        "ideHandlesDelta": -63,
+        "ideProcessesDelta": 0,
+        "hostWorkingSetDeltaBytes": -991232,
+        "hostHandlesDelta": -9,
+        "hostProcessesDelta": 0,
+        "ideIdleCpuPercentOfOneCore": 1.78,
+        "hostIdleCpuPercentOfOneCore": 0.65,
+        "elapsedSeconds": 124.9
+      },
+      "multiWindow": {
+        "before": {
+          "pages": 1,
+          "ideProcesses": 7,
+          "ideWorkingSetBytes": 1191784448,
+          "ideHandles": 3627
+        },
+        "secondLaunch": {
+          "pid": 10836,
+          "reused": false,
+          "kind": "cold",
+          "earlyExit": false
+        },
+        "pagesAfter": 2,
+        "secondWindow": {
+          "usable": true,
+          "ms": 2,
+          "title": "DSH-IDE - DSHIDE [Administrator]",
+          "url": "vscode-file://vscode-app/d:/DSH-IDE/packages/host/app/out/vs/code/electron-browser/workbench/workbench.html"
+        },
+        "withTwo": {
+          "pages": 2,
+          "ideProcesses": 10,
+          "ideWorkingSetBytes": 1696968704,
+          "ideHandles": 4811
+        },
+        "afterClose": {
+          "pages": 1,
+          "closedBackToOne": true,
+          "ideProcesses": 7,
+          "ideWorkingSetBytes": 1147461632,
+          "ideHandles": 3575
+        }
+      }
+    },
+    "quality": {
+      "label": "stage1-baseline",
+      "total": 18,
+      "green": 18,
+      "totalMs": 206422,
+      "offlineProbes": 109,
+      "workbenchProbes": 25,
+      "gates": [
+        {
+          "name": "typecheck-client",
+          "exit": 0,
+          "ms": 60147
+        },
+        {
+          "name": "dsh-quality",
+          "exit": 0,
+          "ms": 136567
+        },
+        {
+          "name": "boundary-scan",
+          "exit": 0,
+          "ms": 7035
+        },
+        {
+          "name": "client-delta",
+          "exit": 0,
+          "ms": 169
+        },
+        {
+          "name": "lib-freshness",
+          "exit": 0,
+          "ms": 85
+        },
+        {
+          "name": "audit-borrow",
+          "exit": 0,
+          "ms": 83
+        },
+        {
+          "name": "surface-validate",
+          "exit": 0,
+          "ms": 68
+        },
+        {
+          "name": "gen-ledgers-check",
+          "exit": 0,
+          "ms": 393
+        },
+        {
+          "name": "probe-groups-check",
+          "exit": 0,
+          "ms": 53
+        },
+        {
+          "name": "gen-client-overlays-check",
+          "exit": 0,
+          "ms": 170
+        },
+        {
+          "name": "sync-client-overlays-check",
+          "exit": 0,
+          "ms": 55
+        },
+        {
+          "name": "verify-client-overlays",
+          "exit": 0,
+          "ms": 80
+        },
+        {
+          "name": "materialize-check",
+          "exit": 0,
+          "ms": 724
+        },
+        {
+          "name": "gen-sync-package-list-check",
+          "exit": 0,
+          "ms": 44
+        },
+        {
+          "name": "scan-packaged-artifacts",
+          "exit": 0,
+          "ms": 99
+        },
+        {
+          "name": "gen-peer-paths-check",
+          "exit": 0,
+          "ms": 39
+        },
+        {
+          "name": "catalog-client-check",
+          "exit": 0,
+          "ms": 72
+        },
+        {
+          "name": "coexistence-probes",
+          "exit": 0,
+          "ms": 539
+        }
+      ]
+    },
+    "token": {
+      "caliber": "heuristic tokens = ceil(chars / 4) (DSH token-meter estimate.ts CHARS_PER_TOKEN); exact chars recorded for reproducibility",
+      "autoContextPerUserMessage": {
+        "defaultNoDocument": {
+          "chars": 36,
+          "heuristicTokens": 9
+        },
+        "typical": {
+          "chars": 483,
+          "heuristicTokens": 121
+        },
+        "widestLegal": {
+          "chars": 1600,
+          "heuristicTokens": 400
+        }
+      },
+      "ideCapModelDeclarations": {
+        "count": 0,
+        "heuristicTokens": 0,
+        "note": "fixed 11-name IDE-CAP set stays on inbox capability handlers, never in the shared model tools registry (R8 / DEF-34)"
+      },
+      "hostToolDeclarations": {
+        "count": 1,
+        "names": [
+          "scm_status"
+        ],
+        "chars": 346,
+        "heuristicTokens": 87,
+        "perTool": [
+          {
+            "name": "scm_status",
+            "chars": 344,
+            "heuristicTokens": 86
+          }
+        ]
+      },
+      "firstAttachAuxiliary": {
+        "bootPayloadChars": {
+          "boot": 44108,
+          "bootReady": 14,
+          "transport": 58,
+          "dshDesktopBoot": 2,
+          "ide": 2,
+          "globals": [
+            "__DSH_HOST_PATHS__",
+            "__DSH_IDE_CANVAS__",
+            "__DSH_IDE_BLOCKS__",
+            "__DSH_IDE_THEME__",
+            "__DSH_FILE_UPLOAD__",
+            "__DSH_TRANSPORT__",
+            "__DSH_BOOT__",
+            "__DSH_BOOT_READY__",
+            "dshDesktopBoot",
+            "__DSH_CONTACT_CONFIG__",
+            "__DSH_REMOTE_ACCESS__",
+            "__DSH_IDE__",
+            "__DSH_CONNECTION__"
+          ]
+        },
+        "liveEditorContext": {
+          "chars": 93,
+          "heuristicTokens": 24,
+          "formattedChars": 36,
+          "formattedHeuristicTokens": 9,
+          "value": {
+            "status": "no-document",
+            "folders": [
+              {
+                "name": "DSH-IDE",
+                "path": "d:\\DSH-IDE"
+              }
+            ],
+            "openEditors": []
+          }
+        }
+      }
+    },
+    "build": {
+      "measuredAt": "2026-12-20T15:24:38.022Z",
+      "machine": {
+        "os": "Windows_NT 10.0.26300",
+        "arch": "x64",
+        "cpuModel": "13th Gen Intel(R) Core(TM) i9-13900HX",
+        "cpuCount": 32,
+        "totalMemMB": 32453,
+        "node": "v24.22.1"
+      },
+      "steps": [
+        {
+          "name": "gulp vscode-win32-x64-min",
+          "ms": 127321,
+          "exit": 0
+        },
+        {
+          "name": "stage slim app",
+          "ms": 9519,
+          "exit": 0
+        },
+        {
+          "name": "build-plugin",
+          "ms": 148433,
+          "exit": 0,
+          "parts": [
+            {
+              "name": "build-host",
+              "ms": 181,
+              "exit": 0
+            },
+            {
+              "name": "build-plugin.mjs",
+              "ms": 148252,
+              "exit": 0
+            }
+          ]
+        },
+        {
+          "name": "dsh:quality",
+          "ms": 134155,
+          "exit": 1
+        }
+      ],
+      "totalMs": 419428
+    }
+  }
+}

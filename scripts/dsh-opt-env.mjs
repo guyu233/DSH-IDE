@@ -1,0 +1,198 @@
+#!/usr/bin/env node
+/**
+ * Shared isolated-environment helpers for the overall-optimization measurement
+ * scripts (connected perf, CDP audits). Promoted from .build/wave5 runners in
+ * stage 1 of docs/方案/23-整体优化方案.md; every path is repo-relative or
+ * derived from the installed DeepSeek Harness Desktop location.
+ */
+import { existsSync, mkdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
+import { spawnSync, fork } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
+import { homedir, cpus, totalmem, release, type } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+export const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
+export const pluginRoot = join(repoRoot, 'packages', 'host')
+export const appDir = join(pluginRoot, 'app')
+/** Captured at import time: later run-env overrides change homedir(). */
+export const DESKTOP = process.env.DSH_OPT_DESKTOP || join(homedir(), 'AppData', 'Local', 'Programs', 'DeepSeek Harness')
+export const EXE = join(DESKTOP, 'DeepSeek Harness.exe')
+export const HOST_ENTRY = join(DESKTOP, 'resources', 'app.asar', 'dsh', 'node_modules', '@deepseek-ai', 'dsh-desktop-host', 'lib', 'index.js')
+export const DSH_DIR = join(DESKTOP, 'resources', 'app.asar', 'dsh')
+export const INSTALL_ANCHOR = join(DSH_DIR, 'package.json')
+export const PRIMARY = join(DESKTOP, 'resources', 'runtime', 'primary-runtime')
+export const PNPM = join(PRIMARY, 'dependencies', 'pnpm', 'bin', 'pnpm.mjs')
+export const BIN = join(DESKTOP, 'resources', 'runtime', 'bin')
+export const FRAME = join(DESKTOP, 'resources', 'app.asar.unpacked', 'lib', 'native', 'win32-x64', 'frame-forwarding.node')
+
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+export function median(values) {
+	const nums = values.filter((v) => typeof v === 'number' && Number.isFinite(v)).sort((a, b) => a - b)
+	if (nums.length === 0) return null
+	const mid = Math.floor(nums.length / 2)
+	return nums.length % 2 ? nums[mid] : Math.round((nums[mid - 1] + nums[mid]) / 2)
+}
+export function machineFingerprint() {
+	return { os: `${type()} ${release()}`, arch: process.arch, cpuModel: cpus()[0]?.model, cpuCount: cpus().length, totalMemMB: Math.round(totalmem() / 1048576), node: process.version }
+}
+export function psJson(script) {
+	const r = spawnSync('pwsh', ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', script], { encoding: 'utf8', windowsHide: true })
+	if (r.status !== 0) return null
+	try { return JSON.parse((r.stdout || 'null').trim() || 'null') } catch { return null }
+}
+export function psTable(pids) {
+	if (!pids.length) return new Map()
+	const filter = pids.map((p) => `$_.Id -eq ${p}`).join(' -or ')
+	const rows = psJson(`Get-Process | Where-Object { ${filter} } | Select-Object Id,HandleCount,WorkingSet64,CPU | ConvertTo-Json -Compress`)
+	const arr = Array.isArray(rows) ? rows : rows ? [rows] : []
+	return new Map(arr.map((r) => [Number(r.Id), r]))
+}
+export async function observeTree(pid) {
+	try {
+		const mod = await import('file:///' + join(repoRoot, 'packages', 'host', 'src', 'adapters', 'runtime', 'process-control.ts').replaceAll('\\', '/'))
+		return await mod.observeProcessTree(pid)
+	} catch (error) { console.error('observeProcessTree error:', error?.message ?? error); return [] }
+}
+export async function treeMetrics(pid) {
+	const rows = await observeTree(pid)
+	const table = psTable(rows.map((r) => r.pid))
+	let ws = 0, handles = 0, missing = 0
+	for (const row of rows) {
+		const ps = table.get(row.pid)
+		if (!ps) { missing += 1; continue }
+		ws += Number(ps.WorkingSet64 ?? 0)
+		handles += Number(ps.HandleCount ?? 0)
+	}
+	return { count: rows.length, workingSetBytes: ws, handles, missing, rows: rows.map((r) => ({ pid: r.pid, name: r.name, memory: r.memory ?? null })) }
+}
+export async function idleCpu(pid, seconds) {
+	const rows = await observeTree(pid)
+	const a = psTable(rows.map((r) => r.pid)); const tA = Date.now()
+	await sleep(seconds * 1000)
+	const b = psTable(rows.map((r) => r.pid)); const elapsed = (Date.now() - tA) / 1000
+	let delta = 0
+	for (const [p, rb] of b) { const ra = a.get(p); if (ra && typeof rb.CPU === 'number' && typeof ra.CPU === 'number') delta += rb.CPU - ra.CPU }
+	return { percentOfOneCore: elapsed > 0 ? Math.round(delta / elapsed * 10000) / 100 : null, windowSeconds: elapsed }
+}
+export async function freePort(start) {
+	for (let p = start; p < start + 500; p++) {
+		const ok = await new Promise((resolve) => {
+			import('node:net').then((net) => {
+				const s = net.createServer(); s.once('error', () => resolve(false)); s.listen(p, '127.0.0.1', () => s.close(() => resolve(true)))
+			})
+		})
+		if (ok) return p
+	}
+	throw new Error('no free port')
+}
+export async function cdpTargets(port) {
+	try { const r = await fetch(`http://127.0.0.1:${port}/json/list`); return r.ok ? await r.json() : null } catch { return null }
+}
+export async function workbenchPages(port) {
+	const targets = await cdpTargets(port)
+	return (targets ?? []).filter((c) => c.type === 'page' && String(c.url).includes('workbench'))
+}
+/** Send one CDP command to an explicit target webSocketDebuggerUrl. */
+export async function cdpSend(wsUrl, method, params = {}, timeoutMs = 10000) {
+	const ws = new WebSocket(wsUrl)
+	try {
+		await new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('ws open timeout')), 3000); ws.addEventListener('open', () => { clearTimeout(t); res() }, { once: true }); ws.addEventListener('error', () => { clearTimeout(t); rej(new Error('ws error')) }, { once: true }) })
+		const result = await Promise.race([
+			new Promise((res) => { ws.addEventListener('message', (ev) => { try { const m = JSON.parse(String(ev.data)); if (m.id === 1) res(m) } catch { /* ignore */ } }); ws.send(JSON.stringify({ id: 1, method, params })) }),
+			new Promise((res) => setTimeout(() => res(undefined), timeoutMs)),
+		])
+		return result
+	} finally { try { ws.close() } catch { /* ignore */ } }
+}
+export async function cdpEvalOn(wsUrl, expression, timeoutMs = 10000) {
+	const result = await cdpSend(wsUrl, 'Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, timeoutMs)
+	if (result === undefined || result.result?.exceptionDetails) return undefined
+	return result.result?.result?.value
+}
+export async function cdpEval(port, expression, timeoutMs = 10000) {
+	const pages = await workbenchPages(port)
+	if (!pages.length) return undefined
+	return cdpEvalOn(pages[0].webSocketDebuggerUrl, expression, timeoutMs)
+}
+export async function waitFor(fn, timeoutMs, intervalMs = 200) {
+	const start = Date.now()
+	while (Date.now() - start < timeoutMs) {
+		const value = await fn()
+		if (value) return { value, ms: Date.now() - start }
+		await sleep(intervalMs)
+	}
+	return { value: null, ms: Date.now() - start }
+}
+export function killTree(pid) {
+	try { spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { encoding: 'utf8', timeout: 15000 }) } catch { /* ignore */ }
+}
+export function pidAlive(pid) { try { process.kill(pid, 0); return true } catch { return false } }
+
+/**
+ * Build a fresh isolated DSH profile under runDir (no dependency on .build/wave2).
+ * Forced English locale so audit selectors match; rightbar enabled for its audit.
+ */
+export function prepareProfile(runDir) {
+	const profileDir = join(runDir, 'host-home', 'profiles', 'cdp')
+	mkdirSync(join(profileDir, 'node_modules'), { recursive: true })
+	const manifest = {
+		name: 'dsh-profile-cdp',
+		private: true,
+		dependencies: {},
+		dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-desktop-host', 'dsh-ide'] } },
+	}
+	writeFileSync(join(profileDir, 'package.json'), JSON.stringify(manifest, undefined, 2) + '\n')
+	writeFileSync(join(profileDir, 'cordis.patch.yml'), [
+		'- id: locale',
+		'  name: "@deepseek-ai/dsh-client-locale"',
+		'  config:',
+		'    preference: en',
+		'',
+	].join('\n'))
+	const pluginLink = join(profileDir, 'node_modules', 'dsh-ide')
+	if (!existsSync(pluginLink)) symlinkSync(pluginRoot, pluginLink, 'junction')
+	mkdirSync(join(runDir, 'userprofile'), { recursive: true })
+	mkdirSync(join(runDir, 'localappdata'), { recursive: true })
+	const surfacesDir = join(runDir, 'localappdata', 'dsh-ide', 'vscode-data', 'dsh-ide')
+	mkdirSync(surfacesDir, { recursive: true })
+	writeFileSync(join(surfacesDir, 'surfaces.json'), JSON.stringify({ schema: 1, surfaces: { rightbar: { installed: true, enabled: true, slot: 'editorTab' } } }, null, 2) + '\n')
+	return profileDir
+}
+export function setRunEnv(runDir) {
+	process.env.LOCALAPPDATA = join(runDir, 'localappdata')
+	process.env.DSH_HOME = join(runDir, 'host-home')
+	process.env.USERPROFILE = join(runDir, 'userprofile')
+	process.env.HOME = join(runDir, 'userprofile')
+	process.env.DSH_IDE_LOG = 'info'
+}
+export function startHostPeer(runDir, profileDir) {
+	const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1', DSH_HOME: join(runDir, 'host-home'), LOCALAPPDATA: join(runDir, 'localappdata'), USERPROFILE: join(runDir, 'userprofile'), HOME: join(runDir, 'userprofile') }
+	const child = fork(HOST_ENTRY, [DSH_DIR, profileDir, INSTALL_ANCHOR, PNPM, BIN, '--frame-receiver-path', FRAME], { execPath: EXE, execArgv: ['--expose-internals'], cwd: runDir, env, stdio: ['ignore', 'ignore', 'ignore', 'ipc'] })
+	child.send({ type: 'desktop-auth', secret: randomBytes(32).toString('base64url') })
+	return child
+}
+export async function waitForHostEndpoint(runDir) {
+	const endpointFile = join(runDir, 'host-home', 'dsh-ide-endpoint.json')
+	const ep = await waitFor(() => existsSync(endpointFile) && statSync(endpointFile).mtimeMs > Date.now() - 120000, 90000, 500)
+	if (!ep.value) throw new Error('host endpoint not published within 90s')
+	await sleep(1500)
+	let endpoint = null
+	for (let i = 0; i < 20; i++) { try { endpoint = JSON.parse(readFileSync(endpointFile, 'utf8')); if (endpoint.port && endpoint.pid) break } catch { /* retry */ } await sleep(300) }
+	if (!endpoint?.port) throw new Error('host endpoint invalid')
+	return endpoint
+}
+export const USABLE_EXPR = `JSON.stringify((() => {
+	const host = document.querySelector('.dsh-surface-host');
+	const stage = host ? host.getAttribute('data-dsh-shell-stage') : null;
+	return { host: !!host, connected: !!(host && host.isConnected), stage,
+		mainSlot: !!document.querySelector('.dsh-surface-host [data-slot="main.conversation"]'),
+		composer: !!document.querySelector('[data-composer-input]'),
+		slots: host ? host.querySelectorAll('[data-slot]').length : 0 };
+})())`
+export function parseUsable(v) {
+	if (!v) return null
+	try { const s = JSON.parse(v); return s.host && s.connected && s.stage === 'blocks' && s.mainSlot && s.composer ? s : null } catch { return null }
+}
+
+export { existsSync, mkdirSync, readFileSync, statSync, writeFileSync }
