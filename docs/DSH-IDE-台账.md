@@ -3,7 +3,7 @@
 > **本文件由 `node scripts/gen-ledgers.mjs` 生成，请勿手改。**
 > JSON 真相在 `.build/ledgers/*.json`；本文件只是渲染视图。
 >
-> 生成时间：2026-12-20T10:17:10.512Z
+> 生成时间：2026-12-20T12:17:00.532Z
 
 ## 1. UI 包
 
@@ -187,7 +187,7 @@
 
 来源：`dist tgz + client baseline + lib stamp` · 总数 **—**
 
-- tgz：`packages/host/dist/dsh-ide-1.0.0-dev.2.tgz` · **37523036** B · `e0e5138416910096…`
+- tgz：`packages/host/dist/dsh-ide-1.0.0-dev.2.tgz` · **37523640** B · `9435981de40a1302…`
 - baseline sha：`5a0cf465bfe9b2cd…`
 - lib-stamp sha：`41b1355a6068dd33…`
 
@@ -378,7 +378,7 @@
 | `packages/workbench/src/vs/workbench/services/dshShell/common/dshShellStyleScope.ts` | `cdf470e4f628…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/common/dshShortcutInvoke.ts` | `29d7a2202ba4…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/common/dshShortcutServiceFence.ts` | `f67f09e08504…` |
-| `packages/workbench/src/vs/workbench/services/dshShell/common/dshSidebarLayout.ts` | `44497bbfaa11…` |
+| `packages/workbench/src/vs/workbench/services/dshShell/common/dshSidebarLayout.ts` | `87d1106eabce…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/common/dshThemeBridge.ts` | `12a6e0a49bf0…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshBootModuleDrop.ts` | `5730506a81c7…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshNativeShell.ts` | `5873b7fce533…` |
@@ -393,7 +393,7 @@
 | `packages/workbench/src/vs/workbench/services/dshShell/test/common/dshHostThemeApply.test.ts` | `910bf9330fae…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/test/common/dshShellStage.test.ts` | `d220609b73c8…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/test/common/dshShellStyleScope.test.ts` | `be333080a1fa…` |
-| `packages/workbench/src/vs/workbench/services/dshShell/test/common/dshSidebarLayout.test.ts` | `647b10bd8cf9…` |
+| `packages/workbench/src/vs/workbench/services/dshShell/test/common/dshSidebarLayout.test.ts` | `3393fc6422e6…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/test/electron-browser/dshBootModuleDrop.test.ts` | `3b34148cd191…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/test/electron-browser/dshInspectorIngestGuard.test.ts` | `4e3c3c3b6090…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/test/electron-browser/dshNativeShell.test.ts` | `87ed60b751b4…` |

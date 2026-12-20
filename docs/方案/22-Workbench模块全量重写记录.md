@@ -900,3 +900,47 @@
 - `pnpm run dsh:build-plugin` exit 0：tgz **37,523,036 B / 2849 files / sha256 `e0e5138416910096b461c14c502195af126cce3ea0fb26e34d36d8739b98cf46`**（109 offline probes 全绿；含更新后的 `ui-primitives/lib/client.js` 1,659,335 B 与失败横幅代码）。
 - `node .build/wave5/run-gates.mjs run3`：18/18 exit 0（typecheck-client 0 error；dsh-quality 109 offline + 25 workbench；boundary 6529 files / 76,372 edges / 0 violations；probe-groups 148）。
 
+
+
+### 波 5 补收尾 · 真机连接态 CDP 四审计复跑与窄窗修复（2026-12-20）
+
+> 状态：**四 CDP 审计全绿（自适应 / 设置 / rightbar / resize 剖面）；全量门禁待最终跑；真机手动验收仍 open。**
+
+#### 1. 重建隔离 Host + CDP 审计环境
+
+- 波 5 收口后现场已清空（`wave5/perf/runs`、`wave5/raw/cdp` 等），CDP 环境从零重建：`.build/wave5/run-cdp-audits.mjs`（Electron-as-Node 运行）在 `.build/wave5/cdp-final/run-<stamp>/` 下建隔离 `DSH_HOME` / `LOCALAPPDATA` / `USERPROFILE`：
+  - profile `profiles/cdp` 的 `package.json` 列官方 bundles（`dsh-base` / `dsh-web-app` / `dsh-desktop-host`）+ `dsh-ide`；`node_modules/dsh-ide` junction 到 `packages/host`（其 `app/` 为 staged app）；`cordis.patch.yml` 设 `locale.preference: en`（只测试 profile 用，真实用户 profile 未动）；
+  - `surfaces.json` 在隔离 userData 显式启用 `rightbar`（editorTab）；`installPrepare` 物化 borrow + ready stamp；Host peer 以 Electron fork + `desktop-auth` IPC 启动；IDE 经 `launch()` 冷启动（`DSH_IDE_CDP`）。
+  - 窗口由 `windowsHide` 隐藏，原生 resize 前用 `.build/wave5/show-window.ps1` 恢复顶层窗口（否则审计报 `no visible window for pid`）。
+- 产物：`.build/wave5/raw/cdp-final/{adaptive,settings,rightbar,perf-resize}.log|json`、`perf-resize.cpuprofile`、`report.json`、`cdp-audits.log`；`ideClosed=true`、`hostClosed=true`。
+
+#### 2. 发现并修复：窄窗（600px）下主侧栏把编辑器列压成 2px
+
+- **现象**：全新隔离 profile 下 `rightbar` 审计 600px 全部 `no-panel`（guide/timeline/session-inspector-log 3 项 required 失败，files/browser 2 项 skip）；900/1400px 正常。settings 审计 600px 行 `hostW=0`（`contentW=720`、`internalScroll=true` 仍判 ok）。
+- **根因（CDP 实测几何）**：`inner=584` 时 activitybar 44 + sidebar 166 + AuxBar 352，editor 列 `w=2`。AuxBar 有 360 最小宽（`DSH_CHAT_MIN_WIDTH`，HOOK-012 单源）、stock 主侧栏最小宽 170；600px 窗口两者相加后编辑器列无空间，settings/rightbar 页签开到 0px。手动隐藏主侧栏后同窗口 rightbar `hostW=170` 可打开 —— 证明是主侧栏挤占而非 rightbar 功能缺失。
+- **修复**（不改 AuxBar 360 floor、不改 stock 布局算法）：
+  - `dshSidebarLayout.ts` 增 `DSH_NARROW_SIDEBAR_HIDE_WIDTH = 820` / `DSH_NARROW_SIDEBAR_SHOW_WIDTH = 880`（滞回）。
+  - `dshViewLayoutContribution.ts` 监听 `onDidLayoutMainContainer` / `onDidChangePartVisibility`（120ms `RunOnceScheduler` 防抖）：主容器宽 `< 820` 且主侧栏可见 → `layoutService.setPartHidden(true, Parts.SIDEBAR_PART)` 并置 `narrowSidebarHidden`；宽 `> 880` 且由本规则隐藏 → 恢复；用户自己隐藏的不强行恢复。**只折叠主侧栏，不 resize AuxBar**（`resizePart`/`innerWidth`/`resolveDshSidebarLayout` 仍不出现）。
+  - 探针 `probe-dsh-layout-root` 增加窄窗断言（共享滞回常量、只折叠/恢复主侧栏、`narrowSidebarHidden` 跟踪、show > hide）；单测 `dshSidebarLayout.test.ts` 增加滞回断言（`HIDE >= 360 + 170 + 48`、`SHOW > HIDE`）。
+
+#### 3. 四审计复跑结果（修复后，`.build/wave5/cdp-final/report.json` `ok=true`）
+
+| 审计 | 结果 | 证据 |
+|---|---|---|
+| `dsh-adaptive-audit --heights 860,600` | **exit 0**：Conversation × 600/720/900/1100/1400/1920 全 ok + 2 height ok | `adaptive.log` |
+| `dsh-settings-audit --heights 860,600` | **exit 0**：General/Models/Agent presets/Remote connection × 600/900/1400 = 12/12 ok（600 行 `internalScroll=true`、`contentW=720`）+ 2 height ok（navReachable=true） | `settings.log` / `settings.json` |
+| `dsh-rightbar-audit --heights 860,600` | **exit 0**：guide/timeline/session-inspector-log/files/browser × 600/900/1400 = 15/15 ok（600 行 `host=170/170 panel=170 doc=584/584`，无嵌套 dockkit strip、无未裁剪溢出）+ 6 height ok | `rightbar.log` / `rightbar.json` |
+| `dsh-perf-resize` | **exit 0**：`sash=1026 samples=499 duration=1420ms`，热点 `(program)` 为主 | `perf-resize.log` / `perf-resize.cpuprofile` |
+
+- 首轮（未修）实测：adaptive 0 / settings 1（中文本地化 label 不匹配；隔离 profile 设 `en` 后 12/12）/ rightbar 1（600px no-panel 3 项）/ perf-resize 0。
+- 隔离环境清理：删 `.build/wave5/cdp-final/run*` 与 `cdp-diag*` 共 1,747 MB，保留报告与日志（`cleanup-cdp-runs.mjs`）。
+
+#### 4. 门禁与产物（本轮）
+
+- `npx tsc --project packages/workbench/src/tsconfig.json --noEmit --skipLibCheck` exit 0。
+- `node scripts/dsh-workbench-probes.mjs`：25/25 通过。
+- `gulp vscode-win32-x64-min` exit 0（3.07 min）→ `node scripts/dsh-stage-slim-app.mjs` exit 0（staged 137.3 MB；bundle 含 `handleNarrowWindow`）。
+- `pnpm run dsh:build-plugin` exit 0：tgz **37,523,640 B / 2849 files / sha256 `9435981de40a13023f3dd2b9e90e2a8272577a8e362b213cb7099fce3b4a0bdc`**（109 offline probes 全绿）。
+- `gen-ledgers --check` / `probe-groups --check` OK。
+- 真机手动验收清单不变（22 号波 5 §7），未代签。
+

@@ -87,6 +87,20 @@ assert.ok(chatPane.includes('this.orientation === Orientation.VERTICAL ? DSH_CHA
 	'G14 orientation-aware body minimum stays')
 assert.ok(!viewLayout.includes('resizePart') && !viewLayout.includes('innerWidth') && !viewLayout.includes('resolveDshSidebarLayout'),
 	'view layout contribution must not resize the AuxBar or compute window-width policy')
+// Wave-5 closeout (fresh-profile CDP): at 600px the 360px AuxBar floor + stock
+// 170px primary sidebar + activity bar left the editor column 2px wide, so
+// rightbar tabs opened at 0px. The contribution may only COLLAPSE the primary
+// sidebar below the narrow threshold (never resize the AuxBar) and restore it
+// above the hysteresis width.
+assert.ok(viewLayout.includes('DSH_NARROW_SIDEBAR_HIDE_WIDTH') && viewLayout.includes('DSH_NARROW_SIDEBAR_SHOW_WIDTH'),
+	'narrow-window sidebar collapse uses the shared hysteresis constants')
+assert.ok(viewLayout.includes('this.layoutService.setPartHidden(true, Parts.SIDEBAR_PART)') && viewLayout.includes('this.layoutService.setPartHidden(false, Parts.SIDEBAR_PART)'),
+	'narrow-window rule collapses/restores only the primary sidebar')
+const sidebarLayout = read('packages/workbench/src/vs/workbench/services/dshShell/common/dshSidebarLayout.ts')
+const narrowHide = Number(sidebarLayout.match(/DSH_NARROW_SIDEBAR_HIDE_WIDTH\s*=\s*(\d+)/)[1])
+const narrowShow = Number(sidebarLayout.match(/DSH_NARROW_SIDEBAR_SHOW_WIDTH\s*=\s*(\d+)/)[1])
+assert.ok(narrowHide > 0 && narrowShow > narrowHide, 'narrow-window hide/show thresholds keep hysteresis (show > hide)')
+assert.ok(viewLayout.includes('this.narrowSidebarHidden'), 'collapse is tracked so a user-hidden sidebar is not force-restored')
 assert.ok(!toggle.includes('resizePart') && !toggle.includes('DSH_AVAILABLE_RESERVE') && !toggle.includes('DSH_SIDE_BY_SIDE_MIN_WIDTH'),
 	'dsh.toggleSidebar must not widen the AuxBar (no one-shot widening)')
 assert.ok(toggle.includes("invokeDshShortcutCommandWhenReady('sidebar.left.toggle'"), 'dsh.toggleSidebar forwards the official DSH sidebar shortcut')
