@@ -6,17 +6,17 @@ This tree is **DSH-IDE**, DSH’s editor product (Host plugin + editor shell). I
 
 Authoritative DSH docs (hub: `docs/README.md`):
 
-- `docs/DSH-IDE-控制面契约.md`
-- `docs/DSH-IDE-形态重构-Cursor对齐.md`
-- `docs/DSH-IDE-架构分层.md` (includes CanvasHost/Runtime)
-- `docs/DSH-IDE-给DSH补充能力.md`
-- `docs/DSH-IDE-质量纲领.md`
-- `packages/host/README.md`
+- `docs/README.md` — documentation hub
+- `docs/architecture/01-现状架构.md` — post-rewrite current architecture
+- `docs/architecture/02-目标架构范式.md` / `03-骨架与触点.md` / `04-Workbench契约基线.md`
+- `docs/方案/23-整体优化方案.md` / `24-整体优化记录.md`
+- `docs/笔记/重写决策台账.md` — decision ledger
+- `packages/host/README.md` / `packages/host/LAYERS.md`
 - Root `AGENTS.md`
 
-Rooms: `src/vs/platform/dsh/`, `workbench/services/dsh{Connection,Shell,Surface,Account}/`, `workbench/contrib/dsh/`, `dsh/client/`, `packages/host/`. Stock files may only hold thin HOOKs. Never invent a second ChatService, move credentials into the renderer, or wholesale embed the official web-frontend.
+Rooms: `src/vs/platform/dsh/`, `workbench/services/dsh{Connection,Shell,Surface,Account}/`, `workbench/contrib/dsh/`, `src/vs/dsh/` (assembly + surfaces), `dsh/client/`, `packages/host/`. Stock files may only hold thin HOOKs. Never invent a second ChatService, move credentials into the renderer, or wholesale embed the official web-frontend.
 
-Quality: `pnpm run dsh:probe-plugin` (offline green line; real Electron is DSH borrow). CDP audits via `dsh:audit-*` on a DSH-launched IDE. **Single path only** — no second Electron, no body-observer / chrome-guard fallbacks, no silent degradation lanes (see `docs/DSH-IDE-质量纲领.md` §0).
+Quality: `pnpm run dsh:probe-plugin` (`dsh:quality`: 109 offline + 25 workbench; real Electron is DSH borrow). CDP audits via `dsh:audit-*` on a DSH-launched IDE. **Single path only** — no second Electron, no body-observer / chrome-guard fallbacks, no silent degradation lanes (see `docs/architecture/04-Workbench契约基线.md` §5).
 
 The sections below retain editor-engine conventions from the Code-OSS lineage (layers, DI, cancellation, style). Apply them inside DSH rooms as well.
 

@@ -1,5 +1,7 @@
 # 22 · Workbench 模块全量重写记录
 
+> **【已归档 · 2026-12-20】** Workbench 模块全量重写阶段 0 + 波 0–波 5 已完成，本文只读追溯、不作现行约束。现行入口见 [`../../README.md`](../../README.md)；长期有效契约见 [`../../architecture/04-Workbench契约基线.md`](../../architecture/04-Workbench契约基线.md)；在办方案见 [`../../方案/23-整体优化方案.md`](../../方案/23-整体优化方案.md)。文内相对链接按原位置保留，可能指向已迁移文档。
+
 > 施工方案真源：[20-Workbench模块全量重写方案.md](./20-Workbench模块全量重写方案.md)（WB-Q1–WB-Q31）；契约基线：[21-Workbench契约基线.md](./21-Workbench契约基线.md)（已确认 v1.0）；决策台账：[../笔记/重写决策台账.md](../笔记/重写决策台账.md) §10。
 > 本记录逐阶段/逐波追加，收口必须过全套闸后才写。
 > 证据根：`.build/contract-landing/raw/`（gitignored，本机 `D:\DSH-IDE\.build\contract-landing\raw\`）；前序阻断证据见 `.build/contract-landing/blocker-report.md`。

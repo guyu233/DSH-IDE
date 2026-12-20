@@ -1,6 +1,6 @@
 # DSH client（in-tree 分叉区，抄自 GitHub）
 
-> 2026-12-20 波 2 核对：本区 82 包 / **14 个 in-tree 修改包（54 文件：44 patch + 6 fork + 4 delete；2026-12-20 删除 Preview Notice 后）**；未改动包运行时借用 Host 前端（WB-Q3 / WB-Q20 / WB-Q21）。WB-Q7 已同步到 `0.3.0-rc.4` 并重封基线；历史快照（14 包 / 48 文件、旧 13/45）不再代表现状。存量路线与后续优化见 [`docs/方案/20-Workbench模块全量重写方案.md`](../../docs/方案/20-Workbench模块全量重写方案.md) §5。
+> 2026-12-20 波 2 核对：本区 82 包 / **14 个 in-tree 修改包（54 文件：44 patch + 6 fork + 4 delete；2026-12-20 删除 Preview Notice 后）**；未改动包运行时借用 Host 前端（WB-Q3 / WB-Q20 / WB-Q21）。WB-Q7 已同步到 `0.3.0-rc.4` 并重封基线；历史快照（14 包 / 48 文件、旧 13/45）不再代表现状。存量路线与后续优化见 [`docs/archive/workbench-rewrite/20-Workbench模块全量重写方案.md`](../../docs/archive/workbench-rewrite/20-Workbench模块全量重写方案.md) §5；在办优化见 [`docs/方案/23-整体优化方案.md`](../../docs/方案/23-整体优化方案.md)。
 
 零件来源是官方仓库，**不是**从本机 asar / 现有 DSH-IDE 运行时反拆：
 

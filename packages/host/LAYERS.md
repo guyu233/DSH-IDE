@@ -78,7 +78,7 @@ Everything the plugin adds to Host-owned objects is withdrawn on dispose — `co
 
 ## Runtime / native (contract §0.0 · WI-042 包内携带)
 
-Product `appDir` resolves to the **package-local IDE app** inside the installed plugin (bundled `app/`); prefer **borrowing Harness-provided runtimes/resources** (Electron + PATH_ONLY / LINK_INTO_APP under `adapters/runtime/borrow/`). Dev checkout / `DSH_IDE_APP_DIR` are bypasses only. Host/client pin: `engines.dsh ^0.3.0-rc.4` · `dsh-v0.3.0-rc.4`（Workbench 重写前按 WB-Q7 同步到 `0.3.0-rc.4`）。Status: WI-042 / WI-052 / WI-012（均已关；历史记录归档于 [`docs/archive/workbench-pre-rewrite/known-issues.md`](../../docs/archive/workbench-pre-rewrite/known-issues.md)；Host 重写记录见 [`docs/方案/19-Host模块全量重写记录.md`](../../docs/方案/19-Host模块全量重写记录.md)）。
+Product `appDir` resolves to the **package-local IDE app** inside the installed plugin (bundled `app/`); prefer **borrowing Harness-provided runtimes/resources** (Electron + PATH_ONLY / LINK_INTO_APP under `adapters/runtime/borrow/`). Dev checkout / `DSH_IDE_APP_DIR` are bypasses only. Host/client pin: `engines.dsh ^0.3.0-rc.4` · `dsh-v0.3.0-rc.4`（Workbench 重写前按 WB-Q7 同步到 `0.3.0-rc.4`）。Status: WI-042 / WI-052 / WI-012（均已关；历史记录归档于 [`docs/archive/workbench-pre-rewrite/known-issues.md`](../../docs/archive/workbench-pre-rewrite/known-issues.md)；Host 重写记录见 [`docs/archive/host-rewrite/19-Host模块全量重写记录.md`](../../docs/archive/host-rewrite/19-Host模块全量重写记录.md)）。
 
 **Native gate (H15=B):** `adapters/native/native-gate.ts` verifies, before any window opens, that the Rust addon (`native/index.js` + `dsh-ide-native.win32-x64-msvc.node`) and the vendored windows-process-tree 0.8.0 prebuilt (`native/vendor/windows-process-tree/`) exist and load. Missing / unloadable / non-win32-x64 fails closed with `native-unavailable` + repair path. There is no JS fallback lane. `.node` artifacts and `native/target/` are never committed; platform package `dsh-ide-native-win32-x64-msvc` carries the `.node` at the same version as the entry package.
 
@@ -92,4 +92,4 @@ Product `appDir` resolves to the **package-local IDE app** inside the installed 
 
 L3 product path: `connection.createPeer` + `authentication.register` (official effect API; zero Host factory mutation) + control session (`adapters/dsh-channel/session.ts`). Retired: Door reverse-proxy route table, owner-borrow bridge, endpoint ticket, `/web` loopback, EditorPeer polyfill/tear-gate.
 
-Product shape: see [`docs/README.md`](../../docs/README.md) and [`docs/方案/18-Host模块全量重写优化方案.md`](../../docs/方案/18-Host模块全量重写优化方案.md). See README for route→method map and probes.
+Product shape: see [`docs/README.md`](../../docs/README.md), [`docs/architecture/01-现状架构.md`](../../docs/architecture/01-现状架构.md) and [`docs/方案/23-整体优化方案.md`](../../docs/方案/23-整体优化方案.md). Host rewrite plan (archived): [`docs/archive/host-rewrite/18-Host模块全量重写优化方案.md`](../../docs/archive/host-rewrite/18-Host模块全量重写优化方案.md). See README for route→method map and probes.

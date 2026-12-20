@@ -3,7 +3,7 @@
 > **本文件由 `node scripts/gen-ledgers.mjs` 生成，请勿手改。**
 > JSON 真相在 `.build/ledgers/*.json`；本文件只是渲染视图。
 >
-> 生成时间：2026-12-20T13:15:01.423Z
+> 生成时间：2026-12-20T14:27:29.524Z
 
 ## 1. UI 包
 
@@ -408,7 +408,7 @@
 
 | 探针 | sha256 |
 |---|---|
-| `scripts/probe-dsh-host-release.test.mjs` | `86dde594dc67…` |
+| `scripts/probe-dsh-host-release.test.mjs` | `fa8ecf9c3d8d…` |
 | `scripts/probe-workbench-boundary.test.mjs` | `6c33e48ee756…` |
 | `scripts/probe-workbench-packaging-gates.test.mjs` | `c89a1f6e7876…` |
 | `scripts/probe-workbench-runtime-regressions.test.mjs` | `b254d1e43e6c…` |

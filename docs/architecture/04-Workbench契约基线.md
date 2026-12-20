@@ -1,9 +1,10 @@
-# 21 · Workbench 模块契约基线（已确认 v1.0）
+# 04 · Workbench 模块契约基线（已确认 v1.0）
 
-> 状态：**已确认 v1.0（2026-12-18，用户确认）**。依据：WB-Q29=A（契约工作包 4 项）、WB-Q22=A、WB-Q23=A、WB-Q25=A、WB-Q28=A，[`20-Workbench模块全量重写方案.md`](./20-Workbench模块全量重写方案.md) §2/§4/§5，以及 2026-12-18 用户确认的 Q1–Q8 最终口径（见 §6）。
-> 施工状态：**阶段 0、波 0–波 5 全部完成、自动化门禁全绿（2026-12-20）；波 3/4 已提交 `e3947393`，波 5 收口已提交 `174cb2fb`；真机人工验收 open（用户手动）。** 波 3 执行记录见 [`22-Workbench模块全量重写记录.md`](./22-Workbench模块全量重写记录.md)「波 3 · Surface 拆分、装配生命周期与 M5 跨模块归属搬迁」；行为变化见 §4.3（波 3）与 §4.4（波 4）；波 5 收口见 22 号波 5 节。前置收口记录仍保留在 22 号。
+> 源流：2026-12-20 自 `docs/方案/21-Workbench契约基线.md` 提升至 `docs/architecture/04-Workbench契约基线.md`——Workbench 重写已完成，契约基线长期有效继续作为现行约束；正文保留「21 号 / 21 号契约」的历史称谓。
+> 状态：**已确认 v1.0（2026-12-18，用户确认）**。依据：WB-Q29=A（契约工作包 4 项）、WB-Q22=A、WB-Q23=A、WB-Q25=A、WB-Q28=A，[`20-Workbench模块全量重写方案.md`](../archive/workbench-rewrite/20-Workbench模块全量重写方案.md) §2/§4/§5，以及 2026-12-18 用户确认的 Q1–Q8 最终口径（见 §6）。
+> 施工状态：**阶段 0、波 0–波 5 全部完成、自动化门禁全绿（2026-12-20）；波 3/4 已提交 `e3947393`，波 5 收口已提交 `174cb2fb`；真机人工验收 open（用户手动）。** 波 3 执行记录见 [`22-Workbench模块全量重写记录.md`](../archive/workbench-rewrite/22-Workbench模块全量重写记录.md)「波 3 · Surface 拆分、装配生命周期与 M5 跨模块归属搬迁」；行为变化见 §4.3（波 3）与 §4.4（波 4）；波 5 收口见 22 号波 5 节。前置收口记录仍保留在 22 号。
 > 外部参照：默认对照 VS Code / deepseek-harness 默认分支最新代码与文档、Cursor 最新版本；2026-12-18 按用户要求补充对照 WorkBuddy Code 5.0 的界面布局机制。外部方案只作机制参考，结论以本文件为准。
-> 术语：产品包 / Host 模块 / Workbench 模块 / C1 EditorPeer 契约 / C2 IDE 命令总线 / C3 DSH 连接面按 [`../architecture/02-目标架构范式.md`](../architecture/02-目标架构范式.md) §7（N1–N6）。本文中 **surface（表面）** = 在 IDE 宿主边界上可独立启停、可挂到某个 Workbench 区域的顶层界面单元；**slot（挂载位置）** = Workbench 提供的区域槽位。
+> 术语：产品包 / Host 模块 / Workbench 模块 / C1 EditorPeer 契约 / C2 IDE 命令总线 / C3 DSH 连接面按 [`02-目标架构范式.md`](./02-目标架构范式.md) §7（N1–N6）。本文中 **surface（表面）** = 在 IDE 宿主边界上可独立启停、可挂到某个 Workbench 区域的顶层界面单元；**slot（挂载位置）** = Workbench 提供的区域槽位。
 
 ## 1. 适用范围与不变量
 
@@ -251,7 +252,7 @@ surface = 独立目录 + `surface.json` 描述 + 独立入口的 Workbench 内�
 
 - **允许**：`src/vs/dsh/**` → `src/vs/workbench/**`、`src/vs/platform/**`、`src/vs/base/**`、`src/vs/editor/**`、`src/vs/dsh/**`；`src/vs/code/**` 装配根按已登记的 HOOK 允许 import `src/vs/dsh` 入口。
 - **禁止**：stock `src/vs/workbench/**`、`src/vs/platform/**`、`src/vs/editor/**`、`src/vs/base/**` 反向 import `src/vs/dsh/**`（任何 `import`/`export from`/动态 import）；`src/vs/dsh/**` import `packages/host/src/**` 内部实现或 `dsh/client/**/src` 源码（只经服务接口/C1/C2/C3/C4 既有门面或构建后的 client 资产访问）。
-- **既有例外**：所有对 stock 文件的 HOOK/PEEL 改动继续登记在 [`03-补丁台账.md`](./03-补丁台账.md)，不得新增未登记的反向 import。
+- **既有例外**：所有对 stock 文件的 HOOK/PEEL 改动继续登记在 [`03-补丁台账.md`](../方案/03-补丁台账.md)，不得新增未登记的反向 import。
 - **执法**：新增机械探针 **`probe-workbench-boundary`（已定稿）**，在契约落地阶段/波 0 落地并接入 `dsh:quality` / `probe-groups` / `gen-ledgers`，做静态 import 扫描；`probe-kernel-boundary` 继续守 Host 边界，两者互不替代。
 
 ### 5.2 overlay / 混合借用 / 改动识别门禁（WB-Q3/Q20/Q21）

@@ -6,7 +6,7 @@
  * bundle the REAL source with esbuild (repo precedent: probe-bus-workbench) and
  * exercise every branch of checkDshHostRelease without a live Host.
  *
- * Contract: docs/方案/21-Workbench契约基线.md §5.2 (Host version gate), §6 Q1=A.
+ * Contract: docs/architecture/04-Workbench契约基线.md §5.2 (Host version gate), §6 Q1=A.
  */
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'

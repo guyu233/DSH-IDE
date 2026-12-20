@@ -1,10 +1,10 @@
 # dsh-ide
 
-> **状态（2026-12-20）**：Host 模块已完成 H1–H27 全量重写（方案 [`docs/方案/18-Host模块全量重写优化方案.md`](../../docs/方案/18-Host模块全量重写优化方案.md)，记录 [`19-Host模块全量重写记录.md`](../../docs/方案/19-Host模块全量重写记录.md)，波 0–波 4 全过闸）。Workbench 重写阶段 0 与波 0–波 5 已完成并全绿（记录见 [`22-Workbench模块全量重写记录.md`](../../docs/方案/22-Workbench模块全量重写记录.md)；波 3/4 已提交 `e3947393`；真机手动验收 open）。当前磁盘分层与门禁矩阵以 [`LAYERS.md`](./LAYERS.md) 和 `src/` 实际目录为准；下方历史段落中旧路径/旧分层图（如有）仅作沿革参考。
+> **状态（2026-12-20）**：Host 模块已完成 H1–H27 全量重写（方案 [`docs/archive/host-rewrite/18-Host模块全量重写优化方案.md`](../../docs/archive/host-rewrite/18-Host模块全量重写优化方案.md)，记录 [`19-Host模块全量重写记录.md`](../../docs/archive/host-rewrite/19-Host模块全量重写记录.md)，波 0–波 4 全过闸）。Workbench 重写阶段 0 与波 0–波 5 已完成并全绿（记录见 [`22-Workbench模块全量重写记录.md`](../../docs/archive/workbench-rewrite/22-Workbench模块全量重写记录.md)；波 3/4 已提交 `e3947393`；长期契约见 [`docs/architecture/04-Workbench契约基线.md`](../../docs/architecture/04-Workbench契约基线.md)；真机手动验收 open）。当前进入**整体优化**：[`docs/方案/23-整体优化方案.md`](../../docs/方案/23-整体优化方案.md) / [`24-整体优化记录.md`](../../docs/方案/24-整体优化记录.md)。当前磁盘分层与门禁矩阵以 [`LAYERS.md`](./LAYERS.md) 和 `src/` 实际目录为准；下方历史段落中旧路径/旧分层图（如有）仅作沿革参考。
 
-**DSH-IDE** is DSH's editor product, delivered as this Host plugin. It adds **Editor / 编辑器** to a Session's Session, Session-header, and Workspace menus: open or focus the DSH-IDE window for the selected folder. No workspace directory means the menu item stays hidden; a second click reuses the existing window. The plugin mounts a Host **EditorPeer** session, supplies IDE capabilities to DSH (**one HOST-TOOL `scm_status` via Host git; six IDE-CAP names stay in inbox/capability handlers and never enter the shared tools registry — R8 / IDE-DEF-34 coexistence**), and cleans up the IDE process tree when DSH exits.
+**DSH-IDE** is DSH's editor product, delivered as this Host plugin. It adds **Editor / 编辑器** to a Session's Session, Session-header, and Workspace menus: open or focus the DSH-IDE window for the selected folder. No workspace directory means the menu item stays hidden; a second click reuses the existing window. The plugin mounts a Host **EditorPeer** session, supplies IDE capabilities to DSH (**one HOST-TOOL `scm_status` via Host git; the fixed 11-name IDE-CAP set stays in inbox/capability handlers and never enters the shared tools registry — R8 / IDE-DEF-34 coexistence**), and cleans up the IDE process tree when DSH exits.
 
-**DSH-IDE** 是 DSH 的编辑器产品，以本 Host 插件交付。它在会话、会话标题和 Workspace 菜单加入 **Editor / 编辑器**：按所选目录打开或聚焦 DSH-IDE 窗口。没有工作目录时不显示入口，再次点击复用已有窗口。插件挂载 Host **EditorPeer**，向 DSH 补给编辑器能力（**一个 HOST-TOOL `scm_status` 由 Host git 提供；六项 IDE-CAP 名称只留在 inbox/能力处理器，不进入共享 tools 注册表——R8 / IDE-DEF-34 共存**），并在 DSH 退出时清理 IDE 进程树。
+**DSH-IDE** 是 DSH 的编辑器产品，以本 Host 插件交付。它在会话、会话标题和 Workspace 菜单加入 **Editor / 编辑器**：按所选目录打开或聚焦 DSH-IDE 窗口。没有工作目录时不显示入口，再次点击复用已有窗口。插件挂载 Host **EditorPeer**，向 DSH 补给编辑器能力（**一个 HOST-TOOL `scm_status` 由 Host git 提供；固定闭集 11 项 IDE-CAP 名称只留在 inbox/能力处理器，不进入共享 tools 注册表——R8 / IDE-DEF-34 共存**），并在 DSH 退出时清理 IDE 进程树。
 
 ## What you get
 
@@ -12,13 +12,13 @@
 |---|---|
 | Session / Session header / Workspace menus | **Editor / 编辑器** opens the selected directory (Desktop only; hidden inside DSH-IDE); focus-only when the folder is already live |
 | Host side | `EditorPeer` session, editor remote-access policy, ticketless discovery, apply-time install, process-tree teardown |
-| Model tools | `scm_status` only (`deferLoading: true`) is a HOST-TOOL from Host git; no IDE presence gate. Six IDE-CAP names are on-demand inbox/capability handlers, never registered as Host tools (R8 / IDE-DEF-34) |
+| Model tools | `scm_status` only (`deferLoading: true`) is a HOST-TOOL from Host git; no IDE presence gate. The fixed 11-name IDE-CAP set is on-demand inbox/capability handlers, never registered as Host tools (R8 / IDE-DEF-34) |
 | Automatic context | Active file, cursor, open editors, and folders in `systemPrompt.context`; post-edit format + Problems (inbox, not tools) |
 | Explicit attach | Reference Chip + Quote via `addReferences` / `addFileReference` / `attachSelection` / `insertQuote` (+ `ensureAttachReady`, Surface Ready warm); `#L` in mention + label lines; plain `compose` only as text fallback |
 | Editor AI | `__DSH_IDE__.complete` (`ctx.llm`; `kind` = `tab` \| `inlineEdit` settings slots; accumulated `onDelta`) for Tab (early settle) / Inline+Fix PeekDiff / terminal NL — **code landed · Host sync + CU open** |
 | Human handoff (IDE shell) | `__DSH_IDE__.runCommand` → `dsh.ide.openFile` / `showDiff` / `newTerminal`; chip/blue links open stock Editor (`#L` / label lines) — **not** Rightbar Files / Terminal / documentpreview / changes-review |
 
-Docs hub: [`docs/README.md`](../../docs/README.md). Capability ledger (historical archive; reconciliation into current docs pending): [`DSH-IDE-给DSH补充能力.md`](../../docs/archive/workbench-pre-rewrite/DSH-IDE-给DSH补充能力.md) §2. Host rewrite plan/record: [`18`](../../docs/方案/18-Host模块全量重写优化方案.md) / [`19`](../../docs/方案/19-Host模块全量重写记录.md). Layers: [`LAYERS.md`](./LAYERS.md).
+Docs hub: [`docs/README.md`](../../docs/README.md). Capability ledger (historical archive; reconciliation into current docs pending): [`DSH-IDE-给DSH补充能力.md`](../../docs/archive/workbench-pre-rewrite/DSH-IDE-给DSH补充能力.md) §2. Host rewrite plan/record (archived): [`18`](../../docs/archive/host-rewrite/18-Host模块全量重写优化方案.md) / [`19`](../../docs/archive/host-rewrite/19-Host模块全量重写记录.md). Layers: [`LAYERS.md`](./LAYERS.md).
 
 ## Coexistence / product baseline (§0.0)
 
@@ -30,7 +30,7 @@ Docs hub: [`docs/README.md`](../../docs/README.md). Capability ledger (historica
 | **B2** | 同 profile 第三方插件 | better-sidebar / archive 等 sibling 正常；不改其 patch / 磁盘树 |
 | **B3** | IDE 内嵌 DSH | CanvasHost Sessions / Conversation / Settings 用同一后端正常 |
 
-**产品秉持（与底线同级）：** 对 DSH 本体与其他插件**无伤**；高性能；低占用；体积小；操作舒适；**token / 上下文占用小**（短事实自动上下文；Problems 按需；禁默认灌全文/全量诊断；IDE-CAP 不进共享 Host tools）。质量/真机验收口径见 [`docs/方案/20-Workbench模块全量重写方案.md`](../../docs/方案/20-Workbench模块全量重写方案.md) §4.3 与 [`docs/README.md`](../../docs/README.md)。
+**产品秉持（与底线同级）：** 对 DSH 本体与其他插件**无伤**；高性能；低占用；体积小；操作舒适；**token / 上下文占用小**（短事实自动上下文；Problems 按需；禁默认灌全文/全量诊断；IDE-CAP 不进共享 Host tools）。质量/真机验收口径见 [`docs/方案/23-整体优化方案.md`](../../docs/方案/23-整体优化方案.md) §5 与 [`docs/README.md`](../../docs/README.md)。
 
 **安装可移植（契约 §0.0 P1–P4 · 硬约束）：** 本插件**不得**耦合开发者本机工作树。他人在干净机器上仅用 `dsh-ide-*.tgz`（或 Plugins → Add plugin）安装后须能正常启用与主路径使用；**禁止**把「profile `node_modules/dsh-ide` → 本仓 SymbolicLink」或「`cordis.patch.yml` 手写开发机 `appDir`（如 `<repo-root>`）」当作产品安装前提。
 
@@ -146,7 +146,7 @@ native/                         Rust crate + vendored prebuilt (windows-process-
 scripts/                        offline probes + catalog build/verify + package prepack checks
 ```
 
-Governance for decisions is in [`docs/笔记/重写决策台账.md`](../../docs/笔记/重写决策台账.md); Host rewrite plan/record are [`18`](../../docs/方案/18-Host模块全量重写优化方案.md) / [`19`](../../docs/方案/19-Host模块全量重写记录.md). Historical L1–L4 naming (`Catalog → Launch → Peer → Agent`) is superseded by the disk-layer matrix in `LAYERS.md`; do not infer current file paths from the old tree.
+Governance for decisions is in [`docs/笔记/重写决策台账.md`](../../docs/笔记/重写决策台账.md); Host rewrite plan/record (archived) are [`18`](../../docs/archive/host-rewrite/18-Host模块全量重写优化方案.md) / [`19`](../../docs/archive/host-rewrite/19-Host模块全量重写记录.md); current optimization plan is [`23`](../../docs/方案/23-整体优化方案.md). Historical L1–L4 naming (`Catalog → Launch → Peer → Agent`) is superseded by the disk-layer matrix in `LAYERS.md`; do not infer current file paths from the old tree.
 
 ## Runtime path
 
@@ -297,10 +297,10 @@ DSH’s editor product, shipped as this Host plugin.
 | Inbox capabilities | `ide.context` / `ide.diagnostics` / `ide.openFile` / `ide.showDiff` / `ide.buffers` / `ide.format` / `ide.testFailures` / `ide.searchView` / `ide.scmStatus` / `ide.terminalTail` — thin capability handlers |
 | Human open | `__DSH_IDE__.runCommand` → `dsh.ide.openFile` / `showDiff` / `newTerminal` |
 | Explicit attach | Chip + Quote (`addReferences` / `attachSelection` / `insertQuote` / `ensureAttachReady` + `#L`); `compose` text fallback |
-| Model tools (M4) | `scm_status` only — `deferLoading: true`; registered as a HOST-TOOL from Host `git` with no IDE presence gate. The six IDE-CAP names remain inbox/capability handlers (`ide.diagnostics` / `ide.buffers` / `ide.showDiff` / `ide.testFailures` / `ide.searchView` / `ide.terminalTail`) and never enter `tools.register` (R8) |
+| Model tools (M4) | `scm_status` only — `deferLoading: true`; registered as a HOST-TOOL from Host `git` with no IDE presence gate. The fixed 11-name IDE-CAP set (`ide.context` / `ide.diagnostics` / `ide.openFile` / `ide.showDiff` / `ide.buffers` / `ide.format` / `ide.testFailures` / `ide.searchView` / `ide.scmStatus` / `ide.terminalTail` / `ide.bus`) stays inbox/capability handlers and never enters `tools.register` (R8) |
 | Editor AI | `complete` + `/dsh-ide/editor-ai` slots → Tab / Inline PeekDiff / Fix / terminal NL |
 | Plugin layers | catalog → launch → peer → agent (see [LAYERS.md](./LAYERS.md)) |
-Authoritative shape: [`docs/README.md`](../../docs/README.md) / [`docs/方案/20-Workbench模块全量重写方案.md`](../../docs/方案/20-Workbench模块全量重写方案.md); historical pre-rewrite truths are archived: [`形态重构`](../../docs/archive/workbench-pre-rewrite/DSH-IDE-形态重构-Cursor对齐.md) (M0–M6), [`编辑器耦合`](../../docs/archive/workbench-pre-rewrite/DSH-IDE-编辑器耦合.md) (§8 G table; G13 closed) — reconciliation tracked in 20 号方案 §4.1.
+Authoritative shape: [`docs/README.md`](../../docs/README.md) / [`docs/architecture/04-Workbench契约基线.md`](../../docs/architecture/04-Workbench契约基线.md)（原 21 号）; Workbench rewrite plan/record archived: [`20`](../../docs/archive/workbench-rewrite/20-Workbench模块全量重写方案.md) / [`22`](../../docs/archive/workbench-rewrite/22-Workbench模块全量重写记录.md); historical pre-rewrite truths are archived: [`形态重构`](../../docs/archive/workbench-pre-rewrite/DSH-IDE-形态重构-Cursor对齐.md) (M0–M6), [`编辑器耦合`](../../docs/archive/workbench-pre-rewrite/DSH-IDE-编辑器耦合.md) (§8 G table; G13 closed).
 
 ## 产品形态与改动地图（自 docs/DETAIL.zh.md 迁入）
 

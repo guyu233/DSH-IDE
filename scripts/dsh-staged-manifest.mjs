@@ -1,7 +1,7 @@
 /**
  * Shared contract for the minimal staged DSH client runtime manifest.
  *
- * Contract: docs/方案/21-Workbench契约基线.md §5.2 / Q2=A.
+ * Contract: docs/architecture/04-Workbench契约基线.md §5.2 / Q2=A.
  *
  * The staged `app/dsh/client/lib-manifest.json` is a runtime routing manifest,
  * not the dev/build change-detection baseline. It has exactly three top-level

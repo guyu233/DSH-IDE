@@ -2,8 +2,8 @@
 /**
  * Stage-0 static import boundary probe for packages/workbench/src/vs.
  *
- * Enforces docs/方案/21-Workbench契约基线.md §5.1 and
- * docs/方案/20-Workbench模块全量重写方案.md §3.1:
+ * Enforces docs/architecture/04-Workbench契约基线.md §5.1 and
+ * docs/archive/workbench-rewrite/20-Workbench模块全量重写方案.md §3.1:
  * - vs/dsh may import only vs/dsh, vs/workbench, vs/platform, vs/base, vs/editor
  * - stock workbench/platform/base/editor must never import vs/dsh
  * - vs/dsh must not import Host src or DSH client src
