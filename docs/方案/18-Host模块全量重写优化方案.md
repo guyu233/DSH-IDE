@@ -1,6 +1,6 @@
 # 18 · Host 模块全量重写优化方案（H1–H27 定案）
 
-> 状态：**方案已定稿（2026-12-18）；已按 [`19-Host模块全量重写记录.md`](./19-Host模块全量重写记录.md) 记录完成波 0–波 4 施工并全过闸（未 git commit；用户手动 UI 验收未做）。**
+> 状态：**方案已定稿（2026-12-18）；已按 [`19-Host模块全量重写记录.md`](./19-Host模块全量重写记录.md) 记录完成波 0–波 4 施工并全过闸（基线 commit fe6422ac；用户手动 UI 验收未做）。**
 > 决策真源：[`../笔记/重写决策台账.md`](../笔记/重写决策台账.md)（H1–H27，2026-12-18 全部定案）；重写前评估快照（已归档）：[`../archive/notes-history/2026-12-18-Host模块优化空间评估.md`](../archive/notes-history/2026-12-18-Host模块优化空间评估.md)（与本文冲突处以本文与台账为准）。
 > 施工提示词（已执行，归档）：[`开工提示词-Host模块全量重写优化.md`](../archive/foundation-phase/开工提示词-Host模块全量重写优化.md)。
 > 外部对照基线（**2026-12-18 时点**）：VS Code `1.152.0`（`microsoft/vscode` main `a20760f3eac8efa4dfaa2604dc063f2244a7f7ac`）、deepseek-harness `0.3.0-rc.4`（`deepseek-ai/deepseek-harness` master `9e7a0955611d0ce6ad198b8b750cbb90ee1d120b`）、Cursor 最新 changelog（2026-12-07，闭源，无同类实现可对照）。

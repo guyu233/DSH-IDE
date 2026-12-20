@@ -27,7 +27,7 @@ Program: Workbench module rewrite plan [`docs/方案/20-Workbench模块全量重
 | [`docs/README.md`](docs/README.md) | Documentation hub & status index |
 | [`docs/笔记/重写决策台账.md`](docs/笔记/重写决策台账.md) | Decision source of truth (old Q1–Q58 + Workbench WB-Q1–WB-Q31) |
 | [`docs/architecture/01-现状架构.md`](docs/architecture/01-现状架构.md) / [`02-目标架构范式.md`](docs/architecture/02-目标架构范式.md) / [`03-骨架与触点.md`](docs/architecture/03-骨架与触点.md) | Architecture baseline, target paradigm & N1–N7 naming, skeleton/wiring points |
-| [`docs/方案/18-Host模块全量重写优化方案.md`](docs/方案/18-Host模块全量重写优化方案.md) / [`19-Host模块全量重写记录.md`](docs/方案/19-Host模块全量重写记录.md) | Host module rewrite plan H1–H27 and wave 0–4 record (executed, not committed) |
+| [`docs/方案/18-Host模块全量重写优化方案.md`](docs/方案/18-Host模块全量重写优化方案.md) / [`19-Host模块全量重写记录.md`](docs/方案/19-Host模块全量重写记录.md) | Host module rewrite plan H1–H27 and wave 0–4 record (executed; baseline commit fe6422ac) |
 | [`docs/方案/20-Workbench模块全量重写方案.md`](docs/方案/20-Workbench模块全量重写方案.md) / [`21-Workbench契约基线.md`](docs/方案/21-Workbench契约基线.md) / [`开工提示词-Workbench波3前置收口.md`](docs/方案/开工提示词-Workbench波3前置收口.md) | Workbench rewrite plan (WB-Q1–WB-Q31) + contract baseline v1.0 + detection register (§4) + pre-closeout prompt (stage 0/wave 0/1/2 done; wave 3 waits for explicit user release) |
 | [`docs/前端分叉登记.md`](docs/前端分叉登记.md) | DSH client fork ledger (13 packages / 47 files; machine truth `dsh/ide-overlays/client-overlays.json`) |
 | [`docs/archive/README.md`](docs/archive/README.md) | Read-only historical archives (foundation-phase completed waves; old Workbench truths reconciled in wave 0 (`.build/wave0/reconcile/reconciliation.md`)) |
