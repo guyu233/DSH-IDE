@@ -32,7 +32,7 @@ const REQUIRED_BRIDGE = ['attachSelection', 'getAttachBlocker', 'queueAttach', '
  * it, so compare the shipped runtime bytes.
  */
 function runtimeFiles(root) {
-	const out = ['index.js', 'config.mjs', 'catalog/client.js']
+	const out = ['dist/index.js', 'dist/config.js', 'catalog/client.js']
 	const walk = (dir, prefix) => {
 		if (!existsSync(dir)) return
 		for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -41,7 +41,8 @@ function runtimeFiles(root) {
 			else if (/\.(mjs|js)$/.test(entry.name)) out.push(rel)
 		}
 	}
-	for (const dir of ['adapters', 'kernel', 'shared']) walk(join(root, dir), dir)
+	// Host rewrite (629d32b6): runtime ESM lives under dist/, no root index.js/config.mjs.
+	for (const dir of ['dist/adapters', 'dist/kernel', 'dist/shared']) walk(join(root, ...dir.split('/')), dir)
 	return out
 }
 

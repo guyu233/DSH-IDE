@@ -45,7 +45,10 @@ export function spawnWindowsIde(exe, args, { cwd, env }) {
 		env: cleaned,
 		detached: true,
 		stdio: 'ignore',
-		windowsHide: true,
+		// Do NOT set windowsHide: true here. On Windows libuv maps it to
+		// STARTUPINFO.wShowWindow = SW_HIDE, and Electron's first ShowWindow
+		// ignores the app's own nCmdShow — the IDE window stays hidden forever.
+		// Only this GUI spawn must omit it; CLI/console children keep windowsHide.
 	})
 	const pid = child.pid
 	if (!Number.isInteger(pid) || pid <= 0) {
