@@ -11,7 +11,8 @@ Authoritative DSH docs (hub: `docs/README.md`):
 - `docs/architecture/02-目标架构范式.md` / `03-骨架与触点.md` / `04-Workbench契约基线.md`
 - `docs/方案/23-整体优化方案.md` / `24-整体优化记录.md`
 - `docs/方案/26-布局重构记录.md` (layout refactor: DONE — DSH shell two columns: conversation | right-placed main sidebar; rightbar rebuilt as Workbench editor tabs; LY-1–LY-24 in ledger §12; 25 plan + prompt archived under `docs/archive/layout-refactor/`)
-- `docs/方案/27-工具面融合方案.md` + `docs/方案/开工提示词-工具面融合.md` (tool-surface fusion: FROZEN, not implemented yet — compass opens `guide` tab directly; DSH rightbar `files`/`terminal`/`browser`/`text` gated off in IDE shell; DSH browser rewritten as Workbench native browser editor tabs; DSH document viewer PDF/Office/Excel/HTML fused into Workbench native editors; TF-1–TF-14 in ledger §13; pending rows in 04 §4.6)
+- `docs/方案/28-工具面融合记录.md` (tool-surface fusion: DONE, commit `5b6003d6` — compass opens `guide` tab directly; DSH rightbar `files`/`terminal`/`browser`/`text` gated off in IDE shell; DSH browser rewritten as Workbench native browser editor tabs; DSH document viewer PDF/Office/Excel/HTML fused into Workbench native editors; TF-1–TF-26 in ledger §13; landed rows in 04 §4.6; plan 27 + prompt archived under `docs/archive/tool-surface-fusion/`)
+- `docs/方案/29-Overlay机制优化方案.md` + `docs/方案/开工提示词-Overlay机制优化.md` (overlay mechanism optimization: FROZEN, not implemented yet — tooling only, fork set unchanged; single `dsh-overlay-sync` entry + package scripts; `materialize-dsh-client` unsynced-edit guard (`--force` override); `gen-client-overlays` renders `docs/前端分叉登记.md` + reasons; `dsh-client-upgrade` three-way conflict report; `dsh-client-patch` unified diff; OV-1–OV-7 in ledger §14)
 - `docs/笔记/重写决策台账.md` — decision ledger
 - `packages/host/README.md` / `packages/host/LAYERS.md`
 - Root `AGENTS.md`
