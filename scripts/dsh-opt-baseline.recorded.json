@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "kind": "dsh-opt-baseline",
-  "label": "stage8-final",
-  "recordedAt": "2026-12-20T18:51:08.566Z",
+  "label": "closeout-p01c",
+  "recordedAt": "2026-12-21T02:55:21.594Z",
   "machine": {
     "os": "Windows_NT 10.0.26300",
     "arch": "x64",
@@ -12,24 +12,24 @@
     "node": "v24.22.1"
   },
   "repo": {
-    "head": "8e775f8db954335af92e6d9c417eb0fc06076978",
+    "head": "00d9040b5b1be69511c4c77b4ec5a23f3d4ff2cf",
     "branch": "main",
     "dirty": true
   },
   "commands": {
     "connected": "$env:ELECTRON_RUN_AS_NODE='1'; & \"<Desktop>\\DeepSeek Harness.exe\" scripts/dsh-opt-connected.mjs --runs 3 --idle-seconds 5 --settle-seconds 8 --drift-seconds 120 --drift-runs 1 --multi-window --out .build/opt/connected/report.json",
     "cdp": "$env:ELECTRON_RUN_AS_NODE='1'; & \"<Desktop>\\DeepSeek Harness.exe\" scripts/dsh-opt-cdp-audits.mjs",
-    "gates": "node scripts/dsh-opt-gates.mjs stage8-final",
-    "build": "node scripts/dsh-opt-baseline.mjs --build --record --label stage8-final",
-    "baseline": "node scripts/dsh-opt-baseline.mjs --record --label stage8-final"
+    "gates": "node scripts/dsh-opt-gates.mjs closeout-p01c",
+    "build": "node scripts/dsh-opt-baseline.mjs --build --record --label closeout-p01c",
+    "baseline": "node scripts/dsh-opt-baseline.mjs --record --label closeout-p01c"
   },
   "groups": {
     "size": {
       "tgz": {
         "name": "dsh-ide-1.0.0-dev.2.tgz",
-        "bytes": 31738894,
+        "bytes": 31739511,
         "files": 1970,
-        "unpackedBytes": 112726790
+        "unpackedBytes": 112729783
       },
       "stagedAppBytes": 110916127,
       "asarBytes": 12047117,
@@ -58,10 +58,10 @@
       "appDshClientBytes": 12170789
     },
     "latency": {
-      "source": ".build\\opt\\connected\\stage8-final\\report.json",
+      "source": ".build\\opt\\connected\\closeout-p01c\\report.json",
       "runs": 3,
-      "windowReadyMs": 1805,
-      "dshUsableMs": 4614,
+      "windowReadyMs": 707,
+      "dshUsableMs": 3476,
       "cdp": {
         "ok": true,
         "audits": [
@@ -82,165 +82,122 @@
             "exit": 0
           }
         ],
-        "windowReadyMs": 378,
-        "dshUsableMs": 4376
+        "windowReadyMs": 403,
+        "dshUsableMs": 3202
       }
     },
     "resource": {
       "runs": 3,
       "ideProcessCount": 7,
       "hostProcessCount": 4,
-      "ideWorkingSetBytes": 1174724608,
-      "hostWorkingSetBytes": 607248384,
-      "ideHandles": 3601,
-      "hostHandles": 953,
-      "idleCpuPercentOfOneCore": 0.86,
-      "hostIdleCpuPercentOfOneCore": 0.57,
-      "ideIdleWorkingSetBytes": 1171628032,
-      "hostIdleWorkingSetBytes": 519323648,
-      "drift": {
-        "ideWorkingSetDeltaBytes": -193048576,
-        "ideHandlesDelta": -63,
-        "ideProcessesDelta": 0,
-        "hostWorkingSetDeltaBytes": -770048,
-        "hostHandlesDelta": -9,
-        "hostProcessesDelta": 0,
-        "ideIdleCpuPercentOfOneCore": 1.43,
-        "hostIdleCpuPercentOfOneCore": 0.63,
-        "elapsedSeconds": 124.9
-      },
-      "multiWindow": {
-        "before": {
-          "pages": 1,
-          "ideProcesses": 7,
-          "ideWorkingSetBytes": 1164234752,
-          "ideHandles": 3587
-        },
-        "secondLaunch": {
-          "pid": 48964,
-          "reused": false,
-          "kind": "cold",
-          "earlyExit": false
-        },
-        "pagesAfter": 2,
-        "secondWindow": {
-          "usable": true,
-          "ms": 2,
-          "title": "DSH-IDE - DSHIDE [Administrator]",
-          "url": "vscode-file://vscode-app/d:/DSH-IDE/packages/host/app/out/vs/code/electron-browser/workbench/workbench.html"
-        },
-        "withTwo": {
-          "pages": 2,
-          "ideProcesses": 10,
-          "ideWorkingSetBytes": 1705451520,
-          "ideHandles": 4792
-        },
-        "afterClose": {
-          "pages": 1,
-          "closedBackToOne": true,
-          "ideProcesses": 7,
-          "ideWorkingSetBytes": 1148276736,
-          "ideHandles": 3569
-        }
-      }
+      "ideWorkingSetBytes": 1192734720,
+      "hostWorkingSetBytes": 648605696,
+      "ideHandles": 3611,
+      "hostHandles": 956,
+      "idleCpuPercentOfOneCore": 0.57,
+      "hostIdleCpuPercentOfOneCore": 0.29,
+      "ideIdleWorkingSetBytes": 1195163648,
+      "hostIdleWorkingSetBytes": 648839168,
+      "drift": null,
+      "multiWindow": null
     },
     "quality": {
-      "label": "stage8-final",
+      "label": "closeout-p01c",
       "total": 18,
       "green": 18,
-      "totalMs": 80541,
-      "offlineProbes": 109,
+      "totalMs": 78155,
+      "offlineProbes": 111,
       "workbenchProbes": 25,
       "gates": [
         {
           "name": "typecheck-client",
           "exit": 0,
-          "ms": 40545
+          "ms": 40341
         },
         {
           "name": "dsh-quality",
           "exit": 0,
-          "ms": 29503
+          "ms": 28720
         },
         {
           "name": "boundary-scan",
           "exit": 0,
-          "ms": 8009
+          "ms": 6991
         },
         {
           "name": "client-delta",
           "exit": 0,
-          "ms": 185
+          "ms": 164
         },
         {
           "name": "lib-freshness",
           "exit": 0,
-          "ms": 143
+          "ms": 89
         },
         {
           "name": "audit-borrow",
           "exit": 0,
-          "ms": 114
+          "ms": 86
         },
         {
           "name": "surface-validate",
           "exit": 0,
-          "ms": 58
+          "ms": 56
         },
         {
           "name": "gen-ledgers-check",
           "exit": 0,
-          "ms": 447
+          "ms": 385
         },
         {
           "name": "probe-groups-check",
           "exit": 0,
-          "ms": 58
+          "ms": 82
         },
         {
           "name": "gen-client-overlays-check",
           "exit": 0,
-          "ms": 214
+          "ms": 171
         },
         {
           "name": "sync-client-overlays-check",
           "exit": 0,
-          "ms": 72
+          "ms": 54
         },
         {
           "name": "verify-client-overlays",
           "exit": 0,
-          "ms": 117
+          "ms": 79
         },
         {
           "name": "materialize-check",
           "exit": 0,
-          "ms": 265
+          "ms": 181
         },
         {
           "name": "gen-sync-package-list-check",
           "exit": 0,
-          "ms": 50
+          "ms": 46
         },
         {
           "name": "scan-packaged-artifacts",
           "exit": 0,
-          "ms": 118
+          "ms": 91
         },
         {
           "name": "gen-peer-paths-check",
           "exit": 0,
-          "ms": 54
+          "ms": 53
         },
         {
           "name": "catalog-client-check",
           "exit": 0,
-          "ms": 103
+          "ms": 105
         },
         {
           "name": "coexistence-probes",
           "exit": 0,
-          "ms": 486
+          "ms": 461
         }
       ]
     },
