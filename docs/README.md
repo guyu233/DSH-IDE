@@ -27,6 +27,7 @@ docs/
 - **整体优化已完成**（2026-12-20 起，2026-12-21 收口）——真源 [`方案/23-整体优化方案.md`](./方案/23-整体优化方案.md)，逐阶段记录 [`方案/24-整体优化记录.md`](./方案/24-整体优化记录.md)，决策 [`笔记/重写决策台账.md`](./笔记/重写决策台账.md) §11（OO-1–OO-18）。8 阶段（基线固化 → 体积 → 启动与交互时延 → 内存与进程 → token/上下文 → 架构债与工程面 → 全仓文件彻底整理 → 收口）全部完成：tgz 37.73→31.74 MB（−15.9%）、windowReady 2181→1805 ms、auto-context 典型 121→97 tok、最宽 400→180 tok、离线探针 117→~10 s、quality 134→30 s、释放 ~14.6 GB scratch；未达标项（dshUsable 4614 ms>4000、IDE 空闲工作集 1.175 GB>1.12 GB）与真机手动验收如实留账。
 - **机器生成视图**：`docs/DSH-IDE-台账.md`（`node scripts/gen-ledgers.mjs`，勿手改）。
 - **布局重构已落地**（2026-12-21，提交 `bbd6a432` + `19c2467a`；18/18 门禁 + CDP 四审计绿；真机手动验收 open）——方案 [`archive/layout-refactor/25-布局重构方案.md`](./archive/layout-refactor/25-布局重构方案.md)（已归档），记录 [`方案/26-布局重构记录.md`](./方案/26-布局重构记录.md)，决策 [`笔记/重写决策台账.md`](./笔记/重写决策台账.md) §12（LY-1–LY-24）。DSH 壳（AppFrame）两列 =「对话 ｜ 右列主侧栏（ui-sidebar）」，右侧栏（ui-sidebar-right）离开 AuxBar、重做为 Workbench 编辑器标签页（每 kind 一个 `dsh-sidebar://rightbar/<kind>`）；页头角落入口按钮改绑主侧栏、罗盘 `StartLauncherButton` 注册为右侧栏引导页入口；`rightbar` surface 默认 enabled+editorTab。
+- **工具面融合已冻结、待施工（2026-12-21；本批只落文档，未改代码）**——方案 [`方案/27-工具面融合方案.md`](./方案/27-工具面融合方案.md)，施工提示词 [`方案/开工提示词-工具面融合.md`](./方案/开工提示词-工具面融合.md)，决策 [`笔记/重写决策台账.md`](./笔记/重写决策台账.md) §13（TF-1–TF-14），契约预登记 [`architecture/04-Workbench契约基线.md`](./architecture/04-Workbench契约基线.md) §4.6（待施工）。要点：IDE 壳内罗盘直开 `guide`「开始」标签页（删卡片）、停用 DSH 右栏 `files`/`terminal`/`browser`/`text` 并把开始页按钮改接 IDE Explorer/Terminal/浏览器；DSH 浏览器重写为 Workbench 原生 `BrowserEditorInput`/`BrowserEditorPane`（每标签独立 `<webview>` + 主进程 lease/partition 桥 + `workbench.action.browser.open` 统一入口）；DSH 文件查看器（PDF/Office/Excel/HTML）重写融合进 Workbench 原生编辑器（EditorPane 直接挂 DOM React 子树、数据走 `IFileService`、Office 转换借 DSH Host `officeKit`、`openIdeFile` 统一改道）；独立 Desktop DSH 保留全部原功能（B1）。
 
 ## 权威入口
 
@@ -43,9 +44,11 @@ docs/
 | [`方案/开工提示词-整体优化.md`](./方案/开工提示词-整体优化.md) | **整体优化施工提示词**（可直接转发；不写步骤，以 docs 为准） |
 | [`方案/开工提示词-整体优化收尾.md`](./方案/开工提示词-整体优化收尾.md) | **整体优化收尾施工提示词**（已执行 2026-12-21；P0-1 修复、P0-2 归属见 24 §9） |
 | [`方案/26-布局重构记录.md`](./方案/26-布局重构记录.md) | **布局重构施工记录**：前值 → 后值、A–D 块归属、施工期决策 LY-12–LY-24、证据与门禁、CDP rightbar 审计迭代、重装 freshness；真机手动验收 open |
+| [`方案/27-工具面融合方案.md`](./方案/27-工具面融合方案.md) | **工具面融合方案真源（已冻结、待施工）**：罗盘直开「开始」页、IDE 壳右栏 `files`/`terminal`/`browser`/`text` 收口、DSH 浏览器原生 Workbench 编辑器重写、DSH 文件查看器代码级融合进 Workbench 编辑器、验收/风险/外部对照 |
+| [`方案/开工提示词-工具面融合.md`](./方案/开工提示词-工具面融合.md) | **工具面融合施工提示词**（可直接转发；以台账 §13 与 27 号方案为准，不写步骤） |
 | [`archive/layout-refactor/25-布局重构方案.md`](./archive/layout-refactor/25-布局重构方案.md) | 布局重构方案（已执行；已归档 [`archive/layout-refactor/`](./archive/layout-refactor/)） |
 | [`archive/layout-refactor/开工提示词-布局重构.md`](./archive/layout-refactor/开工提示词-布局重构.md) | **布局重构施工提示词**（可直接转发；以台账 §12 与 25 号方案为准，不写步骤） |
-| [`笔记/重写决策台账.md`](./笔记/重写决策台账.md) | 决策真源：Q1–Q58 + H1–H27 + WB-Q1–WB-Q31 + **§11 OO-1–OO-26（整体优化 + 收尾轮）** + **§12 LY-1–LY-24（布局重构，已落地）** |
+| [`笔记/重写决策台账.md`](./笔记/重写决策台账.md) | 决策真源：Q1–Q58 + H1–H27 + WB-Q1–WB-Q31 + **§11 OO-1–OO-26（整体优化 + 收尾轮）** + **§12 LY-1–LY-24（布局重构，已落地）** + **§13 TF-1–TF-14（工具面融合，已冻结、待施工）** |
 | [`笔记/README.md`](./笔记/README.md) | 笔记目录索引（活跃笔记 / 已归档历史笔记） |
 | [`前端分叉登记.md`](./前端分叉登记.md) | `dsh/client` 分叉 15 包 / 67 文件逐项登记 |
 | [`DSH-IDE-台账.md`](./DSH-IDE-台账.md) | 机器生成视图（`node scripts/gen-ledgers.mjs`，勿手改） |
