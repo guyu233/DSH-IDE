@@ -2,8 +2,23 @@
  * Filesystem primitives for borrow materialisation (hardlink / junction).
  * Fail closed — no silent copy degradation lane.
  */
-import { copyFileSync, existsSync, linkSync, mkdirSync, rmSync, statSync, symlinkSync, utimesSync } from 'node:fs'
+import { copyFileSync, existsSync, linkSync, lstatSync, mkdirSync, rmSync, rmdirSync, statSync, symlinkSync, unlinkSync, utimesSync } from 'node:fs'
 import { dirname } from 'node:path'
+
+/**
+ * Remove a directory junction / symlink itself without touching its target.
+ * Electron's bundled Node follows junctions during recursive rmSync (system
+ * Node does not), so rmSync on a link would delete the whole linked app tree.
+ * @param {string} linkPath absolute path of the link
+ * @returns {boolean} true when a link was removed
+ */
+export function removeDirectoryLink(linkPath) {
+	let st
+	try { st = lstatSync(linkPath) } catch { return false }
+	if (!st.isSymbolicLink()) return false
+	try { unlinkSync(linkPath) } catch { rmdirSync(linkPath) }
+	return true
+}
 
 export function envEnabled(name, env = process.env) {
 	if (!name) return true

@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { ELECTRON_RESOURCE_FILES, ELECTRON_RUNTIME_FILES, EXE_NAME, runtimeDir } from './paths.ts'
-import { linkOrCopy, makeJunction, sameFile } from './fs.ts'
+import { linkOrCopy, makeJunction, removeDirectoryLink, sameFile } from './fs.ts'
 
 function isComplete(dir, root) {
 	if (!existsSync(join(dir, EXE_NAME))) return false
@@ -102,7 +102,11 @@ export function ensureVSCodeApp(runtimeDirectory, appDir) {
 		} catch {
 			// fall through and replace
 		}
-		rmSync(appLink, { recursive: true, force: true })
+		// Only remove the link itself. Electron's bundled Node follows junctions
+		// during recursive rmSync and would delete the previous app tree.
+		if (!removeDirectoryLink(appLink)) {
+			rmSync(appLink, { recursive: true, force: true })
+		}
 	}
 
 	return { path: appLink, action: makeJunction(resolve(appDir), appLink) }

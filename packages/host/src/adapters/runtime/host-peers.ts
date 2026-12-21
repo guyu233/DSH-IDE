@@ -26,7 +26,7 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { discoverDsh } from './borrow/discover.ts'
 import { INSTALL_REL } from './borrow/paths.ts'
-import { makeJunction } from './borrow/fs.ts'
+import { makeJunction, removeDirectoryLink } from './borrow/fs.ts'
 import { asarMember } from '../../shared/asar.ts'
 
 /**
@@ -292,7 +292,11 @@ export function writeAsarReexportShim(sourcePkgDir, dest) {
 		}
 	}
 
-	rmSync(dst, { recursive: true, force: true })
+	// A peer destination may itself be a junction into the Desktop install;
+	// remove only the link so the shared package tree is never touched.
+	if (!removeDirectoryLink(dst)) {
+		rmSync(dst, { recursive: true, force: true })
+	}
 	mkdirSync(dst, { recursive: true })
 
 	writeFileSync(join(dst, 'package.json'), `${JSON.stringify({
@@ -370,7 +374,9 @@ export function connectPeerPackage(source, dest) {
 		} catch {
 			// replace stale link / partial tree
 		}
-		rmSync(dst, { recursive: true, force: true })
+		if (!removeDirectoryLink(dst)) {
+			rmSync(dst, { recursive: true, force: true })
+		}
 	}
 
 	// Each rung may fail *after* creating dst (a symlink needs elevation on
@@ -380,9 +386,10 @@ export function connectPeerPackage(source, dest) {
 	// Clear the partial entry before trying the next rung.
 	const clearPartial = () => {
 		try {
-			// force:true is a no-op when dst is absent; rmSync also unlinks a
-			// dangling symlink, which existsSync reports as missing.
-			rmSync(dst, { recursive: true, force: true })
+			// Remove only a link; rmSync on a junction follows it under Electron's Node.
+			if (!removeDirectoryLink(dst)) {
+				rmSync(dst, { recursive: true, force: true })
+			}
 		} catch {
 			// best effort: the next rung reports its own error
 		}
