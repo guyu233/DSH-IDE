@@ -102,6 +102,8 @@ class DshRightbarTabsContribution extends Disposable implements IWorkbenchContri
 	private unsubscribeTabsSource: unknown;
 	private currentKinds: readonly string[] = [];
 	private inFlight = false;
+	/** A kinds change arrived while a gesture was mirroring; re-read once it settles. */
+	private pendingSync = false;
 
 	constructor(
 		@IEditorService private readonly editorService: IEditorService,
@@ -115,6 +117,11 @@ class DshRightbarTabsContribution extends Disposable implements IWorkbenchContri
 		this._register(this.dshSurfaceService.onDidChangeCanvases(() => this.attachTabs()));
 		this._register(this.editorService.onDidEditorsChange(() => this.attachTabs()));
 		this.attachTabs();
+		// LY-5: no rightbar tab is open at startup, yet the slot must stay mounted:
+		// create + register the single host canvas now and park it in the zero-box
+		// container. The frame's rightbar slot then renders into it (React subtree
+		// alive, dockkit store never destroyed) before any tab exists.
+		this.dshSurfaceService.parkRightbarCanvas();
 	}
 
 	private attachTabs(): void {
@@ -136,6 +143,9 @@ class DshRightbarTabsContribution extends Disposable implements IWorkbenchContri
 
 	private onTabsChanged(): void {
 		if (this.inFlight) {
+			// The gesture's own publish must not be dropped: without it currentKinds
+			// would keep the pre-gesture kinds and the next re-open would be a no-op.
+			this.pendingSync = true;
 			return;
 		}
 		const tabs = this.dshSurfaceService.rightbarTabs;
@@ -163,8 +173,18 @@ class DshRightbarTabsContribution extends Disposable implements IWorkbenchContri
 				}
 			} finally {
 				this.inFlight = false;
+				this.flushPendingSync();
 			}
 		})();
+	}
+
+	/** Re-read the kinds after an in-flight gesture settles (user close/open → DSH publish). */
+	private flushPendingSync(): void {
+		if (!this.pendingSync) {
+			return;
+		}
+		this.pendingSync = false;
+		this.onTabsChanged();
 	}
 
 	private async openEditorForKind(kind: string, title?: string): Promise<void> {
@@ -199,6 +219,7 @@ class DshRightbarTabsContribution extends Disposable implements IWorkbenchContri
 			tabs.open(kind);
 		} finally {
 			this.inFlight = false;
+			this.flushPendingSync();
 		}
 	}
 
@@ -218,6 +239,7 @@ class DshRightbarTabsContribution extends Disposable implements IWorkbenchContri
 			tabs.close(kind);
 		} finally {
 			this.inFlight = false;
+			this.flushPendingSync();
 		}
 	}
 }

@@ -106,6 +106,8 @@ assert.ok(contributionSrc.includes('onDidChangeCanvases(() => this.attachTabs())
 assert.ok(contributionSrc.includes('tabs.open(kind)'), 'user focus gesture calls tabs.open');
 assert.ok(contributionSrc.includes('tabs.close(kind)'), 'user tab close gesture calls tabs.close');
 assert.ok(!/dsh-ide:rightbar-(open|close|dispose)/.test(contributionSrc), 'legacy DOM event chain removed');
+// The slot must already be mounted (parked in the zero box) before any tab opens.
+assert.ok(/this\.dshSurfaceService\.parkRightbarCanvas\(\);\s*\n\t}/.test(contributionSrc), 'startup parks the always-registered canvas in the zero-box container');
 console.log('OK 5/5 rightbar bridge loop guard and event-chain removal');
 
 console.log('OK probe-dsh-rightbar-tabs: 5/5');

@@ -409,7 +409,7 @@
 				"src/client/shell/ide-rightbar-bridge.ts": {
 					"class": "fork",
 					"baselineSha256": null,
-					"overlaySha256": "080aa9700aa36850573d93622ffe7c85bf98fb6f38b61dca297133c34ea33b43",
+					"overlaySha256": "cb802e0fb34a88ef8e9cfeedea9de80abde82b68f78fbfe46704dde8ebf1928c",
 					"reason": "右侧栏 IDE 启动器 + 编辑器页签宿主（StartLauncherButton / SidebarRight dispose 收口）"
 				},
 				"src/client/shell/SidebarRight.tsx": {

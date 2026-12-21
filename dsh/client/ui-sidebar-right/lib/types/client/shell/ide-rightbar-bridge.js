@@ -58,7 +58,10 @@ export function installIdeRightbarBridge(options) {
     const read = () => {
         const current = sessionId === undefined ? undefined : stores.getSnapshot();
         const layout = current?.getSnapshot().bySession[sessionId]?.layout;
-        if (layout === undefined)
+        // A collapsed column (or an empty one) shows no rightbar page: closing the
+        // last editor tab collapses the column (park / sole-docked-tab rule), and
+        // the mirror must then see zero kinds and close every rightbar tab.
+        if (layout === undefined || !layout.expanded)
             return [];
         const seen = new Set();
         const out = [];
@@ -84,16 +87,18 @@ export function installIdeRightbarBridge(options) {
         focused = active === undefined || current === undefined ? undefined : { sessionId: current, tabId: active.id };
     };
     const attach = () => {
-        storeUnsubscribe?.();
-        storeUnsubscribe = undefined;
         const next = controller.mounted.getSnapshot();
-        if (next === sessionId)
-            return;
-        sessionId = next;
-        const current = stores.getSnapshot();
-        if (current !== undefined)
-            storeUnsubscribe = current.subscribe(sync);
-        focus();
+        if (next !== sessionId) {
+            storeUnsubscribe?.();
+            storeUnsubscribe = undefined;
+            sessionId = next;
+            const current = stores.getSnapshot();
+            if (current !== undefined)
+                storeUnsubscribe = current.subscribe(sync);
+            focus();
+        }
+        // Re-read kinds on every adoption/store notification: the snapshot also
+        // changes when the column is expanded or collapsed (open/close/park).
         sync();
     };
     const unsubscribeMounted = controller.mounted.subscribe(attach);
@@ -107,15 +112,24 @@ export function installIdeRightbarBridge(options) {
                 return;
             const candidates = orderedTabs(layout).filter(tab => tab.kind === kind);
             const active = controller.active();
-            if (active !== undefined && active.kind === kind && focused !== undefined && focused.sessionId === sessionId && focused.tabId === active.id)
+            // Already focused and shown: idempotent (no notify, no re-expand).
+            if (layout.expanded && active !== undefined && active.kind === kind && focused !== undefined && focused.sessionId === sessionId && focused.tabId === active.id)
                 return;
             const target = candidates.find(tab => tab.id === active?.id) ?? candidates[0];
             if (target === undefined) {
+                // Only a registered page kind can open; an unknown kind must not expand a panel.
+                if (tabs.get(kind) === undefined)
+                    return;
                 controller.openTab(kind, { revealIfOpened: true });
             }
             else {
                 controller.focus(target.id);
             }
+            // LY-5/LY-6: the Workbench editor tab is the rightbar's presentation now.
+            // The DSH panel must be expanded (it has no fullscreen/collapse chrome of
+            // its own any more), otherwise its CSS keeps the panel at width 0.
+            if (sessionId !== undefined)
+                stores.getSnapshot()?.actions.setExpanded(sessionId, true);
             focus();
             sync();
         },
@@ -130,6 +144,13 @@ export function installIdeRightbarBridge(options) {
                     controller.closeIn(sessionId, tab.id);
                 }
                 catch { /* missing or last page */ }
+            }
+            // The sole docked guide is not closable through closeIn (DSH keeps the
+            // guide page while the column is expanded). Closing its editor tab must
+            // still collapse the kind: collapse the column, which drops kinds to [].
+            const after = stores.getSnapshot()?.getSnapshot().bySession[sessionId]?.layout;
+            if (sessionId !== undefined && after !== undefined && after.expanded && orderedTabs(after).some(tab => tab.kind === kind)) {
+                stores.getSnapshot()?.actions.setExpanded(sessionId, false);
             }
             focus();
             sync();

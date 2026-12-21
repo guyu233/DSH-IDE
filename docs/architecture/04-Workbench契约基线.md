@@ -3,7 +3,7 @@
 > 源流：2026-12-20 自 `docs/方案/21-Workbench契约基线.md` 提升至 `docs/architecture/04-Workbench契约基线.md`——Workbench 重写已完成，契约基线长期有效继续作为现行约束；正文保留「21 号 / 21 号契约」的历史称谓。
 > 状态：**已确认 v1.0（2026-12-18，用户确认）**。依据：WB-Q29=A（契约工作包 4 项）、WB-Q22=A、WB-Q23=A、WB-Q25=A、WB-Q28=A，[`20-Workbench模块全量重写方案.md`](../archive/workbench-rewrite/20-Workbench模块全量重写方案.md) §2/§4/§5，以及 2026-12-18 用户确认的 Q1–Q8 最终口径（见 §6）。
 > 施工状态：**阶段 0、波 0–波 5 全部完成、自动化门禁全绿（2026-12-20）；波 3/4 已提交 `e3947393`，波 5 收口已提交 `174cb2fb`；真机人工验收 open（用户手动）。** 波 3 执行记录见 [`22-Workbench模块全量重写记录.md`](../archive/workbench-rewrite/22-Workbench模块全量重写记录.md)「波 3 · Surface 拆分、装配生命周期与 M5 跨模块归属搬迁」；行为变化见 §4.3（波 3）与 §4.4（波 4）；波 5 收口见 22 号波 5 节。前置收口记录仍保留在 22 号。
-> **待实施变更（2026-12-21 已拍板、未施工）**：布局重构（[`../笔记/重写决策台账.md`](../笔记/重写决策台账.md) §12 LY-1–LY-11；[`../方案/25-布局重构方案.md`](../方案/25-布局重构方案.md)）将修订 §3.1 的 `rightbar` 默认状态与位置（默认 installed+enabled、位置 `editorTab`）、§3.5 默认布局映射（AuxBar 内 DSH 壳两列 = 对话 + 右列主侧栏，无内联右侧栏列）并新增 §4.5「布局重构行为变化登记」；在代码落地并回填之前，v1.0 条文仍为现行约束。
+> **布局重构已落地（2026-12-21，提交 `bbd6a432`；[`../笔记/重写决策台账.md`](../笔记/重写决策台账.md) §12 LY-1–LY-11；[`../方案/25-布局重构方案.md`](../方案/25-布局重构方案.md)；记录 [`../方案/26-布局重构记录.md`](../方案/26-布局重构记录.md)）**：§3.1 `rightbar` 默认 `installed+enabled`（`editorTab`）、§3.5 默认布局映射（AuxBar 内 DSH 壳两列 = 对话 + 右列主侧栏，无内联右侧栏列）、§4.5「布局重构行为变化登记」已按实测回填；§5 门禁清单已补布局重构探针/审计。真机手动验收仍 open（用户手动，不代签）。
 > 外部参照：默认对照 VS Code / deepseek-harness 默认分支最新代码与文档、Cursor 最新版本；2026-12-18 按用户要求补充对照 WorkBuddy Code 5.0 的界面布局机制。外部方案只作机制参考，结论以本文件为准。
 > 术语：产品包 / Host 模块 / Workbench 模块 / C1 EditorPeer 契约 / C2 IDE 命令总线 / C3 DSH 连接面按 [`02-目标架构范式.md`](./02-目标架构范式.md) §7（N1–N6）。本文中 **surface（表面）** = 在 IDE 宿主边界上可独立启停、可挂到某个 Workbench 区域的顶层界面单元；**slot（挂载位置）** = Workbench 提供的区域槽位。
 
@@ -89,10 +89,10 @@ surface = 独立目录 + `surface.json` 描述 + 独立入口的 Workbench 内�
 |---|---|---|---|---|---|
 | `conversation` | 会话 | DSH 会话主界面：输入框、消息流、模型选择、会话列表（都在同一 DSH 宿主盒内部，由 DSH 自己管内部列） | installed + enabled | `auxiliaryBar` | `auxiliaryBar`、`editorTab` |
 | `settings` | DSH 设置 | DSH SettingsRoot / 设置内容（编辑器页） | installed + enabled（按需打开，不自动弹出） | `editorTab` | `editorTab` |
-| `rightbar` | 右侧工具面板 | 官方 DSH rightbar 的 per-tool dock tabs | installed + disabled（默认不单独开启） | 启用时默认 `editorTab` | `editorTab`、`auxiliaryBar` |
+| `rightbar` | 右侧工具面板 | 官方 DSH rightbar 的 per-tool dock tabs（每个 kind 一个编辑器标签页 `dsh-sidebar://rightbar/<kind>`，唯一宿主画布跟随激活标签页） | installed + enabled（2026-12-21 布局重构 LY-8；旧「默认 disabled」已取消） | `editorTab` | `editorTab`、`auxiliaryBar` |
 | `plugin-manager` | 插件管理 | DSH Plugins 管理面板 | installed + disabled | 启用时默认 `editorTab` | `editorTab`、`auxiliaryBar` |
 
-> **待实施修订（2026-12-21，LY-8）**：`rightbar` 将改为默认 `installed + enabled`、默认位置 `editorTab`（取消「默认不单独开启、靠清单开关」的旧默认；`surfaces.json` 覆盖规则按 §3.3 不变）；施工落地时同步改本表与 `scripts/workbench-surfaces/validate.mjs`、装配探针。
+> **已落地（2026-12-21，LY-8，提交 `bbd6a432`）**：`rightbar` 默认 `installed + enabled`、默认位置 `editorTab`（取消「默认不单独开启、靠清单开关」的旧默认；`surfaces.json` 覆盖规则按 §3.3 不变）；`scripts/workbench-surfaces/validate.mjs`、装配探针与本表已同步。
 
 **slot 枚举 v1（已确认）**：只保留语义槽位 `auxiliaryBar` 与 `editorTab`。
 
@@ -175,11 +175,12 @@ surface = 独立目录 + `surface.json` 描述 + 独立入口的 Workbench 内�
 | Activity Bar + 左 Side Bar | stock Activity Bar + Explorer | 左侧归 IDE 原生；DSH 盒不占左栏 |
 | Editor | 编辑器组（欢迎页/文件编辑器/按需打开的 Settings/rightbar 等） | Settings 按需作为编辑器页打开，不自动弹出 |
 | 底部 Panel | Terminal（默认收起） | 入口保留，点开即用 |
-| 右侧 Auxiliary Bar（全高） | `conversation`（enabled，slot `auxiliaryBar`） | Conversation 常驻；会话列表在 DSH 盒内部按需展开；默认只开这一套 AI 会话界面 |
-| `rightbar` / `plugin-manager` | installed + disabled | 默认不额外开启，避免重复界面；用户改清单并重启后可启用（启用时默认 slot `editorTab`） |
+| 右侧 Auxiliary Bar（全高） | `conversation`（enabled，slot `auxiliaryBar`） | Conversation 常驻；DSH 壳（AppFrame）只有两列：左「对话」+ 右「主侧栏（`ui-sidebar`：会话列表 / 新会话 / 插件 / 自动化任务 / 代码评审 / SSH / 更多）」；主侧栏折叠为 56px rail（只品牌标），自动折叠 1024 / 抽屉 768（从右进出）/ 宽度拖拽镜像 / `dsh.layout.widths` 保留 |
+| `rightbar` | installed + enabled（`editorTab`） | 右侧栏离开 AuxBar，只活在 Workbench 编辑器标签页：每 kind 一个 `dsh-sidebar://rightbar/<kind>`（单例/reveal/关闭=收起 kind/并排分屏/重启恢复）；未开任何页签时画布挂在零盒停放容器（不销毁）。入口：页头 utilities 的罗盘 `StartLauncherButton` 打开引导页；F1 `DSH: Open Rightbar` 保留 |
+| `plugin-manager` | installed + disabled | 默认不额外开启，避免重复界面；用户改清单并重启后可启用（启用时默认 slot `editorTab`） |
 | 其他持久化 | 沿用 Workbench 布局持久化与 `dsh-window-restore` 语义 | 首次启动/重置时用此预设 |
 
-> **待实施修订（2026-12-21，LY-1/LY-2/LY-5/LY-8）**：`conversation` surface 的 DSH 壳（AppFrame）将由三列（主侧栏 ｜ 对话 ｜ 右侧栏）改为**两列：对话 ｜ 右列主侧栏（`ui-sidebar`）**，不再有右侧栏内联列；右侧栏（`ui-sidebar-right`）离开 AuxBar，只作为 Workbench 编辑器标签页存在（每 kind 一个 `dsh-sidebar://rightbar/<kind>`），`rightbar` surface 默认 `installed+enabled`（`editorTab`）；入口按钮：页头角落按钮（`conversation.session.header.corner`）改绑主侧栏开合，罗盘 `StartLauncherButton`（`conversation.session.header.utilities`）打开右侧栏引导页标签页。细则与旧实现处置见 [`../方案/25-布局重构方案.md`](../方案/25-布局重构方案.md)。
+> **已落地（2026-12-21，LY-1/LY-2/LY-3/LY-4/LY-5/LY-7/LY-8，提交 `bbd6a432`；记录 [`../方案/26-布局重构记录.md`](../方案/26-布局重构记录.md)）**：`conversation` surface 的 DSH 壳（AppFrame）已是**两列：对话 ｜ 右列主侧栏（`ui-sidebar`，in-tree 第 15 分叉包）**，无右侧栏内联列/右侧把手/内联回退；右侧栏（`ui-sidebar-right`）离开 AuxBar，只作为 Workbench 编辑器标签页存在；`rightbar` 默认 `installed+enabled`（`editorTab`）；页头角落按钮（`conversation.session.header.corner`，`data-main-sidebar-expand`）改绑主侧栏开合，罗盘 `StartLauncherButton`（`conversation.session.header.utilities`）打开引导页标签页。主侧栏入口只留角落按钮（logo 行 ◧ 与 rail 展开按钮已删；`Ctrl+B`/`sidebar.left.toggle`/`dsh.toggleSidebar` 保留）。
 
 ---
 
@@ -249,17 +250,17 @@ surface = 独立目录 + `surface.json` 描述 + 独立入口的 Workbench 内�
 | W4-5 | C4 错误态/超时/生命周期只有零散约定（ensureAttachReady 5s/8s、bus 5s、capability 15s、queueAttach 2min、__DSH_FILE_UPLOAD__ 安装后不恢复） | 在 21 §2.4 记录统一错误码/超时/取消/生命周期口径；dshNativeShell 保存并恢复 __DSH_FILE_UPLOAD__ 原值（dispose/failure 均恢复）；不新增 C4 成员 | 无 C1/C2/C3 变化；__DSH_FILE_UPLOAD__ 全局在 shell dispose 后恢复原状 | 新探针覆盖三手势（+→文件 / OS 落盘 / 粘贴文件）与上传钩恢复 | 波 4 |
 | W4-6 | 性能/体积热点：Tab provider 为每个编辑器挂 content 监听且不移除；设置页无模型时 40×250ms 轮询；Inline Edit 组件/CSS 仍在 bundle | 单变量优化并记录前后数据：编辑器监听随编辑器 dispose 释放；设置页目录轮询改为有界退避（只重试目录、不重复 GET 设置）；删除 Inline Edit 组件/CSS 后的 bundle 字节对比 | 无用户可见契约变化；设置页行为仍会自动刷新目录 | 新探针钉生命周期；性能用同一脚本 3 轮中位数（不 --record） | 波 4 |
 
-### 4.5 布局重构行为变化登记（计划登记：2026-12-21 已拍板、**未施工**；施工落地时回填实测与提交号）
+### 4.5 布局重构行为变化登记（2026-12-21 已落地并回填实测与提交号 `bbd6a432`）
 
-> 来源：台账 §12 LY-1–LY-11；[`../方案/25-布局重构方案.md`](../方案/25-布局重构方案.md)。以下为**待实施**的行为变化预告，回填前不算已实现。
+> 来源：台账 §12 LY-1–LY-11；[`../方案/25-布局重构方案.md`](../方案/25-布局重构方案.md)；实测记录 [`../方案/26-布局重构记录.md`](../方案/26-布局重构记录.md)。以下各行均为**已实现**；自动化证据见 26 号与 `.build/opt/gates/layout-r4/`、`.build/opt/cdp/`；真机手动验收 open。
 
 | # | 领域 / 现有行为 | 目标行为 | 影响的外部契约 | 替代 / 迁移 | 波次 |
 |---|---|---|---|---|---|
-| W-LY-1 | AppFrame 三列 grid（主侧栏 ｜ 对话 ｜ 右侧栏，右侧栏未开标签页时内联回退） | 两列 grid：对话 ｜ 右列主侧栏（`ui-sidebar` 由 `ui-sidebar` 分叉镜像到右侧）；删 rightbar 列、右侧把手、内联回退；`sidebar` slot / `ILayout` / `layoutInfo.sidebar` 名称与语义不变；拖拽/抽屉/自动折叠/宽度持久化适配右侧（LY-1/LY-2/LY-4） | DSH client `ui-layout` 分叉文件增加（AppFrame.tsx、AppFrame.module.css、按需 columns.ts/index.ts） | 分叉登记 + 重封 client 基线；`ui-sidebar` 由借用转 in-tree 分叉（14→15 包） | 布局重构 |
-| W-LY-2 | 主侧栏入口按钮：`SidebarRoot` logo 行 ◧（`data-sidebar-toggle`）与 rail 展开按钮 | 移除；主侧栏入口只保留 `conversation.session.header.corner` 按钮（原 `ExpandButton`）并改绑主侧栏开合（折叠时显示、点击 `toggleSidebar()`）；`Ctrl+B`/`sidebar.left.toggle`/`dsh.toggleSidebar` 不变（LY-3/LY-4） | `data-sidebar-toggle` 不再渲染；角落按钮数据属性/文案按右列主侧栏调整（探针同步） | 入口改绑由 ui-layout 只读根 hook（或等价最小接口）提供主侧栏折叠态；清理 ui-sidebar-right 旧 ExpandButton 注册与 store 残留 | 布局重构 |
-| W-LY-3 | 右侧栏作为 `rightbar` surface，默认 disabled；旧 `dshSidebar` 编辑器/事件/画布桥（未开标签页时内联在 AuxBar） | `rightbar` 默认 installed+enabled（`editorTab`）；每 kind 一个编辑器标签页 `dsh-sidebar://rightbar/<kind>`（单例、reveal、标题图标按 kind、可并排/拖分屏、关闭=收起 kind、重启恢复）；全窗口唯一宿主画布跟随激活标签页、未开时零盒停放；旧实现可整体重写（LY-5/LY-8/LY-9） | 保留 `workbench.editor.dshSidebar`、`dsh-sidebar://rightbar/<kind>`、`dsh-sidebar://**` 持久化 id（§3.4）；旧 `dsh-ide:rightbar-*` 事件链按新模型重定并登记 | `dshSidebar.contribution.ts`/`dshSidebarEditor*.ts`/`dshSidebarIds.ts`/`dshSurfaceService` rightbar 桥/`dshCanvasHost.css` 旧规则重写或废弃；`scripts/workbench-surfaces/validate.mjs`、装配探针同步 | 布局重构 |
-| W-LY-4 | 右侧栏面板头两个按钮（全屏 `data-sidebar-right-mode`、折叠 `data-sidebar-right-toggle`）与 `autoFullscreen`（画布 <768 触发整幅全屏） | 两按钮都去掉，只能经编辑器标签页自身关闭；`autoFullscreen` 与 fullscreen 语义取消；`hideStrip` 与空 pane 不渲染嵌套 strip 保留（LY-6） | `data-sidebar-right-mode` / `data-sidebar-right-toggle` 不再渲染；`syncPresentation/openRightbar(track, fullscreen)` 的 track/fullscreen 语义不再对外生效 | 探针/CDP `rightbar` 审计按新模型重写 | 布局重构 |
-| W-LY-5 | 对话页头罗盘入口（`StartLauncherButton` 分叉文件未注册）；F1 `DSH: Open Rightbar` | 注册 `StartLauncherButton` 到 `conversation.session.header.utilities` → 打开 `guide` kind 右侧栏标签页（卡片照旧：工作区文件/新建终端/搜索动态/浏览器/时间线/更多工具；点卡片开对应 kind 标签页；浏览器走 `__DSH_IDE__` `workbench.action.browser.open`）；保留 F1 命令与快捷键（LY-7） | 新增对话页头 utilities 按钮；`DSH_OPEN_SIDEBAR_COMMAND_ID` 保留 | 罗盘只管右侧栏，角落按钮只管主侧栏 | 布局重构 |
+| W-LY-1 | AppFrame 三列 grid（主侧栏 ｜ 对话 ｜ 右侧栏，右侧栏未开标签页时内联回退） | **已落地**：两列 grid（`minmax(0,1fr) cols.sidebar`），对话在左、右列主侧栏（`ui-sidebar` 分叉镜像到右侧）；删 rightbar 轨道/右侧把手/内联回退/`dsh-ide:rightbar-open` 派发；`sidebar` slot / `ILayout` / `layoutInfo.sidebar` 名称与语义不变，新增只读 `ILayout.sidebarCollapsed`；拖拽镜像 `setSidebar(base - dx)`、抽屉从右 `translateX(100%)`、自动折叠 1024 / 抽屉 768 / `narrowExpanded` / `centeredSidebar` / `dsh.layout.widths` 保留 | DSH client `ui-layout` 分叉文件：`AppFrame.tsx`、`AppFrame.module.css`、`columns.ts`、`service.ts`、`index.ts`；`ui-sidebar` 5 文件（`SidebarRoot.tsx/.module.css`、`HeaderLeadingControls.tsx`、`locales.ts`、`contract/slots.ts`） | 分叉登记 + 重封 client 基线（`client-overlays.json` 15 包 / 67 文件 = 56 patch + 7 fork + 4 delete）；`ui-sidebar` 由借用转 in-tree 分叉（14→15 包，`lib-manifest.json` 15 in-tree） | 布局重构（`bbd6a432`） |
+| W-LY-2 | 主侧栏入口按钮：`SidebarRoot` logo 行 ◧（`data-sidebar-toggle`）与 rail 展开按钮 | **已落地**：移除 logo 行 ◧ 与 rail 展开按钮，折叠 rail 只留 `aria-hidden` 品牌标；主侧栏入口只保留 `conversation.session.header.corner` 按钮（原 `ExpandButton`，`data-main-sidebar-expand`，`hooks.sidebarCollapsed` + `toggleSidebar()`，tooltip/aria 用 `chrome.expandMain` / `chrome.expandMainAria` 8 语言）；`Ctrl+B`/`sidebar.left.toggle`/`dsh.toggleSidebar` 不变；`HeaderLeadingControls` 去 macOS 展开按钮只留 Desktop 新建会话控件 | `data-sidebar-toggle` 不再渲染（源码/测试/新 overlay 0 残留）；角落按钮数据属性 `data-sidebar-right-expand` → `data-main-sidebar-expand` | `ILayout.sidebarCollapsed`（ui-layout `index.ts` 由 `resolveSidebarCollapsed(layoutInfo, sidebarOccupied)` 派生）；ExpandButton 不再依赖 sidebar-right per-session store | 布局重构（`bbd6a432`） |
+| W-LY-3 | 右侧栏作为 `rightbar` surface，默认 disabled；旧 `dshSidebar` 编辑器/事件/画布桥（未开标签页时内联在 AuxBar） | **已落地**：`rightbar` 默认 installed+enabled（`editorTab`，`surfaceCatalog.ts` BUILTIN_DEFAULTS + `validate.mjs` + 装配探针同步）；每 kind 一个编辑器标签页 `dsh-sidebar://rightbar/<kind>`（单例/reveal、标题图标按 kind `getIcon()` + kind→codicon 兜底、可并排/拖分屏、关闭=收起 kind、重启恢复）；全窗口唯一宿主画布（`.dsh-rightbar-canvas`）常驻不注销，由当前激活 rightbar 页签承载，未开时挂零盒停放容器 `[data-dsh-rightbar-park]`；`IDshRightbarTabs`（kinds/open/close/park/subscribe）桥发布 kinds、镜像页签、防回环；`dshViewLayoutContribution` 820/880 窄窗滞回复核仍成立 | 保留 `workbench.editor.dshSidebar`、`dsh-sidebar://rightbar/<kind>`、`dsh-sidebar://**` 持久化 id（§3.4）；旧 `dsh-ide:rightbar-open/reveal/close/dispose` 事件链删除（新桥为 `__DSH_IDE_CANVAS__.rightbarTabs`） | `dshSidebar.contribution.ts`/`dshSidebarEditor*.ts`/`dshSidebarIds.ts`/`dshSurfaceService` rightbar 桥/`dshCanvasHost.css` 按新模型重写；新探针 `scripts/probe-dsh-rightbar-tabs.test.mjs`（5/5）；CDP `rightbar` 审计按新模型重写 | 布局重构（`bbd6a432`） |
+| W-LY-4 | 右侧栏面板头两个按钮（全屏 `data-sidebar-right-mode`、折叠 `data-sidebar-right-toggle`）与 `autoFullscreen`（画布 <768 触发整幅全屏） | **已落地**：PanelChrome 两按钮与 `FullscreenGlyph`/`ExitFullscreenGlyph` 删除，只能经编辑器标签页自身 ✕ 关闭；`autoFullscreen`（viewportWidth < 768）与 fullscreen 语义取消（IDE 壳不调 `layout.openRightbar/closeRightbar`，host.autoFullscreen 恒 false）；`hideStrip={isDshIdeShell()}` 与空 pane 不渲染嵌套 strip 保留；service/stores 的 fullscreen 内部 API 保留仅为 Desktop 兼容 | `data-sidebar-right-mode` / `data-sidebar-right-toggle` 不再渲染（CDP rightbar 审计断言 = 0）；`syncPresentation/openRightbar(track, fullscreen)` 在 IDE 壳不再对外生效 | CDP `scripts/dsh-rightbar-audit.mjs` 按新模型重写（open/singleton/multi-kind/switch/close/park/reopen + chrome 断言 + 几何） | 布局重构（`bbd6a432`） |
+| W-LY-5 | 对话页头罗盘入口（`StartLauncherButton` 分叉文件未注册）；F1 `DSH: Open Rightbar` | **已落地**：`StartLauncherButton` 注册到 `conversation.session.header.utilities`（id `sidebar-right-start-launcher`，order 0）→ 打开 `guide` kind 右侧栏标签页（卡片照旧：工作区文件/新建终端/搜索动态/浏览器/时间线/更多工具；点卡片开对应 kind 标签页；浏览器走 `__DSH_IDE__` `workbench.action.browser.open`）；F1 `DSH: Open Rightbar`（`DSH_OPEN_SIDEBAR_COMMAND_ID`）保留 | 新增对话页头 utilities 按钮（`StartLauncherButton`）；`DSH_OPEN_SIDEBAR_COMMAND_ID` 保留 | 罗盘只管右侧栏，角落按钮只管主侧栏 | 布局重构（`bbd6a432`） |
 
 ---
 
@@ -286,6 +287,7 @@ surface = 独立目录 + `surface.json` 描述 + 独立入口的 Workbench 内�
 - 18 个 Workbench 探针（清单见 20 §4.2）波 0 基线 ×2 全绿；每波出口同样 ×2。探针不得静默删除/弱化；因架构变更需改写/替换时，必须在 22 号记录登记「原断言语义 → 新断言/替代探针 + 原因」，并同步 `gen-ledgers --check` / `probe-groups --check`。
 - 门禁命令清单随波执行并保存原始输出：`workbench tsc`（0 error）、受影响 VS Code 单测、`dsh:quality`（含 Host 离线探针，Host 契约不得破坏）、打包/隔离真 Host smoke、CDP 审计（`dsh:audit-adaptive`、`dsh:audit-settings`、`dsh:perf-resize`，需 `--remote-debugging-port=9229`）。
 - 新增 `probe-workbench-boundary` 与任何新增契约探针同步进入探针台账/分组；不绕过 registry 私加测试。
+- **布局重构（2026-12-21，LY-10）新增/重写**：`scripts/probe-dsh-rightbar-tabs.test.mjs`（rightbar 页签模型纯逻辑：URI/图标/单例/kinds 镜像/防回环；已入 `dsh:quality`，5/5）；`packages/workbench/test/dsh-probes/probe-dsh-layout-root.test.mjs` 第 1/6/7 组按两列 + 新桥重写；`scripts/probe-workbench-packaging-gates.test.mjs` 改为 15 包分叉集（含 `ui-sidebar`）；`scripts/dsh-adaptive-audit.mjs` 增加右列主侧栏几何断言（sidebar 在 center 右侧、rail 56px）；`scripts/dsh-rightbar-audit.mjs` 按新页签模型重写（open/singleton/multi-kind/switch/close/park/reopen + chrome 断言 = 0 按钮/无嵌套 strip + 几何/高度轴）；`scripts/dsh-quality.mjs` 接入新探针。`dsh-client` 三包 vitest：ui-layout 8 files/131、ui-sidebar 9 files/132、ui-sidebar-right 20 files/310（共 37 files / 572 tests 绿）。
 - 行为变化评审表变更（§4）必须在同一波完成对应探针/单测更新。
 
 ### 5.4 性能 / 体积 / 资源门禁与持续优化（WB-Q25=A + 持续极致优化）
@@ -307,6 +309,7 @@ surface = 独立目录 + `surface.json` 描述 + 独立入口的 Workbench 内�
 - [x] 完成后**停下上报**，由用户明确放行下一阶段；之后任何契约变更都必须先改 21 号契约 + 台账 + 探针，再改实现；不得在施工中静默变更边界。（阶段 0、波 0/1/2 已全绿；波 3 前置收口决策已冻结，等待前置执行完成后再放行波 3。）
 - [x] 波 0（基线冻结与对账）完成（2026-12-18，D1 裁决后）：§5.2 `acceptedReleaseBuildIds` 命名空间落地（`dshHostRelease.ts` 纯函数 + 单测 18 / 探针 19；`RELEASE-PROVENANCE.json` → stage 脚本写入 staged baseline；运行时不硬编码）；rc.4 同步（tag `22a53e17…`）+ overlay 48 文件重放 + 14 包重建；staging/真实打包/隔离真 Host 验收；性能体积实测（含未测项如实记录）；旧真源对账与 M5 审计只读交付；最终 `dsh:quality` exit 0（109+18）、typecheck 0 error、18 探针×2、全部 ledger/overlay/delta/freshness/borrow 门禁通过。记录 22 号 §1.4。
 - [x] 波 1（产品层骨架/装配根/stock AI 剥离）与波 2（布局根/默认布局/布局 DEF 收口）完成并全绿；波 2 后分叉账本为 13 包 / 47 文件（41 patch + 6 fork）；2026-12-20 删除 Preview Notice 后为 14 包 / 54 文件（44 patch + 6 fork + 4 delete）。记录 22 号波 1、波 2 节。
+- [x] **布局重构（2026-12-21，台账 §12 LY-1–LY-11，提交 `bbd6a432`）**：DSH 壳两列（对话｜右列主侧栏）、右侧栏重做为 Workbench 编辑器页签（每 kind 一个、单例/reveal/关闭=收起 kind/重启恢复、唯一宿主画布常驻+零盒停放）、面板头去全屏/折叠、角落按钮改绑主侧栏、罗盘注册、`rightbar` 默认 enabled+editorTab；`ui-sidebar` 转 in-tree（15 包/67 文件）；18/18 gates green（`.build/opt/gates/layout-r4/`）、三包 vitest 572 tests 绿、CDP 四审计与真机手动验收见 26 号记录（真机 open）。
 - [x] 波 3 产品搬迁与波 4 编辑器 AI 收敛已完成并提交 `e3947393`（记录见 22 号波 3/波 4 节）；波 5 收口完成（2026-12-20，18/18 门禁 ×2、tgz 37,520,763 B / 2849 files / sha256 `bc356ab8…`、B1/B2/B3 共存探针全绿、C4 组合根按评估保留；记录见 22 号波 5 节）；真机手动验收 open。
 - [x] **波 3 前置收口（2026-12-20 自动化门禁全绿；基线 commit `fe6422ac`；停在用户手动验收与放行前）**：基线 commit 清单与门禁复核（16/16 exit 0）；真实连接态 3 轮性能基线（`dshUsableMs` 中位数 10009 ms、ready 2935 ms、IDE 7 进程/1,176,031,232 B/3601 句柄/空闲 0.25%、Host 4 进程/515,022,848 B/944 句柄/空闲 1.77%）；5 项运行时回归探针接入 `dsh:quality`（5/5 green）与 ledger（workbench-boundary 5→6、probe-groups 142→143）；旧 persisted 布局/状态恢复只读核验（id 未改名，会话盒/设置页成立，rightbar 默认 disabled 下 persisted 页签恢复【待确认】）；C4 现状清单与禁止事项登记（§2.4）。波 3 产品搬迁、surface 拆分、M5 拆搬、编辑器 AI 入口调整未开工。
 

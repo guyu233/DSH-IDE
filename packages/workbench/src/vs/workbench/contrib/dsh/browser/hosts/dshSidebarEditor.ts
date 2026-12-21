@@ -48,6 +48,12 @@ export class DshSidebarEditor extends EditorPane {
 		@IEditorGroupsService private readonly editorGroupsService: IEditorGroupsService,
 	) {
 		super(DshSidebarEditor.ID, group, telemetryService, themeService, storageService);
+		// The active rightbar pane is the only canvas host. These listeners live for
+		// the pane's lifetime: a pane that opens while another editor is still the
+		// active one must retry hosting as soon as the group's active editor flips
+		// (setInput/setEditorVisible can run before the group publishes the switch).
+		this._register(editorGroupsService.onDidChangeActiveGroup(() => this.refreshHosting()));
+		this._register(group.onDidActiveEditorChange(() => this.refreshHosting()));
 	}
 
 	protected createEditor(parent: HTMLElement): void {
@@ -130,8 +136,6 @@ export class DshSidebarEditor extends EditorPane {
 		}
 		this.dshSurfaceService.mountRightbarCanvas(canvas);
 
-		store.add(this.editorGroupsService.onDidChangeActiveGroup(() => this.refreshHosting()));
-		store.add(this.group.onDidActiveEditorChange(() => this.refreshHosting()));
 		store.add(this.dshSurfaceService.onDidChangeState(() => this.renderPlaceholder()));
 		store.add(this.dshSurfaceService.onDidChangeBlocks(() => this.renderPlaceholder()));
 		store.add(this.dshSurfaceService.onDidChangeCanvases(() => this.renderPlaceholder()));
