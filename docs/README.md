@@ -23,10 +23,10 @@ docs/
 - **总体模型**：一份交付包（`dsh-ide` tgz，内带 `app/`）+ 两个运行模块（Host 模块 `packages/host`、Workbench 模块 `packages/workbench` + `dsh/client` 分叉区）+ 既有跨模块通道 C1 EditorPeer 控制面 / C2 IDE 命令总线 / C3 DSH 连接面，以及既有 C4 Host→Workbench 桥接门面；命名见 [`architecture/02-目标架构范式.md`](./architecture/02-目标架构范式.md) §7（N1–N7）。重写后的现状底图见 [`architecture/01-现状架构.md`](./architecture/01-现状架构.md)。
 - **Host 模块**：H1–H27 全量重写已完成（波 0–波 4 过闸；基线 commit `fe6422ac`；用户手动 UI 验收 open）。方案/记录已归档：[`archive/host-rewrite/`](./archive/host-rewrite/)（原 18 / 19）。
 - **Workbench 模块**：阶段 0 + 波 0–波 5 已完成、自动化门禁 18/18 全绿（波 3/4 提交 `e3947393`、波 5 收口 `174cb2fb`、Preview Notice 删除 `a38a41eb`；真机手动验收 open）。方案/记录已归档：[`archive/workbench-rewrite/`](./archive/workbench-rewrite/)（原 20 / 22）；长期契约基线提升为 [`architecture/04-Workbench契约基线.md`](./architecture/04-Workbench契约基线.md)（原 21 号，v1.0 继续有效）。
-- **DSH Client 分叉区**：基线 `dsh-v0.3.0-rc.4`=`22a53e17…`；当前 14 包 / 54 文件（44 patch + 6 fork + 4 delete）；机器真源 `dsh/ide-overlays/client-overlays.json`，人读表 [`前端分叉登记.md`](./前端分叉登记.md)；混合借用路线（14 in-tree / 38 host，manifest 52 条）与自动改动检测 / Host 版本门禁继续有效。
+- **DSH Client 分叉区**：基线 `dsh-v0.3.0-rc.4`=`22a53e17…`；当前 15 包 / 67 文件（56 patch + 7 fork + 4 delete；布局重构后 `ui-sidebar` 转 in-tree）；机器真源 `dsh/ide-overlays/client-overlays.json`，人读表 [`前端分叉登记.md`](./前端分叉登记.md)；混合借用路线（15 in-tree / 37 host，manifest 52 条）与自动改动检测 / Host 版本门禁继续有效。
 - **整体优化已完成**（2026-12-20 起，2026-12-21 收口）——真源 [`方案/23-整体优化方案.md`](./方案/23-整体优化方案.md)，逐阶段记录 [`方案/24-整体优化记录.md`](./方案/24-整体优化记录.md)，决策 [`笔记/重写决策台账.md`](./笔记/重写决策台账.md) §11（OO-1–OO-18）。8 阶段（基线固化 → 体积 → 启动与交互时延 → 内存与进程 → token/上下文 → 架构债与工程面 → 全仓文件彻底整理 → 收口）全部完成：tgz 37.73→31.74 MB（−15.9%）、windowReady 2181→1805 ms、auto-context 典型 121→97 tok、最宽 400→180 tok、离线探针 117→~10 s、quality 134→30 s、释放 ~14.6 GB scratch；未达标项（dshUsable 4614 ms>4000、IDE 空闲工作集 1.175 GB>1.12 GB）与真机手动验收如实留账。
 - **机器生成视图**：`docs/DSH-IDE-台账.md`（`node scripts/gen-ledgers.mjs`，勿手改）。
-- **布局重构已拍板、待施工**（2026-12-21，两轮 grilling 逐项确认）——方案真源 [`方案/25-布局重构方案.md`](./方案/25-布局重构方案.md)，施工提示词 [`方案/开工提示词-布局重构.md`](./方案/开工提示词-布局重构.md)，决策 [`笔记/重写决策台账.md`](./笔记/重写决策台账.md) §12（LY-1–LY-11）。目标：DSH 壳（AppFrame）改两列 =「对话 ｜ 右列主侧栏（ui-sidebar）」，原右侧栏内联列与内联回退删除；右侧栏（ui-sidebar-right）彻底移出 AuxBar，重做为 Workbench 编辑器标签页（每 kind 一个 `dsh-sidebar://rightbar/<kind>`，旧实现可弃、重做须 ≥ 旧实现）；页头角落入口按钮改绑主侧栏、罗盘 `StartLauncherButton` 注册为右侧栏引导页入口；`rightbar` surface 默认启用。本批只落文档与提示词，未动代码。
+- **布局重构已落地**（2026-12-21，提交 `bbd6a432` + `19c2467a`；18/18 门禁 + CDP 四审计绿；真机手动验收 open）——方案 [`archive/layout-refactor/25-布局重构方案.md`](./archive/layout-refactor/25-布局重构方案.md)（已归档），记录 [`方案/26-布局重构记录.md`](./方案/26-布局重构记录.md)，决策 [`笔记/重写决策台账.md`](./笔记/重写决策台账.md) §12（LY-1–LY-24）。DSH 壳（AppFrame）两列 =「对话 ｜ 右列主侧栏（ui-sidebar）」，右侧栏（ui-sidebar-right）离开 AuxBar、重做为 Workbench 编辑器标签页（每 kind 一个 `dsh-sidebar://rightbar/<kind>`）；页头角落入口按钮改绑主侧栏、罗盘 `StartLauncherButton` 注册为右侧栏引导页入口；`rightbar` surface 默认 enabled+editorTab。
 
 ## 权威入口
 
@@ -42,11 +42,12 @@ docs/
 | [`方案/24-整体优化记录.md`](./方案/24-整体优化记录.md) | **整体优化逐阶段记录**（§0 文档整理已执行；阶段 1–8 逐阶段追加；§9 收尾轮真机阻断与未达预算） |
 | [`方案/开工提示词-整体优化.md`](./方案/开工提示词-整体优化.md) | **整体优化施工提示词**（可直接转发；不写步骤，以 docs 为准） |
 | [`方案/开工提示词-整体优化收尾.md`](./方案/开工提示词-整体优化收尾.md) | **整体优化收尾施工提示词**（已执行 2026-12-21；P0-1 修复、P0-2 归属见 24 §9） |
-| [`方案/25-布局重构方案.md`](./方案/25-布局重构方案.md) | **布局重构方案真源（已冻结、待施工）**：DSH 壳两列 = 对话 ｜ 右列主侧栏；右侧栏只活在 Workbench 编辑器标签页；施工范围 A–D、门禁与真机验收、文档回写、风险 |
-| [`方案/开工提示词-布局重构.md`](./方案/开工提示词-布局重构.md) | **布局重构施工提示词**（可直接转发；以台账 §12 与 25 号方案为准，不写步骤） |
-| [`笔记/重写决策台账.md`](./笔记/重写决策台账.md) | 决策真源：Q1–Q58 + H1–H27 + WB-Q1–WB-Q31 + **§11 OO-1–OO-26（整体优化 + 收尾轮）** + **§12 LY-1–LY-11（布局重构，已拍板待施工）** |
+| [`方案/26-布局重构记录.md`](./方案/26-布局重构记录.md) | **布局重构施工记录**：前值 → 后值、A–D 块归属、施工期决策 LY-12–LY-24、证据与门禁、CDP rightbar 审计迭代、重装 freshness；真机手动验收 open |
+| [`archive/layout-refactor/25-布局重构方案.md`](./archive/layout-refactor/25-布局重构方案.md) | 布局重构方案（已执行；已归档 [`archive/layout-refactor/`](./archive/layout-refactor/)） |
+| [`archive/layout-refactor/开工提示词-布局重构.md`](./archive/layout-refactor/开工提示词-布局重构.md) | **布局重构施工提示词**（可直接转发；以台账 §12 与 25 号方案为准，不写步骤） |
+| [`笔记/重写决策台账.md`](./笔记/重写决策台账.md) | 决策真源：Q1–Q58 + H1–H27 + WB-Q1–WB-Q31 + **§11 OO-1–OO-26（整体优化 + 收尾轮）** + **§12 LY-1–LY-24（布局重构，已落地）** |
 | [`笔记/README.md`](./笔记/README.md) | 笔记目录索引（活跃笔记 / 已归档历史笔记） |
-| [`前端分叉登记.md`](./前端分叉登记.md) | `dsh/client` 分叉 14 包 / 54 文件逐项登记 |
+| [`前端分叉登记.md`](./前端分叉登记.md) | `dsh/client` 分叉 15 包 / 67 文件逐项登记 |
 | [`DSH-IDE-台账.md`](./DSH-IDE-台账.md) | 机器生成视图（`node scripts/gen-ledgers.mjs`，勿手改） |
 | [`archive/README.md`](./archive/README.md) | 历史归档索引（foundation-phase / host-rewrite / workbench-pre-rewrite / workbench-rewrite / notes-history / pre-rewrite-snapshot） |
 | [`../packages/host/README.md`](../packages/host/README.md) / [`../packages/host/LAYERS.md`](../packages/host/LAYERS.md) | Host 插件说明与磁盘层矩阵（同源 `probe-kernel-boundary`） |

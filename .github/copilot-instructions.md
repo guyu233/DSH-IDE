@@ -10,7 +10,7 @@ Authoritative DSH docs (hub: `docs/README.md`):
 - `docs/architecture/01-现状架构.md` — post-rewrite current architecture
 - `docs/architecture/02-目标架构范式.md` / `03-骨架与触点.md` / `04-Workbench契约基线.md`
 - `docs/方案/23-整体优化方案.md` / `24-整体优化记录.md`
-- `docs/方案/25-布局重构方案.md` / `开工提示词-布局重构.md` (layout refactor: frozen, pending implementation — DSH shell two columns: conversation | right-placed main sidebar; rightbar rebuilt as Workbench editor tabs; LY-1–LY-11 in ledger §12)
+- `docs/方案/26-布局重构记录.md` (layout refactor: DONE — DSH shell two columns: conversation | right-placed main sidebar; rightbar rebuilt as Workbench editor tabs; LY-1–LY-24 in ledger §12; 25 plan + prompt archived under `docs/archive/layout-refactor/`)
 - `docs/笔记/重写决策台账.md` — decision ledger
 - `packages/host/README.md` / `packages/host/LAYERS.md`
 - Root `AGENTS.md`
