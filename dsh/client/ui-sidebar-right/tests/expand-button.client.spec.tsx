@@ -1,10 +1,7 @@
 // @vitest-environment jsdom
 import { contextMenuHook, responsiveHooks, themeHooks } from '@deepseek-ai/dsh-client-test-runtime'
-/**
- * Mobile devices preserve the header control's identity; desktops release
- * its header space while open.
- */
-import { afterEach, describe, expect, it } from 'vitest'
+/** The corner control tracks the main sidebar's collapsed state, not a session store. */
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { useSyncExternalStore } from 'react'
 import type { GlobalStandardProps, SessionStandardProps } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -13,7 +10,6 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { allowAllAccess } from '@deepseek-ai/dsh-client-test-runtime'
 import { ExpandButton } from '../src/client/shell/ExpandButton.tsx'
 import type { ExpandButtonProps } from '../src/client/shell/ExpandButton.tsx'
-import { createSidebarRightStore } from '../src/client/stores.ts'
 
 const SESSION = 's-test' as SessionId
 afterEach(cleanup)
@@ -30,79 +26,64 @@ const standard: GlobalStandardProps & SessionStandardProps = {
     addAttachments: unused, removeAttachment: unused, pruneAttachments: unused, submit: unused },
 }
 
-/** Test-local selector hook over a framework-neutral store instance. */
+/** Test-local selector hook over a framework-neutral observable. */
 function hookOf<T>(inst: { subscribe: (fn: () => void) => () => void; getSnapshot: () => T }) {
   return function useSelector<S>(sel: (s: T) => S): S {
     return sel(useSyncExternalStore(inst.subscribe, inst.getSnapshot))
   }
 }
 
-/** Mount the button over its real store and an empty shortcut catalog. */
-function mountButton(shortcuts: readonly ShortcutCatalogEntry[] = [], mobile = false) {
-  const instance = createSidebarRightStore(() => ({ kind: 'guide', title: 'Start' })).create()
+function mountButton(shortcuts: readonly ShortcutCatalogEntry[] = [], collapsed = true, mobile = false) {
+  const listeners = new Set<() => void>()
+  let value = collapsed
+  const collapsedStore = {
+    subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener) } },
+    getSnapshot: () => value,
+    set(next: boolean) { value = next; for (const listener of [...listeners]) listener() },
+  }
+  const toggleSidebar = vi.fn(() => { collapsedStore.set(!collapsedStore.getSnapshot()) })
   const props: ExpandButtonProps = {
     ...standard,
     ...responsiveHooks({ mobile }), ...themeHooks(),
     useShortcuts: <T,>(selector: (entries: readonly ShortcutCatalogEntry[]) => T): T => selector(shortcuts),
-    sessionId: SESSION,
-    useStore: hookOf(instance),
-    actions: instance.actions,
-    // Copy is the dictionary's contract; the key stands in for the translation.
+    useSidebarCollapsed: hookOf(collapsedStore),
+    toggleSidebar,
     t: (key: string) => key,
   }
   const view = render(<ExpandButton {...props} />)
-  const control = (): HTMLButtonElement | null => view.container.querySelector('[data-sidebar-right-expand]')
-  return { instance, view, control }
+  const control = (): HTMLButtonElement | null => view.container.querySelector('[data-main-sidebar-expand]')
+  return { collapsedStore, toggleSidebar, view, control }
 }
 
 describe('ExpandButton', () => {
-  it('advertises the configured expand binding', async () => {
-    const { instance, control, view } = mountButton([{ id: 'sidebar.right.toggle' as never, label: 'Toggle', aliases: [],
-      binding: null, keys: ['Ctrl', 'B'], aria: 'Control+B', modified: true, conflicts: [], issue: null }], true)
+  it('advertises the configured main-sidebar binding', async () => {
+    const { control, view } = mountButton([{ id: 'sidebar.left.toggle' as never, label: 'Toggle', aliases: [],
+      binding: null, keys: ['Ctrl', 'B'], aria: 'Control+B', modified: true, conflicts: [], issue: null }], true, true)
     expect(control()?.getAttribute('aria-keyshortcuts')).toBe('Control+B')
     fireEvent.pointerEnter(control()!)
     const tooltip = await view.findByRole('tooltip')
-    expect(tooltip.textContent).toContain('chrome.expand')
+    expect(tooltip.textContent).toContain('chrome.expandMain')
     expect(Array.from(tooltip.querySelectorAll('kbd'), key => key.textContent)).toEqual(['Ctrl', 'B'])
-    act(() => { instance.actions.setExpanded(SESSION, true) })
-    expect(view.queryByRole('tooltip')).toBeNull()
-  })
-  it('offers the way in while the session has no surface yet, and asks the panel to expand', () => {
-    const { instance, control } = mountButton()
-    const button = control()
-    if (button === null) throw new Error('expected the expand control')
-    expect(button.getAttribute('aria-label')).toBe('chrome.expandAria')
-    fireEvent.click(button)
-    expect(instance.getSnapshot().bySession[SESSION]?.layout.expanded).toBe(true)
-    expect(control()).toBeNull()
-    act(() => { instance.actions.setExpanded(SESSION, false) })
-    expect(control()?.disabled).toBe(false)
   })
 
-  it.each(['push', 'fullscreen'] as const)('retains the disabled control through mobile %s panel opening and closing', (mode) => {
-    const { instance, control } = mountButton([], true)
+  it('toggles the main sidebar and is absent on desktop while expanded', () => {
+    const { collapsedStore, toggleSidebar, control } = mountButton()
     const button = control()
     if (button === null) throw new Error('expected the expand control')
-    act(() => {
-      instance.actions.setMode(SESSION, mode)
-      instance.actions.setExpanded(SESSION, true)
-    })
-    expect(control()).toBe(button)
+    expect(button.getAttribute('aria-label')).toBe('chrome.expandMainAria')
+    fireEvent.click(button)
+    expect(toggleSidebar).toHaveBeenCalledOnce()
+    expect(collapsedStore.getSnapshot()).toBe(false)
+    expect(control()).toBeNull()
+  })
+
+  it('keeps the disabled control mounted on mobile while expanded', () => {
+    const { collapsedStore, control } = mountButton([], false, true)
+    const button = control()
+    if (button === null) throw new Error('expected the mobile expand control')
     expect(button.disabled).toBe(true)
-    act(() => { instance.actions.setExpanded(SESSION, false) })
+    act(() => { collapsedStore.set(true) })
     expect(control()).toBe(button)
     expect(button.disabled).toBe(false)
-  })
-
-  it('releases header space for a manually fullscreen panel on desktop', () => {
-    const { instance, control } = mountButton()
-    act(() => {
-      instance.actions.setMode(SESSION, 'fullscreen')
-      instance.actions.setExpanded(SESSION, true)
-    })
-    expect(instance.getSnapshot().bySession[SESSION]?.layout.mode).toBe('fullscreen')
-    expect(control()).toBeNull()
-    act(() => { instance.actions.setExpanded(SESSION, false) })
-    expect(control()?.disabled).toBe(false)
   })
 })

@@ -1,4 +1,4 @@
-import { IconCloseOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { IconCloseOutlineRegular, isDshIdeShell } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ShortcutCommandId } from '@deepseek-ai/dsh-client-shortcuts/client'
 import { TabMenuContent } from './shell/TabMenuContent.tsx'
 import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
@@ -42,6 +42,8 @@ import { ExpandButton } from './shell/ExpandButton.tsx'
 import { RightbarSeat, type SidebarRightInjected } from './shell/SidebarRight.tsx'
 import { closeWithPaneFocus, openWithPaneFocus } from './shell/close-focus.ts'
 import { RightbarRoot, type RightbarRootInjected } from './shell/RightbarRoot.tsx'
+import { StartLauncherButton, type StartLauncherInjected } from './shell/StartLauncherButton.tsx'
+import { installIdeRightbarBridge } from './shell/ide-rightbar-bridge.ts'
 import { SidebarSessionViews } from './session-views.ts'
 import { createSidebarRightController, type SidebarRightController } from './service.ts'
 import { SidebarRightTabRegistry } from './tab-registry.ts'
@@ -54,7 +56,7 @@ import type { TabId } from '@deepseek-ai/dsh-client-ui-dockkit/client'
 import { defaultSeed } from './contract/seed.ts'
 
 export type { SidebarRightTarget } from './focus.ts'
-export type { RightbarSeatProps, SidebarRightInjected, SidebarRightPresentation } from './shell/SidebarRight.tsx'
+export type { RightbarSeatProps, SidebarRightInjected } from './shell/SidebarRight.tsx'
 export type { GuideBodyProps, GuideInjected } from './tabs/guide/GuideBody.tsx'
 export type { ExpandButtonProps } from './shell/ExpandButton.tsx'
 export type { SidebarRightState, SurfaceState } from './stores.ts'
@@ -126,14 +128,12 @@ export function apply(ctx: ClientContext): void {
     return () => { unsubscribe(); views.dispose() }
   }, 'ui-sidebar-right: retained Session views')
   const layout: ILayout = ctx.layout
-  // The automatic fullscreen rule as the seats last rendered it: the frame
-  // hands them its width as owner props, and every seat reports the same rule.
-  let autoFullscreen = false
+  const ide = isDshIdeShell()
   const { controller, adopt, forget, show, measure } = createSidebarRightController(
     tabs,
     (address, signal) => { ctx.resources.pin(address, signal) },
     {
-      autoFullscreen: () => autoFullscreen,
+      autoFullscreen: () => false,
       openWithFocus: (sessionId, open) => { openWithPaneFocus(document, sessionId, open) },
       closeWithFocus: (sessionId, paneId, close) => { closeWithPaneFocus(document, sessionId, paneId, close) },
     },
@@ -202,6 +202,9 @@ export function apply(ctx: ClientContext): void {
 
   ctx.effect(() => {
     const handle = createSidebarRightStore(() => defaultSeed(tabs))
+    let adoptedStore: ReturnType<typeof handle.create> | undefined
+    let storeListeners: (() => void) | undefined
+    const notifyStores = (): void => { storeListeners?.() }
     // Each Session Context generation owns one Store. Background tab actions
     // use the latest adoption for that Session.
     const adoptions = new Map<SessionId, () => void>()
@@ -213,6 +216,8 @@ export function apply(ctx: ClientContext): void {
           const sessionId = scopeKey as SessionId
           adoptions.get(sessionId)?.()
           adoptions.set(sessionId, adopt(sessionId, instance))
+          adoptedStore = instance
+          notifyStores()
         }
         return { ...instance, clearPersisted() {
           instance.clearPersisted()
@@ -220,14 +225,12 @@ export function apply(ctx: ClientContext): void {
         } }
       },
     }
+    const disposeBridge = installIdeRightbarBridge({ ide, controller, tabs, stores: {
+      getSnapshot: () => adoptedStore,
+      subscribe: listener => { storeListeners = listener; return () => { if (storeListeners === listener) storeListeners = undefined } },
+    } })
     const injected: Omit<SidebarRightInjected, 'keyedHooks' | 'occurrence' | 'closeTab' | 'measureRoom' | 'hooks'> = {
-      syncPresentation({ shown, track, fullscreen }) {
-        if (shown) layout.openRightbar(track, fullscreen)
-        else layout.closeRightbar()
-      },
-      reportAutoFullscreen: (value) => { autoFullscreen = value },
       splitPane: (paneId) => { controller.split(paneId) },
-      toggleFullscreen: () => { const target = controller.commandTarget(); if (target !== undefined) controller.toggleFullscreen(target) },
       openTab: (kind, options) => { controller.openTab(kind, options) },
     }
     const tabTypes = { subscribe: (listener: () => void) => tabs.subscribe(listener), getSnapshot: () => tabs.entries() }
@@ -265,15 +268,13 @@ export function apply(ctx: ClientContext): void {
         }),
       }, RightbarSeat)
     })
-    // The expand button shares the panel's store: it only needs to know whether
-    // the panel is expanded, and to ask for it to be. The header's corner seat
-    // is its own place, past the utilities, so showing and hiding it moves
-    // nothing else in the row.
     const disposeExpand = ctx.slots.inject('conversation.session.header.corner', () => ctx.slots.register({
       name: 'conversation.session.header.corner',
       locale: NS,
-      store,
-      inject: () => ({ hooks: { shortcuts: ctx.shortcuts.catalog } }),
+      inject: () => ({
+        toggleSidebar: () => { layout.toggleSidebar() },
+        hooks: { shortcuts: ctx.shortcuts.catalog, sidebarCollapsed: layout.sidebarCollapsed },
+      }),
     }, ExpandButton))
     // Stage two for the guide: it declares the chain child it hosts and reads
     // the registry's entry boxes, which an ordinary type has no reason to do.
@@ -290,6 +291,18 @@ export function apply(ctx: ClientContext): void {
       },
       setPinned: guidePins.setPinned,
     }
+    const guideInjectedForLauncher: StartLauncherInjected = {
+      hooks: guideInjected.hooks,
+      setPinned: guidePins.setPinned,
+      openTab: (kind, options) => { controller.openTab(kind, options) },
+    }
+    const disposeStart = ctx.slots.inject('conversation.session.header.utilities', () => ctx.slots.register({
+      name: 'conversation.session.header.utilities',
+      id: 'sidebar-right-start-launcher',
+      order: 0,
+      locale: NS,
+      inject: () => guideInjectedForLauncher,
+    }, StartLauncherButton))
     const disposeGuide = ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({
       name: 'sidebar.right.pane.tab',
       key: GUIDE_ID,
@@ -310,8 +323,10 @@ export function apply(ctx: ClientContext): void {
       GuideTitle,
     ))
     return () => {
+      disposeBridge()
       disposeGuideTitle()
       disposeGuide()
+      disposeStart()
       disposeExpand()
       disposeSeat()
       for (const dispose of disposeTypes.reverse()) dispose()

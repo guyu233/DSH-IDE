@@ -79,9 +79,9 @@ function transition(property = 'transform') {
 async function mountSeat(viewportWidth = 1440, canShow = true, entryCount = 0, opener = false, keepMounted = false) {
   const runtime = await SlotTestRuntime.create()
   runtimes.push(runtime)
-  const frame = { openRightbar: vi.fn(), closeRightbar: vi.fn(), panelInfo: runtime.panelInfo }
+  const frame = { panelInfo: runtime.panelInfo }
   const pin = vi.fn<(address: string, signal: AbortSignal) => void>()
-  runtime.ctx.provide('layout', frame as never)
+  runtime.ctx.provide('layout', { panelInfo: runtime.panelInfo, toggleSidebar: vi.fn(), sidebarCollapsed: createSnapshotStore(true) } as never)
   runtime.ctx.provide('resources', { pin } as never)
   const locale = new LocaleRuntime(runtime.ctx)
   runtime.ctx.provide('locale', locale)
@@ -496,18 +496,6 @@ describe('RightbarSeat presentation', () => {
     expect(input.closest<HTMLElement>('[data-dockkit-pane]')?.dataset.dockkitPane).toBe(h.layout().activePaneId)
   })
 
-  it('hides for a global main panel and retains the Session sidebar state', async () => {
-    const h = await mountSeat()
-    h.open('retained.txt')
-    const retained = h.layout()
-    act(() => { h.runtime.panelInfo.set({ activePanelId: 'other-panel' as MainPanelId }) })
-    expect(element(h.view.container, '[data-sidebar-right-session]').hidden).toBe(true)
-    expect(h.frame.closeRightbar).toHaveBeenCalled()
-    expect(h.layout()).toBe(retained)
-    act(() => { h.runtime.panelInfo.set({ activePanelId: null }) })
-    expect(h.view.container.querySelector('[data-sidebar-right-panel]')).not.toBeNull()
-    expect(h.layout()).toBe(retained)
-  })
 
   it('names the on-screen Session before a Conversation opener acts in the commit that returns from a global panel', async () => {
     const h = await mountSeat(1440, true, 0, true)
@@ -631,141 +619,6 @@ describe('RightbarSeat presentation', () => {
     expect(getPane(h.layout(), h.layout().rootId).tabs).toHaveLength(1)
   })
 
-  it('keeps the panel mounted while collapsed and releases the frame on unmount', async () => {
-    const h = await mountSeat()
-    const panel = element(h.view.container, '[data-sidebar-right-panel]')
-    expect(panel.hasAttribute('data-sidebar-right-open')).toBe(false)
-    expect(panel.getAttribute('aria-hidden')).toBe('true')
-    expect(h.frame.closeRightbar).toHaveBeenCalled()
-    h.open()
-    expect(element(h.view.container, '[data-sidebar-right-panel]')).toBe(panel)
-    expect(panel.hasAttribute('data-sidebar-right-open')).toBe(true)
-    expect(h.frame.openRightbar).toHaveBeenLastCalledWith(true, false)
-    await h.runtime.dispose()
-    expect(h.frame.closeRightbar).toHaveBeenCalled()
-  })
-
-  it('marks the panel as opening from the opening render until its slide ends', async () => {
-    const h = await mountSeat()
-    const panel = element(h.view.container, '[data-sidebar-right-panel]')
-    expect(panel.hasAttribute('data-sidebar-right-opening')).toBe(false)
-    h.open()
-    // The tab the opening seeds mounts under the mark, so it starts at the closed position.
-    const host = element(h.view.container, "[data-dockkit-host='dock']")
-    expect(panel.hasAttribute('data-sidebar-right-opening')).toBe(true)
-    fireEvent.transitionEnd(host)
-    expect(panel.hasAttribute('data-sidebar-right-opening')).toBe(false)
-    act(() => { h.actions.splitPane(SESSION) })
-    expect(panel.hasAttribute('data-sidebar-right-opening')).toBe(false)
-    fireEvent.click(element(h.view.container, '[data-sidebar-right-toggle]'))
-    expect(panel.hasAttribute('data-sidebar-right-opening')).toBe(false)
-    act(() => { h.actions.setExpanded(SESSION, true) })
-    expect(panel.hasAttribute('data-sidebar-right-opening')).toBe(true)
-    // Closing before the slide ends clears the mark.
-    fireEvent.click(element(h.view.container, '[data-sidebar-right-toggle]'))
-    expect(panel.hasAttribute('data-sidebar-right-opening')).toBe(false)
-    // Leaving the screen cancels the slide, so returning shows the items in place.
-    act(() => { h.actions.setExpanded(SESSION, true) })
-    expect(panel.hasAttribute('data-sidebar-right-opening')).toBe(true)
-    act(() => { h.runtime.panelInfo.set({ activePanelId: 'other-panel' as MainPanelId }) })
-    act(() => { h.runtime.panelInfo.set({ activePanelId: null }) })
-    expect(panel.hasAttribute('data-sidebar-right-opening')).toBe(false)
-  })
-
-  it('resizes the split panel without writing an inherited slide distance', async () => {
-    const h = await mountSeat()
-    h.open()
-    const panel = element(h.view.container, '[data-sidebar-right-panel]')
-    fireEvent.transitionEnd(element(panel, "[data-dockkit-host='dock']"))
-    act(() => { h.actions.splitPane(SESSION) })
-    expect(h.view.container.querySelectorAll('[data-dockkit-pane]')).toHaveLength(2)
-    for (const width of [518, 620]) {
-      h.view.update({ width, viewportWidth: 1440, canShow: true })
-      expect(panel.style.getPropertyValue('--dsh-sidebar-right-panel-width')).toBe(`${width}px`)
-      expect(panel.style.getPropertyValue('--dsh-sidebar-width')).toBe('')
-    }
-    act(() => { h.actions.setExpanded(SESSION, false) })
-    expect(panel.style.getPropertyValue('--dsh-sidebar-right-panel-width')).toBe('620px')
-  })
-
-  it('fills the viewport without replacing the content tree or releasing the wide track', async () => {
-    const h = await mountSeat()
-    const tab = h.open()
-    const panel = element(h.view.container, '[data-sidebar-right-panel]')
-    const body = element(h.view.container, '[data-tab-body]')
-    expect(panel.style.getPropertyValue('--dsh-sidebar-right-panel-width')).toBe('420px')
-    fireEvent.click(element(h.view.container, '[data-sidebar-right-mode]'))
-    expect(h.layout().mode).toBe('fullscreen')
-    expect(panel.style.getPropertyValue('--dsh-sidebar-right-panel-width')).toBe('calc(100vw + 1px)')
-    expect(panel.dataset['sidebarRightPanel']).toBe('fullscreen')
-    expect(element(h.view.container, '[data-tab-body]')).toBe(body)
-    expect(h.frame.openRightbar).toHaveBeenLastCalledWith(true, true)
-    expect(h.bodies.get(tab.id)?.sidebar).toEqual({ expanded: true, fullscreen: true })
-    fireEvent.click(element(h.view.container, '[data-sidebar-right-mode]'))
-    expect(panel.style.getPropertyValue('--dsh-sidebar-right-panel-width')).toBe('420px')
-    expect(element(h.view.container, '[data-tab-body]')).toBe(body)
-    expect(h.frame.openRightbar).toHaveBeenLastCalledWith(true, false)
-    fireEvent.click(element(h.view.container, '[data-sidebar-right-toggle]'))
-    expect(h.layout().expanded).toBe(false)
-    expect(h.frame.closeRightbar).toHaveBeenCalled()
-  })
-
-  it('derives narrow fullscreen without recording mode and returns to normal when widened', async () => {
-    const h = await mountSeat(767, false)
-    h.open()
-    expect(h.layout().mode).toBe('push')
-    expect(h.frame.openRightbar).toHaveBeenLastCalledWith(false, true)
-    const stored = h.instance.getSnapshot()
-    const body = element(h.view.container, '[data-tab-body]')
-    h.view.update({ width: 420, viewportWidth: 768, canShow: true })
-    expect(h.instance.getSnapshot()).toBe(stored)
-    expect(element(h.view.container, '[data-tab-body]')).toBe(body)
-    expect(h.frame.openRightbar).toHaveBeenLastCalledWith(true, false)
-  })
-
-  it('closes on automatic fullscreen exit and stays closed after widening', async () => {
-    const h = await mountSeat(500, false)
-    const tab = h.open()
-    const signal = h.bodies.get(tab.id)!.tab.signal
-    fireEvent.click(element(h.view.container, '[data-sidebar-right-mode]'))
-    expect(h.layout().expanded).toBe(false)
-    expect(h.layout().mode).toBe('push')
-    const stored = h.instance.getSnapshot()
-    h.view.update({ width: 420, viewportWidth: 1440, canShow: true })
-    expect(h.instance.getSnapshot()).toBe(stored)
-    expect(h.layout().tabs[tab.id]).toBeDefined()
-    expect(signal.aborted).toBe(false)
-    expect(h.layout().expanded).toBe(false)
-  })
-
-  it('applies the automatic fullscreen rule of the width it renders at to the fullscreen command', async () => {
-    const h = await mountSeat()
-    h.open()
-    // Narrowed below the automatic fullscreen width, the command closes the panel.
-    h.view.update({ width: 420, viewportWidth: 700, canShow: false })
-    fireEvent.click(element(h.view.container, '[data-sidebar-right-mode]'))
-    expect(h.layout().expanded).toBe(false)
-    expect(h.layout().mode).toBe('push')
-    // Widened again, the command switches the recorded mode.
-    h.view.update({ width: 420, viewportWidth: 1440, canShow: true })
-    act(() => { h.controller.toggleExpanded() })
-    fireEvent.click(element(h.view.container, '[data-sidebar-right-mode]'))
-    expect(h.layout().expanded).toBe(true)
-    expect(h.layout().mode).toBe('fullscreen')
-  })
-
-  it('preserves manual fullscreen through narrow and wide viewport changes', async () => {
-    const h = await mountSeat()
-    h.open()
-    fireEvent.click(element(h.view.container, '[data-sidebar-right-mode]'))
-    const stored = h.instance.getSnapshot()
-    h.view.update({ width: 420, viewportWidth: 500, canShow: false })
-    expect(h.frame.openRightbar).toHaveBeenLastCalledWith(false, true)
-    h.view.update({ width: 420, viewportWidth: 1440, canShow: true })
-    expect(h.frame.openRightbar).toHaveBeenLastCalledWith(true, true)
-    expect(h.instance.getSnapshot()).toBe(stored)
-  })
-
   it('collapses a normal panel that cannot fit without clearing records or reopening on growth', async () => {
     const h = await mountSeat()
     const tab = h.open()
@@ -778,109 +631,6 @@ describe('RightbarSeat presentation', () => {
     h.view.update({ width: 420, viewportWidth: 1440, canShow: true })
     expect(h.instance.getSnapshot()).toBe(stored)
     expect(h.layout().expanded).toBe(false)
-  })
-})
-
-describe('RightbarSeat fullscreen entry', () => {
-  it('retains the previous report until its transform finishes, then leaves the track in place on exit', async () => {
-    const h = await mountSeat()
-    act(() => { h.actions.setMode(SESSION, 'fullscreen') })
-    const panel = element(h.view.container, '[data-sidebar-right-panel]')
-    const slide = transition()
-    const unrelated = transition('opacity')
-    vi.spyOn(panel, 'getAnimations').mockReturnValue([slide.animation, unrelated.animation])
-    h.frame.closeRightbar.mockClear()
-    h.open()
-    expect(panel.hasAttribute('data-sidebar-right-open')).toBe(true)
-    expect(panel.dataset['sidebarRightPanel']).toBe('fullscreen')
-    expect(h.frame.openRightbar).not.toHaveBeenCalled()
-    expect(h.frame.closeRightbar).not.toHaveBeenCalled()
-    await act(async () => { slide.finish(); await slide.animation.finished })
-    expect(h.frame.openRightbar).toHaveBeenCalledExactlyOnceWith(true, true)
-    fireEvent.click(element(h.view.container, '[data-sidebar-right-mode]'))
-    expect(h.frame.openRightbar).toHaveBeenLastCalledWith(true, false)
-    unrelated.finish()
-  })
-
-  it('reports immediately without a transform transition, including zero-duration and reduced-motion entry', async () => {
-    const h = await mountSeat()
-    act(() => { h.actions.setMode(SESSION, 'fullscreen') })
-    const unrelated = transition('opacity')
-    const ended = transition()
-    ended.finish()
-    vi.spyOn(element(h.view.container, '[data-sidebar-right-panel]'), 'getAnimations')
-      .mockReturnValue([unrelated.animation, ended.animation])
-    h.open()
-    expect(h.frame.openRightbar).toHaveBeenCalledExactlyOnceWith(true, true)
-    unrelated.finish()
-  })
-
-  it('reports when reduced motion cancels the entering transition', async () => {
-    const h = await mountSeat(767, false)
-    const slide = transition()
-    vi.spyOn(element(h.view.container, '[data-sidebar-right-panel]'), 'getAnimations').mockReturnValue([slide.animation])
-    h.open()
-    expect(h.frame.openRightbar).not.toHaveBeenCalled()
-    await act(async () => { slide.cancel(); await Promise.allSettled([slide.animation.finished]) })
-    expect(h.frame.openRightbar).toHaveBeenCalledExactlyOnceWith(false, true)
-  })
-
-  it('waits for a replacement transform after cancellation', async () => {
-    const h = await mountSeat(767, false)
-    const first = transition()
-    const replacement = transition()
-    const animations = vi.spyOn(element(h.view.container, '[data-sidebar-right-panel]'), 'getAnimations')
-      .mockReturnValue([first.animation])
-    h.open()
-    animations.mockReturnValue([replacement.animation])
-    await act(async () => { first.cancel(); await Promise.allSettled([first.animation.finished]) })
-    expect(h.frame.openRightbar).not.toHaveBeenCalled()
-    await act(async () => { replacement.finish(); await replacement.animation.finished })
-    expect(h.frame.openRightbar).toHaveBeenCalledExactlyOnceWith(false, true)
-  })
-
-  it.each(['close', 'push', 'session', 'unmount'])('ignores a late completion after %s', async (change) => {
-    const h = await mountSeat()
-    act(() => { h.actions.setMode(SESSION, 'fullscreen') })
-    const slide = transition()
-    vi.spyOn(element(h.view.container, '[data-sidebar-right-panel]'), 'getAnimations').mockReturnValue([slide.animation])
-    h.open()
-    expect(h.frame.openRightbar).not.toHaveBeenCalled()
-    if (change === 'close') fireEvent.click(element(h.view.container, '[data-sidebar-right-toggle]'))
-    else if (change === 'push') fireEvent.click(element(h.view.container, '[data-sidebar-right-mode]'))
-    else if (change === 'session') {
-      await h.runtime.sessions.add({ id: OTHER })
-      act(() => { h.selectSession(OTHER) })
-      act(() => { h.controller.openResource('dsh-resource://file/session/s-other/b.txt') })
-    } else await h.runtime.dispose()
-    const openCalls = [...h.frame.openRightbar.mock.calls]
-    const closeCalls = h.frame.closeRightbar.mock.calls.length
-    await act(async () => { slide.finish(); await slide.animation.finished })
-    expect(h.frame.openRightbar.mock.calls).toEqual(openCalls)
-    expect(h.frame.closeRightbar).toHaveBeenCalledTimes(closeCalls)
-  })
-
-  it('uses the current viewport report when entry crosses the fullscreen breakpoint', async () => {
-    const h = await mountSeat()
-    act(() => { h.actions.setMode(SESSION, 'fullscreen') })
-    const slide = transition()
-    vi.spyOn(element(h.view.container, '[data-sidebar-right-panel]'), 'getAnimations').mockReturnValue([slide.animation])
-    h.open()
-    h.view.update({ width: 420, viewportWidth: 500, canShow: false })
-    expect(h.frame.openRightbar).not.toHaveBeenCalled()
-    await act(async () => { slide.finish(); await slide.animation.finished })
-    expect(h.frame.openRightbar).toHaveBeenCalledExactlyOnceWith(false, true)
-  })
-
-  it('does not delay normal presentation behind its slide', async () => {
-    const h = await mountSeat()
-    const slide = transition()
-    const animations = vi.spyOn(element(h.view.container, '[data-sidebar-right-panel]'), 'getAnimations')
-      .mockReturnValue([slide.animation])
-    h.open()
-    expect(h.frame.openRightbar).toHaveBeenCalledExactlyOnceWith(true, false)
-    expect(animations).not.toHaveBeenCalled()
-    slide.finish()
   })
 })
 
@@ -1052,19 +802,6 @@ describe('slot-owned useTabInfo', () => {
     expect(document.querySelector('[role="tooltip"]')?.textContent).toBe('Two panes is the limit')
   })
 
-  it('advertises configured pane and page-close controls', async () => {
-    const h = await mountSeat()
-    const entry = (id: string): ShortcutCatalogEntry => ({ id: id as ShortcutCommandId,
-      label: id, aliases: [], binding: null, modified: true, conflicts: [], issue: null,
-      keys: ['Ctrl', 'G'], aria: 'Control+G' })
-    act(() => {
-      h.catalog.set(['page.close', 'pane.fullscreen.toggle', 'sidebar.right.toggle'].map(entry))
-      h.controller.toggleExpanded()
-    })
-    for (const selector of ['[data-sidebar-right-mode]', '[data-sidebar-right-toggle]']) {
-      expect(element(h.view.container, selector).getAttribute('aria-keyshortcuts')).toBe('Control+G')
-    }
-  })
 
   it('explains the two-pane limit and adds a guide only to a pane without one', async () => {
     const h = await mountSeat()

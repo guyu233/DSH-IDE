@@ -53,6 +53,7 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 
 	private _state: IDshSurfaceState = { status: DshSurfaceStatus.Booting };
 	get state(): IDshSurfaceState { return this._state; }
+	get rightbarTabs() { return this.canvasBridge.rightbarTabs; }
 
 	/** Live shell host (`.dsh-surface-host`), parked until a ViewPane mounts it. */
 	private host: HTMLElement | undefined;
@@ -73,6 +74,8 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 	private readonly themeBridge: IDshThemeBridge;
 	/** Window-level editor canvas node for the `rightbar` slot. */
 	private rightbarCanvas: HTMLElement | undefined;
+	/** Zero-box node inside the Workbench container used when no rightbar tab is open. */
+	private rightbarParking: HTMLElement | undefined;
 	/** Publishes official `[data-slot]` names from the host subtree. */
 	private blockObserver: MutationObserver | undefined;
 	private attachWarmth: IDisposable | undefined;
@@ -95,6 +98,7 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 	) {
 		super();
 		this.canvasBridge = createDshCanvasBridge();
+		this._register(toDisposable(this.canvasBridge.subscribe(() => this._onDidChangeCanvases.fire())));
 		installDshCanvasBridge(this.canvasBridge);
 		this.blockBridge = createDshBlockBridge();
 		installDshBlockBridge(this.blockBridge);
@@ -190,6 +194,8 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 			// contain:layout only — paint/strict traps position:fixed (IDE-DEF-01).
 			canvas.style.cssText = 'width:100%;height:100%;min-width:0;min-height:0;flex:1 1 auto;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box;contain:layout;';
 			this.rightbarCanvas = canvas;
+			// Register once. Never call setRightbar(undefined) while the window lives.
+			this.canvasBridge.setRightbar(canvas);
 		}
 		return this.rightbarCanvas;
 	}
@@ -204,19 +210,18 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 		this.canvasBridge.setRightbar(canvas);
 		this.chrome?.observeCanvas(canvas);
 		this.themeBridge.notify();
-		if (changed) {
-			this._onDidChangeCanvases.fire();
-		}
 		this.refreshBlocks();
 	}
 
 	parkRightbarCanvas(): void {
-		// Unregister the editor canvas: the frame falls back to its inline
-		// right column until the next `dsh-ide:rightbar-open` mounts the tab
-		// again. Keeping the stale canvas registered would portal the panel
-		// into the hidden parking node and swallow re-open requests.
-		this.canvasBridge.setRightbar(undefined);
-		this.parkCanvas(this.rightbarCanvas);
+		// Layout refactor §1: the canvas stays registered; only reparent it to
+		// the zero-box parking node inside the Workbench container. DSH keeps
+		// portalling into it so openTab(kind) / the compass guide remain live.
+		const canvas = this.getRightbarCanvas();
+		const parking = this.ensureRightbarParking();
+		if (canvas.parentElement !== parking) {
+			parking.append(canvas);
+		}
 		this._onDidChangeCanvases.fire();
 		this.themeBridge.notify();
 	}
@@ -277,17 +282,6 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 		}));
 	}
 
-	/** Keep the registered canvas (and the portal mounted in it) alive, just detached from its pane. */
-	private parkCanvas(canvas: HTMLElement | undefined): void {
-		if (!canvas) {
-			return;
-		}
-		const parking = this.ensureSurfaceParking();
-		if (canvas.parentElement !== parking) {
-			parking.append(canvas);
-		}
-	}
-
 	findDocumentPortal(filter: (portal: HTMLElement) => boolean): HTMLElement | undefined {
 		const search = (root: ParentNode): HTMLElement | undefined => {
 			for (const node of root.querySelectorAll<HTMLElement>('[data-document-portal]')) {
@@ -341,6 +335,25 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 
 	isPortalAdopted(portal: HTMLElement): boolean {
 		return !!portal.closest(`[${DSH_PORTAL_ADOPTED_ATTR}]`);
+	}
+
+	/** Zero-box Workbench-container parking node for the always-registered rightbar canvas. */
+	private ensureRightbarParking(): HTMLElement {
+		if (!this.rightbarParking) {
+			const parking = document.createElement('div');
+			parking.className = 'dsh-rightbar-parking';
+			parking.setAttribute('data-dsh-rightbar-park', 'true');
+			parking.setAttribute('aria-hidden', 'true');
+			parking.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none;';
+			const workbench = document.querySelector<HTMLElement>('.monaco-workbench') ?? document.body;
+			workbench.append(parking);
+			this.rightbarParking = parking;
+			this._register(toDisposable(() => {
+				this.rightbarParking?.remove();
+				this.rightbarParking = undefined;
+			}));
+		}
+		return this.rightbarParking;
 	}
 
 	private ensureSurfaceParking(): HTMLElement {

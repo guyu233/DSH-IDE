@@ -4,8 +4,11 @@
  *--------------------------------------------------------------------------------------------*/
 
 /**
- * Official DSH rightbar product surface: per-tool IDE editor tabs
- * (`DshSidebarEditor`). Body dock is not the host.
+ * Official DSH rightbar product surface: per-tool IDE editor tabs.
+ *
+ * The DSH side publishes `IDshRightbarTabs` on the canvas bridge; `kinds` is
+ * the single source of truth. IDE tab gestures call `open(kind)` / `close(kind)`,
+ * and kinds-driven mirroring never calls back into the DSH adapter.
  */
 import '../media/dshSidebarEditor.css';
 
@@ -16,7 +19,6 @@ import { SyncDescriptor } from '../../../../../platform/instantiation/common/des
 import { Registry } from '../../../../../platform/registry/common/platform.js';
 import { registerAction2, Action2 } from '../../../../../platform/actions/common/actions.js';
 import { ServicesAccessor } from '../../../../../platform/instantiation/common/instantiation.js';
-import { getActiveWindow, addDisposableListener } from '../../../../../base/browser/dom.js';
 import { EditorPaneDescriptor, IEditorPaneRegistry } from '../../../../browser/editor.js';
 import { EditorExtensions, IEditorFactoryRegistry, IEditorIdentifier } from '../../../../common/editor.js';
 import { IEditorService } from '../../../../services/editor/common/editorService.js';
@@ -24,27 +26,8 @@ import { IEditorResolverService, RegisteredEditorPriority } from '../../../../se
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../../common/contributions.js';
 import { IDshSurfaceService } from '../../../../services/dshSurface/common/dshSurface.js';
 import { DshSidebarEditor } from './dshSidebarEditor.js';
-import { DshSidebarEditorInput, DshSidebarEditorInputSerializer } from './dshSidebarEditorInput.js';
-import {
-	DSH_CLOSE_RIGHTBAR_EVENT,
-	DSH_OPEN_SIDEBAR_COMMAND_ID,
-	DSH_REVEAL_RIGHTBAR_EVENT,
-	DSH_RIGHTBAR_CLOSE_EVENT,
-	DSH_RIGHTBAR_DISPOSE_EVENT,
-	DSH_RIGHTBAR_GUIDE_KIND,
-	DSH_RIGHTBAR_OPEN_EVENT,
-	DSH_SIDEBAR_EDITOR_ID,
-	DSH_SIDEBAR_SCHEME,
-} from './dshSidebarIds.js';
-
-export {
-	DSH_CLOSE_RIGHTBAR_EVENT,
-	DSH_REVEAL_RIGHTBAR_EVENT,
-	DSH_RIGHTBAR_CLOSE_EVENT,
-	DSH_RIGHTBAR_DISPOSE_EVENT,
-	DSH_RIGHTBAR_FOCUS_EVENT,
-	DSH_RIGHTBAR_OPEN_EVENT,
-} from './dshSidebarIds.js';
+import { decideRightbarTab, DshRightbarTabDecision, DshSidebarEditorInput, DshSidebarEditorInputSerializer, kindFromRightbarResource, rightbarResourceForKind, syncRightbarTabs } from './dshSidebarEditorInput.js';
+import { DSH_OPEN_SIDEBAR_COMMAND_ID, DSH_RIGHTBAR_GUIDE_KIND, DSH_SIDEBAR_EDITOR_ID, DSH_SIDEBAR_SCHEME } from './dshSidebarIds.js';
 
 const dshRightbarPaneRegistration = Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane(
 	EditorPaneDescriptor.create(
@@ -75,151 +58,171 @@ const dshRightbarActionRegistration = registerAction2(class OpenDshRightbarActio
 	}
 });
 
-/** Wave 3: surface-owned registrations, disposed when `rightbar` is unloaded. */
+/** Wave 3 lifecycle: surface-owned registrations, disposed when `rightbar` is unloaded. */
 export function disposeDshRightbarSurface(): void {
 	dshRightbarActionRegistration.dispose();
 	dshRightbarSerializerRegistration.dispose();
 	dshRightbarPaneRegistration.dispose();
 }
 
-/** Sole product entry for official rightbar UI (F1 + reveal → Start). */
+/** Sole product entry for official rightbar UI (F1 + guide tab). */
 export async function openDshRightbarEditor(accessor: ServicesAccessor, kind: string = DSH_RIGHTBAR_GUIDE_KIND, title?: string): Promise<void> {
 	const editorService = accessor.get(IEditorService);
 	const dshSurfaceService = accessor.get(IDshSurfaceService);
 	await dshSurfaceService.ensureBooted();
-	await editorService.openEditor(DshSidebarEditorInput.forKind(kind, title), { pinned: true });
+	const editor = DshSidebarEditorInput.forKind(kind, title);
+	const found = editorService.findEditors(editor.resource);
+	// Reuse the existing input (singleton/reveal); never create a second tab.
+	await editorService.openEditor(found.length > 0 ? found[0].editor : editor, { pinned: true });
+	// User gesture: DSH must focus/open the same kind. Its `open` is idempotent.
+	dshSurfaceService.rightbarTabs?.open(kind);
 }
 
-async function openRightbarKind(editorService: IEditorService, dshSurfaceService: IDshSurfaceService, kind: string, title?: string): Promise<void> {
-	await dshSurfaceService.ensureBooted();
-	await editorService.openEditor(DshSidebarEditorInput.forKind(kind, title), { pinned: true });
-}
-
-function resourceForKind(kind: string): URI {
-	return URI.from({ scheme: DSH_SIDEBAR_SCHEME, path: `rightbar/${kind}` });
-}
-
-/** Resolve open rightbar editors by resource (includes groupId for closeEditors). */
 function editorsForKind(editorService: IEditorService, kind: string): IEditorIdentifier[] {
-	// `findEditors` hands back a readonly snapshot; closeEditors takes a mutable list.
-	return [...editorService.findEditors(resourceForKind(kind))];
+	return [...editorService.findEditors(rightbarResourceForKind(kind))];
 }
 
 function kindFromEditor(editor: { readonly resource?: URI | undefined; readonly kind?: string }): string | undefined {
 	if (typeof editor.kind === 'string' && editor.kind.length > 0) {
 		return editor.kind;
 	}
-	const resource = editor.resource;
-	if (!resource || resource.scheme !== DSH_SIDEBAR_SCHEME) {
-		return undefined;
-	}
-	const parts = resource.path.replace(/^\//, '').split('/');
-	return parts[0] === 'rightbar' && parts[1] ? parts[1] : undefined;
+	return kindFromRightbarResource(editor.resource);
 }
 
 /**
- * Client → IDE open/close mirror, plus legacy reveal/close-all.
- * IDE tab close → dispose event so dockkit stays consistent.
+ * Mirror DSH `rightbarTabs.kinds` into Workbench editor tabs. The reducer is
+ * pure and this contribution is the only owner of open/close work: it never
+ * calls `open/close` back into DSH while mirroring.
  */
-class DshRightbarBridgeContribution extends Disposable implements IWorkbenchContribution {
+class DshRightbarTabsContribution extends Disposable implements IWorkbenchContribution {
 
-	static readonly ID = 'workbench.contrib.dshRightbarBridge';
+	static readonly ID = 'workbench.contrib.dshRightbarTabs';
 
-	private opening = false;
-	/** Kinds closed because the client asked — do not bounce dispose back. */
-	private readonly closingFromClient = new Set<string>();
+	private unsubscribeTabs: (() => void) | undefined;
+	private unsubscribeTabsSource: unknown;
+	private currentKinds: readonly string[] = [];
+	private inFlight = false;
 
 	constructor(
 		@IEditorService private readonly editorService: IEditorService,
 		@IDshSurfaceService private readonly dshSurfaceService: IDshSurfaceService,
 	) {
 		super();
-		const win = getActiveWindow();
-		this._register(addDisposableListener(win, DSH_REVEAL_RIGHTBAR_EVENT, () => {
-			void this.revealGuide();
-		}));
-		this._register(addDisposableListener(win, DSH_RIGHTBAR_OPEN_EVENT, (event: Event) => {
-			const detail = (event as CustomEvent<{ kind?: string; title?: string }>).detail;
-			if (!detail?.kind) {
-				return;
-			}
-			void this.openKind(detail.kind, detail.title);
-		}));
-		this._register(addDisposableListener(win, DSH_RIGHTBAR_CLOSE_EVENT, (event: Event) => {
-			const detail = (event as CustomEvent<{ kind?: string }>).detail;
-			if (!detail?.kind) {
-				return;
-			}
-			void this.closeKind(detail.kind);
-		}));
-		this._register(addDisposableListener(win, DSH_CLOSE_RIGHTBAR_EVENT, () => {
-			void this.closeAll();
-		}));
-		this._register(this.editorService.onDidCloseEditor(e => {
-			const kind = kindFromEditor(e.editor);
-			if (!kind) {
-				return;
-			}
-			if (this.closingFromClient.has(kind)) {
-				return;
-			}
-			win.dispatchEvent(new CustomEvent(DSH_RIGHTBAR_DISPOSE_EVENT, { detail: { kind } }));
-		}));
+		this._register(this.editorService.onDidActiveEditorChange(() => this.onActiveEditorChanged()));
+		this._register(this.editorService.onDidCloseEditor(event => this.onEditorClosed(event)));
+		// The bridge is created in the surface service constructor, so the adapter
+		// may arrive later; subscribe to bridge changes as well as direct tabs changes.
+		this._register(this.dshSurfaceService.onDidChangeCanvases(() => this.attachTabs()));
+		this._register(this.editorService.onDidEditorsChange(() => this.attachTabs()));
+		this.attachTabs();
 	}
 
-	private async revealGuide(): Promise<void> {
-		await this.openKind(DSH_RIGHTBAR_GUIDE_KIND);
-	}
-
-	private async openKind(kind: string, title?: string): Promise<void> {
-		if (this.opening) {
-			await openRightbarKind(this.editorService, this.dshSurfaceService, kind, title);
+	private attachTabs(): void {
+		const tabs = this.dshSurfaceService.rightbarTabs;
+		if (!tabs || tabs === this.unsubscribeTabsSource) {
 			return;
 		}
-		this.opening = true;
-		try {
-			await openRightbarKind(this.editorService, this.dshSurfaceService, kind, title);
-		} finally {
-			this.opening = false;
-		}
+		this.unsubscribe();
+		this.unsubscribeTabsSource = tabs;
+		this.unsubscribeTabs = tabs.subscribe(() => this.onTabsChanged());
+		this.onTabsChanged();
 	}
 
-	private async closeKind(kind: string): Promise<void> {
+	private unsubscribe(): void {
+		this.unsubscribeTabs?.();
+		this.unsubscribeTabs = undefined;
+		this.unsubscribeTabsSource = undefined;
+	}
+
+	private onTabsChanged(): void {
+		if (this.inFlight) {
+			return;
+		}
+		const tabs = this.dshSurfaceService.rightbarTabs;
+		if (!tabs) {
+			this.unsubscribe();
+			return;
+		}
+		const next = tabs.kinds.map(entry => entry.kind);
+		const plan = syncRightbarTabs(this.currentKinds, next);
+		this.currentKinds = plan.kinds;
+		if (plan.open.length === 0 && plan.close.length === 0) {
+			return;
+		}
+		this.inFlight = true;
+		void (async () => {
+			try {
+				for (const kind of plan.close) {
+					await this.closeEditorsForKind(kind);
+				}
+				for (const entry of tabs.kinds) {
+					if (!plan.open.includes(entry.kind)) {
+						continue;
+					}
+					await this.openEditorForKind(entry.kind, entry.title);
+				}
+			} finally {
+				this.inFlight = false;
+			}
+		})();
+	}
+
+	private async openEditorForKind(kind: string, title?: string): Promise<void> {
+		const input = DshSidebarEditorInput.forKind(kind, title);
+		const found = this.editorService.findEditors(input.resource);
+		await this.editorService.openEditor(found.length > 0 ? found[0].editor : input, { pinned: true });
+	}
+
+	private async closeEditorsForKind(kind: string): Promise<void> {
 		const editors = editorsForKind(this.editorService, kind);
-		if (editors.length === 0) {
-			return;
-		}
-		this.closingFromClient.add(kind);
-		try {
+		if (editors.length > 0) {
 			await this.editorService.closeEditors(editors);
-		} finally {
-			this.closingFromClient.delete(kind);
 		}
 	}
 
-	private async closeAll(): Promise<void> {
-		const editors = this.editorService.editors
-			.map(editor => kindFromEditor(editor))
-			.filter((kind): kind is string => !!kind)
-			.flatMap(kind => editorsForKind(this.editorService, kind));
-		if (editors.length === 0) {
+	private onActiveEditorChanged(): void {
+		const active = this.editorService.activeEditor;
+		const kind = active instanceof DshSidebarEditorInput ? active.kind : kindFromRightbarResource(active?.resource);
+		if (!kind) {
 			return;
 		}
-		for (const { editor } of editors) {
-			const kind = kindFromEditor(editor);
-			if (kind) {
-				this.closingFromClient.add(kind);
-			}
+		const tabs = this.dshSurfaceService.rightbarTabs;
+		if (!tabs || this.inFlight) {
+			return;
 		}
+		const decision = decideRightbarTab(kind, this.currentKinds, undefined);
+		if (decision === DshRightbarTabDecision.Ignore) {
+			return;
+		}
+		this.inFlight = true;
 		try {
-			await this.editorService.closeEditors(editors);
+			tabs.open(kind);
 		} finally {
-			this.closingFromClient.clear();
+			this.inFlight = false;
+		}
+	}
+
+	private onEditorClosed(event: { readonly editor: { readonly resource?: URI | undefined; readonly kind?: string } }): void {
+		const kind = kindFromEditor(event.editor);
+		if (!kind) {
+			return;
+		}
+		// A close may be a mirror of DSH kinds removal; inFlight suppresses the
+		// reverse close. Otherwise this is a user gesture and DSH must collapse kind.
+		const tabs = this.dshSurfaceService.rightbarTabs;
+		if (!tabs || this.inFlight) {
+			return;
+		}
+		this.inFlight = true;
+		try {
+			tabs.close(kind);
+		} finally {
+			this.inFlight = false;
 		}
 	}
 }
 
-registerWorkbenchContribution2(DshRightbarBridgeContribution.ID, DshRightbarBridgeContribution, WorkbenchPhase.AfterRestored);
+registerWorkbenchContribution2(DshRightbarTabsContribution.ID, DshRightbarTabsContribution, WorkbenchPhase.AfterRestored);
 
 class DshRightbarResolverContribution extends Disposable implements IWorkbenchContribution {
 

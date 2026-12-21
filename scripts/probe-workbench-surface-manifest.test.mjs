@@ -70,7 +70,7 @@ try {
 		assert.deepEqual(result.merged, [
 			{ id: 'conversation', installed: true, enabled: true, slot: 'auxiliaryBar' },
 			{ id: 'settings', installed: true, enabled: true, slot: 'editorTab' },
-			{ id: 'rightbar', installed: true, enabled: false, slot: 'editorTab' },
+			{ id: 'rightbar', installed: true, enabled: true, slot: 'editorTab' },
 			{ id: 'plugin-manager', installed: true, enabled: false, slot: 'editorTab' },
 		]);
 	});

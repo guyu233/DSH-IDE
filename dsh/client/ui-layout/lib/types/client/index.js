@@ -1,5 +1,6 @@
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
 import { AppFrame } from "./AppFrame.js";
+import { resolveSidebarCollapsed } from "./columns.js";
 import { createLayoutStore, LAYOUT_WIDTHS_STORAGE_KEY, saveLayoutWidths } from "./stores.js";
 import { LayoutController } from "./service.js";
 import { en, ja, es, fr, de, ru, pt, zh } from "./shortcut-locales.js";
@@ -48,7 +49,21 @@ export function apply(ctx) {
             getSnapshot: () => ctx.slots.entries('sidebar').length > 0,
             subscribe: listener => ctx.slots.subscribe('sidebar', listener),
         };
-        const layout = new LayoutController(instance.actions, id => ctx.slots.entries('main').some(entry => entry.options.key === id), panelInfo);
+        // Surfaces outside the frame (the conversation header's corner seat) draw
+        // their own open/close control; it follows the same collapse solve the
+        // frame uses, so the two can never disagree.
+        const sidebarCollapsed = {
+            getSnapshot: () => resolveSidebarCollapsed(instance.getSnapshot().layoutInfo, sidebarOccupied.getSnapshot()),
+            subscribe: (listener) => {
+                const stopLayout = instance.subscribe(listener);
+                const stopSlots = ctx.slots.subscribe('sidebar', listener);
+                return () => {
+                    stopLayout();
+                    stopSlots();
+                };
+            },
+        };
+        const layout = new LayoutController(instance.actions, id => ctx.slots.entries('main').some(entry => entry.options.key === id), panelInfo, sidebarCollapsed);
         const disposePanelInfo = ctx.slots.provideRoot({ hooks: { panelInfo: layout.panelInfo } });
         const disposeService = ctx.reflect.provide('layout', layout);
         const disposeRegistration = ctx.slots.register({

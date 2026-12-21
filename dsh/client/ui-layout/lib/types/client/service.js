@@ -3,16 +3,18 @@ export class LayoutController {
     panels;
     hasMainPanel;
     panelInfo;
+    sidebarCollapsed;
     navigation = new AbortController();
     /**
      * @param panels - actions of the instance shared with the root entry.
      * @param hasMainPanel - checks the live main-slot registry for a panel id.
      * @param panelInfo - root store's shared central-panel selection source.
      */
-    constructor(panels, hasMainPanel, panelInfo) {
+    constructor(panels, hasMainPanel, panelInfo, sidebarCollapsed) {
         this.panels = panels;
         this.hasMainPanel = hasMainPanel;
         this.panelInfo = panelInfo;
+        this.sidebarCollapsed = sidebarCollapsed;
     }
     /** Select a global panel or return to the Conversation. */
     selectPanel(panelId) {

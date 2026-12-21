@@ -24,11 +24,28 @@ interface ISerializedDshSidebarEditorInput {
 	readonly title?: string;
 }
 
-function resourceForKind(kind: string): URI {
+/** Generate the persisted per-kind resource without leaking raw kind text into the scheme. */
+export function rightbarResourceForKind(kind: string): URI {
 	return URI.from({
 		scheme: DSH_SIDEBAR_SCHEME,
-		path: `rightbar/${kind}`,
+		path: `rightbar/${encodeURIComponent(kind)}`,
 	});
+}
+
+/** Parse a restored `dsh-sidebar://rightbar/<kind>` URI; malformed input yields undefined. */
+export function kindFromRightbarResource(resource: URI | undefined): string | undefined {
+	if (resource?.scheme !== DSH_SIDEBAR_SCHEME) {
+		return undefined;
+	}
+	const parts = resource.path.replace(/^\//, '').split('/');
+	if (parts[0] !== 'rightbar' || !parts[1]) {
+		return undefined;
+	}
+	try {
+		return decodeURIComponent(parts[1]);
+	} catch {
+		return undefined;
+	}
 }
 
 function defaultTitleForKind(kind: string): string {
@@ -48,7 +65,11 @@ function defaultTitleForKind(kind: string): string {
 	}
 }
 
-function iconForKind(kind: string): ThemeIcon {
+/**
+ * The rightbar registry has no icon field: map kinds in the IDE and fall back
+ * to `layout-sidebar-right` for unknown kinds.
+ */
+export function rightbarKindIcon(kind: string): ThemeIcon {
 	switch (kind) {
 		case DSH_RIGHTBAR_GUIDE_KIND:
 			return Codicon.compass;
@@ -65,22 +86,46 @@ function iconForKind(kind: string): ThemeIcon {
 	}
 }
 
-/**
- * Per-tool editor input for the official DSH rightbar canvas.
- * Each kind (`guide`, `timeline`, …) is one IDE tab; all share {@link DshSidebarEditor}.
- */
+/** Decide whether a user gesture should open a new tab or simply reveal an existing one. */
+export enum DshRightbarTabDecision {
+	Open = 1,
+	Reveal = 2,
+	Ignore = 0,
+}
+
+export function decideRightbarTab(kind: string, openKinds: readonly string[], activeKind: string | undefined): DshRightbarTabDecision {
+	if (!kind) {
+		return DshRightbarTabDecision.Ignore;
+	}
+	if (activeKind === kind) {
+		return DshRightbarTabDecision.Ignore;
+	}
+	return openKinds.includes(kind) ? DshRightbarTabDecision.Reveal : DshRightbarTabDecision.Open;
+}
+
+/** Pure mirror reducer: DSH `kinds` is the only source of truth; never emits open/close. */
+export function syncRightbarTabs(current: readonly string[], next: readonly string[]): { readonly open: readonly string[]; readonly close: readonly string[]; readonly kinds: readonly string[] } {
+	const nextKinds = [...new Set(next.filter(kind => !!kind))];
+	const currentSet = new Set(current);
+	const nextSet = new Set(nextKinds);
+	return {
+		open: nextKinds.filter(kind => !currentSet.has(kind)),
+		close: [...current].filter(kind => !nextSet.has(kind)),
+		kinds: nextKinds,
+	};
+}
+
+/** Per-tool editor input for the official DSH rightbar canvas. */
 export class DshSidebarEditorInput extends EditorInput {
 
 	static readonly ID = DSH_SIDEBAR_EDITOR_ID;
 
 	private static readonly _byKind = new Map<string, DshSidebarEditorInput>();
 
-	/** Open or reuse the Start (`guide`) tab. */
 	static getOrCreate(): DshSidebarEditorInput {
 		return DshSidebarEditorInput.forKind(DSH_RIGHTBAR_GUIDE_KIND);
 	}
 
-	/** Open or reuse the IDE tab for a tool kind. */
 	static forKind(kind: string, title?: string): DshSidebarEditorInput {
 		const existing = DshSidebarEditorInput._byKind.get(kind);
 		if (existing && !existing.isDisposed()) {
@@ -96,14 +141,8 @@ export class DshSidebarEditorInput extends EditorInput {
 	}
 
 	static fromResource(resource: URI): DshSidebarEditorInput | undefined {
-		if (resource.scheme !== DSH_SIDEBAR_SCHEME) {
-			return undefined;
-		}
-		const parts = resource.path.replace(/^\//, '').split('/');
-		if (parts[0] !== 'rightbar' || !parts[1]) {
-			return undefined;
-		}
-		return DshSidebarEditorInput.forKind(parts[1]);
+		const kind = kindFromRightbarResource(resource);
+		return kind ? DshSidebarEditorInput.forKind(kind) : undefined;
 	}
 
 	private _title: string | undefined;
@@ -133,17 +172,13 @@ export class DshSidebarEditorInput extends EditorInput {
 	}
 
 	override get capabilities(): EditorInputCapabilities {
-		// No Singleton — one open input per kind is allowed concurrently.
+		// One input per kind; multiple kinds may be open side by side.
 		return EditorInputCapabilities.Readonly;
 	}
 
-	/**
-	 * Computed on demand: a class-field initializer would run before the
-	 * `kind` parameter property is assigned, producing `rightbar/undefined`
-	 * and breaking editor resolution for every rightbar input.
-	 */
+	/** Computed lazily: `kind` is a parameter property assigned after field initializers. */
 	override get resource(): URI {
-		return resourceForKind(this.kind);
+		return rightbarResourceForKind(this.kind);
 	}
 
 	override getName(): string {
@@ -151,7 +186,7 @@ export class DshSidebarEditorInput extends EditorInput {
 	}
 
 	override getIcon(): ThemeIcon {
-		return iconForKind(this.kind);
+		return rightbarKindIcon(this.kind);
 	}
 
 	override matches(other: EditorInput | IUntypedEditorInput): boolean {
@@ -186,7 +221,7 @@ export class DshSidebarEditorInputSerializer implements IEditorSerializer {
 				return DshSidebarEditorInput.forKind(payload.kind, payload.title);
 			}
 		} catch {
-			// fall through
+			// Legacy/corrupt state falls back to the guide tab.
 		}
 		return DshSidebarEditorInput.getOrCreate();
 	}

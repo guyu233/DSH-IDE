@@ -50,6 +50,12 @@ const MEASURE = `(() => {
 	// for pre-wave-2 builds.
 	const canvas = document.querySelector('.dsh-surface-host') ?? document.querySelector('[data-dsh-canvas="main"]');
 	const sidebar = document.querySelector('[data-dsh-canvas="sidebar"]');
+	// LY-1: inside the shell the main sidebar is the RIGHT column of the frame.
+	// Read the frame's own columns (stable hooks on the in-tree AppFrame).
+	const frameSidebar = document.querySelector('[data-frame-sidebar]');
+	const frameCenter = document.querySelector('[data-frame-center]');
+	const frameSidebarRect = frameSidebar ? frameSidebar.getBoundingClientRect() : null;
+	const frameCenterRect = frameCenter ? frameCenter.getBoundingClientRect() : null;
 	const scope = canvas ?? document.body;
 	const box = scope.getBoundingClientRect();
 	// A wide inline box is only a defect when nothing between it and the canvas
@@ -83,6 +89,13 @@ const MEASURE = `(() => {
 		canvasWidth: canvas ? canvas.clientWidth : null,
 		canvasScrollWidth: canvas ? canvas.scrollWidth : null,
 		sidebarWidth: sidebar ? sidebar.clientWidth : null,
+		frame: frameSidebarRect === null || frameCenterRect === null ? null : {
+			sidebarLeft: Math.round(frameSidebarRect.left),
+			sidebarWidth: Math.round(frameSidebarRect.width),
+			centerRight: Math.round(frameCenterRect.right),
+			drawer: frameSidebar.closest('[data-sidebar-drawer]') !== null,
+			collapsed: frameSidebar.closest('[data-sidebar-collapsed]') !== null,
+		},
 		clipped,
 	};
 })()`
@@ -122,6 +135,21 @@ const settle = async () => {
 	}
 }
 
+/**
+ * LY-1 / LY-4 geometry: the main sidebar is the frame's right column, the rail
+ * is 56px, and a drawer takes the whole width over the centre (so the side
+ * check does not apply there).
+ * @param frame - the frame's measured columns, or null when the frame is absent.
+ * @returns the failed check names (empty when the shape is right).
+ */
+function layoutChecks(frame) {
+	if (frame === null) return { failures: [] }
+	const failures = []
+	if (!frame.drawer && frame.sidebarWidth > 0 && frame.sidebarLeft < frame.centerRight - 1) failures.push('sidebar-not-right-column')
+	if (frame.collapsed && !frame.drawer && Math.abs(frame.sidebarWidth - 56) > 1) failures.push(`rail-width-${frame.sidebarWidth}`)
+	return { failures }
+}
+
 const results = []
 for (const width of WIDTHS) {
 	await setWorkbenchWindowSize(session, width, 860)
@@ -133,13 +161,15 @@ for (const width of WIDTHS) {
 			const documentOverflow = measured.documentScrollWidth > measured.width + 1
 			const canvasOverflow = measured.canvasScrollWidth !== null && measured.canvasWidth !== null
 				&& measured.canvasScrollWidth > measured.canvasWidth + 1
+			const layout = layoutChecks(measured.frame)
 			results.push({
 				width,
 				surface,
-				status: documentOverflow || canvasOverflow || measured.clipped.length > 0 ? 'fail' : 'ok',
+				status: documentOverflow || canvasOverflow || measured.clipped.length > 0 || layout.failures.length > 0 ? 'fail' : 'ok',
 				documentOverflow,
 				canvasOverflow,
 				clipped: measured.clipped,
+				...(layout.failures.length > 0 ? { layout: layout.failures } : {}),
 			})
 			continue
 		}

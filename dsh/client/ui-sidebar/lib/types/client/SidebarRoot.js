@@ -6,7 +6,10 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
  * while the sliding column (AppFrame grid tracks) clips it — nothing reflows
  * mid-slide. At settle the wide-only content unmounts and the upper
  * controls enter the 56px rail from the same horizontal offset (one icon each,
- * same top-down order) on one fade that ends with the slide. The bottom-pinned
+ * same top-down order) on one fade that ends with the slide. The right-column
+ * mirror has no sidebar-owned expand button: the rail carries only the brand
+ * mark, and expansion comes from the conversation header corner, Ctrl+B, or a
+ * drawer mask press. The bottom-pinned
  * settings control only fades. The workspace/session browsing region between
  * global panel rows and the foot is the `sidebar.workspaces` registrant's,
  * and the foot holds `sidebar.settings` plus `sidebar.footer.action`; the shell
@@ -21,7 +24,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
  */
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { FishLogo, IconAppsAddOutlineRegular, IconNewChatOutlineMedium, IconNewChatOutlineRegular, IconPanelLeftOutlineRegular, IconPinFillRegular, focusWithoutRing, isBehindModal, isDarwinDesktop, Menu, ShortcutKeys, Toast, Tooltip, useModalLayer, writeClipboard, } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import { FishLogo, IconAppsAddOutlineRegular, IconNewChatOutlineMedium, IconNewChatOutlineRegular, IconPinFillRegular, focusWithoutRing, isBehindModal, isDarwinDesktop, Menu, ShortcutKeys, Toast, Tooltip, useModalLayer, writeClipboard, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { FIXED_PANEL_ID } from "./panel-pins.js";
 import { createScrollHandoff } from "./scroll-handoff.js";
 import css from './SidebarRoot.module.css';
@@ -79,11 +82,9 @@ export function SidebarRoot({ collapsed, width, drawer, animating, startSession,
     const unpinned = useEntryPins(ids => ids);
     const activePanelId = usePanelInfo(info => info.activePanelId);
     const hasEntryActions = useEntryActions(registered => registered);
-    const shortcut = useShortcuts(rows => rows.find(row => row.id === 'sidebar.left.toggle'));
     const newShortcut = useShortcuts(rows => rows.find(row => row.id === 'session.new'));
     // A page whose access snapshot excludes starting a Session offers no New Session affordance.
     const canStartSession = useRemoteAccess('session/create');
-    const toggleLabel = collapsed ? t('toggle.open') : t('toggle.collapse');
     // Wide content stays mounted while the collapse animates (fading via
     // .collapsed .wide), unmounts at settle, and remounts right away on expand.
     // A closed drawer retains its content with the rail phase already settled.
@@ -107,8 +108,9 @@ export function SidebarRoot({ collapsed, width, drawer, animating, startSession,
     };
     // The Windows caption menus occupy the strip to the right of these controls
     // (that is what --dsh-windows-menu-start reserves), so a right-side bubble
-    // lands under their text. Below the caption is the only clear side.
-    const captionTooltipSide = windowsTitlebar ? 'bottom' : 'right';
+    // lands under their text. Below the caption is the only clear side. The main
+    // sidebar sits in the right column; its own tooltips open to the left.
+    const captionTooltipSide = windowsTitlebar ? 'bottom' : 'left';
     // Freeze the content at its expanded width while it fades out (collapsed
     // && wide): the sliding column then clips it instead of reflowing it. The
     // rail layout (.collapsed styles) only applies once the fade settles.
@@ -132,11 +134,17 @@ export function SidebarRoot({ collapsed, width, drawer, animating, startSession,
         const ownsMenuFocus = controlled.some(id => document.getElementById(id)?.contains(document.activeElement));
         if (sidebarFocus.current !== document.activeElement && !ownsMenuFocus)
             return;
-        const opener = drawer
-            ? column.current?.ownerDocument.querySelector('[data-sidebar-opener]')
-            : column.current?.querySelector('[data-sidebar-toggle]');
-        if (opener != null && !isBehindModal(opener))
+        const opener = column.current?.ownerDocument.querySelector('[data-sidebar-opener]');
+        if (opener != null && !isBehindModal(opener)) {
             focusWithoutRing(opener, { preventScroll: true });
+            return;
+        }
+        // A collapsed rail has no interactive seat of its own. Drop focus rather
+        // than leave it on a control the right-column rail no longer displays.
+        if (column.current?.contains(column.current.ownerDocument.activeElement)) {
+            ;
+            column.current.ownerDocument.activeElement.blur();
+        }
     }, [drawer, collapsed]);
     const [pointerInside, setPointerInside] = useState(false);
     // Inside is decided by the column's BOX, not by DOM containment, for every
@@ -173,11 +181,11 @@ export function SidebarRoot({ collapsed, width, drawer, animating, startSession,
         });
     };
     const darwinDesktop = isDarwinDesktop();
-    // Rail resting state is the whale mark; hovering swaps in the panel icon
-    // (the expand affordance, figma sidebar-hover flow). Expanded it is a plain
-    // panel icon.
-    const toggle = (_jsx(Tooltip, { label: toggleLabel, shortcutKeys: shortcut?.keys, delayMs: 500, side: captionTooltipSide, portal: drawer, children: _jsxs("button", { "data-sidebar-toggle": true, "data-modal-autofocus": drawer || undefined, type: "button", className: clsx(css.iconButton, css.toggle), "aria-label": toggleLabel, "aria-keyshortcuts": shortcut?.aria, onClick: () => { toggleSidebar(); }, children: [!wide && !windowsTitlebar && (_jsx("span", { className: css.railMark, "aria-hidden": "true", children: renderSlot('sidebar.brand.mark', { size: 24 }, { fallback: _jsx(FishLogo, { size: 24 }) }) })), _jsx(IconPanelLeftOutlineRegular, { className: css.panelIcon, size: wide || windowsTitlebar ? 16 : 18 }), !wide && renderSlot('sidebar.toggle.badge', {})] }) }));
-    return (_jsxs("div", { ref: column, onFocusCapture: (event) => { sidebarFocus.current = event.target; }, role: drawer ? 'dialog' : undefined, "data-shortcut-modal": drawer ? 'sidebar' : undefined, "aria-modal": drawer && !collapsed ? true : undefined, "aria-label": drawer ? t('navigation.label') : undefined, tabIndex: drawer ? -1 : undefined, className: clsx(css.root, !wide && css.collapsed, !wide && animateRail.current && css.railIn, !drawer && collapsed && wide && css.fading, !pointerInside && css.quietBars), style: wide ? { width: !drawer && collapsed ? lastWideWidth.current : width } : undefined, "data-sidebar-animating": animating || undefined, onPointerEnter: trackPointer, onPointerMove: trackPointer, onPointerLeave: () => { setPointerInside(false); }, children: [darwinDesktop && _jsx("div", { className: css.topStrip, "data-window-drag": true, children: toggle }), _jsxs("div", { className: css.logoRow, "data-window-drag": true, children: [wide && (() => {
+    // The right-column mirror keeps a non-interactive brand mark in the 56px
+    // rail. Expansion belongs to the conversation header corner (or Ctrl+B);
+    // there is no sidebar-owned toggle, aria-expanded state, or keyboard trap.
+    const railMark = !windowsTitlebar && !wide && (_jsx("span", { className: css.railMark, "aria-hidden": "true", children: renderSlot('sidebar.brand.mark', { size: 24 }, { fallback: _jsx(FishLogo, { size: 24 }) }) }));
+    return (_jsxs("div", { ref: column, onFocusCapture: (event) => { sidebarFocus.current = event.target; }, role: drawer ? 'dialog' : undefined, "data-shortcut-modal": drawer ? 'sidebar' : undefined, "aria-modal": drawer && !collapsed ? true : undefined, "aria-label": drawer ? t('navigation.label') : undefined, tabIndex: drawer ? -1 : undefined, "data-modal-autofocus": drawer && !canStartSession ? '' : undefined, className: clsx(css.root, !wide && css.collapsed, !wide && animateRail.current && css.railIn, !drawer && collapsed && wide && css.fading, !pointerInside && css.quietBars), style: wide ? { width: !drawer && collapsed ? lastWideWidth.current : width } : undefined, "data-sidebar-animating": animating || undefined, onPointerEnter: trackPointer, onPointerMove: trackPointer, onPointerLeave: () => { setPointerInside(false); }, children: [darwinDesktop && _jsx("div", { className: css.topStrip, "data-window-drag": true }), _jsxs("div", { className: css.logoRow, "data-window-drag": true, children: [wide && (() => {
                         const identity = (_jsxs("span", { className: css.brandIdentity, "aria-hidden": "true", children: [_jsx("span", { className: css.brandMark, children: renderSlot('sidebar.brand.mark', { size: 24 }, {
                                         fallback: buildVersion === undefined
                                             ? _jsx(FishLogo, { size: 24 })
@@ -194,7 +202,7 @@ export function SidebarRoot({ collapsed, width, drawer, animating, startSession,
                                         return;
                                     openNewSession();
                                 }, children: identity }));
-                    })(), !darwinDesktop && toggle] }), canStartSession && (_jsx("div", { className: css.newSessionRow, children: renderSlot('sidebar.session.action', { wide }, {
+                    })(), railMark] }), canStartSession && (_jsx("div", { className: css.newSessionRow, children: renderSlot('sidebar.session.action', { wide }, {
                     children: (_jsx(Tooltip, { label: t('session.new.label'), shortcutKeys: newShortcut?.keys, delayMs: 500, side: captionTooltipSide, disabled: wide, children: _jsxs("button", { type: "button", className: css.newSession, "aria-label": t('session.new.label'), "aria-keyshortcuts": newShortcut?.aria, onClick: openNewSession, children: [_jsx("span", { className: css.newSessionLabelMask, children: _jsxs("span", { className: css.newSessionContent, children: [wide
                                                 ? _jsx(IconNewChatOutlineMedium, { size: 14 })
                                                 : _jsx(IconNewChatOutlineRegular, { size: windowsTitlebar ? 16 : 18 }), wide && _jsx("span", { className: clsx(css.newSessionLabel, css.wide), children: t('session.new') })] }) }), wide && newShortcut !== undefined && newShortcut.keys.length > 0 && _jsx("span", { className: css.newSessionShortcut, "aria-hidden": "true", children: _jsx(ShortcutKeys, { keys: newShortcut.keys }) })] }) })),

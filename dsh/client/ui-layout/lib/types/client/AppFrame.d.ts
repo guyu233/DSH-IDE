@@ -10,6 +10,6 @@ export interface AppFrameInjected {
 }
 /** Full composed props: runtime, child slots, store, locale, and injected posture. */
 export type AppFrameProps = PropsRuntime<'root'> & PropsRenderSlots<'sidebar' | 'main' | 'rightbar' | 'shell.bottom' | 'shell.overlay' | 'shell.leading'> & PropsStore<ReturnType<typeof createLayoutStore>> & PropsLocale<'common'> & InjectFace<AppFrameInjected>;
-/** The three-column frame (see module doc). */
+/** The two-column frame (see module doc). */
 export declare function AppFrame({ useStore, usePanelInfo, useFoldedLandscape, useSidebarOccupied, actions, renderSlot, }: AppFrameProps): import("react").JSX.Element;
 //# sourceMappingURL=AppFrame.d.ts.map

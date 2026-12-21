@@ -25,6 +25,8 @@ export declare const zh: {
     'command.width': string;
     'chrome.expand': string;
     'chrome.expandAria': string;
+    'chrome.expandMain': string;
+    'chrome.expandMainAria': string;
     'chrome.collapse': string;
     'chrome.collapseAria': string;
     'chrome.toFullscreen': string;
@@ -68,6 +70,8 @@ export declare const en: {
     'command.width': string;
     'chrome.expand': string;
     'chrome.expandAria': string;
+    'chrome.expandMain': string;
+    'chrome.expandMainAria': string;
     'chrome.collapse': string;
     'chrome.collapseAria': string;
     'chrome.toFullscreen': string;
@@ -109,6 +113,8 @@ export declare const ja: {
     'command.width': string;
     'chrome.expand': string;
     'chrome.expandAria': string;
+    'chrome.expandMain': string;
+    'chrome.expandMainAria': string;
     'chrome.collapse': string;
     'chrome.collapseAria': string;
     'chrome.toFullscreen': string;
@@ -150,6 +156,8 @@ export declare const es: {
     'command.width': string;
     'chrome.expand': string;
     'chrome.expandAria': string;
+    'chrome.expandMain': string;
+    'chrome.expandMainAria': string;
     'chrome.collapse': string;
     'chrome.collapseAria': string;
     'chrome.toFullscreen': string;
@@ -191,6 +199,8 @@ export declare const fr: {
     'command.width': string;
     'chrome.expand': string;
     'chrome.expandAria': string;
+    'chrome.expandMain': string;
+    'chrome.expandMainAria': string;
     'chrome.collapse': string;
     'chrome.collapseAria': string;
     'chrome.toFullscreen': string;
@@ -232,6 +242,8 @@ export declare const de: {
     'command.width': string;
     'chrome.expand': string;
     'chrome.expandAria': string;
+    'chrome.expandMain': string;
+    'chrome.expandMainAria': string;
     'chrome.collapse': string;
     'chrome.collapseAria': string;
     'chrome.toFullscreen': string;
@@ -273,6 +285,8 @@ export declare const ru: {
     'command.width': string;
     'chrome.expand': string;
     'chrome.expandAria': string;
+    'chrome.expandMain': string;
+    'chrome.expandMainAria': string;
     'chrome.collapse': string;
     'chrome.collapseAria': string;
     'chrome.toFullscreen': string;
@@ -314,6 +328,8 @@ export declare const pt: {
     'command.width': string;
     'chrome.expand': string;
     'chrome.expandAria': string;
+    'chrome.expandMain': string;
+    'chrome.expandMainAria': string;
     'chrome.collapse': string;
     'chrome.collapseAria': string;
     'chrome.toFullscreen': string;

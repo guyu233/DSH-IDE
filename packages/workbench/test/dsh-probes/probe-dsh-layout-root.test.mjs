@@ -47,7 +47,12 @@ assert.ok(!appFrameSrc.includes("data-dsh-canvas-slot=\"sidebar\"") && !appFrame
 assert.ok(appFrameSrc.includes("renderSlot('main'") || appFrameSrc.includes("renderSlot('main',"), 'main slot rendered inline in the center column')
 assert.ok(appFrameSrc.includes('useRightbarTarget') && appFrameSrc.includes('useCanvasWidth(rightbarTarget)'),
 	'rightbar owner width comes from the measured editor canvas')
-assert.ok(appFrameSrc.includes("'dsh-ide:rightbar-open'"), 'occupant shown report must request the IDE rightbar editor tab')
+// LY-2: the frame owns no right column any more, and it never asks the IDE for
+// a tab through a DOM event - the DSH-side tab bridge publishes the open kinds
+// and the Workbench mirrors them (see scripts/probe-dsh-rightbar-tabs.test.mjs).
+assert.ok(!appFrameSrc.includes('dsh-ide:rightbar-'), 'AppFrame must not dispatch rightbar DOM events')
+assert.ok(!appFrameSrc.includes('rightbarCol') && !appFrameSrc.includes('rightbarTrack'), 'AppFrame has no right column track')
+assert.ok(appFrameSrc.includes('minmax(0, 1fr)') && !appFrameSrc.includes('data-rightbar-'), 'frame grid is centre + sidebar only (no rightbar track or attributes)')
 // The built lib is what the IDE boots.
 assert.ok(appFrameLib.includes('ResizeObserver') && appFrameLib.includes('setViewportWidth'), 'built ui-layout lib keeps real-box measurement')
 assert.ok(appFrameLib.includes('createPortal') && appFrameLib.includes('data-dsh-canvas-slot'), 'built lib keeps the rightbar portal')
@@ -131,19 +136,25 @@ assert.ok(catalog.includes("id: 'conversation'") && catalog.includes("defaultSlo
 assert.ok(catalog.includes("id: 'settings'") && catalog.includes("allowedSlots: Object.freeze(['editorTab'])"), 'settings is editorTab-only (on demand)')
 assert.ok(/id: 'rightbar',[\s\S]{0,500}?defaultSlot: 'editorTab'/.test(catalog), 'rightbar default slot editorTab when enabled')
 assert.ok(/id: 'plugin-manager',[\s\S]{0,500}?defaultSlot: 'editorTab'/.test(catalog), 'plugin-manager default slot editorTab when enabled')
-assert.ok(catalog.includes("rightbar: Object.freeze({ installed: true, enabled: false })"), 'rightbar default installed+disabled')
+// LY-8: the rebuilt rightbar ships enabled by default (editorTab), not behind a manifest switch.
+assert.ok(catalog.includes("rightbar: Object.freeze({ installed: true, enabled: true })"), 'rightbar default installed+enabled')
 assert.ok(catalog.includes("'plugin-manager': Object.freeze({ installed: true, enabled: false })"), 'plugin-manager default installed+disabled')
 assert.ok(settingsEditor.includes('this.stopHosting(true);') && settingsEditor.includes('if (!visible)'),
 	'DEF-29: hiding the Settings editor must release the Host settings portal host')
 assert.ok(settingsEditor.includes('this.closingFromEditor = false;'), 'DEF-29: reveal resets the closing mark')
 console.log('OK 6/6 WB-Q23 default layout + DEF-29 settings reveal/hide lifecycle')
 
-// ── 7. Rightbar editor-tab round trip: open request + dispose collapse.
+// ── 7. Rightbar editor-tab round trip (LY-5, rebuilt): the DSH-side tab bridge
+// is the only channel now; the old dsh-ide:rightbar-* DOM event chain is gone.
 const sidebarRightSrc = read('dsh/ide-overlays/client/ui-sidebar-right/src/client/shell/SidebarRight.tsx')
 const sidebarRightLib = read('dsh/client/ui-sidebar-right/lib/client.js')
-assert.ok(sidebarRightSrc.includes("'dsh-ide:rightbar-dispose'") && sidebarRightSrc.includes('actions.setExpanded(sessionId, false)'),
-	'rightbar overlay collapses the official panel when the IDE closes its editor tab')
-assert.ok(sidebarRightLib.includes('dsh-ide:rightbar-dispose'), 'built ui-sidebar-right lib carries the dispose listener')
-console.log('OK 7/7 rightbar editor-tab round trip (open request + dispose collapse)')
+const rightbarBridgeSrc = read('dsh/ide-overlays/client/ui-sidebar-right/src/client/shell/ide-rightbar-bridge.ts')
+assert.ok(!sidebarRightSrc.includes('dsh-ide:rightbar-'), 'the rightbar overlay no longer listens to DOM events')
+assert.ok(!sidebarRightLib.includes('dsh-ide:rightbar-dispose'), 'built ui-sidebar-right lib dropped the dispose listener')
+assert.ok(rightbarBridgeSrc.includes('setRightbarTabs') && rightbarBridgeSrc.includes('kinds'), 'rightbar publishes the tab bridge')
+assert.ok(sidebarRightSrc.includes('hideStrip={isDshIdeShell()}'), 'hideStrip keeps the nested dockkit strip unmounted in the IDE')
+assert.ok(!sidebarRightSrc.includes('data-sidebar-right-mode') && !sidebarRightSrc.includes('data-sidebar-right-toggle'),
+	'panel header fullscreen/collapse buttons are gone (the editor tab owns closing)')
+console.log('OK 7/7 rightbar editor-tab round trip (tab bridge publishes kinds; no DOM events, no header buttons)')
 
 console.log('\nlayout root probe: 7/7 groups green')

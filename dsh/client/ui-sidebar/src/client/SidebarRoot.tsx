@@ -5,7 +5,10 @@
  * while the sliding column (AppFrame grid tracks) clips it — nothing reflows
  * mid-slide. At settle the wide-only content unmounts and the upper
  * controls enter the 56px rail from the same horizontal offset (one icon each,
- * same top-down order) on one fade that ends with the slide. The bottom-pinned
+ * same top-down order) on one fade that ends with the slide. The right-column
+ * mirror has no sidebar-owned expand button: the rail carries only the brand
+ * mark, and expansion comes from the conversation header corner, Ctrl+B, or a
+ * drawer mask press. The bottom-pinned
  * settings control only fades. The workspace/session browsing region between
  * global panel rows and the foot is the `sidebar.workspaces` registrant's,
  * and the foot holds `sidebar.settings` plus `sidebar.footer.action`; the shell
@@ -23,7 +26,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react'
 import clsx from 'clsx'
 import {
   FishLogo, IconAppsAddOutlineRegular, IconNewChatOutlineMedium, IconNewChatOutlineRegular,
-  IconPanelLeftOutlineRegular, IconPinFillRegular, focusWithoutRing, isBehindModal, isDarwinDesktop, Menu, ShortcutKeys, Toast,
+  IconPinFillRegular, focusWithoutRing, isBehindModal, isDarwinDesktop, Menu, ShortcutKeys, Toast,
   Tooltip, useModalLayer, writeClipboard,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsRenderFactories, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -168,11 +171,9 @@ export function SidebarRoot({
   const unpinned = useEntryPins(ids => ids)
   const activePanelId = usePanelInfo(info => info.activePanelId)
   const hasEntryActions = useEntryActions(registered => registered)
-  const shortcut = useShortcuts(rows => rows.find(row => row.id === 'sidebar.left.toggle'))
   const newShortcut = useShortcuts(rows => rows.find(row => row.id === 'session.new'))
   // A page whose access snapshot excludes starting a Session offers no New Session affordance.
   const canStartSession = useRemoteAccess('session/create')
-  const toggleLabel = collapsed ? t('toggle.open') : t('toggle.collapse')
   // Wide content stays mounted while the collapse animates (fading via
   // .collapsed .wide), unmounts at settle, and remounts right away on expand.
   // A closed drawer retains its content with the rail phase already settled.
@@ -195,8 +196,9 @@ export function SidebarRoot({
   }
   // The Windows caption menus occupy the strip to the right of these controls
   // (that is what --dsh-windows-menu-start reserves), so a right-side bubble
-  // lands under their text. Below the caption is the only clear side.
-  const captionTooltipSide = windowsTitlebar ? 'bottom' : 'right'
+  // lands under their text. Below the caption is the only clear side. The main
+  // sidebar sits in the right column; its own tooltips open to the left.
+  const captionTooltipSide: 'bottom' | 'left' = windowsTitlebar ? 'bottom' : 'left'
   // Freeze the content at its expanded width while it fades out (collapsed
   // && wide): the sliding column then clips it instead of reflowing it. The
   // rail layout (.collapsed styles) only applies once the fade settles.
@@ -218,10 +220,16 @@ export function SidebarRoot({
     const controlled = sidebarFocus.current?.getAttribute('aria-controls')?.split(/\s+/) ?? []
     const ownsMenuFocus = controlled.some(id => document.getElementById(id)?.contains(document.activeElement))
     if (sidebarFocus.current !== document.activeElement && !ownsMenuFocus) return
-    const opener = drawer
-      ? column.current?.ownerDocument.querySelector<HTMLElement>('[data-sidebar-opener]')
-      : column.current?.querySelector<HTMLElement>('[data-sidebar-toggle]')
-    if (opener != null && !isBehindModal(opener)) focusWithoutRing(opener, { preventScroll: true })
+    const opener = column.current?.ownerDocument.querySelector<HTMLElement>('[data-sidebar-opener]')
+    if (opener != null && !isBehindModal(opener)) {
+      focusWithoutRing(opener, { preventScroll: true })
+      return
+    }
+    // A collapsed rail has no interactive seat of its own. Drop focus rather
+    // than leave it on a control the right-column rail no longer displays.
+    if (column.current?.contains(column.current.ownerDocument.activeElement)) {
+      ;(column.current.ownerDocument.activeElement as HTMLElement).blur()
+    }
   }, [drawer, collapsed])
   const [pointerInside, setPointerInside] = useState(false)
   // Inside is decided by the column's BOX, not by DOM containment, for every
@@ -257,30 +265,13 @@ export function SidebarRoot({
   }
 
   const darwinDesktop = isDarwinDesktop()
-  // Rail resting state is the whale mark; hovering swaps in the panel icon
-  // (the expand affordance, figma sidebar-hover flow). Expanded it is a plain
-  // panel icon.
-  const toggle = (
-    <Tooltip label={toggleLabel} shortcutKeys={shortcut?.keys} delayMs={500} side={captionTooltipSide} portal={drawer}>
-      <button
-        data-sidebar-toggle
-        data-modal-autofocus={drawer || undefined}
-        type="button"
-        className={clsx(css.iconButton, css.toggle)}
-        aria-label={toggleLabel}
-        aria-keyshortcuts={shortcut?.aria}
-        onClick={() => { toggleSidebar() }}
-      >
-        {!wide && !windowsTitlebar && (
-          <span className={css.railMark} aria-hidden="true">
-            {renderSlot('sidebar.brand.mark', { size: 24 }, { fallback: <FishLogo size={24} /> })}
-          </span>
-        )}
-        {/* Rail icons render at 18 (figma rail spec); expanded keeps the glyph-native sizes. */}
-        <IconPanelLeftOutlineRegular className={css.panelIcon} size={wide || windowsTitlebar ? 16 : 18} />
-        {!wide && renderSlot('sidebar.toggle.badge', {})}
-      </button>
-    </Tooltip>
+  // The right-column mirror keeps a non-interactive brand mark in the 56px
+  // rail. Expansion belongs to the conversation header corner (or Ctrl+B);
+  // there is no sidebar-owned toggle, aria-expanded state, or keyboard trap.
+  const railMark = !windowsTitlebar && !wide && (
+    <span className={css.railMark} aria-hidden="true">
+      {renderSlot('sidebar.brand.mark', { size: 24 }, { fallback: <FishLogo size={24} /> })}
+    </span>
   )
 
   return (
@@ -292,6 +283,7 @@ export function SidebarRoot({
       aria-modal={drawer && !collapsed ? true : undefined}
       aria-label={drawer ? t('navigation.label') : undefined}
       tabIndex={drawer ? -1 : undefined}
+      data-modal-autofocus={drawer && !canStartSession ? '' : undefined}
       className={clsx(
         css.root, !wide && css.collapsed, !wide && animateRail.current && css.railIn,
         !drawer && collapsed && wide && css.fading, !pointerInside && css.quietBars,
@@ -302,15 +294,15 @@ export function SidebarRoot({
       onPointerMove={trackPointer}
       onPointerLeave={() => { setPointerInside(false) }}
     >
-      {/* macOS hiddenInset titlebar: the strip shares the row with the
-          traffic lights and keeps the toggle at the sidebar's top-right. */}
-      {darwinDesktop && <div className={css.topStrip} data-window-drag>{toggle}</div>}
+      {/* macOS hiddenInset titlebar: the strip keeps the right-column brand row
+          clear of the traffic lights without adding a sidebar-owned toggle. */}
+      {darwinDesktop && <div className={css.topStrip} data-window-drag />}
       <div className={css.logoRow} data-window-drag>
         {/* Expanded, the brand doubles as a New Session shortcut while the
             access snapshot allows `session/create` — except on
             macOS, where it stays part of the logo row's window-drag surface
-            (the drag-row controls rule would subtract a button);
-            the collapsed rail's logo is the expand toggle below instead.
+             (the drag-row controls rule would subtract a button);
+             the collapsed rail keeps only the brand mark below.
             Mouse clicks on the local-build fallbacks copy the version instead. */}
         {wide && (() => {
           const identity = (
@@ -353,7 +345,7 @@ export function SidebarRoot({
               </button>
             )
         })()}
-        {!darwinDesktop && toggle}
+        {railMark}
       </div>
 
       {/* The label fades before the hover/focus shortcut, including on translucent backgrounds. */}

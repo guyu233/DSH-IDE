@@ -3,7 +3,7 @@
 > **本文件由 `node scripts/gen-ledgers.mjs` 生成，请勿手改。**
 > JSON 真相在 `.build/ledgers/*.json`；本文件只是渲染视图。
 >
-> 生成时间：2026-12-21T02:45:45.300Z
+> 生成时间：2026-12-21T04:32:40.460Z
 
 ## 1. UI 包
 
@@ -77,7 +77,7 @@
 | `ui-settings-subagent` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `ui-settings-web-search` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `ui-shortcuts` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
-| `ui-sidebar` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-sidebar` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
 | `ui-sidebar-browser` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
 | `ui-sidebar-documentpreview` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
 | `ui-sidebar-files` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
@@ -180,8 +180,8 @@
 
 来源：`dsh/client/lib-manifest.json sources` · 总数 **52**
 
-- **host** (38)：`config`, `file-upload`, `locale`, `modules`, `resources`, `shortcuts`, `store`, `ui-approval`, `ui-attachment`, `ui-brand-official`, `ui-commands`, `ui-context-menu`, `ui-directory-picker-browse`, `ui-directory-picker-native`, `ui-input-trigger`, `ui-message-feedback`, `ui-model-selection`, `ui-plugin-market`, `ui-plugin-recommendations`, `ui-responsive`, `ui-secret-mask`, `ui-session`, `ui-session-panel`, `ui-session-status`, `ui-settings`, `ui-settings-account`, `ui-settings-agent-loop`, `ui-settings-session-log`, `ui-settings-shell`, `ui-settings-subagent`, `ui-settings-web-search`, `ui-sidebar`, `ui-sidebar-terminal`, `ui-slots`, `ui-tool`, `ui-trajectory`, `ui-user-questions`, `web`
-- **in-tree** (14)：`connection`, `ui-chat`, `ui-conversation`, `ui-dockkit`, `ui-layout`, `ui-plugin-manager`, `ui-primitives`, `ui-reference`, `ui-renderer`, `ui-settings-general`, `ui-settings-models`, `ui-sidebar-right`, `ui-theme`, `ui-workspace`
+- **host** (37)：`config`, `file-upload`, `locale`, `modules`, `resources`, `shortcuts`, `store`, `ui-approval`, `ui-attachment`, `ui-brand-official`, `ui-commands`, `ui-context-menu`, `ui-directory-picker-browse`, `ui-directory-picker-native`, `ui-input-trigger`, `ui-message-feedback`, `ui-model-selection`, `ui-plugin-market`, `ui-plugin-recommendations`, `ui-responsive`, `ui-secret-mask`, `ui-session`, `ui-session-panel`, `ui-session-status`, `ui-settings`, `ui-settings-account`, `ui-settings-agent-loop`, `ui-settings-session-log`, `ui-settings-shell`, `ui-settings-subagent`, `ui-settings-web-search`, `ui-sidebar-terminal`, `ui-slots`, `ui-tool`, `ui-trajectory`, `ui-user-questions`, `web`
+- **in-tree** (15)：`connection`, `ui-chat`, `ui-conversation`, `ui-dockkit`, `ui-layout`, `ui-plugin-manager`, `ui-primitives`, `ui-reference`, `ui-renderer`, `ui-settings-general`, `ui-settings-models`, `ui-sidebar`, `ui-sidebar-right`, `ui-theme`, `ui-workspace`
 
 ## 6. 构建快照
 
@@ -189,7 +189,7 @@
 
 - tgz：`packages/host/dist/dsh-ide-1.0.0-dev.2.tgz` · **31739511** B · `917b64d16b775f75…`
 - baseline sha：`5a0cf465bfe9b2cd…`
-- lib-stamp sha：`3b2efdd2533d7ab5…`
+- lib-stamp sha：`1b4e92b8ff49e5f8…`
 
 ## 7. 协议真源
 
@@ -408,9 +408,9 @@
 |---|---|
 | `scripts/probe-dsh-host-release.test.mjs` | `fa8ecf9c3d8d…` |
 | `scripts/probe-workbench-boundary.test.mjs` | `6c33e48ee756…` |
-| `scripts/probe-workbench-packaging-gates.test.mjs` | `c89a1f6e7876…` |
-| `scripts/probe-workbench-runtime-regressions.test.mjs` | `b254d1e43e6c…` |
-| `scripts/probe-workbench-surface-assembly.test.mjs` | `ad18070c0c47…` |
-| `scripts/probe-workbench-surface-manifest.test.mjs` | `052fe0c976b7…` |
-| `scripts/probe-workbench-wave3-migration.test.mjs` | `ae23940a5bbd…` |
+| `scripts/probe-workbench-packaging-gates.test.mjs` | `73605fa1d4cc…` |
+| `scripts/probe-workbench-runtime-regressions.test.mjs` | `44991d8ba876…` |
+| `scripts/probe-workbench-surface-assembly.test.mjs` | `c0e0661c5d5f…` |
+| `scripts/probe-workbench-surface-manifest.test.mjs` | `c865ea82f36a…` |
+| `scripts/probe-workbench-wave3-migration.test.mjs` | `bfe2e9f0361d…` |
 

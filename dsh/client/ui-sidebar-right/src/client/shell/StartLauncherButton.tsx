@@ -67,7 +67,7 @@ export function StartLauncherButton({
         return
       }
     }
-    // openTab (launcher) places the dockkit page and emits dsh-ide:rightbar-open.
+    // openTab (launcher) places the dockkit page and publishes it to the IDE tabs.
     openTab(kind)
   }, [openTab])
 

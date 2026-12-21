@@ -5,6 +5,7 @@
 
 import { Event } from '../../../../base/common/event.js';
 import { createDecorator } from '../../../../platform/instantiation/common/instantiation.js';
+import type { IDshRightbarTabs } from './dshCanvasBridge.js';
 
 export const IDshSurfaceService = createDecorator<IDshSurfaceService>('dshSurfaceService');
 
@@ -58,6 +59,9 @@ export const DSH_BODY_THEME_ORPHAN_ATTR = 'data-dsh-body-theme-orphan';
  */
 export interface IDshSurfaceService {
 	readonly _serviceBrand: undefined;
+
+	/** The window-level rightbar adapter published by DSH `ui-sidebar-right`. */
+	readonly rightbarTabs: IDshRightbarTabs | undefined;
 
 	readonly state: IDshSurfaceState;
 	readonly onDidChangeState: Event<IDshSurfaceState>;

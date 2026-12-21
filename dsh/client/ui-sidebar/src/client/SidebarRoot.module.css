@@ -45,20 +45,8 @@
   padding: 0;
 }
 
-:global([data-windows-titlebar]) .toggle {
-  position: fixed;
-  top: calc((var(--dsh-windows-titlebar-height) - 28px) / 2);
-  left: 12px;
-  z-index: 30;
-  -webkit-app-region: no-drag;
-}
-
 :global([data-windows-titlebar]) .root.collapsed .logoRow {
   height: 0;
-}
-
-:global([data-windows-titlebar]) .root:not(.collapsed) .brand {
-  padding-left: 8px;
 }
 
 :global([data-windows-titlebar]) .brandIdentity {
@@ -102,21 +90,15 @@
   -webkit-app-region: no-drag;
 }
 
-:global([data-windows-titlebar]) .railIn .iconButton,
 :global([data-windows-titlebar]) .railIn .newSession {
   animation: none;
 }
 
-:global([data-windows-titlebar]) .collapsed .toggle,
 :global([data-windows-titlebar]) .collapsed .newSession {
   width: 28px;
   height: 28px;
   border-radius: var(--dsw-radius-sm);
   color: var(--dsw-alias-label-secondary);
-}
-
-:global([data-windows-titlebar]) .collapsed .toggle .panelIcon {
-  display: inline;
 }
 
 /* Scrollbars in the column are a pointer affordance: the shell adds this
@@ -174,7 +156,6 @@
    naming `:scope` lets `.railIn` match outside the scope, and `:where()`
    keeps the specificity. The `.collapsed` rules for the New session button
    below use the same form. */
-.railIn .iconButton,
 .railIn .newSessionRow > :global([data-slot='sidebar.session.action']) > *,
 .railIn .newSessionRow [data-slot-children='sidebar.session.action']:where(:scope, *):not(:where(
   [data-slot='sidebar.session.action'] :not([data-slot-children='sidebar.session.action']) *
@@ -195,7 +176,7 @@
 @keyframes rail-in {
   from {
     opacity: 0;
-    transform: translateX(49px);
+    transform: translateX(-49px);
   }
 }
 
@@ -205,9 +186,9 @@
 
 /* macOS hiddenInset titlebar: the strip spans the column's top edge (negative
    margins cancel the root padding) so it clears the traffic lights at
-   (16, 18). The strip marks itself `data-window-drag` in markup (SidebarRoot), so
-   its own run is the column's draggable geometry and no frame band has to match
-   the strip's height; the toggle inside subtracts via the base.css rule. */
+   (16, 18). The strip marks itself `data-window-drag` in markup (SidebarRoot),
+   so its own run is the column's draggable geometry and no frame band has to
+   match the strip's height. */
 .topStrip {
   flex: none;
   display: flex;
@@ -216,33 +197,26 @@
   height: 52px;
   box-sizing: border-box;
   margin: -6px calc(-1 * var(--dsh-sidebar-inline-padding)) 0;
-  /* The 2px foot centres the 28px toggle at y 25, level with the collapsed
-     seat (ui-layout .leadingSeat, top 11) and the conversation title row, so
-     collapse/expand never shifts it vertically. */
+  /* The 2px foot keeps the right-column brand row level with the conversation
+     title row so collapse/expand never shifts it vertically. */
   padding: 0 12px 2px;
 }
 
-:global(html[data-platform='darwin']:not([data-fullscreen])) .root:not(.collapsed) > .topStrip > .toggle {
-  transform: translateX(4px);
-}
-
 /* Window fullscreen hides the traffic lights (html[data-fullscreen], desktop
-   preload): the toggle takes their spot at the strip's left edge. */
+   preload): the strip starts at its left edge. */
 :global([data-fullscreen]) .topStrip {
   justify-content: flex-start;
 }
 
 /* The strip's full 52px foot leaves the wordmark too low; the content column
-   tucks 12px back under it, still clear of the toggle (28px control centered
-   in the strip ends at y 40). */
+   tucks 12px back under it. */
 .topStrip + .logoRow {
   margin-top: -12px;
 }
 
-/* Logo row: 8px vertical and leading padding, with no trailing padding or
-   bottom margin. Expanded keeps the panel toggle at the
-   right edge; the rail gives every control the same base left anchor before
-   the shared entry translation is applied. macOS hiddenInset titlebar: the row
+/* Logo row: 8px vertical padding, with no bottom margin. The right-column
+   mirror aligns brand content to the column's right edge; the collapsed rail
+   shows only the non-interactive brand mark. macOS hiddenInset titlebar: the row
    is marked `data-window-drag` in markup (SidebarRoot), so ui-web base.css's
    single darwin rule carries the drag over its own box — below the top strip
    (40–100px: the strip's 52px foot with the row's -12px tuck). The brand rides
@@ -259,7 +233,7 @@
   justify-content: flex-end;
   gap: 8px;
   height: 60px;
-  padding: 8px 0 8px 8px;
+  padding: 8px 8px 8px 0;
   margin-bottom: 0;
   box-sizing: border-box;
   overflow: hidden;
@@ -269,10 +243,7 @@
   height: 36px;
   padding: 0;
   margin-bottom: 12px;
-  justify-content: flex-start;
-  /* The settled rail's 36px toggle is wider than this 35px row; the base row's clip would cut
-     the control's right edge, so the rail stops clipping once the slide has settled. */
-  overflow: visible;
+  justify-content: flex-end;
 }
 
 /* Brand group (figma I133:7632): the full wordmark rides the text ink
@@ -380,35 +351,11 @@
   }
 }
 
-/* The toggle is flush with .logoRow, which clips its own overflow, so an outward ring loses
-   the pixels that leave the row. Draw this control's ring inside its own box instead. */
-.iconButton.toggle:focus-visible {
-  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
-  outline-offset: -2px;
-}
-
 .collapsed .iconButton {
   width: 36px;
   height: 36px;
   /* Rail hovers share the panel rows' and New Session's 12px rounding. */
   border-radius: var(--dsw-radius-md);
-}
-
-/* Rail logo swap: collapsed, the toggle rests as the whale mark (brand ink,
-   no hover circle) and hovering reveals the panel icon — the expand
-   affordance (figma sidebar-hover flow). Expanded it is a plain panel icon. */
-.collapsed .toggle .panelIcon {
-  display: none;
-}
-
-@media (hover: hover) {
-  .collapsed .toggle:hover .panelIcon {
-    display: inline;
-  }
-
-  .collapsed .toggle:hover .railMark {
-    display: none;
-  }
 }
 
 .railMark {
@@ -601,8 +548,8 @@
   grid-template-columns: 4px minmax(0, 1fr) calc(var(--dsh-sidebar-inline-padding) - 2px);
   grid-template-rows: 8px max-content 2px max-content;
   align-content: start;
-  margin-left: -4px;
-  margin-right: calc(2px - var(--dsh-sidebar-inline-padding));
+  margin-right: -4px;
+  margin-left: calc(2px - var(--dsh-sidebar-inline-padding));
   overflow-x: hidden;
   overflow-y: auto;
 }
@@ -685,7 +632,7 @@
   width: 100%;
   margin: 0;
   border-inline: 0;
-  padding-right: 38px;
+  padding-left: 38px;
   background: transparent;
 }
 
@@ -696,7 +643,7 @@
 
 .panelUnpin {
   position: absolute;
-  right: 0;
+  left: 0;
   top: 2px;
   display: inline-flex;
   align-items: center;
@@ -724,7 +671,7 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  margin-left: auto;
+  margin-right: auto;
   color: var(--dsw-alias-label-tertiary);
   font-size: 12px;
   line-height: 18px;
@@ -733,7 +680,7 @@
 
 .collapsed .panelTrailing {
   position: absolute;
-  right: 5px;
+  left: 5px;
   top: 5px;
 }
 
@@ -748,7 +695,7 @@
   /* The unpin action shows only while its row is hovered or holds keyboard focus, so trailing content rests in the
      action's place, as a Session row's time rests in the place of its actions: its trailing edge is the unpin glyph's,
      7px from the row's, and its box fills the rest of the 38px the row keeps for the action. */
-  .panelEntryWide .panelRow { padding-right: 7px; }
+  .panelEntryWide .panelRow { padding-left: 7px; }
   .panelEntryWide .panelTrailing {
     justify-content: flex-end;
     min-width: 31px;
@@ -785,7 +732,7 @@
   color: var(--dsw-alias-label-primary);
   font: inherit;
   line-height: 22px;
-  text-align: left;
+  text-align: right;
   cursor: pointer;
 }
 
@@ -899,7 +846,6 @@
   .root[data-sidebar-animating],
   .wide,
   .fading > *,
-  .railIn .iconButton,
   .railIn .newSessionRow > :global([data-slot='sidebar.session.action']) > *,
   .railIn .newSessionRow [data-slot-children='sidebar.session.action']:where(:scope, *):not(:where(
     [data-slot='sidebar.session.action'] :not([data-slot-children='sidebar.session.action']) *

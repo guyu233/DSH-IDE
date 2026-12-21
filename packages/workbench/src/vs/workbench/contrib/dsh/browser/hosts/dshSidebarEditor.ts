@@ -5,7 +5,7 @@
 
 import '../media/dshSidebarEditor.css';
 
-import { $, append, clearNode, getActiveWindow } from '../../../../../base/browser/dom.js';
+import { $, append, clearNode } from '../../../../../base/browser/dom.js';
 import { CancellationToken } from '../../../../../base/common/cancellation.js';
 import { DisposableStore, MutableDisposable } from '../../../../../base/common/lifecycle.js';
 import { localize } from '../../../../../nls.js';
@@ -16,18 +16,19 @@ import { IThemeService } from '../../../../../platform/theme/common/themeService
 import { EditorPane } from '../../../../browser/parts/editor/editorPane.js';
 import { IEditorOpenContext } from '../../../../common/editor.js';
 import { EditorInput } from '../../../../common/editor/editorInput.js';
-import { IEditorGroup } from '../../../../services/editor/common/editorGroupsService.js';
+import { IEditorGroup, IEditorGroupsService } from '../../../../services/editor/common/editorGroupsService.js';
 import { createDshBootSkeleton } from '../../../../services/dshShell/browser/dshShellChrome.js';
 import { DSH_RIGHTBAR_SLOT, DshSurfaceStatus, IDshSurfaceService } from '../../../../services/dshSurface/common/dshSurface.js';
-import { DshSidebarEditorInput } from './dshSidebarEditorInput.js';
-import { DSH_RIGHTBAR_FOCUS_EVENT, DSH_RIGHTBAR_HOST_EVENT, DSH_SIDEBAR_EDITOR_ID } from './dshSidebarIds.js';
+import { DSH_SIDEBAR_EDITOR_ID } from './dshSidebarIds.js';
 
 /**
- * CanvasHost for the official DSH `rightbar` as per-tool editor tabs.
+ * Window-unique CanvasHost for the official DSH rightbar React subtree.
  *
- * Session list stays in AuxBar `DshChatViewPane` (`sidebar` canvas column).
- * This pane is the only host for `.dsh-rightbar-canvas`; each input kind
- * focuses the matching dockkit page while the shared canvas stays mounted.
+ * The canvas element is owned by `IDshSurfaceService` and registered on the
+ * canvas bridge once. Every rightbar editor pane merely reparents that same
+ * node into its own host when it is the active tab. Inactive split panes show
+ * a placeholder; when no tab is open the service parks the canvas in a zero
+ * box inside the Workbench container. The DSH subtree is never destroyed.
  */
 export class DshSidebarEditor extends EditorPane {
 
@@ -44,6 +45,7 @@ export class DshSidebarEditor extends EditorPane {
 		@IThemeService themeService: IThemeService,
 		@IStorageService storageService: IStorageService,
 		@IDshSurfaceService private readonly dshSurfaceService: IDshSurfaceService,
+		@IEditorGroupsService private readonly editorGroupsService: IEditorGroupsService,
 	) {
 		super(DshSidebarEditor.ID, group, telemetryService, themeService, storageService);
 	}
@@ -65,8 +67,7 @@ export class DshSidebarEditor extends EditorPane {
 		if (token.isCancellationRequested) {
 			return;
 		}
-		this.startHosting();
-		this.publishFocusKind(input);
+		this.refreshHosting();
 	}
 
 	override clearInput(): void {
@@ -76,14 +77,7 @@ export class DshSidebarEditor extends EditorPane {
 
 	override setEditorVisible(visible: boolean): void {
 		super.setEditorVisible(visible);
-		if (!visible) {
-			this.mountLoop.clear();
-			this.publishHostActive(false);
-			this.dshSurfaceService.parkRightbarCanvas();
-		} else if (this.input) {
-			this.startHosting();
-			this.publishFocusKind(this.input);
-		}
+		this.refreshHosting();
 	}
 
 	layout(dimension: { width: number; height: number }): void {
@@ -96,9 +90,29 @@ export class DshSidebarEditor extends EditorPane {
 	override focus(): void {
 		this.host?.querySelector<HTMLElement>('.dsh-rightbar-canvas')?.focus();
 		this.host?.focus();
-		if (this.input) {
-			this.publishFocusKind(this.input);
+	}
+
+	/** Host the canvas only from the active pane; every other pane shows a placeholder. */
+	private refreshHosting(): void {
+		const input = this.input;
+		if (!input || !this.host) {
+			this.stopHosting();
+			return;
 		}
+		if (!this.isHostPane()) {
+			this.stopHosting();
+			this.showPlaceholder(localize('dshRightbar.elsewhere', "DSH Rightbar is hosted in another editor group."));
+			return;
+		}
+		this.startHosting();
+	}
+
+	private isHostPane(): boolean {
+		// The active editor of the active group is the only pane that may host the
+		// single canvas. A rightbar tab may be visible in another split group while
+		// it is not the active editor, so that pane must show the placeholder.
+		const active = this.editorGroupsService.activeGroup?.activeEditorPane;
+		return active === this;
 	}
 
 	private startHosting(): void {
@@ -106,18 +120,18 @@ export class DshSidebarEditor extends EditorPane {
 		if (!host) {
 			return;
 		}
-
 		this.mountLoop.clear();
 		const store = new DisposableStore();
 		this.mountLoop.value = store;
 
 		const canvas = this.dshSurfaceService.getRightbarCanvas();
 		if (canvas.parentElement !== host) {
-			append(host, canvas);
+			host.append(canvas);
 		}
 		this.dshSurfaceService.mountRightbarCanvas(canvas);
-		this.publishHostActive(true);
 
+		store.add(this.editorGroupsService.onDidChangeActiveGroup(() => this.refreshHosting()));
+		store.add(this.group.onDidActiveEditorChange(() => this.refreshHosting()));
 		store.add(this.dshSurfaceService.onDidChangeState(() => this.renderPlaceholder()));
 		store.add(this.dshSurfaceService.onDidChangeBlocks(() => this.renderPlaceholder()));
 		store.add(this.dshSurfaceService.onDidChangeCanvases(() => this.renderPlaceholder()));
@@ -126,29 +140,14 @@ export class DshSidebarEditor extends EditorPane {
 
 	private stopHosting(): void {
 		this.mountLoop.clear();
-		this.publishHostActive(false);
 		this.dshSurfaceService.parkRightbarCanvas();
-		this.showPlaceholder(localize('dshRightbar.closed', "DSH Rightbar closed."));
-	}
-
-	/** Settings-style: editor tab visible ⇔ official rightbar expanded. */
-	private publishHostActive(active: boolean): void {
-		const win = getActiveWindow() as Window & { __DSH_IDE_RIGHTBAR_HOST_ACTIVE__?: boolean };
-		// Seat may mount after this event; keep a sync flag for the first paint.
-		win.__DSH_IDE_RIGHTBAR_HOST_ACTIVE__ = active;
-		win.dispatchEvent(new CustomEvent(DSH_RIGHTBAR_HOST_EVENT, { detail: { active } }));
-	}
-
-	/** Tell dockkit which tool page the active IDE tab represents. */
-	private publishFocusKind(input: EditorInput): void {
-		if (!(input instanceof DshSidebarEditorInput)) {
-			return;
-		}
-		const win = getActiveWindow();
-		win.dispatchEvent(new CustomEvent(DSH_RIGHTBAR_FOCUS_EVENT, { detail: { kind: input.kind } }));
 	}
 
 	private renderPlaceholder(): void {
+		if (!this.isHostPane() || !this.host?.contains(this.dshSurfaceService.getRightbarCanvas())) {
+			this.hidePlaceholder();
+			return;
+		}
 		const canvas = this.dshSurfaceService.getRightbarCanvas();
 		canvas.querySelector('.dsh-rightbar-placeholder')?.remove();
 
@@ -166,6 +165,7 @@ export class DshSidebarEditor extends EditorPane {
 			));
 			return;
 		}
+
 		if (status === DshSurfaceStatus.Booting) {
 			this.showPlaceholder(localize('dshRightbar.booting', "Loading DSH..."));
 		} else {

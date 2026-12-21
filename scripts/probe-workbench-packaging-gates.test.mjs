@@ -113,11 +113,13 @@ async function main() {
 			assert.ok(!existsSync(join(appDir, 'dsh', 'client', forbidden)), `staged forbidden file: ${forbidden}`)
 		}
 		assert.ok(existsSync(join(appDir, 'dsh', 'client', 'ui-layout', 'lib', 'client.js')), 'ui-layout entry missing')
-		// Wave 2 withdrew the ui-sidebar chrome fork (upstream again), so the
-		// in-tree fork set is 13 packages; ui-layout stays in-tree.
-		assert.ok(manifest.packages.length >= 13, `expected full 13-package staging, got ${manifest.packages.length}`)
+		// Layout refactor (2026-12-21, LY-3/LY-4): ui-sidebar is an in-tree fork
+		// again (right-placed main sidebar, no in-frame toggle), so the fork set is
+		// 15 packages; ui-layout and ui-sidebar-right stay in-tree too.
+		assert.ok(manifest.packages.length >= 15, `expected full 15-package staging, got ${manifest.packages.length}`)
 		assert.ok(manifest.packages.includes('ui-layout'), 'ui-layout must stay in-tree')
-		assert.ok(!manifest.packages.includes('ui-sidebar'), 'ui-sidebar is upstream again (no IDE chrome fork)')
+		assert.ok(manifest.packages.includes('ui-sidebar'), 'ui-sidebar is an in-tree fork again (right-column main sidebar)')
+		assert.ok(manifest.packages.includes('ui-sidebar-right'), 'ui-sidebar-right stays in-tree (rightbar as editor tabs)')
 	})
 
 	await caseRun('scanPackagedApp detects forbidden disk dev artifacts', () => {

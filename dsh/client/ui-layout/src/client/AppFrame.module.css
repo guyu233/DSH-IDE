@@ -47,7 +47,7 @@
 }
 
 :global([data-windows-titlebar]) .sidebarCol {
-  border-right: none;
+  border-left: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -57,16 +57,16 @@
 }
 
 .sidebarCol {
-  grid-column: 1;
+  grid-column: 2;
   grid-row: 1;
   min-width: 0;
   overflow: hidden;
   background: var(--dsw-specific-sidebar-fill);
-  border-right: 0.5px solid var(--dsw-alias-border-l3);
+  border-left: 0.5px solid var(--dsw-alias-border-l3);
 }
 
 .centerCol {
-  grid-column: 2;
+  grid-column: 1;
   grid-row: 1;
   min-width: 0;
   display: flex;
@@ -121,7 +121,7 @@
 }
 
 :global([data-platform='darwin']) .frame:not([data-sidebar-drawer]) .sidebarCol {
-  border-right: none;
+  border-left: none;
 }
 
 /* The opaque fullscreen fill. Registered as a color so it transitions as the
@@ -176,22 +176,13 @@
 
 :global([data-platform='darwin']) .centerCol {
   background: var(--dsw-alias-bg-base);
-  border-left: 0.5px solid var(--dsw-alias-border-l3);
-}
-
-/* The right track paints the base ground on the transparent frame: while the
-   track and the occupant's translateX slide ride the same curve, the grid
-   eases in layout and the transform on the compositor, so frames where they
-   diverge would otherwise show vibrancy glass between the centre's right edge
-   and the incoming panel. The occupant's opaque panel covers this at rest. */
-:global([data-platform='darwin']) .rightbarCol {
-  background: var(--dsw-alias-bg-base);
+  border-right: 0.5px solid var(--dsw-alias-border-l3);
 }
 
 /* The darwin closed sidebar has no rail: the centre reaches the window edge,
    where a separator would draw a seam against nothing. */
 :global([data-platform='darwin']) [data-sidebar-collapsed] .centerCol {
-  border-left: none;
+  border-right: none;
 }
 
 /* Published while the shell.leading seat is mounted (same condition as the
@@ -239,12 +230,9 @@
   -webkit-app-region: no-drag;
 }
 
-/* Drag handles are frame children (columns clip overflow): an 8px hit strip
-   centered on the column border via inline left, above column content. No
-   handle draws a visible pill: the details column was the only one that did,
-   and the right column never had one. The right handle sits above the right
-   panel (which states z-index 10) so it stays grabbable when the panel hangs
-   over the centre. */
+/* The sidebar's drag handle is a frame child (columns clip overflow): an 8px
+   hit strip centered on the sidebar's left border via inline left, above
+   column content. It draws no visible pill. */
 .handle {
   position: absolute;
   grid-area: 1 / 1 / 2 / -1;
@@ -268,33 +256,10 @@
   transition: none;
 }
 
-/* Fullscreen covers the frame while its underlying columns enter or exit. */
-.frame[data-rightbar-fullscreen],
-.frame[data-rightbar-fullscreen] .handle,
-.frame[data-rightbar-instant],
-.frame[data-rightbar-instant] .handle {
-  transition: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .frame[data-animating] .handle {
     transition: none;
   }
-}
-
-/*
- * The right column never clips: its occupant anchors a fixed-width panel to the
- * column's right edge (the frame's edge, which never moves) and lets the track
- * decide whether the centre makes room. With no track the panel hangs over the
- * centre from a zero-width column, and while the track animates the panel stays
- * where it is. The occupant draws its own left border.
- */
-.rightbarCol {
-  grid-column: 3;
-  grid-row: 1;
-  position: relative;
-  min-width: 0;
-  overflow: visible;
 }
 
 .frame[data-sidebar-drawer] {
@@ -320,17 +285,18 @@
 .frame[data-sidebar-drawer] .sidebarCol {
   position: absolute;
   grid-area: auto;
-  inset: 0 auto 0 0;
+  inset: 0 0 0 auto;
   z-index: 71;
   box-sizing: border-box;
-  border-right: none;
+  border-left: none;
   transform: none;
   visibility: visible;
   transition: transform var(--ds-transition-duration-slow) var(--ds-ease-in-out);
 }
 
 .frame[data-sidebar-drawer][data-sidebar-collapsed] .sidebarCol {
-  transform: translateX(-100%);
+  /* The drawer lives on the right edge: it leaves over that edge. */
+  transform: translateX(100%);
   visibility: hidden;
   transition:
     transform var(--ds-transition-duration-slow) var(--ds-ease-in-out),

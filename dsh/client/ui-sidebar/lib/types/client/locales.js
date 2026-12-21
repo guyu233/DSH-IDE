@@ -1,12 +1,12 @@
 /** `sidebar` namespace dictionaries for shell controls and global panels. */
 /** Simplified Chinese dictionary (the key-set source of truth). */
 export const zh = {
-    'panels.unpinTooltip': '从左侧栏取消固定',
+    'panels.unpinTooltip': '从右侧栏取消固定',
     'panels.unpin': '从侧边栏取消固定{name}',
     'session.new': '新会话',
     'session.new.label': '新建会话',
-    'toggle.open': '打开侧边栏',
-    'toggle.collapse': '收起侧边栏',
+    'toggle.open': '打开主侧栏',
+    'toggle.collapse': '收起主侧栏',
     'panels.label': '全局面板',
     'navigation.label': '导航',
     'panels.more': '更多',
@@ -14,12 +14,12 @@ export const zh = {
 };
 /** English dictionary, checked complete against the zh key set. */
 export const en = {
-    'panels.unpinTooltip': 'Unpin from left sidebar',
+    'panels.unpinTooltip': 'Unpin from right sidebar',
     'panels.unpin': 'Unpin {name} from sidebar',
     'session.new': 'New Session',
     'session.new.label': 'New session',
-    'toggle.open': 'Open sidebar',
-    'toggle.collapse': 'Collapse sidebar',
+    'toggle.open': 'Open main sidebar',
+    'toggle.collapse': 'Collapse main sidebar',
     'panels.label': 'Global panels',
     'navigation.label': 'Navigation',
     'panels.more': 'More',
@@ -27,12 +27,12 @@ export const en = {
 };
 /** Japanese copy, checked against the English keys. */
 export const ja = {
-    'panels.unpinTooltip': '左サイドバーから固定解除',
+    'panels.unpinTooltip': '右サイドバーから固定解除',
     'panels.unpin': '{name}をサイドバーから固定解除',
     'session.new': '新規セッション',
     'session.new.label': '新規セッション',
-    'toggle.open': 'サイドバーを開く',
-    'toggle.collapse': 'サイドバーを折りたたむ',
+    'toggle.open': 'メインサイドバーを開く',
+    'toggle.collapse': 'メインサイドバーを折りたたむ',
     'panels.label': 'グローバルパネル',
     'navigation.label': 'ナビゲーション',
     'panels.more': 'その他',
@@ -40,12 +40,12 @@ export const ja = {
 };
 /** Spanish dictionary, checked against the English keys. */
 export const es = {
-    'panels.unpinTooltip': 'Desanclar de la barra lateral izquierda',
+    'panels.unpinTooltip': 'Desanclar de la barra lateral derecha',
     'panels.unpin': 'Desfijar {name} de la barra lateral',
     'session.new': 'Nueva sesión',
     'session.new.label': 'Nueva sesión',
-    'toggle.open': 'Abrir barra lateral',
-    'toggle.collapse': 'Contraer barra lateral',
+    'toggle.open': 'Abrir barra lateral principal',
+    'toggle.collapse': 'Contraer barra lateral principal',
     'panels.label': 'Paneles globales',
     'navigation.label': 'Navegación',
     'panels.more': 'Más',
@@ -53,12 +53,12 @@ export const es = {
 };
 /** French dictionary, checked against the English keys. */
 export const fr = {
-    'panels.unpinTooltip': "Retirer l'épingle de la barre latérale gauche",
+    'panels.unpinTooltip': "Retirer l'épingle de la barre latérale droite",
     'panels.unpin': 'Désépingler {name} de la barre latérale',
     'session.new': 'Nouvelle séance',
     'session.new.label': 'Nouvelle séance',
-    'toggle.open': 'Ouvrir la barre latérale',
-    'toggle.collapse': 'Réduire la barre latérale',
+    'toggle.open': 'Ouvrir la barre latérale principale',
+    'toggle.collapse': 'Réduire la barre latérale principale',
     'panels.label': 'Panneaux globaux',
     'navigation.label': 'Navigation',
     'panels.more': 'Plus',
@@ -66,12 +66,12 @@ export const fr = {
 };
 /** German dictionary, checked against the English keys. */
 export const de = {
-    'panels.unpinTooltip': 'Von der linken Seitenleiste lösen',
+    'panels.unpinTooltip': 'Von der rechten Seitenleiste lösen',
     'panels.unpin': '{name} von der Seitenleiste lösen',
     'session.new': 'Neue Sitzung',
     'session.new.label': 'Neue Sitzung',
-    'toggle.open': 'Seitenleiste öffnen',
-    'toggle.collapse': 'Seitenleiste einklappen',
+    'toggle.open': 'Hauptseitenleiste öffnen',
+    'toggle.collapse': 'Hauptseitenleiste einklappen',
     'panels.label': 'Globale Bereiche',
     'navigation.label': 'Navigation',
     'panels.more': 'Mehr',
@@ -79,12 +79,12 @@ export const de = {
 };
 /** Russian dictionary, checked against the English keys. */
 export const ru = {
-    'panels.unpinTooltip': 'Открепить от левой боковой панели',
+    'panels.unpinTooltip': 'Открепить от правой боковой панели',
     'panels.unpin': 'Открепить {name} от боковой панели',
     'session.new': 'Новая сессия',
     'session.new.label': 'Новая сессия',
-    'toggle.open': 'Открыть боковую панель',
-    'toggle.collapse': 'Свернуть боковую панель',
+    'toggle.open': 'Открыть главную боковую панель',
+    'toggle.collapse': 'Свернуть главную боковую панель',
     'panels.label': 'Глобальные панели',
     'navigation.label': 'Навигация',
     'panels.more': 'Ещё',
@@ -92,12 +92,12 @@ export const ru = {
 };
 /** Portuguese dictionary, checked against the English keys. */
 export const pt = {
-    'panels.unpinTooltip': 'Soltar da barra lateral esquerda',
+    'panels.unpinTooltip': 'Soltar da barra lateral direita',
     'panels.unpin': 'Desafixar {name} da barra lateral',
     'session.new': 'Nova sessão',
     'session.new.label': 'Nova sessão',
-    'toggle.open': 'Abrir barra lateral',
-    'toggle.collapse': 'Recolher barra lateral',
+    'toggle.open': 'Abrir barra lateral principal',
+    'toggle.collapse': 'Recolher barra lateral principal',
     'panels.label': 'Painéis globais',
     'navigation.label': 'Navegação',
     'panels.more': 'Mais',

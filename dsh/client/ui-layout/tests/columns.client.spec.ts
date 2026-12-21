@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clampWidth, computeColumns } from '../src/client/columns.ts'
+import { clampWidth, computeColumns, resolveSidebarCollapsed } from '../src/client/columns.ts'
 
 describe('clampWidth', () => {
   it('clamps into the range and rounds', () => {
@@ -10,49 +10,51 @@ describe('clampWidth', () => {
 })
 
 describe('computeColumns', () => {
-  it('gives each edge column its preference when the center has enough room', () => {
-    expect(computeColumns(1920, 280, 864)).toEqual({ sidebar: 280, center: 776, rightbar: 864 })
+  it('solves the sidebar and the centre when there is no right column any more', () => {
+    expect(computeColumns(1920, 280, 0)).toEqual({ sidebar: 280, center: 1640, rightbar: 0 })
   })
 
-  it('keeps only the left rail when both panels are closed', () => {
+  it('keeps only the 56px rail when the sidebar is closed', () => {
     expect(computeColumns(1920, 0, 0)).toEqual({ sidebar: 56, center: 1864, rightbar: 0 })
   })
 
   it('aligns an expanded sidebar to the fold midpoint without widening a collapsed rail', () => {
-    expect(computeColumns(951, 280, 864, 56, true)).toEqual({ sidebar: 475.5, center: 475.5, rightbar: 0 })
+    expect(computeColumns(951, 280, 0, 56, true)).toEqual({ sidebar: 475.5, center: 475.5, rightbar: 0 })
     expect(computeColumns(951, 0, 0, 56, true)).toEqual({ sidebar: 56, center: 895, rightbar: 0 })
   })
 
-  it('clamps sidebar preferences and limits the right panel to 70% of the frame', () => {
-    expect(computeColumns(3000, 9999, 9999)).toEqual({ sidebar: 420, center: 480, rightbar: 2100 })
-    expect(computeColumns(1920, 1, 1)).toEqual({ sidebar: 264, center: 1356, rightbar: 300 })
+  it('clamps sidebar preferences into the contract range', () => {
+    expect(computeColumns(3000, 9999, 0)).toEqual({ sidebar: 420, center: 2580, rightbar: 0 })
+    expect(computeColumns(1920, 1, 0)).toEqual({ sidebar: 264, center: 1656, rightbar: 0 })
   })
 
   it.each([
-    [1300, 280, 620, 400],
-    [1100, 280, 420, 400],
-    [1120, 420, 300, 400],
-    [1119, 420, 0, 699],
-    [1024, 420, 0, 604],
-    [756, 0, 300, 400],
-    [755, 0, 0, 699],
-    [455, 0, 0, 399],
-    [20, 0, 0, 0],
-  ])('solves frame %i and sidebar %i to right %i and center %i', (viewport, sidebar, rightbar, center) => {
-    expect(computeColumns(viewport, sidebar, 864)).toEqual({ sidebar: sidebar || 56, center, rightbar })
+    [1920, 280, 1640],
+    [1024, 420, 604],
+    [768, 264, 504],
+    [455, 264, 191],
+    [20, 264, 0],
+  ])('solves frame %i and sidebar %i to center %i', (viewport, sidebar, center) => {
+    expect(computeColumns(viewport, sidebar, 0)).toEqual({ sidebar, center, rightbar: 0 })
+  })
+})
+
+describe('resolveSidebarCollapsed', () => {
+  const wide = { sidebar: 280, viewportWidth: 1920, narrowExpanded: false }
+
+  it('is collapsed when no plugin occupies the sidebar', () => {
+    expect(resolveSidebarCollapsed(wide, false)).toBe(true)
   })
 
-  it('does not reduce the wide sidebar to keep a normal right panel open', () => {
-    expect(computeColumns(1024, 420, 500)).toEqual({ sidebar: 420, center: 604, rightbar: 0 })
+  it('follows the width preference on a wide frame', () => {
+    expect(resolveSidebarCollapsed(wide, true)).toBe(false)
+    expect(resolveSidebarCollapsed({ ...wide, sidebar: 0 }, true)).toBe(true)
   })
 
-  it('restores a still-open preference when the frame widens', () => {
-    expect(computeColumns(1100, 280, 864).rightbar).toBe(420)
-    expect(computeColumns(1920, 280, 864).rightbar).toBe(864)
-  })
-
-  it('leaves a closed right track closed when the frame widens', () => {
-    expect(computeColumns(755, 0, 0).rightbar).toBe(0)
-    expect(computeColumns(1920, 0, 0).rightbar).toBe(0)
+  it('auto-collapses below 1024px unless the user re-expanded it', () => {
+    const narrow = { sidebar: 280, viewportWidth: 1023, narrowExpanded: false }
+    expect(resolveSidebarCollapsed(narrow, true)).toBe(true)
+    expect(resolveSidebarCollapsed({ ...narrow, narrowExpanded: true }, true)).toBe(false)
+    expect(resolveSidebarCollapsed({ ...narrow, viewportWidth: 1024 }, true)).toBe(false)
   })
 })

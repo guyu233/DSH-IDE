@@ -27,6 +27,7 @@ import * as sidebarStores from '../src/client/stores.ts'
 import { RightbarSeat } from '../src/client/shell/SidebarRight.tsx'
 import { RightbarRoot } from '../src/client/shell/RightbarRoot.tsx'
 import { ExpandButton } from '../src/client/shell/ExpandButton.tsx'
+import { StartLauncherButton } from '../src/client/shell/StartLauncherButton.tsx'
 import { GuideBody } from '../src/client/tabs/guide/GuideBody.tsx'
 import { GuideTitle } from '../src/client/tabs/guide/GuideTitle.tsx'
 import { GUIDE_ID } from '../src/client/tabs/guide/definition.ts'
@@ -69,7 +70,8 @@ async function boot(shortcuts: Partial<Shortcuts> = {}) {
     }),
   }
   const layout = {
-    openRightbar: vi.fn(), closeRightbar: vi.fn(),
+    toggleSidebar: vi.fn(),
+    sidebarCollapsed: createSnapshotStore<boolean>(true),
     panelInfo: createSnapshotStore<{ activePanelId: string | null }>({ activePanelId: null }),
   }
   const current = createSnapshotStore<{ key: SessionId | undefined }>({ key: undefined })
@@ -127,7 +129,7 @@ describe('ui-sidebar-right apply', () => {
   })
 
   it('provides both faces, and registers the guide through the same two-stage path as any other type', async () => {
-    const { ctx, registered, dictionaries, seat } = await boot()
+    const { ctx, registered, dictionaries, layout, seat, injectedOf } = await boot()
     expect(ctx.sidebarRightTabs).toBeInstanceOf(SidebarRightTabRegistry)
     expect(ctx.sidebarRight).toBeInstanceOf(SidebarRightController)
     expect('adopt' in ctx.sidebarRight).toBe(false)
@@ -143,6 +145,7 @@ describe('ui-sidebar-right apply', () => {
       ['rightbar', undefined, undefined, RightbarRoot],
       ['rightbar.session', undefined, 'sidebarRight', RightbarSeat],
       ['conversation.session.header.corner', undefined, 'sidebarRight', ExpandButton],
+      ['conversation.session.header.utilities', undefined, 'sidebarRight', StartLauncherButton],
       ['sidebar.right.pane.tab', GUIDE_ID, 'sidebarRight', GuideBody],
       ['sidebar.right.pane.tab.title', GUIDE_ID, undefined, GuideTitle],
     ])
@@ -151,9 +154,12 @@ describe('ui-sidebar-right apply', () => {
       'sidebar.right.pane.tab', 'sidebar.right.pane.tab.title',
     ])
     expect(seat('sidebar.right.pane.tab').children).toMatchObject({ 'sidebar.right.tab.guide': { kind: 'chain', scope: 'session' } })
-    // Both seats read one store: the button only needs to know whether the panel is expanded.
+    // The panel keeps its per-session store; the corner button reads the layout hook instead.
     expect(seat('rightbar.session').store).toBeDefined()
-    expect(seat('conversation.session.header.corner').store).toBe(seat('rightbar.session').store)
+    const corner = injectedOf(seat('conversation.session.header.corner')) as { toggleSidebar: () => void; hooks: { sidebarCollapsed: { getSnapshot(): boolean } } }
+    expect(corner.hooks.sidebarCollapsed.getSnapshot()).toBe(true)
+    corner.toggleSidebar()
+    expect(layout.toggleSidebar).toHaveBeenCalledOnce()
   })
 
   it('names the selected Session as on screen while the Conversation fills the main column', async () => {
@@ -169,18 +175,9 @@ describe('ui-sidebar-right apply', () => {
     expect(ctx.sidebarRight.mounted.getSnapshot()).toBeUndefined()
   })
 
-  it('hands the panel seat the frame report, the room rule, the opens, the observable registry, and the Tab domain', async () => {
+  it('hands the panel seat the room rule, the opens, the observable registry, and the Tab domain', async () => {
     const { ctx, layout, current, resources, seat, injectedOf } = await boot()
     const injected = injectedOf(seat('rightbar.session')) as SidebarRightInjected
-    // The frame learns the composition of expanded and presentation, nothing else.
-    injected.syncPresentation({ shown: true, track: true, fullscreen: false })
-    expect(layout.openRightbar).toHaveBeenLastCalledWith(true, false)
-    injected.syncPresentation({ shown: true, track: true, fullscreen: true })
-    expect(layout.openRightbar).toHaveBeenLastCalledWith(true, true)
-    injected.syncPresentation({ shown: true, track: false, fullscreen: true })
-    expect(layout.openRightbar).toHaveBeenLastCalledWith(false, true)
-    injected.syncPresentation({ shown: false, track: false, fullscreen: false })
-    expect(layout.closeRightbar).toHaveBeenCalledOnce()
     // The registry, observable: what the seat dispatches a kind to.
     expect(injected.hooks.tabTypes.getSnapshot().find(type => type.kind === 'guide')?.id).toBe(GUIDE_ID)
     const seen = vi.fn()
@@ -196,7 +193,6 @@ describe('ui-sidebar-right apply', () => {
     const instance = handle.create(SESSION)
     vi.stubGlobal('document', { activeElement: null, querySelectorAll: () => [] })
     onTestFinished(() => { vi.unstubAllGlobals() })
-    injected.toggleFullscreen()
     expect(injectedOf(seat('conversation.session.header.corner'))).toHaveProperty('hooks.shortcuts')
     current.set({ key: SESSION })
     injected.openTab('guide', { revealIfOpened: false })
@@ -214,14 +210,6 @@ describe('ui-sidebar-right apply', () => {
     injected.measureRoom(() => true)
     injected.splitPane(surface.layout.activePaneId)
     expect(panes()).toHaveLength(2)
-    // The fullscreen command follows the automatic fullscreen rule the seats report.
-    const layoutOf = () => instance.getSnapshot().bySession[SESSION]?.layout
-    injected.toggleFullscreen()
-    expect(layoutOf()?.mode).toBe('fullscreen')
-    injected.reportAutoFullscreen(true)
-    injected.toggleFullscreen()
-    expect(layoutOf()?.expanded).toBe(false)
-    expect(layoutOf()?.mode).toBe('push')
     // A global panel takes the Conversation's place: no Session is on screen.
     layout.panelInfo.set({ activePanelId: 'plugins' })
     expect(() => { ctx.sidebarRight.toggleExpanded() }).toThrow('no session surface is mounted')
@@ -230,8 +218,7 @@ describe('ui-sidebar-right apply', () => {
   it('adopts each session\'s store instance as the runtime mints it, so a tab\'s own actions land with no seat bound', async () => {
     const { ctx, resources, seat } = await boot()
     const handle = seat('rightbar.session').store as ReturnType<typeof createSidebarRightStore>
-    // Both seats declare the same wrapped handle, so either minting adopts.
-    expect(seat('conversation.session.header.corner').store).toBe(handle)
+    // The corner seat reads layout hooks; only the panel mints the rightbar store.
     const instance = handle.create(SESSION)
     instance.actions.open(SESSION)
     // The first expansion seeds the guide; a second tab beside it makes it closable.
@@ -347,7 +334,7 @@ describe('ui-sidebar-right apply', () => {
     expect(dictionaries.size).toBe(0)
     await ctx.plugin({ inject: [...inject], apply }).await()
     expect(ctx.sidebarRightTabs.get('guide')?.id).toBe(GUIDE_ID)
-    expect(registered).toHaveLength(7)
+    expect(registered).toHaveLength(8)
   })
 })
 

@@ -430,23 +430,23 @@ async function runDisabledSurfaceScenario() {
 	const svc = new DshSurfaceAssemblyService(makeFileService(undefined), env, dialog)
 	await svc.initialize()
 	assert.equal(svc.state, 'ok', 'default manifest assembles ok')
-	assert.deepEqual([...svc.active], ['conversation', 'settings'], 'default active surfaces are conversation+settings only')
-	assert.equal(svc.isActive('rightbar'), false, 'rightbar is disabled by default')
+	assert.deepEqual([...svc.active], ['conversation', 'settings', 'rightbar'], 'default active surfaces are conversation+settings+rightbar')
+	assert.equal(svc.isActive('rightbar'), true, 'rightbar is enabled by default')
 	assert.equal(svc.isActive('plugin-manager'), false, 'plugin-manager is disabled by default')
-	assert.equal(svc.availabilityOf('rightbar'), 'disabled')
+	assert.equal(svc.availabilityOf('rightbar'), 'active')
 	assert.equal(svc.availabilityOf('plugin-manager'), 'disabled')
-	assert.deepEqual([...globalThis.__TEST_ACTIVATED__], ['conversation', 'settings'], 'only enabled surface entries are activated (no disabled container/command/view)')
+	assert.deepEqual([...globalThis.__TEST_ACTIVATED__], ['conversation', 'settings', 'rightbar'], 'only enabled surface entries are activated (no disabled container/command/view)')
 	assert.equal(globalThis.__TEST_STATUS_BAR__, true, 'status bar contribution loads when at least one surface is active')
 
-	// Enabling rightbar via the manifest activates it (and only it in addition).
+	// Manifest override can still disable rightbar; plugin-manager stays disabled by default.
 	globalThis.__TEST_ACTIVATED__ = []
-	const enabled = new DshSurfaceAssemblyService(
-		makeFileService(JSON.stringify({ schema: 1, surfaces: { rightbar: { installed: true, enabled: true, slot: 'editorTab' } } })),
+	const disabled = new DshSurfaceAssemblyService(
+		makeFileService(JSON.stringify({ schema: 1, surfaces: { rightbar: { installed: true, enabled: false, slot: 'editorTab' } } })),
 		env, dialog,
 	)
-	await enabled.initialize()
-	assert.deepEqual([...enabled.active], ['conversation', 'settings', 'rightbar'], 'enabled rightbar joins the active list')
-	assert.deepEqual([...globalThis.__TEST_ACTIVATED__], ['conversation', 'settings', 'rightbar'], 'rightbar entry loads only when enabled')
+	await disabled.initialize()
+	assert.deepEqual([...disabled.active], ['conversation', 'settings'], 'manifest can disable rightbar')
+	assert.deepEqual([...globalThis.__TEST_ACTIVATED__], ['conversation', 'settings'], 'disabled rightbar entry is not loaded')
 	// Source: no static import of the rightbar/settings host modules from the always-loaded entry.
 	const dshContribution = readFileSync(join(repoRoot, 'packages/workbench/src/vs/workbench/contrib/dsh/browser/dsh.contribution.ts'), 'utf8')
 	assert.ok(!/^import\s+'\.\/hosts\/dshSidebar\.contribution\.js'/m.test(dshContribution), 'dsh.contribution must not statically import the rightbar surface')
@@ -472,7 +472,7 @@ try {
 
 	await runDisabledSurfaceScenario()
 	sections.push('disabled-surface-not-activated')
-	console.log('OK 4/5 disabled surfaces (rightbar/plugin-manager) are not activated; only conversation+settings entries load')
+	console.log('OK 4/5 enabled-by-default rightbar plus manifest disable; plugin-manager stays disabled')
 
 	// 5. Re-assert the single-tree invariant after the scenario helper ran a
 	// second time (surface stack must stay 1 in a fresh DOM too).

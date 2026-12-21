@@ -49,6 +49,7 @@ for (const probe of [
 	'probe-dsh-host-release.test.mjs',
 	'probe-workbench-runtime-regressions.test.mjs',
 	'probe-workbench-wave3-migration.test.mjs',
+	'probe-dsh-rightbar-tabs.test.mjs',
 ]) {
 	failed += run(probe.replace(/^probe-|\.test\.mjs$/g, ''), process.execPath, [join(repoRoot, 'scripts', probe)]) === 0 ? 0 : 1
 }

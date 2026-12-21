@@ -60,6 +60,6 @@ export const BUILTIN_CATALOG: readonly IDshSurfaceDescriptor[] = Object.freeze([
 export const BUILTIN_DEFAULTS: Readonly<Record<string, { readonly installed: boolean; readonly enabled: boolean }>> = Object.freeze({
 	conversation: Object.freeze({ installed: true, enabled: true }),
 	settings: Object.freeze({ installed: true, enabled: true }),
-	rightbar: Object.freeze({ installed: true, enabled: false }),
+	rightbar: Object.freeze({ installed: true, enabled: true }),
 	'plugin-manager': Object.freeze({ installed: true, enabled: false }),
 });

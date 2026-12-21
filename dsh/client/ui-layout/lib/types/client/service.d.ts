@@ -25,6 +25,12 @@ export interface ILayout {
     /** Selected central panel from the same root store used by `usePanelInfo`. */
     readonly panelInfo: HostObservable<PanelInfo>;
     /**
+     * Whether the sidebar renders collapsed (rail, hidden drawer, or unoccupied).
+     * Read by surfaces that draw their own open/close control outside the frame,
+     * whose visibility follows the collapsed state.
+     */
+    readonly sidebarCollapsed: HostObservable<boolean>;
+    /**
      * Select a global central panel without changing the current Session.
      * @param panelId - registered main key, or null to show the Conversation.
      * @throws if the selected main key is not registered; preserves the current selection.
@@ -53,13 +59,14 @@ export declare class LayoutController implements ILayout {
     private readonly panels;
     private readonly hasMainPanel;
     readonly panelInfo: HostObservable<PanelInfo>;
+    readonly sidebarCollapsed: HostObservable<boolean>;
     private navigation;
     /**
      * @param panels - actions of the instance shared with the root entry.
      * @param hasMainPanel - checks the live main-slot registry for a panel id.
      * @param panelInfo - root store's shared central-panel selection source.
      */
-    constructor(panels: PanelActions, hasMainPanel: (id: MainPanelId) => boolean, panelInfo: HostObservable<PanelInfo>);
+    constructor(panels: PanelActions, hasMainPanel: (id: MainPanelId) => boolean, panelInfo: HostObservable<PanelInfo>, sidebarCollapsed: HostObservable<boolean>);
     /** Select a global panel or return to the Conversation. */
     selectPanel(panelId: MainPanelId | null): void;
     /** @returns the new pending navigation's cancellation signal. */

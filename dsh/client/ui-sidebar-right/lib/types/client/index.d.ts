@@ -2,7 +2,7 @@ import type { Context as ClientContext } from '@deepseek-ai/cordis';
 import { type SidebarRightController } from './service.ts';
 import { SidebarRightTabRegistry } from './tab-registry.ts';
 export type { SidebarRightTarget } from './focus.ts';
-export type { RightbarSeatProps, SidebarRightInjected, SidebarRightPresentation } from './shell/SidebarRight.tsx';
+export type { RightbarSeatProps, SidebarRightInjected } from './shell/SidebarRight.tsx';
 export type { GuideBodyProps, GuideInjected } from './tabs/guide/GuideBody.tsx';
 export type { ExpandButtonProps } from './shell/ExpandButton.tsx';
 export type { SidebarRightState, SurfaceState } from './stores.ts';

@@ -13,28 +13,7 @@ exports[`sidebar shell snapshots > renders Windows caption controls in expanded 
     <div
       class="logoRow"
       data-window-drag="true"
-    >
-      <button
-        aria-label="Open sidebar"
-        class="iconButton toggle"
-        data-sidebar-toggle="true"
-        type="button"
-      >
-        <svg
-          aria-hidden="true"
-          class="panelIcon"
-          data-content="d95b7908"
-          data-icon="dsw-icon-panel-left-outline-regular"
-          height="16"
-          width="16"
-        />
-        <div
-          data-plugin=""
-          data-slot="sidebar.toggle.badge"
-          style="display: contents;"
-        />
-      </button>
-    </div>
+    />
     <div
       class="newSessionRow"
     >
@@ -186,21 +165,6 @@ exports[`sidebar shell snapshots > renders Windows caption controls in expanded 
           </span>
         </span>
       </button>
-      <button
-        aria-label="Collapse sidebar"
-        class="iconButton toggle"
-        data-sidebar-toggle="true"
-        type="button"
-      >
-        <svg
-          aria-hidden="true"
-          class="panelIcon"
-          data-content="d95b7908"
-          data-icon="dsw-icon-panel-left-outline-regular"
-          height="16"
-          width="16"
-        />
-      </button>
     </div>
     <div
       class="newSessionRow"
@@ -300,45 +264,25 @@ exports[`sidebar shell snapshots > renders the collapsed rail after the crossfad
       class="logoRow"
       data-window-drag="true"
     >
-      <button
-        aria-label="Open sidebar"
-        class="iconButton toggle"
-        data-sidebar-toggle="true"
-        type="button"
+      <span
+        aria-hidden="true"
+        class="railMark"
       >
-        <span
-          aria-hidden="true"
-          class="railMark"
-        >
-          <div
-            data-plugin=""
-            data-slot="sidebar.brand.mark"
-            style="display: contents;"
-          >
-            <svg
-              aria-hidden="true"
-              data-content="965fe321"
-              fill="none"
-              height="17.6580310880829"
-              viewBox="0 0 23.16 17.04"
-              width="24"
-            />
-          </div>
-        </span>
-        <svg
-          aria-hidden="true"
-          class="panelIcon"
-          data-content="d95b7908"
-          data-icon="dsw-icon-panel-left-outline-regular"
-          height="18"
-          width="18"
-        />
         <div
           data-plugin=""
-          data-slot="sidebar.toggle.badge"
+          data-slot="sidebar.brand.mark"
           style="display: contents;"
-        />
-      </button>
+        >
+          <svg
+            aria-hidden="true"
+            data-content="965fe321"
+            fill="none"
+            height="17.6580310880829"
+            viewBox="0 0 23.16 17.04"
+            width="24"
+          />
+        </div>
+      </span>
     </div>
     <div
       class="newSessionRow"
@@ -490,21 +434,6 @@ exports[`sidebar shell snapshots > renders the expanded column (wordmark, capsul
             </div>
           </span>
         </span>
-      </button>
-      <button
-        aria-label="Collapse sidebar"
-        class="iconButton toggle"
-        data-sidebar-toggle="true"
-        type="button"
-      >
-        <svg
-          aria-hidden="true"
-          class="panelIcon"
-          data-content="d95b7908"
-          data-icon="dsw-icon-panel-left-outline-regular"
-          height="16"
-          width="16"
-        />
       </button>
     </div>
     <div
@@ -663,21 +592,6 @@ exports[`sidebar shell snapshots > renders the expanded column in the default lo
             </div>
           </span>
         </span>
-      </button>
-      <button
-        aria-label="收起侧边栏"
-        class="iconButton toggle"
-        data-sidebar-toggle="true"
-        type="button"
-      >
-        <svg
-          aria-hidden="true"
-          class="panelIcon"
-          data-content="d95b7908"
-          data-icon="dsw-icon-panel-left-outline-regular"
-          height="16"
-          width="16"
-        />
       </button>
     </div>
     <div

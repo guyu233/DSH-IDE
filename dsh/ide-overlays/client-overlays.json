@@ -102,16 +102,34 @@
 		"ui-layout": {
 			"baselineCommit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
 			"files": {
+				"src/client/AppFrame.module.css": {
+					"class": "patch",
+					"baselineSha256": "cc5b2ee200f817ab8fe124ff6058537f517bae8246b89d13c0914e5c8eb6f75a",
+					"overlaySha256": "858ee3a1d0677ac653d44ea777c7e431e7c718ecfe46116735fac43c44b4c7b4",
+					"reason": "see docs/前端分叉登记.md"
+				},
 				"src/client/AppFrame.tsx": {
 					"class": "patch",
 					"baselineSha256": "9376bd55ebbffd4f14043ca819a3a7006e627f8119454353017c4f68119f4610",
-					"overlaySha256": "7a9a889aaf3ad1f6f7782ac20dde49c41962e7666415a175707522e28b868161",
+					"overlaySha256": "15d4929daaaa26ef9ed8d45c53babec5c8a4a12ea2754bde93ed0b05ecd38cc3",
+					"reason": "see docs/前端分叉登记.md"
+				},
+				"src/client/columns.ts": {
+					"class": "patch",
+					"baselineSha256": "d404f12449ff01834c6a857e02397ff32f9d44ae10e2f20295552b3cc5d9ac86",
+					"overlaySha256": "f539ca280f67e9e86c801f40792866299c2fc017839de8e1808030b73cfa2dd9",
 					"reason": "see docs/前端分叉登记.md"
 				},
 				"src/client/index.ts": {
 					"class": "patch",
 					"baselineSha256": "38bdd0670d6b9e0d80fbee3075e76a32aaba46919dc3c06fbc8f8a82b337aff0",
-					"overlaySha256": "2ecb81ecb2a94602af8d6f1b2a957c7b6e414234205f5f0db00fec1f5f8a4a18",
+					"overlaySha256": "f065894d8f1af542593e2aa2009a8bd8d0990168b29d3e7786438612e8b69799",
+					"reason": "see docs/前端分叉登记.md"
+				},
+				"src/client/service.ts": {
+					"class": "patch",
+					"baselineSha256": "0892c392bd62e412c67e3d85e01fc5c0ca8187c806dfb98c4e59afd3c7ebccca",
+					"overlaySha256": "01e175c337eab71dfae369ced3d80522d68a0f85be75323f5c326df7be5512ec",
 					"reason": "see docs/前端分叉登记.md"
 				}
 			}
@@ -326,13 +344,78 @@
 				}
 			}
 		},
+		"ui-sidebar": {
+			"baselineCommit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
+			"files": {
+				"src/client/contract/slots.ts": {
+					"class": "patch",
+					"baselineSha256": "28883c913be36906e9821d264771578ccd121fd0204ec3bed28fbcc1ca13da91",
+					"overlaySha256": "8b141773afda454e432399d39d5f59c842d1f3b818ae6148e2fb0d157a871633",
+					"reason": "see docs/前端分叉登记.md"
+				},
+				"src/client/HeaderLeadingControls.tsx": {
+					"class": "patch",
+					"baselineSha256": "bbd33841976721241b247c1339dbd38afaf57a87298b8b8d91a8fb5099fdfce0",
+					"overlaySha256": "23b2e8b4550a22014d0b8cdae72d6a0f9c425d00b3ae2d429466bba74e174f9b",
+					"reason": "see docs/前端分叉登记.md"
+				},
+				"src/client/locales.ts": {
+					"class": "patch",
+					"baselineSha256": "e8c5d98bd691cf45882e78be4b30624731dac7abf9331bd3a99328103ec92ed3",
+					"overlaySha256": "c45133267d5275b11ac16560c29ec677d1a6f2729cc3ffc2b0fdb9f6d023f26c",
+					"reason": "see docs/前端分叉登记.md"
+				},
+				"src/client/SidebarRoot.module.css": {
+					"class": "patch",
+					"baselineSha256": "0ff91df9dd6b3658903ef85d7c10337903021fc1ad723252915b9c7cca641fe9",
+					"overlaySha256": "e23698e9b763bfe7ee31827e99fcf913073695c058cf7b35ba454d1b6d7feff9",
+					"reason": "see docs/前端分叉登记.md"
+				},
+				"src/client/SidebarRoot.tsx": {
+					"class": "patch",
+					"baselineSha256": "21bf1b0a892f8f434660f1ad0221b57cf055a97f6e65b345cbb653dc793cc63a",
+					"overlaySha256": "810f767c9283570f32ea57b51da83d8cf0041da4b542fdd67fdd36c5c26dc534",
+					"reason": "see docs/前端分叉登记.md"
+				}
+			}
+		},
 		"ui-sidebar-right": {
 			"baselineCommit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
 			"files": {
+				"src/client/index.ts": {
+					"class": "patch",
+					"baselineSha256": "8c725abe9eae50fb20f90152e74e02d58c67a8ed45c28c1237bfbb9b759bd2d9",
+					"overlaySha256": "2685d790a9db81d0db30be0aaf11c0d97752d89ec32be10d946b052fbb58fbaf",
+					"reason": "右侧栏 IDE 启动器 + 编辑器页签宿主（StartLauncherButton / SidebarRight dispose 收口）"
+				},
+				"src/client/locales.ts": {
+					"class": "patch",
+					"baselineSha256": "3a64e8799d946cf7ecbff27b75001e56b5af3eb683462474844f20396af57c8c",
+					"overlaySha256": "fcf9c03ffe74669a2e9efa903be4c4a4c234db4dfaf7a8be27b93c8d964568ed",
+					"reason": "右侧栏 IDE 启动器 + 编辑器页签宿主（StartLauncherButton / SidebarRight dispose 收口）"
+				},
+				"src/client/shell/ExpandButton.module.css": {
+					"class": "patch",
+					"baselineSha256": "6089ced4c8c9f4a1f093c4ec664052b02c94d6a1300ba761172c6f088c17333d",
+					"overlaySha256": "d4c36e6e304067a820c3ff4873f26f85bc55c6af8341f89a4802f53766bcb599",
+					"reason": "右侧栏 IDE 启动器 + 编辑器页签宿主（StartLauncherButton / SidebarRight dispose 收口）"
+				},
+				"src/client/shell/ExpandButton.tsx": {
+					"class": "patch",
+					"baselineSha256": "9b5118c325ba63be5c03426b82dfb4367574a6cc30d862b6f635c1601823ae54",
+					"overlaySha256": "1112fbdc11095b6fcf134389d59721ea4598e4f7a560133a7626f3e571415139",
+					"reason": "右侧栏 IDE 启动器 + 编辑器页签宿主（StartLauncherButton / SidebarRight dispose 收口）"
+				},
+				"src/client/shell/ide-rightbar-bridge.ts": {
+					"class": "fork",
+					"baselineSha256": null,
+					"overlaySha256": "080aa9700aa36850573d93622ffe7c85bf98fb6f38b61dca297133c34ea33b43",
+					"reason": "右侧栏 IDE 启动器 + 编辑器页签宿主（StartLauncherButton / SidebarRight dispose 收口）"
+				},
 				"src/client/shell/SidebarRight.tsx": {
 					"class": "patch",
 					"baselineSha256": "ee9991f8c8f1e778a1b5a8b7089c311a50ee33c219bb76d48c57fdb1c8928b99",
-					"overlaySha256": "afb553f73d3491cf0c4884d55629ca551eb48c2fbc0b0406f028a55ee6f2fe4e",
+					"overlaySha256": "e1bea2bc75dfffb387760c8b1b1757430d891d101f6290040b0ac9317452d826",
 					"reason": "右侧栏 IDE 启动器（StartLauncherButton / GuideLauncher）"
 				},
 				"src/client/shell/StartLauncherButton.module.css": {
@@ -344,7 +427,7 @@
 				"src/client/shell/StartLauncherButton.tsx": {
 					"class": "fork",
 					"baselineSha256": null,
-					"overlaySha256": "7b303fbf811b745c1460b0c2792bb63fa4aecd5929a95d05a5eb3d3c66c4bcb2",
+					"overlaySha256": "6a428017dededc9b72751676fff54e447abd1ecd52db9b71ba910de567b1368e",
 					"reason": "右侧栏 IDE 启动器（StartLauncherButton / GuideLauncher）"
 				},
 				"src/client/tabs/guide/GuideLauncher.tsx": {

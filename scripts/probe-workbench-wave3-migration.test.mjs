@@ -60,7 +60,7 @@ try {
 	}
 	// Disabled-by-default surfaces stay installed:true enabled:false.
 	const catalogSrc = readFileSync(join(repoRoot, 'packages/workbench/src/vs/dsh/assembly/surfaceCatalog.ts'), 'utf8')
-	assert.match(catalogSrc, /rightbar: Object\.freeze\(\{ installed: true, enabled: false \}\)/, 'rightbar default disabled')
+	assert.match(catalogSrc, /rightbar: Object\.freeze\(\{ installed: true, enabled: true \}\)/, 'rightbar default enabled')
 	assert.match(catalogSrc, /'plugin-manager': Object\.freeze\(\{ installed: true, enabled: false \}\)/, 'plugin-manager default disabled')
 	assert.match(catalogSrc, /conversation: Object\.freeze\(\{ installed: true, enabled: true \}\)/, 'conversation default enabled')
 	assert.match(catalogSrc, /settings: Object\.freeze\(\{ installed: true, enabled: true \}\)/, 'settings default enabled')

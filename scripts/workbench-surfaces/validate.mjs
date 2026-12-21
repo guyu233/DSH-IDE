@@ -84,7 +84,7 @@ export const BUILTIN_SURFACES = Object.freeze([
 export const BUILTIN_DEFAULTS = Object.freeze({
 	conversation: Object.freeze({ installed: true, enabled: true }),
 	settings: Object.freeze({ installed: true, enabled: true }),
-	rightbar: Object.freeze({ installed: true, enabled: false }),
+	rightbar: Object.freeze({ installed: true, enabled: true }),
 	'plugin-manager': Object.freeze({ installed: true, enabled: false }),
 });
 

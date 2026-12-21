@@ -38,23 +38,24 @@ try {
 
 	const resolve = (overrides) => m.resolveSurfaceAssembly(cat, overrides, defs, 'surfaces.json');
 
-	// 2) defaults: conversation + settings active, rightbar + plugin-manager catalog-only
+	// 2) defaults: conversation + settings + rightbar active, plugin-manager catalog-only
 	let r = resolve({});
 	assert.equal(r.ok, true, JSON.stringify(r.errors));
-	assert.deepEqual([...r.active], ['conversation', 'settings']);
+	assert.deepEqual([...r.active], ['conversation', 'settings', 'rightbar']);
 	const state = id => r.effective.find(s => s.id === id);
 	assert.equal(state('conversation').slot, 'auxiliaryBar');
 	assert.equal(state('settings').slot, 'editorTab');
-	assert.equal(state('rightbar').enabled, false);
+	assert.equal(state('rightbar').enabled, true);
+	assert.equal(state('rightbar').slot, 'editorTab');
 	assert.equal(state('plugin-manager').enabled, false);
 
 	// 3) installed:false -> not active
-	r = resolve({ conversation: { installed: false, enabled: false }, settings: { enabled: false } });
+	r = resolve({ conversation: { installed: false, enabled: false }, settings: { enabled: false }, rightbar: { enabled: false } });
 	assert.equal(r.ok, true);
 	assert.equal(r.active.length, 0, 'installed:false surfaces must not be active');
 
 	// 4) installed:true enabled:false -> catalog only
-	r = resolve({ conversation: { enabled: false }, settings: { enabled: false } });
+	r = resolve({ conversation: { enabled: false }, settings: { enabled: false }, rightbar: { enabled: false } });
 	assert.equal(r.ok, true);
 	assert.equal(r.active.length, 0, 'zero enabled surfaces must produce empty active list');
 

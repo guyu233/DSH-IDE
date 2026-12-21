@@ -60,6 +60,12 @@
 	transition: none !important;
 }
 
+/* When the one rightbar canvas is hosted by another editor group, this pane
+ * shows an explicit placeholder instead of mounting a second React subtree. */
+.dsh-sidebar-editor-placeholder[data-dsh-rightbar-placeholder="elsewhere"] {
+	background: var(--vscode-editor-background);
+}
+
 .dsh-sidebar-editor-placeholder {
 	position: absolute;
 	inset: 0;

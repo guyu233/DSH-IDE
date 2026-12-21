@@ -45,7 +45,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
         };
     }
     interface SlotMap {
-        /** Non-interactive notification inside the collapsed sidebar expand button. */
+        /** Non-interactive notification seat retained for compatibility; the right-column rail has no expand button. */
         'sidebar.toggle.badge': {
             kind: 'single';
             scope: 'root';

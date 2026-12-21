@@ -32,6 +32,20 @@ export declare const RIGHTBAR_MAX_RATIO = 0.7;
 /** First-open right panel preference as a fraction of the frame. */
 export declare const RIGHTBAR_DEFAULT_RATIO = 0.45;
 /**
+ * Whether the sidebar is collapsed for the current frame: an unoccupied
+ * sidebar is always collapsed; a narrow frame collapses unless the user
+ * re-expanded it (narrowExpanded); otherwise a zero width preference means
+ * closed. Shared by the frame (grid solve) and `ctx.layout` (entry buttons).
+ * @param info - the layout store's live `layoutInfo`.
+ * @param occupied - whether any `sidebar` slot entry is registered.
+ * @returns true when the sidebar renders collapsed (rail or hidden drawer).
+ */
+export declare function resolveSidebarCollapsed(info: {
+    readonly sidebar: number;
+    readonly viewportWidth: number;
+    readonly narrowExpanded: boolean;
+}, occupied: boolean): boolean;
+/**
  * Clamp a panel width into its contract range.
  * @param px - requested width.
  * @param min - range lower bound.
