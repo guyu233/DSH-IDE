@@ -4,6 +4,8 @@ export declare const DSH_IDE_OPEN_FILE = "dsh.ide.openFile";
 export declare const DSH_IDE_SHOW_DIFF = "dsh.ide.showDiff";
 /** Human-UI: create a stock Terminal. */
 export declare const DSH_IDE_NEW_TERMINAL = "dsh.ide.newTerminal";
+/** Human-UI: open a URL in the Workbench native browser editor. */
+export declare const DSH_IDE_OPEN_BROWSER = "dsh.ide.openBrowser";
 /** Outcome of one bus command dispatch. */
 export interface IdeCommandResult {
     /** True when the IDE registered the command and it ran without throwing. */
@@ -45,4 +47,6 @@ export declare function showIdeDiff(args: {
  * Create a new IDE terminal, optionally with cwd.
  */
 export declare function openIdeTerminal(cwd?: string): Promise<IdeCommandResult>;
+/** Open a URL in the Workbench browser editor; no URL activates the latest tab. */
+export declare function openIdeBrowser(url?: string): Promise<IdeCommandResult>;
 //# sourceMappingURL=ideBridge.d.ts.map

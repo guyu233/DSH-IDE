@@ -60,6 +60,8 @@ export const DSH_SESSION = {
 	process: `${DSH_SESSION_ROOT}/ide/process`,
 	/** W3 bridge bus: clientRequestSchema envelope in, serverResponseSchema envelope out. */
 	bus: `${DSH_SESSION_ROOT}/ide/bus`,
+	/** IDE document preview -> DSH Host officeKit conversion (render/generation); additive bridge, TF-10. */
+	office: `${DSH_SESSION_ROOT}/ide/office`,
 } as const;
 
 /** IDE→Host: editor buffers changed state (auto-context refresh). */

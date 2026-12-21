@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** Guide card pins stay in memory per `kind:id` and ignore every Files card. */
+/** Guide card pins stay in memory per `kind:id` and ignore the fixed guide card. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createGuidePins, guideEntryId } from '../src/client/tabs/guide/guide-pins.ts'
 
@@ -24,13 +24,13 @@ describe('guide card pins', () => {
     expect(pins.unpinned.getSnapshot()).toEqual(['browser:page'])
   })
 
-  it('ignores Files cards and repeated choices without republishing', () => {
+  it('ignores fixed guide cards and repeated choices without republishing', () => {
     const pins = createGuidePins()
     pins.setPinned('terminal:shell', false)
     const snapshot = pins.unpinned.getSnapshot()
     const listener = vi.fn()
     pins.unpinned.subscribe(listener)
-    pins.setPinned('files:workspace', false)
+    pins.setPinned('guide:start', false)
     pins.setPinned('terminal:shell', false)
     pins.setPinned('browser:page', true)
     expect(pins.unpinned.getSnapshot()).toBe(snapshot)

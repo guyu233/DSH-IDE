@@ -160,6 +160,11 @@ export class DshOrigin {
 		return `http://127.0.0.1:${this.port}`;
 	}
 
+	/** Application origin used by the browser guest policy; before boot it is empty. */
+	baseUrlForBrowser(): string | undefined {
+		return this.port > 0 ? this.baseUrl : undefined;
+	}
+
 	private async handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
 		try {
 			if (!this.acceptsOrigin(req)) {

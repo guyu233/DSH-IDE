@@ -27,8 +27,8 @@ const { createRuntimeAdapter } = await import('../src/adapters/runtime/runtime-a
 assert.equal(SESSION_ROOT, '/dsh-ide', 'C1 root is frozen')
 assert.deepEqual(
 	Object.keys(SESSION_PATHS).sort(),
-	['apps', 'bus', 'editorAi', 'hello', 'inbox', 'launch', 'notify', 'process', 'render', 'result', 'routes', 'startup'],
-	'C1 SESSION_PATHS key set is frozen (12 routes)',
+	['apps', 'bus', 'editorAi', 'hello', 'inbox', 'launch', 'notify', 'office', 'process', 'render', 'result', 'routes', 'startup'],
+	'C1 SESSION_PATHS key set is frozen (12 routes + TF-10 additive office bridge)',
 )
 
 function makeWebServer() {

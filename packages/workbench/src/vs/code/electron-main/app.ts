@@ -97,6 +97,7 @@ import { DSH_BOOT_CHANNEL, DSH_ENDPOINT_CHANNEL, DSH_LAUNCH_CHANNEL } from '../.
 import { refuseAgentsWindow } from '../../platform/dsh/common/dshProductGuards.js';
 import { dshOrigin } from '../../platform/dsh/electron-main/dshOrigin.js';
 import { dshLink } from '../../platform/dsh/electron-main/dshLink.js';
+import { DSH_BROWSER_ACQUIRE_CHANNEL, DSH_BROWSER_RELEASE_CHANNEL, DshBrowserGuests } from '../../platform/dsh/electron-main/dshBrowserGuests.js';
 import { ChatSessionToOpen, extractChatSessionToOpen, isFolderToOpen, isWorkspaceToOpen, IWindowOpenable, parseExternalAgentsWindowNewSessionLinkUri } from '../../platform/window/common/window.js';
 import { FolderLocationsMainService, IFolderLocationsMainService } from '../../platform/windows/electron-main/folderLocationsMainService.js';
 import { getAllWindowsExcludingOffscreen, isHiddenWindowMode, IWindowsMainService, OpenContext } from '../../platform/windows/electron-main/windows.js';
@@ -212,6 +213,7 @@ export class CodeApplication extends Disposable {
 
 	private windowsMainService: IWindowsMainService | undefined;
 	private auxiliaryWindowsMainService: IAuxiliaryWindowsMainService | undefined;
+	private dshBrowserGuests: DshBrowserGuests | undefined;
 	private nativeHostMainService: INativeHostMainService | undefined;
 
 	constructor(
@@ -711,6 +713,17 @@ export class CodeApplication extends Disposable {
 		});
 
 		validatedIpcMain.handle(DSH_BOOT_CHANNEL, async () => dshOrigin.boot());
+		// Native browser guest IPC is registered here; window binding happens in
+		// openFirstWindow once the window main service exists.
+		this.dshBrowserGuests = new DshBrowserGuests(() => [
+			...(() => { const endpoint = dshLink.endpoint(); return endpoint ? [`http://${endpoint.host}:${endpoint.port}`] : []; })(),
+			dshOrigin.baseUrlForBrowser(),
+		]);
+		const dshBrowserGuests = this.dshBrowserGuests;
+		validatedIpcMain.handle(DSH_BROWSER_ACQUIRE_CHANNEL, async (event, workspace: unknown) =>
+			dshBrowserGuests.acquire(event.sender, workspace));
+		validatedIpcMain.handle(DSH_BROWSER_RELEASE_CHANNEL, (event, lease: unknown) =>
+			dshBrowserGuests.release(event.sender, lease));
 		validatedIpcMain.handle(DSH_LAUNCH_CHANNEL, async (_event, workspacePath?: unknown) => {
 			const path = typeof workspacePath === 'string' && workspacePath.trim().length > 0
 				? workspacePath.trim()
@@ -1522,6 +1535,20 @@ export class CodeApplication extends Disposable {
 	private async openFirstWindow(accessor: ServicesAccessor, initialProtocolUrls: IInitialProtocolUrls | undefined): Promise<ICodeWindow[]> {
 		const windowsMainService = this.windowsMainService = accessor.get(IWindowsMainService);
 		this.auxiliaryWindowsMainService = accessor.get(IAuxiliaryWindowsMainService);
+
+		// Native browser guests: bind every Workbench window (current and future).
+		if (this.dshBrowserGuests !== undefined) {
+			const guests = this.dshBrowserGuests;
+			const bindWindow = (window: ICodeWindow): void => {
+				if (window.win) {
+					guests.bind(window.win);
+				}
+			};
+			this._register(windowsMainService.onDidOpenWindow(bindWindow));
+			for (const window of windowsMainService.getWindows()) {
+				bindWindow(window);
+			}
+		}
 
 		const context = isLaunchedFromCli(process.env) ? OpenContext.CLI : OpenContext.DESKTOP;
 		const args = this.environmentMainService.args;

@@ -15,6 +15,8 @@ export const DSH_IDE_OPEN_FILE_COMMAND_ID = 'dsh.ide.openFile';
 export const DSH_IDE_SHOW_DIFF_COMMAND_ID = 'dsh.ide.showDiff';
 /** Create a new stock Terminal (optional `{ cwd }`). */
 export const DSH_IDE_NEW_TERMINAL_COMMAND_ID = 'dsh.ide.newTerminal';
+/** Open a URL in the Workbench native browser editor. */
+export const DSH_IDE_OPEN_BROWSER_COMMAND_ID = 'dsh.ide.openBrowser';
 /**
  * Report the filesystem kind of one absolute path (`file` / `folder` / `missing`).
  *

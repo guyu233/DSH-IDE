@@ -2,7 +2,7 @@
 import { type ObservableSnapshot } from '@deepseek-ai/dsh-client-store';
 import type { SidebarRightGuideBox } from '../../tab-registry.ts';
 /** Tab kind whose card always shows and never enters the customization list. */
-export declare const FIXED_GUIDE_KIND = "files";
+export declare const FIXED_GUIDE_KIND = "guide";
 /**
  * Pin identity of one guide card; the kind survives an extension taking over that kind.
  * @param entry - Guide card from the tab registry.

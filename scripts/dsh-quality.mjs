@@ -50,6 +50,9 @@ for (const probe of [
 	'probe-workbench-runtime-regressions.test.mjs',
 	'probe-workbench-wave3-migration.test.mjs',
 	'probe-dsh-rightbar-tabs.test.mjs',
+ 	'probe-tool-surface-compass.test.mjs',
+ 	'probe-tool-surface-browser.test.mjs',
+  'probe-tool-surface-docpreview.test.mjs',
 ]) {
 	failed += run(probe.replace(/^probe-|\.test\.mjs$/g, ''), process.execPath, [join(repoRoot, 'scripts', probe)]) === 0 ? 0 : 1
 }

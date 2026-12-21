@@ -46,6 +46,9 @@ export declare const zh: {
     'dock.drop.bottom': string;
     'tab.guide.title': string;
     'tab.guide.more': string;
+    'tab.files.title': string;
+    'tab.terminal.title': string;
+    'tab.browser.title': string;
     'tab.unavailable': string;
 };
 /** Right-Sidebar dictionary key union. */
@@ -91,6 +94,9 @@ export declare const en: {
     'dock.drop.bottom': string;
     'tab.guide.title': string;
     'tab.guide.more': string;
+    'tab.files.title': string;
+    'tab.terminal.title': string;
+    'tab.browser.title': string;
     'tab.unavailable': string;
 };
 /** Japanese copy, checked against the English keys. */
@@ -134,6 +140,9 @@ export declare const ja: {
     'dock.drop.bottom': string;
     'tab.guide.title': string;
     'tab.guide.more': string;
+    'tab.files.title': string;
+    'tab.terminal.title': string;
+    'tab.browser.title': string;
     'tab.unavailable': string;
 };
 /** Spanish dictionary, checked against the English keys. */
@@ -177,6 +186,9 @@ export declare const es: {
     'dock.drop.bottom': string;
     'tab.guide.title': string;
     'tab.guide.more': string;
+    'tab.files.title': string;
+    'tab.terminal.title': string;
+    'tab.browser.title': string;
     'tab.unavailable': string;
 };
 /** French dictionary, checked against the English keys. */
@@ -220,6 +232,9 @@ export declare const fr: {
     'dock.drop.bottom': string;
     'tab.guide.title': string;
     'tab.guide.more': string;
+    'tab.files.title': string;
+    'tab.terminal.title': string;
+    'tab.browser.title': string;
     'tab.unavailable': string;
 };
 /** German dictionary, checked against the English keys. */
@@ -263,6 +278,9 @@ export declare const de: {
     'dock.drop.bottom': string;
     'tab.guide.title': string;
     'tab.guide.more': string;
+    'tab.files.title': string;
+    'tab.terminal.title': string;
+    'tab.browser.title': string;
     'tab.unavailable': string;
 };
 /** Russian dictionary, checked against the English keys. */
@@ -306,6 +324,9 @@ export declare const ru: {
     'dock.drop.bottom': string;
     'tab.guide.title': string;
     'tab.guide.more': string;
+    'tab.files.title': string;
+    'tab.terminal.title': string;
+    'tab.browser.title': string;
     'tab.unavailable': string;
 };
 /** Portuguese dictionary, checked against the English keys. */
@@ -349,6 +370,9 @@ export declare const pt: {
     'dock.drop.bottom': string;
     'tab.guide.title': string;
     'tab.guide.more': string;
+    'tab.files.title': string;
+    'tab.terminal.title': string;
+    'tab.browser.title': string;
     'tab.unavailable': string;
 };
 //# sourceMappingURL=locales.d.ts.map

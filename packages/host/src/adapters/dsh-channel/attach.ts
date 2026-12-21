@@ -159,6 +159,7 @@ export function attachPeer(ctx, launch, inbox, extras: { bridge?: any } = {}) {
 			ensurePeer: () => bridge.ensureMounted(connection).peer,
 			inbox,
 			getIdeSurfaceClosed: launch.getIdeSurfaceClosed,
+			hostCtx: inner,
 			processReport: (body) => (typeof launch.reportProcess === 'function'
 				? launch.reportProcess(body)
 				: { ok: false, error: 'process registry not attached' }),

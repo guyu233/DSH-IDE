@@ -1,7 +1,7 @@
 /** In-memory pin choices for the guide's tool cards. */
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
 /** Tab kind whose card always shows and never enters the customization list. */
-export const FIXED_GUIDE_KIND = 'files';
+export const FIXED_GUIDE_KIND = 'guide';
 const NO_CARDS = [];
 /**
  * Pin identity of one guide card; the kind survives an extension taking over that kind.

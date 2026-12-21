@@ -3,7 +3,7 @@ import { createSnapshotStore, type ObservableSnapshot } from '@deepseek-ai/dsh-c
 import type { SidebarRightGuideBox } from '../../tab-registry.ts'
 
 /** Tab kind whose card always shows and never enters the customization list. */
-export const FIXED_GUIDE_KIND = 'files'
+export const FIXED_GUIDE_KIND = 'guide'
 
 const NO_CARDS: readonly string[] = []
 

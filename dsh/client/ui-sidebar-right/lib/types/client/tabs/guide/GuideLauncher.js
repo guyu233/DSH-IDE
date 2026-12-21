@@ -5,7 +5,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
  */
 import { useCallback, useState } from 'react';
 import clsx from 'clsx';
-import { Menu, ShortcutKeys, isDshIdeShell } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import { Menu, ShortcutKeys, isDshIdeShell, openIdeTerminal } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { CompassGlyph, CubeGlyph } from "./GuideTitle.js";
 import { GuideMoreIcon } from "./GuideMoreIcon.js";
 import { FIXED_GUIDE_KIND, guideEntryId } from "./guide-pins.js";
@@ -40,12 +40,32 @@ export function ShippedGuide({ children, compact, preview }) {
  * Start doorway UI. Picking an entry only invokes `onOpen` — no tool body mounts here.
  */
 export function GuideLauncher({ entries, unpinned, shortcuts, hasEntryActions, moreLabel, onOpen, setPinned, compact, preview, onMore, renderSlot, useTabInfo, }) {
-    const pickEntry = useCallback((selected) => { onOpen(selected.kind); }, [onOpen]);
+    const ide = isDshIdeShell();
+    const openKind = useCallback((kind) => {
+        if (!ide) {
+            onOpen(kind);
+            return;
+        }
+        if (kind === 'files') {
+            void globalThis.__DSH_IDE__?.request?.('workbench.view.explorer');
+            return;
+        }
+        if (kind === 'terminal') {
+            void openIdeTerminal();
+            return;
+        }
+        if (kind === 'browser') {
+            void globalThis.__DSH_IDE__?.request?.('workbench.action.browser.open');
+            return;
+        }
+        onOpen(kind);
+    }, [ide, onOpen]);
+    const pickEntry = useCallback((selected) => { openKind(selected.kind); }, [openKind]);
     const openEntry = useCallback((id) => {
         const entry = entries.find(candidate => guideEntryId(candidate) === id);
         if (entry !== undefined)
-            onOpen(entry.kind);
-    }, [entries, onOpen]);
+            openKind(entry.kind);
+    }, [entries, openKind]);
     const visibleEntries = entries.filter(entry => entry.kind === FIXED_GUIDE_KIND || !unpinned.includes(guideEntryId(entry)));
     // IDE Start page + header card: preview rows (no long descriptions / shortcuts).
     const usePreview = preview === true || (preview !== false && isDshIdeShell());

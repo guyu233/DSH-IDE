@@ -107,21 +107,21 @@ function mountGuide(entries: readonly SidebarRightGuideBox[], custom?: (key: str
 }
 
 describe('GuideBody', () => {
-  it('hides unpinned cards by kind and entry id while Files stays', () => {
-    const files = box('files', 10), terminal = box('terminal', 20), notes = box('notes', 30)
-    const b = mountGuide([files, terminal, notes], undefined, [], ['files:files-10', 'terminal:terminal-20', 'removed:entry'])
-    expect(b.boxes()).toEqual(['files', 'notes'])
+  it('hides unpinned cards by kind and entry id while the fixed guide card stays', () => {
+    const guide = box('guide', 5), terminal = box('terminal', 20), notes = box('notes', 30)
+    const b = mountGuide([guide, terminal, notes], undefined, [], ['guide:guide-5', 'terminal:terminal-20', 'removed:entry'])
+    expect(b.boxes()).toEqual(['guide', 'notes'])
     expect(b.view.queryByRole('button', { name: 'More tools' })).toBeNull()
     act(() => { b.entryPins.set(['notes:notes-30']) })
-    expect(b.boxes()).toEqual(['files', 'terminal'])
+    expect(b.boxes()).toEqual(['guide', 'terminal'])
   })
 
   it('draws the More card after the cards and hands its menu the customizable cards', () => {
-    const files = box('files', 10), terminal = box('terminal', 20), notes = box('notes', 30)
-    const b = mountGuide([files, terminal, notes], undefined, [], ['terminal:terminal-20'], true)
+    const fixed = box('guide', 5), terminal = box('terminal', 20), notes = box('notes', 30)
+    const b = mountGuide([fixed, terminal, notes], undefined, [], ['terminal:terminal-20'], true)
     const more = b.view.getByRole('button', { name: 'More tools' })
-    const guide = b.view.container.querySelector('[data-sidebar-right-guide]')
-    expect(guide?.lastElementChild?.contains(more)).toBe(true)
+    const root = b.view.container.querySelector('[data-sidebar-right-guide]')
+    expect(root?.lastElementChild?.contains(more)).toBe(true)
     expect(more.getAttribute('aria-haspopup')).toBe('menu')
     const glyph = more.querySelector('svg')
     expect(glyph?.getAttribute('width')).toBe('22')
@@ -168,33 +168,33 @@ describe('GuideBody', () => {
     }
   })
   it('renders the chain with the same tab hook, and the shipped guide as its fallback', () => {
-    const { view, renderSlot, boxes, useTabInfo } = mountGuide([box('files', 10, Glyph), box('terminal', 20)])
+    const { view, renderSlot, boxes, useTabInfo } = mountGuide([box('guide', 5, Glyph), box('terminal', 20)])
     expect(renderSlot).toHaveBeenCalledWith('sidebar.right.tab.guide', {}, {
       hookContext: useTabInfo, fallback: expect.anything() as ReactNode,
     })
     // The guide draws no words of its own; every word is a capsule's.
     const guide = view.container.querySelector('[data-sidebar-right-guide]')
-    expect(guide?.textContent).toBe('files titleterminal title')
+    expect(guide?.textContent).toBe('guide titleterminal title')
     // One capsule per entry, in the registry's order, each with its own title; only the first brought a glyph.
-    expect(boxes()).toEqual(['files', 'terminal'])
-    const [files, terminal] = [...view.container.querySelectorAll('[data-sidebar-right-guide-entry]')]
-    expect(files?.textContent).toBe('files title')
-    expect(files?.querySelector('[data-guide-glyph]')?.getAttribute('data-guide-glyph')).toBe('22')
+    expect(boxes()).toEqual(['guide', 'terminal'])
+    const [first, terminal] = [...view.container.querySelectorAll('[data-sidebar-right-guide-entry]')]
+    expect(first?.textContent).toBe('guide title')
+    expect(first?.querySelector('[data-guide-glyph]')?.getAttribute('data-guide-glyph')).toBe('22')
     expect(terminal?.querySelector('[data-guide-glyph]')).toBeNull()
     // The entry without a glyph falls back to the shipped cube, at the same size, on the quieter ink.
     const placeholder = terminal?.querySelector('svg')
     expect(placeholder?.getAttribute('width')).toBe('22')
     expect(placeholder?.getAttribute('class')).toBe(css.placeholderInk)
-    expect(files?.querySelector('svg')).toBeNull()
+    expect(first?.querySelector('svg')).toBeNull()
     cleanup()
   })
 
   it('picking a box opens its page in the guide\'s place, then closes the guide', () => {
-    const { view, openTab, close } = mountGuide([box('files', 10)])
-    const entry = view.container.querySelector('[data-sidebar-right-guide-entry="files"]')
-    if (entry === null) throw new Error('expected the files box')
+    const { view, openTab, close } = mountGuide([box('notes', 10)])
+    const entry = view.container.querySelector('[data-sidebar-right-guide-entry="notes"]')
+    if (entry === null) throw new Error('expected the notes box')
     fireEvent.click(entry)
-    expect(openTab).toHaveBeenCalledWith('files', { replaceTab: true })
+    expect(openTab).toHaveBeenCalledWith('notes', { replaceTab: true })
     expect(close).toHaveBeenCalledOnce()
     expect(close.mock.invocationCallOrder[0]).toBeGreaterThan(openTab.mock.invocationCallOrder[0]!)
     cleanup()
@@ -205,8 +205,8 @@ describe('GuideBody', () => {
     const { view, guideEntries, boxes } = mountGuide([])
     expect(view.container.querySelector('[data-sidebar-right-guide]')).not.toBeNull()
     expect(boxes()).toEqual([])
-    act(() => { guideEntries.set([box('files', 10)]) })
-    expect(boxes()).toEqual(['files'])
+    act(() => { guideEntries.set([box('notes', 10)]) })
+    expect(boxes()).toEqual(['notes'])
     cleanup()
   })
 

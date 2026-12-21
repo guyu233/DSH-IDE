@@ -19,6 +19,7 @@ import { AgentTerminalOpener, type AgentTerminalOpenerInjected } from './AgentTe
 // import { TerminalCleanup, type TerminalCleanupInjected } from './TerminalCleanup.tsx'
 import type { TerminalInjected } from './face.ts'
 import { en, ja, es, fr, de, ru, pt, zh } from './locales.ts'
+import { isDshIdeShell } from '@deepseek-ai/dsh-client-ui-primitives/client'
 
 /** Services needed by the terminal's two sidebar seats. */
 export const inject = ['slots', 'locale', 'sidebarRight', 'sidebarRightTabs', 'webTerminals', 'theme', 'shortcuts']
@@ -28,6 +29,7 @@ export const inject = ['slots', 'locale', 'sidebarRight', 'sidebarRightTabs', 'w
  * @param ctx - Client root Context with sidebar and terminal services.
  */
 export function apply(ctx: Context): void {
+  if (isDshIdeShell()) return
   // let disposed = false
   // const recovered = new Map<SessionId, Promise<void>>()
   // ctx.effect(() => () => { disposed = true; recovered.clear() }, 'ui-sidebar-terminal.lifetime')

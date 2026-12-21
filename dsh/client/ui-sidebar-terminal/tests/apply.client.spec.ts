@@ -20,6 +20,7 @@ import { TerminalTitle } from '../src/client/TerminalTitle.tsx'
 import { AgentTerminalOpener, type AgentTerminalOpenerInjected } from '../src/client/AgentTerminalOpener.tsx'
 import type { TerminalInjected } from '../src/client/face.ts'
 import { en, ja, zh, es, fr, de, ru, pt } from '../src/client/locales.ts'
+import * as ideBridge from '@deepseek-ai/dsh-client-ui-primitives/client'
 
 vi.mock('@xterm/xterm', () => ({ Terminal: vi.fn() }))
 const SHORTCUT_CATALOG: readonly never[] = []
@@ -30,6 +31,7 @@ vi.mock('../src/client/terminal.tsx', () => ({ TerminalBody: renderedTerminal })
 afterEach(() => { cleanup(); renderedTerminal.mockClear() })
 
 async function mountPlugin() {
+  const isIde = vi.spyOn(ideBridge, 'isDshIdeShell')
   const ctx = new Context()
   const tabs = new SidebarRightTabRegistry(ctx)
   ctx.provide('sidebarRightTabs', tabs)
@@ -92,6 +94,7 @@ async function mountPlugin() {
   // The plugin injects `theme` because its body reads the `useTheme` standard prop that service publishes.
   ctx.provide('theme', {} as never)
   const fiber = await ctx.plugin({ inject, apply })
+  isIde.mockRestore()
   return {
     tabs, entries, dictionaries, terminals, model, occurrence, openTabIn, tabsIn, closeIn, sidebarTabs, openTabs,
     commandTarget, openTabFromTarget, commands, represented, rosterListeners, releaseRoster,
@@ -104,7 +107,9 @@ async function mountPlugin() {
 
 it('registers terminal views and the agent terminal opener without recovery or cleanup slots, then releases contributions on unload', async () => {
   expect(hostApply).not.toThrow()
+  const isIde = vi.spyOn(ideBridge, 'isDshIdeShell').mockReturnValue(false)
   const h = await mountPlugin()
+  isIde.mockRestore()
   try {
     const definition = h.tabs.get('terminal')!
     expect(definition.title('sidebar://terminal')).toBe('title')
@@ -159,9 +164,24 @@ it('registers terminal views and the agent terminal opener without recovery or c
   expect(h.entries).toEqual([])
   expect(h.dictionaries.size).toBe(0)
 })
+it('registers nothing in the IDE shell so IDE terminal keys and UI remain untouched', async () => {
+  const isIde = vi.spyOn(ideBridge, 'isDshIdeShell').mockReturnValue(true)
+  try {
+    const h = await mountPlugin()
+    expect(h.tabs.get('terminal')).toBeUndefined()
+    expect(h.entries).toEqual([])
+    expect(h.commands).toEqual([])
+    expect(h.closeHandler).toBeUndefined()
+    expect(h.dictionaries.size).toBe(0)
+    expect(h.terminals.retainTabs).not.toHaveBeenCalled()
+    await h.dispose()
+  } finally { isIde.mockRestore() }
+})
 
 it('opens a terminal for the command target and refuses without a selected Session', async () => {
+  const isIde = vi.spyOn(ideBridge, 'isDshIdeShell').mockReturnValue(false)
   const h = await mountPlugin()
+  isIde.mockRestore()
   try {
     const command = h.commands[0]!
     expect(command.label()).toBe('new')
@@ -183,7 +203,9 @@ it('loads the terminal body implementation when its registered wrapper mounts', 
 })
 
 it('retains terminal metadata from dormant layouts and releases its inventory subscription on unload', async () => {
+  const isIde = vi.spyOn(ideBridge, 'isDshIdeShell').mockReturnValue(false)
   const h = await mountPlugin()
+  isIde.mockRestore()
   const terminal = { sessionId: 'inactive' as SessionId, tabId: 't', kind: 'terminal', contentId: 'terminal' } as SidebarRightOpenTab
   h.openTabs.set([terminal, { ...terminal, kind: 'documentPreview', contentId: 'file' }])
   await expect.poll(() => h.terminals.retainTabs).toHaveBeenLastCalledWith([terminal])
@@ -196,7 +218,9 @@ it('retains terminal metadata from dormant layouts and releases its inventory su
 })
 
 it('opens each running agent terminal once, binds its new tab and skips other terminals', async () => {
+  const isIde = vi.spyOn(ideBridge, 'isDshIdeShell').mockReturnValue(false)
   const h = await mountPlugin()
+  isIde.mockRestore()
   try {
     const sessionId = 'session' as SessionId
     const entry = h.entries.find(item => item.name === 'conversation.session.header.actions')!
@@ -234,7 +258,9 @@ it('opens each running agent terminal once, binds its new tab and skips other te
 })
 
 it('closes the tabs of a terminal that leaves the roster in Agent control and keeps taken-over and user tabs', async () => {
+  const isIde = vi.spyOn(ideBridge, 'isDshIdeShell').mockReturnValue(false)
   const h = await mountPlugin()
+  isIde.mockRestore()
   try {
     const sessionId = 'session' as SessionId
     const entry = h.entries.find(item => item.name === 'conversation.session.header.actions')!

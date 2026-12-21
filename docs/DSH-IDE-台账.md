@@ -3,7 +3,7 @@
 > **本文件由 `node scripts/gen-ledgers.mjs` 生成，请勿手改。**
 > JSON 真相在 `.build/ledgers/*.json`；本文件只是渲染视图。
 >
-> 生成时间：2026-12-21T05:39:32.395Z
+> 生成时间：2026-12-21T10:39:58.033Z
 
 ## 1. UI 包
 
@@ -37,7 +37,7 @@
 | `ui-context-menu` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `ui-conversation` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
 | `ui-creation-recommendations` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
-| `ui-deliverables` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
+| `ui-deliverables` | 0.3.0-rc.4 | in-tree | real | ✓ | ✓ |
 | `ui-device-info` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
 | `ui-directory-picker-browse` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `ui-directory-picker-native` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
@@ -51,7 +51,7 @@
 | `ui-layout` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
 | `ui-message-feedback` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `ui-model-selection` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-open-in-app` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
+| `ui-open-in-app` | 0.3.0-rc.4 | in-tree | real | ✓ | ✓ |
 | `ui-permission-presets` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
 | `ui-plan` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
 | `ui-plugin-manager` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
@@ -78,12 +78,12 @@
 | `ui-settings-web-search` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `ui-shortcuts` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
 | `ui-sidebar` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
-| `ui-sidebar-browser` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
-| `ui-sidebar-documentpreview` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
-| `ui-sidebar-files` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
+| `ui-sidebar-browser` | 0.3.0-rc.4 | in-tree | real | ✓ | ✓ |
+| `ui-sidebar-documentpreview` | 0.3.0-rc.4 | in-tree | real | ✓ | ✓ |
+| `ui-sidebar-files` | 0.3.0-rc.4 | in-tree | real | ✓ | ✓ |
 | `ui-sidebar-right` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
-| `ui-sidebar-terminal` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-skill` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
+| `ui-sidebar-terminal` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
+| `ui-skill` | 0.3.0-rc.4 | in-tree | real | ✓ | ✓ |
 | `ui-slots` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `ui-subagent` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
 | `ui-theme` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
@@ -118,7 +118,7 @@
 
 ## 4. peer 依赖
 
-来源：`workspace package.json peerDependencies` · 总数 **53**
+来源：`workspace package.json peerDependencies` · 总数 **59**
 
 | 包 | peer |
 |---|---|
@@ -138,6 +138,7 @@
 | `dsh/client/ui-commands` | @deepseek-ai/cordis |
 | `dsh/client/ui-context-menu` | @deepseek-ai/cordis |
 | `dsh/client/ui-conversation` | @deepseek-ai/cordis |
+| `dsh/client/ui-deliverables` | @deepseek-ai/cordis |
 | `dsh/client/ui-directory-picker-browse` | @deepseek-ai/cordis |
 | `dsh/client/ui-directory-picker-native` | @deepseek-ai/cordis |
 | `dsh/client/ui-dockkit` | @deepseek-ai/cordis |
@@ -145,6 +146,7 @@
 | `dsh/client/ui-layout` | @deepseek-ai/cordis |
 | `dsh/client/ui-message-feedback` | @deepseek-ai/cordis |
 | `dsh/client/ui-model-selection` | @deepseek-ai/cordis |
+| `dsh/client/ui-open-in-app` | @deepseek-ai/cordis |
 | `dsh/client/ui-plugin-manager` | @deepseek-ai/cordis |
 | `dsh/client/ui-plugin-market` | @deepseek-ai/cordis |
 | `dsh/client/ui-plugin-recommendations` | @deepseek-ai/cordis |
@@ -166,8 +168,12 @@
 | `dsh/client/ui-settings-subagent` | @deepseek-ai/cordis |
 | `dsh/client/ui-settings-web-search` | @deepseek-ai/cordis |
 | `dsh/client/ui-sidebar` | @deepseek-ai/cordis |
+| `dsh/client/ui-sidebar-browser` | @deepseek-ai/cordis |
+| `dsh/client/ui-sidebar-documentpreview` | @deepseek-ai/cordis |
+| `dsh/client/ui-sidebar-files` | @deepseek-ai/cordis |
 | `dsh/client/ui-sidebar-right` | @deepseek-ai/cordis |
 | `dsh/client/ui-sidebar-terminal` | @deepseek-ai/cordis |
+| `dsh/client/ui-skill` | @deepseek-ai/cordis |
 | `dsh/client/ui-slots` | @deepseek-ai/cordis |
 | `dsh/client/ui-theme` | @deepseek-ai/cordis |
 | `dsh/client/ui-tool` | @deepseek-ai/cordis |
@@ -178,18 +184,18 @@
 
 ## 5. 借用资源（host / in-tree）
 
-来源：`dsh/client/lib-manifest.json sources` · 总数 **52**
+来源：`dsh/client/lib-manifest.json sources` · 总数 **58**
 
-- **host** (37)：`config`, `file-upload`, `locale`, `modules`, `resources`, `shortcuts`, `store`, `ui-approval`, `ui-attachment`, `ui-brand-official`, `ui-commands`, `ui-context-menu`, `ui-directory-picker-browse`, `ui-directory-picker-native`, `ui-input-trigger`, `ui-message-feedback`, `ui-model-selection`, `ui-plugin-market`, `ui-plugin-recommendations`, `ui-responsive`, `ui-secret-mask`, `ui-session`, `ui-session-panel`, `ui-session-status`, `ui-settings`, `ui-settings-account`, `ui-settings-agent-loop`, `ui-settings-session-log`, `ui-settings-shell`, `ui-settings-subagent`, `ui-settings-web-search`, `ui-sidebar-terminal`, `ui-slots`, `ui-tool`, `ui-trajectory`, `ui-user-questions`, `web`
-- **in-tree** (15)：`connection`, `ui-chat`, `ui-conversation`, `ui-dockkit`, `ui-layout`, `ui-plugin-manager`, `ui-primitives`, `ui-reference`, `ui-renderer`, `ui-settings-general`, `ui-settings-models`, `ui-sidebar`, `ui-sidebar-right`, `ui-theme`, `ui-workspace`
+- **host** (36)：`config`, `file-upload`, `locale`, `modules`, `resources`, `shortcuts`, `store`, `ui-approval`, `ui-attachment`, `ui-brand-official`, `ui-commands`, `ui-context-menu`, `ui-directory-picker-browse`, `ui-directory-picker-native`, `ui-input-trigger`, `ui-message-feedback`, `ui-model-selection`, `ui-plugin-market`, `ui-plugin-recommendations`, `ui-responsive`, `ui-secret-mask`, `ui-session`, `ui-session-panel`, `ui-session-status`, `ui-settings`, `ui-settings-account`, `ui-settings-agent-loop`, `ui-settings-session-log`, `ui-settings-shell`, `ui-settings-subagent`, `ui-settings-web-search`, `ui-slots`, `ui-tool`, `ui-trajectory`, `ui-user-questions`, `web`
+- **in-tree** (22)：`connection`, `ui-chat`, `ui-conversation`, `ui-deliverables`, `ui-dockkit`, `ui-layout`, `ui-open-in-app`, `ui-plugin-manager`, `ui-primitives`, `ui-reference`, `ui-renderer`, `ui-settings-general`, `ui-settings-models`, `ui-sidebar`, `ui-sidebar-browser`, `ui-sidebar-documentpreview`, `ui-sidebar-files`, `ui-sidebar-right`, `ui-sidebar-terminal`, `ui-skill`, `ui-theme`, `ui-workspace`
 
 ## 6. 构建快照
 
 来源：`dist tgz + client baseline + lib stamp` · 总数 **—**
 
-- tgz：`packages/host/dist/dsh-ide-1.0.0-dev.2.tgz` · **31762831** B · `63b8a2c9c5fbf642…`
+- tgz：`packages/host/dist/dsh-ide-1.0.0-dev.2.tgz` · **41259694** B · `69dd226a53f1e1fb…`
 - baseline sha：`5a0cf465bfe9b2cd…`
-- lib-stamp sha：`57de8a442488a64f…`
+- lib-stamp sha：`2fd5a681c2866691…`
 
 ## 7. 协议真源
 
@@ -199,7 +205,7 @@
 
 ## 8. stock 改动
 
-来源：`src/vs copyright headers` · 总数 **156**
+来源：`src/vs copyright headers` · 总数 **168**
 
 | 文件 |
 |---|
@@ -221,12 +227,15 @@
 | `packages/workbench/src/vs/platform/chatContracts/common/mcpConfigTypes.ts` |
 | `packages/workbench/src/vs/platform/dsh/common/dshBootManifest.ts` |
 | `packages/workbench/src/vs/platform/dsh/common/dshBorrow.ts` |
+| `packages/workbench/src/vs/platform/dsh/common/dshBrowserOpenOptions.ts` |
+| `packages/workbench/src/vs/platform/dsh/common/dshBrowserPolicy.ts` |
 | `packages/workbench/src/vs/platform/dsh/common/dshColorThemePolicy.ts` |
 | `packages/workbench/src/vs/platform/dsh/common/dshConnectionRecovery.ts` |
 | `packages/workbench/src/vs/platform/dsh/common/dshNullUpdateService.ts` |
 | `packages/workbench/src/vs/platform/dsh/common/dshProductGuards.ts` |
 | `packages/workbench/src/vs/platform/dsh/common/dshProtocol.ts` |
 | `packages/workbench/src/vs/platform/dsh/electron-main/dshBootHtml.ts` |
+| `packages/workbench/src/vs/platform/dsh/electron-main/dshBrowserGuests.ts` |
 | `packages/workbench/src/vs/platform/dsh/electron-main/dshLink.ts` |
 | `packages/workbench/src/vs/platform/dsh/electron-main/dshMainService.ts` |
 | `packages/workbench/src/vs/platform/dsh/electron-main/dshOrigin.ts` |
@@ -251,6 +260,11 @@
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/ai/dshInlineCompletions.contribution.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/ai/dshSelectionAffordance.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/ai/media/dshSelectionAffordance.css` |
+| `packages/workbench/src/vs/workbench/contrib/dsh/browser/browser/dshBrowser.contribution.ts` |
+| `packages/workbench/src/vs/workbench/contrib/dsh/browser/browser/dshBrowserCommands.ts` |
+| `packages/workbench/src/vs/workbench/contrib/dsh/browser/browser/dshBrowserEditor.ts` |
+| `packages/workbench/src/vs/workbench/contrib/dsh/browser/browser/dshBrowserEditorInput.ts` |
+| `packages/workbench/src/vs/workbench/contrib/dsh/browser/browser/dshBrowserIds.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/capabilities/dshCapabilities.contribution.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/capabilities/dshCapabilityHandlers.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/capabilities/dshDiffProposals.ts` |
@@ -269,6 +283,10 @@
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/commands/dshIdeHumanCommands.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/commands/dshSessionAi.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/commands/dshWelcomeBanner.ts` |
+| `packages/workbench/src/vs/workbench/contrib/dsh/browser/docpreview/docPreviewEditorInput.ts` |
+| `packages/workbench/src/vs/workbench/contrib/dsh/browser/docpreview/docPreviewIds.ts` |
+| `packages/workbench/src/vs/workbench/contrib/dsh/browser/docpreview/dshDocPreview.contribution.ts` |
+| `packages/workbench/src/vs/workbench/contrib/dsh/browser/docpreview/dshDocPreviewEditor.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/dsh.contribution.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/hosts/dshChatHost.ts` |
 | `packages/workbench/src/vs/workbench/contrib/dsh/browser/hosts/dshChatViewPane.ts` |

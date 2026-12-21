@@ -1,0 +1,17 @@
+import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { FontNotice } from "./FontNotice.js";
+/**
+ * Show native actions and font details for the currently loaded Office revision.
+ * @param props - toolbar revision, tab reader, Office store, document portal, and localized copy.
+ * @returns native header controls and any settled conversion font warning.
+ */
+export function OfficeFontAction({ content, useTabInfo, useStore, useDocumentPortal, t, renderSlot }) {
+    const { tab } = useTabInfo();
+    const held = useStore(state => state.byTab[tab.id]);
+    const Portal = useDocumentPortal();
+    return _jsxs(_Fragment, { children: [renderSlot('sidebar.right.tab.document.office.native.action', { content }, {
+                hookContext: useTabInfo,
+            }), content.kind === 'renderer' && held?.revision === content.revision && held.file !== undefined && 'missingFonts' in held.file
+                && _jsx(FontNotice, { fonts: held.file.missingFonts, t: t, Portal: Portal }, content.revision)] });
+}
+//# sourceMappingURL=OfficeFontAction.js.map

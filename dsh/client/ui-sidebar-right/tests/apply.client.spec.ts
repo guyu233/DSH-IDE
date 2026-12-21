@@ -32,6 +32,8 @@ import { GuideBody } from '../src/client/tabs/guide/GuideBody.tsx'
 import { GuideTitle } from '../src/client/tabs/guide/GuideTitle.tsx'
 import { GUIDE_ID } from '../src/client/tabs/guide/definition.ts'
 import { en, ja, zh, es, fr, de, ru, pt } from '../src/client/locales.ts'
+import { readFileSync } from 'node:fs'
+import * as ideBridge from '@deepseek-ai/dsh-client-ui-primitives/client'
 
 const SHORTCUT_CATALOG: readonly never[] = []
 
@@ -106,6 +108,19 @@ describe('ui-sidebar-right apply', () => {
   it('keeps the host Loader entry inert', () => {
     expect(hostApply).not.toThrow()
   })
+  it('registers the three IDE start-page entry capsules without opening DSH kinds', async () => {
+    const launcher = readFileSync(new URL('../src/client/shell/StartLauncherButton.tsx', import.meta.url), 'utf8')
+    const isIde = vi.spyOn(ideBridge, 'isDshIdeShell').mockReturnValue(true)
+    const { ctx, fiber } = await boot()
+    isIde.mockRestore()
+    onTestFinished(async () => { await fiber.dispose() })
+    const entries = ctx.sidebarRightTabs.guide().map(entry => entry.id)
+    expect(entries).toEqual(['ide/files', 'ide/terminal', 'ide/browser'])
+    expect(ctx.sidebarRightTabs.get('files')).toBeUndefined()
+    expect(ctx.sidebarRightTabs.get('terminal')).toBeUndefined()
+    expect(ctx.sidebarRightTabs.get('browser')).toBeUndefined()
+    expect(launcher.includes("openTab('guide', { revealIfOpened: true })")).toBe(true)
+  })
 
   it('routes native close through the shortcut service and contains bridge rejections', async () => {
     onTestFinished(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
@@ -129,7 +144,9 @@ describe('ui-sidebar-right apply', () => {
   })
 
   it('provides both faces, and registers the guide through the same two-stage path as any other type', async () => {
+    const isIde = vi.spyOn(ideBridge, 'isDshIdeShell').mockReturnValue(false)
     const { ctx, registered, dictionaries, layout, seat, injectedOf } = await boot()
+    isIde.mockRestore()
     expect(ctx.sidebarRightTabs).toBeInstanceOf(SidebarRightTabRegistry)
     expect(ctx.sidebarRight).toBeInstanceOf(SidebarRightController)
     expect('adopt' in ctx.sidebarRight).toBe(false)
@@ -163,7 +180,9 @@ describe('ui-sidebar-right apply', () => {
   })
 
   it('names the selected Session as on screen while the Conversation fills the main column', async () => {
+    const isIde = vi.spyOn(ideBridge, 'isDshIdeShell').mockReturnValue(false)
     const { ctx, layout, current } = await boot()
+    isIde.mockRestore()
     expect(ctx.sidebarRight.mounted.getSnapshot()).toBeUndefined()
     current.set({ key: SESSION })
     expect(ctx.sidebarRight.mounted.getSnapshot()).toBe(SESSION)
@@ -176,7 +195,9 @@ describe('ui-sidebar-right apply', () => {
   })
 
   it('hands the panel seat the room rule, the opens, the observable registry, and the Tab domain', async () => {
+    const isIde = vi.spyOn(ideBridge, 'isDshIdeShell').mockReturnValue(false)
     const { ctx, layout, current, resources, seat, injectedOf } = await boot()
+    isIde.mockRestore()
     const injected = injectedOf(seat('rightbar.session')) as SidebarRightInjected
     // The registry, observable: what the seat dispatches a kind to.
     expect(injected.hooks.tabTypes.getSnapshot().find(type => type.kind === 'guide')?.id).toBe(GUIDE_ID)
@@ -238,6 +259,7 @@ describe('ui-sidebar-right apply', () => {
   })
 
   it('releases replaced store adoptions once and keeps the latest store for each Session', async () => {
+    const isIde = vi.spyOn(ideBridge, 'isDshIdeShell').mockReturnValue(false)
     const originalFactory = sidebarStores.createSidebarRightStore
     const stops: Array<ReturnType<typeof vi.fn<() => void>>> = []
     const factory = vi.spyOn(sidebarStores, 'createSidebarRightStore').mockImplementation((seed) => {
@@ -260,6 +282,7 @@ describe('ui-sidebar-right apply', () => {
     let b: Awaited<ReturnType<typeof boot>> | undefined
     try {
       b = await boot()
+      isIde.mockRestore()
       const handle = b.seat('rightbar.session').store as ReturnType<typeof createSidebarRightStore>
       const other = 's-other' as SessionId
       handle.create(SESSION)
@@ -282,9 +305,11 @@ describe('ui-sidebar-right apply', () => {
   })
 
   it('hands the guide body the registry\'s entry boxes, observable', async () => {
+    const isIde = vi.spyOn(ideBridge, 'isDshIdeShell').mockReturnValue(false)
     const { ctx, seat, injectedOf } = await boot()
+    isIde.mockRestore()
     const { hooks: { guideEntries } } = injectedOf(seat('sidebar.right.pane.tab')) as GuideInjected
-    expect(guideEntries.getSnapshot()).toEqual([])
+    expect(guideEntries.getSnapshot().map(entry => entry.kind)).toEqual([])
     const seen = vi.fn()
     guideEntries.subscribe(seen)
     ctx.sidebarRightTabs.register({
@@ -298,7 +323,9 @@ describe('ui-sidebar-right apply', () => {
   })
 
   it('hands the guide body its pin list, pin mutation, and the actions registration state', async () => {
+    const isIde = vi.spyOn(ideBridge, 'isDshIdeShell').mockReturnValue(false)
     const { slots, seat, injectedOf } = await boot()
+    isIde.mockRestore()
     const { hooks: { entryPins, entryActions }, setPinned } = injectedOf(seat('sidebar.right.pane.tab')) as GuideInjected
     expect(entryPins.getSnapshot()).toEqual([])
     setPinned('terminal:shell', false)
@@ -312,7 +339,9 @@ describe('ui-sidebar-right apply', () => {
   })
 
   it('takes every registration and both faces back when disposed, aborting the open records, so a reload registers again', async () => {
+    const isIde = vi.spyOn(ideBridge, 'isDshIdeShell').mockReturnValue(false)
     const { ctx, registered, dictionaries, current, fiber, seat, injectedOf } = await boot()
+    isIde.mockRestore()
     const injected = injectedOf(seat('rightbar.session')) as SidebarRightInjected
     const handle = seat('rightbar.session').store as ReturnType<typeof createSidebarRightStore>
     // Minted under the session key, so the instance is adopted and the teardown releases it.
@@ -339,7 +368,9 @@ describe('ui-sidebar-right apply', () => {
 })
 
 it('closes captured pane tabs and rechecks tabs moved or closed while their menu was open', async () => {
+  const isIde = vi.spyOn(ideBridge, 'isDshIdeShell').mockReturnValue(false)
   const h = await boot()
+  isIde.mockRestore()
   onTestFinished(async () => { await h.ctx.fiber.dispose() })
   vi.stubGlobal('document', { activeElement: null, querySelectorAll: () => [] })
   onTestFinished(() => { vi.unstubAllGlobals() })

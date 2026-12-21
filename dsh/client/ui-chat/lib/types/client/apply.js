@@ -1,6 +1,6 @@
 import { sessionDirectory } from '@deepseek-ai/dsh-api-session-controller/client/directories';
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
-import { isDshIdeShell, openIdeFile } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import { isDshIdeShell, openIdeBrowser, openIdeFile } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { fileAddressFor, resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path';
 import { EMPTY_CHAT_SNAPSHOT } from "./contract/snapshot.js";
 import { ApprovalCommand } from "./chat/ApprovalCommand.js";
@@ -278,6 +278,11 @@ export function apply(ctx) {
                     },
                     resolveFilePath: sessionFilePath(ctx, sessionId),
                     openExternalLink: (url) => {
+                        // DSH-IDE owns Browser: links always open in the Workbench native editor.
+                        if (isDshIdeShell()) {
+                            void openIdeBrowser(url);
+                            return;
+                        }
                         if (linkOpening.getSnapshot() === 'sidebar' && ctx.get('sidebarRightTabs')?.get('browser') !== undefined) {
                             ctx.sidebarRight.openTab('browser', { params: { url } });
                         }

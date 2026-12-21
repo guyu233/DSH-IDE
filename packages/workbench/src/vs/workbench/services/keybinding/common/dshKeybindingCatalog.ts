@@ -48,13 +48,11 @@ const CTRL_I_REMOVALS: readonly string[] = [
 
 const CTRL_L_REMOVALS: readonly string[] = [
 	'expandLineSelection',
-	'workbench.action.browser.focusUrlInput',
 	'workbench.action.chat.newChat',
 ];
 
 const CTRL_R_REMOVALS_ALL: readonly string[] = [
 	'workbench.action.reloadWindow',
-	'workbench.action.browser.reload',
 ];
 
 export function getDshKeyRemovals(os: OperatingSystem): readonly IDshKeyRemoval[] {
@@ -116,8 +114,8 @@ export function getDshKeyRemaps(os: OperatingSystem): readonly IDshKeyRemap[] {
 		},
 		{
 			command: 'workbench.action.browser.focusUrlInput',
-			primary: KeyMod.CtrlCmd | KeyMod.Alt | KeyCode.KeyL,
-			weight: KeybindingWeight.WorkbenchContrib,
+			primary: KeyMod.CtrlCmd | KeyCode.KeyL,
+			weight: KeybindingWeight.WorkbenchContrib + 75,
 			when: 'browserFocused',
 		},
 	];

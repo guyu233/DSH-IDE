@@ -20,6 +20,7 @@ import product from '../../product.json' with { type: 'json' };
 import packageJson from '../../../../package.json' with { type: 'json' };
 import { runBuildFast } from './build-fast.ts';
 import { agentHostCryptoOutDir, bundleAgentHostCrypto } from './agentHostCrypto.ts';
+import { bundleDocPreview, docPreviewOutDir } from './docPreview.ts';
 import { copyFile, mapWithConcurrency, MAX_CONCURRENT_FILE_OPERATIONS, transpileFile } from './transpile.ts';
 import { copyResources } from './resources.ts';
 import { optimizeSvgFiles } from './svg.ts';
@@ -581,6 +582,12 @@ async function bundleToOutput(outDir: string, doMinify: boolean, doNls: boolean,
 		minify: doMinify,
 		outDir: path.join(outDir, agentHostCryptoOutDir),
 		sourceMapBaseUrl: sourceMapBaseUrl ? `${sourceMapBaseUrl}/${agentHostCryptoOutDir}` : undefined,
+	});
+
+	await bundleDocPreview({
+		minify: doMinify,
+		outDir: path.join(outDir, docPreviewOutDir),
+		sourceMapBaseUrl: sourceMapBaseUrl ? `${sourceMapBaseUrl}/${docPreviewOutDir}` : undefined,
 	});
 
 	// Finish emitted assets and copied resources before packaging computes integrity data.

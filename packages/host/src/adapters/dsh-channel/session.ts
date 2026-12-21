@@ -13,6 +13,7 @@ import { readJsonText } from './json-body.ts'
 import { createOpenRouteHandlers } from './open-routes.ts'
 import { createStartupRouteHandlers } from './startup-routes.ts'
 import { createEditorAiRouteHandlers } from './editor-ai-routes.ts'
+import { createOfficeRouteHandlers } from './office-routes.ts'
 import { createCommandBusRouteHandlers } from '../bridge/command-bus.ts'
 import { SESSION_PATHS, isSessionPath } from './paths.ts'
 import { unwrapWebServer } from './when-port.ts'
@@ -57,6 +58,7 @@ export function createSession(options) {
 		credentialMatches,
 		getCredential,
 		inbox,
+		hostCtx,
 	} = options
 	const disposables = []
 
@@ -288,6 +290,14 @@ export function createSession(options) {
 			path: SESSION_PATHS.editorAi,
 			auth: 'required',
 			handler: editorAiRoutes.handleEditorAi,
+		})
+
+		const officeRoutes = createOfficeRouteHandlers({ admitsLaunch, hostCtx, guard })
+		add({
+			kind: 'exact',
+			path: SESSION_PATHS.office,
+			auth: 'required',
+			handler: officeRoutes.handleOffice,
 		})
 
 		add({

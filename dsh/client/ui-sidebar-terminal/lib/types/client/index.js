@@ -4,6 +4,7 @@ import { LazyTerminalBody } from "./LazyTerminalBody.js";
 import { TerminalTitle } from "./TerminalTitle.js";
 import { AgentTerminalOpener } from "./AgentTerminalOpener.js";
 import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
+import { isDshIdeShell } from '@deepseek-ai/dsh-client-ui-primitives/client';
 /** Services needed by the terminal's two sidebar seats. */
 export const inject = ['slots', 'locale', 'sidebarRight', 'sidebarRightTabs', 'webTerminals', 'theme', 'shortcuts'];
 /**
@@ -11,6 +12,8 @@ export const inject = ['slots', 'locale', 'sidebarRight', 'sidebarRightTabs', 'w
  * @param ctx - Client root Context with sidebar and terminal services.
  */
 export function apply(ctx) {
+    if (isDshIdeShell())
+        return;
     // let disposed = false
     // const recovered = new Map<SessionId, Promise<void>>()
     // ctx.effect(() => () => { disposed = true; recovered.clear() }, 'ui-sidebar-terminal.lifetime')

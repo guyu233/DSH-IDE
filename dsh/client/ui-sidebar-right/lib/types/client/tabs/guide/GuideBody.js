@@ -21,7 +21,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
  * open.
  */
 import { useCallback, useState } from 'react';
-import { Menu, ShortcutKeys } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import { Menu, ShortcutKeys, isDshIdeShell, openIdeTerminal } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { CompassGlyph, CubeGlyph } from "./GuideTitle.js";
 import { GuideMoreIcon } from "./GuideMoreIcon.js";
 import { FIXED_GUIDE_KIND, guideEntryId } from "./guide-pins.js";
@@ -53,6 +53,20 @@ export function GuideBody({ useTabInfo, useGuideEntries, renderSlot, renderSlotC
     const hasEntryActions = useEntryActions(registered => registered);
     // A new page replaces the guide; a page already in its pane is revealed, and the guide then closes itself.
     const open = useCallback((kind) => {
+        if (isDshIdeShell()) {
+            if (kind === 'files') {
+                void globalThis.__DSH_IDE__?.request?.('workbench.view.explorer');
+                return;
+            }
+            if (kind === 'terminal') {
+                void openIdeTerminal();
+                return;
+            }
+            if (kind === 'browser') {
+                void globalThis.__DSH_IDE__?.request?.('workbench.action.browser.open');
+                return;
+            }
+        }
         tab.actions.openTab(kind, { replaceTab: true });
         tab.actions.close();
     }, [tab.actions]);

@@ -15,7 +15,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-sidebar-browser/client'
 import type {} from '@deepseek-ai/dsh-client-ui-input-trigger/client'
 // The `file` entry of `SidebarRightResourceParamsMap`, which types `{ params: { line } }` below.
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client'
-import { isDshIdeShell, openIdeFile } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { isDshIdeShell, openIdeBrowser, openIdeFile } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { fileAddressFor, resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path'
 // Type-only service and declaration merges used by the apply world.
 import type {} from '@deepseek-ai/dsh-client-locale/client'
@@ -308,6 +308,11 @@ export function apply(ctx: Context): void {
           },
           resolveFilePath: sessionFilePath(ctx, sessionId),
           openExternalLink: (url) => {
+            // DSH-IDE owns Browser: links always open in the Workbench native editor.
+            if (isDshIdeShell()) {
+              void openIdeBrowser(url)
+              return
+            }
             if (linkOpening.getSnapshot() === 'sidebar' && ctx.get('sidebarRightTabs')?.get('browser') !== undefined) {
               ctx.sidebarRight.openTab('browser', { params: { url } })
             } else {

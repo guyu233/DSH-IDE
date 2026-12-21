@@ -29,6 +29,8 @@ export const DSH_IDE_OPEN_FILE = 'dsh.ide.openFile'
 export const DSH_IDE_SHOW_DIFF = 'dsh.ide.showDiff'
 /** Human-UI: create a stock Terminal. */
 export const DSH_IDE_NEW_TERMINAL = 'dsh.ide.newTerminal'
+/** Human-UI: open a URL in the Workbench native browser editor. */
+export const DSH_IDE_OPEN_BROWSER = 'dsh.ide.openBrowser'
 
 /** Outcome of one bus command dispatch. */
 export interface IdeCommandResult {
@@ -153,4 +155,9 @@ export function openIdeTerminal(cwd?: string): Promise<IdeCommandResult> {
   return reportFailures(cwd !== undefined && cwd.length > 0
     ? runIdeCommand(DSH_IDE_NEW_TERMINAL, { cwd })
     : runIdeCommand(DSH_IDE_NEW_TERMINAL))
+}
+
+/** Open a URL in the Workbench browser editor; no URL activates the latest tab. */
+export function openIdeBrowser(url?: string): Promise<IdeCommandResult> {
+  return reportFailures(runIdeCommand(DSH_IDE_OPEN_BROWSER, ...(url === undefined ? [] : [{ url }])))
 }

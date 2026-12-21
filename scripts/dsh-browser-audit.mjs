@@ -1,0 +1,118 @@
+/**
+ * Native Workbench browser CDP audit (TF-5/6/7, 27 §5.1).
+ * Drives the real workbench.action.browser.open command through the DSH bridge bus and checks:
+ *   preload bridge shape (acquire/release/onOpenRequested only, no dshDesktop leak),
+ *   lease/partition rules, editor DOM + webview guest attach, same-URL reveal, second tab,
+ *   openToSide split, close releases the guest DOM and its lease.
+ * Usage: node scripts/dsh-browser-audit.mjs --port 9229 [--url https://example.com/]
+ */
+import { connectCdp } from './dsh-cdp-window.mjs'
+
+const args = process.argv.slice(2)
+const option = (name, fallback) => { const i = args.indexOf('--' + name); return i >= 0 && args[i + 1] !== undefined ? args[i + 1] : fallback }
+const port = option('port', '9229')
+const urlA = option('url', 'https://example.com/')
+const urlB = option('url2', 'https://example.org/')
+const session = await connectCdp(port)
+const send = (method, params = {}) => session.page.send(method, params)
+const sleep = ms => new Promise(r => setTimeout(r, ms))
+const evaluate = async (expression, timeoutMs = 30000) => {
+	const result = await Promise.race([
+		send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }),
+		new Promise(r => setTimeout(() => r(undefined), timeoutMs)),
+	])
+	if (result === undefined) throw new Error('renderer evaluation timed out')
+	if (result.result?.exceptionDetails) throw new Error(result.result.exceptionDetails.text ?? 'evaluation failed')
+	return result.result?.result?.value
+}
+let failures = 0
+const rows = []
+const fail = (label, why) => { failures++; rows.push({ label, ok: false, why }); console.log('FAIL  ' + label + '  (' + why + ')') }
+const ok = label => { rows.push({ label, ok: true }); console.log('ok    ' + label) }
+const run = async (id, ...cmdArgs) => evaluate('window.__DSH_IDE__.runCommand(' + JSON.stringify(id) + ', ...' + JSON.stringify(cmdArgs) + ')')
+const count = () => evaluate("document.querySelectorAll('.part.editor .tabs-container .tab').length")
+const waitFor = async (fn, ms = 20000, step = 250) => { const start = Date.now(); while (Date.now() - start < ms) { const v = await fn(); if (v) return v; await sleep(step) } return undefined }
+
+try {
+	// 1. preload bridge surface
+	const bridge = await evaluate("(() => { const b = window.__DSH_IDE_BROWSER__; return b ? { keys: Object.keys(b).sort(), types: Object.fromEntries(Object.keys(b).map(k => [k, typeof b[k]])), dshDesktop: typeof window.dshDesktop } : null })()")
+	if (!bridge) fail('preload bridge', '__DSH_IDE_BROWSER__ missing')
+	else {
+		const expected = ['acquire', 'onOpenRequested', 'release']
+		if (JSON.stringify(bridge.keys) !== JSON.stringify(expected)) fail('preload bridge shape', JSON.stringify(bridge.keys))
+		else ok('preload bridge exposes only acquire/release/onOpenRequested')
+		if (bridge.dshDesktop !== 'undefined') fail('no dshDesktop leak', bridge.dshDesktop)
+		else ok('dshDesktop is not exposed to the workbench renderer')
+	}
+	// 2. lease + partition rules
+	const leases = await evaluate("(async () => { const b = window.__DSH_IDE_BROWSER__; const a = await b.acquire('audit-ws'); const c = await b.acquire('audit-ws'); const d = await b.acquire('audit-ws-2'); let rejected = false; try { await b.acquire('') } catch { rejected = true } await b.release(a.lease); await b.release(c.lease); await b.release(d.lease); return { a, c, d, rejected } })()")
+	if (!leases || !leases.a || !leases.c) fail('lease acquire', JSON.stringify(leases))
+	else {
+		if (!/^dsh-sidebar-browser-/.test(leases.a.partition)) fail('partition naming', leases.a.partition); else ok('partition uses dsh-sidebar-browser-<uuid>')
+		if (leases.a.partition !== leases.c.partition) fail('workspace partition stable', 'two acquires differ')
+		else ok('one workspace identity maps to one partition')
+		if (leases.a.partition === leases.d.partition) fail('partition per workspace', 'different workspaces share a partition')
+		else ok('different workspace identity gets its own partition')
+		if (leases.a.lease === leases.c.lease) fail('lease unique', 'duplicate lease')
+		else ok('each acquire returns a unique lease')
+		if (!leases.rejected) fail('empty workspace rejected', 'acquire("") resolved')
+		else ok('empty workspace identity is rejected')
+	}
+	// 3. open first URL through the bus command
+	await evaluate("window.__DSH_IDE__.runCommand('workbench.action.closeAllEditors')")
+	await sleep(600)
+	const opened = await run('workbench.action.browser.open', { url: urlA })
+	if (!opened || opened.ok !== true) fail('browser.open command', JSON.stringify(opened))
+	const first = await waitFor(async () => (await count()) === 1 ? true : undefined, 15000)
+	if (!first) fail('browser editor opened', 'no .dsh-browser-editor DOM')
+	else ok('workbench.action.browser.open opens a native browser editor')
+	const dom = await evaluate("(() => { const root = document.querySelector('.dsh-browser-editor'); if (!root) return null; const w = root.querySelector('webview'); const input = root.querySelector('.dsh-browser-url-input'); return { hasWebview: !!w, partition: w ? w.getAttribute('partition') || w.partition : null, src: w ? (w.getAttribute('src') || w.src) : null, input: input ? input.value : null, tools: root.querySelectorAll('.dsh-browser-tool-button').length } })()")
+	if (!dom || !dom.hasWebview) fail('webview guest attached', JSON.stringify(dom))
+	else {
+		if (!/^dsh-sidebar-browser-/.test(dom.partition || '')) fail('webview partition', dom.partition)
+		else ok('webview guest uses the workspace browser partition')
+		if (!(dom.input || '').includes('example.com')) fail('address bar synced', dom.input)
+		else ok('address bar shows the opened URL')
+		if (dom.tools < 4) fail('browser toolbar', 'tool buttons=' + dom.tools)
+		else ok('browser toolbar has navigation/address actions (' + dom.tools + ' buttons)')
+	}
+	// wait for the guest to load the target URL (src updates after did-navigate)
+	const loaded = await waitFor(async () => { const s = await evaluate("(() => { try { const root = document.querySelector('.dsh-browser-editor'); if (!root) return ''; const w = root.querySelector('webview'); const input = root.querySelector('.dsh-browser-url-input'); const src = w ? (w.getAttribute('src') || '') : ''; const field = input ? input.value : ''; let api = ''; try { api = w && typeof w.getURL === 'function' ? w.getURL() : ''; } catch (e) { api = ''; } const hit = [src, api, field].find(v => typeof v === 'string' && v.includes('example.com')); return hit || ''; } catch (e) { return 'ERR ' + (e && e.message ? e.message : e); } })()"); return typeof s === 'string' && s.includes('example.com') ? s : undefined }, 25000)
+	if (!loaded) fail('guest navigated', 'webview src never reached the target URL')
+	else ok('guest navigated to the requested URL')
+	// 4. same URL reveals existing tab
+	await run('workbench.action.browser.open', { url: urlA + '#section' })
+	await sleep(800)
+	const afterReveal = await count()
+	if (afterReveal !== 1) fail('same-URL reveal', 'editor count=' + afterReveal)
+	else ok('same URL (hash ignored) reveals the existing tab')
+	// 5. reuseUrlFilter:false opens a second tab for the same URL
+	await run('workbench.action.browser.open', { url: urlA, reuseUrlFilter: false })
+	const two = await waitFor(async () => (await count()) === 2 ? true : undefined, 10000)
+	if (!two) fail('reuseUrlFilter:false', 'editor count=' + (await count()))
+	else ok('reuseUrlFilter:false opens a second tab for the same URL')
+	// 6. openToSide splits into a second group
+	await run('workbench.action.browser.open', { url: urlB, openToSide: true })
+	const side = await waitFor(async () => { const n = await evaluate("(() => ({ tabs: document.querySelectorAll('.part.editor .tabs-container .tab').length, groups: document.querySelectorAll('.editor-group-container').length }))()"); return n.tabs >= 3 && n.groups >= 2 ? n : undefined }, 15000)
+	if (!side) fail('openToSide', 'expected 3 tabs across 2 groups, got ' + JSON.stringify(await evaluate("(() => ({ tabs: document.querySelectorAll('.part.editor .tabs-container .tab').length, groups: document.querySelectorAll('.editor-group-container').length }))()")))
+	else ok('openToSide opens the browser beside in another editor group')
+	// 7. closing a tab destroys its guest DOM and releases the lease (no leftover webviews)
+	await run('workbench.action.closeAllEditors')
+	await sleep(800)
+	const afterClose = await evaluate("(() => ({ editors: document.querySelectorAll('.dsh-browser-editor').length, webviews: document.querySelectorAll('webview').length, tabs: document.querySelectorAll('.part.editor .tabs-container .tab').length }))()")
+	if (afterClose.editors !== 0 || afterClose.webviews !== 0 || afterClose.tabs !== 0) fail('close releases guests', JSON.stringify(afterClose))
+	else ok('closing browser tabs removes guest DOM (no leftover webview)')
+	// 8. re-acquire still works after releases
+	const again = await evaluate("(async () => { const b = window.__DSH_IDE_BROWSER__; const a = await b.acquire('audit-ws'); await b.release(a.lease); return !!a.lease })()")
+	if (!again) fail('bridge after close', 'acquire/release failed after closing tabs')
+	else ok('bridge acquire/release still works after closing all tabs')
+} catch (error) {
+	fail('audit exception', error instanceof Error ? error.message : String(error))
+}
+console.log(failures === 0 ? '\nall native browser checks clean' : '\n' + failures + ' failures')
+await session.close()
+const exitCode = failures === 0 ? 0 : 1
+if (process.env.AUDIT_JSON_OUT) {
+	try { (await import('node:fs')).writeFileSync(process.env.AUDIT_JSON_OUT, JSON.stringify({ port, platform: process.platform, urlA, urlB, rows, failures, exitCode }, null, 2) + '\n') } catch (error) { console.error('json out failed: ' + error.message) }
+}
+process.exit(exitCode)

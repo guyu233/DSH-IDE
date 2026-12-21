@@ -204,6 +204,9 @@ export function defaultBrowserWindowOptions(accessor: ServicesAccessor, windowSt
 		webPreferences: {
 			...webPreferences,
 			spellcheck: false,
+
+			// DSH browser editor renders native `<webview>` guests in the main window.
+			webviewTag: true,
 			zoomFactor: zoomLevelToZoomFactor(windowState.zoomLevel ?? windowSettings?.zoomLevel),
 			autoplayPolicy: 'user-gesture-required',
 			// Enable experimental css highlight api https://chromestatus.com/feature/5436441440026624

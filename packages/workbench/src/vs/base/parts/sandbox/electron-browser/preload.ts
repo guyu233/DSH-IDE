@@ -8,6 +8,9 @@
 (function () {
 
 	const { ipcRenderer, webFrame, contextBridge, webUtils } = require('electron');
+	const DSH_BROWSER_ACQUIRE_CHANNEL = 'dsh-ide-browser:acquire';
+	const DSH_BROWSER_RELEASE_CHANNEL = 'dsh-ide-browser:release';
+	const DSH_BROWSER_OPEN_REQUESTED_CHANNEL = 'dsh-ide-browser:open-requested';
 
 	type ISandboxConfiguration = import('../common/sandboxTypes.js').ISandboxConfiguration;
 
@@ -15,6 +18,10 @@
 
 	function validateIPC(channel: string): true | never {
 		if (!channel?.startsWith('vscode:') && channel !== 'dsh-ide:boot' && channel !== 'dsh-ide:launch' && channel !== 'dsh-ide:endpoint') {
+			if (channel === DSH_BROWSER_ACQUIRE_CHANNEL || channel === DSH_BROWSER_RELEASE_CHANNEL
+				|| channel === DSH_BROWSER_OPEN_REQUESTED_CHANNEL) {
+				return true;
+			}
 			throw new Error(`Unsupported event IPC channel '${channel}'`);
 		}
 
@@ -250,6 +257,31 @@
 	try {
 		// Use `contextBridge` APIs to expose globals to VSCode
 		contextBridge.exposeInMainWorld('vscode', globals);
+	} catch (error) {
+		console.error(error);
+	}
+
+	// DSH browser editor: a lease-scoped bridge with no Electron objects or IPC surface.
+	try {
+		contextBridge.exposeInMainWorld('__DSH_IDE_BROWSER__', {
+			acquire(workspace: unknown): Promise<{ lease: string; partition: string }> {
+				return ipcRenderer.invoke(DSH_BROWSER_ACQUIRE_CHANNEL, workspace);
+			},
+			release(lease: string): Promise<void> {
+				return ipcRenderer.invoke(DSH_BROWSER_RELEASE_CHANNEL, lease);
+			},
+			onOpenRequested(listener: (event: { lease: string; url: string }) => void): () => void {
+				const handle = (_event: Electron.IpcRendererEvent, request: unknown): void => {
+					if (typeof request === 'object' && request !== null
+						&& typeof (request as { lease?: unknown }).lease === 'string'
+						&& typeof (request as { url?: unknown }).url === 'string') {
+						listener({ lease: (request as { lease: string }).lease, url: (request as { url: string }).url });
+					}
+				};
+				ipcRenderer.on(DSH_BROWSER_OPEN_REQUESTED_CHANNEL, handle);
+				return () => ipcRenderer.removeListener(DSH_BROWSER_OPEN_REQUESTED_CHANNEL, handle);
+			},
+		});
 	} catch (error) {
 		console.error(error);
 	}

@@ -19,6 +19,13 @@ const dshSidebarEditorIcon = registerIcon(
 	localize('dshRightbarEditorLabelIcon', 'Icon of the DSH Rightbar editor label.')
 );
 
+/**
+ * Rightbar kinds removed in the IDE shell by TF-3/TF-4: their DSH rightbar views no longer exist here
+ * (files -> Explorer, terminal -> IDE terminal, browser -> native browser editor, text -> text editor).
+ * Restored tabs of these kinds fall back to the Start (guide) tab instead of opening an empty host.
+ */
+export const REMOVED_IDE_RIGHTBAR_KINDS: ReadonlySet<string> = new Set(['files', 'terminal', 'browser', 'text']);
+
 interface ISerializedDshSidebarEditorInput {
 	readonly kind: string;
 	readonly title?: string;
@@ -142,7 +149,10 @@ export class DshSidebarEditorInput extends EditorInput {
 
 	static fromResource(resource: URI): DshSidebarEditorInput | undefined {
 		const kind = kindFromRightbarResource(resource);
-		return kind ? DshSidebarEditorInput.forKind(kind) : undefined;
+		if (kind === undefined || REMOVED_IDE_RIGHTBAR_KINDS.has(kind)) {
+			return undefined;
+		}
+		return DshSidebarEditorInput.forKind(kind);
 	}
 
 	private _title: string | undefined;
@@ -218,6 +228,10 @@ export class DshSidebarEditorInputSerializer implements IEditorSerializer {
 		try {
 			const payload = JSON.parse(serializedEditor) as ISerializedDshSidebarEditorInput;
 			if (payload?.kind) {
+				// TF-4: a persisted tab of a removed rightbar kind restores as the Start tab, never as an empty host.
+				if (REMOVED_IDE_RIGHTBAR_KINDS.has(payload.kind)) {
+					return DshSidebarEditorInput.getOrCreate();
+				}
 				return DshSidebarEditorInput.forKind(payload.kind, payload.title);
 			}
 		} catch {

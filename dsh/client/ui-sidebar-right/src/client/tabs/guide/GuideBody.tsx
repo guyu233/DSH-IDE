@@ -20,7 +20,7 @@
  * open.
  */
 import { useCallback, useState } from 'react'
-import { Menu, ShortcutKeys } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Menu, ShortcutKeys, isDshIdeShell, openIdeTerminal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client'
 import type { ReactNode } from 'react'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
@@ -137,6 +137,24 @@ export function GuideBody({
   const hasEntryActions = useEntryActions(registered => registered)
   // A new page replaces the guide; a page already in its pane is revealed, and the guide then closes itself.
   const open = useCallback((kind: string): void => {
+    if (isDshIdeShell()) {
+      if (kind === 'files') {
+        void (globalThis as {
+        __DSH_IDE__?: { request?: (method: string, payload?: { args?: unknown[] }) => Promise<{ ok?: boolean }> }
+        }).__DSH_IDE__?.request?.('workbench.view.explorer')
+        return
+      }
+      if (kind === 'terminal') {
+        void openIdeTerminal()
+        return
+      }
+      if (kind === 'browser') {
+        void (globalThis as {
+        __DSH_IDE__?: { request?: (method: string, payload?: { args?: unknown[] }) => Promise<{ ok?: boolean }> }
+        }).__DSH_IDE__?.request?.('workbench.action.browser.open')
+        return
+      }
+    }
     tab.actions.openTab(kind, { replaceTab: true })
     tab.actions.close()
   }, [tab.actions])

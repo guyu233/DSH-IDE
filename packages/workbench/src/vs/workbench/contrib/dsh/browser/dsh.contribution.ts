@@ -6,6 +6,8 @@
 // L6 product hosts only. Window runtime lives in services/dshSurface|dshShell|dshConnection.
 
 import './chrome/dshChromeDefaults.contribution.js';
+import './browser/dshBrowser.contribution.js';
+import './docpreview/dshDocPreview.contribution.js';
 import './chrome/dshThemeSync.js';
 import './commands/dshCommands.js';
 import './commands/dshSessionAi.js';

@@ -29,12 +29,14 @@ const widthsArg = option('widths', '')
 const WIDTHS = widthsArg ? widthsArg.split(',').map(v => Number(v.trim())).filter(Number.isFinite) : [900, 1400]
 const heightsArg = option('heights', '')
 const HEIGHTS = heightsArg ? heightsArg.split(',').map(v => Number(v.trim())).filter(Number.isFinite) : []
-// Kinds registered by this DSH client build: guide (ui-sidebar-right), files
-// (ui-sidebar-files), terminal (ui-sidebar-terminal), browser (ui-sidebar-browser),
-// text + compaction-summary (ui-sidebar-documentpreview). timeline /
-// session-inspector-log are not registered by this build (old audit assumed them).
-const REQUIRED_KINDS = ['guide', 'files', 'terminal']
-const OPTIONAL_KINDS = ['browser', 'text']
+// TF-4 (tool-surface fusion): in the IDE shell the DSH rightbar keeps only guide and
+// compaction-summary (review kinds stay on the DSH side); files/terminal/browser/text are
+// removed in the IDE shell and must NOT appear. The audit opens guide + compaction-summary,
+// and also asserts the four removed kinds are absent from the bridge kind registry and that
+// opening them is a no-op.
+const REQUIRED_KINDS = ['guide', 'compaction-summary']
+const OPTIONAL_KINDS = []
+const REMOVED_KINDS = ['files', 'terminal', 'browser', 'text']
 
 const session = await connectCdp(port)
 const send = (method, params = {}) => session.page.send(method, params)
@@ -76,6 +78,53 @@ if (!bridge.canvas || !bridge.tabs) {
 	process.exit(1)
 }
 await evaluate(HELPERS)
+
+// TF-4: removed kinds must not be registered or openable in the IDE shell.
+for (const kind of REMOVED_KINDS) {
+	const before = await evaluate('globalThis.__dshAuditRightbar.kindsOf().map(entry => entry.kind)')
+	if (before.includes(kind)) fail('removed kind present ' + kind, 'registered in IDE shell rightbar')
+	else ok('removed kind absent ' + kind)
+	await evaluate('globalThis.__DSH_IDE_CANVAS__.rightbarTabs.open(' + JSON.stringify(kind) + ')')
+	await sleep(300)
+	const after = await evaluate('globalThis.__dshAuditRightbar.kindsOf().map(entry => entry.kind)')
+	if (after.includes(kind)) fail('removed kind opened ' + kind, 'open() must be a no-op in IDE shell')
+	else ok('removed kind not openable ' + kind)
+}
+// TF-2: the compass opens the guide tab directly and never shows the GuideLauncher card.
+// The compass lives in the conversation session header; audits that ran before may
+// have left another conversation view selected, so select the Chat view first.
+await evaluate("(() => { const b = [...document.querySelectorAll('button[role=\"tab\"]')].find(x => x.textContent.trim() === 'Chat'); if (b && b.getAttribute('aria-selected') !== 'true') b.click(); return !!b })()")
+await sleep(600)
+const compass = await waitForCompass()
+async function waitForCompass() {
+	for (let attempt = 0; attempt < 40; attempt++) {
+		const found = await evaluate("(() => { const btn = document.querySelector('[data-sidebar-right-start-launcher]'); return btn ? { found: true } : { found: false } })()")
+		if (found && found.found) return found
+		await sleep(250)
+	}
+	return { found: false }
+}
+if (!compass || !compass.found) {
+	// The compass lives in the non-blank session header (conversation.session.header.utilities);
+	// a fresh window shows the blank-session hero and renders only the header corner. The
+	// click path itself is covered by probe-tool-surface-compass; here we only assert the
+	// card is gone and record the skip instead of failing on the blank session.
+	const card = await evaluate("document.querySelector('[data-sidebar-right-guide-launcher], .dsh-guide-launcher-card') !== null")
+	if (card) fail('compass card', 'GuideLauncher card DOM present in blank session')
+	else { console.log('skip  compass button (blank session: compass renders in the session header utilities after the first prompt; click path covered by probe-tool-surface-compass)'); rows.push({ step: 'compass', ok: true, skipped: 'blank-session-header' }) }
+}
+
+else {
+	await evaluate("document.querySelector('[data-sidebar-right-start-launcher]').click()")
+	let openedGuide = false
+	for (let attempt = 0; attempt < 40; attempt++) {
+		await sleep(150)
+		const state = await evaluate("(() => ({ guide: globalThis.__dshAuditRightbar.kindsOf().some(e => e.kind === 'guide'), card: document.querySelector('[data-sidebar-right-guide-launcher], .dsh-guide-launcher-card') !== null }))()")
+		if (state && state.guide) { openedGuide = true; if (state.card) fail('compass card', 'GuideLauncher card DOM present after compass click'); break }
+	}
+	if (!openedGuide) fail('compass opens guide', 'guide tab did not open after clicking the compass')
+	else ok('compass opens guide tab directly (no card)')
+}
 
 let opened = 0
 for (const width of WIDTHS) {
@@ -141,7 +190,7 @@ for (const width of WIDTHS) {
 	else if (!switched.canvas || switched.count !== 1) fail('switch ' + switchTo + ' ' + at, 'canvas not in the active group (count=' + switched.count + ')')
 	else ok('switch ' + switchTo + ' ' + at)
 
-	const closeKind = REQUIRED_KINDS[2] !== undefined ? REQUIRED_KINDS[2] : switchTo
+	const closeKind = REQUIRED_KINDS[2] !== undefined ? REQUIRED_KINDS[2] : (switchTo === 'guide' ? REQUIRED_KINDS[1] : 'guide')
 	const closed = await evaluate('globalThis.__dshAuditRightbar.closeTab(' + JSON.stringify(closeKind) + ')')
 	if (closed !== 'ok') fail('close ' + closeKind + ' ' + at, 'no tab to close (' + closed + ')')
 	else {

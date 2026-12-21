@@ -92,10 +92,12 @@ async function main() {
 		report.openSettings = openedSettings
 		if (String(openedSettings).includes('"ok":true')) report.audits.push(runAudit('settings', join(repoRoot, 'scripts', 'dsh-settings-audit.mjs'), ['--port', String(cdpPort), '--window-pid', String(idePid), '--heights', '860,600']))
 		else report.errors.push('settings editor did not open')
+		report.audits.push(runAudit('browser', join(repoRoot, 'scripts', 'dsh-browser-audit.mjs'), ['--port', String(cdpPort)]))
+		report.audits.push(runAudit('docpreview', join(repoRoot, 'scripts', 'dsh-docpreview-audit.mjs'), ['--port', String(cdpPort)]))
 		const perf = runAudit('perf-resize', join(repoRoot, 'scripts', 'dsh-perf-resize.mjs'), ['--port', String(cdpPort)])
 		if (existsSync(join(repoRoot, '.build', 'dsh-perf-resize.cpuprofile'))) copyFileSync(join(repoRoot, '.build', 'dsh-perf-resize.cpuprofile'), join(rawDir, 'perf-resize.cpuprofile'))
 		report.audits.push(perf)
-		report.ok = report.errors.length === 0 && report.audits.length === 4 && report.audits.every((a) => a.exit === 0)
+		report.ok = report.errors.length === 0 && report.audits.length === 6 && report.audits.every((a) => a.exit === 0)
 	} catch (error) {
 		report.errors.push(error instanceof Error ? error.stack ?? error.message : String(error))
 		log(`ERROR ${report.errors[report.errors.length - 1]}`)

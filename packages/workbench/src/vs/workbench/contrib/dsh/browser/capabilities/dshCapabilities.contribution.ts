@@ -25,6 +25,7 @@ import { ITerminalService } from '../../../terminal/browser/terminal.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../../common/contributions.js';
 import {
 	DSH_IDE_NEW_TERMINAL_COMMAND_ID,
+	DSH_IDE_OPEN_BROWSER_COMMAND_ID,
 	DSH_IDE_OPEN_FILE_COMMAND_ID,
 	DSH_IDE_SHOW_DIFF_COMMAND_ID,
 	DSH_IDE_STAT_PATH_COMMAND_ID,
@@ -101,6 +102,13 @@ class DshCapabilitiesContribution extends Disposable implements IWorkbenchContri
 		// IDE-DEF-23: the drop bridge needs a real filesystem kind, because an
 		// Explorer `file:` URI carries no trailing slash to infer a directory from.
 		// Runs through `IFileService` (renderer-safe; no Node fs in the workbench).
+		this._register(CommandsRegistry.registerCommand(DSH_IDE_OPEN_BROWSER_COMMAND_ID, async (_accessor, args?: unknown) => {
+			const url = typeof args === 'object' && args !== null && typeof (args as { url?: unknown }).url === 'string'
+				? (args as { url: string }).url
+				: undefined;
+			await commandService.executeCommand('workbench.action.browser.open', ...(url === undefined ? [] : [{ url }]));
+			return { opened: true };
+		}));
 		this._register(CommandsRegistry.registerCommand(DSH_IDE_STAT_PATH_COMMAND_ID, async (_accessor, args?: unknown) => {
 			const path = typeof args === 'object' && args !== null && typeof (args as { path?: unknown }).path === 'string'
 				? (args as { path: string }).path

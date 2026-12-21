@@ -1,5 +1,6 @@
 import { IconCloseOutlineRegular, isDshIdeShell } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ShortcutCommandId } from '@deepseek-ai/dsh-client-shortcuts/client'
+import { IconFolderOpenRegular, IconTerminalOutlineRegular, IconGlobeOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { TabMenuContent } from './shell/TabMenuContent.tsx'
 import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
 /**
@@ -292,8 +293,6 @@ export function apply(ctx: ClientContext): void {
       setPinned: guidePins.setPinned,
     }
     const guideInjectedForLauncher: StartLauncherInjected = {
-      hooks: guideInjected.hooks,
-      setPinned: guidePins.setPinned,
       openTab: (kind, options) => { controller.openTab(kind, options) },
     }
     const disposeStart = ctx.slots.inject('conversation.session.header.utilities', () => ctx.slots.register({
@@ -318,6 +317,20 @@ export function apply(ctx: ClientContext): void {
       },
       inject: () => guideInjected,
     }, GuideBody))
+    if (ide) {
+      const ideGuideEntries = [
+        { id: 'ide/files', kind: 'files', order: 10, title: () => t('tab.files.title'), icon: IconFolderOpenRegular },
+        { id: 'ide/terminal', kind: 'terminal', order: 20, title: () => t('tab.terminal.title'), icon: IconTerminalOutlineRegular },
+        { id: 'ide/browser', kind: 'browser', order: 30, title: () => t('tab.browser.title'), icon: IconGlobeOutlineRegular },
+      ]
+      ctx.effect(() => tabs.register({
+        id: '@deepseek-ai/dsh-client-ui-sidebar-right/ide-guide-entries',
+        kind: 'guide-entry',
+        priority: 'builtin',
+        title: () => t('tab.guide.title'),
+        guide: ideGuideEntries,
+      }), 'ui-sidebar-right: IDE start-page entries')
+    }
     const disposeGuideTitle = ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register(
       { name: 'sidebar.right.pane.tab.title', key: GUIDE_ID },
       GuideTitle,

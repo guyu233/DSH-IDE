@@ -28,6 +28,8 @@ export const SESSION_PATHS = Object.freeze({
 	process: `${SESSION_ROOT}/ide/process`,
 	/** W3 bridge bus: clientRequestSchema envelope in, serverResponseSchema envelope out. */
 	bus: `${SESSION_ROOT}/ide/bus`,
+	/** IDE document preview -> DSH Host officeKit conversion (render/generation); additive bridge, TF-10. */
+	office: `${SESSION_ROOT}/ide/office`,
 })
 
 export function isSessionPath(path) {

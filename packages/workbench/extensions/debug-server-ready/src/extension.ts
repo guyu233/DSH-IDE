@@ -194,7 +194,7 @@ class ServerReadyDetector extends vscode.Disposable {
 				break;
 
 			case 'openIntegratedBrowser':
-				vscode.commands.executeCommand('workbench.action.browser.open', uri);
+				await vscode.commands.executeCommand('workbench.action.browser.open', uri);
 				break;
 
 			case 'debugWithChrome':

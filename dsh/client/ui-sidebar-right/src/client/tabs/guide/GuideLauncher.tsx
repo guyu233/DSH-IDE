@@ -4,7 +4,7 @@
  */
 import { useCallback, useState, type ReactNode } from 'react'
 import clsx from 'clsx'
-import { Menu, ShortcutKeys, isDshIdeShell } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Menu, ShortcutKeys, isDshIdeShell, openIdeTerminal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client'
 import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SidebarRightGuideActionsOwnerProps } from '../../contract/slots.ts'
@@ -134,11 +134,35 @@ export interface GuideLauncherProps {
 export function GuideLauncher({
   entries, unpinned, shortcuts, hasEntryActions, moreLabel, onOpen, setPinned, compact, preview, onMore, renderSlot, useTabInfo,
 }: GuideLauncherProps): ReactNode {
-  const pickEntry = useCallback((selected: SidebarRightGuideBox) => { onOpen(selected.kind) }, [onOpen])
+  const ide = isDshIdeShell()
+  const openKind = useCallback((kind: string): void => {
+    if (!ide) {
+      onOpen(kind)
+      return
+    }
+    if (kind === 'files') {
+      void (globalThis as {
+        __DSH_IDE__?: { request?: (method: string, payload?: { args?: unknown[] }) => Promise<{ ok?: boolean }> }
+      }).__DSH_IDE__?.request?.('workbench.view.explorer')
+      return
+    }
+    if (kind === 'terminal') {
+      void openIdeTerminal()
+      return
+    }
+    if (kind === 'browser') {
+      void (globalThis as {
+        __DSH_IDE__?: { request?: (method: string, payload?: { args?: unknown[] }) => Promise<{ ok?: boolean }> }
+      }).__DSH_IDE__?.request?.('workbench.action.browser.open')
+      return
+    }
+    onOpen(kind)
+  }, [ide, onOpen])
+  const pickEntry = useCallback((selected: SidebarRightGuideBox) => { openKind(selected.kind) }, [openKind])
   const openEntry = useCallback((id: string) => {
     const entry = entries.find(candidate => guideEntryId(candidate) === id)
-    if (entry !== undefined) onOpen(entry.kind)
-  }, [entries, onOpen])
+    if (entry !== undefined) openKind(entry.kind)
+  }, [entries, openKind])
   const visibleEntries = entries.filter(entry => entry.kind === FIXED_GUIDE_KIND || !unpinned.includes(guideEntryId(entry)))
   // IDE Start page + header card: preview rows (no long descriptions / shortcuts).
   const usePreview = preview === true || (preview !== false && isDshIdeShell())
