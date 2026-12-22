@@ -45,6 +45,8 @@
 
 **chat 归零试验结论（未提交，已回退基线）**：① 仅去掉 300 个 chat 补丁（chat 回上游 1.148 原样）→ tsc **613** 条错误（123 文件，TS2307 469 条：193 条指向 platform/agentHost、其余为 chat 相对 import 断链）；② `contrib/chat/**` 整目录 prune + 去掉 chat 补丁与 chat new-files → tsc 仍 **369** 条错误（75 文件，TS2307 193、TS7006 119），其中运行时可达文件 170 条（`api/common/extHost.protocol.ts`、`extHostTypeConverters.ts`、`contrib/debug`、`scm`、`search`、`notebook`、`terminal` 等仍 import chat 类型）。结论：chat 与 API 宿主/多 contrib 深度纠缠，不能单靠 prune 归零；需先把 chat 消费者解耦（类型搬入 chatContracts/或同步 prune 消费者）再整目录 prune。
 
+**批次 6（`caea835a`）· chat 叶子 prune**：对 `contrib/chat` 计算可达/入度（去注释后的静态 import 图，非注释字符串名引用另行核对），取「入度 0 且无非注释名字引用」的 chat 叶子文件 28 个写入 `prune.globs`，删除对应 13 个 patch。**patches 600 → 587（chat 291 → 278），transforms 18**；`dsh-upstream-materialize` 无失败、verify ok:true（compared 8975）、tsc 0 errors、`dsh:quality` exit 0。
+
 **出口目标（35 §6 Phase 2，尚未达成）**：patched upstream files ≤ ~40（以清单为准）、chat 目录直接上游 patch = 0、prune/transforms/new-files 五桶等效验证 + 全量门禁绿。661 → ≤40 仍需后续批次把机械改写转 transforms/alias、把产品代码归 new-files、恢复上游原样。
 
 ## 4. 观察项（非验收证据）
