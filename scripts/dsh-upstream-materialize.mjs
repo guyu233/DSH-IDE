@@ -50,18 +50,23 @@ export function loadLock(root = repoRoot) {
   return JSON.parse(fs.readFileSync(p, 'utf8'))
 }
 
+export function loadPrune(root, relFile = 'prune.globs') {
+  const lines = fs.readFileSync(path.join(root, relFile), 'utf8').split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))
+  const exact = new Set(lines.filter((l) => !l.endsWith('/**')))
+  const dirs = lines.filter((l) => l.endsWith('/**')).map((l) => l.slice(0, -3))
+  const isPruned = (rel) => exact.has(rel) || dirs.some((d) => rel === d || rel.startsWith(d + '/'))
+  return { lines, exact, dirs, isPruned }
+}
+
 export function materialize({ out, tag } = {}) {
   out = out || path.join(repoRoot, 'packages', 'workbench')
   const lock = loadLock()
   const overlay = path.join(repoRoot, lock.overlay || 'dsh/workbench-overlays')
   const upTag = tag || lock.workbench.tag
-  const up = path.join(repoRoot, lock.workbench.cache.replace(/1\.148\.0$/, upTag))
+  const up = path.join(repoRoot, '.build', 'vscode-upstream', upTag)
   if (!fs.existsSync(up)) throw new Error('upstream cache missing: ' + up)
   const manifest = JSON.parse(fs.readFileSync(path.join(overlay, 'manifest.json'), 'utf8'))
-  const prune = new Set(
-    fs.readFileSync(path.join(overlay, manifest.pruneFile || 'prune.globs'), 'utf8')
-      .split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#')),
-  )
+  const prune = loadPrune(overlay, manifest.pruneFile || 'prune.globs')
   const stats = { upstream: 0, pruned: 0, patches: 0, patchFailures: [], newFiles: 0, skipped: 0 }
 
   fs.mkdirSync(out, { recursive: true })
@@ -69,7 +74,7 @@ export function materialize({ out, tag } = {}) {
   const patched = new Set(manifest.patches.map((p) => p.target))
   for (const dir of DIRS) {
     for (const rel of listFiles(up, dir)) {
-      if (prune.has(rel)) { stats.pruned++; continue }
+      if (prune.isPruned(rel)) { stats.pruned++; continue }
       // If old-tag upstream file matches a new-file destination, skip (collision reported by verify)
       const dst = path.join(out, rel)
       fs.mkdirSync(path.dirname(dst), { recursive: true })

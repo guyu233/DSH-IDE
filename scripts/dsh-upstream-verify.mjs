@@ -13,7 +13,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { repoRoot, materialize } from './dsh-upstream-materialize.mjs'
+import { repoRoot, materialize, loadPrune } from './dsh-upstream-materialize.mjs'
 
 const args = process.argv.slice(2)
 const wantOut = args.includes('--out') ? path.resolve(repoRoot, args[args.indexOf('--out') + 1]) : path.join(repoRoot, 'packages', 'workbench')
@@ -24,8 +24,8 @@ const manifest = JSON.parse(fs.readFileSync(path.join(overlay, 'manifest.json'),
 const errors = []
 
 // 1. manifest integrity
-const prune = fs.readFileSync(path.join(overlay, manifest.pruneFile || 'prune.globs'), 'utf8').split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))
-const pruneSet = new Set(prune)
+const prune = loadPrune(overlay, manifest.pruneFile || 'prune.globs')
+const pruneSet = { has: (rel) => prune.isPruned(rel) }
 for (const p of manifest.patches) {
   if (!p.id || !p.target || !p.reason) errors.push('patch metadata incomplete: ' + JSON.stringify(p).slice(0, 120))
   if (pruneSet.has(p.target)) errors.push('collision: patch target also pruned: ' + p.target)
