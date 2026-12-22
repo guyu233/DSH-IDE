@@ -20,7 +20,14 @@
 
 **当前 lock（核对 `dsh/upstream.lock.json`）**：workbench `microsoft/vscode` tag **1.148.0**、distro `9dc951d85c195663bfa3e0d631079d0fee839077`、cache `.build/vscode-upstream/1.148.0`、electronTarget **44.11.5**（借用 DSH Desktop）；dshClient `dsh-v0.3.0-rc.4` = `22a53e17ba5e384a45801db95e0f0b9d59a1429a`；overlay 根 `dsh/workbench-overlays`；materializeRoots `packages/workbench`。
 
-**工具语义（核对脚本）**：`sync --to <tag> --dry-run` 分类上游变更（fast-forward / pruned / patch-apply / patch-conflict / new-file-collision），`--apply` 仅在报告干净后拨 lock；materialize 用 `git apply --whitespace=nowarn` 重放 patches（**当前无三方合并回退**——外部对照建议见 35 §11 GitLab Web IDE fork 行，属施工建议待验证）。
+**工具语义（核对脚本，2026-12-22 晚重写 sync）**：
+
+- `sync --to <tag> --dry-run`：按 35 §5.2 做**真实重放**——把 overlay（prune → new-files/fork → transforms → patches）对**新上游缓存**materialize 到临时目录，报告 `upstream{files,changed,added,deleted}`、`prunedIgnored`、`changedLive/addedLive/deletedLive`、`patchTouches`、`newFileCollisions`、`deletedTracked`、`transformTargetsMissing/Pruned`、`replay{ok,error,patches,transforms,newFiles,forks,patchFailures[id,target,error]}`；报告落 `.build/dsh-upstream-sync-report.json`，非干净即 exit 1。
+- `--apply` 仅在报告全干净（无碰撞/无被删跟踪目标/无缺失 transform 目标/重放 0 失败）时更新 `dsh/upstream.lock.json` 的 tag/cache/generatedAt。
+- 自一致性实测：`--to 1.148.0`（当前锁定 tag）→ `ok:true, replay.ok:true, patches 493, failures 0`。
+- **1.151.1 实测（2026-12-22，patches 493 时点）**：`ok:false`；上游 changed 4561 / added 1165 / deleted 251，prune 忽略 4026；重放 **364 成功 / 129 失败**（chat 79）；**new-files 碰撞 0、被删跟踪目标 0、transform 目标缺失 0**。失败集中在 `src/vs`（108）、`build/lib`（4）、`build/darwin`（2）、`extensions/*`（4）等。
+- materialize 仍用 `git apply --whitespace=nowarn` 重放 patches（**无三方合并回退**）；35 §11 的 `git apply -3` / `range-diff` 属施工建议，待 Phase 3 实施时验证。
+
 
 ## 3. Phase 2 · Workbench 瘦身（进行中）
 
