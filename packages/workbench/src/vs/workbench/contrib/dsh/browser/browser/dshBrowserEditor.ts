@@ -139,6 +139,11 @@ export class DshBrowserEditor extends EditorPane {
 		this.lease = reservation.lease;
 		const webview = document.createElement('webview') as unknown as IWebviewElement;
 		this.webview = webview;
+		// TF-31: without allowpopups Electron blocks guest window.open() outright (returns null) and the
+		// main-process setWindowOpenHandler -> DSH_BROWSER_OPEN_REQUESTED_CHANNEL -> new-tab chain never
+		// fires (measured: null, no onOpenRequested; with the attribute: request arrives).
+		// Popups stay safe: the main process allows only http(s) URLs and routes them to a new tab.
+		webview.setAttribute('allowpopups', '');
 		webview.partition = reservation.partition;
 		webview.src = `about:blank#${reservation.lease}`;
 		webview.style.width = '100%';

@@ -82,6 +82,7 @@ const editor = read('packages/workbench/src/vs/workbench/contrib/dsh/browser/bro
 assert.match(editor, /addEventListener\('dom-ready', \(\) => \{[\s\S]{0,140}?\}, \{ once: true \}\);/, 'initial URL load happens only on the first dom-ready')
 assert.ok(!/\(event as CustomEvent<[^>]*>\)\.detail\?\./.test(editor), 'webview events expose fields directly (event.url/title/errorCode), not via detail')
 assert.ok(/isLeasePlaceholder/.test(editor), 'did-navigate ignores the about:blank#<lease> boot placeholder so input.url keeps the requested URL')
+assert.ok(editor.includes("webview.setAttribute('allowpopups', '')"), 'TF-31: allowpopups must be set or guest window.open is blocked before setWindowOpenHandler can route it')
 
 console.log('probe-tool-surface-browser: OK')
 console.log('  policy: navigation/webRequest/attach/webPreferences/partition accepted and rejected cases')

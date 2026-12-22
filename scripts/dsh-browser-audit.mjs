@@ -107,6 +107,16 @@ try {
 	const again = await evaluate("(async () => { const b = window.__DSH_IDE_BROWSER__; const a = await b.acquire('audit-ws'); await b.release(a.lease); return !!a.lease })()")
 	if (!again) fail('bridge after close', 'acquire/release failed after closing tabs')
 	else ok('bridge acquire/release still works after closing all tabs')
+	// 9. TF-31: guest window.open must route through setWindowOpenHandler to a new Workbench tab.
+	//    Without allowpopups on the <webview> Electron returns null before any IPC fires.
+	await run('workbench.action.browser.open', { url: urlA })
+	await sleep(3500)
+	const popup = await evaluate(`(async () => { const w = document.querySelector('.dsh-browser-editor webview'); if (!w) return 'no-webview'; try { const r = await w.executeJavaScript('String(window.open("https://example.org/popup", "_blank"))'); return 'opened:' + r } catch (e) { return 'ERR ' + String(e.message).slice(0, 120) } })()`)
+	const popupTab = await waitFor(async () => { const n = await evaluate("document.querySelectorAll('.part.editor .tabs-container .tab').length"); return n >= 2 ? n : undefined }, 10000)
+	if (!popupTab) fail('guest window.open routes to a new tab', JSON.stringify({ popup, tabs: await evaluate("document.querySelectorAll('.part.editor .tabs-container .tab').length") }))
+	else ok('guest window.open routes to a new Workbench browser tab')
+	await run('workbench.action.closeAllEditors')
+	await sleep(500)
 } catch (error) {
 	fail('audit exception', error instanceof Error ? error.message : String(error))
 }
