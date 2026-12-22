@@ -3,11 +3,17 @@ import type { AccountView } from '@deepseek-ai/dsh-deepseek-account/types';
 /** Keeps a preopened browser tab separate from Host authorization state. */
 export declare class BrowserLogin {
     private readonly destination;
+    private readonly external;
     private popup;
     private navigated;
     private attempt;
-    /** @param destination - maps the Host authorization URL to the page the tab opens, read when the tab navigates. */
-    constructor(destination: (authorizeUrl: string) => string);
+    /**
+     * @param destination - maps the Host authorization URL to the page the tab opens, read when the tab navigates.
+     * @param external - DSH-IDE shell: open the authorization page in the OS browser and never preopen an
+     * about:blank tab (the workbench turns about:blank into a blank auxiliary window, while an http(s)
+     * `window.open(url, '_blank', 'noopener,noreferrer')` is delegated to the OS browser).
+     */
+    constructor(destination: (authorizeUrl: string) => string, external?: boolean);
     /**
      * Preopen a tab and bind it to the attempt returned by the Host.
      * @param request - authenticated Host start request.

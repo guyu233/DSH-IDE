@@ -75,6 +75,102 @@ export async function idleCpu(pid, seconds) {
 	for (const [p, rb] of b) { const ra = a.get(p); if (ra && typeof rb.CPU === 'number' && typeof ra.CPU === 'number') delta += rb.CPU - ra.CPU }
 	return { percentOfOneCore: elapsed > 0 ? Math.round(delta / elapsed * 10000) / 100 : null, windowSeconds: elapsed }
 }
+/** Idle CPU for an explicit pid set (whole-stack sample; AO-2). */
+export async function idleCpuPids(pids, seconds) {
+	if (!pids.length) return { percentOfOneCore: 0, windowSeconds: 0 }
+	const a = psTable(pids); const tA = Date.now()
+	await sleep(seconds * 1000)
+	const b = psTable(pids); const elapsed = (Date.now() - tA) / 1000
+	let delta = 0
+	for (const [p, rb] of b) { const ra = a.get(p); if (ra && typeof rb.CPU === 'number' && typeof ra.CPU === 'number') delta += rb.CPU - ra.CPU }
+	return { percentOfOneCore: elapsed > 0 ? Math.round(delta / elapsed * 10000) / 100 : null, windowSeconds: elapsed }
+}
+
+// ---------- Whole-stack DSH-IDE (AO-2): real Desktop host app + Host plugin + IDE ----------
+/** Desktop app image name as Get-Process reports it (no .exe). */
+export const DESKTOP_IMAGE_NAME = 'DeepSeek Harness'
+/** One-shot snapshot of every Windows process: id / parent / image / working set / handles / cpu. */
+export function listAllProcesses() {
+	const script = [
+		'$parents = @{};',
+		'Get-CimInstance Win32_Process | ForEach-Object { $parents[[int]$_.ProcessId] = [int]$_.ParentProcessId };',
+		'$out = foreach ($p in Get-Process) { $c = $null; try { $c = $p.CPU } catch {}; [pscustomobject]@{ Id = $p.Id; PPID = $parents[[int]$p.Id]; Name = $p.ProcessName; WS = [int64]$p.WorkingSet64; Handles = [int]$p.HandleCount; CPU = $c } };',
+		'$out | ConvertTo-Json -Compress',
+	].join(' ')
+	const rows = psJson(script)
+	return Array.isArray(rows) ? rows : rows ? [rows] : []
+}
+/** DFS over a process snapshot; `exclude` pids are not entered (nor their descendants). */
+export function processTreeFromRows(rowByPid, rootPid, exclude = new Set()) {
+	const children = new Map()
+	for (const r of rowByPid.values()) {
+		if (!children.has(r.PPID)) children.set(r.PPID, [])
+		children.get(r.PPID).push(r.Id)
+	}
+	const out = []; const seen = new Set([rootPid]); const stack = [rootPid]
+	while (stack.length) {
+		const pid = stack.pop()
+		if (exclude.has(pid)) continue
+		const r = rowByPid.get(pid)
+		if (r) out.push(r)
+		for (const c of children.get(pid) ?? []) { if (!seen.has(c)) { seen.add(c); stack.push(c) } }
+	}
+	return out
+}
+/** Roots of the real Desktop host app: "DeepSeek Harness" images whose parent is not the same image and not excluded. */
+export function desktopAppRoots(rows, exclude = new Set()) {
+	const image = rows.filter((r) => r.Name === DESKTOP_IMAGE_NAME)
+	const ids = new Set(image.map((r) => r.Id))
+	return image.filter((r) => !ids.has(r.PPID) && !exclude.has(r.Id))
+}
+const sumRows = (rows) => ({
+	processCount: rows.length,
+	workingSetBytes: rows.reduce((a, r) => a + Number(r.WS || 0), 0),
+	handles: rows.reduce((a, r) => a + Number(r.Handles || 0), 0),
+})
+/**
+ * Whole-stack sample (AO-2): ide tree + isolated Host peer tree + real Desktop host app tree
+ * (the latter excludes the measurement harness / peer / IDE trees so a borrowed-Electron peer
+ * is never mistaken for the Desktop app). The real product embeds the Host in the Desktop tree,
+ * so `whole` (desktop + peer + ide) is an upper bound; `productEstimate` (desktop + ide) is the
+ * closer real-product reading.
+ */
+export async function wholeStackMetrics({ idePid, hostPid }) {
+	const rows = listAllProcesses()
+	const byPid = new Map(rows.map((r) => [r.Id, r]))
+	const excludedTree = new Set()
+	for (const root of [process.pid, idePid, hostPid]) {
+		if (!root) continue
+		for (const r of processTreeFromRows(byPid, root)) excludedTree.add(r.Id)
+	}
+	const ideRows = idePid ? processTreeFromRows(byPid, idePid) : []
+	const hostRows = hostPid ? processTreeFromRows(byPid, hostPid) : []
+	const roots = desktopAppRoots(rows, excludedTree)
+	const desktopRows = []; const seen = new Set()
+	for (const root of roots) {
+		for (const r of processTreeFromRows(byPid, root.Id, excludedTree)) {
+			if (!seen.has(r.Id)) { seen.add(r.Id); desktopRows.push(r) }
+		}
+	}
+	const ide = sumRows(ideRows); const hostPeer = sumRows(hostRows); const desktopApp = sumRows(desktopRows)
+	const whole = {
+		processCount: ide.processCount + hostPeer.processCount + desktopApp.processCount,
+		workingSetBytes: ide.workingSetBytes + hostPeer.workingSetBytes + desktopApp.workingSetBytes,
+		handles: ide.handles + hostPeer.handles + desktopApp.handles,
+	}
+	const productEstimate = {
+		processCount: ide.processCount + desktopApp.processCount,
+		workingSetBytes: ide.workingSetBytes + desktopApp.workingSetBytes,
+		handles: ide.handles + desktopApp.handles,
+	}
+	return {
+		sampledAt: new Date().toISOString(),
+		ide, hostPeer, desktopApp, whole, productEstimate,
+		desktopAppRoots: roots.map((r) => r.Id),
+		desktopAppRows: desktopRows.map((r) => ({ pid: r.Id, ppid: r.PPID, name: r.Name, workingSetBytes: Number(r.WS || 0), handles: Number(r.Handles || 0) })),
+		totalSystemProcesses: rows.length,
+	}
+}
 export async function freePort(start) {
 	for (let p = start; p < start + 500; p++) {
 		const ok = await new Promise((resolve) => {

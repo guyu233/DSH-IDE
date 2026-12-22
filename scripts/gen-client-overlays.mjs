@@ -35,6 +35,7 @@ const PACKAGE_REASONS = {
 	'ui-primitives': 'floatingPortalRoot / ideBridge：IDE 命令桥 + 浮层主题根',
 	'ui-reference': 'openIdeFile：引用打开转 IDE',
 	'ui-renderer': 'document portal 挂载到 __DSH_IDE_THEME__ 浮层根（IDE-DEF-06）',
+	'ui-settings-account': 'DSH 账号登录 IDE 壳适配：callbackOrigin 用 Host loopback origin（修 vscode-file:// 被 loginOrigin 拒）；IDE 壳授权页走 window.open 外开系统浏览器',
 	'ui-settings-general': 'DSH_IDE_SETTINGS_HOST / DSH_IDE_SHELL_CHROME：设置宿主嵌入 IDE 壳',
 	'ui-settings-models': '删除 Preview Notice 欢迎/预览弹窗（组件、状态、文案、注册与测试）；去除 ui-settings-general.welcomeNoticeVersion 配置',
 	'ui-sidebar-right': '右侧栏 IDE 启动器 + 编辑器页签宿主（StartLauncherButton / SidebarRight dispose 收口）',
@@ -58,6 +59,8 @@ const FILE_REASONS = {
 	'ui-settings-models/client/WelcomeNotice.module.css': '删除 Preview Notice 样式',
 	'ui-settings-models/client/welcome-store.ts': '删除 Preview Notice 确认状态 store',
 	'ui-settings-models/onboarding-copy.ts': '删除 Preview Notice 版本/确认字段常量',
+	'ui-settings-account/client/index.ts': 'DSH 账号登录：callbackOrigin 用 __DSH_TRANSPORT__.streamBaseUrl 的 loopback origin；IDE 壳（isDshIdeShell）走 BrowserLogin 外部开浏览器分支',
+	'ui-settings-account/client/browser-login.ts': 'BrowserLogin 增 external 模式（IDE 壳）：不预开 about:blank，授权链接以 window.open(url,\'_blank\',\'noopener,noreferrer\') 交 Workbench openExternal 开系统浏览器',
 	'ui-settings-general/index.ts': '删除 welcomeNoticeVersion 配置（Preview Notice 的持久化字段）',
 }
 

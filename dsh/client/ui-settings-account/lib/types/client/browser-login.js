@@ -1,12 +1,19 @@
 /** Keeps a preopened browser tab separate from Host authorization state. */
 export class BrowserLogin {
     destination;
+    external;
     popup = null;
     navigated = false;
     attempt;
-    /** @param destination - maps the Host authorization URL to the page the tab opens, read when the tab navigates. */
-    constructor(destination) {
+    /**
+     * @param destination - maps the Host authorization URL to the page the tab opens, read when the tab navigates.
+     * @param external - DSH-IDE shell: open the authorization page in the OS browser and never preopen an
+     * about:blank tab (the workbench turns about:blank into a blank auxiliary window, while an http(s)
+     * `window.open(url, '_blank', 'noopener,noreferrer')` is delegated to the OS browser).
+     */
+    constructor(destination, external = false) {
         this.destination = destination;
+        this.external = external;
     }
     /**
      * Preopen a tab and bind it to the attempt returned by the Host.
@@ -28,6 +35,8 @@ export class BrowserLogin {
     /** Preopen a tab during the user's click; blocked popups need the copy-link route. */
     begin() {
         this.dispose();
+        if (this.external)
+            return;
         this.popup = window.open('about:blank', '_blank');
         if (this.popup)
             this.popup.opener = null;
@@ -63,8 +72,13 @@ export class BrowserLogin {
         if (!attempt?.authorizeUrl || this.navigated)
             return;
         this.navigated = true;
+        const destination = this.destination(attempt.authorizeUrl);
+        if (this.external) {
+            window.open(destination, '_blank', 'noopener,noreferrer');
+            return;
+        }
         if (this.popup && !this.popup.closed)
-            this.popup.location.replace(this.destination(attempt.authorizeUrl));
+            this.popup.location.replace(destination);
     }
     /** Close the owned authorization tab and stop following its attempt. */
     dispose() {

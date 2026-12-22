@@ -11,6 +11,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-api-remote-access/client'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type { AccountUpdate, AccountDetails } from '@deepseek-ai/dsh-deepseek-account/types'
+import { isDshIdeShell } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { OnboardingChange } from './onboarding-contract.ts'
 import type { PlatformBridge } from './PlatformOverlay.tsx'
 import { ContactConfig, CONTACT_CONFIG_GLOBAL } from '../contact-config.ts'
@@ -59,6 +60,9 @@ export const inject = [
 /** Register account UI in Desktop and plain Web clients. @param ctx - client plugin context. */
 export function apply(ctx: Context): void {
   const desktop = 'dshDesktop' in globalThis
+  // DSH-IDE: the workbench turns `about:blank` window.open into a blank auxiliary window and
+  // delegates http(s) window.open(url, '_blank', 'noopener,noreferrer') to the OS browser.
+  const ideShell = isDshIdeShell()
   ctx.effect(() => ctx.locale.register('settings.account', { en, zh, ja, es, fr, de, ru, pt }), 'account: dictionaries')
   const t = ctx.locale.bind('settings.account')
   const page = globalThis as Partial<Record<typeof CONTACT_CONFIG_GLOBAL, unknown>>
@@ -67,7 +71,7 @@ export function apply(ctx: Context): void {
     view: undefined, details: undefined, avatar: undefined, failed: false, loginVisible: false, desktopOnboardingVisible: desktop,
   }
   // Desktop main opens the authorization page natively; a plain browser opens it in a tab it owns.
-  const browser = new BrowserLogin(url => authorizeUrlWithTheme(url, ctx.theme.getTheme().active.colorScheme))
+  const browser = new BrowserLogin(url => authorizeUrlWithTheme(url, ctx.theme.getTheme().active.colorScheme), ideShell)
   ctx.effect(() => () => { browser.dispose() }, 'account: pending browser window')
   const listeners = new Set<() => void>()
   const publish = (value: AccountSnapshot) => { snapshot = value; for (const listener of listeners) listener() }
@@ -239,14 +243,20 @@ export function apply(ctx: Context): void {
         __DSH_TRANSPORT__?: { streamBaseUrl?: string }
       }).__DSH_TRANSPORT__
       const request = async () => {
+        // The Host accepts only a loopback HTTP origin as callbackOrigin (loginOrigin). A browser served by
+        // the Host has streamBaseUrl on that origin; the DSH-IDE workbench page is vscode-file://, so the
+        // stream origin is the only valid loopback callback origin there.
+        const callbackOrigin = transport?.streamBaseUrl !== undefined
+          ? new URL(transport.streamBaseUrl).origin
+          : window.location.origin
         const result = await ctx.remote.account.startSignIn(client(ctx.locale.getSnapshot().active),
-          desktop && transport?.streamBaseUrl !== undefined ? new URL(transport.streamBaseUrl).origin : window.location.origin,
+          callbackOrigin,
           desktop ? 'desktop' : 'web')
         if (!result.ok) throw new Error('account start failed')
         return result.value
       }
       try {
-        if (desktop) await request()
+        if (desktop && !ideShell) await request()
         else await browser.start(request, () => snapshot.view)
       } catch (error) {
         publish({ ...snapshot, loginFailed: true })

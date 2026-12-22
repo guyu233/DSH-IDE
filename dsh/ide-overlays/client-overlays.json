@@ -302,6 +302,23 @@
 				}
 			}
 		},
+		"ui-settings-account": {
+			"baselineCommit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
+			"files": {
+				"src/client/browser-login.ts": {
+					"class": "patch",
+					"baselineSha256": "e43b1ebfecc1b5c09363b3c2e1ab1bb987dea1bb79be01276bf4ae5e3950d2ec",
+					"overlaySha256": "44f849a6fce5a2516397c125fe2c09135812310f1ebcddca2da7dfde19d011d2",
+					"reason": "BrowserLogin 增 external 模式（IDE 壳）：不预开 about:blank，授权链接以 window.open(url,'_blank','noopener,noreferrer') 交 Workbench openExternal 开系统浏览器"
+				},
+				"src/client/index.ts": {
+					"class": "patch",
+					"baselineSha256": "b10bf19fb031a42cc0c95bc717b0f223745257205114978e60b720ee23de7e96",
+					"overlaySha256": "65deb0657bcfe3dff2d3f0c55ac42e6b8ef319319302f1d8055c399d729e432b",
+					"reason": "DSH 账号登录：callbackOrigin 用 __DSH_TRANSPORT__.streamBaseUrl 的 loopback origin；IDE 壳（isDshIdeShell）走 BrowserLogin 外部开浏览器分支"
+				}
+			}
+		},
 		"ui-settings-general": {
 			"baselineCommit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
 			"files": {

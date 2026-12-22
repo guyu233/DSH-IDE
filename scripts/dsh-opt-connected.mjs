@@ -22,7 +22,7 @@ import { createHash } from 'node:crypto'
 import {
 	repoRoot, appDir, pluginRoot, sleep, median, machineFingerprint, treeMetrics, idleCpu, freePort,
 	cdpEval, workbenchPages, cdpEvalOn, waitFor, killTree, pidAlive, prepareProfile, setRunEnv,
-	startHostPeer, waitForHostEndpoint, USABLE_EXPR, parseUsable,
+	startHostPeer, waitForHostEndpoint, USABLE_EXPR, parseUsable, idleCpuPids, wholeStackMetrics,
 } from './dsh-opt-env.mjs'
 
 const argv = process.argv.slice(2)
@@ -59,6 +59,7 @@ async function main() {
 			idleCpuPercentOfOneCore: 'tree CPU delta seconds / idle window seconds * 100 (100 = one core)',
 			drift: 'idle working set / handle / process delta between settle+idle end and driftSeconds later',
 			multiWindow: 'second window opened with --new-window on the same primary instance; pages + usable + tree delta',
+			wholeStack: 'AO-2 whole-stack sample: ide tree + isolated Host peer tree + real Desktop host app tree (all "DeepSeek Harness" processes not descended from this harness/peer/ide), PID-deduped working-set / handles / count sum; desktopApp is sampled live from the running Desktop app; productEstimate = ide + desktopApp (real product embeds Host in Desktop tree; whole adds the isolated peer so it is an upper bound)',
 		},
 		samples: [], errors: [],
 	}
@@ -115,6 +116,35 @@ async function main() {
 			sample.hostIdleCpu = await idleCpu(hostPid, idleSeconds)
 			sample.ideIdleWorkingSetBytes = (await treeMetrics(idePid)).workingSetBytes
 			sample.hostIdleWorkingSetBytes = (await treeMetrics(hostPid)).workingSetBytes
+			// AO-2 whole-stack sample: IDE + isolated Host peer + the real running Desktop host app tree.
+			try {
+				sample.wholeStack = await wholeStackMetrics({ idePid, hostPid })
+				const desktopPids = sample.wholeStack.desktopAppRows.map((r) => r.pid)
+				sample.wholeStack.desktopApp.idleCpu = await idleCpuPids(desktopPids, idleSeconds)
+				const dCpu = sample.wholeStack.desktopApp.idleCpu?.percentOfOneCore ?? null
+				const ideCpu = sample.idleCpu?.percentOfOneCore ?? null
+				const hostCpu = sample.hostIdleCpu?.percentOfOneCore ?? null
+				sample.wholeIdle = {
+					workingSetBytes: sample.ideSteady.workingSetBytes + sample.hostSteady.workingSetBytes + sample.wholeStack.desktopApp.workingSetBytes,
+					processCount: sample.ideSteady.count + sample.hostSteady.count + sample.wholeStack.desktopApp.processCount,
+					handles: sample.ideSteady.handles + sample.hostSteady.handles + sample.wholeStack.desktopApp.handles,
+					idleCpuPercentOfOneCore: ideCpu !== null && hostCpu !== null ? Math.round((ideCpu + hostCpu + (dCpu ?? 0)) * 100) / 100 : null,
+					desktopAppProcessCount: sample.wholeStack.desktopApp.processCount,
+					desktopAppWorkingSetBytes: sample.wholeStack.desktopApp.workingSetBytes,
+					desktopAppHandles: sample.wholeStack.desktopApp.handles,
+					desktopAppIdleCpuPercentOfOneCore: dCpu,
+					desktopAppRoots: sample.wholeStack.desktopAppRoots,
+					productEstimate: {
+						processCount: sample.ideSteady.count + sample.wholeStack.desktopApp.processCount,
+						workingSetBytes: sample.ideSteady.workingSetBytes + sample.wholeStack.desktopApp.workingSetBytes,
+						handles: sample.ideSteady.handles + sample.wholeStack.desktopApp.handles,
+					},
+				}
+				log(`run ${run + 1}: whole=${sample.wholeIdle.processCount} procs ws=${sample.wholeIdle.workingSetBytes} handles=${sample.wholeIdle.handles} cpu=${sample.wholeIdle.idleCpuPercentOfOneCore}% (desktopApp=${sample.wholeStack.desktopApp.processCount} procs ws=${sample.wholeStack.desktopApp.workingSetBytes} roots=${JSON.stringify(sample.wholeStack.desktopAppRoots)}; peer=${sample.wholeStack.hostPeer.processCount} procs)`)
+			} catch (error) {
+				sample.wholeStackError = String(error?.message ?? error)
+				log(`run ${run + 1}: wholeStack capture failed: ${sample.wholeStackError}`)
+			}
 			log(`run ${run + 1}: ideTree=${sample.ideSteady.count} hostTree=${sample.hostSteady.count} ideWS=${sample.ideSteady.workingSetBytes} handles=${sample.ideSteady.handles} idleCpu=${sample.idleCpu.percentOfOneCore}% hostIdleCpu=${sample.hostIdleCpu.percentOfOneCore}%`)
 			if (driftSeconds > 0 && run < driftRuns) {
 				sample.drift = { windowSeconds: driftSeconds, points: [] }
@@ -222,6 +252,19 @@ async function main() {
 		hostIdleCpuPercentOfOneCore: median(report.samples.map((s) => s.hostIdleCpu?.percentOfOneCore)),
 		ideIdleWorkingSetBytes: median(report.samples.map((s) => s.ideIdleWorkingSetBytes)),
 		hostIdleWorkingSetBytes: median(report.samples.map((s) => s.hostIdleWorkingSetBytes)),
+		// AO-2 whole-stack medians (null when a run did not capture the whole-stack sample).
+		desktopAppProcessCount: median(report.samples.map((s) => s.wholeIdle?.desktopAppProcessCount)),
+		desktopAppWorkingSetBytes: median(report.samples.map((s) => s.wholeIdle?.desktopAppWorkingSetBytes)),
+		desktopAppHandles: median(report.samples.map((s) => s.wholeIdle?.desktopAppHandles)),
+		desktopAppIdleCpuPercentOfOneCore: median(report.samples.map((s) => s.wholeIdle?.desktopAppIdleCpuPercentOfOneCore)),
+		desktopAppRoots: [...new Set(report.samples.flatMap((s) => s.wholeIdle?.desktopAppRoots ?? []))],
+		wholeProcessCount: median(report.samples.map((s) => s.wholeIdle?.processCount)),
+		wholeWorkingSetBytes: median(report.samples.map((s) => s.wholeIdle?.workingSetBytes)),
+		wholeHandles: median(report.samples.map((s) => s.wholeIdle?.handles)),
+		wholeIdleCpuPercentOfOneCore: median(report.samples.map((s) => s.wholeIdle?.idleCpuPercentOfOneCore)),
+		wholeProductEstimateProcessCount: median(report.samples.map((s) => s.wholeIdle?.productEstimate?.processCount)),
+		wholeProductEstimateWorkingSetBytes: median(report.samples.map((s) => s.wholeIdle?.productEstimate?.workingSetBytes)),
+		wholeProductEstimateHandles: median(report.samples.map((s) => s.wholeIdle?.productEstimate?.handles)),
 	}
 	report.ok = report.errors.length === 0 && report.samples.length === runs && report.samples.every((s) => typeof s.dshUsableMs === 'number')
 	writeFileSync(outPath, JSON.stringify(report, null, 2) + '\n')

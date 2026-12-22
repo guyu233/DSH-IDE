@@ -1,5 +1,5 @@
 {
-	"generatedAt": "2026-12-21T09:49:29.769Z",
+	"generatedAt": "2026-12-22T03:02:38.106Z",
 	"method": "scripts/build-dsh-client.mjs",
 	"pipeline": [
 		"generate-typert",
@@ -29,6 +29,7 @@
 		"ui-primitives",
 		"ui-reference",
 		"ui-renderer",
+		"ui-settings-account",
 		"ui-settings-general",
 		"ui-settings-models",
 		"ui-sidebar",
@@ -78,7 +79,7 @@
 		"ui-session-panel": "host",
 		"ui-session-status": "host",
 		"ui-settings": "host",
-		"ui-settings-account": "host",
+		"ui-settings-account": "in-tree",
 		"ui-settings-agent-loop": "host",
 		"ui-settings-general": "in-tree",
 		"ui-settings-models": "in-tree",
@@ -127,7 +128,6 @@
 		"ui-session-panel",
 		"ui-session-status",
 		"ui-settings",
-		"ui-settings-account",
 		"ui-settings-agent-loop",
 		"ui-settings-session-log",
 		"ui-settings-shell",

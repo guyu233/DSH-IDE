@@ -3,7 +3,7 @@
 > **本文件由 `node scripts/gen-ledgers.mjs` 生成，请勿手改。**
 > JSON 真相在 `.build/ledgers/*.json`；本文件只是渲染视图。
 >
-> 生成时间：2026-12-22T02:06:04.903Z
+> 生成时间：2026-12-22T03:27:20.260Z
 
 ## 1. UI 包
 
@@ -68,7 +68,7 @@
 | `ui-session-panel` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `ui-session-status` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `ui-settings` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-settings-account` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-settings-account` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
 | `ui-settings-agent-loop` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `ui-settings-general` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
 | `ui-settings-models` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
@@ -186,16 +186,16 @@
 
 来源：`dsh/client/lib-manifest.json sources` · 总数 **58**
 
-- **host** (36)：`config`, `file-upload`, `locale`, `modules`, `resources`, `shortcuts`, `store`, `ui-approval`, `ui-attachment`, `ui-brand-official`, `ui-commands`, `ui-context-menu`, `ui-directory-picker-browse`, `ui-directory-picker-native`, `ui-input-trigger`, `ui-message-feedback`, `ui-model-selection`, `ui-plugin-market`, `ui-plugin-recommendations`, `ui-responsive`, `ui-secret-mask`, `ui-session`, `ui-session-panel`, `ui-session-status`, `ui-settings`, `ui-settings-account`, `ui-settings-agent-loop`, `ui-settings-session-log`, `ui-settings-shell`, `ui-settings-subagent`, `ui-settings-web-search`, `ui-slots`, `ui-tool`, `ui-trajectory`, `ui-user-questions`, `web`
-- **in-tree** (22)：`connection`, `ui-chat`, `ui-conversation`, `ui-deliverables`, `ui-dockkit`, `ui-layout`, `ui-open-in-app`, `ui-plugin-manager`, `ui-primitives`, `ui-reference`, `ui-renderer`, `ui-settings-general`, `ui-settings-models`, `ui-sidebar`, `ui-sidebar-browser`, `ui-sidebar-documentpreview`, `ui-sidebar-files`, `ui-sidebar-right`, `ui-sidebar-terminal`, `ui-skill`, `ui-theme`, `ui-workspace`
+- **host** (35)：`config`, `file-upload`, `locale`, `modules`, `resources`, `shortcuts`, `store`, `ui-approval`, `ui-attachment`, `ui-brand-official`, `ui-commands`, `ui-context-menu`, `ui-directory-picker-browse`, `ui-directory-picker-native`, `ui-input-trigger`, `ui-message-feedback`, `ui-model-selection`, `ui-plugin-market`, `ui-plugin-recommendations`, `ui-responsive`, `ui-secret-mask`, `ui-session`, `ui-session-panel`, `ui-session-status`, `ui-settings`, `ui-settings-agent-loop`, `ui-settings-session-log`, `ui-settings-shell`, `ui-settings-subagent`, `ui-settings-web-search`, `ui-slots`, `ui-tool`, `ui-trajectory`, `ui-user-questions`, `web`
+- **in-tree** (23)：`connection`, `ui-chat`, `ui-conversation`, `ui-deliverables`, `ui-dockkit`, `ui-layout`, `ui-open-in-app`, `ui-plugin-manager`, `ui-primitives`, `ui-reference`, `ui-renderer`, `ui-settings-account`, `ui-settings-general`, `ui-settings-models`, `ui-sidebar`, `ui-sidebar-browser`, `ui-sidebar-documentpreview`, `ui-sidebar-files`, `ui-sidebar-right`, `ui-sidebar-terminal`, `ui-skill`, `ui-theme`, `ui-workspace`
 
 ## 6. 构建快照
 
 来源：`dist tgz + client baseline + lib stamp` · 总数 **—**
 
-- tgz：`packages/host/dist/dsh-ide-1.0.0-dev.2.tgz` · **41260468** B · `881538ae63abb4aa…`
+- tgz：`packages/host/dist/dsh-ide-1.0.0-dev.2.tgz` · **43754048** B · `d3310d3c908043c2…`
 - baseline sha：`5a0cf465bfe9b2cd…`
-- lib-stamp sha：`964c408c1ccad152…`
+- lib-stamp sha：`915b2fa5652791f5…`
 
 ## 7. 协议真源
 
