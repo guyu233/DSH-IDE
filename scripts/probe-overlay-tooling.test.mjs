@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(here, '..')
@@ -34,6 +34,36 @@ const script = (name) => path.join(repoRoot, 'scripts', name)
   const fresh = spawnSync(process.execPath, [script('gen-client-overlays.mjs'), '--check'], { encoding: 'utf8' })
   assert.equal(fresh.status, 0, 'gen-client-overlays --check must fail on doc drift: ' + (fresh.stderr || fresh.stdout).slice(0, 300))
 }
+
+// --- Phase 2 transform mechanism: manifest transforms are registered, target files
+// are disjoint from patches/forks/prune, and the alias transform is deterministic/idempotent.
+{
+  const manifest = JSON.parse(fs.readFileSync(path.join(repoRoot, 'dsh', 'workbench-overlays', 'manifest.json'), 'utf8'))
+  const pruneText = fs.readFileSync(path.join(repoRoot, 'dsh', 'workbench-overlays', pruneTextFile(manifest)), 'utf8')
+  const transforms = manifest.transforms || []
+  assert.ok(transforms.length > 0, 'at least one transform must be registered')
+  const patched = new Set(manifest.patches.map((p) => p.target))
+  const forked = new Set((manifest.forks || []).map((f) => f.target))
+  for (const t of transforms) {
+    const modPath = path.join(repoRoot, 'dsh', 'workbench-overlays', 'transforms', t.file)
+    assert.ok(fs.existsSync(modPath), 'transform file exists: ' + t.file)
+    const mod = await import(pathToFileURL(modPath).href)
+    const apply = typeof mod.apply === 'function' ? mod.apply : mod.default?.apply
+    assert.equal(typeof apply, 'function', 'transform exports apply')
+    for (const rel of t.targets) {
+      assert.ok(!patched.has(rel), 'transform target also patched: ' + rel)
+      assert.ok(!forked.has(rel), 'transform target also forked: ' + rel)
+      assert.ok(!pruneText.split(/\r?\n/).includes(rel), 'transform target also pruned: ' + rel)
+    }
+    if (t.id === 'chatcontracts-agenthost-path') {
+      const sample = "import x from '../../agentHost/common/a.js';\nimport y from '../../platform/agentHost/common/b.js';\n"
+      const once = apply('x.ts', sample)
+      assert.equal(once, sample.replaceAll('/agentHost/', '/chatContracts/'), 'alias rewrite')
+      assert.equal(apply('x.ts', once), once, 'idempotent')
+    }
+  }
+}
+function pruneTextFile(m) { return m.pruneFile || 'prune.globs' }
 
 // --- OV-4 upgrade classifier: read-only report on the current pristine upstream
 {

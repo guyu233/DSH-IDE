@@ -21,4 +21,5 @@ try { tracked = execFileSync('git', ['-C', repoRoot, 'ls-files', '-z', '--', 'pa
 const patches = manifest.patches.length
 const chat = manifest.patches.filter((p) => p.target.includes('/contrib/chat/')).length
 const budget = manifest.budget || { maxPatchedFiles: 40, maxChatPatches: 0 }
-console.log(JSON.stringify({ lock: lock.workbench.tag, dshClient: lock.dshClient && lock.dshClient.tag, cache, trackedWorkbenchFiles: tracked, patchFiles: patches, chatPatches: chat, forks: (manifest.forks || []).length, pruneGlobs: prune, budget, withinBudget: patches <= budget.maxPatchedFiles && chat <= budget.maxChatPatches, status }, null, 2))
+const transforms = (manifest.transforms || []).reduce((n, t) => n + (t.targets || []).length, 0)
+console.log(JSON.stringify({ lock: lock.workbench.tag, dshClient: lock.dshClient && lock.dshClient.tag, cache, trackedWorkbenchFiles: tracked, patchFiles: patches, chatPatches: chat, transforms, forks: (manifest.forks || []).length, pruneGlobs: prune, budget, withinBudget: patches <= budget.maxPatchedFiles && chat <= budget.maxChatPatches, status }, null, 2))

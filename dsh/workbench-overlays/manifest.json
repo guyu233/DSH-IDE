@@ -6,7 +6,37 @@
     "dsh-ide"
   ],
   "pruneFile": "prune.globs",
-  "transforms": [],
+  "transforms": [
+    {
+      "id": "chatcontracts-agenthost-path",
+      "file": "chatcontracts-agenthost-path.mjs",
+      "targets": [
+        "src/vs/platform/remote/electron-browser/electronRemoteResourceLoader.ts",
+        "src/vs/workbench/contrib/chat/browser/actions/codeBlockOperations.ts",
+        "src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingDeletedFileEntry.ts",
+        "src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingModifiedNotebookEntry.ts",
+        "src/vs/workbench/contrib/chat/browser/chatUserInteractionOTel.ts",
+        "src/vs/workbench/contrib/chat/browser/widget/input/chatModelConfigurationLogic.ts",
+        "src/vs/workbench/contrib/chat/browser/widget/input/editor/chatInputCommandArgumentHint.ts",
+        "src/vs/workbench/contrib/chat/common/languageModelSourcePresentation.ts",
+        "src/vs/workbench/contrib/chat/common/participants/chatAgents.ts",
+        "src/vs/workbench/contrib/chat/common/tools/builtinTools/confirmationTool.ts",
+        "src/vs/workbench/contrib/editTelemetry/browser/editTelemetry.contribution.ts",
+        "src/vs/workbench/contrib/editTelemetry/browser/telemetry/agentHostEditMarkerService.ts",
+        "src/vs/workbench/contrib/terminal/browser/agentHostOutputChannel.ts",
+        "src/vs/workbench/contrib/terminal/browser/agentHostPty.ts",
+        "src/vs/workbench/contrib/terminal/browser/agentHostTerminalService.ts",
+        "src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts",
+        "src/vs/workbench/services/agentHost/common/localModelService.ts",
+        "src/vs/workbench/services/workspaces/common/workspaceTrust.ts"
+      ],
+      "reason": "agentHost → chatContracts platform path alias (DSH-owned chatContracts replaces upstream agentHost); pure deterministic path rewrite",
+      "owner": "dsh-ide",
+      "tests": [
+        "probe-workbench-boundary"
+      ]
+    }
+  ],
   "patches": [
     {
       "id": "000",
@@ -1345,14 +1375,6 @@
       "lastVerifiedTag": "1.148.0"
     },
     {
-      "id": "232",
-      "target": "src/vs/platform/remote/electron-browser/electronRemoteResourceLoader.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
       "id": "234",
       "target": "src/vs/platform/terminal/electron-main/electronPtyHostStarter.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -1801,14 +1823,6 @@
       "lastVerifiedTag": "1.148.0"
     },
     {
-      "id": "292",
-      "target": "src/vs/workbench/contrib/chat/browser/actions/codeBlockOperations.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
       "id": "293",
       "target": "src/vs/workbench/contrib/chat/browser/agentPluginActions.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -2033,14 +2047,6 @@
       "lastVerifiedTag": "1.148.0"
     },
     {
-      "id": "321",
-      "target": "src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingDeletedFileEntry.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
       "id": "322",
       "target": "src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingEditorAccessibility.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -2091,14 +2097,6 @@
     {
       "id": "328",
       "target": "src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingModifiedFileEntry.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "329",
-      "target": "src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingModifiedNotebookEntry.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -2283,14 +2281,6 @@
     {
       "id": "352",
       "target": "src/vs/workbench/contrib/chat/browser/chatTipService.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "353",
-      "target": "src/vs/workbench/contrib/chat/browser/chatUserInteractionOTel.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -3169,14 +3159,6 @@
       "lastVerifiedTag": "1.148.0"
     },
     {
-      "id": "463",
-      "target": "src/vs/workbench/contrib/chat/browser/widget/input/chatModelConfigurationLogic.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
       "id": "464",
       "target": "src/vs/workbench/contrib/chat/browser/widget/input/chatModelConfigurationStore.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -3211,14 +3193,6 @@
     {
       "id": "468",
       "target": "src/vs/workbench/contrib/chat/browser/widget/input/delegationSessionPickerActionItem.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "469",
-      "target": "src/vs/workbench/contrib/chat/browser/widget/input/editor/chatInputCommandArgumentHint.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -3697,14 +3671,6 @@
       "lastVerifiedTag": "1.148.0"
     },
     {
-      "id": "529",
-      "target": "src/vs/workbench/contrib/chat/common/languageModelSourcePresentation.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
       "id": "530",
       "target": "src/vs/workbench/contrib/chat/common/languageModels.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -3779,14 +3745,6 @@
     {
       "id": "539",
       "target": "src/vs/workbench/contrib/chat/common/modelSelection.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "540",
-      "target": "src/vs/workbench/contrib/chat/common/participants/chatAgents.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -4025,14 +3983,6 @@
       "lastVerifiedTag": "1.148.0"
     },
     {
-      "id": "570",
-      "target": "src/vs/workbench/contrib/chat/common/tools/builtinTools/confirmationTool.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
       "id": "571",
       "target": "src/vs/workbench/contrib/chat/common/tools/builtinTools/runSubagentTool.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -4155,22 +4105,6 @@
     {
       "id": "731",
       "target": "src/vs/workbench/contrib/debug/node/debugAdapter.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "732",
-      "target": "src/vs/workbench/contrib/editTelemetry/browser/editTelemetry.contribution.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "733",
-      "target": "src/vs/workbench/contrib/editTelemetry/browser/telemetry/agentHostEditMarkerService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -4505,30 +4439,6 @@
       "lastVerifiedTag": "1.148.0"
     },
     {
-      "id": "778",
-      "target": "src/vs/workbench/contrib/terminal/browser/agentHostOutputChannel.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "779",
-      "target": "src/vs/workbench/contrib/terminal/browser/agentHostPty.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "780",
-      "target": "src/vs/workbench/contrib/terminal/browser/agentHostTerminalService.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
       "id": "781",
       "target": "src/vs/workbench/contrib/terminal/browser/terminalMenus.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -4673,14 +4583,6 @@
       "lastVerifiedTag": "1.148.0"
     },
     {
-      "id": "801",
-      "target": "src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
       "id": "803",
       "target": "src/vs/workbench/electron-browser/desktop.contribution.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -4723,14 +4625,6 @@
     {
       "id": "810",
       "target": "src/vs/workbench/services/agentHost/common/agentHostFileSystemService.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "811",
-      "target": "src/vs/workbench/services/agentHost/common/localModelService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -4907,14 +4801,6 @@
     {
       "id": "838",
       "target": "src/vs/workbench/services/userDataSync/electron-browser/userDataAutoSyncService.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "839",
-      "target": "src/vs/workbench/services/workspaces/common/workspaceTrust.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],

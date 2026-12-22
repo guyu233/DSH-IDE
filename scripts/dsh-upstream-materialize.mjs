@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * dsh-upstream-materialize.mjs — regenerate packages/workbench from the read-only
- * upstream cache plus dsh/workbench-overlays (prune -> patches -> new-files).
+ * upstream cache plus dsh/workbench-overlays (prune -> new-files/fork -> transforms -> patches).
  *
  * Usage:
  *   node scripts/dsh-upstream-materialize.mjs [--out <dir>] [--tag <tag>]
@@ -9,7 +9,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 export const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DIRS = ['src', 'build', 'extensions', 'resources', 'test']
@@ -58,7 +58,7 @@ export function loadPrune(root, relFile = 'prune.globs') {
   return { lines, exact, dirs, isPruned }
 }
 
-export function materialize({ out, tag } = {}) {
+export async function materialize({ out, tag } = {}) {
   out = out || path.join(repoRoot, 'packages', 'workbench')
   const lock = loadLock()
   const overlay = path.join(repoRoot, lock.overlay || 'dsh/workbench-overlays')
@@ -112,6 +112,26 @@ export function materialize({ out, tag } = {}) {
       stats.forks = (stats.forks || 0) + 1
     }
   }
+  // 2c. deterministic build-time transforms (manifest.transforms: { id, file, targets[], reason, owner })  
+  const transformDir = path.join(overlay, 'transforms')
+  stats.transforms = 0
+  for (const t of (manifest.transforms || [])) {
+    const tf = path.join(transformDir, t.file || (t.id + '.mjs'))
+    if (!fs.existsSync(tf)) throw new Error('transform missing: ' + tf)
+    const mod = await import(pathToFileURL(tf).href)
+    const apply = typeof mod.apply === 'function' ? mod.apply : (typeof mod.default === 'function' ? mod.default : mod.default?.apply)
+    if (typeof apply !== 'function') throw new Error('transform has no apply(rel, text): ' + tf)
+    for (const rel of (t.targets || [])) {
+      const dst = path.join(out, rel)
+      if (!fs.existsSync(dst)) throw new Error('transform target missing in output: ' + rel)
+      const buf = fs.readFileSync(dst)
+      if (buf.includes(0)) continue
+      const before = buf.toString('utf8')
+      const after = apply(rel, before)
+      if (typeof after === 'string' && after !== before) { fs.writeFileSync(dst, after, 'utf8'); stats.transforms++ }
+    }
+  }
+
   // 3. patches
   const patchDir = path.join(overlay, 'patches')
   const absOut = path.resolve(out)
@@ -148,7 +168,7 @@ export function materialize({ out, tag } = {}) {
 if (import.meta.url === 'file://' + process.argv[1].replace(/\\/g, '/') || process.argv[1].endsWith('dsh-upstream-materialize.mjs')) {
   const args = parseArgs(process.argv.slice(2))
   const t0 = Date.now()
-  const stats = materialize(args)
+  const stats = await materialize(args)
   console.log(JSON.stringify({ ok: stats.patchFailures.length === 0, out: args.out, ms: Date.now() - t0, ...stats, patchFailures: stats.patchFailures.slice(0, 10) }, null, 2))
   if (stats.patchFailures.length) process.exit(1)
 }

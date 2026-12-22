@@ -47,6 +47,23 @@ if (fs.existsSync(path.join(overlay, 'new-files'))) {
   }
 }
 
+// 1b. transforms: files exist, targets declare a reason, no target also pruned/patched/forked
+const patchedSet = new Set(manifest.patches.map((p) => p.target))
+const forkedSet = new Set((manifest.forks || []).map((f) => f.target))
+const transformTargets = new Set()
+for (const t of manifest.transforms || []) {
+  if (!t.id || !t.reason) errors.push('transform metadata incomplete: ' + JSON.stringify(t).slice(0, 120))
+  const tf = path.join(overlay, 'transforms', t.file || t.id + '.mjs')
+  if (!fs.existsSync(tf)) errors.push('missing transform file: ' + (t.file || t.id))
+  for (const rel of t.targets || []) {
+    if (pruneSet.has(rel)) errors.push('collision: transform target also pruned: ' + rel)
+    if (patchedSet.has(rel)) errors.push('collision: transform target also patched: ' + rel)
+    if (forkedSet.has(rel)) errors.push('collision: transform target also forked: ' + rel)
+    transformTargets.add(rel)
+  }
+}
+if (transformTargets.size !== [...transformTargets].length) errors.push('duplicate transform target: ' + [...transformTargets].length)
+
 // 2. budget
 const patchFiles = manifest.patches.map((p) => p.target)
 const chatPatches = patchFiles.filter((t) => t.includes('/contrib/chat/'))
@@ -60,7 +77,7 @@ if (budgetMode) {
 const tmp = path.join(repoRoot, '.build', 'verify-mat-' + Date.now())
 let stats
 try {
-  stats = materialize({ out: tmp })
+  stats = await materialize({ out: tmp })
   const isLocalArtifact = (rel) => rel.split('/').some((seg) => seg === 'node_modules' || seg === '.bin' || seg === '.pnpm') || rel.endsWith('.tsbuildinfo')
   const walk = (root) => { const a = []; const go = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) go(p); else { const rel = path.relative(root, p).replace(/\\/g, '/'); if (!isLocalArtifact(rel)) a.push(rel); } } }; go(root); return a }
   const norm = (p) => { const b = fs.readFileSync(p); if (b.includes(0)) return b; let s = b.toString('utf8'); if (s.charCodeAt(0) === 0xFEFF) s = s.slice(1); return Buffer.from(s.replace(/\r\n/g, '\n'), 'utf8') }
