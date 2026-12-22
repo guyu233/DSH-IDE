@@ -28,6 +28,7 @@ const args = process.argv.slice(2)
 const to = args.includes('--to') ? args[args.indexOf('--to') + 1] : null
 const write = args.includes('--write')
 const autoRemoval = args.includes('--auto-removal')
+const hunksMode = args.includes('--hunks')
 if (!to) { console.error('usage: dsh-upstream-repatch.mjs --to <tag> [--write]'); process.exit(2) }
 const lock = JSON.parse(fs.readFileSync(path.join(repoRoot, 'dsh/upstream.lock.json'), 'utf8'))
 const overlay = path.join(repoRoot, lock.overlay || 'dsh/workbench-overlays')
@@ -106,6 +107,55 @@ if (write) {
     }
     verify = { checked: rows.filter((r) => r.status === 'merged').length, ok, bad }
   } finally { fs.rmSync(vt, { recursive: true, force: true }) }
+}
+
+// ---- hunk-level triage (--hunks) -------------------------------------------------
+// A conflicting patch usually mixes hunks that still apply with hunks whose context
+// upstream rewrote. Applying the clean ones and listing the rest turns "118 files to
+// review" into a precise queue (measured on 1.151.1: 1658 hunks, 1276 clean, 382 review).
+if (hunksMode) {
+  const partialDir = path.join(repoRoot, '.build', 'patches-' + to + '-partial')
+  fs.rmSync(partialDir, { recursive: true, force: true }); fs.mkdirSync(partialDir, { recursive: true })
+  const review = []
+  const triage = []
+  for (const row of rows.filter((r) => r.status === 'conflict')) {
+    const patchFile = path.join(overlay, 'patches', row.id + '.patch')
+    if (!fs.existsSync(patchFile)) continue
+    const raw = fs.readFileSync(patchFile, 'utf8').replace(/\r\n/g, '\n')
+    const headerEnd = raw.indexOf('@@')
+    if (headerEnd < 0) continue
+    const header = raw.slice(0, headerEnd)
+    const hunks = raw.split(/^(?=@@ )/m).slice(1)
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), 'hunk-'))
+    const dst = path.join(work, row.target)
+    fs.mkdirSync(path.dirname(dst), { recursive: true })
+    const src = path.join(next, row.target)
+    if (!fs.existsSync(src)) { fs.rmSync(work, { recursive: true, force: true }); continue }
+    const buf = fs.readFileSync(src)
+    fs.writeFileSync(dst, buf.includes(0) ? buf : Buffer.from(buf.toString('utf8').replace(/\r\n/g, '\n'), 'utf8'))
+    execFileSync('git', ['init', '-q'], { cwd: work, env: { ...process.env, GIT_DIR: path.join(work, '.git') }, stdio: 'pipe' })
+    const good = [], bad = []
+    for (const hunk of hunks) {
+      const pf = path.join(work, 'h.patch')
+      fs.writeFileSync(pf, header + hunk)
+      try { execFileSync('git', ['apply', '--whitespace=nowarn', '--unsafe-paths', pf], { cwd: work, env: { ...process.env, GIT_CEILING_DIRECTORIES: path.dirname(work) }, stdio: 'pipe' }); good.push(hunk) }
+      catch { bad.push(hunk) }
+    }
+    fs.rmSync(work, { recursive: true, force: true })
+    if (good.length) fs.writeFileSync(path.join(partialDir, row.id + '.patch'), header + good.join(''))
+    triage.push({ id: row.id, target: row.target, hunks: hunks.length, clean: good.length, review: bad.length })
+    for (const hunk of bad) review.push({ id: row.id, target: row.target, hunk })
+  }
+  const total = triage.reduce((n, t) => n + t.hunks, 0), clean = triage.reduce((n, t) => n + t.clean, 0), need = triage.reduce((n, t) => n + t.review, 0)
+  fs.writeFileSync(path.join(repoRoot, '.build', 'dsh-upstream-repatch-hunks.json'), JSON.stringify({ to, files: triage.length, hunks: total, clean, review: need, triage, reviewHunks: review }, null, 1) + '\n')
+  const md = ['# repatch hunk review — ' + to + ' (from ' + lock.workbench.tag + ')', '', 'Files: ' + triage.length + ' · hunks: ' + total + ' · clean: ' + clean + ' · need review: ' + need, '']
+  for (const t of triage.filter((x) => x.review > 0)) {
+    md.push('## ' + t.id + ' — ' + t.target + ' (' + t.clean + '/' + t.hunks + ' clean)', '')
+    for (const rh of review.filter((x) => x.id === t.id)) { md.push('```diff', rh.hunk.trimEnd(), '```', '') }
+  }
+  fs.writeFileSync(path.join(repoRoot, '.build', 'repatch-hunk-review.md'), md.join('\n'))
+  console.log(JSON.stringify({ to, partialDir, files: triage.length, hunks: total, clean, review: need, reviewDoc: '.build/repatch-hunk-review.md' }, null, 2))
+  process.exit(0)
 }
 const count = (s) => rows.filter((r) => r.status === s).length
 const report = { schema: 1, to, from: lock.workbench.tag, patches: manifest.patches.length, merged: count('merged'), conflict: count('conflict'), skipped: count('skip-missing'), staged: write ? staged : null, verify, rows }
