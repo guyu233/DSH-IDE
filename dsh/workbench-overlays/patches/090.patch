@@ -1,5 +1,5 @@
 diff --git a/build/next/index.ts b/build/next/index.ts
-index 8afff112..e9774bee 100644
+index 8afff112..57c1a83b 100644
 --- a/build/next/index.ts
 +++ b/build/next/index.ts
 @@ -17,17 +17,14 @@ import { getVersion } from '../lib/getVersion.ts';
@@ -377,7 +377,7 @@ index 8afff112..e9774bee 100644
  		const file = path.join(outDirPath, `${desktopWorkbenchEntryPoint}.js`);
  		assertOneByteStartupBundle(file, await fs.promises.readFile(file, 'utf8'), () => fs.readFileSync(`${file}.map`, 'utf8'));
  	}
-@@ -748,34 +590,18 @@ async function bundleToOutput(outDir: string, doMinify: boolean, doNls: boolean,
+@@ -748,34 +590,15 @@ async function bundleToOutput(outDir: string, doMinify: boolean, doNls: boolean,
  	// Compile standalone TypeScript files (like Electron preload scripts) that cannot be bundled
  	await compileStandaloneFiles(path.join(REPO_ROOT, SRC_DIR), outDirPath, target, doMinify, sourceMapBaseUrl);
  
@@ -388,9 +388,7 @@ index 8afff112..e9774bee 100644
 -			sourceMapBaseUrl: sourceMapBaseUrl ? `${sourceMapBaseUrl}/${agentHostCryptoOutDir}` : undefined,
 -		});
 -	}
-+		minify: doMinify,
-+	});
- 
+-
 -	if (allEntryPoints.includes(sessionsWebEntryPoint) || mobile) {
 -		await bundleDevTunnelsWeb({
 -			minify: doMinify,
@@ -419,7 +417,7 @@ index 8afff112..e9774bee 100644
  	console.log(`[bundle] Done in ${Date.now() - t1}ms (${bundled} bundles)`);
  }
  
-@@ -797,7 +623,6 @@ async function watch(): Promise<void> {
+@@ -797,7 +620,6 @@ async function watch(): Promise<void> {
  	try {
  		await transpile(outDir, false);
  		await copyAllNonTsFiles(outDir, false);
@@ -427,7 +425,7 @@ index 8afff112..e9774bee 100644
  		console.log(`Finished transpilation with 0 errors after ${Date.now() - t1} ms`);
  	} catch (err) {
  		console.error('[watch] Initial build failed:', err);
-@@ -858,13 +683,13 @@ async function watch(): Promise<void> {
+@@ -858,13 +680,13 @@ async function watch(): Promise<void> {
  	// Watch src directory using existing gulp-watch based watcher
  	let debounceTimer: ReturnType<typeof setTimeout> | undefined;
  	const srcDir = path.join(REPO_ROOT, SRC_DIR);
@@ -443,7 +441,7 @@ index 8afff112..e9774bee 100644
  			pendingCopyFiles.add(file.path);
  		}
  
-@@ -895,11 +720,10 @@ Commands:
+@@ -895,11 +717,10 @@ Commands:
  	build-fast         Incrementally build changed development outputs
  	transpile          Transpile TypeScript to JavaScript (single-file, fast)
  	bundle             Bundle entry points into optimized bundles
@@ -456,7 +454,7 @@ index 8afff112..e9774bee 100644
  
  Options for 'transpile':
  	--watch            Watch for changes and rebuild incrementally
-@@ -911,7 +735,6 @@ Options for 'bundle':
+@@ -911,7 +732,6 @@ Options for 'bundle':
  	--nls              Process NLS (localization) strings
  	--mangle-privates  Convert native #private fields to regular properties
  	--out <dir>        Output directory (default: out-vscode)
@@ -464,7 +462,7 @@ index 8afff112..e9774bee 100644
  	--source-map-base-url <url>  Rewrite sourceMappingURL to CDN URL
  
  Examples:
-@@ -925,8 +748,6 @@ Examples:
+@@ -925,8 +745,6 @@ Examples:
  	npx tsx build/next/index.ts bundle
  	npx tsx build/next/index.ts bundle --minify --nls
  	npx tsx build/next/index.ts bundle --nls --out out-vscode-min
@@ -473,7 +471,7 @@ index 8afff112..e9774bee 100644
  `);
  }
  
-@@ -935,12 +756,6 @@ async function main(): Promise<void> {
+@@ -935,12 +753,6 @@ async function main(): Promise<void> {
  
  	try {
  		switch (command) {
@@ -486,7 +484,7 @@ index 8afff112..e9774bee 100644
  			case 'build-fast':
  				await runBuildFast(REPO_ROOT, options.force, options.clientOnly);
  				break;
-@@ -960,13 +775,12 @@ async function main(): Promise<void> {
+@@ -960,13 +772,12 @@ async function main(): Promise<void> {
  					const t1 = Date.now();
  					await transpile(outDir, options.excludeTests);
  					await copyAllNonTsFiles(outDir, options.excludeTests);

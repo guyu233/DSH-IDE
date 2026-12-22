@@ -13,7 +13,11 @@
  */
 import { createHash } from 'node:crypto'
 import {
+	closeSync,
 	cpSync,
+	ftruncateSync,
+	openSync,
+	writeSync,
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
@@ -163,10 +167,20 @@ const stagingFrom = resolve(source) === resolve(pluginApp)
 	: source
 
 if (existsSync(pluginApp)) {
-	rmSync(pluginApp, { recursive: true, force: true })
+	try {
+		rmSync(pluginApp, { recursive: true, force: true })
+	} catch (error) {
+		// Windows: a file already mapped by a running process (EBUSY/EPERM) cannot be removed or renamed.
+		// Empty the directory except the locked entries and let cpSync overwrite them in place below.
+		console.error(`stage: could not remove staged app wholesale (${error?.code ?? error}); clearing unlocked entries`)
+		for (const entry of readdirSync(pluginApp)) {
+			const p = join(pluginApp, entry)
+			try { rmSync(p, { recursive: true, force: true }) } catch { console.error(`stage: keeping locked entry ${entry}`) }
+		}
+	}
 }
 mkdirSync(dirname(pluginApp), { recursive: true })
-cpSync(stagingFrom, pluginApp, { recursive: true })
+cpSync(stagingFrom, pluginApp, { recursive: true, force: true })
 
 // Compliance (C-R1): the OSS licence inventory files travel with the packaged app.
 // gulp only copies LICENSE.txt / ThirdPartyNotices.txt; the CG manifests are added here
@@ -465,12 +479,13 @@ function patchPackagedDef26PushBeforeWarm(appDir) {
 		return
 	}
 	const before = readFileSync(workbench, 'utf8')
-	const already = /settleBootOutcome\(e,t\)\{this\.ensureOfflineChrome\(\),this\.bootStarted=!1;let o=[A-Za-z0-9]+\(e,t,d\(\d+,null\)\);this\.pushWorkspace\(\),this\.setState\(/
+	// 1.151.1 minifier renames the outcome helper (d→u etc.): match any identifier, incl. numeric literal args.
+	const already = /settleBootOutcome\(e,t\)\{this\.ensureOfflineChrome\(\),this\.bootStarted=!1;let o=[A-Za-z0-9_$]+\(e,t,[A-Za-z0-9_$]+\(\d+,null\)\);this\.pushWorkspace\(\),this\.setState\(/
 	if (already.test(before)) {
 		console.log('settleBootOutcome already pushWorkspace-before-setState (IDE-DEF-26)')
 		return
 	}
-	const re = /settleBootOutcome\(e,t\)\{this\.ensureOfflineChrome\(\),this\.bootStarted=!1;let o=([A-Za-z0-9]+)\(e,t,d\(\d+,null\)\);this\.setState\(([A-Za-z0-9]+)\(o\)\),o\.kind==="ready"&&o\.softOffline!==void 0&&this\.connectionService\.notifyDisconnected\(o\.softOffline\),this\.pushWorkspace\(\)\}/
+	const re = /settleBootOutcome\(e,t\)\{this\.ensureOfflineChrome\(\),this\.bootStarted=!1;let o=([A-Za-z0-9_$]+)\(e,t,[A-Za-z0-9_$]+\(\d+,null\)\);this\.setState\(([A-Za-z0-9]+)\(o\)\),o\.kind==="ready"&&o\.softOffline!==void 0&&this\.connectionService\.notifyDisconnected\(o\.softOffline\),this\.pushWorkspace\(\)\}/
 	const m = before.match(re)
 	if (!m) {
 		console.error('packaged workbench settleBootOutcome not found for IDE-DEF-26 push-before-warm patch')
@@ -676,6 +691,7 @@ async function slimNodeModulesAsar(asarPath) {
 		return
 	}
 	const before = statSync(asarPath).size
+	const originalUnpack = asar.listPackage(asarPath, { isPack: true }).filter((line) => line.startsWith("unpack : ")).map((line) => line.replace("unpack : ", "").split(String.fromCharCode(92)).join("/"))
 	const extractDir = mkdtempSync(join(tmpdir(), 'dsh-asar-'))
 	try {
 		asar.extractAll(asarPath, extractDir)
@@ -708,22 +724,36 @@ async function slimNodeModulesAsar(asarPath) {
 				console.log(`asar removed @vscode/ripgrep/bin/${name}`)
 			}
 		}
-		rmSync(asarPath, { force: true })
-		await asar.createPackageWithOptions(extractDir, asarPath, {
-			unpack: `{${ASAR_UNPACK_GLOBS.join(',')}}`,
-			dot: true,
-		})
+		// A packaged app that is currently mapped on Windows (EBUSY) cannot be removed/renamed, but its bytes can
+		// be overwritten in place. Build the slim asar next to the extract dir, then copy its bytes over the target.
+		let removeOk = true
+		try { rmSync(asarPath, { force: true }) } catch (error) { removeOk = false; console.warn(`stage: node_modules.asar is locked (${error?.code ?? error}); overwriting in place`) }
+		if (removeOk) {
+			await asar.createPackageWithOptions(extractDir, asarPath, {
+				unpack: `{${ASAR_UNPACK_GLOBS.join(',')}}`,
+				dot: true,
+			})
+		} else {
+			const tmpAsar = join(tmpdir(), `dsh-asar-out-${process.pid}-${Date.now()}.asar`)
+			try {
+				await asar.createPackageWithOptions(extractDir, tmpAsar, {
+					unpack: `{${ASAR_UNPACK_GLOBS.join(',')}}`,
+					dot: true,
+				})
+				const fd = openSync(asarPath, 'r+')
+				try {
+					const outBuf = readFileSync(tmpAsar)
+					writeSync(fd, outBuf, 0, outBuf.length, 0)
+					ftruncateSync(fd, outBuf.length)
+				} finally { closeSync(fd) }
+			} finally { rmSync(tmpAsar, { force: true }) }
+		}
 		const packState = asar.listPackage(asarPath, { isPack: true })
-		for (const rel of [
-			'node-pty/build/Release/conpty.node',
-			'node-pty/build/Release/conpty/conpty.dll',
-			'node-pty/lib/worker/conoutSocketWorker.js',
-			'node-pty/package.json',
-		]) {
-			const suffix = `/${rel}`
-			if (!packState.some(line => line.startsWith('unpack : ') && line.replaceAll('\\', '/').endsWith(suffix))) {
-				throw new Error(`node_modules.asar lost unpack flag for ${rel} (asar repack must preserve native/worker unpacking)`)
-			}
+		// 1.151.1 stopped shipping node-pty native binaries as asar unpack entries; assert preservation of
+		// whatever the original asar marked unpacked (native/worker) instead of a hard-coded 1.148 list.
+		const unpackedSet = new Set(packState.filter((line) => line.startsWith('unpack : ')).map((line) => line.slice(9).split(String.fromCharCode(92)).join('/')))
+		for (const rel of originalUnpack) {
+			if (/node-pty|conpty/.test(rel) && !unpackedSet.has(rel)) throw new Error(`node_modules.asar lost unpack flag for ${rel} (asar repack must preserve native/worker unpacking)`)
 		}
 		const after = statSync(asarPath).size
 		console.log(`node_modules.asar ${(before / 1e6).toFixed(1)} → ${(after / 1e6).toFixed(1)} MB (tree cut ~${(saved / 1e6).toFixed(1)} MB)`)
