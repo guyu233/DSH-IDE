@@ -79,6 +79,13 @@
 - **过时补丁检测**：118 个冲突中「我方新增行已在上游存在」的 **0 个**——没有可以直接丢弃的过时补丁，都是真冲突。
 - **auto-removal 实验（判定为不安全，已标 EXPERIMENTAL）**：对「冲突区我方为空」的区域保留删除，可让 493 个补丁全部应用；但据此构建的 1.151.1 树 typecheck **失败**（先 2 处语法错——`chatInlineAnchorWidget.ts` 上游重构了 handleActivate 结构，被误删注册代码；手工修好该文件后仍有 **651** 条类型错，集中在 `sharedProcessMain.ts` 被误删的上游新增 import/服务名）。结论：**「我方为空」不等于删除意图**，118 个冲突必须逐文件人工判定。
 
+**Phase 3 攻坚（并发子智能体，2026-12-22 晚）**：
+
+- **hunk 级三元拆分**（`dsh-upstream:repatch --hunks`）：118 个冲突文件共 **1,658 个 hunk**，其中 **1,276 个可干净应用**（生成 `.build/patches-1.151.1-partial`），**382 个待判**（清单 `.build/repatch-hunk-review.md` + `.build/dsh-upstream-repatch-hunks.json`）。这把手工作业从「118 个整文件」缩小为「382 个 hunk」。
+- **并发解决**：5 个子智能体按不相交文件集（A 非 src 构建/资源、B platform/code/base、C workbench 非 chat、D+E chat 各半）把 118 个冲突文件全部解决进草稿树 `.build/phase3c`（基于 1.151.1 结构重落本地意图，agentHost→chatContracts、inlineChat→DSH 存根、stock AI 剥离；无法判定处保守保留上游并标 NEEDS-DECISION）。
+- **新工具 `scripts/dsh-upstream-regen.mjs`（`87d6d238`）**：从草稿树按 `diff(theirs, resolved)` 重新生成目标 tag 的补丁集（`--tag/--tree/--out`，报告 written/empty/empty-needs-check/gone-upstream/missing-resolved）。实测从该草稿树生成 **493 个补丁（0 空、0 缺失）**。
+- **当前草稿树 typecheck**：修复 1 处因上游重构被误删注册代码的语法错后，剩余 **752 条类型错误 / 126 个文件**（TS2339 168、TS2307 144、TS2304 137、TS7006 80、TS6133 56…；热点 `chatWidget.ts` 54、`agentHostCustomizationHarness.ts` 36、`modelPickerTabbedWidget.ts` 34、`chatQuestionCarouselPart.ts` 31、`chatWorkPresentationPart.ts` 29）。错误队列已落 `.build/ov-tsc-errors-agents4.json`，是下一轮的直接修复清单。
+
 **出口目标（35 §6 Phase 2，尚未达成）**：patched upstream files ≤ ~40（以清单为准）、chat 目录直接上游 patch = 0、prune/transforms/new-files 五桶等效验证 + 全量门禁绿。661 → ≤40 仍需后续批次把机械改写转 transforms/alias、把产品代码归 new-files、恢复上游原样。
 
 ## 4. 观察项（非验收证据）
