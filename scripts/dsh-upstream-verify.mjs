@@ -38,7 +38,12 @@ for (const f of manifest.forks || []) {
 if (fs.existsSync(path.join(overlay, 'new-files'))) {
   const walk = (d, base) => { const a = []; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) a.push(...walk(p, base)); else a.push(path.relative(base, p).replace(/\\/g, '/')) } return a }
   for (const rel of walk(path.join(overlay, 'new-files'), path.join(overlay, 'new-files'))) {
-    if (pruneSet.has(rel)) errors.push('collision: new-file also pruned: ' + rel)
+    // Prune applies to the upstream tree only; a product new-file wins over a prune pattern.
+    // Collision is only a same-path upstream file (checked below against the upstream cache).
+    const upCache = path.join(repoRoot, '.build/vscode-upstream', lock.workbench.tag)
+    // DSH-owned root manifests intentionally sit next to the upstream engine tree.
+    const productRootFile = rel === 'package.json' || rel === 'product.json'
+    if (!productRootFile && fs.existsSync(path.join(upCache, rel))) errors.push('collision: new-file exists upstream: ' + rel)
   }
 }
 

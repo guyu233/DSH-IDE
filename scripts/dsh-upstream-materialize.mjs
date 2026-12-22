@@ -67,6 +67,9 @@ export function materialize({ out, tag } = {}) {
   if (!fs.existsSync(up)) throw new Error('upstream cache missing: ' + up)
   const manifest = JSON.parse(fs.readFileSync(path.join(overlay, 'manifest.json'), 'utf8'))
   const prune = loadPrune(overlay, manifest.pruneFile || 'prune.globs')
+  const keepFile = path.join(overlay, 'keep.globs')
+  const keep = new Set(fs.existsSync(keepFile) ? fs.readFileSync(keepFile, 'utf8').split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#')) : [])
+  const isPruned = (rel) => !keep.has(rel) && prune.isPruned(rel)
   const stats = { upstream: 0, pruned: 0, patches: 0, patchFailures: [], newFiles: 0, skipped: 0 }
 
   fs.mkdirSync(out, { recursive: true })
@@ -74,7 +77,7 @@ export function materialize({ out, tag } = {}) {
   const patched = new Set(manifest.patches.map((p) => p.target))
   for (const dir of DIRS) {
     for (const rel of listFiles(up, dir)) {
-      if (prune.isPruned(rel)) { stats.pruned++; continue }
+      if (isPruned(rel)) { stats.pruned++; continue }
       // If old-tag upstream file matches a new-file destination, skip (collision reported by verify)
       const dst = path.join(out, rel)
       fs.mkdirSync(path.dirname(dst), { recursive: true })
