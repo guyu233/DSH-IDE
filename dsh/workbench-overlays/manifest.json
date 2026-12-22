@@ -25,7 +25,8 @@
         "src/vs/workbench/contrib/terminal/browser/agentHostTerminalService.ts",
         "src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts",
         "src/vs/workbench/services/agentHost/common/localModelService.ts",
-        "src/vs/workbench/services/workspaces/common/workspaceTrust.ts"
+        "src/vs/workbench/services/workspaces/common/workspaceTrust.ts",
+        "src/vs/workbench/contrib/policyExport/electron-browser/policyExport.contribution.ts"
       ],
       "reason": "agentHost → chatContracts platform path alias (DSH-owned chatContracts replaces upstream agentHost); pure deterministic path rewrite",
       "owner": "dsh-ide",
@@ -3667,14 +3668,6 @@
     {
       "id": "767",
       "target": "src/vs/workbench/contrib/onboarding/browser/onboardingTryoutService.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "768",
-      "target": "src/vs/workbench/contrib/policyExport/electron-browser/policyExport.contribution.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
