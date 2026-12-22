@@ -103,7 +103,9 @@
 
 **本轮打包中修的问题**：① `build/next/index.ts` 的 1.151.1 合并残留 2 行语法错 → 修复并重生 patch 090；② 1.151.1 新增 `welcomeSignInCard.ts`（stock AI 欢迎卡）引用已 prune 的 CSS → 加 prune 并改写 `gettingStartedService.ts` 去掉 import/调用（patch 899 重生，1.151.1 的 patch 数变 **547**）；③ `pnpm-workspace.yaml` 仍是 1.148 布局 → 对齐上游 1.151.1（含 pdf-preview 等，去除 copilot 及被 prune 的包，去掉 foundry-local-sdk patchedDependencies）；④ stage 脚本对 Windows 文件锁（EBUSY 的 node_modules.asar）容错：原地覆盖 asar，并放开对 1.151.1 已移除的 node-pty 原生 unpack 断言；⑤ DEF26 打包补丁正则接受 1.151.1 改名的 minifier helper（d→u）。
 
-**尚未做**：语言包 1.151.1（AO-16）、CDP 审计、真实 Desktop 真机手动验收（用户）、Phase 2 出口（patches 仍 547 远超 40，chat 257 未清零——属 35 Phase 2 遗留，不阻塞 1.151.1 已落地）。
+**CDP 审计已过（2026-12-22 23:56–23:59，隔离 Host+IDE，staged 1.151.1 app）**：`ELECTRON_RUN_AS_NODE=1 <Desktop> scripts/dsh-opt-cdp-audits.mjs` → `ok:true, errors:0`，七项审计全 exit 0：**adaptive**（6 surface/width + 2 height clean）、**rightbar**（guide/compaction-summary @860/600 clean）、**startdoors**（罗盘重开 guide、三入口、无空 editor tab）、**settings**（Agent presets / Remote connection @1400 / 860 / 600 clean）、**browser**（openToSide、关页清 guest DOM、bridge、window.open 新 tab）、**docpreview**（html 默认仍 text、sandbox iframe、blob、docx 经 officeKit 渲染 PDF）、**perf-resize**（cpuprofile 落 `.build/dsh-perf-resize.cpuprofile`）；报告 `.build/opt/cdp/report.json`（run-2026-12-22T15-56-28-867Z），IDE closed=true、host closed=true。
+
+**尚未做**：语言包 1.151.1（AO-16）、真实 Desktop 真机手动验收（用户）、Phase 2 出口（patches 仍 547 远超 40，chat 257 未清零——属 35 Phase 2 遗留，不阻塞 1.151.1 已落地）。
 
 **出口目标（35 §6 Phase 2，尚未达成）**：patched upstream files ≤ ~40（以清单为准）、chat 目录直接上游 patch = 0、prune/transforms/new-files 五桶等效验证 + 全量门禁绿。661 → ≤40 仍需后续批次把机械改写转 transforms/alias、把产品代码归 new-files、恢复上游原样。
 
