@@ -101,7 +101,8 @@
 		"dsh:overlay:check": "node scripts/gen-client-overlays.mjs --check && node scripts/sync-client-overlays.mjs --check && node scripts/dsh-client-delta.mjs --check",
 		"dsh:client:rebuild": "node scripts/build-dsh-client.mjs",
 		"dsh:client:upgrade": "node scripts/dsh-client-upgrade.mjs",
-		"dsh:client:patch": "node scripts/dsh-client-patch.mjs"
+		"dsh:client:patch": "node scripts/dsh-client-patch.mjs",
+		"dsh:upstream:repatch": "node scripts/dsh-upstream-repatch.mjs"
 	},
 	"dependencies": {
 		"@microsoft/1ds-core-js": "^3.2.13",
