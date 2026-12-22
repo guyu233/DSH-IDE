@@ -57,6 +57,13 @@
 
 **批次 11（`3571b84b`）· 品牌与 eslint 指令 transform**：新增 `transforms/product-brand-string.mjs`（6 文件：`VS Code`→`DSH-IDE` 纯字符串改名，只作用于 manifest targets，不做全仓改名）与 `transforms/eslint-directive-rename.mjs`（3 文件：`eslint-js/no-restricted-syntax`→`no-restricted-syntax`）；精确复现并取代 **9 个** 补丁（188/189/251/252/744/792 + 389/411/439）。**patches 507 → 498，chat 222 → 219，transforms 5 个 / 48 个目标**。实测：materialize `transforms:48`、verify ok:true（compared 8868、patchFailures 0）、tsc 0 errors、`dsh:quality` exit 0、`dsh-opt-gates ov-batch11` 19/19、`gen-ledgers --check` OK。
 
+**批次 12（`443967d8`）· chat 闭包外 prune**：按「从全部 electron 入口静态可达 → 非 chat 可达消费者 → chat 传递闭包」重算（当前树：可达 4105 文件；可达非 chat 直接 import chat 的文件 42 个、直接 chat 目标 38 个；闭包 347/384 chat 文件）。对闭包外 24 个 chat 文件写入 `prune.globs` 并删除其上 5 个补丁（transform 目标同步剔除 1 个 → 47）。**patches 498 → 493，chat 219 → 214**。实测：materialize 无失败、verify ok:true（compared 8853、patchFailures 0）、tsc 0 errors、`gen-ledgers` 重生后 `dsh:quality` exit 0、`dsh-opt-gates ov-batch12` 19/19。
+
+**chat 归零路径的实测结论（2026-12-22 晚，均已回退）**：
+- 试验 A（去 219 chat 补丁 + 把 `agentHost→chatContracts` 别名 transform 扩到全部引用 `/agentHost/` 的 chat 文件）：tsc **368 条错误 / 84 文件**（TS2307 290、TS7006 46），根因是 fat-fork 期 prune 掉的 chat 文件仍被上游原样 chat 代码 import（如 `customizationsLocation.ts`、`chatViewHost.ts`、`aiCustomizationManagement.ts`、`languageModelStats.ts`），以及 `extHostChatAgents2`/`extHostTypeConverters` 的 `ChatResponseHookPart` 类型漂移。
+- 试验 B（恢复 chat 为上游原样：解除 951 条 chat prune 行 + 去 219 补丁 + 别名 transform 扩到 528 目标）：tsc **1257 条错误**——被 prune 的 chat 文件多为本地删掉的 stock 功能，上游原样代码引用它们；恢复全部只会把缺口放大。
+- 结论：chat 219 个补丁承载的是**真语义适配**（stock AI 功能剥离/门控、本地 API 适配），不是机械改写；归零需要产品级取舍：要么把 chat 及其 42 个可达消费者整体按「stock AI 全部剥离」重做 peel（改 stock 入口 + 各 contrib 的 chat 钩子），要么把 chat 对外类型契约抽成 DSH 自有 shim 后整目录 prune（184 个符号 / 43 个模块）。本轮未做该大改。
+
 **出口目标（35 §6 Phase 2，尚未达成）**：patched upstream files ≤ ~40（以清单为准）、chat 目录直接上游 patch = 0、prune/transforms/new-files 五桶等效验证 + 全量门禁绿。661 → ≤40 仍需后续批次把机械改写转 transforms/alias、把产品代码归 new-files、恢复上游原样。
 
 ## 4. 观察项（非验收证据）
