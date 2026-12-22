@@ -49,6 +49,8 @@
 
 **批次 7（`961116e7`）· chat 叶子闭包 prune**：在批次 6 后的树上重算 chat 静态 import 图的叶子闭包（去注释；迭代剥离入度 0 的 chat 文件）得 **116 个** chat 文件，写入 `prune.globs`；删除其上的 **56 个** patch；同时把 transform `chatcontracts-agenthost-path` 的目标里被 prune 的 3 个移除（18 → 15 个目标，transform 仍在）。**patches 587 → 531（chat 278 → 222），transforms 18 → 15 targets**。实测：materialize 无失败、verify ok:true（compared 8868、patchFailures 0）、tsc 0 errors、`gen-ledgers` 重生后 `dsh:quality` exit 0、`dsh-opt-gates ov-batch7` 19/19。
 
+**批次 8（`3ba31091`）· build-repo-root-depth transform**：第二个确定性 transform `transforms/build-repo-root-depth.mjs`（workbench 迁入 `packages/workbench/` 后，`build/**` 中由 `import.meta.dirname` 推导 repo root 的表达式需加深 2 层：单遍扩展 `path.dirname(...)` 链 + `path.join/resolve(import.meta.dirname, '..', '..')`→四层），精确复现并取代 **13 个** build 层补丁（030/037/038/042/051/057/058/059/060/085/088/101/105）。**patches 531 → 518，transforms 目标 15 → 28（2 个 transform）**。实测：materialize 无失败、verify ok:true（compared 8868、patchFailures 0）、tsc 0 errors、`dsh:quality` exit 0、`dsh-opt-gates ov-batch8` 19/19、`gen-ledgers --check` OK。
+
 **出口目标（35 §6 Phase 2，尚未达成）**：patched upstream files ≤ ~40（以清单为准）、chat 目录直接上游 patch = 0、prune/transforms/new-files 五桶等效验证 + 全量门禁绿。661 → ≤40 仍需后续批次把机械改写转 transforms/alias、把产品代码归 new-files、恢复上游原样。
 
 ## 4. 观察项（非验收证据）
