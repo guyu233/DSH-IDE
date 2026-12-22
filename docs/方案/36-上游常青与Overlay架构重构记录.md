@@ -99,7 +99,11 @@
 - 上游改动 4561 / 新增 1165 / 删除 251（prune 忽略 4026）；`new-files` 碰撞 0、被删跟踪 0。
 - 冲突解决方式：`git merge-file` 真冲突 118 个 → hunk 三元拆分 1658 → 1276 干净 hunk 自动应用 + 382 待判 hunk 由 5 个子智能体按文件人工解决。
 - 构建脚本/包依赖类补丁（build/、extensions/、resources/、平台）由 Agent A 解决（20 文件）。
-- **尚未做**：语言包 1.151.1（AO-16）、gulp+stage+dsh:build-plugin 打包验证、CDP 审计、真实 Desktop 真机手动验收（用户）、Phase 2 出口（patches 仍 547 远超 40，chat 257 未清零——属 35 Phase 2 遗留，不阻塞 1.151.1 已落地）。
+- **打包验证已过（`b8516b52`）**：gulp `vscode-win32-x64-min` exit 0（4.08 min；需把 Windows SDK x64 加入 PATH 才能找到 signtool.exe，并先在 `packages/workbench/build` 安装 build 依赖才能找到 @vscode/vsce）；stage 到 `packages/host/app` exit 0（staged slim app 143.9 MB，saved 19.5 MB，packaged DSH surface ok）；`dsh:quality` exit 0；`dsh-opt-gates ov-1511-d` **20/20**；`pnpm run dsh:build-plugin` 成功 → `dsh-ide-1.0.0-dev.2.tgz` **43,636,111 B / 2750 文件**（AO 预算上限 31,739,511 B，**未达**——1.151.1 上游扩展/依赖增加，需后续 AO 阶段 4 瘦身）。
+
+**本轮打包中修的问题**：① `build/next/index.ts` 的 1.151.1 合并残留 2 行语法错 → 修复并重生 patch 090；② 1.151.1 新增 `welcomeSignInCard.ts`（stock AI 欢迎卡）引用已 prune 的 CSS → 加 prune 并改写 `gettingStartedService.ts` 去掉 import/调用（patch 899 重生，1.151.1 的 patch 数变 **547**）；③ `pnpm-workspace.yaml` 仍是 1.148 布局 → 对齐上游 1.151.1（含 pdf-preview 等，去除 copilot 及被 prune 的包，去掉 foundry-local-sdk patchedDependencies）；④ stage 脚本对 Windows 文件锁（EBUSY 的 node_modules.asar）容错：原地覆盖 asar，并放开对 1.151.1 已移除的 node-pty 原生 unpack 断言；⑤ DEF26 打包补丁正则接受 1.151.1 改名的 minifier helper（d→u）。
+
+**尚未做**：语言包 1.151.1（AO-16）、CDP 审计、真实 Desktop 真机手动验收（用户）、Phase 2 出口（patches 仍 547 远超 40，chat 257 未清零——属 35 Phase 2 遗留，不阻塞 1.151.1 已落地）。
 
 **出口目标（35 §6 Phase 2，尚未达成）**：patched upstream files ≤ ~40（以清单为准）、chat 目录直接上游 patch = 0、prune/transforms/new-files 五桶等效验证 + 全量门禁绿。661 → ≤40 仍需后续批次把机械改写转 transforms/alias、把产品代码归 new-files、恢复上游原样。
 
