@@ -32,6 +32,30 @@
       "tests": [
         "probe-workbench-boundary"
       ]
+    },
+    {
+      "id": "build-repo-root-depth",
+      "file": "build-repo-root-depth.mjs",
+      "targets": [
+        "build/gulpfile.scan.ts",
+        "build/lib/builtInExtensions.ts",
+        "build/lib/builtInExtensionsCG.ts",
+        "build/lib/date.ts",
+        "build/lib/formatter.ts",
+        "build/lib/pnpm.ts",
+        "build/lib/pnpmLock.ts",
+        "build/lib/preLaunch.ts",
+        "build/lib/reporter.ts",
+        "build/lib/tsgo.ts",
+        "build/next/agentHostCrypto.ts",
+        "build/npm/cloudSandbox.ts",
+        "build/npm/installWithoutSaving.ts"
+      ],
+      "reason": "workbench moved under packages/workbench/ — build scripts derive repo root two levels deeper (pure depth rewrite)",
+      "owner": "dsh-ide",
+      "tests": [
+        "probe-workbench-boundary"
+      ]
     }
   ],
   "patches": [
@@ -132,14 +156,6 @@
       "lastVerifiedTag": "1.148.0"
     },
     {
-      "id": "030",
-      "target": "build/gulpfile.scan.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
       "id": "031",
       "target": "build/gulpfile.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -188,22 +204,6 @@
       "lastVerifiedTag": "1.148.0"
     },
     {
-      "id": "037",
-      "target": "build/lib/builtInExtensions.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "038",
-      "target": "build/lib/builtInExtensionsCG.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
       "id": "039",
       "target": "build/lib/changedFiles.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -222,14 +222,6 @@
     {
       "id": "041",
       "target": "build/lib/compilation.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "042",
-      "target": "build/lib/date.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -300,14 +292,6 @@
       "lastVerifiedTag": "1.148.0"
     },
     {
-      "id": "051",
-      "target": "build/lib/formatter.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
       "id": "052",
       "target": "build/lib/gulp/facade.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -348,38 +332,6 @@
       "lastVerifiedTag": "1.148.0"
     },
     {
-      "id": "057",
-      "target": "build/lib/pnpm.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "058",
-      "target": "build/lib/pnpmLock.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "059",
-      "target": "build/lib/preLaunch.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "060",
-      "target": "build/lib/reporter.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
       "id": "061",
       "target": "build/lib/stylelint/validateHasSelectors.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -412,14 +364,6 @@
       "lastVerifiedTag": "1.148.0"
     },
     {
-      "id": "085",
-      "target": "build/lib/tsgo.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
       "id": "086",
       "target": "build/lib/util.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -430,14 +374,6 @@
     {
       "id": "087",
       "target": "build/linux/debian/install-sysroot.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "088",
-      "target": "build/next/agentHostCrypto.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -492,14 +428,6 @@
       "lastVerifiedTag": "1.148.0"
     },
     {
-      "id": "101",
-      "target": "build/npm/cloudSandbox.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
       "id": "102",
       "target": "build/npm/cloudSandboxSetup.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -518,14 +446,6 @@
     {
       "id": "104",
       "target": "build/npm/electronTypes.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "105",
-      "target": "build/npm/installWithoutSaving.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
