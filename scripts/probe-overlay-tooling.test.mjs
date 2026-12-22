@@ -23,6 +23,18 @@ const script = (name) => path.join(repoRoot, 'scripts', name)
   assert.match(r.stdout, /dsh-overlay-sync: OK/)
 }
 
+// --- OV-3: registry has no placeholder reasons; the generated doc block is in sync (gen --check passed above)
+{
+  const registry = JSON.parse(fs.readFileSync(path.join(repoRoot, 'dsh', 'ide-overlays', 'client-overlays.json'), 'utf8'))
+  const placeholders = []
+  for (const [pkg, entry] of Object.entries(registry.packages)) for (const [rel, row] of Object.entries(entry.files)) if (!row.reason || row.reason.includes('see docs')) placeholders.push(pkg + '/' + rel)
+  assert.deepEqual(placeholders, [], 'overlay reasons must be filled (no placeholder reason)')
+  const doc = fs.readFileSync(path.join(repoRoot, 'docs', '前端分叉登记.md'), 'utf8')
+  assert.match(doc, /<!-- BEGIN overlay-registry/, 'doc has generated block markers')
+  const fresh = spawnSync(process.execPath, [script('gen-client-overlays.mjs'), '--check'], { encoding: 'utf8' })
+  assert.equal(fresh.status, 0, 'gen-client-overlays --check must fail on doc drift: ' + (fresh.stderr || fresh.stdout).slice(0, 300))
+}
+
 // --- OV-4 upgrade classifier: read-only report on the current pristine upstream
 {
   const reportPath = path.join(repoRoot, '.build', 'ov7-upgrade-report.json')
