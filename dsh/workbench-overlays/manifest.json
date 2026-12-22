@@ -78,6 +78,37 @@
       "tests": [
         "probe-workbench-boundary"
       ]
+    },
+    {
+      "id": "product-brand-string",
+      "file": "product-brand-string.mjs",
+      "targets": [
+        "src/vs/platform/debug/electron-main/extensionHostDebugIpc.ts",
+        "src/vs/platform/debug/node/rendererDebugBridge.ts",
+        "src/vs/workbench/api/common/extHostApiCommands.ts",
+        "src/vs/workbench/api/common/extHostCommands.ts",
+        "src/vs/workbench/contrib/extensions/electron-browser/extensionsSlowActions.ts",
+        "src/vs/workbench/contrib/url/browser/trustedDomainsFileSystemProvider.ts"
+      ],
+      "reason": "product surface names itself DSH-IDE; upstream user-facing copy says \"VS Code\" (pure deterministic string rename on these files only)",
+      "owner": "dsh-ide",
+      "tests": [
+        "probe-workbench-boundary"
+      ]
+    },
+    {
+      "id": "eslint-directive-rename",
+      "file": "eslint-directive-rename.mjs",
+      "targets": [
+        "src/vs/workbench/contrib/chat/browser/viewsWelcome/chatViewWelcomeController.ts",
+        "src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatReferencesContentPart.ts",
+        "src/vs/workbench/contrib/chat/browser/widget/chatContentParts/toolInvocationParts/chatOtherClientToolProgressPart.ts"
+      ],
+      "reason": "repo lints with plain no-restricted-syntax; upstream eslint-js/-prefixed disable comments renamed (pure deterministic text change)",
+      "owner": "dsh-ide",
+      "tests": [
+        "probe-workbench-boundary"
+      ]
     }
   ],
   "patches": [
@@ -1018,22 +1049,6 @@
       "lastVerifiedTag": "1.148.0"
     },
     {
-      "id": "188",
-      "target": "src/vs/platform/debug/electron-main/extensionHostDebugIpc.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "189",
-      "target": "src/vs/platform/debug/node/rendererDebugBridge.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
       "id": "190",
       "target": "src/vs/platform/dialogs/electron-browser/dialog.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -1444,22 +1459,6 @@
     {
       "id": "250",
       "target": "src/vs/workbench/api/common/extHost.protocol.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "251",
-      "target": "src/vs/workbench/api/common/extHostApiCommands.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "252",
-      "target": "src/vs/workbench/api/common/extHostCommands.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -2170,14 +2169,6 @@
       "lastVerifiedTag": "1.148.0"
     },
     {
-      "id": "389",
-      "target": "src/vs/workbench/contrib/chat/browser/viewsWelcome/chatViewWelcomeController.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
       "id": "390",
       "target": "src/vs/workbench/contrib/chat/browser/widget/chatClipboard.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -2340,14 +2331,6 @@
     {
       "id": "410",
       "target": "src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatQuestionCarouselPart.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "411",
-      "target": "src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatReferencesContentPart.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -2564,14 +2547,6 @@
     {
       "id": "438",
       "target": "src/vs/workbench/contrib/chat/browser/widget/chatContentParts/toolInvocationParts/chatModifiedFilesConfirmationSubPart.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "439",
-      "target": "src/vs/workbench/contrib/chat/browser/widget/chatContentParts/toolInvocationParts/chatOtherClientToolProgressPart.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -3570,14 +3545,6 @@
       "lastVerifiedTag": "1.148.0"
     },
     {
-      "id": "744",
-      "target": "src/vs/workbench/contrib/extensions/electron-browser/extensionsSlowActions.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
       "id": "746",
       "target": "src/vs/workbench/contrib/files/browser/views/explorerViewer.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -3804,14 +3771,6 @@
     {
       "id": "791",
       "target": "src/vs/workbench/contrib/themes/browser/themes.contribution.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "792",
-      "target": "src/vs/workbench/contrib/url/browser/trustedDomainsFileSystemProvider.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
