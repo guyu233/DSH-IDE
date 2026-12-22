@@ -3,7 +3,7 @@
 > **本文件由 `node scripts/gen-ledgers.mjs` 生成，请勿手改。**
 > JSON 真相在 `.build/ledgers/*.json`；本文件只是渲染视图。
 >
-> 生成时间：2026-12-22T07:40:57.556Z
+> 生成时间：2026-12-22T08:38:38.648Z
 
 ## 1. UI 包
 
@@ -391,24 +391,24 @@
 | `packages/workbench/src/vs/workbench/services/dshShell/common/dshHostRelease.ts` | `3e2df609c376…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/common/dshHostThemeApply.ts` | `e13a2c552d1e…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/common/dshShellStage.ts` | `f3eddbd6a17e…` |
-| `packages/workbench/src/vs/workbench/services/dshShell/common/dshShellStyleScope.ts` | `b5ffce083d07…` |
+| `packages/workbench/src/vs/workbench/services/dshShell/common/dshShellStyleScope.ts` | `44e44b0f3b54…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/common/dshShortcutInvoke.ts` | `29d7a2202ba4…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/common/dshShortcutServiceFence.ts` | `f67f09e08504…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/common/dshSidebarLayout.ts` | `44497bbfaa11…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/common/dshThemeBridge.ts` | `12a6e0a49bf0…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshBootModuleDrop.ts` | `5730506a81c7…` |
-| `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshNativeShell.ts` | `5873b7fce533…` |
-| `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshNativeShellTransport.ts` | `526ba65353f2…` |
-| `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshShellChrome.ts` | `b1418f5a1310…` |
+| `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshNativeShell.ts` | `ada8b6bbd5ad…` |
+| `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshNativeShellTransport.ts` | `30a79c74c390…` |
+| `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshShellChrome.ts` | `8c5c8a5dd983…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshShellStylesheetWrap.ts` | `950eb48b957b…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshTransportRewrite.ts` | `dc1fa154041e…` |
-| `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshTrustedTypes.ts` | `df994803fb8a…` |
+| `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshTrustedTypes.ts` | `ce6662ce238e…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/test/common/dshClientHostAsarPolicy.test.ts` | `8cc7594266bc…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/test/common/dshClientInTreeAssets.test.ts` | `61fb562b5c07…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/test/common/dshHostRelease.test.ts` | `1ef7837043e5…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/test/common/dshHostThemeApply.test.ts` | `910bf9330fae…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/test/common/dshShellStage.test.ts` | `d220609b73c8…` |
-| `packages/workbench/src/vs/workbench/services/dshShell/test/common/dshShellStyleScope.test.ts` | `1f093ba6752f…` |
+| `packages/workbench/src/vs/workbench/services/dshShell/test/common/dshShellStyleScope.test.ts` | `0768df192467…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/test/common/dshSidebarLayout.test.ts` | `78910a5c637c…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/test/electron-browser/dshBootModuleDrop.test.ts` | `3b34148cd191…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/test/electron-browser/dshInspectorIngestGuard.test.ts` | `4e3c3c3b6090…` |

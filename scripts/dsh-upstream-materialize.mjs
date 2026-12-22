@@ -78,10 +78,17 @@ export function materialize({ out, tag } = {}) {
   for (const dir of DIRS) {
     for (const rel of listFiles(up, dir)) {
       if (isPruned(rel)) { stats.pruned++; continue }
-      // If old-tag upstream file matches a new-file destination, skip (collision reported by verify)
+      // Copy upstream to the generated tree. Text files are written with LF only, matching the
+      // git index representation (upstream caches may be CRLF on Windows; gates hash LF blobs).
       const dst = path.join(out, rel)
       fs.mkdirSync(path.dirname(dst), { recursive: true })
-      fs.copyFileSync(path.join(up, rel), dst)
+      const bytes = fs.readFileSync(path.join(up, rel))
+      if (!bytes.includes(0)) {
+        const text = bytes.toString('utf8').replace(/\r\n/g, '\n')
+        fs.writeFileSync(dst, text, 'utf8')
+      } else {
+        fs.writeFileSync(dst, bytes)
+      }
       stats.upstream++
     }
   }
@@ -124,6 +131,12 @@ export function materialize({ out, tag } = {}) {
       try {
         execFileSync('git', ['apply', '--whitespace=nowarn', lfTmp], { cwd: absOut, env: gitEnv, stdio: 'pipe' })
       } finally { try { fs.rmSync(lfTmp, { force: true }) } catch {} }
+      // git apply may write CRLF under core.autocrlf=true; the generated tree keeps LF like the index.
+      const after = fs.readFileSync(dst)
+      if (!after.includes(0)) {
+        const normalized = after.toString('utf8').replace(/\r\n/g, '\n')
+        if (normalized !== after.toString('utf8')) fs.writeFileSync(dst, normalized, 'utf8')
+      }
       stats.patches++
     } catch (error) {
       stats.patchFailures.push({ id: p.id, target: p.target, error: String(error.stderr || error.message).slice(0, 300) })
