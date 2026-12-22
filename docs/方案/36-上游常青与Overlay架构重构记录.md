@@ -47,6 +47,8 @@
 
 **批次 6（`caea835a`）· chat 叶子 prune**：对 `contrib/chat` 计算可达/入度（去注释后的静态 import 图，非注释字符串名引用另行核对），取「入度 0 且无非注释名字引用」的 chat 叶子文件 28 个写入 `prune.globs`，删除对应 13 个 patch。**patches 600 → 587（chat 291 → 278），transforms 18**；`dsh-upstream-materialize` 无失败、verify ok:true（compared 8975）、tsc 0 errors、`dsh:quality` exit 0。
 
+**批次 7（`961116e7`）· chat 叶子闭包 prune**：在批次 6 后的树上重算 chat 静态 import 图的叶子闭包（去注释；迭代剥离入度 0 的 chat 文件）得 **116 个** chat 文件，写入 `prune.globs`；删除其上的 **56 个** patch；同时把 transform `chatcontracts-agenthost-path` 的目标里被 prune 的 3 个移除（18 → 15 个目标，transform 仍在）。**patches 587 → 531（chat 278 → 222），transforms 18 → 15 targets**。实测：materialize 无失败、verify ok:true（compared 8868、patchFailures 0）、tsc 0 errors、`gen-ledgers` 重生后 `dsh:quality` exit 0、`dsh-opt-gates ov-batch7` 19/19。
+
 **出口目标（35 §6 Phase 2，尚未达成）**：patched upstream files ≤ ~40（以清单为准）、chat 目录直接上游 patch = 0、prune/transforms/new-files 五桶等效验证 + 全量门禁绿。661 → ≤40 仍需后续批次把机械改写转 transforms/alias、把产品代码归 new-files、恢复上游原样。
 
 ## 4. 观察项（非验收证据）
