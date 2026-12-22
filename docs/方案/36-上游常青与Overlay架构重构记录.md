@@ -51,6 +51,8 @@
 
 **批次 8（`3ba31091`）· build-repo-root-depth transform**：第二个确定性 transform `transforms/build-repo-root-depth.mjs`（workbench 迁入 `packages/workbench/` 后，`build/**` 中由 `import.meta.dirname` 推导 repo root 的表达式需加深 2 层：单遍扩展 `path.dirname(...)` 链 + `path.join/resolve(import.meta.dirname, '..', '..')`→四层），精确复现并取代 **13 个** build 层补丁（030/037/038/042/051/057/058/059/060/085/088/101/105）。**patches 531 → 518，transforms 目标 15 → 28（2 个 transform）**。实测：materialize 无失败、verify ok:true（compared 8868、patchFailures 0）、tsc 0 errors、`dsh:quality` exit 0、`dsh-opt-gates ov-batch8` 19/19、`gen-ledgers --check` OK。
 
+**批次 9（`c5f7f143`）· inlinechat-import-alias transform**：第三个 transform `transforms/inlinechat-import-alias.mjs` — 把 10 个文件中 `inlineChat/{browser/inlineChatController.js,browser/inlineChatSessionService.js,common/inlineChat.js}` 的相对 import 改指向 DSH 存根 `contrib/dsh/browser/stubs/dshInlineChatContract.js`（按各文件目录动态计算相对路径；纯确定性、幂等）。精确复现并取代 **10 个** 补丁（749/750/758/759/760/763/764/765/766/773）。**patches 518 → 508，transforms 目标 28 → 38（3 个 transform）**。实测：materialize `transforms:38`、verify ok:true（compared 8868、patchFailures 0）、tsc 0 errors、`dsh:quality` exit 0、`dsh-opt-gates ov-batch9` 19/19、`gen-ledgers --check` OK。
+
 **出口目标（35 §6 Phase 2，尚未达成）**：patched upstream files ≤ ~40（以清单为准）、chat 目录直接上游 patch = 0、prune/transforms/new-files 五桶等效验证 + 全量门禁绿。661 → ≤40 仍需后续批次把机械改写转 transforms/alias、把产品代码归 new-files、恢复上游原样。
 
 ## 4. 观察项（非验收证据）
