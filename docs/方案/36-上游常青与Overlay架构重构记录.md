@@ -31,11 +31,15 @@
 | 批次 3 | `b3a67ec6` | prune `src/vs\/**\/test\/**` 全部测试目录（4,998 个上游测试文件；实际从工作树移除 2,045 个仍在盘上的测试 + 恢复 keep 集）；新增 `dsh/workbench-overlays/keep.globs`（30 个白名单文件：`base/test/common/utils.ts`、update/telemetry 观测目录测试及 11 个 import 闭包 helper）；`dsh-upstream-materialize` 支持 dir glob prune + keep.globs；verify 对新文件碰撞改为以上游缓存为准、产品根文件 `package.json`/`product.json` 放行。**patched upstream files 661（不变），chat 300（不变）**。verify 比对文件 11,138→9,124（−2,014）；typecheck exit 0；`probe-workbench-boundary` exit 0；**`dsh:quality` exit 0（DSH quality gate passed）** |
 | 批次 3b | `e278586e` | `dsh-upstream-materialize` 应用 patch 前把 CRLF patch 文本规范为 LF 临时副本再 `git apply`（Windows `core.autocrlf=true` 检出会使 patch 文件变 CRLF 致 apply 失败）；verify 通过 9,124 文件 |
 
-**当前 overlay 账（核对 manifest）**：patches **661**、forks **8**（图标等二进制整文件替换）、new-files **543**（541 → 含 2 个 DSH 产品根文件 `package.json`/`product.json`）、`lastVerifiedTag` **1.148.0**；`prune.globs` **361 globs（219 test 目录 + 142 先前折叠）+ 730 精确文件**；`keep.globs` **30** 行。
+**当前 overlay 账（核对 manifest，批次 4 后）**：patches **618**（chat 300，其它 318）、forks **8**、new-files **543**（含 2 个 DSH 产品根文件 `package.json`/`product.json`）、`lastVerifiedTag` **1.148.0**；`prune.globs` **1,508 行**（glob + 精确文件）；`keep.globs` **30** 行。batch 4 实测：verify compared **9,081**；tsc exit 0；`dsh:quality` exit 0；`dsh-opt-gates ov-batch4` **19/19**。
 
 **已测门禁（施工会话本轮实测）**：`node scripts/dsh-upstream-verify.mjs` → `ok:true`, compared 9124, patches 661, patchFailures 0；客户端 tsc `--noEmit` exit 0；`probe-workbench-boundary.test.mjs` exit 0；`node scripts/dsh-quality.mjs` exit 0（`DSH quality gate passed`，`.build/ov-quality4.log`）。
 
 **Phase 3 预演（尚未切换，**不是**Phase 3 验收）**：`node scripts/dsh-upstream-materialize.mjs --tag 1.151.1 --out .build/overlay-mat-1511b` → applied 497 / **failures 164** / newFiles 543 / forks 8 / upstream 9,048 / pruned 12,903；失败集中在 `contrib/chat`（114）等；对这 164 个做 `git merge-file --diff3` 评诂：13 可自动合、**150 冲突**（chat 95）；其中 1 个（`test/unit/node/index.js`）上游已删。结论：必须先完成 Phase 2 瘦身（尤其 chat 直接 patch 300 → 0）再做 Phase 3。
+
+**批次 4（续工）**：`aa137c33` — prune `test/**` 与 `build/azure-pipelines/**` 的 43 个 patch（**patches 661 → 618，chat 300 不变**）；`dsh-upstream-materialize` 文本文件统一写 LF（上游缓存 CRLF、git index 为 LF；修复 `probe-compliance` 的 `resources/linux/rpm/code.xpm` sha256：21b8f712… 一致），patched 输出 apply 后再归一 LF。实测：`dsh-upstream-verify` ok:true（compared 9,081），`tsc` exit 0，`dsh:quality` exit 0（`.build/ov-quality8.log`），`dsh-opt-gates ov-batch4` **19/19**。
+
+**批次 4 附**：`6d8e37d4` 文档整理轮（Q59 产品形态铁律入台账/AGENTS/README 等 16 文件）。
 
 **出口目标（35 §6 Phase 2，尚未达成）**：patched upstream files ≤ ~40（以清单为准）、chat 目录直接上游 patch = 0、prune/transforms/new-files 五桶等效验证 + 全量门禁绿。661 → ≤40 仍需后续批次把机械改写转 transforms/alias、把产品代码归 new-files、恢复上游原样。
 
