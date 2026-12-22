@@ -23,9 +23,10 @@ import { readStartupState, writeStartupState } from './startup-store.ts'
 import { snapshotResourceLedger } from './process-sampler.ts'
 import { nativeGate } from '../native/native-gate.ts'
 
-export function createRuntimeAdapter(options: { pluginRoot: string; configuredAppDir?: string }): RuntimePort {
+export function createRuntimeAdapter(options: { pluginRoot: string; configuredAppDir?: string; locale?: { read(): string | undefined } }): RuntimePort {
 	const pluginRoot = options.pluginRoot
 	const configuredAppDir = options.configuredAppDir
+	const localeProvider = options.locale
 
 	const install: InstallPort = {
 		async installPrepare(input) {
@@ -55,6 +56,7 @@ export function createRuntimeAdapter(options: { pluginRoot: string; configuredAp
 				existingIdePid: input.existingIdePid,
 				kind: input.kind,
 				editorCredential: input.editorCredential,
+				locale: input.locale ?? localeProvider?.read(),
 				trackIde: input.trackIde,
 			})
 		},

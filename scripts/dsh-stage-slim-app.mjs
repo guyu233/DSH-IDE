@@ -32,6 +32,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PRUNE_AFTER_BORROW } from '../packages/host/src/adapters/runtime/borrow/catalog.ts'
+import { stageLanguagePacks } from './dsh-langpack-stage.mjs'
 
 const require = createRequire(import.meta.url)
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -207,6 +208,22 @@ for (const row of PRUNE_AFTER_BORROW) {
 }
 
 pruneExtensions(join(pluginApp, 'extensions'))
+// AO-16: 8-language UI (en built-in + 7 staged packs), trimmed to shipped nls keys.
+// Fail closed: a missing nls.keys.json or language-pack cache must fail the stage.
+let stagedVsCodeVersion
+let stagedLangPackBytes = 0
+try {
+	const langpacks = await stageLanguagePacks({
+		appDir: pluginApp,
+		nlsKeysPath: join(repoRoot, 'out-vscode-min', 'nls.keys.json'),
+	})
+	stagedVsCodeVersion = langpacks.vsCodeVersion
+	stagedLangPackBytes = langpacks.totalBytes
+	console.log(`language packs: staged ${langpacks.packs.length} packs, ${(langpacks.totalBytes / 1e6).toFixed(2)} MB (vscode ${langpacks.vsCodeVersion}; product ${langpacks.productVersion})`)
+} catch (error) {
+	console.error(`stage: language pack staging failed: ${error?.message ?? error}`)
+	process.exit(1)
+}
 pruneMarkdownKatexAssets(join(pluginApp, 'extensions', 'markdown-language-features'))
 pruneMarkdownEditorSrc(join(pluginApp, 'extensions', 'markdown-language-features'))
 pruneTsLocales(join(pluginApp, 'extensions', 'node_modules', 'typescript', 'lib'))
@@ -249,6 +266,9 @@ writeFileSync(join(pluginApp, 'dsh-ide.packaged.json'), `${JSON.stringify({
 	source,
 	method: 'scripts/dsh-stage-slim-app.mjs',
 	extensionAllowlist: [...EXTENSION_ALLOWLIST].sort(),
+	// AO-16: the VS Code workbench baseline the staged app was built from (language packs follow it).
+	vsCodeVersion: stagedVsCodeVersion,
+	langPackBytes: stagedLangPackBytes,
 	bytesBefore,
 	bytesAfter,
 	savedBytes: Math.max(0, bytesBefore - bytesAfter),

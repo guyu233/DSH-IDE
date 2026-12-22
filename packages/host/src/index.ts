@@ -19,6 +19,8 @@
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRuntimeAdapter } from './adapters/runtime/runtime-adapter.ts'
+import { resolveIdeLocale, seedLanguagePacks } from './adapters/runtime/locale-mirror.ts'
+import { userDataDir } from './adapters/runtime/borrow/paths.ts'
 import { createKernel } from './kernel/create.ts'
 import { createBridgeAdapter } from './adapters/bridge/command-bus.ts'
 import { createDshChannelAdapter } from './adapters/dsh-channel/dsh-channel-adapter.ts'
@@ -34,7 +36,37 @@ export { Config } from './config.ts'
 
 export function apply(ctx, config: { appDir?: string } = {}) {
 	const settings = config ?? {}
-	const runtime = createRuntimeAdapter({ pluginRoot: here, configuredAppDir: settings.appDir })
+	const osLanguages = (() => {
+		const tags = []
+		try {
+			if (typeof Intl !== 'undefined' && typeof Intl.DateTimeFormat === 'function') {
+				const tag = Intl.DateTimeFormat().resolvedOptions().locale
+				if (typeof tag === 'string' && tag) tags.push(tag)
+			}
+		} catch { /* Intl unavailable */ }
+		const lang = typeof process.env.LANG === 'string' ? process.env.LANG.split('.')[0].replace('_', '-') : ''
+		if (lang && !tags.includes(lang)) tags.push(lang)
+		return tags
+	})()
+	// AO-16: DSH locale.preference is the single language source; read through
+	// the optional settings service (ctx.get('settings')), never a value import.
+	const readPreference = (): string | undefined => {
+		try {
+			const forms = ctx.get('settings')
+			const row = forms?.describe?.().find((entry) => entry?.ns === 'locale')
+			const preference = row?.value?.preference
+			return typeof preference === 'string' ? preference : undefined
+		} catch (error) {
+			trace('locale read failed: ' + String(error))
+			return undefined
+		}
+	}
+	let lastPreference = readPreference()
+	const runtime = createRuntimeAdapter({
+		pluginRoot: here,
+		configuredAppDir: settings.appDir,
+		locale: { read: () => resolveIdeLocale(lastPreference, osLanguages) },
+	})
 	const kernel = createKernel({ runtime, clock: { now: () => Date.now() }, trace })
 	const broker = kernel.broker
 	const bridge = createBridgeAdapter({ broker, isSurfaceClosed: kernel.getIdeSurfaceClosed })
@@ -69,6 +101,36 @@ export function apply(ctx, config: { appDir?: string } = {}) {
 		if (event?.kind !== 'ide.surface.closed') return
 		kernel.noteIdeSurfaceClosed()
 	}), 'dsh-ide: surface-close notify')
+
+	// AO-16: settings language switch → refresh languagepacks.json → restart
+	// the live IDE with all windows restored. Failures are traced only.
+	let localeDisposed = false
+	ctx.effect(() => {
+		localeDisposed = false
+		const stop = ctx.on('settings/document-updated', (ns) => {
+			if (ns !== 'locale' || localeDisposed) return
+			const next = readPreference()
+			if (next === lastPreference) return
+			lastPreference = next
+			trace(`locale preference changed to ${next ?? '(unset)'} ide=${resolveIdeLocale(next, osLanguages)}`)
+			try {
+				const appDir = kernel.appDir
+				if (appDir) {
+					const seeded = seedLanguagePacks({ appDir, userDataDir: userDataDir() })
+					trace(`locale mirror refresh ok=${seeded.ok} seeded=${seeded.seeded.join(',') || '(none)'} compat=${seeded.compat.join(',') || '(none)'} rejected=${seeded.rejected.length} error=${seeded.error ?? '(none)'}`)
+				}
+			} catch (error) {
+				trace(`locale mirror refresh failed: ${error}`)
+			}
+			const pid = kernel.getIdePid()
+			if (!pid || !runtime.process.isAlive(pid)) return
+			void kernel.restartForLocale?.('locale-change').catch((error) => trace(`locale restart failed: ${error}`))
+		})
+		return () => {
+			localeDisposed = true
+			stop?.()
+		}
+	}, 'dsh-ide: locale mirror')
 
 	ctx.effect(() => {
 		let disposed = false

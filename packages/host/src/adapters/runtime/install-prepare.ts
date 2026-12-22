@@ -11,10 +11,12 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { APP_DIR_MISSING_HINT, resolveAppDir } from './app-dir.ts'
 import { discoverDsh } from './borrow/discover.ts'
-import { EXE_NAME, readyStampPath, shimBinDir, stateRoot } from './borrow/paths.ts'
+import { EXE_NAME, readyStampPath, shimBinDir, stateRoot, userDataDir } from './borrow/paths.ts'
 import { ensureHostPeers } from './host-peers.ts'
 import { READY_STAMP_VERSION, invalidateReadyStampCache } from './ready-stamp.ts'
 import { invalidateDiscoverCache } from './borrow/discover.ts'
+import { seedLanguagePacks } from './locale-mirror.ts'
+import { trace } from '../../shared/trace.ts'
 
 /**
  * Full install-time materialize + write ready-stamp.
@@ -82,6 +84,15 @@ export async function installPrepare(options: { pluginRoot: string, appDir?: str
 		}
 	} catch (error) {
 		return { ok: false, error: `borrow materialize failed: ${error?.message ?? error}` }
+	}
+
+	// AO-16: seed languagepacks.json from staged language packs after borrow
+	// succeeds. Failure is traced only — never fails installPrepare.
+	try {
+		const seeded = seedLanguagePacks({ appDir, userDataDir: userDataDir(env) })
+		trace(`locale mirror seed ok=${seeded.ok} seeded=${seeded.seeded.join(',') || '(none)'} compat=${seeded.compat.join(',') || '(none)'} rejected=${seeded.rejected.length} error=${seeded.error ?? '(none)'}`)
+	} catch (error) {
+		trace(`locale mirror seed failed: ${error}`)
 	}
 
 	const shimIdeCmd = join(shimBinDir(env), 'dsh-ide.cmd')

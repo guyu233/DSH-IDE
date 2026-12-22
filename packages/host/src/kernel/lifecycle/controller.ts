@@ -21,6 +21,8 @@ import { createConfigAuthority } from '../config/authority.ts'
 
 /** IDE liveness poll: an editor closing mid-session feeds the `last` startup policy. */
 const IDE_EXIT_POLL_MS = 2_000
+/** Bound wait for an IDE process tree to exit before a locale restart. */
+const LOCALE_RESTART_EXIT_WAIT_MS = 5_000
 
 /** Same string as adapters/runtime/ready-stamp.ts INSTALL_INCOMPLETE (error text preserved). */
 const INSTALL_INCOMPLETE = 'dsh-ide install incomplete; reload plugin to repair (or compile out/ + ensure Desktop)'
@@ -389,6 +391,36 @@ export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock
 	}
 
 	/**
+	 * AO-16: cold restart with all windows restored after a language switch.
+	 * Kills the existing IDE process tree and waits (bounded) for exit before
+	 * calling start() again, so --locale reaches a fresh main process.
+	 */
+	async function restartForLocale(reason: string) {
+		if (disposed) {
+			trace('restartForLocale skipped: disposed')
+			return { ok: false, ...mark('failed', reason, { error: 'plugin is unloading' }), pid: null }
+		}
+		const pid = lifecycle.getIdePid()
+		if (typeof pid !== 'number' || pid <= 0 || !runtime.process.isAlive(pid)) {
+			trace('restartForLocale skipped: no live IDE')
+			return { ok: false, ...mark('running', reason, { error: null }), pid: null }
+		}
+		trace(`restartForLocale kill pid=${pid} reason=${reason}`)
+		lifecycle.killIdeTree(pid, reason)
+		const exited = await runtime.process.waitForExit(pid)
+		trace(`restartForLocale exit pid=${pid} exited=${exited} alive=${runtime.process.isAlive(pid)}`)
+		if (runtime.process.isAlive(pid)) {
+			trace(`restartForLocale residual pid=${pid} force kill`)
+			runtime.process.forceKillTree(pid, reason + '-residual')
+			await runtime.process.waitForExit(pid)
+		}
+		ideSurfaceClosed = false
+		const outcome = await start(reason, { restoreWindows: 'all' })
+		trace(`restartForLocale start ok=${outcome.ok} pid=${outcome.pid ?? 'null'}`)
+		return outcome
+	}
+
+	/**
 	 * The editor reported its surface gone (last window closed) — macOS keeps the
 	 * app alive after its windows, so process exit cannot carry this fact. The
 	 * surface that remains in use is the Harness window (Cursor's model), so that
@@ -445,6 +477,7 @@ export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock
 		noteIdeSurfaceClosed,
 		setStartup,
 		start,
+		restartForLocale,
 		teardown,
 		onPeerReady,
 		installHostExitHooks: lifecycle.installHostExitHooks,

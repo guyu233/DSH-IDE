@@ -173,6 +173,7 @@ async function startIdeProcess(exe: string, cliJs: string, sharedArgs: string[],
  *   parentPid?: number,
  *   kind: 'focus' | 'open-folder' | 'cold',
  *   editorCredential?: string,
+ *   locale?: string,
  *   trackIde?: (pid: number | null) => void,
  * }} options
  */
@@ -183,6 +184,7 @@ export async function launch({
 	parentPid = process.pid,
 	kind,
 	editorCredential,
+	locale,
 	trackIde,
 }) {
 	if (!trackIde || typeof trackIde !== 'function') {
@@ -232,6 +234,7 @@ export async function launch({
 		`--extensions-dir=${resolve(extDir)}`,
 		`--dsh-parent-pid=${parent}`,
 		'--disable-workspace-trust',
+		...(typeof locale === 'string' && locale.trim() ? [`--locale=${locale.trim().toLowerCase()}`] : []),
 		// Belt-and-suspenders: scanner already drops unbuilt mains under VSCODE_DEV
 		// (extensionsScannerService.validateDevModeEntryPoints). CLI disable still
 		// helps cold starts that reuse an older out/ without that filter.
