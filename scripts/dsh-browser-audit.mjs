@@ -66,8 +66,9 @@ try {
 	const first = await waitFor(async () => (await count()) === 1 ? true : undefined, 15000)
 	if (!first) fail('browser editor opened', 'no .dsh-browser-editor DOM')
 	else ok('workbench.action.browser.open opens a native browser editor')
-	const dom = await evaluate("(() => { const root = document.querySelector('.dsh-browser-editor'); if (!root) return null; const w = root.querySelector('webview'); const input = root.querySelector('.dsh-browser-url-input'); return { hasWebview: !!w, partition: w ? w.getAttribute('partition') || w.partition : null, src: w ? (w.getAttribute('src') || w.src) : null, input: input ? input.value : null, tools: root.querySelectorAll('.dsh-browser-tool-button').length } })()")
+	const dom = await evaluate("(() => { const root = document.querySelector('.dsh-browser-editor'); if (!root) return null; const w = root.querySelector('webview'); const input = root.querySelector('.dsh-browser-url-input'); let guestId = null, guestError = null; try { guestId = w ? w.getWebContentsId() : null } catch (e) { guestError = String(e && e.message || e).slice(0, 120) } return { hasWebview: !!w, guestAttached: typeof guestId === 'number', guestId, guestError, partition: w ? w.getAttribute('partition') || w.partition : null, src: w ? (w.getAttribute('src') || w.src) : null, input: input ? input.value : null, tools: root.querySelectorAll('.dsh-browser-tool-button').length } })()")
 	if (!dom || !dom.hasWebview) fail('webview guest attached', JSON.stringify(dom))
+	else if (!dom.guestAttached) fail('webview guest attached', 'webview element exists but no guest WebContents (getWebContentsId failed: ' + (dom.guestError || 'n/a') + ')')
 	else {
 		if (!/^dsh-sidebar-browser-/.test(dom.partition || '')) fail('webview partition', dom.partition)
 		else ok('webview guest uses the workspace browser partition')
@@ -77,7 +78,7 @@ try {
 		else ok('browser toolbar has navigation/address actions (' + dom.tools + ' buttons)')
 	}
 	// wait for the guest to load the target URL (src updates after did-navigate)
-	const loaded = await waitFor(async () => { const s = await evaluate("(() => { try { const root = document.querySelector('.dsh-browser-editor'); if (!root) return ''; const w = root.querySelector('webview'); const input = root.querySelector('.dsh-browser-url-input'); const src = w ? (w.getAttribute('src') || '') : ''; const field = input ? input.value : ''; let api = ''; try { api = w && typeof w.getURL === 'function' ? w.getURL() : ''; } catch (e) { api = ''; } const hit = [src, api, field].find(v => typeof v === 'string' && v.includes('example.com')); return hit || ''; } catch (e) { return 'ERR ' + (e && e.message ? e.message : e); } })()"); return typeof s === 'string' && s.includes('example.com') ? s : undefined }, 25000)
+	const loaded = await waitFor(async () => { const s = await evaluate("(() => { try { const root = document.querySelector('.dsh-browser-editor'); if (!root) return ''; const w = root.querySelector('webview'); const src = w ? (w.getAttribute('src') || '') : ''; let api = ''; try { api = w && typeof w.getURL === 'function' ? w.getURL() : ''; } catch (e) { api = ''; } const hit = [src, api].find(v => typeof v === 'string' && v.includes('example.com')); return hit || ''; } catch (e) { return 'ERR ' + (e && e.message ? e.message : e); } })()"); return typeof s === 'string' && s.includes('example.com') ? s : undefined }, 25000)
 	if (!loaded) fail('guest navigated', 'webview src never reached the target URL')
 	else ok('guest navigated to the requested URL')
 	// 4. same URL reveals existing tab

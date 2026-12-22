@@ -150,11 +150,14 @@ export class DshBrowserEditor extends EditorPane {
 				void this.editorService.openEditor(new DshBrowserEditorInput(request.url), { pinned: true });
 			}
 		}));
+		// Load the initial URL once only: `dom-ready` fires after EVERY navigation, so a persistent
+		// listener here would call loadUrl() again on each load and start an endless reload loop
+		// (measured: 680 dom-ready/did-navigate events in 6 s, overlay stuck on Navigation failed).
 		webview.addEventListener('dom-ready', () => {
 			if (input.url.length > 0) {
 				void this.loadUrl(input.url);
 			}
-		});
+		}, { once: true });
 	}
 
 	private registerGuestEvents(webview: IWebviewElement, disposeOpenRequested: () => void): void {
@@ -166,31 +169,39 @@ export class DshBrowserEditor extends EditorPane {
 		};
 		on('did-start-loading', () => this.setLoading(true));
 		on('did-stop-loading', () => this.setLoading(false));
+		// Electron <webview> events put their fields directly on the event object (measured: did-navigate has
+		// `url`/`httpResponseCode`; there is no `detail`). Reading `event.detail?.url` silently produced
+		// undefined, so the address bar, tab title and failure overlay never updated (TF-30).
+		type WebviewEvent = Event & { title?: string; url?: string; errorCode?: number; errorDescription?: string; isMainFrame?: boolean };
 		on('page-title-updated', event => {
-			const title = (event as CustomEvent<{ title?: string }>).detail?.title;
+			const title = (event as WebviewEvent).title;
 			if (this.input instanceof DshBrowserEditorInput && title) {
 				this.input.setTitle(title);
 			}
 		});
+		// The guest boots on the inert `about:blank#<lease>` placeholder. Its did-navigate must NOT overwrite
+		// the requested URL (input.url) — otherwise dom-ready loads the placeholder again and the real
+		// target is lost (measured: fresh tabs stayed on about:blank#<lease> with the address bar blank-ish).
+		const isLeasePlaceholder = (url: string): boolean => url.startsWith('about:blank#');
 		on('did-navigate', event => {
-			const url = (event as CustomEvent<{ url?: string }>).detail?.url;
-			if (typeof url === 'string') {
+			const url = (event as WebviewEvent).url;
+			if (typeof url === 'string' && !isLeasePlaceholder(url)) {
 				this.setCurrentUrl(url);
 			}
 		});
 		on('did-navigate-in-page', event => {
-			const url = (event as CustomEvent<{ url?: string }>).detail?.url;
-			if (typeof url === 'string') {
+			const url = (event as WebviewEvent).url;
+			if (typeof url === 'string' && !isLeasePlaceholder(url)) {
 				this.setCurrentUrl(url);
 			}
 		});
 		on('did-fail-load', event => {
-			const detail = (event as CustomEvent<{ errorCode?: number; errorDescription?: string; isMainFrame?: boolean }>).detail;
-			if (detail?.isMainFrame === false) {
+			const failure = event as WebviewEvent;
+			if (failure.isMainFrame === false) {
 				return;
 			}
 			this.setLoading(false);
-			this.showOverlay(localize('dshBrowser.loadFailed', 'Page failed to load'), `${detail?.errorCode ?? ''} ${detail?.errorDescription ?? ''}`.trim());
+			this.showOverlay(localize('dshBrowser.loadFailed', 'Page failed to load'), `${failure.errorCode ?? ''} ${failure.errorDescription ?? ''}`.trim());
 		});
 		on('render-process-gone', () => {
 			this.setLoading(false);

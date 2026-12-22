@@ -33,7 +33,9 @@ export interface IDshBrowserOpenRequest {
 	readonly url: string;
 }
 
-interface GuestLease {
+/** Stored lease record. Extends the policy shape so a missing `lease` id is a compile error (TF-30). */
+interface GuestLease extends IDshBrowserLease {
+	readonly lease: string;
 	readonly owner: WebContents;
 	readonly partition: string;
 	readonly appHosts: readonly string[];
@@ -69,6 +71,7 @@ export class DshBrowserGuests {
 		}
 		const lease = randomUUID();
 		this.leases.set(lease, {
+			lease,
 			owner,
 			partition,
 			appHosts: applicationHosts(...this.hostUrls()),
@@ -106,7 +109,7 @@ export class DshBrowserGuests {
 				return;
 			}
 			const attachParams: IDshBrowserAttachInput = { src: params.src, partition: params.partition };
-			if (!validateAttach({ params: attachParams, lease: lease as IDshBrowserLease | undefined, owner })) {
+			if (!validateAttach({ params: attachParams, lease, owner })) {
 				event.preventDefault();
 				return;
 			}

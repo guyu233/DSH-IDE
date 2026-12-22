@@ -71,6 +71,18 @@ assert.ok(read('dsh/client/ui-chat/src/client/apply.ts').includes('openIdeBrowse
 assert.ok(read('packages/workbench/src/vs/workbench/services/keybinding/common/dshKeybindingCatalog.ts').includes("command: 'workbench.action.browser.reload'"))
 assert.ok(read('packages/workbench/src/vs/workbench/services/keybinding/common/dshKeybindingCatalog.ts').includes("when: 'browserFocused'"))
 
+// TF-30: the lease record stored in the map must carry its own id — validateAttach requires lease.lease === id,
+// and a missing field produced undefined === id (every guest attach was preventDefault'ed; webview never attached).
+const guests = read('packages/workbench/src/vs/platform/dsh/electron-main/dshBrowserGuests.ts')
+assert.ok(guests.includes('interface GuestLease extends IDshBrowserLease'), 'GuestLease must satisfy the policy lease shape at compile time')
+assert.match(guests, /this\.leases\.set\(lease, \{\s*lease,/, 'acquire stores the lease id in the map record')
+assert.ok(!guests.includes('lease as IDshBrowserLease'), 'no cast may hide a missing lease id')
+// TF-30: dom-ready fires after EVERY navigation; a persistent listener re-loaded the initial URL forever.
+const editor = read('packages/workbench/src/vs/workbench/contrib/dsh/browser/browser/dshBrowserEditor.ts')
+assert.match(editor, /addEventListener\('dom-ready', \(\) => \{[\s\S]{0,140}?\}, \{ once: true \}\);/, 'initial URL load happens only on the first dom-ready')
+assert.ok(!/\(event as CustomEvent<[^>]*>\)\.detail\?\./.test(editor), 'webview events expose fields directly (event.url/title/errorCode), not via detail')
+assert.ok(/isLeasePlaceholder/.test(editor), 'did-navigate ignores the about:blank#<lease> boot placeholder so input.url keeps the requested URL')
+
 console.log('probe-tool-surface-browser: OK')
 console.log('  policy: navigation/webRequest/attach/webPreferences/partition accepted and rejected cases')
 console.log('  open command: argument parsing and URL normalization')
