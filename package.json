@@ -102,7 +102,8 @@
 		"dsh:client:rebuild": "node scripts/build-dsh-client.mjs",
 		"dsh:client:upgrade": "node scripts/dsh-client-upgrade.mjs",
 		"dsh:client:patch": "node scripts/dsh-client-patch.mjs",
-		"dsh:upstream:repatch": "node scripts/dsh-upstream-repatch.mjs"
+		"dsh:upstream:repatch": "node scripts/dsh-upstream-repatch.mjs",
+		"dsh:upstream:regen": "node scripts/dsh-upstream-regen.mjs --tag 1.151.1 --tree .build/phase3c"
 	},
 	"dependencies": {
 		"@microsoft/1ds-core-js": "^3.2.13",
