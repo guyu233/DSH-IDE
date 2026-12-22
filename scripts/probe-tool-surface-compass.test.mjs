@@ -54,6 +54,19 @@ const stale = sourceRoots.flatMap(dir => walk(dir)).filter(path => {
 })
 assert.deepEqual(stale, [], `stale launcher event references: ${stale.join(', ')}`)
 
+// TF-27: the registry stamps every guide card with its registration kind, so the IDE
+// start page routes its doors by entry id instead of by the card's kind.
+const guideBody = read('dsh/client/ui-sidebar-right/src/client/tabs/guide/GuideBody.tsx')
+assert.ok(guideBody.includes('function openIdeStartEntry'), 'guide routes the IDE start doors itself')
+for (const id of ['ide/files', 'ide/terminal', 'ide/browser']) {
+  assert.ok(guideBody.includes(`case '${id}':`), `guide routes ${id} by entry id`)
+}
+assert.ok(guideBody.includes('if (openIdeStartEntry(selected)) return'), 'a picked card consults the IDE doors first')
+assert.ok(guideBody.includes('if (openIdeStartEntry(entry)) return'), 'the More menu consults the IDE doors first')
+const sidebarInput = read('packages/workbench/src/vs/workbench/contrib/dsh/browser/hosts/dshSidebarEditorInput.ts')
+assert.ok(/REMOVED_IDE_RIGHTBAR_KINDS[^\n]*'guide-entry'/.test(sidebarInput), 'the entry-provider kind never owns an editor')
+assert.ok(sidebarInput.includes('const owned = REMOVED_IDE_RIGHTBAR_KINDS.has(kind)'), 'forKind maps a removed kind to the guide')
+
 console.log('probe-tool-surface-compass: OK')
 console.log('  compass: direct guide tab, no card/event')
 console.log('  start entries: files -> Explorer, terminal -> openIdeTerminal, browser -> IDE browser')

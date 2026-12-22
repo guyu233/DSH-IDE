@@ -24,7 +24,7 @@ const dshSidebarEditorIcon = registerIcon(
  * (files -> Explorer, terminal -> IDE terminal, browser -> native browser editor, text -> text editor).
  * Restored tabs of these kinds fall back to the Start (guide) tab instead of opening an empty host.
  */
-export const REMOVED_IDE_RIGHTBAR_KINDS: ReadonlySet<string> = new Set(['files', 'terminal', 'browser', 'text']);
+export const REMOVED_IDE_RIGHTBAR_KINDS: ReadonlySet<string> = new Set(['files', 'terminal', 'browser', 'text', 'guide-entry']);
 
 interface ISerializedDshSidebarEditorInput {
 	readonly kind: string;
@@ -134,7 +134,10 @@ export class DshSidebarEditorInput extends EditorInput {
 	}
 
 	static forKind(kind: string, title?: string): DshSidebarEditorInput {
-		const existing = DshSidebarEditorInput._byKind.get(kind);
+		// TF-27: a removed kind owns no body in either shell (files/terminal/browser/text; the IDE
+		// start page's guide-entry provider kind), so no caller can mint an editor for one.
+		const owned = REMOVED_IDE_RIGHTBAR_KINDS.has(kind) ? DSH_RIGHTBAR_GUIDE_KIND : kind;
+		const existing = DshSidebarEditorInput._byKind.get(owned);
 		if (existing && !existing.isDisposed()) {
 			if (title !== undefined && title.length > 0 && existing._title !== title) {
 				existing._title = title;
@@ -142,8 +145,8 @@ export class DshSidebarEditorInput extends EditorInput {
 			}
 			return existing;
 		}
-		const input = new DshSidebarEditorInput(kind, title);
-		DshSidebarEditorInput._byKind.set(kind, input);
+		const input = new DshSidebarEditorInput(owned, title);
+		DshSidebarEditorInput._byKind.set(owned, input);
 		return input;
 	}
 

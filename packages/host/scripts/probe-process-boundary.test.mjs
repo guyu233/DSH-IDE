@@ -40,7 +40,13 @@ const SKIP_DIRS = new Set(['node_modules', 'dist', 'out', 'app', '.git'])
 
 function walk(dir, acc = []) {
 	if (!existsSync(dir)) return acc
-	for (const entry of readdirSync(dir, { withFileTypes: true })) {
+	let entries
+	try { entries = readdirSync(dir, { withFileTypes: true }) } catch (error) { if (error?.code === 'ENOENT') return acc; throw error }
+	for (const entry of entries) {
+		// probe-boundary-lint writes these transient, deliberately broken fixtures for the
+		// duration of its own run and removes them in its finally block. A parallel walk can
+		// see a fixture that just vanished; it is not part of the tree under test.
+		if (entry.name.startsWith('__boundaryLintCounterexample')) continue
 		if (entry.isDirectory()) {
 			if (SKIP_DIRS.has(entry.name)) continue
 			walk(join(dir, entry.name), acc)
@@ -53,7 +59,8 @@ function walk(dir, acc = []) {
 
 /** Relative specifiers only; bare ones are out of scope by design. */
 function relativeSpecifiers(file) {
-	const src = readFileSync(file, 'utf8')
+	let src
+	try { src = readFileSync(file, 'utf8') } catch (error) { if (error?.code === 'ENOENT') return []; throw error }
 	const specs = new Set()
 	for (const m of src.matchAll(/(?:^|\n)\s*(?:import|export)\s+[\s\S]{0,400}?\sfrom\s*['"]([^'"]+)['"]/g)) {
 		if (m[1].startsWith('.')) specs.add(m[1])

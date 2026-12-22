@@ -464,7 +464,7 @@
 				"src/client/shell/ide-rightbar-bridge.ts": {
 					"class": "fork",
 					"baselineSha256": null,
-					"overlaySha256": "cb802e0fb34a88ef8e9cfeedea9de80abde82b68f78fbfe46704dde8ebf1928c",
+					"overlaySha256": "e4e674097c38019c179bc2f00d705d0eb5082d9b509ea1e7a03f19f0facd9c09",
 					"reason": "右侧栏 IDE 启动器 + 编辑器页签宿主（StartLauncherButton / SidebarRight dispose 收口）"
 				},
 				"src/client/shell/SidebarRight.tsx": {
@@ -494,7 +494,7 @@
 				"src/client/tabs/guide/GuideBody.tsx": {
 					"class": "patch",
 					"baselineSha256": "e6898db020ae7ee45da2f32af13052a94f3d34d4c1321d1467941cb59509fa9a",
-					"overlaySha256": "c3595a8be81c1eaebb0cb219f6c31aeb59f18f7d242cafaee61231015025a4fc",
+					"overlaySha256": "c11336681cf8360997565d28dd6832a0b43c4878224e71d2aeb6e5a811813ed3",
 					"reason": "右侧栏 IDE 启动器 + 编辑器页签宿主（StartLauncherButton / SidebarRight dispose 收口）"
 				},
 				"src/client/tabs/guide/GuideLauncher.tsx": {

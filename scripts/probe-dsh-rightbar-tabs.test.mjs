@@ -110,4 +110,18 @@ assert.ok(!/dsh-ide:rightbar-(open|close|dispose)/.test(contributionSrc), 'legac
 assert.ok(/this\.dshSurfaceService\.parkRightbarCanvas\(\);\s*\n\t}/.test(contributionSrc), 'startup parks the always-registered canvas in the zero-box container');
 console.log('OK 5/5 rightbar bridge loop guard and event-chain removal');
 
-console.log('OK probe-dsh-rightbar-tabs: 5/5');
+
+// 6) Store-adoption ordering: the Session mounts before its store is adopted on the first
+// attach, so the bridge must follow the store identity too — otherwise kinds never mirror
+// after close -> compass reopen (real-device regression, 2026-12-21).
+const dshBridgeSrc = read('dsh/ide-overlays/client/ui-sidebar-right/src/client/shell/ide-rightbar-bridge.ts');
+const liveBridgeSrc = read('dsh/client/ui-sidebar-right/src/client/shell/ide-rightbar-bridge.ts');
+assert.equal(dshBridgeSrc, liveBridgeSrc, 'overlay bridge and live client bridge are byte-identical');
+assert.ok(dshBridgeSrc.includes('const current = stores.getSnapshot()'), 'bridge re-reads the adopted store on every attach');
+assert.ok(dshBridgeSrc.includes('if (current !== storeSource) {'), 'bridge re-subscribes when the store identity changes (late adoption)');
+assert.ok(dshBridgeSrc.includes('if (current !== undefined) storeUnsubscribe = current.subscribe(sync)'), 'bridge subscribes to the adopted store commits');
+assert.ok(dshBridgeSrc.includes('storeSource = current'), 'bridge remembers the subscribed store');
+assert.ok(!dshBridgeSrc.includes('if (next !== sessionId) {\n      storeUnsubscribe?.()'), 'bridge no longer gates the store subscription on the Session changing');
+console.log('OK 6/6 bridge follows late store adoption (close -> compass reopen)');
+
+console.log('OK probe-dsh-rightbar-tabs: 6/6');

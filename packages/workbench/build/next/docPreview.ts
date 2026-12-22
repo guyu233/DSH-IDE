@@ -38,6 +38,13 @@ export async function bundleDocPreview(options: { outDir: string; minify?: boole
 			loader: { '.css': 'text', '.ttf': 'file', '.woff': 'file', '.woff2': 'file', '.svg': 'file', '.png': 'file', '.jpg': 'file', '.gif': 'file' },
 			assetNames: 'assets/[name]-[hash]',
 			logLevel: 'warning',
+			// TF-29: these ESM runtimes are lazily imported into the workbench window, whose
+			// global AMD loader appears once the terminal loads its extension host. UMD
+			// dependencies (papaparse, ExcelJS, lodash, numeral, dayjs...) would then
+			// register with `define` instead of assigning module.exports (convertExcel threw
+			// "Papa.parse is not a function" after a terminal opened). A module-scoped
+			// `define` shadows the global loader so UMD always takes its CommonJS branch.
+			banner: { js: 'var define;' },
 		});
 		for (const output of result.outputFiles) {
 			await fs.promises.mkdir(path.dirname(output.path), { recursive: true });

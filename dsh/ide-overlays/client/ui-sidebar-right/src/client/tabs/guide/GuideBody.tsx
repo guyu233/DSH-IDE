@@ -62,6 +62,33 @@ export type GuideBodyProps =
 /** Entry count past which the guide drops the capsules' descriptions to stay light. */
 const MAX_DESCRIBED_ENTRIES = 4
 
+/** The Workbench command bus the IDE shell publishes; a door is usable without reading its reply. */
+type IdeCommandBus = { request?: (method: string, payload?: { args?: unknown[] }) => Promise<{ ok?: boolean }> }
+
+/**
+ * Run one Workbench command named by an IDE start door.
+ * @param method - the command id the Workbench bus dispatches.
+ */
+function requestIde(method: string): void {
+  const bridge = (globalThis as { __DSH_IDE__?: IdeCommandBus }).__DSH_IDE__
+  void bridge?.request?.(method)
+}
+
+/**
+ * Open one IDE start door by the entry id its registration owns.
+ * @param entry - guide card under the pointer.
+ * @returns whether the IDE shell owned this card (the guide stays open for IDE doors).
+ */
+function openIdeStartEntry(entry: SidebarRightGuideBox): boolean {
+  if (!isDshIdeShell()) return false
+  switch (entry.id) {
+    case 'ide/files': requestIde('workbench.view.explorer'); return true
+    case 'ide/terminal': void openIdeTerminal(); return true
+    case 'ide/browser': requestIde('workbench.action.browser.open'); return true
+    default: return false
+  }
+}
+
 /** One entry capsule: the contributing type's glyph and title, and its description while the guide is short. */
 function EntryBox({ entry, described, onPick, shortcut }: {
   shortcut: ShortcutCatalogEntry | undefined
@@ -139,9 +166,7 @@ export function GuideBody({
   const open = useCallback((kind: string): void => {
     if (isDshIdeShell()) {
       if (kind === 'files') {
-        void (globalThis as {
-        __DSH_IDE__?: { request?: (method: string, payload?: { args?: unknown[] }) => Promise<{ ok?: boolean }> }
-        }).__DSH_IDE__?.request?.('workbench.view.explorer')
+        requestIde('workbench.view.explorer')
         return
       }
       if (kind === 'terminal') {
@@ -149,19 +174,25 @@ export function GuideBody({
         return
       }
       if (kind === 'browser') {
-        void (globalThis as {
-        __DSH_IDE__?: { request?: (method: string, payload?: { args?: unknown[] }) => Promise<{ ok?: boolean }> }
-        }).__DSH_IDE__?.request?.('workbench.action.browser.open')
+        requestIde('workbench.action.browser.open')
         return
       }
     }
     tab.actions.openTab(kind, { replaceTab: true })
     tab.actions.close()
   }, [tab.actions])
-  const pickEntry = useCallback((selected: SidebarRightGuideBox) => { open(selected.kind) }, [open])
+  // The IDE start page's doors are named by entry id: the registry stamps every card
+  // with its registration's kind, so one guide-entry registration cannot carry one
+  // destination kind per door.
+  const pickEntry = useCallback((selected: SidebarRightGuideBox) => {
+    if (openIdeStartEntry(selected)) return
+    open(selected.kind)
+  }, [open])
   const openEntry = useCallback((id: string) => {
     const entry = entries.find(candidate => guideEntryId(candidate) === id)
-    if (entry !== undefined) open(entry.kind)
+    if (entry === undefined) return
+    if (openIdeStartEntry(entry)) return
+    open(entry.kind)
   }, [entries, open])
   const visibleEntries = entries.filter(entry => entry.kind === FIXED_GUIDE_KIND || !unpinned.includes(guideEntryId(entry)))
   const options = {

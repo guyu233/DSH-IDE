@@ -26,7 +26,15 @@ const logPath = join(outDir, 'cdp-audits.log')
 mkdirSync(runDir, { recursive: true }); mkdirSync(rawDir, { recursive: true })
 const log = (line) => { const s = `${new Date().toISOString()} ${line}`; appendFileSync(logPath, s + '\n'); console.log(s) }
 
+/** AUDIT_ONLY="startdoors,rightbar" narrows one debugging round; unset runs every audit. */
+const only = (process.env.AUDIT_ONLY || '').split(',').map((name) => name.trim()).filter((name) => name.length > 0)
+const keep = (name) => only.length === 0 || only.includes(name)
+
 function runAudit(name, script, args, extraEnv = {}) {
+	if (!keep(name)) {
+		console.log(`── ${name} skipped (AUDIT_ONLY) ──`)
+		return { name, exit: 0, skipped: true }
+	}
 	const outFile = join(rawDir, `${name}.log`)
 	const jsonOut = join(rawDir, `${name}.json`)
 	const r = spawnSync(process.execPath, [script, ...args], { cwd: repoRoot, encoding: 'utf8', windowsHide: true, timeout: 900000, env: { ...process.env, ...extraEnv, AUDIT_JSON_OUT: jsonOut } })
@@ -83,11 +91,12 @@ async function main() {
 		await sleep(1000)
 		report.audits.push(runAudit('adaptive', join(repoRoot, 'scripts', 'dsh-adaptive-audit.mjs'), ['--port', String(cdpPort), '--heights', '860,600']))
 		report.audits.push(runAudit('rightbar', join(repoRoot, 'scripts', 'dsh-rightbar-audit.mjs'), ['--port', String(cdpPort), '--window-pid', String(idePid), '--heights', '860,600']))
-		const openedSettings = await cdpEval(cdpPort, `(async () => {
+	report.audits.push(runAudit('startdoors', join(repoRoot, 'scripts', 'dsh-startdoors-audit.mjs'), ['--port', String(cdpPort)], {}, ))
+		const openedSettings = keep('settings') ? await cdpEval(cdpPort, `(async () => {
 			const r = await window.__DSH_IDE__.runCommand('dsh.openSettings');
 			for (let i = 0; i < 60; i++) { await new Promise(res => setTimeout(res, 250)); const root = document.querySelector('.dsh-settings-editor'); if (root && root.querySelector('.dsh-settings-editor-host')) return JSON.stringify({ ok: true, result: r }); }
 			return JSON.stringify({ ok: false, result: r });
-		})()`, 30000)
+		})()`, 30000) : '"skipped"'
 		log(`open settings: ${openedSettings}`)
 		report.openSettings = openedSettings
 		if (String(openedSettings).includes('"ok":true')) report.audits.push(runAudit('settings', join(repoRoot, 'scripts', 'dsh-settings-audit.mjs'), ['--port', String(cdpPort), '--window-pid', String(idePid), '--heights', '860,600']))
@@ -97,7 +106,11 @@ async function main() {
 		const perf = runAudit('perf-resize', join(repoRoot, 'scripts', 'dsh-perf-resize.mjs'), ['--port', String(cdpPort)])
 		if (existsSync(join(repoRoot, '.build', 'dsh-perf-resize.cpuprofile'))) copyFileSync(join(repoRoot, '.build', 'dsh-perf-resize.cpuprofile'), join(rawDir, 'perf-resize.cpuprofile'))
 		report.audits.push(perf)
-		report.ok = report.errors.length === 0 && report.audits.length === 6 && report.audits.every((a) => a.exit === 0)
+		// TF-29: the seven audits (startdoors added for the IDE start-page doors). A narrowed
+		// AUDIT_ONLY run cannot reach ok=true; diagnostics outside the seven never count.
+		const expected = ['adaptive', 'rightbar', 'startdoors', 'settings', 'browser', 'docpreview', 'perf-resize']
+		const counted = report.audits.filter((a) => expected.includes(a.name))
+		report.ok = report.errors.length === 0 && only.length === 0 && expected.every((name) => counted.some((a) => a.name === name)) && counted.every((a) => a.exit === 0)
 	} catch (error) {
 		report.errors.push(error instanceof Error ? error.stack ?? error.message : String(error))
 		log(`ERROR ${report.errors[report.errors.length - 1]}`)

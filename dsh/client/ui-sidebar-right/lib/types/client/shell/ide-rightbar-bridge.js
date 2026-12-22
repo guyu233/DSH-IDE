@@ -86,16 +86,23 @@ export function installIdeRightbarBridge(options) {
         const current = controller.mounted.getSnapshot();
         focused = active === undefined || current === undefined ? undefined : { sessionId: current, tabId: active.id };
     };
+    let storeSource;
     const attach = () => {
         const next = controller.mounted.getSnapshot();
         if (next !== sessionId) {
+            sessionId = next;
+            focus();
+        }
+        // The Session can mount before its store is adopted (the first attach sees
+        // no store), so follow the store identity as well as the Session: a later
+        // adoption must subscribe to the store's commits, or kinds never mirror.
+        const current = stores.getSnapshot();
+        if (current !== storeSource) {
             storeUnsubscribe?.();
             storeUnsubscribe = undefined;
-            sessionId = next;
-            const current = stores.getSnapshot();
+            storeSource = current;
             if (current !== undefined)
                 storeUnsubscribe = current.subscribe(sync);
-            focus();
         }
         // Re-read kinds on every adoption/store notification: the snapshot also
         // changes when the column is expanded or collapsed (open/close/park).

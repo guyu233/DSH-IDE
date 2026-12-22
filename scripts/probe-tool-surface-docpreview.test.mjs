@@ -87,6 +87,12 @@ assert.match(docPreviewBuild, /for \(const name of \['pdf', 'office', 'excel', '
 assert.match(docPreviewBuild, /pdf\.worker\.min\.mjs/)
 assert.match(docPreviewBuild, /'standard_fonts'/)
 assert.match(docPreviewBuild, /runtime\.css/)
+// TF-29: the preview runtimes are imported into the workbench window. Once a terminal
+// opens, the window exposes the AMD loader on globalThis; UMD dependencies (papaparse,
+// ExcelJS, lodash...) then take their AMD branch and module.exports stays empty, so
+// convertExcel threw "Papa.parse is not a function". The bundle must shadow define.
+assert.match(docPreviewBuild, /banner: \{ js: 'var define;' \}/)
+assert.ok(/global AMD loader/.test(docPreviewBuild), 'the banner explains the global AMD loader')
 
 // --- Office bridge (Host route + protocol + attach ctx) ---
 assert.match(read('packages/workbench/src/vs/platform/dsh/common/dshProtocol.ts'), /office: `\$\{DSH_SESSION_ROOT\}\/ide\/office`/)
@@ -116,7 +122,7 @@ for (const pkg of ['ui-skill', 'ui-deliverables']) {
 
 // --- legacy removed rightbar kinds restore safely ---
 const sidebarInput = read('packages/workbench/src/vs/workbench/contrib/dsh/browser/hosts/dshSidebarEditorInput.ts')
-assert.match(sidebarInput, /REMOVED_IDE_RIGHTBAR_KINDS[^\n]*new Set\(\['files', 'terminal', 'browser', 'text'\]\)/)
+assert.match(sidebarInput, /REMOVED_IDE_RIGHTBAR_KINDS[^\n]*new Set\(\['files', 'terminal', 'browser', 'text', 'guide-entry'\]\)/)
 assert.match(sidebarInput, /if \(REMOVED_IDE_RIGHTBAR_KINDS\.has\(payload\.kind\)\) \{\s*return DshSidebarEditorInput\.getOrCreate\(\)/)
 assert.match(sidebarInput, /if \(kind === undefined \|\| REMOVED_IDE_RIGHTBAR_KINDS\.has\(kind\)\) \{\s*return undefined/)
 
