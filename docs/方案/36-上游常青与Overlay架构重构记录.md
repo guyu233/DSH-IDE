@@ -26,7 +26,9 @@
 - `--apply` 仅在报告全干净（无碰撞/无被删跟踪目标/无缺失 transform 目标/重放 0 失败）时更新 `dsh/upstream.lock.json` 的 tag/cache/generatedAt。
 - 自一致性实测：`--to 1.148.0`（当前锁定 tag）→ `ok:true, replay.ok:true, patches 493, failures 0`。
 - **1.151.1 实测（2026-12-22，patches 493 时点）**：`ok:false`；上游 changed 4561 / added 1165 / deleted 251，prune 忽略 4026；重放 **364 成功 / 129 失败**（chat 79）；**new-files 碰撞 0、被删跟踪目标 0、transform 目标缺失 0**。失败集中在 `src/vs`（108）、`build/lib`（4）、`build/darwin`（2）、`extensions/*`（4）等。
-- materialize 仍用 `git apply --whitespace=nowarn` 重放 patches（**无三方合并回退**）；35 §11 的 `git apply -3` / `range-diff` 属施工建议，待 Phase 3 实施时验证。
+- **三方合并回退已落地（`0f34e8f1`，35 §11 建议验证通过）**：materialize 对每个补丁先普通 `git apply`，失败时在临时 git 目录（`os.tmpdir()`，不污染生成树）中 `hash-object -w` 播种补丁 index 行的 preimage blob（基线取 `lock.workbench.cache` 对应文件、LF 归一）并 `git add --force` 把目标文件放进临时 index（`git apply -3` 拒绝「不存在于 index」的文件——这是首版失败的真实原因），再 `git apply -3`；成功计入 `stats.applied3way`，冲突则回滚文件并记失败。
+- **1.151.1 实测（patches 493 + 三方回退）**：`ok:false`；重放 **375 成功（其中 11 个由 `-3` 自动合并）/ 118 失败**（chat 72），较无三方回退的 129 失败 **减少 11**。剩余失败是真冲突（需人工/transform 处理）。
+- 自一致性实测：`--to current` → `ok:true, patches 493, failures 0, applied3way 0`；已固化为第 **20** 道门 `upstream-sync-selfcheck`（`dsh-opt-gates` 20/20 绿）。
 
 
 ## 3. Phase 2 · Workbench 瘦身（进行中）
