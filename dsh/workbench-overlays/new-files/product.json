@@ -124,7 +124,7 @@
     }
   ],
   "sessionsWindowAllowedExtensions": [],
-  "version": "1.148.0",
+  "version": "1.151.1",
   "extensionsGallery": {
     "serviceUrl": "https://open-vsx.org/vscode/gallery",
     "itemUrl": "https://open-vsx.org/extension/{publisher}/{name}",

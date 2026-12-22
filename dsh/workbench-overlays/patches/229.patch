@@ -40,7 +40,7 @@ index 7f9a5a73..6c536766 100644
 -			dataFolderName: '.vscode-oss',
 -			urlProtocol: 'code-oss',
 -			reportIssueUrl: 'https://github.com/microsoft/vscode/issues/new',
-+			version: '1.148.0-dev',
++			version: '1.151.1-dev',
 +			nameShort: 'DSHIDE',
 +			nameLong: 'DSHIDE',
 +			applicationName: 'dsh-ide',
