@@ -41,6 +41,10 @@
 
 **批次 4 附**：`6d8e37d4` 文档整理轮（Q59 产品形态铁律入台账/AGENTS/README 等 16 文件）。
 
+**批次 5（续工，`dadd0e1d`）· transforms 机制 + 首个变换**：`dsh-upstream-materialize.mjs` 增加 `transforms` 阶段（`manifest.transforms[]` 声明 → 动态 import `transforms/<file>` 的 `apply(rel, text)` → 写回，`stats.transforms` 计数；`materialize` 改 async，verify 调用改 `await`）；`dsh-upstream-verify.mjs` 增互斥检查（transform 目标不得同时 prune/patch/fork、重复目标、transform 文件缺失、metadata 必填）；`dsh-upstream-doctor.mjs` 报 `transforms`；`probe-overlay-tooling.test.mjs` 增 transform 机制断言（deterministic/idempotent/互斥）。首个 transform `transforms/chatcontracts-agenthost-path.mjs`：把相对模块说明符里的 `/agentHost/` 段改写为 `/chatContracts/`（DSH 自有 platform/chatContracts 269 new-files 取代上游 platform/agentHost），取代 **18 个**纯路径别名补丁（232/292/321/329/353/463/469/529/540/570/732/733/778/779/780/801/811/839，其中 9 个在 chat）。**patches 618 → 600（chat 300 → 291），transforms 目标 18 处改写了 18 个文件**。实测：materialize `transforms:18`、verify ok:true（compared 9000、patchFailures 0）、客户端 tsc exit 0（0 errors）、`dsh:quality` exit 0、`dsh-opt-gates ov-xform1` 19/19、`gen-ledgers --check` OK。
+
+**chat 归零试验结论（未提交，已回退基线）**：① 仅去掉 300 个 chat 补丁（chat 回上游 1.148 原样）→ tsc **613** 条错误（123 文件，TS2307 469 条：193 条指向 platform/agentHost、其余为 chat 相对 import 断链）；② `contrib/chat/**` 整目录 prune + 去掉 chat 补丁与 chat new-files → tsc 仍 **369** 条错误（75 文件，TS2307 193、TS7006 119），其中运行时可达文件 170 条（`api/common/extHost.protocol.ts`、`extHostTypeConverters.ts`、`contrib/debug`、`scm`、`search`、`notebook`、`terminal` 等仍 import chat 类型）。结论：chat 与 API 宿主/多 contrib 深度纠缠，不能单靠 prune 归零；需先把 chat 消费者解耦（类型搬入 chatContracts/或同步 prune 消费者）再整目录 prune。
+
 **出口目标（35 §6 Phase 2，尚未达成）**：patched upstream files ≤ ~40（以清单为准）、chat 目录直接上游 patch = 0、prune/transforms/new-files 五桶等效验证 + 全量门禁绿。661 → ≤40 仍需后续批次把机械改写转 transforms/alias、把产品代码归 new-files、恢复上游原样。
 
 ## 4. 观察项（非验收证据）
