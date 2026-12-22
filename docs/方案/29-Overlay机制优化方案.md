@@ -1,7 +1,7 @@
 # 29 · Overlay 机制优化方案：改动流程合并、materialize 防丢、登记表自动生成、上游升级冲突检测与 patch 视图（已冻结，待施工）
 
-> **状态：已冻结、待施工（2026-12-21；本批只落文档/方案/提示词，未改代码、未提交）**。施工把本方案与提示词执行完后，记录落点新建 `docs/方案/30-Overlay机制优化记录.md`，收口后本方案与提示词归档到 `docs/archive/overlay-optimization/`。
-> 决策真源：[`../笔记/重写决策台账.md`](../笔记/重写决策台账.md) **§14（OV-1–OV-7）**；施工提示词：[`开工提示词-Overlay机制优化.md`](./开工提示词-Overlay机制优化.md)（可直接转发）。冲突时以台账 §14 为准。
+> **状态：已冻结、待施工（2026-12-21；本批只落文档/方案/提示词，未改代码、未提交）**。**2026-12-22 更新：OV-1–OV-5 的施工并入 [`35-上游常青与Overlay架构重构方案.md`](./35-上游常青与Overlay架构重构方案.md) Phase 4 统一执行**（全项目 Overlay 换轨拍板后不再单独开工）；独立施工提示词已归档 [`../archive/overlay-optimization/开工提示词-Overlay机制优化.md`](../archive/overlay-optimization/开工提示词-Overlay机制优化.md)。本方案保留为 DSH client overlay 工具的**规格真源**；Phase 4 收口后记录落 `docs/方案/30-Overlay机制优化记录.md`（编号仍预留），本方案按 OV-7 归档到 `docs/archive/overlay-optimization/`。
+> 决策真源：[`../笔记/重写决策台账.md`](../笔记/重写决策台账.md) **§14（OV-1–OV-7）**；施工入口：[`开工提示词-上游常青与Overlay架构重构.md`](./开工提示词-上游常青与Overlay架构重构.md) **Phase 4**（原独立提示词已归档）。冲突时以台账 §14 为准。
 > 关联：overlay 机器真源 `dsh/ide-overlays/client-overlays.json`、封存基线 `dsh/client/client-baseline.json`、人读表 [`../前端分叉登记.md`](../前端分叉登记.md)、脚本 `scripts/{fetch-dsh-upstream,seal-client-baseline,materialize-dsh-client,dsh-client-delta,gen-client-overlays,sync-client-overlays,verify-client-overlays,overlay-dsh-client-into-source,build-dsh-client,dsh-stage-client-runtime}.mjs`。与 27 号方案（台账 §13，工具面融合）独立、互不阻塞。
 
 ## 1. 目标形态

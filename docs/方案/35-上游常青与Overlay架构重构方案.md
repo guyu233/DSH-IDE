@@ -1,7 +1,8 @@
 # 35 · 上游常青与 Overlay 架构重构方案（全项目换轨：上游只读 + 薄分叉 + 生成式 Workbench）
 
-> 状态：**已拍板（2026-12-22 用户：「整个项目都重来，改成这种更好的机制」）**；**未改代码**；施工按 [`开工提示词-上游常青与Overlay架构重构.md`](./开工提示词-上游常青与Overlay架构重构.md)。
+> 状态：**已拍板（2026-12-22 用户：「整个项目都重来，改成这种更好的机制」）**；**施工中**（branch `overlay-migration`：Phase 0/1 完成，Phase 2 批次 1–2 完成、批次 3 在途；进度事实见 [`36-上游常青与Overlay架构重构记录.md`](./36-上游常青与Overlay架构重构记录.md)）；施工按 [`开工提示词-上游常青与Overlay架构重构.md`](./开工提示词-上游常青与Overlay架构重构.md)。
 > 决策真源：[`docs/笔记/重写决策台账.md`](../笔记/重写决策台账.md) §15 **AO-18（已修订为全项目 Overlay 化）**、§14 OV-1–OV-7；数据与背景：[`31-整体架构优化方案.md`](./31-整体架构优化方案.md) §16/§17、[`32-整体架构优化记录.md`](./32-整体架构优化记录.md) §9–§11；关联：[`33-多窗口与无窗口IDE能力方案.md`](./33-多窗口与无窗口IDE能力方案.md)、[`29-Overlay机制优化方案.md`](./29-Overlay机制优化方案.md)、AO-14/15/16/17。
+> 本方案包含 **Rust 重写 / 原生加速轨道（§10）**（沿用 AO-5/AO-6 清单与测量闸；不阻塞换轨）。
 > 本方案**取代** 31 §16 原「保持 `packages/workbench` 就地分叉 + 逐文件三方合并」的实施路线；保留 AO-18 的目标（上游常青、随时可升、语言包版本跟随 VS Code 版本、当前升级目标 1.151.1），把整个项目的维护机制改成 **Overlay 架构**。
 
 ---
@@ -227,10 +228,63 @@ docs/
 
 ---
 
-## 10. 关联文档
+## 10. Rust 重写 / 原生加速轨道（与 Overlay 的关系）
+
+> 说明：35 号方案讲「上游怎么同步」，Rust 是「自有产品层的性能实现选择」，两者不冲突也不互相替代；Rust 工作流与清单仍受 31 §6（AO-5 / AO-6）与 BC-3 约束。换轨后 Rust 源码与产物归产品层，不写进 `workbench-overlays` 的上游补丁（除非只是极小的 loader seam）。
+
+### 10.1 原则（不变）
+
+- **无测量不立项（H27）**：A 级当前仍 0 条；B 级逐项测量达标才升 A。DSH 插件层只能 TS/JS；Rust 不能直接作为 DSH 插件注册，只能以 **NAPI 模块**（默认沿用 `packages/host/native` 单 crate `dsh-ide-native`）或 **独立 sidecar**（过 BC-3 测量闸、进进程处置树 + 零残留账、tgz 称重）由 JS 调用。
+- **renderer 侧 Rust 默认走 WASM**（AO-13：VS Code 1.151 的 `@vscode/diff` / textmate 已迁 WASM）；NAPI 只用于 main / Host（Node）侧；不建 Workbench/Electron 第二 crate，除非出现实测 JS 热点且无上游原生件。
+- **不重写语言分析**（TS/JS 用 tsserver/prettier/oxc、Rust 用 rust-analyzer、Python 用 ruff/pyright）；**不替换上游已有原生件**（ripgrep、node-pty、watcher、SQLite 等 C 级）；**不换渲染栈**（GPUI/Tauri 等不立项）；「全栈 Rust 重写」不做。
+- Rust 进度不阻塞换轨与 1.151.1 升级：先换轨、再用同一测量口径判升降。
+
+### 10.2 与 Overlay 的归属关系
+
+- Rust 源码与构建产物属于**产品层**：`packages/host/native/**` 等自有目录不受 `materialize` 影响，也不进 `workbench-overlays/patches` 改上游源码。
+- 唯一可能的 seam：若 Electron main/utility 需要加载 native/WASM 入口（初始化钩子），该 loader 改动以**最小 patch / transform** 登记进 workbench overlay；Rust crate 本身仍归产品层（或经 BC-3 批准的 sidecar 目录）。
+- 构建：`.node` / sidecar 二进制由现有构建/stage 脚本生成并打包；新增二进制必须称重记账（tgz 只降不升；AO-16 语言包已有单独豁免口径，不重复使用）；`dsh/upstream.lock.json` 与 overlay 不携带 Rust 源码。
+- 升级上游不影响 Rust 产品层；上游若已有更好的原生/WASM 实现（如 PDF Poppler、`@vscode/diff` WASM），**优先复用上游**，对应 Rust 候选降级/取消（R-C3 已按此处理）。
+
+### 10.3 Rust 重写候选清单与当前结论（与 31 §6 对齐；2026-12-22 有测量更新）
+
+| 编号 | 位置 / 进程 | 候选做什么 | 当前状态（32 §10 测量） | 结论 |
+|---|---|---|---|---|
+| R-C1 | `packages/host/src/shared/asar.ts`、`shared/host-package.ts`、`adapters/runtime/host-peers.ts`（Host 进程内） | NAPI：按 mtime+size 缓存的 asar header 索引 + member 读 | asar 头/成员 warm 17.4–17.9 ms / cold 24–25 ms | 维持 **B-中**；未达「热路径占比 ≥15–20% 或单次 >100 ms 且 JS 优化无效」→ 先做 JS/加载优化，未升 A |
+| R-C2 | `adapters/runtime/host-peers.ts`、`borrow/materialize.ts`、`borrow/fs.ts`（Host 进程内） | NAPI：批量 stat / SHA-256 / 原子链接 | `ensureHostPeers` ~123 ms/次 | 维持 **B-中**（优先下一刀：先测占比/JS 缓存，再评估 Rust） |
+| R-C3 | 文档预览 runtime `out/docpreview/runtime/`（renderer） | xlsx / pdf 文本抽取用 Rust→WASM 或 sidecar | 无渲染 CPU 剖面；上游已有 PDF Poppler 原生后端 | 维持 **B-低**；优先复用上游原生后端（AO-13） |
+| R-C4 | `scripts/workbench-boundary-scan.mjs` 等工程脚本 | 独立 Rust bin / NAPI 做扫描/哈希/差异 | boundary-scan 7.3–8.2 s/次 | 维持 **B-低**（dev-only，不先做） |
+| R-C5 | `dshShell` transport rewrite / `dshNativeShell` | 原拟 Rust；实测 1.119 µs/次 | 建议降 C | **不做**（先 BC-1 TS 优化；降 C 留账） |
+| R-C6（新增） | AO-17 LSH 语言服务宿主（Host 侧） | LSH 管理器 sidecar 用 Rust 替代 Node 客户端（仅当测量显示客户端开销影响 S4/S5） | 待 AO-17 P2 落地后测；v1 用 Node/TS | 新增 **B 级候选**；未测不立项（BC-3 测量闸；不重写语言分析本身） |
+| R-C7（观察） | Overlay materialize/verify/sync 工具链 | 仅当干净重建/哈希成为明显耗时再考虑 Rust 加速 | 未测；当前 Node 脚本足够 | 观察项，不列入本轮施工 |
+
+### 10.4 施工阶段中的位置
+
+- **Phase 2 / Phase 3 不碰 Rust 实现**：换轨 + 升级 1.151.1 先沿用现有 JS/TS 路径，保证稳定；Rust 数据用同一 AO 测量口径（stage 1 / wholeStack / S1–S6）。
+- **Phase 3.5（可作为 Phase 3 收尾后或与 AO 阶段 2–5 并行）**：完成 B 级逐项测量与升降表（R-C1–R-C6）；达标项（如有）按 AO-5/AO-6 在 `packages/host/native` 单 crate 加 NAPI 模块，或经 BC-3 批 sidecar，并补：单测、探针、进程账、包体称重、回退路径；未达标项降 C 留账。
+- **验收**：每个 Rust 项必须有前后测量、归属进程、包体增量称重、回退方案、Q23/进程账证明；A 级为空就如实写 0；没有 Rust 项时换轨/升级仍可照常通过（Rust 不阻塞收口）。
+
+## 11. 外部成熟实践对照（2026-12-22 文档整理轮检索补强）
+
+> 结论先行：本方案的「上游只读 + 薄分叉 + 生成树 + lock 指针 + patch budget」不是自创冒险，而是 Debian / Node 生态 / Yocto / VS Code 系 fork 通行做法的交集；本仓特有的 `prune.globs`（万级声明式裁剪）与 `transforms/`（构建期机械变换）是针对本项目规模的工程化扩展。以下来源均为本轮实际检索核对（会话纪要 §4.2 同表）。
+
+| 实践 | 机制要点 | 对本方案的印证 / 启发 | 来源 |
+|---|---|---|---|
+| Debian quilt / DEP-3 / gbp pq | `debian/patches/*.patch` + `series` 顺序表；补丁系列始终基于当前上游内容，换上游 = 隐式 rebase；`gbp pq` 在 quilt 系列与 git patch-queue 分支间互转 | 「上游只读 + 有序补丁系列」= `patches/` + manifest 的成熟原型；小补丁系列比整树 fork 易维护 | https://wiki.debian.org/ManageUpstreamDifferences |
+| pnpm patch / patchedDependencies | `pnpm patch` 抽出可编辑目录 → `patch-commit` 生成补丁并按包名@版本登记；每次 install 自动重放；版本漂移响亮失败 | lock 指针 + 重放 + `verify --check` 同构；「按版本钉补丁 + 失败即停」= sync 门禁语义 | https://pnpm.io/10.x/cli/patch 、https://pnpm.io/9.x/package_json |
+| patch-package / Yarn Berry / Bun patch / composer-patches | 补丁与依赖同仓可评审；依赖变更大声报错；长期补丁落在上游高频改动区维护成本高；composer-patches 2.0 用 `patches.lock.json` 保可复现 | 印证 patch budget「把补丁压到少数 seam、避开 chat 等高频区」；lock 文件同构 | https://nesbitt.io/2026/05/01/patching-and-forking-in-package-managers 、https://www.npmjs.com/package/@psync/patch-package |
+| Yocto devtool（modify / finish / update / upgrade-status） | 上游源码抽到 workspace layer，改动以 git commit 维护；`finish` 导出补丁 + `.bbappend` 指回；`upgrade-status` 检查升级冲突 | 「生成工作树 + 补丁回写 + 升级状态检查」与 materialize / verify / sync dry-run 一一对应 | https://docs.yoctoproject.org/3.1/sdk-manual/sdk-manual.html 、https://docs.yoctoproject.org/6.0.2/ref-manual/devtool-reference.html |
+| VSCodium | 自称「不是 fork，是自动构建脚本」：`upstream/stable.json` 钉上游 commit + `patches/*.patch` + `dev/build.sh`；补丁失败走 `dev/update_patches.sh` 半自动解 `.rej` 后回写补丁 | 与目标形态几乎一致（钉 tag + 补丁 + 生成构建）；「解冲突后回写补丁」流程可借鉴到 sync 冲突处理 | https://vscodium-next.netlify.app/docs/howto-build 、https://gitlab.com/programming-ide/vscodium |
+| GitLab Web IDE VS Code fork（issue #5） | 真实 VS Code fork 从「rebase 上游 + force-push main」转向 patch 策略；最终提案 = git submodule 钉基座 + `git format-patch` + `git am -3`（标准 git 三方合并解冲突，分支 `patch-no-quilt-main`）；收益：升级可走 MR 评审、meta 改动与补丁分离、回滚平凡、开放 MR 不必跟着 rebase、受保护 main 不用 force-push；裸 quilt 痛点 = 无三方合并、手工 `.rej` | **最强同类先例**。施工建议（待验证，非已定稿）：当前 materialize 用 `git apply --whitespace=nowarn`（无三方回退），可评估 `git apply -3` / `git am -3` 等价三方合并减少手工解冲突；升级留 `git range-diff` 审计轨迹 | https://gitlab.com/gitlab-org/gitlab-web-ide-vscode-fork/-/work_items/5 |
+| code-server（coder.com） | 同样以 quilt 补丁系列维护 VS Code 分叉 | 又一广泛采用的同类先例（上述 issue 转引） | https://coder.com/docs/code-server/latest/CONTRIBUTING#patching-code |
+
+**上游节奏佐证（常青必要性）**：VS Code 稳定版 1.151（2026-12-15）+ 1.151.1 安全修订（2026-12-19），第三方统计「Weekly / 6 releases in 30 days」（https://code.visualstudio.com/updates/v1_151 、https://opennavo.com/apps/visual-studio-code/versions ）；DSH 0.3.0 系列 6 天 5 版（alpha.1 12-11 → rc.4 12-17），npm `latest` 12-19 切 rc.4（https://www.dsh.so/changelog/ 、https://deepseekzy.com/changelog/ ）。两条上游都高频更新 → 「想升就升、进度不后退」必须是机制能力而不是 heroic effort。
+
+## 12. 关联文档
 
 - 背景/数据：[`31-整体架构优化方案.md`](./31-整体架构优化方案.md) §16（AO-18 原案）与 §17（本提案来源）；[`32-整体架构优化记录.md`](./32-整体架构优化记录.md) §9–§11。
 - 决策：[`docs/笔记/重写决策台账.md`](../笔记/重写决策台账.md) §15 AO-18（已修订）、§14 OV-1–OV-7。
 - 施工提示词：[`开工提示词-上游常青与Overlay架构重构.md`](./开工提示词-上游常青与Overlay架构重构.md)。
 - 并行待办：AO-15（已落代码）/ AO-16（语言统一）/ AO-17（33 号方案）/ AO-18（Phase 3 升级 1.151.1）/ AO 阶段 2–5（31 §8）。
-- 施工记录落点（施工时新建）：`docs/方案/36-上游常青与Overlay架构重构记录.md`。
+- 施工记录（**进行中**；2026-12-22 文档整理轮按 git 事实补建进度快照，施工会话续写）：[`36-上游常青与Overlay架构重构记录.md`](./36-上游常青与Overlay架构重构记录.md)。
+- 会话全过程纪要（用户原话 → 结论 → 落点索引、通俗论证、外部文献）：[`../笔记/2026-12-22-会话纪要-整体架构优化与上游常青换轨.md`](../笔记/2026-12-22-会话纪要-整体架构优化与上游常青换轨.md)。

@@ -285,6 +285,15 @@ surface = 独立目录 + `surface.json` 描述 + 独立入口的 Workbench 内�
 
 ---
 
+### 4.7 AO 伴随修复行为变化登记（2026-12-22；AO-14 / AO-15 已落地）
+
+> 来源：台账 [`../笔记/重写决策台账.md`](../笔记/重写决策台账.md) §15 **AO-14 / AO-15**；方案 [`../方案/31-整体架构优化方案.md`](../方案/31-整体架构优化方案.md) §12/§13；记录 [`../方案/32-整体架构优化记录.md`](../方案/32-整体架构优化记录.md) §6/§7/§10；会话纪要见笔记目录。以下行为**已落地并提交**；真机手动验收 open（用户手动，不代签）。AO-16（语言统一）/ AO-17（多窗口与无窗口，33 号方案）/ AO-18（上游常青换轨，35 号方案）尚未施工，落地后在本节续行。
+
+| # | 领域 / 现有行为 | 目标行为 | 影响的外部契约 | 替代 / 迁移 | 波次 |
+|---|---|---|---|---|---|
+| W-AO-14 | IDE 壳无 `dshDesktop` → `ui-settings-account` 走 web 分支：`callbackOrigin = window.location.origin`（`vscode-file://vscode-app`）被 Host `loginOrigin()` 拒（`PlatformAuthError('protocol')`，点登录必失败）；about:blank 预开辅助窗在 Workbench 变空白窗 | **已落地**：fork `ui-settings-account` 2 patch——① callbackOrigin 一律优先 `new URL(__DSH_TRANSPORT__.streamBaseUrl).origin`（Host loopback）；② IDE 壳 `BrowserLogin` external 模式：不预开 about:blank，`window.open(url,'_blank','noopener,noreferrer')` → Workbench `setWindowOpenHandler` → `nativeHostMainService.openExternal` 开系统浏览器 | DSH client overlay 账 23 包 / 78 文件（67 patch + 7 fork + 4 delete）；`lib-manifest` 23 in-tree / 35 host；凭据仍只在 main / Host；独立 Desktop DSH 行为不变（B1） | `desktop && !ideShell` 才走无浏览器分支；BC-4 完整壳身份对齐（挂 `dshDesktop` + `dshOnboarding`）仍待用户拍板 | AO-14（已提交 `3d2f846f`） |
+| W-AO-15 | 「谁是 DSH 主题宿主」两份手工清单（`dshSurfaceService.collectThemeRoots()` 与 `DSH_THEME_HOST_SELECTOR`）不一致 → 浮层 portal 拿不到 `body` 的 `--dsw-*` 调色板与排版规则，菜单卡片背景透明 | **已落地**：唯一标记 `DSH_THEME_HOST_ATTR = 'data-dsh-theme-host'` + 唯一登记入口 `markThemeHost(el)` / `unmarkThemeHost(el)`（含 settings host）；`DSH_THEME_HOST_SELECTOR` 与 `collectThemeRoots()` 只认 marker；其它语义属性保留但 CSS 不再引用；`ui-layout mirrorRoots` 不动 | `dshSurface` / `dshShell` 主题契约；`__DSH_IDE_THEME__` 写入口不变（含 `getFloatingPortalRoot()`） | 单测 11/11、client tsc、`dsh:quality` 绿；CDP 浅/深浮层复验（`--dsw-menu-surface-fill` 非空、菜单 `.material`/`.backing` 背景非透明）待补 | AO-15（已提交 `5999d83f`） |
+
 ## 5. 机械门禁契约（WB-Q29 第 4 项；对齐 WB-Q20/Q21/Q25/Q9）
 
 ### 5.1 `vs/dsh` 依赖方向规则（机械守门）
