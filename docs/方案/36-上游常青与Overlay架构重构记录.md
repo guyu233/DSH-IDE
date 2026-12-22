@@ -73,6 +73,12 @@
 - 试验 B（恢复 chat 为上游原样：解除 951 条 chat prune 行 + 去 219 补丁 + 别名 transform 扩到 528 目标）：tsc **1257 条错误**——被 prune 的 chat 文件多为本地删掉的 stock 功能，上游原样代码引用它们；恢复全部只会把缺口放大。
 - 结论：chat 219 个补丁承载的是**真语义适配**（stock AI 功能剥离/门控、本地 API 适配），不是机械改写；归零需要产品级取舍：要么把 chat 及其 42 个可达消费者整体按「stock AI 全部剥离」重做 peel（改 stock 入口 + 各 contrib 的 chat 钩子），要么把 chat 对外类型契约抽成 DSH 自有 shim 后整目录 prune（184 个符号 / 43 个模块）。本轮未做该大改。
 
+**Phase 3 准备 · repatch 工具（`6f7ef2ce` / `0641dfb8`）**：新增 `scripts/dsh-upstream-repatch.mjs`（`dsh:upstream:repatch`）——对每个 patch 做三方合并（base = `lock.workbench.cache` 基线、ours = 当前生成树、theirs = 新 tag 缓存），**三方输入统一 LF 归一**（上游缓存是 CRLF，不归一会把每行判成变更、产生假冲突），干净合并结果落 `.build/patches-<tag>/` 并用 `git apply --check` **自证**（本轮 375/375 通过）；冲突按 marker 数报出。**不写 lock、不动源码**，1.148 锁定态不受影响。
+
+- **1.151.1 实测（patches 493）**：**375 合并成功（全部可应用）/ 118 冲突**（chat 72、非 chat 46），与 sync 重放结果（375 成功 / 118 失败）**完全一致**（两种独立方法交叉验证）。非 chat 冲突多为 1 处标记（build/资源/package.json 与 platform/workbench 语义文件）。
+- **过时补丁检测**：118 个冲突中「我方新增行已在上游存在」的 **0 个**——没有可以直接丢弃的过时补丁，都是真冲突。
+- **auto-removal 实验（判定为不安全，已标 EXPERIMENTAL）**：对「冲突区我方为空」的区域保留删除，可让 493 个补丁全部应用；但据此构建的 1.151.1 树 typecheck **失败**（先 2 处语法错——`chatInlineAnchorWidget.ts` 上游重构了 handleActivate 结构，被误删注册代码；手工修好该文件后仍有 **651** 条类型错，集中在 `sharedProcessMain.ts` 被误删的上游新增 import/服务名）。结论：**「我方为空」不等于删除意图**，118 个冲突必须逐文件人工判定。
+
 **出口目标（35 §6 Phase 2，尚未达成）**：patched upstream files ≤ ~40（以清单为准）、chat 目录直接上游 patch = 0、prune/transforms/new-files 五桶等效验证 + 全量门禁绿。661 → ≤40 仍需后续批次把机械改写转 transforms/alias、把产品代码归 new-files、恢复上游原样。
 
 ## 4. 观察项（非验收证据）
