@@ -20,6 +20,7 @@ suite('DSH-IDE keybinding policy', () => {
 		assert.ok(commands.includes('-workbench.action.chat.toggleSpeechToText'));
 		assert.ok(commands.includes('-inlineChat.start'));
 		assert.ok(!commands.includes('-workbench.action.terminal.clear'));
+		assert.ok(commands.includes('-workbench.action.toggleSidebarVisibility'), 'Ctrl/Cmd+B is released from the stock primary sidebar');
 	});
 
 	test('Open Recent and Reload remaps use distinct keys', () => {

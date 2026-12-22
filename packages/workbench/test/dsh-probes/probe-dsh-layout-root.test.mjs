@@ -92,23 +92,30 @@ assert.ok(chatPane.includes('this.orientation === Orientation.VERTICAL ? DSH_CHA
 	'G14 orientation-aware body minimum stays')
 assert.ok(!viewLayout.includes('resizePart') && !viewLayout.includes('innerWidth') && !viewLayout.includes('resolveDshSidebarLayout'),
 	'view layout contribution must not resize the AuxBar or compute window-width policy')
-// Wave-5 closeout (fresh-profile CDP): at 600px the 360px AuxBar floor + stock
-// 170px primary sidebar + activity bar left the editor column 2px wide, so
-// rightbar tabs opened at 0px. The contribution may only COLLAPSE the primary
-// sidebar below the narrow threshold (never resize the AuxBar) and restore it
-// above the hysteresis width.
-assert.ok(viewLayout.includes('DSH_NARROW_SIDEBAR_HIDE_WIDTH') && viewLayout.includes('DSH_NARROW_SIDEBAR_SHOW_WIDTH'),
-	'narrow-window sidebar collapse uses the shared hysteresis constants')
-assert.ok(viewLayout.includes('this.layoutService.setPartHidden(true, Parts.SIDEBAR_PART)') && viewLayout.includes('this.layoutService.setPartHidden(false, Parts.SIDEBAR_PART)'),
-	'narrow-window rule collapses/restores only the primary sidebar')
+// 2026-12-22 (user decision, 2A): the narrow-window primary-sidebar hysteresis is
+// REMOVED. Only DSH's native sidebar folding remains; stock VS Code's Explorer
+// (Primary Side Bar / Ctrl+B) is kept as stock behaviour, never driven by DSH.
+// These negative assertions stop the rule from coming back.
+assert.ok(!viewLayout.includes('handleNarrowWindow') && !viewLayout.includes('narrowSidebarHidden') && !viewLayout.includes('narrowSoon'),
+	'narrow-window primary-sidebar hysteresis is gone from the contribution')
+assert.ok(!viewLayout.includes('setPartHidden') && !viewLayout.includes('IWorkbenchLayoutService'),
+	'the layout contribution no longer touches Workbench Part visibility')
+assert.ok(!viewLayout.includes('RunOnceScheduler') && !viewLayout.includes('onDidLayoutMainContainer') && !viewLayout.includes('onDidChangePartVisibility'),
+	'the layout contribution no longer subscribes to layout/visibility changes')
 const sidebarLayout = read('packages/workbench/src/vs/workbench/services/dshShell/common/dshSidebarLayout.ts')
-const narrowHide = Number(sidebarLayout.match(/DSH_NARROW_SIDEBAR_HIDE_WIDTH\s*=\s*(\d+)/)[1])
-const narrowShow = Number(sidebarLayout.match(/DSH_NARROW_SIDEBAR_SHOW_WIDTH\s*=\s*(\d+)/)[1])
-assert.ok(narrowHide > 0 && narrowShow > narrowHide, 'narrow-window hide/show thresholds keep hysteresis (show > hide)')
-assert.ok(viewLayout.includes('this.narrowSidebarHidden'), 'collapse is tracked so a user-hidden sidebar is not force-restored')
+assert.ok(!sidebarLayout.includes('DSH_NARROW_SIDEBAR'), 'narrow-window width constants are gone from dshSidebarLayout.ts')
+assert.ok(sidebarLayout.includes('DSH_CHAT_MIN_WIDTH') && sidebarLayout.includes('DSH_CHAT_MIN_HEIGHT'), 'the host-box floor constants stay')
 assert.ok(!toggle.includes('resizePart') && !toggle.includes('DSH_AVAILABLE_RESERVE') && !toggle.includes('DSH_SIDE_BY_SIDE_MIN_WIDTH'),
 	'dsh.toggleSidebar must not widen the AuxBar (no one-shot widening)')
 assert.ok(toggle.includes("invokeDshShortcutCommandWhenReady('sidebar.left.toggle'"), 'dsh.toggleSidebar forwards the official DSH sidebar shortcut')
+// 2026-12-22 (user decision, 2A): one chord, one meaning. Ctrl/Cmd+B toggles the
+// DSH main sidebar (dsh.toggleSidebar), the stock primary-sidebar command releases it.
+const productKeys = read('packages/workbench/src/vs/workbench/contrib/dsh/browser/keybindings/dshProductKeybindings.ts')
+assert.ok(/id: DSH_TOGGLE_SIDEBAR_COMMAND_ID,[\s\S]{0,160}primary: KeyMod\.CtrlCmd \| KeyCode\.KeyB,/.test(productKeys),
+	'Ctrl/Cmd+B is bound to dsh.toggleSidebar')
+assert.ok(productKeys.includes('secondary: [KeyMod.CtrlCmd | KeyMod.Alt | KeyCode.KeyJ]'), 'Ctrl/Cmd+Alt+J stays as the secondary DSH sidebar chord')
+const keyCatalog = read('packages/workbench/src/vs/workbench/services/keybinding/common/dshKeybindingCatalog.ts')
+assert.ok(keyCatalog.includes("command: 'workbench.action.toggleSidebarVisibility', key: KeyMod.CtrlCmd | KeyCode.KeyB"), 'stock primary-sidebar Ctrl/Cmd+B default is released')
 assert.ok(!chatCss.includes('dsh-chat-split') && chatCss.includes('.dsh-surface-host'), 'chat pane CSS is a plain host-box container')
 console.log('OK 3/6 AuxBar ViewPane is a thin host container; no split/sash/widening')
 

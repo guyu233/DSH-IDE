@@ -71,6 +71,9 @@ export function getDshKeyRemovals(os: OperatingSystem): readonly IDshKeyRemoval[
 		out.push({ command, key: KeyMod.CtrlCmd | KeyCode.KeyI });
 	}
 	out.push({ command: 'editor.action.selectHighlights', key: KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.KeyL });
+	// 2026-12-22: Ctrl/Cmd+B belongs to the DSH main sidebar (dsh.toggleSidebar), not to stock
+	// Explorer. The stock Primary Side Bar still collapses from its own UI / the View menu.
+	out.push({ command: 'workbench.action.toggleSidebarVisibility', key: KeyMod.CtrlCmd | KeyCode.KeyB });
 
 	if (os === OperatingSystem.Macintosh) {
 		out.push({ command: 'workbench.action.terminal.clear', key: KeyMod.CtrlCmd | KeyCode.KeyK, os: OperatingSystem.Macintosh });

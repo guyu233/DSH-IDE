@@ -62,11 +62,16 @@ KeybindingsRegistry.registerKeybindingRule({
 	],
 });
 
-// Toggle DSH sidebar — Ctrl/Cmd+Alt+J (free product chord; VS Code keeps Ctrl/Cmd+B).
+// Toggle DSH sidebar — Ctrl/Cmd+B. The stock primary-sidebar toggle
+// (workbench.action.toggleSidebarVisibility, stock Explorer) releases Ctrl/Cmd+B
+// through getDshKeyRemovals, so one chord has one meaning: the DSH main sidebar
+// (same as ExpandButton's tooltip, which reads the DSH shortcut catalog).
+// Ctrl/Cmd+Alt+J stays as the secondary product chord.
 KeybindingsRegistry.registerKeybindingRule({
 	id: DSH_TOGGLE_SIDEBAR_COMMAND_ID,
 	weight: KeybindingWeight.WorkbenchContrib + 10,
-	primary: KeyMod.CtrlCmd | KeyMod.Alt | KeyCode.KeyJ,
+	primary: KeyMod.CtrlCmd | KeyCode.KeyB,
+	secondary: [KeyMod.CtrlCmd | KeyMod.Alt | KeyCode.KeyJ],
 });
 
 // Add selection to Chat — Cursor Ctrl/Cmd+Shift+L

@@ -28,16 +28,3 @@ export const DSH_CHAT_MIN_WIDTH = 360;
  * vertical pane body default (120).
  */
 export const DSH_CHAT_MIN_HEIGHT = 120;
-
-/**
- * Narrow-window accommodation (fresh-profile CDP finding): the AuxBar floor
- * (360) plus the stock primary sidebar floor (170) plus the activity bar (48)
- * leave the editor column only ~2px at a 600px window. Below these main
- * container widths the primary sidebar is collapsed automatically so the
- * editor column (rightbar / settings tabs) keeps a usable width; the hide
- * hysteresis avoids flapping around the threshold.
- */
-export const DSH_NARROW_SIDEBAR_HIDE_WIDTH = 820;
-
-/** Width above which a sidebar collapsed by the narrow-window rule is restored. */
-export const DSH_NARROW_SIDEBAR_SHOW_WIDTH = 880;
