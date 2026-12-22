@@ -18,6 +18,7 @@
 
 ## 已定稿决策（逐条照做，不再询问）
 
+- **产品形态铁律（台账 Q59，2026-12-22 用户定死，不可谈判）**：DSH-IDE 是、且永远是 **DSH 桌面端（DeepSeek Harness Desktop）的一个插件**（Host 插件 `dsh-ide`；一个 tgz 内带 IDE `app/`，npm/tgz 装进 DSH profile；运行期借本机 DSH Desktop 的 Electron/Node，不自带 exe）；DSH Host 是唯一 Agent 运行时，一棵进程树、一个生命周期权威（插件 fiber，Q23 零残留）；B1/B2/B3 共存 + P1–P4 安装可移植。**不做独立 IDE 产品/独立安装包/独立 Agent 运行时/独立常驻服务/云端 agent**；任何与此冲突的方案、施工、外部对照或「性能优化」默认拒绝（fail-closed），只有用户本人显式重新拍板才可修订。 多窗口/无窗口/LSH 全部在插件形态内：关窗后台 main 与 LSH 是插件生命周期内的按需组件（Host 管理、Q23 零残留、显式退出即停），不是独立常驻服务。
 - **R1 多窗口**：按 workspace 路由；同 folder 再开 → 聚焦已有窗口；默认不允许同 folder 多窗，仅显式 `--new-window` 例外；同一 DSH 会话双开 v1 单写者（第二窗只读/提示）。
 - **R2 关窗后能力**：
   - **模型 B（无窗口核心）**：Electron main 在无窗口时保活（窗口/renderer/EH 真实销毁，**绝无隐藏 BrowserWindow**），无头能力 `ide.searchView` / `ide.scmStatus` / `ide.buffers`（关窗快照，`stale`）/ `statPath` 由 main/utility 提供；`ide.context` / `ide.terminalTail` / `ide.testFailures` / `ide.bus` 返回 typed `no-window`；UI 动作（`ide.openFile` / `ide.showDiff` / `dsh.ide.newTerminal` / `openBrowser`）自动唤起目标 workspace 窗口（`focus:false`，不抢焦点，可设置关闭），显式退出后不自动起、返回 `no-window`。
@@ -45,6 +46,7 @@
 
 ## 纪律与门禁（不得放宽）
 
+- **产品形态铁律（Q59）优先于一切**：DSH-IDE 永远是 DSH 桌面端的一个插件；不得演化为独立 IDE 产品/安装包/独立运行时/常驻守护；冲突默认拒绝、停手上报，只有用户显式重新拍板才可修订。
 - **不绕路、不兜底、根治不打补丁**；不碰 DSH 本体与第三方插件源码；Host 保持 additive（B1/B2/B3 + P1–P4 + 凭据只在 main/Host）。
 - 无隐藏窗口、无模型 C、无 detached daemon；Q23 不破；不改旧探针口径来「变绿」——按 33 §9.2 明确更新为新口径（「stopped 后零残留（S6）」）并补新场景。
 - 资源数字必须同机同口径实测（S1–S6、3 轮中位），不写死未测阈值，不伪造真机验收；真机手动验收仍是用户手动。

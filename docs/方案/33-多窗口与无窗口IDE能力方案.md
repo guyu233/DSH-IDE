@@ -18,6 +18,7 @@
 
 ### 1.2 底线（不得突破）
 
+- **产品形态铁律（台账 Q59，2026-12-22 用户定死，不可谈判）**：DSH-IDE 是、且永远是 DSH 桌面端的一个插件；多窗口/无窗口/LSH 不得演化为独立 IDE 产品、独立安装包、独立 Agent 运行时或独立常驻服务。关窗后台 main 与 LSH 都是**插件生命周期内**的按需组件（Host 管理、Q23 零残留、显式退出即停），不是 detached daemon；冲突方案默认拒绝，只有用户显式重新拍板才可修订。
 - **B1 / B2 / B3 共存**：Desktop DSH（含 IDE 打开/后台时）、第三方插件、IDE 内 DSH 同时可用；同一 DSH Host Agent 后端。
 - **P1–P4 安装可移植**：tgz 包内自包含，不耦合开发机路径 / 软链；运行时优先借用 DSH Desktop 自带 Node/Electron。
 - **Q23 原样保留**：DSH Host 退出 / 被杀后，不允许任何 IDE 相关进程（含 IDE main、utility、LSH、语言 server、PTY、watcher）存活；1 s 级清零，旧探针继续守。

@@ -2,7 +2,7 @@
 
 > 说明：本文件是 **35 号方案的全量施工入口**，覆盖用户 2026-12-22 拍板「整个项目都重来，改成这种更好的机制」；覆盖 VS Code Workbench + DSH client 两条上游的常青维护机制。AO-17 专项子提示词另有 [`开工提示词-多窗口与无窗口IDE能力.md`](./开工提示词-多窗口与无窗口IDE能力.md)（其代码必须按本提示词的 overlay 规则落）。
 > 方案真源：[`35-上游常青与Overlay架构重构方案.md`](./35-上游常青与Overlay架构重构方案.md)；决策真源：[`../笔记/重写决策台账.md`](../笔记/重写决策台账.md) **§15 AO-18（已修订为全项目 Overlay 化）**、§14 OV-1–OV-7；背景：[`31-整体架构优化方案.md`](./31-整体架构优化方案.md) §16/§17、[`32-整体架构优化记录.md`](./32-整体架构优化记录.md) §9–§11；并行方案：[`33-多窗口与无窗口IDE能力方案.md`](./33-多窗口与无窗口IDE能力方案.md)、[`29-Overlay机制优化方案.md`](./29-Overlay机制优化方案.md)。
-> 状态：**施工中（2026-12-22 文档整理轮核对 git）**：Phase 0 完成（tag `pre-overlay-migration` / `pre-vscode-1.151.1`，分支 `overlay-migration`）；Phase 1 完成（`8856482e` 工具链 + 等效种子、`2c27d3a1` workbench 转生成树）；Phase 2 批次 1–2 完成（`a06138a4` patches 866→661、`a34a4a12` prune 收敛 142 目录 glob + 1104 文件）；**从 Phase 2 批次 3 续工**。进度与待办见 [`36-上游常青与Overlay架构重构记录.md`](./36-上游常青与Overlay架构重构记录.md)。不要重新讨论已定稿决策。
+> 状态：**施工中（2026-12-22 文档整理轮核对 git）**：Phase 0 完成（tag `pre-overlay-migration` / `pre-vscode-1.151.1`，分支 `overlay-migration`）；Phase 1 完成（`8856482e` 工具链 + 等效种子、`2c27d3a1` workbench 转生成树）；Phase 2 批次 1–2 完成（`a06138a4` patches 866→661、`a34a4a12` prune 收敛 142 目录 glob + 1104 文件）；**续工入口以 36 号记录最新进度为准**（本轮复核时 Phase 4 OV-1–OV-5 工具已落地）。进度与待办见 [`36-上游常青与Overlay架构重构记录.md`](./36-上游常青与Overlay架构重构记录.md)。不要重新讨论已定稿决策。
 
 ---
 
@@ -23,6 +23,7 @@
 
 ## 1. 已定稿原则（不得偏离）
 
+- **产品形态铁律（台账 Q59，2026-12-22 用户定死，不可谈判）**：DSH-IDE 是、且永远是 **DSH 桌面端（DeepSeek Harness Desktop）的一个插件**（Host 插件 `dsh-ide`；一个 tgz 内带 IDE `app/`，npm/tgz 装进 DSH profile；运行期借本机 DSH Desktop 的 Electron/Node，不自带 exe）；DSH Host 是唯一 Agent 运行时，一棵进程树、一个生命周期权威（插件 fiber，Q23 零残留）；B1/B2/B3 共存 + P1–P4 安装可移植。**不做独立 IDE 产品/独立安装包/独立 Agent 运行时/独立常驻服务/云端 agent**；任何与此冲突的方案、施工、外部对照或「性能优化」默认拒绝（fail-closed），只有用户本人显式重新拍板才可修订。 换轨只改维护机制，不改插件交付形态（tgz 内带 `app/`、`engines.dsh` pin、借用 DSH 运行时、B1/B2/B3 + P1–P4 + Q23 全部不变）。
 - **上游只读**：VS Code 上游（`.build/vscode-upstream/<tag>` 或缓存）与 DSH 上游源树只读；不手改、不提交上游原文件；`packages/workbench` 是 **materialize 生成目录**，不是源码真源。
 - **Overlay 是唯一真源**（VS Code）：`dsh/upstream.lock.json` + `dsh/workbench-overlays/**`（`manifest.json`、`prune.globs`、`patches/`、`fork/`、`new-files/`、`transforms/`；目录名可在方案约束内定，但须写进文档并一次定死）。
   - `prune.globs`：目录/文件级声明裁剪（如 agentHost / copilot / sessions / stock chat-AI / 非目标平台资源 / 测试资产等，最终清单以构建与边界扫描验证为准）；上游在 prune 内的变化自动忽略。
@@ -86,6 +87,7 @@
 
 ## 3. 纪律与门禁（不得放宽）
 
+- **产品形态铁律（Q59）优先于一切**：DSH-IDE 永远是 DSH 桌面端的一个插件；换轨/升级不得改变插件交付形态，不得引入独立产品/安装包/独立运行时/常驻守护；冲突默认拒绝、停手上报。
 - 不绕路、不兜底、根治不打补丁；不碰 DSH 本体与第三方插件源码；Host 保持 additive；凭据只在 main/Host；Q23 不破；无隐藏窗口、无模型 C、无 detached daemon、无云 agent、不新增独立 Agents Window。
 - **唯一入口**：换轨后任何上游路径改动只能通过 overlay（patches/fork/transforms/prune/new-files）；`packages/workbench` 手改被 `verify --check` 拒绝；CI 必须从干净 checkout + 缓存上游 materialize 后构建通过。
 - **Rust 纪律**：无测量不立项；NAPI 单 crate 优先；sidecar 过测量闸（BC-3）。

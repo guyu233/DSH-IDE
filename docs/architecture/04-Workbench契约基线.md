@@ -12,6 +12,7 @@
 
 - 适用：`packages/workbench`（含新增 `src/vs/dsh/` 产品层）与 `dsh/client` 分叉区的重写；跨模块边界涉及 `packages/host` 的既有 C1/C2/C3/C4 契约。
 - 不变量（不得在本轮重写中改变）：
+  - **产品形态铁律（台账 Q59，2026-12-22 用户定死，不可谈判）**：DSH-IDE 是、且永远是 DSH 桌面端的一个插件（`dsh-ide` tgz 内带 `app/`、装进 DSH profile、借本机 DSH Electron/Node、DSH Host 唯一 Agent 运行时、一棵进程树/插件 fiber 生命周期权威、Q23 零残留、B1/B2/B3 + P1–P4）；不做独立 IDE 产品/安装包/独立运行时/常驻守护/云端 agent。任何契约或行为变化不得改变此形态；冲突默认拒绝（fail-closed），只有用户显式重新拍板才可修订。
   - 一个 DSH-IDE 产品包（含 `app/`）+ Host / Workbench 两个模块 + 既有跨模块通道 C1/C2/C3，以及分阶段登记的 C4 既有门面；不新增包/模块、不引入微服务/sidecar/独立守护/云端 agent/遥测。
   - Host 内核与 C1/C2/C3 的对外形状（路由表、HTTP 状态码、字段、C2 九码闭集、凭证 `DshEditor`、五步梯预算、进程上报 op 形状）按 18/19 冻结；C4 既有门面按 WB-Q30 分阶段登记，Workbench 重写不得改 Host。
   - `vs/dsh/` 只允许单向依赖：`vs/dsh → vs/workbench / vs/platform / vs/base / vs/editor`（`vs/code` 装配根按入口 HOOK 允许 import `vs/dsh` 入口）；stock `workbench/platform/editor/base` 绝不反向 import `vs/dsh`。

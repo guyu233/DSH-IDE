@@ -1,6 +1,6 @@
 # 35 · 上游常青与 Overlay 架构重构方案（全项目换轨：上游只读 + 薄分叉 + 生成式 Workbench）
 
-> 状态：**已拍板（2026-12-22 用户：「整个项目都重来，改成这种更好的机制」）**；**施工中**（branch `overlay-migration`：Phase 0/1 完成，Phase 2 批次 1–2 完成、批次 3 在途；进度事实见 [`36-上游常青与Overlay架构重构记录.md`](./36-上游常青与Overlay架构重构记录.md)）；施工按 [`开工提示词-上游常青与Overlay架构重构.md`](./开工提示词-上游常青与Overlay架构重构.md)。
+> 状态：**已拍板（2026-12-22 用户：「整个项目都重来，改成这种更好的机制」）**；**施工中**（branch `overlay-migration`：Phase 0/1 完成，Phase 2/4 推进中；逐批进度事实见 [`36-上游常青与Overlay架构重构记录.md`](./36-上游常青与Overlay架构重构记录.md)）；施工按 [`开工提示词-上游常青与Overlay架构重构.md`](./开工提示词-上游常青与Overlay架构重构.md)。
 > 决策真源：[`docs/笔记/重写决策台账.md`](../笔记/重写决策台账.md) §15 **AO-18（已修订为全项目 Overlay 化）**、§14 OV-1–OV-7；数据与背景：[`31-整体架构优化方案.md`](./31-整体架构优化方案.md) §16/§17、[`32-整体架构优化记录.md`](./32-整体架构优化记录.md) §9–§11；关联：[`33-多窗口与无窗口IDE能力方案.md`](./33-多窗口与无窗口IDE能力方案.md)、[`29-Overlay机制优化方案.md`](./29-Overlay机制优化方案.md)、AO-14/15/16/17。
 > 本方案包含 **Rust 重写 / 原生加速轨道（§10）**（沿用 AO-5/AO-6 清单与测量闸；不阻塞换轨）。
 > 本方案**取代** 31 §16 原「保持 `packages/workbench` 就地分叉 + 逐文件三方合并」的实施路线；保留 AO-18 的目标（上游常青、随时可升、语言包版本跟随 VS Code 版本、当前升级目标 1.151.1），把整个项目的维护机制改成 **Overlay 架构**。
@@ -10,6 +10,8 @@
 ## 1. 定稿决策
 
 **全项目采用「上游源码只读 + 本地 Overlay 为唯一真源 + materialize 生成构建树 + 产品层独立 + CI `patch budget` 防护」机制。**
+
+**产品形态铁律（台账 Q59，2026-12-22 用户定死，不可谈判）**：换轨只改维护机制，**不改交付形态**——DSH-IDE 仍是 DSH 桌面端的一个插件（`dsh-ide` tgz 内带 `app/`、装进 DSH profile、`engines.dsh` pin、借本机 DSH Electron/Node、DSH Host 唯一 Agent 运行时、B1/B2/B3 + P1–P4 + Q23）；不做独立 IDE 产品/安装包/独立运行时/常驻守护；冲突默认拒绝，只有用户显式重新拍板才可修订。
 
 - VS Code Workbench：上游原树只读；本地改动拆分为 `prune.globs`（声明式裁剪）、`patches/`（少量 seam 补丁）、`fork/`（极少量整文件替换）、`new-files/`（产品自有代码）、`transforms/`（构建期机械变换）；`packages/workbench` 成为 materialize 生成的构建目录，不再手改。
 - DSH client：沿用并正式化现有 overlay（`dsh/ide-overlays` + 混合借用），补全 29 号 OV 工具（同步单入口、materialize 防丢、三方冲突报告、patch 视图），把 DSH 基线指针纳入同一 `upstream.lock.json` 与同一同步流程；`packages/host` 等自有产品层不在上游树内，天然不受影响。
@@ -53,7 +55,7 @@ AO-18 的 `scripts/dsh-workbench-upgrade.mjs --apply` 试跑 1.148.0 → 1.151.1
 ### 3.2 非目标
 
 - 不承诺零冲突：只要仍对 VS Code 做深度定制（DSH shell/surface、进程与生命周期、DSH 浏览器/文档预览、account 登录等），少量 seam patch 必须存在；只是把它压到最小且可审。
-- 不退回纯扩展路线（无法实现 DSH shell/进程级融合）；不碰 DSH 本体与第三方插件源码；不引入云 agent / detached daemon。
+- 不退回纯扩展路线（无法实现 DSH shell/进程级融合）；不碰 DSH 本体与第三方插件源码；不引入云 agent / detached daemon；**不做独立 IDE 产品/安装包/独立 Agent 运行时（产品形态铁律 Q59）**。
 - 不在本方案内实现 AO-17 P0–P2、AO-16、AO-18 升级本身；它们在本方案换轨完成后按原方案/提示词继续，后续涉及上游路径的改动一律走 overlay 规则。
 - 不删除 `.git` 历史；迁移前打 tag / 分支保留完整旧树回溯。
 - DSH client 的 OV-6 单源化仍作为可选后续（见 §7 Phase 4）：当前 23 包 / 78 文件 overlay 已很小，先把工具链统一、升级可用；若仓库重量成为痛点再按同一 materialize 模型启用。
