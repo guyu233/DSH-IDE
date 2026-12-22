@@ -35,16 +35,18 @@ export const DSH_REQUEST_CLOSE_SETTINGS_EVENT = 'dsh-ide:request-close-settings'
 export const DSH_SETTINGS_MODAL_SELECTOR = '[data-shortcut-modal="settings"]';
 
 /** Publish the editor host so Host SettingsRoot can portal into it. */
-export function installSettingsEditorHost(host: HTMLElement): () => void {
+export function installSettingsEditorHost(host: HTMLElement, surface?: IDshSurfaceService): () => void {
 	const g = globalThis as Record<string, unknown>;
 	g[DSH_SETTINGS_HOST_GLOBAL] = host;
 	host.setAttribute(DSH_PORTAL_ADOPTED_ATTR, 'settings');
+	surface?.markThemeHost(host);
 	mainWindow.dispatchEvent(new CustomEvent(DSH_SETTINGS_HOST_READY_EVENT));
 	return () => {
 		if (g[DSH_SETTINGS_HOST_GLOBAL] === host) {
 			delete g[DSH_SETTINGS_HOST_GLOBAL];
 		}
 		host.removeAttribute(DSH_PORTAL_ADOPTED_ATTR);
+		surface?.unmarkThemeHost(host);
 	};
 }
 
@@ -107,15 +109,17 @@ export function requestCloseHostSettings(): void {
  * Confirm the Host panel is already portaled into the editor host.
  * No SlotHost adopt / DOM reparent — IdeSettingsPortal owns the mount.
  */
-export function adoptSettingsPortal(_surface: IDshSurfaceService, host: HTMLElement): HTMLElement | undefined {
+export function adoptSettingsPortal(surface: IDshSurfaceService, host: HTMLElement): HTMLElement | undefined {
 	const modal = findSettingsModal();
 	if (!modal || !host.contains(modal)) {
 		return undefined;
 	}
 	host.setAttribute(DSH_PORTAL_ADOPTED_ATTR, 'settings');
+	surface.markThemeHost(host);
 	return modal;
 }
 
-export function clearSettingsAdoptionMark(host: HTMLElement | undefined): void {
+export function clearSettingsAdoptionMark(host: HTMLElement | undefined, surface?: IDshSurfaceService): void {
 	host?.removeAttribute(DSH_PORTAL_ADOPTED_ATTR);
+	if (host) { surface?.unmarkThemeHost(host); }
 }

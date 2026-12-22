@@ -61,3 +61,6 @@ Editor conventions: [`.github/copilot-instructions.md`](.github/copilot-instruct
 - Offline: `pnpm run dsh:probe-plugin` / `dsh:quality`（含 `probe-host-isolation` / `probe-plugin-coexistence` / `probe-desktop-ide-coexistence`）
 - CDP: `dsh:audit-adaptive`, `dsh:audit-settings`
 - Milestones: quality gates + §0.1c source review（含 DSH 官方对照）+ §0.0 兼容门禁与产品秉持 → **用户手动真机验收**（见 `docs/方案/23-整体优化方案.md` §5 与归档记录；不得伪造）→ git: during the overall optimization auto commit + push `origin/main` after each green stage (OO-12); otherwise only when the user asks
+
+
+AO progress note (2026-12-22 continuation): AO-15 theme-host single contract landed (`DSH_THEME_HOST_ATTR` + `markThemeHost`/`unmarkThemeHost`, marker selector; settings hosts routed through it); unit tests 11/11, client tsc and `dsh:quality` green, CDP light/dark still pending. Stage-1 isolated idle real Desktop baseline measured (9 processes / 1,499,938,816 B / 3,719 handles / 1.87% of one core); connected wholeStack sample is contaminated by the user-running Desktop and parallel builds, not an acceptance baseline. AO-18 upgrade script `scripts/dsh-workbench-upgrade.mjs` added; apply attempt fully reverted (190 conflicts, 129 in chat), see 32 record §10.

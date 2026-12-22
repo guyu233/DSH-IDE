@@ -10,8 +10,10 @@
  * This is the product install transform — not a post-hoc chrome “guard” sheet.
  */
 
-/** Elements that carry ThemePresenter tokens and DSH UI. */
-export const DSH_THEME_HOST_SELECTOR = ':is([data-dsh-shell="native"],[data-dsh-canvas],[data-dsh-portal-adopted])';
+import { DSH_THEME_HOST_ATTR } from '../../dshSurface/common/dshSurface.js';
+
+/** Elements that carry ThemePresenter tokens and DSH UI (single theme-host marker). */
+export const DSH_THEME_HOST_SELECTOR = `:is([${DSH_THEME_HOST_ATTR}])`;
 
 /**
  * Rewrite `html` / `body` / bare form-control globals onto {@link DSH_THEME_HOST_SELECTOR}.

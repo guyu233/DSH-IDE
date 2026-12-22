@@ -5,8 +5,20 @@
 
 import assert from 'assert';
 import { DSH_THEME_HOST_SELECTOR, rewriteDshShellGlobalSelectors } from '../../common/dshShellStyleScope.js';
+import { DSH_THEME_HOST_ATTR } from '../../../dshSurface/common/dshSurface.js';
 
 suite('DSH shell style scope', () => {
+
+	test('theme host selector is the single marker attribute', () => {
+		assert.strictEqual(DSH_THEME_HOST_SELECTOR, `:is([${DSH_THEME_HOST_ATTR}])`);
+		assert.strictEqual(DSH_THEME_HOST_ATTR, 'data-dsh-theme-host');
+		assert.strictEqual(DSH_THEME_HOST_SELECTOR, ':is([data-dsh-theme-host])');
+		const out = rewriteDshShellGlobalSelectors('body { color: red; } body[data-ds-dark-theme] { color: white; }');
+		assert.ok(out.includes(DSH_THEME_HOST_SELECTOR));
+		assert.ok(!out.includes('data-dsh-canvas'));
+		assert.ok(!out.includes('data-dsh-shell'));
+		assert.ok(!out.includes('data-dsh-portal-adopted'));
+	});
 
 	test('rewrites body and html,body,#root onto theme hosts', () => {
 		const css = `
@@ -56,7 +68,7 @@ body[data-ds-dark-theme] {
 		assert.ok(!/(^|[^a-zA-Z0-9_-])body\{/.test(out), 'no bare body{ left');
 		const aliasIdx = out.indexOf('--dsw-alias-bg-base:var(--dsw-static-neutral-bluish-00)');
 		assert.ok(aliasIdx > 0);
-		assert.ok(out.slice(Math.max(0, aliasIdx - 120), aliasIdx).includes('data-dsh-canvas'));
+		assert.ok(out.slice(Math.max(0, aliasIdx - 120), aliasIdx).includes(DSH_THEME_HOST_ATTR));
 		assert.ok(out.includes(`${DSH_THEME_HOST_SELECTOR}[data-ds-dark-theme]`));
 	});
 });

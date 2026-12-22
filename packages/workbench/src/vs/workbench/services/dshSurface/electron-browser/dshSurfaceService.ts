@@ -13,7 +13,7 @@ import { IWorkspaceContextService } from '../../../../platform/workspace/common/
 import { localize } from '../../../../nls.js';
 import { IDshConnectionService } from '../../dshConnection/common/dshConnection.js';
 import { getDshClientBridge } from '../common/dshClientBridge.js';
-import { DSH_BODY_THEME_ORPHAN_ATTR, DSH_FLOATING_PORTAL_ATTR, DSH_PORTAL_ADOPTED_ATTR, DshSurfaceStatus, IDshSurfaceService, IDshSurfaceState } from '../common/dshSurface.js';
+import { DSH_BODY_THEME_ORPHAN_ATTR, DSH_FLOATING_PORTAL_ATTR, DSH_PORTAL_ADOPTED_ATTR, DSH_THEME_HOST_ATTR, DshSurfaceStatus, IDshSurfaceService, IDshSurfaceState } from '../common/dshSurface.js';
 import { createDshBlockBridge, installDshBlockBridge, type IDshBlockBridge } from '../common/dshBlockBridge.js';
 import { createDshCanvasBridge, installDshCanvasBridge, type IDshCanvasBridge } from '../common/dshCanvasBridge.js';
 import {
@@ -87,6 +87,8 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 	 * never bare `document.body` (IDE-DEF-04).
 	 */
 	private readonly bodyThemeOrphans = new Set<HTMLElement>();
+	/** Every node stamped by {@link markThemeHost} — the only registration entry. */
+	private readonly themeHosts = new Set<HTMLElement>();
 
 	private preexistingPluginStyles = new Set<Element>();
 	private preexistingPortals = new Set<Element>();
@@ -119,6 +121,9 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 			}
 			if (g.__DSH_IDE_BLOCKS__ === this.blockBridge) {
 				delete g.__DSH_IDE_BLOCKS__;
+			}
+			for (const node of [...this.themeHosts]) {
+				this.unmarkThemeHost(node);
 			}
 			clearDshThemeBridge(this.themeBridge);
 		}));
@@ -187,6 +192,27 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 		return this.canvasBridge.rightbar?.querySelector<HTMLElement>(`[data-slot="${CSS.escape(slot)}"]`) ?? undefined;
 	}
 
+	/** Stamp the single theme-host marker; never body/documentElement or IDE chrome. */
+	markThemeHost(el: HTMLElement): void {
+		if (el === document.body || el === document.documentElement) {
+			return;
+		}
+		const newly = !el.hasAttribute(DSH_THEME_HOST_ATTR);
+		this.themeHosts.add(el);
+		if (newly) {
+			el.setAttribute(DSH_THEME_HOST_ATTR, '');
+			this.themeBridge.notify();
+		}
+	}
+
+	unmarkThemeHost(el: HTMLElement): void {
+		this.themeHosts.delete(el);
+		if (el.hasAttribute(DSH_THEME_HOST_ATTR)) {
+			el.removeAttribute(DSH_THEME_HOST_ATTR);
+			this.themeBridge.notify();
+		}
+	}
+
 	getRightbarCanvas(): HTMLElement {
 		if (!this.rightbarCanvas) {
 			const canvas = $('.dsh-rightbar-canvas');
@@ -194,6 +220,7 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 			// contain:layout only — paint/strict traps position:fixed (IDE-DEF-01).
 			canvas.style.cssText = 'width:100%;height:100%;min-width:0;min-height:0;flex:1 1 auto;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box;contain:layout;';
 			this.rightbarCanvas = canvas;
+			this.markThemeHost(canvas);
 			// Register once. Never call setRightbar(undefined) while the window lives.
 			this.canvasBridge.setRightbar(canvas);
 		}
@@ -203,6 +230,7 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 	mountRightbarCanvas(canvas: HTMLElement): void {
 		this.ensureSurfaceHost();
 		this.startBoot();
+		this.markThemeHost(canvas);
 		const changed = this.canvasBridge.rightbar !== canvas;
 		if (changed && this.blockObserver) {
 			this.blockObserver.observe(canvas, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-slot'] });
@@ -324,11 +352,13 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 		}
 		if (target.contains(portal)) {
 			target.setAttribute(DSH_PORTAL_ADOPTED_ATTR, 'true');
+			this.markThemeHost(target);
 			this.themeBridge.notify();
 			return true;
 		}
 		target.setAttribute(DSH_PORTAL_ADOPTED_ATTR, 'true');
 		target.appendChild(portal);
+		this.markThemeHost(target);
 		this.themeBridge.notify();
 		return true;
 	}
@@ -396,6 +426,7 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 		this.ensureOfflineChrome();
 		this.themeBridge.notify();
 		this.refreshBlocks();
+		this.markThemeHost(this.host);
 		return this.host;
 	}
 
@@ -660,7 +691,9 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 			host.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;margin:0;padding:0;border:0;overflow:visible;z-index:2147483000;pointer-events:none;';
 			document.body.append(host);
 			this.floatingPortal = host;
+			this.markThemeHost(host);
 			this._register(toDisposable(() => {
+				this.unmarkThemeHost(host);
 				this.floatingPortal?.remove();
 				this.floatingPortal = undefined;
 			}));
@@ -709,6 +742,7 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 				}
 				this.bodyThemeOrphans.add(child);
 				child.setAttribute(DSH_BODY_THEME_ORPHAN_ATTR, '');
+				this.markThemeHost(child);
 				changed = true;
 			}
 			for (const node of [...this.bodyThemeOrphans]) {
@@ -717,6 +751,7 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 				}
 				this.bodyThemeOrphans.delete(node);
 				node.removeAttribute(DSH_BODY_THEME_ORPHAN_ATTR);
+				this.unmarkThemeHost(node);
 				changed = true;
 			}
 			if (changed) {
@@ -729,6 +764,7 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 			observer.disconnect();
 			for (const node of this.bodyThemeOrphans) {
 				node.removeAttribute(DSH_BODY_THEME_ORPHAN_ATTR);
+				this.unmarkThemeHost(node);
 			}
 			this.bodyThemeOrphans.clear();
 		}));
@@ -736,29 +772,9 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 	}
 
 	private collectThemeRoots(): HTMLElement[] {
-		const roots: HTMLElement[] = [];
-		if (this.host) {
-			roots.push(this.host);
-		}
-		if (this.rightbarCanvas) {
-			roots.push(this.rightbarCanvas);
-		}
-		// Floating portal is a ThemePresenter host: without it, dark/system attrs and
-		// token overrides never reach MenuSurface / Toast / Modal portals.
-		if (this.floatingPortal && !roots.includes(this.floatingPortal)) {
-			roots.push(this.floatingPortal);
-		}
-		for (const orphan of this.bodyThemeOrphans) {
-			if (orphan.isConnected && !roots.includes(orphan)) {
-				roots.push(orphan);
-			}
-		}
-		for (const node of document.querySelectorAll<HTMLElement>(`[${DSH_PORTAL_ADOPTED_ATTR}]`)) {
-			if (!roots.includes(node)) {
-				roots.push(node);
-			}
-		}
-		return roots;
+		// Single source: the registration set owned exclusively by markThemeHost/unmarkThemeHost
+		// (same stamp also drives DSH_THEME_HOST_SELECTOR). Read-only view for the theme bridge.
+		return [...this.themeHosts];
 	}
 
 	private teardownChrome(): void {
@@ -869,6 +885,10 @@ export class DshSurfaceService extends Disposable implements IDshSurfaceService 
 		this.rightbarCanvas = undefined;
 		this.surfaceParking?.remove();
 		this.surfaceParking = undefined;
+		for (const node of [...this.themeHosts]) {
+			node.removeAttribute(DSH_THEME_HOST_ATTR);
+		}
+		this.themeHosts.clear();
 
 		super.dispose();
 	}

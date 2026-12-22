@@ -44,6 +44,15 @@ export const DSH_PORTAL_ADOPTED_ATTR = 'data-dsh-portal-adopted';
 export const DSH_FLOATING_PORTAL_ATTR = 'data-dsh-floating-portal';
 
 /**
+ * Single theme-host marker. The scoped stylesheet rewrite and
+ * `DshSurfaceService.collectThemeRoots()` both key off this one attribute;
+ * domain markers (`data-dsh-shell`, `data-dsh-canvas`, `data-dsh-portal-adopted`,
+ * `data-dsh-floating-portal`, `data-dsh-body-theme-orphan`) keep only their
+ * semantic roles. Registered exclusively through `markThemeHost(el)`.
+ */
+export const DSH_THEME_HOST_ATTR = 'data-dsh-theme-host';
+
+/**
  * Mark on a direct `document.body` child that third-party UI portaled without
  * `getFloatingPortalRoot` (IDE-DEF-04). Included in theme roots so tokens reach
  * the overlay without treating bare `body` as a ThemePresenter host.
@@ -86,6 +95,16 @@ export interface IDshSurfaceService {
 
 	/** Live DOM for an official slot, or `undefined` if it is not mounted yet. */
 	getBlock(slot: string): HTMLElement | undefined;
+
+	/**
+	 * Single registration entry for DSH theme hosts: stamps
+	 * {@link DSH_THEME_HOST_ATTR} and notifies the theme bridge when the node
+	 * newly becomes a theme host. Never call for `document.body` or IDE chrome.
+	 */
+	markThemeHost(el: HTMLElement): void;
+
+	/** Remove a theme-host registration (the node leaves the DSH document). */
+	unmarkThemeHost(el: HTMLElement): void;
 
 	/** The window-level rightbar canvas (editor tab). */
 	getRightbarCanvas(): HTMLElement;

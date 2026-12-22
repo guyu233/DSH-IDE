@@ -11,6 +11,7 @@ import type { IThemeService } from '../../../../../platform/theme/common/themeSe
 import { ColorScheme } from '../../../../../platform/theme/common/theme.js';
 import type { IDshConnectionService } from '../../../dshConnection/common/dshConnection.js';
 import { DshSurfaceService } from '../../electron-browser/dshSurfaceService.js';
+import { DSH_THEME_HOST_SELECTOR } from '../../../dshShell/common/dshShellStyleScope.js';
 
 suite('DSH surface canvas lifetime', () => {
 
@@ -152,6 +153,42 @@ suite('DSH surface canvas lifetime', () => {
 			queueMicrotask(() => resolve());
 		});
 		assert.ok(!theme!.getRoots().includes(orphan));
+		cleanupDom();
+	});
+
+	test('all theme roots (host, canvas, floating, orphan, adopted) carry the single marker selector', async () => {
+		const surface = createSurface();
+		const theme = (globalThis as { __DSH_IDE_THEME__?: { getRoots(): readonly HTMLElement[] } }).__DSH_IDE_THEME__;
+		assert.ok(theme);
+		const host = surface.getSurfaceHost();
+		const canvas = surface.getRightbarCanvas();
+		const floating = theme!.getRoots().find((node) => node.hasAttribute('data-dsh-floating-portal'));
+		assert.ok(floating, 'floating portal root should be registered');
+		const orphan = document.createElement('div');
+		orphan.className = 'dsham_modalRoot';
+		document.body.append(orphan);
+		const adoptedTarget = document.createElement('div');
+		document.body.append(adoptedTarget);
+		const portal = document.createElement('div');
+		adoptedTarget.append(portal);
+		assert.strictEqual(surface.adoptPortal(portal, adoptedTarget), true);
+		surface.markThemeHost(document.body);
+		// MutationObserver delivers the orphan registration on a microtask.
+		await Promise.resolve();
+		await Promise.resolve();
+		const roots = theme!.getRoots();
+		for (const node of [host, canvas, floating!, orphan, adoptedTarget]) {
+			assert.ok(roots.includes(node), 'expected theme root');
+			assert.ok(node.matches(DSH_THEME_HOST_SELECTOR), 'theme root must match selector');
+			assert.ok(node.hasAttribute('data-dsh-theme-host'));
+		}
+		assert.ok(!document.body.hasAttribute('data-dsh-theme-host'));
+		assert.ok(!document.body.matches(DSH_THEME_HOST_SELECTOR));
+		// Unmarking removes the node from the roots.
+		surface.unmarkThemeHost(adoptedTarget);
+		assert.ok(!theme!.getRoots().includes(adoptedTarget));
+		orphan.remove();
+		adoptedTarget.remove();
 		cleanupDom();
 	});
 });

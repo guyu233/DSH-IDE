@@ -130,7 +130,7 @@ export class DshSettingsEditor extends EditorPane {
 
 		this.openLoop.clear();
 		this.portalWatch.clear();
-		this.hostInstall.value = { dispose: installSettingsEditorHost(host) };
+		this.hostInstall.value = { dispose: installSettingsEditorHost(host, this.dshSurfaceService) };
 
 		const store = new DisposableStore();
 		this.openLoop.value = store;
@@ -149,7 +149,7 @@ export class DshSettingsEditor extends EditorPane {
 			this.closingFromEditor = true;
 			requestCloseHostSettings();
 		}
-		clearSettingsAdoptionMark(this.host);
+		clearSettingsAdoptionMark(this.host, this.dshSurfaceService);
 		this.showPlaceholder(localize('dshSettings.closed', "DSH Settings closed."));
 	}
 

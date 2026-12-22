@@ -83,3 +83,4 @@ docs/
 4. 架构转向时不要删除旧文档；在旧文档头部标注替代关系，并保留可追溯的决策来源（本次旧真源已按此归档）。
 5. 文件名使用清晰中文主题或 `YYYY-MM-DD-主题` 格式，避免 `final-final-v3` 式命名。
 6. 门禁/状态变更同步更新本索引、[`方案/README.md`](./方案/README.md) 与决策台账，避免多处口径漂移。
+- **AO 进度补记（2026-12-22 续）**：AO-15 主题宿主单一契约已落代码（单测/tsc/dsh:quality 绿，CDP 待补）；阶段 1 隔离空载真实 Desktop 基线已测（9 进程 / 1.499 GB / 3,719 句柄 / 1.87% 单核 CPU），connected wholeStack 样本因用户真实 Desktop 与并行负载污染不作验收基线（详见 32 §10）；AO-18 升级脚本 `scripts/dsh-workbench-upgrade.mjs` 已新增，apply 尝试已完整回退，待逐文件解决冲突。
