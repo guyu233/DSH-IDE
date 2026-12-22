@@ -20,6 +20,8 @@ docs/
 
 ## 当前状态（2026-12-21）
 
+> **2026-12-22 用户指示：手动真机复验项暂不做（未验证，不代表通过）。** 详见 [`方案/28-工具面融合记录.md`](./方案/28-工具面融合记录.md) §4、[`方案/26-布局重构记录.md`](./方案/26-布局重构记录.md) §5、[`方案/24-整体优化记录.md`](./方案/24-整体优化记录.md) §8.6 与 [`笔记/重写决策台账.md`](./笔记/重写决策台账.md) §13 TF-32。
+
 - **总体模型**：一份交付包（`dsh-ide` tgz，内带 `app/`）+ 两个运行模块（Host 模块 `packages/host`、Workbench 模块 `packages/workbench` + `dsh/client` 分叉区）+ 既有跨模块通道 C1 EditorPeer 控制面 / C2 IDE 命令总线 / C3 DSH 连接面，以及既有 C4 Host→Workbench 桥接门面；命名见 [`architecture/02-目标架构范式.md`](./architecture/02-目标架构范式.md) §7（N1–N7）。重写后的现状底图见 [`architecture/01-现状架构.md`](./architecture/01-现状架构.md)。
 - **Host 模块**：H1–H27 全量重写已完成（波 0–波 4 过闸；基线 commit `fe6422ac`；用户手动 UI 验收 open）。方案/记录已归档：[`archive/host-rewrite/`](./archive/host-rewrite/)（原 18 / 19）。
 - **Workbench 模块**：阶段 0 + 波 0–波 5 已完成、自动化门禁 18/18 全绿（波 3/4 提交 `e3947393`、波 5 收口 `174cb2fb`、Preview Notice 删除 `a38a41eb`；真机手动验收 open）。方案/记录已归档：[`archive/workbench-rewrite/`](./archive/workbench-rewrite/)（原 20 / 22）；长期契约基线提升为 [`architecture/04-Workbench契约基线.md`](./architecture/04-Workbench契约基线.md)（原 21 号，v1.0 继续有效）。

@@ -44,6 +44,8 @@ Program: **overall optimization** DONE (stages 1–8 completed 2026-12-21; close
 
 Editor conventions: [`.github/copilot-instructions.md`](.github/copilot-instructions.md). Prefer `CancellationToken` internally.
 
+> **2026-12-22 用户指示：手动真机复验项暂不做（未验证，不代表通过）；决策台账 §13 TF-32，清单见 28 §4 / 26 §5 / 24 §8.6。**
+
 ## Product facts
 
 - **DSH** owns sessions, models, tools, approvals, conversation UI — sole Agent runtime. No IDE-side harness.
