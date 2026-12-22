@@ -84,7 +84,9 @@
 - **hunk 级三元拆分**（`dsh-upstream:repatch --hunks`）：118 个冲突文件共 **1,658 个 hunk**，其中 **1,276 个可干净应用**（生成 `.build/patches-1.151.1-partial`），**382 个待判**（清单 `.build/repatch-hunk-review.md` + `.build/dsh-upstream-repatch-hunks.json`）。这把手工作业从「118 个整文件」缩小为「382 个 hunk」。
 - **并发解决**：5 个子智能体按不相交文件集（A 非 src 构建/资源、B platform/code/base、C workbench 非 chat、D+E chat 各半）把 118 个冲突文件全部解决进草稿树 `.build/phase3c`（基于 1.151.1 结构重落本地意图，agentHost→chatContracts、inlineChat→DSH 存根、stock AI 剥离；无法判定处保守保留上游并标 NEEDS-DECISION）。
 - **新工具 `scripts/dsh-upstream-regen.mjs`（`87d6d238`）**：从草稿树按 `diff(theirs, resolved)` 重新生成目标 tag 的补丁集（`--tag/--tree/--out`，报告 written/empty/empty-needs-check/gone-upstream/missing-resolved）。实测从该草稿树生成 **493 个补丁（0 空、0 缺失）**。
-- **当前草稿树 typecheck**：修复 1 处因上游重构被误删注册代码的语法错后，剩余 **752 条类型错误 / 126 个文件**（TS2339 168、TS2307 144、TS2304 137、TS7006 80、TS6133 56…；热点 `chatWidget.ts` 54、`agentHostCustomizationHarness.ts` 36、`modelPickerTabbedWidget.ts` 34、`chatQuestionCarouselPart.ts` 31、`chatWorkPresentationPart.ts` 29）。错误队列已落 `.build/ov-tsc-errors-agents4.json`，是下一轮的直接修复清单。
+- **类型收敛（并发修复轮 1）**：4 个子智能体按错误文件四等分（213/191/180/168）修复，全部完成后权威 tsc（无并发编辑）**752 → 149 条 / 31 个文件**。热点：`chatWorkPresentationPart.ts` 26、`agentHostModelRouterRegistrar.ts` 19、`agentHostModelSourceRegistrar.ts` 17、`agentHostCustomizationHarness.ts` 12、`chatWidget.ts` 11。已再分 3 组（59/50/40）继续收敛。
+- 教训：并行编辑期间任一文件出现语法错误会**屏蔽项目级语义诊断**，智能体的 tsc 自检会出现假清零；测量必须由 Lead 在无人编辑时统一跑。
+- **当时（首轮并发解决后）typecheck**：修复 1 处因上游重构被误删注册代码的语法错后，剩余 **752 条类型错误 / 126 个文件**（TS2339 168、TS2307 144、TS2304 137、TS7006 80、TS6133 56…；热点 `chatWidget.ts` 54、`agentHostCustomizationHarness.ts` 36、`modelPickerTabbedWidget.ts` 34、`chatQuestionCarouselPart.ts` 31、`chatWorkPresentationPart.ts` 29）。错误队列已落 `.build/ov-tsc-errors-agents4.json`，是下一轮的直接修复清单。
 
 **出口目标（35 §6 Phase 2，尚未达成）**：patched upstream files ≤ ~40（以清单为准）、chat 目录直接上游 patch = 0、prune/transforms/new-files 五桶等效验证 + 全量门禁绿。661 → ≤40 仍需后续批次把机械改写转 transforms/alias、把产品代码归 new-files、恢复上游原样。
 
