@@ -24,6 +24,7 @@ const gates = [
 	['gen-client-overlays-check', 'node', ['scripts/gen-client-overlays.mjs', '--check'], 'gen-client-overlays-check.log'],
 	['sync-client-overlays-check', 'node', ['scripts/sync-client-overlays.mjs', '--check'], 'sync-client-overlays-check.log'],
 	['verify-client-overlays', 'node', ['scripts/verify-client-overlays.mjs'], 'verify-client-overlays.log'],
+	['overlay-tooling', 'node', ['scripts/probe-overlay-tooling.test.mjs'], 'overlay-tooling.log'],
 	['materialize-check', 'node', ['scripts/materialize-dsh-client.mjs', '--check'], 'materialize-check.log'],
 	['gen-sync-package-list-check', 'node', ['scripts/gen-sync-package-list.mjs', '--check'], 'gen-sync-package-list-check.log'],
 	['scan-packaged-artifacts', 'node', ['scripts/dsh-scan-packaged-artifacts.mjs'], 'scan-packaged-artifacts.log'],

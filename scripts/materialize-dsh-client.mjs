@@ -32,6 +32,8 @@ const check = process.argv.includes('--check')
  * so a "pure catch-up" commit could not be produced or verified mechanically.
  */
 const upstreamOnly = process.argv.includes('--upstream-only')
+/** OV-2: refuse to overwrite unregistered live edits unless --force. */
+const force = process.argv.includes('--force')
 
 function fail(message) {
 	console.error(`materialize-dsh-client: ${message}`)
@@ -134,6 +136,24 @@ if (check) {
 	console.error(`materialize-dsh-client: dsh/client differs from upstream + overlay (${changes.length} files):`)
 	for (const change of changes.slice(0, 20)) console.error(`  ${change}`)
 	process.exit(1)
+}
+
+// 3 (OV-2). Refuse to destroy live edits that are not registered/overlay-synced.
+if (!upstreamOnly && !check && !force) {
+	const { execFileSync } = await import('node:child_process')
+	const checks = [['gen-client-overlays.mjs', '--check'], ['sync-client-overlays.mjs', '--check']]
+	const problems = []
+	for (const [script, arg] of checks) {
+		try { execFileSync(process.execPath, [join(repoRoot, 'scripts', script), arg], { stdio: 'pipe' }) }
+		catch (error) { problems.push(script + ' --check: ' + String(error.stdout || error.stderr || error.message).slice(0, 2000)) }
+	}
+	if (problems.length > 0) {
+		console.error('materialize-dsh-client: refusing to overwrite live edits not in the overlay registry (OV-2).')
+		for (const p of problems) console.error('  ' + p.split('\n')[0])
+		console.error('  Register/sync the edits with an overlay edit first: node scripts/dsh-overlay-sync.mjs')
+		console.error('  Or re-run with --force to overwrite them.')
+		process.exit(1)
+	}
 }
 
 // 3. Write: replace each package's src with upstream, then apply the overlay.

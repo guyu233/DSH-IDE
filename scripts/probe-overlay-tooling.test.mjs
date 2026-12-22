@@ -1,0 +1,91 @@
+#!/usr/bin/env node
+/**
+ * probe-overlay-tooling.test.mjs — OV-7 coverage for the DSH client overlay
+ * tooling added under plan 35 Phase 4 (OV-1/OV-2/OV-4/OV-5).
+ * Uses temp fixtures only; never edits dsh/client.
+ */
+import assert from 'node:assert/strict'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const here = path.dirname(fileURLToPath(import.meta.url))
+const repoRoot = path.resolve(here, '..')
+const script = (name) => path.join(repoRoot, 'scripts', name)
+
+// --- OV-1 single entry: --check runs gen + sync + delta and exits 0 on the current repo
+{
+  const r = spawnSync(process.execPath, [script('dsh-overlay-sync.mjs'), '--check'], { encoding: 'utf8' })
+  assert.equal(r.status, 0, 'dsh-overlay-sync --check should pass: ' + (r.stderr || r.stdout).slice(0, 400))
+  assert.match(r.stdout, /dsh-overlay-sync: OK/)
+}
+
+// --- OV-4 upgrade classifier: read-only report on the current pristine upstream
+{
+  const reportPath = path.join(repoRoot, '.build', 'ov7-upgrade-report.json')
+  const r = spawnSync(process.execPath, [script('dsh-client-upgrade.mjs'), '--report', reportPath], { encoding: 'utf8' })
+  assert.equal(r.status, 0, 'dsh-client-upgrade should exit 0 on the current baseline: ' + (r.stderr || r.stdout).slice(0, 400))
+  const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'))
+  assert.equal(report.kind, 'dsh-client-upgrade')
+  assert.ok(report.rows.length > 0, 'rows should be present')
+  assert.ok(report.rows.every((x) => typeof x.verdict === 'string'), 'every row has a verdict')
+  assert.ok(!report.rows.some((x) => x.verdict === 'CONFLICT'), 'baseline has no conflicts')
+  fs.rmSync(reportPath, { force: true })
+}
+
+// --- OV-5 patch renderer: outputs unified diff and errors without upstream
+{
+  const r = spawnSync(process.execPath, [script('dsh-client-patch.mjs'), '--pkg', 'ui-settings-account'], { encoding: 'utf8' })
+  assert.equal(r.status, 0, 'dsh-client-patch should succeed: ' + (r.stderr || r.stdout).slice(0, 400))
+  assert.match(r.stdout, /diff --git a\/dsh\/client\/ui-settings-account\/src\/client\/index\.ts b\/dsh\/client/)
+  const bad = spawnSync(process.execPath, [script('dsh-client-upgrade.mjs'), '--upstream', path.join(os.tmpdir(), 'no-such-upstream-ov7')], { encoding: 'utf8' })
+  assert.notEqual(bad.status, 0, 'missing upstream must fail')
+  assert.match(bad.stderr + bad.stdout, /pristine upstream missing|dsh-client-upgrade/)
+}
+
+// --- OV-4 classification on a synthetic fixture (patch OK/CONFLICT, fork CONFLICT/OK, delete REVIEW/OK)
+{
+  const { classifyUpgrade } = await import('./dsh-client-upgrade.mjs')
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ov7-upgrade-'))
+  try {
+    const up = path.join(tmp, '.build', 'dsh-upstream', 'packages', 'client')
+    const sha = (s) => createHash('sha256').update(s).digest('hex')
+    fs.mkdirSync(path.join(up, 'pkg', 'src', 'client'), { recursive: true })
+    fs.mkdirSync(path.join(up, 'pkg2', 'src'), { recursive: true })
+    fs.writeFileSync(path.join(up, 'pkg', 'src', 'client', 'same.ts'), 'same')
+    fs.writeFileSync(path.join(up, 'pkg', 'src', 'client', 'changed.ts'), 'upstream changed')
+    fs.mkdirSync(path.join(tmp, 'dsh', 'ide-overlays', 'client'), { recursive: true })
+    const registry = {
+      packages: {
+        pkg: { files: {
+          'src/client/same.ts': { class: 'patch', baselineSha256: sha('same') },
+          'src/client/changed.ts': { class: 'patch', baselineSha256: sha('old') },
+          'src/client/fork.ts': { class: 'fork', baselineSha256: null },
+          'src/client/gone.ts': { class: 'delete', baselineSha256: sha('gone') },
+          'src/client/changed-delete.ts': { class: 'delete', baselineSha256: sha('old2') },
+        } },
+        pkg2: { files: {
+          'src/exists-fork.ts': { class: 'fork', baselineSha256: null },
+        } },
+      },
+    }
+    // actual fixture files for the remaining cases
+    fs.writeFileSync(path.join(up, 'pkg', 'src', 'client', 'changed-delete.ts'), 'upstream-new')
+    fs.writeFileSync(path.join(up, 'pkg2', 'src', 'exists-fork.ts'), 'exists')
+    fs.mkdirSync(path.join(tmp, 'dsh', 'ide-overlays'), { recursive: true })
+    fs.writeFileSync(path.join(tmp, 'dsh', 'ide-overlays', 'client-overlays.json'), JSON.stringify(registry))
+    const rep = classifyUpgrade({ repoRoot: tmp, upstreamDir: up })
+    const v = (rel) => rep.rows.find((r) => r.rel === rel)?.verdict
+    assert.equal(v('src/client/same.ts'), 'OK', 'patch unchanged upstream = OK')
+    assert.equal(v('src/client/changed.ts'), 'CONFLICT', 'patch changed upstream = CONFLICT')
+    assert.equal(v('src/client/fork.ts'), 'OK', 'fork absent upstream = OK')
+    assert.equal(v('src/client/gone.ts'), 'INFO', 'delete row whose upstream file is gone = INFO')
+    assert.equal(v('src/client/changed-delete.ts'), 'REVIEW', 'delete row changed upstream = REVIEW')
+    assert.equal(rep.rows.find((r) => r.pkg === 'pkg2')?.verdict, 'CONFLICT', 'fork with new upstream same-path = CONFLICT')
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
+}
+
+console.log('OK overlay tooling: OV-1 sync entry, OV-4 upgrade classifier (fixture), OV-5 patch renderer')

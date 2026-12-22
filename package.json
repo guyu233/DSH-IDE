@@ -96,7 +96,12 @@
 		"dsh:upstream:materialize": "node scripts/dsh-upstream-materialize.mjs",
 		"dsh:upstream:verify": "node scripts/dsh-upstream-verify.mjs",
 		"dsh:upstream:doctor": "node scripts/dsh-upstream-doctor.mjs",
-		"dsh:upstream:sync": "node scripts/dsh-upstream-sync.mjs"
+		"dsh:upstream:sync": "node scripts/dsh-upstream-sync.mjs",
+		"dsh:overlay:sync": "node scripts/dsh-overlay-sync.mjs",
+		"dsh:overlay:check": "node scripts/gen-client-overlays.mjs --check && node scripts/sync-client-overlays.mjs --check && node scripts/dsh-client-delta.mjs --check",
+		"dsh:client:rebuild": "node scripts/build-dsh-client.mjs",
+		"dsh:client:upgrade": "node scripts/dsh-client-upgrade.mjs",
+		"dsh:client:patch": "node scripts/dsh-client-patch.mjs"
 	},
 	"dependencies": {
 		"@microsoft/1ds-core-js": "^3.2.13",
