@@ -118,7 +118,12 @@ export function materialize({ out, tag } = {}) {
       // normalize target before applying for stable LF-based patches
       const dst = path.join(absOut, p.target)
       if (fs.existsSync(dst)) fs.writeFileSync(dst, norm(fs.readFileSync(dst)))
-      execFileSync('git', ['apply', '--whitespace=nowarn', pf], { cwd: absOut, env: gitEnv, stdio: 'pipe' })
+      // Always hand git apply an LF-only patch copy: worktree checkouts may be CRLF (core.autocrlf=true).
+      const lfTmp = path.join(absOut, '.mat-patch-' + p.id + '.tmp')
+      fs.writeFileSync(lfTmp, fs.readFileSync(pf, 'utf8').replace(/\r\n/g, '\n'))
+      try {
+        execFileSync('git', ['apply', '--whitespace=nowarn', lfTmp], { cwd: absOut, env: gitEnv, stdio: 'pipe' })
+      } finally { try { fs.rmSync(lfTmp, { force: true }) } catch {} }
       stats.patches++
     } catch (error) {
       stats.patchFailures.push({ id: p.id, target: p.target, error: String(error.stderr || error.message).slice(0, 300) })
