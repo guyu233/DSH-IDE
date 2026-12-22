@@ -59,19 +59,25 @@ try {
   const isLocalArtifact = (rel) => rel.split('/').some((seg) => seg === 'node_modules' || seg === '.bin' || seg === '.pnpm') || rel.endsWith('.tsbuildinfo')
   const walk = (root) => { const a = []; const go = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) go(p); else { const rel = path.relative(root, p).replace(/\\/g, '/'); if (!isLocalArtifact(rel)) a.push(rel); } } }; go(root); return a }
   const norm = (p) => { const b = fs.readFileSync(p); if (b.includes(0)) return b; let s = b.toString('utf8'); if (s.charCodeAt(0) === 0xFEFF) s = s.slice(1); return Buffer.from(s.replace(/\r\n/g, '\n'), 'utf8') }
-  // Expected files = git-tracked workbench tree (ignores local dist/node_modules build artifacts)
-  const tracked = execFileSync('git', ['-C', repoRoot, 'ls-files', '-z', '--', 'packages/workbench'], { maxBuffer: 1024 * 1024 * 512 }).toString('utf8').split('\0').filter(Boolean).map((p) => p.replace(/^packages\/workbench\//, '').replace(/\\/g, '/'))
-  const trackedSet = new Set(tracked)
-  const a = tracked.filter((x) => fs.existsSync(path.join(wantOut, x))), b = tracked.filter((x) => fs.existsSync(path.join(tmp, x)))
-  const untrackedExtra = walk(tmp).filter((x) => !trackedSet.has(x))
-  if (untrackedExtra.length) errors.push('materialized produces files not tracked in workbench: ' + untrackedExtra.slice(0, 8).join(', '))
-  const sb = new Set(b), sa = new Set(a)
-  const onlyA = a.filter((f) => !sb.has(f)), onlyB = b.filter((f) => !sa.has(f))
+  // Expected files come from the fresh materialization itself (upstream - prune + patches + forks + new-files).
+  // Local install/build artifacts in the target (node_modules, dist, tsbuildinfo) are ignored for drift comparison.
+  const a = walk(wantOut), b = walk(tmp)
+  // Known local-only generated/ignored files that were never part of the overlay:
+  // codicon.ttf (built from @vscode/codicons), colorize test fixture output, stray npm lockfile.
+  const localOnly = new Set([
+    'src/vs/base/browser/ui/codicons/codicon/codicon.ttf',
+    'extensions/vscode-colorize-tests/test/colorize-fixtures/test.log',
+    'test/mcp/package-lock.json',
+  ])
+  const isBuildOutput = (rel) => localOnly.has(rel) || rel.split('/').some((seg) => seg === 'node_modules' || seg === '.bin' || seg === '.pnpm' || seg === 'dist') || rel.endsWith('.tsbuildinfo')
+  const aGen = a.filter((f) => !isBuildOutput(f))
+  const sb = new Set(b), sa = new Set(aGen)
+  const onlyA = aGen.filter((f) => !sb.has(f)), onlyB = b.filter((f) => !sa.has(f))
   const diff = []
-  for (const f of a) { if (!sb.has(f)) continue; if (!norm(path.join(wantOut, f)).equals(norm(path.join(tmp, f)))) diff.push(f) }
-  if (onlyA.length) errors.push('materialized has extra files: ' + onlyA.slice(0, 5).join(', '))
-  if (onlyB.length) errors.push('materialized missing files: ' + onlyB.slice(0, 5).join(', '))
-  if (diff.length) errors.push('materialized differs from overlay: ' + diff.slice(0, 10).join(', '))
+  for (const f of aGen) { if (!sb.has(f)) continue; if (!norm(path.join(wantOut, f)).equals(norm(path.join(tmp, f)))) diff.push(f) }
+  if (onlyA.length) errors.push('workbench tree has extra files not produced by overlay: ' + onlyA.slice(0, 8).join(', '))
+  if (onlyB.length) errors.push('materialized output missing in workbench: ' + onlyB.slice(0, 8).join(', '))
+  if (diff.length) errors.push('materialized differs from overlay output: ' + diff.slice(0, 10).join(', '))
   console.log(JSON.stringify({ ok: errors.length === 0, errors: errors.slice(0, 20), patches: stats.patches, patchFailures: stats.patchFailures.length, forks: stats.forks || 0, newFiles: stats.newFiles, patchedFiles: patchFiles.length, chatPatches: chatPatches.length, compared: a.length }, null, 2))
 } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
 if (errors.length) process.exit(1)

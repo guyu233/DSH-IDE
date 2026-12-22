@@ -97,6 +97,10 @@ packages/host/app/
 # Forbidden / obsolete: never reintroduce an IDE-side "harness" under dsh/
 /dsh/harness/
 
+# Plan 35 overlay-first: packages/workbench is materialize output (source of truth: dsh/workbench-overlays).
+# Do not hand-edit the generated tree; run scripts/dsh-upstream-materialize.mjs to regenerate.
+/packages/workbench/
+
 # DSH monorepo wiring for in-tree client tsconfigs (scripts/link-dsh-client-tsconfig.mjs)
 /tsconfig.base.json
 /tsconfig.base.client.json
