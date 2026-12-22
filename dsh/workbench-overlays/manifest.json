@@ -1823,14 +1823,6 @@
       "lastVerifiedTag": "1.148.0"
     },
     {
-      "id": "293",
-      "target": "src/vs/workbench/contrib/chat/browser/agentPluginActions.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
       "id": "294",
       "target": "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostCustomizationService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -1993,14 +1985,6 @@
     {
       "id": "314",
       "target": "src/vs/workbench/contrib/chat/browser/chat.contribution.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "315",
-      "target": "src/vs/workbench/contrib/chat/browser/chat.shared.contribution.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -2295,14 +2279,6 @@
       "lastVerifiedTag": "1.148.0"
     },
     {
-      "id": "355",
-      "target": "src/vs/workbench/contrib/chat/browser/claudePluginRecommendations.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
       "id": "356",
       "target": "src/vs/workbench/contrib/chat/browser/copilotCliEventsUri.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -2399,14 +2375,6 @@
       "lastVerifiedTag": "1.148.0"
     },
     {
-      "id": "368",
-      "target": "src/vs/workbench/contrib/chat/browser/promptSyntax/promptFileActions.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
       "id": "369",
       "target": "src/vs/workbench/contrib/chat/browser/promptSyntax/promptFileContributions.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -2471,32 +2439,8 @@
       "lastVerifiedTag": "1.148.0"
     },
     {
-      "id": "377",
-      "target": "src/vs/workbench/contrib/chat/browser/sessionBackgroundShellsControl.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
       "id": "378",
       "target": "src/vs/workbench/contrib/chat/browser/sessionChatPillOptions.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "379",
-      "target": "src/vs/workbench/contrib/chat/browser/sessionPullRequestPill.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "380",
-      "target": "src/vs/workbench/contrib/chat/browser/sessionSubagentsPill.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -3447,14 +3391,6 @@
       "lastVerifiedTag": "1.148.0"
     },
     {
-      "id": "501",
-      "target": "src/vs/workbench/contrib/chat/common/agentHostSessionCustomizations.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
       "id": "502",
       "target": "src/vs/workbench/contrib/chat/common/aiCustomizationWorkspaceService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -3487,14 +3423,6 @@
       "lastVerifiedTag": "1.148.0"
     },
     {
-      "id": "506",
-      "target": "src/vs/workbench/contrib/chat/common/automations/automationService.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
       "id": "507",
       "target": "src/vs/workbench/contrib/chat/common/chat.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -3505,14 +3433,6 @@
     {
       "id": "508",
       "target": "src/vs/workbench/contrib/chat/common/chatAutoModeExplainability.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "509",
-      "target": "src/vs/workbench/contrib/chat/common/chatErrorMessages.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -3647,14 +3567,6 @@
       "lastVerifiedTag": "1.148.0"
     },
     {
-      "id": "526",
-      "target": "src/vs/workbench/contrib/chat/common/customizationMarketplaceInstallTelemetry.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
       "id": "527",
       "target": "src/vs/workbench/contrib/chat/common/editing/chatEditingService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -3689,14 +3601,6 @@
     {
       "id": "532",
       "target": "src/vs/workbench/contrib/chat/common/model/chatModelStore.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "533",
-      "target": "src/vs/workbench/contrib/chat/common/model/chatProgressTypes/chatElicitationRequestPart.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -3889,14 +3793,6 @@
     {
       "id": "558",
       "target": "src/vs/workbench/contrib/chat/common/promptSyntax/service/customizationMigrationService.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "559",
-      "target": "src/vs/workbench/contrib/chat/common/promptSyntax/service/customizationMigrationTelemetryService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
