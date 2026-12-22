@@ -66,7 +66,7 @@ const tmp = path.join(repoRoot, '.build', 'sync-replay-' + Date.now())
 let replay = { ok: false, error: null, patches: 0, transforms: 0, newFiles: 0, forks: 0, patchFailures: [] }
 try {
   const stats = await materialize({ out: tmp, tag: to })
-  replay = { ok: stats.patchFailures.length === 0, error: null, patches: stats.patches, transforms: stats.transforms || 0, newFiles: stats.newFiles, forks: stats.forks || 0, patchFailures: stats.patchFailures.map((f) => ({ id: f.id, target: f.target, error: String(f.error).split('\n')[0].slice(0, 240) })) }
+  replay = { ok: stats.patchFailures.length === 0, error: null, patches: stats.patches, applied3way: stats.applied3way || 0, transforms: stats.transforms || 0, newFiles: stats.newFiles, forks: stats.forks || 0, patchFailures: stats.patchFailures.map((f) => ({ id: f.id, target: f.target, error: String(f.error).split('\n')[0].slice(0, 240) })) }
 } catch (error) {
   replay.error = String(error?.message || error).slice(0, 400)
 } finally { fs.rmSync(tmp, { recursive: true, force: true }) }

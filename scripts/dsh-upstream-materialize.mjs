@@ -7,6 +7,7 @@
  *   node scripts/dsh-upstream-materialize.mjs [--out <dir>] [--tag <tag>]
  */
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -132,24 +133,65 @@ export async function materialize({ out, tag } = {}) {
     }
   }
 
-  // 3. patches
+  // 3. patches: plain `git apply` first, then a three-way merge fallback seeded with the
+  //    patch's base blob (plan 35 §11) so an upstream bump merges instead of failing.
   const patchDir = path.join(overlay, 'patches')
   const absOut = path.resolve(out)
   // Stop git from discovering the enclosing repo above the output directory:
   // otherwise `git apply` resolves paths against that repo and silently no-ops.
   const gitEnv = { ...process.env, GIT_CEILING_DIRECTORIES: path.dirname(absOut) }
+  // Patches are authored against the tag the lock currently points at; that cache supplies preimages.
+  const baseCache = path.join(repoRoot, lock.workbench.cache)
+  let gitDir = null
+  const ensureGitDir = () => {
+    if (gitDir) return gitDir
+    gitDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-matgit-'))
+    execFileSync('git', ['init', '-q'], { cwd: gitDir, env: { ...process.env, GIT_DIR: gitDir }, stdio: 'pipe' })
+    return gitDir
+  }
+  const seedBaseBlob = (rel) => {
+    const base = path.join(baseCache, rel)
+    if (!fs.existsSync(base)) return null
+    const buf = fs.readFileSync(base)
+    const content = buf.includes(0) ? buf : Buffer.from(buf.toString('utf8').replace(/\r\n/g, '\n'), 'utf8')
+    const dir = ensureGitDir()
+    return execFileSync('git', ['--git-dir', dir, 'hash-object', '-w', '--stdin'], { input: content, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim()
+  }
+  stats.applied3way = 0
+  try {
   for (const p of manifest.patches) {
     const pf = path.join(overlay, 'patches', p.file || (p.id + '.patch'))
     if (!fs.existsSync(pf)) { stats.patchFailures.push({ id: p.id, target: p.target, error: 'patch file missing' }); continue }
+    const dst = path.join(absOut, p.target)
+    const pre = fs.existsSync(dst) ? fs.readFileSync(dst) : null
+    const lfTmp = path.join(absOut, '.mat-patch-' + p.id + '.tmp')
     try {
       // normalize target before applying for stable LF-based patches
-      const dst = path.join(absOut, p.target)
       if (fs.existsSync(dst)) fs.writeFileSync(dst, norm(fs.readFileSync(dst)))
       // Always hand git apply an LF-only patch copy: worktree checkouts may be CRLF (core.autocrlf=true).
-      const lfTmp = path.join(absOut, '.mat-patch-' + p.id + '.tmp')
       fs.writeFileSync(lfTmp, fs.readFileSync(pf, 'utf8').replace(/\r\n/g, '\n'))
       try {
         execFileSync('git', ['apply', '--whitespace=nowarn', lfTmp], { cwd: absOut, env: gitEnv, stdio: 'pipe' })
+      } catch (plainError) {
+        // Three-way fallback: seed the preimage blob AND stage the current file in the temp
+        // index (`git apply -3` refuses files that are not in the index), then let git merge.
+        const dir = ensureGitDir()
+        const threeWayEnv = { ...process.env, GIT_DIR: dir, GIT_WORK_TREE: absOut }
+        const baseHash = seedBaseBlob(p.target)
+        let merged = false
+        if (baseHash && pre) {
+          try {
+            execFileSync('git', ['add', '--force', '--', p.target], { cwd: absOut, env: threeWayEnv, stdio: 'pipe' })
+            execFileSync('git', ['apply', '-3', '--whitespace=nowarn', lfTmp], { cwd: absOut, env: threeWayEnv, stdio: 'pipe' })
+            merged = true
+          } catch { merged = false }
+        }
+        if (!merged) {
+          // Leave the tree exactly as it was before this patch.
+          if (pre) { fs.writeFileSync(dst, pre) } else { fs.rmSync(dst, { force: true }) }
+          throw plainError
+        }
+        stats.applied3way++
       } finally { try { fs.rmSync(lfTmp, { force: true }) } catch {} }
       // git apply may write CRLF under core.autocrlf=true; the generated tree keeps LF like the index.
       const after = fs.readFileSync(dst)
@@ -162,7 +204,9 @@ export async function materialize({ out, tag } = {}) {
       stats.patchFailures.push({ id: p.id, target: p.target, error: String(error.stderr || error.message).slice(0, 300) })
     }
   }
+  } finally { if (gitDir) { try { fs.rmSync(gitDir, { recursive: true, force: true }) } catch {} } }
   return stats
+
 }
 
 if (import.meta.url === 'file://' + process.argv[1].replace(/\\/g, '/') || process.argv[1].endsWith('dsh-upstream-materialize.mjs')) {
