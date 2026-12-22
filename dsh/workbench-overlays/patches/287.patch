@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/actions/chatContext.ts b/src/vs/workbench/contrib/chat/browser/actions/chatContext.ts
-index 7dd8ecc8..3dcb441c 100644
+index 110a5d4e..9170e028 100644
 --- a/src/vs/workbench/contrib/chat/browser/actions/chatContext.ts
 +++ b/src/vs/workbench/contrib/chat/browser/actions/chatContext.ts
 @@ -4,19 +4,16 @@
@@ -24,7 +24,7 @@ index 7dd8ecc8..3dcb441c 100644
  import { IQuickInputService, IQuickPickItem, IQuickPickSeparator } from '../../../../../platform/quickinput/common/quickInput.js';
  import { IWorkbenchContribution } from '../../../../common/contributions.js';
  import { EditorResourceAccessor, SideBySideEditor } from '../../../../common/editor.js';
-@@ -28,17 +25,15 @@ import { UntitledTextEditorInput } from '../../../../services/untitled/common/un
+@@ -29,17 +26,15 @@ import { UntitledTextEditorInput } from '../../../../services/untitled/common/un
  import { FileEditorInput } from '../../../files/browser/editors/fileEditorInput.js';
  import { NotebookEditorInput } from '../../../notebook/common/notebookEditorInput.js';
  import { IChatContextPickService, IChatContextValueItem, IChatContextPickerItem, IChatContextPickerPickItem, IChatContextPicker } from '../attachments/chatContextPickService.js';
@@ -43,7 +43,7 @@ index 7dd8ecc8..3dcb441c 100644
  import { ITerminalService } from '../../../terminal/browser/terminal.js';
  import { URI } from '../../../../../base/common/uri.js';
  import { ITerminalCommand, TerminalCapability } from '../../../../../platform/terminal/common/capabilities/capabilities.js';
-@@ -47,7 +42,7 @@ import { buildHostLocalEventsPath } from '../copilotCliEventsUri.js';
+@@ -48,7 +43,7 @@ import { buildHostLocalEventsPath } from '../copilotCliEventsUri.js';
  import { IGitService } from '../../../git/common/gitService.js';
  import { getGitHubRemoteInfo } from '../../../git/common/utils.js';
  import { IWorkspaceContextService } from '../../../../../platform/workspace/common/workspace.js';
@@ -52,16 +52,20 @@ index 7dd8ecc8..3dcb441c 100644
  
  const OPEN_GITHUB_ISSUE_COMMAND = 'github.copilot.chat.cloudSessions.openIssue';
  const OPEN_GITHUB_PULL_REQUEST_COMMAND = 'github.copilot.chat.cloudSessions.openPullRequest';
-@@ -106,98 +101,16 @@ export class ChatContextContributions extends Disposable implements IWorkbenchCo
+@@ -101,101 +96,16 @@ export class ChatContextContributions extends Disposable implements IWorkbenchCo
  		// ###############################################################################################
  
  		this._store.add(contextPickService.registerChatContextItem(instantiationService.createInstance(ToolsContextPickerPick)));
 -		this._store.add(contextPickService.registerChatContextItem(new AgentContextValuePick()));
  		this._store.add(contextPickService.registerChatContextItem(instantiationService.createInstance(ChatInstructionsPickerPick)));
  		this._store.add(contextPickService.registerChatContextItem(instantiationService.createInstance(OpenEditorContextValuePick)));
+-		// The Agents window registers its own picker, which lists sessions from the Sessions catalog.
+-		if (!environmentService.isSessionsWindow) {
+-			this._store.add(contextPickService.registerChatContextItem(instantiationService.createInstance(SessionReferenceContextPickerPick)));
+-		}
 +		this._store.add(contextPickService.registerChatContextItem(instantiationService.createInstance(ClipboardImageContextValuePick)));
 +		this._store.add(contextPickService.registerChatContextItem(instantiationService.createInstance(ScreenshotContextValuePick)));
- 		this._store.add(contextPickService.registerChatContextItem(instantiationService.createInstance(SessionReferenceContextPickerPick)));
++		this._store.add(contextPickService.registerChatContextItem(instantiationService.createInstance(SessionReferenceContextPickerPick)));
  		this._store.add(contextPickService.registerChatContextItem(instantiationService.createInstance(GitHubContextValuePick, 'issue')));
  		this._store.add(contextPickService.registerChatContextItem(instantiationService.createInstance(GitHubContextValuePick, 'pullRequest')));
  	}
@@ -153,7 +157,7 @@ index 7dd8ecc8..3dcb441c 100644
  export class GitHubContextValuePick implements IChatContextValueItem {
  
  	readonly type = 'valuePick';
-@@ -428,15 +341,13 @@ class OpenEditorContextValuePick implements IChatContextValueItem {
+@@ -426,15 +336,13 @@ class OpenEditorContextValuePick implements IChatContextValueItem {
  }
  
  
@@ -170,7 +174,7 @@ index 7dd8ecc8..3dcb441c 100644
  	) { }
  
  	async isEnabled(widget: IChatWidget) {
-@@ -446,19 +357,12 @@ export class ClipboardImageContextValuePick implements IChatContextValueItem {
+@@ -444,19 +352,12 @@ export class ClipboardImageContextValuePick implements IChatContextValueItem {
  		if (!widget.input.selectedLanguageModel.get()?.metadata.capabilities?.vision) {
  			return false;
  		}
@@ -191,7 +195,7 @@ index 7dd8ecc8..3dcb441c 100644
  		return {
  			id: await imageToHash(fileBuffer),
  			name: localize('pastedImage', 'Pasted Image'),
-@@ -536,7 +440,7 @@ export class TerminalContext implements IChatContextValueItem {
+@@ -534,7 +435,7 @@ export class TerminalContext implements IChatContextValueItem {
  	}
  }
  
@@ -200,7 +204,7 @@ index 7dd8ecc8..3dcb441c 100644
  
  	readonly type = 'valuePick';
  	readonly icon = Codicon.deviceCamera;
-@@ -552,22 +456,12 @@ export class ScreenshotContextValuePick implements IChatContextValueItem {
+@@ -550,22 +451,12 @@ export class ScreenshotContextValuePick implements IChatContextValueItem {
  		return !!widget.attachmentCapabilities.supportsImageAttachments && !!widget.input.selectedLanguageModel.get()?.metadata.capabilities?.vision;
  	}
  

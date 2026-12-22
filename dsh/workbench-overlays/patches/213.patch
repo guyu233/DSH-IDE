@@ -1,5 +1,5 @@
 diff --git a/src/vs/platform/mcp/common/mcpGalleryService.ts b/src/vs/platform/mcp/common/mcpGalleryService.ts
-index 6740f44a..3dde870b 100644
+index 62810880..cbe386c1 100644
 --- a/src/vs/platform/mcp/common/mcpGalleryService.ts
 +++ b/src/vs/platform/mcp/common/mcpGalleryService.ts
 @@ -13,7 +13,7 @@ import { URI } from '../../../base/common/uri.js';
@@ -11,20 +11,21 @@ index 6740f44a..3dde870b 100644
  import { GalleryMcpServerStatus, IGalleryMcpServer, IMcpGalleryQueryPage, IMcpGalleryQueryPageOptions, IMcpGalleryServerResolveResult, IMcpGalleryService, IMcpServerArgument, IMcpServerInput, IMcpServerKeyValueInput, IMcpServerPackage, IQueryOptions, McpGalleryResolveStatus, RegistryType, RemoteTransport, Transport, TransportType } from './mcpManagement.js';
  import { IMcpGalleryManifestService, McpGalleryManifestStatus, getMcpGalleryManifestResourceUri, McpGalleryResourceType, IMcpGalleryManifest } from './mcpGalleryManifest.js';
  import { IIterativePager, IIterativePage } from '../../../base/common/paging.js';
-@@ -73,12 +73,6 @@ export class UnsupportedMcpGalleryPackageError extends Error {
+@@ -74,13 +74,6 @@ export class UnsupportedMcpGalleryPackageError extends Error {
  	}
  }
  
 -export class McpGalleryServerUrlError extends Error {
 -	constructor() {
 -		super('Cannot fetch MCP server from outside the configured MCP gallery');
+-		this.name = 'McpGalleryServerUrlError';
 -	}
 -}
 -
  function isRecord(value: unknown): value is Record<string, unknown> {
  	return typeof value === 'object' && value !== null && !Array.isArray(value);
  }
-@@ -142,16 +136,8 @@ function getUnsupportedMcpSetup(data: unknown): { readonly repositoryUrl?: URI }
+@@ -144,16 +137,8 @@ function getUnsupportedMcpSetup(data: unknown): { readonly repositoryUrl?: URI }
  
  function getMcpServerUrlInGallery(mcpServerUrl: string, mcpGalleryManifest: IMcpGalleryManifest): string | undefined {
  	const mcpGalleryUrl = getMcpGalleryManifestResourceUri(mcpGalleryManifest, McpGalleryResourceType.McpServersQueryService) ?? mcpGalleryManifest.url;
@@ -42,7 +43,7 @@ index 6740f44a..3dde870b 100644
  		const galleryUrl = new URL(mcpGalleryUrl);
  		if (
  			(serverUrl.protocol !== `${Schemas.http}:` && serverUrl.protocol !== `${Schemas.https}:`)
-@@ -168,7 +154,7 @@ export function getUrlInMcpGallery(url: string, mcpGalleryUrl: string): URL | un
+@@ -170,7 +155,7 @@ export function getUrlInMcpGallery(url: string, mcpGalleryUrl: string): URL | un
  		if (serverUrl.pathname !== galleryPath && !serverUrl.pathname.startsWith(`${galleryPath}/`)) {
  			return undefined;
  		}
@@ -51,7 +52,7 @@ index 6740f44a..3dde870b 100644
  	} catch {
  		return undefined;
  	}
-@@ -722,7 +708,7 @@ namespace McpServerSchemaVersion_v0_1 {
+@@ -724,7 +709,7 @@ namespace McpServerSchemaVersion_v0_1 {
  				return undefined;
  			}
  
@@ -60,7 +61,7 @@ index 6740f44a..3dde870b 100644
  			const githubInfo = from.server._meta?.['io.modelcontextprotocol.registry/publisher-provided']?.github as IGitHubInfo | undefined;
  			const packages = filterMcpPackages(
  				from.server.packages,
-@@ -808,27 +794,6 @@ namespace McpServerSchemaVersion_v0 {
+@@ -810,27 +795,6 @@ namespace McpServerSchemaVersion_v0 {
  
  const DefaultPageSize = 50;
  
@@ -88,7 +89,7 @@ index 6740f44a..3dde870b 100644
  interface IQueryState {
  	readonly searchText?: string;
  	readonly cursor?: string;
-@@ -861,7 +826,6 @@ export class McpGalleryService extends Disposable implements IMcpGalleryService
+@@ -863,7 +827,6 @@ export class McpGalleryService extends Disposable implements IMcpGalleryService
  	_serviceBrand: undefined;
  
  	private galleryMcpServerDataSerializers: Map<string, IGalleryMcpServerDataSerializer>;
@@ -96,7 +97,7 @@ index 6740f44a..3dde870b 100644
  
  	constructor(
  		@IRequestService private readonly requestService: IRequestService,
-@@ -1139,12 +1103,6 @@ export class McpGalleryService extends Disposable implements IMcpGalleryService
+@@ -1141,12 +1104,6 @@ export class McpGalleryService extends Disposable implements IMcpGalleryService
  		};
  	}
  
@@ -109,7 +110,7 @@ index 6740f44a..3dde870b 100644
  	private async queryRawGalleryMcpServers(query: Query, mcpGalleryManifest: IMcpGalleryManifest, token: CancellationToken, strict = false): Promise<IRawGalleryMcpServersResult> {
  		const mcpGalleryUrl = this.getMcpGalleryUrl(mcpGalleryManifest);
  		if (!mcpGalleryUrl) {
-@@ -1168,18 +1126,6 @@ export class McpGalleryService extends Disposable implements IMcpGalleryService
+@@ -1170,18 +1127,6 @@ export class McpGalleryService extends Disposable implements IMcpGalleryService
  			}
  		}
  
@@ -128,7 +129,7 @@ index 6740f44a..3dde870b 100644
  		let url = `${mcpGalleryUrl}?limit=${query.pageSize}&version=latest`;
  		if (query.cursor) {
  			url += `&cursor=${encodeURIComponent(query.cursor)}`;
-@@ -1208,39 +1154,13 @@ export class McpGalleryService extends Disposable implements IMcpGalleryService
+@@ -1210,39 +1155,13 @@ export class McpGalleryService extends Disposable implements IMcpGalleryService
  		}
  
  		if (!isSuccess(context)) {
@@ -170,7 +171,7 @@ index 6740f44a..3dde870b 100644
  		const data = await asJson(context);
  
  		if (!data) {
-@@ -1266,38 +1186,25 @@ export class McpGalleryService extends Disposable implements IMcpGalleryService
+@@ -1268,38 +1187,25 @@ export class McpGalleryService extends Disposable implements IMcpGalleryService
  		}
  		const validatedMcpServerUrl = getMcpServerUrlInGallery(mcpServerUrl, manifest);
  		if (!validatedMcpServerUrl) {
@@ -215,3 +216,10 @@ index 6740f44a..3dde870b 100644
  			if (!isSuccess(context)) {
  				throw new Error(`Failed to fetch MCP server from ${mcpServerUrl}: server responded with ${context.res.statusCode}`);
  			}
+@@ -1368,4 +1274,4 @@ export class McpGalleryService extends Disposable implements IMcpGalleryService
+ 		return getMcpGalleryManifestResourceUri(mcpGalleryManifest, McpGalleryResourceType.McpServersQueryService);
+ 	}
+ 
+-}
++}
+\ No newline at end of file

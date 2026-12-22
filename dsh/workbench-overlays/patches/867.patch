@@ -1,0 +1,13 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/agentSessions/copilotChatPrompt.ts b/src/vs/workbench/contrib/chat/browser/agentSessions/copilotChatPrompt.ts
+index fefc904b..951ae652 100644
+--- a/src/vs/workbench/contrib/chat/browser/agentSessions/copilotChatPrompt.ts
++++ b/src/vs/workbench/contrib/chat/browser/agentSessions/copilotChatPrompt.ts
+@@ -7,7 +7,7 @@ import { URI } from '../../../../../base/common/uri.js';
+ import { localize } from '../../../../../nls.js';
+ import { ICommandService } from '../../../../../platform/commands/common/commands.js';
+ import { INewSessionInAgentsWindowOptions, NEW_SESSION_IN_AGENTS_WINDOW_COMMAND_ID } from '../../common/chatSessionsService.js';
+-import { AgentSessionProviders } from './agentSessions.js';
++import { AgentSessionProviders } from '../../common/agentSessionProviders.js';
+ import { IChatWidgetService } from '../chat.js';
+ 
+ /**

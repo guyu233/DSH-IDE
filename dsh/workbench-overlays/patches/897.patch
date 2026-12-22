@@ -1,0 +1,22 @@
+diff --git a/src/vs/workbench/contrib/mcp/common/mcpTelemetry.ts b/src/vs/workbench/contrib/mcp/common/mcpTelemetry.ts
+index 88d9d9db..a0ae6224 100644
+--- a/src/vs/workbench/contrib/mcp/common/mcpTelemetry.ts
++++ b/src/vs/workbench/contrib/mcp/common/mcpTelemetry.ts
+@@ -6,7 +6,7 @@
+ import { encodeHex, VSBuffer } from '../../../../base/common/buffer.js';
+ import { isCancellationError } from '../../../../base/common/errors.js';
+ import { FileOperationError, FileOperationResult } from '../../../../platform/files/common/files.js';
+-import { McpGalleryServerUrlError, UnsupportedMcpGalleryPackageError } from '../../../../platform/mcp/common/mcpGalleryService.js';
++import { UnsupportedMcpGalleryPackageError } from '../../../../platform/mcp/common/mcpGalleryService.js';
+ 
+ export async function hashMcpTelemetryValue(value: string, digestFn: (data: Uint8Array<ArrayBuffer>) => Promise<ArrayBuffer> = data => crypto.subtle.digest('SHA-256', data)): Promise<string> {
+ 	try {
+@@ -101,7 +101,7 @@ export function getMcpServerInstallErrorCategory(error: unknown): McpServerInsta
+ 			default: return 'fileSystemError';
+ 		}
+ 	}
+-	if (error instanceof McpGalleryServerUrlError || (error instanceof Error && error.name === 'McpGalleryServerUrlError')) {
++	if (error instanceof Error && error.name === 'McpGalleryServerUrlError') {
+ 		return 'galleryServerUrlError';
+ 	}
+ 	if (error instanceof UnsupportedMcpGalleryPackageError || (error instanceof Error && error.name === 'UnsupportedMcpGalleryPackageError')) {

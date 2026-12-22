@@ -1,5 +1,5 @@
 diff --git a/build/lib/extensions.ts b/build/lib/extensions.ts
-index b2f0b914..081c4786 100644
+index 98796806..00d6b39f 100644
 --- a/build/lib/extensions.ts
 +++ b/build/lib/extensions.ts
 @@ -27,7 +27,7 @@ import watcher from './watch/index.ts';
@@ -20,7 +20,7 @@ index b2f0b914..081c4786 100644
  	return input
  		.pipe(packageJsonFilter)
  		.pipe(buffer())
-@@ -61,25 +61,11 @@ function updateExtensionPackageJSON(input: Stream, update: (data: any) => any):
+@@ -61,24 +61,11 @@ function updateExtensionPackageJSON(input: Stream, update: (data: any) => any):
  		.pipe(packageJsonFilter.restore);
  }
  
@@ -32,8 +32,7 @@ index b2f0b914..081c4786 100644
 -	// Builds the bundles that ship, without the test bundles that would make the integration tests run
 -	// the extension tests too. The source maps go to `dist-sourcemaps`, which the product build uploads
 -	// (see `build/azure-pipelines/copilot/upload-sourcemaps-steps.yml`). The script ends with Copilot's
--	// postinstall, which deletes and copies again `node_modules/@github/copilot/sdk`, whose declarations
--	// the type check reads.
+-	// postinstall.
 -	'copilot': { script: '.esbuild.mts', args: ['--sourcemaps', '--shipped-bundles-only'], typeCheckAfterBuild: true },
 -};
 -
@@ -48,7 +47,7 @@ index b2f0b914..081c4786 100644
  
  	const hasEsbuild = fs.existsSync(path.join(extensionPath, esbuildConfigFileName));
  
-@@ -88,13 +74,11 @@ function fromLocal(extensionPath: string, forWeb: boolean): Stream {
+@@ -87,13 +74,11 @@ function fromLocal(extensionPath: string, forWeb: boolean): Stream {
  
  	if (hasEsbuild) {
  		const typeCheckRoots = getBuildRootsForExtension(extensionPath);
@@ -67,7 +66,7 @@ index b2f0b914..081c4786 100644
  		isBundled = true;
  	} else {
  		input = fromLocalNormal(extensionPath);
-@@ -115,12 +99,6 @@ function fromLocal(extensionPath: string, forWeb: boolean): Stream {
+@@ -114,12 +99,6 @@ function fromLocal(extensionPath: string, forWeb: boolean): Stream {
  	return input;
  }
  
@@ -80,7 +79,7 @@ index b2f0b914..081c4786 100644
  export function typeCheckExtensionStream(extensionPath: string, forWeb: boolean): Stream {
  	const tsconfigFileName = forWeb ? 'tsconfig.browser.json' : 'tsconfig.json';
  	const tsconfigPath = path.join(extensionPath, tsconfigFileName);
-@@ -168,7 +146,10 @@ function fromLocalNormal(extensionPath: string): Stream {
+@@ -167,7 +146,10 @@ function fromLocalNormal(extensionPath: string): Stream {
  
  	// The extension is packaged as is, without its dependencies: pnpm can hoist them out of the
  	// extension's folder, where vsce doesn't look for them.
@@ -92,7 +91,7 @@ index b2f0b914..081c4786 100644
  	const dependencies = [...Object.keys(packageJson.dependencies ?? {}), ...Object.keys(packageJson.optionalDependencies ?? {})];
  	if (dependencies.length > 0) {
  		throw new Error(`Extension ${path.basename(extensionPath)} has production dependencies (${dependencies.join(', ')}) but is packaged without bundling, so they would be missing. Bundle it with esbuild.mts (and esbuild.browser.mts for the web), or package its dependencies explicitly (packagedDependenciesByExtension in build/lib/extensions.ts).`);
-@@ -181,6 +162,11 @@ function fromLocalNormal(extensionPath: string): Stream {
+@@ -180,6 +162,11 @@ function fromLocalNormal(extensionPath: string): Stream {
  	return result.pipe(createStatsStream(path.basename(extensionPath)));
  }
  
@@ -104,15 +103,15 @@ index b2f0b914..081c4786 100644
  /**
   * Returns whether the `.vscodeignore` of an extension packages the file at `filePath` (a path with
   * `/` separators, relative to the extension folder), like `vsce` does: a file is packaged unless a
-@@ -211,7 +197,6 @@ function fromLocalEsbuild(extensionPath: string, esbuildConfigFileName: string,
+@@ -210,7 +197,6 @@ function fromLocalEsbuild(extensionPath: string, esbuildConfigFileName: string,
  	// Ensure those externals are included in the packaged built-in extension.
  	const packagedDependenciesByExtension: Record<string, string[]> = {
  		'git': ['@vscode/fs-copyfile'],
--		'copilot': ['@github/copilot', '@vscode/copilot-typescript-server-plugin'],
+-		'copilot': ['@vscode/copilot-typescript-server-plugin'],
  	};
  	const packagedDependencies = packagedDependenciesByExtension[extensionName] ?? [];
  
-@@ -367,13 +352,14 @@ const nativeExtensions = [
+@@ -359,13 +345,14 @@ const nativeExtensions = [
  ];
  
  const excludedExtensions = [
@@ -128,7 +127,7 @@ index b2f0b914..081c4786 100644
  ];
  
  const marketplaceWebExtensionsExclude = new Set([
-@@ -398,7 +384,7 @@ interface IExtensionManifest {
+@@ -390,7 +377,7 @@ interface IExtensionManifest {
  	contributes?: { [id: string]: any };
  }
  /**
@@ -137,7 +136,7 @@ index b2f0b914..081c4786 100644
   */
  export function isWebExtension(manifest: IExtensionManifest): boolean {
  	if (Boolean(manifest.browser)) {
-@@ -464,7 +450,7 @@ export function packageAllLocalExtensionsStream(forWeb: boolean): Stream {
+@@ -456,7 +443,7 @@ export function packageAllLocalExtensionsStream(forWeb: boolean): Stream {
  function doPackageLocalExtensionsStream(forWeb: boolean, native: boolean): Stream {
  	const nativeExtensionsSet = new Set(nativeExtensions);
  	const localExtensionsDescriptions = (
@@ -146,7 +145,7 @@ index b2f0b914..081c4786 100644
  			.map(manifestPath => {
  				const absoluteManifestPath = path.join(root, manifestPath);
  				const extensionPath = path.dirname(path.join(root, manifestPath));
-@@ -497,8 +483,8 @@ function doPackageLocalExtensionsStream(forWeb: boolean, native: boolean): Strea
+@@ -489,8 +476,8 @@ function doPackageLocalExtensionsStream(forWeb: boolean, native: boolean): Strea
  			result = merge(
  				localExtensionsStream,
  				merge(...dependenciesStreams)
@@ -157,7 +156,7 @@ index b2f0b914..081c4786 100644
  		} else {
  			result = localExtensionsStream;
  		}
-@@ -545,15 +531,15 @@ export function isPackagedTypeScriptFile(relativePath: string): boolean {
+@@ -537,15 +524,15 @@ export function isPackagedTypeScriptFile(relativePath: string): boolean {
  }
  
  /**
@@ -177,7 +176,7 @@ index b2f0b914..081c4786 100644
  		const relative = path.relative(extensionsNodeModules, folder);
  		if (relative.startsWith('..')) {
  			throw new Error(`Unexpected location of a shared extension dependency: ${folder}`);
-@@ -584,26 +570,6 @@ export function getSharedExtensionDependencyStream(folder: string, destination:
+@@ -576,24 +563,6 @@ export function getSharedExtensionDependencyStream(folder: string, destination:
  		}));
  }
  
@@ -185,9 +184,7 @@ index b2f0b914..081c4786 100644
 - * Packages the built-in Copilot extension like the other local extensions (see
 - * {@link doPackageLocalExtensionsStream}), on its own because the platform Compile jobs build it
 - * after preparing it (see `build/azure-pipelines/copilot/builtin-steps.yml`). Its packaged
-- * dependencies hold the parts of `node_modules` that Copilot loads at runtime, with the native files
-- * of the build machine, which packaging the product replaces with those of the target platform (see
-- * `prepareBuiltInCopilotRipgrepShim` in `copilot.ts`).
+- * dependencies hold the parts of `node_modules` that Copilot loads at runtime.
 - */
 -export function packageCopilotExtensionStream(): Stream {
 -	const extensionPath = path.join(root, 'extensions', 'copilot');
@@ -204,7 +201,7 @@ index b2f0b914..081c4786 100644
  export function packageMarketplaceExtensionsStream(forWeb: boolean): Stream {
  	const marketplaceExtensionsDescriptions = [
  		...builtInExtensions.filter(({ name }) => (forWeb ? !marketplaceWebExtensionsExclude.has(name) : true)),
-@@ -700,7 +666,7 @@ export function translatePackageJSON(packageJSON: string, packageNLSPath: string
+@@ -690,7 +659,7 @@ export function translatePackageJSON(packageJSON: string, packageNLSPath: string
  	return packageJSON;
  }
  
@@ -213,12 +210,13 @@ index b2f0b914..081c4786 100644
  
  export async function esbuildExtensions(taskName: string, isWatch: boolean, scripts: { script: string; outputRoot?: string }[]): Promise<void> {
  	function reporter(stdError: string, script: string) {
-@@ -745,9 +711,7 @@ const esbuildMediaScripts: { script: string; tsconfig: string }[] = [
+@@ -735,10 +704,8 @@ const esbuildMediaScripts: { script: string; tsconfig: string }[] = [
  	{ script: 'markdown-language-features/esbuild.webview.mts', tsconfig: 'markdown-language-features/preview-src/tsconfig.json' },
  	{ script: 'markdown-language-features/esbuild.markdownEditor.mts', tsconfig: 'markdown-language-features/markdown-editor-src/tsconfig.json' },
  	{ script: 'markdown-math/esbuild.notebook.mts', tsconfig: 'markdown-math/notebook/tsconfig.json' },
 -	{ script: 'mermaid-markdown-features/esbuild.webview.mts', tsconfig: 'mermaid-markdown-features/preview-src/tsconfig.json' },
  	{ script: 'notebook-renderers/esbuild.notebook.mts', tsconfig: 'notebook-renderers/tsconfig.json' },
+ 	{ script: 'pdf-preview/esbuild.webview.mts', tsconfig: 'pdf-preview/preview-src/tsconfig.json' },
 -	{ script: 'simple-browser/esbuild.webview.mts', tsconfig: 'simple-browser/preview-src/tsconfig.json' },
  ];
  

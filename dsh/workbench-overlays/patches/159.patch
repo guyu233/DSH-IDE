@@ -1,5 +1,5 @@
 diff --git a/src/tsconfig.json b/src/tsconfig.json
-index 815c7bfe..106585d4 100644
+index 155cac09..3cbd755c 100644
 --- a/src/tsconfig.json
 +++ b/src/tsconfig.json
 @@ -9,7 +9,7 @@
@@ -11,7 +11,7 @@ index 815c7bfe..106585d4 100644
  		"types": [
  			"@webgpu/types",
  			"mocha",
-@@ -34,6 +34,7 @@
+@@ -33,6 +33,7 @@
  		"./vscode-dts/vscode.d.ts"
  	],
  	"exclude": [

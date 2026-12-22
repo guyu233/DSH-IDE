@@ -1,0 +1,42 @@
+diff --git a/src/vs/workbench/browser/parts/titlebar/commandCenterLabel.ts b/src/vs/workbench/browser/parts/titlebar/commandCenterLabel.ts
+index d0f7dccb..efa86827 100644
+--- a/src/vs/workbench/browser/parts/titlebar/commandCenterLabel.ts
++++ b/src/vs/workbench/browser/parts/titlebar/commandCenterLabel.ts
+@@ -5,11 +5,28 @@
+ 
+ import { IHoverDelegate } from '../../../../base/browser/ui/hover/hoverDelegate.js';
+ import { renderIcon } from '../../../../base/browser/ui/iconLabel/iconLabels.js';
+-import { Disposable, MutableDisposable } from '../../../../base/common/lifecycle.js';
++import { Disposable, DisposableStore, IDisposable, MutableDisposable } from '../../../../base/common/lifecycle.js';
++import { ThemeIcon } from '../../../../base/common/themables.js';
+ import { localize } from '../../../../nls.js';
+ import { IHoverService } from '../../../../platform/hover/browser/hover.js';
+ import { IFolderLocation } from '../../../../platform/workspace/common/folderLocations.js';
+-import { getSessionWorkspaceTitleAriaLabel, ISessionWorkspaceTitle, renderSessionWorkspaceTitle } from '../../../services/sessions/browser/sessionWorkspaceTitle.js';
++
++/** DSH-IDE: Agents-window session workspace title rendering is not shipped. */
++export interface ISessionWorkspaceTitle {
++	readonly label: string;
++	readonly icon: ThemeIcon | undefined;
++	readonly color?: string;
++	readonly branch: string | undefined;
++}
++
++export function getSessionWorkspaceTitleAriaLabel(title: ISessionWorkspaceTitle): string {
++	return title.branch ? localize('sessionWorkspaceTitleWithBranch', "{0}, branch {1}", title.label, title.branch) : title.label;
++}
++
++export function renderSessionWorkspaceTitle(container: HTMLElement, title: ISessionWorkspaceTitle, hoverService: IHoverService, hoverDelegate: IHoverDelegate, fallbackHover?: () => string | undefined): IDisposable {
++	container.textContent = title.label;
++	return new DisposableStore();
++}
+ 
+ /**
+  * Renders the label of the command center into an element. While the folder is at an alternate location this is
+@@ -73,4 +90,4 @@ export class CommandCenterLabel extends Disposable {
+ 		labelElement.setAttribute('aria-label', localize('label.withFolderLocation', "{0}, Folder Location, {1}", text, location.label));
+ 		labelElement.replaceChildren(name, separator, locationGroup);
+ 	}
+-}
++}
+\ No newline at end of file

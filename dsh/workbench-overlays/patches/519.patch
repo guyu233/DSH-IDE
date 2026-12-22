@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/contrib/chat/common/chatSessionsService.ts b/src/vs/workbench/contrib/chat/common/chatSessionsService.ts
-index 074ebaab..3f7cce82 100644
+index 0eb4eac4..0ddd4166 100644
 --- a/src/vs/workbench/contrib/chat/common/chatSessionsService.ts
 +++ b/src/vs/workbench/contrib/chat/common/chatSessionsService.ts
-@@ -8,28 +8,24 @@ import { IStringDictionary } from '../../../../base/common/collections.js';
+@@ -8,28 +8,28 @@ import { IStringDictionary } from '../../../../base/common/collections.js';
  import { Event } from '../../../../base/common/event.js';
  import { IMarkdownString } from '../../../../base/common/htmlContent.js';
  import { IDisposable } from '../../../../base/common/lifecycle.js';
@@ -11,17 +11,19 @@ index 074ebaab..3f7cce82 100644
  import { ThemeIcon } from '../../../../base/common/themables.js';
  import { URI } from '../../../../base/common/uri.js';
  import { IPosition } from '../../../../editor/common/core/position.js';
--import { CLOUD_SANDBOX_TASK_SCHEME, isCopilotAgentHostSessionType, isRemoteAgentHostSessionType } from '../../../../platform/agentHost/common/agentHostSessionType.js';
+-import { CLOUD_SANDBOX_TASK_SCHEME, isCopilotAgentHostSessionType, isRemoteAgentHostSessionType, parseAgentHostHarness, parseRemoteAgentHostSessionTypeAuthority } from '../../../../platform/agentHost/common/agentHostSessionType.js';
 -import type { IAgentModelConfigurationReport } from '../../../../platform/agentHost/common/agentModelConfiguration.js';
-+import { isRemoteAgentHostSessionType } from '../../../../platform/chatContracts/common/agentHostSessionType.js';
++import { isCopilotAgentHostSessionType, isRemoteAgentHostSessionType, parseAgentHostHarness, parseRemoteAgentHostSessionTypeAuthority } from '../../../../platform/chatContracts/common/agentHostSessionType.js';
++import { localize } from '../../../../nls.js';
 +import type { IAgentModelConfigurationReport } from '../../../../platform/chatContracts/common/agentModelConfiguration.js';
  import { createDecorator, ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
  import { Registry } from '../../../../platform/registry/common/platform.js';
--import { LOCAL_AGENT_HOST_SCHEME_PREFIX } from '../../../../platform/agentHost/common/agentHostConnectionsService.js';
-+import { LOCAL_AGENT_HOST_SCHEME_PREFIX } from '../../../../platform/chatContracts/common/agentHostConnectionsService.js';
+-import { AMBIENT_AGENT_HOST_AUTHORITY, LOCAL_AGENT_HOST_SCHEME_PREFIX } from '../../../../platform/agentHost/common/agentHostConnectionsService.js';
++import { AMBIENT_AGENT_HOST_AUTHORITY, LOCAL_AGENT_HOST_SCHEME_PREFIX } from '../../../../platform/chatContracts/common/agentHostConnectionsService.js';
  import { IChatAgentAttachmentCapabilities, IChatAgentRequest } from './participants/chatAgents.js';
  import { IChatRequestVariableEntry } from './attachments/chatVariableEntries.js';
 -import { IChatSideChatOrigin, IChatSideChatSelection } from './chatSideChatService.js';
++
  import { IChatEditingSession } from './editing/chatEditingService.js';
 -import { ChatRequestSource, IChatRequestModeInstructions, IChatRequestModel, IChatRequestVariableData, ISerializableChatModelInputState } from './model/chatModel.js';
 +import { ChatRequestSource, IChatRequestModeInstructions, IChatRequestVariableData, ISerializableChatModelInputState } from './model/chatModel.js';
@@ -31,12 +33,14 @@ index 074ebaab..3f7cce82 100644
  import { Target } from './promptSyntax/promptTypes.js';
 -import { localize } from '../../../../nls.js';
 -import type { ICanvasContext } from '../../canvases/common/canvas.js';
++
  import type { IChatSessionHistoryStatus } from '../../../../platform/chat/common/chatSessionHistory.js';
 -import { IChatSessionFileChange, IChatSessionFileChange2 } from '../../../common/chatSessionFileChange.js';
++
  
  export const NEW_SESSION_IN_AGENTS_WINDOW_COMMAND_ID = 'workbench.action.sessions.newChat';
  
-@@ -212,8 +208,6 @@ export interface IChatSessionsExtensionPoint {
+@@ -214,8 +214,6 @@ export interface IChatSessionsExtensionPoint {
  	 */
  	readonly customAgentTarget?: Target;
  	readonly requiresCustomModels?: boolean;
@@ -45,7 +49,7 @@ index 074ebaab..3f7cce82 100644
  	/**
  	 * Whether this session type supports the synthetic "Auto" model fallback.
  	 * Defaults to true. When false and no models are available, the picker
-@@ -250,8 +244,6 @@ export interface IChatSessionsExtensionPoint {
+@@ -252,8 +250,6 @@ export interface IChatSessionsExtensionPoint {
  	 * declaratively-contributed extensions supply a static boolean and omit this.
  	 */
  	readonly onDidChangeRequiresCopilotSignIn?: Event<void>;
@@ -54,7 +58,7 @@ index 074ebaab..3f7cce82 100644
  	/**
  	 * Whether this session type can delegate to another session.
  	 * Defaults to true.
-@@ -284,8 +276,6 @@ export interface IChatSessionItem {
+@@ -286,8 +282,6 @@ export interface IChatSessionItem {
  		readonly deletions: number;
  	} | readonly IChatSessionFileChange[] | readonly IChatSessionFileChange2[];
  	readonly archived?: boolean;
@@ -63,7 +67,7 @@ index 074ebaab..3f7cce82 100644
  	/**
  	 * Authoritative read state, set by controllers that own it (see
  	 * {@link IChatSessionItemController.setChatSessionItemRead}). Otherwise
-@@ -297,7 +287,7 @@ export interface IChatSessionItem {
+@@ -299,7 +293,7 @@ export interface IChatSessionItem {
  	 * Resource identifier the item was previously known by. When set, host-stored
  	 * per-resource state (archive, pin, read) recorded under that URI is adopted
  	 * forward onto {@link resource} on first state read, and the legacy entry is
@@ -72,7 +76,7 @@ index 074ebaab..3f7cce82 100644
  	 */
  	readonly legacyResource?: URI;
  }
-@@ -326,6 +316,23 @@ export interface IChatSessionItemMetadata {
+@@ -328,6 +322,23 @@ export interface IChatSessionItemMetadata {
  	readonly [key: string]: unknown;
  }
  
@@ -96,7 +100,7 @@ index 074ebaab..3f7cce82 100644
  export type IChatSessionHistoryItem = {
  	id?: string;
  	type: 'request';
-@@ -341,7 +348,6 @@ export type IChatSessionHistoryItem = {
+@@ -343,7 +354,6 @@ export type IChatSessionHistoryItem = {
  	isSystemInitiated?: boolean;
  	/** The feature that submitted this request on the user's behalf. */
  	requestSource?: ChatRequestSource;
@@ -104,7 +108,7 @@ index 074ebaab..3f7cce82 100644
  	isHidden?: boolean;
  	isRequestHidden?: boolean;
  	systemInitiatedLabel?: string;
-@@ -354,8 +360,6 @@ export type IChatSessionHistoryItem = {
+@@ -356,8 +366,6 @@ export type IChatSessionHistoryItem = {
  	details?: string;
  	elapsedMs?: number;
  	completedAt?: number;
@@ -113,7 +117,7 @@ index 074ebaab..3f7cce82 100644
  	/**
  	 * Error details for a failed response. Rendered as a proper chat error
  	 * (including the quota-exceeded upgrade affordance), mirroring the live
-@@ -389,15 +393,12 @@ export interface IChatSessionServerRequest {
+@@ -391,15 +399,12 @@ export interface IChatSessionServerRequest {
  	readonly isSystemInitiated?: boolean;
  	/** The feature that submitted this request on the user's behalf. */
  	readonly requestSource?: ChatRequestSource;
@@ -129,7 +133,7 @@ index 074ebaab..3f7cce82 100644
  	readonly origin?: IChatRequestOrigin;
  }
  
-@@ -452,25 +453,13 @@ export function isRemoteAgentHostTarget(target: string): boolean {
+@@ -456,7 +461,7 @@ export function isRemoteAgentHostTarget(target: string): boolean {
   * Matches the local agent host (`agent-host-*`) and remote agent hosts (`remote-*`).
   */
  export function isAgentHostTarget(target: string): boolean {
@@ -138,25 +142,32 @@ index 074ebaab..3f7cce82 100644
  }
  
  export function isAgentHostSessionResource(resource: URI): boolean {
- 	return isAgentHostTarget(resource.scheme);
+@@ -469,7 +474,7 @@ export function isAgentHostSessionResource(resource: URI): boolean {
+  * machine or isn't a Copilot agent-host session, and for a cloud sandbox task, which connects through a relay.
+  */
+ export function getRemoteCopilotAgentHostAuthority(sessionType: string | undefined, remoteAuthority: string | undefined): string | undefined {
+-	if (!sessionType || sessionType === CLOUD_SANDBOX_TASK_SCHEME || !isCopilotAgentHostSessionType(sessionType)) {
++	if (!sessionType || !isCopilotAgentHostSessionType(sessionType)) {
+ 		return undefined;
+ 	}
+ 	if (isRemoteAgentHostSessionType(sessionType)) {
+@@ -485,12 +490,9 @@ export function getRemoteCopilotAgentHostAuthority(sessionType: string | undefin
+  * calls their endpoints directly. `canServe` says whether the agent host with a connection authority would do so.
+  */
+ export function getAddModelsUnavailableReason(sessionType: string | undefined, remoteAuthority: string | undefined, canServe: (authority: string) => boolean): string | undefined {
+-	// A cloud sandbox task connects through a relay, which is never given keys.
+-	if (sessionType !== CLOUD_SANDBOX_TASK_SCHEME) {
+-		const authority = getRemoteCopilotAgentHostAuthority(sessionType, remoteAuthority);
+-		if (authority === undefined || canServe(authority)) {
+-			return undefined;
+-		}
++	const authority = getRemoteCopilotAgentHostAuthority(sessionType, remoteAuthority);
++	if (authority === undefined || canServe(authority)) {
++		return undefined;
+ 	}
+ 	return localize('chat.addModels.remoteCopilotUnsupported', "BYOK models aren't supported in remote Copilot sessions");
  }
- 
--/**
-- * Returns why models cannot be added for the given chat session type (harness), or `undefined` when they can.
-- * Added models are extension-provided BYOK models, which a remotely running Copilot agent host cannot reach:
-- * either a remote agent host session type, or the Copilot harness of a remote editor window.
-- */
--export function getAddModelsUnavailableReason(sessionType: string | undefined, remoteAuthority: string | undefined): string | undefined {
--	if (sessionType && isCopilotAgentHostSessionType(sessionType) && (sessionType === CLOUD_SANDBOX_TASK_SCHEME || isRemoteAgentHostSessionType(sessionType) || !!remoteAuthority)) {
--		return localize('chat.addModels.remoteCopilotUnsupported', "BYOK models aren't supported in remote Copilot sessions");
--	}
--	return undefined;
--}
--
- /** Returns the registered agent implementation handling the session. */
- export function getAgentHostProviderForTelemetry(sessionType: string | undefined, chatSessionsService: IChatSessionsService): string | undefined {
- 	if (!sessionType) {
-@@ -576,12 +565,6 @@ export interface IChatSession extends IDisposable {
+@@ -600,12 +602,6 @@ export interface IChatSession extends IDisposable {
  	readonly title?: string;
  
  	readonly history: readonly IChatSessionHistoryItem[];
@@ -169,7 +180,7 @@ index 074ebaab..3f7cce82 100644
  	/** Initial history loading failed; any rendered error or partial history is not an authoritative snapshot. */
  	readonly historyLoadError?: {
  		readonly message: string;
-@@ -595,8 +578,6 @@ export interface IChatSession extends IDisposable {
+@@ -619,8 +615,6 @@ export interface IChatSession extends IDisposable {
  	readonly onDidChangeHistory?: Event<readonly IChatSessionHistoryItem[]>;
  	/** Updates model and usage decoration in place for otherwise unchanged turns with stable request IDs. */
  	readonly preserveHistoryItemIdentity?: boolean;
@@ -178,7 +189,7 @@ index 074ebaab..3f7cce82 100644
  
  	readonly options?: ReadonlyChatSessionOptionsMap;
  
-@@ -609,9 +590,7 @@ export interface IChatSession extends IDisposable {
+@@ -633,9 +627,7 @@ export interface IChatSession extends IDisposable {
  	readonly isInputBlocked?: IObservable<boolean>;
  	readonly historyStatus?: IObservable<IChatSessionHistoryStatus | undefined>;
  	readonly modelConfigurationState?: IObservable<IAgentModelConfigurationReport | undefined>;
@@ -189,10 +200,10 @@ index 074ebaab..3f7cce82 100644
  	/** Recheck a temporary input restriction without sending a message. */
  	readonly retryInput?: () => Promise<void>;
  	readonly interruptActiveResponseCallback?: () => Promise<boolean>;
-@@ -631,18 +610,6 @@ export interface IChatSession extends IDisposable {
- 	transferredState?: {
- 		readonly editingSession: IChatEditingSession | undefined;
- 		readonly inputState: ISerializableChatModelInputState | undefined;
+@@ -651,18 +643,7 @@ export interface IChatSession extends IDisposable {
+ 
+ 	/** Draft state supplied by the provider when the workbench opens this session. */
+ 	readonly transferredState?: IChatSessionDraftState & {
 -		/**
 -		 * The language model the transferred draft selects. Set even when
 -		 * {@link inputState} has no `selectedModel` because the model's metadata
@@ -205,10 +216,11 @@ index 074ebaab..3f7cce82 100644
 -		 * gives {@link selectedModelId}, kept for the same cold restore.
 -		 */
 -		readonly selectedModelConfiguration?: IStringDictionary<unknown>;
++
  	};
  
  	requestHandler?: (
-@@ -661,8 +628,6 @@ export interface IChatSession extends IDisposable {
+@@ -681,8 +662,6 @@ export interface IChatSession extends IDisposable {
  	 * @returns The forked session item. The promise is rejected if forking fails.
  	 */
  	forkSession?: (request: IChatSessionRequestHistoryItem | undefined, token: CancellationToken, options?: IChatSessionForkOptions) => Promise<IChatSessionItem>;
@@ -217,7 +229,7 @@ index 074ebaab..3f7cce82 100644
  	/**
  	 * Renames the session.
  	 * @param title The new title for the session.
-@@ -679,7 +644,7 @@ export interface IChatSessionContentProvider {
+@@ -704,7 +683,7 @@ export interface IChatSessionContentProvider {
  	/** Updates provider-owned metadata for a session. */
  	updateChatSessionMetadata?(sessionResource: URI, metadata: Record<string, unknown>): void;
  
@@ -226,7 +238,7 @@ index 074ebaab..3f7cce82 100644
  	resolveChatResponseUri?(sessionResource: URI, href: string, kind: 'link' | 'image'): string;
  
  	/**
-@@ -696,8 +661,6 @@ export interface IChatSessionContentProvider {
+@@ -721,8 +700,6 @@ export interface IChatSessionContentProvider {
  	 * sessions handled by this content provider.
  	 */
  	provideChatInputCompletionTriggerCharacters?(): Promise<readonly string[]>;
@@ -235,7 +247,7 @@ index 074ebaab..3f7cce82 100644
  }
  
  /**
-@@ -875,33 +838,13 @@ export interface IChatSessionItemsDelta {
+@@ -900,33 +877,13 @@ export interface IChatSessionItemsDelta {
  	readonly removed?: readonly URI[];
  }
  
@@ -270,7 +282,7 @@ index 074ebaab..3f7cce82 100644
  
  	newChatSessionItem?(request: IChatNewSessionRequest, token: CancellationToken): Promise<IChatSessionItem | undefined>;
  
-@@ -1012,6 +955,7 @@ export interface IChatSessionCustomizationsProvider {
+@@ -1037,6 +994,7 @@ export interface IChatSessionCustomizationsProvider {
  	provideCustomizations(token: CancellationToken): Promise<IChatSessionCustomizationItemGroup[] | undefined>;
  }
  
@@ -278,7 +290,7 @@ index 074ebaab..3f7cce82 100644
  export interface IChatSessionCommitEvent {
  	/** The original (untitled) session resource. */
  	readonly original: URI;
-@@ -1022,10 +966,6 @@ export interface IChatSessionCommitEvent {
+@@ -1047,10 +1005,6 @@ export interface IChatSessionCommitEvent {
  export const IChatSessionsService = createDecorator<IChatSessionsService>('chatSessionsService');
  
  export interface IChatSessionsService {
@@ -289,7 +301,7 @@ index 074ebaab..3f7cce82 100644
  	readonly _serviceBrand: undefined;
  
  	// #region Chat session item provider support
-@@ -1070,10 +1010,10 @@ export interface IChatSessionsService {
+@@ -1095,10 +1049,10 @@ export interface IChatSessionsService {
  	getChatSessionItems(providerTypeFilter: readonly string[] | undefined, token: CancellationToken, onError?: (error: unknown) => void): AsyncIterable<{ readonly chatSessionType: string; readonly items: readonly IChatSessionItem[] }>;
  
  	/**
@@ -302,7 +314,7 @@ index 074ebaab..3f7cce82 100644
  
  	/** @deprecated Use `getChatSessionItems` */
  	getInProgress(): { chatSessionType: string; count: number }[];
-@@ -1083,8 +1023,6 @@ export interface IChatSessionsService {
+@@ -1108,8 +1062,6 @@ export interface IChatSessionsService {
  	 * Returns the resolved item, or undefined if no resolve handler is available.
  	 */
  	resolveChatSessionItem(chatSessionType: string, resource: URI, token: CancellationToken): Promise<IChatSessionItem | undefined>;
@@ -311,7 +323,7 @@ index 074ebaab..3f7cce82 100644
  
  	/**
  	 * Whether the registered item controller owns archived state for the session.
-@@ -1109,8 +1047,7 @@ export interface IChatSessionsService {
+@@ -1134,8 +1086,7 @@ export interface IChatSessionsService {
  	// #endregion
  
  	// #region Content provider support
@@ -321,7 +333,7 @@ index 074ebaab..3f7cce82 100644
  
  	getContentProviderSchemes(): string[];
  
-@@ -1194,15 +1131,6 @@ export interface IChatSessionsService {
+@@ -1221,15 +1172,6 @@ export interface IChatSessionsService {
  	 */
  	sessionSupportsFork(sessionResource: URI): boolean;
  
@@ -337,12 +349,43 @@ index 074ebaab..3f7cce82 100644
  	/**
  	 * Forks a contributed chat session from the given request point.
  	 * @param sessionResource The session resource to fork.
-@@ -1312,3 +1240,8 @@ export interface IChatSessionsService {
- export function isSessionInProgressStatus(state: ChatSessionStatus): boolean {
- 	return state === ChatSessionStatus.InProgress || state === ChatSessionStatus.NeedsInput;
- }
-+
-+export function isIChatSessionFileChange2(obj: unknown): obj is IChatSessionFileChange2 {
-+	const candidate = obj as IChatSessionFileChange2;
-+	return candidate && candidate.uri instanceof URI && typeof candidate.insertions === 'number' && typeof candidate.deletions === 'number';
-+}
+@@ -1281,39 +1223,6 @@ export interface IChatSessionsService {
+ 	 */
+ 	deleteChatSessionItem(sessionResource: URI, token: CancellationToken): Promise<void>;
+ 
+-	/**
+-	 * Records the inverse `real → untitled` alias so option lookups for the real
+-	 * session resolve to the untitled session's entry (e.g. {@link updateSessionOptions}).
+-	 *
+-	 * Call this BEFORE the real session loads, and never remove it — the real
+-	 * session keeps reading its options through this alias even after the untitled
+-	 * model is disposed. (Only the forward mapping is cleared, via
+-	 * {@link clearMaterializedSessionResource}.) Publishing the forward mapping is a
+-	 * separate step; see {@link setMaterializedSessionResource}.
+-	 */
+-	registerSessionResourceAlias(untitledResource: URI, realResource: URI): void;
+-
+-	/**
+-	 * Records the forward `untitled → real` mapping (read via
+-	 * {@link getMaterializedSessionResource}) so a late send still addressed to the
+-	 * untitled resource re-targets the real session. Call this only AFTER the real
+-	 * session has loaded.
+-	 *
+-	 * Kept separate from {@link registerSessionResourceAlias} on purpose: the
+-	 * inverse alias must exist BEFORE the load (for option lookups), but this
+-	 * forward mapping must appear only AFTER the real session exists — published
+-	 * earlier, a failed or still-loading session would be re-targeted before it
+-	 * exists (a later send would throw "Unknown session").
+-	 */
+-	setMaterializedSessionResource(untitledResource: URI, realResource: URI): void;
+-
+-	/**
+-	 * Returns the real session resource that `untitledResource` materialized
+-	 * into (via {@link setMaterializedSessionResource}), or `undefined` if it has
+-	 * not materialized or the mapping was already cleared.
+-	 */
+-	getMaterializedSessionResource(untitledResource: URI): URI | undefined;
+-
+ 	/**
+ 	 * Clears the forward `untitled → real` mapping for `sessionResource` (passed
+ 	 * either the untitled key or the real value), so {@link getMaterializedSessionResource}

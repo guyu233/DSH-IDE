@@ -23,13 +23,13 @@ function read(rel) { return readFileSync(join(wb, rel), 'utf8') }
 // ---- 1) three entry lines commented as Q52-CUT; active imports gone -------
 const main = read('workbench/workbench.desktop.main.ts').split(/\r?\n/)
 const cut = (line) => /^\s*\/\/\s*W4\.2 Q52-CUT import /.test(line)
-for (const [want, needle] of [
-	[41, "import './services/update/electron-browser/updateService.js';"],
-	[66, "import './services/telemetry/electron-browser/telemetryService.js';"],
-	[86, "import '../platform/telemetry/electron-browser/customEndpointTelemetryService.js';"],
+for (const needle of [
+	"import './services/update/electron-browser/updateService.js';",
+	"import './services/telemetry/electron-browser/telemetryService.js';",
+	"import '../platform/telemetry/electron-browser/customEndpointTelemetryService.js';",
 ]) {
-	assert.ok(main[want - 1] && cut(main[want - 1]), `workbench.desktop.main.ts:${want} must be a W4.2 Q52-CUT comment`)
-	assert.ok(main[want - 1].includes(needle), `workbench.desktop.main.ts:${want} keeps the original line text after Q52-CUT`)
+	const hits = main.filter(l => cut(l) && l.includes(needle))
+	assert.equal(hits.length, 1, `workbench.desktop.main.ts has one W4.2 Q52-CUT comment for ${needle}`)
 	assert.equal(main.filter(l => l.trim() === needle).length, 0, `no active import at workbench.desktop.main.ts for ${needle}`)
 }
 const active = main.filter(l => !l.trim().startsWith('//')).join('\n')

@@ -1,22 +1,18 @@
 diff --git a/src/vs/workbench/contrib/chat/common/promptSyntax/hookCompatibility.ts b/src/vs/workbench/contrib/chat/common/promptSyntax/hookCompatibility.ts
-index b58153a8..64e46956 100644
+index 34c799da..07123f40 100644
 --- a/src/vs/workbench/contrib/chat/common/promptSyntax/hookCompatibility.ts
 +++ b/src/vs/workbench/contrib/chat/common/promptSyntax/hookCompatibility.ts
-@@ -6,9 +6,9 @@
- import { URI } from '../../../../../base/common/uri.js';
- import { basename, dirname } from '../../../../../base/common/path.js';
+@@ -8,7 +8,7 @@ import { basename, dirname } from '../../../../../base/common/path.js';
  import { IHookCommand, toHookType } from './hookSchema.js';
--import { parseClaudeHooks, extractHookCommandsFromItem, getClaudeHookTypeName } from './hookClaudeCompat.js';
--import { resolveCopilotCliHookType, getCopilotCliHookTypeName } from './hookCopilotCliCompat.js';
+ import { parseClaudeHooks, extractHookCommandsFromItem } from './hookClaudeCompat.js';
+ import { resolveCopilotCliHookType } from './hookCopilotCliCompat.js';
 -import { HookType, isLocalFormatHookEventName } from './hookTypes.js';
-+import { parseClaudeHooks, extractHookCommandsFromItem } from './hookClaudeCompat.js';
-+import { resolveCopilotCliHookType } from './hookCopilotCliCompat.js';
 +import { HookType } from './hookTypes.js';
  
  /**
-  * Represents a hook source with its original and normalized properties.
-@@ -61,31 +61,6 @@ export function isReadOnlyHookSource(format: HookSourceFormat): boolean {
- 	return format === HookSourceFormat.Claude;
+  * Supported hook file formats.
+@@ -36,31 +36,6 @@ export function getHookSourceFormat(fileUri: URI): HookSourceFormat {
+ 	return HookSourceFormat.Copilot;
  }
  
 -/**
@@ -47,22 +43,10 @@ index b58153a8..64e46956 100644
  /**
   * Parses hooks from a Copilot hooks .json file (our native format).
   */
-@@ -237,18 +212,3 @@ export function buildNewHookEntry(format: HookSourceFormat): Record<string, unkn
- 	}
- 	return commandEntry;
- }
--
--/**
-- * Builds a new hook file, using the versioned CLI format for Copilot hooks.
-- */
--export function buildNewHookFile(format: HookSourceFormat, hookType: HookType): { version?: number; hooks: Record<string, Record<string, unknown>[]> } {
--	const hookTypeName = format === HookSourceFormat.Claude
--		? (getClaudeHookTypeName(hookType) ?? hookType)
--		: (getCopilotCliHookTypeName(hookType) ?? hookType);
--	return {
--		...(format === HookSourceFormat.Copilot ? { version: 1 } : {}),
--		hooks: {
--			[hookTypeName]: [buildNewHookEntry(format)]
--		}
--	};
+@@ -176,4 +151,4 @@ export function buildNewCopilotHookFile(eventName: string): { version: number; h
+ 			[eventName]: [buildNewHookEntry(HookSourceFormat.Copilot)]
+ 		}
+ 	};
 -}
++}
+\ No newline at end of file

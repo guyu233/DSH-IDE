@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/widget/input/media/chatInputNotificationWidget.css b/src/vs/workbench/contrib/chat/browser/widget/input/media/chatInputNotificationWidget.css
-index 4edf15fb..bc55112e 100644
+index 956e8853..81481466 100644
 --- a/src/vs/workbench/contrib/chat/browser/widget/input/media/chatInputNotificationWidget.css
 +++ b/src/vs/workbench/contrib/chat/browser/widget/input/media/chatInputNotificationWidget.css
-@@ -221,22 +221,4 @@
+@@ -225,22 +225,4 @@
  	animation-timing-function: steps(10, end);
  }
  

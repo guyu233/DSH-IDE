@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/contrib/chat/common/constants.ts b/src/vs/workbench/contrib/chat/common/constants.ts
-index 908e0a04..b0e66394 100644
+index 41f33caf..2fcaa655 100644
 --- a/src/vs/workbench/contrib/chat/common/constants.ts
 +++ b/src/vs/workbench/contrib/chat/common/constants.ts
-@@ -4,61 +4,29 @@
+@@ -4,61 +4,33 @@
   *--------------------------------------------------------------------------------------------*/
  
  import { Schemas } from '../../../../base/common/network.js';
@@ -14,13 +14,12 @@ index 908e0a04..b0e66394 100644
 -import { hasVirtualWorkspaceContent, isVirtualWorkspace } from '../../../../platform/workspace/common/virtualWorkspace.js';
 +import { isVirtualWorkspace } from '../../../../platform/workspace/common/virtualWorkspace.js';
  import { ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
--import { ICommandMetadata } from '../../../../platform/commands/common/commands.js';
--import { ContextKeyExpr, RawContextKey } from '../../../../platform/contextkey/common/contextkey.js';
+ import { ICommandMetadata } from '../../../../platform/commands/common/commands.js';
+ import { ContextKeyExpr, RawContextKey } from '../../../../platform/contextkey/common/contextkey.js';
 -import { ChatEntitlementContextKeys } from '../../../services/chat/common/chatEntitlementService.js';
 -import { IsAuxiliaryWindowContext, IsSessionsWindowContext } from '../../../common/contextkeys.js';
-+import { RawContextKey } from '../../../../platform/contextkey/common/contextkey.js';
  import { URI } from '../../../../base/common/uri.js';
- import { getChatSessionType, getNewChatSessionResource } from './model/chatUri.js';
+ import { getChatSessionType } from './model/chatUri.js';
  import { clearUserSelectedSessionType, getRememberedSessionType, storeUserSelectedSessionType } from './chatSessionTypePreference.js';
 -import { IAgentHostEnablementService } from '../../../../platform/agentHost/common/agentHostEnablementService.js';
 -import { LOCAL_AGENT_HOST_SCHEME_PREFIX } from '../../../../platform/agentHost/common/agentHostConnectionsService.js';
@@ -29,6 +28,7 @@ index 908e0a04..b0e66394 100644
  import { requiresCopilotAgentHost, IManagedSettingsService, isTemporaryDefaultToLocalHarnessEnabled } from '../../../../platform/policy/common/copilotManagedSettings.js';
  import { localize } from '../../../../nls.js';
 -import { ILocalChatAvailabilityService } from './localChatAvailability.js';
++
  
  export function managedPolicyRequiresAgentHostMessage(): string {
  	return localize('chat.managedPolicy.requireAgentHost', "Your organization requires the new Copilot experience. Move to Copilot to keep your conversation. If Copilot cannot start, try again or contact your administrator. Your original conversation is still available.");
@@ -58,17 +58,18 @@ index 908e0a04..b0e66394 100644
 -	}
 -	return undefined;
 -}
--
+ 
  export function isLocalChatSessionSubjectToManagedPolicy(sessionResource: URI, location: ChatAgentLocation): boolean {
  	// Preserve editor inline chat's limited read/edit flow; full Local agent sessions still require the runtime.
  	return location !== ChatAgentLocation.EditorInline && getChatSessionType(sessionResource) === localChatSessionType;
  }
  
 -export const CONTINUE_CHAT_IN_COPILOT_ACTION_ID = 'workbench.action.chat.continueInCopilot';
++
  export const CONTINUE_AGENT_HOST_CHAT_IN_COPILOT_ACTION_ID = 'workbench.action.chat.continueAgentHostChatInCopilot';
  
  export { ChatAIDisabledSettingId } from '../../../../platform/chat/common/chatSettings.js';
-@@ -69,13 +37,6 @@ export const enum BYOKUtilityModelDefault {
+@@ -69,13 +41,6 @@ export const enum BYOKUtilityModelDefault {
  	Copilot = 'copilot',
  }
  
@@ -82,24 +83,7 @@ index 908e0a04..b0e66394 100644
  export enum ChatConfiguration {
  	PluginsEnabled = 'chat.plugins.enabled',
  	PluginLocations = 'chat.pluginLocations',
-@@ -83,16 +44,6 @@ export enum ChatConfiguration {
- 	ExtraMarketplaces = 'chat.plugins.extraMarketplaces',
- 	EnabledPlugins = 'chat.plugins.enabledPlugins',
- 	AgentEnabled = 'chat.agent.enabled',
--	HooksShowWarnings = 'chat.hooks.showWarnings',
--	ChatViewSessionsListEnabled = 'chat.viewSessions.sessionsList.enabled',
--	AgentsPickerInAttachContextMenu = 'sessions.chat.experimental.agentsPickerInAttachContextMenu',
--	/** Desktop only: lets chat attach a screenshot of the window of another app. */
--	AppWindowScreenshotsEnabled = 'chat.appWindowScreenshots.enabled',
--	/**
--	 * Lets an editor window with one local folder move that folder between its own location and the worktrees its agent
--	 * host sessions work in, following the chat that the user opens.
--	 */
--	EditorWindowEnableWorktree = 'chat.editorWindow.enableWorktree',
- 	PlanAgentDefaultModel = 'chat.planAgent.defaultModel',
- 	ExploreAgentDefaultModel = 'chat.exploreAgent.defaultModel',
- 	UtilityModel = 'chat.utilityModel',
-@@ -100,11 +51,12 @@ export enum ChatConfiguration {
+@@ -101,11 +66,12 @@ export enum ChatConfiguration {
  	BYOKUtilityModelDefault = 'chat.byokUtilityModelDefault',
  	RequestQueueingDefaultAction = 'chat.requestQueuing.defaultAction',
  	SaveBeforeSend = 'chat.saveBeforeSend',
@@ -113,7 +97,7 @@ index 908e0a04..b0e66394 100644
  	AutoMarkAsDoneMergedSessionsAfterDays = 'chat.agentSessions.autoMarkAsDoneMergedSessionsAfterDays',
  	AutoDeleteMarkedAsDoneMergedSessionsAfterDays = 'chat.agentSessions.autoDeleteMarkedAsDoneMergedSessionsAfterDays',
  	ExtensionToolsEnabled = 'chat.extensionTools.enabled',
-@@ -112,16 +64,12 @@ export enum ChatConfiguration {
+@@ -113,16 +79,12 @@ export enum ChatConfiguration {
  	EditRequests = 'chat.editRequests',
  	PasteAsAttachmentThreshold = 'chat.pasteAsAttachmentThreshold',
  	InlineReferencesStyle = 'chat.inlineReferences.style',
@@ -130,7 +114,7 @@ index 908e0a04..b0e66394 100644
  	CheckpointsEnabled = 'chat.checkpoints.enabled',
  	ThinkingStyle = 'chat.agent.thinkingStyle',
  	ThinkingGenerateTitles = 'chat.agent.thinking.generateTitles',
-@@ -142,15 +90,11 @@ export enum ChatConfiguration {
+@@ -143,15 +105,11 @@ export enum ChatConfiguration {
  	SessionSyncExcludeRepositories = 'chat.sessionSync.excludeRepositories',
  	ChatViewSessionsGrouping = 'chat.viewSessions.grouping',
  	ChatViewSessionsOrientation = 'chat.viewSessions.orientation',
@@ -148,29 +132,16 @@ index 908e0a04..b0e66394 100644
  	SessionStateIndicatorEnabled = 'chat.experimental.sessionStateIndicator.enabled',
  	SubagentToolCustomAgents = 'chat.customAgentInSubagent.enabled',
  	SubagentsAllowInvocationsFromSubagents = 'chat.subagents.allowInvocationsFromSubagents',
-@@ -166,21 +110,9 @@ export enum ChatConfiguration {
- 	ChatClosedPromoNotification = 'chat.closedPromoNotification',
- 	TitleBarSignInEnabled = 'chat.titleBar.signIn.enabled',
- 	WelcomePageSignInEnabled = 'chat.welcomePage.signIn.enabled',
--	WelcomePageAgentsWindowGraphic = 'chat.welcomePage.agentsWindowGraphic',
--	WelcomePageAgentsWindowSectionStyle = 'chat.welcomePage.agentsWindowSectionStyle',
--	TitleBarOpenInAgentsWindowEnabled = 'chat.titleBar.openInAgentsWindow.enabled',
--	TitleBarOpenInAgentsWindowRichHover = 'chat.titleBar.openInAgentsWindow.richHover',
--	TitleBarOpenInAgentsWindowRichHoverOnClick = 'chat.titleBar.openInAgentsWindow.richHoverOnClick',
--	OpenInAgentsWindowTransferDraft = 'chat.experimental.openInAgentsWindow.transferDraft',
--	AgentsParallelWorkBannerEnabled = 'chat.agentsParallelWorkBanner.enabled',
--	AgentsWindowBannerEnabled = 'chat.agentsWindowBanner.enabled',
--	AgentsWindowBannerDeveloperMode = 'chat.agentsWindowBanner.developerMode',
--	AgentsWindowBannerRevealCurrentSession = 'chat.agentsWindowBanner.revealCurrentSession',
+@@ -181,7 +139,7 @@ export enum ChatConfiguration {
+ 	AgentsWindowBannerDeveloperMode = 'chat.agentsWindowBanner.developerMode',
+ 	AgentsWindowBannerRevealCurrentSession = 'chat.agentsWindowBanner.revealCurrentSession',
  	CopilotHarnessIntroductionMode = 'chat.copilotHarnessIntroduction.mode',
 -	HarnessSwitchFeedbackSurveyEnabled = 'chat.harnessSwitchFeedbackSurvey.enabled',
++
  
  	ChatCustomizationsStructuredPreviewEnabled = 'chat.customizations.structuredPreview.enabled',
--	ChatCustomizationsLocation = 'chat.customizations.location',
- 	ChatCustomizationsToggleStyle = 'chat.experimental.customizations.toggleStyle',
- 	ChatCustomizationsPromptMigrationEnabled = 'chat.customizations.promptMigration.enabled',
- 	ChatCustomizationsUserDataMigrationEnabled = 'chat.customizations.userDataMigration.enabled',
-@@ -192,6 +124,7 @@ export enum ChatConfiguration {
+ 	ChatCustomizationsShowInChatInput = 'chat.customizations.showInChatInput',
+@@ -196,6 +154,7 @@ export enum ChatConfiguration {
  	ExperimentalModePermissionsPicker = 'chat.experimentalModePermissionsPicker',
  	DefaultConfiguration = 'chat.defaultConfiguration',
  	DefaultModel = 'chat.defaultModel',
@@ -178,111 +149,16 @@ index 908e0a04..b0e66394 100644
  	ImageCarouselEnabled = 'imageCarousel.chat.enabled',
  	ArtifactsEnabled = 'chat.artifacts.enabled',
  	ArtifactsRulesByMimeType = 'chat.artifacts.rules.byMimeType',
-@@ -206,12 +139,6 @@ export enum ChatConfiguration {
- 	DefaultToCopilotHarness = 'chat.defaultToCopilotHarness',
- 	TemporaryDefaultToLocalHarness = 'chat.temporaryDefaultToLocalHarness',
- 	EditorLocalAgentEnabled = 'chat.editor.localAgent.enabled',
--	AgentsHandoffTipMode = 'chat.agentsHandoffTip.mode',
--	AgentsHandoffTipDelaySeconds = 'chat.agentsHandoffTip.delaySeconds',
--	BtwTipEnabled = 'chat.btwTip.enabled',
--	AutomateTipEnabled = 'chat.automateTip.enabled',
--	SendInBackgroundTipEnabled = 'chat.sendInBackgroundTip.enabled',
--	CopilotCliCommandEnabled = 'chat.copilotCliCommand.enabled',
- 
- 	IncrementalRendering = 'chat.experimental.incrementalRendering.enabled',
- 	IncrementalRenderingStyle = 'chat.experimental.incrementalRendering.animationStyle',
-@@ -243,90 +170,7 @@ export const enum ChatClosedPromoNotification {
- 	CopilotIconPopup = 'copilotIconPopup',
+@@ -355,7 +314,7 @@ export function getWelcomePageCardSurface(configurationService: IConfigurationSe
  }
  
--/** The graphic that explains the Agents window above the Agents window button on the Welcome page. */
--export const enum AgentsWindowGraphicVariant {
--	None = 'none',
--	/** The editor window and the Agents window side by side. */
--	WindowComparison = 'windowComparison',
--	/** Editor windows for several projects become one Agents window. */
--	ManyWindowsToOne = 'manyWindowsToOne',
--	/** {@link ManyWindowsToOne} when more than one editor window is open, and {@link WindowComparison} otherwise. */
--	Auto = 'auto',
--}
--
--export function getAgentsWindowGraphicVariant(configurationService: IConfigurationService): AgentsWindowGraphicVariant {
--	const variant = configurationService.getValue<AgentsWindowGraphicVariant>(ChatConfiguration.WelcomePageAgentsWindowGraphic);
--	switch (variant) {
--		case AgentsWindowGraphicVariant.WindowComparison:
--		case AgentsWindowGraphicVariant.ManyWindowsToOne:
--		case AgentsWindowGraphicVariant.Auto:
--			return variant;
--		default:
--			return AgentsWindowGraphicVariant.None;
--	}
--}
--
--/**
-- * What hovering or focusing the title bar's Agents window button shows to users who are new to the Agents window.
-- * Each hover card is named after the graphic it shows, like the values of {@link AgentsWindowGraphicVariant}.
-- */
--export const enum OpenInAgentsTitleBarHoverVariant {
--	/** A simple tooltip, and the button grows to show its label. */
--	None = 'none',
--	/** A hover card with the {@link AgentsWindowGraphicVariant.ManyWindowsToOne} graphic, and the button stays an icon. */
--	ManyWindowsToOne = 'manyWindowsToOne',
--	/** A hover card with the {@link AgentsWindowGraphicVariant.WindowComparison} graphic, and the button stays an icon. */
--	WindowComparison = 'windowComparison',
--}
--
--/**
-- * Reads the graphic of the hover card that the title bar's Agents window button shows to users who are new to the Agents window,
-- * or `undefined` for a simple tooltip, the setting's default {@link OpenInAgentsTitleBarHoverVariant.None}.
-- */
--export function getOpenInAgentsTitleBarHoverCardDesign(configurationService: IConfigurationService): AgentsWindowGraphicVariant.ManyWindowsToOne | AgentsWindowGraphicVariant.WindowComparison | undefined {
--	switch (configurationService.getValue<OpenInAgentsTitleBarHoverVariant>(ChatConfiguration.TitleBarOpenInAgentsWindowRichHover)) {
--		case OpenInAgentsTitleBarHoverVariant.ManyWindowsToOne:
--			return AgentsWindowGraphicVariant.ManyWindowsToOne;
--		case OpenInAgentsTitleBarHoverVariant.WindowComparison:
--			return AgentsWindowGraphicVariant.WindowComparison;
--		default:
--			return undefined;
--	}
--}
--
--/** How the Agents window graphic, its captions and the Agents window button are set apart from the rest of the Welcome page. */
--export const enum AgentsWindowSectionStyle {
--	None = 'none',
--	/** A subtle surface around the section, like the walkthrough tiles. */
--	Card = 'card',
--	/** A subtle border around the section. The default. */
--	Outline = 'outline',
--	/** A surface tinted with the accent color around the section. */
--	Tint = 'tint',
--	/** A subtle surface across the width of the page's content. */
--	Band = 'band',
--	/** Lines across the width of the page's content above and below the section. */
--	Separator = 'separator',
--}
--
--/** Reads the section style, falling back to the setting's default, {@link AgentsWindowSectionStyle.Outline}. */
--export function getAgentsWindowSectionStyle(configurationService: IConfigurationService): AgentsWindowSectionStyle {
--	const style = configurationService.getValue<AgentsWindowSectionStyle>(ChatConfiguration.WelcomePageAgentsWindowSectionStyle);
--	switch (style) {
--		case AgentsWindowSectionStyle.None:
--		case AgentsWindowSectionStyle.Card:
--		case AgentsWindowSectionStyle.Outline:
--		case AgentsWindowSectionStyle.Tint:
--		case AgentsWindowSectionStyle.Band:
--		case AgentsWindowSectionStyle.Separator:
--			return style;
--		default:
--			return AgentsWindowSectionStyle.Outline;
--	}
--}
--
  export const AGENT_SESSION_CLEANUP_SETTINGS_TAG = 'agentSessionCleanup';
 -export const DEFAULT_AGENTS_HANDOFF_TIP_DELAY_SECONDS = 5;
++
  
  /**
   * The "kind" of agents for custom agents.
-@@ -429,25 +273,6 @@ export enum ChatProgressAnimation {
+@@ -458,25 +417,6 @@ export enum ChatProgressAnimation {
  export enum ChatProgressVerbosity {
  	Verbose = 'verbose',
  	Compact = 'compact',
@@ -308,7 +184,7 @@ index 908e0a04..b0e66394 100644
  }
  
  export enum CollapsedToolsDisplayMode {
-@@ -536,7 +361,8 @@ export function isSupportedChatFileScheme(accessor: ServicesAccessor, scheme: st
+@@ -565,7 +505,8 @@ export function isSupportedChatFileScheme(accessor: ServicesAccessor, scheme: st
   * Returns the effective default session type for a new chat in the VS Code
   * editor window.
   *
@@ -318,7 +194,7 @@ index 908e0a04..b0e66394 100644
   * agent sandbox is enforced by policy, Agent Host Copilot CLI is the default. It falls back to
   * the local harness when enabled, or to the first visible non-local provider.
   */
-@@ -546,25 +372,27 @@ export function getComputedDefaultSessionType(
+@@ -575,25 +516,27 @@ export function getComputedDefaultSessionType(
  	workspace: IWorkspace,
  	agentHostEnabled: boolean,
  	managedSandboxEnforced = false,
@@ -352,8 +228,8 @@ index 908e0a04..b0e66394 100644
 +	return nonLocalVisible[0] ?? localChatSessionType;
  }
  
- export function getComputedDefaultSessionResource(
-@@ -585,43 +413,28 @@ export function isNewChatSessionTypeUsable(
+ export function isNewChatSessionTypeUsable(
+@@ -604,43 +547,28 @@ export function isNewChatSessionTypeUsable(
  	agentHostEnabled = true,
  	managedSandboxEnforced = false,
  	managedPolicyRequiresAgentHost = false,
@@ -402,7 +278,7 @@ index 908e0a04..b0e66394 100644
  	/** The user's last usable session type was restored. */
  	| 'rememberedSelection'
  	/** The current session's usable type was preserved. */
-@@ -640,8 +453,6 @@ export function getLocalFallbackSessionTypeSelectionReason(sessionType: string,
+@@ -659,8 +587,6 @@ export function getLocalFallbackSessionTypeSelectionReason(sessionType: string,
  export interface IDefaultNewChatSessionTypeOptions {
  	readonly explicitOverride?: string;
  	readonly currentSessionType?: string;
@@ -411,7 +287,7 @@ index 908e0a04..b0e66394 100644
  }
  
  export interface IResolvedNewChatSessionType {
-@@ -673,32 +484,31 @@ export function getDefaultNewChatSessionTypeAndReasonFromServices(
+@@ -692,32 +618,31 @@ export function getDefaultNewChatSessionTypeAndReasonFromServices(
  	managedSandboxEnforced = false,
  	managedPolicyRequiresAgentHost = false
  ): IResolvedNewChatSessionType {
@@ -454,7 +330,7 @@ index 908e0a04..b0e66394 100644
  			selectionReason: 'computedDefault'
  		};
  	}
-@@ -720,9 +530,7 @@ export function getDefaultNewChatSessionTypeAndReason(
+@@ -739,9 +664,7 @@ export function getDefaultNewChatSessionTypeAndReason(
  	const agentHostEnabled = agentHostEnablementService.enabled.get();
  	const managedSandboxEnforced = agentHostEnablementService.managedSandboxEnforced.get();
  
@@ -465,19 +341,20 @@ index 908e0a04..b0e66394 100644
  }
  
  function getUsableRememberedSessionType(
-@@ -732,10 +540,9 @@ function getUsableRememberedSessionType(
+@@ -751,10 +674,10 @@ function getUsableRememberedSessionType(
  	workspace: IWorkspace,
  	agentHostEnabled: boolean,
  	managedSandboxEnforced = false,
 -	localChatHidden = false,
++
  ): string | undefined {
  	const remembered = getRememberedSessionType(storageService);
 -	return remembered && isNewChatSessionTypeUsable(remembered, configurationService, chatSessionsService, workspace, agentHostEnabled, managedSandboxEnforced, false, localChatHidden) ? remembered : undefined;
 +	return remembered && isNewChatSessionTypeUsable(remembered, configurationService, chatSessionsService, workspace, agentHostEnabled, managedSandboxEnforced) ? remembered : undefined;
  }
  
- export function getDefaultNewChatSessionResource(
-@@ -757,11 +564,9 @@ export function recordUserSelectedSessionType(
+ export function recordUserSelectedSessionType(
+@@ -763,11 +686,9 @@ export function recordUserSelectedSessionType(
  	chatSessionsService: Pick<IChatSessionsService, 'getChatSessionContribution' | 'getAllChatSessionContributions'>,
  	workspace: IWorkspace,
  	sessionType: string,
@@ -491,7 +368,7 @@ index 908e0a04..b0e66394 100644
  		clearUserSelectedSessionType(storageService);
  	} else {
  		storeUserSelectedSessionType(storageService, sessionType);
-@@ -770,7 +575,7 @@ export function recordUserSelectedSessionType(
+@@ -776,7 +697,7 @@ export function recordUserSelectedSessionType(
  
  /**
   * Whether new editor and panel chats should default to the Agent Host Copilot SDK. Enterprises
@@ -500,7 +377,7 @@ index 908e0a04..b0e66394 100644
   * `chat.defaultToCopilotHarness`.
   */
  function isCopilotHarnessDefault(configurationService: IConfigurationService, managedSandboxEnforced = false): boolean {
-@@ -791,13 +596,8 @@ function isCopilotHarnessPreferred(configurationService: IConfigurationService,
+@@ -797,13 +718,8 @@ function isCopilotHarnessPreferred(configurationService: IConfigurationService,
   * Whether the legacy local chat harness is enabled. Virtual workspaces always keep it. Outside
   * virtual workspaces, an enterprise-mandated sandbox floor disables it: the sandbox is implemented
   * by the Agent Host, so the enterprise has declared these users governed.
@@ -515,7 +392,7 @@ index 908e0a04..b0e66394 100644
  	if (isVirtualWorkspace(workspace) || isTemporaryDefaultToLocalHarnessEnabled(configurationService)) {
  		return true;
  	}
-@@ -806,16 +606,7 @@ export function isEditorLocalAgentEnabled(configurationService: IConfigurationSe
+@@ -812,16 +728,7 @@ export function isEditorLocalAgentEnabled(configurationService: IConfigurationSe
  		return false;
  	}
  
@@ -533,7 +410,7 @@ index 908e0a04..b0e66394 100644
  }
  
  export function isVisibleEditorChatSessionType(
-@@ -825,15 +616,13 @@ export function isVisibleEditorChatSessionType(
+@@ -831,15 +738,13 @@ export function isVisibleEditorChatSessionType(
  	workspace: IWorkspace,
  	managedSandboxEnforced = false,
  	agentHostEnabled = true,
@@ -551,39 +428,23 @@ index 908e0a04..b0e66394 100644
  	}
  
  	if (sessionType === SessionType.CopilotCLI) {
-@@ -864,42 +653,14 @@ function getVisibleNonLocalEditorChatSessionTypes(
+@@ -870,11 +775,10 @@ function getVisibleNonLocalEditorChatSessionTypes(
  	return Array.from(sessionTypes);
  }
  
 -export const MANAGE_CHAT_COMMAND_ID = 'workbench.action.chat.manage';
++
+ /** The editor that lists model routers, which opens beside the Language Models editor. {@link MANAGE_CHAT_COMMAND_ID} takes it to show that one of the two. */
+ export const MODEL_ROUTERS_EDITOR_ID = 'workbench.editor.modelRouters';
  export const CHAT_OPEN_AGENT_HOST_CHAT_COMMAND_ID = 'workbench.action.chat.openAgentHostChat';
 -export { CHAT_SUBAGENT_RESOURCE_QUERY_PARAM, getAgentHostSessionResource } from '../../../../platform/agentHost/common/agentHostSessionIdentity.js';
--
--export const OPEN_WORKSPACE_IN_AGENTS_WINDOW_COMMAND_ID = 'workbench.action.openWorkspaceInAgentsWindow';
--export const OPEN_AGENTS_WINDOW_COMMAND_ID = 'workbench.action.openAgentsWindow';
--/** Shows the Agents Launcher, a small floating composer that starts agent sessions in the background. */
--export const AGENTS_LAUNCHER_COMMAND_ID = 'workbench.action.agentsLauncher';
--/** The arguments of {@link AGENTS_LAUNCHER_COMMAND_ID}, an `IAgentsLauncherOptions`, for completion in `keybindings.json`. */
--export const AGENTS_LAUNCHER_COMMAND_METADATA: ICommandMetadata = {
--	description: localize('agentsLauncher.description', "Shows or hides the Agents Launcher"),
--	args: [{
--		name: 'options',
--		isOptional: true,
--		schema: {
--			type: 'object',
--			properties: {
--				workspace: {
--					type: 'string',
--					enum: [''],
--					description: localize('agentsLauncher.workspace', "The workspace the launcher starts in. An empty string starts a chat without a workspace, as picking Chat in its workspace picker does. When omitted, the launcher keeps its workspace."),
--				},
--			},
--		},
--	}],
--};
--/** Attaches a screenshot of the window of another app to chat. Desktop only; its keybinding can be made system-wide. */
--export const ATTACH_APP_WINDOW_SCREENSHOT_COMMAND_ID = 'workbench.action.chat.attachAppWindowScreenshot';
--export { AGENTS_WINDOW_TOTAL_SESSIONS_STORAGE_KEY } from '../../../../platform/chat/common/agentsWindowInvitation.js';
+ 
+ export const OPEN_WORKSPACE_IN_AGENTS_WINDOW_COMMAND_ID = 'workbench.action.openWorkspaceInAgentsWindow';
+ export const OPEN_AGENTS_WINDOW_COMMAND_ID = 'workbench.action.openAgentsWindow';
+@@ -905,15 +809,9 @@ export const ATTACH_APP_WINDOW_SCREENSHOT_COMMAND_ID = 'workbench.action.chat.at
+ /** Turns Computer Use on for Copilot on the local Agent Host, as `/computer on` does. */
+ export const TURN_ON_COMPUTER_USE_COMMAND_ID = 'workbench.action.chat.turnOnComputerUse';
+ export { AGENTS_WINDOW_TOTAL_SESSIONS_STORAGE_KEY } from '../../../../platform/chat/common/agentsWindowInvitation.js';
 -export const OPEN_AGENTS_WINDOW_PRECONDITION = ContextKeyExpr.and(
 -	ChatEntitlementContextKeys.Setup.hidden.negate(),
 -	ChatEntitlementContextKeys.Setup.disabledInWorkspace.negate(),
@@ -591,13 +452,11 @@ index 908e0a04..b0e66394 100644
 -	ContextKeyExpr.has(`config.${ChatConfiguration.AgentEnabled}`),
 -	IsAuxiliaryWindowContext.negate()
 -);
-+export const CHAT_SUBAGENT_RESOURCE_QUERY_PARAM = 'subagentChatResource';
-+
-+/** Removes workbench chat selectors without rewriting the session's authority or other query fields. */
-+export function getAgentHostSessionResource(resource: URI): URI {
-+	const query = resource.query.split('&').filter(part => !part.startsWith(`${CHAT_SUBAGENT_RESOURCE_QUERY_PARAM}=`)).join('&');
-+	return resource.with({ query, fragment: '' });
-+}
++export const OPEN_AGENTS_WINDOW_PRECONDITION = ContextKeyExpr.has(`config.${ChatConfiguration.AgentEnabled}`);
  
  export const ChatEditorTitleMaxLength = 30;
  
+ export const CONTEXT_MODELS_EDITOR = new RawContextKey<boolean>('inModelsEditor', false);
+-export const CONTEXT_MODELS_SEARCH_FOCUS = new RawContextKey<boolean>('inModelsSearch', false);
++export const CONTEXT_MODELS_SEARCH_FOCUS = new RawContextKey<boolean>('inModelsSearch', false);
+\ No newline at end of file

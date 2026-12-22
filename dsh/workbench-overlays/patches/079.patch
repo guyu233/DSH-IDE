@@ -1,0 +1,17 @@
+diff --git a/src/vs/workbench/services/workspaces/common/workspaceTrust.ts b/src/vs/workbench/services/workspaces/common/workspaceTrust.ts
+index 4f7aa4d4..883acd83 100644
+--- a/src/vs/workbench/services/workspaces/common/workspaceTrust.ts
++++ b/src/vs/workbench/services/workspaces/common/workspaceTrust.ts
+@@ -15,8 +15,10 @@ import { InstantiationType, registerSingleton } from '../../../../platform/insta
+ import { IRemoteAuthorityResolverService, ResolverResult } from '../../../../platform/remote/common/remoteAuthorityResolver.js';
+ import { getRemoteAuthority } from '../../../../platform/remote/common/remoteHosts.js';
+ import { isVirtualResource } from '../../../../platform/workspace/common/virtualWorkspace.js';
+-import { AGENT_HOST_SCHEME, isAgentHostFileUri } from '../../../../platform/agentHost/common/agentHostUri.js';
+-import { canonicalizeSSHRemoteAuthority, getAlternateSSHRemoteAuthority } from '../../../../platform/agentHost/common/remoteAgentHostAuthority.js';
++import { AGENT_HOST_SCHEME } from '../../../../platform/chatContracts/common/agentHostUri.js';
++function isAgentHostFileUri(uri: URI): boolean { return uri.scheme === AGENT_HOST_SCHEME; }
++function canonicalizeSSHRemoteAuthority(authority: string): string | undefined { return authority.startsWith('ssh-') ? authority.slice(4) : undefined; }
++function getAlternateSSHRemoteAuthority(authority: string): string | undefined { return authority.startsWith('ssh-') ? authority.slice(4) : undefined; }
+ import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
+ import { ISingleFolderWorkspaceIdentifier, isSavedWorkspace, isSingleFolderWorkspaceIdentifier, isTemporaryWorkspace, IWorkspace, IWorkspaceContextService, IWorkspaceFolder, toWorkspaceIdentifier, WorkbenchState } from '../../../../platform/workspace/common/workspace.js';
+ import { WorkspaceTrustRequestOptions, IWorkspaceTrustAuthorityMapping, IWorkspaceTrustManagementService, IWorkspaceTrustInfo, IWorkspaceTrustUriInfo, IWorkspaceTrustRequestService, IWorkspaceTrustTransitionParticipant, WorkspaceTrustUriResponse, IWorkspaceTrustEnablementService, ResourceTrustRequestOptions } from '../../../../platform/workspace/common/workspaceTrust.js';

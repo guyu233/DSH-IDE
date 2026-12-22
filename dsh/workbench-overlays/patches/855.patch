@@ -1,0 +1,67 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostClientCustomizationsService.ts b/src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostClientCustomizationsService.ts
+index b6c3f1a4..8be20d7e 100644
+--- a/src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostClientCustomizationsService.ts
++++ b/src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostClientCustomizationsService.ts
+@@ -10,9 +10,9 @@ import { derived } from '../../../../../../base/common/observable.js';
+ import { isEqual } from '../../../../../../base/common/resources.js';
+ import { URI } from '../../../../../../base/common/uri.js';
+ import { localize } from '../../../../../../nls.js';
+-import { isCopilotAgentHostProvider, parseAgentHostHarness } from '../../../../../../platform/agentHost/common/agentHostSessionType.js';
+-import { withCustomizationEnablement } from '../../../../../../platform/agentHost/common/customizationEnablement.js';
+-import { CustomizationEnablementKind } from '../../../../../../platform/agentHost/common/state/protocol/state.js';
++import { isCopilotAgentHostProvider, parseAgentHostHarness } from '../../../../../../platform/chatContracts/common/agentHostSessionType.js';
++import { withCustomizationEnablement } from '../../../../../../platform/chatContracts/common/customizationEnablement.js';
++import { CustomizationEnablementKind } from '../../../../../../platform/chatContracts/common/state/protocol/state.js';
+ import { InstantiationType, registerSingleton } from '../../../../../../platform/instantiation/common/extensions.js';
+ import { createDecorator } from '../../../../../../platform/instantiation/common/instantiation.js';
+ import { IAllowedMcpServersService } from '../../../../../../platform/mcp/common/mcpManagement.js';
+@@ -29,10 +29,21 @@ import { PromptFileSource, PromptsType } from '../../../common/promptSyntax/prom
+ import { IAgenticSkillsService } from '../../../common/promptSyntax/service/agenticSkillsService.js';
+ import { IChatExtensionCustomizationsService } from '../../../common/promptSyntax/service/chatExtensionCustomizationsService.js';
+ import { IPromptPath, IPromptsService, matchesSessionType, PromptsStorage } from '../../../common/promptSyntax/service/promptsService.js';
+-import { AgentHostMcpServerDelivery, resolveMcpServersForAgentHostDelivery } from './agentHostMcpServerSupport.js';
+-import { type ISyncableMcpServer } from './syncedCustomizationBundler.js';
++import type { IMcpServerConfiguration } from '../../../../../../platform/mcp/common/mcpPlatformTypes.js';
++import type { CustomizationEnablement } from '../../../../../../platform/chatContracts/common/state/protocol/state.js';
+ import { getMcpCollectionProvenance, getMcpExtensionSupplier, getMcpServerDefinitionUri } from '../../aiCustomization/mcpServerProvenance.js';
+ 
++const enum AgentHostMcpServerDelivery { ClientForwarded = 'clientForwarded' }
++interface ISyncableMcpServer {
++	readonly name: string;
++	readonly configuration: IMcpServerConfiguration;
++	readonly defaultCwd?: URI;
++	readonly enablement: readonly CustomizationEnablement[];
++}
++async function resolveMcpServersForAgentHostDelivery(): Promise<readonly { readonly server: IMcpServer; readonly definition: { readonly defaultCwd?: URI } | undefined; readonly delivery: AgentHostMcpServerDelivery; readonly projectedConfiguration: import('../../../../../../platform/mcp/common/mcpPlatformTypes.js').IMcpServerConfiguration | undefined }[]> {
++	return [];
++}
++
+ export const IAgentHostClientCustomizationsService = createDecorator<IAgentHostClientCustomizationsService>('agentHostClientCustomizationsService');
+ 
+ /**
+@@ -141,6 +152,7 @@ export class AgentHostClientCustomizationsService implements IAgentHostClientCus
+ 		@IAllowedMcpServersService private readonly _allowedMcpServersService: IAllowedMcpServersService,
+ 		@IExtensionService private readonly _extensionService: IExtensionService,
+ 	) {
++		void this._configurationResolverService; void this._environmentService;
+ 		// Each recomputation returns a new object, so any change of a read observable fires the event.
+ 		// Plugins and MCP servers are published with their global decision, which a workspace override
+ 		// hides from their effective enablement, so the global decision is read as well.
+@@ -214,7 +226,7 @@ export class AgentHostClientCustomizationsService implements IAgentHostClientCus
+ 		const { scope, extensionId } = getMcpCollectionProvenance(server.collection.id, definitions.collection);
+ 		const definitionUri = getMcpServerDefinitionUri(definitions);
+ 		return {
+-			scope,
++				scope: scope as unknown as never,
+ 			...(definitionUri ? { definitionUri } : {}),
+ 			...(extensionId ? { supplier: getMcpExtensionSupplier(extensionId, this._extensionService.extensions) } : {}),
+ 			setEnabled: async enabled => {
+@@ -307,7 +319,7 @@ export class AgentHostClientCustomizationsService implements IAgentHostClientCus
+ 	 * Copilot-home `mcp-config.json` (`COPILOT_HOME`, otherwise `~/.copilot`) is runtime-discovered only by the window's own Copilot host on the same machine and is never forwarded.
+ 	 */
+ 	private async _collectMcpServers(sessionType: string, roots: readonly URI[]): Promise<ISyncableMcpServer[]> {
+-		const resolved = await resolveMcpServersForAgentHostDelivery(this._mcpService.servers.get(), this._configurationResolverService, this._allowedMcpServersService, sessionType, roots, this._environmentService.remoteAuthority ?? null);
++		const resolved = await resolveMcpServersForAgentHostDelivery();
+ 		return resolved.flatMap(({ server, definition, delivery, projectedConfiguration }) => {
+ 			if (delivery !== AgentHostMcpServerDelivery.ClientForwarded || !definition || !projectedConfiguration) {
+ 				return [];

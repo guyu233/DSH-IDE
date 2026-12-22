@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/widget/input/chatSessionWorkingSet.ts b/src/vs/workbench/contrib/chat/browser/widget/input/chatSessionWorkingSet.ts
-index 99e1c910..bc6395fa 100644
+index 0f5a3255..b054518e 100644
 --- a/src/vs/workbench/contrib/chat/browser/widget/input/chatSessionWorkingSet.ts
 +++ b/src/vs/workbench/contrib/chat/browser/widget/input/chatSessionWorkingSet.ts
 @@ -4,19 +4,14 @@
@@ -49,17 +49,17 @@ index 99e1c910..bc6395fa 100644
  import { openChatFileChanges } from '../../editorChatResponseFileChangesService.js';
  
  /** Undoes a session's changes to the files of its working set. */
-@@ -50,95 +38,50 @@ export interface IChatSessionWorkingSetUndo {
+@@ -50,97 +38,57 @@ export interface IChatSessionWorkingSetUndo {
  	 * Undoes the session's changes to the files of `diffs` after any confirmation
  	 * the session requires, resolving to whether changes to any of them were undone.
  	 * A file whose changes no longer match its diff in `diffs` is left alone.
 -	 * `all` is set when the user undoes every file of the working set at once,
 -	 * which, like Undo All Edits in the editing session's working set, may need
 -	 * confirming where undoing a single file doesn't.
- 	 */
+-	 */
 -	undo(diffs: readonly IEditSessionEntryDiff[], all: boolean): Promise<boolean>;
 -}
--
+ 
 -/** Keeps a session's changes to the files of its working set in the session, which then leaves them out of the working set. */
 -export interface IChatSessionWorkingSetKeep {
 -	/** Whether changes can be kept now; they can't while a turn is running, for example. */
@@ -70,7 +70,7 @@ index 99e1c910..bc6395fa 100644
 -	 * diff in `diffs` is left alone. `automatic` is set when the changes were
 -	 * accepted outside of the working set, as by staging them with Git, which
 -	 * isn't confirmed, and waits for a Keep in progress instead of being dropped.
--	 */
+ 	 */
 -	keep(diffs: readonly IEditSessionEntryDiff[], automatic: boolean): Promise<boolean>;
 +	undo(diffs: readonly IEditSessionEntryDiff[]): Promise<boolean>;
  }
@@ -90,6 +90,9 @@ index 99e1c910..bc6395fa 100644
  	readonly undo: IObservable<IChatSessionWorkingSetUndo | undefined>;
 -	/** The current session, resolved at invocation time because this widget survives session switches. */
 -	readonly editingSession?: () => IChatEditingSession | undefined;
++
+ 	/** Opens all the changes in the session's own Changes editor, resolving to whether it did; else View All Edits opens them in a multi diff editor. */
+ 	readonly openAll?: () => Promise<boolean>;
  }
  
  const VIEW_ALL_EDITS_ACTION_ID = 'chat.sessionWorkingSet.viewAll';
@@ -101,12 +104,13 @@ index 99e1c910..bc6395fa 100644
 - * working set menu, whose commands run on the working set through
 - * {@link keepFiles}, {@link undoFiles} and {@link openFileChanges}.
 - */
++
  export class ChatSessionWorkingSet extends Disposable {
  	readonly domNode = dom.$('.chat-editing-session-container.chat-session-working-set');
  	readonly onDidFocus: Event<void>;
  
 -	private readonly _fileList: IChangesSummaryFileList;
--
+ 
  	constructor(
 -		private readonly _diffs: IObservable<readonly IEditSessionEntryDiff[]>,
 +		diffs: IObservable<readonly IEditSessionEntryDiff[]>,
@@ -146,6 +150,7 @@ index 99e1c910..bc6395fa 100644
 -				undoEnabledKey.set(undoEnabled && this._reviewPreferences.keepUndoEnabled.read(reader));
 -			});
 -		}));
++
  		const scopedInstantiationService = this._register(instantiationService.createChild(new ServiceCollection([IContextKeyService, scopedContextKeyService])));
  		this.onDidFocus = this._register(dom.trackFocus(this.domNode)).onDidFocus;
  
@@ -162,7 +167,7 @@ index 99e1c910..bc6395fa 100644
  		const overview = dom.append(this.domNode, dom.$('.chat-editing-session-overview'));
  		const title = dom.append(overview, dom.$('.working-set-title'));
  		const button = this._register(new ButtonWithIcon(title, { secondary: true, supportIcons: true }));
-@@ -148,124 +91,47 @@ export class ChatSessionWorkingSet extends Disposable {
+@@ -150,50 +98,6 @@ export class ChatSessionWorkingSet extends Disposable {
  		const actionsContainer = dom.append(overview, dom.$('.chat-editing-session-actions'));
  		const listContainer = dom.append(this.domNode, dom.$('.chat-editing-session-list'));
  
@@ -210,10 +215,10 @@ index 99e1c910..bc6395fa 100644
 -				showContextMenu(dom.isHTMLElement(focused) ? focused : button.element);
 -			}
 -		}, true));
--
+ 
  		// Like the editing session's working set, Keep leads and View All Edits is an icon.
  		const buttonBar = this._register(scopedInstantiationService.createInstance(WorkbenchButtonBar, actionsContainer, {
- 			small: true,
+@@ -201,80 +105,42 @@ export class ChatSessionWorkingSet extends Disposable {
  			buttonConfigProvider: action => action.id === VIEW_ALL_EDITS_ACTION_ID ? { showIcon: true, showLabel: false, isSecondary: true } : undefined,
  		}));
  		this._register(autorun(reader => {
@@ -243,7 +248,7 @@ index 99e1c910..bc6395fa 100644
  					id: VIEW_ALL_EDITS_ACTION_ID,
  					label: localize('chat.sessionWorkingSet.viewAll', "View All Edits"),
  					class: ThemeIcon.asClassName(Codicon.diffMultiple),
--					run: () => {
+-					run: async () => {
 -						const session = this._fileActions.editingSession?.();
 -						const diffs = this._diffs.read(undefined);
 -						const reviewFiles = session?.additionalReviewFiles?.read(undefined);
@@ -251,6 +256,9 @@ index 99e1c910..bc6395fa 100644
 -							&& diffs.every(diff => reviewFiles.some(file => isEqual(file.modifiedURI, diff.modifiedURI))
 -								&& session.getEntry(diff.modifiedURI)?.state.read(undefined) === ModifiedFileEntryState.Modified)) {
 -							return session.show();
+-						}
+-						if (await this._fileActions.openAll?.()) {
+-							return;
 -						}
 -						return openChatFileChanges(this._editorService, localize('chat.sessionWorkingSet.changesEditor', "Session Changes"), diffs);
 -					},
@@ -275,6 +283,7 @@ index 99e1c910..bc6395fa 100644
 -					keepButton.enabled = keepEnabled.read(enabledReader);
 -				}));
 -			}
++
  		}));
  
 -		// Like the editing session's working set, each row shows its modified files menu, run on the row's file.
@@ -283,7 +292,11 @@ index 99e1c910..bc6395fa 100644
 -		const fileMenuChanged = observableSignalFromEvent(this, fileMenu.onDidChange);
 -		this._fileList = this._register(renderChangesSummaryFileList(listContainer, this._diffs, scopedInstantiationService, {
 -			openEditor: (diff, _inDiffEditor, options, sideBySide) => {
--				void this._openFile(diff, options, sideBySide).catch(onUnexpectedError);
+-				if (configurationService.getValue<boolean>(ChatConfiguration.ReviewInDiffEditor) && !diff.isDeleted) {
+-					void this._openFileDiff(diff, options, sideBySide).catch(onUnexpectedError);
+-				} else {
+-					void this._openFile(diff, options, sideBySide).catch(onUnexpectedError);
+-				}
 -			},
 +		this._register(renderChangesSummaryFileList(listContainer, diffs, scopedInstantiationService, editorService, configurationService, {
 +			alwaysOpenInDiffEditor: true,
@@ -294,11 +307,11 @@ index 99e1c910..bc6395fa 100644
 -				// Clicking an action doesn't move focus to its chat, so the commands are told which working set to run on.
 -				return getActionBarActions(fileMenu.getActions({ args: [diff.modifiedURI, this] }), 'navigation').primary;
 -			},
-+			getRowActions: (diff, reader) => getFileActions(diff, fileActions, keep, undo, reader),
++			getRowActions: (diff: IEditSessionEntryDiff, reader: IReaderWithStore) => getFileActions(diff, fileActions, keep, undo, reader),
  		}));
  		this._register(button.onDidClick(() => collapsed.set(!collapsed.get(), undefined)));
  		this._register(autorun(reader => {
-@@ -278,7 +144,7 @@ export class ChatSessionWorkingSet extends Disposable {
+@@ -287,7 +153,7 @@ export class ChatSessionWorkingSet extends Disposable {
  			listContainer.classList.toggle('collapsed', isCollapsed);
  		}));
  		this._register(autorun(reader => {
@@ -307,7 +320,7 @@ index 99e1c910..bc6395fa 100644
  			const label = changes.length === 1
  				? localize('chat.sessionWorkingSet.oneFile', "1 file changed")
  				: localize('chat.sessionWorkingSet.manyFiles', "{0} files changed", changes.length);
-@@ -290,115 +156,32 @@ export class ChatSessionWorkingSet extends Disposable {
+@@ -299,115 +165,32 @@ export class ChatSessionWorkingSet extends Disposable {
  			removedLabel.textContent = `-${removed}`;
  		}));
  	}
@@ -447,3 +460,10 @@ index 99e1c910..bc6395fa 100644
  }
  
  const KEPT_CHANGES_STORAGE_KEY = 'chat.sessionWorkingSet.keptChanges';
+@@ -518,4 +301,4 @@ export class ChatSessionWorkingSetKeptChanges extends Disposable {
+ 		this._keptChanges ??= readKeptChanges(this._storageService.get(KEPT_CHANGES_STORAGE_KEY, StorageScope.PROFILE));
+ 		return this._keptChanges;
+ 	}
+-}
++}
+\ No newline at end of file

@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/common/plugins/agentPluginEnablement.ts b/src/vs/workbench/contrib/chat/common/plugins/agentPluginEnablement.ts
-index e0c5dbc0..72f6e533 100644
+index fca4d7fd..3a3d7052 100644
 --- a/src/vs/workbench/contrib/chat/common/plugins/agentPluginEnablement.ts
 +++ b/src/vs/workbench/contrib/chat/common/plugins/agentPluginEnablement.ts
 @@ -7,12 +7,10 @@ import { IObservable, IReader, ITransaction } from '../../../../../base/common/o
@@ -38,14 +38,14 @@ index e0c5dbc0..72f6e533 100644
  	}
  
  	override readEnabled(key: string, reader?: IReader): ContributionEnablementState {
-@@ -116,12 +110,9 @@ class AgentPluginPolicyEnablementModel implements IEnablementModel {
- 		return this.policyEnablement?.read(reader).get(key) ?? this.base.readProfileEnabled(key, reader);
+@@ -132,19 +126,18 @@ class AgentPluginPolicyEnablementModel implements IEnablementModel {
+ 		return this.base.readWorkspaceEnabled?.(key, reader);
  	}
  
 -	canSetEnabled(key: string, state: ContributionEnablementState): boolean {
 -		return !this.policyEnablement?.get().has(key) && (this.base.canSetEnabled?.(key, state) ?? true);
 -	}
--
+ 
  	setEnabled(key: string, state: ContributionEnablementState, tx?: ITransaction): void {
 -		if (!this.canSetEnabled(key, state)) {
 +		const policy = this.policyEnablement?.get();
@@ -53,7 +53,16 @@ index e0c5dbc0..72f6e533 100644
  			return;
  		}
  		this.base.setEnabled(key, state, tx);
-@@ -147,13 +138,9 @@ export class AgentPluginCollisionEnablementModel extends CollisionEnablementMode
+ 	}
+ 
+ 	setGlobalEnabled(key: string, enabled: boolean, tx?: ITransaction): void {
+-		if (!this.canSetEnabled(key, enabled ? ContributionEnablementState.EnabledProfile : ContributionEnablementState.DisabledProfile)) {
++		const policy = this.policyEnablement?.get();
++		if (policy?.has(key)) {
+ 			return;
+ 		}
+ 		this.base.setGlobalEnabled?.(key, enabled, tx);
+@@ -176,13 +169,9 @@ export class AgentPluginCollisionEnablementModel extends CollisionEnablementMode
  		super(new AgentPluginPolicyEnablementModel(base, policyEnablement), collisionGroups);
  	}
  
@@ -69,3 +78,10 @@ index e0c5dbc0..72f6e533 100644
  			return;
  		}
  		super.setEnabled(key, state, tx);
+@@ -407,4 +396,4 @@ function getPolicyIdentity(plugin: IAgentPlugin): IPolicyIdentity | undefined {
+ 		return undefined;
+ 	}
+ 	return { name, marketplace };
+-}
++}
+\ No newline at end of file

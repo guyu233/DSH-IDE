@@ -1,0 +1,51 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatModelRouterDecisionContentPart.ts b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatModelRouterDecisionContentPart.ts
+index d6af7f93..94577d53 100644
+--- a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatModelRouterDecisionContentPart.ts
++++ b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatModelRouterDecisionContentPart.ts
+@@ -5,17 +5,15 @@
+ 
+ import { $ } from '../../../../../../base/browser/dom.js';
+ import { Disposable } from '../../../../../../base/common/lifecycle.js';
+-import { IInstantiationService } from '../../../../../../platform/instantiation/common/instantiation.js';
+ import { autoModeRoutingTitle } from '../../../common/chatAutoModeExplainability.js';
+ import { IChatAutoModeResolutionPart } from '../../../common/chatService/chatService.js';
+ import { IChatRendererContent } from '../../../common/model/chatViewModel.js';
+-import { modelRouterIcon } from '../input/modelPicker/modelProviderIcons.js';
+ import { IChatContentPart, IChatContentPartRenderContext } from './chatContentParts.js';
+-import { SubagentChatToolbar } from './chatSubagentOpenChat.js';
+ 
+ /**
+  * A model router's routing line once the host has a chat that holds its decisions:
+- * the same sentence, on the pill that opens that chat.
++ * the same sentence, shown as a plain status line. The stock subagent toolbar
++ * is peeled in this product.
+  */
+ export class ChatModelRouterDecisionContentPart extends Disposable implements IChatContentPart {
+ 
+@@ -24,18 +22,9 @@ export class ChatModelRouterDecisionContentPart extends Disposable implements IC
+ 	constructor(
+ 		private readonly content: IChatAutoModeResolutionPart & { readonly decisionChat: string },
+ 		context: IChatContentPartRenderContext,
+-		@IInstantiationService instantiationService: IInstantiationService,
+ 	) {
+ 		super();
+-		const toolbar = this._register(instantiationService.createInstance(SubagentChatToolbar, this.domNode, undefined));
+-		toolbar.setContext({
+-			chatResource: content.decisionChat,
+-			parentSessionResource: context.element.sessionResource.toString(),
+-			title: autoModeRoutingTitle(content),
+-			keepChatTitle: true,
+-			revealRequestId: content.decisionRequestId,
+-			icon: modelRouterIcon,
+-		});
++		this.domNode.textContent = autoModeRoutingTitle(content);
+ 	}
+ 
+ 	hasSameContent(other: IChatRendererContent): boolean {
+@@ -44,4 +33,4 @@ export class ChatModelRouterDecisionContentPart extends Disposable implements IC
+ 			&& other.decisionRequestId === this.content.decisionRequestId
+ 			&& autoModeRoutingTitle(other) === autoModeRoutingTitle(this.content);
+ 	}
+-}
++}
+\ No newline at end of file

@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/widget/input/chatSessionArchiveNudge.ts b/src/vs/workbench/contrib/chat/browser/widget/input/chatSessionArchiveNudge.ts
-index 54554bca..de9ab5bf 100644
+index 085ab4ce..328346b1 100644
 --- a/src/vs/workbench/contrib/chat/browser/widget/input/chatSessionArchiveNudge.ts
 +++ b/src/vs/workbench/contrib/chat/browser/widget/input/chatSessionArchiveNudge.ts
 @@ -5,7 +5,7 @@
@@ -20,7 +20,7 @@ index 54554bca..de9ab5bf 100644
  	readonly compact?: boolean;
  	readonly onArchive: () => Promise<void>;
  	readonly onDismiss: () => void;
-@@ -81,7 +79,7 @@ export class ChatSessionArchiveNudge extends Disposable {
+@@ -82,7 +80,7 @@ export class ChatSessionArchiveNudge extends Disposable {
  		super();
  
  		// Every arm of the copy experiments renders the suggestion; they only change its title and icon.
@@ -29,7 +29,7 @@ index 54554bca..de9ab5bf 100644
  		logExperimentTrigger(this.telemetryService, CHAT_SESSION_ARCHIVE_NUDGE_ICON_TREATMENT);
  
  		const id = generateUuid();
-@@ -136,6 +134,7 @@ export class ChatSessionArchiveNudge extends Disposable {
+@@ -137,6 +135,7 @@ export class ChatSessionArchiveNudge extends Disposable {
  		}, true));
  
  		this.setOptions(options);
@@ -37,7 +37,7 @@ index 54554bca..de9ab5bf 100644
  		this._register(this.configurationService.onDidChangeConfiguration(e => {
  			if (e.affectsConfiguration(ChatSessionArchiveActionWordingSettingId)) {
  				this.updateContent();
-@@ -147,8 +146,7 @@ export class ChatSessionArchiveNudge extends Disposable {
+@@ -148,8 +147,7 @@ export class ChatSessionArchiveNudge extends Disposable {
  
  	setOptions(options: IChatSessionArchiveNudgeOptions): void {
  		this.options = options;
@@ -47,7 +47,7 @@ index 54554bca..de9ab5bf 100644
  		this.worktreeElement.hidden = !options.hasWorktree;
  		const compact = !!options.compact;
  		this.domNode.classList.toggle('compact', compact);
-@@ -167,30 +165,14 @@ export class ChatSessionArchiveNudge extends Disposable {
+@@ -169,30 +167,14 @@ export class ChatSessionArchiveNudge extends Disposable {
  		}
  	}
  
@@ -85,7 +85,7 @@ index 54554bca..de9ab5bf 100644
  		if (this.titleElement.textContent !== title) {
  			this.titleElement.textContent = title;
  		}
-@@ -205,22 +187,13 @@ export class ChatSessionArchiveNudge extends Disposable {
+@@ -207,22 +189,13 @@ export class ChatSessionArchiveNudge extends Disposable {
  		const actionLabel = getChatSessionArchiveActionPresentation(wording).archive.title.value;
  		const sectionLabel = getChatSessionArchivedSectionLabel(wording);
  		this.updateTitle();
@@ -114,7 +114,7 @@ index 54554bca..de9ab5bf 100644
  		this.worktreeElement.textContent = this.markAsDone
  			? localize('chat.sessionArchiveNudge.doneWorktree', "The worktree created for this session will be deleted. You can recreate it by restoring the session.")
  			: localize('chat.sessionArchiveNudge.worktree', "The worktree created for this session will be deleted. You can recreate it by unarchiving the session.");
-@@ -278,24 +251,21 @@ export class ChatSessionArchiveNudge extends Disposable {
+@@ -280,24 +253,21 @@ export class ChatSessionArchiveNudge extends Disposable {
  			return;
  		}
  

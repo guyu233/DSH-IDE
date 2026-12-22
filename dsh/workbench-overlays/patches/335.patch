@@ -1,12 +1,13 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/chatImageCarouselService.ts b/src/vs/workbench/contrib/chat/browser/chatImageCarouselService.ts
-index f5f14e09..733f8dec 100644
+index a05e3836..449fe169 100644
 --- a/src/vs/workbench/contrib/chat/browser/chatImageCarouselService.ts
 +++ b/src/vs/workbench/contrib/chat/browser/chatImageCarouselService.ts
-@@ -15,14 +15,10 @@ import { localize } from '../../../../nls.js';
+@@ -15,28 +15,21 @@ import { localize } from '../../../../nls.js';
  import { createDecorator } from '../../../../platform/instantiation/common/instantiation.js';
  import { ICommandService } from '../../../../platform/commands/common/commands.js';
  import { IFileService } from '../../../../platform/files/common/files.js';
 -import type { IImageCarouselMarkUp } from '../../imageCarousel/browser/imageCarouselTypes.js';
+-import { OPEN_IMAGE_CAROUSEL_COMMAND_ID } from '../../imageCarousel/browser/imageCarouselCommand.js';
  import type { IChatRequestVariableEntry } from '../common/attachments/chatVariableEntries.js';
  import { extractImagesFromChatRequest, extractImagesFromChatResponse, extractImagesFromChatVariables, getChatImageResourceComparisonKey, IChatExtractedImage } from '../common/chatImageExtraction.js';
 -import { IChatSessionsService } from '../common/chatSessionsService.js';
@@ -17,7 +18,11 @@ index f5f14e09..733f8dec 100644
  
  export const IChatImageCarouselService = createDecorator<IChatImageCarouselService>('chatImageCarouselService');
  
-@@ -32,10 +28,6 @@ export interface IChatImageCarouselOptions {
++const OPEN_IMAGE_CAROUSEL_COMMAND_ID = 'workbench.action.chat.openImageInCarousel';
++
+ export interface IChatImageCarouselOptions {
+ 	readonly preferCurrentInput?: boolean;
+ 	readonly sessionResource?: URI;
  	/** Input from a composer that is not registered with the chat widget service. */
  	readonly currentInput?: { readonly text: string; readonly attachments: readonly IChatRequestVariableEntry[] };
  	readonly additionalImages?: readonly { readonly uri: URI; readonly mimeType: string; readonly name?: string }[];
@@ -28,7 +33,7 @@ index f5f14e09..733f8dec 100644
  }
  
  export interface IChatImageCarouselService {
-@@ -60,8 +52,6 @@ export interface ICarouselImage {
+@@ -61,8 +54,6 @@ export interface ICarouselImage {
  	readonly data?: Uint8Array;
  	readonly uri?: URI;
  	readonly caption?: string;
@@ -37,7 +42,7 @@ index f5f14e09..733f8dec 100644
  }
  
  export interface ICarouselSection {
-@@ -92,14 +82,12 @@ export interface ICarouselSingleImageArgs {
+@@ -93,14 +84,12 @@ export interface ICarouselSingleImageArgs {
  /**
   * Collects all carousel image sections from chat items.
   * Each request/response pair with images becomes one section containing
@@ -53,7 +58,7 @@ index f5f14e09..733f8dec 100644
  ): Promise<ICarouselSection[]> {
  	const sections: ICarouselSection[] = [];
  
-@@ -116,7 +104,7 @@ export async function collectCarouselSections(
+@@ -117,7 +106,7 @@ export async function collectCarouselSections(
  			continue;
  		}
  
@@ -62,7 +67,7 @@ index f5f14e09..733f8dec 100644
  
  		// Also collect images from the corresponding user request
  		const request = requestMap.get(item.requestId);
-@@ -163,9 +151,9 @@ export async function collectCarouselSections(
+@@ -164,9 +153,9 @@ export async function collectCarouselSections(
  	return sections;
  }
  
@@ -74,7 +79,7 @@ index f5f14e09..733f8dec 100644
  		...(data ? { data: data.buffer } : {}),
  		...(!data || isAttachment && uri.scheme !== Schemas.data ? { uri } : {}),
  		caption: toCaptionText(caption),
-@@ -185,16 +173,15 @@ function toCaptionText(caption: string | IMarkdownString | undefined): string |
+@@ -186,16 +175,15 @@ function toCaptionText(caption: string | IMarkdownString | undefined): string |
  }
  
  /**
@@ -93,7 +98,7 @@ index f5f14e09..733f8dec 100644
  	});
  }
  
-@@ -322,28 +309,20 @@ export class ChatImageCarouselService implements IChatImageCarouselService {
+@@ -321,28 +309,20 @@ export class ChatImageCarouselService implements IChatImageCarouselService {
  		@IChatWidgetService private readonly chatWidgetService: IChatWidgetService,
  		@ICommandService private readonly commandService: ICommandService,
  		@IFileService private readonly fileService: IFileService,
@@ -126,7 +131,7 @@ index f5f14e09..733f8dec 100644
  		const preferredSectionIndex = options?.preferCurrentInput && currentInputSections.length > 0 ? sections.length : undefined;
  		sections.push(...currentInputSections);
  		const additionalImages = options?.additionalImages?.filter(image => findClickedImageIndex(sections, image.uri) < 0) ?? [];
-@@ -353,8 +332,7 @@ export class ChatImageCarouselService implements IChatImageCarouselService {
+@@ -352,8 +332,7 @@ export class ChatImageCarouselService implements IChatImageCarouselService {
  				images: additionalImages.map(image => ({ id: image.uri.toString(), name: image.name ?? basename(image.uri), mimeType: image.mimeType, uri: image.uri })),
  			});
  		}
@@ -136,9 +141,9 @@ index f5f14e09..733f8dec 100644
  
  		if (clickedGlobalIndex === -1 || sections.length === 0) {
  			await this.openSingleImage(resource, data);
-@@ -374,23 +352,4 @@ export class ChatImageCarouselService implements IChatImageCarouselService {
+@@ -373,23 +352,4 @@ export class ChatImageCarouselService implements IChatImageCarouselService {
  		const args = buildSingleImageArgs(resource, data);
- 		await this.commandService.executeCommand(CAROUSEL_COMMAND, args);
+ 		await this.commandService.executeCommand(OPEN_IMAGE_CAROUSEL_COMMAND_ID, args);
  	}
 -
 -	/** Lets the user mark up the images of the input, which belong to the given attachments. */

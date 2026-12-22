@@ -1,5 +1,5 @@
 diff --git a/build/win32/code.iss b/build/win32/code.iss
-index a5e3597b..d3229744 100644
+index 40b35aea..bc507f51 100644
 --- a/build/win32/code.iss
 +++ b/build/win32/code.iss
 @@ -95,14 +95,6 @@ Name: "runcode"; Description: "{cm:RunAfter,{#NameShort}}"; GroupDescription: "{

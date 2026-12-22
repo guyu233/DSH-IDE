@@ -1,16 +1,16 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingActions.ts b/src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingActions.ts
-index 63c20d46..d28fbc3b 100644
+index 01bcd9d3..83dd39b7 100644
 --- a/src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingActions.ts
 +++ b/src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingActions.ts
-@@ -7,7 +7,6 @@ import { CancellationToken } from '../../../../../base/common/cancellation.js';
+@@ -8,7 +8,6 @@ import { equals } from '../../../../../base/common/arrays.js';
  import { Codicon } from '../../../../../base/common/codicons.js';
  import { KeyCode, KeyMod } from '../../../../../base/common/keyCodes.js';
  import { alert } from '../../../../../base/browser/ui/aria/aria.js';
 -import { ResourceSet } from '../../../../../base/common/map.js';
- import { basename } from '../../../../../base/common/resources.js';
+ import { basename, isEqual } from '../../../../../base/common/resources.js';
  import { URI, UriComponents } from '../../../../../base/common/uri.js';
  import { isCodeEditor } from '../../../../../editor/browser/editorBrowser.js';
-@@ -37,8 +36,6 @@ import { isChatTreeItem, isRequestVM, isResponseVM } from '../../common/model/ch
+@@ -41,8 +40,6 @@ import { isChatTreeItem, isRequestVM, isResponseVM } from '../../common/model/ch
  import { ChatAgentLocation, ChatConfiguration, ChatModeKind } from '../../common/constants.js';
  import { CHAT_CATEGORY } from '../actions/chatActions.js';
  import { ChatTreeItem, IChatWidget, IChatWidgetService } from '../chat.js';
@@ -19,7 +19,7 @@ index 63c20d46..d28fbc3b 100644
  
  export abstract class EditingSessionAction extends Action2 {
  
-@@ -90,20 +87,6 @@ export function getEditingSessionContext(accessor: ServicesAccessor, args: any[]
+@@ -94,20 +91,6 @@ export function getEditingSessionContext(accessor: ServicesAccessor, args: any[]
  
  abstract class WorkingSetAction extends EditingSessionAction {
  
@@ -40,7 +40,7 @@ index 63c20d46..d28fbc3b 100644
  	runEditingSessionAction(accessor: ServicesAccessor, editingSession: IChatEditingSession, chatWidget: IChatWidget, ...args: unknown[]) {
  
  		const uris: URI[] = [];
-@@ -121,8 +104,6 @@ abstract class WorkingSetAction extends EditingSessionAction {
+@@ -125,8 +108,6 @@ abstract class WorkingSetAction extends EditingSessionAction {
  
  	// eslint-disable-next-line @typescript-eslint/no-explicit-any
  	abstract runWorkingSetAction(accessor: ServicesAccessor, editingSession: IChatEditingSession, chatWidget: IChatWidget | undefined, ...uris: URI[]): any;
@@ -49,7 +49,7 @@ index 63c20d46..d28fbc3b 100644
  }
  
  registerAction2(class OpenFileInDiffAction extends WorkingSetAction {
-@@ -159,10 +140,6 @@ registerAction2(class OpenFileInDiffAction extends WorkingSetAction {
+@@ -163,10 +144,6 @@ registerAction2(class OpenFileInDiffAction extends WorkingSetAction {
  			editedFile?.getEditorIntegration(pane).toggleDiff(undefined, true);
  		}
  	}
@@ -60,7 +60,7 @@ index 63c20d46..d28fbc3b 100644
  });
  
  registerAction2(class AcceptAction extends WorkingSetAction {
-@@ -171,7 +148,6 @@ registerAction2(class AcceptAction extends WorkingSetAction {
+@@ -175,7 +152,6 @@ registerAction2(class AcceptAction extends WorkingSetAction {
  			id: 'chatEditing.acceptFile',
  			title: localize2('accept.file', 'Keep'),
  			icon: Codicon.check,
@@ -68,7 +68,7 @@ index 63c20d46..d28fbc3b 100644
  			menu: [{
  				when: ContextKeyExpr.and(ContextKeyExpr.equals('resourceScheme', CHAT_EDITING_MULTI_DIFF_SOURCE_RESOLVER_SCHEME), ContextKeyExpr.notIn(chatEditingResourceContextKey.key, decidedChatEditingResourceContextKey.key)),
  				id: MenuId.MultiDiffEditorFileToolbar,
-@@ -179,10 +155,7 @@ registerAction2(class AcceptAction extends WorkingSetAction {
+@@ -183,10 +159,7 @@ registerAction2(class AcceptAction extends WorkingSetAction {
  				group: 'navigation',
  			}, {
  				id: MenuId.ChatEditingWidgetModifiedFilesToolbar,
@@ -80,7 +80,7 @@ index 63c20d46..d28fbc3b 100644
  				order: 0,
  				group: 'navigation'
  			}],
-@@ -192,10 +165,6 @@ registerAction2(class AcceptAction extends WorkingSetAction {
+@@ -196,10 +169,6 @@ registerAction2(class AcceptAction extends WorkingSetAction {
  	async runWorkingSetAction(accessor: ServicesAccessor, currentEditingSession: IChatEditingSession, chatWidget: IChatWidget, ...uris: URI[]): Promise<void> {
  		await currentEditingSession.accept(...uris);
  	}
@@ -91,7 +91,7 @@ index 63c20d46..d28fbc3b 100644
  });
  
  registerAction2(class DiscardAction extends WorkingSetAction {
-@@ -204,7 +173,6 @@ registerAction2(class DiscardAction extends WorkingSetAction {
+@@ -208,7 +177,6 @@ registerAction2(class DiscardAction extends WorkingSetAction {
  			id: 'chatEditing.discardFile',
  			title: localize2('discard.file', 'Undo'),
  			icon: Codicon.discard,
@@ -99,7 +99,7 @@ index 63c20d46..d28fbc3b 100644
  			menu: [{
  				when: ContextKeyExpr.and(ContextKeyExpr.equals('resourceScheme', CHAT_EDITING_MULTI_DIFF_SOURCE_RESOLVER_SCHEME), ContextKeyExpr.notIn(chatEditingResourceContextKey.key, decidedChatEditingResourceContextKey.key)),
  				id: MenuId.MultiDiffEditorFileToolbar,
-@@ -212,12 +180,7 @@ registerAction2(class DiscardAction extends WorkingSetAction {
+@@ -216,12 +184,7 @@ registerAction2(class DiscardAction extends WorkingSetAction {
  				group: 'navigation',
  			}, {
  				id: MenuId.ChatEditingWidgetModifiedFilesToolbar,
@@ -113,7 +113,7 @@ index 63c20d46..d28fbc3b 100644
  				order: 1,
  				group: 'navigation'
  			}],
-@@ -227,10 +190,6 @@ registerAction2(class DiscardAction extends WorkingSetAction {
+@@ -231,10 +194,6 @@ registerAction2(class DiscardAction extends WorkingSetAction {
  	async runWorkingSetAction(accessor: ServicesAccessor, currentEditingSession: IChatEditingSession, chatWidget: IChatWidget, ...uris: URI[]): Promise<void> {
  		await currentEditingSession.reject(...uris);
  	}
@@ -124,7 +124,7 @@ index 63c20d46..d28fbc3b 100644
  });
  
  export class ChatEditingAcceptAllAction extends EditingSessionAction {
-@@ -333,8 +292,18 @@ export async function discardAllEditsWithConfirmation(accessor: ServicesAccessor
+@@ -337,8 +296,18 @@ export async function discardAllEditsWithConfirmation(accessor: ServicesAccessor
  
  	// Ask for confirmation if there are any edits
  	const entries = currentEditingSession.entries.get().filter(e => e.state.get() === ModifiedFileEntryState.Modified);
@@ -145,7 +145,7 @@ index 63c20d46..d28fbc3b 100644
  	}
  
  	await currentEditingSession.reject();
-@@ -695,7 +664,7 @@ registerAction2(class EditAction extends Action2 {
+@@ -778,7 +747,7 @@ registerAction2(class EditAction extends Action2 {
  			icon: Codicon.edit,
  			keybinding: {
  				primary: KeyCode.Enter,
@@ -154,7 +154,7 @@ index 63c20d46..d28fbc3b 100644
  				weight: KeybindingWeight.WorkbenchContrib,
  			},
  			menu: [
-@@ -915,8 +884,7 @@ registerAction2(ViewPreviousEditsAction);
+@@ -998,8 +967,7 @@ registerAction2(ViewPreviousEditsAction);
  
  /**
   * Workbench command to explore accepting working set changes from an extension. Executing
@@ -164,7 +164,7 @@ index 63c20d46..d28fbc3b 100644
   */
  CommandsRegistry.registerCommand('_chat.editSessions.accept', async (accessor: ServicesAccessor, resources: UriComponents[]) => {
  	if (resources.length === 0) {
-@@ -925,21 +893,7 @@ CommandsRegistry.registerCommand('_chat.editSessions.accept', async (accessor: S
+@@ -1008,21 +976,7 @@ CommandsRegistry.registerCommand('_chat.editSessions.accept', async (accessor: S
  
  	const uris = resources.map(resource => URI.revive(resource));
  	const chatEditingService = accessor.get(IChatEditingService);

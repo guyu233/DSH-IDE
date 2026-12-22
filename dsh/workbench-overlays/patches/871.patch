@@ -1,0 +1,114 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/aiCustomization/pluginMarketplacesWidget.ts b/src/vs/workbench/contrib/chat/browser/aiCustomization/pluginMarketplacesWidget.ts
+index 56436880..0c9d9ded 100644
+--- a/src/vs/workbench/contrib/chat/browser/aiCustomization/pluginMarketplacesWidget.ts
++++ b/src/vs/workbench/contrib/chat/browser/aiCustomization/pluginMarketplacesWidget.ts
+@@ -38,13 +38,8 @@ import { IOpenerService } from '../../../../../platform/opener/common/opener.js'
+ import { defaultButtonStyles, defaultInputBoxStyles } from '../../../../../platform/theme/browser/defaultStyles.js';
+ import { AccessibilityVerbositySettingId } from '../../../accessibility/browser/accessibilityConfiguration.js';
+ import { AICustomizationManagementCommands, AICustomizationManagementSection } from '../../common/aiCustomizationWorkspaceService.js';
+-import { customizationSearchMatchesAny } from '../../common/aiCustomizationSearch.js';
+ import { ICustomizationHarnessService } from '../../common/customizationHarnessService.js';
+ import { ICustomizationMarketplace, ICustomizationMarketplaceOperations } from '../../common/customizationHarness/customizationMarketplaceOperations.js';
+-import { AddPluginMarketplaceAction, getPluginMarketplacesUnavailableMessage } from '../actions/chatPluginActions.js';
+-import { CUSTOMIZATION_GROUP_HEADER_HEIGHT, CustomizationGroupHeaderRenderer, ICustomizationGroupHeaderEntry } from './customizationGroupHeaderRenderer.js';
+-import { asTreeRenderer, customizationTreeStyles, getCustomizationTreeAriaLabel, getCustomizationTreeContentHeight } from './customizationTree.js';
+-import { getTeamProvidedMarketplaceDescription, isTeamProvidedVisible } from './customizationTeamProvenance.js';
+ 
+ interface IMarketplaceEntry {
+ 	readonly type: 'marketplace';
+@@ -58,7 +53,7 @@ interface IMarketplaceEntry {
+ 	readonly operations: ICustomizationMarketplaceOperations;
+ }
+ 
+-type MarketplaceTreeEntry = IMarketplaceEntry | ICustomizationGroupHeaderEntry;
++type MarketplaceTreeEntry = IMarketplaceEntry;
+ 
+ interface IMarketplaceTemplate {
+ 	readonly name: HTMLElement;
+@@ -129,7 +124,7 @@ export class PluginMarketplacesWidget extends Disposable {
+ 		const add = this._register(new Button(actions, { ...defaultButtonStyles, secondary: true, small: true, hoverDelegate: this.hoverDelegate }));
+ 		add.label = localize('marketplaces.add', "Add Marketplace");
+ 		this._register(add.onDidClick(() => {
+-			void this.run(async () => { await this.commandService.executeCommand(AddPluginMarketplaceAction.ID); });
++			void this.run(async () => { await this.commandService.executeCommand('workbench.action.chat.addPluginMarketplace'); });
+ 		}));
+ 		const description = DOM.append(this.header, DOM.$('p.section-title-description', {}, localize('marketplaces.description', "Manage plugin marketplaces. Only add marketplaces you trust.")));
+ 		description.appendChild(DOM.$('span', {}, ' '));
+@@ -184,16 +179,15 @@ export class PluginMarketplacesWidget extends Disposable {
+ 		};
+ 		this.tree = this._register(instantiationService.createInstance(
+ 			WorkbenchObjectTree<MarketplaceTreeEntry>, 'PluginMarketplaces', this.treeContainer,
+-			{ getHeight: entry => entry.type === 'group-header' ? CUSTOMIZATION_GROUP_HEADER_HEIGHT : 64, getTemplateId: entry => entry.type === 'group-header' ? 'marketplaceGroup' : 'marketplace' },
+-			[asTreeRenderer(new CustomizationGroupHeaderRenderer('marketplaceGroup', hoverService)), asTreeRenderer(renderer)],
++			{ getHeight: () => 64, getTemplateId: () => 'marketplace' },
++			[renderer] as never,
+ 			{
+ 				identityProvider: { getId: entry => `${entry.type}:${entry.id}` },
+ 				accessibilityProvider: {
+ 					getWidgetAriaLabel: () => localize('marketplaces.listLabel', "Plugin marketplaces"),
+-					getAriaLabel: entry => entry.type === 'group-header' ? getCustomizationTreeAriaLabel(entry.label, entry.count, entry.collapsed) : this.getEntryLabel(entry),
++					getAriaLabel: entry => this.getEntryLabel(entry),
+ 				},
+-				keyboardNavigationLabelProvider: { getKeyboardNavigationLabel: entry => entry.type === 'group-header' ? entry.label : entry.marketplace.label },
+-				overrideStyles: customizationTreeStyles,
++				keyboardNavigationLabelProvider: { getKeyboardNavigationLabel: entry => entry.marketplace.label },
+ 				multipleSelectionSupport: false,
+ 				setRowLineHeight: false,
+ 				horizontalScrolling: false,
+@@ -202,12 +196,6 @@ export class PluginMarketplacesWidget extends Disposable {
+ 				hideTwistiesOfChildlessElements: false,
+ 			},
+ 		));
+-		this._register(this.tree.onDidChangeCollapseState(event => {
+-			if (event.node.element?.type === 'group-header') {
+-				event.node.element.collapsed = event.node.collapsed;
+-				this.tree.rerender(event.node.element);
+-			}
+-		}));
+ 		this._register(this.tree.onDidOpen(event => {
+ 			const entry = event.element;
+ 			if (entry?.type === 'marketplace' && entry.marketplace.available && !this.pending.has(entry.id)) {
+@@ -351,7 +339,7 @@ export class PluginMarketplacesWidget extends Disposable {
+ 		this.width = width;
+ 		if (this.visible.get()) {
+ 			this.element.style.height = `${height}px`;
+-			this.tree.layout(getCustomizationTreeContentHeight(this.element, this.treeContainer, height), width);
++			this.tree.layout(height, width);
+ 		}
+ 	}
+ 
+@@ -364,18 +352,16 @@ export class PluginMarketplacesWidget extends Disposable {
+ 	}
+ 
+ 	private filteredEntries(): readonly IMarketplaceEntry[] {
+-		return this.entries.filter(entry => customizationSearchMatchesAny(this.search.value, [entry.marketplace.label, entry.marketplace.source, entry.description]));
++		return this.entries.filter(entry => [entry.marketplace.label, entry.marketplace.source, entry.description].some(value => value.toLowerCase().includes(this.search.value.toLowerCase())));
+ 	}
+ 
+ 	private render(): void {
+ 		const entries = this.filteredEntries();
+-		const previousGroup = this.tree.getNode(null).children[0]?.element;
+-		const collapsed = previousGroup ? this.tree.isCollapsed(previousGroup) : false;
+-		const group: ICustomizationGroupHeaderEntry = { type: 'group-header', id: 'user', label: localize('marketplaces.user', "User"), icon: Codicon.account, count: entries.length, isFirst: true, description: localize('marketplaces.userDescription', "Plugin marketplaces available to your user."), collapsed };
+-		this.tree.setChildren(null, entries.length ? [{ element: group, collapsible: true, collapsed, children: entries.map(element => ({ element })) }] : []);
++
++		this.tree.setChildren(null, entries.map(element => ({ element })));
+ 		this.retry.element.style.display = this.loadError ? '' : 'none';
+ 		this.message.textContent = this.loadError
+-			?? (this.unavailable ? getPluginMarketplacesUnavailableMessage() : entries.length ? '' : this.loading
++			?? (this.unavailable ? localize('marketplaces.unavailable', "Plugin marketplaces are unavailable.") : entries.length ? '' : this.loading
+ 				? localize('marketplaces.loading', "Loading marketplaces...")
+ 				: this.search.value ? localize('marketplaces.noMatches', "No matching marketplaces.") : localize('marketplaces.empty', "No plugin marketplaces configured."));
+ 		this.message.style.display = this.loadError || this.loading || !entries.length ? '' : 'none';
+@@ -491,8 +477,8 @@ function describeMarketplace(marketplace: ICustomizationMarketplace): string {
+ 	return [
+ 		marketplace.isDefault ? localize('marketplaces.default', "Default") : '',
+ 		marketplace.managed ? localize('marketplaces.managed', "Managed by Organization") : '',
+-		isTeamProvidedVisible(marketplace.teamProvided, marketplace.managed) ? getTeamProvidedMarketplaceDescription() : '',
++		marketplace.teamProvided ? localize('marketplaces.teamProvided', "Provided by your team") : '',
+ 		marketplace.workspaceProvided ? localize('marketplaces.workspace', "Workspace") : '',
+ 		!marketplace.available ? localize('marketplaces.unavailable', "Unavailable") : '',
+ 	].filter(Boolean).join(', ');
+-}
++}
+\ No newline at end of file

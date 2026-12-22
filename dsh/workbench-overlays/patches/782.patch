@@ -1,16 +1,21 @@
 diff --git a/src/vs/workbench/contrib/terminal/browser/terminalTabbedView.ts b/src/vs/workbench/contrib/terminal/browser/terminalTabbedView.ts
-index 90381330..141f689c 100644
+index 3c2a3d9f..0773d43c 100644
 --- a/src/vs/workbench/contrib/terminal/browser/terminalTabbedView.ts
 +++ b/src/vs/workbench/contrib/terminal/browser/terminalTabbedView.ts
-@@ -27,7 +27,6 @@ import { TerminalTabsChatEntry } from './terminalTabsChatEntry.js';
+@@ -28,11 +28,11 @@ import { TerminalTabsChatEntry } from './terminalTabsChatEntry.js';
  import { containsDragType } from '../../../../platform/dnd/browser/dnd.js';
  import { getTerminalResourcesFromDragEvent, parseTerminalUri } from './terminalUri.js';
  import type { IProcessDetails } from '../../../../platform/terminal/common/terminalProcess.js';
 -import { TerminalContribContextKeyStrings } from '../terminalContribExports.js';
+ import { ITerminalAppearanceCustomization } from './terminalActions.js';
  
  const $ = dom.$;
  
-@@ -146,7 +145,7 @@ export class TerminalTabbedView extends Disposable {
++
+ const enum CssClass {
+ 	ViewIsVertical = 'terminal-side-view',
+ }
+@@ -149,7 +149,7 @@ export class TerminalTabbedView extends Disposable {
  		}));
  
  		this._register(contextKeyService.onDidChangeContext(e => {

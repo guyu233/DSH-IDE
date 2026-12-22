@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/browser/workbench.contribution.ts b/src/vs/workbench/browser/workbench.contribution.ts
-index 3d622b42..93717651 100644
+index 6ca36894..43a50c2e 100644
 --- a/src/vs/workbench/browser/workbench.contribution.ts
 +++ b/src/vs/workbench/browser/workbench.contribution.ts
-@@ -284,11 +284,11 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
+@@ -287,12 +287,11 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
  				'type': 'string',
  				'enum': [ModernUIDensity.Default, ModernUIDensity.Compact],
  				'enumDescriptions': [
@@ -13,11 +13,12 @@ index 3d622b42..93717651 100644
  				],
  				'default': ModernUIDensity.Default,
 -				'markdownDescription': localize({ key: 'windowDensityLayout', comment: ['{0} is a placeholder for a setting identifier.'] }, "Controls the spacing density of the workbench layout. Applies in the Agents window and when {0} is enabled in the editor window.", '`#workbench.experimental.modernUI#`'),
+-				layoutOverridable: true
 +				'markdownDescription': localize({ key: 'windowDensityLayout', comment: ['{0} is a placeholder for a setting identifier.'] }, "Controls the spacing density of the workbench layout when {0} is enabled.", '`#workbench.experimental.modernUI#`'),
  			},
  			'workbench.editor.pinnedTabSizing': {
  				'type': 'string',
-@@ -856,10 +856,14 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
+@@ -877,10 +876,14 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
  			},
  			[LayoutSettings.MODERN_UI]: {
  				'type': 'boolean',
@@ -33,7 +34,7 @@ index 3d622b42..93717651 100644
  			[LayoutSettings.MODERN_UI_UPPERCASE_VIEW_HEADERS]: {
  				'type': 'boolean',
  				'default': false,
-@@ -868,11 +872,13 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
+@@ -889,11 +892,13 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
  			},
  			[LayoutSettings.MODERN_UI_FROSTED_GLASS]: {
  				type: 'boolean',
@@ -49,7 +50,7 @@ index 3d622b42..93717651 100644
  			[LayoutSettings.MODERN_UI_FROSTED_GLASS_OPACITY]: {
  				type: 'number',
  				default: ModernUIFrostedGlassOpacity.Default,
-@@ -891,7 +897,7 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
+@@ -912,7 +917,7 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
  				],
  				'default': ModernUIEditorTabStyle.Connected,
  				'tags': ['experimental'],

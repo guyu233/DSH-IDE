@@ -1,0 +1,182 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostNextActionPrediction.ts b/src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostNextActionPrediction.ts
+index b8d6729a..47d0d0b2 100644
+--- a/src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostNextActionPrediction.ts
++++ b/src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostNextActionPrediction.ts
+@@ -8,18 +8,34 @@ import { Codicon } from '../../../../../../base/common/codicons.js';
+ import { Disposable, DisposableMap, DisposableStore, toDisposable, type IDisposable } from '../../../../../../base/common/lifecycle.js';
+ import { ResourceMap } from '../../../../../../base/common/map.js';
+ import { equals } from '../../../../../../base/common/objects.js';
++import type { Event as TypedEvent } from '../../../../../../base/common/event.js';
+ import { autorun } from '../../../../../../base/common/observable.js';
+ import { isEqual } from '../../../../../../base/common/resources.js';
+ import { URI } from '../../../../../../base/common/uri.js';
+ import { generateUuid } from '../../../../../../base/common/uuid.js';
+ import { localize } from '../../../../../../nls.js';
+-import { IAgentHostConnectionsService } from '../../../../../../platform/agentHost/common/agentHostConnectionsService.js';
+-import { agentHostNextActionPredictionStateValidator, isNextActionInteractionReason, nextActionPredictionChannel, NextActionPredictionActionType, supportsAgentHostNextActionPrediction, type IAgentHostNextActionPredictionChatPresence, type IAgentHostNextActionPredictionReport, type IAgentHostNextActionPredictionSnapshot, type IAgentHostNextActionSuggestion } from '../../../../../../platform/agentHost/common/agentHostNextActionPrediction.js';
+-import type { IAgentHostCustomChannelSubscription } from '../../../../../../platform/agentHost/common/agentHostCustomChannel.js';
+-import { NotificationType } from '../../../../../../platform/agentHost/common/state/sessionActions.js';
+-import { SessionStatus, type SessionSummary } from '../../../../../../platform/agentHost/common/state/sessionState.js';
+-import type { IAgentConnection } from '../../../../../../platform/agentHost/common/agentService.js';
+-import { withNextActionSuggestion, type INextActionSuggestionTake } from '../../../../../../platform/agentHost/common/meta/agentNextActionPredictionMeta.js';
++import { IAgentHostConnectionsService } from '../../../../../../platform/chatContracts/common/agentHostConnectionsService.js';
++import { NotificationType } from '../../../../../../platform/chatContracts/common/state/sessionActions.js';
++import { SessionStatus, type SessionSummary } from '../../../../../../platform/chatContracts/common/state/sessionState.js';
++import type { IAgentConnection } from '../../../../../../platform/chatContracts/common/agentService.js';
++type IAgentHostCustomChannelSubscription = {
++	dispose(): void;
++	readonly onDidSnapshot: TypedEvent<unknown>;
++	readonly onDidAction: TypedEvent<{ type: string; content?: unknown; error?: unknown }>;
++	dispatch(action: unknown): void;
++};
++
++type IAgentHostNextActionSuggestion = { id: string; text: string; kind?: string; applied?: boolean; externalInstruction?: boolean; answers?: { request: string; requestId: string; fields: readonly { field?: string; selectedOptions?: string[]; text?: string }[]; questionIds?: string[] } };
++type IAgentHostNextActionPredictionChatPresence = { clientFocused: boolean; sessionVisible: boolean; inputFocused: boolean; focusedAnswer?: { readonly requestId: string; readonly question: number }; shareClientData?: boolean };
++type IAgentHostNextActionPredictionReport = { suggestionId: string; action: string; reason?: string; requestId?: string };
++type IAgentHostNextActionPredictionSnapshot = { suggestions: readonly IAgentHostNextActionSuggestion[]; served: boolean; epoch: number; revision: number; notifier?: string; chat?: string; session?: string };
++const agentHostNextActionPredictionStateValidator = { validate: (_value: unknown) => true };
++const isNextActionInteractionReason = (_reason: unknown) => false;
++const nextActionPredictionChannel = (_chat: string) => 'nextActionPrediction';
++const NextActionPredictionActionType = { Report: 'report', SuggestionsChanged: 'suggestionsChanged', InteractionReported: 'interactionReported', PresenceChanged: 'presenceChanged' } as const;
++const supportsAgentHostNextActionPrediction = () => false;
++const withNextActionSuggestion = <T>(value: T, _take: unknown) => value;
++type INextActionSuggestionTake = unknown;
+ import { ChatAIDisabledSettingId } from '../../../../../../platform/chat/common/chatSettings.js';
+ import { IConfigurationService } from '../../../../../../platform/configuration/common/configuration.js';
+ import { Extensions as ConfigurationExtensions, IConfigurationRegistry } from '../../../../../../platform/configuration/common/configurationRegistry.js';
+@@ -31,6 +47,10 @@ import { IHostService } from '../../../../../services/host/browser/host.js';
+ import { IChatSuggestedRequestService, IChatInputSuggestionService, IChatSessionAttentionService, type IChatSuggestedRequest, type IChatSuggestedRequestResolution, type IChatInputSuggestion, type IChatInputSuggestionEvent, type IChatInputSuggestionQuestionAnswer, NextActionPredictionEnabledSettingId, NextActionPredictionNotificationsSettingId } from '../../../common/sessionObserver/chatSessionObserver.js';
+ import { ChatSessionObserver } from '../../sessionObserver/chatSessionObserver.js';
+ 
++interface IExtendedAgentConnection extends IAgentConnection {
++	subscribeCustomChannel?(channel: string): IAgentHostCustomChannelSubscription;
++	connectionAvailable?: { get(): boolean; read(reader: unknown): boolean };
++}
+ const PRESENCE_DEBOUNCE_MS = 50;
+ /** The steer this client last notified of, by chat session, kept across reloads and resumes so it never notifies of one twice. */
+ const NOTIFIED_STEERS_KEY = 'chat.nextActionPrediction.notifiedSteers';
+@@ -121,10 +141,10 @@ class ChatEntry {
+ 	/** A channel delivers the host's publishes in order, so the latest always wins. */
+ 	accept(snapshot: IAgentHostNextActionPredictionSnapshot): boolean {
+ 		const changed = snapshot.served !== this.served || snapshot.epoch !== this.epoch || snapshot.revision !== this.revision || !equals(snapshot.suggestions, this.suggestions);
+-		this.served = snapshot.served;
++		this.served = !!snapshot.served;
+ 		this.notifier = snapshot.notifier;
+-		this.epoch = snapshot.epoch;
+-		this.revision = snapshot.revision;
++		this.epoch = snapshot.epoch ?? -1;
++		this.revision = snapshot.revision ?? -1;
+ 		this.suggestions = snapshot.suggestions;
+ 		return changed;
+ 	}
+@@ -358,7 +378,7 @@ export class AgentHostNextActionPrediction extends Disposable {
+ 
+ 	private _supports(): boolean {
+ 		const connection = this._connection;
+-		return !!connection.subscribeCustomChannel && connection.connectionAvailable?.get() !== false && supportsAgentHostNextActionPrediction(connection.initializeResult.get());
++		return !!(connection as IExtendedAgentConnection).subscribeCustomChannel && (connection as IExtendedAgentConnection).connectionAvailable?.get() !== false && supportsAgentHostNextActionPrediction();
+ 	}
+ 
+ 	private _enabled(): boolean {
+@@ -379,7 +399,7 @@ export class AgentHostNextActionPrediction extends Disposable {
+ 
+ 	private _watchConnection(): void {
+ 		const connection = this._connection;
+-		if (!connection.subscribeCustomChannel) {
++		if (!(connection as IExtendedAgentConnection).subscribeCustomChannel) {
+ 			return;
+ 		}
+ 		const runs = new Map<string, SessionRun>();
+@@ -401,7 +421,7 @@ export class AgentHostNextActionPrediction extends Disposable {
+ 		}));
+ 		// The host closes the channels when the connection drops, and the protocol client subscribes again.
+ 		this._register(autorun(reader => {
+-			if (connection.connectionAvailable?.read(reader) === false) {
++			if ((connection as IExtendedAgentConnection).connectionAvailable?.read(reader) === false) {
+ 				for (const entry of this._entries.values()) {
+ 					entry.served = false;
+ 					this._updateServed(entry, undefined);
+@@ -411,7 +431,7 @@ export class AgentHostNextActionPrediction extends Disposable {
+ 		// The protocol client keeps each channel across reconnects and host restarts: a handshake only tells whether the
+ 		// host has channels at all, and what runs there now.
+ 		this._register(autorun(reader => {
+-			const supported = supportsAgentHostNextActionPrediction(connection.initializeResult.read(reader));
++			const supported = supportsAgentHostNextActionPrediction();
+ 			if (!supported) {
+ 				// Without its runs, syncing closes every channel of the connection.
+ 				this._runs = undefined;
+@@ -473,18 +493,18 @@ export class AgentHostNextActionPrediction extends Disposable {
+ 	}
+ 
+ 	private _openChannel(chat: string): void {
+-		const subscription = this._connection.subscribeCustomChannel!(nextActionPredictionChannel(chat));
++		const subscription = (this._connection as IExtendedAgentConnection).subscribeCustomChannel!(nextActionPredictionChannel(chat.toString()));
+ 		const store = new DisposableStore();
+ 		store.add(subscription);
+ 		const channel: IChatChannel = { chat, subscription, presenceKey: undefined, dispose: () => store.dispose() };
+ 		this._channels.set(chat, channel);
+ 		// Each snapshot starts afresh: the host forgot what the window sent before.
+-		store.add(subscription.onDidSnapshot(state => {
++		store.add(subscription.onDidSnapshot((state: unknown) => {
+ 			channel.presenceKey = undefined;
+ 			this._onState(channel, state, 'list');
+ 			this._presenceScheduler.schedule();
+ 		}));
+-		store.add(subscription.onDidAction(action => {
++		store.add(subscription.onDidAction((action: { type: string; content?: unknown }) => {
+ 			if (action.type === NextActionPredictionActionType.SuggestionsChanged) {
+ 				this._onState(channel, action, 'push');
+ 			}
+@@ -492,11 +512,11 @@ export class AgentHostNextActionPrediction extends Disposable {
+ 	}
+ 
+ 	private _onState(channel: IChatChannel, value: unknown, source: 'push' | 'list'): void {
+-		const { content, error } = agentHostNextActionPredictionStateValidator.validate(value);
++		const { content, error } = agentHostNextActionPredictionStateValidator.validate(value) as unknown as { content?: IAgentHostNextActionPredictionSnapshot; error?: { message?: string } };
+ 		const session = content?.session ?? this._entries.get(channel.chat)?.session;
+ 		if (!content || session === undefined) {
+ 			if (error) {
+-				this._logService.warn(`[NAP] invalid suggestions for ${channel.chat}: ${error.message}`);
++				this._logService.warn(`[NAP] invalid suggestions for ${channel.chat}: ${error?.message ?? String(error)}`);
+ 			}
+ 			return;
+ 		}
+@@ -549,10 +569,10 @@ export class AgentHostNextActionPrediction extends Disposable {
+ 	}
+ 
+ 	private _onSnapshot(snapshot: IAgentHostNextActionPredictionSnapshot, source: 'push' | 'list'): void {
+-		let entry = this._entries.get(snapshot.chat);
++		let entry = this._entries.get(snapshot.chat ?? '');
+ 		if (!entry) {
+-			entry = new ChatEntry(snapshot.chat, snapshot.session, JSON.stringify([this._id, snapshot.chat]));
+-			this._entries.set(snapshot.chat, entry);
++			entry = new ChatEntry(snapshot.chat ?? '', snapshot.session ?? '', JSON.stringify([this._id, snapshot.chat ?? '']));
++			this._entries.set(snapshot.chat ?? '', entry);
+ 		}
+ 		const tookClientData = this._takesClientData(entry);
+ 		const [epoch, revision] = [entry.epoch, entry.revision];
+@@ -669,7 +689,7 @@ export class AgentHostNextActionPrediction extends Disposable {
+ 		if (!this._aiFeaturesEnabled() || !channel) {
+ 			return;
+ 		}
+-		const key = JSON.stringify([entry.key, report.suggestionId, report.action]);
++		const key = JSON.stringify([entry.key.toString(), report.suggestionId, report.action]);
+ 		if (!repeatable) {
+ 			if (this._reported.has(key)) {
+ 				return;
+@@ -704,7 +724,7 @@ export class AgentHostNextActionPrediction extends Disposable {
+ 			return this._submissions.splice(recorded, 1)[0].take;
+ 		}
+ 		const taken = this._suggestions.getTakenSuggestion(resource);
+-		const id = taken !== undefined ? entry.suggestionId(taken) : undefined;
++		const id = taken !== undefined ? entry.suggestionId(taken ?? '') : undefined;
+ 		return id !== undefined ? { id } : undefined;
+ 	}
+ 
+@@ -737,4 +757,4 @@ export class AgentHostNextActionPrediction extends Disposable {
+ 		this._syncChannels();
+ 		super.dispose();
+ 	}
+-}
++}
+\ No newline at end of file

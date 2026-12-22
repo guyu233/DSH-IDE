@@ -1,11 +1,15 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/widget/chatListWidget.ts b/src/vs/workbench/contrib/chat/browser/widget/chatListWidget.ts
-index 1a88eef6..3586c485 100644
+index 2df1df9c..0946fac5 100644
 --- a/src/vs/workbench/contrib/chat/browser/widget/chatListWidget.ts
 +++ b/src/vs/workbench/contrib/chat/browser/widget/chatListWidget.ts
-@@ -6,27 +6,20 @@
+@@ -4,30 +4,23 @@
+  *--------------------------------------------------------------------------------------------*/
+ 
  import * as dom from '../../../../../base/browser/dom.js';
++import { IPixelRatioMonitor, PixelRatio } from '../../../../../base/browser/pixelRatio.js';
  import { StandardKeyboardEvent } from '../../../../../base/browser/keyboardEvent.js';
  import { IMouseWheelEvent } from '../../../../../base/browser/mouseEvent.js';
+-import { IPixelRatioMonitor, PixelRatio } from '../../../../../base/browser/pixelRatio.js';
 -import { EventType as TouchEventType, GestureEvent } from '../../../../../base/browser/touch.js';
 -import { status } from '../../../../../base/browser/ui/aria/aria.js';
  import { Button } from '../../../../../base/browser/ui/button/button.js';
@@ -32,7 +36,7 @@ index 1a88eef6..3586c485 100644
  import { IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
  import { IContextKey, IContextKeyService } from '../../../../../platform/contextkey/common/contextkey.js';
  import { IContextMenuService } from '../../../../../platform/contextview/browser/contextView.js';
-@@ -35,33 +28,25 @@ import { IInstantiationService } from '../../../../../platform/instantiation/com
+@@ -36,34 +29,25 @@ import { IInstantiationService } from '../../../../../platform/instantiation/com
  import { ServiceCollection } from '../../../../../platform/instantiation/common/serviceCollection.js';
  import { WorkbenchObjectTree } from '../../../../../platform/list/browser/listService.js';
  import { ILogService } from '../../../../../platform/log/common/log.js';
@@ -48,8 +52,9 @@ index 1a88eef6..3586c485 100644
  import { ChatContextKeys } from '../../common/actions/chatContextKeys.js';
  import { IChatFollowup, IChatSendRequestOptions, IChatService } from '../../common/chatService/chatService.js';
  import { ChatAgentLocation, ChatConfiguration, ChatModeKind } from '../../common/constants.js';
+-import { WorkPresentationSettingId } from '../../../../../platform/agentHost/common/workPresentationConfiguration.js';
  import { IChatRequestModeInfo } from '../../common/model/chatModel.js';
--import { IChatRequestViewModel, IChatResponseViewModel, IChatViewModel, IChatViewModelChangeEvent, isRequestVM, isResponseVM, isScheduledRequestVM } from '../../common/model/chatViewModel.js';
+-import { IChatRequestViewModel, IChatResponseViewModel, IChatViewModel, IChatViewModelChangeEvent, isSuggestedRequestVM, isRequestVM, isResponseVM, isScheduledRequestVM } from '../../common/model/chatViewModel.js';
 -import { PROMPT_TIMELINE_STICKY_SCROLL_SETTING } from '../../common/promptTimeline.js';
 +import { IChatRequestViewModel, IChatResponseViewModel, IChatViewModel, isRequestVM, isResponseVM } from '../../common/model/chatViewModel.js';
  import { ChatAccessibilityProvider } from '../accessibility/chatAccessibilityProvider.js';
@@ -58,8 +63,9 @@ index 1a88eef6..3586c485 100644
 +import { ChatTreeItem, IChatAccessibilityService, IChatCodeBlockInfo, IChatContextMenuActionContext, IChatFileTreeInfo, IChatListItemRendererOptions } from '../chat.js';
  import { CodeBlockPart } from './chatContentParts/codeBlockPart.js';
  import { ChatCollapsibleContentPart } from './chatContentParts/chatCollapsibleContentPart.js';
- import { ChatListDelegate, ChatListItemRenderer, IChatListItemTemplate, IChatRendererDelegate } from './chatListRenderer.js';
+-import { ChatListDelegate, ChatListItemRenderer, IChatListItemTemplate, IChatRendererDelegate, showsResponseToolbar } from './chatListRenderer.js';
 -import { cloneVisibleSelection, getLinkTarget, sanitizeChatClipboardFragment } from './chatClipboard.js';
++import { ChatListDelegate, ChatListItemRenderer, IChatListItemTemplate, IChatRendererDelegate } from './chatListRenderer.js';
 +import { getLinkTarget, sanitizeChatClipboardFragment } from './chatClipboard.js';
  import { ChatEditorOptions } from './chatOptions.js';
  import { ChatPendingDragController } from './chatPendingDragAndDrop.js';
@@ -70,7 +76,7 @@ index 1a88eef6..3586c485 100644
  
  export interface IChatListWidgetStyles {
  	listForeground?: string;
-@@ -250,9 +235,6 @@ export interface IChatListWidgetOptions {
+@@ -273,9 +257,6 @@ export interface IChatListWidgetOptions {
  	 */
  	readonly rendererOptions?: IChatListItemRendererOptions;
  
@@ -80,7 +86,7 @@ index 1a88eef6..3586c485 100644
  	/**
  	 * Default height for list elements.
  	 */
-@@ -324,9 +306,6 @@ export interface IChatListWidgetOptions {
+@@ -347,9 +328,6 @@ export interface IChatListWidgetOptions {
  	 */
  	readonly getEditingValue?: () => string | undefined;
  
@@ -90,8 +96,8 @@ index 1a88eef6..3586c485 100644
  	/** Scrollable space kept below the last item, for content floating over the list. */
  	readonly paddingBottom?: number;
  
-@@ -334,17 +313,6 @@ export interface IChatListWidgetOptions {
- 	readonly tabIndex?: 0 | -1;
+@@ -360,17 +338,6 @@ export interface IChatListWidgetOptions {
+ 	readonly pixelRatio?: IPixelRatioMonitor;
  }
  
 -interface IChatListRenderedState {
@@ -108,7 +114,14 @@ index 1a88eef6..3586c485 100644
  /**
   * A reusable widget that encapsulates chat list/tree rendering.
   * This can be used in various contexts such as the main chat widget,
-@@ -407,12 +375,8 @@ export class ChatListWidget extends Disposable {
+@@ -428,17 +395,15 @@ export class ChatListWidget extends Disposable {
+ 
+ 	//#region Private fields
+ 
++	private readonly _pixelRatio: IPixelRatioMonitor;
++	private _scrollAlignment = 0;
+ 	private readonly _tree: WorkbenchObjectTree<ChatTreeItem, FuzzyScore>;
+ 	private readonly _delegate: ChatListDelegate;
  	private readonly _renderer: ChatListItemRenderer;
  
  	private _viewModel: IChatViewModel | undefined;
@@ -121,7 +134,7 @@ index 1a88eef6..3586c485 100644
  	private _mostRecentlyFocusedItemIndex: number = -1;
  	private _scrollLock: boolean = true;
  	private _autoScrollHolds = new AutoScrollHolds();
-@@ -421,10 +385,7 @@ export class ChatListWidget extends Disposable {
+@@ -447,13 +412,7 @@ export class ChatListWidget extends Disposable {
  	private readonly _userToggleResizeTrackers = this._register(new DisposableMap<ChatTreeItem, UserToggleResizeTracker>());
  
  	private readonly _container: HTMLElement;
@@ -129,10 +142,13 @@ index 1a88eef6..3586c485 100644
  	private readonly _scrollDownButton: Button;
 -	private readonly _workingProgressContainer: HTMLElement | undefined;
 -	private readonly _stickyProgressLayout = this._register(new MutableDisposable<DisposableStore>());
+-	private readonly _pixelRatio: IPixelRatioMonitor;
+-	/** How far the rows are moved to be on whole device pixels, see {@link getScrollDevicePixelAlignment}. */
+-	private _scrollAlignment = 0;
  	private readonly _lastItemIdContextKey: IContextKey<string[]>;
- 
- 	private readonly _location: ChatAgentLocation | undefined;
-@@ -436,12 +397,6 @@ export class ChatListWidget extends Disposable {
+ 	private readonly _lastCompleteResponseIdContextKey: IContextKey<string[]>;
+ 	private _lastCompleteResponseId: string | undefined;
+@@ -467,12 +426,6 @@ export class ChatListWidget extends Disposable {
  	private _effectivePaddingBottom: number;
  	private _scrollHeightReservation: { response: IChatResponseViewModel; height: number } | undefined;
  	private readonly _pendingScrollHeightRelease = this._register(new MutableDisposable<IDisposable>());
@@ -145,7 +161,7 @@ index 1a88eef6..3586c485 100644
  
  	//#endregion
  
-@@ -451,10 +406,6 @@ export class ChatListWidget extends Disposable {
+@@ -482,10 +435,6 @@ export class ChatListWidget extends Disposable {
  		return this._container;
  	}
  
@@ -156,7 +172,7 @@ index 1a88eef6..3586c485 100644
  	get stickyScrollDomNode(): HTMLElement | undefined {
  		return this._tree.stickyScrollDomNode;
  	}
-@@ -471,6 +422,34 @@ export class ChatListWidget extends Disposable {
+@@ -502,6 +451,34 @@ export class ChatListWidget extends Disposable {
  		this._tree.scrollTop = value;
  	}
  
@@ -191,7 +207,7 @@ index 1a88eef6..3586c485 100644
  	get scrollHeight(): number {
  		return this._tree.scrollHeight;
  	}
-@@ -534,7 +513,6 @@ export class ChatListWidget extends Disposable {
+@@ -565,7 +542,6 @@ export class ChatListWidget extends Disposable {
  		@IChatAccessibilityService private readonly chatAccessibilityService: IChatAccessibilityService,
  		@IFileService private readonly fileService: IFileService,
  		@IEditorResolverService private readonly editorResolverService: IEditorResolverService,
@@ -199,16 +215,16 @@ index 1a88eef6..3586c485 100644
  	) {
  		super();
  
-@@ -547,7 +525,6 @@ export class ChatListWidget extends Disposable {
- 		this._effectivePaddingBottom = this._paddingBottom;
+@@ -579,7 +555,6 @@ export class ChatListWidget extends Disposable {
  		this._lastItemIdContextKey = ChatContextKeys.lastItemId.bindTo(this.contextKeyService);
+ 		this._lastCompleteResponseIdContextKey = ChatContextKeys.lastCompleteResponseId.bindTo(this.contextKeyService);
  		this._container = container;
 -		this._scrollDownButtonPositionScheduler = this._register(new dom.AnimationFrameScheduler(this._container, () => this.updateScrollDownButtonPosition()));
  
  		// Toggle link-style for inline reference widgets based on configuration (single listener for all widgets)
  		const updateInlineReferencesStyle = () => {
-@@ -593,14 +570,12 @@ export class ChatListWidget extends Disposable {
- 			getListLength: () => this._tree.getListRenderCount(null),
+@@ -626,14 +601,12 @@ export class ChatListWidget extends Disposable {
+ 			getLastCompleteResponseId: () => this._lastCompleteResponseId,
  			onDidScroll: this.onDidScroll,
  			container: this._container,
 -			getOverlayClippingContainer: () => this.getOverlayClippingContainer(),
@@ -222,7 +238,7 @@ index 1a88eef6..3586c485 100644
  			preserveScrollPosition: target => this.preserveScrollPosition(target),
  			onDidFinishProgressCollapse: () => this.updateBottomPadding(),
  		};
-@@ -671,7 +646,7 @@ export class ChatListWidget extends Disposable {
+@@ -704,7 +677,7 @@ export class ChatListWidget extends Disposable {
  				allowNonCollapsibleParents: true,
  				renderIndentGuides: RenderIndentGuides.None,
  				findWidgetEnabled: false,
@@ -231,7 +247,7 @@ index 1a88eef6..3586c485 100644
  				keyboardNavigationLabelProvider: {
  					getKeyboardNavigationLabel: (e: ChatTreeItem) =>
  						isRequestVM(e) ? e.message : isResponseVM(e) ? e.response.value : ''
-@@ -701,56 +676,27 @@ export class ChatListWidget extends Disposable {
+@@ -734,56 +707,27 @@ export class ChatListWidget extends Disposable {
  				}
  			}
  		));
@@ -296,7 +312,7 @@ index 1a88eef6..3586c485 100644
  		this._scrollDownButton.element.style.display = 'none'; // Hidden by default
  
  		this._register(this._scrollDownButton.onDidClick(() => {
-@@ -763,7 +709,6 @@ export class ChatListWidget extends Disposable {
+@@ -799,7 +743,6 @@ export class ChatListWidget extends Disposable {
  
  		// Handle content height changes (fires high-level event, internal scroll handling)
  		this._register(this._tree.onDidChangeContentHeight(() => {
@@ -304,7 +320,7 @@ index 1a88eef6..3586c485 100644
  			this._onDidChangeContentHeight.fire();
  		}));
  
-@@ -786,7 +731,6 @@ export class ChatListWidget extends Disposable {
+@@ -822,7 +765,6 @@ export class ChatListWidget extends Disposable {
  
  		// Handle scroll events (fire public event and manage scroll-down button)
  		this._register(this._tree.onDidScroll((e) => {
@@ -312,7 +328,7 @@ index 1a88eef6..3586c485 100644
  			this._onDidScroll.fire(e);
  			this.updateScrollDownButtonVisibility();
  		}));
-@@ -804,33 +748,10 @@ export class ChatListWidget extends Disposable {
+@@ -840,33 +782,10 @@ export class ChatListWidget extends Disposable {
  				this.trackUserToggleResize(element, e.target);
  			}
  		}));
@@ -348,7 +364,7 @@ index 1a88eef6..3586c485 100644
  			if (keyCode === KeyCode.UpArrow
  				|| keyCode === KeyCode.DownArrow
  				|| keyCode === KeyCode.PageUp
-@@ -849,17 +770,13 @@ export class ChatListWidget extends Disposable {
+@@ -885,18 +804,13 @@ export class ChatListWidget extends Disposable {
  		this._register(dom.addDisposableListener(this._container, 'copy', e => this.handleCopy(e)));
  
  		this._register(this.configurationService.onDidChangeConfiguration((e) => {
@@ -362,12 +378,13 @@ index 1a88eef6..3586c485 100644
  				|| e.affectsConfiguration(ChatConfiguration.RichLinks)
 -				|| e.affectsConfiguration(ChatConfiguration.HtmlPreviewEnabled)
 -				|| e.affectsConfiguration(ChatConfiguration.NativeComponentsEnabled)
+-				|| e.affectsConfiguration(WorkPresentationSettingId)
 -				|| e.affectsConfiguration(ChatAIDisabledSettingId)
 -				|| e.affectsConfiguration(ChatConfiguration.ProgressBorder)
  				|| e.affectsConfiguration(ChatConfiguration.PersistentProgress)
  				|| e.affectsConfiguration(ChatConfiguration.PersistentProgressVerbosity)) {
  				this._settingChangeCounter++;
-@@ -870,25 +787,6 @@ export class ChatListWidget extends Disposable {
+@@ -907,25 +821,6 @@ export class ChatListWidget extends Disposable {
  
  	//#region Internal event handlers
  
@@ -393,7 +410,7 @@ index 1a88eef6..3586c485 100644
  	/**
  	 * Rewrites the rich-text flavor of a copied selection so links that only resolve here
  	 * don't paste as `vscode-file:` targets or local paths. Selections whose links all resolve
-@@ -903,7 +801,7 @@ export class ChatListWidget extends Disposable {
+@@ -940,7 +835,7 @@ export class ChatListWidget extends Disposable {
  		// Cloning a range never yields the anchors around it, so ask the selection what it
  		// touches: otherwise a selection inside a link looks clean while the browser still
  		// copies the enclosing anchor.
@@ -402,7 +419,7 @@ index 1a88eef6..3586c485 100644
  		const touched = Array.from(this._container.querySelectorAll('a, img'))
  			.filter(element => selection.containsNode(element, true));
  		if (!touched.length) {
-@@ -919,7 +817,7 @@ export class ChatListWidget extends Disposable {
+@@ -956,7 +851,7 @@ export class ChatListWidget extends Disposable {
  			ranges.push(range);
  		}
  
@@ -411,15 +428,30 @@ index 1a88eef6..3586c485 100644
  		if (!fragments.map(fragment => sanitizeChatClipboardFragment(fragment)).some(Boolean)) {
  			return;
  		}
-@@ -934,52 +832,56 @@ export class ChatListWidget extends Disposable {
- 		e.preventDefault();
+@@ -972,79 +867,68 @@ export class ChatListWidget extends Disposable {
  	}
  
-+	/**
+ 	/**
+-	 * Update scroll-down button visibility based on scroll position and scroll lock.
 +	 * Clones a range along with the elements it sits inside. `cloneContents` returns only what
 +	 * lies between the range boundaries, which drops both the heading or list item giving the
 +	 * text its shape and, for a partly selected link, the rest of its label.
-+	 */
+ 	 */
+-	private updateScrollDownButtonVisibility(): void {
+-		const isScrolledToBottom = this.isScrolledToBottom;
+-		const { showButton, atBottom } = computeScrollDownState(isScrolledToBottom, this._scrollLock);
+-		const button = this._scrollDownButton.element;
+-		const wasShown = button.style.display !== 'none';
+-		// Use an explicit `flex` (the `.monaco-button` default) rather than '' when showing: the
+-		// stylesheet applies `display: none` to `.interactive-session .chat-scroll-down`, so clearing
+-		// the inline style would let that rule win and keep the button hidden.
+-		button.style.display = showButton ? 'flex' : 'none';
+-		this._container.classList.toggle('chat-list-at-bottom', atBottom);
+-		this._container.classList.toggle('chat-list-scrolled-to-bottom', isScrolledToBottom);
+-		this.updateScrollAlignment();
+-		// Scrolling cannot move the progress row; layout and its resize observer reposition a shown button.
+-		if (showButton !== wasShown) {
+-			this._scrollDownButtonPositionScheduler.schedule();
 +	private cloneSelectedContents(range: Range): DocumentFragment {
 +		let content: Node = range.cloneContents();
 +
@@ -442,7 +474,7 @@ index 1a88eef6..3586c485 100644
 +			const wrapper = ancestor.cloneNode(false);
 +			wrapper.appendChild(content);
 +			content = wrapper;
-+		}
+ 		}
 +
 +		if (content.nodeType === Node.DOCUMENT_FRAGMENT_NODE) {
 +			return content as DocumentFragment;
@@ -451,29 +483,41 @@ index 1a88eef6..3586c485 100644
 +		const fragment = this._container.ownerDocument.createDocumentFragment();
 +		fragment.appendChild(content);
 +		return fragment;
-+	}
-+
+ 	}
+ 
  	/**
- 	 * Update scroll-down button visibility based on scroll position and scroll lock.
+-	 * Keeps the rows on whole device pixels while the list is scrolled to the bottom, where progress
+-	 * holds its place as the response grows above it. The stylesheet moves the rows by the alignment,
+-	 * and the progress back by as much.
++	 * Update scroll-down button visibility based on scroll position and scroll lock.
  	 */
- 	private updateScrollDownButtonVisibility(): void {
- 		const isScrolledToBottom = this.isScrolledToBottom;
- 		const { showButton, atBottom } = computeScrollDownState(isScrolledToBottom, this._scrollLock);
--		const button = this._scrollDownButton.element;
--		const wasShown = button.style.display !== 'none';
- 		// Use an explicit `flex` (the `.monaco-button` default) rather than '' when showing: the
- 		// stylesheet applies `display: none` to `.interactive-session .chat-scroll-down`, so clearing
- 		// the inline style would let that rule win and keep the button hidden.
--		button.style.display = showButton ? 'flex' : 'none';
-+		this._scrollDownButton.element.style.display = showButton ? 'flex' : 'none';
- 		this._container.classList.toggle('chat-list-at-bottom', atBottom);
- 		this._container.classList.toggle('chat-list-scrolled-to-bottom', isScrolledToBottom);
--		// Scrolling cannot move the progress row; layout and its resize observer reposition a shown button.
--		if (showButton !== wasShown) {
--			this._scrollDownButtonPositionScheduler.schedule();
+ 	private updateScrollAlignment(): void {
+-		const alignment = this.isScrolledToBottom ? getScrollDevicePixelAlignment(this._tree.scrollTop, this._pixelRatio.value) : 0;
+-		if (alignment === this._scrollAlignment) {
+-			return;
 -		}
--	}
--
++		const ratio = this._pixelRatio.value;
++		const alignment = this.isScrolledToBottom ? Math.round(this._tree.scrollTop * ratio) / ratio - this._tree.scrollTop : 0;
++		if (alignment === this._scrollAlignment) { return; }
+ 		this._scrollAlignment = alignment;
+-		if (alignment) {
+-			this._tree.getHTMLElement().style.setProperty('--chat-list-scroll-alignment', `${alignment}px`);
+-		} else {
+-			this._tree.getHTMLElement().style.removeProperty('--chat-list-scroll-alignment');
+-		}
+-		this._renderer.setWorkingProgressScrollAlignment(alignment);
++		if (alignment) { this._tree.getHTMLElement().style.setProperty('--chat-list-scroll-alignment', `${alignment}px`); }
++		else { this._tree.getHTMLElement().style.removeProperty('--chat-list-scroll-alignment'); }
+ 	}
+ 
+-	/**
+-	 * The top of content in the rows at the scroll position alone, without the alignment of the rows to
+-	 * device pixels. Scroll positions are computed from it, and are whole CSS pixels.
+-	 */
+ 	private getScrolledTop(element: HTMLElement): number {
+ 		return element.getBoundingClientRect().top - this._scrollAlignment;
+ 	}
+ 
 -	private updateStickyProgress(): void {
 -		this._renderer.updateStickyProgress();
 -		this.updateScrollDownButtonPosition();
@@ -500,10 +544,19 @@ index 1a88eef6..3586c485 100644
 -		if (button.style.bottom !== bottom) {
 -			button.style.bottom = bottom;
 -		}
++	private updateScrollDownButtonVisibility(): void {
++		const isScrolledToBottom = this.isScrolledToBottom;
++		const { showButton, atBottom } = computeScrollDownState(isScrolledToBottom, this._scrollLock);
++		// Use an explicit `flex` (the `.monaco-button` default) rather than '' when showing: the
++		// stylesheet applies `display: none` to `.interactive-session .chat-scroll-down`, so clearing
++		// the inline style would let that rule win and keep the button hidden.
++		this._scrollDownButton.element.style.display = showButton ? 'flex' : 'none';
++		this._container.classList.toggle('chat-list-at-bottom', atBottom);
++		this._container.classList.toggle('chat-list-scrolled-to-bottom', isScrolledToBottom);
  	}
  
  	/**
-@@ -990,38 +892,10 @@ export class ChatListWidget extends Disposable {
+@@ -1055,38 +939,10 @@ export class ChatListWidget extends Disposable {
  		e.browserEvent.stopPropagation();
  
  		const selected = e.element;
@@ -543,7 +596,7 @@ index 1a88eef6..3586c485 100644
  
  		const scopedContextKeyService = this.contextKeyService.createOverlay([
  			[ChatContextKeys.isResponse.key, isResponseVM(selected)],
-@@ -1030,32 +904,18 @@ export class ChatListWidget extends Disposable {
+@@ -1095,32 +951,18 @@ export class ChatListWidget extends Disposable {
  			[ChatContextKeys.contextMenuIsBackground.key, targetContext.isBackground],
  			[ChatContextKeys.contextMenuHasLink.key, !!linkTarget],
  			[ChatContextKeys.contextMenuHasAvailableEditors.key, hasAvailableEditors],
@@ -578,7 +631,7 @@ index 1a88eef6..3586c485 100644
  		});
  	}
  
-@@ -1069,36 +929,24 @@ export class ChatListWidget extends Disposable {
+@@ -1134,27 +976,19 @@ export class ChatListWidget extends Disposable {
  	setViewModel(viewModel: IChatViewModel | undefined): void {
  		if (this._viewModel !== viewModel) {
  			this.clearScrollHeightReservation();
@@ -605,18 +658,26 @@ index 1a88eef6..3586c485 100644
  			this._lastItem = undefined;
 -			this._renderedState = undefined;
  			this._lastItemIdContextKey.set([]);
- 			return;
+ 			this._lastCompleteResponseId = undefined;
+ 			this._lastCompleteResponseIdContextKey.set([]);
+@@ -1162,16 +996,6 @@ export class ChatListWidget extends Disposable {
  		}
  
  		const items = this._viewModel.getItems();
--		if (changes?.length && this.refreshChangedResponses(this._viewModel, items, changes)) {
+-		// A response completes without changing the items, so update this before only the changed responses are refreshed.
+-		// When it moves to another response, both rows re-render for their toolbar's visibility.
+-		const lastCompleteResponseId = items.findLast(item => isResponseVM(item) && showsResponseToolbar(item))?.id;
+-		const lastCompleteResponseChanged = lastCompleteResponseId !== this._lastCompleteResponseId;
+-		this._lastCompleteResponseId = lastCompleteResponseId;
+-		this._lastCompleteResponseIdContextKey.set(lastCompleteResponseId ? [lastCompleteResponseId] : []);
+-		if (changes?.length && !lastCompleteResponseChanged && this.refreshChangedResponses(this._viewModel, items, changes)) {
 -			return;
 -		}
 -
  		const consecutiveRequestIds = new Set(items.flatMap((item, index) => isRequestVM(item) && isRequestVM(items[index - 1]) ? [item.id] : []));
  		this._lastItem = items.at(-1);
  		this._lastItemIdContextKey.set(this._lastItem ? [this._lastItem.id] : []);
-@@ -1108,120 +956,44 @@ export class ChatListWidget extends Disposable {
+@@ -1181,122 +1005,44 @@ export class ChatListWidget extends Disposable {
  			: items.map(item => ({ element: item, collapsed: false, collapsible: false }));
  
  		const editing = this._viewModel.editing;
@@ -737,7 +798,7 @@ index 1a88eef6..3586c485 100644
 -
 -	/** The diff identity of an element; when it changes, a refresh replaces and re-renders its row. */
 -	private getDiffIdentity(element: ChatTreeItem, editing: IChatRequestViewModel | undefined, consecutiveRequestIds: ReadonlySet<string>): string {
--		const baseId = (isRequestVM(element) || isResponseVM(element) || isScheduledRequestVM(element)) ? element.dataId : element.id;
+-		const baseId = (isRequestVM(element) || isResponseVM(element) || isScheduledRequestVM(element) || isSuggestedRequestVM(element)) ? element.dataId : element.id;
 -		const disablement = (isRequestVM(element) || isResponseVM(element)) ? element.shouldBeRemovedOnSend : undefined;
 -		const isLastItem = element.id === this._lastItem?.id;
 -		// Per-element editing state: only re-render items whose editing role changed
@@ -759,6 +820,8 @@ index 1a88eef6..3586c485 100644
 -			`_${consecutiveRequestIds.has(element.id) ? 'consecutive' : ''}` +
 -			// Re-render the old and new tail rows when the list grows or shrinks.
 -			`_${isLastItem ? 'last' : ''}` +
+-			// Re-render the old and new last complete responses, whose persistent actions keep their toolbars visible.
+-			`_${element.id === this._lastCompleteResponseId ? 'lastComplete' : ''}` +
 -			// Re-render all if invoked by setting change
 -			`_setting${this._settingChangeCounter}` +
 -			// Rerender request if we got new content references in the response
@@ -767,7 +830,7 @@ index 1a88eef6..3586c485 100644
  	}
  
  	/**
-@@ -1317,8 +1089,7 @@ export class ChatListWidget extends Disposable {
+@@ -1392,8 +1138,7 @@ export class ChatListWidget extends Disposable {
  
  	private isTreeStickyScrollEnabled(): boolean {
  		return this._useTreeHierarchy
@@ -777,7 +840,7 @@ index 1a88eef6..3586c485 100644
  	}
  
  
-@@ -1328,37 +1099,6 @@ export class ChatListWidget extends Disposable {
+@@ -1403,37 +1148,6 @@ export class ChatListWidget extends Disposable {
  	delegateScrollFromMouseWheelEvent(event: IMouseWheelEvent): void {
  		this.cancelUserToggleScrollRestoration();
  		this._tree.delegateScrollFromMouseWheelEvent(event);
@@ -815,7 +878,7 @@ index 1a88eef6..3586c485 100644
  	}
  
  	/**
-@@ -1392,7 +1132,12 @@ export class ChatListWidget extends Disposable {
+@@ -1467,7 +1181,12 @@ export class ChatListWidget extends Disposable {
  				return;
  			}
  			this._withPersistedAutoScroll(() => {
@@ -829,7 +892,7 @@ index 1a88eef6..3586c485 100644
  			});
  		}
  	}
-@@ -1499,60 +1244,6 @@ export class ChatListWidget extends Disposable {
+@@ -1574,60 +1293,6 @@ export class ChatListWidget extends Disposable {
  		return this._tree.getElementTop(element);
  	}
  
@@ -890,7 +953,7 @@ index 1a88eef6..3586c485 100644
  	/**
  	 * Get the focused elements.
  	 */
-@@ -1612,8 +1303,12 @@ export class ChatListWidget extends Disposable {
+@@ -1687,8 +1352,12 @@ export class ChatListWidget extends Disposable {
  		if (lastElement) {
  			const offset = Math.max(lastElement.currentRenderedHeight ?? 0, 1e6);
  			this._tree.reveal(lastElement, offset);
@@ -905,7 +968,7 @@ index 1a88eef6..3586c485 100644
  		}
  	}
  
-@@ -1635,11 +1330,7 @@ export class ChatListWidget extends Disposable {
+@@ -1710,11 +1379,7 @@ export class ChatListWidget extends Disposable {
  	private _withPersistedAutoScroll(fn: () => void): void {
  		const wasScrolledToBottom = !this.isAutoScrollHeld && this.isScrolledToBottom;
  		const scrollTop = this._tree.scrollTop;
@@ -918,7 +981,7 @@ index 1a88eef6..3586c485 100644
  		this.updateBottomPadding(scrollTop);
  		if (wasScrolledToBottom) {
  			this.revealLastItem();
-@@ -1731,25 +1422,6 @@ export class ChatListWidget extends Disposable {
+@@ -1806,25 +1471,6 @@ export class ChatListWidget extends Disposable {
  		}
  	}
  
@@ -944,7 +1007,7 @@ index 1a88eef6..3586c485 100644
  	setPaddingBottom(paddingBottom: number): void {
  		const value = Math.max(0, paddingBottom);
  		if (value === this._paddingBottom) {
-@@ -1758,7 +1430,6 @@ export class ChatListWidget extends Disposable {
+@@ -1833,7 +1479,6 @@ export class ChatListWidget extends Disposable {
  		const wasScrolledToBottom = this.isScrolledToBottom;
  		this._paddingBottom = value;
  		this.updateBottomPadding();
@@ -952,7 +1015,7 @@ index 1a88eef6..3586c485 100644
  		if (wasScrolledToBottom) {
  			this.revealLastItem();
  		}
-@@ -1798,7 +1469,6 @@ export class ChatListWidget extends Disposable {
+@@ -1873,7 +1518,6 @@ export class ChatListWidget extends Disposable {
  	setVisible(visible: boolean): void {
  		this._visible = visible;
  		this._renderer.setVisible(visible);
@@ -960,7 +1023,7 @@ index 1a88eef6..3586c485 100644
  	}
  
  	/**
-@@ -1808,7 +1478,6 @@ export class ChatListWidget extends Disposable {
+@@ -1883,7 +1527,6 @@ export class ChatListWidget extends Disposable {
  		this._tree.layout(height, width);
  		this._renderer.layout(width ?? this._container.clientWidth);
  		this.updateBottomPadding();

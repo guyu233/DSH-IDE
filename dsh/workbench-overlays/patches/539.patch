@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/contrib/chat/common/modelSelection.ts b/src/vs/workbench/contrib/chat/common/modelSelection.ts
-index b892ceac..916031a4 100644
+index 36726e8a..04f73aa2 100644
 --- a/src/vs/workbench/contrib/chat/common/modelSelection.ts
 +++ b/src/vs/workbench/contrib/chat/common/modelSelection.ts
-@@ -207,7 +207,6 @@ export interface IIntendedModelSelection {
+@@ -329,7 +329,6 @@ export interface IIntendedModelSelection {
  	readonly model?: ILanguageModelChatMetadataAndIdentifier;
  	readonly reason: ModelSelectionReason;
  	readonly configuration?: Record<string, unknown>;

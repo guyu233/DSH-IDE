@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/aiCustomization/media/aiCustomizationManagement.css b/src/vs/workbench/contrib/chat/browser/aiCustomization/media/aiCustomizationManagement.css
-index 81a36324..3b6d9498 100644
+index 00c3e3d2..32ff2d35 100644
 --- a/src/vs/workbench/contrib/chat/browser/aiCustomization/media/aiCustomizationManagement.css
 +++ b/src/vs/workbench/contrib/chat/browser/aiCustomization/media/aiCustomizationManagement.css
-@@ -100,19 +100,16 @@
+@@ -87,19 +87,16 @@
  
  .ai-customization-management-editor .sidebar-migration-shortcut {
  	flex-shrink: 0;
@@ -25,7 +25,7 @@ index 81a36324..3b6d9498 100644
  .ai-customization-management-editor .sidebar-migration-shortcut > button.sidebar-migration-button {
  	all: unset;
  	box-sizing: border-box;
-@@ -186,22 +183,6 @@
+@@ -173,22 +170,6 @@
  	background-color: var(--vscode-list-hoverBackground);
  }
  
@@ -48,7 +48,7 @@ index 81a36324..3b6d9498 100644
  .ai-customization-management-editor .monaco-list .monaco-list-row.section-list-item.selected .section-count {
  	color: inherit;
  }
-@@ -226,17 +207,6 @@
+@@ -213,17 +194,6 @@
  	line-height: 16px;
  }
  
@@ -66,7 +66,7 @@ index 81a36324..3b6d9498 100644
  /* Content area */
  .ai-customization-management-editor .management-content {
  	background-color: var(--vscode-editor-background);
-@@ -269,7 +239,6 @@
+@@ -256,7 +226,6 @@
  .plugin-list-widget > .mcp-list-container,
  .ai-customization-list-widget > .section-title-header,
  .ai-customization-list-widget > .list-search-and-button-container,
@@ -74,7 +74,7 @@ index 81a36324..3b6d9498 100644
  .ai-customization-list-widget > .list-container,
  .tools-list-widget > .section-title-header,
  .tools-list-widget > .tools-list-search-and-button-container,
-@@ -829,131 +798,6 @@ per-word capitalization does not survive translation. */
+@@ -700,131 +669,6 @@ per-word capitalization does not survive translation. */
  	line-height: 16px;
  }
  
@@ -206,7 +206,7 @@ index 81a36324..3b6d9498 100644
  /* Status icon for remote customization items (loading/loaded/degraded/error) */
  .ai-customization-list-item .item-status-icon {
  	flex-shrink: 0;
-@@ -1002,10 +846,6 @@ per-word capitalization does not survive translation. */
+@@ -872,10 +716,6 @@ per-word capitalization does not survive translation. */
  	flex-shrink: 1;
  }
  
@@ -217,7 +217,7 @@ index 81a36324..3b6d9498 100644
  .ai-customization-list-item .item-type-icon {
  	display: none;
  }
-@@ -1102,7 +942,6 @@ per-word capitalization does not survive translation. */
+@@ -972,7 +812,6 @@ per-word capitalization does not survive translation. */
  
  .ai-customization-list-item:hover .item-right,
  .ai-customization-list-item:focus-within .item-right,
@@ -225,7 +225,7 @@ index 81a36324..3b6d9498 100644
  .monaco-list-row.focused .ai-customization-list-item .item-right {
  	opacity: 1;
  }
-@@ -1141,8 +980,7 @@ per-word capitalization does not survive translation. */
+@@ -1011,8 +850,7 @@ per-word capitalization does not survive translation. */
  }
  
  .ai-customization-list-widget .section-title-header .section-title-actions,
@@ -235,7 +235,7 @@ index 81a36324..3b6d9498 100644
  	display: flex;
  	align-items: center;
  	flex-shrink: 0;
-@@ -1150,8 +988,7 @@ per-word capitalization does not survive translation. */
+@@ -1020,8 +858,7 @@ per-word capitalization does not survive translation. */
  }
  
  .ai-customization-list-widget .section-title-header .section-title-actions > .monaco-button,
@@ -245,7 +245,7 @@ index 81a36324..3b6d9498 100644
  	width: auto;
  	height: var(--vscode-spacing-size240);
  	font-size: var(--vscode-fontSize-label1);
-@@ -1359,7 +1196,6 @@ per-word capitalization does not survive translation. */
+@@ -1144,7 +981,6 @@ per-word capitalization does not survive translation. */
  /* The scroll hosts reach the pane edge while their content retains the panel inset. */
  .ai-customization-management-editor .prompts-content-container > .ai-customization-list-widget > .section-title-header,
  .ai-customization-management-editor .prompts-content-container > .ai-customization-list-widget > .list-search-and-button-container,
@@ -253,7 +253,7 @@ index 81a36324..3b6d9498 100644
  .ai-customization-management-editor .prompts-content-container > .ai-customization-list-widget > .list-container,
  .ai-customization-management-editor .mcp-content-container > .mcp-list-widget > .section-title-header,
  .ai-customization-management-editor .mcp-content-container > .mcp-list-widget > .list-search-and-button-container,
-@@ -1499,95 +1335,6 @@ per-word capitalization does not survive translation. */
+@@ -1195,97 +1031,10 @@ per-word capitalization does not survive translation. */
  	box-sizing: border-box;
  }
  
@@ -262,7 +262,8 @@ index 81a36324..3b6d9498 100644
 -}
 -
 -.ai-customization-management-editor .copilot-customization-tree-item {
--	display: flex;
++.ai-customization-management-editor .tools-inventory-section {
+ 	display: flex;
 -	align-items: center;
 -	gap: var(--vscode-spacing-size120);
 -	height: 100%;
@@ -278,7 +279,7 @@ index 81a36324..3b6d9498 100644
 -.ai-customization-management-editor .copilot-customization-tree-text {
 -	display: flex;
 -	flex: 1;
--	flex-direction: column;
+ 	flex-direction: column;
 -	min-width: 0;
 -}
 -
@@ -346,10 +347,13 @@ index 81a36324..3b6d9498 100644
 -	margin-left: auto;
 -}
 -
- .ai-customization-management-editor .tools-inventory-section {
- 	display: flex;
- 	flex-direction: column;
-@@ -1989,23 +1736,10 @@ per-word capitalization does not survive translation. */
+-.ai-customization-management-editor .tools-inventory-section-actions {
+-	flex-shrink: 0;
++	gap: var(--vscode-spacing-size120);
+ }
+ 
+ .ai-customization-management-editor .tools-inventory-section-actions .monaco-button {
+@@ -1609,23 +1358,10 @@ per-word capitalization does not survive translation. */
  	color: var(--vscode-inputValidation-warningForeground, var(--vscode-foreground));
  }
  
@@ -374,7 +378,7 @@ index 81a36324..3b6d9498 100644
  	position: relative;
  	height: 100%;
  	display: flex;
-@@ -2208,22 +1942,6 @@ per-word capitalization does not survive translation. */
+@@ -1828,22 +1564,6 @@ per-word capitalization does not survive translation. */
  	margin-inline: auto;
  }
  
@@ -397,7 +401,7 @@ index 81a36324..3b6d9498 100644
  /* Shared embedded detail component foundation */
  .ai-customization-management-editor .ai-customization-embedded-detail {
  	display: flex;
-@@ -2234,8 +1952,6 @@ per-word capitalization does not survive translation. */
+@@ -1854,8 +1574,6 @@ per-word capitalization does not survive translation. */
  	padding: var(--vscode-spacing-size400) 0 var(--vscode-spacing-size160);
  	min-width: 0;
  	box-sizing: border-box;
@@ -406,7 +410,7 @@ index 81a36324..3b6d9498 100644
  }
  
  .ai-customization-management-editor .ai-customization-embedded-detail.embedded-mcp-detail {
-@@ -2421,6 +2137,16 @@ per-word capitalization does not survive translation. */
+@@ -2040,6 +1758,16 @@ per-word capitalization does not survive translation. */
  	color: var(--vscode-descriptionForeground);
  }
  
@@ -423,7 +427,7 @@ index 81a36324..3b6d9498 100644
  .ai-customization-management-editor .ai-customization-embedded-detail .embedded-detail-name {
  	margin: 0;
  	font-size: var(--vscode-fontSize-heading2);
-@@ -2549,12 +2275,7 @@ per-word capitalization does not survive translation. */
+@@ -2149,12 +1877,7 @@ per-word capitalization does not survive translation. */
  
  .ai-customization-management-editor .ai-customization-embedded-detail .embedded-detail-fact-link {
  	color: var(--vscode-textLink-foreground);
@@ -436,7 +440,7 @@ index 81a36324..3b6d9498 100644
  }
  
  .ai-customization-management-editor .ai-customization-embedded-detail .embedded-detail-fact-link:hover {
-@@ -3100,26 +2821,20 @@ per-word capitalization does not survive translation. */
+@@ -2693,26 +2416,20 @@ per-word capitalization does not survive translation. */
  }
  
  .mcp-server-item .mcp-server-source-path.source-link,
@@ -466,7 +470,7 @@ index 81a36324..3b6d9498 100644
  	outline: var(--vscode-strokeThickness) solid var(--vscode-focusBorder);
  	outline-offset: -1px;
  }
-@@ -3425,7 +3140,6 @@ per-word capitalization does not survive translation. */
+@@ -2911,7 +2628,6 @@ per-word capitalization does not survive translation. */
  }
  
  .plugin-list-widget .plugin-list-item-description,
@@ -474,7 +478,7 @@ index 81a36324..3b6d9498 100644
  .plugin-list-widget .plugin-list-item-source,
  .plugin-list-widget .plugin-list-item-metadata {
  	font-size: var(--vscode-agents-fontSize-body2);
-@@ -3440,31 +3154,25 @@ per-word capitalization does not survive translation. */
+@@ -2926,31 +2642,25 @@ per-word capitalization does not survive translation. */
  	color: var(--vscode-textPreformat-foreground, var(--vscode-descriptionForeground));
  }
  
@@ -520,42 +524,82 @@ index 81a36324..3b6d9498 100644
  }
  
  .plugin-list-widget .plugin-list-item-action {
-@@ -3626,34 +3334,6 @@ per-word capitalization does not survive translation. */
+@@ -3047,32 +2757,58 @@ per-word capitalization does not survive translation. */
  	background: var(--vscode-toolbar-hoverBackground);
  }
  
 -.ai-customization-group-header .plugin-card-split-button {
 -	border-radius: var(--vscode-cornerRadius-small);
--}
--
++.plugin-list-widget.narrow-layout .available-plugins-section .plugin-card-section-header,
++.plugin-list-widget.narrow-layout .installed-plugins-section .plugin-card-section-header,
++.plugin-list-widget.narrow-layout .available-mcp-servers-section .plugin-card-section-header,
++.plugin-list-widget.narrow-layout .installed-mcp-servers-section .plugin-card-section-header {
++	align-items: stretch;
++	flex-wrap: wrap;
+ }
+ 
 -.ai-customization-group-header .plugin-card-split-button:hover {
 -	background: var(--vscode-toolbar-hoverBackground);
--}
--
++.plugin-list-widget.narrow-layout .available-plugins-section .plugin-card-section-actions,
++.plugin-list-widget.narrow-layout .installed-plugins-section .plugin-card-section-actions,
++.plugin-list-widget.narrow-layout .available-mcp-servers-section .plugin-card-section-actions,
++.plugin-list-widget.narrow-layout .installed-mcp-servers-section .plugin-card-section-actions {
++	width: 100%;
+ }
+ 
 -.ai-customization-group-header .plugin-card-split-button > .monaco-button-dropdown-separator {
 -	display: none;
--}
--
++.plugin-list-widget.narrow-layout .available-plugins-section .plugin-available-action,
++.plugin-list-widget.narrow-layout .installed-plugins-section .plugin-installed-action,
++.plugin-list-widget.narrow-layout .installed-mcp-servers-section .plugin-installed-action {
++	flex: 1 1 auto;
++	min-width: 0;
+ }
+ 
 -.ai-customization-group-header .plugin-card-split-button > .plugin-card-icon-button.monaco-button {
 -	border: 0;
--}
--
++.plugin-list-widget .plugin-card-section-heading-row {
++	display: flex;
++	align-items: center;
++	gap: var(--vscode-spacing-size60);
+ }
+ 
 -.ai-customization-group-header .plugin-card-split-button > .plugin-card-icon-button.monaco-button:hover:not(:focus) {
 -	background: var(--vscode-toolbar-hoverBackground);
 -	outline: var(--vscode-strokeThickness) dashed var(--vscode-toolbar-hoverOutline);
 -	outline-offset: -1px;
--}
--
++.plugin-list-widget .plugin-card-section-text {
++	flex: 1;
++	min-width: 0;
+ }
+ 
 -.ai-customization-group-header .plugin-card-split-button > .monaco-dropdown-button.codicon-chevron-down-compact {
 -	width: var(--vscode-spacing-size200);
 -	min-width: var(--vscode-spacing-size200);
 -	font-size: var(--vscode-codiconFontSize-compact);
--}
--
- .plugin-list-widget.narrow-layout .available-plugins-section .plugin-card-section-header,
- .plugin-list-widget.narrow-layout .installed-plugins-section .plugin-card-section-header,
- .plugin-list-widget.narrow-layout .available-mcp-servers-section .plugin-card-section-header,
-@@ -3879,13 +3559,11 @@ per-word capitalization does not survive translation. */
++.plugin-list-widget .plugin-card-section-title {
++	margin: 0;
++	font-size: var(--vscode-agents-fontSize-heading3);
++	font-weight: var(--vscode-agents-fontWeight-semiBold);
++	line-height: 18px;
++	color: var(--vscode-foreground);
++}
++
++.plugin-list-widget .plugin-card-section-description {
++	margin-top: var(--vscode-spacing-size20);
++	font-size: var(--vscode-agents-fontSize-body2);
++	line-height: 16px;
++	color: var(--vscode-descriptionForeground);
++}
++
++.plugin-list-widget .plugin-card-grid {
++	display: grid;
++	grid-template-columns: minmax(0, 1fr);
++	gap: var(--vscode-spacing-size80);
+ }
+ 
+ .plugin-list-widget .plugin-inventory-empty {
+@@ -3088,13 +2824,11 @@ per-word capitalization does not survive translation. */
  }
  
  .plugin-list-widget .plugin-card-icon-button.monaco-button:not(.disabled),
@@ -571,7 +615,7 @@ index 81a36324..3b6d9498 100644
  	display: flex;
  	align-items: center;
  	justify-content: center;
-@@ -3899,8 +3577,7 @@ per-word capitalization does not survive translation. */
+@@ -3108,8 +2842,7 @@ per-word capitalization does not survive translation. */
  	border-color: transparent;
  }
  
@@ -581,7 +625,7 @@ index 81a36324..3b6d9498 100644
  	background: var(--vscode-toolbar-hoverBackground);
  	color: var(--vscode-foreground);
  	border-color: transparent;
-@@ -4024,16 +3701,6 @@ per-word capitalization does not survive translation. */
+@@ -3177,16 +2910,6 @@ per-word capitalization does not survive translation. */
  	outline-offset: -1px;
  }
  
@@ -598,7 +642,7 @@ index 81a36324..3b6d9498 100644
  .ai-customization-management-editor .editor-back-button:hover:not(:disabled) {
  	background-color: var(--vscode-toolbar-hoverBackground);
  	opacity: 1;
-@@ -4264,7 +3931,6 @@ per-word capitalization does not survive translation. */
+@@ -3417,7 +3140,6 @@ per-word capitalization does not survive translation. */
  }
  
  .ai-customization-management-editor .embedded-mcp-detail .editor-item-path.source-link,
@@ -606,7 +650,7 @@ index 81a36324..3b6d9498 100644
  .ai-customization-management-editor .customization-detail-mode .editor-item-path.source-link {
  	color: var(--vscode-textLink-foreground);
  	text-decoration: none;
-@@ -4272,8 +3938,6 @@ per-word capitalization does not survive translation. */
+@@ -3425,8 +3147,6 @@ per-word capitalization does not survive translation. */
  
  .ai-customization-management-editor .embedded-mcp-detail .editor-item-path.source-link:hover,
  .ai-customization-management-editor .embedded-mcp-detail .editor-item-path.source-link:active,
@@ -615,7 +659,7 @@ index 81a36324..3b6d9498 100644
  .ai-customization-management-editor .customization-detail-mode .editor-item-path.source-link:hover,
  .ai-customization-management-editor .customization-detail-mode .editor-item-path.source-link:active {
  	color: var(--vscode-textLink-activeForeground);
-@@ -4281,15 +3945,13 @@ per-word capitalization does not survive translation. */
+@@ -3434,15 +3154,13 @@ per-word capitalization does not survive translation. */
  }
  
  .ai-customization-management-editor .embedded-mcp-detail .editor-item-path.source-link:focus-visible,
@@ -632,7 +676,7 @@ index 81a36324..3b6d9498 100644
  	font-family: inherit;
  }
  
-@@ -4504,7 +4166,6 @@ per-word capitalization does not survive translation. */
+@@ -3657,7 +3375,6 @@ per-word capitalization does not survive translation. */
  }
  
  .ai-customization-management-editor .customization-detail-mode .editor-header,

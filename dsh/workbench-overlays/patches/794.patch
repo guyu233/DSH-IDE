@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/contrib/webview/browser/pre/index.html b/src/vs/workbench/contrib/webview/browser/pre/index.html
-index ae64d8de..d2511a2b 100644
+index 19d015f3..195293e6 100644
 --- a/src/vs/workbench/contrib/webview/browser/pre/index.html
 +++ b/src/vs/workbench/contrib/webview/browser/pre/index.html
-@@ -237,7 +237,7 @@
+@@ -239,7 +239,7 @@
  
  						return () => {
  							if (acquired && !${allowMultipleAPIAcquire}) {

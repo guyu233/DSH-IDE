@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/widget/media/chat.css b/src/vs/workbench/contrib/chat/browser/widget/media/chat.css
-index bb742695..bfde3f92 100644
+index 7fc03238..8a57f608 100644
 --- a/src/vs/workbench/contrib/chat/browser/widget/media/chat.css
 +++ b/src/vs/workbench/contrib/chat/browser/widget/media/chat.css
-@@ -103,62 +103,6 @@
+@@ -122,62 +122,6 @@
  	padding: 4px;
  }
  
@@ -65,7 +65,7 @@ index bb742695..bfde3f92 100644
  .interactive-item-container {
  	padding: 12px 16px;
  	display: flex;
-@@ -403,8 +347,7 @@
+@@ -422,8 +366,7 @@
  	transition: opacity 0.1s ease-in-out;
  }
  
@@ -75,7 +75,7 @@ index bb742695..bfde3f92 100644
  	--chat-response-footer-height: max(22px, calc(var(--vscode-chat-font-size-body-m) * 1.5));
  }
  
-@@ -562,11 +505,6 @@
+@@ -582,11 +525,6 @@
  	text-overflow: ellipsis;
  }
  
@@ -87,7 +87,7 @@ index bb742695..bfde3f92 100644
  .interactive-item-container.interactive-response .chat-footer-toolbar .chat-footer-details.hidden {
  	display: none;
  }
-@@ -601,8 +539,7 @@
+@@ -621,8 +559,7 @@
  	pointer-events: auto;
  }
  
@@ -97,7 +97,7 @@ index bb742695..bfde3f92 100644
  	box-sizing: border-box;
  	padding-inline-end: var(--vscode-spacing-size160);
  }
-@@ -783,7 +720,8 @@
+@@ -805,7 +742,8 @@
  }
  
  .interactive-item-container .value .rendered-markdown a,
@@ -107,7 +107,7 @@ index bb742695..bfde3f92 100644
  	color: var(--vscode-textLink-foreground);
  }
  
-@@ -800,10 +738,9 @@
+@@ -822,10 +760,9 @@
  	color: var(--vscode-textLink-activeForeground);
  }
  
@@ -120,7 +120,7 @@ index bb742695..bfde3f92 100644
  }
  
  .interactive-list {
-@@ -1131,27 +1068,12 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -1157,27 +1094,12 @@ have to be updated for changes to the rules above, or to support more deeply nes
  		font-family: var(--monaco-monospace-font);
  		font-size: var(--vscode-chat-font-size-body-xs);
  		color: var(--vscode-textPreformat-foreground);
@@ -149,7 +149,7 @@ index bb742695..bfde3f92 100644
  }
  
  .interactive-item-container.interactive-item-compact {
-@@ -1257,14 +1179,13 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -1293,14 +1215,13 @@ have to be updated for changes to the rules above, or to support more deeply nes
  }
  
  .chat-dnd-overlay .attach-context-overlay-text {
@@ -169,7 +169,7 @@ index bb742695..bfde3f92 100644
  }
  
  .chat-dnd-overlay .attach-context-overlay-text .codicon {
-@@ -1511,12 +1432,8 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -1547,12 +1468,8 @@ have to be updated for changes to the rules above, or to support more deeply nes
  	transition: background-color 250ms ease, color 250ms ease;
  }
  
@@ -183,7 +183,7 @@ index bb742695..bfde3f92 100644
  	display: inline-block;
  	transform: translateY(0.5px);
  }
-@@ -1550,72 +1467,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -1586,72 +1503,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
  	background: var(--vscode-button-hoverBackground);
  }
  
@@ -256,7 +256,7 @@ index bb742695..bfde3f92 100644
  .interactive-session .chat-editing-session {
  	width: 100%;
  	position: relative;
-@@ -1634,14 +1485,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -1670,14 +1521,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
  	overflow: hidden;
  }
  
@@ -271,16 +271,16 @@ index bb742695..bfde3f92 100644
  .interactive-session .chat-editing-session .monaco-list-row .chat-collapsible-list-action-bar {
  	padding-left: var(--vscode-spacing-size60);
  	display: none;
-@@ -2328,7 +2171,7 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -2364,7 +2207,7 @@ have to be updated for changes to the rules above, or to support more deeply nes
  	max-width: 100%;
  }
  
--.monaco-workbench .interactive-session .chat-input-toolbars .monaco-action-bar .action-item:not(.label-only, .chat-submit-button-label-only) .codicon,
-+.monaco-workbench .interactive-session .chat-input-toolbars .monaco-action-bar .action-item .codicon,
- .monaco-workbench .interactive-session .chat-input-toolbars .action-label .codicon {
+-.monaco-workbench .interactive-session .chat-input-toolbars .monaco-action-bar .action-item:not(.label-only, .chat-submit-button-label-only, .chat-send-button) .codicon,
++.monaco-workbench .interactive-session .chat-input-toolbars .monaco-action-bar .action-item:not(.label-only, .chat-submit-button-label-only) .codicon,
+ .monaco-workbench .interactive-session .chat-input-toolbars .action-label:not(:where(.chat-send-button .action-label)) .codicon {
  	color: var(--vscode-icon-foreground) !important;
  }
-@@ -2450,7 +2293,8 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -2554,7 +2397,8 @@ have to be updated for changes to the rules above, or to support more deeply nes
  }
  
  .chat-attached-context .chat-attached-context-attachment.show-file-icons.warning,
@@ -290,7 +290,7 @@ index bb742695..bfde3f92 100644
  	border-color: var(--vscode-notificationsWarningIcon-foreground);
  }
  
-@@ -2514,16 +2358,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -2618,16 +2462,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
  	display: contents;
  }
  
@@ -307,7 +307,7 @@ index bb742695..bfde3f92 100644
  /* Opted in via `IChatWidgetViewOptions.persistentContentHeight`: the content
  	floats above the input so the transcript scrolls underneath it. Its bottom
  	padding occupies the input part's top inset, leaving one shared spacing tier
-@@ -2541,13 +2375,11 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -2645,13 +2479,11 @@ have to be updated for changes to the rules above, or to support more deeply nes
  	z-index: 0;
  }
  
@@ -325,7 +325,7 @@ index bb742695..bfde3f92 100644
  	content: '';
  	position: absolute;
  	inset-inline: 0;
-@@ -2565,13 +2397,24 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -2669,13 +2501,24 @@ have to be updated for changes to the rules above, or to support more deeply nes
  	bottom: 0;
  }
  
@@ -351,7 +351,7 @@ index bb742695..bfde3f92 100644
  	background: var(--vscode-chat-list-background, var(--vscode-editor-background));
  	border-top: var(--vscode-strokeThickness) solid var(--vscode-contrastBorder);
  	box-sizing: border-box;
-@@ -2598,8 +2441,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -2702,8 +2545,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
  	border: var(--vscode-strokeThickness) solid var(--vscode-chat-requestBorder, var(--vscode-input-background, transparent));
  	border-radius: var(--vscode-cornerRadius-small);
  	height: 18px;
@@ -360,7 +360,7 @@ index bb742695..bfde3f92 100644
  	max-width: 100%;
  	width: fit-content;
  }
-@@ -2680,36 +2521,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -2784,36 +2625,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
  	text-decoration: inherit;
  }
  
@@ -397,7 +397,7 @@ index bb742695..bfde3f92 100644
  .interactive-session .chat-attached-context .chat-attached-context-attachment .monaco-icon-label .monaco-button.codicon.codicon-close-compact,
  .interactive-session .chat-attached-context .chat-attached-context-attachment .monaco-button.codicon.codicon-close-compact,
  .interactive-session .chat-attached-context .chat-attached-context-attachment .monaco-icon-label .monaco-button.codicon.codicon-add-compact,
-@@ -2722,25 +2533,12 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -2826,25 +2637,12 @@ have to be updated for changes to the rules above, or to support more deeply nes
  	display: none;
  }
  
@@ -424,7 +424,7 @@ index bb742695..bfde3f92 100644
  }
  
  .interactive-session .chat-input-container .chat-attached-context {
-@@ -2805,28 +2603,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -2920,28 +2718,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
  	padding: 0 6px 0 4px;
  }
  
@@ -453,7 +453,7 @@ index bb742695..bfde3f92 100644
  .interactive-session-followups {
  	display: flex;
  	flex-direction: column;
-@@ -2958,22 +2734,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -3073,22 +2849,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
  	color: var(--vscode-chat-slashCommandForeground);
  }
  
@@ -476,7 +476,7 @@ index bb742695..bfde3f92 100644
  
  .interactive-item-container .chat-resource-widget,
  .interactive-item-container .chat-agent-widget .monaco-button {
-@@ -3598,7 +3358,7 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -3713,7 +3473,7 @@ have to be updated for changes to the rules above, or to support more deeply nes
  	border-radius: var(--vscode-cornerRadius-small);
  }
  
@@ -485,7 +485,7 @@ index bb742695..bfde3f92 100644
  	background-color: var(--vscode-list-hoverBackground) !important;
  }
  
-@@ -3703,16 +3463,13 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -3818,16 +3578,13 @@ have to be updated for changes to the rules above, or to support more deeply nes
  	display: inline-block;
  }
  
@@ -505,7 +505,7 @@ index bb742695..bfde3f92 100644
  	font-size: var(--vscode-codiconFontSize-compact);
  	opacity: 0;
  	transform: rotate(0deg);
-@@ -3733,14 +3490,12 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -3848,14 +3605,12 @@ have to be updated for changes to the rules above, or to support more deeply nes
  }
  
  .monaco-reduce-motion .chat-collapsible-hover-chevron,
@@ -522,7 +522,7 @@ index bb742695..bfde3f92 100644
  		transition: none;
  	}
  }
-@@ -3821,6 +3576,13 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -3936,6 +3691,13 @@ have to be updated for changes to the rules above, or to support more deeply nes
  		}
  
  		& > p {
@@ -536,7 +536,7 @@ index bb742695..bfde3f92 100644
  			code {
  				font-size: var(--vscode-chat-font-size-body-xs);
  			}
-@@ -3831,23 +3593,12 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -3946,23 +3708,12 @@ have to be updated for changes to the rules above, or to support more deeply nes
  		}
  	}
  
@@ -560,7 +560,7 @@ index bb742695..bfde3f92 100644
  	&.shimmer-progress .rendered-markdown.progress-step:not(.chat-progress-partial-shimmer) > p,
  	&.shimmer-progress .rendered-markdown.progress-step.chat-progress-partial-shimmer .chat-progress-shimmer-text {
  		background: linear-gradient(90deg,
-@@ -3864,13 +3615,11 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -3979,13 +3730,11 @@ have to be updated for changes to the rules above, or to support more deeply nes
  		will-change: background-position;
  	}
  
@@ -574,143 +574,7 @@ index bb742695..bfde3f92 100644
  	&.shimmer-progress.chat-progress-animation .rendered-markdown.progress-step:not(.chat-progress-partial-shimmer) > p,
  	&.shimmer-progress.chat-progress-animation .rendered-markdown.progress-step.chat-progress-partial-shimmer .chat-progress-shimmer-text {
  		animation-timing-function: linear;
-@@ -3883,135 +3632,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
- 	opacity: 1;
- }
- 
--.chat-working-progress-has-activities > .rendered-markdown.progress-step {
--	display: none;
--}
--
--.chat-working-progress > .chat-live-response-stats {
--	font-size: var(--vscode-chat-font-size-body-s);
--}
--
--/* Leading stats take the place of a generic working phrase, and lead a label or activities that name a state. */
--.chat-working-progress-generic-label > .chat-working-progress-leading-stats:not([hidden]) ~ .rendered-markdown.progress-step {
--	display: none;
--}
--
--.chat-working-progress:not(.chat-working-progress-generic-label) > .chat-working-progress-leading-stats::after {
--	/* The separator between the stats themselves. */
--	content: ' \00b7  ';
--	white-space: pre;
--}
--
--/* Trailing stats follow the phrase, label or activities, after the same separator. */
--.chat-working-progress > .chat-working-progress-trailing-stats::before {
--	content: ' \00b7  ';
--	white-space: pre;
--}
--
--/* After activities, the separator rests in the slot of their chevron instead, so that slot leaves no gap. */
--.chat-working-progress-has-activities > .chat-working-progress-trailing-stats::before {
--	content: none;
--}
--
--/* The same space follows the slot as leads it, so what the slot shows sits midway between the label and the stats. */
--.chat-working-progress-has-activities > .chat-working-progress-trailing-stats {
--	margin-inline-start: var(--vscode-spacing-size20);
--}
--
--.chat-working-progress-has-trailing-stats .chat-working-activities .chat-pill-button {
--	position: relative;
--}
--
--.chat-working-progress-has-trailing-stats .chat-working-activities .chat-pill-button::after {
--	content: '\00b7';
--	position: absolute;
--	inset-block: 0;
--	inset-inline-end: 0;
--	display: flex;
--	align-items: center;
--	justify-content: center;
--	width: var(--vscode-codiconFontSize-compact);
--	color: var(--vscode-descriptionForeground);
--	font-size: var(--vscode-chat-font-size-body-s);
--	transition: opacity 100ms ease-in-out;
--}
--
--/* The chevron takes the separator's place in the states that show it, so nothing moves. */
--.chat-working-progress-has-trailing-stats .chat-working-activities .chat-pill-button:is(:hover, .hovered, :focus-visible, [aria-expanded="true"])::after {
--	opacity: 0;
--}
--
--.monaco-reduce-motion .chat-working-progress-has-trailing-stats .chat-working-activities .chat-pill-button::after {
--	transition: none;
--}
--
--@media (prefers-reduced-motion: reduce) {
--	.chat-working-progress-has-trailing-stats .chat-working-activities .chat-pill-button::after {
--		transition: none;
--	}
--}
--
--.chat-working-activities {
--	--chat-pill-background: transparent;
--	display: flex;
--	align-items: center;
--	flex-wrap: wrap;
--	gap: var(--vscode-spacing-size40);
--	min-width: 0;
--}
--
--.chat-working-activities .monaco-action-bar .chat-dropdown-pill {
--	max-width: 100%;
--	flex-shrink: 1;
--	min-width: 0;
--}
--
--.chat-working-activities .chat-pill-item .monaco-button.chat-pill-button.secondary {
--	display: flex;
--	padding: 0;
--	gap: var(--vscode-spacing-size20);
--	font-size: inherit;
--	line-height: inherit;
--	max-width: 100%;
--	border: none;
--	border-radius: 0;
--	background-image: none;
--
--	&:is(:hover, .hovered, :focus) {
--		background-image: none;
--	}
--
--	&:focus {
--		outline: none;
--	}
--
--	&:focus-visible .chat-pill-label {
--		text-decoration: underline;
--		text-decoration-color: var(--vscode-focusBorder);
--		text-underline-offset: var(--vscode-spacing-size20);
--	}
--}
--
--.chat-working-activities .chat-pill-button .chat-pill-chevron.codicon {
--	width: var(--vscode-codiconFontSize-compact);
--	height: var(--vscode-codiconFontSize-compact);
--	margin: 0;
--	font-size: var(--vscode-codiconFontSize-compact);
--	transform: rotate(-90deg);
--}
--
--.chat-working-activities .chat-pill-button:is(:hover, .hovered, :focus-visible, [aria-expanded="true"]) .chat-pill-chevron {
--	opacity: 1;
--}
--
--.chat-working-activities .chat-pill-button[aria-expanded="true"] .chat-pill-chevron {
--	transform: rotate(0deg);
--}
--
--.chat-working-activities .chat-pill-item .chat-pill-button .chat-pill-icon.codicon {
--	display: none;
--}
--
- .interactive-item-container .progress-container > .chat-working-progress-icon-stable {
- 	color: var(--vscode-chat-workingProgressStableIconForeground);
- 	-webkit-text-fill-color: var(--vscode-chat-workingProgressStableIconForeground);
-@@ -4034,7 +3654,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -4174,7 +3923,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
  }
  
  /* Reduced motion: render the shimmer text as static, solid progress text. */
@@ -718,7 +582,7 @@ index bb742695..bfde3f92 100644
  .monaco-reduce-motion .interactive-item-container .progress-container.shimmer-progress .rendered-markdown.progress-step:not(.chat-progress-partial-shimmer) > p,
  .monaco-reduce-motion .interactive-item-container .progress-container.shimmer-progress .rendered-markdown.progress-step.chat-progress-partial-shimmer .chat-progress-shimmer-text {
  	animation: none;
-@@ -4079,11 +3698,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -4219,11 +3967,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
  	gap: 6px;
  }
  
@@ -730,7 +594,7 @@ index bb742695..bfde3f92 100644
  .interactive-item-container .chat-confirmation-widget .interactive-result-code-block,
  .interactive-item-container .chat-confirmation-widget .chat-attached-context {
  	margin-bottom: 8px;
-@@ -4280,13 +3894,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -4420,13 +4163,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
  	padding-left: 4px;
  }
  
@@ -744,7 +608,7 @@ index bb742695..bfde3f92 100644
  .chat-attached-context-attachment .chat-attached-context-pill-image {
  	width: 13px;
  	height: 13px;
-@@ -4377,6 +3984,7 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -4517,6 +4253,7 @@ have to be updated for changes to the rules above, or to support more deeply nes
  }
  
  .chat-generated-image-result {
@@ -752,7 +616,7 @@ index bb742695..bfde3f92 100644
  	margin: var(--vscode-spacing-size80) 0 var(--vscode-spacing-size40);
  
  	.chat-collapsible-io-resource-group {
-@@ -4434,34 +4042,27 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -4574,34 +4311,27 @@ have to be updated for changes to the rules above, or to support more deeply nes
  .interactive-session .chat-scroll-down {
  	display: none;
  	position: absolute;
@@ -798,7 +662,7 @@ index bb742695..bfde3f92 100644
  }
  
  .chat-quota-error-widget,
-@@ -4494,7 +4095,7 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -4634,7 +4364,7 @@ have to be updated for changes to the rules above, or to support more deeply nes
  
  .interactive-session:not(.chat-widget > .interactive-session) {
  
@@ -807,7 +671,7 @@ index bb742695..bfde3f92 100644
  		padding: var(--vscode-spacing-size60) var(--vscode-spacing-size160);
  	}
  
-@@ -4740,7 +4341,8 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -4915,7 +4645,8 @@ have to be updated for changes to the rules above, or to support more deeply nes
  	}
  
  	.interactive-item-container.interactive-request .value .chat-request-attachment-cards .chat-attached-context-attachment.image-attachment.warning,
@@ -817,7 +681,7 @@ index bb742695..bfde3f92 100644
  		border-color: var(--vscode-notificationsWarningIcon-foreground);
  	}
  
-@@ -5002,8 +4604,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -5177,8 +4908,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
  		.monaco-toolbar .action-item.chat-restore-checkpoint-item {
  			display: flex;
  			align-items: stretch;
@@ -826,7 +690,7 @@ index bb742695..bfde3f92 100644
  			margin-left: var(--vscode-spacing-size60);
  		}
  
-@@ -5017,7 +4617,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -5192,7 +4921,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
  
  		.monaco-toolbar .action-item.chat-restore-checkpoint-item.confirming .action-label:first-child,
  		.monaco-toolbar .action-item.chat-restore-checkpoint-item.confirming .action-label.chat-restore-checkpoint-cancel {
@@ -834,7 +698,7 @@ index bb742695..bfde3f92 100644
  			color: var(--vscode-foreground);
  			border: none;
  			border-radius: 0;
-@@ -5333,7 +4932,7 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -5508,7 +5236,7 @@ have to be updated for changes to the rules above, or to support more deeply nes
  .interactive-item-container.pending-request {
  	opacity: 0.7;
  
@@ -843,7 +707,7 @@ index bb742695..bfde3f92 100644
  		top: -17px !important;
  	}
  }
-@@ -5392,182 +4991,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
+@@ -5567,181 +5295,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
  	color: var(--vscode-descriptionForeground);
  }
  
@@ -1022,11 +886,10 @@ index bb742695..bfde3f92 100644
 -		transition: none;
 -	}
 -}
--
- /* Outline removal except for HC themes */
- .monaco-workbench:not(.hc-black):not(.hc-light) .interactive-list > .monaco-list > .monaco-scrollable-element > .monaco-list-rows > .monaco-list-row.focused.response {
- 	outline: none !important;
-@@ -5605,20 +5028,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
+ 
+ .interactive-item-container.suggested-request {
+ 	.value > .rendered-markdown {
+@@ -5830,20 +5383,6 @@ have to be updated for changes to the rules above, or to support more deeply nes
  	border: var(--vscode-strokeThickness) solid var(--vscode-input-border, var(--vscode-editorWidget-border));
  }
  
@@ -1047,3 +910,10 @@ index bb742695..bfde3f92 100644
  @keyframes chat-voice-icon-glow {
  	0%,
  	100% {
+@@ -5970,4 +5509,4 @@ have to be updated for changes to the rules above, or to support more deeply nes
+ 	to {
+ 		transform: translate(-50%, -50%) rotate(270deg);
+ 	}
+-}
++}
+\ No newline at end of file

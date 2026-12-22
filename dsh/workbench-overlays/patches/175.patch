@@ -1,5 +1,5 @@
 diff --git a/src/vs/code/electron-utility/sharedProcess/sharedProcessMain.ts b/src/vs/code/electron-utility/sharedProcess/sharedProcessMain.ts
-index d09d30cd..8e2bd549 100644
+index 2dbaac13..0ac429dd 100644
 --- a/src/vs/code/electron-utility/sharedProcess/sharedProcessMain.ts
 +++ b/src/vs/code/electron-utility/sharedProcess/sharedProcessMain.ts
 @@ -18,7 +18,7 @@ import { LanguagePackCachedDataCleaner } from './contrib/languagePackCachedDataC
@@ -11,7 +11,7 @@ index d09d30cd..8e2bd549 100644
  import { IChecksumService } from '../../../platform/checksum/common/checksumService.js';
  import { ChecksumService } from '../../../platform/checksum/node/checksumService.js';
  import { IConfigurationService } from '../../../platform/configuration/common/configuration.js';
-@@ -91,15 +91,6 @@ import { InspectProfilingService as V8InspectProfilingService } from '../../../p
+@@ -91,21 +91,6 @@ import { InspectProfilingService as V8InspectProfilingService } from '../../../p
  import { IV8InspectProfilingService } from '../../../platform/profiling/common/profiling.js';
  import { IExtensionsScannerService } from '../../../platform/extensionManagement/common/extensionsScannerService.js';
  import { ExtensionsScannerService } from '../../../platform/extensionManagement/node/extensionsScannerService.js';
@@ -20,14 +20,20 @@ index d09d30cd..8e2bd549 100644
 -import { DEV_CONTAINER_AGENT_HOST_CHANNEL, IDevContainerAgentHostMainService } from '../../../platform/agentHost/common/devContainerAgentHost.js';
 -import { createDevContainerAgentHostChannel } from '../../../platform/agentHost/common/devContainerAgentHostIpc.js';
 -import { DevContainerAgentHostMainService } from '../../../platform/agentHost/node/devContainerAgentHostService.js';
+-import { APPLE_CONTAINER_INSTALLER_CHANNEL, IAppleContainerInstallerService } from '../../../platform/agentHost/common/appleContainerInstaller.js';
+-import { AppleContainerInstallerService } from '../../../platform/agentHost/node/appleContainerInstaller.js';
+-import { AGENT_HOST_CLIENT_FORWARDING_CHANNEL, IAgentHostClientForwardingMainService } from '../../../platform/agentHost/common/agentHostClientForwardingMainService.js';
+-import { AgentHostClientForwardingMainService } from '../../../platform/agentHost/node/agentHostClientForwardingMainService.js';
 -import { IWSLRemoteAgentHostMainService, WSL_REMOTE_AGENT_HOST_CHANNEL } from '../../../platform/agentHost/common/wslRemoteAgentHost.js';
 -import { WSLRemoteAgentHostMainService } from '../../../platform/agentHost/node/wslRemoteAgentHostService.js';
 -import { ITunnelAgentHostMainService, TUNNEL_AGENT_HOST_CHANNEL } from '../../../platform/agentHost/common/tunnelAgentHost.js';
 -import { TunnelAgentHostMainService } from '../../../platform/agentHost/node/tunnelAgentHostService.js';
+-import { CLOUD_SANDBOX_PORT_RELAY_CHANNEL, ICloudSandboxPortRelayService } from '../../../platform/agentHost/common/cloudSandboxPortRelay.js';
+-import { CloudSandboxPortRelayService } from '../../../platform/agentHost/node/cloudSandboxPortRelayService.js';
  import { IUserDataProfilesService } from '../../../platform/userDataProfile/common/userDataProfile.js';
  import { IExtensionsProfileScannerService } from '../../../platform/extensionManagement/common/extensionsProfileScannerService.js';
  import { PolicyChannelClient } from '../../../platform/policy/common/policyIpc.js';
-@@ -107,16 +98,12 @@ import { IPolicyService, NullPolicyService } from '../../../platform/policy/comm
+@@ -113,14 +98,11 @@ import { IPolicyService, NullPolicyService } from '../../../platform/policy/comm
  import { UserDataProfilesService } from '../../../platform/userDataProfile/common/userDataProfileIpc.js';
  import { OneDataSystemAppender } from '../../../platform/telemetry/node/1dsAppender.js';
  import { UserDataProfilesCleaner } from './contrib/userDataProfilesCleaner.js';
@@ -39,13 +45,10 @@ index d09d30cd..8e2bd549 100644
  import { ISharedProcessLifecycleService, SharedProcessLifecycleService } from '../../../platform/lifecycle/node/sharedProcessLifecycleService.js';
 -import { RemoteTunnelService } from '../../../platform/remoteTunnel/node/remoteTunnelService.js';
 -import { ITunnelProcessCoordinator, TunnelProcessCoordinator } from '../../../platform/remoteTunnel/node/tunnelProcessCoordinator.js';
--import { ExtensionsProfileScannerService } from '../../../platform/extensionManagement/node/extensionsProfileScannerService.js';
--import { ExtensionRecommendationNotificationServiceChannelClient } from '../../../platform/extensionRecommendations/common/extensionRecommendationsIpc.js';
-+import { ExtensionsProfileScannerService } from '../../../platform/extensionManagement/node/extensionsProfileScannerService.js';import { ExtensionRecommendationNotificationServiceChannelClient } from '../../../platform/extensionRecommendations/common/extensionRecommendationsIpc.js';
+ import { ExtensionsProfileScannerService } from '../../../platform/extensionManagement/node/extensionsProfileScannerService.js';
+ import { ExtensionRecommendationNotificationServiceChannelClient } from '../../../platform/extensionRecommendations/common/extensionRecommendationsIpc.js';
  import { INativeHostService } from '../../../platform/native/common/native.js';
- import { NativeHostService } from '../../../platform/native/common/nativeHostService.js';
- import { UserDataAutoSyncService } from '../../../platform/userDataSync/node/userDataAutoSyncService.js';
-@@ -138,18 +125,8 @@ import { IExtensionGalleryManifestService } from '../../../platform/extensionMan
+@@ -144,18 +126,8 @@ import { IExtensionGalleryManifestService } from '../../../platform/extensionMan
  import { ExtensionGalleryManifestIPCService } from '../../../platform/extensionManagement/common/extensionGalleryManifestServiceIpc.js';
  import { ISharedWebContentExtractorService } from '../../../platform/webContentExtractor/common/webContentExtractor.js';
  import { SharedWebContentExtractorService } from '../../../platform/webContentExtractor/node/sharedWebContentExtractorService.js';
@@ -64,7 +67,7 @@ index d09d30cd..8e2bd549 100644
  import { ILocalGitService } from '../../../platform/git/common/localGitService.js';
  import { LocalGitService } from '../../../platform/git/node/localGitService.js';
  import { registerGitHubChannel } from '../../../platform/github/common/remote/ipcServer.js';
-@@ -373,13 +350,6 @@ class SharedProcessMain extends Disposable implements IClientConnectionFilter {
+@@ -379,13 +351,6 @@ class SharedProcessMain extends Disposable implements IClientConnectionFilter {
  		services.set(IAllowedExtensionsService, new SyncDescriptor(AllowedExtensionsService, undefined, true));
  		services.set(INativeServerExtensionManagementService, new SyncDescriptor(ExtensionManagementService, undefined, true));
  
@@ -78,7 +81,7 @@ index d09d30cd..8e2bd549 100644
  		// Extension Gallery
  		services.set(IExtensionGalleryManifestService, new ExtensionGalleryManifestIPCService(this.server, logService, productService));
  		services.set(IExtensionGalleryService, new SyncDescriptor(ExtensionGalleryService, undefined, true));
-@@ -419,10 +389,6 @@ class SharedProcessMain extends Disposable implements IClientConnectionFilter {
+@@ -425,37 +390,12 @@ class SharedProcessMain extends Disposable implements IClientConnectionFilter {
  		services.set(ISharedTunnelsService, new SyncDescriptor(SharedTunnelsService));
  		services.set(ISharedProcessTunnelService, new SyncDescriptor(SharedProcessTunnelService));
  
@@ -89,24 +92,34 @@ index d09d30cd..8e2bd549 100644
  		// Web Content Extractor
  		services.set(ISharedWebContentExtractorService, new SyncDescriptor(SharedWebContentExtractorService));
  
-@@ -430,16 +396,12 @@ class SharedProcessMain extends Disposable implements IClientConnectionFilter {
+ 		// Local Git
  		services.set(ILocalGitService, new SyncDescriptor(LocalGitService, undefined, false /* proxied to other processes */));
  
- 		// SSH Remote Agent Host
+-		// SSH Remote Agent Host
 -		services.set(ISSHRemoteAgentHostMainService, new SyncDescriptor(SSHRemoteAgentHostMainService, undefined, true));
- 
- 		// Dev Container Agent Host
+-
+-		// Dev Container Agent Host
 -		services.set(IDevContainerAgentHostMainService, new SyncDescriptor(DevContainerAgentHostMainService, undefined, true));
- 
- 		// WSL Remote Agent Host
+-
+-		// Installing Apple's container, an engine for Dev Containers
+-		services.set(IAppleContainerInstallerService, new SyncDescriptor(AppleContainerInstallerService, undefined, true));
+-
+-		// Forwarding this machine's agents and Git credentials to agent hosts
+-		services.set(IAgentHostClientForwardingMainService, new SyncDescriptor(AgentHostClientForwardingMainService, undefined, true));
+-
+-		// WSL Remote Agent Host
 -		services.set(IWSLRemoteAgentHostMainService, new SyncDescriptor(WSLRemoteAgentHostMainService, undefined, true));
- 
- 		// Tunnel Agent Host
+-
+-		// Tunnel Agent Host
 -		services.set(ITunnelAgentHostMainService, new SyncDescriptor(TunnelAgentHostMainService, undefined, true));
- 
+-
+-		// Cloud Sandbox Port Relay
+-		services.set(ICloudSandboxPortRelayService, new SyncDescriptor(CloudSandboxPortRelayService, undefined, true));
+-
  		return new InstantiationService(services);
  	}
-@@ -454,10 +416,6 @@ class SharedProcessMain extends Disposable implements IClientConnectionFilter {
+ 
+@@ -469,10 +409,6 @@ class SharedProcessMain extends Disposable implements IClientConnectionFilter {
  		const channel = new ExtensionManagementChannel(accessor.get(IExtensionManagementService), () => null);
  		this.server.registerChannel('extensions', channel);
  
@@ -117,7 +130,7 @@ index d09d30cd..8e2bd549 100644
  		// Language Packs
  		const languagePacksChannel = ProxyChannel.fromService(accessor.get(ILanguagePackService), this._store);
  		this.server.registerChannel('languagePacks', languagePacksChannel);
-@@ -504,39 +462,22 @@ class SharedProcessMain extends Disposable implements IClientConnectionFilter {
+@@ -519,52 +455,14 @@ class SharedProcessMain extends Disposable implements IClientConnectionFilter {
  		const sharedProcessTunnelChannel = ProxyChannel.fromService(accessor.get(ISharedProcessTunnelService), this._store);
  		this.server.registerChannel(ipcSharedProcessTunnelChannelName, sharedProcessTunnelChannel);
  
@@ -138,22 +151,35 @@ index d09d30cd..8e2bd549 100644
  		const localGitChannel = ProxyChannel.fromService(accessor.get(ILocalGitService), this._store);
  		this.server.registerChannel('localGit', localGitChannel);
  
- 		// SSH Remote Agent Host
+-		// SSH Remote Agent Host
 -		const sshRemoteAgentHostChannel = ProxyChannel.fromService(accessor.get(ISSHRemoteAgentHostMainService), this._store);
 -		this.server.registerChannel(SSH_REMOTE_AGENT_HOST_CHANNEL, sshRemoteAgentHostChannel);
- 
- 		// Dev Container Agent Host
- 		// Deliver inspection facts before a rejected connect RPC disposes its listeners.
+-
+-		// Dev Container Agent Host
+-		// Deliver inspection facts before a rejected connect RPC disposes its listeners.
 -		const devContainerAgentHostChannel = createDevContainerAgentHostChannel(accessor.get(IDevContainerAgentHostMainService), this._store);
 -		this.server.registerChannel(DEV_CONTAINER_AGENT_HOST_CHANNEL, devContainerAgentHostChannel);
- 
- 		// WSL Remote Agent Host
+-
+-		// Installing Apple's container, an engine for Dev Containers
+-		const appleContainerInstallerChannel = ProxyChannel.fromService(accessor.get(IAppleContainerInstallerService), this._store);
+-		this.server.registerChannel(APPLE_CONTAINER_INSTALLER_CHANNEL, appleContainerInstallerChannel);
+-
+-		// Forwarding this machine's agents and Git credentials to agent hosts
+-		const agentHostClientForwardingChannel = ProxyChannel.fromService(accessor.get(IAgentHostClientForwardingMainService), this._store);
+-		this.server.registerChannel(AGENT_HOST_CLIENT_FORWARDING_CHANNEL, agentHostClientForwardingChannel);
+-
+-		// WSL Remote Agent Host
 -		const wslRemoteAgentHostChannel = ProxyChannel.fromService(accessor.get(IWSLRemoteAgentHostMainService), this._store);
 -		this.server.registerChannel(WSL_REMOTE_AGENT_HOST_CHANNEL, wslRemoteAgentHostChannel);
- 
- 		// Tunnel Agent Host
+-
+-		// Tunnel Agent Host
 -		const tunnelAgentHostChannel = ProxyChannel.fromService(accessor.get(ITunnelAgentHostMainService), this._store);
 -		this.server.registerChannel(TUNNEL_AGENT_HOST_CHANNEL, tunnelAgentHostChannel);
- 
+-
+-		// Cloud Sandbox Port Relay
+-		const cloudSandboxPortRelayChannel = ProxyChannel.fromService(accessor.get(ICloudSandboxPortRelayService), this._store);
+-		this.server.registerChannel(CLOUD_SANDBOX_PORT_RELAY_CHANNEL, cloudSandboxPortRelayChannel);
+-
  	}
  
+ 	private registerErrorHandler(logService: ILogService): void {

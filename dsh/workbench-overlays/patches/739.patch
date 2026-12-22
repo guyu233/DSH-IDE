@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/contrib/extensions/browser/extensionsWorkbenchService.ts b/src/vs/workbench/contrib/extensions/browser/extensionsWorkbenchService.ts
-index a87bd94a..7d71292c 100644
+index 66d1af1f..f00c7b1c 100644
 --- a/src/vs/workbench/contrib/extensions/browser/extensionsWorkbenchService.ts
 +++ b/src/vs/workbench/contrib/extensions/browser/extensionsWorkbenchService.ts
-@@ -537,7 +537,7 @@ export class Extension implements IExtension {
+@@ -558,7 +558,7 @@ export class Extension implements IExtension {
  
  		if (this.type === ExtensionType.System) {
  			return Promise.resolve(`# ${this.displayName || this.name}
@@ -11,7 +11,7 @@ index a87bd94a..7d71292c 100644
  ## Features
  ${this.description}
  `);
-@@ -575,7 +575,7 @@ ${this.description}
+@@ -596,7 +596,7 @@ ${this.description}
  		}
  
  		if (this.type === ExtensionType.System) {
@@ -20,7 +20,7 @@ index a87bd94a..7d71292c 100644
  		}
  
  		return Promise.reject(new Error('not available'));
-@@ -1090,7 +1090,8 @@ export class ExtensionsWorkbenchService extends Disposable implements IExtension
+@@ -1128,7 +1128,8 @@ export class ExtensionsWorkbenchService extends Disposable implements IExtension
  	private installing: IExtension[] = [];
  	private tasksInProgress: CancelablePromise<any>[] = [];
  
@@ -30,7 +30,7 @@ index a87bd94a..7d71292c 100644
  
  	constructor(
  		@IInstantiationService private readonly instantiationService: IInstantiationService,
-@@ -1177,7 +1178,7 @@ export class ExtensionsWorkbenchService extends Disposable implements IExtension
+@@ -1220,7 +1221,7 @@ export class ExtensionsWorkbenchService extends Disposable implements IExtension
  
  		urlService.registerHandler(this);
  
@@ -39,7 +39,7 @@ index a87bd94a..7d71292c 100644
  	}
  
  	private async initialize(): Promise<void> {
-@@ -2703,6 +2704,35 @@ export class ExtensionsWorkbenchService extends Disposable implements IExtension
+@@ -2756,6 +2757,35 @@ export class ExtensionsWorkbenchService extends Disposable implements IExtension
  			return new MarkdownString().appendText(nls.localize('disallowed', "This extension is disallowed to be installed."));
  		}
  
@@ -75,7 +75,7 @@ index a87bd94a..7d71292c 100644
  		if (extension.gallery) {
  			if (!extension.gallery.isSigned && shouldRequireRepositorySignatureFor(extension.private, await this.extensionGalleryManifestService.getExtensionGalleryManifest())) {
  				return new MarkdownString().appendText(nls.localize('not signed', "This extension is not signed."));
-@@ -2997,7 +3027,7 @@ export class ExtensionsWorkbenchService extends Disposable implements IExtension
+@@ -3051,7 +3081,7 @@ export class ExtensionsWorkbenchService extends Disposable implements IExtension
  		}
  
  		const extensionsToUninstall: UninstallExtensionInfo[] = [{ extension: extension.local }];

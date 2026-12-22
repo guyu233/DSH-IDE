@@ -1,0 +1,13 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/aiCustomization/pluginUpdatesService.ts b/src/vs/workbench/contrib/chat/browser/aiCustomization/pluginUpdatesService.ts
+index 909af11f..66c601f7 100644
+--- a/src/vs/workbench/contrib/chat/browser/aiCustomization/pluginUpdatesService.ts
++++ b/src/vs/workbench/contrib/chat/browser/aiCustomization/pluginUpdatesService.ts
+@@ -51,7 +51,7 @@ export function getPluginUpdateSpec(check: Pick<ICustomizationPluginUpdateCheck,
+  * admin leaves auto-update off; the agent host still excludes plugins the organization installs.
+  */
+ export function isManualPluginUpdateMarketplace(marketplace: ICustomizationMarketplaceInfo): boolean {
+-	return marketplace.available && !marketplace.team && marketplace.autoUpdate === false;
++	return marketplace.available && !marketplace.managed && marketplace.autoUpdate === false;
+ }
+ 
+ export class PluginUpdatesService extends Disposable implements IPluginUpdatesService {

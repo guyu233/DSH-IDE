@@ -1,8 +1,8 @@
 diff --git a/src/vs/platform/extensions/common/extensionsApiProposals.ts b/src/vs/platform/extensions/common/extensionsApiProposals.ts
-index 6cffd03a..71ca0546 100644
+index 9ae57060..cd21008e 100644
 --- a/src/vs/platform/extensions/common/extensionsApiProposals.ts
 +++ b/src/vs/platform/extensions/common/extensionsApiProposals.ts
-@@ -54,15 +54,9 @@ const _allApiProposals = {
+@@ -51,15 +51,9 @@ const _allApiProposals = {
  	autoClosingPairBeforeText: {
  		proposal: 'https://raw.githubusercontent.com/microsoft/vscode/main/src/vscode-dts/vscode.proposed.autoClosingPairBeforeText.d.ts',
  	},
@@ -18,7 +18,7 @@ index 6cffd03a..71ca0546 100644
  	chatContextProvider: {
  		proposal: 'https://raw.githubusercontent.com/microsoft/vscode/main/src/vscode-dts/vscode.proposed.chatContextProvider.d.ts',
  	},
-@@ -138,9 +132,6 @@ const _allApiProposals = {
+@@ -135,9 +129,6 @@ const _allApiProposals = {
  	contribChatEditorInlineGutterMenu: {
  		proposal: 'https://raw.githubusercontent.com/microsoft/vscode/main/src/vscode-dts/vscode.proposed.contribChatEditorInlineGutterMenu.d.ts',
  	},
@@ -28,7 +28,7 @@ index 6cffd03a..71ca0546 100644
  	contribCommentEditorActionsMenu: {
  		proposal: 'https://raw.githubusercontent.com/microsoft/vscode/main/src/vscode-dts/vscode.proposed.contribCommentEditorActionsMenu.d.ts',
  	},
-@@ -420,9 +411,6 @@ const _allApiProposals = {
+@@ -423,9 +414,6 @@ const _allApiProposals = {
  	quickPickSortByLabel: {
  		proposal: 'https://raw.githubusercontent.com/microsoft/vscode/main/src/vscode-dts/vscode.proposed.quickPickSortByLabel.d.ts',
  	},

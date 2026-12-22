@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/aiCustomization/media/aiCustomizationDiscovery.css b/src/vs/workbench/contrib/chat/browser/aiCustomization/media/aiCustomizationDiscovery.css
-index 61b858a1..3a273724 100644
+index 58e3ea39..036ca75f 100644
 --- a/src/vs/workbench/contrib/chat/browser/aiCustomization/media/aiCustomizationDiscovery.css
 +++ b/src/vs/workbench/contrib/chat/browser/aiCustomization/media/aiCustomizationDiscovery.css
 @@ -200,11 +200,6 @@
@@ -122,46 +122,30 @@ index 61b858a1..3a273724 100644
  	min-width: 0;
  	color: var(--vscode-descriptionForeground);
  	font-size: var(--vscode-fontSize-label2);
-@@ -485,87 +412,6 @@
+@@ -497,71 +424,6 @@
  	line-height: normal;
  }
  
 -.customization-discovery-result-content.linked-connector {
+-	border: var(--vscode-strokeThickness) solid var(--vscode-widget-border, color-mix(in srgb, var(--vscode-foreground) 20%, transparent));
+-	border-bottom: 0;
 -	border-radius: var(--vscode-cornerRadius-medium) var(--vscode-cornerRadius-medium) 0 0;
 -}
 -
--.customization-discovery-list .monaco-list-row:has(> .customization-discovery-result-content.linked-alternative) {
--	overflow: visible;
--}
--
 -.customization-discovery-result-content.linked-alternative {
+-	border-left: var(--vscode-strokeThickness) solid var(--vscode-widget-border, color-mix(in srgb, var(--vscode-foreground) 20%, transparent));
+-	border-right: var(--vscode-strokeThickness) solid var(--vscode-widget-border, color-mix(in srgb, var(--vscode-foreground) 20%, transparent));
+-	border-radius: 0;
+-}
+-
+-.customization-discovery-result-content.first-alternative {
 -	padding-top: var(--vscode-spacing-size240);
--	border-radius: 0 0 var(--vscode-cornerRadius-medium) var(--vscode-cornerRadius-medium);
--}
--
--.customization-discovery-result-content.linked-alternative::before {
--	content: '';
--	position: absolute;
--	z-index: 2;
--	right: 0;
--	bottom: 0;
--	left: 0;
--	height: calc(100% + 56px);
--	box-sizing: border-box;
--	border: var(--vscode-strokeThickness) solid var(--vscode-widget-border, color-mix(in srgb, var(--vscode-foreground) 20%, transparent));
--	border-radius: var(--vscode-cornerRadius-medium);
--	pointer-events: none;
--}
--
--.customization-discovery-result-content.linked-alternative::after {
--	content: '';
--	position: absolute;
--	z-index: 2;
--	top: 0;
--	right: var(--vscode-strokeThickness);
--	left: var(--vscode-strokeThickness);
 -	border-top: var(--vscode-strokeThickness) solid var(--vscode-widget-border, color-mix(in srgb, var(--vscode-foreground) 20%, transparent));
--	pointer-events: none;
+-}
+-
+-.customization-discovery-result-content.last-alternative {
+-	border-bottom: var(--vscode-strokeThickness) solid var(--vscode-widget-border, color-mix(in srgb, var(--vscode-foreground) 20%, transparent));
+-	border-radius: 0 0 var(--vscode-cornerRadius-medium) var(--vscode-cornerRadius-medium);
 -}
 -
 -.customization-discovery-result-linked-label {
@@ -178,7 +162,7 @@ index 61b858a1..3a273724 100644
 -	cursor: pointer;
 -}
 -
--.customization-discovery-result-content.linked-alternative > .customization-discovery-result-linked-label {
+-.customization-discovery-result-content.first-alternative > .customization-discovery-result-linked-label {
 -	position: absolute;
 -	top: var(--vscode-spacing-size60);
 -	left: var(--vscode-spacing-size80);
@@ -210,7 +194,7 @@ index 61b858a1..3a273724 100644
  .customization-discovery-result-icon {
  	position: relative;
  	z-index: 1;
-@@ -673,13 +519,6 @@
+@@ -669,13 +531,6 @@
  	outline-offset: calc(-1 * var(--vscode-strokeThickness));
  }
  
@@ -224,14 +208,14 @@ index 61b858a1..3a273724 100644
  .hc-black .customization-discovery-section.featured,
  .hc-light .customization-discovery-section.featured {
  	border: var(--vscode-strokeThickness) solid var(--vscode-contrastBorder);
-@@ -691,10 +530,3 @@
+@@ -687,10 +542,3 @@
  .hc-light .customization-discovery-result-icon.is-fallback {
  	border-color: var(--vscode-contrastBorder);
  }
 -
--.hc-black .customization-discovery-result-content.linked-alternative::before,
--.hc-light .customization-discovery-result-content.linked-alternative::before,
--.hc-black .customization-discovery-result-content.linked-alternative::after,
--.hc-light .customization-discovery-result-content.linked-alternative::after {
+-.hc-black .customization-discovery-result-content.linked-connector,
+-.hc-light .customization-discovery-result-content.linked-connector,
+-.hc-black .customization-discovery-result-content.linked-alternative,
+-.hc-light .customization-discovery-result-content.linked-alternative {
 -	border-color: var(--vscode-contrastBorder);
 -}

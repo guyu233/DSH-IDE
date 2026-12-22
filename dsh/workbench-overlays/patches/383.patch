@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/speechToText/dictationSession.ts b/src/vs/workbench/contrib/chat/browser/speechToText/dictationSession.ts
-index 8903c711..088898a0 100644
+index 8405b531..d70e16d2 100644
 --- a/src/vs/workbench/contrib/chat/browser/speechToText/dictationSession.ts
 +++ b/src/vs/workbench/contrib/chat/browser/speechToText/dictationSession.ts
-@@ -380,17 +380,11 @@ export async function startDictation(service: IChatSpeechToTextService, editor:
+@@ -381,17 +381,11 @@ export async function startDictation(service: IChatSpeechToTextService, editor:
  	// not appear during microphone acquisition. It remains visible until
  	// transcript text is inserted, and is restored to its previous value when the
  	// session ends.
@@ -21,7 +21,7 @@ index 8903c711..088898a0 100644
  	const applyPlaceholder = () => {
  		if (!editor.getModel()) {
  			return;
-@@ -403,12 +397,12 @@ export async function startDictation(service: IChatSpeechToTextService, editor:
+@@ -404,12 +398,12 @@ export async function startDictation(service: IChatSpeechToTextService, editor:
  			: undefined;
  		if (desired !== undefined) {
  			if (appliedPlaceholder !== desired) {
@@ -37,7 +37,7 @@ index 8903c711..088898a0 100644
  		}
  	};
  	disposables.add(toDisposable(() => {
-@@ -418,7 +412,8 @@ export async function startDictation(service: IChatSpeechToTextService, editor:
+@@ -419,7 +413,8 @@ export async function startDictation(service: IChatSpeechToTextService, editor:
  		if (!editor.getModel() || appliedPlaceholder === undefined) {
  			return;
  		}

@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatMarkdownContentPart.ts b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatMarkdownContentPart.ts
-index 53c780c4..d3252a0f 100644
+index 0de998eb..1d655535 100644
 --- a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatMarkdownContentPart.ts
 +++ b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatMarkdownContentPart.ts
 @@ -20,8 +20,7 @@ import { Emitter, Event } from '../../../../../../base/common/event.js';
@@ -12,7 +12,7 @@ index 53c780c4..d3252a0f 100644
  import { URI } from '../../../../../../base/common/uri.js';
  import { Range } from '../../../../../../editor/common/core/range.js';
  import { isLocation, type SymbolTag } from '../../../../../../editor/common/languages.js';
-@@ -33,16 +32,13 @@ import { localize } from '../../../../../../nls.js';
+@@ -33,39 +32,32 @@ import { localize } from '../../../../../../nls.js';
  import { getFlatContextMenuActions } from '../../../../../../platform/actions/browser/menuEntryActionViewItem.js';
  import { IMenuService, MenuId } from '../../../../../../platform/actions/common/actions.js';
  import { IConfigurationService } from '../../../../../../platform/configuration/common/configuration.js';
@@ -30,7 +30,11 @@ index 53c780c4..d3252a0f 100644
  import { IEditorService, SIDE_GROUP } from '../../../../../services/editor/common/editorService.js';
  import { AccessibilityWorkbenchSettingId } from '../../../../accessibility/browser/accessibilityConfiguration.js';
  import { IAiEditTelemetryService } from '../../../../editTelemetry/browser/telemetry/aiEditTelemetry/aiEditTelemetryService.js';
-@@ -52,19 +48,15 @@ import { IEditSessionEntryDiff } from '../../../common/editing/chatEditingServic
+ import { MarkedKatexSupport } from '../../../../markdown/browser/markedKatexSupport.js';
+-import type { MarkedExtension, Tokens } from '../../../../../../base/common/marked/marked.js';
++import type { Tokens } from '../../../../../../base/common/marked/marked.js';
+ import { extractCodeblockUrisFromText, extractVulnerabilitiesFromText } from '../../../common/widget/annotations.js';
+ import { IEditSessionEntryDiff } from '../../../common/editing/chatEditingService.js';
  import { IChatProgressRenderableResponseContent } from '../../../common/model/chatModel.js';
  import { IChatContentInlineReference, IChatMarkdownContent, IChatService, IChatUndoStop } from '../../../common/chatService/chatService.js';
  import { getAgentHostProviderForTelemetry, IChatSessionsService, isAgentHostSessionResource } from '../../../common/chatSessionsService.js';
@@ -51,26 +55,30 @@ index 53c780c4..d3252a0f 100644
  import { CodeBlockPart, ICodeBlockData, ICodeBlockRenderOptions } from './codeBlockPart.js';
  import './media/chatCodeBlockPill.css';
  import { IDisposableReference } from './chatCollections.js';
-@@ -72,8 +64,6 @@ import { EditorPool } from './chatContentCodePools.js';
+@@ -73,10 +65,6 @@ import { EditorPool } from './chatContentCodePools.js';
  import { IChatContentPart, IChatContentPartDiffData, IChatContentPartRenderContext } from './chatContentParts.js';
  import { ChatEditPillElement, isResourceContentEmpty } from './chatEditPillElement.js';
  import { ChatExtensionsContentPart } from './chatExtensionsContentPart.js';
 -import { ChatHtmlPreviewPart, isHtmlPreviewCodeBlock } from './chatHtmlPreviewPart.js';
 -import { getNativeComponentsFenceInfo, IChatNativeComponentsPart, IChatNativeComponentsRenderer } from './chatNativeComponents.js';
+-import { IChatWorkPresentationRenderer, isWorkPresentationCodeBlock } from './chatWorkPresentation.js';
+-import { WORK_PRESENTATION_LANGUAGE_ID } from '../../../../../../platform/agentHost/common/workPresentation.js';
  import { ChatProgressSubPart } from './chatProgressContentPart.js';
  import { IncrementalDOMMorpher } from './chatIncrementalRendering/chatIncrementalRendering.js';
  import { IChatOutputPartStateCache, IOutputPartState } from './chatOutputPartStateCache.js';
-@@ -83,9 +73,6 @@ const $ = dom.$;
+@@ -89,11 +77,6 @@ const BLOCKQUOTE_HORIZONTAL_INSET = 10 + 16 + 5;
  
  export interface IChatMarkdownContentPartOptions {
  	readonly codeBlockRenderOptions?: ICodeBlockRenderOptions;
 -	readonly renderHtmlPreviews?: boolean;
 -	/** Renders closed native components fences of responses as visuals. */
 -	readonly nativeComponents?: IChatNativeComponentsRenderer;
+-	/** Renders closed work presentation fences of responses as presentations. */
+-	readonly workPresentations?: IChatWorkPresentationRenderer;
  	readonly allowInlineDiffs?: boolean;
  	readonly horizontalPadding?: number;
  	readonly accessibilityOptions?: {
-@@ -95,13 +82,6 @@ export interface IChatMarkdownContentPartOptions {
+@@ -103,13 +86,6 @@ export interface IChatMarkdownContentPartOptions {
  		 * */
  		statusMessage?: string;
  	};
@@ -84,7 +92,7 @@ index 53c780c4..d3252a0f 100644
  }
  
  interface IMarkdownPartCodeBlockInfo extends IChatCodeBlockInfo {
-@@ -135,9 +115,7 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
+@@ -143,9 +119,7 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
  	private readonly _onDidChangeCodeblocks = this._register(new Emitter<void>());
  	readonly onDidChangeCodeblocks: Event<void> = this._onDidChangeCodeblocks.event;
  
@@ -95,7 +103,7 @@ index 53c780c4..d3252a0f 100644
  
  	private readonly _codeblocks: IMarkdownPartCodeBlockInfo[] = [];
  	public get codeblocks(): IChatCodeBlockInfo[] {
-@@ -161,13 +139,11 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
+@@ -169,13 +143,11 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
  		currentWidthDelegate: () => number,
  		private readonly rendererOptions: IChatMarkdownContentPartOptions,
  		@IContextKeyService contextKeyService: IContextKeyService,
@@ -110,7 +118,7 @@ index 53c780c4..d3252a0f 100644
  	) {
  		super();
  
-@@ -230,23 +206,13 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
+@@ -238,23 +210,13 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
  
  			const previousRenderStore = renderStore.clearAndLeak();
  			const reusableOutputCodeBlockRefs = new Map<string, IDisposableReference<ChatOutputCodeBlockPart>>();
@@ -134,7 +142,7 @@ index 53c780c4..d3252a0f 100644
  			previousRenderStore?.dispose();
  
  			// Reset state for re-render
-@@ -258,25 +224,11 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
+@@ -266,25 +228,11 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
  			globalCodeBlockIndexStart = codeBlockStartIndex;
  
  			// TODO: Move katex support into chatMarkdownRenderer
@@ -143,7 +151,7 @@ index 53c780c4..d3252a0f 100644
 -			const content = this.markdown.content;
 -			const renderMath = enableMath && !content.supportHtml && !(content.isTrusted && /<span/i.test(content.value));
 -			const hasMath = renderMath && content.value.includes('$');
--			const markedExtensions = hasMath
+-			const markedExtensions: MarkedExtension[] = hasMath
 +			const markedExtensions = enableMath
  				? coalesce([MarkedKatexSupport.getExtension(dom.getWindow(context.container), {
  					throwOnError: false
@@ -159,9 +167,9 @@ index 53c780c4..d3252a0f 100644
 -					.catch(e => console.error('Failed to load MarkedKatexSupport extension:', e));
 -			}
  
- 			// Enables github-flavored-markdown + line breaks with single newlines
- 			// (which matches typical expectations but isn't "proper" in markdown)
-@@ -286,25 +238,20 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
+ 			// Request code blocks are sized from the row width, so count the blockquotes they are rendered in
+ 			let blockquoteDepth = 0;
+@@ -312,25 +260,20 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
  			};
  
  			const configuredUriTransformer = markdownRenderOptions?.transformUri;
@@ -193,7 +201,7 @@ index 53c780c4..d3252a0f 100644
  						&& !isCodeBlockComplete
  						&& !hasChatOutputRenderer) {
  						const hideEmptyCodeblock = $('div');
-@@ -350,12 +297,11 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
+@@ -376,12 +319,11 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
  
  					let codemapperUri: URI | undefined;
  					let isEdit: boolean | undefined;
@@ -208,7 +216,7 @@ index 53c780c4..d3252a0f 100644
  					}
  
  					const hideToolbar = isResponseVM(element) && element.errorDetails?.responseIsFiltered;
-@@ -376,58 +322,6 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
+@@ -405,67 +347,6 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
  					};
  
  					if (element.isCompleteAddedRequest || !codemapperUri || !isEdit) {
@@ -237,15 +245,24 @@ index 53c780c4..d3252a0f 100644
 -							return preview.element;
 -						}
 -
--						const nativeComponents = isResponseVM(element) && !hideToolbar && !codemapperUri ? this.rendererOptions.nativeComponents : undefined;
+-						// Work presentations and native components render as parts that show either a visual or its source.
+-						const rendersRichBlocks = isResponseVM(element) && !hideToolbar && !codemapperUri;
+-						const workPresentations = rendersRichBlocks ? this.rendererOptions.workPresentations : undefined;
+-						const nativeComponents = rendersRichBlocks ? this.rendererOptions.nativeComponents : undefined;
 -						const nativeComponentsFenceInfo = nativeComponents && getNativeComponentsFenceInfo(languageId, raw);
--						if (nativeComponents && nativeComponentsFenceInfo !== undefined) {
+-						const onDidChangeHeight = () => this._onDidChangeHeight.fire();
+-						const richBlock = workPresentations && isWorkPresentationCodeBlock(languageId, raw)
+-							? { fenceInfo: WORK_PRESENTATION_LANGUAGE_ID, createPart: () => workPresentations.createPart(this.instantiationService, codeBlockInfo, context, this.editorPool, onDidChangeHeight) }
+-							: nativeComponents && nativeComponentsFenceInfo !== undefined
+-								? { fenceInfo: nativeComponentsFenceInfo, createPart: () => nativeComponents.createPart(this.instantiationService, codeBlockInfo, nativeComponentsFenceInfo, context, this.editorPool, onDidChangeHeight) }
+-								: undefined;
+-						if (richBlock) {
 -							const reuseKey = CodeBlockPart.poolKey(element.id, globalIndex);
 -							let ref = reusableNativeComponentsRefs.get(reuseKey);
--							if (ref?.object.hasSameContent(codeBlockText, nativeComponentsFenceInfo)) {
+-							if (ref?.object.hasSameContent(codeBlockText, richBlock.fenceInfo)) {
 -								reusableNativeComponentsRefs.delete(reuseKey);
 -							} else {
--								const part = nativeComponents.createPart(this.instantiationService, codeBlockInfo, nativeComponentsFenceInfo, context, this.editorPool, () => this._onDidChangeHeight.fire());
+-								const part = richBlock.createPart();
 -								ref = { object: part, isStale: () => false, dispose: () => part.dispose() };
 -							}
 -							this.nativeComponentsRefs.set(reuseKey, ref);
@@ -267,7 +284,7 @@ index 53c780c4..d3252a0f 100644
  						if (hasChatOutputRenderer) {
  							const ref = this.renderChatOutputCodeBlock(languageId, codeBlockText, globalIndex, context, isCodeBlockComplete, reusableOutputCodeBlockRefs);
  							this._codeblocks.push({
-@@ -478,20 +372,8 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
+@@ -516,20 +397,8 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
  					return ref.object.element;
  				},
  				markedOptions: markedOpts,
@@ -289,7 +306,7 @@ index 53c780c4..d3252a0f 100644
  				transformUri,
  			}, this.domNode));
  
-@@ -516,17 +398,16 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
+@@ -554,17 +423,16 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
  				}));
  			}
  
@@ -310,16 +327,16 @@ index 53c780c4..d3252a0f 100644
  			for (const katexBlock of this.domNode.querySelectorAll('.katex-display')) {
  				if (!dom.isHTMLElement(katexBlock)) {
  					continue;
-@@ -545,8 +426,6 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
- 
+@@ -584,8 +452,6 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
  			store.add(wrapTablesWithScrollable(this.domNode, layoutParticipants));
+ 			this.domNode.classList.toggle('chat-markdown-has-code-block', this.allRefs.some(ref => ref.object instanceof CodeBlockPart));
  			dispose(reusableOutputCodeBlockRefs.values());
 -			dispose(reusableHtmlPreviewRefs.values());
 -			dispose(reusableNativeComponentsRefs.values());
  			this._onDidChangeCodeblocks.fire();
  		};
  
-@@ -559,6 +438,17 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
+@@ -598,6 +464,17 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
  		// this is important when a markdown part first appears (e.g.
  		// after thinking content) and already contains visible content.
  		this._incrementalMorpher?.seed(markdown.content.value, /* animateInitial */ true);
@@ -337,7 +354,7 @@ index 53c780c4..d3252a0f 100644
  	}
  
  	override dispose(): void {
-@@ -566,45 +456,6 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
+@@ -605,45 +482,6 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
  
  		dispose(this.allRefs);
  		this.allRefs.length = 0;
@@ -383,7 +400,7 @@ index 53c780c4..d3252a0f 100644
  	}
  
  	private renderCodeBlockPill(sessionResource: URI, requestId: string, inUndoStop: string | undefined, codemapperUri: URI): IDisposableReference<CollapsedCodeBlock> {
-@@ -699,7 +550,7 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
+@@ -738,7 +576,7 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
  	}
  
  	hasSameContent(other: IChatProgressRenderableResponseContent): boolean {
@@ -392,7 +409,7 @@ index 53c780c4..d3252a0f 100644
  			return false;
  		}
  
-@@ -722,12 +573,12 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
+@@ -761,12 +599,12 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
  
  	/** Attempts an append-only update, preserving rendered code blocks even when streaming animations are disabled. */
  	tryIncrementalUpdate(newMarkdown: IChatMarkdownContent): boolean {
@@ -407,7 +424,7 @@ index 53c780c4..d3252a0f 100644
  				&& newMarkdown.content.value.startsWith(this.markdown.content.value)) {
  				const previousMarkdown = this.markdown;
  				this.markdown = newMarkdown;
-@@ -766,7 +617,7 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
+@@ -805,7 +643,7 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
  		this.allRefs.forEach((ref, index) => {
  			if (ref.object instanceof CodeBlockPart) {
  				ref.object.layout(width);
@@ -416,7 +433,7 @@ index 53c780c4..d3252a0f 100644
  				ref.object.layout(width);
  			} else if (ref.object instanceof MarkdownDiffBlockPart) {
  				ref.object.layout(width);
-@@ -778,17 +629,15 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
+@@ -817,17 +655,15 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
  			}
  		});
  
@@ -435,7 +452,7 @@ index 53c780c4..d3252a0f 100644
  	}
  
  	addDisposable(disposable: IDisposable): void {
-@@ -1107,7 +956,7 @@ export class CollapsedCodeBlock extends ChatEditPillElement {
+@@ -1146,7 +982,7 @@ export class CollapsedCodeBlock extends ChatEditPillElement {
  		const isStreaming = derived(r => {
  			const entry = editSession.readEntry(uri, r);
  			const currentlyModified = entry?.isCurrentlyBeingModifiedBy.read(r);

@@ -1,8 +1,13 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/accessibility/chatAccessibilityProvider.ts b/src/vs/workbench/contrib/chat/browser/accessibility/chatAccessibilityProvider.ts
-index fa7c2447..de89ba26 100644
+index 2e354d08..f99a54d8 100644
 --- a/src/vs/workbench/contrib/chat/browser/accessibility/chatAccessibilityProvider.ts
 +++ b/src/vs/workbench/contrib/chat/browser/accessibility/chatAccessibilityProvider.ts
-@@ -13,15 +13,15 @@ import { IContextKeyService } from '../../../../../platform/contextkey/common/co
+@@ -9,20 +9,19 @@ import { marked } from '../../../../../base/common/marked/marked.js';
+ import { isDefined } from '../../../../../base/common/types.js';
+ import { localize } from '../../../../../nls.js';
+ import { IAccessibleViewService } from '../../../../../platform/accessibility/browser/accessibleView.js';
+-import { isNextActionPredictionSteerMessage } from '../../../../../platform/agentHost/common/meta/agentNextActionPredictionMeta.js';
+ import { IContextKeyService } from '../../../../../platform/contextkey/common/contextkey.js';
  import { IInstantiationService, ServicesAccessor } from '../../../../../platform/instantiation/common/instantiation.js';
  import { IKeybindingService } from '../../../../../platform/keybinding/common/keybinding.js';
  import { AccessibilityVerbositySettingId } from '../../../accessibility/browser/accessibilityConfiguration.js';
@@ -10,7 +15,7 @@ index fa7c2447..de89ba26 100644
 +import { migrateLegacyTerminalToolSpecificData } from '../../common/chat.js';
  import { getExplicitFileOrImageAttachmentSummary } from '../../common/attachments/chatVariableEntries.js';
  import { IChatToolInvocation } from '../../common/chatService/chatService.js';
--import { IChatResponseViewModel, isRequestVM, isResponseVM, isScheduledRequestVM } from '../../common/model/chatViewModel.js';
+-import { IChatResponseViewModel, isSuggestedRequestVM, isRequestVM, isResponseVM, isScheduledRequestVM } from '../../common/model/chatViewModel.js';
 +import { IChatResponseViewModel, isRequestVM, isResponseVM } from '../../common/model/chatViewModel.js';
  import { isToolResultInputOutputDetails, isToolResultOutputDetails, toolContentToA11yString } from '../../common/tools/languageModelToolsService.js';
  import { CancelChatActionId } from '../actions/chatExecuteActions.js';
@@ -22,7 +27,7 @@ index fa7c2447..de89ba26 100644
  
  export const getToolConfirmationAlert = (accessor: ServicesAccessor, toolInvocation: IChatToolInvocation[]) => {
  	const keybindingService = accessor.get(IKeybindingService);
-@@ -59,10 +59,6 @@ export const getToolConfirmationAlert = (accessor: ServicesAccessor, toolInvocat
+@@ -60,10 +59,6 @@ export const getToolConfirmationAlert = (accessor: ServicesAccessor, toolInvocat
  			if (v.toolSpecificData.kind === 'terminal') {
  				const terminalData = migrateLegacyTerminalToolSpecificData(v.toolSpecificData);
  				input = terminalData.commandLine.toolEdited ?? terminalData.commandLine.original;
@@ -33,7 +38,7 @@ index fa7c2447..de89ba26 100644
  			} else if (v.toolSpecificData.kind === 'extensions') {
  				input = JSON.stringify(v.toolSpecificData.extensions);
  			} else if (v.toolSpecificData.kind === 'input') {
-@@ -99,7 +95,6 @@ export const getToolConfirmationAlert = (accessor: ServicesAccessor, toolInvocat
+@@ -100,7 +95,6 @@ export const getToolConfirmationAlert = (accessor: ServicesAccessor, toolInvocat
  export class ChatAccessibilityProvider implements IListAccessibilityProvider<ChatTreeItem> {
  
  	constructor(
@@ -41,17 +46,24 @@ index fa7c2447..de89ba26 100644
  		@IAccessibleViewService private readonly _accessibleViewService: IAccessibleViewService,
  		@IInstantiationService private readonly _instantiationService: IInstantiationService,
  	) {
-@@ -117,9 +112,6 @@ export class ChatAccessibilityProvider implements IListAccessibilityProvider<Cha
+@@ -118,27 +112,15 @@ export class ChatAccessibilityProvider implements IListAccessibilityProvider<Cha
  	}
  
  	getAriaLabel(element: ChatTreeItem): string {
 -		if (isScheduledRequestVM(element)) {
 -			return getChatScheduledRequestAccessibleText(element);
 -		}
+-		if (isSuggestedRequestVM(element)) {
+-			return [localize('suggestedRequestAria', "Suggested draft, not sent: {0}", element.text), element.warning].filter(isDefined).join(', ');
+-		}
  		if (isRequestVM(element)) {
- 			return getChatRequestText(element).trim()
+ 			const text = getChatRequestText(element).trim()
  				|| getExplicitFileOrImageAttachmentSummary(element.variables)
-@@ -127,10 +119,7 @@ export class ChatAccessibilityProvider implements IListAccessibilityProvider<Cha
+ 				|| '';
+-			if (isNextActionPredictionSteerMessage(element.agentHostMetadata)) {
+-				return localize('assistantSteerRequestAria', "Steered by your assistant: {0}", text);
+-			}
+ 			return text;
  		}
  
  		if (isResponseVM(element)) {

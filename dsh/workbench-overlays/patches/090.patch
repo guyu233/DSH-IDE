@@ -1,8 +1,8 @@
 diff --git a/build/next/index.ts b/build/next/index.ts
-index 22b6a733..52d3649b 100644
+index 8afff112..e9774bee 100644
 --- a/build/next/index.ts
 +++ b/build/next/index.ts
-@@ -17,17 +17,15 @@ import { getVersion } from '../lib/getVersion.ts';
+@@ -17,17 +17,14 @@ import { getVersion } from '../lib/getVersion.ts';
  import { getGitCommitDate } from '../lib/date.ts';
  import { getBootstrapEntryPointsForTarget, type BuildTarget } from '../lib/esbuild.ts';
  import product from '../../product.json' with { type: 'json' };
@@ -11,7 +11,7 @@ index 22b6a733..52d3649b 100644
 +import packageJson from '../../../../package.json' with { type: 'json' };
  import { runBuildFast } from './build-fast.ts';
 -import { bundleDevTunnelsWeb, devTunnelsWebOutDir } from './devTunnelsWeb.ts';
- import { agentHostCryptoOutDir, bundleAgentHostCrypto } from './agentHostCrypto.ts';
+-import { agentHostCryptoOutDir, bundleAgentHostCrypto } from './agentHostCrypto.ts';
 +import { bundleDocPreview, docPreviewOutDir } from './docPreview.ts';
  import { copyFile, mapWithConcurrency, MAX_CONCURRENT_FILE_OPERATIONS, transpileFile } from './transpile.ts';
  import { copyResources } from './resources.ts';
@@ -22,17 +22,16 @@ index 22b6a733..52d3649b 100644
  
  const globAsync = promisify(glob);
  
-@@ -35,7 +33,8 @@ const globAsync = promisify(glob);
+@@ -35,7 +32,7 @@ const globAsync = promisify(glob);
  // Configuration
  // ============================================================================
  
 -const REPO_ROOT = path.dirname(path.dirname(import.meta.dirname));
 +const REPO_ROOT = path.dirname(path.dirname(path.dirname(path.dirname(import.meta.dirname))));
-+console.error("[debug] import.meta.dirname=", import.meta.dirname, "REPO_ROOT=", REPO_ROOT);
  const commit = getVersion(REPO_ROOT);
  const quality = (product as { quality?: string }).quality;
  const version = (quality && quality !== 'stable') ? `${packageJson.version}-${quality}` : packageJson.version;
-@@ -60,11 +59,10 @@ const options = {
+@@ -60,11 +57,10 @@ const options = {
  	force: process.argv.includes('--force'),
  	clientOnly: process.argv.includes('--client-only'),
  	out: getArgValue('--out'),
@@ -45,7 +44,7 @@ index 22b6a733..52d3649b 100644
  const OUT_DIR = 'out';
  const OUT_VSCODE_DIR = 'out-vscode';
  
-@@ -104,13 +102,10 @@ const desktopWorkerEntryPoints = [
+@@ -104,16 +100,10 @@ const desktopWorkerEntryPoints = [
  // Desktop workbench and code entry points
  const desktopEntryPoints = [
  	desktopWorkbenchEntryPoint,
@@ -56,35 +55,34 @@ index 22b6a733..52d3649b 100644
  	'vs/platform/terminal/node/ptyHostMain',
 -	'vs/platform/agentHost/node/agentHostMain',
 -	'vs/platform/agentHost/node/diffWorkerMain',
+-	'vs/platform/agentHost/node/containerWrapper/containerWrapperMain',
+-	'vs/platform/agentHost/node/copilot/extensionHost/agentHostExtensionBootstrap',
+-	'vs/platform/agentHost/node/copilot/extensionHost/agentHostExtensionApi',
  	'vs/workbench/api/node/extensionHostProcess',
  ];
  
-@@ -118,99 +113,28 @@ const codeEntryPoints = [
+@@ -121,14 +111,8 @@ const codeEntryPoints = [
  	'vs/code/node/cliProcessMain',
  	'vs/code/electron-utility/sharedProcess/sharedProcessMain',
  	'vs/code/electron-browser/workbench/workbench',
 -	'vs/sessions/electron-browser/sessions',
--];
--
+ ];
+ 
 -// Additional web-only entry points (CDN build only, not in server-web)
 -const sessionsWebEntryPoint = 'vs/sessions/sessions.web.main.internal';
 -const webOnlyEntryPoints = [
 -	sessionsWebEntryPoint,
 -];
--
--const keyboardMapEntryPoints = [
--	'vs/workbench/services/keybinding/browser/keyboardLayouts/layout.contribution.linux',
--	'vs/workbench/services/keybinding/browser/keyboardLayouts/layout.contribution.darwin',
--	'vs/workbench/services/keybinding/browser/keyboardLayouts/layout.contribution.win',
--];
--
--// Server entry points (reh)
--const serverEntryPoints = [
--	'vs/workbench/api/node/extensionHostProcess',
--	'vs/platform/files/node/watcher/watcherMain',
--	'vs/platform/terminal/node/ptyHostMain',
+ 
+ const keyboardMapEntryPoints = [
+ 	'vs/workbench/services/keybinding/browser/keyboardLayouts/layout.contribution.linux',
+@@ -141,80 +125,28 @@ const serverEntryPoints = [
+ 	'vs/workbench/api/node/extensionHostProcess',
+ 	'vs/platform/files/node/watcher/watcherMain',
+ 	'vs/platform/terminal/node/ptyHostMain',
 -	'vs/platform/agentHost/node/agentHostMain',
 -	'vs/platform/agentHost/node/diffWorkerMain',
+-	'vs/platform/agentHost/node/containerWrapper/containerWrapperMain',
  ];
  
  /**
@@ -171,7 +169,7 @@ index 22b6a733..52d3649b 100644
  }
  
  // ============================================================================
-@@ -224,55 +148,6 @@ async function cleanDir(dir: string): Promise<void> {
+@@ -228,55 +160,6 @@ async function cleanDir(dir: string): Promise<void> {
  	await fs.promises.mkdir(fullPath, { recursive: true });
  }
  
@@ -227,7 +225,14 @@ index 22b6a733..52d3649b 100644
  /**
   * Get the date from the out directory date file, or return the git commit date.
   */
-@@ -290,7 +165,7 @@ const SRC_NODE_MODULES = '**/node_modules/**';
+@@ -288,13 +171,13 @@ function readISODate(outDir: string): string {
+ 	}
+ }
+ 
+-// Workspace members inside src (such as src/vs/sessions/test/e2e) install their
++// Workspace members inside src install their
+ // own node_modules there; those dependencies are not part of the compiled output.
+ const SRC_NODE_MODULES = '**/node_modules/**';
  
  /**
   * Copy ALL non-TypeScript files from src/ to the output directory.
@@ -236,7 +241,7 @@ index 22b6a733..52d3649b 100644
   * every file and non-TS files bypass the compiler via tsFilter.restore.
   * Used for development/transpile builds only - production bundles use
   * copyResources() with curated per-target patterns instead.
-@@ -378,10 +253,9 @@ function mainImplExternalPlugin(): esbuild.Plugin {
+@@ -382,10 +265,9 @@ function mainImplExternalPlugin(): esbuild.Plugin {
   * ensuring placeholders like `/*BUILD->INSERT_PRODUCT_CONFIGURATION* /` are replaced
   * before esbuild strips them as non-legal comments.
   */
@@ -248,7 +253,7 @@ index 22b6a733..52d3649b 100644
  
  	return {
  		name: 'file-content-mapper',
-@@ -398,12 +272,8 @@ function fileContentMapperPlugin(outDir: string, target: BuildTarget): esbuild.P
+@@ -402,12 +284,8 @@ function fileContentMapperPlugin(outDir: string, target: BuildTarget): esbuild.P
  				// Inject product configuration
  				if (contents.includes('/*BUILD->INSERT_PRODUCT_CONFIGURATION*/')) {
  					if (productConfigReplacement === undefined) {
@@ -262,7 +267,7 @@ index 22b6a733..52d3649b 100644
  							version,
  							commit,
  							date: readISODate(outDir)
-@@ -415,21 +285,9 @@ function fileContentMapperPlugin(outDir: string, target: BuildTarget): esbuild.P
+@@ -419,21 +297,9 @@ function fileContentMapperPlugin(outDir: string, target: BuildTarget): esbuild.P
  					modified = true;
  				}
  
@@ -286,7 +291,7 @@ index 22b6a733..52d3649b 100644
  					modified = true;
  				}
  
-@@ -474,24 +332,10 @@ async function transpile(outDir: string, excludeTests: boolean): Promise<void> {
+@@ -478,24 +344,10 @@ async function transpile(outDir: string, excludeTests: boolean): Promise<void> {
  // ============================================================================
  
  async function bundle(outDir: string, doMinify: boolean, doNls: boolean, doManglePrivates: boolean, target: BuildTarget, sourceMapBaseUrl?: string): Promise<void> {
@@ -312,7 +317,7 @@ index 22b6a733..52d3649b 100644
  	await cleanDir(outDir);
  
  	// Write build date file (used by packaging to embed in product.json).
-@@ -524,7 +368,7 @@ async function bundleToOutput(outDir: string, doMinify: boolean, doNls: boolean,
+@@ -528,7 +380,7 @@ async function bundleToOutput(outDir: string, doMinify: boolean, doNls: boolean,
  	const buildResults: { outPath: string; result: esbuild.BuildResult }[] = [];
  
  	// Create the file content mapper plugin (injects product config, builtin extensions)
@@ -321,7 +326,7 @@ index 22b6a733..52d3649b 100644
  
  	// Bundle each entry point directly from TypeScript source
  	const bundleEntryPoint = async (entryPoint: string) => {
-@@ -533,9 +377,6 @@ async function bundleToOutput(outDir: string, doMinify: boolean, doNls: boolean,
+@@ -537,9 +389,6 @@ async function bundleToOutput(outDir: string, doMinify: boolean, doNls: boolean,
  
  		// Use CSS external plugin for entry points that don't need bundled CSS
  		const plugins: esbuild.Plugin[] = bundleCssEntryPoints.has(entryPoint) ? [] : [cssExternalPlugin()];
@@ -331,7 +336,7 @@ index 22b6a733..52d3649b 100644
  		// Add content mapper plugin to inject product config and builtin extensions
  		plugins.push(contentMapperPlugin);
  		if (doNls) {
-@@ -551,7 +392,6 @@ async function bundleToOutput(outDir: string, doMinify: boolean, doNls: boolean,
+@@ -555,7 +404,6 @@ async function bundleToOutput(outDir: string, doMinify: boolean, doNls: boolean,
  
  		const buildOptions: esbuild.BuildOptions = {
  			...getBundleOptions(doMinify, 'neutral'),
@@ -339,7 +344,7 @@ index 22b6a733..52d3649b 100644
  			entryPoints: needsCssBundling
  				? [{ in: entryPath, out: entryPoint }]
  				: [entryPath],
-@@ -567,13 +407,7 @@ async function bundleToOutput(outDir: string, doMinify: boolean, doNls: boolean,
+@@ -571,13 +419,7 @@ async function bundleToOutput(outDir: string, doMinify: boolean, doNls: boolean,
  
  		buildResults.push({ outPath, result });
  	};
@@ -354,7 +359,7 @@ index 22b6a733..52d3649b 100644
  
  	// Bundle bootstrap files (with minimist inlined) directly from TypeScript source
  	for (const entry of bootstrapEntryPoints) {
-@@ -608,7 +442,7 @@ async function bundleToOutput(outDir: string, doMinify: boolean, doNls: boolean,
+@@ -612,7 +454,7 @@ async function bundleToOutput(outDir: string, doMinify: boolean, doNls: boolean,
  		const nlsResult = await finalizeNLS(
  			nlsCollector,
  			path.join(REPO_ROOT, outDir),
@@ -363,7 +368,7 @@ index 22b6a733..52d3649b 100644
  		);
  		indexMap = nlsResult.indexMap;
  	}
-@@ -697,7 +531,7 @@ async function bundleToOutput(outDir: string, doMinify: boolean, doNls: boolean,
+@@ -701,7 +543,7 @@ async function bundleToOutput(outDir: string, doMinify: boolean, doNls: boolean,
  		}
  	}
  
@@ -372,7 +377,7 @@ index 22b6a733..52d3649b 100644
  		const file = path.join(outDirPath, `${desktopWorkbenchEntryPoint}.js`);
  		assertOneByteStartupBundle(file, await fs.promises.readFile(file, 'utf8'), () => fs.readFileSync(`${file}.map`, 'utf8'));
  	}
-@@ -744,34 +578,21 @@ async function bundleToOutput(outDir: string, doMinify: boolean, doNls: boolean,
+@@ -748,34 +590,18 @@ async function bundleToOutput(outDir: string, doMinify: boolean, doNls: boolean,
  	// Compile standalone TypeScript files (like Electron preload scripts) that cannot be bundled
  	await compileStandaloneFiles(path.join(REPO_ROOT, SRC_DIR), outDirPath, target, doMinify, sourceMapBaseUrl);
  
@@ -383,10 +388,7 @@ index 22b6a733..52d3649b 100644
 -			sourceMapBaseUrl: sourceMapBaseUrl ? `${sourceMapBaseUrl}/${agentHostCryptoOutDir}` : undefined,
 -		});
 -	}
-+	await bundleAgentHostCrypto({
 +		minify: doMinify,
-+		outDir: path.join(outDir, agentHostCryptoOutDir),
-+		sourceMapBaseUrl: sourceMapBaseUrl ? `${sourceMapBaseUrl}/${agentHostCryptoOutDir}` : undefined,
 +	});
  
 -	if (allEntryPoints.includes(sessionsWebEntryPoint) || mobile) {
@@ -417,7 +419,15 @@ index 22b6a733..52d3649b 100644
  	console.log(`[bundle] Done in ${Date.now() - t1}ms (${bundled} bundles)`);
  }
  
-@@ -854,13 +675,13 @@ async function watch(): Promise<void> {
+@@ -797,7 +623,6 @@ async function watch(): Promise<void> {
+ 	try {
+ 		await transpile(outDir, false);
+ 		await copyAllNonTsFiles(outDir, false);
+-		await bundleAgentHostCrypto({ outDir: path.join(outDir, agentHostCryptoOutDir) });
+ 		console.log(`Finished transpilation with 0 errors after ${Date.now() - t1} ms`);
+ 	} catch (err) {
+ 		console.error('[watch] Initial build failed:', err);
+@@ -858,13 +683,13 @@ async function watch(): Promise<void> {
  	// Watch src directory using existing gulp-watch based watcher
  	let debounceTimer: ReturnType<typeof setTimeout> | undefined;
  	const srcDir = path.join(REPO_ROOT, SRC_DIR);
@@ -433,7 +443,7 @@ index 22b6a733..52d3649b 100644
  			pendingCopyFiles.add(file.path);
  		}
  
-@@ -891,11 +712,10 @@ Commands:
+@@ -895,11 +720,10 @@ Commands:
  	build-fast         Incrementally build changed development outputs
  	transpile          Transpile TypeScript to JavaScript (single-file, fast)
  	bundle             Bundle entry points into optimized bundles
@@ -446,7 +456,7 @@ index 22b6a733..52d3649b 100644
  
  Options for 'transpile':
  	--watch            Watch for changes and rebuild incrementally
-@@ -907,7 +727,6 @@ Options for 'bundle':
+@@ -911,7 +735,6 @@ Options for 'bundle':
  	--nls              Process NLS (localization) strings
  	--mangle-privates  Convert native #private fields to regular properties
  	--out <dir>        Output directory (default: out-vscode)
@@ -454,7 +464,7 @@ index 22b6a733..52d3649b 100644
  	--source-map-base-url <url>  Rewrite sourceMappingURL to CDN URL
  
  Examples:
-@@ -921,8 +740,6 @@ Examples:
+@@ -925,8 +748,6 @@ Examples:
  	npx tsx build/next/index.ts bundle
  	npx tsx build/next/index.ts bundle --minify --nls
  	npx tsx build/next/index.ts bundle --nls --out out-vscode-min
@@ -463,7 +473,7 @@ index 22b6a733..52d3649b 100644
  `);
  }
  
-@@ -931,12 +748,6 @@ async function main(): Promise<void> {
+@@ -935,12 +756,6 @@ async function main(): Promise<void> {
  
  	try {
  		switch (command) {
@@ -476,7 +486,13 @@ index 22b6a733..52d3649b 100644
  			case 'build-fast':
  				await runBuildFast(REPO_ROOT, options.force, options.clientOnly);
  				break;
-@@ -962,7 +773,7 @@ async function main(): Promise<void> {
+@@ -960,13 +775,12 @@ async function main(): Promise<void> {
+ 					const t1 = Date.now();
+ 					await transpile(outDir, options.excludeTests);
+ 					await copyAllNonTsFiles(outDir, options.excludeTests);
+-					await bundleAgentHostCrypto({ outDir: path.join(outDir, agentHostCryptoOutDir) });
+ 					console.log(`[transpile] Done in ${Date.now() - t1}ms`);
+ 				}
  				break;
  
  			case 'bundle':

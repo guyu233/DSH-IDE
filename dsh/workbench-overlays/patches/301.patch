@@ -1,12 +1,20 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/attachments/chatAttachmentResolveService.ts b/src/vs/workbench/contrib/chat/browser/attachments/chatAttachmentResolveService.ts
-index c322cda7..5aa78c74 100644
+index f353eceb..b6d4a28f 100644
 --- a/src/vs/workbench/contrib/chat/browser/attachments/chatAttachmentResolveService.ts
 +++ b/src/vs/workbench/contrib/chat/browser/attachments/chatAttachmentResolveService.ts
-@@ -26,12 +26,9 @@ import { getOutputViewModelFromId } from '../../../notebook/browser/controller/c
+@@ -16,6 +16,7 @@ import { IDraggedResourceEditorInput, MarkerTransferData, DocumentSymbolTransfer
+ import { IFileService } from '../../../../../platform/files/common/files.js';
+ import { createDecorator } from '../../../../../platform/instantiation/common/instantiation.js';
+ import { ILogService } from '../../../../../platform/log/common/log.js';
++const MAX_IMAGE_ATTACHMENT_LIMIT = 100;
+ import { MarkerSeverity } from '../../../../../platform/markers/common/markers.js';
+ import { isUntitledResourceEditorInput } from '../../../../common/editor.js';
+ import { EditorInput } from '../../../../common/editor/editorInput.js';
+@@ -27,12 +28,9 @@ import { getOutputViewModelFromId } from '../../../notebook/browser/controller/c
  import { getNotebookEditorFromEditorPane } from '../../../notebook/browser/notebookBrowser.js';
  import { SCMHistoryItemTransferData } from '../../../scm/browser/scmHistoryChatContext.js';
  import { CHAT_ATTACHABLE_IMAGE_MIME_TYPES, getAttachableImageExtension } from '../../common/model/chatModel.js';
--import { IBrowserViewVariableEntry, IChatRequestVariableEntry, OmittedState, IDiagnosticVariableEntry, IDiagnosticVariableEntryFilterData, ISymbolVariableEntry, ISCMHistoryItemVariableEntry } from '../../common/attachments/chatVariableEntries.js';
+-import { IBrowserViewVariableEntry, IChatRequestVariableEntry, OmittedState, IDiagnosticVariableEntry, IDiagnosticVariableEntryFilterData, ISymbolVariableEntry, ISCMHistoryItemVariableEntry, MAX_IMAGE_ATTACHMENT_LIMIT } from '../../common/attachments/chatVariableEntries.js';
 +import { IChatRequestVariableEntry, OmittedState, IDiagnosticVariableEntry, IDiagnosticVariableEntryFilterData, ISymbolVariableEntry, ISCMHistoryItemVariableEntry } from '../../common/attachments/chatVariableEntries.js';
  import { imageToHash } from '../widget/input/editor/chatPasteProviders.js';
  import { resizeImage } from '../chatImageUtils.js';
@@ -16,7 +24,7 @@ index c322cda7..5aa78c74 100644
  
  export const IChatAttachmentResolveService = createDecorator<IChatAttachmentResolveService>('IChatAttachmentResolveService');
  
-@@ -41,7 +38,6 @@ export interface IChatAttachmentResolveService {
+@@ -42,7 +40,6 @@ export interface IChatAttachmentResolveService {
  	resolveEditorAttachContext(editor: EditorInput | IDraggedResourceEditorInput): Promise<IChatRequestVariableEntry | undefined>;
  	resolveUntitledEditorAttachContext(editor: IDraggedResourceEditorInput): Promise<IChatRequestVariableEntry | undefined>;
  	resolveResourceAttachContext(resource: URI, isDirectory: boolean): Promise<IChatRequestVariableEntry | undefined>;
@@ -24,11 +32,12 @@ index c322cda7..5aa78c74 100644
  
  	resolveImageEditorAttachContext(resource: URI, data?: VSBuffer, mimeType?: string): Promise<IChatRequestVariableEntry | undefined>;
  	resolveImageAttachContext(images: ImageTransferData[]): Promise<IChatRequestVariableEntry[]>;
-@@ -60,37 +56,26 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
+@@ -64,38 +61,27 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
  		@IEditorService private editorService: IEditorService,
  		@IExtensionService private extensionService: IExtensionService,
  		@IDialogService private dialogService: IDialogService,
 -		@IBrowserViewWorkbenchService private browserViewService: IBrowserViewWorkbenchService,
+ 		@ILogService private readonly logService: ILogService,
  	) { }
  
  	// --- EDITORS ---
@@ -68,7 +77,7 @@ index c322cda7..5aa78c74 100644
  		} catch {
  			return undefined;
  		}
-@@ -99,12 +84,12 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
+@@ -104,12 +90,12 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
  			return undefined;
  		}
  
@@ -83,7 +92,7 @@ index c322cda7..5aa78c74 100644
  	}
  
  	public async resolveUntitledEditorAttachContext(editor: IDraggedResourceEditorInput): Promise<IChatRequestVariableEntry | undefined> {
-@@ -144,48 +129,6 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
+@@ -149,48 +135,6 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
  		};
  	}
  
@@ -132,7 +141,7 @@ index c322cda7..5aa78c74 100644
  	// --- IMAGES ---
  
  	public async resolveImageEditorAttachContext(resource: URI, data?: VSBuffer, mimeType?: string): Promise<IChatRequestVariableEntry | undefined> {
-@@ -250,7 +193,9 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
+@@ -255,7 +199,9 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
  			fullName: image.resource ? image.resource.path : undefined,
  			value: await resizeImage(image.data, image.mimeType),
  			icon: image.icon,

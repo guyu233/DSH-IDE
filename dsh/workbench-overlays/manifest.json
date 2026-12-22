@@ -24,7 +24,6 @@
         "src/vs/workbench/contrib/terminal/browser/agentHostTerminalService.ts",
         "src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts",
         "src/vs/workbench/services/agentHost/common/localModelService.ts",
-        "src/vs/workbench/services/workspaces/common/workspaceTrust.ts",
         "src/vs/workbench/contrib/policyExport/electron-browser/policyExport.contribution.ts"
       ],
       "reason": "agentHost → chatContracts platform path alias (DSH-owned chatContracts replaces upstream agentHost); pure deterministic path rewrite",
@@ -117,7 +116,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "019",
@@ -125,7 +124,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "020",
@@ -133,7 +132,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "021",
@@ -141,7 +140,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "022",
@@ -149,7 +148,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "023",
@@ -157,7 +156,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "024",
@@ -165,7 +164,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "025",
@@ -173,7 +172,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "026",
@@ -181,7 +180,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "027",
@@ -189,7 +188,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "028",
@@ -197,7 +196,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "029",
@@ -205,7 +204,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "031",
@@ -213,7 +212,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "032",
@@ -221,7 +220,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "033",
@@ -229,7 +228,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "034",
@@ -237,7 +236,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "035",
@@ -245,7 +244,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "036",
@@ -253,7 +252,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "039",
@@ -261,7 +260,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "040",
@@ -269,7 +268,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "041",
@@ -277,7 +276,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "043",
@@ -285,7 +284,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "044",
@@ -293,7 +292,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "045",
@@ -301,7 +300,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "046",
@@ -309,7 +308,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "047",
@@ -317,7 +316,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "048",
@@ -325,7 +324,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "049",
@@ -333,7 +332,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "050",
@@ -341,7 +340,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "052",
@@ -349,7 +348,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "053",
@@ -357,7 +356,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "054",
@@ -365,7 +364,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "055",
@@ -373,7 +372,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "056",
@@ -381,7 +380,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "061",
@@ -389,7 +388,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "082",
@@ -397,7 +396,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "083",
@@ -405,7 +404,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "084",
@@ -413,7 +412,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "086",
@@ -421,7 +420,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "087",
@@ -429,7 +428,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "089",
@@ -437,7 +436,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "090",
@@ -445,7 +444,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "091",
@@ -453,7 +452,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "092",
@@ -461,7 +460,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "093",
@@ -469,7 +468,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "100",
@@ -477,7 +476,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "102",
@@ -485,7 +484,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "103",
@@ -493,7 +492,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "104",
@@ -501,7 +500,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "106",
@@ -509,7 +508,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "107",
@@ -517,7 +516,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "108",
@@ -525,7 +524,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "109",
@@ -533,7 +532,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "110",
@@ -541,7 +540,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "111",
@@ -549,7 +548,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "112",
@@ -557,7 +556,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "113",
@@ -565,7 +564,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "114",
@@ -573,7 +572,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "115",
@@ -581,7 +580,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "116",
@@ -589,7 +588,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "117",
@@ -597,7 +596,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "118",
@@ -605,7 +604,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "119",
@@ -613,7 +612,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "120",
@@ -621,7 +620,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "121",
@@ -629,7 +628,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "122",
@@ -637,7 +636,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "123",
@@ -645,7 +644,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "124",
@@ -653,7 +652,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "125",
@@ -661,7 +660,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "126",
@@ -669,7 +668,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "128",
@@ -677,7 +676,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "129",
@@ -685,7 +684,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "131",
@@ -693,7 +692,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "132",
@@ -701,7 +700,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "133",
@@ -709,7 +708,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "134",
@@ -717,7 +716,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "135",
@@ -725,7 +724,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "136",
@@ -733,7 +732,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "137",
@@ -741,7 +740,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "138",
@@ -749,7 +748,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "139",
@@ -757,7 +756,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "140",
@@ -765,7 +764,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "143",
@@ -773,7 +772,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "144",
@@ -781,7 +780,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "145",
@@ -789,7 +788,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "146",
@@ -797,7 +796,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "147",
@@ -805,7 +804,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "148",
@@ -813,7 +812,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "155",
@@ -821,7 +820,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "156",
@@ -829,7 +828,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "157",
@@ -837,7 +836,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "158",
@@ -845,7 +844,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "159",
@@ -853,7 +852,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "160",
@@ -861,7 +860,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "161",
@@ -869,7 +868,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "162",
@@ -877,7 +876,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "163",
@@ -885,7 +884,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "164",
@@ -893,7 +892,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "165",
@@ -901,7 +900,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "166",
@@ -909,7 +908,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "167",
@@ -917,7 +916,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "168",
@@ -925,7 +924,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "169",
@@ -933,7 +932,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "172",
@@ -941,7 +940,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "173",
@@ -949,7 +948,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "174",
@@ -957,7 +956,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "175",
@@ -965,7 +964,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "176",
@@ -973,7 +972,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "177",
@@ -981,7 +980,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "178",
@@ -989,7 +988,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "179",
@@ -997,7 +996,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "181",
@@ -1005,7 +1004,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "182",
@@ -1013,7 +1012,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "183",
@@ -1021,7 +1020,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "184",
@@ -1029,7 +1028,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "185",
@@ -1037,7 +1036,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "186",
@@ -1045,7 +1044,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "190",
@@ -1053,7 +1052,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "191",
@@ -1061,7 +1060,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "192",
@@ -1069,7 +1068,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "193",
@@ -1077,7 +1076,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "194",
@@ -1085,7 +1084,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "195",
@@ -1093,7 +1092,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "196",
@@ -1101,7 +1100,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "197",
@@ -1109,7 +1108,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "198",
@@ -1117,7 +1116,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "199",
@@ -1125,7 +1124,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "200",
@@ -1133,7 +1132,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "201",
@@ -1141,7 +1140,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "202",
@@ -1149,7 +1148,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "203",
@@ -1157,7 +1156,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "204",
@@ -1165,7 +1164,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "205",
@@ -1173,7 +1172,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "206",
@@ -1181,7 +1180,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "207",
@@ -1189,7 +1188,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "208",
@@ -1197,7 +1196,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "209",
@@ -1205,7 +1204,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "210",
@@ -1213,7 +1212,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "211",
@@ -1221,7 +1220,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "212",
@@ -1229,7 +1228,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "213",
@@ -1237,7 +1236,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "214",
@@ -1245,7 +1244,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "215",
@@ -1253,7 +1252,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "216",
@@ -1261,7 +1260,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "217",
@@ -1269,7 +1268,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "218",
@@ -1277,7 +1276,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "224",
@@ -1285,7 +1284,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "225",
@@ -1293,7 +1292,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "226",
@@ -1301,7 +1300,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "228",
@@ -1309,7 +1308,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "229",
@@ -1317,7 +1316,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "230",
@@ -1325,7 +1324,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "234",
@@ -1333,7 +1332,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "235",
@@ -1341,7 +1340,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "236",
@@ -1349,7 +1348,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "237",
@@ -1357,7 +1356,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "238",
@@ -1365,7 +1364,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "239",
@@ -1373,7 +1372,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "240",
@@ -1381,7 +1380,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "241",
@@ -1389,7 +1388,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "242",
@@ -1397,7 +1396,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "243",
@@ -1405,7 +1404,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "244",
@@ -1413,7 +1412,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "245",
@@ -1421,7 +1420,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "246",
@@ -1429,7 +1428,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "247",
@@ -1437,7 +1436,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "248",
@@ -1445,7 +1444,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "249",
@@ -1453,7 +1452,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "250",
@@ -1461,7 +1460,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "253",
@@ -1469,7 +1468,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "254",
@@ -1477,7 +1476,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "255",
@@ -1485,7 +1484,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "258",
@@ -1493,7 +1492,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "259",
@@ -1501,7 +1500,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "260",
@@ -1509,7 +1508,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "261",
@@ -1517,7 +1516,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "262",
@@ -1525,7 +1524,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "263",
@@ -1533,7 +1532,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "264",
@@ -1541,7 +1540,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "265",
@@ -1549,7 +1548,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "266",
@@ -1557,7 +1556,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "267",
@@ -1565,7 +1564,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "268",
@@ -1573,7 +1572,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "269",
@@ -1581,7 +1580,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "270",
@@ -1589,7 +1588,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "271",
@@ -1597,7 +1596,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "272",
@@ -1605,7 +1604,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "273",
@@ -1613,7 +1612,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "274",
@@ -1621,7 +1620,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "275",
@@ -1629,7 +1628,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "276",
@@ -1637,7 +1636,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "277",
@@ -1645,7 +1644,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "278",
@@ -1653,7 +1652,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "279",
@@ -1661,7 +1660,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "280",
@@ -1669,7 +1668,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "281",
@@ -1677,7 +1676,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "282",
@@ -1685,7 +1684,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "283",
@@ -1693,7 +1692,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "285",
@@ -1701,7 +1700,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "287",
@@ -1709,7 +1708,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "289",
@@ -1717,7 +1716,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "290",
@@ -1725,7 +1724,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "291",
@@ -1733,7 +1732,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "294",
@@ -1741,7 +1740,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "296",
@@ -1749,7 +1748,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "297",
@@ -1757,7 +1756,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "298",
@@ -1765,7 +1764,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "299",
@@ -1773,7 +1772,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "300",
@@ -1781,7 +1780,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "301",
@@ -1789,7 +1788,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "302",
@@ -1797,7 +1796,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "303",
@@ -1805,7 +1804,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "304",
@@ -1813,7 +1812,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "305",
@@ -1821,7 +1820,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "306",
@@ -1829,7 +1828,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "307",
@@ -1837,7 +1836,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "308",
@@ -1845,7 +1844,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "309",
@@ -1853,7 +1852,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "310",
@@ -1861,7 +1860,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "311",
@@ -1869,7 +1868,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "312",
@@ -1877,7 +1876,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "313",
@@ -1885,7 +1884,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "316",
@@ -1893,7 +1892,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "317",
@@ -1901,7 +1900,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "319",
@@ -1909,7 +1908,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "324",
@@ -1917,7 +1916,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "334",
@@ -1925,7 +1924,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "335",
@@ -1933,7 +1932,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "336",
@@ -1941,7 +1940,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "339",
@@ -1949,7 +1948,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "340",
@@ -1957,7 +1956,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "342",
@@ -1965,7 +1964,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "345",
@@ -1973,7 +1972,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "346",
@@ -1981,7 +1980,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "347",
@@ -1989,7 +1988,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "349",
@@ -1997,7 +1996,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "350",
@@ -2005,7 +2004,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "351",
@@ -2013,7 +2012,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "352",
@@ -2021,7 +2020,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "356",
@@ -2029,7 +2028,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "357",
@@ -2037,7 +2036,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "360",
@@ -2045,7 +2044,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "361",
@@ -2053,7 +2052,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "365",
@@ -2061,7 +2060,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "367",
@@ -2069,7 +2068,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "370",
@@ -2077,7 +2076,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "375",
@@ -2085,7 +2084,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "381",
@@ -2093,7 +2092,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "382",
@@ -2101,7 +2100,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "383",
@@ -2109,7 +2108,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "384",
@@ -2117,7 +2116,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "388",
@@ -2125,7 +2124,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "390",
@@ -2133,7 +2132,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "391",
@@ -2141,7 +2140,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "392",
@@ -2149,7 +2148,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "393",
@@ -2157,7 +2156,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "394",
@@ -2165,7 +2164,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "395",
@@ -2173,7 +2172,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "396",
@@ -2181,7 +2180,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "397",
@@ -2189,7 +2188,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "398",
@@ -2197,7 +2196,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "399",
@@ -2205,7 +2204,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "400",
@@ -2213,7 +2212,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "401",
@@ -2221,7 +2220,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "402",
@@ -2229,7 +2228,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "403",
@@ -2237,7 +2236,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "404",
@@ -2245,7 +2244,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "405",
@@ -2253,7 +2252,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "406",
@@ -2261,7 +2260,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "407",
@@ -2269,7 +2268,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "408",
@@ -2277,7 +2276,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "409",
@@ -2285,7 +2284,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "410",
@@ -2293,7 +2292,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "412",
@@ -2301,7 +2300,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "413",
@@ -2309,7 +2308,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "414",
@@ -2317,7 +2316,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "415",
@@ -2325,7 +2324,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "416",
@@ -2333,7 +2332,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "417",
@@ -2341,7 +2340,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "418",
@@ -2349,7 +2348,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "419",
@@ -2357,7 +2356,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "420",
@@ -2365,7 +2364,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "421",
@@ -2373,7 +2372,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "422",
@@ -2381,7 +2380,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "423",
@@ -2389,7 +2388,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "424",
@@ -2397,7 +2396,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "425",
@@ -2405,7 +2404,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "426",
@@ -2413,7 +2412,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "427",
@@ -2421,7 +2420,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "428",
@@ -2429,7 +2428,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "429",
@@ -2437,7 +2436,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "430",
@@ -2445,7 +2444,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "431",
@@ -2453,7 +2452,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "432",
@@ -2461,7 +2460,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "433",
@@ -2469,7 +2468,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "434",
@@ -2477,7 +2476,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "435",
@@ -2485,7 +2484,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "436",
@@ -2493,7 +2492,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "437",
@@ -2501,7 +2500,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "438",
@@ -2509,7 +2508,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "440",
@@ -2517,7 +2516,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "441",
@@ -2525,7 +2524,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "442",
@@ -2533,7 +2532,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "443",
@@ -2541,7 +2540,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "444",
@@ -2549,7 +2548,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "445",
@@ -2557,7 +2556,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "446",
@@ -2565,7 +2564,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "447",
@@ -2573,7 +2572,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "448",
@@ -2581,7 +2580,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "449",
@@ -2589,7 +2588,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "450",
@@ -2597,7 +2596,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "451",
@@ -2605,7 +2604,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "452",
@@ -2613,7 +2612,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "454",
@@ -2621,7 +2620,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "455",
@@ -2629,7 +2628,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "456",
@@ -2637,7 +2636,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "457",
@@ -2645,7 +2644,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "458",
@@ -2653,7 +2652,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "459",
@@ -2661,7 +2660,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "460",
@@ -2669,7 +2668,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "461",
@@ -2677,7 +2676,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "462",
@@ -2685,7 +2684,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "464",
@@ -2693,7 +2692,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "465",
@@ -2701,7 +2700,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "466",
@@ -2709,7 +2708,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "467",
@@ -2717,7 +2716,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "468",
@@ -2725,7 +2724,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "473",
@@ -2733,7 +2732,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "474",
@@ -2741,7 +2740,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "475",
@@ -2749,7 +2748,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "476",
@@ -2757,7 +2756,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "477",
@@ -2765,7 +2764,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "478",
@@ -2773,7 +2772,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "479",
@@ -2781,7 +2780,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "480",
@@ -2789,7 +2788,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "481",
@@ -2797,7 +2796,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "482",
@@ -2805,7 +2804,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "483",
@@ -2813,7 +2812,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "484",
@@ -2821,7 +2820,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "485",
@@ -2829,7 +2828,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "486",
@@ -2837,7 +2836,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "487",
@@ -2845,7 +2844,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "488",
@@ -2853,7 +2852,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "489",
@@ -2861,7 +2860,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "490",
@@ -2869,7 +2868,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "491",
@@ -2877,7 +2876,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "492",
@@ -2885,7 +2884,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "493",
@@ -2893,7 +2892,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "494",
@@ -2901,7 +2900,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "495",
@@ -2909,7 +2908,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "496",
@@ -2917,7 +2916,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "497",
@@ -2925,7 +2924,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "498",
@@ -2933,7 +2932,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "499",
@@ -2941,7 +2940,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "500",
@@ -2949,7 +2948,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "502",
@@ -2957,7 +2956,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "503",
@@ -2965,7 +2964,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "504",
@@ -2973,7 +2972,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "505",
@@ -2981,7 +2980,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "507",
@@ -2989,7 +2988,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "508",
@@ -2997,7 +2996,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "510",
@@ -3005,7 +3004,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "511",
@@ -3013,7 +3012,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "513",
@@ -3021,7 +3020,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "514",
@@ -3029,7 +3028,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "515",
@@ -3037,7 +3036,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "517",
@@ -3045,7 +3044,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "519",
@@ -3053,7 +3052,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "520",
@@ -3061,7 +3060,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "521",
@@ -3069,7 +3068,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "522",
@@ -3077,7 +3076,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "523",
@@ -3085,7 +3084,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "524",
@@ -3093,7 +3092,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "525",
@@ -3101,7 +3100,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "527",
@@ -3109,7 +3108,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "528",
@@ -3117,7 +3116,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "530",
@@ -3125,7 +3124,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "531",
@@ -3133,7 +3132,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "532",
@@ -3141,7 +3140,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "534",
@@ -3149,7 +3148,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "535",
@@ -3157,7 +3156,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "536",
@@ -3165,7 +3164,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "538",
@@ -3173,7 +3172,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "539",
@@ -3181,7 +3180,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "541",
@@ -3189,7 +3188,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "542",
@@ -3197,7 +3196,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "544",
@@ -3205,7 +3204,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "545",
@@ -3213,7 +3212,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "546",
@@ -3221,7 +3220,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "547",
@@ -3229,7 +3228,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "548",
@@ -3237,7 +3236,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "549",
@@ -3245,7 +3244,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "553",
@@ -3253,7 +3252,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "557",
@@ -3261,7 +3260,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "558",
@@ -3269,7 +3268,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "560",
@@ -3277,7 +3276,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "561",
@@ -3285,7 +3284,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "562",
@@ -3293,7 +3292,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "563",
@@ -3301,7 +3300,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "564",
@@ -3309,7 +3308,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "565",
@@ -3317,7 +3316,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "566",
@@ -3325,7 +3324,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "571",
@@ -3333,7 +3332,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "572",
@@ -3341,7 +3340,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "573",
@@ -3349,7 +3348,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "574",
@@ -3357,7 +3356,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "575",
@@ -3365,7 +3364,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "576",
@@ -3373,7 +3372,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "577",
@@ -3381,7 +3380,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "578",
@@ -3389,7 +3388,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "582",
@@ -3397,7 +3396,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "727",
@@ -3405,7 +3404,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "728",
@@ -3413,7 +3412,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "729",
@@ -3421,7 +3420,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "731",
@@ -3429,7 +3428,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "735",
@@ -3437,7 +3436,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "736",
@@ -3445,7 +3444,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "737",
@@ -3453,7 +3452,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "738",
@@ -3461,7 +3460,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "739",
@@ -3469,7 +3468,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "740",
@@ -3477,7 +3476,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "741",
@@ -3485,7 +3484,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "742",
@@ -3493,7 +3492,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "743",
@@ -3501,7 +3500,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "746",
@@ -3509,7 +3508,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "748",
@@ -3517,7 +3516,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "751",
@@ -3525,7 +3524,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "752",
@@ -3533,7 +3532,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "753",
@@ -3541,7 +3540,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "754",
@@ -3549,7 +3548,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "755",
@@ -3557,7 +3556,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "756",
@@ -3565,7 +3564,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "757",
@@ -3573,7 +3572,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "761",
@@ -3581,7 +3580,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "762",
@@ -3589,7 +3588,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "767",
@@ -3597,7 +3596,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "769",
@@ -3605,7 +3604,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "770",
@@ -3613,7 +3612,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "771",
@@ -3621,7 +3620,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "772",
@@ -3629,7 +3628,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "774",
@@ -3637,7 +3636,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "775",
@@ -3645,7 +3644,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "776",
@@ -3653,7 +3652,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "777",
@@ -3661,7 +3660,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "781",
@@ -3669,7 +3668,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "782",
@@ -3677,7 +3676,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "783",
@@ -3685,7 +3684,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "784",
@@ -3693,7 +3692,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "785",
@@ -3701,7 +3700,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "786",
@@ -3709,7 +3708,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "787",
@@ -3717,7 +3716,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "789",
@@ -3725,7 +3724,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "791",
@@ -3733,7 +3732,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "793",
@@ -3741,7 +3740,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "794",
@@ -3749,7 +3748,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "795",
@@ -3757,7 +3756,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "796",
@@ -3765,7 +3764,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "797",
@@ -3773,7 +3772,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "798",
@@ -3781,7 +3780,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "799",
@@ -3789,7 +3788,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "800",
@@ -3797,7 +3796,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "803",
@@ -3805,7 +3804,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "804",
@@ -3813,7 +3812,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "805",
@@ -3821,7 +3820,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "806",
@@ -3829,7 +3828,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "807",
@@ -3837,7 +3836,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "810",
@@ -3845,7 +3844,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "813",
@@ -3853,7 +3852,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "814",
@@ -3861,7 +3860,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "817",
@@ -3869,7 +3868,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "818",
@@ -3877,7 +3876,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "820",
@@ -3885,7 +3884,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "821",
@@ -3893,7 +3892,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "822",
@@ -3901,7 +3900,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "823",
@@ -3909,7 +3908,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "824",
@@ -3917,7 +3916,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "825",
@@ -3925,7 +3924,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "826",
@@ -3933,7 +3932,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "827",
@@ -3941,7 +3940,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "828",
@@ -3949,7 +3948,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "829",
@@ -3957,7 +3956,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "830",
@@ -3965,7 +3964,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "831",
@@ -3973,7 +3972,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "833",
@@ -3981,7 +3980,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "834",
@@ -3989,7 +3988,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "835",
@@ -3997,7 +3996,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "836",
@@ -4005,7 +4004,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "837",
@@ -4013,7 +4012,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "838",
@@ -4021,7 +4020,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "844",
@@ -4029,7 +4028,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "845",
@@ -4037,7 +4036,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "846",
@@ -4045,7 +4044,7 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
     },
     {
       "id": "847",
@@ -4053,7 +4052,439 @@
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
-      "lastVerifiedTag": "1.148.0"
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "848",
+      "target": "src/vs/workbench/api/browser/mainThreadQuickDiff.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "849",
+      "target": "src/vs/workbench/api/common/extHostDataChannels.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "850",
+      "target": "src/vs/workbench/browser/parts/titlebar/commandCenterLabel.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "851",
+      "target": "src/vs/workbench/contrib/aiToolUsage/common/aiToolFingerprints.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "852",
+      "target": "src/vs/workbench/contrib/aiToolUsage/electron-browser/aiToolUsageCollectors.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "853",
+      "target": "src/vs/workbench/contrib/chat/browser/activeChatSessionService.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "854",
+      "target": "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostCheckoutBranchPicker.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "855",
+      "target": "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostClientCustomizationsService.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "856",
+      "target": "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostConnectionModelSourceRegistrar.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "857",
+      "target": "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostCustomizationHarness.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "858",
+      "target": "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostModelCatalogErrorNotification.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "859",
+      "target": "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostModelRouterRegistrar.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "860",
+      "target": "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostModelSourceRegistrar.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "861",
+      "target": "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostNextActionPrediction.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "862",
+      "target": "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostSandboxRepairService.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "863",
+      "target": "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/copilotAgentSlashSubmitHandler.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "864",
+      "target": "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/mcpCustomizationSource.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "865",
+      "target": "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/sandboxDesktopPill.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "866",
+      "target": "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/terminalAgentHostSandboxRepairService.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "867",
+      "target": "src/vs/workbench/contrib/chat/browser/agentSessions/copilotChatPrompt.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "868",
+      "target": "src/vs/workbench/contrib/chat/browser/aiCustomization/copilotConnectorTools.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "869",
+      "target": "src/vs/workbench/contrib/chat/browser/aiCustomization/customizationHarnessPlugins.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "870",
+      "target": "src/vs/workbench/contrib/chat/browser/aiCustomization/localCustomizationHarness.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "871",
+      "target": "src/vs/workbench/contrib/chat/browser/aiCustomization/pluginMarketplacesWidget.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "872",
+      "target": "src/vs/workbench/contrib/chat/browser/aiCustomization/pluginUpdatesService.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "873",
+      "target": "src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingCustomTextEditorIntegration.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "874",
+      "target": "src/vs/workbench/contrib/chat/browser/chatManagement/modelRouterDecisionActions.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "875",
+      "target": "src/vs/workbench/contrib/chat/browser/chatManagement/modelRouterForm.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "876",
+      "target": "src/vs/workbench/contrib/chat/browser/chatManagement/modelRouterLanguageFeatures.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "877",
+      "target": "src/vs/workbench/contrib/chat/browser/chatManagement/modelRouters.contribution.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "878",
+      "target": "src/vs/workbench/contrib/chat/browser/chatManagement/modelRoutersEditorInput.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "879",
+      "target": "src/vs/workbench/contrib/chat/browser/chatManagement/modelRoutersViewModel.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "880",
+      "target": "src/vs/workbench/contrib/chat/browser/chatManagement/modelRoutersWidget.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "881",
+      "target": "src/vs/workbench/contrib/chat/browser/levelUp/levelUpEditor.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "882",
+      "target": "src/vs/workbench/contrib/chat/browser/planAwareness/chatPlanAwarenessService.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "883",
+      "target": "src/vs/workbench/contrib/chat/browser/planAwareness/chatPlanWelcome.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "884",
+      "target": "src/vs/workbench/contrib/chat/browser/sessionObserver/chatInputSuggestionService.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "885",
+      "target": "src/vs/workbench/contrib/chat/browser/sessionObserver/chatSessionAttentionService.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "886",
+      "target": "src/vs/workbench/contrib/chat/browser/sessionObserver/sessionObserver.contribution.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "887",
+      "target": "src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatModelRouterDecisionContentPart.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "888",
+      "target": "src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatWorkPresentation.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "889",
+      "target": "src/vs/workbench/contrib/chat/browser/widget/chatContentParts/toolInvocationParts/chatConnectorSuggestionConfirmationSubPart.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "890",
+      "target": "src/vs/workbench/contrib/chat/browser/widget/chatContentParts/workPresentation/chatWorkPresentationMedia.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "891",
+      "target": "src/vs/workbench/contrib/chat/browser/widget/chatContentParts/workPresentation/chatWorkPresentationPart.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "892",
+      "target": "src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelProviderIcons.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "893",
+      "target": "src/vs/workbench/contrib/chat/common/customizationHarness/customizationPluginOperations.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "894",
+      "target": "src/vs/workbench/contrib/chat/common/levelUp/levelUpTopics.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "895",
+      "target": "src/vs/workbench/contrib/chat/electron-browser/gitHubEnvironmentDevTunnel.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "897",
+      "target": "src/vs/workbench/contrib/mcp/common/mcpTelemetry.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "898",
+      "target": "src/vs/workbench/contrib/testing/browser/testingChatIntegration.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "899",
+      "target": "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStartedService.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "900",
+      "target": "src/vs/workbench/services/agentHost/common/agentHostSandboxSource.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "901",
+      "target": "src/vs/workbench/services/agentsMode/browser/agentsModeService.ts",
+      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "079",
+      "target": "src/vs/workbench/services/workspaces/common/workspaceTrust.ts",
+      "reason": "workspace trust agent-host helpers: local inert stubs replacing pruned agentHost exports",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
     }
   ],
   "forks": [

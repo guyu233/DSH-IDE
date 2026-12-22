@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatConfirmationWidget.css b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatConfirmationWidget.css
-index 2ba1650c..81811d9f 100644
+index b6976b16..9f55edec 100644
 --- a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatConfirmationWidget.css
 +++ b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatConfirmationWidget.css
-@@ -63,8 +63,6 @@
+@@ -65,8 +65,6 @@
  
  .chat-confirmation-widget-container {
  	position: relative;
@@ -11,7 +11,7 @@ index 2ba1650c..81811d9f 100644
  
  	> .monaco-progress-container.active {
  		position: absolute;
-@@ -263,7 +261,7 @@
+@@ -265,7 +263,7 @@
  	display: flex;
  	gap: 8px;
  	align-items: center;
@@ -20,7 +20,7 @@ index 2ba1650c..81811d9f 100644
  
  	.chat-collapsible-io-resource-items {
  		display: flex;
-@@ -275,70 +273,6 @@
+@@ -277,70 +275,6 @@
  	}
  }
  
@@ -91,7 +91,7 @@ index 2ba1650c..81811d9f 100644
  .mcp-app-downloads {
  	margin-top: 8px;
  
-@@ -565,23 +499,6 @@
+@@ -567,23 +501,6 @@
  	border: none !important;
  }
  
@@ -115,7 +115,7 @@ index 2ba1650c..81811d9f 100644
  .chat-confirmation-message-terminal .chat-confirmation-message-terminal-disclaimer p:last-child {
  	margin-bottom: 0 !important;
  	padding: 4px 8px 0 8px;
-@@ -592,22 +509,6 @@
+@@ -594,22 +511,6 @@
  	display: none;
  }
  

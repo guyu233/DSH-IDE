@@ -1,5 +1,5 @@
 diff --git a/src/vs/platform/native/electron-main/nativeHostMainService.ts b/src/vs/platform/native/electron-main/nativeHostMainService.ts
-index ed195573..6dcab83b 100644
+index 35d17d56..65ccd5ba 100644
 --- a/src/vs/platform/native/electron-main/nativeHostMainService.ts
 +++ b/src/vs/platform/native/electron-main/nativeHostMainService.ts
 @@ -5,7 +5,7 @@
@@ -30,7 +30,7 @@ index ed195573..6dcab83b 100644
  import { IFolderLocationsMainService } from '../../windows/electron-main/folderLocationsMainService.js';
  import { defaultBrowserWindowOptions, isBackgroundThrottlingAllowed, isHiddenWindowMode, IWindowsMainService, OpenContext } from '../../windows/electron-main/windows.js';
  import { isSingleFolderWorkspaceIdentifier, isWorkspaceIdentifier, toWorkspaceIdentifier } from '../../workspace/common/workspace.js';
-@@ -56,8 +57,7 @@ import { AuthInfo, Credentials, IRequestService } from '../../request/common/req
+@@ -56,11 +57,9 @@ import { AuthInfo, Credentials, IRequestService } from '../../request/common/req
  import { randomPath } from '../../../base/common/extpath.js';
  import { CancellationToken, CancellationTokenSource } from '../../../base/common/cancellation.js';
  import { GPUCompositingState } from './gpuCompositingState.js';
@@ -39,8 +39,11 @@ index ed195573..6dcab83b 100644
 +import { AgentHostEditorUpdate, IAgentHostEditorState, IAgentsWindowInvitation } from '../../chat/common/agentsWindowInvitation.js';
  import { isOnBatteryPower, isPowerSaveBlockerStarted, onDidChangeOnBatteryPower, startPowerSaveBlocker, stopPowerSaveBlocker } from './power.js';
  import { MouseMoveForwarder } from './mouseMoveForwarder.js';
+-import { isValidAssignmentContext } from '../../telemetry/common/assignmentContext.js';
  
-@@ -74,8 +74,10 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
+ /**
+  * Whether a window that ignores mouse events needs a {@link MouseMoveForwarder} to receive mouse moves: on Windows, Electron 43
+@@ -75,8 +74,10 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
  
  	declare readonly _serviceBrand: undefined;
  
@@ -52,7 +55,7 @@ index ed195573..6dcab83b 100644
  	/** The mouse move forwarders of windows that ignore mouse events, by window ID, see {@link needsMouseMoveForwarder}. */
  	private readonly mouseMoveForwarders = this._register(new DisposableMap<number>());
  
-@@ -96,15 +98,12 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
+@@ -97,15 +98,12 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
  		@IInstantiationService private readonly instantiationService: IInstantiationService,
  		@IGlobalKeybindingsMainService private readonly globalKeybindingsMainService: IGlobalKeybindingsMainService,
  		@IGPUProcessMainService gpuProcessMainService: IGPUProcessMainService,
@@ -70,23 +73,13 @@ index ed195573..6dcab83b 100644
  
  		// Events
  		{
-@@ -241,43 +240,26 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
+@@ -242,43 +240,26 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
  
  	//#region Window
  
 -	async getAgentHostEditorState(windowId: number | undefined, legacyEditorSessionCount: number): Promise<IAgentHostEditorState> {
 -		await this.applicationStorageService.whenReady;
 -		return this.agentsWindowInvitations.initialize(legacyEditorSessionCount);
--	}
--
--	async updateAgentHostEditorState(windowId: number | undefined, update: AgentHostEditorUpdate): Promise<void> {
--		await this.applicationStorageService.whenReady;
--		const window = typeof windowId === 'number' ? this.windowsMainService.getWindowById(windowId) : undefined;
--		if (window?.config?.isSessionsWindow && update.kind === 'request') {
--			this.agentsWindowInvitations.update(undefined, update);
--			return;
--		}
--		this.agentsWindowInvitations.update(this.getEditorWindowId(windowId), update);
 +	async getAgentHostEditorState(_windowId: number | undefined, legacyEditorSessionCount: number): Promise<IAgentHostEditorState> {
 +		return {
 +			revision: 0,
@@ -98,25 +91,35 @@ index ed195573..6dcab83b 100644
 +		};
  	}
  
+-	async updateAgentHostEditorState(windowId: number | undefined, update: AgentHostEditorUpdate): Promise<void> {
+-		await this.applicationStorageService.whenReady;
+-		const window = typeof windowId === 'number' ? this.windowsMainService.getWindowById(windowId) : undefined;
+-		if (window?.config?.isSessionsWindow && update.kind === 'request') {
+-			this.agentsWindowInvitations.update(undefined, update);
+-			return;
+-		}
+-		this.agentsWindowInvitations.update(this.getEditorWindowId(windowId), update);
+-	}
++	async updateAgentHostEditorState(_windowId: number | undefined, _update: AgentHostEditorUpdate): Promise<void> { }
+ 
 -	async claimAgentsWindowInvitation(windowId: number | undefined, resource: UriComponents, developerMode: boolean): Promise<IAgentsWindowInvitation | undefined> {
 -		await this.applicationStorageService.whenReady;
 -		return this.agentsWindowInvitations.claim(this.getEditorWindowId(windowId), URI.revive(resource), developerMode);
--	}
-+	async updateAgentHostEditorState(_windowId: number | undefined, _update: AgentHostEditorUpdate): Promise<void> { }
++	async claimAgentsWindowInvitation(_windowId: number | undefined, _resource: UriComponents, _developerMode: boolean): Promise<IAgentsWindowInvitation | undefined> {
++		return undefined;
+ 	}
  
 -	async markAgentsWindowInvitationShown(windowId: number | undefined, id: string): Promise<void> {
 -		await this.applicationStorageService.whenReady;
 -		this.agentsWindowInvitations.markShown(this.getEditorWindowId(windowId), id);
-+	async claimAgentsWindowInvitation(_windowId: number | undefined, _resource: UriComponents, _developerMode: boolean): Promise<IAgentsWindowInvitation | undefined> {
-+		return undefined;
- 	}
+-	}
++	async markAgentsWindowInvitationShown(_windowId: number | undefined, _id: string): Promise<void> { }
  
 -	async releaseAgentsWindowInvitation(windowId: number | undefined, id: string): Promise<void> {
 -		await this.applicationStorageService.whenReady;
 -		this.agentsWindowInvitations.release(this.getEditorWindowId(windowId), id);
 -	}
-+	async markAgentsWindowInvitationShown(_windowId: number | undefined, _id: string): Promise<void> { }
- 
+-
 -	private getEditorWindowId(windowId: number | undefined): number {
 -		const window = typeof windowId === 'number' ? this.windowsMainService.getWindowById(windowId) : undefined;
 -		if (!window || window.config?.isSessionsWindow) {
@@ -128,7 +131,7 @@ index ed195573..6dcab83b 100644
  
  	getWindows(windowId: number | undefined, options: { includeAuxiliaryWindows: true }): Promise<Array<IOpenedMainWindow | IOpenedAuxiliaryWindow>>;
  	getWindows(windowId: number | undefined, options: { includeAuxiliaryWindows: false }): Promise<Array<IOpenedMainWindow>>;
-@@ -383,37 +365,12 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
+@@ -384,37 +365,12 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
  		}, options);
  	}
  
@@ -137,7 +140,7 @@ index ed195573..6dcab83b 100644
 -			context: OpenContext.API,
 -			contextWindowId: windowId,
 -			cli: this.environmentMainService.args,
--		}, options?.folderUri ? URI.revive(options.folderUri) : undefined, options?.reveal === 'new' ? 'new' : URI.revive(options?.reveal), options?.source, options?.folderUriIsDefault, options?.draft, options?.onboardingSessionResource ? URI.revive(options.onboardingSessionResource) : undefined, options?.revealRemoteAuthority);
+-		}, options?.folderUri ? URI.revive(options.folderUri) : undefined, options?.reveal === 'new' ? 'new' : URI.revive(options?.reveal), options?.source, options?.folderUriIsDefault, options?.draft, options?.onboardingSessionResource ? URI.revive(options.onboardingSessionResource) : undefined, options?.revealRemoteAuthority, options?.workspace);
 -		if (windows.length > 0) {
 -			// Transfer focus is a no-op on macOS while VS Code is hidden, e.g. when run from a system-wide keybinding
 -			windows[0].focus({ mode: FocusMode.Force });
@@ -170,7 +173,7 @@ index ed195573..6dcab83b 100644
  	}
  
  	async syncSystemWideKeybindings(windowId: number | undefined, keybindings: INativeSystemWideKeybinding[]): Promise<INativeSystemWideKeybindingResult> {
-@@ -1278,9 +1235,20 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
+@@ -1279,9 +1235,20 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
  
  	//#region Clipboard
  
@@ -192,7 +195,7 @@ index ed195573..6dcab83b 100644
  		this.logService.trace(`clipboardText.length :`, clipboardText.length);
  		return clipboardText;
  	}
-@@ -1292,35 +1260,60 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
+@@ -1293,35 +1260,60 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
  	}
  
  	async readImage(): Promise<Uint8Array> {
@@ -261,7 +264,16 @@ index ed195573..6dcab83b 100644
  	}
  
  	//#endregion
-@@ -1596,7 +1589,7 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
+@@ -1432,8 +1424,6 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
+ 	//#region Telemetry
+ 
+ 	async setWindowAssignmentContext(windowId: number | undefined, assignmentContext: string | undefined): Promise<void> {
+-		const window = this.codeWindowById(windowId);
+-		window?.setAssignmentContext(typeof assignmentContext === 'string' && isValidAssignmentContext(assignmentContext) ? assignmentContext : undefined);
+ 	}
+ 
+ 	//#endregion
+@@ -1607,7 +1597,7 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
  		}
  
  		if (options?.enableHeapProfiling) {

@@ -1,8 +1,16 @@
 diff --git a/src/vs/workbench/services/accounts/browser/defaultAccount.ts b/src/vs/workbench/services/accounts/browser/defaultAccount.ts
-index 37f70aec..383563c5 100644
+index 3f02d496..7631b697 100644
 --- a/src/vs/workbench/services/accounts/browser/defaultAccount.ts
 +++ b/src/vs/workbench/services/accounts/browser/defaultAccount.ts
-@@ -28,7 +28,7 @@ import { ILogService } from '../../../../platform/log/common/log.js';
+@@ -19,7 +19,6 @@ import { URI } from '../../../../base/common/uri.js';
+ import { IRequestContext } from '../../../../base/parts/request/common/request.js';
+ import { localize2 } from '../../../../nls.js';
+ import { Action2, registerAction2 } from '../../../../platform/actions/common/actions.js';
+-import { AgentHostCopilotM365EnabledSettingId } from '../../../../platform/chat/common/chatSettings.js';
+ import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
+ import { IContextKey, IContextKeyService, RawContextKey } from '../../../../platform/contextkey/common/contextkey.js';
+ import { IDefaultAccountProvider, IDefaultAccountRefreshOptions, IDefaultAccountService, IManagedSettingsCompatibilityError, MANAGED_SETTINGS_UPDATE_REQUIRED_ERROR_CODE, ManagedSettingsFetchStatus } from '../../../../platform/defaultAccount/common/defaultAccount.js';
+@@ -28,7 +27,7 @@ import { ILogService } from '../../../../platform/log/common/log.js';
  import { IFileManagedSettingsService, INativeManagedSettingsService, ManagedSettingsChannel, ManagedSettingsData, resolveForceRemoteSettingsRefresh } from '../../../../platform/policy/common/copilotManagedSettings.js';
  import { IManagedSettingsFreshness, IManagedSettingsFreshnessScope, isManagedSettingsFreshnessBlocking, isManagedSettingsFreshnessSatisfiedFor, MANAGED_SETTINGS_FRESHNESS_NOT_REQUIRED, ManagedSettingsFreshnessFailure, ManagedSettingsFreshnessState } from '../../../../platform/policy/common/managedSettingsFreshness.js';
  import { IProductService } from '../../../../platform/product/common/productService.js';
@@ -11,7 +19,7 @@ index 37f70aec..383563c5 100644
  import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
  import { ITelemetryService } from '../../../../platform/telemetry/common/telemetry.js';
  import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
-@@ -92,7 +92,30 @@ interface IMcpRegistryResponse {
+@@ -96,7 +95,30 @@ interface IMcpRegistryResponse {
  	readonly mcp_registries: ReadonlyArray<IMcpRegistryProvider>;
  }
  
@@ -43,7 +51,7 @@ index 37f70aec..383563c5 100644
  	return {
  		preferredExtensions: [
  			defaultChatAgent.chatExtensionId,
-@@ -485,16 +508,6 @@ export class DefaultAccountProvider extends Disposable implements IDefaultAccoun
+@@ -513,19 +535,9 @@ export class DefaultAccountProvider extends Disposable implements IDefaultAccoun
  			this.updateDefaultAccount();
  		}));
  
@@ -58,9 +66,14 @@ index 37f70aec..383563c5 100644
 -		}));
 -
  		this._register(this.authenticationService.onDidRegisterAuthenticationProvider(e => {
- 			const defaultAccountProvider = this.getDefaultAccountAuthenticationProvider();
- 			if (e.id !== defaultAccountProvider.id) {
-@@ -903,16 +916,9 @@ export class DefaultAccountProvider extends Disposable implements IDefaultAccoun
+-			if (!this.isFollowedProviderRegistration(e.id)) {
+-				return;
++			const defaultAccountProvider = this.getDefaultAccountAuthenticationProvider();
++			if (e.id !== defaultAccountProvider.id) {
+ 			}
+ 			this.logService.debug('[DefaultAccount] Default account provider registered, updating default account');
+ 			this.updateDefaultAccount();
+@@ -991,16 +1003,9 @@ export class DefaultAccountProvider extends Disposable implements IDefaultAccoun
  				policyData.mcp = tokenEntitlementsData.policyData.mcp;
  				if (policyData.mcp) {
  					const mcpRegistryResult = await this.getMcpRegistryProvider(sessions, accountPolicyData, options, sessionContext);
@@ -80,7 +93,7 @@ index 37f70aec..383563c5 100644
  				} else {
  					policyData.mcpRegistryUrl = undefined;
  					policyData.mcpAccess = undefined;
-@@ -1042,7 +1048,6 @@ export class DefaultAccountProvider extends Disposable implements IDefaultAccoun
+@@ -1130,7 +1135,6 @@ export class DefaultAccountProvider extends Disposable implements IDefaultAccoun
  					copilotTokenInfo: {
  						sn: tokenMap.get('sn'),
  						fcv1: tokenMap.get('fcv1'),
@@ -88,7 +101,7 @@ index 37f70aec..383563c5 100644
  					},
  				};
  			}
-@@ -1121,11 +1126,8 @@ export class DefaultAccountProvider extends Disposable implements IDefaultAccoun
+@@ -1209,11 +1213,8 @@ export class DefaultAccountProvider extends Disposable implements IDefaultAccoun
  		}
  
  		if (!isSuccess(response)) {
@@ -102,3 +115,12 @@ index 37f70aec..383563c5 100644
  				return null;
  			}
  			this.logService.debug(`[DefaultAccount] unexpected status code ${response.res.statusCode} while fetching MCP registry data`);
+@@ -1801,7 +1802,7 @@ export class DefaultAccountProvider extends Disposable implements IDefaultAccoun
+ 	}
+ 
+ 	private isMicrosoftDefaultAccountEnabled(): boolean {
+-		return this.configurationService.getValue(AgentHostCopilotM365EnabledSettingId) === true;
++		return this.configurationService.getValue('chat.agentHost.copilot.m365.enabled') === true;
+ 	}
+ 
+ 	/** Whether a Microsoft default account or a remembered Microsoft account exists, so that Microsoft provider changes can affect the default account. */

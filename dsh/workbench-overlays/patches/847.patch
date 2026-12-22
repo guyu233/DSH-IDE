@@ -1,8 +1,8 @@
 diff --git a/src/vscode-dts/vscode.proposed.chatParticipantPrivate.d.ts b/src/vscode-dts/vscode.proposed.chatParticipantPrivate.d.ts
-index 02d7fb91..4bf73619 100644
+index 7ce77470..6ee144d0 100644
 --- a/src/vscode-dts/vscode.proposed.chatParticipantPrivate.d.ts
 +++ b/src/vscode-dts/vscode.proposed.chatParticipantPrivate.d.ts
-@@ -504,54 +504,4 @@ declare module 'vscode' {
+@@ -507,54 +507,4 @@ declare module 'vscode' {
  		readonly fullReferenceName?: string;
  	}
  

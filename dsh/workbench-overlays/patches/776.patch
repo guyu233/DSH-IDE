@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/contrib/search/browser/anythingQuickAccess.ts b/src/vs/workbench/contrib/search/browser/anythingQuickAccess.ts
-index 6e75db63..b021db2f 100644
+index de35c4c8..fc4b496a 100644
 --- a/src/vs/workbench/contrib/search/browser/anythingQuickAccess.ts
 +++ b/src/vs/workbench/contrib/search/browser/anythingQuickAccess.ts
-@@ -57,8 +57,7 @@ import { Registry } from '../../../../platform/registry/common/platform.js';
+@@ -58,8 +58,7 @@ import { Registry } from '../../../../platform/registry/common/platform.js';
  import { KeyCode, KeyMod } from '../../../../base/common/keyCodes.js';
  import { decodeKeybinding } from '../../../../base/common/keybindings.js';
  import { OS } from '../../../../base/common/platform.js';
@@ -12,7 +12,7 @@ index 6e75db63..b021db2f 100644
  import { ILogService } from '../../../../platform/log/common/log.js';
  import { ICustomEditorLabelService } from '../../../services/editor/common/customEditorLabelService.js';
  import { IOpenerService, OpenInternalOptions } from '../../../../platform/opener/common/opener.js';
-@@ -149,7 +148,6 @@ export class AnythingQuickAccessProvider extends PickerQuickAccessProvider<IAnyt
+@@ -152,7 +151,6 @@ export class AnythingQuickAccessProvider extends PickerQuickAccessProvider<IAnyt
  		@IQuickInputService private readonly quickInputService: IQuickInputService,
  		@IKeybindingService private readonly keybindingService: IKeybindingService,
  		@IContextKeyService private readonly contextKeyService: IContextKeyService,
@@ -20,7 +20,7 @@ index 6e75db63..b021db2f 100644
  		@ILogService private readonly logService: ILogService,
  		@ICustomEditorLabelService private readonly customEditorLabelService: ICustomEditorLabelService,
  		@IChatWidgetService private readonly chatWidgetService: IChatWidgetService,
-@@ -998,16 +996,8 @@ export class AnythingQuickAccessProvider extends PickerQuickAccessProvider<IAnyt
+@@ -1016,16 +1014,8 @@ export class AnythingQuickAccessProvider extends PickerQuickAccessProvider<IAnyt
  					};
  				}));
  

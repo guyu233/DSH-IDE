@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/contrib/preferences/browser/preferencesRenderers.ts b/src/vs/workbench/contrib/preferences/browser/preferencesRenderers.ts
-index bac9714f..b7b10175 100644
+index 452870e3..e53e5394 100644
 --- a/src/vs/workbench/contrib/preferences/browser/preferencesRenderers.ts
 +++ b/src/vs/workbench/contrib/preferences/browser/preferencesRenderers.ts
-@@ -46,8 +46,6 @@ import { IPreferencesEditorModel, IPreferencesService, ISetting, ISettingsEditor
+@@ -47,8 +47,6 @@ import { IPreferencesEditorModel, IPreferencesService, ISetting, ISettingsEditor
  import { DefaultSettingsEditorModel, SettingsEditorModel, WorkspaceConfigurationEditorModel } from '../../../services/preferences/common/preferencesModels.js';
  import { IUserDataProfileService } from '../../../services/userDataProfile/common/userDataProfile.js';
  import { EXPERIMENTAL_INDICATOR_DESCRIPTION, PREVIEW_INDICATOR_DESCRIPTION } from '../common/preferences.js';
@@ -11,7 +11,7 @@ index bac9714f..b7b10175 100644
  
  export interface IPreferencesRenderer extends IDisposable {
  	render(): void;
-@@ -65,7 +63,6 @@ export class UserSettingsRenderer extends Disposable implements IPreferencesRend
+@@ -66,7 +64,6 @@ export class UserSettingsRenderer extends Disposable implements IPreferencesRend
  	private associatedPreferencesModel!: IPreferencesEditorModel<ISetting>;
  
  	private unsupportedSettingsRenderer: UnsupportedSettingsRenderer;
@@ -19,7 +19,7 @@ index bac9714f..b7b10175 100644
  
  	constructor(protected editor: ICodeEditor, readonly preferencesModel: SettingsEditorModel,
  		@IPreferencesService protected preferencesService: IPreferencesService,
-@@ -78,13 +75,11 @@ export class UserSettingsRenderer extends Disposable implements IPreferencesRend
+@@ -80,13 +77,11 @@ export class UserSettingsRenderer extends Disposable implements IPreferencesRend
  		this._register(this.editSettingActionRenderer.onUpdateSetting(({ key, value, source }) => this.updatePreference(key, value, source)));
  		this._register(this.editor.getModel()!.onDidChangeContent(() => this.modelChangeDelayer.trigger(() => this.onModelChanged())));
  		this.unsupportedSettingsRenderer = this._register(instantiationService.createInstance(UnsupportedSettingsRenderer, editor, preferencesModel));
@@ -33,7 +33,7 @@ index bac9714f..b7b10175 100644
  	}
  
  	updatePreference(key: string, value: unknown, source: IIndexedSetting): void {
-@@ -551,9 +546,6 @@ class UnsupportedSettingsRenderer extends Disposable implements languages.CodeAc
+@@ -567,9 +562,6 @@ class UnsupportedSettingsRenderer extends Disposable implements languages.CodeAc
  						}
  						continue;
  					}
@@ -43,7 +43,7 @@ index bac9714f..b7b10175 100644
  					const configuration = configurationRegistry[setting.key];
  					if (configuration) {
  						this.handleUnstableSettingConfiguration(setting, configuration, markerData);
-@@ -793,128 +785,9 @@ class UnsupportedSettingsRenderer extends Disposable implements languages.CodeAc
+@@ -823,128 +815,9 @@ class UnsupportedSettingsRenderer extends Disposable implements languages.CodeAc
  
  }
  

@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/common/model/chatProgressTypes/chatQuestionCarouselData.ts b/src/vs/workbench/contrib/chat/common/model/chatProgressTypes/chatQuestionCarouselData.ts
-index 8be461eb..2745c87c 100644
+index d8205aa4..5351e5e7 100644
 --- a/src/vs/workbench/contrib/chat/common/model/chatProgressTypes/chatQuestionCarouselData.ts
 +++ b/src/vs/workbench/contrib/chat/common/model/chatProgressTypes/chatQuestionCarouselData.ts
 @@ -5,25 +5,9 @@
@@ -40,7 +40,7 @@ index 8be461eb..2745c87c 100644
  	public draftAnswers: IChatQuestionAnswers | undefined;
  	public draftCurrentIndex: number | undefined;
  	public draftCollapsed: boolean | undefined;
-@@ -53,13 +32,6 @@ export class ChatQuestionCarouselData implements IChatQuestionCarousel {
+@@ -53,12 +32,6 @@ export class ChatQuestionCarouselData implements IChatQuestionCarousel {
  	public answeredExternally?: boolean;
  	public autoReply?: boolean;
  
@@ -50,11 +50,10 @@ index 8be461eb..2745c87c 100644
 -	 * by cancellation or disposal leave it unset. Not persisted.
 -	 */
 -	public submittedByUser?: boolean;
--
- 	/**
- 	 * Marks the carousel as dismissed with the given answers and clears draft
- 	 * state. Safe to call multiple times — subsequent calls are no-ops.
-@@ -68,7 +40,7 @@ export class ChatQuestionCarouselData implements IChatQuestionCarousel {
+ 
+ 	/** Called as the user types the answer to the question with this id. Not persisted. */
+ 	public onDidChangeAnswerText?: (questionId: string, text: string) => void;
+@@ -71,7 +44,7 @@ export class ChatQuestionCarouselData implements IChatQuestionCarousel {
  		if (this.isUsed) {
  			return;
  		}
@@ -63,7 +62,7 @@ index 8be461eb..2745c87c 100644
  		this.isUsed = true;
  		this.draftAnswers = undefined;
  		this.draftCurrentIndex = undefined;
-@@ -81,14 +53,12 @@ export class ChatQuestionCarouselData implements IChatQuestionCarousel {
+@@ -84,14 +57,12 @@ export class ChatQuestionCarouselData implements IChatQuestionCarousel {
  		public allowSkip: boolean,
  		public resolveId?: string,
  		public data?: IChatQuestionAnswers,
@@ -80,3 +79,10 @@ index 8be461eb..2745c87c 100644
  
  	toJSON(): IChatQuestionCarousel {
  		return {
+@@ -109,4 +80,4 @@ export class ChatQuestionCarouselData implements IChatQuestionCarousel {
+ 			answerPresentation: this.answerPresentation,
+ 		};
+ 	}
+-}
++}
+\ No newline at end of file

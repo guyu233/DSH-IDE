@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/browser/parts/auxiliarybar/auxiliaryBarPart.ts b/src/vs/workbench/browser/parts/auxiliarybar/auxiliaryBarPart.ts
-index cd87dd73..32f55724 100644
+index 88654c7b..cd35229e 100644
 --- a/src/vs/workbench/browser/parts/auxiliarybar/auxiliaryBarPart.ts
 +++ b/src/vs/workbench/browser/parts/auxiliarybar/auxiliaryBarPart.ts
 @@ -17,6 +17,7 @@ import { ActiveAuxiliaryContext, AuxiliaryBarFocusContext } from '../../../commo
@@ -10,7 +10,7 @@ index cd87dd73..32f55724 100644
  import { ActivityBarPosition, IWorkbenchLayoutService, LayoutSettings, Parts, Position } from '../../../services/layout/browser/layoutService.js';
  import { HoverPosition } from '../../../../base/browser/ui/hover/hoverWidget.js';
  import { IAction, Separator, SubmenuAction, toAction } from '../../../../base/common/actions.js';
-@@ -50,8 +51,10 @@ export class AuxiliaryBarPart extends AbstractPaneCompositePart {
+@@ -60,8 +61,10 @@ export class AuxiliaryBarPart extends AbstractPaneCompositePart {
  	static readonly placeholdeViewContainersKey = 'workbench.auxiliarybar.placeholderPanels';
  	static readonly viewContainersWorkspaceStateKey = 'workbench.auxiliarybar.viewContainersWorkspaceState';
  

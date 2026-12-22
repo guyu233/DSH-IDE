@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/media/modelPicker.css b/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/media/modelPicker.css
-index a2352ca5..1d01cd27 100644
+index c34d260f..66f69dd6 100644
 --- a/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/media/modelPicker.css
 +++ b/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/media/modelPicker.css
 @@ -89,6 +89,7 @@
@@ -41,7 +41,7 @@ index a2352ca5..1d01cd27 100644
  .action-widget .chat-model-picker-tabbed .monaco-list-row .action-list-item-toolbar .actions-container {
  	gap: var(--vscode-spacing-size20);
  }
-@@ -736,28 +752,6 @@
+@@ -736,27 +752,6 @@
  	white-space: nowrap;
  }
  
@@ -66,11 +66,10 @@ index a2352ca5..1d01cd27 100644
 -	padding-left: var(--vscode-spacing-size200);
 -	font-size: var(--vscode-fontSize-label2);
 -}
--
- /* Align the smaller badge text by baseline; keep icons and chevrons centered. */
- .action-widget .chat-model-picker-tabbed .monaco-list-row.action > .title,
- .action-widget .chat-model-picker-tabbed .monaco-list-row.action > .action-item-badge {
-@@ -767,7 +761,6 @@
+ 
+ /* Copilot Fusion's first line keeps room for its name, discount and effort level, so its other
+  * badges, e.g. Org default, lead its second line, before what it does. The row's empty, full-width
+@@ -799,7 +794,6 @@
  /* A filled pill reads as a box, so it centres with the icon and chevron. Sharing a
   * baseline would leave it a pixel low, since its type is smaller than the model name's. */
  .action-widget .chat-model-picker-tabbed .monaco-list-row.chat-model-picker-badge-promo > .action-item-badge,
@@ -78,7 +77,7 @@ index a2352ca5..1d01cd27 100644
  .action-widget .chat-model-picker-tabbed .monaco-list-row.chat-model-picker-badge-warning > .action-item-badge,
  .action-widget .chat-model-picker-tabbed .monaco-list-row.chat-model-picker-badge-active > .action-item-badge {
  	align-self: center;
-@@ -825,35 +818,6 @@
+@@ -857,34 +851,6 @@
  	background: color-mix(in srgb, var(--vscode-editorWarning-foreground) 22%, transparent);
  }
  
@@ -110,11 +109,10 @@ index a2352ca5..1d01cd27 100644
 -	mask-composite: exclude;
 -	pointer-events: none;
 -}
--
- .action-widget .chat-model-picker-tabbed .monaco-list-row .chat-model-picker-org-default-badge,
- .action-widget .chat-model-picker-tabbed .monaco-list-row.chat-model-picker-badge-preview > .action-item-badge,
- .action-widget .chat-model-picker-tabbed .monaco-list-row.chat-model-picker-badge-active > .action-item-badge {
-@@ -1144,53 +1108,6 @@
+ 
+ /* The organization default's pill outranks the transparent badge every model row starts from. */
+ .action-widget .chat-model-picker-tabbed .monaco-list-row.action .action-item-badge.chat-model-picker-org-default-badge,
+@@ -1177,53 +1143,6 @@
  	color: var(--vscode-descriptionForeground);
  }
  
@@ -168,7 +166,7 @@ index a2352ca5..1d01cd27 100644
  .model-picker-comparison .chat-model-card-comparison-variant-chips {
  	display: flex;
  	flex-wrap: wrap;
-@@ -1422,13 +1339,6 @@
+@@ -1455,13 +1374,6 @@
  	outline-offset: var(--vscode-strokeThickness);
  }
  
@@ -182,3 +180,10 @@ index a2352ca5..1d01cd27 100644
  .model-picker-comparison .model-picker-comparison-footer {
  	padding: var(--vscode-spacing-size80) var(--vscode-spacing-size80) var(--vscode-spacing-size80) var(--vscode-spacing-size120);
  	border-top: var(--vscode-strokeThickness) solid var(--vscode-editorHoverWidget-border);
+@@ -1729,4 +1641,4 @@
+ 		opacity: 0.4;
+ 		animation: none;
+ 	}
+-}
++}
+\ No newline at end of file

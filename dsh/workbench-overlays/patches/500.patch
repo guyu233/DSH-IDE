@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/contrib/chat/common/agentHostConfigPolicy.ts b/src/vs/workbench/contrib/chat/common/agentHostConfigPolicy.ts
-index d64a49ae..de4e8522 100644
+index dd6f972e..460a92dd 100644
 --- a/src/vs/workbench/contrib/chat/common/agentHostConfigPolicy.ts
 +++ b/src/vs/workbench/contrib/chat/common/agentHostConfigPolicy.ts
-@@ -4,16 +4,14 @@
+@@ -4,15 +4,15 @@
   *--------------------------------------------------------------------------------------------*/
  
  import { IPolicyData } from '../../../../base/common/defaultAccount.js';
@@ -19,67 +19,13 @@ index d64a49ae..de4e8522 100644
 +import { ResolveSessionConfigResult, SessionConfigSchema } from '../../../../platform/chatContracts/common/state/protocol/commands.js';
  import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 -import { COPILOT_DISABLE_ASSISTED_PERMISSIONS_MODE_KEY, COPILOT_DISABLE_BYPASS_PERMISSIONS_MODE_KEY, IManagedSettingsService } from '../../../../platform/policy/common/copilotManagedSettings.js';
--import { ChatConfiguration, ChatDefaultPermissionLevel, ChatPermissionLevel, getChatPermissionLevelFromDefaultConfiguration, IChatDefaultConfiguration } from './constants.js';
++import { isObject } from '../../../../base/common/types.js';
++import { localize } from '../../../../nls.js';
 +import { COPILOT_DISABLE_BYPASS_PERMISSIONS_MODE_KEY } from '../../../../platform/policy/common/copilotManagedSettings.js';
-+import { ChatConfiguration, ChatPermissionLevel, getChatPermissionLevelFromDefaultConfiguration, IChatDefaultConfiguration } from './constants.js';
+ import { ChatConfiguration, ChatDefaultPermissionLevel, ChatPermissionLevel, getChatPermissionLevelFromDefaultConfiguration, IChatDefaultConfiguration } from './constants.js';
  
  export function usesHostApprovalPolicy(schema: SessionConfigSchema | undefined): boolean {
- 	return !!getSessionApprovalProperty(schema)
-@@ -29,53 +27,6 @@ export function getAgentHostApprovalDefault(configurationService: IConfiguration
- 	return getChatPermissionLevelFromDefaultConfiguration(configured?.approvals);
- }
- 
--/**
-- * The effective `chat.defaultConfiguration`. Organization policy replaces the whole object but may
-- * manage only some of its properties, so each unmanaged property keeps the value merged from the
-- * configured scopes, as it would without policy.
-- */
--export function getChatDefaultConfiguration(configurationService: IConfigurationService): IChatDefaultConfiguration | undefined {
--	const inspected = configurationService.inspect<IChatDefaultConfiguration>(ChatConfiguration.DefaultConfiguration);
--	const policy = inspected.policyValue;
--	if (!policy) {
--		return inspected.value;
--	}
--	const layers = [inspected.defaultValue, inspected.applicationValue, inspected.userLocalValue, inspected.userRemoteValue, inspected.userValue,
--	inspected.workspaceValue, inspected.workspaceFolderValue, inspected.memoryValue, policy];
--	return Object.assign({}, ...layers.filter(isObject));
--}
--
--/**
-- * The approval level an organization policy sets as the default for new agent sessions, for
-- * pickers to label. The policy may also restrict levels; that remains the host's decision.
-- */
--export function getOrganizationDefaultApprovalLevel(configurationService: IConfigurationService): ChatPermissionLevel | undefined {
--	return getChatPermissionLevelFromDefaultConfiguration(configurationService.inspect<IChatDefaultConfiguration>(ChatConfiguration.DefaultConfiguration).policyValue?.approvals);
--}
--
--function getDefaultApprovalsLabel(value: unknown): string | undefined {
--	switch (value) {
--		case ChatDefaultPermissionLevel.Manual: return localize('chat.defaultConfiguration.policy.manual', "Manual permissions");
--		case ChatDefaultPermissionLevel.Assisted: return localize('chat.defaultConfiguration.policy.assisted', "Assisted permissions");
--		case ChatDefaultPermissionLevel.AllowAll: return localize('chat.defaultConfiguration.policy.allowAll', "Allow All");
--		default: return undefined;
--	}
--}
--
--/** Explains an organization-managed `chat.defaultConfiguration`, including a saved preference it supersedes. */
--export function getDefaultConfigurationPolicyDescription(policyValue: unknown, configuredValue: unknown): string {
--	const policy = isObject(policyValue) ? policyValue as IChatDefaultConfiguration : undefined;
--	const configured = isObject(configuredValue) ? configuredValue as IChatDefaultConfiguration : undefined;
--	const managed = getDefaultApprovalsLabel(policy?.approvals);
--	if (!managed) {
--		return localize('chat.defaultConfiguration.policy.generic', "Your organization sets the default configuration for new agent sessions. You can change it for each session.");
--	}
--	const saved = configured?.approvals !== policy?.approvals ? getDefaultApprovalsLabel(configured?.approvals) : undefined;
--	return saved
--		? localize('chat.defaultConfiguration.policy.overrideDescription', "Your organization sets {0} as the default for new agent sessions. Your saved preference {1} is preserved but does not apply while this policy is in effect. You can choose other permissions for each session.", managed, saved)
--		: localize('chat.defaultConfiguration.policy.description', "Your organization sets {0} as the default for new agent sessions. You can choose other permissions for each session.", managed);
--}
--
- export function autoApprovePolicyValue(policyData: IPolicyData): false | undefined {
- 	return policyData.managedSettings?.[COPILOT_DISABLE_BYPASS_PERMISSIONS_MODE_KEY] === 'disable' ? false : undefined;
- }
-@@ -84,26 +35,6 @@ export function isAutoApprovePolicyRestricted(configurationService: IConfigurati
+@@ -79,26 +79,6 @@ export function isAutoApprovePolicyRestricted(configurationService: IConfigurati
  	return !usesHostApprovalPolicy(schema) && configurationService.inspect<boolean>(ChatConfiguration.GlobalAutoApprove).policyValue === false;
  }
  

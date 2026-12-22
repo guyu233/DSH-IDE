@@ -1,18 +1,20 @@
 diff --git a/src/vs/workbench/contrib/chat/common/requestParser/chatRequestParser.ts b/src/vs/workbench/contrib/chat/common/requestParser/chatRequestParser.ts
-index e9c97262..344af9ee 100644
+index 92c50915..ce4413b3 100644
 --- a/src/vs/workbench/contrib/chat/common/requestParser/chatRequestParser.ts
 +++ b/src/vs/workbench/contrib/chat/common/requestParser/chatRequestParser.ts
-@@ -8,20 +8,17 @@ import { IPosition, Position } from '../../../../../editor/common/core/position.
+@@ -8,20 +8,19 @@ import { IPosition, Position } from '../../../../../editor/common/core/position.
  import { Range } from '../../../../../editor/common/core/range.js';
  import { OffsetRange } from '../../../../../editor/common/core/ranges/offsetRange.js';
  import { IChatVariablesService, IDynamicVariable } from '../attachments/chatVariables.js';
--import { getAgentHostCompletionReferenceKindFromValue } from '../attachments/chatVariableEntries.js';
+-import { getAgentHostCompletionReferenceKindFromValue, toToolVariableEntry } from '../attachments/chatVariableEntries.js';
++import { toToolVariableEntry } from '../attachments/chatVariableEntries.js';
  import { ChatAgentLocation, ChatModeKind } from '../constants.js';
  import { getChatSessionType } from '../model/chatUri.js';
  import { IChatAgentAttachmentCapabilities, IChatAgentData, IChatAgentService } from '../participants/chatAgents.js';
  import { IChatSlashCommandService } from '../participants/chatSlashCommands.js';
  import { IPromptsService, matchesSessionType } from '../promptSyntax/service/promptsService.js';
 -import { slashCommandNamePattern } from '../promptSyntax/utils/promptsServiceUtils.js';
++
  import { ToolAndToolSetEnablementMap, IToolData, IToolSet, isToolSet } from '../tools/languageModelToolsService.js';
  import { ChatRequestAgentPart, ChatRequestAgentSubcommandPart, ChatRequestDynamicVariablePart, ChatRequestSlashCommandPart, ChatRequestSlashPromptPart, ChatRequestTextPart, ChatRequestToolPart, ChatRequestToolSetPart, IParsedChatRequest, IParsedChatRequestPart, chatAgentLeader, chatSubcommandLeader, chatVariableLeader } from './chatParserTypes.js';
  
@@ -24,7 +26,7 @@ index e9c97262..344af9ee 100644
  
  export interface IChatParserContext {
  	/** Used only as a disambiguator, when the query references an agent that has a duplicate with the same name. */
-@@ -31,13 +28,6 @@ export interface IChatParserContext {
+@@ -31,13 +30,6 @@ export interface IChatParserContext {
  	forcedAgent?: IChatAgentData;
  	attachmentCapabilities?: IChatAgentAttachmentCapabilities;
  	sessionType?: string;
@@ -38,7 +40,7 @@ index e9c97262..344af9ee 100644
  }
  
  export class ChatRequestParser {
-@@ -49,7 +39,7 @@ export class ChatRequestParser {
+@@ -49,7 +41,7 @@ export class ChatRequestParser {
  	) { }
  
  	parseChatRequest(sessionResource: URI, message: string, location: ChatAgentLocation = ChatAgentLocation.Chat, context: IChatParserContext = {}): IParsedChatRequest {
@@ -47,7 +49,7 @@ index e9c97262..344af9ee 100644
  		const selectedToolAndToolSets = this.variableService.getSelectedToolAndToolSets(sessionResource);
  		if (!context.sessionType) {
  			context = { ...context, sessionType: getChatSessionType(sessionResource) };
-@@ -77,18 +67,13 @@ export class ChatRequestParser {
+@@ -77,18 +69,13 @@ export class ChatRequestParser {
  			const previousChar = message.charAt(i - 1);
  			const char = message.charAt(i);
  			let newPart: IParsedChatRequestPart | undefined;
@@ -68,7 +70,7 @@ index e9c97262..344af9ee 100644
  				}
  
  				if (!newPart) {
-@@ -271,7 +256,7 @@ export class ChatRequestParser {
+@@ -271,7 +258,7 @@ export class ChatRequestParser {
  			// syntactic only — bare `<cmd>` always passes, so we must commit to the longer
  			// match here when the discovered prompt list contains it.
  			const afterSlash = remainingMessage.slice(full.length);
@@ -77,3 +79,10 @@ index e9c97262..344af9ee 100644
  			if (subMatch) {
  				const candidate = `${command}:${subMatch[1]}`;
  				if (this.promptsService.hasPromptSlashCommand(candidate)) {
+@@ -304,4 +291,4 @@ export class ChatRequestParser {
+ 
+ 		return;
+ 	}
+-}
++}
+\ No newline at end of file

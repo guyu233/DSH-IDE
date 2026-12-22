@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerCard.ts b/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerCard.ts
-index bacea54e..7d5f9766 100644
+index 8f7c119a..6e955f45 100644
 --- a/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerCard.ts
 +++ b/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerCard.ts
 @@ -14,7 +14,7 @@ import { Codicon } from '../../../../../../../base/common/codicons.js';
@@ -14,13 +14,13 @@ index bacea54e..7d5f9766 100644
 @@ -23,8 +23,8 @@ import { IOpenerService } from '../../../../../../../platform/opener/common/open
  import { getModelContextWindowTotal, ILanguageModelChatMetadata, ILanguageModelChatMetadataAndIdentifier } from '../../../../common/languageModels.js';
  import { formatModelCost, getCreditsPerMillionTokensLabel, getMaxContextLabel, getModelCostMetrics, renderModelDescription } from './modelPickerDetails.js';
- import { createMessageBanner, HYDRA_FUSION_LEARN_MORE_URL } from './modelPickerHover.js';
+ import { createMessageBanner, HYDRA_FUSION_LEARN_MORE_URL, repeatsMessageBanner } from './modelPickerHover.js';
 -import { getChangedModelConfigProperties, getModelConfigChoices, getModelConfigProperty, getModelConfigValueLabel, IModelConfigProperty, IModelConfigurationAccess, isExtendedContext, MODEL_CONFIG_GROUP_CONTEXT, MODEL_CONFIG_GROUP_EFFORT, ModelConfigChangeListener, setModelConfigValues } from './modelPickerModelConfig.js';
 -import { getCategoryLabel, getPriceCategoryLabel, getRoutingModelBadge, isAutoModel, isHighCostCategory, isHydraFusionModel, isMultiplierPricing } from './modelPickerPresentation.js';
 +import { getChangedModelConfigProperties, getModelConfigChoices, getModelConfigProperty, IModelConfigProperty, IModelConfigurationAccess, isExtendedContext, MODEL_CONFIG_GROUP_CONTEXT, MODEL_CONFIG_GROUP_EFFORT, ModelConfigChangeListener, setModelConfigValues } from './modelPickerModelConfig.js';
 +import { getCategoryLabel, getPriceCategoryLabel, isAutoModel, isHighCostCategory, isHydraFusionModel, isMultiplierPricing } from './modelPickerPresentation.js';
  import { IModelSpeedVariants } from './modelPickerVariants.js';
- import { getOrganizationDefaultDescription } from './modelPickerBadges.js';
+ import { getOrganizationDefaultDescription, IOrganizationDefaultModel } from './modelPickerBadges.js';
  import { IModelPickerComparisonVariant } from './modelPickerComparison.js';
 @@ -90,11 +90,6 @@ export interface IModelCardOptions {
  	readonly description?: string;
@@ -150,7 +150,7 @@ index bacea54e..7d5f9766 100644
  		this._groupControls.clear();
  
  		const { model, isUBB, openerService } = this._options;
-@@ -373,7 +318,7 @@ export class ModelCard extends DisposableStore {
+@@ -378,7 +323,7 @@ export class ModelCard extends DisposableStore {
  		}
  		// Without tiers to sit below, Auto's discount follows its description.
  		if (isAuto && !effort && metadata.autoModelDiscountPercent !== undefined) {
@@ -159,7 +159,7 @@ index bacea54e..7d5f9766 100644
  		}
  
  		if (!isAuto) {
-@@ -415,9 +360,6 @@ export class ModelCard extends DisposableStore {
+@@ -420,9 +365,6 @@ export class ModelCard extends DisposableStore {
  		} else if (!isAuto && metadata.pricing && isMultiplierPricing(model)) {
  			this._renderSection(localize('models.cost', "Cost: {0}", metadata.pricing));
  		}
@@ -169,7 +169,7 @@ index bacea54e..7d5f9766 100644
  	}
  
  	private _renderHeader(): void {
-@@ -431,12 +373,8 @@ export class ModelCard extends DisposableStore {
+@@ -436,12 +378,8 @@ export class ModelCard extends DisposableStore {
  		const name = dom.append(header, dom.$('.chat-model-card-name', undefined, displayName));
  		this._contentDisposables.add(getBaseLayerHoverDelegate().setupManagedHover(getDefaultHoverDelegate('mouse'), name, displayName));
  
@@ -183,7 +183,7 @@ index bacea54e..7d5f9766 100644
  			this._updateRoutingBadge();
  		} else {
  			const badgeLabel = isRoutingModel
-@@ -516,7 +454,12 @@ export class ModelCard extends DisposableStore {
+@@ -521,7 +459,12 @@ export class ModelCard extends DisposableStore {
  	}
  
  	private _renderSection(title: string | undefined): HTMLElement {
@@ -197,7 +197,7 @@ index bacea54e..7d5f9766 100644
  	}
  
  	private _renderEffortSection(effort: IModelConfigProperty, isAuto: boolean): void {
-@@ -582,9 +525,8 @@ export class ModelCard extends DisposableStore {
+@@ -587,9 +530,8 @@ export class ModelCard extends DisposableStore {
  		];
  		const followingAlternatives = entries.length - choices.length;
  		const fusion = !!this._options.model.metadata.autoModelFusion;
@@ -209,7 +209,7 @@ index bacea54e..7d5f9766 100644
  		const items = entries.map(({ choice, alternative }, index): IRadioOptionItem => {
  			if (!alternative) {
  				const { label, description, checked, readOnly, unavailable } = choice!;
-@@ -621,63 +563,53 @@ export class ModelCard extends DisposableStore {
+@@ -626,63 +568,53 @@ export class ModelCard extends DisposableStore {
  			};
  		});
  		const section = this._renderSection(title);
@@ -299,7 +299,7 @@ index bacea54e..7d5f9766 100644
  			if (alternative) {
  				this._selectVariant(alternative.model, control).catch(onUnexpectedError);
  			} else if (choice) {
-@@ -687,37 +619,29 @@ export class ModelCard extends DisposableStore {
+@@ -692,37 +624,29 @@ export class ModelCard extends DisposableStore {
  				element.hidden = candidate !== alternative;
  			}
  			if (choice && !alternative) {
@@ -350,7 +350,7 @@ index bacea54e..7d5f9766 100644
  		}
  	}
  
-@@ -760,13 +684,12 @@ export class ModelCard extends DisposableStore {
+@@ -765,13 +689,12 @@ export class ModelCard extends DisposableStore {
  	private async _selectVariant(model: ILanguageModelChatMetadataAndIdentifier, control: Radio): Promise<void> {
  		const options = this._options;
  		const version = ++this._configurationChangeVersion;
@@ -365,7 +365,7 @@ index bacea54e..7d5f9766 100644
  		if (!this.isDisposed && version === this._configurationChangeVersion) {
  			options.onDidAccept?.();
  		}
-@@ -790,29 +713,30 @@ export class ModelCard extends DisposableStore {
+@@ -795,29 +718,30 @@ export class ModelCard extends DisposableStore {
  			.flatMap(choice => {
  				const promotion = ILanguageModelChatMetadata.getAutoTierPromotion(metadata, choice.value, now);
  				return promotion && !shown.has(promotion.id) && shown.add(promotion.id) ? [promotion] : [];
@@ -410,7 +410,7 @@ index bacea54e..7d5f9766 100644
  		}
  	}
  
-@@ -821,7 +745,10 @@ export class ModelCard extends DisposableStore {
+@@ -826,7 +750,10 @@ export class ModelCard extends DisposableStore {
  		if (!total) {
  			return;
  		}
@@ -422,3 +422,10 @@ index bacea54e..7d5f9766 100644
  	}
  
  	private _renderCost(context: IModelConfigProperty | undefined): void {
+@@ -892,4 +819,4 @@ export class ModelCard extends DisposableStore {
+ 		}
+ 	}
+ 
+-}
++}
+\ No newline at end of file

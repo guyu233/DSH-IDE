@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/browser/parts/titlebar/media/titlebarpart.css b/src/vs/workbench/browser/parts/titlebar/media/titlebarpart.css
-index 12ab3a95..60d544f5 100644
+index 87f5c5df..7ce044c3 100644
 --- a/src/vs/workbench/browser/parts/titlebar/media/titlebarpart.css
 +++ b/src/vs/workbench/browser/parts/titlebar/media/titlebarpart.css
-@@ -235,25 +235,6 @@
+@@ -238,25 +238,6 @@
  	font-size: var(--vscode-codiconFontSize-compact);
  }
  
@@ -28,7 +28,7 @@ index 12ab3a95..60d544f5 100644
  .monaco-workbench .part.titlebar > .titlebar-container > .titlebar-center > .window-title > .command-center .action-item.command-center-center.multiple {
  	justify-content: flex-start;
  	padding: 0 12px;
-@@ -329,7 +310,7 @@
+@@ -332,7 +313,7 @@
  }
  
  .monaco-workbench .part.titlebar > .titlebar-container > .titlebar-left > .window-appicon:not(.codicon) {

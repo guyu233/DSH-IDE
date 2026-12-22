@@ -1,8 +1,19 @@
 diff --git a/src/vs/workbench/contrib/extensions/browser/extensionsViewlet.ts b/src/vs/workbench/contrib/extensions/browser/extensionsViewlet.ts
-index 604c40cd..7ba53335 100644
+index 721cd526..0d10dda2 100644
 --- a/src/vs/workbench/contrib/extensions/browser/extensionsViewlet.ts
 +++ b/src/vs/workbench/contrib/extensions/browser/extensionsViewlet.ts
-@@ -19,7 +19,7 @@ import { IOpenerService } from '../../../../platform/opener/common/opener.js';
+@@ -9,16 +9,16 @@ import { timeout, Delayer } from '../../../../base/common/async.js';
+ import { isCancellationError } from '../../../../base/common/errors.js';
+ import { createErrorWithActions } from '../../../../base/common/errorMessage.js';
+ import { IWorkbenchContribution } from '../../../common/contributions.js';
+-import { Disposable, MutableDisposable } from '../../../../base/common/lifecycle.js';
++import { Disposable, DisposableStore, MutableDisposable } from '../../../../base/common/lifecycle.js';
+ import { Event } from '../../../../base/common/event.js';
+ import { Action } from '../../../../base/common/actions.js';
+-import { append, $, Dimension, hide, show, DragAndDropObserver, trackFocus } from '../../../../base/browser/dom.js';
++import { append, $, Dimension, hide, show, DragAndDropObserver, trackFocus, clearNode } from '../../../../base/browser/dom.js';
+ import { renderAsPlaintext } from '../../../../base/browser/markdownRenderer.js';
+ import { isMarkdownString } from '../../../../base/common/htmlContent.js';
  import { ITelemetryService } from '../../../../platform/telemetry/common/telemetry.js';
  import { IInstantiationService, ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
  import { IExtensionService } from '../../../services/extensions/common/extensions.js';
@@ -11,7 +22,7 @@ index 604c40cd..7ba53335 100644
  import { InstallLocalExtensionsInRemoteAction, InstallRemoteExtensionsInLocalAction } from './extensionsActions.js';
  import { IExtensionManagementService, ILocalExtension } from '../../../../platform/extensionManagement/common/extensionManagement.js';
  import { IWorkbenchExtensionEnablementService, IExtensionManagementServerService, IExtensionManagementServer } from '../../../services/extensionManagement/common/extensionManagement.js';
-@@ -73,7 +73,6 @@ import { IExtensionGalleryManifest, IExtensionGalleryManifestService, ExtensionG
+@@ -68,7 +68,6 @@ import { IExtensionGalleryManifest, IExtensionGalleryManifestService, ExtensionG
  import { URI } from '../../../../base/common/uri.js';
  import { CustomizationMarketplaceConfiguration } from '../../../../platform/customizationMarketplace/common/customizationMarketplaceSources.js';
  import { IChatEntitlementService } from '../../../services/chat/common/chatEntitlementService.js';
@@ -19,7 +30,7 @@ index 604c40cd..7ba53335 100644
  
  export const ExtensionsSortByContext = new RawContextKey<string>('extensionsSortByValue', '');
  export const SearchMarketplaceExtensionsContext = new RawContextKey<boolean>('searchMarketplaceExtensions', false);
-@@ -532,7 +531,6 @@ export class ExtensionsViewPaneContainer extends ViewPaneContainer<IExtensionsVi
+@@ -529,7 +528,6 @@ export class ExtensionsViewPaneContainer extends ViewPaneContainer<IExtensionsVi
  	private readonly sortByContextKey: IContextKey<string>;
  	private readonly searchMarketplaceExtensionsContextKey: IContextKey<boolean>;
  	private readonly searchMcpServersContextKey: IContextKey<boolean>;
@@ -27,7 +38,7 @@ index 604c40cd..7ba53335 100644
  	private readonly searchHasTextContextKey: IContextKey<boolean>;
  	private readonly sortByUpdateDateContextKey: IContextKey<boolean>;
  	private readonly installedExtensionsContextKey: IContextKey<boolean>;
-@@ -557,7 +555,6 @@ export class ExtensionsViewPaneContainer extends ViewPaneContainer<IExtensionsVi
+@@ -554,7 +552,6 @@ export class ExtensionsViewPaneContainer extends ViewPaneContainer<IExtensionsVi
  	private notificationContainer: HTMLElement | undefined;
  	private readonly searchViewletState: IExtensionsViewletState;
  	private extensionGalleryManifest: IExtensionGalleryManifest | null = null;
@@ -35,7 +46,7 @@ index 604c40cd..7ba53335 100644
  
  	constructor(
  		@IWorkbenchLayoutService layoutService: IWorkbenchLayoutService,
-@@ -592,7 +589,6 @@ export class ExtensionsViewPaneContainer extends ViewPaneContainer<IExtensionsVi
+@@ -588,7 +585,6 @@ export class ExtensionsViewPaneContainer extends ViewPaneContainer<IExtensionsVi
  		this.sortByContextKey = ExtensionsSortByContext.bindTo(contextKeyService);
  		this.searchMarketplaceExtensionsContextKey = SearchMarketplaceExtensionsContext.bindTo(contextKeyService);
  		this.searchMcpServersContextKey = SearchMcpServersContext.bindTo(contextKeyService);
@@ -43,14 +54,23 @@ index 604c40cd..7ba53335 100644
  		this.searchHasTextContextKey = SearchHasTextContext.bindTo(contextKeyService);
  		this.sortByUpdateDateContextKey = SortByUpdateDateContext.bindTo(contextKeyService);
  		this.installedExtensionsContextKey = InstalledExtensionsContext.bindTo(contextKeyService);
-@@ -786,15 +782,11 @@ export class ExtensionsViewPaneContainer extends ViewPaneContainer<IExtensionsVi
+@@ -775,21 +771,19 @@ export class ExtensionsViewPaneContainer extends ViewPaneContainer<IExtensionsVi
+ 	}
  
- 		clearNode(this.notificationContainer);
- 		this.notificationDisposables.value = new DisposableStore();
+ 	private readonly notification = this._register(new MutableDisposable<ViewNotification>());
++	private readonly notificationDisposables = this._register(new MutableDisposable<DisposableStore>());
+ 	private renderNotificaiton(): void {
+ 		if (!this.notificationContainer) {
+ 			return;
+ 		}
+ 
+-		this.notification.clear();
 -		const isMcpSearchNotificationEligible = this.isMcpSearchNotificationEligible();
 -		if (!isMcpSearchNotificationEligible) {
 -			this.mcpSearchNotificationDismissed = false;
 -		}
++		clearNode(this.notificationContainer);
++		this.notificationDisposables.value = new DisposableStore();
  
  		const extensionsStatus = this.extensionsWorkbenchService.getExtensionsNotification();
  		const extensionsStatusQuery = extensionsStatus?.query ?? extensionsStatus?.extensions.map(extension => `@id:${extension.identifier.id}`).join(' ');
@@ -60,7 +80,7 @@ index 604c40cd..7ba53335 100644
  		const query = status === extensionsStatus ? extensionsStatusQuery : undefined;
  		if (status) {
  			const messagePlainText = isMarkdownString(status.message) ? renderAsPlaintext(status.message) : status.message;
-@@ -873,34 +865,6 @@ export class ExtensionsViewPaneContainer extends ViewPaneContainer<IExtensionsVi
+@@ -818,34 +812,6 @@ export class ExtensionsViewPaneContainer extends ViewPaneContainer<IExtensionsVi
  		}
  	}
  
@@ -95,7 +115,7 @@ index 604c40cd..7ba53335 100644
  	private async updateInstalledExtensionsContexts(): Promise<void> {
  		const result = await this.extensionsWorkbenchService.queryLocal();
  		this.hasInstalledExtensionsContextKey.set(result.some(r => !r.isBuiltin));
-@@ -952,8 +916,7 @@ export class ExtensionsViewPaneContainer extends ViewPaneContainer<IExtensionsVi
+@@ -897,8 +863,7 @@ export class ExtensionsViewPaneContainer extends ViewPaneContainer<IExtensionsVi
  			this.builtInExtensionsContextKey.set(ExtensionsListView.isBuiltInExtensionsQuery(value));
  			this.recommendedExtensionsContextKey.set(isRecommendedExtensionsQuery);
  			this.searchMcpServersContextKey.set(!!value && /@mcp\s?.*/i.test(value));

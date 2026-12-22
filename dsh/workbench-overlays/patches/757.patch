@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/contrib/modernUI/browser/modernUI.contribution.ts b/src/vs/workbench/contrib/modernUI/browser/modernUI.contribution.ts
-index fc1922c5..58a1377e 100644
+index c6d45576..4b44ab9a 100644
 --- a/src/vs/workbench/contrib/modernUI/browser/modernUI.contribution.ts
 +++ b/src/vs/workbench/contrib/modernUI/browser/modernUI.contribution.ts
-@@ -156,9 +156,11 @@ export class ModernUIContribution extends Disposable implements IWorkbenchContri
+@@ -170,9 +170,11 @@ export class ModernUIContribution extends Disposable implements IWorkbenchContri
  	}
  
  	private isEnabled(): boolean {

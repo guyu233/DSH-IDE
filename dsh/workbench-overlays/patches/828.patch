@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/services/extensions/electron-browser/localProcessExtensionHost.ts b/src/vs/workbench/services/extensions/electron-browser/localProcessExtensionHost.ts
-index 4f9b5871..5e845ab4 100644
+index f7019e02..708ecc03 100644
 --- a/src/vs/workbench/services/extensions/electron-browser/localProcessExtensionHost.ts
 +++ b/src/vs/workbench/services/extensions/electron-browser/localProcessExtensionHost.ts
 @@ -525,7 +525,9 @@ export class NativeLocalProcessExtensionHost extends Disposable implements IExte

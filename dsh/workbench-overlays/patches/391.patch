@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/widget/chatContentMarkdownRenderer.ts b/src/vs/workbench/contrib/chat/browser/widget/chatContentMarkdownRenderer.ts
-index 548abb3c..75e628cb 100644
+index aa784754..75e628cb 100644
 --- a/src/vs/workbench/contrib/chat/browser/widget/chatContentMarkdownRenderer.ts
 +++ b/src/vs/workbench/contrib/chat/browser/widget/chatContentMarkdownRenderer.ts
 @@ -8,43 +8,20 @@ import { IRenderedMarkdown, MarkdownRenderOptions } from '../../../../../base/br
@@ -10,7 +10,7 @@ index 548abb3c..75e628cb 100644
 +import { type MarkedExtension } from '../../../../../base/common/marked/marked.js';
  import { URI } from '../../../../../base/common/uri.js';
  import { ILabelService } from '../../../../../platform/label/common/label.js';
--import { IMarkdownRenderer, IMarkdownRendererService, openLinkFromMarkdown } from '../../../../../platform/markdown/browser/markdownRenderer.js';
+-import { getMarkdownLinkOpenOptions, IMarkdownRenderer, IMarkdownRendererService, openLinkFromMarkdown } from '../../../../../platform/markdown/browser/markdownRenderer.js';
 +import { IMarkdownRenderer, IMarkdownRendererService } from '../../../../../platform/markdown/browser/markdownRenderer.js';
  import { ILanguageService } from '../../../../../editor/common/languages/language.js';
  import { IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
@@ -21,7 +21,9 @@ index 548abb3c..75e628cb 100644
 -import { AGENT_HOST_SCHEME, getLocalAgentHostWindowSchemes } from '../../../../../platform/agentHost/common/agentHostUri.js';
 -import { AGENT_HOST_SESSION_LINK_SCHEME } from '../../../../../platform/agentHost/common/openSessionLink.js';
 -import { AHP_CHAT_SCHEME } from '../../../../../platform/agentHost/common/state/sessionState.js';
--
++import { AGENT_HOST_SCHEME } from '../../../../../platform/chatContracts/common/agentHostUri.js';
++import { AGENT_HOST_SESSION_LINK_SCHEME } from '../../../../../platform/chatContracts/common/openSessionLink.js';
+ 
 -const trustedChatImageSources = new Map([
 -	['raw.githubusercontent.com', '/'],
 -	['private-user-images.githubusercontent.com', '/'],
@@ -29,9 +31,7 @@ index 548abb3c..75e628cb 100644
 -	['gist.github.com', '/assets/'],
 -	['github.com', '/user-attachments/assets/'],
 -]);
-+import { AGENT_HOST_SCHEME } from '../../../../../platform/chatContracts/common/agentHostUri.js';
-+import { AGENT_HOST_SESSION_LINK_SCHEME } from '../../../../../platform/chatContracts/common/openSessionLink.js';
- 
+-
 -/**
 - * Matches Copilot web's production image sources, restricted to HTTPS without credentials or non-default ports.
 - */
@@ -116,28 +116,37 @@ index 548abb3c..75e628cb 100644
  		}
  	};
  }
-@@ -180,7 +122,7 @@ export function getChatMarkdownRenderOptions(options?: MarkdownRenderOptions): M
+@@ -180,8 +122,8 @@ export function getChatMarkdownRenderOptions(options?: MarkdownRenderOptions): M
  export class ChatContentMarkdownRenderer implements IMarkdownRenderer {
  	constructor(
  		@ILanguageService languageService: ILanguageService,
 -		@IOpenerService private readonly openerService: IOpenerService,
+-		@IConfigurationService private readonly configurationService: IConfigurationService,
 +		@IOpenerService openerService: IOpenerService,
- 		@IConfigurationService configurationService: IConfigurationService,
++		@IConfigurationService configurationService: IConfigurationService,
  		@IHoverService private readonly hoverService: IHoverService,
  		@IMarkdownRendererService private readonly markdownRendererService: IMarkdownRendererService,
-@@ -194,11 +136,6 @@ export class ChatContentMarkdownRenderer implements IMarkdownRenderer {
+ 		@ILabelService private readonly labelService: ILabelService,
+@@ -194,18 +136,6 @@ export class ChatContentMarkdownRenderer implements IMarkdownRenderer {
  		}
  
  		options = getChatMarkdownRenderOptions(options);
 -		if (!options.actionHandler) {
 -			// Links open with the opener of the renderer's scope, such as of the window that shows the chat, not the global one.
 -			const openerService = this.openerService;
--			options = { ...options, actionHandler: (link, markdownString) => openLinkFromMarkdown(openerService, link, markdownString.isTrusted) };
+-			const configurationService = this.configurationService;
+-			options = {
+-				...options,
+-				actionHandler: (link, markdownString, event) => {
+-					const { openToSide, openInModal } = getMarkdownLinkOpenOptions(event, configurationService);
+-					return openLinkFromMarkdown(openerService, link, markdownString.isTrusted, undefined, openToSide, openInModal);
+-				}
+-			};
 -		}
  
  		const mdWithBody: IMarkdownString = (markdown && markdown.supportHtml) ?
  			{
-@@ -225,7 +162,7 @@ export class ChatContentMarkdownRenderer implements IMarkdownRenderer {
+@@ -232,7 +162,7 @@ export class ChatContentMarkdownRenderer implements IMarkdownRenderer {
  
  	private attachCustomHover(result: IRenderedMarkdown): IRenderedMarkdown {
  		const store = new DisposableStore();

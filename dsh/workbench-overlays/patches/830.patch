@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/services/keybinding/browser/keybindingService.ts b/src/vs/workbench/services/keybinding/browser/keybindingService.ts
-index 41f0ba4d..e7a4fe42 100644
+index 24bed0f0..d00050df 100644
 --- a/src/vs/workbench/services/keybinding/browser/keybindingService.ts
 +++ b/src/vs/workbench/services/keybinding/browser/keybindingService.ts
 @@ -54,6 +54,8 @@ import { ExtensionMessageCollector, ExtensionsRegistry } from '../../extensions/
@@ -11,7 +11,7 @@ index 41f0ba4d..e7a4fe42 100644
  import { IKeyboard, INavigatorWithKeyboard } from './navigatorKeyboard.js';
  import { getAllUnboundCommands } from './unboundCommands.js';
  import { EditorContextKeys } from '../../../../editor/common/editorContextKeys.js';
-@@ -441,9 +443,22 @@ export class WorkbenchKeybindingService extends AbstractKeybindingService {
+@@ -468,9 +470,22 @@ export class WorkbenchKeybindingService extends AbstractKeybindingService {
  
  	protected _getResolver(): KeybindingResolver {
  		if (!this._cachedResolver) {

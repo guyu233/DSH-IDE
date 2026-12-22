@@ -1,5 +1,5 @@
 diff --git a/build/gulpfile.editor.ts b/build/gulpfile.editor.ts
-index 3cddcc10..d6b7637a 100644
+index 07a0dc85..f594c0b6 100644
 --- a/build/gulpfile.editor.ts
 +++ b/build/gulpfile.editor.ts
 @@ -21,8 +21,8 @@ import { createReporter } from './lib/reporter.ts';

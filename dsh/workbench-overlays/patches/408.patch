@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatPlanReviewPart.ts b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatPlanReviewPart.ts
-index e8024de4..0534dc10 100644
+index 1e32e244..a1f8c53c 100644
 --- a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatPlanReviewPart.ts
 +++ b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatPlanReviewPart.ts
 @@ -14,7 +14,7 @@ import { Emitter, Event } from '../../../../../../base/common/event.js';
@@ -11,19 +11,20 @@ index e8024de4..0534dc10 100644
  import { ScrollbarVisibility } from '../../../../../../base/common/scrollable.js';
  import Severity from '../../../../../../base/common/severity.js';
  import { basename, isEqual } from '../../../../../../base/common/resources.js';
-@@ -38,9 +38,9 @@ import { ITextFileService } from '../../../../../services/textfile/common/textfi
+@@ -38,10 +38,10 @@ import { ITextFileService } from '../../../../../services/textfile/common/textfi
  import { IChatPlanApprovalAction, IChatPlanReview, IChatPlanReviewResult } from '../../../common/chatService/chatService.js';
  import { IPlanReviewFeedbackItem, IPlanReviewFeedbackService } from '../../planReviewFeedback/planReviewFeedbackService.js';
  import { ChatPlanReviewData } from '../../../common/model/chatProgressTypes/chatPlanReviewData.js';
--import { IChatRendererContent } from '../../../common/model/chatViewModel.js';
 +import { IChatRendererContent, isResponseVM } from '../../../common/model/chatViewModel.js';
+ import { IChatInputAnswerSurface, IChatInputSuggestionService } from '../../../common/sessionObserver/chatSessionObserver.js';
+-import { IChatRendererContent } from '../../../common/model/chatViewModel.js';
  import { ChatTreeItem } from '../../chat.js';
 -import { IChatContentPart } from './chatContentParts.js';
 +import { IChatContentPart, IChatContentPartRenderContext } from './chatContentParts.js';
  import { ChatCollapsibleContentPart } from './chatCollapsibleContentPart.js';
  import { getChatMarkdownRenderOptions } from '../chatContentMarkdownRenderer.js';
  import './media/chatPlanReview.css';
-@@ -49,8 +49,6 @@ const MARKDOWN_EDITOR_ID = 'vscode.markdown.editor';
+@@ -52,8 +52,6 @@ const MARKDOWN_EDITOR_ID = 'vscode.markdown.editor';
  
  export interface IChatPlanReviewPartOptions {
  	onSubmit: (result: IChatPlanReviewResult) => void;
@@ -32,7 +33,7 @@ index e8024de4..0534dc10 100644
  }
  
  export class ChatPlanReviewPart extends Disposable implements IChatContentPart {
-@@ -90,7 +88,7 @@ export class ChatPlanReviewPart extends Disposable implements IChatContentPart {
+@@ -95,7 +93,7 @@ export class ChatPlanReviewPart extends Disposable implements IChatContentPart {
  
  	constructor(
  		public readonly review: IChatPlanReview,
@@ -41,16 +42,16 @@ index e8024de4..0534dc10 100644
  		private readonly _options: IChatPlanReviewPartOptions,
  		@IMarkdownRendererService private readonly _markdownRendererService: IMarkdownRendererService,
  		@IContextMenuService private readonly _contextMenuService: IContextMenuService,
-@@ -112,7 +110,7 @@ export class ChatPlanReviewPart extends Disposable implements IChatContentPart {
+@@ -118,7 +116,7 @@ export class ChatPlanReviewPart extends Disposable implements IChatContentPart {
  			this._isCollapsed = review.draftCollapsed;
  		}
  
 -		const isResponseComplete = context.element.isComplete === true;
 +		const isResponseComplete = isResponseVM(context.element) && context.element.isComplete;
  		this._isSubmitted = !!review.isUsed || isResponseComplete;
- 		if (review instanceof ChatPlanReviewData) {
- 			this._register(review.onDidDismiss(() => {
-@@ -135,11 +133,10 @@ export class ChatPlanReviewPart extends Disposable implements IChatContentPart {
+ 		if (!this._isSubmitted) {
+ 			const claim = this._answerClaim.value = suggestions.claimAnswerSurface(context.element.sessionResource, 'planDecision', review.resolveId);
+@@ -150,11 +148,10 @@ export class ChatPlanReviewPart extends Disposable implements IChatContentPart {
  			registrationStore.add(this._planReviewFeedbackService.registerPlanReview(planUri, {
  				sessionResource: context.element.sessionResource,
  				actions: review.actions,
@@ -63,7 +64,7 @@ index e8024de4..0534dc10 100644
  			}));
  			registrationStore.add(this._planReviewFeedbackService.onDidChangeFeedback(uri => {
  				if (uri.toString() === planUriString) {
-@@ -306,12 +303,8 @@ export class ChatPlanReviewPart extends Disposable implements IChatContentPart {
+@@ -321,12 +318,8 @@ export class ChatPlanReviewPart extends Disposable implements IChatContentPart {
  		status(localize('chat.planReview.outdatedAnnouncement', 'Plan summary is outdated'));
  	}
  
@@ -77,7 +78,16 @@ index e8024de4..0534dc10 100644
  			return false;
  		}
  		if (!!other.isUsed !== !!this.review.isUsed) {
-@@ -642,7 +635,7 @@ export class ChatPlanReviewPart extends Disposable implements IChatContentPart {
+@@ -458,7 +451,7 @@ export class ChatPlanReviewPart extends Disposable implements IChatContentPart {
+ 	/** Whether the suggestion picks this action: by its label, or by its decision (an approval, or a request for changes). */
+ 	private isSuggestedAction(label: string, decision?: 'approve' | 'reject'): boolean {
+ 		const answer = this.suggestedAnswer;
+-		return !!answer && ((decision !== undefined && answer.decision === decision) || !!answer.selectedOptions?.some(o => o.toLowerCase() === label.toLowerCase()));
++		return !!answer && ((decision !== undefined && answer.decision === decision) || !!answer.selectedOptions?.some((o: string) => o.toLowerCase() === label.toLowerCase()));
+ 	}
+ 
+ 	private updateFeedbackPlaceholder(): void {
+@@ -722,7 +715,7 @@ export class ChatPlanReviewPart extends Disposable implements IChatContentPart {
  	}
  
  	private canSubmitFeedback(): boolean {
@@ -86,25 +96,28 @@ index e8024de4..0534dc10 100644
  		if (textareaText) {
  			return true;
  		}
-@@ -769,7 +762,7 @@ export class ChatPlanReviewPart extends Disposable implements IChatContentPart {
+@@ -856,8 +849,7 @@ export class ChatPlanReviewPart extends Disposable implements IChatContentPart {
  			}
  			// Only the textarea-only flow (no planUri) attaches a draft to the action click.
  			const ridesAlong = !this.review.planUri;
 -			const textareaFeedback = ridesAlong ? this.getOverallFeedback() : undefined;
+-			this.reportDecision([action.label], textareaFeedback, this.isSuggestedAction(action.label, action === this.primaryAction ? 'approve' : undefined));
 +			const textareaFeedback = ridesAlong ? this._feedbackTextarea?.value.trim() : undefined;
  			this._options.onSubmit({
  				action: action.label,
  				...(action.id ? { actionId: action.id } : {}),
-@@ -797,7 +790,7 @@ export class ChatPlanReviewPart extends Disposable implements IChatContentPart {
+@@ -885,9 +877,7 @@ export class ChatPlanReviewPart extends Disposable implements IChatContentPart {
  				return;
  			}
  			const ridesAlong = !this.review.planUri;
 -			const textareaFeedback = ridesAlong ? this.getOverallFeedback() : undefined;
+-			const reject = localize('chat.planReview.reject', 'Reject');
+-			this.reportDecision([reject], textareaFeedback, this.isSuggestedAction(reject, 'reject'));
 +			const textareaFeedback = ridesAlong ? this._feedbackTextarea?.value.trim() : undefined;
  			this._options.onSubmit({
  				rejected: true,
  				...(textareaFeedback ? { feedback: textareaFeedback, feedbackOverall: textareaFeedback } : {}),
-@@ -896,19 +889,11 @@ export class ChatPlanReviewPart extends Disposable implements IChatContentPart {
+@@ -987,19 +977,11 @@ export class ChatPlanReviewPart extends Disposable implements IChatContentPart {
  		this._feedbackTextarea?.focus();
  	}
  

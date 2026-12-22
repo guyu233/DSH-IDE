@@ -1,11 +1,37 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatSubagentOpenChat.css b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatSubagentOpenChat.css
-index c9bdcf23..984a09f9 100644
+index ee10b06e..05843b0d 100644
 --- a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatSubagentOpenChat.css
 +++ b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatSubagentOpenChat.css
-@@ -8,25 +8,6 @@
+@@ -8,51 +8,6 @@
  	max-width: 100%;
  }
  
+-/* A model router's pill is a response part of its own, spaced like the routing line it replaces. */
+-.interactive-item-container > .value .chat-model-router-decision {
+-	margin-bottom: var(--vscode-spacing-size160);
+-}
+-
+-/* It replaces a full-width routing line, so it uses the response's width rather than the subagent pill's cap. */
+-.chat-model-router-decision.chat-subagent-open-chat-toolbar {
+-	width: auto;
+-}
+-
+-/* Its title is a sentence that ends with the model, so it wraps rather than truncating the model away. */
+-.chat-model-router-decision.chat-subagent-open-chat-toolbar .action-item.chat-subagent-pill-widget {
+-	.chat-subagent-pill-content {
+-		align-items: flex-start;
+-	}
+-
+-	.chat-subagent-pill-icon {
+-		height: 1.4em;
+-	}
+-
+-	.chat-subagent-pill-label {
+-		white-space: normal;
+-		overflow-wrap: anywhere;
+-	}
+-}
+-
 -.chat-subagent-open-chat-toolbar.chat-subagent-open-chat-inline {
 -	display: inline-flex;
 -	width: auto;
@@ -28,7 +54,7 @@ index c9bdcf23..984a09f9 100644
  .chat-subagent-open-chat-toolbar .monaco-toolbar,
  .chat-subagent-open-chat-toolbar .monaco-action-bar,
  .chat-subagent-open-chat-toolbar .actions-container {
-@@ -80,28 +61,6 @@
+@@ -106,28 +61,6 @@
  	cursor: default;
  }
  
@@ -57,7 +83,7 @@ index c9bdcf23..984a09f9 100644
  .chat-subagent-open-chat-toolbar .action-item.chat-subagent-pill-widget .chat-subagent-pill-label,
  .chat-subagent-open-chat-toolbar .action-item.chat-subagent-pill-widget .chat-subagent-pill-active-tool-label {
  	flex: 1;
-@@ -266,6 +225,68 @@
+@@ -300,6 +233,68 @@
  	}
  }
  

@@ -1,5 +1,5 @@
 diff --git a/build/dictation-runtime/common.ts b/build/dictation-runtime/common.ts
-index 86719d70..6820ceab 100644
+index 24fd114f..09b41289 100644
 --- a/build/dictation-runtime/common.ts
 +++ b/build/dictation-runtime/common.ts
 @@ -89,7 +89,7 @@ export const KNOWN_VSCODE_PLATFORMS: ReadonlySet<string> = new Set<VscodeBuildPl
@@ -11,7 +11,7 @@ index 86719d70..6820ceab 100644
   * `SUPPORTED_TARGETS` runtime gate — keep the three in sync.
   */
  export const SUPPORTED_TARGETS: ReadonlySet<string> = new Set([
-@@ -197,7 +197,7 @@ export function parseFlags(argv: readonly string[]): Map<string, string> {
+@@ -215,7 +215,7 @@ export function parseFlags(argv: readonly string[]): Map<string, string> {
  /**
   * The `product.dictationRuntime` entry, written by `produce.ts` and read by the
   * gulpfiles' `packageTask`. Shape matches `IDictationRuntimeProductConfig` in

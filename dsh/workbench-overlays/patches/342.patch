@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/chatPetAchievements.ts b/src/vs/workbench/contrib/chat/browser/chatPetAchievements.ts
-index 1d3b7858..46bc10f9 100644
+index 9529618c..595b7a9d 100644
 --- a/src/vs/workbench/contrib/chat/browser/chatPetAchievements.ts
 +++ b/src/vs/workbench/contrib/chat/browser/chatPetAchievements.ts
 @@ -60,7 +60,6 @@ export interface IChatPetAccessory {

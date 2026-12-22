@@ -1,5 +1,5 @@
 diff --git a/build/filters.ts b/build/filters.ts
-index aed17e6a..aedd9f37 100644
+index 4b81a7bc..df2327c4 100644
 --- a/build/filters.ts
 +++ b/build/filters.ts
 @@ -18,10 +18,10 @@ import { join } from 'path';
@@ -34,7 +34,7 @@ index aed17e6a..aedd9f37 100644
  
  	// except specific file types
  	'!src/vs/*/**/*.d.ts',
-@@ -232,14 +228,12 @@ export const copyrightFilter = Object.freeze<string[]>([
+@@ -228,14 +224,12 @@ export const copyrightFilter = Object.freeze<string[]>([
  	'!src/vs/base/common/lit-html/**',
  	'!src/vs/base/common/signals-core/**',
  
@@ -52,7 +52,7 @@ index aed17e6a..aedd9f37 100644
  	'!src/vs/*/**/*.d.ts',
  	'!src/typings/**/*.d.ts',
  	'!extensions/**/*.d.ts',
-@@ -255,8 +249,6 @@ export const tsFormattingFilter = Object.freeze<string[]>([
+@@ -251,8 +245,6 @@ export const tsFormattingFilter = Object.freeze<string[]>([
  	'!extensions/terminal-suggest/src/shell/fishBuiltinsCache.ts',
  	'!src/vs/platform/agentHost/node/codex/protocol/generated/**',
  
@@ -61,7 +61,7 @@ index aed17e6a..aedd9f37 100644
  ]);
  
  export const lintFilter = Object.freeze<string[]>([
-@@ -264,7 +256,7 @@ export const lintFilter = Object.freeze<string[]>([
+@@ -260,7 +252,7 @@ export const lintFilter = Object.freeze<string[]>([
  	'**/*.{ts,tsx,mts,cts}',
  	'.eslint-plugin-local/**/*.ts',
  	'!src/vs/platform/agentHost/node/codex/protocol/generated/**',
@@ -70,7 +70,7 @@ index aed17e6a..aedd9f37 100644
  		.toString()
  		.split(/\r\n|\n/)
  		.filter(line => line && !line.startsWith('#'))
-@@ -272,8 +264,8 @@ export const lintFilter = Object.freeze<string[]>([
+@@ -268,8 +260,8 @@ export const lintFilter = Object.freeze<string[]>([
  ]);
  
  export const stylelintFilter = Object.freeze<string[]>([

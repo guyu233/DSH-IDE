@@ -1,5 +1,5 @@
 diff --git a/src/vs/code/electron-main/app.ts b/src/vs/code/electron-main/app.ts
-index 4152fb65..2a98fb4a 100644
+index d4668ed7..bedf881a 100644
 --- a/src/vs/code/electron-main/app.ts
 +++ b/src/vs/code/electron-main/app.ts
 @@ -6,7 +6,6 @@
@@ -30,7 +30,7 @@ index 4152fb65..2a98fb4a 100644
  import { NativeParsedArgs } from '../../platform/environment/common/argv.js';
  import { IEnvironmentMainService } from '../../platform/environment/electron-main/environmentMainService.js';
  import { isLaunchedFromCli } from '../../platform/environment/node/argvHelper.js';
-@@ -63,6 +58,9 @@ import { IKeyboardLayoutMainService, KeyboardLayoutMainService } from '../../pla
+@@ -65,6 +60,9 @@ import { IKeyboardLayoutMainService, KeyboardLayoutMainService } from '../../pla
  import { ILaunchMainService, LaunchMainService } from '../../platform/launch/electron-main/launchMainService.js';
  import { ILifecycleMainService, LifecycleMainPhase, ShutdownReason } from '../../platform/lifecycle/electron-main/lifecycleMainService.js';
  import { ILoggerService, ILogService } from '../../platform/log/common/log.js';
@@ -40,7 +40,7 @@ index 4152fb65..2a98fb4a 100644
  import { IMenubarMainService, MenubarMainService } from '../../platform/menubar/electron-main/menubarMainService.js';
  import type { IOSProxyConfig } from '../../platform/native/common/native.js';
  import { INativeHostMainService, NativeHostMainService } from '../../platform/native/electron-main/nativeHostMainService.js';
-@@ -81,18 +79,11 @@ import { ISignService } from '../../platform/sign/common/sign.js';
+@@ -83,18 +81,11 @@ import { ISignService } from '../../platform/sign/common/sign.js';
  import { IStateService } from '../../platform/state/node/state.js';
  import { StorageDatabaseChannel } from '../../platform/storage/electron-main/storageIpc.js';
  import { ApplicationStorageMainService, IApplicationStorageMainService, IStorageMainService, StorageMainService } from '../../platform/storage/electron-main/storageMainService.js';
@@ -60,7 +60,7 @@ index 4152fb65..2a98fb4a 100644
  import { UnattendedRestartScheduler } from '../../platform/update/electron-main/unattendedRestartScheduler.js';
  import { IUnattendedRestartReadinessProvider, UnattendedRestartChannelName } from '../../platform/lifecycle/common/unattendedRestart.js';
  import { isInnoSetupInstall } from '../../platform/update/electron-main/win32UpdateType.js';
-@@ -102,7 +93,12 @@ import { NativeURLService } from '../../platform/url/common/urlService.js';
+@@ -104,7 +95,12 @@ import { NativeURLService } from '../../platform/url/common/urlService.js';
  import { ElectronURLListener } from '../../platform/url/electron-main/electronUrlListener.js';
  import { IWebviewManagerService } from '../../platform/webview/common/webviewManagerService.js';
  import { WebviewMainService } from '../../platform/webview/electron-main/webviewMainService.js';
@@ -74,7 +74,7 @@ index 4152fb65..2a98fb4a 100644
  import { FolderLocationsMainService, IFolderLocationsMainService } from '../../platform/windows/electron-main/folderLocationsMainService.js';
  import { getAllWindowsExcludingOffscreen, isHiddenWindowMode, IWindowsMainService, OpenContext } from '../../platform/windows/electron-main/windows.js';
  import { ICodeWindow } from '../../platform/window/electron-main/window.js';
-@@ -136,20 +132,13 @@ import { ILocalPtyService, LocalReconnectConstants, TerminalIpcChannels, Termina
+@@ -138,17 +134,13 @@ import { ILocalPtyService, LocalReconnectConstants, TerminalIpcChannels, Termina
  import { createLocalPtyChannel } from '../../platform/terminal/common/localPtyChannel.js';
  import { ElectronPtyHostStarter } from '../../platform/terminal/electron-main/electronPtyHostStarter.js';
  import { PtyHostService } from '../../platform/terminal/node/ptyHostService.js';
@@ -90,13 +90,10 @@ index 4152fb65..2a98fb4a 100644
  import { ICSSDevelopmentService, CSSDevelopmentService } from '../../platform/cssDev/node/cssDevService.js';
 -import { INativeMcpDiscoveryHelperService, NativeMcpDiscoveryHelperChannelName } from '../../platform/mcp/common/nativeMcpDiscoveryHelper.js';
 -import { NativeMcpDiscoveryHelperService } from '../../platform/mcp/node/nativeMcpDiscoveryHelperService.js';
--import { IMcpGatewayService, McpGatewayChannelName } from '../../platform/mcp/common/mcpGateway.js';
--import { McpGatewayService } from '../../platform/mcp/node/mcpGatewayService.js';
--import { McpGatewayChannel } from '../../platform/mcp/node/mcpGatewayChannel.js';
  import { IWebContentExtractorService } from '../../platform/webContentExtractor/common/webContentExtractor.js';
  import { NativeWebContentExtractorService } from '../../platform/webContentExtractor/electron-main/webContentExtractorService.js';
  import { AgentNetworkFilterService, IAgentNetworkFilterService } from '../../platform/networkFilter/common/networkFilterService.js';
-@@ -224,6 +213,7 @@ export class CodeApplication extends Disposable {
+@@ -223,6 +215,7 @@ export class CodeApplication extends Disposable {
  
  	private windowsMainService: IWindowsMainService | undefined;
  	private auxiliaryWindowsMainService: IAuxiliaryWindowsMainService | undefined;
@@ -104,7 +101,7 @@ index 4152fb65..2a98fb4a 100644
  	private nativeHostMainService: INativeHostMainService | undefined;
  
  	constructor(
-@@ -388,16 +378,44 @@ export class CodeApplication extends Disposable {
+@@ -387,16 +380,44 @@ export class CodeApplication extends Disposable {
  		};
  
  		const isAllowedVsCodeFileRequest = (details: Electron.OnBeforeRequestListenerDetails) => {
@@ -155,7 +152,7 @@ index 4152fb65..2a98fb4a 100644
  				}
  			}
  
-@@ -587,10 +605,6 @@ export class CodeApplication extends Disposable {
+@@ -586,10 +607,6 @@ export class CodeApplication extends Disposable {
  
  			// Handle any in-page navigation
  			contents.on('will-navigate', event => {
@@ -166,7 +163,7 @@ index 4152fb65..2a98fb4a 100644
  				this.logService.error('webContents#will-navigate: Prevented webcontent navigation');
  
  				event.preventDefault(); // Prevent any in-page navigation
-@@ -698,12 +712,39 @@ export class CodeApplication extends Disposable {
+@@ -697,12 +714,39 @@ export class CodeApplication extends Disposable {
  			}
  		});
  
@@ -207,7 +204,7 @@ index 4152fb65..2a98fb4a 100644
  		this.logService.debug(`from: ${this.environmentMainService.appRoot}`);
  		this.logService.debug('args:', this.environmentMainService.args);
  		logNodeCompileCacheStatus(message => this.logService.info(message));
-@@ -711,9 +752,14 @@ export class CodeApplication extends Disposable {
+@@ -710,9 +754,14 @@ export class CodeApplication extends Disposable {
  		// Associate the program with the app user model id so that Windows
  		// matches it with pinned taskbar shortcuts. Use a distinct id in
  		// portable mode to not interfere with a regularly installed version.
@@ -222,7 +219,7 @@ index 4152fb65..2a98fb4a 100644
  		}
  
  		// Fix native tabs on macOS 10.13
-@@ -770,10 +816,6 @@ export class CodeApplication extends Disposable {
+@@ -769,10 +818,6 @@ export class CodeApplication extends Disposable {
  		// request. The renderer only requests a connection when the runtime is
  		// available and AI features are enabled there, which the main process
  		// cannot fully observe.
@@ -233,7 +230,7 @@ index 4152fb65..2a98fb4a 100644
  		// Metered connection telemetry
  		appInstantiationService.invokeFunction(accessor => {
  			(accessor.get(IMeteredConnectionService) as MeteredConnectionMainService).setTelemetryService(accessor.get(ITelemetryService));
-@@ -822,8 +864,7 @@ export class CodeApplication extends Disposable {
+@@ -821,8 +866,7 @@ export class CodeApplication extends Disposable {
  			await Promise.all([
  				...windows.map(window => window.ready()),
  				sharedProcessReady,
@@ -243,7 +240,7 @@ index 4152fb65..2a98fb4a 100644
  			]);
  		}
  
-@@ -1095,22 +1136,11 @@ export class CodeApplication extends Disposable {
+@@ -1094,22 +1138,11 @@ export class CodeApplication extends Disposable {
  	private async handleProtocolUrl(windowsMainService: IWindowsMainService, dialogMainService: IDialogMainService, urlService: IURLService, uri: URI, options?: IOpenURLOptions): Promise<boolean> {
  		this.logService.trace('app#handleProtocolUrl():', uri.toString(true), options);
  
@@ -271,7 +268,7 @@ index 4152fb65..2a98fb4a 100644
  		}
  
  		// Support 'workspace' URLs (https://github.com/microsoft/vscode/issues/124263)
-@@ -1237,24 +1267,8 @@ export class CodeApplication extends Disposable {
+@@ -1236,24 +1269,8 @@ export class CodeApplication extends Disposable {
  	private async initServices(machineId: string, sqmId: string, devDeviceId: string, sharedProcessReady: Promise<MessagePortClient>): Promise<IInstantiationService> {
  		const services = new ServiceCollection();
  
@@ -298,7 +295,7 @@ index 4152fb65..2a98fb4a 100644
  
  		// Windows
  		services.set(IWindowsMainService, new SyncDescriptor(WindowsMainService, [machineId, sqmId, devDeviceId, this.userEnv], false));
-@@ -1275,10 +1289,6 @@ export class CodeApplication extends Disposable {
+@@ -1274,10 +1291,6 @@ export class CodeApplication extends Disposable {
  		// Encryption
  		services.set(IEncryptionMainService, new SyncDescriptor(EncryptionMainService));
  
@@ -309,7 +306,7 @@ index 4152fb65..2a98fb4a 100644
  		// Keyboard Layout
  		services.set(IKeyboardLayoutMainService, new SyncDescriptor(KeyboardLayoutMainService));
  
-@@ -1292,6 +1302,9 @@ export class CodeApplication extends Disposable {
+@@ -1291,6 +1304,9 @@ export class CodeApplication extends Disposable {
  		const meteredConnectionService = new MeteredConnectionMainService(this.configurationService);
  		services.set(IMeteredConnectionService, meteredConnectionService);
  
@@ -319,7 +316,7 @@ index 4152fb65..2a98fb4a 100644
  		// Web Contents Extractor
  		services.set(ITerminalSandboxService, new SyncDescriptor(NullTerminalSandboxService));
  		services.set(IAgentNetworkFilterService, new SyncDescriptor(AgentNetworkFilterService, undefined, true));
-@@ -1347,20 +1360,8 @@ export class CodeApplication extends Disposable {
+@@ -1349,20 +1365,8 @@ export class CodeApplication extends Disposable {
  		// URL handling
  		services.set(IURLService, new SyncDescriptor(NativeURLService, undefined, false /* proxied to other processes */));
  
@@ -342,7 +339,7 @@ index 4152fb65..2a98fb4a 100644
  
  		// Default Extensions Profile Init
  		services.set(IExtensionsProfileScannerService, new SyncDescriptor(ExtensionsProfileScannerService, undefined, true));
-@@ -1372,13 +1373,6 @@ export class CodeApplication extends Disposable {
+@@ -1374,12 +1378,6 @@ export class CodeApplication extends Disposable {
  		// Proxy Auth
  		services.set(IProxyAuthService, new SyncDescriptor(ProxyAuthService));
  
@@ -351,12 +348,11 @@ index 4152fb65..2a98fb4a 100644
 -			process.env,
 -			() => this.resolveShellEnvironment(this.environmentMainService.args, process.env, false),
 -		]));
--		services.set(IMcpGatewayService, new SyncDescriptor(McpGatewayService));
 -
  		// Dev Only: CSS service (for ESM)
  		services.set(ICSSDevelopmentService, new SyncDescriptor(CSSDevelopmentService, undefined, true));
  
-@@ -1403,6 +1397,10 @@ export class CodeApplication extends Disposable {
+@@ -1404,6 +1402,10 @@ export class CodeApplication extends Disposable {
  		const launchChannel = ProxyChannel.fromService(accessor.get(ILaunchMainService), disposables, { disableMarshalling: true });
  		this.mainProcessNodeIpcServer.registerChannel('launch', launchChannel);
  
@@ -367,7 +363,7 @@ index 4152fb65..2a98fb4a 100644
  		const diagnosticsChannel = ProxyChannel.fromService(accessor.get(IDiagnosticsMainService), disposables, { disableMarshalling: true });
  		this.mainProcessNodeIpcServer.registerChannel('diagnostics', diagnosticsChannel);
  
-@@ -1450,16 +1448,6 @@ export class CodeApplication extends Disposable {
+@@ -1451,16 +1453,6 @@ export class CodeApplication extends Disposable {
  		const encryptionChannel = ProxyChannel.fromService(accessor.get(IEncryptionMainService), disposables);
  		mainProcessElectronServer.registerChannel('encryption', encryptionChannel);
  
@@ -384,20 +380,18 @@ index 4152fb65..2a98fb4a 100644
  		// Signing
  		const signChannel = ProxyChannel.fromService(accessor.get(ISignService), disposables);
  		mainProcessElectronServer.registerChannel('sign', signChannel);
-@@ -1526,12 +1514,6 @@ export class CodeApplication extends Disposable {
+@@ -1527,10 +1519,6 @@ export class CodeApplication extends Disposable {
  		const sandboxHelperChannel = ProxyChannel.fromService(accessor.get(ISandboxHelperMainService), disposables);
  		mainProcessElectronServer.registerChannel('sandboxHelper', sandboxHelperChannel);
  
 -		// MCP
 -		const mcpDiscoveryChannel = ProxyChannel.fromService(accessor.get(INativeMcpDiscoveryHelperService), disposables);
 -		mainProcessElectronServer.registerChannel(NativeMcpDiscoveryHelperChannelName, mcpDiscoveryChannel);
--		const mcpGatewayChannel = this._register(new McpGatewayChannel(mainProcessElectronServer, accessor.get(IMcpGatewayService), accessor.get(ILoggerMainService)));
--		mainProcessElectronServer.registerChannel(McpGatewayChannelName, mcpGatewayChannel);
 -
  		// Logger
  		const loggerChannel = this._register(new LoggerChannel(accessor.get(ILoggerMainService)));
  		mainProcessElectronServer.registerChannel('logger', loggerChannel);
-@@ -1554,33 +1536,36 @@ export class CodeApplication extends Disposable {
+@@ -1557,33 +1545,36 @@ export class CodeApplication extends Disposable {
  		const windowsMainService = this.windowsMainService = accessor.get(IWindowsMainService);
  		this.auxiliaryWindowsMainService = accessor.get(IAuxiliaryWindowsMainService);
  

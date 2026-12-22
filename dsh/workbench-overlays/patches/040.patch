@@ -1,5 +1,5 @@
 diff --git a/build/lib/chromiumSource.ts b/build/lib/chromiumSource.ts
-index bdb1781f..05f3820b 100644
+index 962af137..b35e4331 100644
 --- a/build/lib/chromiumSource.ts
 +++ b/build/lib/chromiumSource.ts
 @@ -7,7 +7,7 @@ import { spawnSync } from 'child_process';

@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/contrib/files/browser/views/explorerViewer.ts b/src/vs/workbench/contrib/files/browser/views/explorerViewer.ts
-index fd447fb1..f9eddfc2 100644
+index 10e3b1ba..7896ec54 100644
 --- a/src/vs/workbench/contrib/files/browser/views/explorerViewer.ts
 +++ b/src/vs/workbench/contrib/files/browser/views/explorerViewer.ts
-@@ -1757,6 +1757,16 @@ export class FileDragAndDrop implements ITreeDragAndDrop<ExplorerItem> {
+@@ -1786,6 +1786,16 @@ export class FileDragAndDrop implements ITreeDragAndDrop<ExplorerItem> {
  			if (fileResources.length) {
  				originalEvent.dataTransfer.setData(CodeDataTransfers.FILES, JSON.stringify(fileResources));
  			}

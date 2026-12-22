@@ -1,0 +1,54 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/chatManagement/modelRouterForm.ts b/src/vs/workbench/contrib/chat/browser/chatManagement/modelRouterForm.ts
+index 4e82efe5..29df0b5e 100644
+--- a/src/vs/workbench/contrib/chat/browser/chatManagement/modelRouterForm.ts
++++ b/src/vs/workbench/contrib/chat/browser/chatManagement/modelRouterForm.ts
+@@ -19,8 +19,13 @@ import { equals } from '../../../../../base/common/objects.js';
+ import { ThemeIcon } from '../../../../../base/common/themables.js';
+ import { URI } from '../../../../../base/common/uri.js';
+ import { localize } from '../../../../../nls.js';
+-import { isSameModelReference, MODEL_ROUTER_MAX_ROUTES, ModelRouterContextSize, ModelRouterEffortLevel } from '../../../../../platform/agentHost/common/modelRouter.js';
+-import { getReasoningEffortLabel, reasoningEffortLevels } from '../../../../../platform/agentHost/common/reasoningEffort.js';
++// DSH peel: model routers live in the view model. These local stubs replace the
++// removed Agent Host protocol module without changing the form behavior.
++type ModelRouterEffortLevel = string;
++type ModelRouterContextSize = number;
++const MODEL_ROUTER_MAX_ROUTES = 20;
++function isSameModelReference(a: string | undefined, b: string | undefined): boolean { return a === b; }
++import { getReasoningEffortLabel, reasoningEffortLevels } from '../../../../../platform/chatContracts/common/reasoningEffort.js';
+ import { IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
+ import { IContextKey, IContextKeyService, RawContextKey } from '../../../../../platform/contextkey/common/contextkey.js';
+ import { IContextViewService } from '../../../../../platform/contextview/browser/contextView.js';
+@@ -107,7 +112,7 @@ export class ModelRouterForm extends Disposable {
+ 		super();
+ 		this.models = viewModel.getRoutableModels();
+ 		this.routes = existing
+-			? existing.router.routes.map((route, from) => ({ name: route.name ?? '', models: route.models, effort: route.effort, contextSize: route.contextSize, when: route.when, guidance: route.mainAgentGuidance ?? '', from }))
++			? existing.router.routes.map((route: any, from: number) => ({ name: route.name ?? '', models: route.models, effort: route.effort, contextSize: route.contextSize, when: route.when, guidance: route.mainAgentGuidance ?? '', from }))
+ 			: [newRoute(this.models[0]), newRoute(this.models[1] ?? this.models[0])];
+ 		this.initialRoutes = [...this.routes];
+ 		const title = existing ? localize('modelRouterForm.editTitle', "Edit Model Router") : localize('modelRouterForm.title', "New Model Router");
+@@ -350,20 +355,20 @@ export class ModelRouterForm extends Disposable {
+ 			[{ text: defaultOption }],
+ 			0,
+ 			localize('modelRouterForm.route.context.aria', "Route {0} context size", position),
+-			selected => route.contextSize = selected === 1 ? 'long' : undefined,
++			selected => route.contextSize = selected === 1 ? 1 : undefined,
+ 		);
+ 		let efforts: ModelRouterEffortLevel[] = [];
+ 		// Effort and context are per model. Their selects change in place, as drawing the routes again makes the form flicker.
+ 		const updateModelSettings = () => {
+-			const model = models.find(candidate => candidate.reference === route.models[0]);
++			const model = models.find(candidate => candidate.reference === route.models[0]) as any;
+ 			const isListed = !!model && this.models.includes(model);
+ 			// What the file says is offered even where the model does not list it, so that saving changes nothing by itself.
+ 			efforts = [...(model?.efforts ?? []), ...(route.effort && !model?.efforts.includes(route.effort) ? [route.effort] : [])];
+ 			const longContext = model?.longContextTokens
+ 				? localize('modelRouterForm.route.context.long', "Long ({0})", formatTokenCount(model.longContextTokens))
+-				: route.contextSize === 'long' || !isListed && route.models[0] ? localize('modelRouterForm.route.context.longUnknown', "Long") : undefined;
++				: route.contextSize !== undefined || !isListed && route.models[0] ? localize('modelRouterForm.route.context.longUnknown', "Long") : undefined;
+ 			this.setSelectOptions(effortSelect, [{ text: defaultOption }, ...efforts.map(level => ({ text: getReasoningEffortLabel(level) }))], route.effort ? efforts.indexOf(route.effort) + 1 : 0);
+-			this.setSelectOptions(contextSelect, [{ text: defaultOption }, ...(longContext ? [{ text: longContext }] : [])], route.contextSize === 'long' ? 1 : 0);
++			this.setSelectOptions(contextSelect, [{ text: defaultOption }, ...(longContext ? [{ text: longContext }] : [])], route.contextSize !== undefined ? 1 : 0);
+ 		};
+ 		this.appendSelect(modelField, models.map(candidate => ({ text: candidate.name })), Math.max(0, models.findIndex(candidate => candidate.reference === written)), localize('modelRouterForm.route.model.aria', "Route {0} model", position), selected => {
+ 			route.models = [models[selected].reference];

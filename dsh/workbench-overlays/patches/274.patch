@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/browser/parts/titlebar/commandCenterControl.ts b/src/vs/workbench/browser/parts/titlebar/commandCenterControl.ts
-index d55c0a0c..dd75992e 100644
+index 41cb248c..a48c156a 100644
 --- a/src/vs/workbench/browser/parts/titlebar/commandCenterControl.ts
 +++ b/src/vs/workbench/browser/parts/titlebar/commandCenterControl.ts
 @@ -24,10 +24,6 @@ import { WindowTitle } from './windowTitle.js';
@@ -55,3 +55,12 @@ index d55c0a0c..dd75992e 100644
  
  							const hover = this._store.add(that._hoverService.setupManagedHover(that._hoverDelegate, container, this.getTooltip()));
  
+@@ -213,7 +194,7 @@ class CommandCenterCenterViewItem extends BaseActionViewItem {
+ 
+ 						private _renderLabel(labelElement: HTMLElement): void {
+ 							this._label ??= this._store.add(that._instaService.createInstance(CommandCenterLabel, labelElement, that._hoverDelegate, () => this.getTooltip()));
+-							this._label.update(this._getLabel(), that._windowTitle.folderLocationInfo, that._windowTitle.sessionWorkspaceTitle);
++							this._label.update(this._getLabel(), that._windowTitle.folderLocationInfo);
+ 						}
+ 
+ 						protected override getTooltip() {

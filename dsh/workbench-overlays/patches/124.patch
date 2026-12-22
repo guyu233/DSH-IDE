@@ -1,8 +1,8 @@
 diff --git a/extensions/microsoft-authentication/package.json b/extensions/microsoft-authentication/package.json
-index ec606ba5..58a53151 100644
+index 66906d6f..666fb36c 100644
 --- a/extensions/microsoft-authentication/package.json
 +++ b/extensions/microsoft-authentication/package.json
-@@ -34,20 +34,7 @@
+@@ -34,21 +34,7 @@
      "workspace"
    ],
    "contributes": {
@@ -12,7 +12,8 @@ index ec606ba5..58a53151 100644
 -        "id": "microsoft",
 -        "authorizationServerGlobs": [
 -          "https://login.microsoftonline.com/*",
--          "https://login.microsoftonline.com/*/v2.0"
+-          "https://login.microsoftonline.com/*/v2.0",
+-          "https://login.microsoftonline.com/*/oauth21/*"
 -        ]
 -      },
 -      {

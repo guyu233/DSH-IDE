@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/attachments/chatAttachmentWidgets.ts b/src/vs/workbench/contrib/chat/browser/attachments/chatAttachmentWidgets.ts
-index c8e73673..803a6b4e 100644
+index f3124add..7c380aa8 100644
 --- a/src/vs/workbench/contrib/chat/browser/attachments/chatAttachmentWidgets.ts
 +++ b/src/vs/workbench/contrib/chat/browser/attachments/chatAttachmentWidgets.ts
 @@ -4,16 +4,13 @@
@@ -22,15 +22,24 @@ index c8e73673..803a6b4e 100644
  import { HoverPosition } from '../../../../../base/browser/ui/hover/hoverWidget.js';
  import { DomScrollableElement } from '../../../../../base/browser/ui/scrollbar/scrollableElement.js';
  import { Codicon } from '../../../../../base/common/codicons.js';
-@@ -60,7 +57,6 @@ import { INotificationService } from '../../../../../platform/notification/commo
- import { IOpenerService, OpenInternalOptions } from '../../../../../platform/opener/common/opener.js';
+@@ -60,45 +57,30 @@ import { INotificationService } from '../../../../../platform/notification/commo
+ import { IOpenerService, OpenOptions } from '../../../../../platform/opener/common/opener.js';
  import { FolderThemeIcon, IThemeService } from '../../../../../platform/theme/common/themeService.js';
  import { isDark } from '../../../../../platform/theme/common/theme.js';
 -import { asCssVariable } from '../../../../../platform/theme/common/colorUtils.js';
  import { fillEditorsDragData } from '../../../../browser/dnd.js';
  import { IFileLabelOptions, IResourceLabel, ResourceLabels } from '../../../../browser/labels.js';
  import { StaticResourceContextKey } from '../../../../common/contextkeys.js';
-@@ -72,28 +68,19 @@ import { INotebookService } from '../../../notebook/common/notebookService.js';
+ import { IEditorService, SIDE_GROUP } from '../../../../services/editor/common/editorService.js';
+ import { IPreferencesService } from '../../../../services/preferences/common/preferences.js';
+-import { IViewsService } from '../../../../services/views/common/viewsService.js';
+-import { IDebugService, IDebugSession, REPL_VIEW_ID, State } from '../../../debug/common/debug.js';
+-import { Testing } from '../../../testing/common/constants.js';
+-import { ITestResultService } from '../../../testing/common/testResultService.js';
+-import { TestMessageType } from '../../../testing/common/testTypes.js';
+ import { revealInSideBarCommand } from '../../../files/browser/fileActions.contribution.js';
+ import { CellUri } from '../../../notebook/common/notebookCommon.js';
+ import { INotebookService } from '../../../notebook/common/notebookService.js';
  import { toHistoryItemHoverContent } from '../../../scm/browser/scmHistory.js';
  import { getHistoryItemEditorTitle } from '../../../scm/browser/util.js';
  import { ITerminalService } from '../../../terminal/browser/terminal.js';
@@ -43,7 +52,7 @@ index c8e73673..803a6b4e 100644
 +import { IAgentHostConnectionsService } from '../../../../../platform/chatContracts/common/agentHostConnectionsService.js';
  import { coerceImageBuffer } from '../../common/chatImageExtraction.js';
  import { ChatConfiguration } from '../../common/constants.js';
--import { getImageAttachmentLimit, isPastedTextArtifact, IChatRequestPasteVariableEntry, IChatRequestVariableEntry, IBrowserViewVariableEntry, IChatRequestChatReferenceVariableEntry, IChatRequestTranscriptContextVariableEntry, IElementVariableEntry, INotebookOutputVariableEntry, IPromptFileVariableEntry, IPromptTextVariableEntry, ISCMHistoryItemVariableEntry, OmittedState, PromptFileVariableKind, ChatRequestToolReferenceEntry, ISCMHistoryItemChangeVariableEntry, ISCMHistoryItemChangeRangeVariableEntry, ITerminalVariableEntry, isStringVariableEntry, resolveChatContextIcon, ChatContextIconPath } from '../../common/attachments/chatVariableEntries.js';
+-import { getImageAttachmentLimit, isPastedTextArtifact, IChatRequestPasteVariableEntry, IChatRequestVariableEntry, IBrowserViewVariableEntry, IChatRequestChatReferenceVariableEntry, IChatRequestTranscriptContextVariableEntry, IDebugSessionVariableEntry, IElementVariableEntry, INotebookOutputVariableEntry, IPromptFileVariableEntry, IPromptTextVariableEntry, ISCMHistoryItemVariableEntry, ITestResultVariableEntry, OmittedState, PromptFileVariableKind, ChatRequestToolReferenceEntry, ISCMHistoryItemChangeVariableEntry, ISCMHistoryItemChangeRangeVariableEntry, ITerminalVariableEntry, isStringVariableEntry, resolveChatContextIcon, ChatContextIconPath } from '../../common/attachments/chatVariableEntries.js';
 +import { getImageAttachmentLimit, isPastedTextArtifact, IChatRequestPasteVariableEntry, IChatRequestVariableEntry, IChatRequestChatReferenceVariableEntry, IChatRequestTranscriptContextVariableEntry, IElementVariableEntry, INotebookOutputVariableEntry, IPromptFileVariableEntry, IPromptTextVariableEntry, ISCMHistoryItemVariableEntry, OmittedState, PromptFileVariableKind, ChatRequestToolReferenceEntry, ISCMHistoryItemChangeVariableEntry, ISCMHistoryItemChangeRangeVariableEntry, ITerminalVariableEntry, isStringVariableEntry, resolveChatContextIcon, ChatContextIconPath } from '../../common/attachments/chatVariableEntries.js';
  import { ILanguageModelChatMetadataAndIdentifier, ILanguageModelsService, isAutoLanguageModel } from '../../common/languageModels.js';
  import { ILanguageModelToolsService, isToolSet } from '../../common/tools/languageModelToolsService.js';
@@ -61,7 +70,7 @@ index c8e73673..803a6b4e 100644
  
  const commonHoverOptions: Partial<IHoverOptions> = {
  	style: HoverStyle.Pointer,
-@@ -248,19 +235,6 @@ abstract class AbstractChatAttachmentWidget extends Disposable {
+@@ -255,19 +237,6 @@ abstract class AbstractChatAttachmentWidget extends Disposable {
  	}
  }
  
@@ -81,7 +90,7 @@ index c8e73673..803a6b4e 100644
  function modelSupportsVision(currentLanguageModel: ILanguageModelChatMetadataAndIdentifier | undefined) {
  	return isAutoLanguageModel(currentLanguageModel) || (currentLanguageModel?.metadata.capabilities?.vision ?? false);
  }
-@@ -524,7 +498,7 @@ export class ImageAttachmentWidget extends AbstractChatAttachmentWidget {
+@@ -530,7 +499,7 @@ export class ImageAttachmentWidget extends AbstractChatAttachmentWidget {
  		resource: URI | undefined,
  		attachment: IChatRequestVariableEntry,
  		currentLanguageModel: ILanguageModelChatMetadataAndIdentifier | undefined,
@@ -90,7 +99,7 @@ index c8e73673..803a6b4e 100644
  		container: HTMLElement,
  		contextResourceLabels: ResourceLabels,
  		@ICommandService commandService: ICommandService,
-@@ -542,15 +516,10 @@ export class ImageAttachmentWidget extends AbstractChatAttachmentWidget {
+@@ -548,15 +517,10 @@ export class ImageAttachmentWidget extends AbstractChatAttachmentWidget {
  		super(attachment, options, container, contextResourceLabels, currentLanguageModel, commandService, openerService, configurationService);
  		this.element.classList.add('image-attachment');
  
@@ -108,7 +117,7 @@ index c8e73673..803a6b4e 100644
  		let ariaLabel: string;
  		if (omittedState === OmittedState.Full && modelName && !modelSupportsVision(currentLanguageModel)) {
  			ariaLabel = localize('chat.unsupportedImageAttachment', "Image not sent because {0} does not support images: {1}", modelName, attachment.name);
-@@ -560,49 +529,37 @@ export class ImageAttachmentWidget extends AbstractChatAttachmentWidget {
+@@ -566,49 +530,37 @@ export class ImageAttachmentWidget extends AbstractChatAttachmentWidget {
  			ariaLabel = localize('chat.partiallyOmittedImageAttachment', "Partially omitted this image: {0}", attachment.name);
  		} else if (omittedState === OmittedState.ImageLimitExceeded) {
  			ariaLabel = localize('chat.imageLimitExceededAttachment', "Image not sent due to limit: {0}", attachment.name);
@@ -168,7 +177,7 @@ index c8e73673..803a6b4e 100644
  
  			// Hydrated attachments need disk bytes so the preview does not fall back to a generic file icon.
  			if (!imageData && resource && omittedState !== OmittedState.Full && omittedState !== OmittedState.ImageLimitExceeded) {
-@@ -610,31 +567,21 @@ export class ImageAttachmentWidget extends AbstractChatAttachmentWidget {
+@@ -616,31 +568,21 @@ export class ImageAttachmentWidget extends AbstractChatAttachmentWidget {
  			}
  		}
  		this.attachSaveButton(resource, imageData, attachment.name, options.supportsDeletion);
@@ -206,7 +215,7 @@ index c8e73673..803a6b4e 100644
  	}
  
  	private renderInlineImage(resource: URI | undefined, name: string, fullName: string, imageData: Uint8Array | IChatImageBase64Data | undefined, ariaLabel: string, imageReveal: IChatImageRevealOrigin | undefined, imageDimensions: ResourceMap<dom.IDimension> | undefined): IDisposable {
-@@ -782,44 +729,11 @@ export class ImageAttachmentWidget extends AbstractChatAttachmentWidget {
+@@ -788,44 +730,11 @@ export class ImageAttachmentWidget extends AbstractChatAttachmentWidget {
  			}
  		}));
  	}
@@ -252,7 +261,7 @@ index c8e73673..803a6b4e 100644
  	cacheKey: string,
  	hoverService: IHoverService, ariaLabel: string,
  	currentLanguageModelName: string | undefined,
-@@ -827,9 +741,7 @@ function createImageElements(resource: URI | undefined, name: string, fullName:
+@@ -833,9 +742,7 @@ function createImageElements(resource: URI | undefined, name: string, fullName:
  	currentLanguageModel?: ILanguageModelChatMetadataAndIdentifier,
  	omittedState?: OmittedState,
  	useCompactWarningIcon = false,
@@ -263,7 +272,7 @@ index c8e73673..803a6b4e 100644
  
  	const disposable = new DisposableStore();
  	if (omittedState === OmittedState.Partial) {
-@@ -848,13 +760,8 @@ function createImageElements(resource: URI | undefined, name: string, fullName:
+@@ -854,13 +761,8 @@ function createImageElements(resource: URI | undefined, name: string, fullName:
  		return dom.$('div.chat-attached-context-pill', {}, iconElement);
  	};
  	const supportsVision = modelSupportsVision(currentLanguageModel);
@@ -278,7 +287,7 @@ index c8e73673..803a6b4e 100644
  	const textLabel = dom.$('span.chat-attached-context-custom-text', {}, name);
  	element.appendChild(pillIcon);
  	element.appendChild(textLabel);
-@@ -869,14 +776,14 @@ function createImageElements(resource: URI | undefined, name: string, fullName:
+@@ -875,14 +777,14 @@ function createImageElements(resource: URI | undefined, name: string, fullName:
  	const hoverElement = dom.$('div.chat-attached-context-hover');
  	hoverElement.setAttribute('aria-label', ariaLabel);
  
@@ -295,7 +304,7 @@ index c8e73673..803a6b4e 100644
  		element.classList.add('warning');
  		const maxImagesPerRequest = getImageAttachmentLimit(currentLanguageModel?.metadata);
  		hoverElement.textContent = maxImagesPerRequest !== undefined
-@@ -900,22 +807,18 @@ function createImageElements(resource: URI | undefined, name: string, fullName:
+@@ -906,23 +808,19 @@ function createImageElements(resource: URI | undefined, name: string, fullName:
  				replacePill(pill);
  			}
  			hoverImage.onerror = onImageFailed;
@@ -314,6 +323,7 @@ index c8e73673..803a6b4e 100644
  		disposable.add(hoverService.setupDelayedHover(element, {
  			content: hoverElement,
  			style: HoverStyle.Pointer,
+ 			additionalClasses: ['chat-image-attachment-hover'],
  		}));
 +
 +		if (isAutoLanguageModel(currentLanguageModel)) {
@@ -322,7 +332,7 @@ index c8e73673..803a6b4e 100644
  	}
  
  	// Remove old DOM so the widget can safely re-render after hydrated bytes load.
-@@ -985,23 +888,10 @@ export class PasteAttachmentWidget extends AbstractChatAttachmentWidget {
+@@ -992,23 +890,10 @@ export class PasteAttachmentWidget extends AbstractChatAttachmentWidget {
  			range = attachment.copiedFrom.range;
  			const filename = basename(resource.path);
  			this.label.setLabel(filename, undefined, { extraClasses: classNames });
@@ -347,7 +357,7 @@ index c8e73673..803a6b4e 100644
  
  		this.element.style.position = 'relative';
  
-@@ -1027,14 +917,7 @@ export class PasteAttachmentWidget extends AbstractChatAttachmentWidget {
+@@ -1034,14 +919,7 @@ export class PasteAttachmentWidget extends AbstractChatAttachmentWidget {
  
  export class DefaultChatAttachmentWidget extends AbstractChatAttachmentWidget {
  
@@ -362,7 +372,7 @@ index c8e73673..803a6b4e 100644
  
  	constructor(
  		resource: URI | undefined,
-@@ -1042,7 +925,7 @@ export class DefaultChatAttachmentWidget extends AbstractChatAttachmentWidget {
+@@ -1049,7 +927,7 @@ export class DefaultChatAttachmentWidget extends AbstractChatAttachmentWidget {
  		attachment: IChatRequestVariableEntry,
  		correspondingContentReference: IChatContentReference | undefined,
  		currentLanguageModel: ILanguageModelChatMetadataAndIdentifier | undefined,
@@ -371,7 +381,7 @@ index c8e73673..803a6b4e 100644
  		container: HTMLElement,
  		contextResourceLabels: ResourceLabels,
  		@ICommandService commandService: ICommandService,
-@@ -1054,8 +937,6 @@ export class DefaultChatAttachmentWidget extends AbstractChatAttachmentWidget {
+@@ -1061,8 +939,6 @@ export class DefaultChatAttachmentWidget extends AbstractChatAttachmentWidget {
  		@IModelService private readonly modelService: IModelService,
  		@ILanguageService private readonly languageService: ILanguageService,
  		@IThemeService private readonly themeService: IThemeService,
@@ -380,7 +390,7 @@ index c8e73673..803a6b4e 100644
  	) {
  		super(attachment, options, container, contextResourceLabels, currentLanguageModel, commandService, openerService, configurationService);
  
-@@ -1115,59 +996,11 @@ export class DefaultChatAttachmentWidget extends AbstractChatAttachmentWidget {
+@@ -1122,59 +998,11 @@ export class DefaultChatAttachmentWidget extends AbstractChatAttachmentWidget {
  			this._setupTooltipHover(attachment.tooltip);
  		}
  
@@ -393,7 +403,7 @@ index c8e73673..803a6b4e 100644
 -				resource = link;
 -				const resolver = options.gitHubResourceDetailsResolver ?? this._register(this.instantiationService.createInstance(GitHubResourceDetailsResolver));
 -				const repository = URI.parse(`https://github.com/${target.owner}/${target.repo}`);
--				const open = (uri: URI) => { void this.openerService.open(uri, { openExternal: true }); };
+-				const open = (uri: URI) => { void this.openerService.open(uri, { openExternal: true, allowContributedOpeners: true, fromUserGesture: true }); };
 -				const createHover = () => resolver.createHover(attachment, {
 -					kind: issue ? 'issue' : 'pullRequest',
 -					target,
@@ -440,7 +450,7 @@ index c8e73673..803a6b4e 100644
  	private _applyLabel(attachment: IChatRequestVariableEntry, attachmentLabel: string, description: string | undefined, iconPath: ChatContextIconPath | undefined): void {
  		if (isStringVariableEntry(attachment) && iconPath && ThemeIcon.isThemeIcon(iconPath) && (ThemeIcon.isFile(iconPath) || ThemeIcon.isFolder(iconPath)) && attachment.resourceUri) {
  			// Derive icon classes from resourceUri for file/folder theme icons
-@@ -1179,7 +1012,7 @@ export class DefaultChatAttachmentWidget extends AbstractChatAttachmentWidget {
+@@ -1186,7 +1014,7 @@ export class DefaultChatAttachmentWidget extends AbstractChatAttachmentWidget {
  			this.label.setLabel(attachmentLabel, description, { iconPath: resolvedIcon });
  		} else {
  			const withIcon = attachment.icon?.id ? `$(${attachment.icon.id})\u00A0${attachmentLabel}` : attachmentLabel;
@@ -449,7 +459,7 @@ index c8e73673..803a6b4e 100644
  		}
  	}
  
-@@ -1428,19 +1261,9 @@ export class ChatReferenceAttachmentWidget extends AbstractChatAttachmentWidget
+@@ -1435,19 +1263,9 @@ export class ChatReferenceAttachmentWidget extends AbstractChatAttachmentWidget
  			this._logService.trace(`[ChatReferenceAttachmentWidget] The chat showing the reference to ${chatResource.toString()} has no agent host connection`);
  			return;
  		}
@@ -472,7 +482,7 @@ index c8e73673..803a6b4e 100644
  	}
  }
  
-@@ -1494,7 +1317,6 @@ export class NotebookCellOutputChatAttachmentWidget extends AbstractChatAttachme
+@@ -1501,7 +1319,6 @@ export class NotebookCellOutputChatAttachmentWidget extends AbstractChatAttachme
  	) {
  		super(attachment, options, container, contextResourceLabels, currentLanguageModel, commandService, openerService, configurationService);
  
@@ -480,7 +490,7 @@ index c8e73673..803a6b4e 100644
  		switch (attachment.mimeType) {
  			case 'application/vnd.code.notebook.error': {
  				this.renderErrorOutput(resource, attachment);
-@@ -1503,7 +1325,7 @@ export class NotebookCellOutputChatAttachmentWidget extends AbstractChatAttachme
+@@ -1510,7 +1327,7 @@ export class NotebookCellOutputChatAttachmentWidget extends AbstractChatAttachme
  			case 'image/png':
  			case 'image/jpeg':
  			case 'image/svg': {
@@ -489,7 +499,7 @@ index c8e73673..803a6b4e 100644
  				break;
  			}
  			default: {
-@@ -1512,7 +1334,7 @@ export class NotebookCellOutputChatAttachmentWidget extends AbstractChatAttachme
+@@ -1519,7 +1336,7 @@ export class NotebookCellOutputChatAttachmentWidget extends AbstractChatAttachme
  		}
  
  		this.instantiationService.invokeFunction(accessor => {
@@ -498,7 +508,7 @@ index c8e73673..803a6b4e 100644
  		});
  		this.addResourceOpenHandlers(resource, undefined);
  	}
-@@ -1552,10 +1374,8 @@ export class NotebookCellOutputChatAttachmentWidget extends AbstractChatAttachme
+@@ -1559,10 +1376,8 @@ export class NotebookCellOutputChatAttachmentWidget extends AbstractChatAttachme
  		const clickHandler = async () => await this.openResource(resource, { editorOptions: { preserveFocus: true } }, false, undefined);
  		const currentLanguageModelName = this.currentLanguageModel ? this.languageModelsService.lookupLanguageModel(this.currentLanguageModel.identifier)?.name ?? this.currentLanguageModel.identifier : undefined;
  		const buffer = this.getOutputItem(resource, attachment)?.data.buffer ?? new Uint8Array();
@@ -510,7 +520,7 @@ index c8e73673..803a6b4e 100644
  	}
  
  	private getOutputItem(resource: URI, attachment: INotebookOutputVariableEntry) {
-@@ -2098,122 +1918,16 @@ export class SCMHistoryItemChangeRangeAttachmentWidget extends AbstractChatAttac
+@@ -2108,386 +1923,16 @@ export class SCMHistoryItemChangeRangeAttachmentWidget extends AbstractChatAttac
  	}
  }
  
@@ -563,6 +573,7 @@ index c8e73673..803a6b4e 100644
 -	private _resolveInput(): void {
 -		const input = this._browserViewService.getKnownBrowserViews().get(this._attachment.browserId);
 -		if (this._input === input) {
+-			this._updateLabel();
 -			return;
 -		}
 -
@@ -625,6 +636,269 @@ index c8e73673..803a6b4e 100644
 -	}
 -}
 -
+-export class DebugSessionAttachmentWidget extends AbstractChatAttachmentWidget {
+-
+-	private readonly _sessionListeners = this._register(new DisposableStore());
+-	private _session: IDebugSession | undefined;
+-
+-	constructor(
+-		private readonly _attachment: IDebugSessionVariableEntry,
+-		currentLanguageModel: ILanguageModelChatMetadataAndIdentifier | undefined,
+-		private readonly _options: { shouldFocusClearButton: boolean; supportsDeletion: boolean },
+-		container: HTMLElement,
+-		contextResourceLabels: ResourceLabels,
+-		@ICommandService commandService: ICommandService,
+-		@IOpenerService openerService: IOpenerService,
+-		@IConfigurationService configurationService: IConfigurationService,
+-		@IDebugService private readonly _debugService: IDebugService,
+-		@IViewsService private readonly _viewsService: IViewsService,
+-		@IHoverService private readonly _hoverService: IHoverService,
+-	) {
+-		super(_attachment, _options, container, contextResourceLabels, currentLanguageModel, commandService, openerService, configurationService);
+-
+-		this._resolveSession();
+-		this._register(this._debugService.onDidNewSession(() => this._resolveSession()));
+-		this._register(this._debugService.onDidEndSession(() => this._resolveSession()));
+-
+-		this._register(this._hoverService.setupDelayedHover(this.element, () => ({
+-			...commonHoverOptions,
+-			content: this._getHoverContent(),
+-		}), commonHoverLifecycleOptions));
+-
+-		const focusSession = async () => {
+-			if (!this._session) {
+-				return;
+-			}
+-			await this._debugService.focusStackFrame(undefined, undefined, this._session, { explicit: true });
+-			await this._viewsService.openView(REPL_VIEW_ID, true);
+-		};
+-
+-		this._register(dom.addDisposableListener(this.element, dom.EventType.CLICK, e => {
+-			if (!this._session) {
+-				return;
+-			}
+-			e.preventDefault();
+-			e.stopPropagation();
+-			void focusSession();
+-		}));
+-
+-		this._register(dom.addDisposableListener(this.element, dom.EventType.KEY_DOWN, e => {
+-			if (!this._session) {
+-				return;
+-			}
+-			const event = new StandardKeyboardEvent(e);
+-			if (event.equals(KeyCode.Enter) || event.equals(KeyCode.Space)) {
+-				dom.EventHelper.stop(e, true);
+-				void focusSession();
+-			}
+-		}));
+-	}
+-
+-	private _resolveSession(): void {
+-		const session = this._attachment.debugSessionId
+-			? this._debugService.getModel().getSession(this._attachment.debugSessionId, false)
+-			: undefined;
+-		if (this._session === session) {
+-			this._updateLabel();
+-			return;
+-		}
+-
+-		this._sessionListeners.clear();
+-		this._session = session;
+-
+-		if (session) {
+-			this._sessionListeners.add(session.onDidChangeState(() => this._updateLabel()));
+-			if (this._options.supportsDeletion) {
+-				this._sessionListeners.add(session.onDidChangeName(() => this._updateLabel()));
+-			}
+-		}
+-
+-		this._updateLabel();
+-	}
+-
+-	private _getLiveStateLabel(session: IDebugSession): string {
+-		switch (session.state) {
+-			case State.Stopped:
+-				return localize('chat.debugSessionState.paused', "Paused");
+-			case State.Running:
+-				return localize('chat.debugSessionState.running', "Running");
+-			case State.Initializing:
+-				return localize('chat.debugSessionState.initializing', "Initializing");
+-			default:
+-				return localize('chat.debugSessionState.inactive', "Inactive");
+-		}
+-	}
+-
+-	private _getHoverContent(): string {
+-		const name = this._session?.getLabel() ?? this._attachment.name;
+-		const type = this._session?.configuration.type || this._attachment.sessionType;
+-		if (this._session) {
+-			const stateLabel = this._getLiveStateLabel(this._session);
+-			return localize('chat.debugSessionAttachment.hoverLive', "Debug session snapshot: {0} ({1}). Current session state: {2}", name, type, stateLabel);
+-		}
+-		if (this._options.supportsDeletion) {
+-			return localize('chat.debugSessionAttachment.hoverEnded', "Debug session \"{0}\" has ended. The captured snapshot will still be attached.", name);
+-		}
+-		return localize('chat.debugSessionAttachment.hoverSnapshot', "Debug session snapshot: {0} ({1})", name, type);
+-	}
+-
+-	private _updateLabel(): void {
+-		const name = this._session?.getLabel() ?? this._attachment.name;
+-		this.element.style.cursor = this._session ? 'pointer' : '';
+-		this.label.setLabel(name, undefined, {
+-			iconPath: Codicon.debug,
+-		});
+-		const ariaLabel = this._session
+-			? localize('chat.debugSessionAttachment.ariaLive', "Attached debug session snapshot, {0}. Current session state: {1}", name, this._getLiveStateLabel(this._session))
+-			: localize('chat.debugSessionAttachment.ariaSnapshot', "Attached debug session snapshot, {0}", name);
+-		this.element.ariaLabel = this.appendDeletionHint(ariaLabel);
+-	}
+-}
+-
+-export class TestResultAttachmentWidget extends AbstractChatAttachmentWidget {
+-	constructor(
+-		private readonly _attachment: ITestResultVariableEntry,
+-		currentLanguageModel: ILanguageModelChatMetadataAndIdentifier | undefined,
+-		options: { shouldFocusClearButton: boolean; supportsDeletion: boolean },
+-		container: HTMLElement,
+-		contextResourceLabels: ResourceLabels,
+-		@ICommandService commandService: ICommandService,
+-		@IOpenerService openerService: IOpenerService,
+-		@IConfigurationService configurationService: IConfigurationService,
+-		@IEditorService private readonly _editorService: IEditorService,
+-		@IViewsService private readonly _viewsService: IViewsService,
+-		@IHoverService private readonly _hoverService: IHoverService,
+-		@ITestResultService private readonly _testResultService: ITestResultService,
+-	) {
+-		super(_attachment, options, container, contextResourceLabels, currentLanguageModel, commandService, openerService, configurationService);
+-
+-		const isFailed = _attachment.state === 'failed' || _attachment.state === 'errored' || (_attachment.failedCount !== undefined && _attachment.failedCount > 0);
+-		this.element.style.cursor = 'pointer';
+-		this.label.setLabel(_attachment.name, undefined, {
+-			iconPath: isFailed ? Codicon.error : Codicon.beaker,
+-		});
+-		const ariaLabel = localize('chat.testResultAttachment.aria', "Attached test result snapshot, {0}", _attachment.name);
+-		this.element.ariaLabel = this.appendDeletionHint(ariaLabel);
+-
+-		this._register(this._hoverService.setupDelayedHover(this.element, () => ({
+-			...commonHoverOptions,
+-			content: this._getHoverContent(),
+-		}), commonHoverLifecycleOptions));
+-
+-		const openTarget = async () => {
+-			const location = this._resolveLocation();
+-			if (location) {
+-				await this._editorService.openEditor({
+-					resource: location.uri,
+-					options: {
+-						selection: location.range,
+-						preserveFocus: false,
+-					},
+-				});
+-			} else {
+-				await this._viewsService.openView(Testing.ResultsViewId, true);
+-			}
+-		};
+-
+-		this._register(dom.addDisposableListener(this.element, dom.EventType.CLICK, e => {
+-			e.preventDefault();
+-			e.stopPropagation();
+-			void openTarget();
+-		}));
+-
+-		this._register(dom.addDisposableListener(this.element, dom.EventType.KEY_DOWN, e => {
+-			const event = new StandardKeyboardEvent(e);
+-			if (event.equals(KeyCode.Enter) || event.equals(KeyCode.Space)) {
+-				dom.EventHelper.stop(e, true);
+-				void openTarget();
+-			}
+-		}));
+-	}
+-
+-	private _resolveLiveTestItem() {
+-		if (!this._attachment.testExtId) {
+-			return undefined;
+-		}
+-		if (this._attachment.resultId) {
+-			const fromResult = this._testResultService.getResult(this._attachment.resultId)?.getStateById(this._attachment.testExtId);
+-			if (fromResult) {
+-				return fromResult;
+-			}
+-		}
+-		return this._testResultService.getStateById(this._attachment.testExtId)?.[1];
+-	}
+-
+-	private _resolveLocation(): { readonly uri: URI; readonly range?: IRange } | undefined {
+-		if (this._attachment.uri) {
+-			return { uri: this._attachment.uri, range: this._attachment.testRange };
+-		}
+-		const live = this._resolveLiveTestItem();
+-		if (!live) {
+-			return undefined;
+-		}
+-		for (const task of live.tasks) {
+-			for (const message of task.messages) {
+-				if (message.type === TestMessageType.Error && message.location) {
+-					return { uri: message.location.uri, range: message.location.range };
+-				}
+-			}
+-		}
+-		return live.item.uri ? { uri: live.item.uri, range: live.item.range ?? undefined } : undefined;
+-	}
+-
+-	private _getErrorPreview(): string | undefined {
+-		const firstMessage = this._attachment.failures?.[0]?.messages[0];
+-		if (firstMessage) {
+-			return firstMessage.message
+-				?? (firstMessage.expected !== undefined && firstMessage.actual !== undefined
+-					? localize('chat.testResultAttachment.hoverDiff', "Expected {0}, actual {1}", firstMessage.expected, firstMessage.actual)
+-					: undefined);
+-		}
+-		const live = this._resolveLiveTestItem();
+-		if (live) {
+-			for (const task of live.tasks) {
+-				for (const message of task.messages) {
+-					if (message.type !== TestMessageType.Error) {
+-						continue;
+-					}
+-					return message.expected !== undefined && message.actual !== undefined
+-						? localize('chat.testResultAttachment.hoverDiff', "Expected {0}, actual {1}", message.expected, message.actual)
+-						: (typeof message.message === 'string' ? message.message : message.message.value);
+-				}
+-			}
+-		}
+-		return undefined;
+-	}
+-
+-	private _getHoverContent(): string {
+-		const parts: string[] = [];
+-		const counts: string[] = [];
+-		if (this._attachment.failedCount !== undefined && this._attachment.failedCount > 0) {
+-			counts.push(localize('chat.testResultAttachment.failedCount', "{0} failed", this._attachment.failedCount));
+-		}
+-		if (this._attachment.passedCount !== undefined && this._attachment.passedCount > 0) {
+-			counts.push(localize('chat.testResultAttachment.passedCount', "{0} passed", this._attachment.passedCount));
+-		}
+-		if (this._attachment.skippedCount !== undefined && this._attachment.skippedCount > 0) {
+-			counts.push(localize('chat.testResultAttachment.skippedCount', "{0} skipped", this._attachment.skippedCount));
+-		}
+-		if (counts.length > 0) {
+-			parts.push(localize('chat.testResultAttachment.hoverCounts', "Test result snapshot: {0} ({1})", this._attachment.testLabel, counts.join(', ')));
+-		} else if (this._attachment.state) {
+-			parts.push(localize('chat.testResultAttachment.hoverState', "Test result snapshot: {0} ({1})", this._attachment.testLabel, this._attachment.state));
+-		} else {
+-			parts.push(localize('chat.testResultAttachment.hover', "Test result snapshot: {0}", this._attachment.testLabel));
+-		}
+-
+-		const preview = this._getErrorPreview();
+-		if (preview) {
+-			const singleLine = preview.replace(/\s+/g, ' ').trim();
+-			parts.push(singleLine.length > 160 ? `${singleLine.slice(0, 159)}…` : singleLine);
+-		}
+-		return parts.join('\n');
+-	}
+-}
+-
 -export function hookUpResourceAttachmentDragAndContextMenu(accessor: ServicesAccessor, widget: HTMLElement, resource: URI, additionalActions?: () => IAction[], menuId = MenuId.ChatInputResourceAttachmentContext): IDisposable {
 +export function hookUpResourceAttachmentDragAndContextMenu(accessor: ServicesAccessor, widget: HTMLElement, resource: URI): IDisposable {
 +	const contextKeyService = accessor.get(IContextKeyService);
@@ -639,7 +913,7 @@ index c8e73673..803a6b4e 100644
  	// Drag and drop
  	widget.draggable = true;
  	store.add(dom.addDisposableListener(widget, 'dragstart', e => {
-@@ -2222,25 +1936,11 @@ export function hookUpResourceAttachmentDragAndContextMenu(accessor: ServicesAcc
+@@ -2496,25 +1941,11 @@ export function hookUpResourceAttachmentDragAndContextMenu(accessor: ServicesAcc
  	}));
  
  	// Context menu
@@ -666,7 +940,7 @@ index c8e73673..803a6b4e 100644
  export function hookUpSymbolAttachmentDragAndContextMenu(accessor: ServicesAccessor, widget: HTMLElement, parentContextKeyService: IContextKeyService, attachment: { name: string; value: Location; kind: SymbolKind }, contextMenuId: MenuId): IDisposable {
  	const instantiationService = accessor.get(IInstantiationService);
  	const languageFeaturesService = accessor.get(ILanguageFeaturesService);
-@@ -2337,11 +2037,14 @@ function setResourceContext(accessor: ServicesAccessor, scopedContextKeyService:
+@@ -2611,11 +2042,14 @@ function setResourceContext(accessor: ServicesAccessor, scopedContextKeyService:
  	resourceContextKey.set(resource);
  }
  
@@ -683,7 +957,7 @@ index c8e73673..803a6b4e 100644
  		try {
  			await updateContextKeys?.();
  		} catch (e) {
-@@ -2350,28 +2053,13 @@ function addBasicContextMenu(accessor: ServicesAccessor, widget: HTMLElement, sc
+@@ -2624,28 +2058,13 @@ function addBasicContextMenu(accessor: ServicesAccessor, widget: HTMLElement, sc
  
  		contextMenuService.showContextMenu({
  			contextKeyService: scopedContextKeyService,

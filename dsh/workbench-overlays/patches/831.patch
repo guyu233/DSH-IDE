@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/services/mcp/common/mcpWorkbenchManagementService.ts b/src/vs/workbench/services/mcp/common/mcpWorkbenchManagementService.ts
-index f39e02bc..63582a50 100644
+index 5e4d22f4..9dea8db4 100644
 --- a/src/vs/workbench/services/mcp/common/mcpWorkbenchManagementService.ts
 +++ b/src/vs/workbench/services/mcp/common/mcpWorkbenchManagementService.ts
 @@ -6,10 +6,9 @@

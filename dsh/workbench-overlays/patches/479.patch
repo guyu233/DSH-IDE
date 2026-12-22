@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerActionItem.ts b/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerActionItem.ts
-index 8cfc95eb..b5e9a6c4 100644
+index f503e7e9..b5e9a6c4 100644
 --- a/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerActionItem.ts
 +++ b/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerActionItem.ts
 @@ -9,40 +9,29 @@ import { getBaseLayerHoverDelegate } from '../../../../../../../base/browser/ui/
@@ -53,20 +53,7 @@ index 8cfc95eb..b5e9a6c4 100644
  	/**
  	 * Models offered while configuring a comparison. When omitted, comparisons
  	 * use the same model pool as ordinary selection.
-@@ -78,12 +66,6 @@ export interface IModelPickerDelegate {
- 	 * the Manage Models editor to that harness's Copilot models.
- 	 */
- 	getSessionType?(): string | undefined;
--	/**
--	 * Starts the prompt input that owns the picker with the given text, keeping what is already
--	 * written after it, and moves focus there, so the picker can hand the user to a slash command.
--	 * Owners with no prompt to write in omit it.
--	 */
--	startPromptWith?(text: string): void;
- 	/** The Agent Host connection the chat runs on, for its on-device models; when omitted, a local Copilot Agent Host chat assumes the local Agent Host. */
- 	getLocalModelConnection?(): IAgentConnection | undefined;
- 	/**
-@@ -251,61 +233,26 @@ export class ModelPickerActionItem extends BaseActionViewItem {
+@@ -245,61 +233,26 @@ export class ModelPickerActionItem extends BaseActionViewItem {
  		if (this._pickerWidget.isRestrictedMode()) {
  			// Suffix avoids a leading "Models" so the hover doesn't stutter as
  			// "Models • Models unavailable…" once the prefix is "Models".

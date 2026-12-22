@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatSubagentOpenChat.ts b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatSubagentOpenChat.ts
-index 06c4f2bd..24fd65fb 100644
+index d3beb3af..36a41b76 100644
 --- a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatSubagentOpenChat.ts
 +++ b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatSubagentOpenChat.ts
-@@ -3,44 +3,34 @@
+@@ -3,54 +3,44 @@
   *  Licensed under the MIT License. See License.txt in the project root for license information.
   *--------------------------------------------------------------------------------------------*/
  
@@ -18,6 +18,7 @@ index 06c4f2bd..24fd65fb 100644
  import { Codicon } from '../../../../../../base/common/codicons.js';
 -import { Emitter, Event } from '../../../../../../base/common/event.js';
  import { MarkdownString } from '../../../../../../base/common/htmlContent.js';
++import { IObservable, observableValue } from '../../../../../../base/common/observable.js';
  import { KeyCode } from '../../../../../../base/common/keyCodes.js';
 -import { Disposable, DisposableStore, IDisposable, MutableDisposable, toDisposable } from '../../../../../../base/common/lifecycle.js';
 +import { DisposableStore, IDisposable, MutableDisposable, toDisposable } from '../../../../../../base/common/lifecycle.js';
@@ -47,16 +48,22 @@ index 06c4f2bd..24fd65fb 100644
 -import { observableConfigValue } from '../../../../../../platform/observable/common/platformObservableUtils.js';
  import { Link } from '../../../../../../platform/opener/browser/link.js';
 -import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../../../common/contributions.js';
- import { SIDE_GROUP } from '../../../../../services/editor/common/editorService.js';
+-import { ACTIVE_GROUP, SIDE_GROUP } from '../../../../../services/editor/common/editorService.js';
 -import { IWorkbenchEnvironmentService } from '../../../../../services/environment/common/environmentService.js';
++import { SIDE_GROUP } from '../../../../../services/editor/common/editorService.js';
  import { formatElapsedTime } from '../../../common/chatProgressFormatting.js';
  import { formatCopilotCreditsLabel } from '../../../common/chatService/chatService.js';
 -import { CHAT_OPEN_AGENT_HOST_CHAT_COMMAND_ID, CHAT_SUBAGENT_RESOURCE_QUERY_PARAM, ChatConfiguration } from '../../../common/constants.js';
-+import { CHAT_SUBAGENT_RESOURCE_QUERY_PARAM, ChatConfiguration } from '../../../common/constants.js';
- import { AUTO_RAW_MODEL_ID, ILanguageModelsService } from '../../../common/languageModels.js';
- import { IChatWidgetService } from '../../chat.js';
+-import { AUTO_RAW_MODEL_ID, ILanguageModelChatMetadataAndIdentifier, ILanguageModelsService } from '../../../common/languageModels.js';
+-import { IChatWidgetService, isIChatViewViewContext } from '../../chat.js';
++import { ChatConfiguration } from '../../../common/constants.js';
++import { AUTO_RAW_MODEL_ID, ILanguageModelsService, ILanguageModelChatMetadataAndIdentifier } from '../../../common/languageModels.js';
++import { IChatWidgetService } from '../../chat.js';
  import { getChatMarkdownRenderOptions } from '../chatContentMarkdownRenderer.js';
-@@ -48,7 +38,6 @@ import { getModelConfigDisplayValues, getModelConfigProperty, getModelConfigValu
+ import { getModelConfigDisplayValues, getModelConfigProperty, getModelConfigValueLabel, MODEL_CONFIG_GROUP_CONTEXT, MODEL_CONFIG_GROUP_EFFORT } from '../input/modelPicker/modelPickerModelConfig.js';
+ import { getModelProviderLogo } from '../input/modelPicker/modelProviderIcons.js';
+-import { createModelProviderLogo, observeModelLogosEnabled, setModelProviderLogo } from './chatModelProviderLogo.js';
++import { setModelProviderLogo } from './chatModelProviderLogo.js';
  import { renderFileWidgets } from './chatInlineAnchorWidget.js';
  import { IChatMarkdownAnchorService } from './chatMarkdownAnchorService.js';
  import { getCompactCodicon } from '../../chatIcons.js';
@@ -64,7 +71,7 @@ index 06c4f2bd..24fd65fb 100644
  
  export interface IOpenSubagentChatContext {
  	readonly chatResource: string;
-@@ -72,7 +61,6 @@ export interface IOpenSubagentChatContext {
+@@ -80,7 +70,6 @@ export interface IOpenSubagentChatContext {
  	readonly parentModelName?: string;
  	readonly parentResolvedModelId?: string;
  	readonly isActive?: boolean;
@@ -72,7 +79,7 @@ index 06c4f2bd..24fd65fb 100644
  	readonly activeToolCallId?: string;
  	readonly activeToolLabel?: string;
  	readonly activeToolIcon?: ThemeIcon;
-@@ -87,72 +75,6 @@ export interface ISubagentActivity {
+@@ -95,72 +84,6 @@ export interface ISubagentActivity {
  
  export type SubagentPillContext = Omit<IOpenSubagentChatContext, 'chatResource' | 'isChatAvailable'>;
  
@@ -145,32 +152,24 @@ index 06c4f2bd..24fd65fb 100644
  export interface IInlineSubagentDetailsContext extends SubagentPillContext {
  	readonly presentation: 'inline';
  	readonly expanded: boolean;
-@@ -255,74 +177,41 @@ export function shouldAnimateSubagentToolTransition(displayedToolCallId: string
+@@ -222,7 +145,7 @@ export function getSubagentEditorResource(context: IOpenSubagentChatContext): UR
+ 		URI.parse(context.chatResource, true);
+ 		const parentSessionResource = URI.parse(context.parentSessionResource, true);
+ 		const query = new URLSearchParams(parentSessionResource.query);
+-		query.set(CHAT_SUBAGENT_RESOURCE_QUERY_PARAM, context.chatResource);
++		query.set('subagentChat', context.chatResource);
+ 		// Preserve legacy editor identities without requiring hosts to use the local chat URI format.
+ 		return parentSessionResource.with({ fragment: getAgentHostChatId(context.chatResource), query: query.toString() });
+ 	} catch {
+@@ -263,83 +186,41 @@ export function shouldAnimateSubagentToolTransition(displayedToolCallId: string
  	return displayedIsTool !== targetIsTool || displayedToolCallId !== targetToolCallId;
  }
  
 -function createOpenSubagentAction(action: IAction, run: (context: unknown) => Promise<void> = async context => { await action.run(context); }): Action {
-+async function openSubagentChat(context: IOpenSubagentChatContext, chatWidgetService: IChatWidgetService, notificationService: INotificationService): Promise<void> {
-+	if (await subagentChatOpenerRegistry.open(context)) {
-+		return;
-+	}
-+	const resource = getSubagentEditorResource(context);
-+	if (!resource) {
-+		notificationService.error(localize('chat.subagent.openChat.invalidResource', "The subagent chat could not be opened."));
-+		return;
-+	}
-+	await chatWidgetService.openSession(resource, SIDE_GROUP, {
-+		pinned: true,
-+		revealIfOpened: true,
-+		title: context.title ? { preferred: context.title } : undefined,
-+	});
-+}
-+
-+function createOpenSubagentAction(action: IAction, chatWidgetService: IChatWidgetService, notificationService: INotificationService): Action {
- 	const proxy = new Action(action.id, action.label, action.class, false, async context => {
- 		const inlineContext = asInlineSubagentDetailsContext(context);
- 		if (inlineContext) {
- 			inlineContext.toggleDetails();
+-	const proxy = new Action(action.id, action.label, action.class, false, async context => {
+-		const inlineContext = asInlineSubagentDetailsContext(context);
+-		if (inlineContext) {
+-			inlineContext.toggleDetails();
 -		} else {
 -			await run(context);
 -		}
@@ -185,16 +184,40 @@ index 06c4f2bd..24fd65fb 100644
 -		const resource = context && getSubagentEditorResource(context);
 -		if (!resource) {
 -			notificationService.error(localize('chat.subagent.openChat.invalidResource', "The subagent chat could not be opened."));
- 			return;
- 		}
--		await chatWidgetService.openSession(resource, SIDE_GROUP, {
--			pinned: true,
--			revealIfOpened: true,
--			title: context.title ? { preferred: context.title } : undefined,
--		});
+-			return;
+-		}
+-		await openSubagentChatEditor(chatWidgetService, context, resource);
 -	});
 -}
 -
+-/**
+- * Opens a subagent chat as an editor. A chat that is itself in an editor gets it beside it, so both stay in
+- * view. A chat in a view gets it in the active group, as a view opens any editor, unless the context asks for
+- * the side: beside the active group would add a group for every chat, next to an empty one when no editor was open.
+- */
+-async function openSubagentChatEditor(chatWidgetService: IChatWidgetService, context: IOpenSubagentChatContext, resource: URI): Promise<void> {
+-	const parent = context.parentSessionResource ? chatWidgetService.getWidgetBySessionResource(URI.parse(context.parentSessionResource)) : undefined;
+-	const widget = await chatWidgetService.openSession(resource, !context.toSide && parent && isIChatViewViewContext(parent.viewContext) ? ACTIVE_GROUP : SIDE_GROUP, {
++async function openSubagentChat(context: IOpenSubagentChatContext, chatWidgetService: IChatWidgetService, notificationService: INotificationService): Promise<void> {
++	if (await subagentChatOpenerRegistry.open(context)) {
++		return;
++	}
++	const resource = getSubagentEditorResource(context);
++	if (!resource) {
++		notificationService.error(localize('chat.subagent.openChat.invalidResource', "The subagent chat could not be opened."));
++		return;
++	}
++	await chatWidgetService.openSession(resource, SIDE_GROUP, {
+ 		pinned: true,
+ 		revealIfOpened: true,
+-		title: context.title && !context.keepChatTitle ? { preferred: context.title } : undefined,
++		title: context.title ? { preferred: context.title } : undefined,
+ 	});
+-	if (widget && context.revealRequestId) {
+-		chatWidgetService.revealRequest(widget.viewModel?.sessionResource ?? resource, context.revealRequestId);
+-	}
+ }
+ 
 -class OpenSubagentChatAction extends Action2 {
 -	constructor() {
 -		super({
@@ -214,8 +237,13 @@ index 06c4f2bd..24fd65fb 100644
 -			throw new Error('Cannot open a subagent chat without a chat resource');
 -		}
 -		if (await subagentChatOpenerRegistry.open(context)) {
--			return;
--		}
++function createOpenSubagentAction(action: IAction, chatWidgetService: IChatWidgetService, notificationService: INotificationService): Action {
++	const proxy = new Action(action.id, action.label, action.class, false, async context => {
++		const inlineContext = asInlineSubagentDetailsContext(context);
++		if (inlineContext) {
++			inlineContext.toggleDetails();
+ 			return;
+ 		}
 -		const resource = getSubagentEditorResource(context);
 -		if (!resource) {
 +		const openContext = asOpenSubagentChatContext(context);
@@ -223,11 +251,7 @@ index 06c4f2bd..24fd65fb 100644
  			notificationService.error(localize('chat.subagent.openChat.invalidResource', "The subagent chat could not be opened."));
  			return;
  		}
--		await chatWidgetService.openSession(resource, SIDE_GROUP, {
--			pinned: true,
--			revealIfOpened: true,
--			title: context.title ? { preferred: context.title } : undefined,
--		});
+-		await openSubagentChatEditor(chatWidgetService, context, resource);
 -	}
 +		await openSubagentChat(openContext, chatWidgetService, notificationService);
 +	});
@@ -243,7 +267,7 @@ index 06c4f2bd..24fd65fb 100644
  	private readonly _sourceAction: IAction;
  	private readonly _showElapsedOnly: boolean;
  	private _resolvedTitle: string | undefined;
-@@ -335,7 +224,7 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
+@@ -352,7 +233,7 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
  	private _confirmationCount = 0;
  	private readonly _spinner = this._register(new MutableDisposable<DisposableStore>());
  	private readonly _durationTimer = this._register(new WindowIntervalTimer());
@@ -252,7 +276,16 @@ index 06c4f2bd..24fd65fb 100644
  	private readonly _activeToolRendered = this._register(new MutableDisposable());
  	private readonly _activeToolDisposables = this._register(new DisposableStore());
  	private readonly _pillHover = this._register(new MutableDisposable());
-@@ -355,7 +244,6 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
+@@ -367,7 +248,7 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
+ 	private _modelIconElement: HTMLElement | undefined;
+ 	private _modelNameElement: HTMLElement | undefined;
+ 	private _renderedModelLogo: ThemeIcon | undefined;
+-	private readonly _modelLogosEnabled: IObservable<boolean>;
++	private readonly _modelLogosEnabled: IObservable<boolean> = observableValue(this, true);
+ 	private _creditsElement: HTMLElement | undefined;
+ 	private _durationElement: HTMLElement | undefined;
+ 	private _activeToolElement: HTMLElement | undefined;
+@@ -376,7 +257,6 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
  	private _confirmationCountElement: HTMLElement | undefined;
  	private _iconElement: HTMLElement | undefined;
  	private _statusIconElement: HTMLElement | undefined;
@@ -260,7 +293,7 @@ index 06c4f2bd..24fd65fb 100644
  	private _displayedToolLabel: string | undefined;
  	private _displayedToolIcon: ThemeIcon | undefined;
  	private _displayedToolCallId: string | undefined;
-@@ -367,6 +255,7 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
+@@ -388,6 +268,7 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
  	private _targetToolSubagent: ISubagentActivity | undefined;
  	private _targetActivityIsTool: boolean = false;
  	private _displayedActivityIsTool: boolean = false;
@@ -268,7 +301,7 @@ index 06c4f2bd..24fd65fb 100644
  
  	constructor(
  		context: unknown,
-@@ -376,40 +265,31 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
+@@ -397,42 +278,31 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
  		@IMarkdownRendererService private readonly markdownRendererService: IMarkdownRendererService,
  		@IInstantiationService private readonly instantiationService: IInstantiationService,
  		@IChatMarkdownAnchorService private readonly chatMarkdownAnchorService: IChatMarkdownAnchorService,
@@ -317,23 +350,28 @@ index 06c4f2bd..24fd65fb 100644
 -		const modelsChanged = OpenSubagentChatActionViewItem.modelChanges.get(languageModelsService)
 -			?? observableSignalFromEvent('subagentModelsChanged', languageModelsService.onDidChangeLanguageModels);
 -		OpenSubagentChatActionViewItem.modelChanges.set(languageModelsService, modelsChanged);
+-		this._modelLogosEnabled = observeModelLogosEnabled(configurationService);
 -		this._register(autorun(reader => {
 -			modelsChanged.read(reader);
+-			this._modelLogosEnabled.read(reader);
 +		this._register(this.languageModelsService.onDidChangeLanguageModels(() => {
  			this._updateModelConfiguration();
+ 			this._updateModelLogo();
  			this.updateTooltip();
- 		}));
-@@ -426,9 +306,6 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
+@@ -450,12 +320,6 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
  		this._agentTypeElement = $('span.chat-subagent-pill-agent-type.hidden');
  		this._labelElement = $('span.chat-subagent-pill-label');
  		this._modelElement = $('span.chat-subagent-pill-model.hidden');
+-		this._modelIconElement = createModelProviderLogo();
+-		this._modelNameElement = $('span.chat-subagent-pill-model-name');
+-		this._modelElement.append(this._modelIconElement, this._modelNameElement);
 -		this._failureLabelElement = $('span.chat-subagent-pill-failure.hidden');
 -		this._failureLabelElement.textContent = localize('chat.subagent.failed', "Failed");
 -		this._failureLabelElement.setAttribute('aria-hidden', 'true');
  		this._confirmationCountElement = $('span.chat-subagent-pill-confirmation-count');
  		const pillContent = $('span.chat-subagent-pill-content');
  		this._pillContentElement = pillContent;
-@@ -446,7 +323,7 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
+@@ -473,7 +337,7 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
  		this._activeToolIconElement.setAttribute('aria-hidden', 'true');
  		this._activeToolLabelElement = $('.chat-subagent-pill-active-tool-label');
  		this._activeToolElement.append(connector, this._activeToolIconElement, this._activeToolLabelElement);
@@ -342,7 +380,7 @@ index 06c4f2bd..24fd65fb 100644
  		pillHeader.append(pillContent, this._durationElement, this._creditsElement);
  		container.append(pillHeader, this._activeToolElement);
  		this._pillHover.value = this.hoverService.setupDelayedHover(pillContent, () => ({ content: this.getTooltip() ?? '' }));
-@@ -662,15 +539,13 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
+@@ -714,15 +578,13 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
  			? 'waiting'
  			: this.isActive
  				? 'running'
@@ -357,12 +395,12 @@ index 06c4f2bd..24fd65fb 100644
  	}
  
  	protected get statusIcon(): ThemeIcon {
--		return this.status === 'failed' ? Codicon.error : Codicon.commentDiscussion;
+-		return this.status === 'failed' ? Codicon.error : this.pillContext?.icon ?? Codicon.commentDiscussion;
 +		return Codicon.commentDiscussion;
  	}
  
  	private _updateStatus(): void {
-@@ -686,8 +561,6 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
+@@ -738,8 +600,6 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
  		const running = status === 'running';
  		this._container?.classList.toggle('chat-subagent-running', running);
  		this._container?.classList.toggle('chat-subagent-waiting', waiting);
@@ -371,7 +409,7 @@ index 06c4f2bd..24fd65fb 100644
  		this._spinner.clear();
  		if ((running || waiting) && this._iconElement) {
  			const store = new DisposableStore();
-@@ -760,7 +633,9 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
+@@ -812,7 +672,9 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
  		}
  		this._activeToolElement.classList.toggle('hidden', !label);
  		if (!label) {
@@ -382,7 +420,7 @@ index 06c4f2bd..24fd65fb 100644
  			this._activeToolRendered.clear();
  			this._activeToolDisposables.clear();
  			this._activeToolLabelElement.textContent = '';
-@@ -773,11 +648,55 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
+@@ -825,11 +687,55 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
  			this._renderActiveToolIcon(undefined);
  			return;
  		}
@@ -405,9 +443,8 @@ index 06c4f2bd..24fd65fb 100644
 +		}
 +		if (!shouldAnimateSubagentToolTransition(this._displayedToolCallId, this._displayedActivityIsTool, this._targetToolCallId, this._targetActivityIsTool)) {
 +			this._setDisplayedTool(this._targetToolLabel ?? '', this._targetToolIcon, this._targetToolCallId, this._targetActivityIsTool, this._targetToolSubagent);
- 			return;
- 		}
--		this._toolTransition.update();
++			return;
++		}
 +		this._toolTransitionPhase = 'out';
 +		if (!this._restartToolTransition('chat-subagent-tool-fade-out')) {
 +			this._completeToolTransition();
@@ -422,8 +459,9 @@ index 06c4f2bd..24fd65fb 100644
 +			if (!this._restartToolTransition('chat-subagent-tool-fade-in')) {
 +				this._completeToolTransition();
 +			}
-+			return;
-+		}
+ 			return;
+ 		}
+-		this._toolTransition.update();
 +		if (this._toolTransitionPhase === 'in') {
 +			this._clearToolTransitionClasses();
 +			this._toolTransitionPhase = 'idle';
@@ -441,7 +479,7 @@ index 06c4f2bd..24fd65fb 100644
  	}
  
  	private _setDisplayedTool(label: string, icon: ThemeIcon | undefined, toolCallId: string | undefined, isTool: boolean, subagent: ISubagentActivity | undefined): void {
-@@ -800,7 +719,7 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
+@@ -852,7 +758,7 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
  				parentSessionResource: this.pillContext?.parentSessionResource,
  				title: subagent.title,
  			} : undefined;
@@ -450,7 +488,7 @@ index 06c4f2bd..24fd65fb 100644
  			const descriptor = { label, href: '#' };
  			const link = this._activeToolDisposables.add(this.instantiationService.createInstance(Link, this._activeToolLabelElement, descriptor, {
  				opener: () => { this.actionRunner.run(action, context); },
-@@ -844,6 +763,35 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
+@@ -896,6 +802,35 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
  		}
  	}
  
@@ -486,7 +524,7 @@ index 06c4f2bd..24fd65fb 100644
  	private _setResolvedTitle(title: string | undefined): void {
  		this._resolvedTitle = title;
  		if (this._labelElement) {
-@@ -933,9 +881,7 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
+@@ -985,9 +920,7 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
  				? localize('chat.subagent.status.waiting', "Subagent is waiting for input")
  				: this._renderedStatus === 'completed'
  					? localize('chat.subagent.status.completed', "Subagent completed")
@@ -497,7 +535,7 @@ index 06c4f2bd..24fd65fb 100644
  		const agentType = this._reportedAgentType ? localize('chat.subagent.agentTypeAria', "Subagent type {0}", this._reportedAgentType) : undefined;
  		const model = this._reportedModelName ? localize('chat.subagent.modelAria', "Model {0}", this._reportedModelName) : undefined;
  		const activeTool = this._displayedToolSubagent
-@@ -948,36 +894,3 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
+@@ -1000,36 +933,3 @@ export class OpenSubagentChatActionViewItem extends BaseActionViewItem {
  		this.element.setAttribute('aria-label', [label, agentType, status, model, this._modelConfigurationDescription, activeTool, duration, credits].filter(Boolean).join('. '));
  	}
  }

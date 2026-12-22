@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/common/chatService/chatService.ts b/src/vs/workbench/contrib/chat/common/chatService/chatService.ts
-index f85b16d0..2b5c74ea 100644
+index 81748896..add1ad5e 100644
 --- a/src/vs/workbench/contrib/chat/common/chatService/chatService.ts
 +++ b/src/vs/workbench/contrib/chat/common/chatService/chatService.ts
 @@ -22,7 +22,12 @@ import { ISelection } from '../../../../../editor/common/core/selection.js';
@@ -16,7 +16,7 @@ index f85b16d0..2b5c74ea 100644
  import { ICellEditOperation } from '../../../notebook/common/notebookCommon.js';
  import { IWorkspaceSymbol } from '../../../search/common/search.js';
  import { IChatRequestVariableEntry } from '../attachments/chatVariableEntries.js';
-@@ -39,12 +44,11 @@ import { IParsedChatRequest } from '../requestParser/chatParserTypes.js';
+@@ -38,12 +43,11 @@ import { IParsedChatRequest } from '../requestParser/chatParserTypes.js';
  import { IChatParserContext } from '../requestParser/chatRequestParser.js';
  import { IPreparedToolInvocation, IToolConfirmationMessages, IToolResult, IToolResultInputOutputDetails, ToolDataSource } from '../tools/languageModelToolsService.js';
  import type { ChatToolInvocationSummary } from '../tools/toolInvocationSummary.js';
@@ -32,9 +32,9 @@ index f85b16d0..2b5c74ea 100644
 +import type { IImageGenerationToolMetadata } from '../../../../../platform/chatContracts/common/meta/agentImageGenerationMeta.js';
 +import type { AiCreditsStatus } from '../../../../../platform/chatContracts/common/meta/agentUsageMeta.js';
  
- export interface IChatRequest {
- 	message: string;
-@@ -195,8 +199,6 @@ export interface IChatUsage {
+ export enum ChatErrorLevel {
+ 	Info = 0,
+@@ -183,8 +187,6 @@ export interface IChatUsage {
  		readonly reasoningTokens?: number;
  		readonly cacheWriteTokens?: number;
  		readonly duration?: number;
@@ -43,7 +43,7 @@ index f85b16d0..2b5c74ea 100644
  		readonly timeToFirstTokenMs?: number;
  		readonly providerCallId?: string;
  		readonly serviceRequestId?: string;
-@@ -268,8 +270,6 @@ export interface IChatMarkdownContent {
+@@ -256,8 +258,6 @@ export interface IChatMarkdownContent {
  	kind: 'markdownContent';
  	content: IMarkdownString;
  	inlineReferences?: Record<string, IChatContentInlineReference>;
@@ -52,7 +52,7 @@ index f85b16d0..2b5c74ea 100644
  }
  
  export interface IChatTreeData {
-@@ -340,12 +340,6 @@ export interface IChatProgressMessage {
+@@ -302,12 +302,7 @@ export interface IChatProgressMessage {
  	 * appended, so live progress doesn't stack up rows.
  	 */
  	id?: string;
@@ -62,22 +62,21 @@ index f85b16d0..2b5c74ea 100644
 -	 * progress once the reported activity ends.
 -	 */
 -	remove?: boolean;
++
  }
  
- export interface IChatSystemNotificationPart {
-@@ -360,10 +354,8 @@ export interface IChatSystemNotificationPart {
+ /** A route of a model router as a routing decision lists it. */
+@@ -395,8 +390,7 @@ export interface IChatSystemNotificationPart {
  	collapsible?: boolean;
  	/** Render response timing beside the notification instead of using the response footer. */
  	renderInlineTiming?: boolean;
 -	/** Keep the notification visible after the response completes instead of folding it into the completed steps. */
 -	alwaysVisible?: boolean;
- 	/** Use a quiet transcript boundary or an always-visible workflow introduction instead of a progress row. */
--	presentation?: 'workspaceTransition' | 'workflow';
-+	presentation?: 'workspaceTransition' | 'workflow' | 'workflowDescription';
- 	/** Workspace folder name emphasized by the transition presentation. */
- 	workspaceName?: string;
- 	/** Complete accessible description for non-visual presentation and announcements. */
-@@ -417,14 +409,6 @@ export interface IChatTaskResult {
++
+ 	/** Use a quiet transcript boundary, an always-visible workflow introduction or a model router decision's card instead of a progress row. */
+ 	presentation?: 'workspaceTransition' | 'workflow' | 'modelRouterDecision';
+ 	/** The decision the `modelRouterDecision` presentation draws. The content says the same as text, for where the card is not drawn. */
+@@ -456,14 +450,6 @@ export interface IChatTaskResult {
  	kind: 'progressTaskResult';
  }
  
@@ -92,7 +91,7 @@ index f85b16d0..2b5c74ea 100644
  export interface IChatWarningMessage {
  	content: IMarkdownString;
  	kind: 'warning';
-@@ -433,9 +417,6 @@ export interface IChatWarningMessage {
+@@ -472,9 +458,6 @@ export interface IChatWarningMessage {
  	 * response's collapsed steps.
  	 */
  	keepVisibleWhenCollapsed?: boolean;
@@ -102,7 +101,7 @@ index f85b16d0..2b5c74ea 100644
  }
  
  export interface IChatInfoMessage {
-@@ -454,8 +435,6 @@ export interface IChatResponseCodeblockUriPart {
+@@ -493,8 +476,6 @@ export interface IChatResponseCodeblockUriPart {
  	isEdit?: boolean;
  	undoStopId?: string;
  	subAgentInvocationId?: string;
@@ -111,7 +110,7 @@ index f85b16d0..2b5c74ea 100644
  }
  
  export interface IChatAgentMarkdownContentWithVulnerability {
-@@ -579,11 +558,6 @@ export interface IChatQuestion {
+@@ -620,11 +601,6 @@ export interface IChatQuestion {
  	required?: boolean;
  	validation?: IChatQuestionValidation;
  	detailedMessage?: string | IMarkdownString;
@@ -123,7 +122,7 @@ index f85b16d0..2b5c74ea 100644
  }
  
  /** Answer shape for a single-select question. */
-@@ -654,11 +628,6 @@ export interface IChatElicitationRequest {
+@@ -695,11 +671,6 @@ export interface IChatElicitationRequest {
  	reject?: () => Promise<void>;
  	isHidden?: IObservable<boolean>;
  	hide?(): void;
@@ -135,7 +134,7 @@ index f85b16d0..2b5c74ea 100644
  	toJSON(): IChatElicitationRequestSerialized;
  }
  
-@@ -680,11 +649,7 @@ export interface IChatThinkingPart {
+@@ -721,11 +692,7 @@ export interface IChatThinkingPart {
  	// eslint-disable-next-line @typescript-eslint/no-explicit-any
  	metadata?: { readonly [key: string]: any };
  	generatedTitle?: string;
@@ -148,7 +147,7 @@ index f85b16d0..2b5c74ea 100644
  	reasoningDurationMs?: number;
  }
  
-@@ -702,26 +667,6 @@ export interface IChatAutoModeResolutionPart {
+@@ -743,26 +710,7 @@ export interface IChatAutoModeResolutionPart {
  	 * of the pick; it already names the model.
  	 */
  	resolved?: { readonly id: string; readonly name: string; readonly reason?: string };
@@ -172,10 +171,11 @@ index f85b16d0..2b5c74ea 100644
 -	effortChangedFrom?: { readonly effort?: string };
 -	/** Auto is presented as Copilot Fusion, so the row names it that way. */
 -	fusion?: boolean;
- }
- 
- /**
-@@ -782,18 +727,6 @@ export interface IChatTerminalToolInvocationData {
++
+ 	/** The chat that holds a host-side model router's decisions, when the host published one. The resolved row opens it. */
+ 	decisionChat?: string;
+ 	/** The request of {@link decisionChat} that holds this turn's decision. */
+@@ -827,18 +775,6 @@ export interface IChatTerminalToolInvocationData {
  	intention?: string;
  	/** The working directory URI for the terminal */
  	cwd?: UriComponents;
@@ -194,7 +194,7 @@ index f85b16d0..2b5c74ea 100644
  	/**
  	 * Pre-computed confirmation display data (localization must happen at source).
  	 * Contains the command line to show in confirmation (potentially without cd prefix)
-@@ -828,6 +761,8 @@ export interface IChatTerminalToolInvocationData {
+@@ -873,6 +809,8 @@ export interface IChatTerminalToolInvocationData {
  	terminalCommandId?: string;
  	/** Whether the terminal command was started as a background execution */
  	isBackground?: boolean;
@@ -203,7 +203,7 @@ index f85b16d0..2b5c74ea 100644
  	/** Whether the command was explicitly approved to run outside the sandbox */
  	requestUnsandboxedExecution?: boolean;
  	/** The model-provided reason for requesting sandbox bypass */
-@@ -912,8 +847,6 @@ export type ChatMcpAppData =
+@@ -957,8 +895,6 @@ export type ChatMcpAppData =
  		connectionAuthority: string;
  		/** AHP `mcp://` channel URI for the originating server. */
  		channel: string;
@@ -212,8 +212,8 @@ index f85b16d0..2b5c74ea 100644
  		/**
  		 * Stable identifier for the originating server, used as the
  		 * additional key when computing the webview origin. Typically the
-@@ -983,12 +916,6 @@ export interface IChatToolInvocation {
- 	readonly toolSpecificData?: IChatTerminalToolInvocationData | ILegacyChatTerminalToolInvocationData | IChatToolInputInvocationData | IChatExtensionsContent | IChatPullRequestContent | IChatTodoListContent | IChatSubagentToolInvocationData | IChatSimpleToolInvocationData | IChatSearchToolInvocationData | IChatToolResourcesInvocationData | IChatModifiedFilesConfirmationData | IChatAgentFeedbackReviewConfirmationData | IChatSessionTargetData | IChatGeneratedImageData | IChatAutomationConfigurationData | IChatAutomationConfiguredData;
+@@ -1028,12 +964,7 @@ export interface IChatToolInvocation {
+ 	readonly toolSpecificData?: IChatTerminalToolInvocationData | ILegacyChatTerminalToolInvocationData | IChatToolInputInvocationData | IChatExtensionsContent | IChatPullRequestContent | IChatTodoListContent | IChatSubagentToolInvocationData | IChatSimpleToolInvocationData | IChatSearchToolInvocationData | IChatToolResourcesInvocationData | IChatModifiedFilesConfirmationData | IChatAgentFeedbackReviewConfirmationData | IChatSessionTargetData | IChatGeneratedImageData | IChatAutomationConfigurationData | IChatAutomationConfiguredData | IChatConnectorSuggestionData;
  	/** Active-only metadata that is omitted when the invocation is serialized. */
  	readonly otherClientToolCall?: IChatToolInvocationOtherClientData;
 -	/**
@@ -222,10 +222,11 @@ index f85b16d0..2b5c74ea 100644
 -	 * and omitted when the invocation is serialized.
 -	 */
 -	confirmationFeedback?: string;
++
  	/**
  	 * Observable that tracks the `kind` of `toolSpecificData`. Used by the
  	 * tool invocation part to re-render when the kind changes (e.g. from
-@@ -1005,10 +932,6 @@ export interface IChatToolInvocation {
+@@ -1050,10 +981,6 @@ export interface IChatToolInvocation {
  	readonly icon?: ThemeIcon;
  	readonly state: IObservable<IChatToolInvocation.State>;
  	readonly summary?: ChatToolInvocationSummary;
@@ -236,7 +237,7 @@ index f85b16d0..2b5c74ea 100644
  	generatedTitle?: string;
  	isAttachedToThinking: boolean;
  
-@@ -1312,10 +1235,6 @@ export interface IChatToolInvocationSerialized {
+@@ -1357,10 +1284,6 @@ export interface IChatToolInvocationSerialized {
  	source: ToolDataSource | undefined; // undefined on pre-1.104 versions
  	readonly subAgentInvocationId?: string;
  	readonly summary?: ChatToolInvocationSummary;
@@ -247,7 +248,7 @@ index f85b16d0..2b5c74ea 100644
  	generatedTitle?: string;
  	isAttachedToThinking?: boolean;
  	kind: 'toolInvocationSerialized';
-@@ -1349,8 +1268,6 @@ export interface IChatSubagentToolInvocationData {
+@@ -1394,8 +1317,6 @@ export interface IChatSubagentToolInvocationData {
  	/** Whether the child has reported a turn; false defers its entry, while undefined preserves legacy publication. */
  	hasStarted?: boolean;
  	isActive?: boolean;
@@ -256,7 +257,7 @@ index f85b16d0..2b5c74ea 100644
  	activity?: 'markdown' | 'reasoning';
  	description?: string;
  	/** Provider-supplied display name for the subagent type. */
-@@ -1591,7 +1508,6 @@ export interface IChatMcpAuthenticationRequired {
+@@ -1654,7 +1575,6 @@ export interface IChatMcpAuthenticationRequired {
  }
  
  export interface IChatMcpAuthenticationRequiredServer {
@@ -264,7 +265,7 @@ index f85b16d0..2b5c74ea 100644
  	readonly id: string;
  	readonly name: string;
  	readonly resource: string;
-@@ -1772,6 +1688,7 @@ export type IChatProgress =
+@@ -1835,6 +1755,7 @@ export type IChatProgress =
  	| IChatHookPart
  	| IChatExternalToolInvocationUpdate
  	| IChatDisabledClaudeHooksPart
@@ -272,7 +273,7 @@ index f85b16d0..2b5c74ea 100644
  	| IChatAutoModeResolutionPart;
  
  export interface IChatFollowup {
-@@ -2103,8 +2020,6 @@ export interface IRemotePendingRequest {
+@@ -2149,8 +2070,6 @@ export interface IRemotePendingRequest {
  	readonly agentHostMessageOrigin?: MessageOrigin;
  	readonly metadata?: Record<string, unknown>;
  	readonly isSystemInitiated?: boolean;
@@ -281,7 +282,7 @@ index f85b16d0..2b5c74ea 100644
  	readonly systemInitiatedLabel?: string;
  }
  
-@@ -2215,10 +2130,6 @@ export interface IChatRequestSubmittedEvent {
+@@ -2263,10 +2182,7 @@ export interface IChatRequestSubmittedEvent {
  export interface IChatRequestAcceptedEvent {
  	readonly chatSessionResource: URI;
  	readonly isNewSession: boolean;
@@ -289,10 +290,11 @@ index f85b16d0..2b5c74ea 100644
 -	readonly modeInfo?: IChatRequestModeInfo;
 -	/** Actor that produced an Agent Host message, e.g. an agent delegating to another session. Absent for direct sends. */
 -	readonly agentHostMessageOrigin?: MessageOrigin;
- }
- 
- export const IChatService = createDecorator<IChatService>('IChatService');
-@@ -2307,8 +2218,6 @@ export interface IChatService {
++
+ 	readonly text?: string;
+ 	readonly queue?: ChatRequestQueueKind;
+ 	/** Sent by the user from a chat widget's input, not from elsewhere, such as a suggested request's row. */
+@@ -2369,8 +2285,6 @@ export interface IChatService {
  	 * Removes a pending request from the session's queue.
  	 */
  	removePendingRequest(sessionResource: URI, requestId: string): void;
@@ -301,3 +303,10 @@ index f85b16d0..2b5c74ea 100644
  	/**
  	 * Sets the pending requests for a session, allowing for deletions/reordering.
  	 * Adding new requests should go through sendRequest with the queue option.
+@@ -2493,4 +2407,4 @@ export type ChatPendingRequestChangeClassification = {
+ 	chatSessionId?: { classification: 'SystemMetaData'; purpose: 'FeatureInsight'; comment: 'The chat session ID.' };
+ 	owner: 'roblourens';
+ 	comment: 'Tracks pending request lifecycle changes in the chat service.';
+-};
++};
+\ No newline at end of file

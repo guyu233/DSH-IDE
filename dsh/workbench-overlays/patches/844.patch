@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/workbench.common.main.ts b/src/vs/workbench/workbench.common.main.ts
-index 9886cf3a..1d98936c 100644
+index 9eaae1fd..6550c065 100644
 --- a/src/vs/workbench/workbench.common.main.ts
 +++ b/src/vs/workbench/workbench.common.main.ts
 @@ -11,9 +11,6 @@ import './api/browser/extensionHost.contribution.js';
@@ -100,18 +100,22 @@ index 9886cf3a..1d98936c 100644
  
  // Preferences
  import './contrib/preferences/browser/preferences.contribution.js';
-@@ -225,34 +212,20 @@ import './contrib/performance/browser/performance.contribution.js';
+@@ -225,46 +212,28 @@ import './contrib/performance/browser/performance.contribution.js';
  // Notebook
  import './contrib/notebook/browser/notebook.contribution.js';
  
 -// Speech
 -import './contrib/speech/browser/speech.contribution.js';
++// Notebook
++import './contrib/notebook/browser/notebook.contribution.js';
++
 +// Speech — DSH-IDE peel: Null DI for MainThreadSpeech / accessibility leftovers.
 +// import './contrib/speech/browser/speech.contribution.js';
 +import './contrib/speech/browser/nullSpeech.contribution.js';
  
  // Chat
 -import './contrib/chat/browser/chat.shared.contribution.js';
+-import './contrib/chat/browser/sessionObserver/sessionObserver.contribution.js';
 -import './contrib/chat/browser/chat.contribution.js';
 -import './contrib/chat/browser/agentSessions/agentHost/agentHost.contribution.js';
 -import './contrib/chat/browser/remoteAgentHost/remoteAgentHost.contribution.js';
@@ -124,6 +128,8 @@ index 9886cf3a..1d98936c 100644
 -import './contrib/mcp/browser/mcp.view.contribution.js';
 -import './contrib/chat/browser/chatSessions/chatSessions.contribution.js';
 -import './contrib/sessions/browser/editorWindow/editorWindowSessions.contribution.js';
+-// Agent Feedback on the changes of the chat an editor window shows, while its experimental setting is on
+-import './contrib/sessions/browser/agentFeedback/editorWindowAgentFeedback.contribution.js';
 -import './contrib/sessionChanges/browser/sessionChanges.contribution.js';
 -import './contrib/sessions/browser/sessionInputBanners/sessionWorktreeCleanup.contribution.js';
 -import './contrib/sessions/browser/chatView/chatViewOpenInChatPart.contribution.js';
@@ -142,10 +148,20 @@ index 9886cf3a..1d98936c 100644
 +// W1-CUT import './contrib/chat/browser/contextContrib/chatContext.contribution.js';
  import './contrib/imageCarousel/browser/imageCarousel.contribution.js';
 -import './contrib/sessions/browser/chatView/chatViewSessionsList.contribution.js';
+-// Continue on > Web and Mobile for cloud and local sessions
+-import './contrib/sessions/browser/openOn/sessionOpenOn.contribution.js';
+-// Forwarded ports of the cloud sandbox a chat runs in
+-import './contrib/sessions/browser/sessionPorts/editorWindowSessionPorts.contribution.js';
+-import './contrib/sessions/providers/remoteAgentHost/browser/editorCloudSandboxPorts.contribution.js';
  
  // Screenshot Tool
  import './contrib/screenshotTool/browser/screenshotTool.contribution.js';
-@@ -368,8 +341,8 @@ import './contrib/modernUI/browser/modernUI.contribution.js';
+ 
++
+ // Interactive
+ import './contrib/interactive/browser/interactive.contribution.js';
+ 
+@@ -379,8 +348,8 @@ import './contrib/modernUI/browser/modernUI.contribution.js';
  import './contrib/tasks/browser/task.contribution.js';
  
  // Remote
@@ -156,7 +172,7 @@ index 9886cf3a..1d98936c 100644
  
  // Emmet
  import './contrib/emmet/browser/emmet.contribution.js';
-@@ -402,11 +375,11 @@ import './contrib/inlayHints/browser/inlayHintsAccessibilty.js';
+@@ -413,11 +382,11 @@ import './contrib/inlayHints/browser/inlayHintsAccessibilty.js';
  import './contrib/themes/browser/themes.contribution.js';
  
  // Update
@@ -172,7 +188,7 @@ index 9886cf3a..1d98936c 100644
  
  // Welcome
  import './contrib/welcomeGettingStarted/browser/gettingStarted.contribution.js';
-@@ -414,14 +387,9 @@ import './contrib/welcomeWalkthrough/browser/walkThrough.contribution.js';
+@@ -425,17 +394,12 @@ import './contrib/welcomeWalkthrough/browser/walkThrough.contribution.js';
  import './contrib/welcomeViews/common/viewsWelcome.contribution.js';
  import './contrib/welcomeViews/common/newFile.contribution.js';
  
@@ -182,6 +198,7 @@ index 9886cf3a..1d98936c 100644
 -// Onboarding (scenario engine)
 -import './contrib/onboarding/browser/onboarding.contribution.js';
 -import './contrib/chat/browser/onboarding/modelPickerTryout.contribution.js';
+-import './contrib/chat/browser/onboarding/agentsWindowTryouts.contribution.js';
 -import './contrib/chat/browser/onboarding/chatInputSpotlightTour.js';
 -import './contrib/chat/browser/onboarding/agentPickerSpotlight.contribution.js';
 +// Onboarding (scenario engine) — DSH-IDE peel: Null DI for leftover stock contribs.
@@ -189,8 +206,11 @@ index 9886cf3a..1d98936c 100644
 +import './contrib/onboarding/browser/nullOnboarding.contribution.js';
  import './contrib/codeEditor/browser/diffEditorTryout.contribution.js';
  
++// Call Hierarchy
  // Call Hierarchy
-@@ -443,17 +411,17 @@ import './contrib/languageStatus/browser/languageStatus.contribution.js';
+ import './contrib/callHierarchy/browser/callHierarchy.contribution.js';
+ 
+@@ -455,17 +419,17 @@ import './contrib/languageStatus/browser/languageStatus.contribution.js';
  // Authentication
  import './contrib/authentication/browser/authentication.contribution.js';
  
@@ -214,7 +234,7 @@ index 9886cf3a..1d98936c 100644
  
  // Code Actions
  import './contrib/codeActions/browser/codeActions.contribution.js';
-@@ -479,7 +447,7 @@ import './contrib/list/browser/list.contribution.js';
+@@ -491,7 +455,7 @@ import './contrib/list/browser/list.contribution.js';
  import './contrib/accessibilitySignals/browser/accessibilitySignal.contribution.js';
  
  // Bracket Pair Colorizer 2 Telemetry
@@ -223,12 +243,17 @@ index 9886cf3a..1d98936c 100644
  
  // Accessibility
  import './contrib/accessibility/browser/accessibility.contribution.js';
-@@ -500,7 +468,7 @@ import './contrib/inlineCompletions/browser/inlineCompletions.contribution.js';
+@@ -512,10 +476,10 @@ import './contrib/inlineCompletions/browser/inlineCompletions.contribution.js';
  import './contrib/dropOrPasteInto/browser/dropOrPasteInto.contribution.js';
  
  // Edit Telemetry
 -import './contrib/editTelemetry/browser/editTelemetry.contribution.js';
 +// W2.5-CUT import './contrib/editTelemetry/browser/editTelemetry.contribution.js';
+ 
+-// AI Tool Usage
+-import './contrib/aiToolUsage/browser/aiToolUsage.contribution.js';
++// Opener
++import './contrib/opener/browser/opener.contribution.js';
  
  // Opener
  import './contrib/opener/browser/opener.contribution.js';

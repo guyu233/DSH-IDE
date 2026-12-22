@@ -1,5 +1,5 @@
 diff --git a/build/gulpfile.extensions.ts b/build/gulpfile.extensions.ts
-index 02b5eefb..d9afccc7 100644
+index edcd14b7..54c4fc69 100644
 --- a/build/gulpfile.extensions.ts
 +++ b/build/gulpfile.extensions.ts
 @@ -11,10 +11,8 @@ import duplexer from 'duplexer';
@@ -22,7 +22,7 @@ index 02b5eefb..d9afccc7 100644
  const commit = getVersion(root);
  
  // Tracks active extension compilations to emit aggregate
-@@ -43,44 +41,39 @@ const extensionCompilation = new BuildLifecycle(
+@@ -43,45 +41,45 @@ const extensionCompilation = new BuildLifecycle(
  // 	ignore: ['**/out/**', '**/node_modules/**']
  // });
  const compilations = [
@@ -53,6 +53,7 @@ index 02b5eefb..d9afccc7 100644
 -	'extensions/microsoft-authentication/tsconfig.json',
 -	'extensions/notebook-renderers/tsconfig.json',
 -	'extensions/npm/tsconfig.json',
+-	'extensions/pdf-preview/tsconfig.json',
 -	'extensions/php-language-features/tsconfig.json',
 -	'extensions/references-view/tsconfig.json',
 -	'extensions/search-result/tsconfig.json',
@@ -86,10 +87,12 @@ index 02b5eefb..d9afccc7 100644
 +	'packages/workbench/extensions/markdown-language-features/tsconfig.json',
 +	'packages/workbench/extensions/markdown-math/tsconfig.json',
 +	'packages/workbench/extensions/merge-conflict/tsconfig.json',
++	'packages/workbench/extensions/mermaid-markdown-features/tsconfig.json',
 +	'packages/workbench/extensions/terminal-suggest/tsconfig.json',
 +	'packages/workbench/extensions/microsoft-authentication/tsconfig.json',
 +	'packages/workbench/extensions/notebook-renderers/tsconfig.json',
 +	'packages/workbench/extensions/npm/tsconfig.json',
++	'packages/workbench/extensions/pdf-preview/tsconfig.json',
 +	'packages/workbench/extensions/php-language-features/tsconfig.json',
 +	'packages/workbench/extensions/references-view/tsconfig.json',
 +	'packages/workbench/extensions/search-result/tsconfig.json',
@@ -97,10 +100,14 @@ index 02b5eefb..d9afccc7 100644
 +	'packages/workbench/extensions/tunnel-forwarding/tsconfig.json',
 +	'packages/workbench/extensions/typescript-language-features/web/tsconfig.json',
 +	'packages/workbench/extensions/typescript-language-features/tsconfig.json',
++	'packages/workbench/extensions/vscode-api-tests/tsconfig.json',
++	'packages/workbench/extensions/vscode-colorize-tests/tsconfig.json',
++	'packages/workbench/extensions/vscode-colorize-perf-tests/tsconfig.json',
++	'packages/workbench/extensions/vscode-test-resolver/tsconfig.json',
  
  	'.vscode/extensions/vscode-selfhost-test-provider/tsconfig.json',
  	'.vscode/extensions/vscode-selfhost-import-aid/tsconfig.json',
-@@ -275,18 +268,6 @@ task.task(compileNonNativeExtensionsBuildTask);
+@@ -276,18 +274,6 @@ task.task(compileNonNativeExtensionsBuildTask);
  export const compileNativeExtensionsBuildTask = task.define('compile-native-extensions-build', () => ext.packageNativeLocalExtensionsStream(false).pipe(gulp.dest('.build')));
  task.task(compileNativeExtensionsBuildTask);
  
@@ -119,7 +126,7 @@ index 02b5eefb..d9afccc7 100644
  /**
   * Compiles the extensions for the build.
   * This is essentially a helper task that combines {@link cleanExtensionsBuildTask}, {@link compileNonNativeExtensionsBuildTask} and {@link compileNativeExtensionsBuildTask}
-@@ -301,35 +282,3 @@ task.task(compileAllExtensionsBuildTask);
+@@ -302,35 +288,3 @@ task.task(compileAllExtensionsBuildTask);
  
  
  //#endregion

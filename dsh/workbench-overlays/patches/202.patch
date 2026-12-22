@@ -1,8 +1,8 @@
 diff --git a/src/vs/platform/extensions/common/extensions.ts b/src/vs/platform/extensions/common/extensions.ts
-index 5bedd79b..04e4616d 100644
+index 7c90ae7a..c86d6b15 100644
 --- a/src/vs/platform/extensions/common/extensions.ts
 +++ b/src/vs/platform/extensions/common/extensions.ts
-@@ -611,6 +611,11 @@ export function isLanguagePackExtension(manifest: IExtensionManifest): boolean {
+@@ -612,6 +612,11 @@ export function isLanguagePackExtension(manifest: IExtensionManifest): boolean {
  	return manifest.contributes && manifest.contributes.localizations ? manifest.contributes.localizations.length > 0 : false;
  }
  

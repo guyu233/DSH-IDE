@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/services/tunnel/electron-browser/tunnelService.ts b/src/vs/workbench/services/tunnel/electron-browser/tunnelService.ts
-index f16f1c30..97927a7e 100644
+index 455b5dc1..d3a5af6c 100644
 --- a/src/vs/workbench/services/tunnel/electron-browser/tunnelService.ts
 +++ b/src/vs/workbench/services/tunnel/electron-browser/tunnelService.ts
-@@ -114,4 +114,4 @@ export class TunnelService extends AbstractTunnelService {
+@@ -113,4 +113,4 @@ export class TunnelService extends AbstractTunnelService {
  	}
  }
  

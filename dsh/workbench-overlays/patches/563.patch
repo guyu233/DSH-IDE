@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/common/promptSyntax/utils/promptFilesLocator.ts b/src/vs/workbench/contrib/chat/common/promptSyntax/utils/promptFilesLocator.ts
-index c9f27053..711e851a 100644
+index adee6db7..12d6f411 100644
 --- a/src/vs/workbench/contrib/chat/common/promptSyntax/utils/promptFilesLocator.ts
 +++ b/src/vs/workbench/contrib/chat/common/promptSyntax/utils/promptFilesLocator.ts
 @@ -9,7 +9,7 @@ import { ResourceSet } from '../../../../../../base/common/map.js';
@@ -17,10 +17,10 @@ index c9f27053..711e851a 100644
  import { IWorkspaceTrustManagementService } from '../../../../../../platform/workspace/common/workspaceTrust.js';
 -import { AGENT_HOST_SCHEME } from '../../../../../../platform/agentHost/common/agentHostUri.js';
 +import { AGENT_HOST_SCHEME } from '../../../../../../platform/chatContracts/common/agentHostUri.js';
+ import { findRepositoryRoot } from './repositoryRoot.js';
  
  /**
-  * Maximum recursion depth when traversing subdirectories for instruction files.
-@@ -488,10 +488,8 @@ export class PromptFilesLocator {
+@@ -469,10 +469,8 @@ export class PromptFilesLocator {
  			}
  
  			// if after replacing the "file name" glob pattern, the path
@@ -33,7 +33,7 @@ index c9f27053..711e851a 100644
  				continue;
  			}
  
-@@ -620,7 +618,7 @@ export class PromptFilesLocator {
+@@ -601,7 +599,7 @@ export class PromptFilesLocator {
  					const uri = joinPath(userHome, configuredLocation.substring(2));
  					if (!seen.has(uri)) {
  						seen.add(uri);
@@ -42,7 +42,7 @@ index c9f27053..711e851a 100644
  						result.push({ uri, searchRoot: searchRoot, filePattern, source: sourceFolder.source, storage: sourceFolder.storage, displayPath: configuredLocation, isDefault });
  					}
  					continue;
-@@ -644,7 +642,7 @@ export class PromptFilesLocator {
+@@ -625,7 +623,7 @@ export class PromptFilesLocator {
  						const absolutePath = joinPath(folder, configuredLocation);
  						if (!seen.has(absolutePath)) {
  							seen.add(absolutePath);
@@ -51,7 +51,7 @@ index c9f27053..711e851a 100644
  							result.push({ uri: absolutePath, searchRoot: searchRoot, filePattern, source: sourceFolder.source, storage: sourceFolder.storage, displayPath: configuredLocation, isDefault });
  						}
  					}
-@@ -660,9 +658,8 @@ export class PromptFilesLocator {
+@@ -641,9 +639,8 @@ export class PromptFilesLocator {
  	/**
  	 * Uses the file service to resolve the provided location and return either the file at the location of files in the directory.
  	 * For instruction folders, this searches recursively (up to {@link MAX_INSTRUCTIONS_RECURSION_DEPTH} levels deep) provided
@@ -63,7 +63,7 @@ index c9f27053..711e851a 100644
  	 */
  	private async resolveFilesAtLocation(location: URI, type: PromptsType, token: CancellationToken, depth: number = 0, root?: URI): Promise<URI[]> {
  		if (type === PromptsType.skill) {
-@@ -670,10 +667,12 @@ export class PromptFilesLocator {
+@@ -651,10 +648,12 @@ export class PromptFilesLocator {
  		}
  		// Recurse into subdirectories for instruction folders, but only if:
  		// - the location is not a workspace folder root (to avoid full workspace traversal)
@@ -76,7 +76,7 @@ index c9f27053..711e851a 100644
  			&& depth < MAX_INSTRUCTIONS_RECURSION_DEPTH;
  		try {
  			const info = await this.fileService.resolve(location);
-@@ -1010,29 +1009,25 @@ interface ISearchLocationResult {
+@@ -991,29 +990,25 @@ interface ISearchLocationResult {
   * Resolves the search root and optional file pattern for the provided location.
   * For paths with glob patterns, finds the deepest non-glob ancestor directory.
   *
@@ -110,7 +110,7 @@ index c9f27053..711e851a 100644
  	let i = 0;
  	while (i < segments.length && isValidGlob(segments[i]) === false) {
  		i++;
-@@ -1042,9 +1037,7 @@ function resolveSearchLocation(type: PromptsType, location: URI, base?: URI): IS
+@@ -1023,9 +1018,7 @@ function resolveSearchLocation(type: PromptsType, location: URI, base?: URI): IS
  		// just find all prompt files in the provided location
  		return { searchRoot: location };
  	}
@@ -121,3 +121,10 @@ index c9f27053..711e851a 100644
  	if (i === segments.length - 1 && segments[i] === '*' || segments[i] === ``) {
  		return { searchRoot: parent };
  	}
+@@ -1068,4 +1061,4 @@ export const VALID_PROMPT_FOLDER_PATTERN = CHAT_CUSTOMIZATION_LOCATION_PATTERN;
+  */
+ export function isValidPromptFolderPath(path: string): boolean {
+ 	return isValidChatCustomizationLocation(path);
+-}
++}
+\ No newline at end of file

@@ -1,5 +1,5 @@
 diff --git a/build/next/resources.ts b/build/next/resources.ts
-index e76a1e35..a3b49c39 100644
+index d0f7a1ee..ab0e9bbf 100644
 --- a/build/next/resources.ts
 +++ b/build/next/resources.ts
 @@ -26,9 +26,6 @@ const commonResourcePatterns = [
@@ -21,7 +21,15 @@ index e76a1e35..a3b49c39 100644
  	'vs/workbench/services/extensions/worker/webWorkerExtensionHostIframe.html',
  	'vs/workbench/contrib/webview/browser/pre/*.html',
  
-@@ -66,6 +61,8 @@ const desktopResourcePatterns = [
+@@ -48,7 +43,6 @@ const desktopResourcePatterns = [
+ 
+ 	// Shell scripts
+ 	'vs/base/node/*.sh',
+-	'vs/platform/agentHost/node/containerWrapper/*.sh',
+ 	'vs/workbench/contrib/terminal/common/scripts/*.sh',
+ 	'vs/workbench/contrib/terminal/common/scripts/*.ps1',
+ 	'vs/workbench/contrib/terminal/common/scripts/*.psm1',
+@@ -67,6 +61,8 @@ const desktopResourcePatterns = [
  	'vs/workbench/contrib/agentsVoice/browser/media/*.mp3',
  
  	// Media - images
@@ -30,11 +38,10 @@ index e76a1e35..a3b49c39 100644
  	'vs/workbench/contrib/welcomeGettingStarted/common/media/**/*.svg',
  	'vs/workbench/contrib/welcomeGettingStarted/common/media/**/*.png',
  	'vs/workbench/contrib/welcomeOnboarding/browser/media/*.svg',
-@@ -74,129 +71,10 @@ const desktopResourcePatterns = [
- 	'vs/workbench/services/extensionManagement/common/media/*.png',
+@@ -76,131 +72,10 @@ const desktopResourcePatterns = [
  	'vs/workbench/browser/parts/editor/media/*.png',
  	'vs/workbench/contrib/debug/browser/media/*.png',
--
+ 
 -	// Sessions - built-in prompts and skills
 -	'vs/sessions/prompts/*.prompt.md',
 -	'vs/sessions/skills/**/SKILL.md',
@@ -45,6 +52,9 @@ index e76a1e35..a3b49c39 100644
 -	// Shell scripts for process monitoring
 -	'vs/base/node/cpuUsage.sh',
 -	'vs/base/node/ps.sh',
+-
+-	// Docker CLI for Apple's container CLI
+-	'vs/platform/agentHost/node/containerWrapper/*.sh',
 -
 -	// External Terminal
 -	'vs/workbench/contrib/externalTerminal/**/*.scpt',

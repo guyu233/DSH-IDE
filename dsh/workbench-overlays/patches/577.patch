@@ -1,27 +1,40 @@
 diff --git a/src/vs/workbench/contrib/chat/common/widget/annotations.ts b/src/vs/workbench/contrib/chat/common/widget/annotations.ts
-index 1567871a..c5ca040a 100644
+index 68fd9eff..ebfb80c3 100644
 --- a/src/vs/workbench/contrib/chat/common/widget/annotations.ts
 +++ b/src/vs/workbench/contrib/chat/common/widget/annotations.ts
-@@ -7,7 +7,7 @@ import { basename } from '../../../../../base/common/resources.js';
+@@ -7,8 +7,8 @@ import { basename } from '../../../../../base/common/resources.js';
  import { URI } from '../../../../../base/common/uri.js';
  import { IRange } from '../../../../../editor/common/core/range.js';
  import { isLocation } from '../../../../../editor/common/languages.js';
 -import { IChatProgressRenderableResponseContent, IChatProgressResponseContent, appendMarkdownString, canMergeMarkdownStrings, getLegacySubagentMarkdown, isNestedSubagentResponsePart } from '../model/chatModel.js';
+-import { IChatAgentVulnerabilityDetails } from '../chatService/chatService.js';
 +import { IChatProgressRenderableResponseContent, IChatProgressResponseContent, appendMarkdownString, canMergeMarkdownStrings } from '../model/chatModel.js';
- import { IChatAgentVulnerabilityDetails } from '../chatService/chatService.js';
++import { IChatAgentVulnerabilityDetails, IChatMarkdownContent } from '../chatService/chatService.js';
  
  export const contentRefUrl = 'http://_vscodecontentref_'; // must be lowercase for URI
-@@ -19,21 +19,12 @@ export interface IAnnotatedChatContent {
+ 
+@@ -19,13 +19,12 @@ export interface IAnnotatedChatContent {
+ 
+ /** Whether inline content that follows merges into this content. Edits, undo stops, nested subagent content, and file blocks are skipped over. */
+ function isMergeTarget(content: IChatProgressRenderableResponseContent): boolean {
+-	return content.kind !== 'textEditGroup' && content.kind !== 'notebookEditGroup' && content.kind !== 'undoStop' && !isNestedSubagentResponsePart(content) && !(content.kind === 'markdownContent' && content.codeblockUri);
++	return content.kind !== 'textEditGroup' && content.kind !== 'notebookEditGroup' && content.kind !== 'undoStop' && !('subAgentInvocationId' in content && content.subAgentInvocationId);
+ }
  
  export function annotateSpecialMarkdownContentWithSource(response: Iterable<IChatProgressResponseContent>): IAnnotatedChatContent[] {
  	let refIdPool = 0;
 -	const parts = Array.from(response);
 -	const legacySubagentMarkdown = getLegacySubagentMarkdown(parts);
++
  
  	const result: IAnnotatedChatContent[] = [];
+ 	// Tracked while appending: searching `result` for each part would rescan every skipped entry at its end.
+@@ -37,15 +36,9 @@ export function annotateSpecialMarkdownContentWithSource(response: Iterable<ICha
+ 		}
+ 	};
  	let sourceIndex = 0;
 -	for (let item of parts) {
-+	for (const item of response) {
++	for (const originalItem of response) {
  		const currentSourceIndex = sourceIndex++;
 -		const normalizedMarkdown = legacySubagentMarkdown.get(currentSourceIndex);
 -		if (item.kind === 'markdownContent' && normalizedMarkdown !== undefined) {
@@ -30,12 +43,11 @@ index 1567871a..c5ca040a 100644
 -			}
 -			item = { ...item, content: { ...item.content, value: normalizedMarkdown } };
 -		}
--		const previousItemIndex = result.findLastIndex(p => p.content.kind !== 'textEditGroup' && p.content.kind !== 'notebookEditGroup' && p.content.kind !== 'undoStop' && !isNestedSubagentResponsePart(p.content) && !(p.content.kind === 'markdownContent' && p.content.codeblockUri));
-+		const previousItemIndex = result.findLastIndex(p => p.content.kind !== 'textEditGroup' && p.content.kind !== 'undoStop');
++		let item = originalItem;
  		const previousEntry = result[previousItemIndex];
  		const previousItem = previousEntry?.content;
  		if (item.kind === 'inlineReference') {
-@@ -86,7 +77,7 @@ export function annotateSpecialMarkdownContentWithSource(response: Iterable<ICha
+@@ -98,7 +91,7 @@ export function annotateSpecialMarkdownContentWithSource(response: Iterable<ICha
  					});
  				}
  			}
@@ -44,17 +56,15 @@ index 1567871a..c5ca040a 100644
  			if (canMergeMarkdownStrings(previousItem.content, item.content)) {
  				const merged = appendMarkdownString(previousItem.content, item.content);
  				result[previousItemIndex] = {
-@@ -128,12 +119,7 @@ export function annotateSpecialMarkdownContentWithSource(response: Iterable<ICha
+@@ -140,9 +133,9 @@ export function annotateSpecialMarkdownContentWithSource(response: Iterable<ICha
  				});
  			}
  		} else if (item.kind === 'codeblockUri') {
 -			if (item.isStandalone || (item.subAgentInvocationId && (previousItem?.kind !== 'markdownContent' || !isInsideCodeContext(previousItem.content.value)))) {
--				result.push({
++			if (item.subAgentInvocationId && (previousItem?.kind !== 'markdownContent' || !isInsideCodeContext(previousItem.content.value))) {
+ 				append({
 -					content: { kind: 'markdownContent', content: item.isEdit ? new MarkdownString('```\n\n```') : new MarkdownString().appendLink(item.uri, basename(item.uri)), codeblockUri: item },
--					sourceIndexes: [currentSourceIndex],
--				});
--			} else if (previousItem?.kind === 'markdownContent') {
-+			if (previousItem?.kind === 'markdownContent') {
- 				const isEditText = item.isEdit ? ` isEdit` : '';
- 				const subAgentText = item.subAgentInvocationId ? ` subAgentInvocationId="${encodeURIComponent(item.subAgentInvocationId)}"` : '';
- 				const markdownText = `<vscode_codeblock_uri${isEditText}${subAgentText}>${item.uri.toString()}</vscode_codeblock_uri>`;
++					content: { kind: 'markdownContent', content: item.isEdit ? new MarkdownString('```\n\n```') : new MarkdownString().appendLink(item.uri, basename(item.uri)) } satisfies IChatMarkdownContent,
+ 					sourceIndexes: [currentSourceIndex],
+ 				});
+ 			} else if (previousItem?.kind === 'markdownContent') {

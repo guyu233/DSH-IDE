@@ -1,17 +1,19 @@
 diff --git a/src/vs/workbench/contrib/chat/common/plugins/pluginMarketplaceService.ts b/src/vs/workbench/contrib/chat/common/plugins/pluginMarketplaceService.ts
-index 44a97b0e..0202e377 100644
+index fc11120c..d4a9d931 100644
 --- a/src/vs/workbench/contrib/chat/common/plugins/pluginMarketplaceService.ts
 +++ b/src/vs/workbench/contrib/chat/common/plugins/pluginMarketplaceService.ts
-@@ -3,50 +3,45 @@
+@@ -3,51 +3,54 @@
   *  Licensed under the MIT License. See License.txt in the project root for license information.
   *--------------------------------------------------------------------------------------------*/
  
 +import { runWhenGlobalIdle, ThrottledDelayer } from '../../../../../base/common/async.js';
  import { equals } from '../../../../../base/common/arrays.js';
 -import { ThrottledDelayer, runWhenGlobalIdle } from '../../../../../base/common/async.js';
++
  import { CancellationToken } from '../../../../../base/common/cancellation.js';
  import { CancellationError, getErrorMessage, isCancellationError, onUnexpectedError } from '../../../../../base/common/errors.js';
  import { Event } from '../../../../../base/common/event.js';
++import { Schemas } from '../../../../../base/common/network.js';
  import { parse as parseJSONC } from '../../../../../base/common/json.js';
  import { Lazy } from '../../../../../base/common/lazy.js';
 -import { Disposable, DisposableStore } from '../../../../../base/common/lifecycle.js';
@@ -26,12 +28,15 @@ index 44a97b0e..0202e377 100644
  import { generateUuid } from '../../../../../base/common/uuid.js';
  import { localize } from '../../../../../nls.js';
 -import { readAgentPluginManifest } from '../../../../../platform/agentPlugins/common/agentPluginParser.js';
++
  import { IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
  import { IEnvironmentService } from '../../../../../platform/environment/common/environment.js';
  import { FileOperationResult, IFileService, toFileOperationResult } from '../../../../../platform/files/common/files.js';
+ import { isGitObjectId } from '../../../../../platform/git/common/gitObjectId.js';
 -import { toRepositoryRef } from '../../../../../platform/github/common/client/routing.js';
 -import { GitHubRequestError } from '../../../../../platform/github/common/githubTypes.js';
 -import { RequestError, RequestPriority } from '../../../../../platform/github/common/types.js';
++
  import { createDecorator } from '../../../../../platform/instantiation/common/instantiation.js';
  import { ILogService } from '../../../../../platform/log/common/log.js';
  import { IMeteredConnectionService } from '../../../../../platform/meteredConnection/common/meteredConnection.js';
@@ -40,16 +45,20 @@ index 44a97b0e..0202e377 100644
 +import { asJson, IRequestService } from '../../../../../platform/request/common/request.js';
  import { IStorageService, StorageScope, StorageTarget } from '../../../../../platform/storage/common/storage.js';
 -import { IWorkspaceTrustManagementService } from '../../../../../platform/workspace/common/workspaceTrust.js';
++
  import type { Dto } from '../../../../services/extensions/common/proxyIdentifier.js';
 -import { IWorkbenchGitHubService } from '../../../../services/github/common/githubService.js';
++
  import { AutoUpdateConfigurationKey, IExtensionsWorkbenchService } from '../../../extensions/common/extensions.js';
 -import { customizationSearchMatchesAny } from '../aiCustomizationSearch.js';
++
  import { ChatConfiguration } from '../constants.js';
  import { IAgentPluginRepositoryService } from './agentPluginRepositoryService.js';
  import { IAgentPluginEnablementService } from './agentPluginService.js';
  import { FileBackedInstalledPluginsStore, IStoredInstalledPlugin } from './fileBackedInstalledPluginsStore.js';
 -import { type IMarketplaceReference, MarketplaceReferenceKind, deduplicateMarketplaceReferences, getGitUrlCacheSegments, gitRevisionCacheSuffix, parseMarketplaceObjectEntry, parseMarketplaceReference, parseMarketplaceReferences, readConfiguredMarketplaces } from './marketplaceReference.js';
 -import { getStrictKnownMarketplaces, isMarketplaceReferenceAllowed } from './strictKnownMarketplaces.js';
++
  import { IWorkspacePluginSettingsService } from './workspacePluginSettingsService.js';
 +import { IWorkspaceTrustManagementService } from '../../../../../platform/workspace/common/workspaceTrust.js';
 +import { readAgentPluginManifest } from '../../../../../platform/agentPlugins/common/agentPluginParser.js';
@@ -62,84 +71,7 @@ index 44a97b0e..0202e377 100644
  export type { IConfiguredMarketplaces, IMarketplaceReference } from './marketplaceReference.js';
  
  export const enum MarketplaceType {
-@@ -127,76 +122,6 @@ export interface IMarketplacePlugin {
- 	readonly readmeUri?: URI;
- }
- 
--export function getMarketplacePluginRepositoryUri(plugin: Pick<IMarketplacePlugin, 'sourceDescriptor' | 'marketplaceReference'>): URI | undefined {
--	switch (plugin.sourceDescriptor.kind) {
--		case PluginSourceKind.GitHub:
--			return getGitHubRepositoryUri(plugin.sourceDescriptor.repo);
--		case PluginSourceKind.GitUrl:
--			return getGitHubRepositoryUri(plugin.sourceDescriptor.url);
--		case PluginSourceKind.RelativePath:
--			return getGitHubRepositoryUri(plugin.marketplaceReference.githubRepo);
--		case PluginSourceKind.Npm:
--		case PluginSourceKind.Pip:
--			return undefined;
--	}
--}
--
--export function getMarketplacePluginSourceUri(plugin: Pick<IMarketplacePlugin, 'sourceDescriptor' | 'marketplaceReference'>): URI | undefined {
--	const repository = getMarketplacePluginRepositoryUri(plugin);
--	if (!repository) {
--		return undefined;
--	}
--	switch (plugin.sourceDescriptor.kind) {
--		case PluginSourceKind.GitHub:
--		case PluginSourceKind.GitUrl:
--			return getGitHubRepositorySourceUri(repository, plugin.sourceDescriptor.sha ?? plugin.sourceDescriptor.ref, plugin.sourceDescriptor.path);
--		case PluginSourceKind.RelativePath:
--			return getGitHubRepositorySourceUri(repository, plugin.marketplaceReference.ref, plugin.sourceDescriptor.path);
--		case PluginSourceKind.Npm:
--		case PluginSourceKind.Pip:
--			return undefined;
--	}
--}
--
--export function getGitHubRepositoryUri(repository: string | URI | undefined): URI | undefined {
--	if (!repository) {
--		return undefined;
--	}
--	let uri: URI;
--	if (URI.isUri(repository)) {
--		uri = repository;
--	} else if (isValidGitHubRepo(repository)) {
--		uri = URI.from({ scheme: Schemas.https, authority: 'github.com', path: `/${repository}` });
--	} else {
--		try {
--			uri = URI.parse(repository);
--		} catch {
--			return undefined;
--		}
--	}
--	if (uri.scheme !== Schemas.https || uri.authority.toLowerCase() !== 'github.com' || uri.query || uri.fragment) {
--		return undefined;
--	}
--	const segments = uri.path.replace(/\.git$/, '').split('/').filter(Boolean);
--	if (segments.length !== 2 || !isValidGitHubRepo(segments.join('/'))) {
--		return undefined;
--	}
--	return URI.from({ scheme: Schemas.https, authority: 'github.com', path: `/${segments[0]}/${segments[1]}` });
--}
--
--export function getGitHubRepositorySourceUri(repository: string | URI | undefined, ref: string | undefined, path: string | undefined): URI | undefined {
--	const repositoryUri = getGitHubRepositoryUri(repository);
--	if (!repositoryUri) {
--		return undefined;
--	}
--	const sourceRef = ref?.trim();
--	const sourcePath = path?.replace(/^\/+|\/+$/g, '');
--	if (!sourceRef && !sourcePath) {
--		return repositoryUri;
--	}
--	return repositoryUri.with({ path: `${repositoryUri.path}/tree/${sourceRef || 'HEAD'}${sourcePath ? `/${sourcePath}` : ''}` });
--}
--
- /** Raw JSON shape of a remote plugin source object in marketplace.json. */
- interface IJsonPluginSource {
- 	readonly source: string;
-@@ -234,8 +159,6 @@ export interface IMarketplaceInstalledPlugin {
+@@ -236,8 +239,6 @@ export interface IMarketplaceInstalledPlugin {
  export interface IFetchMarketplacePluginsOptions {
  	/** Bypass the marketplace caches (HTTP TTL cache and cloned-repository TTL) and re-read from the remote. */
  	readonly refresh?: boolean;
@@ -148,7 +80,7 @@ index 44a97b0e..0202e377 100644
  	/**
  	 * Called for each marketplace that could not be read. Individual failures
  	 * are otherwise swallowed so that one bad marketplace cannot fail the
-@@ -455,7 +378,7 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
+@@ -462,7 +463,7 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
  
  	constructor(
  		@IConfigurationService private readonly _configurationService: IConfigurationService,
@@ -157,7 +89,7 @@ index 44a97b0e..0202e377 100644
  		@IEnvironmentService environmentService: IEnvironmentService,
  		@IFileService private readonly _fileService: IFileService,
  		@IAgentPluginRepositoryService private readonly _pluginRepositoryService: IAgentPluginRepositoryService,
-@@ -628,7 +551,7 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
+@@ -635,7 +636,7 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
  		}
  		const items = continuation?.items ?? plugins.filter(plugin =>
  			options.marketplaceTypes.has(plugin.marketplaceType) &&
@@ -166,7 +98,7 @@ index 44a97b0e..0202e377 100644
  		const offset = continuation?.offset ?? 0;
  		const end = Math.min(offset + pageSize, items.length);
  		const nextCursor = end < items.length ? generateUuid() : undefined;
-@@ -729,56 +652,31 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
+@@ -736,56 +737,31 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
  
  		let repoMayBePrivate = true;
  		let readError: Error | undefined;
@@ -243,7 +175,7 @@ index 44a97b0e..0202e377 100644
  
  		if (plugins.length > 0) {
  			cache.set(reference.canonicalId, {
-@@ -1032,7 +930,7 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
+@@ -1034,7 +1010,7 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
  
  	private async _readPluginsForInstalledEntry(reference: IMarketplaceReference, token: CancellationToken): Promise<IMarketplacePlugin[]> {
  		if (reference.kind === MarketplaceReferenceKind.GitHubShorthand && reference.githubRepo) {
@@ -252,7 +184,7 @@ index 44a97b0e..0202e377 100644
  		}
  
  		return this._readPluginsFromDirectory(this._pluginRepositoryService.getRepositoryUri(reference), reference, token);
-@@ -1207,8 +1105,8 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
+@@ -1210,8 +1186,8 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
  		}
  
  		const sourceDescriptor: IPluginSourceDescriptor = reference.kind === MarketplaceReferenceKind.GitHubShorthand
@@ -263,3 +195,10 @@ index 44a97b0e..0202e377 100644
  		const agentManifest = await readAgentPluginManifest(repoDir, this._fileService);
  		if (agentManifest) {
  			return {
+@@ -1575,4 +1551,4 @@ function getMarketplaceReadmeUri(sourceDescriptor: IPluginSourceDescriptor, refe
+ function getMarketplaceReadmeFileUri(repoDir: URI, source: string): URI {
+ 	const normalizedSource = source.trim().replace(/^\.?\/+|\/+$/g, '');
+ 	return normalizedSource ? joinPath(repoDir, normalizedSource, 'README.md') : joinPath(repoDir, 'README.md');
+-}
++}
+\ No newline at end of file

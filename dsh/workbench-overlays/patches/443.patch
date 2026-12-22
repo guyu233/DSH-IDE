@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/toolInvocationParts/chatToolInvocationPart.ts b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/toolInvocationParts/chatToolInvocationPart.ts
-index e0a0f06c..1800851d 100644
+index 841c7d38..f59d4fb5 100644
 --- a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/toolInvocationParts/chatToolInvocationPart.ts
 +++ b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/toolInvocationParts/chatToolInvocationPart.ts
 @@ -7,8 +7,8 @@ import * as dom from '../../../../../../../base/browser/dom.js';
@@ -21,16 +21,17 @@ index e0a0f06c..1800851d 100644
  import { ChatResultListSubPart } from './chatResultListSubPart.js';
  import { ChatAutomationConfiguredResultSubPart } from './chatAutomationConfiguredResultSubPart.js';
  import { ChatGeneratedImageResultSubPart, getGeneratedImageResultCount, getGeneratedImageResultSnapshot, getLastGeneratedImageToolCallId } from './chatGeneratedImageResultSubPart.js';
-@@ -36,8 +35,6 @@ import { ChatSimpleToolProgressPart } from './chatSimpleToolProgressPart.js';
+@@ -36,9 +35,6 @@ import { ChatSimpleToolProgressPart } from './chatSimpleToolProgressPart.js';
  import { ChatSandboxPrerequisiteConfirmationSubPart } from './chatSandboxPrerequisiteConfirmationSubPart.js';
  import { ChatModifiedFilesConfirmationSubPart } from './chatModifiedFilesConfirmationSubPart.js';
  import { ChatAgentFeedbackReviewConfirmationSubPart } from './chatAgentFeedbackReviewConfirmationSubPart.js';
+-import { ChatConnectorSuggestionConfirmationSubPart } from './chatConnectorSuggestionConfirmationSubPart.js';
 -import { ChatTerminalToolConfirmationSubPart } from './chatTerminalToolConfirmationSubPart.js';
 -import { ChatTerminalToolProgressPart } from './chatTerminalToolProgressPart.js';
  import { ChatToolAuthenticationSubPart } from './chatToolAuthenticationSubPart.js';
  import { ToolConfirmationSubPart } from './chatToolConfirmationSubPart.js';
  import { BaseChatToolInvocationSubPart } from './chatToolInvocationSubPart.js';
-@@ -48,32 +45,6 @@ import { ChatToolStreamingSubPart } from './chatToolStreamingSubPart.js';
+@@ -49,32 +45,6 @@ import { ChatToolStreamingSubPart } from './chatToolStreamingSubPart.js';
  import { ChatOtherClientToolProgressPart } from './chatOtherClientToolProgressPart.js';
  import { createImageGenerationLabel, getImageGenerationBatch, getToolInvocationIcon, hasToolInvocationError, isCarouselToolConfirmation, isImageGenerationToolInProgress, isImageGenerationToolInvocation } from './chatToolPartUtilities.js';
  
@@ -63,7 +64,7 @@ index e0a0f06c..1800851d 100644
  export function shouldRenderSessionTargetResultPill(toolSpecificDataKind: string | undefined, isResponseComplete: boolean): boolean {
  	return toolSpecificDataKind === 'sessionCreated' && isResponseComplete;
  }
-@@ -92,11 +63,7 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
+@@ -93,11 +63,7 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
  	}
  
  	public get codeblocks(): IChatCodeBlockInfo[] {
@@ -76,7 +77,7 @@ index e0a0f06c..1800851d 100644
  	}
  
  	public get codeblocksPartId(): string | undefined {
-@@ -110,7 +77,6 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
+@@ -111,7 +77,6 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
  	}
  
  	private subPart: BaseChatToolInvocationSubPart | undefined;
@@ -84,7 +85,7 @@ index e0a0f06c..1800851d 100644
  	private readonly renderedSessionTargetResultPill: boolean;
  	private renderedGeneratedImageResult: boolean;
  	private renderedLastGeneratedImageToolCallId: string | undefined;
-@@ -178,82 +144,15 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
+@@ -192,87 +157,15 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
  			this.chatTodoListService.setTodos(sessionResource, todos);
  		}
  
@@ -93,6 +94,7 @@ index e0a0f06c..1800851d 100644
 -			let previousState = toolInvocation.state.get();
 -			let previousDataKind = toolInvocation.toolSpecificDataKind.get();
 -			let previousToolSpecificData = toolInvocation.toolSpecificData;
+-			let previousIcon = toolInvocation.icon;
 -			this._register(autorun(reader => {
 -				const state = toolInvocation.state.read(reader);
 -				const dataKind = toolInvocation.toolSpecificDataKind.read(reader);
@@ -101,14 +103,18 @@ index e0a0f06c..1800851d 100644
 -				const stateChanged = state.type !== previousState.type;
 -				const dataKindChanged = dataKind !== previousDataKind;
 -				const dataChanged = state !== previousState && toolSpecificData !== previousToolSpecificData;
+-				const iconChanged = toolInvocation.icon !== previousIcon && (!toolInvocation.icon || !previousIcon || !ThemeIcon.isEqual(toolInvocation.icon, previousIcon));
 -				const confirmationMessagesChanged = state.type === IChatToolInvocation.StateKind.WaitingForConfirmation
 -					&& previousState.type === IChatToolInvocation.StateKind.WaitingForConfirmation
 -					&& state.confirmationMessages !== previousState.confirmationMessages;
 -				previousState = state;
 -				previousDataKind = dataKind;
 -				previousToolSpecificData = toolSpecificData;
+-				previousIcon = toolInvocation.icon;
 -				if (stateChanged || dataKindChanged || dataChanged || confirmationMessagesChanged || imageGenerationProgressSuppressed !== this.imageGenerationProgressSuppressed) {
 -					render();
+-				} else if (iconChanged) {
+-					updateToolIcon();
 -				}
 -			}));
 -
@@ -167,7 +173,7 @@ index e0a0f06c..1800851d 100644
  			const wasGeneratingImage = this.subPart instanceof ChatImageGenerationToolProgressPart;
  			const imageReveal = this.subPart instanceof ChatImageGenerationToolProgressPart ? this.subPart.getRevealOrigin(this.domNode) : undefined;
  			const isGeneratingImage = isImageGenerationToolInProgress(toolInvocation);
-@@ -262,6 +161,8 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
+@@ -281,6 +174,8 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
  				this.subPart.setShowAnimation(!this.imageGenerationProgressSuppressed);
  				return;
  			}
@@ -176,7 +182,7 @@ index e0a0f06c..1800851d 100644
  			const error = hasToolInvocationError(toolInvocation);
  			this.domNode.classList.toggle('chat-tool-call-error', !!error);
  			this.renderedGeneratedImageResult = shouldRenderGeneratedImageResult(toolInvocation.toolSpecificData?.kind, IChatToolInvocation.isComplete(toolInvocation));
-@@ -274,31 +175,23 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
+@@ -293,31 +188,23 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
  				? getGeneratedImageResultSnapshot(imageBatch) : [];
  			if (toolInvocation.presentation === ToolInvocationPresentation.Hidden
  				|| (toolInvocation.presentation === ToolInvocationPresentation.HiddenAfterComplete && IChatToolInvocation.isComplete(toolInvocation))) {
@@ -212,15 +218,18 @@ index e0a0f06c..1800851d 100644
  				this.subPart.domNode.appendChild(imageResult.domNode);
  				partStore.add(imageResult.onDidChangeHeight(() => this._onDidChangeHeight.fire()));
  			}
-@@ -321,7 +214,6 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
+@@ -333,10 +220,8 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
  
  			// Add class when displaying a confirmation widget
  			const isConfirmation = this.subPart instanceof ToolConfirmationSubPart ||
 -				this.subPart instanceof ChatTerminalToolConfirmationSubPart ||
  				this.subPart instanceof ChatModifiedFilesConfirmationSubPart ||
  				this.subPart instanceof ChatSandboxPrerequisiteConfirmationSubPart ||
+-				this.subPart instanceof ChatConnectorSuggestionConfirmationSubPart ||
  				this.subPart instanceof ExtensionsInstallConfirmationWidgetSubPart ||
-@@ -335,29 +227,6 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
+ 				this.subPart instanceof ChatToolAuthenticationSubPart ||
+ 				this.subPart instanceof ChatToolPostExecuteConfirmationPart;
+@@ -348,29 +233,6 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
  			}
  		};
  
@@ -250,7 +259,7 @@ index e0a0f06c..1800851d 100644
  		render();
  	}
  
-@@ -392,8 +261,7 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
+@@ -405,8 +267,7 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
  	 * for the tool and a chat widget exists to host it; only the carousel's own copy renders it.
  	 */
  	private defersConfirmationToCarousel(): boolean {
@@ -260,7 +269,7 @@ index e0a0f06c..1800851d 100644
  			&& isCarouselToolConfirmation(this.toolInvocation)
  			&& !!this.configurationService.getValue<boolean>(ChatConfiguration.ToolConfirmationCarousel)
  			&& !!this.chatWidgetService.getWidgetBySessionResource(this.context.element.sessionResource);
-@@ -421,8 +289,6 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
+@@ -434,15 +295,11 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
  			if (state.type === IChatToolInvocation.StateKind.WaitingForConfirmation) {
  				if (this.toolInvocation.toolSpecificData?.kind === 'terminal' && !isLegacyChatTerminalToolInvocationData(this.toolInvocation.toolSpecificData) && (this.toolInvocation.toolSpecificData.missingSandboxDependencies?.length || this.toolInvocation.toolSpecificData.sandboxRemediations?.length)) {
  					return this.instantiationService.createInstance(ChatSandboxPrerequisiteConfirmationSubPart, this.toolInvocation, this.toolInvocation.toolSpecificData, this.context, this.renderer);
@@ -269,7 +278,15 @@ index e0a0f06c..1800851d 100644
  				} else if (this.toolInvocation.toolSpecificData?.kind === 'modifiedFilesConfirmation') {
  					return this.instantiationService.createInstance(ChatModifiedFilesConfirmationSubPart, this.toolInvocation, this.context, this.listPool);
  				} else if (this.toolInvocation.toolSpecificData?.kind === 'agentFeedbackReviewConfirmation') {
-@@ -447,9 +313,6 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
+ 					return this.instantiationService.createInstance(ChatAgentFeedbackReviewConfirmationSubPart, this.toolInvocation, this.context);
+-				} else if (this.toolInvocation.toolSpecificData?.kind === 'connectorSuggestion') {
+-					return this.instantiationService.createInstance(ChatConnectorSuggestionConfirmationSubPart, this.toolInvocation, this.context);
+-				} else {
++				} {
+ 					return this.instantiationService.createInstance(ToolConfirmationSubPart, this.toolInvocation, this.context, this.renderer, this.editorPool, this.currentWidthDelegate, this.codeBlockStartIndex);
+ 				}
+ 			}
+@@ -462,9 +319,6 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
  			return this.instantiationService.createInstance(ChatAutomationConfiguredResultSubPart, this.toolInvocation, this.toolInvocation.toolSpecificData, this.context, this.renderer);
  		}
  
@@ -279,7 +296,7 @@ index e0a0f06c..1800851d 100644
  
  		if (this.toolInvocation.toolSpecificData?.kind === 'resources' && this.toolInvocation.toolSpecificData.values.length > 0) {
  			return this.instantiationService.createInstance(ChatResultListSubPart, this.toolInvocation, this.context, this.toolInvocation.pastTenseMessage ?? this.toolInvocation.invocationMessage, this.toolInvocation.toolSpecificData.values, this.listPool);
-@@ -551,29 +414,6 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
+@@ -566,29 +420,6 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
  		return this.instantiationService.createInstance(ChatToolProgressSubPart, this.toolInvocation, this.context, this.renderer, this.announcedToolProgressKeys);
  	}
  

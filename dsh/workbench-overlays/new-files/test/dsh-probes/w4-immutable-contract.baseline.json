@@ -18,106 +18,19 @@
   "categories": {
     "commandId": {
       "count": 23,
-      "sha256": "ef8b038fb03b4b848620474ee692b5c07d7ae5b89cc3b4293ee50862cc67c599",
-      "lines": [
-        "packages/workbench/src/vs/workbench/contrib/telemetry/browser/telemetry.contribution.ts:239:this._register(registerAction2(class extends Action2 {",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/postUpdateWidget.ts:69:this._register(CommandsRegistry.registerCommand('_update.showUpdateInfo', (_accessor, markdown?: string) => this.showUpdateInfo(markdown)));",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.contribution.ts:120:registerAction2(ShowReleaseNotesAction);",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.contribution.ts:122:registerAction2(ShowCurrentReleaseNotesFromCurrentFileAction);",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.contribution.ts:221:registerAction2(DownloadAction);",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.contribution.ts:223:registerAction2(CheckForUpdateAction);",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.contribution.ts:224:registerAction2(DownloadUpdateAction);",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.contribution.ts:225:registerAction2(InstallUpdateAction);",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.contribution.ts:226:registerAction2(RestartToUpdateAction);",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.contribution.ts:259:registerAction2(DeveloperApplyUpdateAction);",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.contribution.ts:262:registerAction2(class ShowUpdateInfoAction extends Action2 {",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:321:CommandsRegistry.registerCommand('update.check', () => this.updateService.checkForUpdates(true));",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:322:CommandsRegistry.registerCommand('update.checking', () => { });",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:323:CommandsRegistry.registerCommand('update.downloadNow', () => this.updateService.downloadUpdate(true));",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:324:CommandsRegistry.registerCommand('update.downloading', () => { });",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:325:CommandsRegistry.registerCommand('update.install', () => this.updateService.applyUpdate());",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:326:CommandsRegistry.registerCommand('update.updating', () => { });",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:327:CommandsRegistry.registerCommand('update.cancelling', () => { });",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:328:CommandsRegistry.registerCommand('update.restart', () => this.updateService.quitAndInstall());",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:329:CommandsRegistry.registerCommand('_update.state', () => {",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:336:CommandsRegistry.registerCommand('update.showUpdateReleaseNotes', () => {",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:378:this._register(registerAction2(class SwitchQuality extends Action2 {",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/updateTitleBarEntry.ts:60:registerAction2(class UpdateIndicatorTitleBarAction extends Action2 {"
-      ]
+      "sha256": "f93fbbc631b2c497f6a3205988ec4211c3ba4a47654b3fbe1966db5f17b22b6f"
     },
     "keybindingWhen": {
       "count": 34,
-      "sha256": "61b679b40885b3a3f7f8de0cd7e063bfaac15292584f448c7cc03af9ff914676",
-      "lines": [
-        "packages/workbench/src/vs/workbench/contrib/update/browser/releaseNotesAccessibilityHelp.ts:21:readonly when = ContextKeyExpr.and(CONTEXT_ACTIVE_WEBVIEW_PANEL_ID.isEqualTo('releaseNotes'), KEYBINDING_CONTEXT_WEBVIEW_FIND_WIDGET_FOCUSED.toNegated());",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/releaseNotesAccessibilityHelp.ts:9:import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.contribution.ts:205:when: IsWebContext",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:108:when: CONTEXT_UPDATE_STATE.isEqualTo(StateType.AvailableForDownload)",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:116:precondition: ContextKeyExpr.false()",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:118:when: CONTEXT_UPDATE_STATE.isEqualTo(StateType.Downloading)",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:127:when: CONTEXT_UPDATE_STATE.isEqualTo(StateType.Downloaded)",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:135:precondition: ContextKeyExpr.false()",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:137:when: CONTEXT_UPDATE_STATE.isEqualTo(StateType.Updating)",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:145:precondition: ContextKeyExpr.false()",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:147:when: CONTEXT_UPDATE_STATE.isEqualTo(StateType.Cancelling)",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:157:when: CONTEXT_UPDATE_STATE.isEqualTo(StateType.Ready)",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:22:import { RawContextKey, IContextKey, IContextKeyService, ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:354:when: ContextKeyExpr.and(CONTEXT_UPDATE_STATE.isEqualTo(StateType.Ready), MAJOR_MINOR_UPDATE_AVAILABLE)",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:386:when: IsWebContext,",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:38:export const CONTEXT_UPDATE_STATE = new RawContextKey<string>('updateState', StateType.Uninitialized);",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:39:export const MAJOR_MINOR_UPDATE_AVAILABLE = new RawContextKey<boolean>('majorMinorUpdateAvailable', false);",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:89:when: CONTEXT_UPDATE_STATE.isEqualTo(StateType.Idle)",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:97:precondition: ContextKeyExpr.false()",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:99:when: CONTEXT_UPDATE_STATE.isEqualTo(StateType.CheckingForUpdates)",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/updateTitleBarEntry.ts:138:when: getAdditionalUpdateTitleBarMenuWhen(item.when),",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/updateTitleBarEntry.ts:19:import { ContextKeyExpr, ContextKeyExpression, IContextKey, IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/updateTitleBarEntry.ts:56:export function getAdditionalUpdateTitleBarMenuWhen(when?: ContextKeyExpression): ContextKeyExpression {",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/updateTitleBarEntry.ts:57:return ContextKeyExpr.and(UpdateTitleBarContext, when)!;",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/updateTitleBarEntry.ts:69:when: UpdateTitleBarEditorVisibleContext,",
-        "packages/workbench/src/vs/workbench/contrib/update/common/update.ts:13:export const UpdateTitleBarContext = new RawContextKey<boolean>('updateTitleBar', false);",
-        "packages/workbench/src/vs/workbench/contrib/update/common/update.ts:14:export const UpdateTitleBarChatInProgressContext = new RawContextKey<boolean>('updateTitleBarChatRequestInProgress', false);",
-        "packages/workbench/src/vs/workbench/contrib/update/common/update.ts:16:export const UpdateTitleBarEditorVisibleContext = ContextKeyExpr.and(",
-        "packages/workbench/src/vs/workbench/contrib/update/common/update.ts:19:ContextKeyExpr.not('inDebugMode'),",
-        "packages/workbench/src/vs/workbench/contrib/update/common/update.ts:23:export const UpdateGlobalActivityBadgeVisibleContext = ContextKeyExpr.or(",
-        "packages/workbench/src/vs/workbench/contrib/update/common/update.ts:26:ContextKeyExpr.notEquals('config.workbench.activityBar.location', 'top')",
-        "packages/workbench/src/vs/workbench/contrib/update/common/update.ts:6:import { ContextKeyExpr, RawContextKey } from '../../../../platform/contextkey/common/contextkey.js';",
-        "packages/workbench/src/vs/workbench/contrib/update/test/browser/updateTitleBarEntry.test.ts:19:import { ContextKeyExpression } from '../../../../../platform/contextkey/common/contextkey.js';",
-        "packages/workbench/src/vs/workbench/contrib/update/test/browser/updateTitleBarEntry.test.ts:61:override contextMatchesRules(rules: ContextKeyExpression): boolean {"
-      ]
+      "sha256": "eaabcbb943d1ceb9c086c3422cc36a53a25d06e5ecd4780158ca4e2da3c58f87"
     },
     "settingsKey": {
       "count": 15,
-      "sha256": "b95bef02c7b6cd9df10ae4aac3ef6170daf58e7ea27aeaaf4321e054f7f213d0",
-      "lines": [
-        "packages/workbench/src/vs/platform/update/common/update.config.contribution.ts:103:'update.showReleaseNotes': {",
-        "packages/workbench/src/vs/platform/update/common/update.config.contribution.ts:111:'update.showReleaseHighlightsVideo': {",
-        "packages/workbench/src/vs/platform/update/common/update.config.contribution.ts:121:'update.showPostInstallInfo': {",
-        "packages/workbench/src/vs/platform/update/common/update.config.contribution.ts:129:'update.showOutdatedBuildReminder': {",
-        "packages/workbench/src/vs/platform/update/common/update.config.contribution.ts:137:'update.titleBar': {",
-        "packages/workbench/src/vs/platform/update/common/update.config.contribution.ts:13:configurationRegistry.registerConfiguration({",
-        "packages/workbench/src/vs/platform/update/common/update.config.contribution.ts:19:'update.mode': {",
-        "packages/workbench/src/vs/platform/update/common/update.config.contribution.ts:59:'update.channel': {",
-        "packages/workbench/src/vs/platform/update/common/update.config.contribution.ts:66:'update.enableWindowsBackgroundUpdates': {",
-        "packages/workbench/src/vs/platform/update/common/update.config.contribution.ts:74:'update.enableEarlyStaging': {",
-        "packages/workbench/src/vs/platform/update/common/update.config.contribution.ts:83:'update.restartWhenIdle': {",
-        "packages/workbench/src/vs/platform/update/common/update.config.contribution.ts:9:import { ConfigurationScope, Extensions as ConfigurationExtensions, IConfigurationRegistry } from '../../configuration/common/configurationRegistry.js';",
-        "packages/workbench/src/vs/workbench/contrib/telemetry/browser/telemetry.contribution.ts:31:import { IConfigurationRegistry, Extensions as ConfigurationExtensions } from '../../../../platform/configuration/common/configurationRegistry.js';",
-        "packages/workbench/src/vs/workbench/contrib/telemetry/browser/telemetry.contribution.ts:322:const schema = this.configurationRegistry.getConfigurationProperties()[key];",
-        "packages/workbench/src/vs/workbench/contrib/update/test/browser/updateTitleBarEntry.test.ts:171:const configurationService = new TestConfigurationService({ 'update.mode': 'default' });"
-      ]
+      "sha256": "f297ed8d3c9d04b528db72103aaaf57221e86d65e5fae37149002713860a266c"
     },
     "viewState": {
       "count": 7,
-      "sha256": "85f7a856363e22fc9ceb59d56e2d4b610018eacf5942bcca02221443e0dcd1c5",
-      "lines": [
-        "packages/workbench/src/vs/workbench/browser/parts/editor/textEditor.ts:51:private static readonly VIEW_STATE_PREFERENCE_KEY = 'textEditorViewState';",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/postUpdateWidget.ts:34:const LAST_KNOWN_VERSION_KEY = 'postUpdateWidget/lastKnownVersion';",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:252:The `update/lastKnownVersion` and `update/updateNotificationTime` storage keys are used in",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:260:const lastKnownVersion = storageService.get('update/lastKnownVersion', StorageScope.APPLICATION);",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:263:if (currentVersion !== lastKnownVersion) {",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:264:storageService.remove('update/lastKnownVersion', StorageScope.APPLICATION);",
-        "packages/workbench/src/vs/workbench/contrib/update/browser/update.ts:265:storageService.remove('update/updateNotificationTime', StorageScope.APPLICATION);"
-      ]
+      "sha256": "75093d8dc469832b90e4ea11d57a0aa559b4317c8c4831f32623846102d888d7"
     }
   },
   "requiredIds": {
@@ -159,5 +72,7 @@
       "DSH_SESSION_ROOT"
     ]
   },
-  "hashes": {}
+  "hashes": {},
+  "generatedAt": "2026-12-22T14:48:28.277Z",
+  "generatedFor": "vscode-1.151.1 (overlay migration 2026-12-22)"
 }

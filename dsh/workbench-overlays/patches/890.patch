@@ -1,0 +1,84 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/workPresentation/chatWorkPresentationMedia.ts b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/workPresentation/chatWorkPresentationMedia.ts
+index acd6b4ca..d282e02f 100644
+--- a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/workPresentation/chatWorkPresentationMedia.ts
++++ b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/workPresentation/chatWorkPresentationMedia.ts
+@@ -19,11 +19,36 @@ import { FileOperationResult, IFileService, toFileOperationResult } from '../../
+ import { IHoverService } from '../../../../../../../platform/hover/browser/hover.js';
+ import { ILabelService } from '../../../../../../../platform/label/common/label.js';
+ import { IOpenerService } from '../../../../../../../platform/opener/common/opener.js';
+-import { IWebviewService, WebviewContentPurpose } from '../../../../../webview/browser/webview.js';
+-import { getWorkPresentationMediaMimeType, IWorkPresentationMedia, toWorkPresentationMediaUri } from '../../../../../../../platform/agentHost/common/workPresentation.js';
++interface IWorkPresentationMedia {
++	readonly type: 'image' | 'video' | 'mermaid' | 'html';
++	readonly label?: string;
++	readonly caption?: string;
++	readonly path?: string;
++	readonly source?: string;
++	readonly role?: 'before' | 'after';
++}
++function toWorkPresentationMediaUri(path: string): URI {
++	return /^[a-zA-Z][a-zA-Z0-9+.-]+:\/\//.test(path) ? URI.parse(path) : URI.file(path);
++}
++function getWorkPresentationMediaMimeType(type: IWorkPresentationMedia['type'], resource: URI): string | undefined {
++	const types: Record<string, string> | undefined = type === 'image'
++		? { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml' }
++		: type === 'video' ? { '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime' } : undefined;
++	const extension = extname(resource).toLowerCase();
++	return types && Object.hasOwn(types, extension) ? types[extension] : undefined;
++}
+ import { IChatWidgetService } from '../../../chat.js';
+-import { delegateWebviewScrollToChatWidget, IChatOutputRendererService } from '../../../chatOutputItemRenderer.js';
+-import { createHtmlPreviewDocument, getHtmlPreviewWebviewOptions } from '../chatHtmlPreviewDocument.js';
++import { IChatOutputRendererService } from '../../../chatOutputItemRenderer.js';
++import { IWebview, IWebviewService, WebviewContentPurpose } from '../../../../../webview/browser/webview.js';
++import { IDisposable } from '../../../../../../../base/common/lifecycle.js';
++function delegateWebviewScrollToChatWidget(webview: IWebview, chatSessionResource: URI, chatWidgetService: IChatWidgetService): IDisposable {
++	return webview.onDidWheel(e => {
++		chatWidgetService.getWidgetBySessionResource(chatSessionResource)?.delegateScrollFromMouseWheelEvent({ ...e, preventDefault: () => { }, stopPropagation: () => { } });
++	});
++}
++function createHtmlPreviewDocument(html: string): string {
++	return html;
++}
+ 
+ const maxImageSize = 25 * 1024 * 1024;
+ const maxVideoSize = 250 * 1024 * 1024;
+@@ -45,6 +70,7 @@ export function getWorkPresentationMediaLabel(media: IWorkPresentationMedia): st
+ 		case 'video': return localize('chat.workPresentation.defaultLabel.video', "Recording");
+ 		case 'mermaid': return localize('chat.workPresentation.defaultLabel.mermaid', "Diagram");
+ 		case 'html': return localize('chat.workPresentation.defaultLabel.html', "Report");
++		default: return localize('chat.workPresentation.defaultLabel.media', "Visual");
+ 	}
+ }
+ 
+@@ -314,10 +340,11 @@ export class WorkPresentationMediaView extends Disposable {
+ 				if (store.isDisposed) {
+ 					return;
+ 				}
+-				const webviewOptions = getHtmlPreviewWebviewOptions(this.label);
+ 				const webview = store.add(this.webviewService.createWebviewElement({
+-					...webviewOptions,
+-					options: { ...webviewOptions.options, purpose: WebviewContentPurpose.ChatOutputItem },
++					title: this.label,
++					contentOptions: {},
++					extension: undefined,
++					options: { purpose: WebviewContentPurpose.ChatOutputItem },
+ 				}));
+ 				store.add(delegateWebviewScrollToChatWidget(webview, this.options.chatSessionResource, this.chatWidgetService));
+ 				store.add(autorun(reader => {
+@@ -327,7 +354,7 @@ export class WorkPresentationMediaView extends Disposable {
+ 						this.options.onDidChangeHeight();
+ 					}
+ 				}));
+-				webview.setHtml(createHtmlPreviewDocument(text, undefined, 'inline'));
++				webview.setHtml(createHtmlPreviewDocument(text));
+ 				webview.mountTo(container, dom.getWindow(container));
+ 			}, error => {
+ 				if (!store.isDisposed) {
+@@ -520,4 +547,4 @@ export class WorkPresentationMediaView extends Disposable {
+ 			});
+ 		}
+ 	}
+-}
++}
+\ No newline at end of file

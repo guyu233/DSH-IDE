@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/widget/input/chatPhoneInputPresenter.ts b/src/vs/workbench/contrib/chat/browser/widget/input/chatPhoneInputPresenter.ts
-index a167d085..895d6763 100644
+index 3aaaea00..38823af7 100644
 --- a/src/vs/workbench/contrib/chat/browser/widget/input/chatPhoneInputPresenter.ts
 +++ b/src/vs/workbench/contrib/chat/browser/widget/input/chatPhoneInputPresenter.ts
 @@ -8,20 +8,16 @@ import * as dom from '../../../../../../base/browser/dom.js';
@@ -69,28 +69,29 @@ index a167d085..895d6763 100644
  
  	/** `true` when an impl is registered AND it reports phone layout. */
  	readonly enabled: IObservable<boolean>;
--	readonly supportsUnifiedConfiguration?: boolean;
+-	readonly supportsUnifiedConfiguration?: IObservable<boolean>;
 -	createActionViewItem?(action: IAction, mode: IModePickerDelegate, model: IModelPickerDelegate): IActionViewItem | undefined;
 -	registerSessionModelPicker(picker: IChatPhoneSessionModelPicker): IDisposable;
 -	getSessionModelPicker(context: IChatPhoneInputSessionContext): IChatPhoneSessionModelPicker | undefined;
  
  	/**
  	 * Show the unified phone-layout Mode + Model sheet. No-ops when
-@@ -129,35 +110,12 @@ class ChatPhoneInputPresenterService extends Disposable implements IChatPhoneInp
+@@ -129,35 +110,13 @@ class ChatPhoneInputPresenterService extends Disposable implements IChatPhoneInp
  	declare readonly _serviceBrand: undefined;
  
  	private readonly _impl = observableValue<IChatPhonePresenterImpl | undefined>(this, undefined);
 -	private readonly _sessionModelPickers = new Set<IChatPhoneSessionModelPicker>();
++
  
  	readonly enabled: IObservable<boolean> = derived(this, reader => {
  		const impl = this._impl.read(reader);
  		return impl ? impl.enabled.read(reader) : false;
  	});
  
--	get supportsUnifiedConfiguration(): boolean {
--		const impl = this._impl.get();
--		return !!impl?.enabled.get() && impl.supportsUnifiedConfiguration === true;
--	}
+-	readonly supportsUnifiedConfiguration = derived(this, reader => {
+-		const impl = this._impl.read(reader);
+-		return impl?.supportsUnifiedConfiguration === true && impl.enabled.read(reader);
+-	});
 -
 -	createActionViewItem(action: IAction, mode: IModePickerDelegate, model: IModelPickerDelegate): IActionViewItem | undefined {
 -		const impl = this._impl.get();
@@ -112,7 +113,7 @@ index a167d085..895d6763 100644
  	showCombinedModeAndModelSheet(
  		target: HTMLElement,
  		request: ChatPhoneInputPresenterRequest,
-@@ -174,11 +132,6 @@ class ChatPhoneInputPresenterService extends Disposable implements IChatPhoneInp
+@@ -174,11 +133,6 @@ class ChatPhoneInputPresenterService extends Disposable implements IChatPhoneInp
  			}
  		});
  	}
@@ -124,7 +125,7 @@ index a167d085..895d6763 100644
  }
  
  registerSingleton(IChatPhoneInputPresenter, ChatPhoneInputPresenterService, InstantiationType.Delayed);
-@@ -203,7 +156,6 @@ export class MobileChatInputCombinedPickerActionItem extends BaseActionViewItem
+@@ -203,7 +157,6 @@ export class MobileChatInputCombinedPickerActionItem extends BaseActionViewItem
  		private readonly _modeDelegate: IModePickerDelegate,
  		private readonly _modelDelegate: IModelPickerDelegate,
  		@IChatPhoneInputPresenter private readonly _presenter: IChatPhoneInputPresenter,
@@ -132,7 +133,7 @@ index a167d085..895d6763 100644
  	) {
  		super(undefined, action);
  	}
-@@ -260,15 +212,11 @@ export class MobileChatInputCombinedPickerActionItem extends BaseActionViewItem
+@@ -260,15 +213,11 @@ export class MobileChatInputCombinedPickerActionItem extends BaseActionViewItem
  		}
  
  		const currentModel = this._modelDelegate.currentModel.get();
@@ -151,3 +152,10 @@ index a167d085..895d6763 100644
  		const labelSpan = dom.append(trigger, dom.$('span.chat-input-picker-label'));
  		labelSpan.textContent = labelText;
  
+@@ -305,4 +254,4 @@ export class MobileChatInputCombinedPickerActionItem extends BaseActionViewItem
+ 			trigger.focus();
+ 		}
+ 	}
+-}
++}
+\ No newline at end of file

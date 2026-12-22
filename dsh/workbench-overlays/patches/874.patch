@@ -1,0 +1,69 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/chatManagement/modelRouterDecisionActions.ts b/src/vs/workbench/contrib/chat/browser/chatManagement/modelRouterDecisionActions.ts
+index 8dab2685..1d51df44 100644
+--- a/src/vs/workbench/contrib/chat/browser/chatManagement/modelRouterDecisionActions.ts
++++ b/src/vs/workbench/contrib/chat/browser/chatManagement/modelRouterDecisionActions.ts
+@@ -9,8 +9,9 @@ import { basename } from '../../../../../base/common/resources.js';
+ import { isHighSurrogate } from '../../../../../base/common/strings.js';
+ import { URI } from '../../../../../base/common/uri.js';
+ import { localize } from '../../../../../nls.js';
+-import { COPILOT_CLI_AGENT_PROVIDER_ID } from '../../../../../platform/agentHost/common/agent.js';
+-import { ModelRouterEnabledSettingId, ModelRouterSkillName } from '../../../../../platform/agentHost/common/modelRouterConfig.js';
++const COPILOT_CLI_AGENT_PROVIDER_ID = 'copilotcli';
++const ModelRouterEnabledSettingId = 'chat.copilot.modelRouter.enabled';
++const ModelRouterSkillName = 'model-router';
+ import { CommandsRegistry, ICommandService } from '../../../../../platform/commands/common/commands.js';
+ import { IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
+ import { ServicesAccessor } from '../../../../../platform/instantiation/common/instantiation.js';
+@@ -18,7 +19,8 @@ import { INotificationService } from '../../../../../platform/notification/commo
+ import { IEditorService } from '../../../../services/editor/common/editorService.js';
+ import { IWorkbenchEnvironmentService } from '../../../../services/environment/common/environmentService.js';
+ import { SessionType } from '../../common/chatSessionsService.js';
+-import { MANAGE_CHAT_COMMAND_ID, MODEL_ROUTERS_EDITOR_ID } from '../../common/constants.js';
++import { MODEL_ROUTERS_EDITOR_ID } from '../../common/constants.js';
++const MANAGE_CHAT_COMMAND_ID = 'workbench.action.chat.manage';
+ import { ILanguageModelsService } from '../../common/languageModels.js';
+ import { startCopilotChatWithPrompt } from '../agentSessions/copilotChatPrompt.js';
+ import { IChatWidgetService } from '../chat.js';
+@@ -39,21 +41,22 @@ function findDecisionRouter(accessor: ServicesAccessor, target: IModelRouterDeci
+ 	const notificationService = accessor.get(INotificationService);
+ 	const languageModelsService = accessor.get(ILanguageModelsService);
+ 	const metadata = languageModelsService.lookupLanguageModel(target.model);
+-	if (!metadata?.modelRouterRoutes) {
++	if (!(metadata as { readonly modelRouterRoutes?: unknown } | undefined)?.modelRouterRoutes) {
+ 		notificationService.info(localize('modelRouterDecision.noRouter', "This model router is no longer available."));
+ 		return undefined;
+ 	}
+-	if (!metadata.detailsResource) {
+-		notificationService.info(localize('modelRouterDecision.noFile', "{0} has no file that can be opened from this window.", metadata.name));
++	const details = (metadata as { readonly detailsResource?: unknown } | undefined)?.detailsResource;
++	if (!details) {
++		notificationService.info(localize('modelRouterDecision.noFile', "{0} has no file that can be opened from this window.", metadata?.name ?? target.model));
+ 		return undefined;
+ 	}
+-	const file = URI.revive(metadata.detailsResource);
++	const file = URI.revive(details as URI);
+ 	// The editor lists the routers of this window's own agent. A router this window registered with another host is
+ 	// read from a file here, which the editor only lists when this window's own agent has the router too.
+ 	const inEditor = accessor.get(IConfigurationService).getValue(ModelRouterEnabledSettingId) === true
+ 		&& hasModelRoutersEditor()
+ 		&& isModelRouterListed(languageModelsService, file);
+-	return { name: metadata.name, file, inEditor };
++	return { name: metadata?.name ?? target.model, file, inEditor };
+ }
+ 
+ async function openModelRoutersEditor(commandService: ICommandService): Promise<ModelRoutersEditor | undefined> {
+@@ -124,6 +127,7 @@ function describeDecisionOutcome({ action, reason, route }: IModelRouterDecision
+ 		case 'newWork':
+ 		case 'sameRouteWon': return localize('modelRouterDecision.tune.matched', "In {0}, {1} went to the {2} route.", fileName, message, route);
+ 	}
++	return localize('modelRouterDecision.tune.unclear.stayed', "In {0}, {1} matched no route clearly, so the chat stayed on the {2} route.", fileName, message, route);
+ }
+ 
+ /**
+@@ -158,4 +162,4 @@ export function registerModelRouterDecisionCommands(): IDisposable {
+ 	store.add(CommandsRegistry.registerCommand(EDIT_DECISION_MODEL_ROUTER_COMMAND_ID, (accessor, target: IModelRouterDecisionTarget) => editDecisionModelRouter(accessor, target)));
+ 	store.add(CommandsRegistry.registerCommand(TUNE_DECISION_MODEL_ROUTER_COMMAND_ID, (accessor, target: IModelRouterDecisionTarget) => tuneDecisionModelRouter(accessor, target)));
+ 	return store;
+-}
++}
+\ No newline at end of file

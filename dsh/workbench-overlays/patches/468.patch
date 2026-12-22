@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/widget/input/delegationSessionPickerActionItem.ts b/src/vs/workbench/contrib/chat/browser/widget/input/delegationSessionPickerActionItem.ts
-index a3491754..52f36829 100644
+index ef41bb49..74a760a4 100644
 --- a/src/vs/workbench/contrib/chat/browser/widget/input/delegationSessionPickerActionItem.ts
 +++ b/src/vs/workbench/contrib/chat/browser/widget/input/delegationSessionPickerActionItem.ts
 @@ -19,20 +19,18 @@ import { IOpenerService } from '../../../../../../platform/opener/common/opener.
@@ -21,7 +21,7 @@ index a3491754..52f36829 100644
 -import { IChatHarnessSwitchFeedbackSurveyService } from '../../feedbackSurvey/chatHarnessSwitchFeedbackSurveyService.js';
  import { IChatInputPickerOptions } from './chatInputPickerActionItem.js';
  import { ISessionTypeItem, SessionTypePickerActionItem } from './sessionTargetPickerActionItem.js';
- import { IGitService } from '../../../../git/common/gitService.js';
+ import { ISCMService } from '../../../../scm/common/scm.js';
 -import { ILocalChatAvailabilityService } from '../../../common/localChatAvailability.js';
  
  /**
@@ -32,7 +32,7 @@ index a3491754..52f36829 100644
  		@IAgentHostEnablementService agentHostEnablementService: IAgentHostEnablementService,
 -		@IAgentSdkSetupService agentSdkSetupService: IAgentSdkSetupService,
 -		@IChatHarnessSwitchFeedbackSurveyService harnessSwitchFeedbackSurveyService: IChatHarnessSwitchFeedbackSurveyService,
- 		@IGitService private readonly gitService: IGitService,
+ 		@ISCMService private readonly scmService: ISCMService,
  		@IManagedSettingsService managedSettingsService: IManagedSettingsService,
 -		@ILocalChatAvailabilityService localChatAvailabilityService: ILocalChatAvailabilityService,
  	) {
@@ -41,3 +41,10 @@ index a3491754..52f36829 100644
  	}
  
  	protected override _run(sessionTypeItem: ISessionTypeItem): void {
+@@ -194,4 +189,4 @@ export class DelegationSessionPickerActionItem extends SessionTypePickerActionIt
+ 			},
+ 		}];
+ 	}
+-}
++}
+\ No newline at end of file

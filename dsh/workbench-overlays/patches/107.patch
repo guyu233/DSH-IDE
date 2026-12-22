@@ -1,5 +1,5 @@
 diff --git a/build/npm/postinstall.ts b/build/npm/postinstall.ts
-index a2a22270..085ca359 100644
+index 4446e4d9..d19d0514 100644
 --- a/build/npm/postinstall.ts
 +++ b/build/npm/postinstall.ts
 @@ -10,10 +10,10 @@ import * as child_process from 'child_process';
@@ -39,7 +39,7 @@ index a2a22270..085ca359 100644
  function spawnAsync(command: string, args: string[], opts: child_process.SpawnOptions): Promise<string> {
  	return new Promise((resolve, reject) => {
  		const child = child_process.spawn(command, args, { ...opts, stdio: ['ignore', 'pipe', 'pipe'] });
-@@ -65,62 +49,13 @@ function spawnAsync(command: string, args: string[], opts: child_process.SpawnOp
+@@ -65,48 +49,11 @@ function spawnAsync(command: string, args: string[], opts: child_process.SpawnOp
   * doesn't pass that option on to scripts.
   */
  async function pnpmInstallAsync(dir: string, env: NodeJS.ProcessEnv): Promise<void> {
@@ -56,7 +56,9 @@ index a2a22270..085ca359 100644
 -			throw new Error('The root package.json must pin pnpm in its packageManager field.');
 -		}
 -		// The container gets the pinned pnpm in the mounted musl Node.js and keeps its own store
--		// inside the mounted repository, so it never writes to the host's pnpm store.
+-		// inside the mounted repository, so it never writes to the host's pnpm store. The container
+-		// doesn't see the CI variables, so the side-effects cache is turned off explicitly, as the
+-		// pnpmfile hooks do elsewhere in CI (see createNativeBuildHooks).
 -		const storeDir = '/root/vscode/.build/pnpm-store-container';
 -		const containerPlatform = process.env['VSCODE_REMOTE_DEPENDENCIES_CONTAINER_PLATFORM'];
 -		log(dir, `Installing dependencies inside container ${process.env['VSCODE_REMOTE_DEPENDENCIES_CONTAINER_NAME']}...`);
@@ -70,7 +72,7 @@ index a2a22270..085ca359 100644
 -			'-v', `${process.env['VSCODE_NPMRC_PATH']}:/root/.npmrc`,
 -			'-w', path.resolve('/root/vscode', dir),
 -			process.env['VSCODE_REMOTE_DEPENDENCIES_CONTAINER_NAME'],
--			'sh', '-c', `\"chown -R root:root ${path.resolve('/root/vscode', dir)} && export PATH="/root/vscode/.build/nodejs-musl/usr/local/bin:$PATH" && npm i -g node-gyp-build pnpm@${pnpmVersion} && pnpm install --frozen-lockfile --store-dir ${storeDir}\"`
+-			'sh', '-c', `\"chown -R root:root ${path.resolve('/root/vscode', dir)} && export PATH="/root/vscode/.build/nodejs-musl/usr/local/bin:$PATH" && npm i -g node-gyp-build pnpm@${pnpmVersion} && pnpm install --frozen-lockfile --no-side-effects-cache --store-dir ${storeDir}\"`
 -		], syncOpts);
 -		run('sudo', ['chown', '-R', `${userinfo.uid}:${userinfo.gid}`, `${path.resolve(root, dir)}`], syncOpts);
 -		if (fs.existsSync(path.join(root, '.build', 'pnpm-store-container'))) {
@@ -83,19 +85,6 @@ index a2a22270..085ca359 100644
 -			for (const line of output.trim().split('\n')) {
 -				log(dir, line);
 -			}
--		}
--	}
--}
--
--/**
-- * Applies native module build variables (`undefined` removes a variable).
-- */
--function applyEnv(env: NodeJS.ProcessEnv, values: Record<string, string | undefined>): NodeJS.ProcessEnv {
--	for (const [key, value] of Object.entries(values)) {
--		if (value === undefined) {
--			delete env[key];
--		} else {
--			env[key] = value;
 +	log(dir, 'Installing dependencies...');
 +	const output = await spawnAsync(pnpm.command, [...pnpm.args, 'install'], { env, cwd: path.join(root, dir), shell: pnpm.shell });
 +	if (output.trim()) {
@@ -103,11 +92,8 @@ index a2a22270..085ca359 100644
 +			log(dir, line);
  		}
  	}
--	return env;
  }
- 
- /**
-@@ -134,26 +69,6 @@ function clearNativeBuildEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+@@ -136,26 +83,6 @@ function clearNativeBuildEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
  	return env;
  }
  
@@ -134,7 +120,7 @@ index a2a22270..085ca359 100644
  function ensureAgentHarnessLink(sourceRelativePath: string, linkPath: string): 'existing' | 'junction' | 'symlink' | 'hard link' {
  	if (fs.existsSync(linkPath)) {
  		return 'existing';
-@@ -230,12 +145,6 @@ async function main() {
+@@ -232,12 +159,6 @@ async function main() {
  			if (process.env['CXXFLAGS']) { env['CXXFLAGS'] = ''; }
  			if (process.env['LDFLAGS']) { env['LDFLAGS'] = ''; }
  			nativeTasks.push(install(env));
@@ -147,7 +133,7 @@ index a2a22270..085ca359 100644
  		} else {
  			parallelTasks.push(install(clearNativeBuildEnv({ ...process.env })));
  		}
-@@ -290,6 +199,20 @@ async function main() {
+@@ -292,6 +213,20 @@ async function main() {
  	if (claudeSkillsLinkType !== 'existing') {
  		log('.', `Created ${claudeSkillsLinkType} .claude/skills -> .agents/skills`);
  	}

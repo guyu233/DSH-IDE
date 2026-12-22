@@ -1,8 +1,8 @@
 diff --git a/src/vs/platform/localTranscription/node/localTranscriptionService.ts b/src/vs/platform/localTranscription/node/localTranscriptionService.ts
-index 3440fda7..738adc14 100644
+index 05ae9be8..0f9670cd 100644
 --- a/src/vs/platform/localTranscription/node/localTranscriptionService.ts
 +++ b/src/vs/platform/localTranscription/node/localTranscriptionService.ts
-@@ -515,7 +515,7 @@ export class LocalTranscriptionService extends Disposable implements ILocalTrans
+@@ -513,7 +513,7 @@ export class LocalTranscriptionService extends Disposable implements ILocalTrans
  			if (generation !== this._generation || this._session !== session) {
  				return; // superseded/reset; drop stale append
  			}
@@ -11,7 +11,7 @@ index 3440fda7..738adc14 100644
  		});
  		this._appendChain = result.catch(() => { /* keep the chain alive after a failed append */ });
  		return result;
-@@ -570,7 +570,7 @@ export class LocalTranscriptionService extends Disposable implements ILocalTrans
+@@ -568,7 +568,7 @@ export class LocalTranscriptionService extends Disposable implements ILocalTrans
  					}));
  				}
  
@@ -20,7 +20,7 @@ index 3440fda7..738adc14 100644
  					this._manager.catalog.getModel(modelId),
  					MODEL_CATALOG_TIMEOUT_MS,
  					`Foundry Local model catalog lookup timed out after ${MODEL_CATALOG_TIMEOUT_MS}ms.`
-@@ -640,7 +640,7 @@ export class LocalTranscriptionService extends Disposable implements ILocalTrans
+@@ -638,7 +638,7 @@ export class LocalTranscriptionService extends Disposable implements ILocalTrans
  		const iterator = session.getStream()[Symbol.asyncIterator]();
  		try {
  			while (true) {

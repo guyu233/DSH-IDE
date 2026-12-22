@@ -1,13 +1,13 @@
 diff --git a/src/vs/workbench/services/chat/common/chatEntitlementService.ts b/src/vs/workbench/services/chat/common/chatEntitlementService.ts
-index 6056d171..29ce4272 100644
+index 2f70b577..fd9ca249 100644
 --- a/src/vs/workbench/services/chat/common/chatEntitlementService.ts
 +++ b/src/vs/workbench/services/chat/common/chatEntitlementService.ts
 @@ -32,7 +32,7 @@ import { Mutable } from '../../../../base/common/types.js';
  import { InstantiationType, registerSingleton } from '../../../../platform/instantiation/common/extensions.js';
  import { IObservable, observableFromEvent } from '../../../../base/common/observable.js';
  import { IDefaultAccountService } from '../../../../platform/defaultAccount/common/defaultAccount.js';
--import { IDefaultAccount, IEntitlementsData, IQuotaSnapshotData } from '../../../../base/common/defaultAccount.js';
-+import { IDefaultAccount, IEntitlementsData } from '../../../../base/common/defaultAccount.js';
+-import { asGitHubAccount, IDefaultAccount, IEntitlementsData, IQuotaSnapshotData, MICROSOFT_DEFAULT_ACCOUNT_PROVIDER_ID } from '../../../../base/common/defaultAccount.js';
++import { asGitHubAccount, IDefaultAccount, IEntitlementsData, MICROSOFT_DEFAULT_ACCOUNT_PROVIDER_ID } from '../../../../base/common/defaultAccount.js';
  import { isInternalAccount } from '../../../../platform/assignment/common/assignment.js';
  
  export namespace ChatEntitlementContextKeys {
@@ -364,7 +364,7 @@ index 6056d171..29ce4272 100644
  		const body = {
  			restricted_telemetry: this.telemetryService.telemetryLevel === TelemetryLevel.NONE ? 'disabled' : 'enabled',
  			public_code_suggestions: 'enabled'
-@@ -1803,7 +1628,7 @@ export class ChatEntitlementContext extends Disposable {
+@@ -1805,7 +1630,7 @@ export class ChatEntitlementContext extends Disposable {
  		this.registeredContext.set(!!state.registered);
  
  		this.logService.trace(`[chat entitlement context] updateContext(): ${JSON.stringify(state)}`);

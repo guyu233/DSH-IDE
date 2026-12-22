@@ -1,0 +1,21 @@
+diff --git a/src/vs/workbench/api/common/extHostDataChannels.ts b/src/vs/workbench/api/common/extHostDataChannels.ts
+index a791ecdc..1dfc4433 100644
+--- a/src/vs/workbench/api/common/extHostDataChannels.ts
++++ b/src/vs/workbench/api/common/extHostDataChannels.ts
+@@ -101,9 +101,7 @@ export class ExtHostDataChannels implements IExtHostDataChannels {
+ 
+ 		const handle = ExtHostDataChannels._linkPresentationProviderHandlePool++;
+ 		this._linkPresentationProviders.set(handle, provider);
+-		this._proxy.$registerLinkPresentationProvider(handle, extension.identifier.value, id);
+ 		return toDisposable(() => {
+-			this._proxy.$unregisterLinkPresentationProvider(handle);
+ 			this._linkPresentationProviders.delete(handle);
+ 			for (const [watcherHandle, watcher] of this._providedLinkPresentationWatchers) {
+ 				if (watcher.providerHandle === handle) {
+@@ -238,4 +236,4 @@ class LinkPresentationWatcherImpl extends Disposable implements vscode.LinkPrese
+ function matchesUriPattern(pattern: RegExp, value: string): boolean {
+ 	pattern.lastIndex = 0;
+ 	return pattern.test(value);
+-}
++}
+\ No newline at end of file

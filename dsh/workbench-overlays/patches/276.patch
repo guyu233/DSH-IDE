@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/browser/parts/titlebar/titlebarPart.ts b/src/vs/workbench/browser/parts/titlebar/titlebarPart.ts
-index bfc24071..36d35088 100644
+index c274822a..9886c899 100644
 --- a/src/vs/workbench/browser/parts/titlebar/titlebarPart.ts
 +++ b/src/vs/workbench/browser/parts/titlebar/titlebarPart.ts
 @@ -49,6 +49,7 @@ import { EditorCommandsContextActionRunner } from '../editor/editorTabsControl.j

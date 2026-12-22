@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/contrib/chat/common/editing/chatEditingService.ts b/src/vs/workbench/contrib/chat/common/editing/chatEditingService.ts
-index bd3ee4e3..774a4d0f 100644
+index 69dde552..62ae8bc5 100644
 --- a/src/vs/workbench/contrib/chat/common/editing/chatEditingService.ts
 +++ b/src/vs/workbench/contrib/chat/common/editing/chatEditingService.ts
-@@ -27,14 +27,7 @@ import { IChatAgentResult } from '../participants/chatAgents.js';
+@@ -25,14 +25,7 @@ import { IChatAgentResult } from '../participants/chatAgents.js';
  export const IChatEditingService = createDecorator<IChatEditingService>('chatEditingService');
  
  export interface IChatEditingSessionProvider {
@@ -18,7 +18,7 @@ index bd3ee4e3..774a4d0f 100644
  }
  
  export interface IChatEditingService {
-@@ -120,7 +113,7 @@ export interface ISnapshotEntry {
+@@ -118,7 +111,7 @@ export interface ISnapshotEntry {
   * and multi-diff via {@link IChatEditingSession}.
   */
  export interface IChatEditReviewSession extends IDisposable {
@@ -27,7 +27,7 @@ index bd3ee4e3..774a4d0f 100644
  	readonly chatSessionResource: URI;
  	readonly onDidDispose: Event<void>;
  	readonly entries: IObservable<readonly IModifiedFileEntry[]>;
-@@ -130,23 +123,8 @@ export interface IChatEditReviewSession extends IDisposable {
+@@ -128,23 +121,8 @@ export interface IChatEditReviewSession extends IDisposable {
  	reject(...uris: URI[]): Promise<void>;
  }
  
@@ -52,7 +52,7 @@ index bd3ee4e3..774a4d0f 100644
  	readonly state: IObservable<ChatEditingSessionState>;
  	/** Requests disabled by undo/redo in the session */
  	readonly requestDisablement: IObservable<IChatRequestDisablement[]>;
-@@ -443,11 +421,7 @@ export interface IModifiedFileEntry {
+@@ -385,11 +363,7 @@ export interface IModifiedFileEntry {
  	readonly lastModifyingRequestId: string;
  
  	readonly state: IObservable<ModifiedFileEntryState>;

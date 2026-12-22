@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/contrib/chat/electron-browser/media/tunnelHost.css b/src/vs/workbench/contrib/chat/electron-browser/media/tunnelHost.css
-index 80270288..4b43761b 100644
+index c4ca9dd9..e25b2e6d 100644
 --- a/src/vs/workbench/contrib/chat/electron-browser/media/tunnelHost.css
 +++ b/src/vs/workbench/contrib/chat/electron-browser/media/tunnelHost.css
-@@ -3,6 +3,14 @@
+@@ -3,6 +3,13 @@
   *  Licensed under the MIT License. See License.txt in the project root for license information.
   *--------------------------------------------------------------------------------------------*/
  
@@ -13,12 +13,11 @@ index 80270288..4b43761b 100644
 +.remote-connections-action:hover {
 +	background-color: var(--vscode-toolbar-hoverBackground);
 +}
-+
  .monaco-action-bar .tunnel-host-toggle {
+ 	position: relative;
  	display: flex;
- 	align-items: center;
-@@ -38,15 +46,6 @@
- 	animation: tunnel-host-pulse 1.5s ease-in-out infinite;
+@@ -64,14 +71,6 @@
+ 	display: none;
  }
  
 -.remote-connections-picker .action-list-footer {
@@ -29,7 +28,13 @@ index 80270288..4b43761b 100644
 -.remote-connections-picker .actionList .monaco-list-row.action .detail {
 -	padding-left: var(--vscode-spacing-size400);
 -}
--
+ 
  @keyframes tunnel-host-pulse {
  	0%, 100% {
- 		opacity: 1;
+@@ -86,4 +85,4 @@
+ 	.tunnel-host-toggle.connecting .tunnel-host-icon .codicon {
+ 		animation: none;
+ 	}
+-}
++}
+\ No newline at end of file

@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerTabs.ts b/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerTabs.ts
-index 9a310eb5..4fc6028f 100644
+index 391e9b67..9e8c71fd 100644
 --- a/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerTabs.ts
 +++ b/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerTabs.ts
 @@ -8,9 +8,9 @@ import { ThemeIcon } from '../../../../../../../base/common/themables.js';
@@ -140,16 +140,16 @@ index 9a310eb5..4fc6028f 100644
  	readonly pinnedModelIds: readonly string[];
  	readonly controlModels: IStringDictionary<IModelControlEntry>;
  	readonly preferredSpeedVariants?: ReadonlyMap<string, string>;
-@@ -244,7 +256,7 @@ export function buildModelPickerSections(options: IModelPickerSectionsOptions):
+@@ -310,6 +322,8 @@ function sortByBrandThenCost(
+ 		brandModels.push(model);
  	}
- 
- 	const byName = (left: ILanguageModelChatMetadataAndIdentifier, right: ILanguageModelChatMetadataAndIdentifier) =>
--		compareModelNames(left.metadata.name, right.metadata.name);
-+		left.metadata.name.localeCompare(right.metadata.name);
- 	// A time-limited offer leads the shortlist.
- 	const byPromoThenName = (left: ILanguageModelChatMetadataAndIdentifier, right: ILanguageModelChatMetadataAndIdentifier) =>
- 		(hasPromo(right) ? 1 : 0) - (hasPromo(left) ? 1 : 0) || byName(left, right);
-@@ -275,18 +287,17 @@ function buildUnavailableEntries(options: IModelPickerSectionsOptions): IModelPi
+ 	const costMetadata = (model: ILanguageModelChatMetadataAndIdentifier) => (speedVariants.get(model.identifier)?.standard ?? model).metadata;
++	/** Orders model names alphabetically, but puts newer numeric versions first. */
++	const compareModelNames = (left: string, right: string): number => left.localeCompare(right, undefined, { numeric: true, sensitivity: 'base' });
+ 	return [...byBrand]
+ 		// Compared as names, so a brand that is also a version, like `o4`, keeps newer versions first.
+ 		.sort(([left], [right]) => compareModelNames(left, right))
+@@ -333,18 +347,17 @@ function buildUnavailableEntries(options: IModelPickerSectionsOptions): IModelPi
  	const present = new Set(options.models.flatMap(model => [model.identifier, model.metadata.id]));
  	const entries: IModelPickerUnavailableEntry[] = [];
  	for (const [id, entry] of Object.entries(options.controlModels)) {

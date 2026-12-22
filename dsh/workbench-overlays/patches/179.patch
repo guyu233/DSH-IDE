@@ -1,26 +1,19 @@
 diff --git a/src/vs/platform/agentPlugins/common/pluginParsers.ts b/src/vs/platform/agentPlugins/common/pluginParsers.ts
-index bd5afee6..78554ff5 100644
+index 98aa775d..5b0a1c54 100644
 --- a/src/vs/platform/agentPlugins/common/pluginParsers.ts
 +++ b/src/vs/platform/agentPlugins/common/pluginParsers.ts
-@@ -7,18 +7,17 @@ import { parse as parseJSONC } from '../../../base/common/json.js';
- import { cloneAndChange, equals as objectEquals } from '../../../base/common/objects.js';
- import { isAbsolute } from '../../../base/common/path.js';
- import { isWindows } from '../../../base/common/platform.js';
--import { basename, extname, isEqualOrParent, joinPath, normalizePath, isEqual as isURLEquals, dirname, getComparisonKey } from '../../../base/common/resources.js';
-+import { basename, extname, isEqualOrParent, joinPath, normalizePath, isEqual as isURLEquals, dirname } from '../../../base/common/resources.js';
- import { escapeRegExpCharacters } from '../../../base/common/strings.js';
- import { hasKey, Mutable } from '../../../base/common/types.js';
+@@ -13,12 +13,11 @@ import { hasKey, Mutable } from '../../../base/common/types.js';
  import { URI } from '../../../base/common/uri.js';
  import { IFileService } from '../../files/common/files.js';
  import { parseFrontMatter } from '../../../base/common/yaml.js';
 -import { IMcpRemoteServerConfiguration, IMcpServerConfiguration, IMcpStdioServerConfiguration, McpServerType } from '../../mcp/common/mcpPlatformTypes.js';
--import { CustomizationType, McpServerStatus, type AgentCustomization, type HookCustomization, type McpServerCustomization, type RuleCustomization, type SkillCustomization } from '../../agentHost/common/state/protocol/state.js';
+-import { CustomizationType, McpServerStatus, type AgentCustomization, type HookCustomization, type McpServerCustomization, type PromptCustomization, type RuleCustomization, type SkillCustomization } from '../../agentHost/common/state/protocol/state.js';
 -import { DEFAULT_MCP_APP } from '../../agentHost/common/state/protocol/mcpAppDefaults.js';
 -import { customizationId } from '../../agentHost/common/state/sessionState.js';
 -import { withSkillArgumentHintMeta } from '../../agentHost/common/meta/skillCustomizationMeta.js';
 -import { toAgentCustomizationMeta } from '../../agentHost/common/meta/agentCustomizationMeta.js';
 +import { IMcpRemoteServerConfiguration, IMcpServerConfiguration, IMcpStdioServerConfiguration, McpServerType } from '../../chatContracts/common/mcpConfigTypes.js';
-+import { CustomizationType, McpServerStatus, type AgentCustomization, type HookCustomization, type McpServerCustomization, type RuleCustomization, type SkillCustomization } from '../../chatContracts/common/state/protocol/state.js';
++import { CustomizationType, McpServerStatus, type AgentCustomization, type HookCustomization, type McpServerCustomization, type PromptCustomization, type RuleCustomization, type SkillCustomization } from '../../chatContracts/common/state/protocol/state.js';
 +import { DEFAULT_MCP_APP } from '../../chatContracts/common/state/protocol/mcpAppDefaults.js';
 +import { customizationId } from '../../chatContracts/common/state/sessionState.js';
 +import { withSkillArgumentHintMeta } from '../../chatContracts/common/meta/skillCustomizationMeta.js';
@@ -40,7 +33,7 @@ index bd5afee6..78554ff5 100644
  	readonly tools?: readonly string[];
  	readonly disableModelInvocation?: boolean;
  	readonly disableUserInvocation?: boolean;
-@@ -262,14 +255,6 @@ const PLUGIN_FORMAT_CONFIGS: Readonly<Record<PluginFormat, IPluginFormatConfig>>
+@@ -271,14 +264,6 @@ const PLUGIN_FORMAT_CONFIGS: Readonly<Record<PluginFormat, IPluginFormatConfig>>
  	[PluginFormat.AgentPlugin]: AGENT_PLUGIN_FORMAT,
  };
  
@@ -55,7 +48,7 @@ index bd5afee6..78554ff5 100644
  async function detectManifestPluginFormat(pluginUri: URI, fileService: IFileService): Promise<IPluginFormatConfig | undefined> {
  	if (await readAgentPluginManifest(pluginUri, fileService)) {
  		return AGENT_PLUGIN_FORMAT;
-@@ -393,7 +378,6 @@ function makeAgentCustomization(resource: IAgentPluginResource): AgentCustomizat
+@@ -402,7 +387,6 @@ function makeAgentCustomization(resource: IAgentPluginResource): AgentCustomizat
  		name: resource.name,
  		...(resource.description ? { description: resource.description } : {}),
  		...(resource.model ? { model: resource.model } : {}),
@@ -63,7 +56,7 @@ index bd5afee6..78554ff5 100644
  		...(resource.tools?.length ? { tools: [...resource.tools] } : {}),
  		...(resource.disableModelInvocation ? { disableModelInvocation: true } : {}),
  		...(resource.disableUserInvocation ? { disableUserInvocation: true } : {}),
-@@ -780,7 +764,6 @@ const HOOK_TYPE_MAP: Record<string, string> = {
+@@ -809,7 +793,6 @@ const HOOK_TYPE_MAP: Record<string, string> = {
  	'SessionStart': 'SessionStart',
  	'SessionEnd': 'SessionEnd',
  	'UserPromptSubmit': 'UserPromptSubmit',
@@ -71,7 +64,7 @@ index bd5afee6..78554ff5 100644
  	'PreToolUse': 'PreToolUse',
  	'PostToolUse': 'PostToolUse',
  	'PreCompact': 'PreCompact',
-@@ -792,11 +775,8 @@ const HOOK_TYPE_MAP: Record<string, string> = {
+@@ -821,11 +804,8 @@ const HOOK_TYPE_MAP: Record<string, string> = {
  	'sessionStart': 'SessionStart',
  	'sessionEnd': 'SessionEnd',
  	'userPromptSubmitted': 'UserPromptSubmit',
@@ -83,37 +76,7 @@ index bd5afee6..78554ff5 100644
  	'agentStop': 'Stop',
  	'subagentStop': 'SubagentStop',
  	'errorOccurred': 'ErrorOccurred',
-@@ -1127,7 +1107,7 @@ async function isResolvedWithin(root: URI, resource: URI, fileService: IFileServ
- export async function readMarkdownComponents(
- 	dirs: readonly URI[],
- 	fileService: IFileService,
--	options?: { readonly containmentRoot?: URI; readonly deduplicateByName?: boolean },
-+	options?: { readonly containmentRoot?: URI },
- ): Promise<readonly INamedPluginResource[]> {
- 	const seen = new Set<string>();
- 	const items: INamedPluginResource[] = [];
-@@ -1136,9 +1116,8 @@ export async function readMarkdownComponents(
- 		if (options?.containmentRoot && !await isResolvedWithin(options.containmentRoot, uri, fileService)) {
- 			return;
- 		}
--		const key = options?.deduplicateByName === false ? getComparisonKey(uri) : name;
--		if (!seen.has(key)) {
--			seen.add(key);
-+		if (!seen.has(name)) {
-+			seen.add(name);
- 			items.push({ uri, name });
- 		}
- 	};
-@@ -1252,7 +1231,7 @@ export async function readInstructionComponents(
- export async function readAgentComponents(
- 	dirs: readonly URI[],
- 	fileService: IFileService,
--	options?: { readonly containmentRoot?: URI; readonly deduplicateByName?: boolean },
-+	options?: { readonly containmentRoot?: URI },
- ): Promise<readonly IAgentPluginResource[]> {
- 	const files = await readMarkdownComponents(dirs, fileService, options);
- 	if (files.length === 0) {
-@@ -1266,12 +1245,6 @@ export async function readAgentComponents(
+@@ -1300,12 +1280,6 @@ export async function readAgentComponents(
  				name: parsed.name || file.name,
  				...(parsed.description ? { description: parsed.description } : {}),
  				...(parsed.model ? { model: parsed.model } : {}),
@@ -126,21 +89,7 @@ index bd5afee6..78554ff5 100644
  				...(parsed.tools?.length ? { tools: parsed.tools } : {}),
  				...(parsed.disableModelInvocation ? { disableModelInvocation: true } : {}),
  				...(parsed.userInvocable === false ? { disableUserInvocation: true } : {}),
-@@ -1280,11 +1253,11 @@ export async function readAgentComponents(
- 			return file;
- 		}
- 	}));
--	// By default, frontmatter name collisions also use first-seen wins.
-+	// De-dupe again in case frontmatter `name` collides; first-seen wins.
- 	const seen = new Set<string>();
- 	const result: IAgentPluginResource[] = [];
- 	for (const item of enriched) {
--		if (options?.deduplicateByName !== false && seen.has(item.name)) {
-+		if (seen.has(item.name)) {
- 			continue;
- 		}
- 		seen.add(item.name);
-@@ -1294,7 +1267,7 @@ export async function readAgentComponents(
+@@ -1328,7 +1302,7 @@ export async function readAgentComponents(
  	return result;
  }
  
@@ -149,7 +98,7 @@ index bd5afee6..78554ff5 100644
  	// Use regex to strip the trailing `.agent.md` or .md before parsing, so we can fall back to a cleaner name if frontmatter is missing or broken.
  	const nameFromFile = basename(uri).replace(/(\.agent)?\.md$/i, '');
  	try {
-@@ -1302,24 +1275,12 @@ export async function parseAgentFile(uri: URI, fileService: IFileService): Promi
+@@ -1336,24 +1310,12 @@ export async function parseAgentFile(uri: URI, fileService: IFileService): Promi
  		const frontmatter = parseFrontMatter(content.value.toString());
  		const name = frontmatter?.getStringValue('name')?.trim() || nameFromFile;
  		const description = frontmatter?.getStringValue('description')?.trim();
@@ -176,23 +125,10 @@ index bd5afee6..78554ff5 100644
  	} catch {
  		return { name: nameFromFile };
  	}
-@@ -1477,7 +1438,6 @@ export async function parsePlugin(
- 	workspaceRoot: URI | undefined,
- 	userHome: URI,
- 	boundaryUri?: URI,
--	options?: { readonly deduplicateAgentsByName?: boolean },
- ): Promise<IParsedPlugin> {
- 	const formatConfig = await detectPluginFormat(pluginUri, fileService);
+@@ -1616,4 +1578,4 @@ export function toParsedSkill(resource: ISkillPluginResource): IParsedSkill {
  
-@@ -1525,10 +1485,7 @@ export async function parsePlugin(
- 			? Promise.resolve(embeddedMcp)
- 			: readPluginMcpServers(pluginUri, mcpDirs, formatConfig, fileService),
- 		readPluginSkills(pluginUri, skillDirs, formatConfig, fileService),
--		readAgentComponents(agentDirs, fileService, {
--			...(formatConfig.format === PluginFormat.AgentPlugin ? { containmentRoot: pluginUri } : {}),
--			deduplicateByName: options?.deduplicateAgentsByName,
--		}),
-+		readAgentComponents(agentDirs, fileService, formatConfig.format === PluginFormat.AgentPlugin ? { containmentRoot: pluginUri } : undefined),
- 		readInstructionComponents(instructionDirs, fileService, formatConfig.format === PluginFormat.AgentPlugin ? { containmentRoot: pluginUri } : undefined),
- 	]);
- 
+ function toParsedRule(resource: IRulePluginResource): IParsedRule {
+ 	return { ...resource, customization: makeRuleCustomization(resource) };
+-}
++}
+\ No newline at end of file

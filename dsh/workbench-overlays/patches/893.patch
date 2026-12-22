@@ -1,0 +1,22 @@
+diff --git a/src/vs/workbench/contrib/chat/common/customizationHarness/customizationPluginOperations.ts b/src/vs/workbench/contrib/chat/common/customizationHarness/customizationPluginOperations.ts
+index 847f167d..dc330515 100644
+--- a/src/vs/workbench/contrib/chat/common/customizationHarness/customizationPluginOperations.ts
++++ b/src/vs/workbench/contrib/chat/common/customizationHarness/customizationPluginOperations.ts
+@@ -6,7 +6,7 @@
+ import { CancellationToken } from '../../../../../base/common/cancellation.js';
+ import { IObservable } from '../../../../../base/common/observable.js';
+ import { URI } from '../../../../../base/common/uri.js';
+-import { AICustomizationScope } from '../aiCustomizationWorkspaceService.js';
++import { AICustomizationSource } from '../aiCustomizationWorkspaceService.js';
+ import { CustomizationEnablementScope, ICustomizationEnablement, ICustomizationInventory } from './customizationHarnessTypes.js';
+ 
+ /**
+@@ -19,7 +19,7 @@ export interface ICustomizationPlugin {
+ 	readonly description?: string;
+ 	readonly version?: string;
+ 	/** Who the plugin applies to; `application` for plugins built into the harness. */
+-	readonly scope: AICustomizationScope;
++	readonly scope: AICustomizationSource;
+ 	/** The marketplace the plugin was installed from, when it came from one. */
+ 	readonly marketplaceId?: string;
+ 	/** The plugin's name in the marketplace it was installed from. Set together with {@link marketplaceId}. */

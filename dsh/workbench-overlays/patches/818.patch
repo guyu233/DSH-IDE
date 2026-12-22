@@ -1,16 +1,32 @@
 diff --git a/src/vs/workbench/services/configuration/browser/configurationService.ts b/src/vs/workbench/services/configuration/browser/configurationService.ts
-index baa004a2..3cd0a09d 100644
+index 84875908..57f8a20e 100644
 --- a/src/vs/workbench/services/configuration/browser/configurationService.ts
 +++ b/src/vs/workbench/services/configuration/browser/configurationService.ts
-@@ -501,11 +501,20 @@ export class WorkspaceService extends Disposable implements IWorkbenchConfigurat
+@@ -584,26 +584,23 @@ export class WorkspaceService extends Disposable implements IWorkbenchConfigurat
  
+ 		mark('code/willInitWorkspaceService');
+ 
++
  		const trigger = this.initialized;
+-		// A window that shows another workspace under its own workspace id keeps its session (memory) settings
+-		const preserveMemory = this.workspace?.id === arg.id;
  		this.initialized = false;
 -		const workspace = await this.createWorkspace(arg, folderLocation);
--		await this.updateWorkspaceAndInitializeConfiguration(workspace, trigger);
+-		await this.updateWorkspaceAndInitializeConfiguration(workspace, trigger, preserveMemory);
 -		this.checkAndMarkWorkspaceComplete(false);
 -
 -		mark('code/didInitWorkspaceService');
+-	}
+-
+-	/**
+-	 * Shows another workspace in the window, as {@link initialize} does, queued with the workspace edits and the changes
+-	 * of the workspace file: a change of the workspace file shown before is applied before, and never to the workspace
+-	 * shown. A window shows a workspace under its own workspace id this way, such as an editor window in Agents mode.
+-	 * Must not be awaited from inside a task of that queue or from a participant of one, such as a participant of
+-	 * {@link onWillChangeWorkspaceFolders}, which would never complete.
+-	 */
+-	showWorkspace(identifier: IAnyWorkspaceIdentifier, folderLocation?: URI): Promise<void> {
+-		return this.workspaceEditingQueue.queue(() => this.initialize(identifier, folderLocation));
 +		try {
 +			const workspace = await this.createWorkspace(arg, folderLocation);
 +			await this.updateWorkspaceAndInitializeConfiguration(workspace, trigger);

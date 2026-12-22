@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/widget/input/modePickerActionItem.ts b/src/vs/workbench/contrib/chat/browser/widget/input/modePickerActionItem.ts
-index 58bd2fa4..b5a1d36e 100644
+index 27628c44..e1849701 100644
 --- a/src/vs/workbench/contrib/chat/browser/widget/input/modePickerActionItem.ts
 +++ b/src/vs/workbench/contrib/chat/browser/widget/input/modePickerActionItem.ts
 @@ -10,7 +10,7 @@ import { coalesce } from '../../../../../../base/common/arrays.js';
@@ -50,7 +50,7 @@ index 58bd2fa4..b5a1d36e 100644
  export class ModePickerActionItem extends ChatInputPickerActionViewItem {
  	constructor(
  		action: MenuItemAction,
-@@ -180,15 +166,11 @@ export class ModePickerActionItem extends ChatInputPickerActionViewItem {
+@@ -178,15 +164,11 @@ export class ModePickerActionItem extends ChatInputPickerActionViewItem {
  			};
  		};
  
@@ -68,7 +68,7 @@ index 58bd2fa4..b5a1d36e 100644
  				icon: mode.icon.get() ?? (isModeConsideredBuiltIn(mode, this._productService) ? builtinDefaultIcon(mode) : undefined),
  				category: mode.kind === ChatModeKind.Agent && agentModeDisabledViaPolicy ? policyDisabledCategory : customCategory
  			};
-@@ -207,18 +189,17 @@ export class ModePickerActionItem extends ChatInputPickerActionViewItem {
+@@ -205,18 +187,17 @@ export class ModePickerActionItem extends ChatInputPickerActionViewItem {
  			const customModes = groupBy(
  				filteredCustomModes,
  				mode => isModeConsideredBuiltIn(mode, this._productService) ? 'builtin' : 'custom');
@@ -89,7 +89,7 @@ index 58bd2fa4..b5a1d36e 100644
  			return [
  				...(configurationService.getValue<boolean>(ChatConfiguration.AgentEnabled) !== false || agentModeDisabledViaPolicy ? [defaultAction] : []),
  				...builtInActions, ...customActions
-@@ -243,20 +224,19 @@ export class ModePickerActionItem extends ChatInputPickerActionViewItem {
+@@ -241,20 +222,19 @@ export class ModePickerActionItem extends ChatInputPickerActionViewItem {
  					}
  					return true;
  				});
@@ -112,7 +112,7 @@ index 58bd2fa4..b5a1d36e 100644
  				customModeActions.sort((a, b) => a.label.localeCompare(b.label));
  
  				const orderedModes = coalesce([
-@@ -319,14 +299,6 @@ export class ModePickerActionItem extends ChatInputPickerActionViewItem {
+@@ -317,14 +297,6 @@ export class ModePickerActionItem extends ChatInputPickerActionViewItem {
  		container.classList.add('chat-mode-picker-item');
  	}
  

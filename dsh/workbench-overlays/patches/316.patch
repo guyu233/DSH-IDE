@@ -1,10 +1,10 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/chat.ts b/src/vs/workbench/contrib/chat/browser/chat.ts
-index 8d1776b1..e66c6c24 100644
+index 30b5d92c..45fa4081 100644
 --- a/src/vs/workbench/contrib/chat/browser/chat.ts
 +++ b/src/vs/workbench/contrib/chat/browser/chat.ts
-@@ -5,23 +5,18 @@
- 
+@@ -6,23 +6,18 @@
  import { IMouseWheelEvent } from '../../../../base/browser/mouseEvent.js';
+ import { CancellationToken } from '../../../../base/common/cancellation.js';
  import { Event } from '../../../../base/common/event.js';
 -import { KeyCode, KeyMod } from '../../../../base/common/keyCodes.js';
  import { IDisposable } from '../../../../base/common/lifecycle.js';
@@ -27,12 +27,12 @@ index 8d1776b1..e66c6c24 100644
  import { IChatRequestVariableEntry } from '../common/attachments/chatVariableEntries.js';
  import { IDynamicVariable } from '../common/attachments/chatVariables.js';
  import { IChatAgentAttachmentCapabilities, IChatAgentCommand, IChatAgentData } from '../common/participants/chatAgents.js';
-@@ -31,19 +26,78 @@ import { IParsedChatRequest } from '../common/requestParser/chatParserTypes.js';
+@@ -32,19 +27,78 @@ import { IParsedChatRequest } from '../common/requestParser/chatParserTypes.js';
  import { IHandOff } from '../common/promptSyntax/promptFileParser.js';
  import { CHAT_PROVIDER_ID } from '../common/participants/chatParticipantContribTypes.js';
  import { ChatRequestQueueKind, IChatElicitationRequest, IChatLocationData, IChatSendRequestOptions } from '../common/chatService/chatService.js';
 -import { IChatResponseViewModel, IChatViewModel, ChatViewModelItem } from '../common/model/chatViewModel.js';
-+import { IChatRequestViewModel, IChatResponseViewModel, IChatViewModel, IChatPendingDividerViewModel } from '../common/model/chatViewModel.js';
++import { IChatViewModel, IChatResponseViewModel, type ChatViewModelItem } from '../common/model/chatViewModel.js';
  import { ChatAgentLocation, ChatModeKind, IResolvedNewChatSessionType } from '../common/constants.js';
  import { ChatAttachmentModel } from './attachments/chatAttachmentModel.js';
 -import { IChatEditorOptions } from './widgetHosts/editor/chatEditor.js';
@@ -112,7 +112,7 @@ index 8d1776b1..e66c6c24 100644
  /**
   * Delegate interface for the session target picker.
   * Allows consumers to get and optionally set the active session provider.
-@@ -83,18 +137,6 @@ export interface ISessionTypePickerDelegate {
+@@ -84,18 +138,6 @@ export interface ISessionTypePickerDelegate {
  
  export const IChatWidgetService = createDecorator<IChatWidgetService>('chatWidgetService');
  
@@ -131,7 +131,7 @@ index 8d1776b1..e66c6c24 100644
  export interface IChatWidgetService {
  
  	readonly _serviceBrand: undefined;
-@@ -135,22 +177,10 @@ export interface IChatWidgetService {
+@@ -136,22 +178,10 @@ export interface IChatWidgetService {
  	reveal(widget: IChatWidget, preserveFocus?: boolean): Promise<boolean>;
  
  	/**
@@ -155,16 +155,16 @@ index 8d1776b1..e66c6c24 100644
  	getAllWidgets(): ReadonlyArray<IChatWidget>;
  	getWidgetByInputUri(uri: URI): IChatWidget | undefined;
  	/** Opens or reveals a session, retaining its model while moving it between widgets. */
-@@ -158,7 +188,7 @@ export interface IChatWidgetService {
- 	openSession(sessionResource: URI, target?: PreferredGroup, options?: IChatEditorOptions): Promise<IChatWidget | undefined>;
- 	openSession(sessionResource: URI, target?: typeof ChatViewPaneTarget | PreferredGroup, options?: IChatEditorOptions): Promise<IChatWidget | undefined>;
+@@ -159,7 +189,7 @@ export interface IChatWidgetService {
+ 	openSession(sessionResource: URI, target?: PreferredGroup, options?: IChatEditorOptions, token?: CancellationToken): Promise<IChatWidget | undefined>;
+ 	openSession(sessionResource: URI, target?: typeof ChatViewPaneTarget | PreferredGroup, options?: IChatEditorOptions, token?: CancellationToken): Promise<IChatWidget | undefined>;
  
 -	getWidgetBySessionResource(sessionResource: URI, options?: { readonly preferInputRequests?: boolean }): IChatWidget | undefined;
 +	getWidgetBySessionResource(sessionResource: URI): IChatWidget | undefined;
  
- 	getWidgetsByLocations(location: ChatAgentLocation): ReadonlyArray<IChatWidget>;
- 
-@@ -217,9 +247,6 @@ export interface IChatCodeBlockInfo {
+ 	/**
+ 	 * Shows a request of a chat with {@link IChatWidget.revealRequest}, once a widget shows the chat: a chat that
+@@ -224,9 +254,6 @@ export interface IChatCodeBlockInfo {
  	codemapperUri: URI | undefined;
  	readonly chatSessionResource: URI | undefined;
  	focus(): void;
@@ -174,14 +174,7 @@ index 8d1776b1..e66c6c24 100644
  	readonly languageId?: string | undefined;
  	readonly editDeltaInfo?: EditDeltaInfo | undefined;
  }
-@@ -230,13 +257,12 @@ export interface IChatFileTreeInfo {
- 	focus(): void;
- }
- 
--export type ChatTreeItem = ChatViewModelItem;
-+export type ChatTreeItem = IChatRequestViewModel | IChatResponseViewModel | IChatPendingDividerViewModel;
- 
- export interface IChatContextMenuActionContext {
+@@ -246,7 +273,6 @@ export interface IChatContextMenuActionContext {
  	readonly $chatContextMenu: true;
  	readonly item: ChatTreeItem | null;
  	readonly linkTarget?: string;
@@ -189,7 +182,7 @@ index 8d1776b1..e66c6c24 100644
  }
  
  export function isChatContextMenuActionContext(context: unknown): context is IChatContextMenuActionContext {
-@@ -247,25 +273,6 @@ export function unwrapChatContextMenuActionContext(context: unknown): unknown {
+@@ -257,25 +283,6 @@ export function unwrapChatContextMenuActionContext(context: unknown): unknown {
  	return isChatContextMenuActionContext(context) ? context.item : context;
  }
  
@@ -215,7 +208,7 @@ index 8d1776b1..e66c6c24 100644
  export interface IChatListItemRendererOptions {
  	readonly renderStyle?: 'compact' | 'minimal';
  	readonly noHeader?: boolean;
-@@ -276,16 +283,11 @@ export interface IChatListItemRendererOptions {
+@@ -286,16 +293,11 @@ export interface IChatListItemRendererOptions {
  	readonly editable?: boolean;
  	/** Whether the chat is read-only, independently of whether request editing is enabled. */
  	readonly readOnly?: boolean;
@@ -232,7 +225,7 @@ index 8d1776b1..e66c6c24 100644
  	/** Collapses the first request under this label without changing its message or attachments. */
  	readonly firstRequestSummary?: string;
  	/**
-@@ -293,17 +295,9 @@ export interface IChatListItemRendererOptions {
+@@ -303,17 +305,9 @@ export interface IChatListItemRendererOptions {
  	 * so command/tool output pasted by the model wraps instead of overflowing).
  	 */
  	readonly codeBlockRenderOptions?: ICodeBlockRenderOptions;
@@ -250,7 +243,7 @@ index 8d1776b1..e66c6c24 100644
  	readonly firstRequestSummary?: IObservable<string | undefined>;
  	autoScroll?: boolean | ((mode: ChatModeKind) => boolean);
  	renderInputOnTop?: boolean;
-@@ -316,17 +310,7 @@ export interface IChatWidgetViewOptions {
+@@ -326,17 +320,7 @@ export interface IChatWidgetViewOptions {
  	renderInputToolbarBelowInput?: boolean;
  	/** Whether to create the toolbar backed by {@link MenuId.ChatInputSecondary}. */
  	renderSecondaryToolbar?: boolean;
@@ -268,7 +261,7 @@ index 8d1776b1..e66c6c24 100644
  	supportsFileReferences?: boolean;
  	filter?: (item: ChatTreeItem) => boolean;
  	/**
-@@ -341,11 +325,6 @@ export interface IChatWidgetViewOptions {
+@@ -351,11 +335,6 @@ export interface IChatWidgetViewOptions {
  		 * The menu that is inside the input editor, use for send, dictation
  		 */
  		executeToolbar?: MenuId;
@@ -280,13 +273,18 @@ index 8d1776b1..e66c6c24 100644
  		/**
  		 * The menu that next to the input editor, use for close, config etc
  		 */
-@@ -360,15 +339,8 @@ export interface IChatWidgetViewOptions {
+@@ -370,8 +349,6 @@ export interface IChatWidgetViewOptions {
  	enableImplicitContext?: boolean;
  	enableWorkingSet?: 'explicit' | 'implicit';
  	supportsChangingModes?: boolean;
 -	/** Side chat capability supplied by hosts that own their session model. */
 -	supportsSideChat?: IObservable<boolean>;
  	dndContainer?: HTMLElement;
+ 	/**
+ 	 * Where the chat shows in {@link dndContainer}, when that also holds what takes dragged sessions itself, such as a
+@@ -379,11 +356,6 @@ export interface IChatWidgetViewOptions {
+ 	 */
+ 	dndChat?: HTMLElement;
  	inputEditorMinLines?: number;
 -	inputEditorOptions?: IChatInputPartOptions['inputEditorOptions'];
 -	/** Vertical padding of the input editor. Defaults to the render style's padding. */
@@ -296,7 +294,7 @@ index 8d1776b1..e66c6c24 100644
  	defaultMode?: IChatMode;
  	/**
  	 * Optional delegate for the session target picker.
-@@ -378,6 +350,14 @@ export interface IChatWidgetViewOptions {
+@@ -393,6 +365,14 @@ export interface IChatWidgetViewOptions {
  	 */
  	sessionTypePickerDelegate?: ISessionTypePickerDelegate;
  
@@ -311,7 +309,7 @@ index 8d1776b1..e66c6c24 100644
  	/**
  	 * Optional handler for chat submission.
  	 * When provided, this handler is called before the normal input acceptance flow.
-@@ -390,45 +370,12 @@ export interface IChatWidgetViewOptions {
+@@ -405,49 +385,12 @@ export interface IChatWidgetViewOptions {
  	 * instead of silently dropping them.
  	 */
  	submitHandler?: (query: string, mode: ChatModeKind, attachedContext?: IChatRequestVariableEntry[], isVoiceModeInput?: boolean) => Promise<boolean>;
@@ -324,6 +322,8 @@ index 8d1776b1..e66c6c24 100644
 -	inputPartHorizontalPadding?: number;
 -	/** Model selection owned by the host instead of the input; see {@link IChatInputHostModelSelection}. */
 -	hostModelSelection?: IChatInputHostModelSelection;
+-	/** Attachment kinds accepted by a composer that sends to its own target rather than the widget's model. */
+-	readonly draftAttachmentCapabilities?: IObservable<IChatAgentAttachmentCapabilities | undefined>;
 -	/** Whether deferred notifications, such as promotions, may show in the input. Defaults to the input's own rule. */
 -	deferredNotificationsEnabled?: IObservable<boolean>;
 -	/**
@@ -331,6 +331,8 @@ index 8d1776b1..e66c6c24 100644
 -	 * has not created yet. Without it, such a session belongs to no chat input.
 -	 */
 -	ownsDraftVoiceSession?: IObservable<boolean>;
+-	/** Select a host-owned Voice Mode target instead of the widget's backing model. Undefined refuses capture. */
+-	resolveVoiceTarget?: () => URI | undefined;
 -	/**
 -	 * Submitting that a host sending through {@link submitHandler} takes part in;
 -	 * see {@link IChatInputHostSubmit}. The host, not the widget's chat model,
@@ -357,7 +359,7 @@ index 8d1776b1..e66c6c24 100644
  	/** Tab index for the transcript tree root. Use `-1` to exclude it from sequential keyboard navigation while preserving programmatic focus. */
  	transcriptTabIndex?: 0 | -1;
  
-@@ -499,8 +446,6 @@ export interface IChatAcceptInputOptions {
+@@ -519,8 +462,6 @@ export interface IChatAcceptInputOptions {
  export interface IChatWidgetViewModelChangeEvent {
  	readonly previousSessionResource: URI | undefined;
  	readonly currentSessionResource: URI | undefined;
@@ -366,7 +368,7 @@ index 8d1776b1..e66c6c24 100644
  }
  
  /**
-@@ -510,16 +455,6 @@ export interface IChatWidgetViewModelChangeEvent {
+@@ -530,16 +471,6 @@ export interface IChatWidgetViewModelChangeEvent {
  export interface IChatWidgetViewState {
  	readonly scrollTop: number;
  	readonly isAtBottom?: boolean;
@@ -383,8 +385,8 @@ index 8d1776b1..e66c6c24 100644
  }
  
  export const CHAT_WIDGET_VIEW_STATE_CACHE_LIMIT = 100;
-@@ -548,10 +483,6 @@ export interface IChatWidget {
- 	readonly viewModel: IChatViewModel | undefined;
+@@ -570,10 +501,6 @@ export interface IChatWidget {
+ 	resolveVoiceTarget(): URI | undefined;
  	readonly inputEditor: ICodeEditor;
  	readonly supportsFileReferences: boolean;
 -	/** Whether this widget can host question and confirmation controls. Defaults to true. */
@@ -394,7 +396,7 @@ index 8d1776b1..e66c6c24 100644
  	/** Whether the input part is rendered above the transcript instead of below it (quick chat, composer-style widgets). */
  	readonly rendersInputOnTop: boolean;
  	readonly attachmentCapabilities: IChatAgentAttachmentCapabilities;
-@@ -578,14 +509,10 @@ export interface IChatWidget {
+@@ -607,15 +534,10 @@ export interface IChatWidget {
  	refreshParsedInput(): void;
  	/** Floats persistent input content and reserves matching space below the transcript. */
  	setPersistentContentHeight(height: number | undefined): void;
@@ -404,12 +406,13 @@ index 8d1776b1..e66c6c24 100644
  	acceptInput(query?: string, options?: IChatAcceptInputOptions): Promise<IChatResponseModel | undefined>;
  	getSelectedModelRequestOptions(): Pick<IChatSendRequestOptions, 'userSelectedModelId' | 'userSelectedModelConfiguration'>;
  	startEditing(requestId: string): void;
+-	takeSuggestedRequestIntoInput(id: string): void;
 -	/** Reveals and focuses the active inline editor for a scheduler-owned request ID. */
 -	revealScheduledRequest(requestId: string): void;
  	cancelEditing(): Promise<void>;
  	finishedEditing(completedEdit?: boolean): void;
  	rerunLastRequest(): Promise<void>;
-@@ -652,6 +579,15 @@ export interface IChatWidget {
+@@ -682,6 +604,15 @@ export interface IChatWidget {
  	getInputState(): IChatModelInputState | undefined;
  	getViewState(): IChatWidgetViewState;
  	restoreViewState(state: IChatWidgetViewState): void;
@@ -425,7 +428,7 @@ index 8d1776b1..e66c6c24 100644
  	lockToCodingAgent(name: string, displayName: string, agentId?: string, agentHostProviderId?: string): void;
  	unlockFromCodingAgent(): void;
  	handleDelegationExitIfNeeded(sourceAgent: Pick<IChatAgentData, 'id' | 'name'> | undefined, targetAgent: IChatAgentData | undefined): Promise<void>;
-@@ -718,35 +654,13 @@ export interface IChatCodeBlockContextProviderService {
+@@ -748,35 +679,13 @@ export interface IChatCodeBlockContextProviderService {
  export const ChatViewId = `workbench.panel.chat.view.${CHAT_PROVIDER_ID}`;
  export const ChatViewContainerId = 'workbench.panel.chat';
  
@@ -462,7 +465,7 @@ index 8d1776b1..e66c6c24 100644
  }
  
  /**
-@@ -762,15 +676,6 @@ export interface IChatPasteTarget extends IChatAttachmentTarget {
+@@ -792,15 +701,6 @@ export interface IChatPasteTarget extends IChatAttachmentTarget {
  	/** Inline references currently present in the input. */
  	readonly inlineReferences: readonly IDynamicVariable[];
  
@@ -478,7 +481,7 @@ index 8d1776b1..e66c6c24 100644
  	removeAttachments(ids: readonly string[]): void;
  
  	/** Attaches `entry` and binds it to the inline `text` inserted at `range`. */
-@@ -792,8 +697,3 @@ export interface IChatPasteTargetService {
+@@ -822,8 +722,3 @@ export interface IChatPasteTargetService {
  
  	getTarget(inputUri: URI): IChatPasteTarget | undefined;
  }

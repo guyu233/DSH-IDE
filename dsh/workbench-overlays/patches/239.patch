@@ -1,8 +1,8 @@
 diff --git a/src/vs/platform/windows/electron-main/windowImpl.ts b/src/vs/platform/windows/electron-main/windowImpl.ts
-index 7ca896fa..f3bb07b0 100644
+index 1c5d06b3..a0d46bf0 100644
 --- a/src/vs/platform/windows/electron-main/windowImpl.ts
 +++ b/src/vs/platform/windows/electron-main/windowImpl.ts
-@@ -1388,8 +1388,6 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
+@@ -1397,8 +1397,6 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
  		let windowUrl: string;
  		if (process.env.VSCODE_DEV && process.env.VSCODE_DEV_SERVER_URL) {
  			windowUrl = process.env.VSCODE_DEV_SERVER_URL; // support URL override for development

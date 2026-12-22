@@ -1,0 +1,99 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostModelRouterRegistrar.ts b/src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostModelRouterRegistrar.ts
+index 04fa1c22..5e268219 100644
+--- a/src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostModelRouterRegistrar.ts
++++ b/src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostModelRouterRegistrar.ts
+@@ -4,7 +4,6 @@
+  *--------------------------------------------------------------------------------------------*/
+ 
+ import { RunOnceScheduler } from '../../../../../../base/common/async.js';
+-import { CancellationToken } from '../../../../../../base/common/cancellation.js';
+ import { toErrorMessage } from '../../../../../../base/common/errorMessage.js';
+ import { Event } from '../../../../../../base/common/event.js';
+ import { StringSHA1 } from '../../../../../../base/common/hash.js';
+@@ -12,13 +11,14 @@ import { Disposable, DisposableMap, DisposableStore, MutableDisposable, type IDi
+ import { autorun } from '../../../../../../base/common/observable.js';
+ import { basename, joinPath } from '../../../../../../base/common/resources.js';
+ import { URI } from '../../../../../../base/common/uri.js';
+-import type { IAgentConnection } from '../../../../../../platform/agentHost/common/agentService.js';
+-import { IAgentHostConnectionsService } from '../../../../../../platform/agentHost/common/agentHostConnectionsService.js';
+-import { AgentHostClientConnectionKind } from '../../../../../../platform/agentHost/common/agentHostTelemetry.js';
+-import { MODEL_ROUTER_FOLDER, MODEL_ROUTER_MAX_FILE_BYTES, MODEL_ROUTER_MODEL_SOURCE_FORMAT, modelRouterLabel, parseModelRouter, userModelRouterFolder, type IModelRouter, type IModelRouterDefinition } from '../../../../../../platform/agentHost/common/modelRouter.js';
+-import { ModelRouterEnabledSettingId } from '../../../../../../platform/agentHost/common/modelRouterConfig.js';
+-import { UserModelRouterSource, type IModelRouterFile } from '../../../../../../platform/agentHost/common/modelRouterFiles.js';
+-import type { ModelSource } from '../../../../../../platform/agentHost/common/state/protocol/state.js';
++import type { IAgentConnection } from '../../../../../../platform/chatContracts/common/agentService.js';
++import { IAgentHostConnectionsService } from '../../../../../../platform/chatContracts/common/agentHostConnectionsService.js';
++import { AgentHostClientConnectionKind } from '../../../../../../platform/chatContracts/common/agentHostTelemetry.js';
++import { MODEL_ROUTER_FOLDER, MODEL_ROUTER_MAX_FILE_BYTES, MODEL_ROUTER_MODEL_SOURCE_FORMAT, modelRouterLabel, parseModelRouter, userModelRouterFolder, type IModelRouter, type IModelRouterDefinition } from './localModelRouterStubs.js';
++import { ModelRouterEnabledSettingId } from './localModelRouterStubs.js';
++import { UserModelRouterSource, type IModelRouterFile } from './localModelRouterStubs.js';
++import type { ModelSource } from './localModelRouterStubs.js';
++import type { IModelRouterConnection } from './localModelRouterStubs.js';
+ import { IConfigurationService } from '../../../../../../platform/configuration/common/configuration.js';
+ import { ICopilotHomeService } from '../../../../../../platform/environment/common/copilotHome.js';
+ import { FileOperationResult, IFileService, toFileOperationResult } from '../../../../../../platform/files/common/files.js';
+@@ -73,7 +73,7 @@ interface IModelRouterModelSource {
+ 	 */
+ 	readonly name: string;
+ 	readonly displayName: string;
+-	readonly definition: IModelRouterDefinition;
++	readonly definition: IModelRouterDefinition & Record<string, unknown>;
+ 	/** Identifies {@link definition}, to compare it with a host's copy. */
+ 	readonly definitionKey: string;
+ }
+@@ -94,7 +94,7 @@ const modelRouterModelSourceFormat: IModelSourceFormat<IModelRouterModelSource>
+ 	getId: (provider, source) => getModelRouterModelSourceId(provider, source.name),
+ 	ownsId: id => getModelRouterName(id) !== undefined,
+ 	getDisplayName: source => source.displayName,
+-	getDefinition: source => source.definition,
++	getDefinition: source => source.definition as Record<string, unknown>,
+ 	getDefinitionKey: source => source.definitionKey,
+ 	getHostDefinitionKey: ({ fileName, content }) => typeof fileName === 'string' && typeof content === 'string' ? getModelRouterDefinitionKey(fileName, content) : undefined,
+ };
+@@ -141,7 +141,7 @@ class ModelRouterConnectionRegistrar extends ConnectionModelSourceRegistrar<IMod
+ 	 * its own, so that a host that stops taking routers pauses the registrar before it compares.
+ 	 * @param lateRemovals The removals that the registrar of the host's earlier connection still waited to make.
+ 	 */
+-	constructor(readonly connection: IAgentConnection, rootStateListener: IDisposable, logService: ILogService, lateRemovals?: ReadonlyMap<string, number>) {
++	constructor(readonly connection: IAgentConnection & IModelRouterConnection, rootStateListener: IDisposable, logService: ILogService, lateRemovals?: ReadonlyMap<string, number>) {
+ 		super(connection, modelRouterModelSourceFormat, logService);
+ 		this._register(rootStateListener);
+ 		for (const [id, until] of lateRemovals ?? []) {
+@@ -302,7 +302,7 @@ export class AgentHostModelRouterRegistrar extends Disposable implements IWorkbe
+ 		const generation = ++this._scanGeneration;
+ 		let files: readonly IModelRouterFile[];
+ 		try {
+-			files = await reader.read(CancellationToken.None);
++			files = await reader.read();
+ 		} catch (error) {
+ 			this._logService.warn(`[AgentHostModelRouterRegistrar] Could not read the model routers: ${toErrorMessage(error)}`);
+ 			return;
+@@ -439,7 +439,9 @@ export class AgentHostModelRouterRegistrar extends Disposable implements IWorkbe
+ 
+ 	/** Brings every host in step with the routers. `removed` names the routers the user just removed. */
+ 	private _updateConnections(removed: ReadonlySet<string> = new Set()): void {
+-		const infos = new Map(this._connectionsService.connections.map(info => [info.authority, info]));
++		const infos = new Map<string, { readonly authority: string; readonly connection: IAgentConnection | undefined }>(
++			this._connectionsService.connections.map(info => [info.authority, info as { readonly authority: string; readonly connection: IAgentConnection | undefined }])
++		);
+ 		const lateRemovals = new Map<string, ReadonlyMap<string, number>>();
+ 		for (const [authority, registrar] of [...this._connections]) {
+ 			const info = infos.get(authority);
+@@ -457,7 +459,7 @@ export class AgentHostModelRouterRegistrar extends Disposable implements IWorkbe
+ 			}
+ 		}
+ 		for (const [authority, { connection }] of infos) {
+-			if (connection && !registersModelRouters(connection.clientConnectionKind)) {
++			if (connection && !registersModelRouters((connection as IModelRouterConnection).clientConnectionKind)) {
+ 				continue;
+ 			}
+ 			let registrar = this._connections.get(authority);
+@@ -470,7 +472,7 @@ export class AgentHostModelRouterRegistrar extends Disposable implements IWorkbe
+ 				registrar.takesRouters = takesModelRouters(registrar.connection);
+ 			}
+ 			// A host that is still connecting or is reconnecting has no connection for now, or has one that is not available.
+-			if (!registrar || !this._sources || !connection || connection.connectionAvailable?.get() === false || !registrar.takesRouters) {
++			if (!registrar || !this._sources || !connection || (connection as IModelRouterConnection).connectionAvailable?.get() === false || !registrar.takesRouters) {
+ 				// Nothing is registered until the host can be told. It keeps what was registered, to tell what changed meanwhile.
+ 				registrar?.update({ sources: undefined, removeAll: false });
+ 				if (removed.size) {

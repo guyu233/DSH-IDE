@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/browser/parts/views/treeView.ts b/src/vs/workbench/browser/parts/views/treeView.ts
-index 647cfb24..8bf1da81 100644
+index fc5a5ca9..55a681f1 100644
 --- a/src/vs/workbench/browser/parts/views/treeView.ts
 +++ b/src/vs/workbench/browser/parts/views/treeView.ts
-@@ -2004,6 +2004,9 @@ export class CustomTreeViewDragAndDrop implements ITreeDragAndDrop<ITreeItem> {
+@@ -2007,6 +2007,9 @@ export class CustomTreeViewDragAndDrop implements ITreeDragAndDrop<ITreeItem> {
  	onDragStart(data: IDragAndDropData, originalEvent: DragEvent): void {
  		if (originalEvent.dataTransfer) {
  			const treeItemsData = (data as ElementsDragAndDropData<ITreeItem, ITreeItem[]>).getData();

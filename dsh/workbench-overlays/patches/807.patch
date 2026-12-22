@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/services/accounts/browser/managedSettings.ts b/src/vs/workbench/services/accounts/browser/managedSettings.ts
-index 908a69e8..9e0c7b09 100644
+index f45c9bd1..d80ac4ee 100644
 --- a/src/vs/workbench/services/accounts/browser/managedSettings.ts
 +++ b/src/vs/workbench/services/accounts/browser/managedSettings.ts
-@@ -105,7 +105,7 @@ export interface IManagedSettingsResponse {
+@@ -115,7 +115,7 @@ export interface IManagedSettingsResponse {
   * travels in the query string because neither header channel reaches the service; see the PR and
   * ADR for that rationale.
   */
@@ -11,7 +11,7 @@ index 908a69e8..9e0c7b09 100644
  	let parsed: URL;
  	try {
  		parsed = new URL(url);
-@@ -115,13 +115,8 @@ export function appendManagedSettingsClientIdentity(url: string, product: Pick<I
+@@ -125,13 +125,8 @@ export function appendManagedSettingsClientIdentity(url: string, product: Pick<I
  
  	parsed.searchParams.set('client_id', MANAGED_SETTINGS_CLIENT_ID);
  	parsed.searchParams.set('client_version', product.version);

@@ -1,5 +1,5 @@
 diff --git a/build/lib/changedFiles.ts b/build/lib/changedFiles.ts
-index 05c5eba2..11f68140 100644
+index e8e8ab0a..2266d611 100644
 --- a/build/lib/changedFiles.ts
 +++ b/build/lib/changedFiles.ts
 @@ -8,7 +8,7 @@ import minimatch from 'minimatch';
@@ -24,15 +24,18 @@ index 05c5eba2..11f68140 100644
  	// Read by local/code-translation-remind.
  	'build/lib/i18n.resources.json',
  	'build/filters.ts',
-@@ -59,18 +56,17 @@ const eslintConfigFile = /(^|\/)eslint\.config\.[cm]?[jt]s$/;
+@@ -59,19 +56,19 @@ const eslintConfigFile = /(^|\/)eslint\.config\.[cm]?[jt]s$/;
   * change the type-aware results in other files, so a change to these extensions lints all of their files.
   */
  export const typeAwareLintFolders = [
 -	'extensions/markdown-language-features/',
 -	'extensions/mermaid-markdown-features/',
+-	'extensions/pdf-preview/',
 -	'extensions/simple-browser/',
 -	'extensions/typescript-language-features/',
 +	'packages/workbench/extensions/markdown-language-features/',
++	'packages/workbench/extensions/mermaid-markdown-features/',
++	'packages/workbench/extensions/pdf-preview/',
 +	'packages/workbench/extensions/simple-browser/',
 +	'packages/workbench/extensions/typescript-language-features/',
  ];

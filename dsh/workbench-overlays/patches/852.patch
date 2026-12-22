@@ -1,0 +1,58 @@
+diff --git a/src/vs/workbench/contrib/aiToolUsage/electron-browser/aiToolUsageCollectors.ts b/src/vs/workbench/contrib/aiToolUsage/electron-browser/aiToolUsageCollectors.ts
+index 24b44711..a7c2c815 100644
+--- a/src/vs/workbench/contrib/aiToolUsage/electron-browser/aiToolUsageCollectors.ts
++++ b/src/vs/workbench/contrib/aiToolUsage/electron-browser/aiToolUsageCollectors.ts
+@@ -4,11 +4,12 @@
+  *--------------------------------------------------------------------------------------------*/
+ 
+ import { context } from '../../../../base/parts/sandbox/electron-browser/globals.js';
+-import { IAgentHostEnablementService } from '../../../../platform/agentHost/common/agentHostEnablementService.js';
+-import { IAgentHostService } from '../../../../platform/agentHost/common/agentService.js';
++import { IAgentHostEnablementService } from '../../../../platform/chatContracts/common/agentHostEnablementService.js';
++// DSH peel: the agent-host session activity API is not present. Collecting no
++// sessions keeps this collector additive and avoids restoring a removed surface.
+ import { IWorkbenchEnvironmentService } from '../../../services/environment/common/environmentService.js';
+-import { getAgentHostProviderTool, getLaunchEnvironmentTools } from '../common/aiToolFingerprints.js';
+-import { AiTool, AiToolSignal, IAiToolEvidence, IAiToolSessionActivity, IAiToolSnapshot, IAiToolSnapshotCollector, IAiToolSnapshotOptions } from '../common/aiToolUsage.js';
++import { getLaunchEnvironmentTools } from '../common/aiToolFingerprints.js';
++import { AiToolSignal, IAiToolSnapshot, IAiToolSnapshotCollector, IAiToolSnapshotOptions } from '../common/aiToolUsage.js';
+ 
+ /**
+  * Whether this window was opened by `code` running inside an AI coding tool,
+@@ -29,7 +30,6 @@ export class LaunchEnvironmentCollector implements IAiToolSnapshotCollector {
+ export class AgentHostSessionCollector implements IAiToolSnapshotCollector {
+ 
+ 	constructor(
+-		@IAgentHostService private readonly _agentHostService: IAgentHostService,
+ 		@IAgentHostEnablementService private readonly _agentHostEnablementService: IAgentHostEnablementService,
+ 		@IWorkbenchEnvironmentService private readonly _environmentService: IWorkbenchEnvironmentService,
+ 	) { }
+@@ -37,25 +37,10 @@ export class AgentHostSessionCollector implements IAiToolSnapshotCollector {
+ 	async collect({ since }: IAiToolSnapshotOptions): Promise<IAiToolSnapshot> {
+ 		// Only the local agent host knows this machine's sessions. It is started by
+ 		// the agent host prewarmer when enabled; this collector never starts it.
+-		if (this._environmentService.remoteAuthority || !this._agentHostEnablementService.enabled.get() || !this._agentHostService.getSessionActivity) {
++		if (this._environmentService.remoteAuthority || !this._agentHostEnablementService.enabled.get()) {
+ 			return { evidence: [] };
+ 		}
+-		const evidence: IAiToolEvidence[] = [];
+-		const sessions: { [T in AiTool]?: IAiToolSessionActivity } = {};
+-		for (const activity of await this._agentHostService.getSessionActivity(since)) {
+-			const tool = getAgentHostProviderTool(activity.provider);
+-			if (!tool) {
+-				continue;
+-			}
+-			sessions[tool] = { created7d: activity.created7d, active1d: activity.active1d, active7d: activity.active7d, external7d: activity.external7d };
+-			if (activity.external7d > 0) {
+-				evidence.push({ tool, signal: AiToolSignal.ExternalSessions, strength: activity.external7d });
+-			}
+-			const vscodeSessions = activity.active7d - activity.external7d;
+-			if (vscodeSessions > 0) {
+-				evidence.push({ tool, signal: AiToolSignal.VSCodeSessions, strength: vscodeSessions });
+-			}
+-		}
+-		return { evidence, sessions };
++		void since;
++		return { evidence: [] };
+ 	}
+ }

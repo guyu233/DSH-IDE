@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/electron-browser/window.ts b/src/vs/workbench/electron-browser/window.ts
-index 8bccfdce..0a715ed0 100644
+index fd807901..8093b67d 100644
 --- a/src/vs/workbench/electron-browser/window.ts
 +++ b/src/vs/workbench/electron-browser/window.ts
 @@ -34,7 +34,6 @@ import { RESTART_WHEN_IDLE_SETTING } from '../../platform/update/common/update.j
@@ -7,7 +7,7 @@ index 8bccfdce..0a715ed0 100644
  import { ProxyChannel } from '../../base/parts/ipc/common/ipc.js';
  import { IWorkspaceFolderCreationData } from '../../platform/workspaces/common/workspaces.js';
 -import { IIntegrityService } from '../services/integrity/common/integrity.js';
- import { isWindows, isMacintosh, isLinux } from '../../base/common/platform.js';
+ import { isWindows, isMacintosh } from '../../base/common/platform.js';
  import { IProductService } from '../../platform/product/common/productService.js';
  import { INotificationService, NeverShowAgainScope, NotificationPriority, Severity } from '../../platform/notification/common/notification.js';
 @@ -112,7 +111,6 @@ export class NativeWindow extends BaseWindow {

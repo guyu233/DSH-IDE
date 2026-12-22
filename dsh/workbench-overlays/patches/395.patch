@@ -1,17 +1,28 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatAutoModeResolutionContentPart.ts b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatAutoModeResolutionContentPart.ts
-index 59381de8..d0ab1c3b 100644
+index 645917e3..31489d06 100644
 --- a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatAutoModeResolutionContentPart.ts
 +++ b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatAutoModeResolutionContentPart.ts
-@@ -6,7 +6,7 @@
+@@ -3,18 +3,14 @@
+  *  Licensed under the MIT License. See License.txt in the project root for license information.
+  *--------------------------------------------------------------------------------------------*/
+ 
+-import { autorun } from '../../../../../../base/common/observable.js';
  import { IConfigurationService } from '../../../../../../platform/configuration/common/configuration.js';
  import { IHoverService } from '../../../../../../platform/hover/browser/hover.js';
  import { ITelemetryService } from '../../../../../../platform/telemetry/common/telemetry.js';
+-import { ThemeIcon } from '../../../../../../base/common/themables.js';
 -import { autoModeRoutingHover, autoModeRoutingTitle } from '../../../common/chatAutoModeExplainability.js';
 +import { autoModeRoutingTitle } from '../../../common/chatAutoModeExplainability.js';
  import { IChatAutoModeResolutionPart } from '../../../common/chatService/chatService.js';
  import { IChatRendererContent } from '../../../common/model/chatViewModel.js';
  import { ChatTreeItem } from '../../chat.js';
-@@ -21,11 +21,6 @@ export class ChatAutoModeResolutionContentPart extends ChatThinkingStyleContentP
+-import { getModelProviderLogo, modelRouterIcon } from '../input/modelPicker/modelProviderIcons.js';
+ import { IChatContentPartRenderContext } from './chatContentParts.js';
+-import { createModelProviderLogo, observeModelLogosEnabled } from './chatModelProviderLogo.js';
+ import { ChatThinkingStyleContentPart } from './chatThinkingStyleContentPart.js';
+ 
+ /**
+@@ -25,20 +21,10 @@ export class ChatAutoModeResolutionContentPart extends ChatThinkingStyleContentP
  
  	private readonly isRouting: boolean;
  
@@ -23,12 +34,46 @@ index 59381de8..d0ab1c3b 100644
  	protected override get collapsibleKind(): string {
  		return 'autoModeResolution';
  	}
-@@ -46,15 +41,6 @@ export class ChatAutoModeResolutionContentPart extends ChatThinkingStyleContentP
+ 
+-	protected override getThinkingIcon(active: boolean, expanded: boolean): ThemeIcon {
+-		// A model router's line keeps the router's icon, like the Routers tab and the model picker do.
+-		return this.content.router ? modelRouterIcon : super.getThinkingIcon(active, expanded);
+-	}
+-
+ 	constructor(
+ 		private readonly content: IChatAutoModeResolutionPart,
+ 		context: IChatContentPartRenderContext,
+@@ -49,40 +35,12 @@ export class ChatAutoModeResolutionContentPart extends ChatThinkingStyleContentP
+ 		super(autoModeRoutingTitle(content), context, undefined, hoverService, configurationService, telemetryService);
+ 
+ 		this.isRouting = !content.resolved;
+-		if (content.router) {
+-			this.domNode.classList.add('chat-model-router-routing');
+-			this._collapseButton?.iconElement.setAttribute('aria-hidden', 'true');
+-		}
+ 		this.setThinkingActive(this.isRouting);
+ 		// The title says everything, so this is a status line, not a disclosure.
+ 		this.setExpandable(false);
  		if (this.isRouting) {
  			this.setShimmerTitle(autoModeRoutingTitle(content));
  		}
+-		const collapseButton = this._collapseButton;
+-		// A model router's line leads with the router's icon, which takes the place the logo would.
+-		const logo = !content.router && content.resolved && getModelProviderLogo(content.resolved.name, content.resolved.id, undefined);
+-		if (logo && collapseButton) {
+-			// The logo leads the row, because the routing service can write the sentence that names the model.
+-			const logoElement = createModelProviderLogo(logo);
+-			const logosEnabled = observeModelLogosEnabled(configurationService);
+-			this._register(autorun(reader => {
+-				if (logosEnabled.read(reader)) {
+-					collapseButton.element.insertBefore(logoElement, collapseButton.labelElement);
+-				} else {
+-					logoElement.remove();
+-				}
+-			}));
+-		}
 -		const reason = autoModeRoutingHover(content);
--		const button = this._collapseButton?.element;
+-		const button = collapseButton?.element;
 -		if (reason && button) {
 -			// The hover holds the reason, so the line joins the tab order and Enter or Space can show it.
 -			button.tabIndex = 0;
@@ -39,7 +84,7 @@ index 59381de8..d0ab1c3b 100644
  	}
  
  	protected override shouldPrepareContentAnimation(): boolean {
-@@ -76,10 +62,6 @@ export class ChatAutoModeResolutionContentPart extends ChatThinkingStyleContentP
+@@ -104,11 +62,6 @@ export class ChatAutoModeResolutionContentPart extends ChatThinkingStyleContentP
  			return false;
  		}
  		return other.resolved?.id === this.content.resolved?.id
@@ -47,7 +92,10 @@ index 59381de8..d0ab1c3b 100644
 -			&& other.preference === this.content.preference
 -			&& other.effort === this.content.effort
 -			&& other.contextSize === this.content.contextSize
--			&& other.switchedFrom === this.content.switchedFrom;
+-			&& other.switchedFrom === this.content.switchedFrom
+-			&& other.decisionChat === this.content.decisionChat;
 +			&& other.resolved?.reason === this.content.resolved?.reason;
  	}
- }
+-}
++}
+\ No newline at end of file

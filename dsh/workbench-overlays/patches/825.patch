@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/services/extensions/common/abstractExtensionService.ts b/src/vs/workbench/services/extensions/common/abstractExtensionService.ts
-index 30f356d7..5a1f0812 100644
+index 5fc36b76..f282272b 100644
 --- a/src/vs/workbench/services/extensions/common/abstractExtensionService.ts
 +++ b/src/vs/workbench/services/extensions/common/abstractExtensionService.ts
 @@ -143,23 +143,8 @@ export abstract class AbstractExtensionService extends Disposable implements IEx
@@ -28,7 +28,7 @@ index 30f356d7..5a1f0812 100644
  
  		this._register(this._extensionManagementService.onDidChangeProfile(({ added, removed }) => {
  			if (added.length || removed.length) {
-@@ -477,6 +462,24 @@ export abstract class AbstractExtensionService extends Disposable implements IEx
+@@ -485,6 +470,24 @@ export abstract class AbstractExtensionService extends Disposable implements IEx
  		}
  
  		this._releaseBarrier();

@@ -1,8 +1,8 @@
 diff --git a/extensions/microsoft-authentication/src/extension.ts b/extensions/microsoft-authentication/src/extension.ts
-index 390af287..20a9a403 100644
+index c7624b95..20a9a403 100644
 --- a/extensions/microsoft-authentication/src/extension.ts
 +++ b/extensions/microsoft-authentication/src/extension.ts
-@@ -3,153 +3,25 @@
+@@ -3,154 +3,25 @@
   *  Licensed under the MIT License. See License.txt in the project root for license information.
   *--------------------------------------------------------------------------------------------*/
  
@@ -151,7 +151,8 @@ index 390af287..20a9a403 100644
 -			supportsChallenges: true,
 -			supportedAuthorizationServers: [
 -				Uri.parse('https://login.microsoftonline.com/*'),
--				Uri.parse('https://login.microsoftonline.com/*/v2.0')
+-				Uri.parse('https://login.microsoftonline.com/*/v2.0'),
+-				Uri.parse('https://login.microsoftonline.com/*/oauth21/*')
 -			]
 -		}
 -	));

@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/contrib/telemetry/browser/telemetry.contribution.ts b/src/vs/workbench/contrib/telemetry/browser/telemetry.contribution.ts
-index 0ea3e798..36c87057 100644
+index 3b26a034..98374af9 100644
 --- a/src/vs/workbench/contrib/telemetry/browser/telemetry.contribution.ts
 +++ b/src/vs/workbench/contrib/telemetry/browser/telemetry.contribution.ts
-@@ -467,14 +467,6 @@ export class ConfigurationTelemetryContribution extends Disposable implements IW
+@@ -480,14 +480,6 @@ export class ConfigurationTelemetryContribution extends Disposable implements IW
  					source: { classification: 'SystemMetaData'; purpose: 'FeatureInsight'; comment: 'source of the setting' };
  				}>('extensions.autoRestart', { settingValue: this.getValueToReport(key, target), source });
  				return;

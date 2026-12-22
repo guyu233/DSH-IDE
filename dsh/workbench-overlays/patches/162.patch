@@ -1,5 +1,5 @@
 diff --git a/src/vs/base/browser/ui/actionbar/actionbar.ts b/src/vs/base/browser/ui/actionbar/actionbar.ts
-index 7199a688..6c9b01a5 100644
+index c0466649..bd31ef02 100644
 --- a/src/vs/base/browser/ui/actionbar/actionbar.ts
 +++ b/src/vs/base/browser/ui/actionbar/actionbar.ts
 @@ -8,7 +8,7 @@ import { StandardKeyboardEvent } from '../../keyboardEvent.js';
@@ -33,7 +33,7 @@ index 7199a688..6c9b01a5 100644
  	private previouslyFocusedItem?: number;
  	protected focusedItem?: number;
  	private focusTracker: DOM.IFocusTracker;
-@@ -351,6 +359,7 @@ export class ActionBar extends Disposable implements IActionRunner {
+@@ -361,6 +369,7 @@ export class ActionBar extends Disposable implements IActionRunner {
  	}
  
  	push(arg: IAction | ReadonlyArray<IAction>, options: IActionOptions = {}): void {
@@ -41,7 +41,7 @@ index 7199a688..6c9b01a5 100644
  		const actions: ReadonlyArray<IAction> = Array.isArray(arg) ? arg : [arg];
  
  		let index = types.isNumber(options.index) ? options.index : null;
-@@ -382,6 +391,18 @@ export class ActionBar extends Disposable implements IActionRunner {
+@@ -392,6 +401,18 @@ export class ActionBar extends Disposable implements IActionRunner {
  			item.setActionContext(this.context);
  			item.render(actionViewItemElement);
  
@@ -60,7 +60,7 @@ index 7199a688..6c9b01a5 100644
  			if (index === null || index < 0 || index >= this.actionsList.children.length) {
  				this.actionsList.appendChild(actionViewItemElement);
  				this._viewItems.push(item);
-@@ -428,7 +449,19 @@ export class ActionBar extends Disposable implements IActionRunner {
+@@ -440,7 +461,19 @@ export class ActionBar extends Disposable implements IActionRunner {
  	}
  
  	getWidth(index: number): number {
@@ -81,7 +81,7 @@ index 7199a688..6c9b01a5 100644
  	}
  
  	getHeight(index: number): number {
-@@ -436,8 +469,10 @@ export class ActionBar extends Disposable implements IActionRunner {
+@@ -448,8 +481,10 @@ export class ActionBar extends Disposable implements IActionRunner {
  	}
  
  	pull(index: number): void {
@@ -92,7 +92,7 @@ index 7199a688..6c9b01a5 100644
  			this.viewItemDisposables.deleteAndDispose(this.viewItems[index]);
  			dispose(this._viewItems.splice(index, 1));
  			this.refreshRole();
-@@ -445,6 +480,7 @@ export class ActionBar extends Disposable implements IActionRunner {
+@@ -457,6 +492,7 @@ export class ActionBar extends Disposable implements IActionRunner {
  	}
  
  	clear(): void {
@@ -100,7 +100,7 @@ index 7199a688..6c9b01a5 100644
  		if (this.isEmpty()) {
  			return;
  		}
-@@ -454,6 +490,7 @@ export class ActionBar extends Disposable implements IActionRunner {
+@@ -466,6 +502,7 @@ export class ActionBar extends Disposable implements IActionRunner {
  		}
  
  		this._viewItems = dispose(this._viewItems);
@@ -108,7 +108,7 @@ index 7199a688..6c9b01a5 100644
  		this.viewItemDisposables.clearAndDisposeAll();
  		DOM.clearNode(this.actionsList);
  		this.refreshRole();
-@@ -616,6 +653,11 @@ export class ActionBar extends Disposable implements IActionRunner {
+@@ -628,6 +665,11 @@ export class ActionBar extends Disposable implements IActionRunner {
  	}
  
  	override dispose(): void {

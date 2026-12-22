@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/api/browser/mainThreadChatSessions.ts b/src/vs/workbench/api/browser/mainThreadChatSessions.ts
-index 147aaa89..2e33ffba 100644
+index 959b0879..2a48b9e0 100644
 --- a/src/vs/workbench/api/browser/mainThreadChatSessions.ts
 +++ b/src/vs/workbench/api/browser/mainThreadChatSessions.ts
 @@ -20,8 +20,6 @@ import { localize } from '../../../nls.js';
@@ -11,7 +11,7 @@ index 147aaa89..2e33ffba 100644
  import { commitChatSession } from '../../contrib/chat/browser/chatSessions/chatSessionCommit.js';
  import { getInProgressSessionDescription } from '../../contrib/chat/browser/chatSessions/chatSessionDescription.js';
  import { getSessionStatusForModel } from '../../contrib/chat/browser/chatSessions/chatSessions.contribution.js';
-@@ -647,13 +645,11 @@ class MainThreadChatSessionItem implements IChatSessionItem {
+@@ -648,13 +646,11 @@ class MainThreadChatSessionItem implements IChatSessionItem {
  
  		// We can still get stats if there is no model or if fetching from model failed
  		if (detailOverrides && !this.changes) {
@@ -30,7 +30,7 @@ index 147aaa89..2e33ffba 100644
  			}
  		}
  	}
-@@ -693,7 +689,6 @@ export class MainThreadChatSessions extends Disposable implements MainThreadChat
+@@ -694,7 +690,6 @@ export class MainThreadChatSessions extends Disposable implements MainThreadChat
  
  	constructor(
  		private readonly _extHostContext: IExtHostContext,
@@ -38,7 +38,7 @@ index 147aaa89..2e33ffba 100644
  		@IChatSessionsService private readonly _chatSessionsService: IChatSessionsService,
  		@IDialogService private readonly _dialogService: IDialogService,
  		@ILogService private readonly _logService: ILogService,
-@@ -713,14 +708,6 @@ export class MainThreadChatSessions extends Disposable implements MainThreadChat
+@@ -714,14 +709,6 @@ export class MainThreadChatSessions extends Disposable implements MainThreadChat
  				this._logService.warn(`[MainThreadChatSessions] Cannot notify option change for sessionType '${sessionType}': no provider registered. Registered types: [${Array.from(this._sessionTypeToHandle.keys()).join(', ')}]`);
  			}
  		}));

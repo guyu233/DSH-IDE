@@ -1,0 +1,81 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/levelUp/levelUpEditor.ts b/src/vs/workbench/contrib/chat/browser/levelUp/levelUpEditor.ts
+index 76c8926e..59af43e7 100644
+--- a/src/vs/workbench/contrib/chat/browser/levelUp/levelUpEditor.ts
++++ b/src/vs/workbench/contrib/chat/browser/levelUp/levelUpEditor.ts
+@@ -33,9 +33,6 @@ import { EditorPane } from '../../../../browser/parts/editor/editorPane.js';
+ import { IEditorOpenContext } from '../../../../common/editor.js';
+ import { IEditorGroup } from '../../../../services/editor/common/editorGroupsService.js';
+ import { IWebviewElement, IWebviewService } from '../../../webview/browser/webview.js';
+-import { mcpServerIcon } from '../aiCustomization/aiCustomizationIcons.js';
+-import { renderCustomizationMarketplaceIcon } from '../aiCustomization/aiCustomizationPresentation.js';
+-import { ICopilotConnectorsService } from '../aiCustomization/copilotConnectorsService.js';
+ import { getLevelUpLevelLabel, getLevelUpTopics, ILevelUpAction, ILevelUpTopic, LEVEL_UP_LEVELS, LevelUpLevel } from '../../common/levelUp/levelUpTopics.js';
+ import { detectWorkspaceConnectors, IDetectedWorkspaceConnector } from '../../common/levelUp/levelUpWorkspaceConnectors.js';
+ import { LevelUpEditorInput } from './levelUpEditorInput.js';
+@@ -97,7 +94,6 @@ export class LevelUpEditor extends EditorPane {
+ 		@IInstantiationService private readonly instantiationService: IInstantiationService,
+ 		@IFileService private readonly fileService: IFileService,
+ 		@IWorkspaceContextService private readonly workspaceContextService: IWorkspaceContextService,
+-		@ICopilotConnectorsService private readonly copilotConnectorsService: ICopilotConnectorsService,
+ 	) {
+ 		super(LevelUpEditor.ID, group, telemetry, themeService, storage);
+ 		this.selectedTopicId = this.storage.get(SELECTED_TOPIC_STORAGE_KEY, StorageScope.PROFILE);
+@@ -156,11 +152,9 @@ export class LevelUpEditor extends EditorPane {
+ 		this.detectWorkspaceConnectors();
+ 		this.connectedConnectors = this.getConnectedConnectors();
+ 		this.allTopics = this.createTopics();
+-		this._register(this.copilotConnectorsService.onDidChange(() => this.onDidChangeConnectors()));
+ 		// Reads the catalog without signing in, so that the Connectors topic knows which connectors are connected
+ 		const cts = new CancellationTokenSource();
+ 		this._register(toDisposable(() => cts.dispose(true)));
+-		this.copilotConnectorsService.getConnectors(cts.token).catch(() => { /* Without the catalog, no connector counts as connected */ });
+ 	}
+ 
+ 	protected override onThemeChange(theme: IColorTheme): void {
+@@ -170,14 +164,9 @@ export class LevelUpEditor extends EditorPane {
+ 
+ 	/** Shows the logos of the connectors from the catalog, or no icon when the catalog has none for a connector. */
+ 	private renderConnectorIcons(): void {
+-		const store = this.connectorIconDisposables.value = new DisposableStore();
+-		const connectors = this.copilotConnectorsService.connectors;
+-		for (const [container, name] of this.connectorIcons) {
+-			const icon = connectors.find(connector => connector.name === name)?.icon;
+-			container.hidden = !icon;
+-			if (icon) {
+-				renderCustomizationMarketplaceIcon(container, mcpServerIcon, icon, this.theme.type, store);
+-			}
++		this.connectorIconDisposables.clear();
++		for (const container of this.connectorIcons.keys()) {
++			container.classList.add('hidden');
+ 		}
+ 	}
+ 
+@@ -195,18 +184,8 @@ export class LevelUpEditor extends EditorPane {
+ 		}, onUnexpectedError);
+ 	}
+ 
+-	private onDidChangeConnectors(): void {
+-		const connected = this.getConnectedConnectors();
+-		if (connected.size === this.connectedConnectors.size && [...connected].every(name => this.connectedConnectors.has(name))) {
+-			this.renderConnectorIcons();
+-			return;
+-		}
+-		this.connectedConnectors = connected;
+-		this.updateConnectorsTopic();
+-	}
+-
+ 	private getConnectedConnectors(): ReadonlySet<string> {
+-		return new Set(this.copilotConnectorsService.connectors.filter(connector => connector.connectionStatus === 'connected').map(connector => connector.name));
++		return new Set<string>();
+ 	}
+ 
+ 	private createTopics(): readonly ILevelUpTopic[] {
+@@ -438,7 +417,7 @@ export class LevelUpEditor extends EditorPane {
+ 				// The catalog is usually loaded already; this only reads it, without signing in
+ 				const cts = new CancellationTokenSource();
+ 				this.topicDisposables.add(toDisposable(() => cts.dispose(true)));
+-				this.copilotConnectorsService.getConnectors(cts.token).then(() => {
++				Promise.resolve().then(() => {
+ 					if (!cts.token.isCancellationRequested) {
+ 						this.renderConnectorIcons();
+ 					}

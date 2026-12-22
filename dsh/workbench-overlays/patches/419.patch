@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatThinkingContentPart.ts b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatThinkingContentPart.ts
-index 3d95d37f..d99fcb25 100644
+index 05049150..9359d745 100644
 --- a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatThinkingContentPart.ts
 +++ b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatThinkingContentPart.ts
 @@ -5,7 +5,6 @@
@@ -41,7 +41,7 @@ index 3d95d37f..d99fcb25 100644
  
  
  // Context key id mirrored from `vs/sessions/common/contextkeys` (`IsPhoneLayoutContext`).
-@@ -204,55 +206,6 @@ function thinkingTitleEqual(first: ChatThinkingTitle, second: ChatThinkingTitle)
+@@ -199,55 +201,6 @@ function thinkingTitleEqual(first: ChatThinkingTitle, second: ChatThinkingTitle)
  	return markdownStringEqual(first, second);
  }
  
@@ -97,7 +97,7 @@ index 3d95d37f..d99fcb25 100644
  /**
   * Metadata passed to {@link ChatThinkingContentPart.appendItem} to drive
   * title / icon extraction. The `kind` discriminates which payload is
-@@ -282,16 +235,14 @@ interface ILazyThinkingItem {
+@@ -277,16 +230,14 @@ interface ILazyThinkingItem {
  }
  
  type ILazyItem = ILazyToolItem | ILazyThinkingItem;
@@ -120,7 +120,7 @@ index 3d95d37f..d99fcb25 100644
  const enum WorkingMessageCategory {
  	Thinking = 'thinking',
  	Terminal = 'terminal',
-@@ -299,6 +250,7 @@ const enum WorkingMessageCategory {
+@@ -294,6 +245,7 @@ const enum WorkingMessageCategory {
  }
  
  export const defaultThinkingMessages = [
@@ -128,7 +128,7 @@ index 3d95d37f..d99fcb25 100644
  	localize('chat.thinking.thinking.2', 'Reasoning'),
  	localize('chat.thinking.thinking.3', 'Considering'),
  	localize('chat.thinking.thinking.4', 'Analyzing'),
-@@ -388,37 +340,6 @@ export function buildPhrasePool(defaults: string[], configurationService: IConfi
+@@ -383,37 +335,6 @@ export function buildPhrasePool(defaults: string[], configurationService: IConfi
  	return [...defaults];
  }
  
@@ -166,7 +166,7 @@ index 3d95d37f..d99fcb25 100644
  export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implements IChatContentPart {
  
  	private static _codeBlockRendererSync(_languageId: string, text: string, _raw?: string): HTMLElement {
-@@ -432,19 +353,6 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -427,19 +348,6 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  	readonly isToolChain: boolean;
  	private readonly isVerboseToolChain: boolean;
  	private readonly isPersistentReasoning: boolean;
@@ -186,7 +186,7 @@ index 3d95d37f..d99fcb25 100644
  
  	private readonly _onDidChangeHeight = this._register(new Emitter<void>());
  	private readonly _asyncRenderCallback = () => this._onDidChangeHeight.fire();
-@@ -454,37 +362,29 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -449,37 +357,29 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  	private currentThinkingValue: string;
  	private currentTitle: string;
  	private fallbackTitle: string | undefined;
@@ -229,7 +229,7 @@ index 3d95d37f..d99fcb25 100644
  	private hookCount: number = 0;
  	private singleItemInfo: { element: HTMLElement; thinkingWrapper: HTMLElement; originalParent: HTMLElement; originalNextSibling: Node | null; restoreToOriginalParent: boolean; toolInvocation?: IChatToolInvocation | IChatToolInvocationSerialized } | undefined;
  	private lazyItems: ILazyItem[] = [];
-@@ -494,10 +394,14 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -489,10 +389,14 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  	private availableMessagesByCategory = new Map<WorkingMessageCategory, string[]>();
  	private readonly toolWrappersByCallId = new Map<string, HTMLElement>();
  	private readonly toolIconsByCallId = new Map<string, HTMLElement>();
@@ -245,7 +245,7 @@ index 3d95d37f..d99fcb25 100644
  	private pendingRemovalFlushDisposable: IDisposable | undefined;
  	private pendingScrollDisposable: IDisposable | undefined;
  	private wrapperResizeObserverDisposable: IDisposable | undefined;
-@@ -512,8 +416,6 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -507,8 +411,6 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  	private readonly _externalResourceWidget: ChatThinkingExternalResourceWidget;
  	private readonly _pendingExternalResources = new Map<string, IChatToolInvocation | IChatToolInvocationSerialized>();
  	private readonly _titleDetailRendered = this._register(new MutableDisposable<IRenderedMarkdown>());
@@ -254,7 +254,7 @@ index 3d95d37f..d99fcb25 100644
  	private readonly _pendingAppendRefresh = this._register(new MutableDisposable<IDisposable>());
  	private readonly diffDataByPartId = new Map<string, IChatContentPartDiffData>();
  	private readonly editResourcesByPartId = new Map<string, readonly URI[]>();
-@@ -523,6 +425,7 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -518,6 +420,7 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  	private diffButton: ChatEditStatsButton | undefined;
  	private containsReasoning: boolean;
  	private containsGroupedItems: boolean = false;
@@ -262,7 +262,7 @@ index 3d95d37f..d99fcb25 100644
  
  	get aggregatedDiff(): IEditSessionDiffStats { return this._diffData.get(); }
  
-@@ -564,8 +467,11 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -559,8 +462,11 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  		@IInstantiationService private readonly instantiationService: IInstantiationService,
  		@IConfigurationService private readonly configurationService: IConfigurationService,
  		@IChatMarkdownAnchorService private readonly chatMarkdownAnchorService: IChatMarkdownAnchorService,
@@ -274,7 +274,7 @@ index 3d95d37f..d99fcb25 100644
  		@IContextKeyService contextKeyService: IContextKeyService,
  		@IUriIdentityService private readonly uriIdentityService: IUriIdentityService,
  	) {
-@@ -573,63 +479,43 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -568,63 +474,43 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  		const containsReasoning = initialText.trim().length > 0;
  		const extractedTitle = extractTitleFromThinkingContent(initialText)
  			?? localize('chat.thinking.header.initial', 'Thinking');
@@ -352,7 +352,7 @@ index 3d95d37f..d99fcb25 100644
  			this.setExpanded(true);
  		} else if (configuredMode === ThinkingDisplayMode.Collapsed) {
  			this.setExpanded(false);
-@@ -654,12 +540,6 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -649,12 +535,6 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  				node.classList.toggle('chat-tool-chain-preview', this.isExpanded());
  				this._collapseButton?.iconElement.setAttribute('aria-hidden', 'true');
  			}
@@ -365,7 +365,7 @@ index 3d95d37f..d99fcb25 100644
  		} else if (context.suppressProgressShimmer) {
  			node.classList.add('chat-persistent-reasoning');
  			this._collapseButton?.iconElement.setAttribute('aria-hidden', 'true');
-@@ -690,9 +570,7 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -685,9 +565,7 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  
  		if (this.fixedScrollingMode) {
  			node.classList.add('chat-thinking-fixed-mode');
@@ -376,7 +376,7 @@ index 3d95d37f..d99fcb25 100644
  		}
  
  		this._register(toDisposable(() => {
-@@ -736,17 +614,9 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -731,17 +609,9 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  			this._onDidChangeHeight.fire();
  		}));
  
@@ -397,7 +397,7 @@ index 3d95d37f..d99fcb25 100644
  		}
  
  		if (this._collapseButton) {
-@@ -762,10 +632,6 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -757,10 +627,6 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  					return;
  				}
  
@@ -408,7 +408,7 @@ index 3d95d37f..d99fcb25 100644
  				const expanded = this.isExpanded();
  				if (expanded) {
  					// Just expanded: show plain 'Working' with no detail
-@@ -788,129 +654,6 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -783,129 +649,6 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  		}
  	}
  
@@ -538,7 +538,7 @@ index 3d95d37f..d99fcb25 100644
  	protected override shouldInitEarly(): boolean {
  		return this.isVerboseToolChain || this.fixedScrollingMode && !this.streamingCompleted;
  	}
-@@ -939,9 +682,6 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -934,9 +677,6 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  		if (this.isToolChain && !this.isVerboseToolChain && expanded && this.streamingCompleted) {
  			this.domNode.classList.remove('chat-tool-chain-preview');
  		}
@@ -548,7 +548,7 @@ index 3d95d37f..d99fcb25 100644
  		if (this.fixedScrollingMode && this.streamingCompleted) {
  			if (expanded) {
  				this.syncDimensionsAndScheduleScroll();
-@@ -953,10 +693,6 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -948,10 +688,6 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  
  	// @TODO: @justschen Convert to template for each setting?
  	protected override getThinkingIcon(_active: boolean, expanded: boolean): ThemeIcon {
@@ -557,9 +557,9 @@ index 3d95d37f..d99fcb25 100644
 -			return Codicon.chevronRightCompact;
 -		}
  		if (this.context.suppressProgressShimmer) {
- 			return this.isToolChain ? Codicon.tools : Codicon.thinking;
+ 			return getCompactCodicon(this.isToolChain ? Codicon.tools : Codicon.thinking);
  		}
-@@ -977,8 +713,8 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -972,8 +708,8 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  		// with the latest streaming content.
  		const hasLazyThinkingItems = this.lazyItems.some(item => item.kind === 'thinking');
  		if (this.currentThinkingValue && !hasLazyThinkingItems) {
@@ -570,7 +570,7 @@ index 3d95d37f..d99fcb25 100644
  			this.renderMarkdown(this.currentThinkingValue);
  		}
  
-@@ -1240,7 +976,7 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -1235,7 +971,7 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  		if (this.isPersistentReasoning && this.textContainer) {
  			this.renderedThinkingHeaders.delete(this.textContainer);
  		}
@@ -579,7 +579,7 @@ index 3d95d37f..d99fcb25 100644
  		if (!cleanedContent) {
  			this._markdownResult.clear();
  			this.clearSummaryRows();
-@@ -1250,8 +986,15 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -1245,8 +981,15 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  			return;
  		}
  
@@ -596,7 +596,7 @@ index 3d95d37f..d99fcb25 100644
  		if (summaryRows && this.textContainer?.parentNode) {
  			this.renderSummaryRows(summaryRows);
  			return;
-@@ -1273,6 +1016,14 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -1268,6 +1011,14 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  		this._markdownResult.value = this.renderThinkingMarkdown(this.textContainer, contentToRender, target);
  	}
  
@@ -611,7 +611,7 @@ index 3d95d37f..d99fcb25 100644
  	private renderThinkingMarkdownWithHeader(lines: string[], headerIndex: number, title: string, target?: HTMLElement): IRenderedMarkdown {
  		const store = new DisposableStore();
  		const element = target ?? $('div');
-@@ -1399,16 +1150,31 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -1394,16 +1145,31 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  		this.summaryRowTexts = [];
  	}
  
@@ -648,7 +648,7 @@ index 3d95d37f..d99fcb25 100644
  		this.clearTitleDetail();
  		const labelElement = this._collapseButton.labelElement;
  		labelElement.textContent = '';
-@@ -1491,16 +1257,18 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -1486,16 +1252,18 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  		}
  	}
  
@@ -674,7 +674,7 @@ index 3d95d37f..d99fcb25 100644
  	}
  
  	public hasGroupedItems(): boolean {
-@@ -1520,13 +1288,13 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -1515,13 +1283,13 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  		}
  
  		if (!clickable && this.streamingCompleted) {
@@ -690,7 +690,7 @@ index 3d95d37f..d99fcb25 100644
  		}
  
  		const hasVisibleLazyItems = this.lazyItems.some(item => item.kind === 'thinking' || !item.lazy.hasValue || item.lazy.value.isVisible?.get() !== false);
-@@ -1552,27 +1320,18 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -1547,27 +1315,18 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  		};
  
  		const strippedContent = stripMarkdown(contentWithoutTitle);
@@ -719,7 +719,7 @@ index 3d95d37f..d99fcb25 100644
  		this.updateToolChainVisibility();
  		if (this.isVerboseToolChain) {
  			return;
-@@ -1618,122 +1377,6 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -1613,122 +1372,6 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  		this.updateToolChainVisibility();
  	}
  
@@ -842,7 +842,7 @@ index 3d95d37f..d99fcb25 100644
  	private updateWorkingSpinnerVisibility(reader?: IReader): void {
  		if (!this.wrapper || !this.workingSpinnerElement) {
  			return;
-@@ -1771,10 +1414,10 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -1766,10 +1409,10 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  
  	/**
  	 * Collapses the content once keyboard focus leaves it, so an auto-collapse never makes the
@@ -855,7 +855,7 @@ index 3d95d37f..d99fcb25 100644
  			return;
  		}
  		if (!isAncestorOfActiveElement(this.domNode)) {
-@@ -1819,57 +1462,19 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -1814,57 +1457,19 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  		this.setExpanded(true);
  	}
  
@@ -915,7 +915,7 @@ index 3d95d37f..d99fcb25 100644
  
  		// Update any pending lazy thinking item with matching ID so that
  		// when materialized, it will have the latest streaming content
-@@ -1883,15 +1488,13 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -1878,15 +1483,13 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  		const raw = extractTextFromPart(content);
  		this.recordReasoningContent(raw);
  		const next = raw;
@@ -933,7 +933,7 @@ index 3d95d37f..d99fcb25 100644
  		this.renderMarkdown(next, reuseExisting);
  
  		if (this.fixedScrollingMode && this.scrollableElement) {
-@@ -1901,16 +1504,10 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -1896,16 +1499,10 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  
  		const extractedTitle = extractTitleFromThinkingContent(raw);
  		if (extractedTitle && extractedTitle !== this.currentTitle) {
@@ -953,7 +953,7 @@ index 3d95d37f..d99fcb25 100644
  		}
  
  		if (!extractedTitle || extractedTitle === this.currentTitle) {
-@@ -1964,7 +1561,6 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -1959,7 +1556,6 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  	}
  
  	public finalizeTitleIfDefault(): void {
@@ -961,7 +961,7 @@ index 3d95d37f..d99fcb25 100644
  		this.processPendingRemovals();
  
  		// With lazy rendering, wrapper may not be created yet if content hasn't been expanded
-@@ -1976,6 +1572,32 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -1971,6 +1567,32 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  		this.streamingCompleted = true;
  		this.setContentAnimationEnabled(!this.isVerboseToolChain && !this.fixedScrollingMode);
  
@@ -994,7 +994,7 @@ index 3d95d37f..d99fcb25 100644
  		// Now that streaming is complete, render any aggregated images that were
  		// deferred while scrolling was pinned in fixed scrolling mode.
  		this.flushPendingExternalResources();
-@@ -2009,102 +1631,298 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -2004,102 +1626,298 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  			return;
  		}
  
@@ -1366,7 +1366,7 @@ index 3d95d37f..d99fcb25 100644
  	}
  
  	private restoreSingleItemToOriginalPosition(): boolean {
-@@ -2182,108 +2000,31 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -2177,108 +1995,31 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  
  		// Re-render the finalized title if streaming is already complete,
  		// since diff events from edit pills may arrive after the title was set.
@@ -1489,7 +1489,7 @@ index 3d95d37f..d99fcb25 100644
  	private setFallbackTitle(): void {
  		const finalLabel = this.getFallbackTitle();
  		this.currentTitle = finalLabel;
-@@ -2300,21 +2041,12 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -2295,21 +2036,12 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  
  		if (this._collapseButton) {
  			this._collapseButton.icon = this.getThinkingIcon(false, this.isExpanded());
@@ -1512,7 +1512,7 @@ index 3d95d37f..d99fcb25 100644
  	/**
  	 * Appends an item lazily until the group is expanded.
  	 * Pass any already-created part as `eagerDisposable` to transfer ownership immediately.
-@@ -2330,6 +2062,7 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -2325,6 +2057,7 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  		this.processPendingRemovals();
  		this.containsGroupedItems = true;
  
@@ -1520,7 +1520,7 @@ index 3d95d37f..d99fcb25 100644
  		this.trackToolMetadata(toolInvocationId, toolInvocationOrMarkdown);
  		this.updateWorkingSpinnerVisibility();
  		this.appendedItemCount++;
-@@ -2407,13 +2140,22 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -2402,13 +2135,22 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  			(t.kind === 'toolInvocation' || t.kind === 'toolInvocationSerialized') && t.toolCallId === toolCallId
  		);
  		if (toolInvocationsIndex !== -1) {
@@ -1544,7 +1544,7 @@ index 3d95d37f..d99fcb25 100644
  		this.updateWorkingSpinnerVisibility();
  		this.updateDropdownClickability();
  		this._onDidChangeHeight.fire();
-@@ -2454,12 +2196,9 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -2449,12 +2191,9 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  	/**
  	 * removes/re-establishes a lazy item from the thinking container
  	 * this is needed so we can check if there are confirmations still needed
@@ -1559,7 +1559,7 @@ index 3d95d37f..d99fcb25 100644
  		if (index === -1) {
  			return false;
  		}
-@@ -2475,25 +2214,34 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -2470,25 +2209,34 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  		}
  
  		// Clear the attached-to-thinking flag on the removed tool invocation
@@ -1598,7 +1598,7 @@ index 3d95d37f..d99fcb25 100644
  		this.updateDropdownClickability();
  		this.updateWorkingSpinnerVisibility();
  		return true;
-@@ -2511,7 +2259,7 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -2506,7 +2254,7 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  		this.pendingRemovals = [];
  
  		for (const pending of pendingRemovals) {
@@ -1607,7 +1607,7 @@ index 3d95d37f..d99fcb25 100644
  		}
  	}
  
-@@ -2531,7 +2279,7 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -2526,7 +2274,7 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  	}
  
  	// removes the tool entry that was previously streaming and now is not. removes item from dom and internal tracking.
@@ -1616,7 +1616,7 @@ index 3d95d37f..d99fcb25 100644
  		this.toolDisposables.deleteAndDispose(toolCallId);
  		this.ownedToolParts.get(toolCallId)?.dispose();
  		this.ownedToolParts.delete(toolCallId);
-@@ -2568,9 +2316,13 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -2563,9 +2311,13 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  			this.toolInvocations.splice(toolInvocationsIndex, 1);
  		}
  
@@ -1631,7 +1631,7 @@ index 3d95d37f..d99fcb25 100644
  		this.updateWorkingSpinnerVisibility();
  		this.updateDropdownClickability();
  		this._onDidChangeHeight.fire();
-@@ -2616,7 +2368,9 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -2611,7 +2363,9 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  
  			this.toolInvocations.push(toolInvocationOrMarkdown);
  
@@ -1641,7 +1641,7 @@ index 3d95d37f..d99fcb25 100644
  
  			// Render external image pills for serialized (already-completed) tool invocations
  			if (toolInvocationOrMarkdown.kind === 'toolInvocationSerialized') {
-@@ -2624,13 +2378,14 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -2619,13 +2373,14 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  
  				// Queue hidden serialized tools for removal immediately.
  				if (IChatToolInvocation.isEffectivelyHidden(toolInvocationOrMarkdown)) {
@@ -1657,7 +1657,7 @@ index 3d95d37f..d99fcb25 100644
  				let isComplete = false;
  				let isStreaming = IChatToolInvocation.isStreaming(toolInvocationOrMarkdown);
  
-@@ -2640,17 +2395,29 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -2635,17 +2390,29 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  				const updateTitle = (updatedTitle: ChatThinkingTitle) => {
  					const updatedMessage = getThinkingTitleValue(updatedTitle);
  					if (updatedMessage && !thinkingTitleEqual(updatedTitle, toolCallTitle)) {
@@ -1694,8 +1694,8 @@ index 3d95d37f..d99fcb25 100644
  							this.setTitle(updatedTitle);
  						}
  					}
-@@ -2674,7 +2441,7 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
- 						}
+@@ -2669,7 +2436,7 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+ 						isStreaming = false;
  
  						if (toolInvocationOrMarkdown.presentation === 'hidden') {
 -							this.pendingRemovals.push(toolInvocationOrMarkdown.toolCallId);
@@ -1703,7 +1703,7 @@ index 3d95d37f..d99fcb25 100644
  							this.schedulePendingRemovalsFlush();
  							isComplete = true;
  							return;
-@@ -2685,7 +2452,7 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -2680,7 +2447,7 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  						currentState.type === IChatToolInvocation.StateKind.Cancelled) {
  						// Remove tools that should be hidden now or after completion.
  						if (toolInvocationOrMarkdown.presentation === 'hidden' || toolInvocationOrMarkdown.presentation === 'hiddenAfterComplete') {
@@ -1712,7 +1712,7 @@ index 3d95d37f..d99fcb25 100644
  							this.schedulePendingRemovalsFlush();
  						}
  
-@@ -2739,8 +2506,8 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -2734,8 +2501,8 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  				toolStore.add(autorunDisposable);
  			}
  		} else if (toolInvocationOrMarkdown?.kind === 'markdownContent') {
@@ -1723,7 +1723,7 @@ index 3d95d37f..d99fcb25 100644
  			if (resources.length > 0) {
  				this.editResourcesByPartId.set(toolInvocationId, resources);
  			}
-@@ -2774,14 +2541,14 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -2769,14 +2536,14 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  			toolCallTitle = toolCallLabel;
  		}
  
@@ -1744,7 +1744,7 @@ index 3d95d37f..d99fcb25 100644
  			this.setTitle(toolCallTitle);
  		}
  	}
-@@ -2940,7 +2707,7 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -2935,7 +2702,7 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  	private materializeLazyItem(item: ILazyItem): void {
  		if (item.kind === 'thinking') {
  			// Materialize thinking container
@@ -1753,7 +1753,7 @@ index 3d95d37f..d99fcb25 100644
  			// Store reference to textContainer for updateThinking calls
  			this.textContainer = item.textContainer;
  			this.id = item.content.id;
-@@ -2979,31 +2746,24 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -2974,31 +2741,24 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  		}
  	}
  
@@ -1793,7 +1793,7 @@ index 3d95d37f..d99fcb25 100644
  		// Observe the new textContainer for child resizes in fixed scrolling mode
  		if (this.childResizeObserver && this.fixedScrollingMode && !this.streamingCompleted) {
  			this._register(this.childResizeObserver.observe(this.textContainer));
-@@ -3012,7 +2772,7 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -3007,7 +2767,7 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  			// Use lazy rendering when collapsed to preserve order with tool items
  			if (this.isExpanded() || this.hasExpandedOnce || (this.fixedScrollingMode && !this.streamingCompleted)) {
  				// Render immediately when expanded
@@ -1802,7 +1802,7 @@ index 3d95d37f..d99fcb25 100644
  				this.id = content.id;
  				this.updateThinking(content);
  			} else {
-@@ -3032,20 +2792,12 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -3027,20 +2787,12 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  			if (this.workingSpinnerLabel) {
  				this.workingSpinnerLabel.textContent = this.getRandomWorkingMessage(WorkingMessageCategory.Thinking);
  			}
@@ -1825,7 +1825,7 @@ index 3d95d37f..d99fcb25 100644
  			return;
  		}
  		if (this.isPersistentReasoning) {
-@@ -3059,32 +2811,16 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -3054,32 +2806,16 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  		if (!titleValue || this.element.isComplete) {
  			return;
  		}
@@ -1866,7 +1866,7 @@ index 3d95d37f..d99fcb25 100644
  			}
  			this.forgetShimmerTitle();
  			this.currentTitle = titleValue;
-@@ -3092,7 +2828,7 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -3087,7 +2823,7 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  		}
  
  		this.lastExtractedTitle = titleValue;
@@ -1875,7 +1875,7 @@ index 3d95d37f..d99fcb25 100644
  		if (this._collapseButton && this.titleDetailContainer?.parentElement && this.currentTitle === currentTitle && equals(this.lastRenderedTitle, title)) {
  			this._collapseButton.element.ariaExpanded = String(this.isExpanded());
  			return;
-@@ -3106,18 +2842,11 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -3101,18 +2837,11 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  
  		const labelElement = this._collapseButton.labelElement;
  
@@ -1895,7 +1895,7 @@ index 3d95d37f..d99fcb25 100644
  
  		const markdownTitle = typeof title === 'string' ? new MarkdownString(title) : title;
  		const result = this.chatContentMarkdownRenderer.render(markdownTitle);
-@@ -3133,10 +2862,8 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -3128,10 +2857,8 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  		this._titleDetailRendered.value = result;
  
  		const previousTitleDetail = this.titleDetailContainer;
@@ -1907,7 +1907,7 @@ index 3d95d37f..d99fcb25 100644
  		if (hasTitleLinks) {
  			const container = this._collapseButton.element.parentElement;
  			if (container) {
-@@ -3155,10 +2882,6 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -3150,10 +2877,6 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  		this.titleDetailContainer = result.element;
  
  		const renderedTitle = result.element.textContent?.trim() || titleValue;
@@ -1918,7 +1918,7 @@ index 3d95d37f..d99fcb25 100644
  		const thinkingLabel = localize('chat.thinking.label', "{0}: {1}", this.defaultTitle, renderedTitle);
  		this._collapseButton.element.ariaLabel = thinkingLabel;
  		this._collapseButton.element.ariaExpanded = String(this.isExpanded());
-@@ -3167,19 +2890,12 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -3162,19 +2885,12 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  	private clearTitleDetail(): void {
  		this.titleDetailContainer?.remove();
  		this.titleDetailContainer = undefined;
@@ -1939,7 +1939,7 @@ index 3d95d37f..d99fcb25 100644
  			return false;
  		}
  
-@@ -3205,9 +2921,8 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
+@@ -3200,9 +2916,8 @@ export class ChatThinkingContentPart extends ChatThinkingStyleContentPart implem
  	}
  
  	override dispose(): void {

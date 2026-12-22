@@ -1,8 +1,8 @@
 diff --git a/src/vs/platform/extensionManagement/common/extensionGalleryService.ts b/src/vs/platform/extensionManagement/common/extensionGalleryService.ts
-index 37a7d8c3..76534d28 100644
+index fa0fc005..69ee772d 100644
 --- a/src/vs/platform/extensionManagement/common/extensionGalleryService.ts
 +++ b/src/vs/platform/extensionManagement/common/extensionGalleryService.ts
-@@ -1231,7 +1231,8 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
+@@ -1260,7 +1260,8 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
  			for (let index = 0; index < extensions.length; index++) {
  				const extension = extensions[index];
  				setTelemetry(extension, ((query.pageNumber - 1) * query.pageSize) + index, options.source);
@@ -12,7 +12,7 @@ index 37a7d8c3..76534d28 100644
  					defaultChatAgentExtension = extension;
  				} else {
  					result.push(extension);
-@@ -2055,15 +2056,17 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
+@@ -2084,15 +2085,17 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
  			}
  		}
  

@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/modernUI/browser/media/editorBorder.css b/src/vs/workbench/contrib/modernUI/browser/media/editorBorder.css
-index c288aa94..240d4849 100644
+index 3671f3a3..c15ab7d1 100644
 --- a/src/vs/workbench/contrib/modernUI/browser/media/editorBorder.css
 +++ b/src/vs/workbench/contrib/modernUI/browser/media/editorBorder.css
 @@ -14,9 +14,9 @@
@@ -15,10 +15,13 @@ index c288aa94..240d4849 100644
   *
   * All rules are gated behind the `.modern-ui` class, which the
   * ModernUIContribution toggles onto the workbench container(s) when the
-@@ -37,15 +37,6 @@
- 	border-radius: var(--vscode-cornerRadius-large);
- }
+@@ -50,16 +50,7 @@
  
+ /* Share the snapped card stroke so the content curve stays concentric at fractional zoom. */
+ .monaco-workbench.modern-ui.floating-panels > .monaco-grid-view .part.editor:not(.modal-editor-part) {
+-	border-width: var(--modern-ui-floating-card-stroke-width);
+-}
+-
 -.monaco-workbench.modern-ui.floating-panels.modern-ui-compact > .monaco-grid-view .part.editor:not(.modal-editor-part),
 -.monaco-workbench.modern-ui.floating-panels.modern-ui-compact .notebookOverlay:not(.notebook-overlay-modal) {
 -	border-radius: 0;
@@ -26,12 +29,11 @@ index c288aa94..240d4849 100644
 -
 -.monaco-workbench.modern-ui.floating-panels.modern-ui-compact > .monaco-grid-view .part.editor:not(.modal-editor-part):not(.floating-editor-outer-left) {
 -	border-left-width: 0;
--}
--
++	border-radius: var(--vscode-cornerRadius-large);
+ }
+ 
  /*
-  * The editor part paints a separator shadow on its leading edge (via the
-  * `::after` overlay) to set itself apart from the side bar. With the explicit
-@@ -60,19 +51,6 @@
+@@ -76,19 +67,6 @@
  	border-color: var(--modern-ui-editor-border-color, var(--vscode-editor-border, var(--vscode-surface-border, var(--vscode-widget-border, transparent)))) !important;
  }
  

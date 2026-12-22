@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/promptTimeline/media/promptTimeline.css b/src/vs/workbench/contrib/chat/browser/promptTimeline/media/promptTimeline.css
-index 0020183b..4d58d6d7 100644
+index 6a6b85ad..c69c6007 100644
 --- a/src/vs/workbench/contrib/chat/browser/promptTimeline/media/promptTimeline.css
 +++ b/src/vs/workbench/contrib/chat/browser/promptTimeline/media/promptTimeline.css
-@@ -35,26 +35,13 @@
+@@ -35,33 +35,13 @@
   * bubbles crowd the pills. We reserve the rail's full width plus the minimum gap and the scrollbar
   * gutter the rail is offset by, but only while the rail surface is mounted (`.prompt-timeline-with-rail`);
   * header-only keeps the base layout. */
@@ -28,10 +28,17 @@ index 0020183b..4d58d6d7 100644
 -	padding-left: var(--vscode-spacing-size240);
 -}
 -
+-/* Working progress pinned above the input lines up with the rows it left. It is laid out in the input
+- * part, so it takes what the input part's margin leaves of the widened gutter. A session chat insets
+- * its input part itself, and its more specific rule for the pinned progress outranks this one. */
+-.prompt-timeline-with-gutter.interactive-session .chat-input-persistent-content > .chat-sticky-progress {
+-	padding-left: var(--vscode-spacing-size120);
+-}
+-
  .prompt-timeline-rail.hidden {
  	display: none;
  }
-@@ -140,14 +127,12 @@
+@@ -147,14 +127,12 @@
   * card's hairline side and bottom border. The top is left open so it reads as anchored to the top of the
   * transcript. The left inset matches the header's status-icon column (codicon size + 6px gap) so the
   * prompt text aligns with the title and the prompts below. */
@@ -48,7 +55,7 @@ index 0020183b..4d58d6d7 100644
  	padding-left: calc(var(--vscode-codiconFontSize, 16px) + 6px);
  	/* The centered host already insets this side by 10px, so the band itself sits flush with it. */
  	padding-right: 0;
-@@ -578,13 +563,6 @@
+@@ -585,13 +563,6 @@
  	outline-offset: 1px;
  }
  
@@ -62,7 +69,7 @@ index 0020183b..4d58d6d7 100644
  .prompt-timeline-gutter-dot {
  	width: var(--prompt-timeline-gutter-dot-size);
  	height: var(--prompt-timeline-gutter-dot-size);
-@@ -725,65 +703,22 @@
+@@ -732,65 +703,22 @@
  	box-shadow: none;
  }
  
@@ -134,7 +141,7 @@ index 0020183b..4d58d6d7 100644
  	background: transparent;
  	color: inherit;
  	font: inherit;
-@@ -791,26 +726,72 @@
+@@ -798,26 +726,72 @@
  	cursor: pointer;
  }
  
@@ -218,7 +225,7 @@ index 0020183b..4d58d6d7 100644
  }
  
  .prompt-timeline-gutter-row-label {
-@@ -821,3 +802,19 @@
+@@ -828,3 +802,19 @@
  	text-overflow: ellipsis;
  	font-size: 12px;
  }

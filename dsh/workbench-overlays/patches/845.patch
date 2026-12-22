@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/workbench.desktop.main.ts b/src/vs/workbench/workbench.desktop.main.ts
-index 213bf58a..940c4532 100644
+index 903c1286..de89ee3a 100644
 --- a/src/vs/workbench/workbench.desktop.main.ts
 +++ b/src/vs/workbench/workbench.desktop.main.ts
 @@ -38,7 +38,7 @@ import './services/textfile/electron-browser/nativeTextFileService.js';
@@ -22,7 +22,7 @@ index 213bf58a..940c4532 100644
  import './services/clipboard/electron-browser/clipboardService.js';
  import './services/contextmenu/electron-browser/contextmenuService.js';
  import './services/workspaces/electron-browser/workspaceEditingService.js';
-@@ -56,14 +58,12 @@ import './services/keybinding/electron-browser/nativeKeyboardLayout.js';
+@@ -57,18 +59,16 @@ import './services/keybinding/electron-browser/nativeKeyboardLayout.js';
  import './services/path/electron-browser/pathService.js';
  import './services/themes/electron-browser/nativeHostColorSchemeService.js';
  import './services/extensionManagement/electron-browser/extensionManagementService.js';
@@ -36,9 +36,14 @@ index 213bf58a..940c4532 100644
 -import './services/telemetry/electron-browser/telemetryService.js';
 +// W4.2 Q52-CUT import './services/telemetry/electron-browser/telemetryService.js';
  import './services/extensions/electron-browser/extensionHostStarter.js';
+-import './services/extensions/electron-browser/extensionLockService.js';
  import '../platform/extensionResourceLoader/common/extensionResourceLoaderService.js';
  import './services/localization/electron-browser/localeService.js';
-@@ -83,8 +83,7 @@ import '../platform/remote/electron-browser/sharedProcessTunnelService.js';
++import './services/localization/electron-browser/localeService.js';
+ import './services/extensions/electron-browser/extensionsScannerService.js';
+ import './services/extensionManagement/electron-browser/extensionManagementServerService.js';
+ import './services/extensionManagement/electron-browser/extensionGalleryManifestService.js';
+@@ -85,8 +85,7 @@ import '../platform/remote/electron-browser/sharedProcessTunnelService.js';
  import './services/tunnel/electron-browser/tunnelService.js';
  import '../platform/diagnostics/electron-browser/diagnosticsService.js';
  import '../platform/profiling/electron-browser/profilingService.js';
@@ -48,7 +53,7 @@ index 213bf58a..940c4532 100644
  import './services/files/electron-browser/elevatedFileService.js';
  import './services/search/electron-browser/searchService.js';
  import './services/workingCopy/electron-browser/workingCopyHistoryService.js';
-@@ -95,14 +94,8 @@ import './services/auxiliaryWindow/electron-browser/auxiliaryWindowService.js';
+@@ -97,22 +96,13 @@ import './services/auxiliaryWindow/electron-browser/auxiliaryWindowService.js';
  import '../platform/extensionManagement/electron-browser/extensionsProfileScannerService.js';
  import '../platform/sandbox/electron-browser/sandboxHelperService.js';
  import '../platform/webContentExtractor/electron-browser/webContentExtractorService.js';
@@ -63,9 +68,20 @@ index 213bf58a..940c4532 100644
  import { registerSingleton } from '../platform/instantiation/common/extensions.js';
  import { IUserDataInitializationService, UserDataInitializationService } from './services/userData/browser/userDataInit.js';
  import { SyncDescriptor } from '../platform/instantiation/common/descriptors.js';
-@@ -115,8 +108,8 @@ registerSingleton(IUserDataInitializationService, new SyncDescriptor(UserDataIni
+-import { registerSharedProcessRemoteService } from '../platform/ipc/electron-browser/services.js';
+-import { CLOUD_SANDBOX_PORT_RELAY_CHANNEL, ICloudSandboxPortRelayService } from '../platform/agentHost/common/cloudSandboxPortRelay.js';
+ 
+ registerSingleton(IUserDataInitializationService, new SyncDescriptor(UserDataInitializationService, [[]], true));
+-registerSharedProcessRemoteService(ICloudSandboxPortRelayService, CLOUD_SANDBOX_PORT_RELAY_CHANNEL);
+ 
+ 
+ //#endregion
+@@ -120,10 +110,10 @@ registerSharedProcessRemoteService(ICloudSandboxPortRelayService, CLOUD_SANDBOX_
  
  //#region --- workbench contributions
+ 
+-import './contrib/sessions/browser/sessionPorts/sessionDesktop.contribution.js';
++//#region --- workbench contributions
  
 -// Onboarding
 -import './contrib/onboarding/electron-browser/onboardingTryout.contribution.js';
@@ -74,7 +90,7 @@ index 213bf58a..940c4532 100644
  
  // Logs
  import './contrib/logs/electron-browser/logs.contribution.js';
-@@ -143,14 +136,14 @@ import './contrib/issue/electron-browser/issue.contribution.js';
+@@ -153,14 +143,14 @@ import './contrib/issue/electron-browser/issue.contribution.js';
  // Screenshot Tool
  import './contrib/screenshotTool/electron-browser/screenshotTool.contribution.js';
  
@@ -92,7 +108,7 @@ index 213bf58a..940c4532 100644
  
  // Workspaces
  import './contrib/workspaces/electron-browser/workspaces.contribution.js';
-@@ -161,8 +154,8 @@ import './contrib/terminal/electron-browser/terminal.contribution.js';
+@@ -171,8 +161,8 @@ import './contrib/terminal/electron-browser/terminal.contribution.js';
  // Themes
  import './contrib/themes/browser/themes.test.contribution.js';
  import './services/themes/electron-browser/themes.contribution.js';
@@ -103,7 +119,7 @@ index 213bf58a..940c4532 100644
  
  // Tags
  import './contrib/tags/electron-browser/workspaceTagsService.js';
-@@ -179,10 +172,6 @@ import './contrib/externalTerminal/electron-browser/externalTerminal.contributio
+@@ -191,10 +181,6 @@ import './contrib/externalTerminal/electron-browser/externalTerminal.contributio
  // Webview
  import './contrib/webview/electron-browser/webview.contribution.js';
  
@@ -114,7 +130,7 @@ index 213bf58a..940c4532 100644
  // Splash
  import './contrib/splash/electron-browser/splash.contribution.js';
  
-@@ -195,15 +184,8 @@ import './contrib/mergeEditor/electron-browser/mergeEditor.contribution.js';
+@@ -207,15 +193,8 @@ import './contrib/mergeEditor/electron-browser/mergeEditor.contribution.js';
  // Multi Diff Editor
  import './contrib/multiDiffEditor/browser/multiDiffEditor.contribution.js';
  
@@ -125,13 +141,13 @@ index 213bf58a..940c4532 100644
 -import './contrib/chat/electron-browser/chat.contribution.js';
 -import './contrib/chat/electron-browser/tunnelHost.contribution.js';
 -
--// Copilot Voice
--import './contrib/agentsVoice/electron-browser/agentsVoiceNativeCommands.js';
+-// Sessions
+-import './contrib/sessions/electron-browser/shareThisComputer.contribution.js';
 +// W1-CUT import './contrib/chat/electron-browser/chat.contribution.js';
  
  // Encryption
  import './contrib/encryption/electron-browser/encryption.contribution.js';
-@@ -214,9 +196,6 @@ import './contrib/modernUI/electron-browser/frostedGlass.contribution.js';
+@@ -226,9 +205,6 @@ import './contrib/modernUI/electron-browser/frostedGlass.contribution.js';
  // Emergency Alert
  import './contrib/emergencyAlert/electron-browser/emergencyAlert.contribution.js';
  
@@ -141,7 +157,7 @@ index 213bf58a..940c4532 100644
  // Policy Export
  import './contrib/policyExport/electron-browser/policyExport.contribution.js';
  
-@@ -230,3 +209,10 @@ import './contrib/keybindings/electron-browser/systemWideKeybindings.contributio
+@@ -242,3 +218,10 @@ import './contrib/keybindings/electron-browser/systemWideKeybindings.contributio
  
  
  export { main } from './electron-browser/desktop.main.js';

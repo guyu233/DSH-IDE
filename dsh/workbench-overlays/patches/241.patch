@@ -1,5 +1,5 @@
 diff --git a/src/vs/platform/windows/electron-main/windowsMainService.ts b/src/vs/platform/windows/electron-main/windowsMainService.ts
-index 4666185f..c033fb83 100644
+index 7f13d213..7a704eab 100644
 --- a/src/vs/platform/windows/electron-main/windowsMainService.ts
 +++ b/src/vs/platform/windows/electron-main/windowsMainService.ts
 @@ -19,7 +19,7 @@ import { basename, join, normalize, posix } from '../../../base/common/path.js';
@@ -20,13 +20,13 @@ index 4666185f..c033fb83 100644
  import product from '../../product/common/product.js';
  import { IProtocolMainService } from '../../protocol/electron-main/protocol.js';
  import { getRemoteAuthority } from '../../remote/common/remoteHosts.js';
-@@ -59,13 +61,12 @@ import { IAuxiliaryWindowsMainService } from '../../auxiliaryWindow/electron-mai
+@@ -59,13 +61,13 @@ import { IAuxiliaryWindowsMainService } from '../../auxiliaryWindow/electron-mai
  import { IAuxiliaryWindow } from '../../auxiliaryWindow/electron-main/auxiliaryWindow.js';
  import { ICSSDevelopmentService } from '../../cssDev/node/cssDevService.js';
  import { ResourceSet } from '../../../base/common/map.js';
 -import { VSBuffer } from '../../../base/common/buffer.js';
 -import { resolveAgentsWindowFolder, sendAgentsWindowOpenIntent } from './agentsWindow.js';
--
+ 
  //#region Helper Interfaces
  
  type RestoreWindowsSetting = 'preserve' | 'all' | 'folders' | 'one' | 'none';
@@ -36,11 +36,11 @@ index 4666185f..c033fb83 100644
  interface IOpenBrowserWindowOptions {
  	readonly userEnv?: IProcessEnvironment;
  	readonly cli?: NativeParsedArgs;
-@@ -301,45 +302,9 @@ export class WindowsMainService extends Disposable implements IWindowsMainServic
+@@ -301,47 +303,10 @@ export class WindowsMainService extends Disposable implements IWindowsMainServic
  		this.handleChatRequest(openConfig, [window]);
  	}
  
--	async openAgentsWindow(openConfig: IOpenConfiguration, folderUri?: URI, reveal?: URI | 'new', source?: AgentsWindowOpenSource, folderUriIsDefault = false, draft?: IAgentsWindowDraft, onboardingSessionResource?: URI, revealRemoteAuthority?: string): Promise<ICodeWindow[]> {
+-	async openAgentsWindow(openConfig: IOpenConfiguration, folderUri?: URI, reveal?: URI | 'new', source?: AgentsWindowOpenSource, folderUriIsDefault = false, draft?: IAgentsWindowDraft, onboardingSessionResource?: URI, revealRemoteAuthority?: string, workspace?: IAgentsWindowWorkspace): Promise<ICodeWindow[]> {
 -		this.logService.trace('windowsManager#openAgentsWindow');
 -
 -		const existingWindows = this.getWindows();
@@ -50,7 +50,7 @@ index 4666185f..c033fb83 100644
 -		const windows = await this.open(await this.ensureAgentsWindow(openConfig));
 -
 -		if (windows.length > 0) {
--			sendAgentsWindowOpenIntent(windows[0], existingWindows.includes(windows[0]), openConfig, { folderUri, reveal, revealRemoteAuthority, source, folderUriIsDefault, draft, onboardingSessionResource });
+-			sendAgentsWindowOpenIntent(windows[0], existingWindows.includes(windows[0]), openConfig, { folderUri, reveal, revealRemoteAuthority, source, folderUriIsDefault, draft, onboardingSessionResource, workspace });
 -		}
 -
 -		return windows;
@@ -79,12 +79,14 @@ index 4666185f..c033fb83 100644
 -			initialStartup: openConfig.initialStartup,
 -			forceNewWindow: true,
 -		};
-+	async openAgentsWindow(_openConfig: IOpenConfiguration, _folderUri?: URI, _reveal?: URI | 'new', _source?: AgentsWindowOpenSource, _folderUriIsDefault = false, _draft?: IAgentsWindowDraft, _onboardingSessionResource?: URI, _revealRemoteAuthority?: string): Promise<ICodeWindow[]> {
++	async openAgentsWindow(_openConfig: IOpenConfiguration, _folderUri?: URI, _reveal?: URI | 'new', _source?: AgentsWindowOpenSource, _folderUriIsDefault = false, _draft?: IAgentsWindowDraft, _onboardingSessionResource?: URI, _revealRemoteAuthority?: string, _workspace?: IAgentsWindowWorkspace): Promise<ICodeWindow[]> {
 +		refuseAgentsWindow(this.logService, 'windowsMainService#openAgentsWindow');
 +		return [];
  	}
- 
+-
  	async open(openConfig: IOpenConfiguration): Promise<ICodeWindow[]> {
+ 		this.logService.trace('windowsManager#open');
+ 
 @@ -1132,19 +1097,27 @@ export class WindowsMainService extends Disposable implements IWindowsMainServic
  	}
  
@@ -110,22 +112,23 @@ index 4666185f..c033fb83 100644
 +		const explicit = inspected.userValue ?? inspected.workspaceValue ?? inspected.workspaceFolderValue;
 +		if (explicit && RESTORE_WINDOWS_SETTINGS.includes(explicit)) {
 +			return explicit;
-+		}
-+
-+		const intent = readDshRestoreIntent(this.environmentMainService.args);
-+		if (intent) {
-+			return intent;
  		}
  
 -		return restoreWindows;
++		const intent = readDshRestoreIntent(this.environmentMainService.args);
++		if (intent) {
++			return intent;
++		}
++
 +		return 'all'; // by default restore all windows
  	}
  
  	private async doGetWorkspaceMatchingFoldersFromLastSession(remoteAuthority: string | undefined, folders: ISingleFolderWorkspacePathToOpen[]): Promise<IWorkspaceIdentifier | undefined> {
-@@ -1667,7 +1640,6 @@ export class WindowsMainService extends Disposable implements IWindowsMainServic
+@@ -1666,8 +1639,6 @@ export class WindowsMainService extends Disposable implements IWindowsMainServic
+ 			continueOn: this.environmentMainService.continueOn,
  
  			cssModules: this.cssDevelopmentService.isEnabled ? await this.cssDevelopmentService.getCssModules() : undefined,
- 
+-
 -			isSessionsWindow: isWorkspaceIdentifier(options.workspace) && isEqual(options.workspace.configPath, this.environmentMainService.agentSessionsWorkspace),
  		};
  

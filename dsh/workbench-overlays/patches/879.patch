@@ -1,0 +1,121 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/chatManagement/modelRoutersViewModel.ts b/src/vs/workbench/contrib/chat/browser/chatManagement/modelRoutersViewModel.ts
+index fee63b77..a9693bd6 100644
+--- a/src/vs/workbench/contrib/chat/browser/chatManagement/modelRoutersViewModel.ts
++++ b/src/vs/workbench/contrib/chat/browser/chatManagement/modelRoutersViewModel.ts
+@@ -11,20 +11,40 @@ import { Emitter, Event } from '../../../../../base/common/event.js';
+ import { Disposable } from '../../../../../base/common/lifecycle.js';
+ import { basename, isEqual } from '../../../../../base/common/resources.js';
+ import { isDefined } from '../../../../../base/common/types.js';
+-import { URI } from '../../../../../base/common/uri.js';
++import { URI, UriComponents } from '../../../../../base/common/uri.js';
+ import { localize } from '../../../../../nls.js';
+-import { ContextSizeConfigKey } from '../../../../../platform/agentHost/common/agentModelConfiguration.js';
+-import { IAgentModelRouterRoute } from '../../../../../platform/agentHost/common/meta/agentModelMeta.js';
+-import { editModelRouter, IModelRouter, isRoutableModel, ModelRouterContextSize, ModelRouterDiagnosticSeverity, ModelRouterEffortLevel, modelRouterFile, modelRouterNameFromDisplayName, modelRouterNameFromFileName, modelRouterNameFromModelId, ModelRouterSwitching, parseModelRouter, userModelRouterFolder, withModelRouterSwitching, writeModelRouter } from '../../../../../platform/agentHost/common/modelRouter.js';
+-import { ReasoningEffortConfigKey, reasoningEffortLevels } from '../../../../../platform/agentHost/common/reasoningEffort.js';
++import { ContextSizeConfigKey } from '../../../../../platform/chatContracts/common/agentModelConfiguration.js';
++
++
++import { ReasoningEffortConfigKey, reasoningEffortLevels } from '../../../../../platform/chatContracts/common/reasoningEffort.js';
+ import { FileOperationResult, FileSystemProviderCapabilities, IFileService, toFileOperationResult } from '../../../../../platform/files/common/files.js';
+ import { IWorkbenchEnvironmentService } from '../../../../services/environment/common/environmentService.js';
+ import { IPathService } from '../../../../services/path/common/pathService.js';
+ import { ITextFileService } from '../../../../services/textfile/common/textfiles.js';
+-import { customizationSearchMatchesAny } from '../../common/aiCustomizationSearch.js';
++
+ import { SessionType } from '../../common/chatSessionsService.js';
+ import { ILanguageModelChatMetadata, ILanguageModelsService } from '../../common/languageModels.js';
+ 
++// DSH peel: Agent Host model routers subsystem removed. Local structural stubs keep this view model compiling.
++interface IAgentModelRouterRoute { readonly name: string; readonly model: string; readonly modelId?: string; readonly when: string; readonly effort?: string; readonly contextSize?: number; }
++type ModelRouterEffortLevel = string;
++type ModelRouterContextSize = number;
++type ModelRouterSwitching = string;
++interface IModelRouter { readonly name: string; readonly displayName?: string; readonly effort?: string; readonly contextSize?: number; readonly switching?: string; readonly guidance?: string; readonly description?: string; readonly routes: readonly IAgentModelRouterRoute[]; }
++const enum ModelRouterDiagnosticSeverity { Error = 3 }
++function editModelRouter(content: string, name: string, draft: unknown): string { return content; }
++function writeModelRouter(draft: unknown): string { return ''; }
++function parseModelRouter(content: string, name: string): { router?: IModelRouter; diagnostics: readonly { severity: ModelRouterDiagnosticSeverity; message: string }[] } { return { diagnostics: [] }; }
++function isRoutableModel(metadata: unknown): boolean { return false; }
++function modelRouterFile(folder: URI, name: string): URI { return URI.joinPath(folder, name); }
++function modelRouterNameFromDisplayName(name: string): string { return name.trim().replace(/\s+/g, '-'); }
++function modelRouterNameFromFileName(name: string): string { return name; }
++function modelRouterNameFromModelId(id: string): string { return id; }
++function userModelRouterFolder(home: URI): URI { return URI.joinPath(home, '.model-routers'); }
++function withModelRouterSwitching(content: string, switching: string): string { return content; }
++function customizationSearchMatchesAny(query: string, values: (string | undefined)[]): boolean { const q = query.toLowerCase(); return values.some(v => !!v && v.toLowerCase().includes(q)); }
++
++
+ /** A model router as the agent lists it among its models. */
+ export interface IModelRouterItem {
+ 	readonly id: string;
+@@ -76,8 +96,9 @@ interface IModelRouterRouteInput {
+ }
+ 
+ /** Whether a language model is a router the Model Routers editor lists: one of this window's own agent. */
+-function isListedModelRouter(metadata: ILanguageModelChatMetadata | undefined): metadata is ILanguageModelChatMetadata & { readonly modelRouterRoutes: readonly IAgentModelRouterRoute[] } {
+-	return !!metadata?.modelRouterRoutes && metadata.targetChatSessionType === SessionType.AgentHostCopilot;
++type RouterMetadata = ILanguageModelChatMetadata & { readonly modelRouterRoutes: readonly IAgentModelRouterRoute[]; readonly detailsResource?: UriComponents; readonly modelRouterSwitching?: string };
++function isListedModelRouter(metadata: ILanguageModelChatMetadata | undefined): metadata is RouterMetadata {
++	return !!(metadata as RouterMetadata | undefined)?.modelRouterRoutes && metadata?.targetChatSessionType === SessionType.AgentHostCopilot;
+ }
+ 
+ /**
+@@ -87,7 +108,7 @@ function isListedModelRouter(metadata: ILanguageModelChatMetadata | undefined):
+ export function isModelRouterListed(languageModelsService: Pick<ILanguageModelsService, 'getLanguageModelIds' | 'lookupLanguageModel'>, file: URI): boolean {
+ 	return languageModelsService.getLanguageModelIds().some(id => {
+ 		const metadata = languageModelsService.lookupLanguageModel(id);
+-		return isListedModelRouter(metadata) && !!metadata.detailsResource && isEqual(URI.revive(metadata.detailsResource), file);
++		return isListedModelRouter(metadata) && !!(metadata as RouterMetadata).detailsResource && isEqual(URI.revive((metadata as RouterMetadata).detailsResource!), file);
+ 	});
+ }
+ 
+@@ -100,14 +121,14 @@ export function getModelRouterTuningModel(languageModelsService: Pick<ILanguageM
+ 	const identifiers = languageModelsService.getLanguageModelIds();
+ 	const router = identifiers
+ 		.map(identifier => languageModelsService.lookupLanguageModel(identifier))
+-		.find((metadata): metadata is ILanguageModelChatMetadata => isListedModelRouter(metadata) && !!metadata.detailsResource && isEqual(URI.revive(metadata.detailsResource), file));
+-	const modelId = router?.modelRouterRoutes?.at(0)?.modelId;
++		.find((metadata): metadata is RouterMetadata => isListedModelRouter(metadata) && !!(metadata as RouterMetadata).detailsResource && isEqual(URI.revive((metadata as RouterMetadata).detailsResource!), file));
++	const modelId = (router as RouterMetadata | undefined)?.modelRouterRoutes?.at(0)?.modelId;
+ 	if (!router || modelId === undefined) {
+ 		return undefined;
+ 	}
+ 	return identifiers.find(identifier => {
+ 		const metadata = languageModelsService.lookupLanguageModel(identifier);
+-		return metadata?.id === modelId && metadata.vendor === router.vendor && metadata.targetChatSessionType === router.targetChatSessionType;
++		return metadata?.id === modelId && metadata?.vendor === router.vendor && metadata?.targetChatSessionType === router.targetChatSessionType;
+ 	});
+ }
+ 
+@@ -170,9 +191,9 @@ export class ModelRoutersViewModel extends Disposable {
+ 				// A router keeps its description beside what the agent warns about, such as the routes it leaves out.
+ 				description: [metadata.tooltip, metadata.warningText?.modelRouter].filter(Boolean).join(' '),
+ 				hasWarning: metadata.statusIcon?.id === Codicon.warning.id,
+-				file: metadata.detailsResource ? URI.revive(metadata.detailsResource) : undefined,
+-				routes: metadata.modelRouterRoutes,
+-				switching: metadata.modelRouterSwitching,
++				file: (metadata as RouterMetadata).detailsResource ? URI.revive((metadata as RouterMetadata).detailsResource!) : undefined,
++				routes: (metadata as RouterMetadata).modelRouterRoutes,
++				switching: (metadata as RouterMetadata).modelRouterSwitching,
+ 			};
+ 		}).filter(isDefined);
+ 	}
+@@ -200,7 +221,7 @@ export class ModelRoutersViewModel extends Disposable {
+ 			return {
+ 				reference: metadata.byokModelIdentifier ?? metadata.id,
+ 				name: metadata.name,
+-				efforts: reasoningEffortLevels.filter(level => efforts.includes(level)),
++				efforts: reasoningEffortLevels.filter((level: string) => efforts.includes(level)),
+ 				...(contextSizes.length > 1 ? { longContextTokens: contextSizes[contextSizes.length - 1] } : {}),
+ 			};
+ 		}).filter(isDefined);
+@@ -276,7 +297,7 @@ export class ModelRoutersViewModel extends Disposable {
+ 		const content = (await this.fileService.readFile(file)).value.toString();
+ 		const parsed = parseModelRouter(content, basename(file));
+ 		if (!parsed.router) {
+-			throw new Error(parsed.diagnostics.find(diagnostic => diagnostic.severity === ModelRouterDiagnosticSeverity.Error)?.message ?? localize('modelRouters.error.unreadable', "{0} does not read as a model router.", basename(file)));
++			throw new Error(parsed.diagnostics.find((diagnostic: { severity: ModelRouterDiagnosticSeverity }) => diagnostic.severity === ModelRouterDiagnosticSeverity.Error)?.message ?? localize('modelRouters.error.unreadable', "{0} does not read as a model router.", basename(file)));
+ 		}
+ 		return { file, router: parsed.router, content };
+ 	}

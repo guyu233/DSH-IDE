@@ -1,8 +1,16 @@
 diff --git a/src/vs/workbench/contrib/welcomeGettingStarted/browser/startupPage.ts b/src/vs/workbench/contrib/welcomeGettingStarted/browser/startupPage.ts
-index 777f3ad8..58b5bda1 100644
+index 1b4117a8..58b5bda1 100644
 --- a/src/vs/workbench/contrib/welcomeGettingStarted/browser/startupPage.ts
 +++ b/src/vs/workbench/contrib/welcomeGettingStarted/browser/startupPage.ts
-@@ -31,11 +31,6 @@ import { IContextKeyService } from '../../../../platform/contextkey/common/conte
+@@ -12,7 +12,6 @@ import { IEditorService } from '../../../services/editor/common/editorService.js
+ import { onUnexpectedError } from '../../../../base/common/errors.js';
+ import { IWorkspaceContextService, UNKNOWN_EMPTY_WINDOW_WORKSPACE, WorkbenchState } from '../../../../platform/workspace/common/workspace.js';
+ import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
+-import { IAgentsModeService } from '../../../services/agentsMode/common/agentsMode.js';
+ import { ILifecycleService, LifecyclePhase, StartupKind } from '../../../services/lifecycle/common/lifecycle.js';
+ import { Disposable, } from '../../../../base/common/lifecycle.js';
+ import { IFileService } from '../../../../platform/files/common/files.js';
+@@ -32,11 +31,6 @@ import { IContextKeyService } from '../../../../platform/contextkey/common/conte
  import { AuxiliaryBarMaximizedContext } from '../../../common/contextkeys.js';
  import { mainWindow } from '../../../../base/browser/window.js';
  import { getActiveElement } from '../../../../base/browser/dom.js';
@@ -14,12 +22,13 @@ index 777f3ad8..58b5bda1 100644
  export const restoreWalkthroughsConfigurationKey = 'workbench.welcomePage.restorableWalkthroughs';
  export type RestoreWalkthroughsConfigurationValue = { folder: string; category?: string; step?: string };
  
-@@ -95,12 +90,9 @@ export class StartupPageRunnerContribution extends Disposable implements IWorkbe
+@@ -96,13 +90,9 @@ export class StartupPageRunnerContribution extends Disposable implements IWorkbe
  		@IStorageService private readonly storageService: IStorageService,
  		@INotificationService private readonly notificationService: INotificationService,
  		@IContextKeyService private readonly contextKeyService: IContextKeyService,
 -		@IOnboardingService private readonly onboardingService: IOnboardingService,
 -		@IChatEntitlementService private readonly chatEntitlementService: IChatEntitlementService,
+-		@IAgentsModeService private readonly agentsModeService: IAgentsModeService,
  	) {
  		super();
  
@@ -27,7 +36,19 @@ index 777f3ad8..58b5bda1 100644
  		this.run().then(undefined, onUnexpectedError);
  		this._register(this.editorService.onDidCloseEditor((e) => {
  			if (e.editor instanceof GettingStartedInput) {
-@@ -233,39 +225,6 @@ export class StartupPageRunnerContribution extends Disposable implements IWorkbe
+@@ -117,11 +107,6 @@ export class StartupPageRunnerContribution extends Disposable implements IWorkbe
+ 		// Wait for resolving startup editor until we are restored to reduce startup pressure
+ 		await this.lifecycleService.when(LifecyclePhase.Restored);
+ 
+-		// Agents mode shows no startup editor; it closes the Welcome pages the window restored in the mode itself
+-		if (this.agentsModeService.isActive) {
+-			return;
+-		}
+-
+ 		if (AuxiliaryBarMaximizedContext.getValue(this.contextKeyService)) {
+ 			// If the auxiliary bar is maximized, we do not show the welcome page.
+ 			return;
+@@ -240,39 +225,6 @@ export class StartupPageRunnerContribution extends Disposable implements IWorkbe
  		return true; // do not steal focus
  	}
  

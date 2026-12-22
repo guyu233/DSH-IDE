@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/contrib/chat/common/attachments/chatVariableEntries.ts b/src/vs/workbench/contrib/chat/common/attachments/chatVariableEntries.ts
-index 65261948..4ed488e4 100644
+index 1187265b..b36b8df1 100644
 --- a/src/vs/workbench/contrib/chat/common/attachments/chatVariableEntries.ts
 +++ b/src/vs/workbench/contrib/chat/common/attachments/chatVariableEntries.ts
-@@ -14,7 +14,7 @@ import { IOffsetRange } from '../../../../../editor/common/core/ranges/offsetRan
+@@ -15,7 +15,7 @@ import { IOffsetRange } from '../../../../../editor/common/core/ranges/offsetRan
  import { isLocation, Location, SymbolKind } from '../../../../../editor/common/languages.js';
  import { localize } from '../../../../../nls.js';
  import { MarkerSeverity, IMarker } from '../../../../../platform/markers/common/markers.js';
@@ -11,7 +11,7 @@ index 65261948..4ed488e4 100644
  import { ISCMHistoryItem } from '../../../scm/common/history.js';
  import { IChatContentReference } from '../chatService/chatService.js';
  import { IChatRequestVariableValue } from './chatVariables.js';
-@@ -149,6 +149,15 @@ export function toAgentHostCompletionVariableEntry(kind: AgentHostCompletionRefe
+@@ -150,6 +150,15 @@ export function toAgentHostCompletionVariableEntry(kind: AgentHostCompletionRefe
  	};
  }
  
@@ -27,7 +27,7 @@ index 65261948..4ed488e4 100644
  export function getAgentHostCompletionReferenceKind(entry: IChatRequestVariableEntry): AgentHostCompletionReferenceKind | undefined {
  	if (entry.kind !== 'generic') {
  		return undefined;
-@@ -560,8 +569,6 @@ export interface IChatRequestDebugEventsVariableEntry extends IBaseChatRequestVa
+@@ -905,8 +914,6 @@ export interface IChatRequestDebugEventsVariableEntry extends IBaseChatRequestVa
  	readonly sessionResource: URI;
  }
  
@@ -36,7 +36,7 @@ index 65261948..4ed488e4 100644
  export interface IChatRequestSessionReferenceVariableEntry extends IBaseChatRequestVariableEntry {
  	readonly kind: 'sessionReference';
  	readonly value: URI;
-@@ -722,21 +729,6 @@ export function chatReferenceVariableEntryFromDynamicValue(value: IChatReference
+@@ -1067,21 +1074,6 @@ export function chatReferenceVariableEntryFromDynamicValue(value: IChatReference
  	};
  }
  
@@ -58,9 +58,9 @@ index 65261948..4ed488e4 100644
  export type IChatRequestVariableEntry = IGenericChatRequestVariableEntry | IChatRequestImplicitVariableEntry | IChatRequestPasteVariableEntry
  	| ISymbolVariableEntry | ICommandResultVariableEntry | IDiagnosticVariableEntry | IImageVariableEntry
  	| IChatRequestToolEntry | IChatRequestToolSetEntry
-@@ -745,7 +737,7 @@ export type IChatRequestVariableEntry = IGenericChatRequestVariableEntry | IChat
+@@ -1090,7 +1082,7 @@ export type IChatRequestVariableEntry = IGenericChatRequestVariableEntry | IChat
  	| ISCMHistoryItemVariableEntry | ISCMHistoryItemChangeVariableEntry | ISCMHistoryItemChangeRangeVariableEntry | ITerminalVariableEntry
- 	| IChatRequestStringVariableEntry | IChatRequestWorkspaceVariableEntry | IDebugVariableEntry | IAgentFeedbackVariableEntry
+ 	| IChatRequestStringVariableEntry | IChatRequestWorkspaceVariableEntry | IDebugVariableEntry | IDebugSessionVariableEntry | ITestResultVariableEntry | IAgentFeedbackVariableEntry
  	| IChatRequestDebugEventsVariableEntry | IChatRequestSessionReferenceVariableEntry | IBrowserViewVariableEntry | IChatRequestChatReferenceVariableEntry
 -	| IChatRequestTranscriptContextVariableEntry | IChatRequestSessionLinkVariableEntry;
 +	| IChatRequestTranscriptContextVariableEntry;

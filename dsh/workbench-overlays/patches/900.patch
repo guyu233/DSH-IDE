@@ -1,0 +1,59 @@
+diff --git a/src/vs/workbench/services/agentHost/common/agentHostSandboxSource.ts b/src/vs/workbench/services/agentHost/common/agentHostSandboxSource.ts
+index 1022d37a..7d41dc8c 100644
+--- a/src/vs/workbench/services/agentHost/common/agentHostSandboxSource.ts
++++ b/src/vs/workbench/services/agentHost/common/agentHostSandboxSource.ts
+@@ -6,11 +6,12 @@
+ import { getComparisonKey, isEqual } from '../../../../base/common/resources.js';
+ import { URI } from '../../../../base/common/uri.js';
+ import { generateUuid } from '../../../../base/common/uuid.js';
+-import { AgentHostClientConnectionKind } from '../../../../platform/agentHost/common/agentHostTelemetry.js';
+-import type { IAgentConnection } from '../../../../platform/agentHost/common/agentService.js';
+-import { AgentHostSandboxConfigKey, AgentHostSandboxKey, equalsSandboxSourceEntry, sandboxConfigSchema, sandboxSettingIdToAgentHostKey, type ISandboxConfigValue, type ISandboxSourceEntry } from '../../../../platform/agentHost/common/sandboxConfigSchema.js';
+-import { ActionType } from '../../../../platform/agentHost/common/state/protocol/actions.js';
+-import { ROOT_STATE_URI } from '../../../../platform/agentHost/common/state/sessionState.js';
++import { AgentHostClientConnectionKind } from '../../../../platform/chatContracts/common/agentHostTelemetry.js';
++import type { IAgentConnection } from '../../../../platform/chatContracts/common/agentService.js';
++
++
++import { ActionType } from '../../../../platform/chatContracts/common/state/protocol/common/actions.js';
++import { ROOT_STATE_URI } from '../../../../platform/chatContracts/common/state/sessionState.js';
+ import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
+ import { Extensions as ConfigurationExtensions, IConfigurationRegistry } from '../../../../platform/configuration/common/configurationRegistry.js';
+ import { ILogService } from '../../../../platform/log/common/log.js';
+@@ -19,6 +20,27 @@ import { AgentSandboxEnabledValue, AgentSandboxSettingId, normalizeAgentSandboxE
+ import { IStorageService, StorageScope } from '../../../../platform/storage/common/storage.js';
+ import { APPLICATION_SCOPES, APPLY_ALL_PROFILES_SETTING, type IWorkbenchConfigurationService } from '../../configuration/common/configuration.js';
+ import { IUserDataProfileService } from '../../userDataProfile/common/userDataProfile.js';
++// DSH peel: sandbox source schema helpers are absent in this build; local structural stubs keep this source compiling.
++enum StubAgentHostSandboxConfigKey { Sandbox = 'sandbox', SandboxBySource = 'sandboxBySource' }
++enum StubAgentHostSandboxKey { Enabled = 'enabled', UserConfiguredPaths = 'fileSystem.userConfiguredPaths', AdvancedRuntime = 'advanced.runtime', MaskedCredentials = 'maskedCredentials', AddCurrentWorkingDirectory = 'addCurrentWorkingDirectory' }
++interface StubSandboxConfigValue { [key: string]: unknown }
++interface StubSandboxSourceEntry { rules?: StubSandboxConfigValue; policy?: StubSandboxConfigValue; [key: string]: unknown }
++const stubSandboxConfigSchema = { validate: (_key: string, _value: unknown): boolean => false };
++const stubSandboxSettingIdToAgentHostKey: Record<string, StubAgentHostSandboxKey> = {
++	[AgentSandboxSettingId.AgentSandboxEnabled]: StubAgentHostSandboxKey.Enabled,
++	[AgentSandboxSettingId.AgentSandboxUserConfiguredPaths]: StubAgentHostSandboxKey.UserConfiguredPaths,
++	[AgentSandboxSettingId.AgentSandboxAdvancedRuntime]: StubAgentHostSandboxKey.AdvancedRuntime,
++};
++function equalsSandboxSourceEntry(_a: unknown, _b: unknown): boolean { return false; }
++	const AgentHostSandboxConfigKey = StubAgentHostSandboxConfigKey;
++	type AgentHostSandboxConfigKey = StubAgentHostSandboxConfigKey;
++	const AgentHostSandboxKey = StubAgentHostSandboxKey;
++	type AgentHostSandboxKey = StubAgentHostSandboxKey;
++	type ISandboxConfigValue = StubSandboxConfigValue;
++	type ISandboxSourceEntry = StubSandboxSourceEntry;
++const sandboxConfigSchema = stubSandboxConfigSchema;
++const sandboxSettingIdToAgentHostKey = stubSandboxSettingIdToAgentHostKey;
++
+ 
+ /** Setting IDs that affect a profile's sandbox entry on an agent host. */
+ const SANDBOX_SOURCE_SETTING_KEYS: readonly string[] = [
+@@ -340,7 +362,7 @@ export class AgentHostSandboxSource {
+ 		const desired = readSandboxSourceEntry(this._configurationService, connection.clientConnectionKind, { isNonDefaultProfile });
+ 		const rawBySource = rootConfig.values[AgentHostSandboxConfigKey.SandboxBySource];
+ 		const bySource = sandboxConfigSchema.validate(AgentHostSandboxConfigKey.SandboxBySource, rawBySource) ? rawBySource : undefined;
+-		const current = bySource?.[sourceId];
++		const current = (bySource as Record<string, unknown> | undefined)?.[sourceId];
+ 		if (!current || !equalsSandboxSourceEntry(current, desired)) {
+ 			this._logService.debug(`[AgentHostSandboxSource] Dispatching sandboxBySource[${sourceId}] (enabled=${desired.rules?.enabled}, allowLocalNetwork=${desired.rules?.allowLocalNetwork}, nonDefaultProfile=${isNonDefaultProfile}, hasPolicy=${!!desired.policy && Object.keys(desired.policy).length > 0})`);
+ 			connection.dispatch(ROOT_STATE_URI, {

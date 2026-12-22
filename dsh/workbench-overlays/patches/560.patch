@@ -1,9 +1,9 @@
 diff --git a/src/vs/workbench/contrib/chat/common/promptSyntax/service/promptsService.ts b/src/vs/workbench/contrib/chat/common/promptSyntax/service/promptsService.ts
-index 935fd70b..1e0c39de 100644
+index 3f41aa63..e5994e14 100644
 --- a/src/vs/workbench/contrib/chat/common/promptSyntax/service/promptsService.ts
 +++ b/src/vs/workbench/contrib/chat/common/promptSyntax/service/promptsService.ts
-@@ -218,7 +218,7 @@ export function isBuiltinPromptPath(obj: IPromptPath): obj is IBuiltinPromptPath
- 	return obj.storage === PromptsStorage.builtIn;
+@@ -206,7 +206,7 @@ export interface IBuiltinPromptPath extends IPromptPathBase {
+ 	readonly storage: PromptsStorage.builtIn;
  }
  
 -export type IAgentSource = ({
@@ -11,7 +11,7 @@ index 935fd70b..1e0c39de 100644
  	readonly storage: PromptsStorage.extension;
  	readonly extensionId: ExtensionIdentifier;
  } | {
-@@ -226,8 +226,6 @@ export type IAgentSource = ({
+@@ -214,8 +214,6 @@ export type IAgentSource = ({
  } | {
  	readonly storage: PromptsStorage.plugin;
  	readonly pluginUri: URI;
@@ -20,7 +20,7 @@ index 935fd70b..1e0c39de 100644
  };
  
  export namespace IAgentSource {
-@@ -248,7 +246,7 @@ export namespace IAgentSource {
+@@ -236,7 +234,7 @@ export namespace IAgentSource {
  		if (!a || !b) {
  			return false;
  		}
@@ -29,7 +29,7 @@ index 935fd70b..1e0c39de 100644
  			return false;
  		}
  		if (a.storage === PromptsStorage.extension && b.storage === PromptsStorage.extension) {
-@@ -290,12 +288,6 @@ export interface ICustomAgent {
+@@ -278,12 +276,6 @@ export interface ICustomAgent {
  	 */
  	readonly uri: URI;
  
@@ -42,7 +42,7 @@ index 935fd70b..1e0c39de 100644
  	/**
  	 * Name of the custom agent as used in prompt files or contexts
  	 */
-@@ -315,15 +307,11 @@ export interface ICustomAgent {
+@@ -303,15 +295,11 @@ export interface ICustomAgent {
  	 * Model metadata in the prompt header.
  	 */
  	readonly model?: readonly string[];
@@ -58,3 +58,10 @@ index 935fd70b..1e0c39de 100644
  
  	/**
  	 * Target of the agent: Copilot, VSCode, Claude, or undefined if not specified.
+@@ -777,4 +765,4 @@ export interface IPromptsService extends IDisposable {
+ 	 * Returns the cached discovery info for the given prompt type.
+ 	 */
+ 	getDiscoveryInfo(type: PromptsType, token: CancellationToken): Promise<IPromptDiscoveryInfo>;
+-}
++}
+\ No newline at end of file

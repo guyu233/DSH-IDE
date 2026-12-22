@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/chatSessions/chatSessions.contribution.ts b/src/vs/workbench/contrib/chat/browser/chatSessions/chatSessions.contribution.ts
-index cbbfff25..27ac9ebf 100644
+index 4292207c..71c2bbc3 100644
 --- a/src/vs/workbench/contrib/chat/browser/chatSessions/chatSessions.contribution.ts
 +++ b/src/vs/workbench/contrib/chat/browser/chatSessions/chatSessions.contribution.ts
-@@ -4,62 +4,37 @@
+@@ -4,63 +4,37 @@
   *--------------------------------------------------------------------------------------------*/
  
  import { sep } from '../../../../../base/common/path.js';
@@ -22,7 +22,7 @@ index cbbfff25..27ac9ebf 100644
 -import { Action2, IMenuService, MenuId, MenuItemAction, MenuRegistry, registerAction2 } from '../../../../../platform/actions/common/actions.js';
 +import { URI } from '../../../../../base/common/uri.js';
 +import { localize } from '../../../../../nls.js';
- import { ContextKeyExpr, IContextKey, IContextKeyService } from '../../../../../platform/contextkey/common/contextkey.js';
+ import { ContextKeyExpr, IContextKeyService } from '../../../../../platform/contextkey/common/contextkey.js';
  import { IRelaxedExtensionDescription } from '../../../../../platform/extensions/common/extensions.js';
  import { InstantiationType, registerSingleton } from '../../../../../platform/instantiation/common/extensions.js';
 -import { IInstantiationService, ServicesAccessor } from '../../../../../platform/instantiation/common/instantiation.js';
@@ -37,7 +37,7 @@ index cbbfff25..27ac9ebf 100644
  import { ExtensionsRegistry } from '../../../../services/extensions/common/extensionsRegistry.js';
 -import { ChatEditorInput } from '../widgetHosts/editor/chatEditorInput.js';
  import { IChatAgentAttachmentCapabilities, IChatAgentData, IChatAgentService } from '../../common/participants/chatAgents.js';
- import { ChatContextKeys } from '../../common/actions/chatContextKeys.js';
+-import { ChatContextKeys } from '../../common/actions/chatContextKeys.js';
 -import { ChatSessionOptionsMap, ChatSessionRefreshReason, ChatSessionStatus, ChatSessionsExtensions, IAsyncChatSessionActivationRegistry, IChatNewSessionRequest, IChatSession, IChatSessionCommitEvent, IChatSessionContentProvider, IChatSessionCustomizationItemGroup, IChatSessionCustomizationsProvider, IChatSessionForkOptions, IChatSessionHistoryItem, IChatSessionItem, IChatSessionItemArchiveProvider, IChatSessionItemArchiveState, IChatSessionItemController, IChatSessionItemsDelta, IChatSessionOptionsChangeEvent, IChatSessionProviderOptionGroup, IChatSessionProviderOptionItem, IChatSessionRequestHistoryItem, IChatSessionsExtensionPoint, IChatSessionsService, IChatInputCompletionsParams, IChatInputCompletionsResult, isSessionInProgressStatus, localChatSessionType, ReadonlyChatSessionOptionsMap, ResolvedChatSessionsExtensionPoint, SessionType } from '../../common/chatSessionsService.js';
 -import { IChatSideChatOrigin, IChatSideChatSelection } from '../../common/chatSideChatService.js';
 +import { ChatSessionOptionsMap, ChatSessionStatus, ChatSessionsExtensions, IAsyncChatSessionActivationRegistry, IChatNewSessionRequest, IChatSession, IChatSessionCommitEvent, IChatSessionContentProvider, IChatSessionCustomizationItemGroup, IChatSessionCustomizationsProvider, IChatSessionForkOptions, IChatSessionHistoryItem, IChatSessionItem, IChatSessionItemController, IChatSessionItemsDelta, IChatSessionOptionsChangeEvent, IChatSessionProviderOptionGroup, IChatSessionProviderOptionItem, IChatSessionRequestHistoryItem, IChatSessionsExtensionPoint, IChatSessionsService, IChatInputCompletionsParams, IChatInputCompletionsResult, isSessionInProgressStatus, localChatSessionType, ReadonlyChatSessionOptionsMap, ResolvedChatSessionsExtensionPoint, SessionType } from '../../common/chatSessionsService.js';
@@ -60,6 +60,7 @@ index cbbfff25..27ac9ebf 100644
 +import { ResponseModelState } from '../../common/chatService/chatService.js';
 +import { CancellationError, isCancellationError } from '../../../../../base/common/errors.js';
 +import { getChatSessionType, isUntitledChatSession } from '../../common/model/chatUri.js';
++import { LegacyCopilotSandboxMigration } from './legacyCopilotSandboxMigration.js';
  import { Target } from '../../common/promptSyntax/promptTypes.js';
 -import { slashReg } from '../../common/requestParser/chatRequestParser.js';
 -import { OffsetRange } from '../../../../../editor/common/core/ranges/offsetRange.js';
@@ -71,10 +72,11 @@ index cbbfff25..27ac9ebf 100644
 -import { isRemoteAgentHostSessionType } from '../../../../../platform/agentHost/common/agentHostSessionType.js';
 -import { AgentHostCodexAgentEnabledSettingId, CodexPreferAgentHostEditorSettingId } from '../../../../../platform/agentHost/common/agentService.js';
 -import { IsSessionsWindowContext } from '../../../../common/contextkeys.js';
+-import { LegacyCopilotSandboxMigration } from './legacyCopilotSandboxMigration.js';
  
  const extensionPoint = ExtensionsRegistry.registerExtensionPoint<IChatSessionsExtensionPoint[]>({
  	extensionPoint: 'chatSessions',
-@@ -72,8 +47,7 @@ const extensionPoint = ExtensionsRegistry.registerExtensionPoint<IChatSessionsEx
+@@ -73,8 +47,7 @@ const extensionPoint = ExtensionsRegistry.registerExtensionPoint<IChatSessionsEx
  			properties: {
  				type: {
  					description: localize('chatSessionsExtPoint.chatSessionType', 'Unique identifier for the type of chat session.'),
@@ -84,7 +86,7 @@ index cbbfff25..27ac9ebf 100644
  				name: {
  					description: localize('chatSessionsExtPoint.name', 'Name of the dynamically registered chat participant (eg: @agent). Must not contain whitespace.'),
  					type: 'string',
-@@ -81,8 +55,7 @@ const extensionPoint = ExtensionsRegistry.registerExtensionPoint<IChatSessionsEx
+@@ -82,8 +55,7 @@ const extensionPoint = ExtensionsRegistry.registerExtensionPoint<IChatSessionsEx
  				},
  				displayName: {
  					description: localize('chatSessionsExtPoint.displayName', 'A longer name for this item which is used for display in menus.'),
@@ -94,7 +96,7 @@ index cbbfff25..27ac9ebf 100644
  				description: {
  					description: localize('chatSessionsExtPoint.description', 'Description of the chat session for use in menus and tooltips.'),
  					type: 'string'
-@@ -208,8 +181,7 @@ const extensionPoint = ExtensionsRegistry.registerExtensionPoint<IChatSessionsEx
+@@ -209,8 +181,7 @@ const extensionPoint = ExtensionsRegistry.registerExtensionPoint<IChatSessionsEx
  							when: {
  								description: localize('chatCommandWhen', "A condition which must be true to enable this command."),
  								type: 'string'
@@ -104,7 +106,7 @@ index cbbfff25..27ac9ebf 100644
  					}
  				},
  				canDelegate: {
-@@ -247,8 +219,7 @@ const extensionPoint = ExtensionsRegistry.registerExtensionPoint<IChatSessionsEx
+@@ -248,8 +219,7 @@ const extensionPoint = ExtensionsRegistry.registerExtensionPoint<IChatSessionsEx
  					default: false
  				}
  			},
@@ -114,7 +116,7 @@ index cbbfff25..27ac9ebf 100644
  	},
  	activationEventsGenerator: function* (contribs) {
  		for (const contrib of contribs) {
-@@ -257,14 +228,9 @@ const extensionPoint = ExtensionsRegistry.registerExtensionPoint<IChatSessionsEx
+@@ -258,14 +228,9 @@ const extensionPoint = ExtensionsRegistry.registerExtensionPoint<IChatSessionsEx
  	}
  });
  
@@ -132,7 +134,7 @@ index cbbfff25..27ac9ebf 100644
  
  export function applyCodexAgentHostPreference(contribution: IChatSessionsExtensionPoint): IChatSessionsExtensionPoint {
  	if (contribution.type !== SessionType.Codex) {
-@@ -274,8 +240,7 @@ export function applyCodexAgentHostPreference(contribution: IChatSessionsExtensi
+@@ -275,8 +240,7 @@ export function applyCodexAgentHostPreference(contribution: IChatSessionsExtensi
  	const contributedWhen = contribution.when ? ContextKeyExpr.deserialize(contribution.when) : undefined;
  	return {
  		...contribution,
@@ -142,7 +144,7 @@ index cbbfff25..27ac9ebf 100644
  }
  
  class ContributedChatSessionData extends Disposable {
-@@ -319,43 +284,6 @@ interface IPendingSessionResolution {
+@@ -320,43 +284,6 @@ interface IPendingSessionResolution {
  export class ChatSessionsService extends Disposable implements IChatSessionsService {
  	readonly _serviceBrand: undefined;
  
@@ -186,7 +188,7 @@ index cbbfff25..27ac9ebf 100644
  	private readonly _itemControllers = new Map</* type */ string, { readonly controller: IChatSessionItemController; readonly initialRefresh: Promise<void> }>();
  	private readonly _asyncActivationRegistry = Registry.as<IAsyncChatSessionActivationRegistry>(ChatSessionsExtensions.AsyncActivation);
  
-@@ -369,8 +297,6 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
+@@ -370,8 +297,6 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
  	private readonly _onDidChangeItemsProviders = this._register(new Emitter<{ readonly chatSessionType: string }>());
  	readonly onDidChangeItemsProviders = this._onDidChangeItemsProviders.event;
  
@@ -195,7 +197,7 @@ index cbbfff25..27ac9ebf 100644
  	private readonly _onDidChangeSessionItems = this._register(new Emitter<IChatSessionItemsDelta>());
  	readonly onDidChangeSessionItems = this._onDidChangeSessionItems.event;
  
-@@ -383,7 +309,7 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
+@@ -384,7 +309,7 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
  	private readonly _onDidChangeInProgress = this._register(new Emitter<void>());
  	public get onDidChangeInProgress() { return this._onDidChangeInProgress.event; }
  
@@ -204,7 +206,7 @@ index cbbfff25..27ac9ebf 100644
  	public get onDidChangeContentProviderSchemes() { return this._onDidChangeContentProviderSchemes.event; }
  	private readonly _onDidChangeSessionOptions = this._register(new Emitter<IChatSessionOptionsChangeEvent>());
  	public get onDidChangeSessionOptions() { return this._onDidChangeSessionOptions.event; }
-@@ -394,7 +320,6 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
+@@ -395,7 +320,6 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
  	private readonly _sessionTypeOptions = new Map<string, IChatSessionProviderOptionGroup[]>();
  
  	private readonly _sessions = new ResourceMap<ContributedChatSessionData>();
@@ -212,7 +214,7 @@ index cbbfff25..27ac9ebf 100644
  	private readonly _resourceAliases = new ResourceMap<URI>(); // real resource -> untitled resource (kept for the workbench lifetime so option lookups for the real session resolve to the untitled entry)
  	private readonly _realResources = new ResourceMap<URI>(); // untitled resource -> real resource (cleared when the session is disposed)
  	private readonly _pendingSessionResolutions = new Map<string, IPendingSessionResolution>();
-@@ -410,7 +335,6 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
+@@ -409,7 +333,6 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
  		@IChatAgentService private readonly _chatAgentService: IChatAgentService,
  		@IExtensionService private readonly _extensionService: IExtensionService,
  		@IContextKeyService private readonly _contextKeyService: IContextKeyService,
@@ -220,7 +222,7 @@ index cbbfff25..27ac9ebf 100644
  		@IThemeService private readonly _themeService: IThemeService,
  		@ILabelService private readonly _labelService: ILabelService,
  		@IInstantiationService private readonly _instantiationService: IInstantiationService,
-@@ -438,44 +362,12 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
+@@ -435,44 +358,12 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
  			this._evaluateAvailability();
  		}));
  
@@ -266,7 +268,7 @@ index cbbfff25..27ac9ebf 100644
  		}));
  	}
  
-@@ -505,10 +397,6 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
+@@ -502,10 +393,6 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
  		return typeof this._getChatSessionItemController(sessionResource)?.controller.setChatSessionItemArchived === 'function';
  	}
  
@@ -277,7 +279,7 @@ index cbbfff25..27ac9ebf 100644
  	setChatSessionItemArchived(sessionResource: URI, archived: boolean): void {
  		const controller = this._getChatSessionItemController(sessionResource)?.controller;
  		if (!controller?.setChatSessionItemArchived) {
-@@ -608,199 +496,21 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
+@@ -604,199 +491,21 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
  	}
  
  	/**
@@ -488,7 +490,7 @@ index cbbfff25..27ac9ebf 100644
  	}
  
  	private _evaluateAvailability(): void {
-@@ -850,9 +560,7 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
+@@ -845,9 +554,7 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
  		this._contributionDisposables.set(contribution.type, disposableStore);
  		if (contribution.canDelegate) {
  			disposableStore.add(this._registerAgent(contribution, ext));
@@ -498,7 +500,7 @@ index cbbfff25..27ac9ebf 100644
  	}
  
  	/**
-@@ -904,15 +612,13 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
+@@ -899,15 +606,13 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
  			modes: [ChatModeKind.Agent, ChatModeKind.Ask],
  			disambiguation: [],
  			metadata: {
@@ -516,20 +518,19 @@ index cbbfff25..27ac9ebf 100644
  
  		return this._chatAgentService.registerAgent(id, agentData);
  	}
-@@ -924,10 +630,8 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
+@@ -918,6 +623,11 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
+ 			.map(entry => this.resolveChatSessionContribution(entry.extension, entry.contribution));
  	}
  
- 	private _updateHasCanDelegateProvidersContextKey(): void {
--		const hasCanDelegate = this.getAllChatSessionContributions().filter(c => c.canDelegate);
--		const canDelegateEnabled = hasCanDelegate.length > 0;
--		this._logService.trace(`[ChatSessionsService] hasCanDelegateProvidersAvailable=${canDelegateEnabled} (${hasCanDelegate.map(c => c.type).join(', ')})`);
--		this._hasCanDelegateProvidersKey.set(canDelegateEnabled);
++	private _updateHasCanDelegateProvidersContextKey(): void {
 +		// DSH 集成：只有一个 harness，禁用委托，"Continue In / Move to ..." 一律不出现。
-+		this._hasCanDelegateProvidersKey.set(false);
- 	}
- 
++		// Context key is not registered in this stripped contribution.
++	}
++
  	getChatSessionContribution(chatSessionType: string): ResolvedChatSessionsExtensionPoint | undefined {
-@@ -946,8 +650,7 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
+ 		const entry = this._contributions.get(chatSessionType);
+ 		if (!entry) {
+@@ -934,8 +644,7 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
  	private resolveChatSessionContribution(ext: IRelaxedExtensionDescription | undefined, contribution: IChatSessionsExtensionPoint) {
  		return {
  			...contribution,
@@ -539,17 +540,18 @@ index cbbfff25..27ac9ebf 100644
  	}
  
  	private getContributionIcon(ext: IRelaxedExtensionDescription | undefined, contribution: IChatSessionsExtensionPoint): ThemeIcon | { light: URI; dark: URI } | undefined {
-@@ -1005,9 +708,6 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
+@@ -993,9 +702,7 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
  		if (contribution.onDidChangeRequiresCopilotSignIn) {
  			disposables.add(contribution.onDidChangeRequiresCopilotSignIn(() => this._onDidChangeAvailability.fire()));
  		}
 -		if (contribution.onDidChangeAvailability) {
 -			disposables.add(contribution.onDidChangeAvailability(() => this._onDidChangeAvailability.fire()));
 -		}
- 		this._updateHasCanDelegateProvidersContextKey();
++		this._updateHasCanDelegateProvidersContextKey();
  		this._onDidChangeAvailability.fire();
  
-@@ -1187,7 +887,7 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
+ 		return toDisposable(() => {
+@@ -1184,7 +891,7 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
  		});
  	}
  
@@ -558,7 +560,7 @@ index cbbfff25..27ac9ebf 100644
  		await this.tryActivateControllers(providersToResolve);
  
  		await Promise.all(Array.from(this._itemControllers).map(async ([chatSessionType, controllerEntry]) => {
-@@ -1197,7 +897,7 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
+@@ -1194,7 +901,7 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
  			}
  
  			try {
@@ -567,7 +569,7 @@ index cbbfff25..27ac9ebf 100644
  			} catch (err) {
  				if (!isCancellationError(err)) {
  					// Log error but continue with other providers
-@@ -1218,37 +918,15 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
+@@ -1215,37 +922,15 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
  
  		// Register and trigger an initial refresh to populate the provider's items
  		const initialRefreshCts = disposables.add(new CancellationTokenSource());
@@ -608,7 +610,7 @@ index cbbfff25..27ac9ebf 100644
  		}));
  
  		return {
-@@ -1275,16 +953,10 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
+@@ -1272,16 +957,10 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
  		}
  
  		this._contentProviders.set(chatSessionType, provider);
@@ -625,7 +627,7 @@ index cbbfff25..27ac9ebf 100644
  				this._contentProviders.delete(chatSessionType);
  
  				for (const [key, pending] of this._pendingSessionResolutions) {
-@@ -1301,7 +973,6 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
+@@ -1298,7 +977,6 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
  					if (session.chatSessionType === chatSessionType) {
  						session.dispose();
  						this._sessions.delete(key);
@@ -633,7 +635,7 @@ index cbbfff25..27ac9ebf 100644
  					}
  				}
  			}
-@@ -1372,7 +1043,6 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
+@@ -1369,7 +1047,6 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
  		const sessionData = this._sessions.get(sessionResource) ?? this._sessions.get(resolvedResource);
  		if (sessionData) {
  			this._sessions.delete(sessionData.resource);
@@ -641,7 +643,7 @@ index cbbfff25..27ac9ebf 100644
  			sessionData.dispose();
  			sessionData.session.dispose();
  		}
-@@ -1490,7 +1160,7 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
+@@ -1487,7 +1164,7 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
  		const newSessionOptionGroups = isUntitledChatSession(sessionResource)
  			? await raceCancellationError(this.getNewChatSessionInputState(resolvedType, sessionResource), token)
  			: undefined;
@@ -650,7 +652,7 @@ index cbbfff25..27ac9ebf 100644
  			const options: ChatSessionOptionsMap = new Map();
  			for (const group of newSessionOptionGroups ?? []) {
  				const selected = group.selected ?? group.items.find(item => item.default) ?? group.items[0];
-@@ -1541,11 +1211,9 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
+@@ -1538,11 +1215,9 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
  		const sessionData = new ContributedChatSessionData(session, sessionType, sessionResource, session.options, resource => {
  			sessionData.dispose();
  			this._sessions.delete(resource);
@@ -662,7 +664,7 @@ index cbbfff25..27ac9ebf 100644
  
  		// Make sure any listeners are aware of the new session and its options
  		if (session.options) {
-@@ -1651,7 +1319,6 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
+@@ -1643,7 +1318,6 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
  
  	public registerSessionResourceAlias(untitledResource: URI, realResource: URI): void {
  		this._resourceAliases.set(realResource, untitledResource);
@@ -670,7 +672,7 @@ index cbbfff25..27ac9ebf 100644
  	}
  
  	public setMaterializedSessionResource(untitledResource: URI, realResource: URI): void {
-@@ -1748,8 +1415,8 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
+@@ -1740,8 +1414,8 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
  	}
  
  	public supportsDelegationForSessionType(chatSessionType: string): boolean {
@@ -681,7 +683,7 @@ index cbbfff25..27ac9ebf 100644
  	}
  
  	public requiresCopilotSignInForSessionType(chatSessionType: string): boolean {
-@@ -1784,28 +1451,6 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
+@@ -1782,28 +1456,6 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
  		return session.session.forkSession(request, token, options);
  	}
  
@@ -710,7 +712,7 @@ index cbbfff25..27ac9ebf 100644
  	public sessionSupportsRename(sessionResource: URI): boolean {
  		const session = this._sessions.get(sessionResource)
  			// Try to resolve in case an alias was used
-@@ -1830,344 +1475,6 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
+@@ -1828,345 +1480,6 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
  
  registerSingleton(IChatSessionsService, ChatSessionsService, InstantiationType.Delayed);
  
@@ -833,8 +835,9 @@ index cbbfff25..27ac9ebf 100644
 -	const chatViewHostService = accessor.get(IChatViewHostService);
 -	const notificationService = accessor.get(INotificationService);
 -
--	// Determine resource to open
--	const sessionResource = openOptions.sessionResource ?? getResourceForNewChatSession(openOptions);
+-	const position = openOptions.position === ChatSessionPosition.Sidebar && chatViewHostService.newChatsOpenInEditor.get()
+-		? ChatSessionPosition.Editor : openOptions.position;
+-	const sessionResource = openOptions.sessionResource ?? getResourceForNewChatSession({ ...openOptions, position });
 -	let openedSessionResource = sessionResource;
 -	let sendOutcome: NewChatSessionSendOutcome = 'none';
 -	if (activeClientService && chatSendOptions?.sessionToolIds?.length) {
@@ -854,7 +857,7 @@ index cbbfff25..27ac9ebf 100644
 -	let hostSessionStart: IChatViewHostSessionStart | undefined;
 -	try {
 -		openOptions.beforeOpen?.();
--		switch (openOptions.position) {
+-		switch (position) {
 -			case ChatSessionPosition.Sidebar: {
 -				hostSessionStart = await chatViewHostService.startSession(sessionResource, {
 -					local: openOptions.type === AgentSessionProviders.Local,
@@ -900,7 +903,7 @@ index cbbfff25..27ac9ebf 100644
 -				}
 -				break;
 -			}
--			default: assertNever(openOptions.position, `Unknown chat session position: ${openOptions.position}`);
+-			default: assertNever(position, `Unknown chat session position: ${position}`);
 -		}
 -	} catch (e) {
 -		activeClientService?.clearSessionTools(sessionResource);
@@ -932,7 +935,7 @@ index cbbfff25..27ac9ebf 100644
 -			if (newSessionResource && !resources.isEqual(newSessionResource, sessionResource)) {
 -				activeClientService?.moveSessionTools(sessionResource, newSessionResource);
 -				openedSessionResource = newSessionResource;
--				switch (openOptions.position) {
+-				switch (position) {
 -					case ChatSessionPosition.Sidebar: {
 -						await hostSessionStart?.moved(newSessionResource);
 -						break;
@@ -947,7 +950,7 @@ index cbbfff25..27ac9ebf 100644
 -						}
 -						break;
 -					}
--					default: assertNever(openOptions.position, `Unknown chat session position: ${openOptions.position}`);
+-					default: assertNever(position, `Unknown chat session position: ${position}`);
 -				}
 -			}
 -			if (result.kind === 'rejected') {

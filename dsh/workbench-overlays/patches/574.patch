@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/common/tools/languageModelToolsService.ts b/src/vs/workbench/contrib/chat/common/tools/languageModelToolsService.ts
-index a1943356..f3d611d6 100644
+index eda33d2b..b471aa18 100644
 --- a/src/vs/workbench/contrib/chat/common/tools/languageModelToolsService.ts
 +++ b/src/vs/workbench/contrib/chat/common/tools/languageModelToolsService.ts
 @@ -17,7 +17,7 @@ import { ThemeIcon } from '../../../../../base/common/themables.js';
@@ -20,7 +20,7 @@ index a1943356..f3d611d6 100644
  	readonly tags?: readonly string[];
  	readonly displayName: string;
  	readonly userDescription?: string;
-@@ -183,10 +181,6 @@ export interface IExternalPreToolUseHookResult {
+@@ -192,10 +190,6 @@ export interface IExternalPreToolUseHookResult {
  export interface IToolInvocation {
  	callId: string;
  	toolId: string;
@@ -31,7 +31,7 @@ index a1943356..f3d611d6 100644
  	// eslint-disable-next-line @typescript-eslint/no-explicit-any
  	parameters: Record<string, any>;
  	tokenBudget?: number;
-@@ -256,8 +250,6 @@ export interface IToolInvocationPreparationContext {
+@@ -265,8 +259,6 @@ export interface IToolInvocationPreparationContext {
  	toolCallId: string;
  	chatRequestId?: string;
  	chatSessionResource: URI | undefined;
@@ -40,7 +40,7 @@ index a1943356..f3d611d6 100644
  	chatInteractionId?: string;
  	/** The {@link IToolInvocationContext.requestId} of the invocation. */
  	invocationRequestId?: string;
-@@ -403,20 +395,6 @@ export interface IToolConfirmationMessages {
+@@ -412,20 +404,6 @@ export interface IToolConfirmationMessages {
  		/** String representation of the arguments for this combination */
  		arguments?: string;
  	};
@@ -61,7 +61,7 @@ index a1943356..f3d611d6 100644
  }
  
  export interface IToolConfirmationAction {
-@@ -644,8 +622,6 @@ export class ToolSetForModel {
+@@ -659,8 +637,6 @@ export class ToolSetForModel {
  export interface IBeginToolCallOptions {
  	toolCallId: string;
  	toolId: string;
@@ -70,7 +70,7 @@ index a1943356..f3d611d6 100644
  	chatRequestId?: string;
  	sessionResource?: URI;
  	subagentInvocationId?: string;
-@@ -683,13 +659,13 @@ export interface ILanguageModelToolsService {
+@@ -698,13 +674,13 @@ export interface ILanguageModelToolsService {
  	registerTool(toolData: IToolData, tool: IToolImpl): IDisposable;
  
  	/**
@@ -86,7 +86,7 @@ index a1943356..f3d611d6 100644
  	 * should be created and reused, not created per reader, for example:
  	 *
  	 * ```
-@@ -704,13 +680,13 @@ export interface ILanguageModelToolsService {
+@@ -719,13 +695,13 @@ export interface ILanguageModelToolsService {
  	observeTools(model: ILanguageModelChatMetadata | undefined): IObservable<readonly IToolData[]>;
  
  	/**
@@ -102,7 +102,7 @@ index a1943356..f3d611d6 100644
  	 */
  	getTool(id: string): IToolData | undefined;
  
-@@ -746,12 +722,6 @@ export interface ILanguageModelToolsService {
+@@ -761,12 +737,6 @@ export interface ILanguageModelToolsService {
  	// tool names in prompt and agent files ('full reference names')
  	getFullReferenceNames(): Iterable<string>;
  	getFullReferenceName(tool: IToolData | IToolSet, toolSet?: IToolSet): string;

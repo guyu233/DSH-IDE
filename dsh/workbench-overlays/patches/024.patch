@@ -1,8 +1,8 @@
 diff --git a/build/darwin/verify-macho.ts b/build/darwin/verify-macho.ts
-index 6b9fc805..dba6f7fd 100644
+index f490f5ee..dba6f7fd 100644
 --- a/build/darwin/verify-macho.ts
 +++ b/build/darwin/verify-macho.ts
-@@ -26,32 +26,12 @@ const FILES_TO_SKIP = [
+@@ -26,29 +26,12 @@ const FILES_TO_SKIP = [
  	// MSAL runtime files are only present in ARM64 builds
  	'**/extensions/microsoft-authentication/dist/libmsalruntime.dylib',
  	'**/extensions/microsoft-authentication/dist/msal-node-runtime.node',
@@ -18,9 +18,6 @@ index 6b9fc805..dba6f7fd 100644
 -	// Copilot prebuilds: single-arch binaries in per-platform directories
 -	'**/node_modules/@github/copilot/prebuilds/darwin-*/**',
 -	'**/node_modules.asar.unpacked/@github/copilot/prebuilds/darwin-*/**',
--	// Copilot SDK (extensions/copilot): single-arch prebuilds and ripgrep binaries
--	'**/node_modules/@github/copilot/sdk/prebuilds/darwin-*/**',
--	'**/node_modules/@github/copilot/sdk/ripgrep/bin/darwin-*/**',
  	// ripgrep-universal: single-arch binaries in per-platform directories
  	'**/node_modules/@vscode/ripgrep-universal/bin/darwin-*/**',
  	'**/node_modules.asar.unpacked/@vscode/ripgrep-universal/bin/darwin-*/**',

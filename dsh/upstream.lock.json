@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-22T06:18:57.069Z",
+  "generatedAt": "2026-12-22T14:21:00.239Z",
   "materializeRoots": [
     "packages/workbench"
   ],
   "workbench": {
     "upstream": "microsoft/vscode",
-    "tag": "1.148.0",
+    "tag": "1.151.1",
     "sha": "",
     "distro": "9dc951d85c195663bfa3e0d631079d0fee839077",
-    "cache": ".build/vscode-upstream/1.148.0",
+    "cache": ".build/vscode-upstream/1.151.1",
     "electronTarget": "44.11.5"
   },
   "dshClient": {

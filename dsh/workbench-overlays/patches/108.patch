@@ -1,5 +1,5 @@
 diff --git a/build/npm/preinstall.ts b/build/npm/preinstall.ts
-index 2de1c57e..a01de187 100644
+index 0d26a491..778758af 100644
 --- a/build/npm/preinstall.ts
 +++ b/build/npm/preinstall.ts
 @@ -24,7 +24,7 @@ if (!process.env['VSCODE_SKIP_NODE_VERSION_CHECK']) {

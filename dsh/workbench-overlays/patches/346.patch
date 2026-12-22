@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/chatSessions/chatSessionCommit.ts b/src/vs/workbench/contrib/chat/browser/chatSessions/chatSessionCommit.ts
-index beb3f4df..4ba58fe5 100644
+index 3eabb0b9..a5f4d791 100644
 --- a/src/vs/workbench/contrib/chat/browser/chatSessions/chatSessionCommit.ts
 +++ b/src/vs/workbench/contrib/chat/browser/chatSessions/chatSessionCommit.ts
 @@ -6,7 +6,6 @@
@@ -36,7 +36,7 @@ index beb3f4df..4ba58fe5 100644
  
  	try {
  
-@@ -71,32 +65,12 @@ export async function commitChatSession(accessor: ServicesAccessor, chatSessionT
+@@ -71,42 +65,17 @@ export async function commitChatSession(accessor: ServicesAccessor, chatSessionT
  			editorGroupService.groups.find(group => group.editors.some(editor => isEqual(editor.resource, originalResource)))
  			?? editorGroupService.activeGroup;
  
@@ -48,14 +48,19 @@ index beb3f4df..4ba58fe5 100644
 -		};
 -
 -		// Prefetch the chat session content to make the subsequent editor swap quick
+-		const newSession = await chatSessionsService.getOrCreateChatSession(modifiedResource, CancellationToken.None);
+-
+-		if (!originalEditor || originalEditor instanceof ChatEditorInput) {
+-			const editingSession = originalEditor ? originalEditor.transferOutEditingSession() : originalModel?.object.editingSession;
+-			const inputState = originalModel?.object.inputModel.toJSON();
+-			if (editingSession || inputState) {
+-				chatService.setSessionCommitState(newSession, { editingSession, inputState });
+-			}
+-		}
 +		// Prefetch the chat session content to make the subsequent view swap quick
- 		const newSession = await chatSessionsService.getOrCreateChatSession(modifiedResource, CancellationToken.None);
++		await chatSessionsService.getOrCreateChatSession(modifiedResource, CancellationToken.None);
  
  		if (originalEditor) {
--			newSession.transferredState = originalEditor instanceof ChatEditorInput
--				? { editingSession: originalEditor.transferOutEditingSession(), inputState: originalModel?.object?.inputModel.toJSON() }
--				: undefined;
--
 -			await editorService.replaceEditors([{
 -				editor: originalEditor,
 -				replacement: {
@@ -70,9 +75,6 @@ index beb3f4df..4ba58fe5 100644
 +			// Stock chat editor host removed; close any leftover editor tab for the draft.
 +			await editorService.closeEditor({ editor: originalEditor, groupId: originalGroup.id });
  		}
- 
- 		// If chat editor is in the side panel, then those are not listed as editors.
-@@ -110,8 +84,7 @@ export async function commitChatSession(accessor: ServicesAccessor, chatSessionT
  
  		const chatViewWidget = chatWidgetService.getWidgetBySessionResource(originalResource);
  		if (chatViewWidget && isIChatViewViewContext(chatViewWidget.viewContext)) {

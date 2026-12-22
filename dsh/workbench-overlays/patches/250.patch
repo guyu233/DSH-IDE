@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/api/common/extHost.protocol.ts b/src/vs/workbench/api/common/extHost.protocol.ts
-index b95596fd..ff1633ac 100644
+index e76696ff..4ce13a36 100644
 --- a/src/vs/workbench/api/common/extHost.protocol.ts
 +++ b/src/vs/workbench/api/common/extHost.protocol.ts
 @@ -32,11 +32,10 @@ import { EditSuggestionId } from '../../../editor/common/textModelEditSource.js'
@@ -23,15 +23,20 @@ index b95596fd..ff1633ac 100644
  import { IProgressOptions, IProgressStep } from '../../../platform/progress/common/progress.js';
  import { NotificationTelemetryId } from '../../../platform/notification/common/notificationTelemetry.js';
  import * as quickInput from '../../../platform/quickinput/common/quickInput.js';
-@@ -60,7 +58,6 @@ import { TelemetryLevel } from '../../../platform/telemetry/common/telemetry.js'
+@@ -60,11 +58,10 @@ import { TelemetryLevel } from '../../../platform/telemetry/common/telemetry.js'
  import { ISerializableEnvironmentDescriptionMap, ISerializableEnvironmentVariableCollection } from '../../../platform/terminal/common/environmentVariable.js';
  import { ICreateContributedTerminalProfileOptions, IProcessProperty, IProcessReadyWindowsPty, IShellLaunchConfigDto, ITerminalEnvironment, ITerminalLaunchError, ITerminalProfile, TerminalExitReason, TerminalLocation, TerminalShellType } from '../../../platform/terminal/common/terminal.js';
  import { ProvidedPortAttributes, TunnelCreationOptions, TunnelOptions, TunnelPrivacyId, TunnelProviderFeatures } from '../../../platform/tunnel/common/tunnel.js';
 -import { ITunnelProxyInfo } from '../../../platform/tunnel/common/tunnelProxy.js';
  import { EditSessionIdentityMatch } from '../../../platform/workspace/common/editSessions.js';
  import { WorkspaceTrustRequestOptions } from '../../../platform/workspace/common/workspaceTrust.js';
+-import { WorkbenchMode } from '../../../platform/workspace/common/workspace.js';
  import { SaveReason } from '../../common/editor.js';
-@@ -78,7 +75,6 @@ import { IChatMessage, IChatResponsePart, ILanguageModelChatInfoOptions, ILangua
++import { WorkbenchMode } from '../../../platform/workspace/common/workspace.js';
+ import { IRevealOptions, ITreeItem, IViewBadge } from '../../common/views.js';
+ import { CallHierarchyItem } from '../../contrib/callHierarchy/common/callHierarchy.js';
+ import { ICustomEditorOutlineSymbol } from '../../contrib/customEditor/common/customEditor.js';
+@@ -80,7 +77,6 @@ import { IChatMessage, IChatResponsePart, ILanguageModelChatInfoOptions, ILangua
  import { IPreparedToolInvocation, IStreamedToolInvocation, IToolInvocation, IToolInvocationPreparationContext, IToolInvocationStreamContext, IToolProgressStep, IToolResult, ToolDataSource } from '../../contrib/chat/common/tools/languageModelToolsService.js';
  import { IPromptFileContext, IPromptFileResource } from '../../contrib/chat/common/promptSyntax/service/promptsService.js';
  import { DebugConfigurationProviderTriggerKind, IAdapterDescriptor, IConfig, IDebugSessionReplMode, IDebugTestRunReference, IDebugVisualization, IDebugVisualizationContext, IDebugVisualizationTreeItem, MainThreadDebugVisualization } from '../../contrib/debug/common/debug.js';
@@ -39,7 +44,7 @@ index b95596fd..ff1633ac 100644
  import * as notebookCommon from '../../contrib/notebook/common/notebookCommon.js';
  import { CellExecutionUpdateType } from '../../contrib/notebook/common/notebookExecutionService.js';
  import { ICellExecutionComplete, ICellExecutionStateUpdate } from '../../contrib/notebook/common/notebookExecutionStateService.js';
-@@ -111,7 +107,6 @@ import { IExtHostDocumentSaveDelegate } from './extHostDocumentData.js';
+@@ -113,7 +109,6 @@ import { IExtHostDocumentSaveDelegate } from './extHostDocumentData.js';
  import { TerminalShellExecutionCommandLineConfidence } from './extHostTypes.js';
  import * as tasks from './shared/tasks.js';
  import { PromptsType } from '../../contrib/chat/common/promptSyntax/promptTypes.js';
@@ -47,7 +52,7 @@ index b95596fd..ff1633ac 100644
  
  export type IconPathDto =
  	| UriComponents
-@@ -709,7 +704,6 @@ export interface TerminalLaunchConfig {
+@@ -718,7 +713,6 @@ export interface TerminalLaunchConfig {
  	titleTemplate?: string;
  }
  
@@ -55,7 +60,7 @@ index b95596fd..ff1633ac 100644
  export interface MainThreadTerminalServiceShape extends IDisposable {
  	$createTerminal(extHostTerminalId: string, config: TerminalLaunchConfig): Promise<void>;
  	$dispose(id: ExtHostTerminalIdentifier): void;
-@@ -1298,24 +1292,6 @@ export interface ExtHostManagedSocketsShape {
+@@ -1311,24 +1305,6 @@ export interface ExtHostManagedSocketsShape {
  	$remoteSocketDrain(socketId: number): Promise<void>;
  }
  
@@ -80,7 +85,7 @@ index b95596fd..ff1633ac 100644
  export enum CellOutputKind {
  	Text = 1,
  	Error = 2,
-@@ -1480,30 +1456,6 @@ export interface ExtHostSpeechShape {
+@@ -1493,30 +1469,6 @@ export interface ExtHostSpeechShape {
  	$createVoiceLiveSession(handle: number, sdp: string | undefined, token: CancellationToken): Promise<IVoiceLiveSessionResult | undefined>;
  }
  
@@ -111,7 +116,7 @@ index b95596fd..ff1633ac 100644
  export interface MainThreadLanguageModelsShape extends IDisposable {
  	$registerLanguageModelProvider(vendor: string): void;
  	$onLMProviderChange(vendor: string): void;
-@@ -2402,95 +2354,6 @@ export interface MainThreadTimelineShape extends IDisposable {
+@@ -2429,95 +2381,6 @@ export interface MainThreadTimelineShape extends IDisposable {
  	$emitWorkspaceTimelineChangeEvent(source: string): void;
  }
  
@@ -207,7 +212,7 @@ index b95596fd..ff1633ac 100644
  export interface HoverWithId extends languages.Hover {
  	/**
  	 * Id of the hover
-@@ -2950,36 +2813,6 @@ export interface IChatUsageDto {
+@@ -3005,36 +2868,6 @@ export interface IChatUsageDto {
  	promptTokenDetails?: readonly { category: string; label: string; percentageOfPrompt: number }[];
  }
  
@@ -244,7 +249,7 @@ index b95596fd..ff1633ac 100644
  export type ICellEditOperationDto =
  	notebookCommon.ICellMetadataEdit
  	| notebookCommon.IDocumentMetadataEdit
-@@ -3477,7 +3310,6 @@ export interface IStackFrameFocusDto {
+@@ -3532,7 +3365,6 @@ export interface IStackFrameFocusDto {
  	frameId: number;
  }
  
@@ -252,7 +257,7 @@ index b95596fd..ff1633ac 100644
  export interface ExtHostDebugServiceShape {
  	$substituteVariables(folder: UriComponents | undefined, config: IConfig): Promise<IConfig>;
  	$runInTerminal(args: DebugProtocol.RunInTerminalRequestArguments, sessionId: string): Promise<number | undefined>;
-@@ -3505,7 +3337,6 @@ export interface ExtHostDebugServiceShape {
+@@ -3560,7 +3392,6 @@ export interface ExtHostDebugServiceShape {
  	$disposeVisualizedTree(element: number): void;
  }
  
@@ -260,7 +265,7 @@ index b95596fd..ff1633ac 100644
  export interface DecorationRequest {
  	readonly id: number;
  	readonly uri: UriComponents;
-@@ -3835,7 +3666,6 @@ export interface TunnelDto {
+@@ -3890,7 +3721,6 @@ export interface TunnelDto {
  	protocol: string | undefined;
  }
  
@@ -268,7 +273,11 @@ index b95596fd..ff1633ac 100644
  export interface ExtHostTunnelServiceShape {
  	$forwardPort(tunnelOptions: TunnelOptions, tunnelCreationOptions: TunnelCreationOptions): Promise<TunnelDto | string | undefined>;
  	$closeTunnel(remote: { host: string; port: number }, silent?: boolean): Promise<void>;
-@@ -3892,47 +3722,6 @@ export interface ExtHostTestingShape {
+@@ -3943,50 +3773,9 @@ export interface ExtHostTestingShape {
+ 	$provideTestFollowups(req: TestMessageFollowupRequest, token: CancellationToken): Promise<TestMessageFollowupResponse[]>;
+ 	/** Actions a followup actions for a test (failure) message */
+ 	$executeTestFollowup(id: number): Promise<void>;
+-	/** Disposes followup actions for a test (failure) message */
  	$disposeTestFollowups(id: number[]): void;
  }
  
@@ -289,7 +298,6 @@ index b95596fd..ff1633ac 100644
 -	$sendMessage(id: number, message: string): void;
 -	$waitForInitialCollectionProviders(): Promise<void>;
 -	$onDidChangeMcpServerDefinitions(servers: McpServerDefinition.Serialized[]): void;
--	$onDidChangeGatewayServers(gatewayId: string, servers: { label: string; address: UriComponents }[]): void;
 -}
 -
 -export interface IMcpAuthenticationDetails {
@@ -316,7 +324,7 @@ index b95596fd..ff1633ac 100644
  export const enum IAuthResourceMetadataSource {
  	Header = 'header',
  	WellKnown = 'wellKnown',
-@@ -3950,21 +3739,6 @@ export interface IAuthMetadataSource {
+@@ -4004,24 +3793,9 @@ export interface IAuthMetadataSource {
  	serverMetadataSource: IAuthServerMetadataSource;
  }
  
@@ -331,14 +339,17 @@ index b95596fd..ff1633ac 100644
 -	$getTokenFromServerMetadata(id: number, authDetails: IMcpAuthenticationDetails, options?: IMcpAuthenticationOptions): Promise<string | undefined>;
 -	$getTokenForProviderId(id: number, providerId: string, scopes: string[], options?: IMcpAuthenticationOptions): Promise<string | undefined>;
 -	$logMcpAuthSetup(data: IAuthMetadataSource): void;
--	$startMcpGateway(chatSessionResource?: UriComponents): Promise<{ servers: { label: string; address: UriComponents }[]; gatewayId: string } | undefined>;
--	$disposeMcpGateway(gatewayId: string): void;
 -}
 -
  export interface MainThreadDataChannelsShape extends IDisposable {
  	$createLinkPresentationWatcher(handle: number, providerId: string, kind: LinkPresentationKind, resource: UriComponents): void;
  	$disposeLinkPresentationWatcher(handle: number): void;
-@@ -4032,7 +3806,6 @@ export interface MainThreadTestingShape {
+-	$registerLinkPresentationProvider(handle: number, extensionId: string, providerId: string): void;
+-	$unregisterLinkPresentationProvider(handle: number): void;
+ 	$acceptLinkPresentationProviderData(handle: number, data: unknown): void;
+ }
+ 
+@@ -4084,7 +3858,6 @@ export interface MainThreadTestingShape {
  	/** Removes a previously-published test run config */
  	$removeTestProfile(controllerId: string, configId: number): void;
  
@@ -346,7 +357,7 @@ index b95596fd..ff1633ac 100644
  	// --- test run handling:
  
  	/** Applies ordered test run updates sent in a single message. */
-@@ -4078,13 +3851,6 @@ export interface MainThreadChatStatusShape {
+@@ -4130,13 +3903,6 @@ export interface MainThreadChatStatusShape {
  	$disposeEntry(id: string): void;
  }
  
@@ -360,7 +371,7 @@ index b95596fd..ff1633ac 100644
  export const enum ChatInputNotificationSeverityDto {
  	Info = 0,
  	Warning = 1,
-@@ -4131,8 +3897,6 @@ export type IChatSessionHistoryItemDto = {
+@@ -4184,8 +3950,6 @@ export type IChatSessionHistoryItemDto = {
  
  export type IChatSessionRequestHistoryItemDto = Extract<IChatSessionHistoryItemDto, { type: 'request' }>;
  
@@ -369,7 +380,7 @@ index b95596fd..ff1633ac 100644
  export interface ChatSessionContentContextDto {
  	readonly initialSessionOptions?: ReadonlyArray<{ optionId: string; value: string }>;
  }
-@@ -4357,16 +4121,12 @@ export const MainContext = {
+@@ -4403,16 +4167,12 @@ export const MainContext = {
  	MainThreadTheming: createProxyIdentifier<MainThreadThemingShape>('MainThreadTheming'),
  	MainThreadTunnelService: createProxyIdentifier<MainThreadTunnelServiceShape>('MainThreadTunnelService'),
  	MainThreadManagedSockets: createProxyIdentifier<MainThreadManagedSocketsShape>('MainThreadManagedSockets'),
@@ -386,7 +397,7 @@ index b95596fd..ff1633ac 100644
  	MainThreadChatInputNotification: createProxyIdentifier<MainThreadChatInputNotificationShape>('MainThreadChatInputNotification'),
  	MainThreadAiSettingsSearch: createProxyIdentifier<MainThreadAiSettingsSearchShape>('MainThreadAiSettingsSearch'),
  	MainThreadDataChannels: createProxyIdentifier<MainThreadDataChannelsShape>('MainThreadDataChannels'),
-@@ -4374,8 +4134,6 @@ export const MainContext = {
+@@ -4420,8 +4180,6 @@ export const MainContext = {
  	MainThreadChatOutputRenderer: createProxyIdentifier<MainThreadChatOutputRendererShape>('MainThreadChatOutputRenderer'),
  	MainThreadChatContext: createProxyIdentifier<MainThreadChatContextShape>('MainThreadChatContext'),
  	MainThreadChatDebug: createProxyIdentifier<MainThreadChatDebugShape>('MainThreadChatDebug'),
@@ -395,7 +406,7 @@ index b95596fd..ff1633ac 100644
  };
  
  export const ExtHostContext = {
-@@ -4447,18 +4205,13 @@ export const ExtHostContext = {
+@@ -4493,18 +4251,13 @@ export const ExtHostContext = {
  	ExtHostTheming: createProxyIdentifier<ExtHostThemingShape>('ExtHostTheming'),
  	ExtHostTunnelService: createProxyIdentifier<ExtHostTunnelServiceShape>('ExtHostTunnelService'),
  	ExtHostManagedSockets: createProxyIdentifier<ExtHostManagedSocketsShape>('ExtHostManagedSockets'),

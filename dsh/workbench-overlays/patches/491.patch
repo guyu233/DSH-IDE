@@ -1,20 +1,21 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerWidget.ts b/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerWidget.ts
-index 3bc3b3db..0c29d38e 100644
+index fe368fc7..3d06e6b1 100644
 --- a/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerWidget.ts
 +++ b/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerWidget.ts
-@@ -21,48 +21,43 @@ import { autorun, IObservable } from '../../../../../../../base/common/observabl
+@@ -21,51 +21,46 @@ import { autorun, IObservable } from '../../../../../../../base/common/observabl
  import { URI } from '../../../../../../../base/common/uri.js';
  import { localize } from '../../../../../../../nls.js';
  import { IActionListHeaderLink } from '../../../../../../../platform/actionWidget/browser/actionList.js';
 -import { IAgentConnection } from '../../../../../../../platform/agentHost/common/agentService.js';
 -import { LocalModelEnabledSettingId } from '../../../../../../../platform/agentHost/common/localModel.js';
--import { ModelRouterEnabledSettingId, ModelRouterSkillName } from '../../../../../../../platform/agentHost/common/modelRouterConfig.js';
+-import { ModelRouterEnabledSettingId } from '../../../../../../../platform/agentHost/common/modelRouterConfig.js';
 -import { ICommandService } from '../../../../../../../platform/commands/common/commands.js';
 +import { IAgentConnection } from '../../../../../../../platform/chatContracts/common/agentService.js';
 +import { LocalModelEnabledSettingId } from '../../../../../../../platform/chatContracts/common/localModel.js';
  import { IConfigurationService } from '../../../../../../../platform/configuration/common/configuration.js';
  import { IOpenerService } from '../../../../../../../platform/opener/common/opener.js';
 -import { getManagedSupportUrl, IManagedSettingsService } from '../../../../../../../platform/policy/common/copilotManagedSettings.js';
++
  import { IProductService } from '../../../../../../../platform/product/common/productService.js';
 +import { onUnexpectedError } from '../../../../../../../base/common/errors.js';
  import { ITelemetryService } from '../../../../../../../platform/telemetry/common/telemetry.js';
@@ -23,14 +24,19 @@ index 3bc3b3db..0c29d38e 100644
 +import { AgentHostFusionHighUsesHydraFusionSettingId, COPILOT_HYDRA_FUSION_MAX_MODEL_ID, COPILOT_HYDRA_FUSION_MODEL_ID } from '../../../../../../../platform/chatContracts/common/copilotCliConfig.js';
  import { IStorageService, StorageScope, StorageTarget } from '../../../../../../../platform/storage/common/storage.js';
  import { COPILOT_VENDOR_ID, getLanguageModelProviderDisplayName, IModelControlEntry, ILanguageModelChatMetadataAndIdentifier, ILanguageModelsService, isUserProvidedModel } from '../../../../common/languageModels.js';
--import { getAddModelsUnavailableReason, SessionType } from '../../../../common/chatSessionsService.js';
+-import { getAddModelsUnavailableReason, getRemoteCopilotAgentHostAuthority, SessionType } from '../../../../common/chatSessionsService.js';
+-import { IAgentHostModelRouterStatusService } from '../../../agentSessions/agentHost/agentHostModelRouterStatusService.js';
+-import { IAgentHostModelSourceStatusService } from '../../../agentSessions/agentHost/agentHostModelSourceStatusService.js';
+-import { ChatConfiguration, MANAGE_CHAT_COMMAND_ID, MODEL_ROUTERS_EDITOR_ID } from '../../../../common/constants.js';
 +import { SessionType } from '../../../../common/chatSessionsService.js';
- import { ChatConfiguration } from '../../../../common/constants.js';
++import { ChatConfiguration } from '../../../../common/constants.js';
  import { getLanguageModelDisplayNameWithSubscriptionSource } from '../../../../common/languageModelSourcePresentation.js';
 -import { ChatEntitlement, IChatEntitlementService } from '../../../../../../services/chat/common/chatEntitlementService.js';
 +import { IChatEntitlementService } from '../../../../../../services/chat/common/chatEntitlementService.js';
  import { IModelPickerDelegate } from './modelPickerActionItem.js';
 -import { CHAT_SETUP_ACTION_ID } from '../../../actions/chatActions.js';
+-import { hasModelRoutersEditor } from '../../../chatManagement/modelRoutersEditorInput.js';
++
  import { IUriIdentityService } from '../../../../../../../platform/uriIdentity/common/uriIdentity.js';
  import { GitHubPaths, IDefaultAccountService } from '../../../../../../../platform/defaultAccount/common/defaultAccount.js';
  import { IUpdateService } from '../../../../../../../platform/update/common/update.js';
@@ -38,6 +44,7 @@ index 3bc3b3db..0c29d38e 100644
  import { IWorkspaceTrustManagementService, IWorkspaceTrustRequestService } from '../../../../../../../platform/workspace/common/workspaceTrust.js';
 -import { IWorkbenchEnvironmentService } from '../../../../../../services/environment/common/environmentService.js';
 -import { getOrganizationSupportActionTooltip, openOrganizationSupport } from '../../../../../../services/policies/common/organizationSupport.js';
++
  import { getCompactCodicon } from '../../../chatIcons.js';
 -import { renderChatInputPickerSplit, renderModelChipChevron } from '../chatInputPickerActionItem.js';
 -import { createManageModelsAction, getModelPickerControlModels, shouldShowManageModelsAction } from './modelPickerItems.js';
@@ -51,7 +58,7 @@ index 3bc3b3db..0c29d38e 100644
 -import { getModelConfigProperty, MODEL_CONFIG_GROUP_EFFORT, whenModelConfigValuesSaved } from './modelPickerModelConfig.js';
 +import { getModelConfigProperty, getModelConfigValueLabel, MODEL_CONFIG_GROUP_EFFORT, setModelConfigValues, whenModelConfigValuesSaved } from './modelPickerModelConfig.js';
  import { IModelPickerProviderPlaceholder } from './modelPickerTabs.js';
- import { getOrganizationDefaultDescription, getOrganizationDefaultModel } from './modelPickerBadges.js';
+-import { getOrganizationDefaultDescription, getOrganizationDefaultModel } from './modelPickerBadges.js';
  import { formatLocalModelOnDeviceName, ILocalModelPickerActionEvent, isLocalModelDirectRow, ModelPickerLocalModels } from './modelPickerLocalModelItems.js';
 -import { getFusionTierLabel, getHydraFusionTierLabel, getModelPickerUnavailableReason, isAutoModel, isHydraFusionModel, isHydraFusionUpgradeOnly, isPendingLegacyAutoModel, ModelPickerUnavailableReason, modelPickerRequiresSetup, shouldShowCacheBreakHint as computeShouldShowCacheBreakHint } from './modelPickerPresentation.js';
 +import { getFusionTierLabel, getHydraFusionTierLabel, getInlineFusionTierLabel, getModelPickerUnavailableReason, isAutoModel, isHydraFusionModel, isHydraFusionUpgradeOnly, ModelPickerUnavailableReason, modelPickerRequiresSetup, shouldShowCacheBreakHint as computeShouldShowCacheBreakHint } from './modelPickerPresentation.js';
@@ -59,10 +66,11 @@ index 3bc3b3db..0c29d38e 100644
  /** Trusted caller options for opening a searchable picker without toggling it closed. */
  export interface IModelPickerOpenOptions {
 -	readonly startComparison?: boolean;
++
  	readonly initialFilterValue?: string;
  	readonly initialFocusItemId?: string;
  	/** Opens the "On This Device" tab at this family's detail page, including one that needs setup and has no model to select yet. */
-@@ -135,7 +130,6 @@ export class ModelPickerWidget extends Disposable {
+@@ -138,7 +133,6 @@ export class ModelPickerWidget extends Disposable {
  	private _selectedModel: ILanguageModelChatMetadataAndIdentifier | undefined;
  	/** Reused by the hover without rebuilding the model catalog. */
  	private _organizationDefaultDescription: string | undefined;
@@ -70,16 +78,17 @@ index 3bc3b3db..0c29d38e 100644
  	private _badge: ModelPickerBadge | undefined;
  	private _compact: IObservable<boolean> | undefined;
  	private _minimal: IObservable<boolean> | undefined;
-@@ -151,8 +145,6 @@ export class ModelPickerWidget extends Disposable {
+@@ -154,8 +148,7 @@ export class ModelPickerWidget extends Disposable {
  	private _minimumWidth = MODEL_PICKER_MINIMUM_NAME_WIDTH;
  	private readonly _tabbedPicker = this._register(new MutableDisposable<TabbedModelPicker>());
  	private readonly _tabbedPickerHideListener = this._register(new MutableDisposable());
 -	/** The organization support URL the open picker's Contact Admin links use. */
 -	private _shownSupportUrl: string | undefined;
- 	/** The on-device rows of this picker, bound to the chat's Agent Host connection, with their refresh listener. */
- 	private readonly _localModels = this._register(new MutableDisposable<DisposableStore>());
- 	private _localModelsController: ModelPickerLocalModels | undefined;
-@@ -162,11 +154,6 @@ export class ModelPickerWidget extends Disposable {
++
+ 	/** While the open picker shows Add Models: closes it when whether models can be added changes. */
+ 	private readonly _addModelsAvailabilityListener = this._register(new MutableDisposable());
+ 	private readonly _modelRoutersAvailabilityListener = this._register(new MutableDisposable());
+@@ -168,11 +161,6 @@ export class ModelPickerWidget extends Disposable {
  		return this._selectedModel;
  	}
  
@@ -91,7 +100,7 @@ index 3bc3b3db..0c29d38e 100644
  	get domNode(): HTMLElement | undefined {
  		return this._domNode;
  	}
-@@ -195,7 +182,6 @@ export class ModelPickerWidget extends Disposable {
+@@ -201,7 +189,6 @@ export class ModelPickerWidget extends Disposable {
  
  	constructor(
  		private readonly _delegate: IModelPickerDelegate,
@@ -99,22 +108,25 @@ index 3bc3b3db..0c29d38e 100644
  		@IOpenerService private readonly _openerService: IOpenerService,
  		@ITelemetryService private readonly _telemetryService: ITelemetryService,
  		@ILanguageModelsService private readonly _languageModelsService: ILanguageModelsService,
-@@ -209,14 +195,11 @@ export class ModelPickerWidget extends Disposable {
+@@ -215,16 +202,12 @@ export class ModelPickerWidget extends Disposable {
  		@IStorageService private readonly _storageService: IStorageService,
  		@IInstantiationService private readonly _instantiationService: IInstantiationService,
  		@IConfigurationService private readonly _configurationService: IConfigurationService,
 -		@IWorkbenchEnvironmentService private readonly _environmentService: IWorkbenchEnvironmentService,
 -		@IManagedSettingsService private readonly _managedSettingsService: IManagedSettingsService,
+-		@IAgentHostModelSourceStatusService private readonly _modelSourceStatusService: IAgentHostModelSourceStatusService,
+-		@IAgentHostModelRouterStatusService private readonly _modelRouterStatusService: IAgentHostModelRouterStatusService,
  	) {
  		super();
  		if (this._delegate.comparison) {
  			this._register(autorun(reader => {
  				this._delegate.comparison?.summary.read(reader);
 -				this._delegate.comparisonBusy?.read(reader);
++
  				if (!this._delegate.comparison?.available.read(reader)) {
  					this._tabbedPicker.value?.hide();
  				}
-@@ -224,21 +207,14 @@ export class ModelPickerWidget extends Disposable {
+@@ -232,21 +215,14 @@ export class ModelPickerWidget extends Disposable {
  			}));
  		}
  		this._register(this._languageModelsService.onDidChangeLanguageModels(() => {
@@ -138,9 +150,9 @@ index 3bc3b3db..0c29d38e 100644
 +			if (this._unavailableReason() === undefined) {
 +				this._tabbedPicker.value?.refresh(this._delegate.getModels(), this._delegate.getComparisonModels?.());
  			}
- 		}));
- 
-@@ -281,7 +257,7 @@ export class ModelPickerWidget extends Disposable {
+ 			// The organization's default model and how it ranks can change without a configuration change.
+ 			this._renderLabel();
+@@ -291,7 +267,7 @@ export class ModelPickerWidget extends Disposable {
  		this._register(this._entitlementService.onDidChangeSentiment(() => this._renderLabel()));
  		this._register(this._entitlementService.onDidChangeAnonymous(() => this._renderLabel()));
  		this._register(this._configurationService.onDidChangeConfiguration(e => {
@@ -149,7 +161,7 @@ index 3bc3b3db..0c29d38e 100644
  				this._renderLabel();
  			}
  		}));
-@@ -341,24 +317,7 @@ export class ModelPickerWidget extends Disposable {
+@@ -351,24 +327,7 @@ export class ModelPickerWidget extends Disposable {
  				?? models.find(model => !isHydraFusionModel(model) || isUserProvidedModel(model, this._languageModelsService))
  				?? model;
  		}
@@ -175,7 +187,7 @@ index 3bc3b3db..0c29d38e 100644
  	}
  
  	/**
-@@ -370,14 +329,8 @@ export class ModelPickerWidget extends Disposable {
+@@ -380,14 +339,8 @@ export class ModelPickerWidget extends Disposable {
  		if (!isHydraFusionModel(model) || !scopedConfiguration?.presentModelConfiguration || isHydraFusionUpgradeOnly(this._entitlementService.entitlement)) {
  			return undefined;
  		}
@@ -191,7 +203,7 @@ index 3bc3b3db..0c29d38e 100644
  		const index = tier ? tier.schema.enum?.indexOf(model.metadata.id) ?? -1 : -1;
  		if (!fusion || !tier || index < 0 || tier.schema.enumItemDisabled?.[index] || tier.schema.readOnly) {
  			return undefined;
-@@ -386,14 +339,43 @@ export class ModelPickerWidget extends Disposable {
+@@ -396,14 +349,43 @@ export class ModelPickerWidget extends Disposable {
  		return fusion;
  	}
  
@@ -241,7 +253,7 @@ index 3bc3b3db..0c29d38e 100644
  	}
  
  	/**
-@@ -404,7 +386,9 @@ export class ModelPickerWidget extends Disposable {
+@@ -414,7 +396,9 @@ export class ModelPickerWidget extends Disposable {
  		if (!isHydraFusionModel(model) || isUserProvidedModel(model, this._languageModelsService)) {
  			return undefined;
  		}
@@ -252,7 +264,7 @@ index 3bc3b3db..0c29d38e 100644
  		const fusion = models.find(candidate => candidate.metadata.autoModelFusion && runnable(candidate));
  		if (fusion) {
  			const label = getFusionTierLabel(fusion.metadata, model.metadata.id);
-@@ -418,12 +402,6 @@ export class ModelPickerWidget extends Disposable {
+@@ -428,12 +412,6 @@ export class ModelPickerWidget extends Disposable {
  			: undefined;
  	}
  
@@ -265,7 +277,19 @@ index 3bc3b3db..0c29d38e 100644
  	setEnabled(enabled: boolean): void {
  		if (this._domNode) {
  			this._domNode.classList.toggle('disabled', !enabled);
-@@ -491,15 +469,6 @@ export class ModelPickerWidget extends Disposable {
+@@ -446,11 +424,6 @@ export class ModelPickerWidget extends Disposable {
+ 		this._updateBadge();
+ 	}
+ 
+-	/** Why models can't be added for this chat's session, or `undefined` when they can. */
+-	private _getAddModelsUnavailableReason(): string | undefined {
+-		return getAddModelsUnavailableReason(this._delegate.getSessionType?.(), this._environmentService.remoteAuthority, authority => this._modelSourceStatusService.canServe(authority));
+-	}
+-
+ 	/**
+ 	 * Why the picker currently has no model to offer (untrusted vs. needs
+ 	 * sign-in/setup), or `undefined` when a model is available. See
+@@ -506,15 +479,6 @@ export class ModelPickerWidget extends Disposable {
  		});
  	}
  
@@ -281,7 +305,7 @@ index 3bc3b3db..0c29d38e 100644
  	render(container: HTMLElement): void {
  		this._domNode = dom.append(container, dom.$('div.action-label.model-picker-split'));
  		const { primaryButton, secondaryButton } = renderChatInputPickerSplit(this._domNode);
-@@ -590,11 +559,11 @@ export class ModelPickerWidget extends Disposable {
+@@ -605,11 +569,11 @@ export class ModelPickerWidget extends Disposable {
  	}
  
  	/** Thin wrapper over {@link computeShouldShowCacheBreakHint} that supplies this picker's live state. */
@@ -295,7 +319,7 @@ index 3bc3b3db..0c29d38e 100644
  			excludeAutoModel,
  			selectedModelIsAuto: !!this._selectedModel && isAutoModel(this._selectedModel),
  		});
-@@ -606,7 +575,8 @@ export class ModelPickerWidget extends Disposable {
+@@ -621,7 +585,8 @@ export class ModelPickerWidget extends Disposable {
  	 * Providers the user has not set up are reached through "Add Models" rather than
  	 * given a tab.
  	 */
@@ -305,7 +329,7 @@ index 3bc3b3db..0c29d38e 100644
  		const vendor = COPILOT_VENDOR_ID;
  		const label = getLanguageModelProviderDisplayName(this._languageModelsService, COPILOT_VENDOR_ID);
  		if (reason === ModelPickerUnavailableReason.Restricted) {
-@@ -625,11 +595,11 @@ export class ModelPickerWidget extends Disposable {
+@@ -640,11 +605,11 @@ export class ModelPickerWidget extends Disposable {
  			}];
  		}
  		if (reason === ModelPickerUnavailableReason.SetupRequired) {
@@ -319,7 +343,7 @@ index 3bc3b3db..0c29d38e 100644
  			}];
  		}
  		if (models.length > 0) {
-@@ -641,21 +611,10 @@ export class ModelPickerWidget extends Disposable {
+@@ -656,21 +621,10 @@ export class ModelPickerWidget extends Disposable {
  		if (this._delegate.getPresentationOptions().showAutoModel) {
  			return [{ vendor, label, message: localize('chat.modelPicker.modelsPending', "Models will appear here once they are available.") }];
  		}
@@ -342,35 +366,65 @@ index 3bc3b3db..0c29d38e 100644
  		}];
  	}
  
-@@ -682,17 +641,6 @@ export class ModelPickerWidget extends Disposable {
+@@ -697,34 +651,6 @@ export class ModelPickerWidget extends Disposable {
  		return this._localModelsController;
  	}
  
 -	/**
--	 * Hands the user to the skill that writes model routers, by starting the prompt with its command. Offered where
--	 * that skill is: a local Copilot chat with model routers turned on.
+-	 * Opens the model routers in the Language Models editor, where a router is made, with the router that `file` defines
+-	 * open to be changed when given. That editor lists the routers this machine's Copilot agent reads from the user's
+-	 * folders. Offered, with model routers turned on, in a chat of that agent, and in a Copilot chat on a remote agent
+-	 * host that this window registers those routers with, which lists the same ones.
 -	 */
--	private _getCreateModelRouter(): (() => void) | undefined {
--		const applies = !!this._delegate.startPromptWith
--			&& this._configurationService.getValue<boolean>(ModelRouterEnabledSettingId) === true
--			&& this._delegate.getSessionType?.() === SessionType.AgentHostCopilot;
--		return applies ? () => this._delegate.startPromptWith?.(`/${ModelRouterSkillName}`) : undefined;
+-	private _getOpenModelRouters(): ((file?: URI) => void) | undefined {
+-		if (this._configurationService.getValue<boolean>(ModelRouterEnabledSettingId) !== true) {
+-			return undefined;
+-		}
+-		const sessionType = this._delegate.getSessionType?.();
+-		if (sessionType !== SessionType.AgentHostCopilot && !this._listsRegisteredModelRouters(sessionType)) {
+-			return undefined;
+-		}
+-		return file => { this._commandService.executeCommand(MANAGE_CHAT_COMMAND_ID, undefined, SessionType.AgentHostCopilot, MODEL_ROUTERS_EDITOR_ID, file); };
+-	}
+-
+-	/**
+-	 * Whether a chat of the session type is on a remote agent host that this window registers the user's routers with,
+-	 * while this machine's Copilot agent offers models to route to. In a remote editor window the window's own Copilot
+-	 * agent, whose routers that editor lists, runs on the remote machine: not where the registered routers are.
+-	 */
+-	private _listsRegisteredModelRouters(sessionType: string | undefined): boolean {
+-		const authority = getRemoteCopilotAgentHostAuthority(sessionType, undefined);
+-		return authority !== undefined && !this._environmentService.remoteAuthority && this._modelRouterStatusService.registersWith(authority)
+-			&& this._languageModelsService.getLanguageModelIds().some(id => this._languageModelsService.lookupLanguageModel(id)?.targetChatSessionType === SessionType.AgentHostCopilot);
 -	}
 -
  	/** Updates an open picker's on-device rows in place, keeping keyboard focus on the row, and an on-device model's readout. */
  	private _refreshLocalModels(): void {
  		if (this._tabbedPicker.value?.isVisible) {
-@@ -736,6 +684,9 @@ export class ModelPickerWidget extends Disposable {
+@@ -770,22 +696,6 @@ export class ModelPickerWidget extends Disposable {
  		});
  		trigger?.setAttribute('aria-expanded', 'true');
  		this._domNode?.classList.add('model-picker-active');
-+		if (this._getFusionRouting(context.models)) {
-+			logSettingExperimentTrigger(this._telemetryService, AgentHostFusionHighUsesHydraFusionSettingId);
-+		}
+-		// The action's state is resolved on open: it changes as an agent host starts or stops calling BYOK models directly.
+-		this._addModelsAvailabilityListener.value = context.showManageModels ? this._modelSourceStatusService.onDidChange(() => {
+-			if (picker.isVisible && this._getAddModelsUnavailableReason() !== context.manageModelsDisabledReason) {
+-				picker.hide();
+-			}
+-		}) : undefined;
+-		// Likewise whether a chat on a remote agent host offers to write and change routers: the host starts or stops
+-		// taking them, and this machine's Copilot agent starts or stops offering models to route to.
+-		const offersModelRouters = !!this._getOpenModelRouters();
+-		this._modelRoutersAvailabilityListener.value = getRemoteCopilotAgentHostAuthority(this._delegate.getSessionType?.(), undefined) !== undefined
+-			? Event.any<unknown>(this._modelRouterStatusService.onDidChange, this._languageModelsService.onDidChangeLanguageModels)(() => {
+-				if (picker.isVisible && !!this._getOpenModelRouters() !== offersModelRouters) {
+-					picker.hide();
+-				}
+-			})
+-			: undefined;
  		picker.show(anchor, context, detailsModelId, focusConfiguration, this._contextViewLayer, options);
  		if (!picker.isVisible) {
  			// Nothing to show, e.g. every model was filtered out, so the open ends here.
-@@ -757,13 +708,6 @@ export class ModelPickerWidget extends Disposable {
+@@ -809,13 +719,6 @@ export class ModelPickerWidget extends Disposable {
  		if (!anchorElement || this._domNode?.classList.contains('disabled')) {
  			return;
  		}
@@ -384,7 +438,7 @@ index 3bc3b3db..0c29d38e 100644
  		if (this._tabbedPicker.value?.isVisible) {
  			if (options) {
  				this._tabbedPicker.value.openWithFilter(options);
-@@ -796,37 +740,22 @@ export class ModelPickerWidget extends Disposable {
+@@ -848,38 +751,23 @@ export class ModelPickerWidget extends Disposable {
  
  		// Models left over from a trusted or signed-in session cannot be used, so none are
  		// listed until the picker is available again.
@@ -393,13 +447,14 @@ index 3bc3b3db..0c29d38e 100644
 -		const restrictedMode = availability.reason === ModelPickerUnavailableReason.Restricted;
 -		const unavailable = availability.reason !== undefined;
 -		const models = unavailable ? [] : pickerModels;
+-		const openModelRouters = unavailable ? undefined : this._getOpenModelRouters();
 +		const unavailable = this._unavailableReason() !== undefined;
 +		const models = unavailable ? [] : this._delegate.getModels();
  		const comparisonModels = unavailable ? [] : this._delegate.getComparisonModels?.();
  		const presentation = this._delegate.getPresentationOptions();
 -		const canShowManageModelsAction = presentation.showManageModelsAction && shouldShowManageModelsAction(this._entitlementService);
 -		const manageModelsAction = canShowManageModelsAction ? createManageModelsAction(this._commandService, this._delegate.getSessionType?.()) : undefined;
--		const manageModelsDisabledReason = manageModelsAction ? getAddModelsUnavailableReason(this._delegate.getSessionType?.(), this._environmentService.remoteAuthority) : undefined;
+-		const manageModelsDisabledReason = manageModelsAction ? this._getAddModelsUnavailableReason() : undefined;
  		const logModelPickerInteraction = (interaction: ChatModelPickerInteraction) => {
  			this._telemetryService.publicLog2<ChatModelPickerInteractionEvent, ChatModelPickerInteractionClassification>('chat.modelPickerInteraction', { interaction });
  		};
@@ -407,6 +462,7 @@ index 3bc3b3db..0c29d38e 100644
 -		const supportUrl = getManagedSupportUrl(this._managedSettingsService);
 -		this._shownSupportUrl = supportUrl;
 -		const organizationSupport = supportUrl ? { url: supportUrl, tooltip: getOrganizationSupportActionTooltip(supportUrl) } : undefined;
++
  		const onLinkClick = (uri: URI) => {
 -			if (uri.scheme === 'command' && uri.path === 'workbench.action.chat.upgradePlan') {
 -				logModelPickerInteraction('premiumModelUpgradePlanClicked');
@@ -426,7 +482,7 @@ index 3bc3b3db..0c29d38e 100644
  		const manifest = this._languageModelsService.getModelsControlManifest();
  		const controlModelsForTier: IStringDictionary<IModelControlEntry> = unavailable ? {} : getModelPickerControlModels(manifest, this._entitlementService.entitlement, models);
  		const onDidToggleOtherModels = (collapsed: boolean) => {
-@@ -843,33 +772,30 @@ export class ModelPickerWidget extends Disposable {
+@@ -896,37 +784,31 @@ export class ModelPickerWidget extends Disposable {
  				this._languageModelsService.unpinModel(modelIdentifier, telemetry);
  			}
  		};
@@ -436,6 +492,7 @@ index 3bc3b3db..0c29d38e 100644
 +		const showConfigurationCacheBreakHint = this.shouldShowCacheBreakHint(/* excludeAutoModel */ false);
  		this._showTabbedPicker(anchorElement, {
 -			agentModelPreferences: this._delegate.getAgentModelPreferences?.(),
++
  			comparison: this._delegate.comparison,
  			models,
  			comparisonModels,
@@ -454,18 +511,32 @@ index 3bc3b3db..0c29d38e 100644
  				currentVSCodeVersion: this._productService.version,
  				manageSettingsUrl,
 -				organizationSupport,
++
  				updateStateType: this._updateService.state.type,
  			},
  			onUnavailableLinkClick: onLinkClick,
  			onSelect,
  			onTogglePin,
 -			onManageModels: () => manageModelsAction?.run(),
--			onCreateModelRouter: unavailable ? undefined : this._getCreateModelRouter(),
-+			onManageModels: () => { },
+-			onCreateModelRouter: openModelRouters && (() => openModelRouters()),
+-			// Without that editor in this window, a router's details link to its file.
+-			onEditModelRouter: openModelRouters && hasModelRoutersEditor() ? openModelRouters : undefined,
+-			// A chat on a remote agent host also lists the routers that host reads from its own folders, which that editor does not.
+-			canEditModelRouter: this._delegate.getSessionType?.() === SessionType.AgentHostCopilot ? undefined : file => this._modelRouterStatusService.hasFile(file),
  			onDidToggleOtherModels,
  			onDidSearch: () => telemetrySession.logSearch(),
  			onConfigurationChanged: (model, group, key, fromValue, toValue, requestedAt) => {
-@@ -908,24 +834,23 @@ export class ModelPickerWidget extends Disposable {
+@@ -943,7 +825,8 @@ export class ModelPickerWidget extends Disposable {
+ 				link: this.getCacheBreakLearnMoreLink(),
+ 				dismiss: () => this.dismissCacheBreakHint(),
+ 			} : undefined,
+-			localModels: localModels?.getPresentation(),
++			localModels: localModels?.getPresentation() as any,
++			onManageModels: () => { },
+ 		}, telemetrySession, showDetails ? this._selectedModel?.identifier : undefined, focusConfiguration, options);
+ 	}
+ 
+@@ -965,24 +848,23 @@ export class ModelPickerWidget extends Disposable {
  		return this._organizationDefaultDescription;
  	}
  
@@ -499,7 +570,18 @@ index 3bc3b3db..0c29d38e 100644
  		// A directly selected on-device model reads "<model> · On-device", like the Copilot CLI and app.
  		const name = comparisonSummary ?? (shownModel && displayName !== undefined && isLocalModelDirectRow(shownModel) ? formatLocalModelOnDeviceName(displayName) : displayName);
  
-@@ -940,38 +865,32 @@ export class ModelPickerWidget extends Disposable {
+@@ -990,48 +872,38 @@ export class ModelPickerWidget extends Disposable {
+ 		const restrictedMode = reason === ModelPickerUnavailableReason.Restricted;
+ 		const setupRequired = reason === ModelPickerUnavailableReason.SetupRequired;
+ 		const unavailable = reason !== undefined;
+-		const organizationDefault = !unavailable && !comparisonSummary ? getOrganizationDefaultModel(this._configurationService, this._managedSettingsService.getManagedSettings(), models) : undefined;
+-		// Unless enforced, the organization's model is explained only while in use; on another model it would read as a correction.
+-		this._organizationDefaultDescription = organizationDefault && (organizationDefault.mode === 'enforced' || organizationDefault.model.identifier === this._selectedModel?.identifier)
+-			? getOrganizationDefaultDescription(organizationDefault)
+-			: undefined;
++		this._organizationDefaultDescription = undefined;
+ 
+ 		// --- Name section ---
  		const nameChildren: (HTMLElement | string)[] = [];
  		const compact = this._compact?.get() ?? false;
  		const minimal = this._minimal?.get() ?? false;
@@ -543,7 +625,7 @@ index 3bc3b3db..0c29d38e 100644
  		dom.reset(this._nameButton, ...nameChildren);
  
  		if (this._configButton) {
-@@ -980,7 +899,7 @@ export class ModelPickerWidget extends Disposable {
+@@ -1040,7 +912,7 @@ export class ModelPickerWidget extends Disposable {
  			const localModelReadout = this._selectedModel && isLocalModelDirectRow(this._selectedModel)
  				? this._getLocalModels()?.getPresentation()?.getDirectModel(this._selectedModel, configurationAccess)?.readout
  				: undefined;
@@ -552,7 +634,7 @@ index 3bc3b3db..0c29d38e 100644
  		}
  		const configVisible = !!this._configButton && this._configButton.style.display !== 'none';
  		this._domNode.classList.toggle('has-config', configVisible);
-@@ -988,7 +907,6 @@ export class ModelPickerWidget extends Disposable {
+@@ -1048,7 +920,6 @@ export class ModelPickerWidget extends Disposable {
  		// icon to collapse to, the name keeps its label and stays a regular chip.
  		this._domNode.classList.toggle('compact', compact && !showModelLabel);
  		this._domNode.classList.toggle('icon-only', !showModelLabel && !configVisible);

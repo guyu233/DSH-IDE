@@ -1,8 +1,8 @@
 diff --git a/build/npm/dirs.ts b/build/npm/dirs.ts
-index 1f8b8433..d58c9749 100644
+index cb51c6f7..3b4592c3 100644
 --- a/build/npm/dirs.ts
 +++ b/build/npm/dirs.ts
-@@ -9,67 +9,55 @@ import { existsSync } from 'fs';
+@@ -9,68 +9,61 @@ import { existsSync } from 'fs';
   * Members of the main pnpm workspace (`pnpm-workspace.yaml` at the repository root), in a fixed
   * order. `''` is the repository root. They share the root `pnpm-lock.yaml` and are installed by a
   * single `pnpm install` at the root. They include the built-in extensions, which the product build
@@ -49,6 +49,7 @@ index 1f8b8433..d58c9749 100644
 -	'extensions/microsoft-authentication',
 -	'extensions/notebook-renderers',
 -	'extensions/npm',
+-	'extensions/pdf-preview',
 -	'extensions/php-language-features',
 -	'extensions/references-view',
 -	'extensions/search-result',
@@ -84,9 +85,11 @@ index 1f8b8433..d58c9749 100644
 +	'packages/workbench/extensions/markdown-language-features/test-workspace/checkbox-count-extension',
 +	'packages/workbench/extensions/markdown-math',
 +	'packages/workbench/extensions/merge-conflict',
++	'packages/workbench/extensions/mermaid-markdown-features',
 +	'packages/workbench/extensions/microsoft-authentication',
 +	'packages/workbench/extensions/notebook-renderers',
 +	'packages/workbench/extensions/npm',
++	'packages/workbench/extensions/pdf-preview',
 +	'packages/workbench/extensions/php-language-features',
 +	'packages/workbench/extensions/references-view',
 +	'packages/workbench/extensions/search-result',
@@ -94,6 +97,10 @@ index 1f8b8433..d58c9749 100644
 +	'packages/workbench/extensions/terminal-suggest',
 +	'packages/workbench/extensions/tunnel-forwarding',
 +	'packages/workbench/extensions/typescript-language-features',
++	'packages/workbench/extensions/vscode-api-tests',
++	'packages/workbench/extensions/vscode-colorize-perf-tests',
++	'packages/workbench/extensions/vscode-colorize-tests',
++	'packages/workbench/extensions/vscode-test-resolver',
  	'scripts',
 -	'src/vs/sessions/test/e2e',
 -	'test/automation',
@@ -111,7 +118,7 @@ index 1f8b8433..d58c9749 100644
  ];
  
  /**
-@@ -77,46 +65,39 @@ export const workspaceMembers = [
+@@ -78,46 +71,39 @@ export const workspaceMembers = [
   * of the folder in the product: the build lays out their production dependencies the way pnpm's
   * hoisted linker would install the workspace members in the folder, without the rest of the
   * workspace (see `build/lib/dependencies.ts`). A member belongs to the deepest one that contains it;

@@ -1,17 +1,17 @@
 diff --git a/build/lib/i18n.ts b/build/lib/i18n.ts
-index 122f4cd3..7823e497 100644
+index faad4dfa..98be056e 100644
 --- a/build/lib/i18n.ts
 +++ b/build/lib/i18n.ts
-@@ -14,7 +14,7 @@ import ansiColors from 'ansi-colors';
+@@ -14,6 +14,8 @@ import ansiColors from 'ansi-colors';
  import { type l10nJsonFormat, getL10nXlf, type l10nJsonDetails, getL10nFilesFromXlf, getL10nJson } from '@vscode/l10n-dev';
  import { serializeNlsData } from './nlsMessages.ts';
  
--const REPO_ROOT_PATH = path.join(import.meta.dirname, '../..');
 +const REPO_ROOT_PATH = path.join(import.meta.dirname, '../../../..');
- 
++
  function log(message: any, ...rest: unknown[]): void {
  	fancyLog(ansiColors.green('[i18n]'), message, ...rest);
-@@ -391,7 +391,6 @@ const editorProject: string = 'vscode-editor',
+ }
+@@ -397,7 +399,6 @@ const editorProject: string = 'vscode-editor',
  	workbenchProject: string = 'vscode-workbench',
  	extensionsProject: string = 'vscode-extensions',
  	setupProject: string = 'vscode-setup',
@@ -19,7 +19,7 @@ index 122f4cd3..7823e497 100644
  	sessionsProject: string = 'vscode-sessions';
  
  export function getResource(sourceFile: string): Resource {
-@@ -408,10 +407,8 @@ export function getResource(sourceFile: string): Resource {
+@@ -414,10 +415,8 @@ export function getResource(sourceFile: string): Resource {
  		return { name: 'vs/base', project: editorProject };
  	} else if (/^vs\/code/.test(sourceFile)) {
  		return { name: 'vs/code', project: workbenchProject };
@@ -31,7 +31,7 @@ index 122f4cd3..7823e497 100644
  		return { name: sessionsHome, project: sessionsProject };
  	} else if (/^vs\/workbench\/contrib/.test(sourceFile)) {
  		resource = sourceFile.split('/', 4).join('/');
-@@ -421,11 +418,6 @@ export function getResource(sourceFile: string): Resource {
+@@ -427,11 +426,6 @@ export function getResource(sourceFile: string): Resource {
  		return { name: resource, project: workbenchProject };
  	} else if (/^vs\/workbench/.test(sourceFile)) {
  		return { name: 'vs/workbench', project: workbenchProject };
@@ -43,7 +43,7 @@ index 122f4cd3..7823e497 100644
  	}
  
  	throw new Error(`Could not identify the XLF bundle for ${sourceFile}`);
-@@ -455,7 +447,7 @@ export function createXlfFilesForCoreBundle(): ThroughStream {
+@@ -461,7 +455,7 @@ export function createXlfFilesForCoreBundle(): ThroughStream {
  							xlf = new XLF(project);
  							xlfs[resource] = xlf;
  						}
@@ -52,7 +52,7 @@ index 122f4cd3..7823e497 100644
  					}
  				}
  				for (const resource in xlfs) {
-@@ -502,7 +494,7 @@ function createL10nBundleForExtension(extensionFolderName: string, prefixWithBui
+@@ -508,7 +502,7 @@ function createL10nBundleForExtension(extensionFolderName: string, prefixWithBui
  				getL10nJson([{ contents, extension }])
  					.then((json) => {
  						callback(undefined, new File({
@@ -61,7 +61,7 @@ index 122f4cd3..7823e497 100644
  							contents: Buffer.from(JSON.stringify(json), 'utf8')
  						}));
  					})
-@@ -536,7 +528,7 @@ function createL10nBundleForExtension(extensionFolderName: string, prefixWithBui
+@@ -542,7 +536,7 @@ function createL10nBundleForExtension(extensionFolderName: string, prefixWithBui
  			callback(undefined, file);
  		}))
  		.pipe(mergeJson({
@@ -70,7 +70,7 @@ index 122f4cd3..7823e497 100644
  			jsonSpace: '',
  			concatArrays: true
  		}));
-@@ -584,7 +576,7 @@ export function createXlfFilesForExtensions(): ThroughStream {
+@@ -590,7 +584,7 @@ export function createXlfFilesForExtensions(): ThroughStream {
  				const basename = path.basename(file.path);
  				if (basename === 'package.nls.json') {
  					const json: l10nJsonFormat = JSON.parse(buffer.toString('utf8'));
@@ -79,7 +79,7 @@ index 122f4cd3..7823e497 100644
  				} else if (basename === 'nls.metadata.json') {
  					const json: BundledExtensionFormat = JSON.parse(buffer.toString('utf8'));
  					const relPath = path.relative(`.build/extensions/${extensionFolderName}`, path.dirname(file.path));
-@@ -599,11 +591,11 @@ export function createXlfFilesForExtensions(): ThroughStream {
+@@ -605,11 +599,11 @@ export function createXlfFilesForExtensions(): ThroughStream {
  
  							info[key] = comment ? { message, comment } : message;
  						}
@@ -93,7 +93,7 @@ index 122f4cd3..7823e497 100644
  				} else {
  					this.emit('error', new Error(`${file.path} is not a valid extension nls file`));
  					return;
-@@ -767,7 +759,7 @@ export function prepareI18nPackFiles(resultingTranslationPaths: TranslationPath[
+@@ -773,7 +767,7 @@ export function prepareI18nPackFiles(resultingTranslationPaths: TranslationPath[
  						if (!extPack) {
  							extPack = extensionsPacks[resource] = { version: i18nPackVersion, contents: {} };
  						}
@@ -102,7 +102,7 @@ index 122f4cd3..7823e497 100644
  						const secondSlash = path.indexOf('/', firstSlash + 1);
  						extPack.contents[path.substring(secondSlash + 1)] = getRecordFromL10nJsonFormat(file.messages);
  					} else {
-@@ -789,10 +781,10 @@ export function prepareI18nPackFiles(resultingTranslationPaths: TranslationPath[
+@@ -795,10 +789,10 @@ export function prepareI18nPackFiles(resultingTranslationPaths: TranslationPath[
  
  				this.push(translatedMainFile);
  				for (const extensionId in extensionsPacks) {

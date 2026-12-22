@@ -1,12 +1,13 @@
 diff --git a/src/vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent.ts b/src/vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent.ts
-index 7a870e40..5f070baf 100644
+index 41bf6efa..3d8aa78d 100644
 --- a/src/vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent.ts
 +++ b/src/vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent.ts
-@@ -13,24 +13,11 @@ import { registerIcon } from '../../../../platform/theme/common/iconRegistry.js'
+@@ -13,25 +13,11 @@ import { registerIcon } from '../../../../platform/theme/common/iconRegistry.js'
  import { NotebookSetting } from '../../notebook/common/notebookCommon.js';
  import { CONTEXT_ACCESSIBILITY_MODE_ENABLED } from '../../../../platform/accessibility/common/accessibility.js';
  import { URI } from '../../../../base/common/uri.js';
 -import product from '../../../../platform/product/common/product.js';
+-import { ILevelUpOpenOptions, LEVEL_UP_ENABLED_SETTING_ID, LevelUpOpenSource, OPEN_LEVEL_UP_COMMAND_ID } from '../../chat/common/levelUp/levelUpEntryPoints.js';
  
  interface IGettingStartedContentProvider {
  	(): string;
@@ -27,10 +28,20 @@ index 7a870e40..5f070baf 100644
  class GettingStartedContentProviderRegistry {
  
  	private readonly providers = new Map<string, IGettingStartedContentProvider>();
-@@ -214,30 +201,6 @@ export const startEntries: GettingStartedStartEntryContent = [
+@@ -72,7 +58,6 @@ gettingStartedContentRegistry.registerProvider('vs/workbench/contrib/welcomeGett
  
- const Button = (title: string, href: string) => `[${title}](${href})`;
+ const setupIcon = registerIcon('getting-started-setup', Codicon.zap, localize('getting-started-setup-icon', "Icon used for the setup category of welcome page"));
+ const beginnerIcon = registerIcon('getting-started-beginner', Codicon.lightbulb, localize('getting-started-beginner-icon', "Icon used for the beginner category of welcome page"));
+-const copilotIcon = registerIcon('getting-started-copilot', Codicon.copilot, localize('getting-started-copilot-icon', "Icon used for the Copilot category of welcome page"));
  
+ export type BuiltinGettingStartedStep = {
+ 	id: string;
+@@ -219,33 +204,8 @@ export const startEntries: GettingStartedStartEntryContent = [
+ 	},
+ ];
+ 
+-const Button = (title: string, href: string) => `[${title}](${href})`;
+-
 -const CopilotStepTitle = localize('gettingStarted.copilotSetup.title', "Use AI features with Copilot for free");
 -const CopilotDescription = localize({ key: 'gettingStarted.copilotSetup.description', comment: ['{Locked="["}', '{Locked="]({0})"}'] }, "You can use [Copilot]({0}) to generate code across multiple files, fix errors, ask questions about your code, and much more using natural language.", defaultChat.documentationUrl ?? '');
 -const CopilotTermsString = localize({ key: 'gettingStarted.copilotSetup.terms', comment: ['{Locked="]({2})"}', '{Locked="]({3})"}'] }, "By continuing with {0} Copilot, you agree to {1}'s [Terms]({2}) and [Privacy Statement]({3})", defaultChat.provider.default.name, defaultChat.provider.default.name, defaultChat.termsStatementUrl, defaultChat.privacyStatementUrl);
@@ -43,7 +54,7 @@ index 7a870e40..5f070baf 100644
 -	const description = includeTerms ?
 -		`${CopilotDescription}\n${CopilotTermsString}\n${button}` :
 -		`${CopilotDescription}\n${button}`;
--
+ 
 -	return {
 -		id,
 -		title: CopilotStepTitle,
@@ -55,10 +66,12 @@ index 7a870e40..5f070baf 100644
 -	};
 -}
 -
+-const copilotTitle = localize('gettingStarted.copilotLevelUp.title', "Get More Out of Copilot");
++const Button = (title: string, href: string) => `[${title}](${href})`;
+ 
  export const walkthroughs: GettingStartedWalkthroughContent = [
  	{
- 		id: 'Setup',
-@@ -251,25 +214,12 @@ export const walkthroughs: GettingStartedWalkthroughContent = [
+@@ -260,25 +220,12 @@ export const walkthroughs: GettingStartedWalkthroughContent = [
  		content: {
  			type: 'steps',
  			steps: [
@@ -86,7 +99,7 @@ index 7a870e40..5f070baf 100644
  				}
  			]
  		}
-@@ -287,16 +237,7 @@ export const walkthroughs: GettingStartedWalkthroughContent = [
+@@ -296,16 +243,7 @@ export const walkthroughs: GettingStartedWalkthroughContent = [
  		content: {
  			type: 'steps',
  			steps: [
@@ -104,7 +117,7 @@ index 7a870e40..5f070baf 100644
  				{
  					id: 'menuBarWeb',
  					title: localize('gettingStarted.menuBar.title', "Just the right amount of UI"),
-@@ -312,7 +253,7 @@ export const walkthroughs: GettingStartedWalkthroughContent = [
+@@ -321,7 +259,7 @@ export const walkthroughs: GettingStartedWalkthroughContent = [
  					description: localize('gettingStarted.extensionsWeb.description.interpolated', "Extensions are VS Code's power-ups. A growing number are becoming available in the web.\n{0}", Button(localize('browsePopularWeb', "Browse Popular Web Extensions"), 'command:workbench.extensions.action.showPopularExtensions')),
  					when: 'workspacePlatform == \'webworker\'',
  					media: {
@@ -113,7 +126,34 @@ index 7a870e40..5f070baf 100644
  					},
  				},
  				{
-@@ -484,7 +425,7 @@ export const walkthroughs: GettingStartedWalkthroughContent = [
+@@ -476,26 +414,6 @@ export const walkthroughs: GettingStartedWalkthroughContent = [
+ 			]
+ 		}
+ 	},
+-	{
+-		id: 'CopilotLevelUp',
+-		title: copilotTitle,
+-		description: localize('gettingStarted.copilotLevelUp.description', "Techniques for working with agents"),
+-		isFeatured: false,
+-		icon: copilotIcon,
+-		// Replaces the Copilot walkthrough when an experiment enables it
+-		when: `chatIsEnabled && config.${LEVEL_UP_ENABLED_SETTING_ID}`,
+-		walkthroughPageTitle: copilotTitle,
+-		content: {
+-			type: 'command',
+-			command: OPEN_LEVEL_UP_COMMAND_ID,
+-			args: [{ source: LevelUpOpenSource.Walkthrough } satisfies ILevelUpOpenOptions],
+-			levels: [
+-				localize('gettingStarted.copilotLevelUp.beginner', "Beginner"),
+-				localize('gettingStarted.copilotLevelUp.intermediate', "Intermediate"),
+-				localize('gettingStarted.copilotLevelUp.advanced', "Advanced"),
+-			],
+-		}
+-	},
+ 	{
+ 		id: 'Beginner',
+ 		isFeatured: false,
+@@ -513,7 +431,7 @@ export const walkthroughs: GettingStartedWalkthroughContent = [
  					when: 'workspacePlatform != \'webworker\' && syncStatus != uninitialized',
  					completionEvents: ['onEvent:sync-enabled'],
  					media: {
@@ -122,7 +162,7 @@ index 7a870e40..5f070baf 100644
  					},
  				},
  				{
-@@ -493,7 +434,7 @@ export const walkthroughs: GettingStartedWalkthroughContent = [
+@@ -522,7 +440,7 @@ export const walkthroughs: GettingStartedWalkthroughContent = [
  					description: localize('gettingStarted.extensions.description.interpolated', "Extensions are VS Code's power-ups. They range from handy productivity hacks, expanding out-of-the-box features, to adding completely new capabilities.\n{0}", Button(localize('browsePopular', "Browse Popular Extensions"), 'command:workbench.extensions.action.showPopularExtensions')),
  					when: 'workspacePlatform != \'webworker\'',
  					media: {

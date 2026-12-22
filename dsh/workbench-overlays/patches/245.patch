@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/api/browser/mainThreadChatAgents2.ts b/src/vs/workbench/api/browser/mainThreadChatAgents2.ts
-index be1320de..256c6962 100644
+index 459c7e61..e25776d6 100644
 --- a/src/vs/workbench/api/browser/mainThreadChatAgents2.ts
 +++ b/src/vs/workbench/api/browser/mainThreadChatAgents2.ts
 @@ -27,7 +27,7 @@ import { ILogService } from '../../../platform/log/common/log.js';

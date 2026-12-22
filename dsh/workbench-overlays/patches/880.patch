@@ -1,0 +1,33 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/chatManagement/modelRoutersWidget.ts b/src/vs/workbench/contrib/chat/browser/chatManagement/modelRoutersWidget.ts
+index 45ead618..6760cdff 100644
+--- a/src/vs/workbench/contrib/chat/browser/chatManagement/modelRoutersWidget.ts
++++ b/src/vs/workbench/contrib/chat/browser/chatManagement/modelRoutersWidget.ts
+@@ -25,9 +25,9 @@ import { ThemeIcon } from '../../../../../base/common/themables.js';
+ import { isDefined } from '../../../../../base/common/types.js';
+ import { URI } from '../../../../../base/common/uri.js';
+ import { localize } from '../../../../../nls.js';
+-import { ModelRouterSkillName } from '../../../../../platform/agentHost/common/modelRouterConfig.js';
+-import { ModelRouterSwitching } from '../../../../../platform/agentHost/common/modelRouter.js';
+-import { COPILOT_CLI_AGENT_PROVIDER_ID } from '../../../../../platform/agentHost/common/agent.js';
++type ModelRouterSwitching = 'auto' | 'on' | 'off' | 'first-turn';
++const ModelRouterSkillName = 'model-router';
++const COPILOT_CLI_AGENT_PROVIDER_ID = 'copilotcli';
+ import { ICommandService } from '../../../../../platform/commands/common/commands.js';
+ import { IContextMenuService, IContextViewService } from '../../../../../platform/contextview/browser/contextView.js';
+ import { IDialogService } from '../../../../../platform/dialogs/common/dialogs.js';
+@@ -40,7 +40,7 @@ import { IWorkbenchEnvironmentService } from '../../../../services/environment/c
+ import { settingsTextInputBorder } from '../../../preferences/common/settingsEditorColorRegistry.js';
+ import { startCopilotChatWithPrompt } from '../agentSessions/copilotChatPrompt.js';
+ import { IChatWidgetService } from '../chat.js';
+-import { getRouteSettingsLabel } from '../widget/input/modelPicker/modelPickerRouterDetails.js';
++function getRouteSettingsLabel(route: { when?: string }): string { return route.when ?? ''; }
+ import { ModelRouterForm } from './modelRouterForm.js';
+ import type { ModelRouterOpenResult } from './modelRoutersEditorInput.js';
+ import { IOpenedModelRouter, IModelRouterItem, ModelRoutersViewModel } from './modelRoutersViewModel.js';
+@@ -693,4 +693,4 @@ export class ModelRoutersWidget extends Disposable {
+ 			await this.host.openFile(item.file);
+ 		}
+ 	}
+-}
++}
+\ No newline at end of file

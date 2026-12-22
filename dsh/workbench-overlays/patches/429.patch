@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatQuestionCarousel.css b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatQuestionCarousel.css
-index 58e8e9f6..b2e92c15 100644
+index a483c02b..677f23fe 100644
 --- a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatQuestionCarousel.css
 +++ b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatQuestionCarousel.css
 @@ -13,15 +13,10 @@
@@ -43,16 +43,16 @@ index 58e8e9f6..b2e92c15 100644
 +		.chat-question-title-row {
 +			min-width: 0;
 +		}
-+
+ 
+-		.rendered-markdown {
+-			p {
+-				margin: 0;
 +		.chat-question-title {
 +			word-break: break-word;
 +			white-space: normal;
 +			user-select: text;
 +			-webkit-user-select: text;
- 
--		.rendered-markdown {
--			p {
--				margin: 0;
++
 +			.rendered-markdown {
 +				p {
 +					margin: 0;
@@ -99,7 +99,7 @@ index 58e8e9f6..b2e92c15 100644
  		.chat-question-validation-message {
  			display: none;
  		}
-@@ -125,21 +125,14 @@
+@@ -125,19 +125,14 @@
  .interactive-session .chat-question-carousel-container .chat-question-input-container {
  	display: flex;
  	flex-direction: column;
@@ -115,8 +115,6 @@ index 58e8e9f6..b2e92c15 100644
 -		padding: 8px 16px 0;
 -	}
 -
--	.chat-question-message + .chat-question-answers,
--	.chat-question-detailed-message + .chat-question-answers,
 -	.chat-question-note + .chat-question-answers {
 -		padding-top: 0;
 +	&::after {
@@ -126,8 +124,8 @@ index 58e8e9f6..b2e92c15 100644
 +		flex-shrink: 0;
  	}
  
- 	/* some hackiness to get the focus looking right */
-@@ -279,34 +272,44 @@
+ 	.chat-question-carousel-message + :is(.chat-question-message, .chat-question-description, .chat-question-detailed-message, .chat-question-note, .chat-question-answers) {
+@@ -285,34 +280,44 @@
  		}
  	}
  
@@ -175,12 +173,12 @@ index 58e8e9f6..b2e92c15 100644
 +			box-sizing: border-box;
 +			overflow-y: hidden;
 +			align-content: center;
-+		}
+ 		}
 +
 +		.chat-question-freeform-textarea:focus {
 +			outline: 1px solid var(--vscode-focusBorder);
 +			border-color: var(--vscode-focusBorder);
- 		}
++		}
 +
 +		.chat-question-freeform-textarea::placeholder {
 +			color: var(--vscode-input-placeholderForeground);
@@ -189,7 +187,7 @@ index 58e8e9f6..b2e92c15 100644
  	}
  
  	/* todo: change to use keybinding service so we don't have to recreate this */
-@@ -325,23 +328,13 @@
+@@ -331,23 +336,13 @@
  	flex-shrink: 0;
  }
  
@@ -216,7 +214,7 @@ index 58e8e9f6..b2e92c15 100644
  .interactive-session .chat-question-carousel-container .chat-question-footer-row {
  	display: flex;
  	justify-content: space-between;
-@@ -373,21 +366,27 @@
+@@ -379,21 +374,27 @@
  		color: var(--vscode-descriptionForeground);
  	}
  
@@ -252,18 +250,20 @@ index 58e8e9f6..b2e92c15 100644
  .interactive-session .chat-question-carousel-container .chat-question-detailed-message,
  .interactive-session .chat-question-carousel-container .chat-question-description {
  	user-select: text;
-@@ -399,7 +398,9 @@
+@@ -403,7 +404,11 @@
+ /* carousel-level message (e.g. from MCP elicitation) */
+ .interactive-session .chat-question-carousel-container .chat-question-carousel-message {
  	padding: 8px 16px 0;
- 	font-size: var(--vscode-chat-font-size-body-s);
- 	color: var(--vscode-descriptionForeground);
 -	flex-shrink: 0;
++	font-size: var(--vscode-chat-font-size-body-s);
++	color: var(--vscode-descriptionForeground);
 +	max-height: min(220px, 25vh);
 +	overflow-y: auto;
 +	overscroll-behavior: contain;
  	user-select: text;
  	-webkit-user-select: text;
- 
-@@ -413,33 +414,6 @@
+ }
+@@ -469,33 +474,6 @@
  	padding: 4px 16px;
  	font-size: var(--vscode-chat-font-size-body-s);
  	color: var(--vscode-descriptionForeground);
@@ -297,7 +297,7 @@ index 58e8e9f6..b2e92c15 100644
  }
  
  /* validation error message below input area */
-@@ -697,8 +671,3 @@
+@@ -753,20 +731,3 @@
  		}
  	}
  }
@@ -305,4 +305,16 @@ index 58e8e9f6..b2e92c15 100644
 -/* lets the primary button's text label take the swap animation's transform */
 -.interactive-session .chat-question-carousel-container .chat-question-submit-button-content {
 -	display: inline-block;
+-}
+-
+-.interactive-session .chat-question-carousel-container .chat-question-list-item.chat-question-list-item-suggested {
+-	outline: 1px dashed var(--vscode-focusBorder);
+-	outline-offset: -1px;
+-}
+-
+-.interactive-session .chat-question-carousel-container .chat-question-list-item .chat-question-suggested-marker {
+-	color: var(--vscode-focusBorder);
+-	margin-left: 4px;
+-	font-size: 12px;
+-	flex-shrink: 0;
 -}

@@ -1,0 +1,16 @@
+diff --git a/src/vs/workbench/services/agentsMode/browser/agentsModeService.ts b/src/vs/workbench/services/agentsMode/browser/agentsModeService.ts
+index 78e0761d..e42b2ec7 100644
+--- a/src/vs/workbench/services/agentsMode/browser/agentsModeService.ts
++++ b/src/vs/workbench/services/agentsMode/browser/agentsModeService.ts
+@@ -273,7 +273,10 @@ export class AgentsModeService extends Disposable implements IAgentsModeService
+ 		if (!trusted) {
+ 			this.workspaceService.updateWorkspaceTrust(false);
+ 		}
+-		await this.workspaceService.showWorkspace(identifier, target.folderLocation);
++		// DSH: stock Agents-window workspace reveal peeled; use setFolderLocation when available.
++		if (target.folderLocation) {
++			await this.workspaceService.setFolderLocation(target.folderLocation, { trusted });
++		}
+ 		// The user may have trusted the folders when showing them prompted for it. The window can stay trusted all along,
+ 		// so no change of the window's trust brings the settings their trust: apply the folders' trust as it is now
+ 		this.workspaceService.updateWorkspaceTrust(trusted || await this.resolveTrust(target.trustUris));

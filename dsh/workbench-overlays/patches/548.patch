@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/common/promptSyntax/hookSchema.ts b/src/vs/workbench/contrib/chat/common/promptSyntax/hookSchema.ts
-index 43f6805e..66042077 100644
+index f8c0cb22..9eda95bf 100644
 --- a/src/vs/workbench/contrib/chat/common/promptSyntax/hookSchema.ts
 +++ b/src/vs/workbench/contrib/chat/common/promptSyntax/hookSchema.ts
 @@ -11,7 +11,7 @@ import { isAbsolute } from '../../../../../base/common/path.js';
@@ -11,7 +11,7 @@ index 43f6805e..66042077 100644
  import { Target } from './promptTypes.js';
  import { IValue, IMapValue } from './promptFileParser.js';
  
-@@ -88,24 +88,17 @@ export function mergeHooks(base: ChatRequestHooks | undefined, additional: ChatR
+@@ -81,24 +81,17 @@ export function mergeHooks(base: ChatRequestHooks | undefined, additional: ChatR
   * Descriptions for hook command fields, used by both the JSON schema and the hover provider.
   */
  export const HOOK_COMMAND_FIELD_DESCRIPTIONS: Record<string, string> = {
@@ -37,7 +37,7 @@ index 43f6805e..66042077 100644
  };
  
  /**
-@@ -182,6 +175,11 @@ function buildHookProperties(target: Target, arraySchema: IJSONSchema): Record<s
+@@ -175,6 +168,11 @@ function buildHookProperties(target: Target, arraySchema: IJSONSchema): Record<s
  	);
  }
  
@@ -49,7 +49,7 @@ index 43f6805e..66042077 100644
  /**
   * Hook command schema for the Copilot CLI format.
   * Adds `bash`, `powershell`, and `timeoutSec` fields alongside the standard ones.
-@@ -191,21 +189,16 @@ const copilotCliHookCommandSchema: IJSONSchema = {
+@@ -184,21 +182,16 @@ const copilotCliHookCommandSchema: IJSONSchema = {
  	additionalProperties: true,
  	required: ['type'],
  	anyOf: [
@@ -72,7 +72,7 @@ index 43f6805e..66042077 100644
  		bash: {
  			type: 'string',
  			description: HOOK_COMMAND_FIELD_DESCRIPTIONS.bash
-@@ -241,24 +234,6 @@ const copilotCliHookArraySchema: IJSONSchema = {
+@@ -234,24 +227,6 @@ const copilotCliHookArraySchema: IJSONSchema = {
   */
  const copilotCliHookProperties: Record<string, IJSONSchema> = buildHookProperties(Target.GitHubCopilot, copilotCliHookArraySchema);
  
@@ -97,7 +97,7 @@ index 43f6805e..66042077 100644
  export const hookFileSchema: IJSONSchema = {
  	$schema: 'http://json-schema.org/draft-07/schema#',
  	type: 'object',
-@@ -288,7 +263,7 @@ export const hookFileSchema: IJSONSchema = {
+@@ -281,7 +256,7 @@ export const hookFileSchema: IJSONSchema = {
  				description: nls.localize('hookFile.version', 'Hook configuration format version.'),
  			},
  			hooks: {
@@ -106,7 +106,7 @@ index 43f6805e..66042077 100644
  			}
  		}
  	},
-@@ -296,7 +271,7 @@ export const hookFileSchema: IJSONSchema = {
+@@ -289,7 +264,7 @@ export const hookFileSchema: IJSONSchema = {
  		// VS Code / PascalCase format
  		properties: {
  			hooks: {
@@ -115,7 +115,7 @@ index 43f6805e..66042077 100644
  			}
  		}
  	},
-@@ -305,19 +280,18 @@ export const hookFileSchema: IJSONSchema = {
+@@ -298,19 +273,18 @@ export const hookFileSchema: IJSONSchema = {
  			label: nls.localize('hookFile.snippet.basic', 'Basic hook configuration'),
  			description: nls.localize('hookFile.snippet.basic.description', 'A basic hook configuration with common hooks'),
  			body: {

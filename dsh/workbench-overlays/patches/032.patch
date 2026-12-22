@@ -1,5 +1,5 @@
 diff --git a/build/gulpfile.vscode.linux.ts b/build/gulpfile.vscode.linux.ts
-index 76a2f429..872a6512 100644
+index b7c44e33..a0586766 100644
 --- a/build/gulpfile.vscode.linux.ts
 +++ b/build/gulpfile.vscode.linux.ts
 @@ -14,17 +14,14 @@ import product from '../product.json' with { type: 'json' };
@@ -101,7 +101,7 @@ index 76a2f429..872a6512 100644
  			.pipe(replace('@@NAME@@', product.applicationName))
  			.pipe(rename('DEBIAN/templates'));
  
-@@ -166,10 +161,10 @@ function prepareRpmPackage(arch: string) {
+@@ -167,10 +162,10 @@ function prepareRpmPackage(arch: string) {
  	return async function () {
  		const dependencies = await getDependencies('rpm', binaryDir, product.applicationName, rpmArch);
  
@@ -114,7 +114,7 @@ index 76a2f429..872a6512 100644
  			.pipe(rename(`BUILD/usr/share/applications/${linuxDesktopName}.UrlHandler.desktop`));
  
  		const desktops = merge(desktop, desktopUrlHandler)
-@@ -181,33 +176,32 @@ function prepareRpmPackage(arch: string) {
+@@ -182,33 +177,32 @@ function prepareRpmPackage(arch: string) {
  			.pipe(replace('@@ICON@@', product.linuxIconName))
  			.pipe(replace('@@URLPROTOCOL@@', product.urlProtocol));
  
@@ -154,7 +154,7 @@ index 76a2f429..872a6512 100644
  			.pipe(replace('@@NAME@@', product.applicationName))
  			.pipe(replace('@@NAME_LONG@@', product.nameLong))
  			.pipe(replace('@@DESKTOP_NAME@@', linuxDesktopName))
-@@ -223,7 +217,7 @@ function prepareRpmPackage(arch: string) {
+@@ -224,7 +218,7 @@ function prepareRpmPackage(arch: string) {
  			.pipe(replace('@@STRIP@@', stripBinary))
  			.pipe(rename('SPECS/' + product.applicationName + '.spec'));
  
@@ -163,7 +163,7 @@ index 76a2f429..872a6512 100644
  			.pipe(rename('SOURCES/' + product.applicationName + '.xpm'));
  
  		const all = merge(code, desktops, appdata, workspaceMime, icon, bash_completion, zsh_completion, spec, specIcon);
-@@ -255,11 +249,11 @@ function prepareSnapPackage(arch: string) {
+@@ -281,11 +275,11 @@ function prepareSnapPackage(arch: SnapArchitecture) {
  
  	return function () {
  		// A desktop file that is placed in snap/gui will be placed into meta/gui verbatim.
@@ -177,7 +177,7 @@ index 76a2f429..872a6512 100644
  			.pipe(rename(`snap/gui/${product.applicationName}-url-handler.desktop`));
  
  		const desktops = merge(desktop, desktopUrlHandler)
-@@ -272,20 +266,20 @@ function prepareSnapPackage(arch: string) {
+@@ -298,13 +292,13 @@ function prepareSnapPackage(arch: SnapArchitecture) {
  			.pipe(replace('@@URLPROTOCOL@@', product.urlProtocol));
  
  		// An icon that is placed in snap/gui will be placed into meta/gui verbatim.
@@ -193,7 +193,8 @@ index 76a2f429..872a6512 100644
  			.pipe(replace('@@NAME@@', product.applicationName))
  			.pipe(replace('@@VERSION@@', commit!.substr(0, 8)))
  			// Possible run-on values https://snapcraft.io/docs/architectures
- 			.pipe(replace('@@ARCHITECTURE@@', arch === 'x64' ? 'amd64' : arch))
+@@ -313,7 +307,7 @@ function prepareSnapPackage(arch: SnapArchitecture) {
+ 			.pipe(replace('@@MULTIARCH@@', multiarch))
  			.pipe(rename('snap/snapcraft.yaml'));
  
 -		const electronLaunch = gulp.src('resources/linux/snap/electron-launch', { base: '.' })

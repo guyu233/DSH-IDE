@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/common/model/chatModel.ts b/src/vs/workbench/contrib/chat/common/model/chatModel.ts
-index f627996a..c9d04695 100644
+index 0bbcb882..b147f37a 100644
 --- a/src/vs/workbench/contrib/chat/common/model/chatModel.ts
 +++ b/src/vs/workbench/contrib/chat/common/model/chatModel.ts
 @@ -14,10 +14,9 @@ import { Disposable, DisposableStore, IDisposable, MutableDisposable } from '../
@@ -191,7 +191,7 @@ index f627996a..c9d04695 100644
  			idx--;
  		}
  
-@@ -951,6 +911,7 @@ export class Response extends AbstractResponse implements IDisposable {
+@@ -959,6 +919,7 @@ export class Response extends AbstractResponse implements IDisposable {
  	private readonly _toolInvocationDisposables = this._store.add(new DisposableStore());
  	private readonly _pendingConfirmationCandidates = new Set<ChatResponseConfirmationPart>();
  	private _onDidChangeValue = this._store.add(new Emitter<void>());
@@ -199,7 +199,7 @@ index f627996a..c9d04695 100644
  	public get onDidChangeValue() {
  		return this._onDidChangeValue.event;
  	}
-@@ -1004,6 +965,7 @@ export class Response extends AbstractResponse implements IDisposable {
+@@ -1012,6 +973,7 @@ export class Response extends AbstractResponse implements IDisposable {
  	}
  
  	clear(): void {
@@ -207,7 +207,7 @@ index f627996a..c9d04695 100644
  		this._toolInvocationDisposables.clear();
  		this._pendingConfirmationCandidates.clear();
  		this._responseParts = [];
-@@ -1011,6 +973,7 @@ export class Response extends AbstractResponse implements IDisposable {
+@@ -1019,6 +981,7 @@ export class Response extends AbstractResponse implements IDisposable {
  	}
  
  	clearToPreviousToolInvocation(message?: string): void {
@@ -215,7 +215,7 @@ index f627996a..c9d04695 100644
  		// look through the response parts and find the last tool invocation, then slice the response parts to that point
  		let lastToolInvocationIndex = -1;
  		for (let i = this._responseParts.length - 1; i >= 0; i--) {
-@@ -1037,7 +1000,13 @@ export class Response extends AbstractResponse implements IDisposable {
+@@ -1045,7 +1008,13 @@ export class Response extends AbstractResponse implements IDisposable {
  		this._contentChanged(true);
  	}
  
@@ -230,7 +230,7 @@ index f627996a..c9d04695 100644
  		if (progress.kind === 'clearToPreviousToolInvocation') {
  			if (progress.reason === ChatResponseClearToPreviousToolInvocationReason.CopyrightContentRetry) {
  				this.clearToPreviousToolInvocation(localize('copyrightContentRetry', "Response cleared due to possible match to public code, retrying with modified prompt."));
-@@ -1051,7 +1020,7 @@ export class Response extends AbstractResponse implements IDisposable {
+@@ -1059,7 +1028,7 @@ export class Response extends AbstractResponse implements IDisposable {
  
  			// Nested subagent parts render inside their parent card and must not split parent markdown.
  			const lastResponsePart = this._responseParts
@@ -239,7 +239,7 @@ index f627996a..c9d04695 100644
  				.at(-1);
  
  			if (!lastResponsePart || lastResponsePart.kind !== 'markdownContent' || !canMergeMarkdownStrings(lastResponsePart.content, progress.content)) {
-@@ -1072,37 +1041,6 @@ export class Response extends AbstractResponse implements IDisposable {
+@@ -1080,37 +1049,6 @@ export class Response extends AbstractResponse implements IDisposable {
  			}
  			this._contentChanged(quiet);
  		} else if (progress.kind === 'thinking') {
@@ -277,7 +277,7 @@ index f627996a..c9d04695 100644
  
  			// tries to split thinking chunks if it is an array. only while certain models give us array chunks.
  			// Nested subagent parts render inside their parent card and must not split parent reasoning.
-@@ -1113,29 +1051,31 @@ export class Response extends AbstractResponse implements IDisposable {
+@@ -1121,29 +1059,31 @@ export class Response extends AbstractResponse implements IDisposable {
  			const lastText = lastResponsePart && lastResponsePart.kind === 'thinking'
  				? (Array.isArray(lastResponsePart.value) ? lastResponsePart.value.join('') : (lastResponsePart.value || ''))
  				: '';
@@ -316,7 +316,7 @@ index f627996a..c9d04695 100644
  			}
  			this._contentChanged(quiet);
  		} else if (progress.kind === 'textEdit' || progress.kind === 'notebookEdit') {
-@@ -1178,10 +1118,6 @@ export class Response extends AbstractResponse implements IDisposable {
+@@ -1186,10 +1126,6 @@ export class Response extends AbstractResponse implements IDisposable {
  			});
  
  		} else if (progress.kind === 'toolInvocation') {
@@ -327,7 +327,7 @@ index f627996a..c9d04695 100644
  			this._toolInvocationDisposables.add(autorun(reader => {
  				if (!IChatToolInvocation.isComplete(progress)) {
  					progress.state.read(reader);
-@@ -1205,23 +1141,16 @@ export class Response extends AbstractResponse implements IDisposable {
+@@ -1213,28 +1149,21 @@ export class Response extends AbstractResponse implements IDisposable {
  				}
  			});
  		} else if (progress.kind === 'externalToolInvocationUpdate') {
@@ -356,7 +356,13 @@ index f627996a..c9d04695 100644
  		} else if (progress.kind === 'autoModeResolution') {
  			// Auto can route more than once per turn: a resolved part replaces the
  			// row that is still routing, and any later route starts a new row.
-@@ -1249,6 +1178,18 @@ export class Response extends AbstractResponse implements IDisposable {
+ 			// A model router routes a turn once, so what it reports later updates its row.
+-			const idx = this._responseParts.findIndex(p => p.kind === 'autoModeResolution' && (!p.resolved || (!!p.router && !!progress.router)));
++			const idx = this._responseParts.findIndex(p => p.kind === 'autoModeResolution' && !p.resolved);
+ 			if (idx === -1) {
+ 				this._responseParts.push(progress);
+ 			} else {
+@@ -1258,6 +1187,18 @@ export class Response extends AbstractResponse implements IDisposable {
  		this._contentChanged();
  	}
  
@@ -375,7 +381,7 @@ index f627996a..c9d04695 100644
  	public addCitation(citation: IChatCodeCitation) {
  		this._citations.push(citation);
  		this._contentChanged();
-@@ -1303,7 +1244,7 @@ export class Response extends AbstractResponse implements IDisposable {
+@@ -1312,7 +1253,7 @@ export class Response extends AbstractResponse implements IDisposable {
  		this._responseParts.push({ kind: 'notebookEditGroup', uri, edits: [edits], done, isExternalEdit, ...(editMetadata ? { editMetadata: [editMetadata] } : {}) });
  	}
  
@@ -384,7 +390,7 @@ index f627996a..c9d04695 100644
  		// Look for existing invocation in the response parts
  		const existingInvocation = this._responseParts.findLast(
  			(part): part is ChatToolInvocation => part.kind === 'toolInvocation' && part.toolCallId === progress.toolCallId
-@@ -1345,9 +1286,6 @@ export class Response extends AbstractResponse implements IDisposable {
+@@ -1354,9 +1295,6 @@ export class Response extends AbstractResponse implements IDisposable {
  			{},
  			undefined // chatRequestId
  		);
@@ -394,7 +400,7 @@ index f627996a..c9d04695 100644
  
  		if (progress.isComplete) {
  			// Already completed on first push
-@@ -1559,11 +1497,6 @@ export class ChatResponseModel extends Disposable implements IChatResponseModel
+@@ -1572,11 +1510,6 @@ export class ChatResponseModel extends Disposable implements IChatResponseModel
  		return this._completionTokenCountObs;
  	}
  
@@ -406,7 +412,7 @@ index f627996a..c9d04695 100644
  	public get elapsedMs(): number | undefined {
  		return this._elapsedMs;
  	}
-@@ -1782,10 +1715,9 @@ export class ChatResponseModel extends Disposable implements IChatResponseModel
+@@ -1794,10 +1727,9 @@ export class ChatResponseModel extends Disposable implements IChatResponseModel
  
  	/**
  	 * Apply a progress update to the actual response content.
@@ -419,7 +425,7 @@ index f627996a..c9d04695 100644
  	}
  
  	resolveInlineReference(resolveId: string, resolvedReference: IChatContentInlineReference): boolean {
-@@ -1838,25 +1770,9 @@ export class ChatResponseModel extends Disposable implements IChatResponseModel
+@@ -1850,25 +1782,9 @@ export class ChatResponseModel extends Disposable implements IChatResponseModel
  
  	setUsage(usage: IChatUsage): void {
  		this._parentUsage = usage;
@@ -445,7 +451,7 @@ index f627996a..c9d04695 100644
  	/** Replaces settled history metadata without recreating the response or accumulating replayed usage. */
  	updateHistoryMetadata(details: string | undefined, parts: readonly (IChatUsage | IChatAutoModeResolutionPart)[]): void {
  		transaction(tx => {
-@@ -1981,8 +1897,10 @@ export class ChatResponseModel extends Disposable implements IChatResponseModel
+@@ -1993,8 +1909,10 @@ export class ChatResponseModel extends Disposable implements IChatResponseModel
  		if (this._result?.errorDetails?.responseIsRedacted) {
  			this._response.clear();
  		}
@@ -457,7 +463,7 @@ index f627996a..c9d04695 100644
  
  		// Canceled sessions can be considered 'Complete'
  		const state = !!this._result?.errorDetails && this._result.errorDetails.code !== 'canceled' ? ResponseModelState.Failed : ResponseModelState.Complete;
-@@ -1991,17 +1909,8 @@ export class ChatResponseModel extends Disposable implements IChatResponseModel
+@@ -2003,17 +1921,8 @@ export class ChatResponseModel extends Disposable implements IChatResponseModel
  		this._onDidChange.fire({ reason: 'completedRequest' });
  	}
  
@@ -477,7 +483,7 @@ index f627996a..c9d04695 100644
  		// Transition any tool invocations that are still streaming partial
  		// input from the LM into the Cancelled state so that UI consumers
  		// (e.g. the thinking content part) stop showing their in-progress
-@@ -2016,19 +1925,13 @@ export class ChatResponseModel extends Disposable implements IChatResponseModel
+@@ -2028,19 +1937,13 @@ export class ChatResponseModel extends Disposable implements IChatResponseModel
  			}
  		}
  
@@ -500,7 +506,7 @@ index f627996a..c9d04695 100644
  	setFollowups(followups: IChatFollowup[] | undefined): void {
  		this._followups = followups;
  		this._onDidChange.fire(defaultChatResponseModelChangeReason); // Fire so that command followups get rendered on the row
-@@ -2090,7 +1993,7 @@ export class ChatResponseModel extends Disposable implements IChatResponseModel
+@@ -2102,7 +2005,7 @@ export class ChatResponseModel extends Disposable implements IChatResponseModel
  			timeSpentWaiting: (pendingConfirmation ? Date.now() - pendingConfirmation.startedWaitingAt : 0) + this._timeSpentWaitingAccumulator,
  			promptTokens: this.usage?.promptTokens,
  			completionTokens: this.completionTokenCount,
@@ -509,7 +515,7 @@ index f627996a..c9d04695 100644
  			outputBuffer: this.usage?.outputBuffer,
  			promptTokenDetails: this.usage?.promptTokenDetails,
  			...(this.usage?.latestModelCall ? { latestModelCall: this.usage.latestModelCall } : {}),
-@@ -2099,7 +2002,7 @@ export class ChatResponseModel extends Disposable implements IChatResponseModel
+@@ -2111,7 +2014,7 @@ export class ChatResponseModel extends Disposable implements IChatResponseModel
  			modelTotals: this.usage?.modelTotals,
  			sessionCopilotCredits: this.usage?.sessionCopilotCredits,
  			sessionCopilotCreditsStatus: this.usage?.sessionCopilotCreditsStatus,
@@ -518,7 +524,7 @@ index f627996a..c9d04695 100644
  		} satisfies WithDefinedProps<Omit<ISerializableChatResponseData, 'timestamp' | 'latestModelCall' | 'contextUsage'>> & Pick<ISerializableChatResponseData, 'latestModelCall' | 'contextUsage'>;
  	}
  }
-@@ -2151,13 +2054,10 @@ export interface IChatModel extends IDisposable {
+@@ -2163,13 +2066,10 @@ export interface IChatModel extends IDisposable {
  	readonly isReadOnly: IObservable<boolean>;
  	readonly isInputBlocked: IObservable<boolean>;
  	readonly historyStatus?: IObservable<IChatSessionHistoryStatus | undefined>;
@@ -533,7 +539,7 @@ index f627996a..c9d04695 100644
  	readonly inputPlaceholder?: string;
  	readonly editingSession?: IChatEditingSession | undefined;
  	readonly checkpoint: IChatRequestModel | undefined;
-@@ -2193,9 +2093,6 @@ export interface IChatModel extends IDisposable {
+@@ -2205,9 +2105,6 @@ export interface IChatModel extends IDisposable {
  
  	readonly onDidChangePendingRequests: Event<void>;
  	getPendingRequests(): readonly IChatPendingRequest[];
@@ -543,7 +549,7 @@ index f627996a..c9d04695 100644
  }
  
  export interface ISerializableChatsData {
-@@ -2221,7 +2118,7 @@ interface ISerializableChatResponseData {
+@@ -2233,7 +2130,7 @@ interface ISerializableChatResponseData {
  	timeSpentWaiting?: number;
  	promptTokens?: number;
  	completionTokens?: number;
@@ -552,7 +558,7 @@ index f627996a..c9d04695 100644
  	lastCallCompletionTokens?: number;
  	outputBuffer?: number;
  	promptTokenDetails?: readonly IChatUsagePromptTokenDetail[];
-@@ -2261,7 +2158,6 @@ export interface ISerializableChatRequestData extends ISerializableChatResponseD
+@@ -2273,7 +2170,6 @@ export interface ISerializableChatRequestData extends ISerializableChatResponseD
  	modeInfo?: IChatRequestModeInfo;
  	isSystemInitiated?: boolean;
  	requestSource?: ChatRequestSource;
@@ -560,7 +566,7 @@ index f627996a..c9d04695 100644
  	systemInitiatedLabel?: string;
  	terminalExecutionId?: string;
  	origin?: ISerializableChatRequestOrigin;
-@@ -2496,9 +2392,6 @@ export interface IChatModelInputState {
+@@ -2508,9 +2404,6 @@ export interface IChatModelInputState {
  	 */
  	modelConfiguration?: IStringDictionary<unknown>;
  
@@ -570,7 +576,7 @@ index f627996a..c9d04695 100644
  	/** Whether {@link selectedModel} was picked by the user or just fallen back to. Not saved. */
  	selectedModelReason?: ModelSelectionReason;
  
-@@ -2540,7 +2433,6 @@ export interface ISerializableChatModelInputState {
+@@ -2552,7 +2445,6 @@ export interface ISerializableChatModelInputState {
  		 * session is reopened.
  		 */
  		modelConfiguration?: IStringDictionary<unknown>;
@@ -578,7 +584,7 @@ index f627996a..c9d04695 100644
  	} | undefined;
  	inputText: string;
  	selections: ISelection[];
-@@ -2570,7 +2462,6 @@ export function reviveSerializableInputState(state: ISerializableChatModelInputS
+@@ -2582,7 +2474,6 @@ export function reviveSerializableInputState(state: ISerializableChatModelInputS
  			metadata: state.selectedModel.metadata
  		},
  		modelConfiguration: state.selectedModel ? (state.selectedModel.modelConfiguration ?? (state as ILegacySerializableChatModelInputState).modelConfiguration) : undefined,
@@ -586,7 +592,7 @@ index f627996a..c9d04695 100644
  		contrib: state.contrib,
  		inputText: state.inputText,
  		selections: state.selections,
-@@ -2747,13 +2638,7 @@ export const enum ChatRequestRemovalReason {
+@@ -2759,13 +2650,7 @@ export const enum ChatRequestRemovalReason {
  	/**
  	 * Remove because the request is moving to another model
  	 */
@@ -601,7 +607,7 @@ index f627996a..c9d04695 100644
  }
  
  export interface IChatRemoveRequestEvent {
-@@ -2864,8 +2749,7 @@ class InputModel implements IInputModel {
+@@ -2876,8 +2761,7 @@ class InputModel implements IInputModel {
  			selectedModel: value.selectedModel ? {
  				identifier: value.selectedModel.identifier,
  				metadata: value.selectedModel.metadata,
@@ -611,7 +617,7 @@ index f627996a..c9d04695 100644
  			} : undefined,
  			inputText: value.inputText,
  			selections: value.selections,
-@@ -2896,14 +2780,6 @@ export class ChatModel extends Disposable implements IChatModel {
+@@ -2908,14 +2792,6 @@ export class ChatModel extends Disposable implements IChatModel {
  	private readonly _pendingRequests: IChatPendingRequest[] = [];
  	private readonly _onDidChangePendingRequests = this._register(new Emitter<void>());
  	readonly onDidChangePendingRequests = this._onDidChangePendingRequests.event;
@@ -626,7 +632,7 @@ index f627996a..c9d04695 100644
  
  	private _requests: ChatRequestModel[];
  
-@@ -3008,13 +2884,12 @@ export class ChatModel extends Disposable implements IChatModel {
+@@ -3020,13 +2896,12 @@ export class ChatModel extends Disposable implements IChatModel {
  	}
  
  	/**
@@ -643,7 +649,7 @@ index f627996a..c9d04695 100644
  			steeringRequests.push(this._pendingRequests.shift()!);
  		}
  		if (steeringRequests.length > 0) {
-@@ -3054,12 +2929,9 @@ export class ChatModel extends Disposable implements IChatModel {
+@@ -3066,12 +2941,9 @@ export class ChatModel extends Disposable implements IChatModel {
  	readonly isReadOnly: IObservable<boolean>;
  	readonly isInputBlocked: IObservable<boolean>;
  	readonly historyStatus: IObservable<IChatSessionHistoryStatus | undefined>;
@@ -657,7 +663,7 @@ index f627996a..c9d04695 100644
  
  	/** Input model for managing input state */
  	readonly inputModel: InputModel;
-@@ -3237,25 +3109,16 @@ export class ChatModel extends Disposable implements IChatModel {
+@@ -3249,25 +3121,16 @@ export class ChatModel extends Disposable implements IChatModel {
  		return this._canUseTools;
  	}
  
@@ -686,7 +692,7 @@ index f627996a..c9d04695 100644
  		@ILogService private readonly logService: ILogService,
  		@IChatAgentService private readonly chatAgentService: IChatAgentService,
  		@IChatEditingService private readonly chatEditingService: IChatEditingService,
-@@ -3288,7 +3151,7 @@ export class ChatModel extends Disposable implements IChatModel {
+@@ -3300,7 +3163,7 @@ export class ChatModel extends Disposable implements IChatModel {
  			this._sessionResource = LocalChatSessionUri.forSession(this._sessionId);
  		}
  
@@ -695,7 +701,7 @@ index f627996a..c9d04695 100644
  
  		this._timestamp = (isValidFullData && initialData.creationDate) || Date.now();
  		this._requests = initialData ? this._deserialize(initialData) : [];
-@@ -3362,12 +3225,12 @@ export class ChatModel extends Disposable implements IChatModel {
+@@ -3374,12 +3237,12 @@ export class ChatModel extends Disposable implements IChatModel {
  
  		// Retain a reference to itself when a request is in progress, so the ChatModel stays alive in the background
  		// only while running a request. TODO also keep it alive for 5min or so so we don't have to dispose/restore too often?
@@ -710,7 +716,7 @@ index f627996a..c9d04695 100644
  				if (shouldStayAlive && !selfRef.value) {
  					selfRef.value = chatService.acquireExistingSession(this._sessionResource, 'ChatModel#requestInProgressKeepAlive');
  				} else if (!shouldStayAlive && selfRef.value) {
-@@ -3386,17 +3249,19 @@ export class ChatModel extends Disposable implements IChatModel {
+@@ -3398,17 +3261,19 @@ export class ChatModel extends Disposable implements IChatModel {
  					: this.chatEditingService.createEditingSession(this)
  		);
  
@@ -741,7 +747,7 @@ index f627996a..c9d04695 100644
  
  		this._register(autorun(reader => {
  			this._setDisabledRequests(session.requestDisablement.read(reader));
-@@ -3456,7 +3321,6 @@ export class ChatModel extends Disposable implements IChatModel {
+@@ -3468,7 +3333,6 @@ export class ChatModel extends Disposable implements IChatModel {
  			modeInfo: raw.modeInfo,
  			isSystemInitiated: raw.isSystemInitiated,
  			requestSource: getRestoredChatRequestSource(raw, parsedRequest.text),
@@ -749,7 +755,7 @@ index f627996a..c9d04695 100644
  			isHiddenFromTranscript: raw.hiddenFromTranscript,
  			isRequestHiddenFromTranscript: raw.requestHiddenFromTranscript,
  			systemInitiatedLabel: raw.systemInitiatedLabel,
-@@ -3511,7 +3375,7 @@ export class ChatModel extends Disposable implements IChatModel {
+@@ -3525,7 +3389,7 @@ export class ChatModel extends Disposable implements IChatModel {
  			});
  			request.response.shouldBeRemovedOnSend = raw.isHidden ? { requestId: raw.requestId } : raw.shouldBeRemovedOnSend;
  			if (typeof raw.completionTokens === 'number' || typeof raw.promptTokens === 'number' || typeof raw.copilotCredits === 'number' || typeof raw.sessionCopilotCredits === 'number') {
@@ -758,7 +764,7 @@ index f627996a..c9d04695 100644
  					kind: 'usage',
  					promptTokens: raw.promptTokens ?? 0,
  					completionTokens: raw.lastCallCompletionTokens ?? (raw.modelTotals === undefined ? raw.completionTokens ?? 0 : 0),
-@@ -3523,7 +3387,7 @@ export class ChatModel extends Disposable implements IChatModel {
+@@ -3537,7 +3401,7 @@ export class ChatModel extends Disposable implements IChatModel {
  					modelTotals: raw.modelTotals,
  					sessionCopilotCredits: raw.sessionCopilotCredits,
  					sessionCopilotCreditsStatus: raw.sessionCopilotCreditsStatus,
@@ -767,7 +773,7 @@ index f627996a..c9d04695 100644
  			}
  			if (raw.usedContext) { // @ulugbekna: if this's a new vscode sessions, doc versions are incorrect anyway?
  				request.response.applyReference(revive(raw.usedContext));
-@@ -3675,17 +3539,14 @@ export class ChatModel extends Disposable implements IChatModel {
+@@ -3689,17 +3553,14 @@ export class ChatModel extends Disposable implements IChatModel {
  		modelConfiguration?: IStringDictionary<unknown>,
  		agentHostMetadata?: Record<string, unknown>,
  		insertion?: { readonly index: number; readonly replace?: boolean },
@@ -787,7 +793,7 @@ index f627996a..c9d04695 100644
  		const requestTimestamp = timestamp === undefined
  			? Date.now()
  			: typeof timestamp === 'number' && Number.isFinite(timestamp) && timestamp > 0
-@@ -3711,7 +3572,6 @@ export class ChatModel extends Disposable implements IChatModel {
+@@ -3725,7 +3586,6 @@ export class ChatModel extends Disposable implements IChatModel {
  			userSelectedTools,
  			isSystemInitiated,
  			requestSource,
@@ -795,7 +801,7 @@ index f627996a..c9d04695 100644
  			isHiddenFromTranscript: hideFromTranscript,
  			isRequestHiddenFromTranscript,
  			systemInitiatedLabel,
-@@ -3727,8 +3587,6 @@ export class ChatModel extends Disposable implements IChatModel {
+@@ -3741,8 +3601,6 @@ export class ChatModel extends Disposable implements IChatModel {
  			requestId: request.id,
  			isCompleteAddedRequest,
  			codeBlockInfos: undefined,
@@ -804,7 +810,7 @@ index f627996a..c9d04695 100644
  		});
  		this._requests.splice(index, replacedRequest ? 1 : 0, request);
  		markChat(this.sessionResource, ChatPerfMark.RequestUiUpdated);
-@@ -3777,10 +3635,7 @@ export class ChatModel extends Disposable implements IChatModel {
+@@ -3791,10 +3649,7 @@ export class ChatModel extends Disposable implements IChatModel {
  		this._onDidChange.fire({ kind: 'addRequest', request });
  	}
  
@@ -816,7 +822,7 @@ index f627996a..c9d04695 100644
  		if (!request.response) {
  			request.response = new ChatResponseModel({
  				responseContent: [],
-@@ -3804,12 +3659,12 @@ export class ChatModel extends Disposable implements IChatModel {
+@@ -3818,12 +3673,12 @@ export class ChatModel extends Disposable implements IChatModel {
  			this._onDidChange.fire({ kind: 'move', target: progress.uri, range: progress.range });
  		} else if (progress.kind === 'codeblockUri' && progress.isEdit) {
  			request.response.addUndoStop({ id: progress.undoStopId ?? generateUuid(), kind: 'undoStop' });
@@ -831,7 +837,7 @@ index f627996a..c9d04695 100644
  		}
  	}
  
-@@ -3819,9 +3674,7 @@ export class ChatModel extends Disposable implements IChatModel {
+@@ -3833,9 +3688,7 @@ export class ChatModel extends Disposable implements IChatModel {
  
  		if (index !== -1) {
  			this._requests.splice(index, 1);
@@ -842,7 +848,7 @@ index f627996a..c9d04695 100644
  			this._onDidChange.fire({ kind: 'removeRequest', requestId: request.id, responseId: request.response?.id, reason });
  			request.response?.dispose();
  		}
-@@ -3900,7 +3753,6 @@ export class ChatModel extends Disposable implements IChatModel {
+@@ -3909,7 +3762,6 @@ export class ChatModel extends Disposable implements IChatModel {
  					modeInfo: r.modeInfo,
  					isSystemInitiated: r.isSystemInitiated || undefined,
  					...(r.requestSource !== undefined ? { requestSource: r.requestSource } : {}),
@@ -850,7 +856,7 @@ index f627996a..c9d04695 100644
  					hiddenFromTranscript: r.isHiddenFromTranscript || undefined,
  					...(r.isRequestHiddenFromTranscript && !r.isHiddenFromTranscript ? { requestHiddenFromTranscript: true } : {}),
  					systemInitiatedLabel: r.systemInitiatedLabel,
-@@ -3928,7 +3780,6 @@ export class ChatModel extends Disposable implements IChatModel {
+@@ -3937,7 +3789,6 @@ export class ChatModel extends Disposable implements IChatModel {
  	override dispose() {
  		this._requests.forEach(r => r.response?.dispose());
  		this._onDidDispose.fire();
@@ -858,7 +864,7 @@ index f627996a..c9d04695 100644
  
  		super.dispose();
  
-@@ -3992,102 +3843,10 @@ export function canMergeMarkdownStrings(md1: IMarkdownString, md2: IMarkdownStri
+@@ -4001,102 +3852,10 @@ export function canMergeMarkdownStrings(md1: IMarkdownString, md2: IMarkdownStri
  		md1.supportThemeIcons === md2.supportThemeIcons;
  }
  

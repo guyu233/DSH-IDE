@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/actions/chatExecuteActions.ts b/src/vs/workbench/contrib/chat/browser/actions/chatExecuteActions.ts
-index ce5919cb..cbfad6f7 100644
+index ce5919cb..35cd5d05 100644
 --- a/src/vs/workbench/contrib/chat/browser/actions/chatExecuteActions.ts
 +++ b/src/vs/workbench/contrib/chat/browser/actions/chatExecuteActions.ts
 @@ -6,15 +6,12 @@
@@ -213,7 +213,7 @@ index ce5919cb..cbfad6f7 100644
  					ChatContextKeys.location.isEqualTo(ChatAgentLocation.Chat)),
  				primary: KeyMod.CtrlCmd | KeyCode.Period,
  				weight: KeybindingWeight.EditorContrib
-@@ -505,14 +481,18 @@ export class OpenModePickerAction extends Action2 {
+@@ -505,14 +481,17 @@ export class OpenModePickerAction extends Action2 {
  					order: 1,
  					when: ContextKeyExpr.and(
  						ChatContextKeys.enabled,
@@ -228,19 +228,12 @@ index ce5919cb..cbfad6f7 100644
 +							ChatContextKeys.chatSessionHasCustomAgentTarget),
 +						// Show in welcome view for local sessions or sessions with custom agent target
 +						ContextKeyExpr.or(
-+							ChatContextKeys.inAgentSessionsWelcome.negate(),
 +							ChatContextKeys.chatSessionHasCustomAgentTarget,
 +							ChatContextKeys.agentSessionType.isEqualTo(AgentSessionProviders.Local))),
  					group: 'navigation',
  				},
  			]
-@@ -538,28 +518,19 @@ export class OpenSessionTargetPickerAction extends Action2 {
- 			tooltip: localize('setSessionTarget', "Set Session Target"),
- 			category: CHAT_CATEGORY,
- 			f1: false,
--			precondition: ContextKeyExpr.and(ChatContextKeys.enabled, ChatContextKeys.chatSessionIsEmpty, ChatContextKeys.currentlyEditingInput.negate(), ChatContextKeys.currentlyEditing.negate()),
-+			precondition: ContextKeyExpr.and(ChatContextKeys.enabled, ContextKeyExpr.or(ChatContextKeys.chatSessionIsEmpty, ChatContextKeys.inAgentSessionsWelcome), ChatContextKeys.currentlyEditingInput.negate(), ChatContextKeys.currentlyEditing.negate()),
- 			menu: [
+@@ -543,23 +522,14 @@ export class OpenSessionTargetPickerAction extends Action2 {
  				{
  					id: MenuId.ChatInput,
  					order: 0,
@@ -267,7 +260,7 @@ index ce5919cb..cbfad6f7 100644
  					group: 'navigation',
  				},
  			]
-@@ -629,6 +600,36 @@ export class OpenDelegationPickerAction extends Action2 {
+@@ -629,6 +599,35 @@ export class OpenDelegationPickerAction extends Action2 {
  	}
  }
  
@@ -281,13 +274,12 @@ index ce5919cb..cbfad6f7 100644
 +			tooltip: localize('selectWorkspace', "Select Target Workspace"),
 +			category: CHAT_CATEGORY,
 +			f1: false,
-+			precondition: ContextKeyExpr.and(ChatContextKeys.enabled, ChatContextKeys.inAgentSessionsWelcome),
++			precondition: ChatContextKeys.enabled,
 +			menu: [
 +				{
 +					id: MenuId.ChatInputSecondary,
 +					order: 0.6,
 +					when: ContextKeyExpr.and(
-+						ChatContextKeys.inAgentSessionsWelcome,
 +						ChatContextKeys.chatSessionType.isEqualTo(localChatSessionType)
 +					),
 +					group: 'navigation',
@@ -304,7 +296,7 @@ index ce5919cb..cbfad6f7 100644
  export class ChatSessionPrimaryPickerAction extends Action2 {
  	static readonly ID = 'workbench.action.chat.chatSessionPrimaryPicker';
  	constructor() {
-@@ -637,7 +638,11 @@ export class ChatSessionPrimaryPickerAction extends Action2 {
+@@ -637,7 +636,11 @@ export class ChatSessionPrimaryPickerAction extends Action2 {
  			title: localize2('interactive.openChatSessionPrimaryPicker.label', "Open Primary Session Picker"),
  			category: CHAT_CATEGORY,
  			f1: false,
@@ -317,7 +309,7 @@ index ce5919cb..cbfad6f7 100644
  			menu: [
  				{
  					// Cloud sessions: keep on the primary chat input toolbar
-@@ -648,7 +653,13 @@ export class ChatSessionPrimaryPickerAction extends Action2 {
+@@ -648,7 +651,12 @@ export class ChatSessionPrimaryPickerAction extends Action2 {
  						ContextKeyExpr.and(
  							ChatContextKeys.chatSessionHasModels,
  							ChatContextKeys.chatSessionType.isEqualTo(AgentSessionProviders.Cloud),
@@ -325,14 +317,13 @@ index ce5919cb..cbfad6f7 100644
 +							ContextKeyExpr.or(
 +								ChatContextKeys.lockedToCodingAgent,
 +								ContextKeyExpr.and(
-+									ChatContextKeys.inAgentSessionsWelcome,
 +									ChatContextKeys.chatSessionType.notEqualsTo('local')
 +								)
 +							)
  						)
  				},
  				{
-@@ -667,7 +678,13 @@ export class ChatSessionPrimaryPickerAction extends Action2 {
+@@ -667,7 +675,12 @@ export class ChatSessionPrimaryPickerAction extends Action2 {
  								IsSessionsWindowContext.negate(),
  								ChatContextKeys.chatSessionType.notEqualsTo(AgentSessionProviders.Background)
  							),
@@ -340,14 +331,13 @@ index ce5919cb..cbfad6f7 100644
 +							ContextKeyExpr.or(
 +								ChatContextKeys.lockedToCodingAgent,
 +								ContextKeyExpr.and(
-+									ChatContextKeys.inAgentSessionsWelcome,
 +									ChatContextKeys.chatSessionType.notEqualsTo('local')
 +								)
 +							)
  						)
  				},
  			]
-@@ -858,7 +875,6 @@ class SendToNewChatAction extends Action2 {
+@@ -858,7 +871,6 @@ class SendToNewChatAction extends Action2 {
  		const widgetService = accessor.get(IChatWidgetService);
  		const dialogService = accessor.get(IDialogService);
  		const chatService = accessor.get(IChatService);
@@ -355,7 +345,7 @@ index ce5919cb..cbfad6f7 100644
  		const widget = context?.widget ?? widgetService.lastFocusedWidget;
  		if (!widget) {
  			return;
-@@ -880,8 +896,6 @@ class SendToNewChatAction extends Action2 {
+@@ -880,8 +892,6 @@ class SendToNewChatAction extends Action2 {
  		// Clear the input from the current session before creating a new one
  		widget.setInput('');
  
@@ -364,7 +354,7 @@ index ce5919cb..cbfad6f7 100644
  		widget.acceptInput(inputBeforeClear, { storeToHistory: true });
  	}
  }
-@@ -1178,9 +1192,6 @@ export function registerChatExecuteActions(): DisposableStore {
+@@ -1178,12 +1188,9 @@ export function registerChatExecuteActions(): DisposableStore {
  	store.add(registerAction2(OpenModelPickerAction));
  	store.add(registerAction2(OpenPermissionPickerAction));
  	store.add(registerAction2(OpenModePickerAction));
@@ -374,3 +364,8 @@ index ce5919cb..cbfad6f7 100644
  	store.add(registerAction2(ChangeChatModelAction));
  	store.add(registerAction2(CancelEdit));
  	store.add(registerAction2(GetHandoffsAction));
+ 	store.add(registerAction2(ExecuteHandoffAction));
+ 	return store;
+-}
++}
+\ No newline at end of file

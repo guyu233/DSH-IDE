@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/contrib/preferences/browser/settingsEditorSettingIndicators.ts b/src/vs/workbench/contrib/preferences/browser/settingsEditorSettingIndicators.ts
-index 882033c2..81095921 100644
+index b31890dd..6bed59e1 100644
 --- a/src/vs/workbench/contrib/preferences/browser/settingsEditorSettingIndicators.ts
 +++ b/src/vs/workbench/contrib/preferences/browser/settingsEditorSettingIndicators.ts
-@@ -375,8 +375,8 @@ export class SettingsTreeIndicatorsLabel implements IDisposable {
+@@ -400,8 +400,8 @@ export class SettingsTreeIndicatorsLabel implements IDisposable {
  			this.scopeOverridesIndicator.element.style.display = 'inline';
  			this.scopeOverridesIndicator.element.classList.add('setting-indicator');
  
@@ -13,10 +13,10 @@ index 882033c2..81095921 100644
  			this.scopeOverridesIndicator.disposables.add(this.hoverService.setupDelayedHover(this.scopeOverridesIndicator.element, {
  				...this.defaultHoverOptions,
  				content,
-@@ -577,7 +577,7 @@ export function getIndicatorsLabelAriaLabel(element: SettingsTreeSettingElement,
+@@ -607,7 +607,7 @@ export function getIndicatorsLabelAriaLabel(element: SettingsTreeSettingElement,
  	if (element.hasPolicyValue) {
  		ariaLabelSections.push(element.policyValueDescription ?? localize('policyDescriptionAccessible', "Managed by your organization; setting value not applied"));
- 	} else if (element.isAgentsWindowReadOnly) {
+ 	} else if (element.isAgentsReadOnly) {
 -		ariaLabelSections.push(localize('agentsWindowReadOnlyAccessible', "Cannot be changed in Agents window"));
 +		ariaLabelSections.push(localize('agentsWindowReadOnlyAccessible', "Cannot be changed in this window"));
  	} else if (element.settingsTarget === ConfigurationTarget.USER_LOCAL && configurationService.isSettingAppliedForAllProfiles(element.setting.key)) {

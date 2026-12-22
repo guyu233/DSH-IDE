@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/electron-browser/desktop.main.ts b/src/vs/workbench/electron-browser/desktop.main.ts
-index 4449dd98..10ab1bbb 100644
+index 1cff49ea..be38a393 100644
 --- a/src/vs/workbench/electron-browser/desktop.main.ts
 +++ b/src/vs/workbench/electron-browser/desktop.main.ts
 @@ -5,6 +5,9 @@
@@ -12,7 +12,7 @@ index 4449dd98..10ab1bbb 100644
  import { INativeWindowConfiguration, IWindowsConfiguration } from '../../platform/window/common/window.js';
  import { Workbench } from '../browser/workbench.js';
  import { NativeWindow } from './window.js';
-@@ -34,6 +37,7 @@ import { BrowserResourceService, IBrowserResourceService } from '../../platform/
+@@ -39,6 +42,7 @@ import { BrowserResourceService, IBrowserResourceService } from '../../platform/
  import { RemoteFileSystemProviderClient } from '../services/remote/common/remoteFileSystemProviderClient.js';
  import { ConfigurationCache } from '../services/configuration/common/configurationCache.js';
  import { ISignService } from '../../platform/sign/common/sign.js';
@@ -20,7 +20,7 @@ index 4449dd98..10ab1bbb 100644
  import { IProductService } from '../../platform/product/common/productService.js';
  import { IUriIdentityService } from '../../platform/uriIdentity/common/uriIdentity.js';
  import { UriIdentityService } from '../../platform/uriIdentity/common/uriIdentityService.js';
-@@ -54,10 +58,7 @@ import { DiskFileSystemProvider } from '../services/files/electron-browser/diskF
+@@ -59,10 +63,7 @@ import { DiskFileSystemProvider } from '../services/files/electron-browser/diskF
  import { FileUserDataProvider } from '../../platform/userData/common/fileUserDataProvider.js';
  import { IUserDataProfilesService, reviveProfile } from '../../platform/userDataProfile/common/userDataProfile.js';
  import { UserDataProfilesService } from '../../platform/userDataProfile/common/userDataProfileIpc.js';
@@ -32,7 +32,7 @@ index 4449dd98..10ab1bbb 100644
  import { IPolicyService } from '../../platform/policy/common/policy.js';
  import { UserDataProfileService } from '../services/userDataProfile/common/userDataProfileService.js';
  import { IUserDataProfileService } from '../services/userDataProfile/common/userDataProfile.js';
-@@ -70,7 +71,6 @@ import { mainWindow } from '../../base/browser/window.js';
+@@ -75,7 +76,6 @@ import { mainWindow } from '../../base/browser/window.js';
  import { IDefaultAccountService } from '../../platform/defaultAccount/common/defaultAccount.js';
  import { DefaultAccountService } from '../services/accounts/browser/defaultAccount.js';
  import { AccountPolicyService, IAccountPolicyGateService } from '../services/policies/common/accountPolicyService.js';
@@ -40,7 +40,7 @@ index 4449dd98..10ab1bbb 100644
  
  export class DesktopMain extends Disposable {
  
-@@ -220,19 +220,16 @@ export class DesktopMain extends Disposable {
+@@ -225,19 +225,16 @@ export class DesktopMain extends Disposable {
  		serviceCollection.set(IDefaultAccountService, defaultAccountService);
  
  		// Policies
@@ -67,7 +67,7 @@ index 4449dd98..10ab1bbb 100644
  		serviceCollection.set(IPolicyService, policyService);
  		serviceCollection.set(IAccountPolicyGateService, accountPolicy);
  
-@@ -258,6 +255,9 @@ export class DesktopMain extends Disposable {
+@@ -263,6 +260,9 @@ export class DesktopMain extends Disposable {
  		const signService = ProxyChannel.toService<ISignService>(mainProcessService.getChannel('sign'));
  		serviceCollection.set(ISignService, signService);
  

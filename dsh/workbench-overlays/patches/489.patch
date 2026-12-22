@@ -1,8 +1,8 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerTabbedWidget.ts b/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerTabbedWidget.ts
-index 9de60901..fb8a2797 100644
+index 31e2b275..f53c3e82 100644
 --- a/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerTabbedWidget.ts
 +++ b/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerTabbedWidget.ts
-@@ -24,45 +24,36 @@ import { IAccessibilityService } from '../../../../../../../platform/accessibili
+@@ -24,47 +24,41 @@ import { IAccessibilityService } from '../../../../../../../platform/accessibili
  import { ActionListItemKind, IActionListHeaderLink, IActionListItem } from '../../../../../../../platform/actionWidget/browser/actionList.js';
  import { IActionWidgetDropdownAction, withActionWidgetDropdownMotion } from '../../../../../../../platform/actionWidget/browser/actionWidgetDropdown.js';
  import { ITabBarAction, ITabDescriptor, TabbedActionListWidget } from '../../../../../../../platform/actionWidget/browser/tabbedActionListWidget.js';
@@ -10,13 +10,16 @@ index 9de60901..fb8a2797 100644
 +import { COPILOT_HYDRA_FUSION_MAX_MODEL_ID, COPILOT_HYDRA_FUSION_MODEL_ID, COPILOT_HYDRA_FUSION_MODEL_NAMES } from '../../../../../../../platform/chatContracts/common/copilotCliConfig.js';
 +import type { AutoModeTier } from '../../../../../../../platform/chatContracts/common/autoModeTiers.js';
  import { IConfigurationService } from '../../../../../../../platform/configuration/common/configuration.js';
+ import { IManagedSettingsService } from '../../../../../../../platform/policy/common/copilotManagedSettings.js';
 -import { IContextKeyService } from '../../../../../../../platform/contextkey/common/contextkey.js';
 -import { IKeybindingService } from '../../../../../../../platform/keybinding/common/keybinding.js';
++
  import { IInstantiationService } from '../../../../../../../platform/instantiation/common/instantiation.js';
  import { IContextViewService } from '../../../../../../../platform/contextview/browser/contextView.js';
  import { defaultButtonStyles, defaultSelectBoxStyles } from '../../../../../../../platform/theme/browser/defaultStyles.js';
  import { IOpenerService } from '../../../../../../../platform/opener/common/opener.js';
 -import { Link } from '../../../../../../../platform/opener/browser/link.js';
++
  import { IStorageService, StorageScope, StorageTarget } from '../../../../../../../platform/storage/common/storage.js';
  import { StateType } from '../../../../../../../platform/update/common/update.js';
  import { URI } from '../../../../../../../base/common/uri.js';
@@ -30,12 +33,14 @@ index 9de60901..fb8a2797 100644
 +import { getModelConfigChoices, getModelConfigDescription, getModelConfigProperty, getModelConfigSummary, IModelConfigurationAccess, MODEL_CONFIG_GROUP_EFFORT, ModelConfigChangeListener, setModelConfigValues } from './modelPickerModelConfig.js';
  import { IModelCardOptions, IPricingDisclosure, ModelCard } from './modelPickerCard.js';
 -import { ModelRouterDetails } from './modelPickerRouterDetails.js';
++
  import { getPreferredSpeedVariant, IModelSpeedVariants } from './modelPickerVariants.js';
- import { getModelBadge, getOrganizationDefaultDescription, getOrganizationDefaultModel, organizationDefaultLabel } from './modelPickerBadges.js';
+ import { getModelBadge, getOrganizationDefaultDescription, getOrganizationDefaultModel, IOrganizationDefaultModel, organizationDefaultLabel } from './modelPickerBadges.js';
 -import { buildModelToProviderGroupMap, createModelAction, createUnavailableModelItem, getModelRouterWarning, getUnavailableReason, IModelPickerOrganizationSupport, IProviderGroupInfo, requiresNewerVSCode } from './modelPickerItemPrimitives.js';
 -import { getModelPickerAccessibilityProvider, getModelPickerControlModels, NEW_MODEL_ROUTER_ACTION_ID } from './modelPickerItems.js';
 -import { compareModelNames } from './modelPickerLineage.js';
 -import { filterModelPickerControlModelsForEntitlement, filterModelPickerModelsForEntitlement, getFusionDiscountPercent, getFusionTierLabel, getHydraFusionTierLabel, getRoutingModelBadge, isAutoModel, isHydraFusionModel, isHydraFusionUpgradeOnly, isModelComparisonSupported, isModelRouter } from './modelPickerPresentation.js';
+-import { modelRouterIcon } from './modelProviderIcons.js';
 -import { buildModelPickerDestinations, buildModelPickerSections, getModelProviderLabel, hasPromotedModels, IModelPickerDestination, IModelPickerProviderPlaceholder, IModelPickerSections, IModelPickerUnavailableEntry, MODEL_PICKER_BUILT_IN_DESTINATION, MODEL_PICKER_ON_DEVICE_DESTINATION, MODEL_PICKER_ROUTERS_DESTINATION } from './modelPickerTabs.js';
 +import { createModelAction, createUnavailableModelItem, getUnavailableReason, requiresNewerVSCode } from './modelPickerItemPrimitives.js';
 +import { getModelPickerAccessibilityProvider, getModelPickerControlModels } from './modelPickerItems.js';
@@ -55,10 +60,11 @@ index 9de60901..fb8a2797 100644
  const OTHER_MODELS_SECTION = 'other';
  const PICKER_WIDTH = 320;
 -const COMPARISON_PICKER_WIDTH = 420;
++
  const PRICING_EXPANDED_STORAGE_KEY = 'chat.modelPicker.pricingExpanded';
  const OTHER_MODELS_EXPANDED_STORAGE_KEY = 'chat.modelPicker.otherModelsExpanded';
  const MODEL_DETAILS_ACTION_ID = 'chat.modelPicker.details';
-@@ -73,20 +64,18 @@ function isComparisonConfigurationValue(value: unknown): value is string | numbe
+@@ -75,20 +69,18 @@ function isComparisonConfigurationValue(value: unknown): value is string | numbe
  
  /** Everything the picker needs for one showing, gathered by the owning widget. */
  export interface ITabbedModelPickerContext {
@@ -80,7 +86,7 @@ index 9de60901..fb8a2797 100644
  	/**
  	 * What it takes to unlock a curated model the user cannot select yet, used to
  	 * offer the upgrade, admin or update path instead of simply omitting the model.
-@@ -95,8 +84,6 @@ export interface ITabbedModelPickerContext {
+@@ -97,8 +89,6 @@ export interface ITabbedModelPickerContext {
  		readonly show: boolean;
  		readonly currentVSCodeVersion: string;
  		readonly manageSettingsUrl: string | undefined;
@@ -89,16 +95,17 @@ index 9de60901..fb8a2797 100644
  		readonly updateStateType: StateType;
  	};
  	/** Reports a click on an upgrade or contact-admin link in an unavailable model row. */
-@@ -106,8 +93,6 @@ export interface ITabbedModelPickerContext {
+@@ -108,8 +98,7 @@ export interface ITabbedModelPickerContext {
  	readonly onSelect: (model: ILanguageModelChatMetadataAndIdentifier) => void;
  	readonly onTogglePin: ((modelIdentifier: string, pinned: boolean) => void) | undefined;
  	readonly onManageModels: () => void;
 -	/** Starts a new model router with the user. When set, the "Routers" tab offers it, and is shown even with no routers to list. */
 -	readonly onCreateModelRouter?: () => void;
- 	readonly onDidToggleOtherModels: (collapsed: boolean) => void;
- 	/** Reports that the user opened search or typed a search query. */
- 	readonly onDidSearch: () => void;
-@@ -126,15 +111,6 @@ export interface ITabbedModelPickerHideEvent {
++
+ 	/** Opens the model router that a file defines, where routers are changed. When set, a router's details link there rather than to its file. */
+ 	readonly onEditModelRouter?: (file: URI) => void;
+ 	/** Whether {@link onEditModelRouter} opens the router that `file` defines. When absent, it opens every router. One it does not open links to its file. */
+@@ -132,14 +121,6 @@ export interface ITabbedModelPickerHideEvent {
  	readonly finishedComparison: boolean;
  }
  
@@ -107,14 +114,13 @@ index 9de60901..fb8a2797 100644
 -	autoModel?: { readonly model: ILanguageModelChatMetadataAndIdentifier | undefined };
 -	hydraFusionModels?: readonly ILanguageModelChatMetadataAndIdentifier[];
 -	hydraFusionTiers?: readonly ILanguageModelChatMetadataAndIdentifier[];
--	organizationDefaultModel?: { readonly model: ILanguageModelChatMetadataAndIdentifier | undefined };
+-	organizationDefault?: { readonly value: IOrganizationDefaultModel | undefined };
 -	modelToProviderGroup?: Map<string, IProviderGroupInfo>;
 -}
--
+ 
  /** A provider-tabbed picker with Auto leading the Copilot tab and a drill-in configuration page. */
  export class TabbedModelPicker extends Disposable {
- 
-@@ -181,15 +157,13 @@ export class TabbedModelPicker extends Disposable {
+@@ -187,15 +168,13 @@ export class TabbedModelPicker extends Disposable {
  	private _selectionVersion = 0;
  	private _models: readonly ILanguageModelChatMetadataAndIdentifier[] = [];
  	private _comparisonModels: readonly ILanguageModelChatMetadataAndIdentifier[] | undefined;
@@ -131,13 +137,15 @@ index 9de60901..fb8a2797 100644
  		@IChatEntitlementService private readonly _entitlementService: IChatEntitlementService,
  		@ILanguageModelsService private readonly _languageModelsService: ILanguageModelsService,
  		@IOpenerService private readonly _openerService: IOpenerService,
-@@ -197,17 +171,12 @@ export class TabbedModelPicker extends Disposable {
+@@ -203,24 +182,18 @@ export class TabbedModelPicker extends Disposable {
  		@IConfigurationService private readonly _configurationService: IConfigurationService,
  		@IContextViewService private readonly _contextViewService: IContextViewService,
  		@IAccessibilityService private readonly _accessibilityService: IAccessibilityService,
 -		@IContextKeyService private readonly _contextKeyService: IContextKeyService,
 -		@IKeybindingService private readonly _keybindingService: IKeybindingService,
 -		@IEditorService private readonly _editorService: IEditorService,
++
+ 		@IManagedSettingsService private readonly _managedSettingsService: IManagedSettingsService,
  	) {
  		super();
  		this._widget = this._register(instantiationService.createInstance(TabbedActionListWidget));
@@ -150,7 +158,13 @@ index 9de60901..fb8a2797 100644
  				this.refresh();
  			}
  		}));
-@@ -261,18 +230,6 @@ export class TabbedModelPicker extends Disposable {
+ 		this._register(this._managedSettingsService.onDidChangeManagedSettings(() => {
+-			// Unless enforced, the organization default is read from managed settings, without a policy change.
+-			this._derivations = new WeakMap();
+ 			this.refresh();
+ 		}));
+ 		this._register(this._entitlementService.onDidChangeEntitlement(() => {
+@@ -273,18 +246,6 @@ export class TabbedModelPicker extends Disposable {
  
  	/** Updates an open picker: shows an on-device model family's detail page, or opens search with an initial query and focused row. */
  	openWithFilter(options: IModelPickerOpenOptions): void {
@@ -169,7 +183,7 @@ index 9de60901..fb8a2797 100644
  		if (options.localModelFamilyId !== undefined) {
  			this._searchVisible = false;
  			this._showLocalModelDetailsOnOpen(options.localModelFamilyId);
-@@ -286,7 +243,7 @@ export class TabbedModelPicker extends Disposable {
+@@ -298,7 +259,7 @@ export class TabbedModelPicker extends Disposable {
  		if (!this._widget.isVisible) {
  			this._activeDestination = undefined;
  			this._otherModelsExpandedOnOpen = this._isOtherModelsExpanded();
@@ -178,7 +192,7 @@ index 9de60901..fb8a2797 100644
  				context.comparison.start();
  			}
  		}
-@@ -485,7 +442,6 @@ export class TabbedModelPicker extends Disposable {
+@@ -497,7 +458,6 @@ export class TabbedModelPicker extends Disposable {
  			// The built-in provider fixes the popup's height, unless all it lists is what an
  			// upgrade would unlock, which is too short to hold another provider's models.
  			sizingTab: this._hasBuiltInChoices(context) ? MODEL_PICKER_BUILT_IN_DESTINATION : undefined,
@@ -186,7 +200,7 @@ index 9de60901..fb8a2797 100644
  			contextViewLayer: this._contextViewLayer,
  			tabBarActions: this._buildTabBarActions(context),
  			tabBarClassName: 'chat-model-picker-tabbar',
-@@ -494,18 +450,11 @@ export class TabbedModelPicker extends Disposable {
+@@ -506,18 +466,11 @@ export class TabbedModelPicker extends Disposable {
  				...(step ? ['model-picker-comparison'] : []),
  				...(this._searchVisible ? ['search-mode'] : []),
  			],
@@ -207,7 +221,7 @@ index 9de60901..fb8a2797 100644
  				const currentDestinations = this._buildDestinations(current);
  				const destination = currentDestinations.find(candidate => candidate.id === activeTab) ?? currentDestinations[0];
  				const sections = this._buildSections(destination, current);
-@@ -516,15 +465,13 @@ export class TabbedModelPicker extends Disposable {
+@@ -528,15 +481,13 @@ export class TabbedModelPicker extends Disposable {
  					? currentDestinations.flatMap(candidate => this._buildSearchItems(candidate, candidate === destination ? sections : this._buildSections(candidate, current), current))
  					: isOnDevice
  						? this._buildLocalModelItems(current)
@@ -225,7 +239,7 @@ index 9de60901..fb8a2797 100644
  					showFilter: searching,
  					filterPlaceholder: localize('chat.modelPicker.search', "Search models"),
  					focusFilterOnOpen: searching,
-@@ -545,7 +492,7 @@ export class TabbedModelPicker extends Disposable {
+@@ -557,7 +508,7 @@ export class TabbedModelPicker extends Disposable {
  					headerLink: hint?.link,
  					headerDismiss: hint?.dismiss,
  					// A tab with nothing promoted would open on an empty list, so leave it expanded.
@@ -234,7 +248,7 @@ index 9de60901..fb8a2797 100644
  					onDidToggleSection: (section, collapsed) => {
  						if (section === OTHER_MODELS_SECTION) {
  							this._storageService.store(OTHER_MODELS_EXPANDED_STORAGE_KEY, !collapsed, StorageScope.APPLICATION, StorageTarget.USER);
-@@ -553,7 +500,7 @@ export class TabbedModelPicker extends Disposable {
+@@ -565,7 +516,7 @@ export class TabbedModelPicker extends Disposable {
  						}
  					},
  					linkHandler: uri => current.onUnavailableLinkClick(uri),
@@ -243,7 +257,7 @@ index 9de60901..fb8a2797 100644
  					hideDefaultKeybindingTooltip: true,
  					reserveSubmenuSpace: false,
  				});
-@@ -563,35 +510,11 @@ export class TabbedModelPicker extends Disposable {
+@@ -575,35 +526,11 @@ export class TabbedModelPicker extends Disposable {
  					? { ...baseListOptions, anchorPosition: AnchorPosition.BELOW }
  					: { ...baseListOptions, preferredAnchorPosition: AnchorPosition.ABOVE };
  				return {
@@ -281,7 +295,7 @@ index 9de60901..fb8a2797 100644
  			renderEmpty: (container, activeTab) => {
  				const destination = destinations.find(candidate => candidate.id === activeTab);
  				if (!destination?.placeholders.length) {
-@@ -637,10 +560,9 @@ export class TabbedModelPicker extends Disposable {
+@@ -649,10 +576,9 @@ export class TabbedModelPicker extends Disposable {
  		// Fusion's HydraFusion is never a row of its own, even when Fusion does not offer it.
  		const fusionHydraFusion = (model: ILanguageModelChatMetadataAndIdentifier) => !!autoModel?.metadata.autoModelFusion && isHydraFusionModel(model) && !isUserProvidedModel(model, this._languageModelsService);
  		// On-device direct models are listed only in the "On This Device" tab, never under a provider of their own or among
@@ -294,7 +308,7 @@ index 9de60901..fb8a2797 100644
  		const destinations = buildModelPickerDestinations(models, this._languageModelsService, context.providerPlaceholders, model => model === autoModel || hydraFusionModels.includes(model) || fusionHydraFusion(model), this._hasBuiltInUpsells(context));
  		if (this._showsOnDeviceTab(context)) {
  			destinations.splice(destinations[0]?.id === MODEL_PICKER_BUILT_IN_DESTINATION ? 1 : 0, 0, {
-@@ -651,48 +573,9 @@ export class TabbedModelPicker extends Disposable {
+@@ -663,11 +589,7 @@ export class TabbedModelPicker extends Disposable {
  				placeholders: [],
  			});
  		}
@@ -303,13 +317,14 @@ index 9de60901..fb8a2797 100644
 -		if (routers) {
 -			destinations.push(routers);
 -		}
++
  		return destinations;
  	}
  
--	/**
--	 * The "Routers" tab: the chat's model routers, which no other tab lists. With none to list
--	 * it is still shown when the chat can write one, to say what a router is and offer to.
--	 */
+@@ -675,36 +597,6 @@ export class TabbedModelPicker extends Disposable {
+ 	 * The "Routers" tab: the chat's model routers, which no other tab lists. With none to list
+ 	 * it is still shown when the chat can write one, to say what a router is and offer to.
+ 	 */
 -	private _routersDestination(context: ITabbedModelPickerContext): IModelPickerDestination | undefined {
 -		const models = context.models.filter(isModelRouter);
 -		const create = this._createModelRouter(context);
@@ -320,7 +335,7 @@ index 9de60901..fb8a2797 100644
 -		return {
 -			id: MODEL_PICKER_ROUTERS_DESTINATION,
 -			label,
--			icon: Codicon.typeHierarchySub,
+-			icon: modelRouterIcon,
 -			models,
 -			placeholders: models.length || !create ? [] : [{
 -				vendor: COPILOT_VENDOR_ID,
@@ -343,7 +358,7 @@ index 9de60901..fb8a2797 100644
  	/** Whether the "On This Device" tab is shown: the chat offers on-device models, outside a comparison. */
  	private _showsOnDeviceTab(context: ITabbedModelPickerContext): boolean {
  		return !!context.localModels && !context.comparison?.state.get();
-@@ -715,35 +598,27 @@ export class TabbedModelPicker extends Disposable {
+@@ -727,35 +619,27 @@ export class TabbedModelPicker extends Disposable {
  	}
  
  	private _autoModel(context: ITabbedModelPickerContext): ILanguageModelChatMetadataAndIdentifier | undefined {
@@ -392,7 +407,7 @@ index 9de60901..fb8a2797 100644
  	}
  
  	private _rememberSpeedVariant(modelIdentifier: string): void {
-@@ -771,13 +646,12 @@ export class TabbedModelPicker extends Disposable {
+@@ -783,13 +667,12 @@ export class TabbedModelPicker extends Disposable {
  	 * HydraFusion's own tiers outside Fusion, Default before Max. HydraFusion and
  	 * HydraFusion Max then share one row, and its details choose between them.
  	 */
@@ -411,7 +426,7 @@ index 9de60901..fb8a2797 100644
  	}
  
  	/** The tier HydraFusion's row stands for: the one in use, else the last one chosen, else the organization default, else Default. */
-@@ -796,19 +670,12 @@ export class TabbedModelPicker extends Disposable {
+@@ -808,19 +691,12 @@ export class TabbedModelPicker extends Disposable {
  			: undefined;
  	}
  
@@ -434,11 +449,13 @@ index 9de60901..fb8a2797 100644
  	}
  
  	/** The model whose details stand for the given one: Auto's for a Fusion tier, its own for HydraFusion with tiers, none otherwise. */
-@@ -832,14 +699,13 @@ export class TabbedModelPicker extends Disposable {
+@@ -842,16 +718,15 @@ export class TabbedModelPicker extends Disposable {
+ 		const isBuiltIn = destination.id === MODEL_PICKER_BUILT_IN_DESTINATION;
+ 		const sections = buildModelPickerSections({
  			models: destination.models,
- 			selectedModelId: context.selectedModelId,
- 			organizationDefaultModelId: this._getOrganizationDefaultModel(context)?.identifier,
 +			recentModelIds: context.recentModelIds,
+ 			selectedModelId: context.selectedModelId,
+ 			organizationDefaultModelId: this._getOrganizationDefaultModel(context)?.model.identifier,
  			pinnedModelIds: context.pinnedModelIds,
 -			controlModels: isBuiltIn ? context.controlModels : {},
 +			controlModels: context.controlModels,
@@ -453,13 +470,13 @@ index 9de60901..fb8a2797 100644
  			// Only the built-in provider has a curated catalogue to compare against.
  			showUnavailable: isBuiltIn && context.unavailableContext.show,
  			alwaysShowUnavailableModelIds: isBuiltIn && isHydraFusionUpgradeOnly(this._entitlementService.entitlement)
-@@ -854,25 +720,7 @@ export class TabbedModelPicker extends Disposable {
+@@ -867,25 +742,7 @@ export class TabbedModelPicker extends Disposable {
  	}
  
- 	private _getOrganizationDefaultModel(context: ITabbedModelPickerContext): ILanguageModelChatMetadataAndIdentifier | undefined {
+ 	private _getOrganizationDefaultModel(context: ITabbedModelPickerContext): IOrganizationDefaultModel | undefined {
 -		const derived = this._derived(context);
--		derived.organizationDefaultModel ??= { model: getOrganizationDefaultModel(this._configurationService, context.models) };
--		return derived.organizationDefaultModel.model;
+-		derived.organizationDefault ??= { value: getOrganizationDefaultModel(this._configurationService, this._managedSettingsService.getManagedSettings(), context.models) };
+-		return derived.organizationDefault.value;
 -	}
 -
 -	/** Each model's provider, so search results can name it without rebuilding the map for every row. */
@@ -476,11 +493,11 @@ index 9de60901..fb8a2797 100644
 -			this._derivations.set(context, derived);
 -		}
 -		return derived;
-+		return getOrganizationDefaultModel(this._configurationService, context.models);
++		return getOrganizationDefaultModel(this._configurationService, this._managedSettingsService.getManagedSettings(), context.models);
  	}
  
- 	private _getOrganizationDefaultForModel(model: ILanguageModelChatMetadataAndIdentifier, context: ITabbedModelPickerContext): ILanguageModelChatMetadataAndIdentifier | undefined {
-@@ -890,20 +738,14 @@ export class TabbedModelPicker extends Disposable {
+ 	private _getOrganizationDefaultForModel(model: ILanguageModelChatMetadataAndIdentifier, context: ITabbedModelPickerContext): IOrganizationDefaultModel | undefined {
+@@ -904,20 +761,14 @@ export class TabbedModelPicker extends Disposable {
  		const actions: ITabBarAction[] = [];
  		const comparison = context.comparison;
  		if (comparison?.available.get()) {
@@ -503,7 +520,7 @@ index 9de60901..fb8a2797 100644
  				run: () => {
  					// Starting or leaving a comparison supersedes a pending selection.
  					this._selectionVersion++;
-@@ -917,12 +759,11 @@ export class TabbedModelPicker extends Disposable {
+@@ -931,12 +782,11 @@ export class TabbedModelPicker extends Disposable {
  			});
  		}
  		// Hidden while searching, when the filter takes the tab strip's place.
@@ -517,7 +534,7 @@ index 9de60901..fb8a2797 100644
  				run: () => {
  					this._widget.hide();
  					context.onManageModels();
-@@ -949,30 +790,6 @@ export class TabbedModelPicker extends Disposable {
+@@ -963,30 +813,6 @@ export class TabbedModelPicker extends Disposable {
  		return actions;
  	}
  
@@ -548,7 +565,7 @@ index 9de60901..fb8a2797 100644
  	private _renderComparisonFooter(container: HTMLElement, comparison: IModelPickerComparison): DisposableStore {
  		const store = new DisposableStore();
  		const step = comparison.state.get()!;
-@@ -999,7 +816,7 @@ export class TabbedModelPicker extends Disposable {
+@@ -1013,7 +839,7 @@ export class TabbedModelPicker extends Disposable {
  		const leading = dom.append(actions, dom.$('.model-picker-comparison-leading'));
  		let stepStatus: HTMLElement | undefined;
  		if (step.canGoBack) {
@@ -557,7 +574,7 @@ index 9de60901..fb8a2797 100644
  			// Unthemed, so the quiet text style from CSS applies instead of the secondary button fill.
  			const back = store.add(new Button(leading, {
  				...defaultButtonStyles, secondary: true, supportIcons: true, ariaLabel: backLabel,
-@@ -1022,7 +839,7 @@ export class TabbedModelPicker extends Disposable {
+@@ -1036,7 +862,7 @@ export class TabbedModelPicker extends Disposable {
  			this._widget.hide();
  		}));
  		const next = store.add(new Button(trailing, { ...defaultButtonStyles, secondary: true }));
@@ -566,7 +583,7 @@ index 9de60901..fb8a2797 100644
  		next.element.classList.add('model-picker-comparison-next');
  		store.add(next.onDidClick(() => showStep(() => comparison.next())));
  		// Checking a model updates the rows in place, so the footer follows the comparison state.
-@@ -1044,7 +861,9 @@ export class TabbedModelPicker extends Disposable {
+@@ -1058,7 +884,9 @@ export class TabbedModelPicker extends Disposable {
  
  	private _buildItems(destination: IModelPickerDestination, sections: IModelPickerSections, context: ITabbedModelPickerContext): IActionListItem<IActionWidgetDropdownAction>[] {
  		const isBuiltIn = destination.id === MODEL_PICKER_BUILT_IN_DESTINATION;
@@ -577,7 +594,7 @@ index 9de60901..fb8a2797 100644
  		// A plan that grants only Auto still lists the models it could unlock, so the
  		// welcome body is reserved for having genuinely nothing to say.
  		if (!items.length && !destination.models.length && !sections.unavailable.length) {
-@@ -1073,7 +892,6 @@ export class TabbedModelPicker extends Disposable {
+@@ -1087,7 +915,6 @@ export class TabbedModelPicker extends Disposable {
  					unavailableEntry.entry,
  					this._getUnavailableReason(unavailableEntry, context),
  					unavailableContext.manageSettingsUrl,
@@ -585,7 +602,7 @@ index 9de60901..fb8a2797 100644
  					unavailableContext.updateStateType,
  					this._entitlementService,
  				));
-@@ -1091,7 +909,7 @@ export class TabbedModelPicker extends Disposable {
+@@ -1105,7 +932,7 @@ export class TabbedModelPicker extends Disposable {
  			appendSection(undefined, sections.suggested);
  			appendSection(upsellLabel, [], sections.unavailable);
  		} else {
@@ -594,7 +611,7 @@ index 9de60901..fb8a2797 100644
  		}
  
  		if (sections.other.length) {
-@@ -1119,41 +937,32 @@ export class TabbedModelPicker extends Disposable {
+@@ -1133,41 +960,32 @@ export class TabbedModelPicker extends Disposable {
  		return items;
  	}
  
@@ -650,7 +667,7 @@ index 9de60901..fb8a2797 100644
  	}
  
  	/** The installed on-device models' direct rows, listed only in the "On This Device" tab. */
-@@ -1168,7 +977,6 @@ export class TabbedModelPicker extends Disposable {
+@@ -1182,7 +1000,6 @@ export class TabbedModelPicker extends Disposable {
  			models: this._localDirectModels(context),
  			selectedModelId: context.selectedModelId,
  			configurationAccess: context.configurationAccess,
@@ -658,7 +675,7 @@ index 9de60901..fb8a2797 100644
  			select: model => {
  				this._selectionVersion++;
  				this._applyModelSelection(model, this._context ?? context);
-@@ -1188,8 +996,7 @@ export class TabbedModelPicker extends Disposable {
+@@ -1202,8 +1019,7 @@ export class TabbedModelPicker extends Disposable {
  
  	/** The detail page content of an on-device family, with its direct model and the chat's configuration of it. */
  	private _getLocalModelDetails(familyId: string, context: ITabbedModelPickerContext): ILocalModelDetails | undefined {
@@ -668,7 +685,7 @@ index 9de60901..fb8a2797 100644
  		const model = details && this._getLocalDirectModel(familyId, context);
  		if (!details || !model) {
  			return details;
-@@ -1250,12 +1057,7 @@ export class TabbedModelPicker extends Disposable {
+@@ -1264,12 +1080,7 @@ export class TabbedModelPicker extends Disposable {
  	}
  
  	/** HydraFusion's rows: one standing for its tiers when it has them, else one per model. */
@@ -682,38 +699,25 @@ index 9de60901..fb8a2797 100644
  		const tiers = this._hydraFusionTiers(context);
  		return tiers.length ? [this._hydraFusionRowModel(tiers, context)] : this._hydraFusionModels(context);
  	}
-@@ -1274,23 +1076,14 @@ export class TabbedModelPicker extends Disposable {
- 	private _buildRoutingItems(context: ITabbedModelPickerContext): IActionListItem<IActionWidgetDropdownAction>[] {
+@@ -1289,7 +1100,7 @@ export class TabbedModelPicker extends Disposable {
  		const items: IActionListItem<IActionWidgetDropdownAction>[] = [];
  		const auto = this._autoModel(context);
--		const comparing = !!context.comparison?.state.get();
+ 		const comparing = !!context.comparison?.state.get();
 -		if (auto && (!comparing || isModelComparisonSupported(auto))) {
--			const item = this._createModelItem(auto, context);
--			// Copilot Fusion leads the list at twice the height of the other rows, with a line saying what it does.
--			const fusionDetail = auto.metadata.autoModelFusion ? localize('chat.modelPicker.fusionDetail', "Picks or combines the best models for your task") : undefined;
--			items.push(fusionDetail
--				? {
--					...item,
--					heightInLines: 2,
--					detail: fusionDetail,
--					// The row's label replaces its text for screen readers, so it carries the visible line too.
--					ariaDescription: [fusionDetail, item.ariaDescription].filter(Boolean).join(', '),
--					className: [item.className, 'chat-model-picker-featured'].filter(Boolean).join(' '),
--				}
--				: item);
-+		const inlineFusion = this._inlineFusionModel(context);
-+		if (inlineFusion) {
-+			return this._buildFusionItems(context, inlineFusion);
++		if (auto && (!comparing || (isAutoModel(auto) || isHydraFusionModel(auto)))) {
+ 			const item = this._createModelItem(auto, context);
+ 			// Copilot Fusion leads the list at twice the height of the other rows, with a line saying what it does.
+ 			const fusionDetail = auto.metadata.autoModelFusion ? localize('chat.modelPicker.fusionDetail', "Picks or combines the best models for your task") : undefined;
+@@ -1306,7 +1117,7 @@ export class TabbedModelPicker extends Disposable {
+ 				}
+ 				: item);
  		}
 -		if (comparing || this._hostsHydraFusion(context)) {
-+		if (auto) {
-+			items.push(this._createModelItem(auto, context));
-+		}
 +		if (this._hostsHydraFusion(context)) {
  			return items;
  		}
  		for (const hydra of this._hydraFusionRowModels(context)) {
-@@ -1299,6 +1092,75 @@ export class TabbedModelPicker extends Disposable {
+@@ -1315,6 +1126,75 @@ export class TabbedModelPicker extends Disposable {
  		return items;
  	}
  
@@ -758,7 +762,7 @@ index 9de60901..fb8a2797 100644
 +					? ILanguageModelChatMetadata.getPromoStartsAtLabel(promotion.startsAt)
 +					: ILanguageModelChatMetadata.getPromoEndsAtLabel(promotion.endsAt));
 +				const promotionText = promotion?.message ? [promotion.message, promotionWhen].filter(Boolean).join(' ') : undefined;
-+				const organizationDefaultDescription = index === organizationDefaultIndex && organizationDefault ? getOrganizationDefaultDescription(organizationDefault.metadata.name) : undefined;
++				const organizationDefaultDescription = index === organizationDefaultIndex && organizationDefault ? getOrganizationDefaultDescription(organizationDefault) : undefined;
 +				const managed = choice && property.schema.readOnly ? localize('chat.modelPicker.fusionManaged', "Managed by the agent host") : undefined;
 +				return {
 +					kind: ActionListItemKind.Action,
@@ -789,7 +793,7 @@ index 9de60901..fb8a2797 100644
  	private _getUnavailableReason({ entry, needsUpdate }: IModelPickerUnavailableEntry, context: ITabbedModelPickerContext): ReturnType<typeof getUnavailableReason> {
  		return needsUpdate ? 'update' : getUnavailableReason(entry, this._entitlementService, context.unavailableContext.currentVSCodeVersion);
  	}
-@@ -1337,12 +1199,14 @@ export class TabbedModelPicker extends Disposable {
+@@ -1353,12 +1233,14 @@ export class TabbedModelPicker extends Disposable {
  				// Choosing models to compare supersedes a pending selection.
  				this._selectionVersion++;
  				comparison.select(model.identifier);
@@ -810,7 +814,7 @@ index 9de60901..fb8a2797 100644
  				return;
  			}
  			this._selectionVersion++;
-@@ -1359,26 +1223,9 @@ export class TabbedModelPicker extends Disposable {
+@@ -1375,26 +1257,9 @@ export class TabbedModelPicker extends Disposable {
  		const routingModel = isAutoModel(model) || isHydraFusionModel(model);
  		const modelBadge = getModelBadge(model, { providerLabel });
  		// A routing model's detail, e.g. Auto's discount, is its badge when nothing outranks it.
@@ -840,10 +844,10 @@ index 9de60901..fb8a2797 100644
  		const hydraFusionTierLabel = hydraFusionTier && this._getHydraFusionTier(hydraFusionTier, context).label;
  		const localDirect = context.localModels?.getDirectModel(model, context.configurationAccess);
  		// HydraFusion with tiers of its own is shown as HydraFusion, with its tier as the readout.
-@@ -1398,17 +1245,8 @@ export class TabbedModelPicker extends Disposable {
+@@ -1414,17 +1279,7 @@ export class TabbedModelPicker extends Disposable {
  				: getModelConfigDescription(model, context.configurationAccess, useModelConfigurationSchema);
  		const defaultModel = this._getOrganizationDefaultForModel(model, context);
- 		const defaultDescription = defaultModel && getOrganizationDefaultDescription(defaultModel.metadata.name);
+ 		const defaultDescription = defaultModel && getOrganizationDefaultDescription(defaultModel);
 -		// Auto opens its tiers like any model's details; HydraFusion only when it has tiers of its own, and
 -		// Copilot Fusion only when it offers something to configure, which it does not in inline chat.
 -		const fusionWithoutConfiguration = !!model.metadata.autoModelFusion
@@ -852,15 +856,14 @@ index 9de60901..fb8a2797 100644
 -		const hasDetails = (!isHydraFusionModel(model) || !!ownTierLabel) && !fusionWithoutConfiguration;
 -		// A router's warning, or else its description, is shown on the row as well as in its details: as a
 -		// second line in its tab, and in the tooltip of a search result, which stays on one line.
--		const fileDescription = model.metadata.detailsResource ? model.metadata.tooltip : undefined;
+-		const fileDescription = isModelRouter(model) ? model.metadata.tooltip : undefined;
 -		const fileLine = getModelRouterWarning(model) ?? fileDescription;
 -		const descriptionLine = providerLabel ? undefined : fileLine;
-+		// Auto opens its tiers like any model's details; HydraFusion only when it has tiers of its own.
 +		const hasDetails = !isHydraFusionModel(model) || !!ownTierLabel;
  		return {
  			item: {
  				...action,
-@@ -1419,18 +1257,12 @@ export class TabbedModelPicker extends Disposable {
+@@ -1435,18 +1290,12 @@ export class TabbedModelPicker extends Disposable {
  			},
  			kind: ActionListItemKind.Action,
  			label: rowLabel,
@@ -883,7 +886,7 @@ index 9de60901..fb8a2797 100644
  			// Right Arrow on the row opens the same details as its button.
  			opensDialog: hasDetails,
  			group: { title: '', icon: step ? (comparisonChecked ? Codicon.check : Codicon.blank) : action.icon ?? ThemeIcon.fromId(action.checked ? Codicon.check.id : Codicon.blank.id) },
-@@ -1448,9 +1280,7 @@ export class TabbedModelPicker extends Disposable {
+@@ -1464,9 +1313,7 @@ export class TabbedModelPicker extends Disposable {
  					? [createLocalModelDetailsAction(rowLabel, () => this._showLocalModelDetails(localDirect.familyId), summary)]
  					: [this._createDetailsAction(model, rowLabel, summary)],
  			toolbarDialogActionIds: [MODEL_DETAILS_ACTION_ID, LOCAL_MODEL_DETAILS_ACTION_ID],
@@ -894,7 +897,7 @@ index 9de60901..fb8a2797 100644
  		};
  	}
  
-@@ -1509,18 +1339,13 @@ export class TabbedModelPicker extends Disposable {
+@@ -1525,25 +1372,13 @@ export class TabbedModelPicker extends Disposable {
  		const isCheckedAttempt = !!(context.comparison && comparisonStep?.multiple && comparisonStep.selectedModelIds.includes(model.identifier));
  		// The provider's tiers decide which HydraFusion tiers Fusion offers, including hidden ones, so its
  		// models are not added beside them unless the chat is on one.
@@ -904,17 +907,24 @@ index 9de60901..fb8a2797 100644
  			: [];
  		const hydraFusionTiers = this._hydraFusionTiers(context);
  		const ownTiers = hydraFusionTiers.includes(model) ? hydraFusionTiers : [];
--		const routerFile = model.metadata.detailsResource;
+-		const routerFile = model.metadata.detailsResource ? URI.revive(model.metadata.detailsResource) : undefined;
+-		const editModelRouter = routerFile && context.canEditModelRouter?.(routerFile) === false ? undefined : context.onEditModelRouter;
  		const cardOptions: IModelCardOptions = {
  			model,
--			// A model router's details also list its routes, say whether it switches between them, and link to its file.
--			renderAdditionalSections: routerFile
--				? card => this.instantiationService.createInstance(ModelRouterDetails, card, { routes: model.metadata.modelRouterRoutes ?? [], switching: model.metadata.modelRouterSwitching, definitionFile: URI.revive(routerFile), onWillOpenDefinitionFile: () => this.hide() })
+-			// A model router's details also list its routes, say whether it switches between them, and link to where it is changed.
+-			renderAdditionalSections: isModelRouter(model)
+-				? card => this.instantiationService.createInstance(ModelRouterDetails, card, {
+-					routes: model.metadata.modelRouterRoutes ?? [],
+-					switching: model.metadata.modelRouterSwitching,
+-					definitionFile: routerFile,
+-					editRouter: editModelRouter && routerFile && (() => editModelRouter(routerFile)),
+-					onWillOpenDefinitionFile: () => this.hide(),
+-				})
 -				: undefined,
  			name: ownTiers.length ? this._getRowLabel(model, context) : undefined,
  			// Both tiers share HydraFusion's description.
  			description: ownTiers[0]?.metadata.tooltip,
-@@ -1544,7 +1369,7 @@ export class TabbedModelPicker extends Disposable {
+@@ -1567,7 +1402,7 @@ export class TabbedModelPicker extends Disposable {
  				},
  			} : undefined,
  			modelChoices: ownTiers.length ? {
@@ -923,7 +933,7 @@ index 9de60901..fb8a2797 100644
  				choices: ownTiers.map(tier => ({ label: getHydraFusionTierLabel(tier.metadata.id), model: tier })),
  			} : undefined,
  			// Only Fusion offers HydraFusion among its tiers, each described as the tier it is.
-@@ -1554,11 +1379,10 @@ export class TabbedModelPicker extends Disposable {
+@@ -1577,11 +1412,10 @@ export class TabbedModelPicker extends Disposable {
  					model: hydraFusion,
  					label: tier.label,
  					replacesTier: tier.replacesTier,
@@ -939,7 +949,7 @@ index 9de60901..fb8a2797 100644
  					selected: context.selectedModelId === hydraFusion.identifier,
  				};
  			}),
-@@ -1708,9 +1532,9 @@ export class TabbedModelPicker extends Disposable {
+@@ -1731,9 +1565,9 @@ export class TabbedModelPicker extends Disposable {
  		const isCandidate = (model: ILanguageModelChatMetadataAndIdentifier) => !isAutoModel(model) && !isHydraFusionModel(model)
  			&& !isUserProvidedModel(model, this._languageModelsService)
  			&& !requiresNewerVSCode(model, context.controlModels, context.unavailableContext.currentVSCodeVersion)

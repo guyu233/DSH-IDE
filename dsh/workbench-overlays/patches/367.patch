@@ -1,12 +1,13 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/promptSyntax/newPromptFileActions.ts b/src/vs/workbench/contrib/chat/browser/promptSyntax/newPromptFileActions.ts
-index e24dd51f..27cc2591 100644
+index 9b2d882d..ab541fa8 100644
 --- a/src/vs/workbench/contrib/chat/browser/promptSyntax/newPromptFileActions.ts
 +++ b/src/vs/workbench/contrib/chat/browser/promptSyntax/newPromptFileActions.ts
-@@ -3,13 +3,10 @@
+@@ -3,14 +3,10 @@
   *  Licensed under the MIT License. See License.txt in the project root for license information.
   *--------------------------------------------------------------------------------------------*/
  
 -import { VSBuffer } from '../../../../../base/common/buffer.js';
+-import { toErrorMessage } from '../../../../../base/common/errorMessage.js';
 -import { DisposableStore } from '../../../../../base/common/lifecycle.js';
  import { isEqual } from '../../../../../base/common/resources.js';
  import { URI } from '../../../../../base/common/uri.js';
@@ -16,17 +17,31 @@ index e24dd51f..27cc2591 100644
  import { localize, localize2 } from '../../../../../nls.js';
  import { Action2, MenuId, registerAction2 } from '../../../../../platform/actions/common/actions.js';
  import { ICommandService } from '../../../../../platform/commands/common/commands.js';
-@@ -354,8 +351,7 @@ class NewSkillFileAction extends Action2 {
- 		await fileService.createFolder(skillFolder);
+@@ -304,7 +300,6 @@ class NewSkillFileAction extends Action2 {
+ 		const fileService = accessor.get(IFileService);
+ 		const instaService = accessor.get(IInstantiationService);
+ 		const quickInputService = accessor.get(IQuickInputService);
+-		const notificationService = accessor.get(INotificationService);
  
+ 		let folderUri: URI;
+ 		if (options?.targetFolder) {
+@@ -363,14 +358,7 @@ class NewSkillFileAction extends Action2 {
+ 		// Create the skill folder and SKILL.md file
+ 		const skillFolder = URI.joinPath(folderUri, trimmedName);
  		const skillFileUri = URI.joinPath(skillFolder, SKILL_FILENAME);
 -		const template = getDefaultContentSnippet(PromptsType.skill, trimmedName, Target.Undefined);
--		await fileService.createFile(skillFileUri, VSBuffer.fromString(SnippetParser.asInsertText(template)));
+-		try {
+-			await fileService.createFolder(skillFolder);
+-			await fileService.createFile(skillFileUri, VSBuffer.fromString(SnippetParser.asInsertText(template)));
+-		} catch (error) {
+-			notificationService.error(localize('commands.new.skill.createFailed', "Unable to create skill '{0}': {1}", trimmedName, toErrorMessage(error)));
+-			return;
+-		}
 +		await fileService.createFile(skillFileUri);
  
  		let editor: ICodeEditor | null | undefined;
  		if (options?.openFile) {
-@@ -367,7 +363,7 @@ class NewSkillFileAction extends Action2 {
+@@ -382,7 +370,7 @@ class NewSkillFileAction extends Action2 {
  		if (editor && editor.hasModel() && isEqual(editor.getModel().uri, skillFileUri)) {
  			SnippetController2.get(editor)?.apply([{
  				range: editor.getModel().getFullModelRange(),
@@ -35,7 +50,7 @@ index e24dd51f..27cc2591 100644
  			}]);
  		}
  	}
-@@ -413,13 +409,10 @@ class NewUntitledPromptFileAction extends Action2 {
+@@ -428,13 +416,10 @@ class NewUntitledPromptFileAction extends Action2 {
  	}
  }
  

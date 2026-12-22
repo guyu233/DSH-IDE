@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/chat/browser/chatTipService.ts b/src/vs/workbench/contrib/chat/browser/chatTipService.ts
-index 4af8e1dc..5015148c 100644
+index f39f56cb..3068bef5 100644
 --- a/src/vs/workbench/contrib/chat/browser/chatTipService.ts
 +++ b/src/vs/workbench/contrib/chat/browser/chatTipService.ts
 @@ -5,7 +5,6 @@
@@ -13,13 +13,13 @@ index 4af8e1dc..5015148c 100644
 @@ -13,7 +12,7 @@ import { ChatContextKeys } from '../common/actions/chatContextKeys.js';
  import { getSelectedModelIdentifier } from '../common/chatSelectedModel.js';
  import { ChatAgentLocation, ChatConfiguration } from '../common/constants.js';
- import { ConfigurationTarget, IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
+ import { ConfigurationTarget, IConfigurationService, isConfigured } from '../../../../platform/configuration/common/configuration.js';
 -import { Disposable, DisposableStore, IDisposable, MutableDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
 +import { Disposable, MutableDisposable } from '../../../../base/common/lifecycle.js';
  import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
  import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
  import { localize } from '../../../../nls.js';
-@@ -25,9 +24,8 @@ import { ITelemetryService } from '../../../../platform/telemetry/common/telemet
+@@ -26,11 +25,8 @@ import { logSettingExperimentTrigger } from '../../../../platform/telemetry/comm
  import { ChatRequestAgentSubcommandPart, ChatRequestDynamicVariablePart, ChatRequestSlashCommandPart, IParsedChatRequest } from '../common/requestParser/chatParserTypes.js';
  import { IKeybindingService } from '../../../../platform/keybinding/common/keybinding.js';
  import { TipEligibilityTracker } from './chatTipEligibilityTracker.js';
@@ -27,10 +27,12 @@ index 4af8e1dc..5015148c 100644
 +import { ChatTipTier, extractCommandIds, ITipBuildContext, ITipDefinition, TIP_CATALOG } from './chatTipCatalog.js';
  import { ChatTipStorageKeys, TipTrackingCommands } from './chatTipStorageKeys.js';
 -import { IWorkbenchAssignmentService } from '../../../services/assignment/common/assignmentService.js';
+-import { registerExperimentTreatments } from '../../../services/assignment/common/experimentTreatments.js';
+-import { coalesce } from '../../../../base/common/arrays.js';
  import { IsSessionsWindowContext } from '../../../common/contextkeys.js';
  import { IChatWidgetService } from './chat.js';
  
-@@ -66,24 +64,8 @@ export interface IChatTip {
+@@ -67,24 +63,8 @@ export interface IChatTip {
  	readonly id: string;
  	readonly content: MarkdownString;
  	readonly enabledCommands?: readonly string[];
@@ -55,7 +57,7 @@ index 4af8e1dc..5015148c 100644
  export interface IChatTipService {
  	readonly _serviceBrand: undefined;
  
-@@ -106,9 +88,6 @@ export interface IChatTipService {
+@@ -107,9 +87,6 @@ export interface IChatTipService {
  	 * Fired when tips are disabled.
  	 */
  	readonly onDidDisableTips: Event<void>;
@@ -65,7 +67,15 @@ index 4af8e1dc..5015148c 100644
  
  	/**
  	 * Gets a tip to show on the welcome/getting-started view.
-@@ -200,12 +179,6 @@ export class ChatTipService extends Disposable implements IChatTipService {
+@@ -224,6 +201,7 @@ export function selectWelcomeTip(
+ export class ChatTipService extends Disposable implements IChatTipService {
+ 	readonly _serviceBrand: undefined;
+ 
++
+ 	private readonly _onDidDismissTip = this._register(new Emitter<void>());
+ 	readonly onDidDismissTip = this._onDidDismissTip.event;
+ 
+@@ -235,12 +213,6 @@ export class ChatTipService extends Disposable implements IChatTipService {
  
  	private readonly _onDidDisableTips = this._register(new Emitter<void>());
  	readonly onDidDisableTips = this._onDidDisableTips.event;
@@ -78,15 +88,16 @@ index 4af8e1dc..5015148c 100644
  
  	/**
  	 * The request ID that was assigned a tip (for stable rerenders).
-@@ -230,7 +203,6 @@ export class ChatTipService extends Disposable implements IChatTipService {
+@@ -265,8 +237,6 @@ export class ChatTipService extends Disposable implements IChatTipService {
  	private _thinkingPhrasesEverModified: boolean;
  	private _tipsHiddenForSession = false;
  	private readonly _tipCommandListener = this._register(new MutableDisposable());
 -	private readonly _experimentalTipMessages = new Map<string, string>();
+-	private readonly _resolvedCopyTreatments = new Set<string>();
  
  	constructor(
  		@IProductService private readonly _productService: IProductService,
-@@ -243,20 +215,11 @@ export class ChatTipService extends Disposable implements IChatTipService {
+@@ -279,32 +249,11 @@ export class ChatTipService extends Disposable implements IChatTipService {
  		@ICommandService private readonly _commandService: ICommandService,
  		@ITelemetryService private readonly _telemetryService: ITelemetryService,
  		@IKeybindingService private readonly _keybindingService: IKeybindingService,
@@ -98,6 +109,18 @@ index 4af8e1dc..5015148c 100644
  		this._createSlashCommandsUsageTracker = this._register(new CreateSlashCommandsUsageTracker(this._chatService, this._storageService, () => this._contextKeyService));
 -		this._fetchExperimentalTipMessages();
 -		this._register(this._assignmentService.onDidRefetchAssignments(() => this._fetchExperimentalTipMessages()));
+-		const copyTreatments = [...new Set(coalesce(TIP_CATALOG.map(tip => tip.copyTreatment)))];
+-		this._register(registerExperimentTreatments(copyTreatments, 'ChatTips', values => {
+-			copyTreatments.forEach((treatment, index) => {
+-				const value = values[index];
+-				if (value === undefined) {
+-					this._experimentalTipMessages.delete(treatment);
+-				} else {
+-					this._experimentalTipMessages.set(treatment, value);
+-				}
+-				this._resolvedCopyTreatments.add(treatment);
+-			});
+-		}, this._assignmentService, this._logService));
 -		this._register(this._chatEntitlementService.onDidChangeQuotaExceeded(() => {
 -			if (this._chatEntitlementService.quotas.chat?.percentRemaining === 0 && this._shownTip) {
 -				this.hideTip();
@@ -107,7 +130,7 @@ index 4af8e1dc..5015148c 100644
  		this._register(this._chatService.onDidSubmitRequest(e => {
  			const message = e.message ?? this._chatService.getSession(e.chatSessionResource)?.lastRequest?.message;
  			if (!message) {
-@@ -364,46 +327,14 @@ export class ChatTipService extends Disposable implements IChatTipService {
+@@ -412,46 +361,14 @@ export class ChatTipService extends Disposable implements IChatTipService {
  		this._hideShownTipIfNowIneligible();
  	}
  
@@ -154,7 +177,7 @@ index 4af8e1dc..5015148c 100644
  		if (this._shownTip) {
  			this._logTipTelemetry(this._shownTip.id, 'dismissed');
  			const dismissed = new Set(this._getDismissedTipIds());
-@@ -422,16 +353,12 @@ export class ChatTipService extends Disposable implements IChatTipService {
+@@ -470,16 +387,12 @@ export class ChatTipService extends Disposable implements IChatTipService {
  	}
  
  	clearDismissedTips(): void {
@@ -171,7 +194,7 @@ index 4af8e1dc..5015148c 100644
  		this._onDidDismissTip.fire();
  	}
  
-@@ -462,13 +389,10 @@ export class ChatTipService extends Disposable implements IChatTipService {
+@@ -510,13 +423,10 @@ export class ChatTipService extends Disposable implements IChatTipService {
  	}
  
  	hideTip(): void {
@@ -187,7 +210,7 @@ index 4af8e1dc..5015148c 100644
  		this._tipRequestId = undefined;
  		this._onDidHideTip.fire();
  	}
-@@ -480,20 +404,15 @@ export class ChatTipService extends Disposable implements IChatTipService {
+@@ -528,20 +438,15 @@ export class ChatTipService extends Disposable implements IChatTipService {
  
  		this._tipsHiddenForSession = true;
  		this._shownTip = undefined;
@@ -210,7 +233,7 @@ index 4af8e1dc..5015148c 100644
  		this._tipRequestId = undefined;
  		await this._configurationService.updateValue('chat.tips.enabled', false, ConfigurationTarget.APPLICATION);
  		this._onDidDisableTips.fire();
-@@ -538,33 +457,6 @@ export class ChatTipService extends Disposable implements IChatTipService {
+@@ -586,33 +491,6 @@ export class ChatTipService extends Disposable implements IChatTipService {
  			return undefined;
  		}
  
@@ -244,7 +267,7 @@ index 4af8e1dc..5015148c 100644
  		// Return the already-shown tip for stable rerenders
  		if (this._tipRequestId === 'welcome' && this._shownTip) {
  			if (this._shownTip.id !== 'tip.switchToAuto') {
-@@ -576,7 +468,7 @@ export class ChatTipService extends Disposable implements IChatTipService {
+@@ -624,7 +502,7 @@ export class ChatTipService extends Disposable implements IChatTipService {
  						this._storageService.store(ChatTipStorageKeys.LastTipId, switchToAutoTip.id, StorageScope.APPLICATION, StorageTarget.USER);
  						const tip = this._createTip(switchToAutoTip);
  						this._logTipTelemetry(switchToAutoTip.id, 'shown');
@@ -253,7 +276,7 @@ index 4af8e1dc..5015148c 100644
  						this._onDidNavigateTip.fire(tip);
  						return tip;
  					}
-@@ -601,9 +493,7 @@ export class ChatTipService extends Disposable implements IChatTipService {
+@@ -649,9 +527,7 @@ export class ChatTipService extends Disposable implements IChatTipService {
  				this.hideTip();
  				return undefined;
  			}
@@ -264,7 +287,7 @@ index 4af8e1dc..5015148c 100644
  		}
  
  		const tip = this._pickTip('welcome', contextKeyService);
-@@ -684,11 +574,10 @@ export class ChatTipService extends Disposable implements IChatTipService {
+@@ -740,11 +616,10 @@ export class ChatTipService extends Disposable implements IChatTipService {
  		this._tipRequestId = sourceId;
  		this._shownTip = selectedTip;
  
@@ -278,7 +301,7 @@ index 4af8e1dc..5015148c 100644
  	}
  
  	private _selectTipByTier(eligibleTips: readonly ITipDefinition[]): ITipDefinition | undefined {
-@@ -740,10 +629,9 @@ export class ChatTipService extends Disposable implements IChatTipService {
+@@ -796,10 +671,9 @@ export class ChatTipService extends Disposable implements IChatTipService {
  			this._shownTip = candidate;
  			this._tipRequestId = 'welcome';
  			this._storageService.store(ChatTipStorageKeys.LastTipId, candidate.id, StorageScope.APPLICATION, StorageTarget.USER);
@@ -291,7 +314,7 @@ index 4af8e1dc..5015148c 100644
  		}
  
  		return undefined;
-@@ -768,9 +656,6 @@ export class ChatTipService extends Disposable implements IChatTipService {
+@@ -824,9 +698,6 @@ export class ChatTipService extends Disposable implements IChatTipService {
  	}
  
  	hasMultipleTips(): boolean {
@@ -301,7 +324,7 @@ index 4af8e1dc..5015148c 100644
  		if (!this._contextKeyService) {
  			return false;
  		}
-@@ -780,29 +665,16 @@ export class ChatTipService extends Disposable implements IChatTipService {
+@@ -836,29 +707,16 @@ export class ChatTipService extends Disposable implements IChatTipService {
  	}
  
  	private _navigateTip(direction: 1 | -1, contextKeyService: IContextKeyService): IChatTip | undefined {
@@ -334,7 +357,7 @@ index 4af8e1dc..5015148c 100644
  		if (orderedTips.length === 1 && currentIndex !== -1) {
  			return undefined;
  		}
-@@ -813,19 +685,13 @@ export class ChatTipService extends Disposable implements IChatTipService {
+@@ -869,19 +727,13 @@ export class ChatTipService extends Disposable implements IChatTipService {
  			: (currentIndex + direction + orderedTips.length) % orderedTips.length;
  		const candidate = orderedTips[nextIndex];
  		if (candidate) {
@@ -359,7 +382,7 @@ index 4af8e1dc..5015148c 100644
  			this._onDidNavigateTip.fire(tip);
  			return tip;
  		}
-@@ -834,13 +700,12 @@ export class ChatTipService extends Disposable implements IChatTipService {
+@@ -890,13 +742,12 @@ export class ChatTipService extends Disposable implements IChatTipService {
  	}
  
  	private _hasNavigableTip(contextKeyService: IContextKeyService): boolean {
@@ -375,7 +398,7 @@ index 4af8e1dc..5015148c 100644
  			return orderedTips.length > 1;
  		}
  
-@@ -848,23 +713,7 @@ export class ChatTipService extends Disposable implements IChatTipService {
+@@ -904,23 +755,7 @@ export class ChatTipService extends Disposable implements IChatTipService {
  			return true;
  		}
  
@@ -400,7 +423,18 @@ index 4af8e1dc..5015148c 100644
  	}
  
  	private _getOrderedEligibleTips(contextKeyService: IContextKeyService, options?: { excludeShownTip?: boolean; includeTipId?: string }): ITipDefinition[] {
-@@ -942,7 +791,7 @@ export class ChatTipService extends Disposable implements IChatTipService {
+@@ -958,10 +793,6 @@ export class ChatTipService extends Disposable implements IChatTipService {
+ 	}
+ 
+ 	private _isEligible(tip: ITipDefinition, contextKeyService: IContextKeyService): boolean {
+-		if (tip.copyTreatment !== undefined && !this._resolvedCopyTreatments.has(tip.copyTreatment)) {
+-			this._logService.debug('#ChatTips: tip is not eligible until its copy treatment is resolved', tip.id, tip.copyTreatment);
+-			return false;
+-		}
+ 		if (tip.onlyWhenModelIds?.length) {
+ 			const currentModelId = this._getCurrentChatModelId(contextKeyService);
+ 			const isModelMatch = tip.onlyWhenModelIds.some(modelId => currentModelId === modelId || currentModelId.startsWith(`${modelId}-`));
+@@ -1005,7 +836,7 @@ export class ChatTipService extends Disposable implements IChatTipService {
  	}
  
  	private _areTipCommandsRegistered(tip: ITipDefinition): boolean {
@@ -409,7 +443,7 @@ index 4af8e1dc..5015148c 100644
  		const rawMessage = tip.buildMessage(ctx);
  		const commandIds = extractCommandIds(rawMessage.value);
  		for (const commandId of commandIds) {
-@@ -985,26 +834,14 @@ export class ChatTipService extends Disposable implements IChatTipService {
+@@ -1048,26 +879,14 @@ export class ChatTipService extends Disposable implements IChatTipService {
  		return !location || location === ChatAgentLocation.Chat;
  	}
  
@@ -437,7 +471,7 @@ index 4af8e1dc..5015148c 100644
  		const rawMessage = tipDef.buildMessage(ctx);
  
  		// Add "Tip:" prefix once here, avoiding duplication in individual tip definitions
-@@ -1031,23 +868,22 @@ export class ChatTipService extends Disposable implements IChatTipService {
+@@ -1094,23 +913,22 @@ export class ChatTipService extends Disposable implements IChatTipService {
  		});
  	}
  
