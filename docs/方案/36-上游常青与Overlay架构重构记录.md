@@ -88,6 +88,19 @@
 - 教训：并行编辑期间任一文件出现语法错误会**屏蔽项目级语义诊断**，智能体的 tsc 自检会出现假清零；测量必须由 Lead 在无人编辑时统一跑。
 - **当时（首轮并发解决后）typecheck**：修复 1 处因上游重构被误删注册代码的语法错后，剩余 **752 条类型错误 / 126 个文件**（TS2339 168、TS2307 144、TS2304 137、TS7006 80、TS6133 56…；热点 `chatWidget.ts` 54、`agentHostCustomizationHarness.ts` 36、`modelPickerTabbedWidget.ts` 34、`chatQuestionCarouselPart.ts` 31、`chatWorkPresentationPart.ts` 29）。错误队列已落 `.build/ov-tsc-errors-agents4.json`，是下一轮的直接修复清单。
 
+## 3b. Phase 3 · 升级 1.148.0 → 1.151.1（2026-12-22 晚，已完成）
+
+| 提交 | 内容 |
+|---|---|
+| `77f79273` | **基座切换**：用 5 个并发子智能体解决 118 个冲突文件 + 4 轮类型收敛（752→149→27→8→0），`dsh-upstream-regen` 重新生成 493 补丁，再把智能体在 1.151.1 上为原本无补丁文件（API 变化）所做的 62 处修改登记为新补丁（`896`/`902`… 误登记已清除；`localModelRouterStubs.ts` 进 new-files；`workspaceTrust.ts` 移出 transform 改为 patch 079）；`prune.globs` 新增 69 个 1.151.1 新 test 目录；恢复 keep 为原 30 行并按需重加；`q52-trim` 探针改为行号无关；`w4-immutable-contract.baseline.json` 按 1.151.1 源码重生（4 类计数不变：23/34/15/7，仅行号哈希变）。**patches 547**、newFiles 544、forks 8、transforms 46 targets。`dsh:upstream:verify` ok:true（compared 9390/9402）、客户端 tsc **0 errors**、`dsh:quality` exit 0、`dsh-opt-gates ov-1511-a` **20/20** |
+| `cb8e587a` | **版本点**：root `package.json` version `1.151.1`、distro `12a6f19e3171a5cc47967c67f3dd07ab0c70523b`、packageManager `pnpm@12.26.0`、44 个依赖 pins 对齐上游（未引入 14 个 stock/Agent 专用新依赖）；`new-files/product.json` version `1.151.1`；`patches/229.patch` product.ts `1.151.1-dev`。verify ok（compared 9390）、tsc 0、`dsh:quality` exit 0、`dsh-opt-gates ov-1511-b` **20/20** |
+
+**1.151.1 期间判定记录**：
+- 上游改动 4561 / 新增 1165 / 删除 251（prune 忽略 4026）；`new-files` 碰撞 0、被删跟踪 0。
+- 冲突解决方式：`git merge-file` 真冲突 118 个 → hunk 三元拆分 1658 → 1276 干净 hunk 自动应用 + 382 待判 hunk 由 5 个子智能体按文件人工解决。
+- 构建脚本/包依赖类补丁（build/、extensions/、resources/、平台）由 Agent A 解决（20 文件）。
+- **尚未做**：语言包 1.151.1（AO-16）、gulp+stage+dsh:build-plugin 打包验证、CDP 审计、真实 Desktop 真机手动验收（用户）、Phase 2 出口（patches 仍 547 远超 40，chat 257 未清零——属 35 Phase 2 遗留，不阻塞 1.151.1 已落地）。
+
 **出口目标（35 §6 Phase 2，尚未达成）**：patched upstream files ≤ ~40（以清单为准）、chat 目录直接上游 patch = 0、prune/transforms/new-files 五桶等效验证 + 全量门禁绿。661 → ≤40 仍需后续批次把机械改写转 transforms/alias、把产品代码归 new-files、恢复上游原样。
 
 ## 4. 观察项（非验收证据）
