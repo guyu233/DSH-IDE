@@ -56,6 +56,27 @@
       "tests": [
         "probe-workbench-boundary"
       ]
+    },
+    {
+      "id": "inlinechat-import-alias",
+      "file": "inlinechat-import-alias.mjs",
+      "targets": [
+        "src/vs/workbench/contrib/interactive/browser/interactive.contribution.ts",
+        "src/vs/workbench/contrib/interactive/browser/interactiveEditor.ts",
+        "src/vs/workbench/contrib/notebook/browser/contrib/cellDiagnostics/cellDiagnosticsActions.ts",
+        "src/vs/workbench/contrib/notebook/browser/contrib/editorHint/emptyCellEditorHint.ts",
+        "src/vs/workbench/contrib/notebook/browser/contrib/navigation/arrow.ts",
+        "src/vs/workbench/contrib/notebook/browser/controller/executeActions.ts",
+        "src/vs/workbench/contrib/notebook/browser/viewModel/baseCellViewModel.ts",
+        "src/vs/workbench/contrib/notebook/browser/viewModel/codeCellViewModel.ts",
+        "src/vs/workbench/contrib/notebook/browser/viewModel/markupCellViewModel.ts",
+        "src/vs/workbench/contrib/replNotebook/browser/repl.contribution.ts"
+      ],
+      "reason": "stock inlineChat modules peeled; contract imports alias to dsh/browser/stubs/dshInlineChatContract.js (relative path computed per importing file; pure deterministic rewrite)",
+      "owner": "dsh-ide",
+      "tests": [
+        "probe-workbench-boundary"
+      ]
     }
   ],
   "patches": [
@@ -3572,22 +3593,6 @@
       "lastVerifiedTag": "1.148.0"
     },
     {
-      "id": "749",
-      "target": "src/vs/workbench/contrib/interactive/browser/interactive.contribution.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "750",
-      "target": "src/vs/workbench/contrib/interactive/browser/interactiveEditor.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
       "id": "751",
       "target": "src/vs/workbench/contrib/issue/browser/issueFormService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -3644,30 +3649,6 @@
       "lastVerifiedTag": "1.148.0"
     },
     {
-      "id": "758",
-      "target": "src/vs/workbench/contrib/notebook/browser/contrib/cellDiagnostics/cellDiagnosticsActions.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "759",
-      "target": "src/vs/workbench/contrib/notebook/browser/contrib/editorHint/emptyCellEditorHint.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "760",
-      "target": "src/vs/workbench/contrib/notebook/browser/contrib/navigation/arrow.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
       "id": "761",
       "target": "src/vs/workbench/contrib/notebook/browser/controller/chat/cellChatActions.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -3678,38 +3659,6 @@
     {
       "id": "762",
       "target": "src/vs/workbench/contrib/notebook/browser/controller/editActions.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "763",
-      "target": "src/vs/workbench/contrib/notebook/browser/controller/executeActions.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "764",
-      "target": "src/vs/workbench/contrib/notebook/browser/viewModel/baseCellViewModel.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "765",
-      "target": "src/vs/workbench/contrib/notebook/browser/viewModel/codeCellViewModel.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "766",
-      "target": "src/vs/workbench/contrib/notebook/browser/viewModel/markupCellViewModel.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -3758,14 +3707,6 @@
     {
       "id": "772",
       "target": "src/vs/workbench/contrib/quickaccess/browser/commandsQuickAccess.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "773",
-      "target": "src/vs/workbench/contrib/replNotebook/browser/repl.contribution.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
