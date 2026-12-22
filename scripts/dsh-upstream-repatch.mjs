@@ -11,7 +11,12 @@
  * so the current lock state stays valid until the switch is deliberate.
  *
  * Usage:
- *   node scripts/dsh-upstream-repatch.mjs --to <tag> [--write]
+ *   node scripts/dsh-upstream-repatch.mjs --to <tag> [--write] [--auto-removal]
+ *
+ * `--auto-removal` is EXPERIMENTAL: it resolves conflict regions whose `ours` side is empty by keeping
+ * the deletion. That is only right when the local intent really is a deletion; on upstream refactors it
+ * silently drops the new upstream code (measured: a 1.151.1 tree built this way fails typecheck), so the
+ * staged set is only trustworthy without the flag.
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -22,6 +27,7 @@ import { repoRoot } from './dsh-upstream-materialize.mjs'
 const args = process.argv.slice(2)
 const to = args.includes('--to') ? args[args.indexOf('--to') + 1] : null
 const write = args.includes('--write')
+const autoRemoval = args.includes('--auto-removal')
 if (!to) { console.error('usage: dsh-upstream-repatch.mjs --to <tag> [--write]'); process.exit(2) }
 const lock = JSON.parse(fs.readFileSync(path.join(repoRoot, 'dsh/upstream.lock.json'), 'utf8'))
 const overlay = path.join(repoRoot, lock.overlay || 'dsh/workbench-overlays')
@@ -46,7 +52,24 @@ for (const p of manifest.patches) {
   let merged = '', status = 0
   try { merged = execFileSync('git', ['merge-file', '-p', '--diff3', path.join(tmp, 'o'), path.join(tmp, 'b'), path.join(tmp, 't')], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }) }
   catch (error) { merged = String(error.stdout || ''); status = 1 }
-  const markers = (merged.match(/^<<<<<<< /gm) || []).length
+  let markers = (merged.match(/^<<<<<<< /gm) || []).length
+  // `--auto-removal`: when every conflict region has an empty `ours` side the local intent is a
+  // pure deletion, so keep the deletion (drop the region) instead of failing the merge. This is
+  // decided per region, so upstream's unrelated changes elsewhere in the file are preserved.
+  let resolvedByRemoval = false
+  if (status !== 0 && autoRemoval && markers > 0) {
+    const out = []; let phase = null
+    for (const line of merged.split('\n')) {
+      if (line.startsWith('<<<<<<<')) { phase = 'ours'; continue }
+      if (line.startsWith('|||||||')) { phase = 'base'; continue }
+      if (line.startsWith('=======')) { phase = 'theirs'; continue }
+      if (line.startsWith('>>>>>>>')) { phase = null; continue }
+      if (phase === 'ours') { out.push(line) }
+      else if (phase === null) { out.push(line) }
+    }
+    const candidate = out.join('\n')
+    if (!/^<<<<<<< /m.test(candidate)) { merged = candidate; resolvedByRemoval = true; status = 0; markers = 0 }
+  }
   if (status === 0 && markers === 0) {
     const mergedFile = path.join(tmp, 'm')
     fs.writeFileSync(mergedFile, merged)
@@ -56,7 +79,7 @@ for (const p of manifest.patches) {
     // Rewrite the temp paths in the diff header to the repository-relative target.
     const fixed = diff.replace(/^diff --git .*$/m, 'diff --git a/' + p.target + ' b/' + p.target).replace(/^--- .*$/m, '--- a/' + p.target).replace(/^\+\+\+ .*$/m, '+++ b/' + p.target)
     if (write && fixed.trim()) fs.writeFileSync(path.join(staged, (p.file || p.id + '.patch')), fixed)
-    rows.push({ id: p.id, target: p.target, status: 'merged', lines: fixed.split('\n').length })
+    rows.push({ id: p.id, target: p.target, status: 'merged', lines: fixed.split('\n').length, removal: resolvedByRemoval })
   } else {
     rows.push({ id: p.id, target: p.target, status: 'conflict', markers })
   }
