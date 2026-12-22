@@ -1,0 +1,318 @@
+diff --git a/src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts b/src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts
+index 65d2986b..12ae8549 100644
+--- a/src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts
++++ b/src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts
+@@ -19,17 +19,19 @@ import { CopyAction, CutAction, PasteAction } from '../../../../editor/contrib/c
+ import { localize, localize2 } from '../../../../nls.js';
+ import { Categories } from '../../../../platform/action/common/actionCommonCategories.js';
+ import { Action2, IAction2Options, IMenuItem, MenuId, MenuRegistry, registerAction2 } from '../../../../platform/actions/common/actions.js';
++import { IClipboardService } from '../../../../platform/clipboard/common/clipboardService.js';
+ import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
+ import { Extensions as ConfigurationExtensions, ConfigurationScope, IConfigurationRegistry } from '../../../../platform/configuration/common/configurationRegistry.js';
+ import { ContextKeyExpr, IContextKeyService, RawContextKey } from '../../../../platform/contextkey/common/contextkey.js';
+ import { IDialogService, IFileDialogService } from '../../../../platform/dialogs/common/dialogs.js';
+-import { ExtensionGalleryManifestStatus, ExtensionGalleryAuthProviderConfigKey, ExtensionGalleryServiceUrlConfigKey, IExtensionGalleryManifest, IExtensionGalleryManifestService } from '../../../../platform/extensionManagement/common/extensionGalleryManifest.js';
++import { ExtensionGalleryManifestStatus, ExtensionGalleryResourceType, ExtensionGalleryAuthProviderConfigKey, ExtensionGalleryServiceUrlConfigKey, getExtensionGalleryManifestResourceUri, IExtensionGalleryManifest, IExtensionGalleryManifestService } from '../../../../platform/extensionManagement/common/extensionGalleryManifest.js';
+ import { IExtensionGalleryAccountService } from '../../../services/extensionManagement/common/extensionGalleryAccount.js';
+ import { EXTENSION_INSTALL_SOURCE_CONTEXT, ExtensionInstallSource, ExtensionRequestsTimeoutConfigKey, ExtensionsLocalizedLabel, FilterType, IExtensionGalleryService, IExtensionManagementService, PreferencesLocalizedLabel, SortBy, VerifyExtensionSignatureConfigKey } from '../../../../platform/extensionManagement/common/extensionManagement.js';
+ import { areSameExtensions, getIdAndVersion } from '../../../../platform/extensionManagement/common/extensionManagementUtil.js';
+ import { ExtensionStorageService } from '../../../../platform/extensionManagement/common/extensionStorage.js';
+ import { IExtensionRecommendationNotificationService } from '../../../../platform/extensionRecommendations/common/extensionRecommendations.js';
+-import { EXTENSION_CATEGORIES, ExtensionType, MANAGE_EXTENSION_COMMAND_ID } from '../../../../platform/extensions/common/extensions.js';
++import { EXTENSION_CATEGORIES, ExtensionType } from '../../../../platform/extensions/common/extensions.js';
++import { DSH_STOCK_COLOR_THEME_DISABLED } from '../../../../platform/dsh/common/dshProductGuards.js';
+ import { SyncDescriptor } from '../../../../platform/instantiation/common/descriptors.js';
+ import { InstantiationType, registerSingleton } from '../../../../platform/instantiation/common/extensions.js';
+ import { IInstantiationService, ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
+@@ -54,6 +56,7 @@ import { IEditorService } from '../../../services/editor/common/editorService.js
+ import { EnablementState, IExtensionManagementServerService, IPublisherInfo, IWorkbenchExtensionEnablementService, IWorkbenchExtensionManagementService } from '../../../services/extensionManagement/common/extensionManagement.js';
+ import { IExtensionIgnoredRecommendationsService, IExtensionRecommendationsService } from '../../../services/extensionRecommendations/common/extensionRecommendations.js';
+ import { IWorkspaceExtensionsConfigService } from '../../../services/extensionRecommendations/common/workspaceExtensionsConfig.js';
++import { EXTENSIONS_SUPPORT_AGENTS_WINDOW } from '../../../services/extensions/common/extensionManifestPropertiesService.js';
+ import { IHostService } from '../../../services/host/browser/host.js';
+ import { LifecyclePhase } from '../../../services/lifecycle/common/lifecycle.js';
+ import { IPreferencesService } from '../../../services/preferences/common/preferences.js';
+@@ -77,7 +80,6 @@ import { ExtensionRecommendationsService } from './extensionRecommendationsServi
+ import { ClearLanguageAction, ConfigureWorkspaceFolderRecommendedExtensionsAction, ConfigureWorkspaceRecommendedExtensionsAction, InstallAction, InstallAnotherVersionAction, InstallSpecificVersionOfExtensionAction, SetColorThemeAction, SetFileIconThemeAction, SetProductIconThemeAction, ToggleAutoUpdateForExtensionAction, ToggleAutoUpdatesForPublisherAction, TogglePreReleaseExtensionAction } from './extensionsActions.js';
+ import { ExtensionActivationProgress } from './extensionsActivationProgress.js';
+ import { ExtensionsCompletionItemsProvider } from './extensionsCompletionItemsProvider.js';
+-import './extensionsCopyActions.js';
+ import { ExtensionEnablementContextKeysContribution } from './extensionEnablementContext.js';
+ import { ExtensionDependencyChecker } from './extensionsDependencyChecker.js';
+ import { clearSearchResultsIcon, configureRecommendedIcon, extensionsViewIcon, filterIcon, installWorkspaceRecommendedIcon, refreshIcon } from './extensionsIcons.js';
+@@ -88,9 +90,9 @@ import './media/extensionManagement.css';
+ import { UnsupportedExtensionsMigrationContrib } from './unsupportedExtensionsMigrationContribution.js';
+ 
+ // Singletons
+-registerSingleton(IExtensionsWorkbenchService, ExtensionsWorkbenchService, InstantiationType.Eager /* Auto updates extensions */);
++registerSingleton(IExtensionsWorkbenchService, ExtensionsWorkbenchService, InstantiationType.Lazy); // W2.5 Q51: lazy — constructed on first extension-management use
+ registerSingleton(IExtensionRecommendationNotificationService, ExtensionRecommendationNotificationService, InstantiationType.Delayed);
+-registerSingleton(IExtensionRecommendationsService, ExtensionRecommendationsService, InstantiationType.Eager /* Prompts recommendations in the background */);
++registerSingleton(IExtensionRecommendationsService, ExtensionRecommendationsService, InstantiationType.Lazy); // W2.5 Q51: lazy — constructed on first extension-management use
+ 
+ // Quick Access
+ Registry.as<IQuickAccessRegistry>(Extensions.Quickaccess).registerQuickAccessProvider({
+@@ -247,6 +249,25 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
+ 					}
+ 				}]
+ 			},
++			[EXTENSIONS_SUPPORT_AGENTS_WINDOW]: {
++				type: 'object',
++				scope: ConfigurationScope.APPLICATION,
++				included: false, // DSH-IDE: Agents window product surface removed
++				markdownDescription: localize('extensions.supportAgentsWindow', "Override Agents-window-style support for an extension. Unused in DSH-IDE (Agents window disabled)."),
++				patternProperties: {
++					'([a-z0-9A-Z][a-z0-9-A-Z]*)\\.([a-z0-9A-Z][a-z0-9-A-Z]*)$': {
++						type: 'boolean',
++						default: false
++					}
++				},
++				additionalProperties: false,
++				default: {},
++				defaultSnippets: [{
++					'body': {
++						'pub.name': true
++					}
++				}]
++			},
+ 			'extensions.experimental.affinity': {
+ 				type: 'object',
+ 				markdownDescription: localize('extensions.affinity', "Configure an extension to execute in a different extension host process."),
+@@ -312,7 +333,11 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
+ 			[VerifyExtensionSignatureConfigKey]: {
+ 				type: 'boolean',
+ 				description: localize('extensions.verifySignature', "When enabled, extensions are verified to be signed before getting installed."),
+-				default: true,
++				// DSH-IDE 集成：本产品使用 **Open VSX**（`product.json` 的 `extensionsGallery.serviceUrl`），
++				// 其扩展不携带 Microsoft 签名证书。默认 `true` 会让所有安装弹出
++				// 「Cannot install ... cannot verify the extension signature / Signature verification was not executed」
++				// 并要求手动点 Install Anyway（真机实测 2026-11-06）。故与上游 OSS 构建一致地默认关闭。
++				default: false,
+ 				scope: ConfigurationScope.APPLICATION,
+ 				included: isNative
+ 			},
+@@ -393,7 +418,7 @@ const jsonRegistry = <jsonContributionRegistry.IJSONContributionRegistry>Registr
+ jsonRegistry.registerSchema(ExtensionsConfigurationSchemaId, ExtensionsConfigurationSchema);
+ 
+ // Register Commands
+-CommandsRegistry.registerCommand(MANAGE_EXTENSION_COMMAND_ID, (accessor: ServicesAccessor, extensionId: string, tab?: ExtensionEditorTab, preserveFocus?: boolean, feature?: string) => {
++CommandsRegistry.registerCommand('_extensions.manage', (accessor: ServicesAccessor, extensionId: string, tab?: ExtensionEditorTab, preserveFocus?: boolean, feature?: string) => {
+ 	const extensionService = accessor.get(IExtensionsWorkbenchService);
+ 	const extension = extensionService.local.find(e => areSameExtensions(e.identifier, { id: extensionId }));
+ 	if (extension) {
+@@ -412,7 +437,7 @@ CommandsRegistry.registerCommand('extension.open', async (accessor: ServicesAcce
+ 		return extensionService.open(extension, { tab, preserveFocus, feature, sideByside });
+ 	}
+ 
+-	return commandService.executeCommand(MANAGE_EXTENSION_COMMAND_ID, extensionId, tab, preserveFocus, feature);
++	return commandService.executeCommand('_extensions.manage', extensionId, tab, preserveFocus, feature);
+ });
+ 
+ CommandsRegistry.registerCommand({
+@@ -511,6 +536,42 @@ CommandsRegistry.registerCommand({
+ 	}
+ });
+ 
++CommandsRegistry.registerCommand({
++	id: 'workbench.extensions.uninstallExtension',
++	metadata: {
++		description: localize('workbench.extensions.uninstallExtension.description', "Uninstall the given extension"),
++		args: [
++			{
++				name: localize('workbench.extensions.uninstallExtension.arg.name', "Id of the extension to uninstall"),
++				schema: {
++					'type': 'string'
++				}
++			}
++		]
++	},
++	handler: async (accessor, id: string) => {
++		if (!id) {
++			throw new Error(localize('id required', "Extension id required."));
++		}
++		const extensionManagementService = accessor.get(IExtensionManagementService);
++		const installed = await extensionManagementService.getInstalled();
++		const [extensionToUninstall] = installed.filter(e => areSameExtensions(e.identifier, { id }));
++		if (!extensionToUninstall) {
++			throw new Error(localize('notInstalled', "Extension '{0}' is not installed. Make sure you use the full extension ID, including the publisher, e.g.: ms-dotnettools.csharp.", id));
++		}
++		if (extensionToUninstall.isBuiltin) {
++			throw new Error(localize('builtin', "Extension '{0}' is a Built-in extension and cannot be uninstalled", id));
++		}
++
++		try {
++			await extensionManagementService.uninstall(extensionToUninstall);
++		} catch (e) {
++			onUnexpectedError(e);
++			throw e;
++		}
++	}
++});
++
+ CommandsRegistry.registerCommand({
+ 	id: 'workbench.extensions.search',
+ 	metadata: {
+@@ -553,6 +614,7 @@ const CONTEXT_GALLERY_SORT_CAPABILITIES = new RawContextKey<string>('gallerySort
+ const CONTEXT_GALLERY_FILTER_CAPABILITIES = new RawContextKey<string>('galleryFilterCapabilities', '');
+ const CONTEXT_GALLERY_ALL_PUBLIC_REPOSITORY_SIGNED = new RawContextKey<boolean>('galleryAllPublicRepositorySigned', false);
+ const CONTEXT_GALLERY_ALL_PRIVATE_REPOSITORY_SIGNED = new RawContextKey<boolean>('galleryAllPrivateRepositorySigned', false);
++const CONTEXT_GALLERY_HAS_EXTENSION_LINK = new RawContextKey<boolean>('galleryHasExtensionLink', false);
+ 
+ async function runAction<T = void>(action: IAction): Promise<T> {
+ 	try {
+@@ -571,6 +633,8 @@ type IExtensionActionOptions = IAction2Options & {
+ 
+ class ExtensionsContributions extends Disposable implements IWorkbenchContribution {
+ 
++	private galleryContextsInitialized = false;
++
+ 	constructor(
+ 		@IExtensionManagementService private readonly extensionManagementService: IExtensionManagementService,
+ 		@IExtensionManagementServerService private readonly extensionManagementServerService: IExtensionManagementServerService,
+@@ -603,11 +667,27 @@ class ExtensionsContributions extends Disposable implements IWorkbenchContributi
+ 
+ 		this.updateExtensionGalleryStatusContexts();
+ 		this._register(extensionGalleryManifestService.onDidChangeExtensionGalleryManifestStatus(() => this.updateExtensionGalleryStatusContexts()));
+-		extensionGalleryManifestService.getExtensionGalleryManifest()
+-			.then(extensionGalleryManifest => {
+-				this.updateGalleryCapabilitiesContexts(extensionGalleryManifest);
+-				this._register(extensionGalleryManifestService.onDidChangeExtensionGalleryManifest(extensionGalleryManifest => this.updateGalleryCapabilitiesContexts(extensionGalleryManifest)));
+-			});
++		// W2.5 Q51: gallery manifest / capability context keys are initialized lazily, when the Extensions view
++		// becomes visible — the constructor must not fetch the manifest (it reaches the shared process).
++		const initializeGalleryContexts = () => {
++			if (this.galleryContextsInitialized) {
++				return;
++			}
++			this.galleryContextsInitialized = true;
++			extensionGalleryManifestService.getExtensionGalleryManifest()
++				.then(extensionGalleryManifest => {
++					this.updateGalleryCapabilitiesContexts(extensionGalleryManifest);
++					this._register(extensionGalleryManifestService.onDidChangeExtensionGalleryManifest(extensionGalleryManifest => this.updateGalleryCapabilitiesContexts(extensionGalleryManifest)));
++				});
++		};
++		this._register(this.viewsService.onDidChangeViewContainerVisibility(e => {
++			if (e.id === VIEWLET_ID && e.visible) {
++				initializeGalleryContexts();
++			}
++		}));
++		if (this.viewsService.isViewContainerVisible(VIEWLET_ID)) {
++			initializeGalleryContexts();
++		}
+ 		this.registerGlobalActions();
+ 		this.registerContextMenuActions();
+ 		this.registerQuickAccessProvider();
+@@ -623,6 +703,7 @@ class ExtensionsContributions extends Disposable implements IWorkbenchContributi
+ 		CONTEXT_GALLERY_FILTER_CAPABILITIES.bindTo(this.contextKeyService).set(`_${extensionGalleryManifest?.capabilities.extensionQuery.filtering?.map(s => s.name)?.join('_')}_`);
+ 		CONTEXT_GALLERY_ALL_PUBLIC_REPOSITORY_SIGNED.bindTo(this.contextKeyService).set(!!extensionGalleryManifest?.capabilities?.signing?.allPublicRepositorySigned);
+ 		CONTEXT_GALLERY_ALL_PRIVATE_REPOSITORY_SIGNED.bindTo(this.contextKeyService).set(!!extensionGalleryManifest?.capabilities?.signing?.allPrivateRepositorySigned);
++		CONTEXT_GALLERY_HAS_EXTENSION_LINK.bindTo(this.contextKeyService).set(!!(extensionGalleryManifest && getExtensionGalleryManifestResourceUri(extensionGalleryManifest, ExtensionGalleryResourceType.ExtensionDetailsViewUri)));
+ 	}
+ 
+ 	private registerQuickAccessProvider(): void {
+@@ -1351,26 +1432,29 @@ class ExtensionsContributions extends Disposable implements IWorkbenchContributi
+ 	// Extension Context Menu
+ 	private registerContextMenuActions(): void {
+ 
+-		this.registerExtensionAction({
+-			id: SetColorThemeAction.ID,
+-			title: SetColorThemeAction.TITLE,
+-			menu: {
+-				id: MenuId.ExtensionContext,
+-				group: THEME_ACTIONS_GROUP,
+-				order: 0,
+-				when: ContextKeyExpr.and(ContextKeyExpr.not('inExtensionEditor'), ContextKeyExpr.equals('extensionStatus', 'installed'), ContextKeyExpr.has('extensionHasColorThemes'))
+-			},
+-			run: async (accessor: ServicesAccessor, extensionId: string) => {
+-				const extensionWorkbenchService = accessor.get(IExtensionsWorkbenchService);
+-				const instantiationService = accessor.get(IInstantiationService);
+-				const extension = extensionWorkbenchService.local.find(e => areSameExtensions(e.identifier, { id: extensionId }));
+-				if (extension) {
+-					const action = instantiationService.createInstance(SetColorThemeAction);
+-					action.extension = extension;
+-					return runAction(action);
++		// DSH-IDE: Color Theme action peeled — Appearance owns chrome colors.
++		if (!DSH_STOCK_COLOR_THEME_DISABLED) {
++			this.registerExtensionAction({
++				id: SetColorThemeAction.ID,
++				title: SetColorThemeAction.TITLE,
++				menu: {
++					id: MenuId.ExtensionContext,
++					group: THEME_ACTIONS_GROUP,
++					order: 0,
++					when: ContextKeyExpr.and(ContextKeyExpr.not('inExtensionEditor'), ContextKeyExpr.equals('extensionStatus', 'installed'), ContextKeyExpr.has('extensionHasColorThemes'))
++				},
++				run: async (accessor: ServicesAccessor, extensionId: string) => {
++					const extensionWorkbenchService = accessor.get(IExtensionsWorkbenchService);
++					const instantiationService = accessor.get(IInstantiationService);
++					const extension = extensionWorkbenchService.local.find(e => areSameExtensions(e.identifier, { id: extensionId }));
++					if (extension) {
++						const action = instantiationService.createInstance(SetColorThemeAction);
++						action.extension = extension;
++						return runAction(action);
++					}
+ 				}
+-			}
+-		});
++			});
++		}
+ 
+ 		this.registerExtensionAction({
+ 			id: SetFileIconThemeAction.ID,
+@@ -1648,6 +1732,56 @@ class ExtensionsContributions extends Disposable implements IWorkbenchContributi
+ 			}
+ 		});
+ 
++		this.registerExtensionAction({
++			id: 'workbench.extensions.action.copyExtension',
++			title: localize2('workbench.extensions.action.copyExtension', 'Copy'),
++			menu: {
++				id: MenuId.ExtensionContext,
++				group: '1_copy'
++			},
++			run: async (accessor: ServicesAccessor, extensionId: string) => {
++				const clipboardService = accessor.get(IClipboardService);
++				const extension = this.extensionsWorkbenchService.local.filter(e => areSameExtensions(e.identifier, { id: extensionId }))[0]
++					|| (await this.extensionsWorkbenchService.getExtensions([{ id: extensionId }], CancellationToken.None))[0];
++				if (extension) {
++					const name = localize('extensionInfoName', 'Name: {0}', extension.displayName);
++					const id = localize('extensionInfoId', 'Id: {0}', extensionId);
++					const description = localize('extensionInfoDescription', 'Description: {0}', extension.description);
++					const verision = localize('extensionInfoVersion', 'Version: {0}', extension.version);
++					const publisher = localize('extensionInfoPublisher', 'Publisher: {0}', extension.publisherDisplayName);
++					const link = extension.url ? localize('extensionInfoVSMarketplaceLink', 'VS Marketplace Link: {0}', `${extension.url}`) : null;
++					const clipboardStr = `${name}\n${id}\n${description}\n${verision}\n${publisher}${link ? '\n' + link : ''}`;
++					await clipboardService.writeText(clipboardStr);
++				}
++			}
++		});
++
++		this.registerExtensionAction({
++			id: 'workbench.extensions.action.copyExtensionId',
++			title: localize2('workbench.extensions.action.copyExtensionId', 'Copy Extension ID'),
++			menu: {
++				id: MenuId.ExtensionContext,
++				group: '1_copy'
++			},
++			run: async (accessor: ServicesAccessor, id: string) => accessor.get(IClipboardService).writeText(id)
++		});
++
++		this.registerExtensionAction({
++			id: 'workbench.extensions.action.copyLink',
++			title: localize2('workbench.extensions.action.copyLink', 'Copy Link'),
++			menu: {
++				id: MenuId.ExtensionContext,
++				group: '1_copy',
++				when: ContextKeyExpr.and(ContextKeyExpr.has('isGalleryExtension'), CONTEXT_GALLERY_HAS_EXTENSION_LINK),
++			},
++			run: async (accessor: ServicesAccessor, _, extension: IExtensionArg) => {
++				const clipboardService = accessor.get(IClipboardService);
++				if (extension.galleryLink) {
++					await clipboardService.writeText(extension.galleryLink);
++				}
++			}
++		});
++
+ 		this.registerExtensionAction({
+ 			id: 'workbench.extensions.action.configure',
+ 			title: localize2('workbench.extensions.action.configure', 'Settings'),

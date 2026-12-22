@@ -1,0 +1,30 @@
+diff --git a/src/vs/workbench/services/configuration/browser/configurationService.ts b/src/vs/workbench/services/configuration/browser/configurationService.ts
+index baa004a2..3cd0a09d 100644
+--- a/src/vs/workbench/services/configuration/browser/configurationService.ts
++++ b/src/vs/workbench/services/configuration/browser/configurationService.ts
+@@ -501,11 +501,20 @@ export class WorkspaceService extends Disposable implements IWorkbenchConfigurat
+ 
+ 		const trigger = this.initialized;
+ 		this.initialized = false;
+-		const workspace = await this.createWorkspace(arg, folderLocation);
+-		await this.updateWorkspaceAndInitializeConfiguration(workspace, trigger);
+-		this.checkAndMarkWorkspaceComplete(false);
+-
+-		mark('code/didInitWorkspaceService');
++		try {
++			const workspace = await this.createWorkspace(arg, folderLocation);
++			await this.updateWorkspaceAndInitializeConfiguration(workspace, trigger);
++		} finally {
++			// ExplorerViewletViewsContribution waits on getCompleteWorkspace() with
++			// ProgressLocation.Explorer. If configuration init throws after the
++			// workspace object exists, still open the barrier so Folders/Empty
++			// views can register instead of spinning forever.
++			if (this.workspace && !this.workspace.initialized) {
++				this.workspace.initialized = true;
++			}
++			this.checkAndMarkWorkspaceComplete(false);
++			mark('code/didInitWorkspaceService');
++		}
+ 	}
+ 
+ 	updateWorkspaceTrust(trusted: boolean): void {

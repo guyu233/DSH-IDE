@@ -1,0 +1,49 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/speechToText/dictationSession.ts b/src/vs/workbench/contrib/chat/browser/speechToText/dictationSession.ts
+index 8903c711..088898a0 100644
+--- a/src/vs/workbench/contrib/chat/browser/speechToText/dictationSession.ts
++++ b/src/vs/workbench/contrib/chat/browser/speechToText/dictationSession.ts
+@@ -380,17 +380,11 @@ export async function startDictation(service: IChatSpeechToTextService, editor:
+ 	// not appear during microphone acquisition. It remains visible until
+ 	// transcript text is inserted, and is restored to its previous value when the
+ 	// session ends.
+-	let previousPlaceholder: string | undefined;
++	const previousPlaceholder = editor.getOption(EditorOption.placeholder);
+ 	const listeningPlaceholder = localize('chatStt.listening', "Listening…");
+ 	// The placeholder we last applied, so we only ever restore the previous
+ 	// placeholder when it was ours to restore.
+ 	let appliedPlaceholder: string | undefined;
+-	const restorePlaceholder = () => {
+-		if (appliedPlaceholder !== undefined && editor.getOption(EditorOption.placeholder) === appliedPlaceholder) {
+-			editor.updateOptions({ placeholder: previousPlaceholder });
+-		}
+-		appliedPlaceholder = undefined;
+-	};
+ 	const applyPlaceholder = () => {
+ 		if (!editor.getModel()) {
+ 			return;
+@@ -403,12 +397,12 @@ export async function startDictation(service: IChatSpeechToTextService, editor:
+ 			: undefined;
+ 		if (desired !== undefined) {
+ 			if (appliedPlaceholder !== desired) {
+-				previousPlaceholder = editor.getOption(EditorOption.placeholder);
+ 				editor.updateOptions({ placeholder: desired });
+ 				appliedPlaceholder = desired;
+ 			}
+-		} else {
+-			restorePlaceholder();
++		} else if (appliedPlaceholder !== undefined) {
++			editor.updateOptions({ placeholder: previousPlaceholder });
++			appliedPlaceholder = undefined;
+ 		}
+ 	};
+ 	disposables.add(toDisposable(() => {
+@@ -418,7 +412,8 @@ export async function startDictation(service: IChatSpeechToTextService, editor:
+ 		if (!editor.getModel() || appliedPlaceholder === undefined) {
+ 			return;
+ 		}
+-		restorePlaceholder();
++		editor.updateOptions({ placeholder: previousPlaceholder });
++		appliedPlaceholder = undefined;
+ 	}));
+ 	disposables.add(service.onDidUpdateTranscript(update => {
+ 		logService.trace(`${LOG_PREFIX} onDidUpdateTranscript len=${update.text.length} finalized=${update.finalizedText.length} state=${service.state}`);

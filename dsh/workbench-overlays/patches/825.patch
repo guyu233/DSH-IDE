@@ -1,0 +1,55 @@
+diff --git a/src/vs/workbench/services/extensions/common/abstractExtensionService.ts b/src/vs/workbench/services/extensions/common/abstractExtensionService.ts
+index 30f356d7..5a1f0812 100644
+--- a/src/vs/workbench/services/extensions/common/abstractExtensionService.ts
++++ b/src/vs/workbench/services/extensions/common/abstractExtensionService.ts
+@@ -143,23 +143,8 @@ export abstract class AbstractExtensionService extends Disposable implements IEx
+ 			this._extensionManifestPropertiesService
+ 		);
+ 
+-		this._register(this._extensionEnablementService.onEnablementChanged((extensions) => {
+-			const toAdd: IExtension[] = [];
+-			const toRemove: IExtension[] = [];
+-			for (const extension of extensions) {
+-				if (this._safeInvokeIsEnabled(extension)) {
+-					// an extension has been enabled
+-					toAdd.push(extension);
+-				} else {
+-					// an extension has been disabled
+-					toRemove.push(extension);
+-				}
+-			}
+-			if (isCI) {
+-				this._logService.info(`AbstractExtensionService.onEnablementChanged fired for ${extensions.map(e => e.identifier.id).join(', ')}`);
+-			}
+-			this._handleDeltaExtensions(new DeltaExtensionsQueueItem(toAdd, toRemove));
+-		}));
++		// W2.5 Q51: the onEnablementChanged listener is registered lazily in _initialize() — reading the
++		// (Delayed/Lazy) extensionEnablementService's non-onDid event in the constructor would instantiate it.
+ 
+ 		this._register(this._extensionManagementService.onDidChangeProfile(({ added, removed }) => {
+ 			if (added.length || removed.length) {
+@@ -477,6 +462,24 @@ export abstract class AbstractExtensionService extends Disposable implements IEx
+ 		}
+ 
+ 		this._releaseBarrier();
++
++		this._register(this._extensionEnablementService.onEnablementChanged((extensions) => {
++			const toAdd: IExtension[] = [];
++			const toRemove: IExtension[] = [];
++			for (const extension of extensions) {
++				if (this._safeInvokeIsEnabled(extension)) {
++					// an extension has been enabled
++					toAdd.push(extension);
++				} else {
++					// an extension has been disabled
++					toRemove.push(extension);
++				}
++			}
++			if (isCI) {
++				this._logService.info(`AbstractExtensionService.onEnablementChanged fired for ${extensions.map(e => e.identifier.id).join(', ')}`);
++			}
++			this._handleDeltaExtensions(new DeltaExtensionsQueueItem(toAdd, toRemove));
++		}));
+ 		perf.mark('code/didLoadExtensions');
+ 
+ 		// Activate deferred remote events now that remote hosts are starting

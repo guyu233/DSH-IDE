@@ -1,0 +1,22 @@
+diff --git a/build/next/test/svg.test.ts b/build/next/test/svg.test.ts
+index 4ba32a64..300e53f1 100644
+--- a/build/next/test/svg.test.ts
++++ b/build/next/test/svg.test.ts
+@@ -84,7 +84,7 @@ suite('SVG finishing', () => {
+ 		const { root, sourceDir, outDir } = await createFixture(context);
+ 		await fs.promises.writeFile(path.join(sourceDir, 'development.svg'), sourceSvg);
+ 
+-		await applyIncrementalClientChanges(root, 'out', ['src/development.svg']);
++		await applyIncrementalClientChanges(root, 'out', ['packages/workbench/src/development.svg']);
+ 
+ 		assert.strictEqual(await fs.promises.readFile(path.join(outDir, 'development.svg'), 'utf8'), sourceSvg);
+ 	});
+@@ -191,7 +191,7 @@ suite('SVG finishing', () => {
+ async function createFixture(context: TestContext): Promise<{ root: string; sourceDir: string; outDir: string }> {
+ 	const root = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'vscode-svg-'));
+ 	context.after(() => fs.promises.rm(root, { recursive: true, force: true }));
+-	const sourceDir = path.join(root, 'src');
++	const sourceDir = path.join(root, 'packages/workbench/src');
+ 	const outDir = path.join(root, 'out');
+ 	await Promise.all([fs.promises.mkdir(sourceDir), fs.promises.mkdir(outDir)]);
+ 	return { root, sourceDir, outDir };

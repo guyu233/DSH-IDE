@@ -1,0 +1,97 @@
+diff --git a/src/vs/platform/mcp/common/mcpPlatformTypes.ts b/src/vs/platform/mcp/common/mcpPlatformTypes.ts
+index 0ab0109a..3130f582 100644
+--- a/src/vs/platform/mcp/common/mcpPlatformTypes.ts
++++ b/src/vs/platform/mcp/common/mcpPlatformTypes.ts
+@@ -3,82 +3,13 @@
+  *  Licensed under the MIT License. See License.txt in the project root for license information.
+  *--------------------------------------------------------------------------------------------*/
+ 
+-import { IStringDictionary } from '../../../base/common/collections.js';
+-
+-export interface IMcpDevModeConfig {
+-	/** Pattern or list of glob patterns to watch relative to the workspace folder. */
+-	watch?: string | string[];
+-	/** Whether to debug the MCP server when it's started. */
+-	debug?: { type: 'node' } | { type: 'debugpy'; debugpyPath?: string };
+-}
+-
+-export interface IMcpSandboxConfiguration {
+-	network?: {
+-		allowedDomains?: string[];
+-		deniedDomains?: string[];
+-	};
+-	filesystem?: {
+-		denyRead?: string[];
+-		allowWrite?: string[];
+-		denyWrite?: string[];
+-	};
+-}
+-
+-export const enum McpServerVariableType {
+-	PROMPT = 'promptString',
+-	PICK = 'pickString',
+-}
+-
+-export interface IMcpServerVariable {
+-	readonly id: string;
+-	readonly type: McpServerVariableType;
+-	readonly description: string;
+-	readonly password: boolean;
+-	readonly default?: string;
+-	readonly options?: readonly (string | { readonly value: string; readonly label?: string })[];
+-	readonly serverName?: string;
+-}
+-
+-export const enum McpServerType {
+-	LOCAL = 'stdio',
+-	REMOTE = 'http',
+-}
+-
+-export interface ICommonMcpServerConfiguration {
+-	readonly type: McpServerType;
+-	readonly version?: string;
+-	readonly gallery?: boolean | string;
+-}
+-
+-export interface IMcpStdioServerConfiguration extends ICommonMcpServerConfiguration {
+-	readonly type: McpServerType.LOCAL;
+-	readonly command: string;
+-	readonly args?: readonly string[];
+-	readonly env?: Record<string, string | number | null>;
+-	readonly envFile?: string;
+-	readonly cwd?: string;
+-	readonly sandboxEnabled?: boolean;
+-	/** Server-specific permissions, combined with root-level sandbox deny rules. */
+-	readonly sandbox?: IMcpSandboxConfiguration;
+-	readonly dev?: IMcpDevModeConfig;
+-}
+-
+-export interface IMcpRemoteServerOAuthConfiguration {
+-	readonly clientId?: string;
+-}
+-
+-export interface IMcpRemoteServerConfiguration extends ICommonMcpServerConfiguration {
+-	readonly type: McpServerType.REMOTE;
+-	readonly transport?: 'http' | 'sse';
+-	readonly url: string;
+-	readonly headers?: Record<string, string>;
+-	readonly oauth?: IMcpRemoteServerOAuthConfiguration;
+-	readonly dev?: IMcpDevModeConfig;
+-}
+-
+-export type IMcpServerConfiguration = IMcpStdioServerConfiguration | IMcpRemoteServerConfiguration;
+-
+-export interface IMcpServersConfiguration {
+-	servers?: IStringDictionary<IMcpServerConfiguration>;
+-	inputs?: IMcpServerVariable[];
+-}
++/**
++ * Platform-facing name for the MCP configuration contract.
++ *
++ * The definitions themselves live in `chatContracts/common/mcpConfigTypes.ts`;
++ * this module re-exports them so platform imports keep their historical path
++ * without a second, structurally identical declaration drifting away from the
++ * shared one (two copies made `normalizeMcpServerConfiguration`'s return type
++ * unassignable to this module's type).
++ */
++export * from '../../chatContracts/common/mcpConfigTypes.js';

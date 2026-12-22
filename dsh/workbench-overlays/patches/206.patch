@@ -1,0 +1,27 @@
+diff --git a/src/vs/platform/instantiation/common/extensions.ts b/src/vs/platform/instantiation/common/extensions.ts
+index e59cc837..2ab5fac8 100644
+--- a/src/vs/platform/instantiation/common/extensions.ts
++++ b/src/vs/platform/instantiation/common/extensions.ts
+@@ -19,14 +19,20 @@ export const enum InstantiationType {
+ 	 * Instantiate this service as soon as a consumer uses it. This is the _better_
+ 	 * way of registering a service.
+ 	 */
+-	Delayed = 1
++	Delayed = 1,
++
++	/**
++	 * Like Delayed, but not instantiated in idle time: instantiated only when actually used.
++	 */
++	Lazy = 2
+ }
+ 
+ export function registerSingleton<T, Services extends BrandedService[]>(id: ServiceIdentifier<T>, ctor: new (...services: Services) => T, supportsDelayedInstantiation: InstantiationType): void;
+ export function registerSingleton<T, Services extends BrandedService[]>(id: ServiceIdentifier<T>, descriptor: SyncDescriptor<any>): void;
+ export function registerSingleton<T, Services extends BrandedService[]>(id: ServiceIdentifier<T>, ctorOrDescriptor: { new(...services: Services): T } | SyncDescriptor<any>, supportsDelayedInstantiation?: boolean | InstantiationType): void {
+ 	if (!(ctorOrDescriptor instanceof SyncDescriptor)) {
+-		ctorOrDescriptor = new SyncDescriptor<T>(ctorOrDescriptor as new (...args: unknown[]) => T, [], Boolean(supportsDelayedInstantiation));
++		const isLazy = supportsDelayedInstantiation === InstantiationType.Lazy;
++		ctorOrDescriptor = new SyncDescriptor<T>(ctorOrDescriptor as new (...args: unknown[]) => T, [], Boolean(supportsDelayedInstantiation) && !isLazy, isLazy);
+ 	}
+ 
+ 	_registry.push([id, ctorOrDescriptor]);

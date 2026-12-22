@@ -1,0 +1,24 @@
+diff --git a/src/vs/platform/protocol/electron-main/protocolMainService.ts b/src/vs/platform/protocol/electron-main/protocolMainService.ts
+index 1061f663..b38d3a5a 100644
+--- a/src/vs/platform/protocol/electron-main/protocolMainService.ts
++++ b/src/vs/platform/protocol/electron-main/protocolMainService.ts
+@@ -6,7 +6,7 @@
+ import { session } from 'electron';
+ import { Disposable, IDisposable, toDisposable } from '../../../base/common/lifecycle.js';
+ import { COI, FileAccess, Schemas, CacheControlheaders, DocumentPolicyheaders } from '../../../base/common/network.js';
+-import { basename, extname, join, normalize } from '../../../base/common/path.js';
++import { basename, extname, normalize } from '../../../base/common/path.js';
+ import { isLinux } from '../../../base/common/platform.js';
+ import { TernarySearchTree } from '../../../base/common/ternarySearchTree.js';
+ import { URI } from '../../../base/common/uri.js';
+@@ -137,9 +137,7 @@ export class ProtocolMainService extends Disposable implements IProtocolMainServ
+ 		// Document-policy header is needed for collecting
+ 		// JavaScript callstacks via https://www.electronjs.org/docs/latest/api/web-frame-main#framecollectjavascriptcallstack-experimental
+ 		// until https://github.com/electron/electron/issues/45356 is resolved.
+-		const isSessionsWorkbench = (pathBasename === 'sessions.html' || pathBasename === 'sessions-dev.html')
+-			&& path === normalize(join(this.environmentService.appRoot, 'out/vs/sessions/electron-browser', pathBasename));
+-		if (pathBasename === 'workbench.html' || pathBasename === 'workbench-dev.html' || isSessionsWorkbench) {
++		if (pathBasename === 'workbench.html' || pathBasename === 'workbench-dev.html') {
+ 			headers = {
+ 				...headers,
+ 				...DocumentPolicyheaders

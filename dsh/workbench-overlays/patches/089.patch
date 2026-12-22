@@ -1,0 +1,218 @@
+diff --git a/build/next/build-fast.ts b/build/next/build-fast.ts
+index 5e5f7095..e338b2be 100644
+--- a/build/next/build-fast.ts
++++ b/build/next/build-fast.ts
+@@ -15,16 +15,15 @@ import { applyIncrementalClientChanges, mapWithConcurrency, MAX_CONCURRENT_FILE_
+ const STATE_SCHEMA = 2;
+ const BUILD_RECIPE = 4;
+ const LOCK_STALE_AFTER_MS = 30_000;
+-const BUILD_SCOPES = ['src', 'extensions', '.vscode/extensions', 'build', 'gulpfile.mjs', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.nvmrc'];
+-const API_PROPOSALS_OUTPUT = 'src/vs/platform/extensions/common/extensionsApiProposals.ts';
+-const EXTENSION_POINTS_OUTPUT = 'src/vs/workbench/services/extensions/common/extensionPoints.json';
++const BUILD_SCOPES = ['packages/workbench/src', 'packages/workbench/extensions', '.vscode/extensions', 'packages/workbench/build', 'gulpfile.mjs', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.nvmrc'];
++const API_PROPOSALS_OUTPUT = 'packages/workbench/src/vs/platform/extensions/common/extensionsApiProposals.ts';
++const EXTENSION_POINTS_OUTPUT = 'packages/workbench/src/vs/workbench/services/extensions/common/extensionPoints.json';
+ const EXTENSION_BUILD_ARGS = ['run', 'gulp', 'transpile-extensions', 'compile-extension-media'];
+-const COPILOT_BUILD_ARGS = ['-C', 'extensions/copilot', 'run', 'compile'];
+ 
+ type Fingerprint = string | null;
+ type LaneMode = 'skip' | 'incremental' | 'full';
+-type BuildLane = 'client' | 'extensions' | 'copilot';
+-const buildLanes: readonly BuildLane[] = ['client', 'extensions', 'copilot'];
++type BuildLane = 'client' | 'extensions';
++const buildLanes: readonly BuildLane[] = ['client', 'extensions'];
+ 
+ export interface BuildFastState {
+ 	readonly schema: number;
+@@ -32,7 +31,6 @@ export interface BuildFastState {
+ 	readonly environment: string;
+ 	readonly client?: BuildFastSnapshot;
+ 	readonly extensions?: BuildFastSnapshot;
+-	readonly copilot?: BuildFastSnapshot;
+ }
+ 
+ export interface BuildFastSnapshot {
+@@ -45,7 +43,6 @@ export interface BuildFastPlan {
+ 	readonly changedPaths: readonly string[];
+ 	readonly client: LaneMode;
+ 	readonly extensions: LaneMode;
+-	readonly copilot: LaneMode;
+ }
+ 
+ export type BuildFastChanges = Readonly<Record<BuildLane, readonly string[]>>;
+@@ -63,7 +60,6 @@ export interface StateReadResult {
+ export interface OutputStatus {
+ 	readonly client: boolean;
+ 	readonly extensions: boolean;
+-	readonly copilot: boolean;
+ }
+ 
+ interface Lock {
+@@ -71,18 +67,19 @@ interface Lock {
+ }
+ 
+ export async function runBuildFast(repoRoot: string, force: boolean, clientOnly = false): Promise<void> {
++	console.error("[debug] repoRoot=", repoRoot);
+ 	const stateDir = path.join(repoRoot, '.build', 'build-fast');
+ 	await fs.promises.mkdir(stateDir, { recursive: true });
+ 	const lock = await acquireLock(path.join(stateDir, 'lock'));
+ 
+ 	try {
+-		const environment = readEnvironment(repoRoot);
++		const environment = readEnvironment();
+ 		const statePath = path.join(stateDir, 'state.json');
+ 		const saved = await readState(statePath);
+ 		const selectedLanes: readonly BuildLane[] = clientOnly ? ['client'] : buildLanes;
+ 
+ 		let before: BuildFastSnapshot;
+-		const changes: Record<BuildLane, readonly string[]> = { client: [], extensions: [], copilot: [] };
++		const changes: Record<BuildLane, readonly string[]> = { client: [], extensions: [] };
+ 		try {
+ 			before = await collectSnapshot(repoRoot);
+ 			const committedChanges = new Map<string, readonly string[]>();
+@@ -104,7 +101,7 @@ export async function runBuildFast(repoRoot: string, force: boolean, clientOnly
+ 		const plan = createBuildPlan(saved, environment, changes, outputs, force, clientOnly);
+ 		logPlan(plan);
+ 
+-		const hasBuildWork = plan.client !== 'skip' || plan.extensions !== 'skip' || plan.copilot !== 'skip';
++		const hasBuildWork = plan.client !== 'skip' || plan.extensions !== 'skip';
+ 		if (!hasBuildWork && selectedLanes.every(lane => saved.state?.[lane]?.head === before.head)) {
+ 			return;
+ 		}
+@@ -134,16 +131,13 @@ export async function runBuildFast(repoRoot: string, force: boolean, clientOnly
+ 
+ 		const tasks: Promise<void>[] = [];
+ 		if (plan.client === 'full') {
+-			tasks.push(runCommand(repoRoot, process.execPath, [path.join(repoRoot, 'build', 'next', 'index.ts'), 'transpile'], 'client'));
++			tasks.push(runCommand(repoRoot, process.execPath, [path.join(repoRoot, 'packages', 'workbench', 'build', 'next', 'index.ts'), 'transpile'], 'client'));
+ 		} else if (plan.client === 'incremental') {
+ 			tasks.push(runTimed('client', () => applyIncrementalClientChanges(repoRoot, 'out', prerequisites.clientChangedPaths)));
+ 		}
+ 		if (plan.extensions === 'full') {
+ 			tasks.push(runPnpm(repoRoot, EXTENSION_BUILD_ARGS, 'extensions'));
+ 		}
+-		if (plan.copilot === 'full') {
+-			tasks.push(runPnpm(repoRoot, COPILOT_BUILD_ARGS, 'copilot'));
+-		}
+ 
+ 		await waitForTasks(tasks);
+ 
+@@ -167,7 +161,7 @@ export async function runBuildFast(repoRoot: string, force: boolean, clientOnly
+ }
+ 
+ export function createBuildFastPrerequisites(fullBuild: boolean, changedPaths: readonly string[]): BuildFastPrerequisites {
+-	const apiProposalsChanged = changedPaths.some(filePath => filePath.startsWith('src/vscode-dts/') || filePath === API_PROPOSALS_OUTPUT);
++	const apiProposalsChanged = changedPaths.some(filePath => filePath.startsWith('packages/workbench/src/vscode-dts/') || filePath === API_PROPOSALS_OUTPUT);
+ 	const extensionPointsOutputChanged = changedPaths.includes(EXTENSION_POINTS_OUTPUT);
+ 	const tasks = fullBuild
+ 		? ['copy-codicons', 'compile-api-proposal-names', 'compile-extension-point-names']
+@@ -217,7 +211,6 @@ export function createBuildFastState(saved: BuildFastState | undefined, environm
+ 		environment,
+ 		client: snapshot,
+ 		extensions: clientOnly ? (compatible ? saved.extensions : undefined) : snapshot,
+-		copilot: clientOnly ? (compatible ? saved.copilot : undefined) : snapshot,
+ 	};
+ }
+ 
+@@ -237,7 +230,7 @@ export function createBuildPlan(saved: StateReadResult, environment: string, cha
+ 		return fullPlan('build environment changed', changedPaths, clientOnly);
+ 	}
+ 
+-	const modes: Record<BuildLane, LaneMode> = { client: 'skip', extensions: 'skip', copilot: 'skip' };
++	const modes: Record<BuildLane, LaneMode> = { client: 'skip', extensions: 'skip' };
+ 	const reasons: string[] = [];
+ 	for (const lane of selectedLanes) {
+ 		if (!saved.state[lane] || !outputs[lane]) {
+@@ -363,7 +356,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
+ }
+ 
+ function isGlobalBuildInput(filePath: string): boolean {
+-	return filePath.startsWith('build/')
++	return filePath.startsWith('packages/workbench/build/')
+ 		|| filePath === 'gulpfile.mjs'
+ 		|| filePath === 'package.json'
+ 		|| filePath === 'pnpm-lock.yaml'
+@@ -376,23 +369,21 @@ function affectsLane(filePath: string, lane: BuildLane): boolean {
+ 		return true;
+ 	}
+ 	switch (lane) {
+-		case 'client': return filePath.startsWith('src/');
+-		case 'extensions': return (filePath.startsWith('extensions/') && !filePath.startsWith('extensions/copilot/')) || filePath.startsWith('.vscode/extensions/');
+-		case 'copilot': return filePath.startsWith('extensions/copilot/');
++		case 'client': return filePath.startsWith('packages/workbench/src/');
++		case 'extensions': return filePath.startsWith('packages/workbench/extensions/') || filePath.startsWith('.vscode/extensions/');
+ 	}
+ }
+ 
+ function fullPlan(reason: string, changedPaths: readonly string[], clientOnly: boolean): BuildFastPlan {
+-	return { reason, changedPaths, client: 'full', extensions: clientOnly ? 'skip' : 'full', copilot: clientOnly ? 'skip' : 'full' };
++	return { reason, changedPaths, client: 'full', extensions: clientOnly ? 'skip' : 'full' };
+ }
+ 
+ async function getOutputStatus(repoRoot: string): Promise<OutputStatus> {
+-	const [client, extensions, copilot] = await Promise.all([
++	const [client, extensions] = await Promise.all([
+ 		pathExists(path.join(repoRoot, 'out', 'main.js')),
+-		pathExists(path.join(repoRoot, 'extensions', 'configuration-editing', 'out', 'configurationEditingMain.js')),
+-		pathExists(path.join(repoRoot, 'extensions', 'copilot', 'dist', 'extension.js')),
++		pathExists(path.join(repoRoot, 'packages', 'workbench', 'extensions', 'configuration-editing', 'out', 'configurationEditingMain.js')),
+ 	]);
+-	return { client, extensions, copilot };
++	return { client, extensions };
+ }
+ 
+ function validateSelectedOutputs(plan: BuildFastPlan, outputs: OutputStatus): void {
+@@ -402,9 +393,6 @@ function validateSelectedOutputs(plan: BuildFastPlan, outputs: OutputStatus): vo
+ 	if (plan.extensions !== 'skip' && !outputs.extensions) {
+ 		throw new Error('Extension build completed without producing the expected configuration-editing output.');
+ 	}
+-	if (plan.copilot !== 'skip' && !outputs.copilot) {
+-		throw new Error('Copilot build completed without producing dist/extension.js.');
+-	}
+ }
+ 
+ async function runAllFull(repoRoot: string, clientOnly: boolean): Promise<void> {
+@@ -416,10 +404,9 @@ async function runAllFull(repoRoot: string, clientOnly: boolean): Promise<void>
+ 		'compile-extension-point-names',
+ 	], 'prerequisites');
+ 	await waitForTasks([
+-		runCommand(repoRoot, process.execPath, [path.join(repoRoot, 'build', 'next', 'index.ts'), 'transpile'], 'client'),
++		runCommand(repoRoot, process.execPath, [path.join(repoRoot, 'packages', 'workbench', 'build', 'next', 'index.ts'), 'transpile'], 'client'),
+ 		...(!clientOnly ? [
+ 			runPnpm(repoRoot, EXTENSION_BUILD_ARGS, 'extensions'),
+-			runPnpm(repoRoot, COPILOT_BUILD_ARGS, 'copilot'),
+ 		] : []),
+ 	]);
+ }
+@@ -459,20 +446,16 @@ async function runTimed(label: string, task: () => Promise<void>): Promise<void>
+ 
+ function logPlan(plan: BuildFastPlan): void {
+ 	console.log(`[build-fast] ${plan.reason}`);
+-	console.log(`[build-fast] client=${plan.client}, extensions=${plan.extensions}, copilot=${plan.copilot}`);
++	console.log(`[build-fast] client=${plan.client}, extensions=${plan.extensions}`);
+ }
+ 
+-function readEnvironment(repoRoot: string): string {
+-	const copilotPackage = JSON.parse(fs.readFileSync(path.join(repoRoot, 'extensions', 'copilot', 'package.json'), 'utf8')) as {
+-		readonly devDependencies?: Readonly<Record<string, string>>;
+-	};
++function readEnvironment(): string {
+ 	return [
+ 		`recipe=${BUILD_RECIPE}`,
+ 		`platform=${process.platform}`,
+ 		`arch=${process.arch}`,
+ 		`node=${process.version}`,
+ 		`esbuild=${esbuild.version}`,
+-		`copilot-esbuild=${copilotPackage.devDependencies?.esbuild ?? ''}`,
+ 	].join(';');
+ }
+ 
+@@ -576,7 +559,7 @@ function isNoSuchProcess(error: unknown): error is NodeJS.ErrnoException {
+ }
+ 
+ if (import.meta.main) {
+-	runBuildFast(path.resolve(import.meta.dirname, '../..'), process.argv.includes('--force'), process.argv.includes('--client-only')).catch(error => {
++	runBuildFast(path.resolve(import.meta.dirname, '../../../..'), process.argv.includes('--force'), process.argv.includes('--client-only')).catch(error => {
+ 		console.error(error);
+ 		process.exitCode = 1;
+ 	});

@@ -1,0 +1,13 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/chatUserInteractionOTel.ts b/src/vs/workbench/contrib/chat/browser/chatUserInteractionOTel.ts
+index 41d9eb1c..1e2add6e 100644
+--- a/src/vs/workbench/contrib/chat/browser/chatUserInteractionOTel.ts
++++ b/src/vs/workbench/contrib/chat/browser/chatUserInteractionOTel.ts
+@@ -6,7 +6,7 @@
+ import { URI } from '../../../../base/common/uri.js';
+ import { timeout } from '../../../../base/common/async.js';
+ import { generateUuid } from '../../../../base/common/uuid.js';
+-import { IAgentHostConnectionsService } from '../../../../platform/agentHost/common/agentHostConnectionsService.js';
++import { IAgentHostConnectionsService } from '../../../../platform/chatContracts/common/agentHostConnectionsService.js';
+ import { ICommandService, CommandsRegistry } from '../../../../platform/commands/common/commands.js';
+ import { InstantiationType, registerSingleton } from '../../../../platform/instantiation/common/extensions.js';
+ import { createDecorator } from '../../../../platform/instantiation/common/instantiation.js';

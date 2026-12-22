@@ -1,0 +1,13 @@
+diff --git a/extensions/html-language-features/.vscodeignore b/extensions/html-language-features/.vscodeignore
+index 0fa7462e..ce09121f 100644
+--- a/extensions/html-language-features/.vscodeignore
++++ b/extensions/html-language-features/.vscodeignore
+@@ -9,6 +9,8 @@ client/out/**
+ server/out/**
+ **/tsconfig*.json
+ **/*.tsbuildinfo
++**/*.js.map
++**/*.css.map
+ server/test/**
+ server/bin/**
+ server/build/**

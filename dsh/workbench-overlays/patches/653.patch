@@ -1,0 +1,21 @@
+diff --git a/src/vs/workbench/contrib/chat/test/browser/widget/chatTurnPills.test.ts b/src/vs/workbench/contrib/chat/test/browser/widget/chatTurnPills.test.ts
+index 4bdbc3de..f683f456 100644
+--- a/src/vs/workbench/contrib/chat/test/browser/widget/chatTurnPills.test.ts
++++ b/src/vs/workbench/contrib/chat/test/browser/widget/chatTurnPills.test.ts
+@@ -15,7 +15,6 @@ import { ActionListItemKind, IActionListItem } from '../../../../../../platform/
+ import { IActionWidgetService } from '../../../../../../platform/actionWidget/browser/actionWidget.js';
+ import { TestConfigurationService } from '../../../../../../platform/configuration/test/common/testConfigurationService.js';
+ import { IOpenerService, OpenExternalOptions, OpenInternalOptions } from '../../../../../../platform/opener/common/opener.js';
+-import { BrowserViewEditorId } from '../../../../browserView/common/browserView.js';
+ import { chatArtifactPillOptions, ChatTurnPillsWidget, EMPTY_DIFF_STATS, openChatTurnFile, previewKind } from '../../../browser/widget/chatTurnPills.js';
+ import { Codicon } from '../../../../../../base/common/codicons.js';
+ import { ChatPillActionViewItem, ChatPillsWidget, IChatPill, type IChatPillEntry, type IChatPillSection } from '../../../../../browser/chatPills.js';
+@@ -382,7 +381,7 @@ suite('ChatTurnPills', () => {
+ 			options: {
+ 				fromUserGesture: true,
+ 				editorOptions: {
+-					override: BrowserViewEditorId,
++					override: undefined,
+ 				},
+ 			},
+ 		});

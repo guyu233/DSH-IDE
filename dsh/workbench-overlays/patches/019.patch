@@ -1,0 +1,31 @@
+diff --git a/build/checker/layersChecker.ts b/build/checker/layersChecker.ts
+index 76ab3d8a..399e5d14 100644
+--- a/build/checker/layersChecker.ts
++++ b/build/checker/layersChecker.ts
+@@ -3,8 +3,10 @@
+  *  Licensed under the MIT License. See License.txt in the project root for license information.
+  *--------------------------------------------------------------------------------------------*/
+ 
+-import { API, SymbolFlags, type Checker, type Program, type Project, type Symbol } from '@typescript/native/async';
+-import { isExportSpecifier, isIdentifier, isImportSpecifier, isPropertyAccessExpression, type Identifier, type Node, type SourceFile } from '@typescript/native/ast';
++// `@typescript/native` publishes the API under the `unstable/` prefix; the
++// unprefixed subpaths this file used no longer exist in the installed version.
++import { API, SymbolFlags, type Checker, type Program, type Project, type Symbol } from '@typescript/native/unstable/async';
++import { isExportSpecifier, isIdentifier, isImportSpecifier, isPropertyAccessExpression, type Identifier, type Node, type SourceFile } from '@typescript/native/unstable/ast';
+ import { dirname, join, relative, resolve } from 'path';
+ import minimatch from 'minimatch';
+ 
+@@ -378,9 +380,11 @@ export async function checkLayers(tsconfigPath: string, rules: readonly IRule[])
+ 
+ 	try {
+ 		const { fileNames } = await api.parseConfigFile(tsconfigPath);
+-		const snapshot = await api.createSnapshot({ openProjects: [tsconfigPath] });
++		// `@typescript/native` exposes the snapshot through `updateSnapshot`
++		// (`createSnapshot` belonged to an earlier API generation).
++		const snapshot = await api.updateSnapshot({ openProjects: [tsconfigPath] });
+ 
+-		const project = snapshot.getConfiguredProject(tsconfigPath);
++		const project = snapshot.getProject(tsconfigPath);
+ 		if (!project) {
+ 			throw new Error(`Unable to load a project from '${tsconfigPath}'.`);
+ 		}

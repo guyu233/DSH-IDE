@@ -1,0 +1,13 @@
+diff --git a/build/npm/installWithoutSaving.ts b/build/npm/installWithoutSaving.ts
+index 1047731f..40fb40fc 100644
+--- a/build/npm/installWithoutSaving.ts
++++ b/build/npm/installWithoutSaving.ts
+@@ -9,7 +9,7 @@ import path from 'path';
+ import { getPnpmCommand } from '../lib/pnpm.ts';
+ import { getLockfileFolder } from '../lib/pnpmLock.ts';
+ 
+-const REPO_ROOT = path.dirname(path.dirname(import.meta.dirname));
++const REPO_ROOT = path.dirname(path.dirname(path.dirname(path.dirname(import.meta.dirname))));
+ 
+ export interface IInstallGroup {
+ 	readonly folder: string;

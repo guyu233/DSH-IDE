@@ -1,0 +1,46 @@
+diff --git a/src/vs/workbench/contrib/extensions/browser/extensionRecommendationsService.ts b/src/vs/workbench/contrib/extensions/browser/extensionRecommendationsService.ts
+index 12cf0a6c..a920378b 100644
+--- a/src/vs/workbench/contrib/extensions/browser/extensionRecommendationsService.ts
++++ b/src/vs/workbench/contrib/extensions/browser/extensionRecommendationsService.ts
+@@ -44,7 +44,7 @@ export class ExtensionRecommendationsService extends Disposable implements IExte
+ 	private readonly languageRecommendations: LanguageRecommendations;
+ 	private readonly remoteRecommendations: RemoteRecommendations;
+ 
+-	public readonly activationPromise: Promise<void>;
++	private _activationPromise: Promise<void> | undefined;
+ 	private sessionSeed: number;
+ 
+ 	private _onDidChangeRecommendations = this._register(new Emitter<void>());
+@@ -76,18 +76,19 @@ export class ExtensionRecommendationsService extends Disposable implements IExte
+ 
+ 		if (!this.isEnabled()) {
+ 			this.sessionSeed = 0;
+-			this.activationPromise = Promise.resolve();
+ 			return;
+ 		}
+ 
+ 		this.sessionSeed = +new Date();
+ 
+-		// Activation
+-		this.activationPromise = this.activate();
+-
++		// W2.5 Q51: activation is deferred to the first real use (getActivationPromise) — no startup activate().
+ 		this._register(this.extensionManagementService.onDidInstallExtensions(e => this.onDidInstallExtensions(e)));
+ 	}
+ 
++	private getActivationPromise(): Promise<void> {
++		return this._activationPromise ??= this.isEnabled() ? this.activate() : Promise.resolve();
++	}
++
+ 	private async activate(): Promise<void> {
+ 		try {
+ 			await Promise.allSettled([
+@@ -154,7 +155,7 @@ export class ExtensionRecommendationsService extends Disposable implements IExte
+ 	}
+ 
+ 	async getOtherRecommendations(): Promise<string[]> {
+-		await this.activationPromise;
++		await this.getActivationPromise();
+ 		await this.activateProactiveRecommendations();
+ 
+ 		const recommendations = [

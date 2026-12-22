@@ -1,0 +1,47 @@
+diff --git a/extensions/theme-defaults/package.json b/extensions/theme-defaults/package.json
+index f4d04e5c..61a527e3 100644
+--- a/extensions/theme-defaults/package.json
++++ b/extensions/theme-defaults/package.json
+@@ -25,42 +25,6 @@
+         "uiTheme": "vs-dark",
+         "path": "./themes/2026-dark.json"
+       },
+-      {
+-        "id": "Dark+",
+-        "label": "%darkPlusColorThemeLabel%",
+-        "uiTheme": "vs-dark",
+-        "path": "./themes/dark_plus.json"
+-      },
+-      {
+-        "id": "Dark Modern",
+-        "label": "%darkModernThemeLabel%",
+-        "uiTheme": "vs-dark",
+-        "path": "./themes/dark_modern.json"
+-      },
+-      {
+-        "id": "Light+",
+-        "label": "%lightPlusColorThemeLabel%",
+-        "uiTheme": "vs",
+-        "path": "./themes/light_plus.json"
+-      },
+-      {
+-        "id": "Light Modern",
+-        "label": "%lightModernThemeLabel%",
+-        "uiTheme": "vs",
+-        "path": "./themes/light_modern.json"
+-      },
+-      {
+-        "id": "Visual Studio Dark",
+-        "label": "%darkColorThemeLabel%",
+-        "uiTheme": "vs-dark",
+-        "path": "./themes/dark_vs.json"
+-      },
+-      {
+-        "id": "Visual Studio Light",
+-        "label": "%lightColorThemeLabel%",
+-        "uiTheme": "vs",
+-        "path": "./themes/light_vs.json"
+-      },
+       {
+         "id": "Default High Contrast",
+         "label": "%hcColorThemeLabel%",

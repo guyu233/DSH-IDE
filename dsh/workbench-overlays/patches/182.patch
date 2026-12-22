@@ -1,0 +1,16 @@
+diff --git a/src/vs/platform/chat/common/chatSessionHistory.ts b/src/vs/platform/chat/common/chatSessionHistory.ts
+index 1c5f2b4a..31cedac9 100644
+--- a/src/vs/platform/chat/common/chatSessionHistory.ts
++++ b/src/vs/platform/chat/common/chatSessionHistory.ts
+@@ -3,10 +3,9 @@
+  *  Licensed under the MIT License. See License.txt in the project root for license information.
+  *--------------------------------------------------------------------------------------------*/
+ 
+-/** Content loading progress or recovery scoped to recorded history or live interaction. */
++/** A failed content load with recovery scoped to recorded history or live interaction. */
+ export interface IChatSessionHistoryStatus {
+ 	readonly kind: 'history' | 'live';
+-	readonly isLoading?: boolean;
+ 	readonly message: string;
+ 	readonly action?: { readonly label: string; readonly run: () => Promise<void> };
+ }

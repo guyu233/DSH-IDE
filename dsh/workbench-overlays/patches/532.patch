@@ -1,0 +1,40 @@
+diff --git a/src/vs/workbench/contrib/chat/common/model/chatModelStore.ts b/src/vs/workbench/contrib/chat/common/model/chatModelStore.ts
+index 531b9281..3337356c 100644
+--- a/src/vs/workbench/contrib/chat/common/model/chatModelStore.ts
++++ b/src/vs/workbench/contrib/chat/common/model/chatModelStore.ts
+@@ -4,16 +4,15 @@
+  *--------------------------------------------------------------------------------------------*/
+ 
+ import { Emitter } from '../../../../../base/common/event.js';
+-import { Disposable, IReference, markAsDisposed, ReferenceCollection } from '../../../../../base/common/lifecycle.js';
++import { Disposable, IReference, ReferenceCollection } from '../../../../../base/common/lifecycle.js';
+ import { IObservable, ObservableMap } from '../../../../../base/common/observable.js';
+ import { URI } from '../../../../../base/common/uri.js';
+ import { ILogService } from '../../../../../platform/log/common/log.js';
+ import { ChatAgentLocation, SessionTypeSelectionReason } from '../constants.js';
+ import { IChatEditingSession, ModifiedFileEntryState } from '../editing/chatEditingService.js';
+ import { ChatModel, ISerializableChatModelInputState, ISerializedChatDataReference } from './chatModel.js';
+-import type { ICanvasContext } from '../../../canvases/common/canvas.js';
+ import type { IChatSessionHistoryStatus } from '../../../../../platform/chat/common/chatSessionHistory.js';
+-import type { IAgentModelConfigurationReport } from '../../../../../platform/agentHost/common/agentModelConfiguration.js';
++import type { IAgentModelConfigurationReport } from '../../../../../platform/chatContracts/common/agentModelConfiguration.js';
+ 
+ export interface IStartSessionProps {
+ 	readonly initialData?: ISerializedChatDataReference;
+@@ -28,7 +27,7 @@ export interface IStartSessionProps {
+ 	readonly historyStatus?: IObservable<IChatSessionHistoryStatus | undefined>;
+ 	readonly modelConfigurationState?: IObservable<IAgentModelConfigurationReport | undefined>;
+ 	readonly backgroundShellCount?: IObservable<number | undefined>;
+-	readonly canvasContext?: IObservable<ICanvasContext | undefined>;
++	readonly canvasContext?: IObservable<undefined>;
+ 	readonly sessionTypeSelectionReason?: SessionTypeSelectionReason;
+ }
+ 
+@@ -230,7 +229,6 @@ export class ChatModelStore extends Disposable {
+ 				}
+ 
+ 				isDisposed = true;
+-				markAsDisposed(wrapped);
+ 				const owners = this._referenceOwners.get(key);
+ 				owners?.delete(ownerId);
+ 				if (owners?.size === 0) {

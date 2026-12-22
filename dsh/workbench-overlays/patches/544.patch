@@ -1,0 +1,13 @@
+diff --git a/src/vs/workbench/contrib/chat/common/plugins/marketplaceReference.ts b/src/vs/workbench/contrib/chat/common/plugins/marketplaceReference.ts
+index cf122b98..e72e18f2 100644
+--- a/src/vs/workbench/contrib/chat/common/plugins/marketplaceReference.ts
++++ b/src/vs/workbench/contrib/chat/common/plugins/marketplaceReference.ts
+@@ -200,7 +200,7 @@ export function deduplicateMarketplaceReferences(primary: readonly IMarketplaceR
+ }
+ 
+ export function parseProviderMarketplaceReference(source: string): IMarketplaceReference | undefined {
+-	const labeledSource = /^(?:GitHub|URL):\s*(?<source>.+)$/.exec(source)?.groups?.source;
++	const labeledSource = /^(?:GitHub|URL):\s+(?<source>.+)$/.exec(source)?.groups?.source;
+ 	return parseMarketplaceReference(labeledSource ?? source);
+ }
+ 

@@ -1,0 +1,14 @@
+diff --git a/src/vs/workbench/browser/parts/views/treeView.ts b/src/vs/workbench/browser/parts/views/treeView.ts
+index 647cfb24..8bf1da81 100644
+--- a/src/vs/workbench/browser/parts/views/treeView.ts
++++ b/src/vs/workbench/browser/parts/views/treeView.ts
+@@ -2004,6 +2004,9 @@ export class CustomTreeViewDragAndDrop implements ITreeDragAndDrop<ITreeItem> {
+ 	onDragStart(data: IDragAndDropData, originalEvent: DragEvent): void {
+ 		if (originalEvent.dataTransfer) {
+ 			const treeItemsData = (data as ElementsDragAndDropData<ITreeItem, ITreeItem[]>).getData();
++			// IDE-DEF-23: carry each entry's real filesystem kind. A tree item's URI
++			// has no trailing slash, so `fillEditorsDragData` could not tell a folder
++			// from a file and the drop bridge labelled every folder as a file.
+ 			const resources: URI[] = [];
+ 			const sourceInfo: TreeDragSourceInfo = {
+ 				id: this.treeId,

@@ -1,0 +1,13 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingModifiedNotebookEntry.ts b/src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingModifiedNotebookEntry.ts
+index d8cc792a..40267564 100644
+--- a/src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingModifiedNotebookEntry.ts
++++ b/src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingModifiedNotebookEntry.ts
+@@ -31,7 +31,7 @@ import { IEditorPane, SaveReason } from '../../../../common/editor.js';
+ import { IFilesConfigurationService } from '../../../../services/filesConfiguration/common/filesConfigurationService.js';
+ import { SnapshotContext } from '../../../../services/workingCopy/common/fileWorkingCopy.js';
+ import { IAiEditTelemetryService } from '../../../editTelemetry/browser/telemetry/aiEditTelemetry/aiEditTelemetryService.js';
+-import { IAgentHostConnectionsService } from '../../../../../platform/agentHost/common/agentHostConnectionsService.js';
++import { IAgentHostConnectionsService } from '../../../../../platform/chatContracts/common/agentHostConnectionsService.js';
+ import { NotebookTextDiffEditor } from '../../../notebook/browser/diff/notebookDiffEditor.js';
+ import { INotebookTextDiffEditor } from '../../../notebook/browser/diff/notebookDiffEditorBrowser.js';
+ import { CellDiffInfo } from '../../../notebook/browser/diff/notebookDiffViewModel.js';

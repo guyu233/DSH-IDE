@@ -1,0 +1,14 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatToolInputOutputContentPart.ts b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatToolInputOutputContentPart.ts
+index 2e907f03..c9a6a675 100644
+--- a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatToolInputOutputContentPart.ts
++++ b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatToolInputOutputContentPart.ts
+@@ -124,8 +124,8 @@ export class ChatCollapsibleInputOutputContentPart extends Disposable {
+ 			titleEl.root,
+ 			title,
+ 			subtitle,
+-			{ markdownRenderOptions: getChatMarkdownRenderOptions(), renderFileWidgets: true, parentSessionResource: context.element.sessionResource.toString() },
+ 		));
++		this._titlePart.setOptions({ markdownRenderOptions: getChatMarkdownRenderOptions(), renderFileWidgets: true });
+ 		const spacer = document.createElement('span');
+ 		spacer.style.flexGrow = '1';
+ 

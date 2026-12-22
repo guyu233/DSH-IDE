@@ -1,0 +1,20 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingTextModelChangeService.ts b/src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingTextModelChangeService.ts
+index a9689459..541a3d51 100644
+--- a/src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingTextModelChangeService.ts
++++ b/src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingTextModelChangeService.ts
+@@ -148,15 +148,6 @@ export class ChatEditingTextModelChangeService extends Disposable {
+ 		}
+ 	}
+ 
+-	/**
+-	 * Maps the original to the modified document with `edit` until their diff
+-	 * is computed, so that a user edit meanwhile applies to the original where
+-	 * it should. Otherwise the mapping is the last diff's.
+-	 */
+-	public setOriginalToModifiedEdit(edit: StringEdit): void {
+-		this._originalToModifiedEdit = edit;
+-	}
+-
+ 	private updateLineChangeCount(diff: IDocumentDiff) {
+ 		this.lineChangeCount = 0;
+ 		this.linesAdded = 0;

@@ -1,0 +1,183 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/widget/input/chatModelConfigurationStore.ts b/src/vs/workbench/contrib/chat/browser/widget/input/chatModelConfigurationStore.ts
+index fac600b8..a66bb51e 100644
+--- a/src/vs/workbench/contrib/chat/browser/widget/input/chatModelConfigurationStore.ts
++++ b/src/vs/workbench/contrib/chat/browser/widget/input/chatModelConfigurationStore.ts
+@@ -9,14 +9,14 @@ import { Emitter, Event } from '../../../../../../base/common/event.js';
+ import { Disposable } from '../../../../../../base/common/lifecycle.js';
+ import { equals } from '../../../../../../base/common/objects.js';
+ import { IObservable } from '../../../../../../base/common/observable.js';
+-import { AutoTierSourceConfigKey, isAutoModeRoutingTier, isInheritedAutoTier, parseManagedAutoTierDefault, type AutoModeTier } from '../../../../../../platform/agentHost/common/autoModeTiers.js';
++import { AutoTierSourceConfigKey, isAutoModeRoutingTier, isInheritedAutoTier, parseManagedAutoTierDefault, type AutoModeTier } from '../../../../../../platform/chatContracts/common/autoModeTiers.js';
+ import { ILogService } from '../../../../../../platform/log/common/log.js';
+-import { COPILOT_AUTO_TIER_KEY, COPILOT_FUSION_TIER_KEY, IManagedSettingsService } from '../../../../../../platform/policy/common/copilotManagedSettings.js';
++import { COPILOT_AUTO_TIER_KEY, IManagedSettingsService } from '../../../../../../platform/policy/common/copilotManagedSettings.js';
+ import { IStorageService, StorageScope, StorageTarget } from '../../../../../../platform/storage/common/storage.js';
+ import { COPILOT_VENDOR_ID, createModelConfigurationActions, ILanguageModelConfigurationSchema, ILanguageModelsService } from '../../../common/languageModels.js';
+ import { SessionType } from '../../../common/chatSessionsService.js';
+ import { applyModelConfigurationDefaults, assertModelConfigurationWritable, computeStoredConfiguration, extractSchemaDefaults, filterConfigurationToSchema, modelConfigurationPreferences, resolveModelConfiguration } from './chatModelConfigurationLogic.js';
+-import { isModelConfigurationDefault, modelConfigurationSourceKey, type IAgentModelConfigurationReport } from '../../../../../../platform/agentHost/common/agentModelConfiguration.js';
++import { isModelConfigurationDefault, modelConfigurationSourceKey, type IAgentModelConfigurationReport } from '../../../../../../platform/chatContracts/common/agentModelConfiguration.js';
+ import { IModelConfigurationAccess } from './modelPicker/modelPickerModelConfig.js';
+ 
+ /**
+@@ -38,16 +38,14 @@ export class ChatModelConfigurationStore extends Disposable implements IModelCon
+ 	private readonly _overrides = new Map<string, IStringDictionary<unknown>>();
+ 	private readonly _preferences = new Map<string, IStringDictionary<unknown>>();
+ 	private readonly _ownKeys = new Map<string, Set<string>>();
+-	private readonly _transientKeys = new Map<string, Set<string>>();
+ 	private readonly _explicitAutoTiers = new Set<string>();
+ 	private readonly _sessionAutoTiers = new Set<string>();
+ 	private _managedAutoTier: AutoModeTier | undefined;
+-	private _managedFusionTier = false;
+ 	private _autoTierSchema: { original: ILanguageModelConfigurationSchema; tier: string; effective: ILanguageModelConfigurationSchema } | undefined;
+ 	private _sessionConfiguration: IAgentModelConfigurationReport | undefined;
+ 
+-	private readonly _onDidChange = this._register(new Emitter<readonly string[]>());
+-	readonly onDidChange: Event<readonly string[]> = this._onDidChange.event;
++	private readonly _onDidChange = this._register(new Emitter<string>());
++	readonly onDidChange: Event<string> = this._onDidChange.event;
+ 
+ 	private readonly _onDidSelectConfiguration = this._register(new Emitter<string>());
+ 	/** Explicit selections, including reselecting a value; restores and schema updates do not fire. */
+@@ -65,7 +63,6 @@ export class ChatModelConfigurationStore extends Disposable implements IModelCon
+ 		super();
+ 
+ 		const readManagedTier = () => {
+-			this._managedFusionTier = managedSettingsService.getManagedSettings()[COPILOT_FUSION_TIER_KEY] !== undefined;
+ 			try {
+ 				this._managedAutoTier = parseManagedAutoTierDefault(managedSettingsService.getManagedSettingValue(COPILOT_AUTO_TIER_KEY));
+ 			} catch (error) {
+@@ -84,7 +81,6 @@ export class ChatModelConfigurationStore extends Disposable implements IModelCon
+ 				return;
+ 			}
+ 			const bucket = this._readBucket();
+-			const changed: string[] = [];
+ 			for (const [modelId, override] of [...this._overrides]) {
+ 				const schemaDefaults = this._schemaDefaults(modelId);
+ 				const uninitialized = Object.keys(override).length === 0;
+@@ -98,12 +94,9 @@ export class ChatModelConfigurationStore extends Disposable implements IModelCon
+ 				nextOverride = this._applyHostDefaults(modelId, nextOverride, preferences);
+ 				if (!equals(override, nextOverride) || vendor === undefined) {
+ 					this._overrides.set(modelId, nextOverride);
+-					changed.push(modelId);
++					this._onDidChange.fire(modelId);
+ 				}
+ 			}
+-			if (changed.length > 0) {
+-				this._onDidChange.fire(changed);
+-			}
+ 		}));
+ 	}
+ 
+@@ -131,10 +124,6 @@ export class ChatModelConfigurationStore extends Disposable implements IModelCon
+ 		return Object.keys(effective).length > 0 ? effective : undefined;
+ 	}
+ 
+-	isModelConfigurationTransient(modelId: string): boolean {
+-		return (this._transientKeys.get(modelId)?.size ?? 0) > 0;
+-	}
+-
+ 	async setModelConfiguration(modelId: string, values: IStringDictionary<unknown>): Promise<void> {
+ 		assertModelConfigurationWritable(values, this.getModelConfigurationSchema(modelId));
+ 		if (Object.hasOwn(values, 'tier')) {
+@@ -184,15 +173,6 @@ export class ChatModelConfigurationStore extends Disposable implements IModelCon
+ 	private _applyLocalModelConfiguration(modelId: string, values: IStringDictionary<unknown>, persist = true, restoredDefaults?: IStringDictionary<unknown>): boolean {
+ 		const schemaDefaults = this._schemaDefaults(modelId);
+ 		this.getModelConfiguration(modelId);
+-		const transientKeys = this._transientKeys.get(modelId) ?? new Set<string>();
+-		for (const key of Object.keys(values)) {
+-			if (persist) {
+-				transientKeys.delete(key);
+-			} else {
+-				transientKeys.add(key);
+-			}
+-		}
+-		this._transientKeys.set(modelId, transientKeys);
+ 		const ownKeys = this._ownKeys.get(modelId) ?? new Set<string>();
+ 		const inheritedTier = this.isEmpty() && isInheritedAutoTier(values);
+ 		for (const key of Object.keys(values)) {
+@@ -236,13 +216,6 @@ export class ChatModelConfigurationStore extends Disposable implements IModelCon
+ 		// every input-state sync while a session stays selected, so avoid storming
+ 		// storage writes and onDidChange listeners when nothing actually changes.
+ 		const bucket = persist ? this._readBucket() : undefined;
+-		for (const key of transientKeys) {
+-			if (bucket?.[modelId] && Object.hasOwn(bucket[modelId], key)) {
+-				stored[key] = bucket[modelId][key];
+-			} else {
+-				delete stored[key];
+-			}
+-		}
+ 		if (equals(this._overrides.get(modelId), nextOverride) && (!bucket || equals(bucket[modelId], stored))) {
+ 			return false;
+ 		}
+@@ -260,7 +233,7 @@ export class ChatModelConfigurationStore extends Disposable implements IModelCon
+ 			this._writeBucket(bucket);
+ 		}
+ 
+-		this._onDidChange.fire([modelId]);
++		this._onDidChange.fire(modelId);
+ 		return true;
+ 	}
+ 
+@@ -313,7 +286,7 @@ export class ChatModelConfigurationStore extends Disposable implements IModelCon
+ 			return;
+ 		}
+ 		this._sessionConfiguration = report;
+-		const modelIds = [...new Set([...this._overrides.keys(), ...Object.keys(report?.models ?? {})])];
++		const modelIds = new Set([...this._overrides.keys(), ...Object.keys(report?.models ?? {})]);
+ 		for (const modelId of modelIds) {
+ 			const previous = this.getModelConfiguration(modelId) ?? {};
+ 			const preferences = this._preferences.get(modelId);
+@@ -322,10 +295,7 @@ export class ChatModelConfigurationStore extends Disposable implements IModelCon
+ 				: this._applyHostDefaults(modelId, { ...defaults, ...previous }, preferences);
+ 			next = this._applyRuntimeValues(modelId, next);
+ 			this._overrides.set(modelId, next);
+-		}
+-		// Notify once the whole snapshot applies, so listeners render once and never see it half applied.
+-		if (modelIds.length > 0) {
+-			this._onDidChange.fire(modelIds);
++			this._onDidChange.fire(modelId);
+ 		}
+ 	}
+ 
+@@ -336,10 +306,8 @@ export class ChatModelConfigurationStore extends Disposable implements IModelCon
+ 		}
+ 		const applied = filterConfigurationToSchema(current.config, this.getModelConfigurationSchema(modelId));
+ 		const result = { ...configuration };
+-		// A conversation with turns runs with the runtime's values, which also win over preferences it inherited but never set.
+-		const ownKeys = this.isEmpty() ? undefined : this._ownKeys.get(modelId) ?? new Set<string>();
+ 		for (const key of this._defaultKeys(modelId) ?? []) {
+-			if (!Object.hasOwn(applied, key) || (!isModelConfigurationDefault(configuration, key) && (!ownKeys || ownKeys.has(key)))) {
++			if (!Object.hasOwn(applied, key) || !isModelConfigurationDefault(configuration, key)) {
+ 				continue;
+ 			}
+ 			result[key] = applied[key];
+@@ -353,8 +321,8 @@ export class ChatModelConfigurationStore extends Disposable implements IModelCon
+ 
+ 	/** Rebinds picker observers after the owner has restored the incoming conversation's configuration. */
+ 	notifyConversationChanged(): void {
+-		if (this._overrides.size > 0) {
+-			this._onDidChange.fire([...this._overrides.keys()]);
++		for (const modelId of [...this._overrides.keys()]) {
++			this._onDidChange.fire(modelId);
+ 		}
+ 	}
+ 
+@@ -446,7 +414,6 @@ export class ChatModelConfigurationStore extends Disposable implements IModelCon
+ 	 * (e.g. session type) changes.
+ 	 */
+ 	clear(): void {
+-		this._transientKeys.clear();
+ 		this._overrides.clear();
+ 		this._preferences.clear();
+ 		this._ownKeys.clear();
+@@ -490,8 +457,7 @@ export class ChatModelConfigurationStore extends Disposable implements IModelCon
+ 
+ 	private _usesManagedDefault(vendor: string): boolean {
+ 		return vendor === COPILOT_VENDOR_ID
+-			// The Agent Host runtime ignores legacy Auto policy once a Fusion tier is managed.
+-			|| (this.agentHostManagedDefaultScope.get() && vendor === SessionType.AgentHostCopilot && !this._managedFusionTier);
++			|| (this.agentHostManagedDefaultScope.get() && vendor === SessionType.AgentHostCopilot);
+ 	}
+ 
+ 	private _schemaDefaults(modelId: string): IStringDictionary<unknown> {

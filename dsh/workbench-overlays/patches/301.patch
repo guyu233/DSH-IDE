@@ -1,0 +1,145 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/attachments/chatAttachmentResolveService.ts b/src/vs/workbench/contrib/chat/browser/attachments/chatAttachmentResolveService.ts
+index c322cda7..5aa78c74 100644
+--- a/src/vs/workbench/contrib/chat/browser/attachments/chatAttachmentResolveService.ts
++++ b/src/vs/workbench/contrib/chat/browser/attachments/chatAttachmentResolveService.ts
+@@ -26,12 +26,9 @@ import { getOutputViewModelFromId } from '../../../notebook/browser/controller/c
+ import { getNotebookEditorFromEditorPane } from '../../../notebook/browser/notebookBrowser.js';
+ import { SCMHistoryItemTransferData } from '../../../scm/browser/scmHistoryChatContext.js';
+ import { CHAT_ATTACHABLE_IMAGE_MIME_TYPES, getAttachableImageExtension } from '../../common/model/chatModel.js';
+-import { IBrowserViewVariableEntry, IChatRequestVariableEntry, OmittedState, IDiagnosticVariableEntry, IDiagnosticVariableEntryFilterData, ISymbolVariableEntry, ISCMHistoryItemVariableEntry } from '../../common/attachments/chatVariableEntries.js';
++import { IChatRequestVariableEntry, OmittedState, IDiagnosticVariableEntry, IDiagnosticVariableEntryFilterData, ISymbolVariableEntry, ISCMHistoryItemVariableEntry } from '../../common/attachments/chatVariableEntries.js';
+ import { imageToHash } from '../widget/input/editor/chatPasteProviders.js';
+ import { resizeImage } from '../chatImageUtils.js';
+-import { BrowserViewUri } from '../../../../../platform/browserView/common/browserViewUri.js';
+-import { BrowserEditorInput } from '../../../browserView/common/browserEditorInput.js';
+-import { BrowserViewSharingState, IBrowserViewWorkbenchService } from '../../../browserView/common/browserView.js';
+ 
+ export const IChatAttachmentResolveService = createDecorator<IChatAttachmentResolveService>('IChatAttachmentResolveService');
+ 
+@@ -41,7 +38,6 @@ export interface IChatAttachmentResolveService {
+ 	resolveEditorAttachContext(editor: EditorInput | IDraggedResourceEditorInput): Promise<IChatRequestVariableEntry | undefined>;
+ 	resolveUntitledEditorAttachContext(editor: IDraggedResourceEditorInput): Promise<IChatRequestVariableEntry | undefined>;
+ 	resolveResourceAttachContext(resource: URI, isDirectory: boolean): Promise<IChatRequestVariableEntry | undefined>;
+-	resolveBrowserViewAttachContext(browserId: string): Promise<IBrowserViewVariableEntry | undefined>;
+ 
+ 	resolveImageEditorAttachContext(resource: URI, data?: VSBuffer, mimeType?: string): Promise<IChatRequestVariableEntry | undefined>;
+ 	resolveImageAttachContext(images: ImageTransferData[]): Promise<IChatRequestVariableEntry[]>;
+@@ -60,37 +56,26 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
+ 		@IEditorService private editorService: IEditorService,
+ 		@IExtensionService private extensionService: IExtensionService,
+ 		@IDialogService private dialogService: IDialogService,
+-		@IBrowserViewWorkbenchService private browserViewService: IBrowserViewWorkbenchService,
+ 	) { }
+ 
+ 	// --- EDITORS ---
+ 
+ 	public async resolveEditorAttachContext(editor: EditorInput | IDraggedResourceEditorInput): Promise<IChatRequestVariableEntry | undefined> {
+-		if (!(editor instanceof EditorInput) && editor.options?.override === BrowserEditorInput.EDITOR_ID) {
+-			const browserEditor = [...this.browserViewService.getKnownBrowserViews().values()].find(candidate => candidate.matches(editor));
+-			if (!browserEditor) {
+-				return undefined;
+-			}
+-			editor = browserEditor;
+-		}
+-
+ 		// untitled editor
+-		if (!(editor instanceof EditorInput) && isUntitledResourceEditorInput(editor)) {
++		if (isUntitledResourceEditorInput(editor)) {
+ 			return await this.resolveUntitledEditorAttachContext(editor);
+ 		}
+ 
+-		if (!editor.resource) {
++		// After the untitled type-guard, TS may narrow the union to `never` when both
++		// arms are structurally compatible with that predicate — recover resource via cast.
++		const resource = (editor as EditorInput | IDraggedResourceEditorInput).resource;
++		if (!resource) {
+ 			return undefined;
+ 		}
+ 
+-		const browser = BrowserViewUri.parse(editor.resource);
+-		if (browser) {
+-			return await this.resolveBrowserViewAttachContext(browser.id);
+-		}
+-
+ 		let stat;
+ 		try {
+-			stat = await this.fileService.stat(editor.resource);
++			stat = await this.fileService.stat(resource);
+ 		} catch {
+ 			return undefined;
+ 		}
+@@ -99,12 +84,12 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
+ 			return undefined;
+ 		}
+ 
+-		const imageContext = await this.resolveImageEditorAttachContext(editor.resource);
++		const imageContext = await this.resolveImageEditorAttachContext(resource);
+ 		if (imageContext) {
+ 			return this.extensionService.extensions.some(ext => isProposedApiEnabled(ext, 'chatReferenceBinaryData')) ? imageContext : undefined;
+ 		}
+ 
+-		return await this.resolveResourceAttachContext(editor.resource, stat.isDirectory);
++		return await this.resolveResourceAttachContext(resource, stat.isDirectory);
+ 	}
+ 
+ 	public async resolveUntitledEditorAttachContext(editor: IDraggedResourceEditorInput): Promise<IChatRequestVariableEntry | undefined> {
+@@ -144,48 +129,6 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
+ 		};
+ 	}
+ 
+-	public async resolveBrowserViewAttachContext(browserId: string): Promise<IBrowserViewVariableEntry | undefined> {
+-		const views = this.browserViewService.getKnownBrowserViews();
+-		const editor = views.get(browserId);
+-		if (!editor) {
+-			return undefined;
+-		}
+-
+-		// Ensure the model is resolved so we can prompt for sharing
+-		if (!editor.model) {
+-			await editor.resolve();
+-		}
+-		let model = editor.model;
+-		if (!model) {
+-			return undefined;
+-		}
+-		if (model.sharingState === BrowserViewSharingState.BlockedByNetworkPolicy || model.sharingState === BrowserViewSharingState.Unavailable) {
+-			return undefined;
+-		}
+-
+-		// Prompt user to share the page with the agent if not already shared
+-		if (model.sharingState === BrowserViewSharingState.Available) {
+-			const sharedModel = await model.setSharedWithAgent(true);
+-			if (!sharedModel) {
+-				return undefined; // User denied sharing
+-			}
+-			model = sharedModel;
+-		}
+-
+-		const sharedEditor = views.get(model.id);
+-		if (!sharedEditor) {
+-			return undefined;
+-		}
+-		return {
+-			kind: 'browserView',
+-			id: sharedEditor.resource.toString(),
+-			name: sharedEditor.getName(),
+-			value: sharedEditor.resource,
+-			browserId: sharedEditor.id,
+-			modelDescription: `Browser page: ${sharedEditor.getTitle()}. The pageId is "${sharedEditor.id}".`
+-		};
+-	}
+-
+ 	// --- IMAGES ---
+ 
+ 	public async resolveImageEditorAttachContext(resource: URI, data?: VSBuffer, mimeType?: string): Promise<IChatRequestVariableEntry | undefined> {
+@@ -250,7 +193,9 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
+ 			fullName: image.resource ? image.resource.path : undefined,
+ 			value: await resizeImage(image.data, image.mimeType),
+ 			icon: image.icon,
+-			kind: 'image',
++			kind: 'image' as const,
++			// 不抄过去的话，从磁盘选来的图在条目上没有媒体类型，发送侧只能猜。
++			...(image.mimeType === undefined || image.mimeType === '' ? {} : { mimeType: image.mimeType }),
+ 			isFile: false,
+ 			isDirectory: false,
+ 			omittedState: image.omittedState || OmittedState.NotOmitted,

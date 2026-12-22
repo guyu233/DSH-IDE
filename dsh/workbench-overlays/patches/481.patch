@@ -1,0 +1,37 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerComparison.ts b/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerComparison.ts
+index 3ce4dea3..6c1a360b 100644
+--- a/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerComparison.ts
++++ b/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerComparison.ts
+@@ -4,11 +4,6 @@
+  *--------------------------------------------------------------------------------------------*/
+ 
+ import { IObservable } from '../../../../../../../base/common/observable.js';
+-import { IDisposable } from '../../../../../../../base/common/lifecycle.js';
+-import { RawContextKey } from '../../../../../../../platform/contextkey/common/contextkey.js';
+-
+-export const ModelComparisonAvailableContext = new RawContextKey<boolean>('chatModelComparisonAvailable', false);
+-export const ModelComparisonPickerFocusedContext = new RawContextKey<boolean>('chatModelComparisonPickerFocused', false);
+ 
+ /** Comparison selection controller rendered by the shared tabbed model picker. */
+ export interface IModelPickerComparison {
+@@ -17,11 +12,6 @@ export interface IModelPickerComparison {
+ 	readonly summary: IObservable<string | undefined>;
+ 	readonly state: IObservable<IModelPickerComparisonState | undefined>;
+ 	readonly label: string;
+-	readonly description?: IObservable<string>;
+-	readonly startCommandId?: string;
+-	readonly showPickerHint?: IObservable<boolean>;
+-	/** Attaches comparison-specific guidance to the rendered toggle. */
+-	renderToggle?(button: HTMLElement): IDisposable;
+ 	start(): void;
+ 	cancel(): void;
+ 	reset(): void;
+@@ -68,8 +58,6 @@ export interface IModelPickerComparisonState {
+ 	readonly canFinish: boolean;
+ 	/** Whether this step is followed by another; Next then stays visible and is disabled until `canGoNext`. Defaults to `canGoNext`. */
+ 	readonly hasNextStep?: boolean;
+-	readonly backLabel?: string;
+-	readonly nextLabel?: string;
+ 	/** A short footer status, such as how many models are selected or what must change before continuing. */
+ 	readonly status?: { readonly text: string; readonly warning?: boolean };
+ 	readonly count?: { readonly label: string; readonly value: number; readonly min: number; readonly max: number };

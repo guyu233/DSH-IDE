@@ -1,0 +1,15 @@
+diff --git a/src/vs/workbench/services/extensions/electron-browser/localProcessExtensionHost.ts b/src/vs/workbench/services/extensions/electron-browser/localProcessExtensionHost.ts
+index 4f9b5871..5e845ab4 100644
+--- a/src/vs/workbench/services/extensions/electron-browser/localProcessExtensionHost.ts
++++ b/src/vs/workbench/services/extensions/electron-browser/localProcessExtensionHost.ts
+@@ -525,7 +525,9 @@ export class NativeLocalProcessExtensionHost extends Disposable implements IExte
+ 			version: this._productService.version,
+ 			quality: this._productService.quality,
+ 			date: this._productService.date,
+-			parentPid: 0,
++			// DSH-IDE W2 D4: arm the extension-host parent-PID watchdog. This was
++			// hard-wired to 0, so `extensionHostProcess.ts` never watched its parent.
++			parentPid: this._environmentService.mainPid,
+ 			environment: {
+ 				isExtensionDevelopmentDebug: this._isExtensionDevDebug,
+ 				appRoot: this._environmentService.appRoot ? URI.file(this._environmentService.appRoot) : undefined,

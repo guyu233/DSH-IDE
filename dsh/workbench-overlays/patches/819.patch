@@ -1,0 +1,13 @@
+diff --git a/src/vs/workbench/services/dialogs/test/browser/simpleFileDialog.test.ts b/src/vs/workbench/services/dialogs/test/browser/simpleFileDialog.test.ts
+index fb77135f..b0d0fcb7 100644
+--- a/src/vs/workbench/services/dialogs/test/browser/simpleFileDialog.test.ts
++++ b/src/vs/workbench/services/dialogs/test/browser/simpleFileDialog.test.ts
+@@ -12,7 +12,7 @@ import * as resources from '../../../../../base/common/resources.js';
+ import { URI } from '../../../../../base/common/uri.js';
+ import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
+ import { mock } from '../../../../../base/test/common/mock.js';
+-import { AGENT_HOST_SCHEME } from '../../../../../platform/agentHost/common/agentHostUri.js';
++import { AGENT_HOST_SCHEME } from '../../../../../platform/chatContracts/common/agentHostUri.js';
+ import { createFileSystemProviderError, FileSystemProviderErrorCode, IFileService, IFileStat } from '../../../../../platform/files/common/files.js';
+ import { FileService } from '../../../../../platform/files/common/fileService.js';
+ import { InMemoryFileSystemProvider } from '../../../../../platform/files/common/inMemoryFilesystemProvider.js';

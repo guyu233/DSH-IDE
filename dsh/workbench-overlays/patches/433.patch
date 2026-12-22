@@ -1,0 +1,19 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatTipContent.css b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatTipContent.css
+index de574ff2..82169213 100644
+--- a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatTipContent.css
++++ b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatTipContent.css
+@@ -65,14 +65,6 @@
+ 	align-items: center;
+ }
+ 
+-.chat-getting-started-tip-container .chat-tip-widget .chat-tip-icon {
+-	width: 16px;
+-	height: 16px;
+-	flex: 0 0 auto;
+-	object-fit: cover;
+-	border-radius: var(--vscode-cornerRadius-xSmall);
+-}
+-
+ .chat-getting-started-tip-container .chat-tip-widget .rendered-markdown p {
+ 	margin: 0;
+ }

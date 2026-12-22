@@ -1,0 +1,95 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatInlineAnchorWidget.ts b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatInlineAnchorWidget.ts
+index 8665f461..c12cb22c 100644
+--- a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatInlineAnchorWidget.ts
++++ b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatInlineAnchorWidget.ts
+@@ -44,8 +44,6 @@ import { IWorkspaceSymbol } from '../../../../search/common/search.js';
+ import { IChatContentInlineReference } from '../../../common/chatService/chatService.js';
+ import { IChatWidgetService } from '../../chat.js';
+ import { IChatImageCarouselService } from '../../chatImageCarouselService.js';
+-import { ChatPetAchievementIds } from '../../chatPetAchievements.js';
+-import { IChatPetService } from '../../chatPetService.js';
+ import { chatAttachmentResourceContextKey, hookUpSymbolAttachmentDragAndContextMenu } from '../../attachments/chatAttachmentWidgets.js';
+ import { IChatMarkdownAnchorService } from './chatMarkdownAnchorService.js';
+ import { IConfigurationService } from '../../../../../../platform/configuration/common/configuration.js';
+@@ -54,7 +52,6 @@ import { getMediaMime } from '../../../../../../base/common/mime.js';
+ import { Schemas } from '../../../../../../base/common/network.js';
+ import { Codicon } from '../../../../../../base/common/codicons.js';
+ import { ThemeIcon } from '../../../../../../base/common/themables.js';
+-import { BrowserEditorInput } from '../../../../browserView/common/browserEditorInput.js';
+ import { getEditorOverrideForChatResource } from '../chatEditorAssociations.js';
+ 
+ type ContentRefData =
+@@ -83,7 +80,7 @@ export interface IRenderFileWidgetsOptions {
+ }
+ 
+ export function renderFileWidgets(element: HTMLElement, instantiationService: IInstantiationService, chatMarkdownAnchorService: IChatMarkdownAnchorService, disposables: DisposableStore, options?: IRenderFileWidgetsOptions) {
+-	// eslint-disable-next-line eslint-js/no-restricted-syntax
++	// eslint-disable-next-line no-restricted-syntax
+ 	const links = element.querySelectorAll('a');
+ 	links.forEach(a => {
+ 		renderFileAnchor(a, instantiationService, chatMarkdownAnchorService, disposables, options);
+@@ -119,10 +116,9 @@ export function renderFileAnchor(anchor: HTMLAnchorElement, instantiationService
+ 		if (vscodeLinkType) {
+ 			metadata = { vscodeLinkType, linkText };
+ 
+-			// Strip the presentation field without reserializing the resource's own query.
+-			const queryParts = uri.query.split('&');
+-			queryParts.splice(queryParts.findIndex(part => new URLSearchParams(part).has('vscodeLinkType')), 1);
+-			uri = uri.with({ query: queryParts.join('&') });
++			// Presentation metadata must not reach the filesystem provider.
++			searchParams.delete('vscodeLinkType');
++			uri = uri.with({ query: searchParams.toString() });
+ 		}
+ 	}
+ 
+@@ -165,7 +161,6 @@ export class InlineAnchorWidget extends Disposable {
+ 		@INotebookDocumentService private readonly notebookDocumentService: INotebookDocumentService,
+ 		@IOpenerService private readonly openerService: IOpenerService,
+ 		@IEditorService private readonly editorService: IEditorService,
+-		@IChatPetService private readonly chatPetService: IChatPetService,
+ 	) {
+ 		super();
+ 
+@@ -207,7 +202,7 @@ export class InlineAnchorWidget extends Disposable {
+ 				iconText = [`${filePathLabel} • cell${this.getCellIndex(location.uri)}`];
+ 			} else if (location.uri.scheme === Schemas.vscodeBrowser) {
+ 				defaultIcon = Codicon.globe;
+-				const editorName = this.editorService.findEditors(location.uri)[0]?.editor?.getName() ?? BrowserEditorInput.DEFAULT_LABEL;
++				const editorName = this.editorService.findEditors(location.uri)[0]?.editor?.getName() ?? 'Browser';
+ 				iconText = [editorName];
+ 			} else {
+ 				iconText = [filePathLabel];
+@@ -325,10 +320,8 @@ export class InlineAnchorWidget extends Disposable {
+ 				selection: location.range,
+ 			};
+ 
+-			let opened = false;
+ 			const open = async () => {
+ 				if (this.options?.openResource && await this.options.openResource(location.uri, editorOptions)) {
+-					opened = true;
+ 					return;
+ 				}
+ 
+@@ -336,11 +329,10 @@ export class InlineAnchorWidget extends Disposable {
+ 				const mimeType = getMediaMime(location.uri.path);
+ 				if (mimeType?.startsWith('image/') && this.configurationService.getValue<boolean>(ChatConfiguration.ImageCarouselEnabled)) {
+ 					await this.chatImageCarouselService.openCarouselAtResource(location.uri);
+-					opened = true;
+ 					return;
+ 				}
+ 
+-				opened = await this.openerService.open(location.uri, {
++				await this.openerService.open(location.uri, {
+ 					fromUserGesture: true,
+ 					editorOptions
+ 				});
+@@ -351,9 +343,6 @@ export class InlineAnchorWidget extends Disposable {
+ 			} else {
+ 				await open();
+ 			}
+-			if (opened) {
+-				this.chatPetService.unlockAchievement(ChatPetAchievementIds.ChatReferenceOpened);
+-			}
+ 		}));
+ 
+ 		if (this.metadata?.vscodeLinkType === 'markdown-preview') {

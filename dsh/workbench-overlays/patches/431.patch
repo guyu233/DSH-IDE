@@ -1,0 +1,48 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatSystemNotificationContentPart.css b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatSystemNotificationContentPart.css
+index a889b971..9adf81a3 100644
+--- a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatSystemNotificationContentPart.css
++++ b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatSystemNotificationContentPart.css
+@@ -38,7 +38,7 @@
+ 
+ .chat-system-notification-disclosure-header {
+ 	display: flex;
+-	align-items: flex-start;
++	align-items: center;
+ 	gap: var(--vscode-spacing-size40);
+ 	width: fit-content;
+ 	color: inherit;
+@@ -49,23 +49,6 @@
+ 	padding: 0;
+ }
+ 
+-/* Pointer focus stays quiet; keyboard focus keeps the workbench focus outline. */
+-.chat-system-notification-disclosure-header.monaco-button:focus:not(:focus-visible) {
+-	outline: none;
+-}
+-
+-.chat-system-notification-disclosure-header > .codicon {
+-	flex-shrink: 0;
+-	line-height: inherit;
+-}
+-
+-/* Name the disclosure as well to outrank `.monaco-workbench .codicon[class*='codicon-']`, which otherwise
+-	resets the leading icon and the chevron to the base codicon size. */
+-.chat-system-notification-disclosure > .chat-system-notification-disclosure-header > .chat-system-notification-disclosure-icon.codicon,
+-.chat-system-notification-disclosure > .chat-system-notification-disclosure-header > .chat-collapsible-hover-chevron.codicon {
+-	font-size: var(--vscode-codiconFontSize-compact);
+-}
+-
+ .chat-system-notification-disclosure-header:hover {
+ 	color: var(--vscode-foreground);
+ }
+@@ -75,6 +58,10 @@
+ 	opacity: 1;
+ }
+ 
++.chat-system-notification-disclosure-icon.codicon {
++	font-size: var(--vscode-codiconFontSize-compact);
++}
++
+ .chat-system-notification-disclosure-icon.codicon-check-compact {
+ 	display: none;
+ }

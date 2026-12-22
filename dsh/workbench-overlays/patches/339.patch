@@ -1,0 +1,29 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/chatOutline.ts b/src/vs/workbench/contrib/chat/browser/chatOutline.ts
+index cc0328e9..f7c59777 100644
+--- a/src/vs/workbench/contrib/chat/browser/chatOutline.ts
++++ b/src/vs/workbench/contrib/chat/browser/chatOutline.ts
+@@ -3,7 +3,6 @@
+  *  Licensed under the MIT License. See License.txt in the project root for license information.
+  *--------------------------------------------------------------------------------------------*/
+ 
+-import './media/chatOutline.css';
+ import { IconLabel, IIconLabelValueOptions } from '../../../../base/browser/ui/iconLabel/iconLabel.js';
+ import { IListVirtualDelegate } from '../../../../base/browser/ui/list/list.js';
+ import { IListAccessibilityProvider } from '../../../../base/browser/ui/list/listWidget.js';
+@@ -98,7 +97,7 @@ class ChatOutlineRenderer implements ITreeRenderer<ChatOutlineEntry, FuzzyScore,
+ 		container.classList.add('chat-outline-element');
+ 		const iconClass = document.createElement('div');
+ 		container.append(iconClass);
+-		const iconLabel = new IconLabel(container, { supportHighlights: true, hoverTargetOverride: container });
++		const iconLabel = new IconLabel(container, { supportHighlights: true });
+ 		return { container, iconClass, iconLabel };
+ 	}
+ 
+@@ -106,7 +105,6 @@ class ChatOutlineRenderer implements ITreeRenderer<ChatOutlineEntry, FuzzyScore,
+ 		const options: IIconLabelValueOptions = {
+ 			matches: createMatches(node.filterData),
+ 			labelEscapeNewLines: true,
+-			title: node.element.label,
+ 		};
+ 		template.iconClass.className = 'element-icon ' + ThemeIcon.asClassNameArray(node.element.icon).join(' ');
+ 		template.iconLabel.setLabel(node.element.label, undefined, options);

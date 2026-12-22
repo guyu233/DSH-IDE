@@ -1,0 +1,41 @@
+diff --git a/build/azure-pipelines/common/publish.ts b/build/azure-pipelines/common/publish.ts
+index e081332b..61fd6134 100644
+--- a/build/azure-pipelines/common/publish.ts
++++ b/build/azure-pipelines/common/publish.ts
+@@ -11,7 +11,7 @@ import { pipeline } from 'node:stream/promises';
+ import yauzl from 'yauzl';
+ import crypto from 'crypto';
+ import { retry } from './retry.ts';
+-import { getGatingJob, isStage, runArtifactPublishOperation, warnIfMobileArtifactMissing, type IGatingJob, type Timeline } from './publishGate.ts';
++import { getGatingJob, isStage, runArtifactPublishOperation, type IGatingJob, type Timeline } from './publishGate.ts';
+ import { getCertificatesFromPFX, getKeyFromPFX } from '../../lib/pfx.ts';
+ import { CosmosClient } from '@azure/cosmos';
+ import { Worker, isMainThread, workerData } from 'node:worker_threads';
+@@ -944,8 +944,6 @@ async function main() {
+ 	if (e('VSCODE_BUILD_STAGE_MACOS_X64') === 'True') { stages.add('macOSX64'); }
+ 	if (e('VSCODE_BUILD_STAGE_MACOS_ARM64') === 'True') { stages.add('macOSARM64'); }
+ 	if (e('VSCODE_BUILD_STAGE_MACOS_UNIVERSAL') === 'True') { stages.add('macOSUniversal'); }
+-	if (e('VSCODE_BUILD_STAGE_WEB') === 'True') { stages.add('Web'); }
+-	if (e('VSCODE_BUILD_STAGE_MOBILE') === 'True') { stages.add('Mobile'); }
+ 
+ 	let timeline: Timeline;
+ 	let artifacts: Artifact[];
+@@ -1086,10 +1084,6 @@ async function main() {
+ 		const record = timeline.records.find(r => isStage(r, stage))!;
+ 
+ 		if (record.result !== 'succeeded' && record.result !== 'succeededWithIssues') {
+-			if (stage === 'Mobile') {
+-				console.log(`##vso[task.logissue type=warning]The optional Mobile stage did not succeed (${record.result}); continuing the ordinary release.`);
+-				continue;
+-			}
+ 			failed.add(`stage ${stage}`);
+ 			console.error(`Stage ${stage} did not succeed: ${record.result}`);
+ 		}
+@@ -1101,7 +1095,6 @@ async function main() {
+ 		throw new Error(artifactsBlocked.length > 0 ? 'Some artifacts were not published because their gating job did not succeed' : 'Some stages did not succeed');
+ 	}
+ 
+-	warnIfMobileArtifactMissing(timeline, artifacts.map(artifact => artifact.name));
+ 	console.log(`All ${done.size} artifacts published!`);
+ 	if (optionalFailures.size > 0) {
+ 		console.log(`Optional artifacts not published: ${[...optionalFailures].join(', ')}`);

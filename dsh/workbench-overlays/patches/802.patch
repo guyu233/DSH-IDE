@@ -1,0 +1,13 @@
+diff --git a/src/vs/workbench/contrib/workspace/test/browser/workspaceTrustRequestHandler.test.ts b/src/vs/workbench/contrib/workspace/test/browser/workspaceTrustRequestHandler.test.ts
+index 7162223d..cc9f5563 100644
+--- a/src/vs/workbench/contrib/workspace/test/browser/workspaceTrustRequestHandler.test.ts
++++ b/src/vs/workbench/contrib/workspace/test/browser/workspaceTrustRequestHandler.test.ts
+@@ -10,7 +10,7 @@ import { Emitter, Event } from '../../../../../base/common/event.js';
+ import { URI } from '../../../../../base/common/uri.js';
+ import { mock } from '../../../../../base/test/common/mock.js';
+ import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
+-import { AGENT_HOST_SCHEME } from '../../../../../platform/agentHost/common/agentHostUri.js';
++import { AGENT_HOST_SCHEME } from '../../../../../platform/chatContracts/common/agentHostUri.js';
+ import { ICommandService } from '../../../../../platform/commands/common/commands.js';
+ import { IDialogService, IPrompt } from '../../../../../platform/dialogs/common/dialogs.js';
+ import { ILabelService } from '../../../../../platform/label/common/label.js';

@@ -1,0 +1,45 @@
+diff --git a/build/lib/esbuild.ts b/build/lib/esbuild.ts
+index 80729a7a..631ed7b4 100644
+--- a/build/lib/esbuild.ts
++++ b/build/lib/esbuild.ts
+@@ -6,20 +6,14 @@
+ import * as cp from 'child_process';
+ import * as path from 'path';
+ 
+-const root = path.resolve(import.meta.dirname, '../..');
++const root = path.resolve(import.meta.dirname, '../../../..');
+ 
+-export type BuildTarget = 'desktop' | 'server' | 'server-web' | 'web' | 'mobile';
++export type BuildTarget = 'desktop';
+ 
+ export function getBootstrapEntryPointsForTarget(target: BuildTarget): string[] {
+ 	switch (target) {
+ 		case 'desktop':
+ 			return ['main', 'mainImpl', 'cli', 'bootstrap-fork'];
+-		case 'server':
+-		case 'server-web':
+-			return ['server-main', 'server-cli', 'bootstrap-fork'];
+-		case 'web':
+-		case 'mobile':
+-			return [];
+ 		default:
+ 			throw new Error(`Unknown target: ${target}`);
+ 	}
+@@ -27,7 +21,7 @@ export function getBootstrapEntryPointsForTarget(target: BuildTarget): string[]
+ 
+ export function runEsbuildTranspile(outDir: string, excludeTests: boolean): Promise<void> {
+ 	return new Promise((resolve, reject) => {
+-		const scriptPath = path.join(root, 'build/next/index.ts');
++		const scriptPath = path.join(root, 'packages/workbench/build/next/index.ts');
+ 		const args = [scriptPath, 'transpile', '--out', outDir];
+ 		if (excludeTests) {
+ 			args.push('--exclude-tests');
+@@ -51,7 +45,7 @@ export function runEsbuildTranspile(outDir: string, excludeTests: boolean): Prom
+ 
+ export function runEsbuildBundle(outDir: string, minify: boolean, nls: boolean, target: BuildTarget = 'desktop', sourceMapBaseUrl?: string): Promise<void> {
+ 	return new Promise((resolve, reject) => {
+-		const scriptPath = path.join(root, 'build/next/index.ts');
++		const scriptPath = path.join(root, 'packages/workbench/build/next/index.ts');
+ 		const args = [scriptPath, 'bundle', '--out', outDir, '--target', target];
+ 		if (minify) {
+ 			args.push('--minify');

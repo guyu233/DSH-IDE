@@ -1,0 +1,17 @@
+diff --git a/src/vs/workbench/contrib/modernUI/browser/modernUI.contribution.ts b/src/vs/workbench/contrib/modernUI/browser/modernUI.contribution.ts
+index fc1922c5..58a1377e 100644
+--- a/src/vs/workbench/contrib/modernUI/browser/modernUI.contribution.ts
++++ b/src/vs/workbench/contrib/modernUI/browser/modernUI.contribution.ts
+@@ -156,9 +156,11 @@ export class ModernUIContribution extends Disposable implements IWorkbenchContri
+ 	}
+ 
+ 	private isEnabled(): boolean {
+-		return this.configurationService.getValue<boolean>(LayoutSettings.MODERN_UI) === true;
++		// DSH-IDE: Modern UI modules always apply (classic dual-mode removed).
++		return true;
+ 	}
+ 
++
+ 	private useUppercaseViewHeaders(): boolean {
+ 		return this.configurationService.getValue<boolean>(LayoutSettings.MODERN_UI_UPPERCASE_VIEW_HEADERS) === true;
+ 	}

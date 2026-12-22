@@ -1,0 +1,44 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/toolInvocationParts/chatToolConfirmationSubPart.ts b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/toolInvocationParts/chatToolConfirmationSubPart.ts
+index 1a3ddca8..21c11ce5 100644
+--- a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/toolInvocationParts/chatToolConfirmationSubPart.ts
++++ b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/toolInvocationParts/chatToolConfirmationSubPart.ts
+@@ -157,13 +157,9 @@ export class ToolConfirmationSubPart extends AbstractToolConfirmationSubPart {
+ 		}
+ 		const { message, disclaimer } = state.confirmationMessages!;
+ 		const toolInvocation = this.toolInvocation as IChatToolInvocation;
+-		const inputData = toolInvocation.toolSpecificData?.kind === 'input'
+-			&& toolInvocation.toolSpecificData.rawInput && !isEmptyObject(toolInvocation.toolSpecificData.rawInput)
+-			? toolInvocation.toolSpecificData : undefined;
+ 
+-		if (typeof message === 'string' && !disclaimer && !inputData) {
+-			// A paragraph, so that literal text is spaced like a Markdown message.
+-			return dom.$('.message-wrapper', undefined, dom.$('p', undefined, message));
++		if (typeof message === 'string' && !disclaimer) {
++			return message;
+ 		} else {
+ 			const codeBlockRenderOptions: ICodeBlockRenderOptions = {
+ 				hideToolbar: true,
+@@ -186,12 +182,13 @@ export class ToolConfirmationSubPart extends AbstractToolConfirmationSubPart {
+ 				dom.h('.disclaimer@disclaimer'),
+ 			]);
+ 
+-			if (inputData) {
++			if (toolInvocation.toolSpecificData?.kind === 'input' && toolInvocation.toolSpecificData.rawInput && !isEmptyObject(toolInvocation.toolSpecificData.rawInput)) {
+ 
+ 				const titleEl = document.createElement('h3');
+ 				titleEl.textContent = localize('chat.input', "Input");
+ 				elements.editor.appendChild(titleEl);
+ 
++				const inputData = toolInvocation.toolSpecificData;
+ 				// Editable unless a producer opts out, so tools that predate the flag are unchanged.
+ 				const isEditable = inputData.editable ?? true;
+ 
+@@ -300,7 +297,7 @@ export class ToolConfirmationSubPart extends AbstractToolConfirmationSubPart {
+ 				}
+ 			}
+ 
+-			const mdPart = this._makeMarkdownPart(elements.message, typeof message === 'string' ? new MarkdownString().appendText(message) : message!, codeBlockRenderOptions);
++			const mdPart = this._makeMarkdownPart(elements.message, message!, codeBlockRenderOptions);
+ 
+ 			const messageSeeMoreObserver = this._register(new ElementSizeObserver(mdPart.domNode, undefined));
+ 			const updateSeeMoreDisplayed = () => {

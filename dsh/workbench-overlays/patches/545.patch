@@ -1,0 +1,13 @@
+diff --git a/src/vs/workbench/contrib/chat/common/plugins/pluginInstallService.ts b/src/vs/workbench/contrib/chat/common/plugins/pluginInstallService.ts
+index e7707171..a3c5970a 100644
+--- a/src/vs/workbench/contrib/chat/common/plugins/pluginInstallService.ts
++++ b/src/vs/workbench/contrib/chat/common/plugins/pluginInstallService.ts
+@@ -56,8 +56,6 @@ export interface IInstallPluginFromSourceResult {
+ 	readonly message?: string;
+ 	/** Contains the installed plugin when a name or repository subdirectory was targeted. */
+ 	readonly matchedPlugin?: IMarketplacePlugin;
+-	/** The installed plugin location, including standalone local folders. */
+-	readonly installedUri?: URI;
+ }
+ 
+ export interface IPluginInstallService {

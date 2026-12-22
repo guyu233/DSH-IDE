@@ -1,0 +1,50 @@
+diff --git a/src/vs/workbench/services/extensionManagement/electron-browser/extensionGalleryManifestService.ts b/src/vs/workbench/services/extensionManagement/electron-browser/extensionGalleryManifestService.ts
+index 89dc8306..e9d72e4f 100644
+--- a/src/vs/workbench/services/extensionManagement/electron-browser/extensionGalleryManifestService.ts
++++ b/src/vs/workbench/services/extensionManagement/electron-browser/extensionGalleryManifestService.ts
+@@ -81,8 +81,8 @@ export class WorkbenchExtensionGalleryManifestService extends ExtensionGalleryMa
+ 		@IFileService fileService: IFileService,
+ 		@ITelemetryService private readonly telemetryService: ITelemetryService,
+ 		@IStorageService storageService: IStorageService,
+-		@IRemoteAgentService remoteAgentService: IRemoteAgentService,
+-		@ISharedProcessService sharedProcessService: ISharedProcessService,
++		@IRemoteAgentService private readonly remoteAgentService: IRemoteAgentService,
++		@ISharedProcessService private readonly sharedProcessService: ISharedProcessService,
+ 		@IConfigurationService private readonly configurationService: IConfigurationService,
+ 		@IRequestService private readonly requestService: IRequestService,
+ 		@IExtensionGalleryAccountService private readonly galleryAccountService: IExtensionGalleryAccountService,
+@@ -100,8 +100,18 @@ export class WorkbenchExtensionGalleryManifestService extends ExtensionGalleryMa
+ 			storageService,
+ 			telemetryService);
+ 
+-		const channels = [{ name: 'shared process', channel: sharedProcessService.getChannel('extensionGalleryManifest') }];
+-		const remoteConnection = remoteAgentService.getConnection();
++	}
++
++	// W2.5 Q51: channel bootstrap moved out of the constructor — it must only run on the first real
++	// use of the gallery manifest (not at window startup).
++	private channelsInitialized = false;
++	private initializeChannels(): void {
++		if (this.channelsInitialized) {
++			return;
++		}
++		this.channelsInitialized = true;
++		const channels = [{ name: 'shared process', channel: this.sharedProcessService.getChannel('extensionGalleryManifest') }];
++		const remoteConnection = this.remoteAgentService.getConnection();
+ 		if (remoteConnection) {
+ 			channels.push({ name: 'remote server', channel: remoteConnection.getChannel('extensionGalleryManifest') });
+ 		}
+@@ -130,6 +140,7 @@ export class WorkbenchExtensionGalleryManifestService extends ExtensionGalleryMa
+ 
+ 	private extensionGalleryManifestPromise: Promise<void> | undefined;
+ 	override async getExtensionGalleryManifest(): Promise<IExtensionGalleryManifest | null> {
++		this.initializeChannels();
+ 		if (!this.extensionGalleryManifestPromise) {
+ 			this.extensionGalleryManifestPromise = this.doGetExtensionGalleryManifest();
+ 		}
+@@ -306,4 +317,4 @@ export class WorkbenchExtensionGalleryManifestService extends ExtensionGalleryMa
+ 	}
+ }
+ 
+-registerSingleton(IExtensionGalleryManifestService, WorkbenchExtensionGalleryManifestService, InstantiationType.Eager);
++registerSingleton(IExtensionGalleryManifestService, WorkbenchExtensionGalleryManifestService, InstantiationType.Lazy); // W2.5 Q51: lazy — constructed on first extension-management use

@@ -1,0 +1,40 @@
+diff --git a/src/mainImpl.ts b/src/mainImpl.ts
+index aad3e1ce..98a09227 100644
+--- a/src/mainImpl.ts
++++ b/src/mainImpl.ts
+@@ -19,6 +19,8 @@ import { resolveNLSConfiguration } from './vs/base/node/nls.js';
+ import { getUNCHost, addUNCHostToAllowlist } from './vs/base/node/unc.js';
+ import { INLSConfiguration } from './vs/nls.js';
+ import { NativeParsedArgs } from './vs/platform/environment/common/argv.js';
++import { installDshParentLifecycle } from './vs/platform/dsh/electron-main/dshParentLifecycle.js';
++import { installDshBorrowedToolPaths } from './vs/platform/dsh/node/dshBorrowPaths.js';
+ 
+ perf.mark('code/didStartMain');
+ 
+@@ -34,6 +36,16 @@ perf.mark('code/didLoadMainBundle');
+ const portable = configurePortable(product);
+ 
+ const args = parseCLIArgs();
++// When launched by the DSH plugin, exit as soon as the Host process dies so
++// user-data / runtime hardlinks are never left locked by an orphan IDE.
++installDshParentLifecycle(process.argv);
++// Prefer Desktop-borrowed Node/Python on PATH for EH children / LSP / scripts.
++{
++	const borrowed = installDshBorrowedToolPaths();
++	if (borrowed.length) {
++		console.info(`[DSH borrow] tool PATH: ${borrowed.map(b => `${b.id}=${b.path}`).join(', ')}`);
++	}
++}
+ // Configure static command line arguments
+ perf.mark('code/willConfigureCommandlineSwitches');
+ const argvConfig = configureCommandlineSwitchesSync(args);
+@@ -597,7 +609,8 @@ function parseCLIArgs(): NativeParsedArgs {
+ 			'user-data-dir',
+ 			'locale',
+ 			'js-flags',
+-			'crash-reporter-directory'
++			'crash-reporter-directory',
++			'dsh-parent-pid',
+ 		],
+ 		boolean: [
+ 			'disable-chromium-sandbox',

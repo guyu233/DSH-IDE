@@ -1,0 +1,140 @@
+diff --git a/src/vs/workbench/test/browser/parts/editor/editorGroupWatermark.test.ts b/src/vs/workbench/test/browser/parts/editor/editorGroupWatermark.test.ts
+index af9d8b4d..667a1a4d 100644
+--- a/src/vs/workbench/test/browser/parts/editor/editorGroupWatermark.test.ts
++++ b/src/vs/workbench/test/browser/parts/editor/editorGroupWatermark.test.ts
+@@ -85,7 +85,7 @@ suite('EditorGroupWatermark', () => {
+ 		instantiationService = workbenchInstantiationService({ configurationService: () => configurationService }, disposables);
+ 		keybindingsChanged = disposables.add(new Emitter<void>());
+ 		keybindings = new Map([
+-			['workbench.action.chat.open', keybinding(KeyCode.KeyI)],
++			['dsh.toggleChat', keybinding(KeyCode.KeyI)],
+ 			['workbench.action.showCommands', keybinding(KeyCode.KeyP)],
+ 			['workbench.action.openSettings', keybinding(KeyCode.Comma)],
+ 		]);
+@@ -146,7 +146,7 @@ suite('EditorGroupWatermark', () => {
+ 		render();
+ 
+ 		assert.deepStrictEqual(rows(), [
+-			{ label: 'Open Chat', icon: 'codicon codicon-watermark-chat watermark-icon', iconHidden: 'true', keybinding: keybindings.get('workbench.action.chat.open')?.getAriaLabel() },
++			{ label: 'Open Conversation', icon: 'codicon codicon-watermark-chat watermark-icon', iconHidden: 'true', keybinding: keybindings.get('dsh.toggleChat')?.getAriaLabel() },
+ 			{ label: 'Show All Commands', icon: 'codicon codicon-watermark-commands watermark-icon', iconHidden: 'true', keybinding: keybindings.get('workbench.action.showCommands')?.getAriaLabel() },
+ 			{ label: 'Open Settings', icon: 'codicon codicon-watermark-settings watermark-icon', iconHidden: 'true', keybinding: keybindings.get('workbench.action.openSettings')?.getAriaLabel() },
+ 		]);
+@@ -176,7 +176,7 @@ suite('EditorGroupWatermark', () => {
+ 			row.click();
+ 		}
+ 
+-		assert.deepStrictEqual(executedCommands, ['workbench.action.chat.open', 'workbench.action.showCommands', 'workbench.action.openSettings']);
++		assert.deepStrictEqual(executedCommands, ['dsh.toggleChat', 'workbench.action.showCommands', 'workbench.action.openSettings']);
+ 	});
+ 
+ 	test('renders each shortcut as a single interactive anchor without nested anchors', () => {
+@@ -199,7 +199,7 @@ suite('EditorGroupWatermark', () => {
+ 			container.querySelector<HTMLElement>(`.watermark-entry ${selector}`)!.click();
+ 		}
+ 
+-		assert.deepStrictEqual(executedCommands, Array(3).fill('workbench.action.chat.open'));
++		assert.deepStrictEqual(executedCommands, Array(3).fill('dsh.toggleChat'));
+ 	});
+ 
+ 	test('exposes accessible button labels and a keyboard-reachable toolbar', () => {
+@@ -216,7 +216,7 @@ suite('EditorGroupWatermark', () => {
+ 			toolbarLabel: 'Editor Shortcuts',
+ 			buttons: [...keybindings.values()].map((keybinding, index) => ({
+ 				role: 'button',
+-				label: `${['Open Chat', 'Show All Commands', 'Open Settings'][index]} (${keybinding.getAriaLabel()})`,
++				label: `${['Open Conversation', 'Show All Commands', 'Open Settings'][index]} (${keybinding.getAriaLabel()})`,
+ 				tabIndex: index === 0 ? 0 : -1,
+ 			})),
+ 		});
+@@ -230,7 +230,7 @@ suite('EditorGroupWatermark', () => {
+ 			pressKey(row, 'Tab', 9);
+ 			pressKey(row, key, keyCode);
+ 
+-			assert.deepStrictEqual(executedCommands, ['workbench.action.chat.open']);
++			assert.deepStrictEqual(executedCommands, ['dsh.toggleChat']);
+ 		});
+ 	}
+ 
+@@ -271,7 +271,7 @@ suite('EditorGroupWatermark', () => {
+ 	test('updates keybindings without duplicating rows or icons and removes unbound shortcuts', () => {
+ 		render();
+ 		const updatedKeybinding = keybinding(KeyCode.KeyO);
+-		keybindings.set('workbench.action.chat.open', updatedKeybinding);
++		keybindings.set('dsh.toggleChat', updatedKeybinding);
+ 		keybindings.delete('workbench.action.openSettings');
+ 		keybindingsChanged.fire();
+ 		keybindingsChanged.fire();
+@@ -281,7 +281,7 @@ suite('EditorGroupWatermark', () => {
+ 			icons: container.querySelectorAll('.codicon').length,
+ 			keybinding: rows()[0].keybinding,
+ 		}, {
+-			labels: ['Open Chat', 'Show All Commands'],
++			labels: ['Open Conversation', 'Show All Commands'],
+ 			icons: 2,
+ 			keybinding: updatedKeybinding.getAriaLabel(),
+ 		});
+@@ -293,44 +293,40 @@ suite('EditorGroupWatermark', () => {
+ 		keybindingsChanged.fire();
+ 
+ 		assert.deepStrictEqual(keybindingLookups, [
+-			'workbench.action.chat.open',
++			'dsh.toggleChat',
+ 			'workbench.action.showCommands',
+ 			'workbench.action.openSettings',
+ 		]);
+ 	});
+ 
+-	test('keeps chat hidden when its context condition does not match', () => {
++	test('keeps Conversation visible without stock chatSetup when (G4)', () => {
+ 		chatEnabled = false;
+ 		render();
+ 
+-		assert.deepStrictEqual(rows().map(row => row.label), ['Show All Commands', 'Open Settings']);
++		assert.deepStrictEqual(rows().map(row => row.label), ['Open Conversation', 'Show All Commands', 'Open Settings']);
+ 	});
+ 
+-	test('hides and restores chat when its context condition changes after rendering', () => {
++	test('keeps Conversation visible when chatSetupHidden flips after render (G4)', () => {
+ 		render();
+ 		chatEnabled = false;
+ 		changeContext('chatSetupHidden');
+-		const disabledLabels = rows().map(row => row.label);
++		const afterHide = rows().map(row => row.label);
+ 		chatEnabled = true;
+ 		changeContext('chatSetupHidden');
+ 
+-		assert.deepStrictEqual({ disabledLabels, enabledLabels: rows().map(row => row.label) }, {
+-			disabledLabels: ['Show All Commands', 'Open Settings'],
+-			enabledLabels: ['Open Chat', 'Show All Commands', 'Open Settings'],
++		assert.deepStrictEqual({ afterHide, afterRestore: rows().map(row => row.label) }, {
++			afterHide: ['Open Conversation', 'Show All Commands', 'Open Settings'],
++			afterRestore: ['Open Conversation', 'Show All Commands', 'Open Settings'],
+ 		});
+ 	});
+ 
+-	test('drops chat cached from a previous session once its context condition no longer matches', () => {
++	test('ignores stale chat.open when-cache for Conversation door (G4)', () => {
+ 		instantiationService.get(IStorageService).store('editorGroupWatermark.whenConditions', JSON.stringify({ 'workbench.action.chat.open': true }), StorageScope.PROFILE, StorageTarget.MACHINE);
+ 		chatEnabled = false;
+ 		render();
+-		const cachedLabels = rows().map(row => row.label);
+ 		changeContext('chatSetupDisabledInWorkspace');
+ 
+-		assert.deepStrictEqual({ cachedLabels, labels: rows().map(row => row.label) }, {
+-			cachedLabels: ['Open Chat', 'Show All Commands', 'Open Settings'],
+-			labels: ['Show All Commands', 'Open Settings'],
+-		});
++		assert.deepStrictEqual(rows().map(row => row.label), ['Open Conversation', 'Show All Commands', 'Open Settings']);
+ 	});
+ 
+ 	test('does not re-render for context changes that keep the visible shortcuts unchanged', () => {
+@@ -361,7 +357,7 @@ suite('EditorGroupWatermark', () => {
+ 
+ 		assert.deepStrictEqual({ hiddenRows, labels: rows().map(row => row.label) }, {
+ 			hiddenRows: [],
+-			labels: ['Open Chat', 'Show All Commands', 'Open Settings'],
++			labels: ['Open Conversation', 'Show All Commands', 'Open Settings'],
+ 		});
+ 	});
+ 

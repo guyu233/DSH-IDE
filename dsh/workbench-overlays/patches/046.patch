@@ -1,0 +1,22 @@
+diff --git a/build/lib/electronVersion.ts b/build/lib/electronVersion.ts
+index 9f63c3d7..ec99d797 100644
+--- a/build/lib/electronVersion.ts
++++ b/build/lib/electronVersion.ts
+@@ -7,7 +7,7 @@ import fs from 'fs';
+ import path from 'path';
+ import { readNativeBuildConfig } from '../npm/pnpm/nativeBuildEnv.ts';
+ 
+-const root = path.dirname(path.dirname(import.meta.dirname));
++const root = path.dirname(path.dirname(path.dirname(path.dirname(import.meta.dirname))));
+ 
+ /**
+  * The Electron version that the product ships, and its build in Microsoft's internal feeds: the
+@@ -35,7 +35,7 @@ export function shouldDownloadElectron(repoRoot = root, environment: NodeJS.Proc
+ 	}
+ 
+ 	const { electronVersion } = getElectronVersion(repoRoot);
+-	const product: { nameLong: string; nameShort: string; applicationName: string } = JSON.parse(fs.readFileSync(path.join(repoRoot, 'product.json'), 'utf8'));
++	const product: { nameLong: string; nameShort: string; applicationName: string } = JSON.parse(fs.readFileSync(path.join(repoRoot, 'packages/workbench/product.json'), 'utf8'));
+ 	const electronDir = path.join(repoRoot, '.build', 'electron');
+ 	const executable = platform === 'darwin'
+ 		? path.join(electronDir, `${product.nameLong}.app`, 'Contents', 'MacOS', product.nameShort)

@@ -1,0 +1,61 @@
+diff --git a/src/vs/workbench/contrib/chat/test/electron-browser/chatLifecycle.test.ts b/src/vs/workbench/contrib/chat/test/electron-browser/chatLifecycle.test.ts
+index fdfb8072..1f35a810 100644
+--- a/src/vs/workbench/contrib/chat/test/electron-browser/chatLifecycle.test.ts
++++ b/src/vs/workbench/contrib/chat/test/electron-browser/chatLifecycle.test.ts
+@@ -8,14 +8,14 @@ import { upcastPartial } from '../../../../../base/test/common/mock.js';
+ import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
+ import { IConfirmation, IDialogService } from '../../../../../platform/dialogs/common/dialogs.js';
+ import { ShutdownReason } from '../../../../services/lifecycle/common/lifecycle.js';
+-import { AgentSessionProviders } from '../../browser/agentSessions/agentSessions.js';
+-import { AgentSessionStatus } from '../../browser/agentSessions/agentSessionsModel.js';
+-import { confirmSessionShutdown, getChatUnattendedRestartBlocker, getEffectiveSessionShutdownReason, shouldWarnForInFlightSessionShutdown, shouldWarnForSessionShutdown } from '../../electron-browser/chatLifecycle.js';
++import { AgentSessionProviders } from '../../common/agentSessionProviders.js';
++import { ChatSessionStatus } from '../../common/chatSessionsService.js';
++import { confirmSessionShutdown, getEffectiveSessionShutdownReason, shouldWarnForInFlightSessionShutdown, shouldWarnForSessionShutdown } from '../../electron-browser/chatLifecycle.js';
+ 
+ suite('ChatLifecycle', () => {
+ 	type TestSession = Parameters<typeof shouldWarnForSessionShutdown>[0];
+ 
+-	function createSession(providerType: string, status = AgentSessionStatus.InProgress, archived = false): TestSession {
++	function createSession(providerType: string, status = ChatSessionStatus.InProgress, archived = false): TestSession {
+ 		return {
+ 			providerType,
+ 			status,
+@@ -43,9 +43,9 @@ suite('ChatLifecycle', () => {
+ 			{ name: 'dynamic local agent host', warnings: warningsByReason(createSession('agent-host-foo')) },
+ 			{ name: 'remote agent host', warnings: warningsByReason(createSession('remote-host-copilotcli')) },
+ 			{ name: 'dynamic remote agent host', warnings: warningsByReason(createSession('remote-foo')) },
+-			{ name: 'archived', warnings: warningsByReason(createSession(AgentSessionProviders.Local, AgentSessionStatus.InProgress, true)) },
+-			{ name: 'completed', warnings: warningsByReason(createSession(AgentSessionProviders.Local, AgentSessionStatus.Completed)) },
+-			{ name: 'needs input', warnings: warningsByReason(createSession(AgentSessionProviders.Local, AgentSessionStatus.NeedsInput)) },
++			{ name: 'archived', warnings: warningsByReason(createSession(AgentSessionProviders.Local, ChatSessionStatus.InProgress, true)) },
++			{ name: 'completed', warnings: warningsByReason(createSession(AgentSessionProviders.Local, ChatSessionStatus.Completed)) },
++			{ name: 'needs input', warnings: warningsByReason(createSession(AgentSessionProviders.Local, ChatSessionStatus.NeedsInput)) },
+ 		], [
+ 			{ name: 'local', warnings: { close: true, load: true, reload: true, quit: true } },
+ 			{ name: 'background', warnings: { close: true, load: true, reload: true, quit: true } },
+@@ -106,24 +106,6 @@ suite('ChatLifecycle', () => {
+ 		});
+ 	});
+ 
+-	test('getChatUnattendedRestartBlocker', () => {
+-		assert.deepStrictEqual({
+-			idle: getChatUnattendedRestartBlocker(false, [], [createSession(AgentSessionProviders.Local, AgentSessionStatus.Completed)]),
+-			requestInProgress: getChatUnattendedRestartBlocker(true, [], []),
+-			requestMaterializing: getChatUnattendedRestartBlocker(false, [AgentSessionProviders.AgentHostCopilot], []),
+-			cloudSessionInProgress: getChatUnattendedRestartBlocker(false, [], [createSession(AgentSessionProviders.Cloud)]),
+-			archivedSessionInProgress: getChatUnattendedRestartBlocker(false, [], [createSession(AgentSessionProviders.Local, AgentSessionStatus.InProgress, true)]),
+-			remoteSessionNeedsInput: getChatUnattendedRestartBlocker(false, [], [createSession('remote-host-copilotcli', AgentSessionStatus.NeedsInput)]),
+-		}, {
+-			idle: undefined,
+-			requestInProgress: 'chat.requestInProgress',
+-			requestMaterializing: 'chat.requestInProgress',
+-			cloudSessionInProgress: undefined,
+-			archivedSessionInProgress: 'chat.sessionInProgress',
+-			remoteSessionNeedsInput: 'chat.sessionInProgress',
+-		});
+-	});
+-
+ 	test('uses a custom shutdown confirmation attached to the closing window', async () => {
+ 		let confirmation: IConfirmation | undefined;
+ 		const confirmed = await confirmSessionShutdown(upcastPartial<IDialogService>({

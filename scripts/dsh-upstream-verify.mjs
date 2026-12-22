@@ -1,0 +1,77 @@
+#!/usr/bin/env node
+/**
+ * dsh-upstream-verify.mjs — verify the workbench overlay source of truth.
+ *
+ * Checks:
+ *   - manifest integrity (patch/fork/prune collisions, metadata present)
+ *   - patch budget (default: patched files <= 40, chat patches = 0; env override)
+ *   - materialized tree matches a fresh clean materialization (or --out <dir>)
+ *
+ * Usage:
+ *   node scripts/dsh-upstream-verify.mjs [--out <materialized-dir>] [--budget]
+ */
+import fs from 'node:fs'
+import path from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { repoRoot, materialize } from './dsh-upstream-materialize.mjs'
+
+const args = process.argv.slice(2)
+const wantOut = args.includes('--out') ? path.resolve(repoRoot, args[args.indexOf('--out') + 1]) : path.join(repoRoot, 'packages', 'workbench')
+const budgetMode = args.includes('--budget')
+const lock = JSON.parse(fs.readFileSync(path.join(repoRoot, 'dsh/upstream.lock.json'), 'utf8'))
+const overlay = path.join(repoRoot, lock.overlay || 'dsh/workbench-overlays')
+const manifest = JSON.parse(fs.readFileSync(path.join(overlay, 'manifest.json'), 'utf8'))
+const errors = []
+
+// 1. manifest integrity
+const prune = fs.readFileSync(path.join(overlay, manifest.pruneFile || 'prune.globs'), 'utf8').split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))
+const pruneSet = new Set(prune)
+for (const p of manifest.patches) {
+  if (!p.id || !p.target || !p.reason) errors.push('patch metadata incomplete: ' + JSON.stringify(p).slice(0, 120))
+  if (pruneSet.has(p.target)) errors.push('collision: patch target also pruned: ' + p.target)
+  if (!fs.existsSync(path.join(overlay, 'patches', (p.file || p.id + '.patch')))) errors.push('missing patch file for ' + p.id)
+}
+for (const f of manifest.forks || []) {
+  if (!fs.existsSync(path.join(overlay, 'fork', f.target))) errors.push('missing fork file: ' + f.target)
+  if (pruneSet.has(f.target)) errors.push('collision: fork target also pruned: ' + f.target)
+}
+if (fs.existsSync(path.join(overlay, 'new-files'))) {
+  const walk = (d, base) => { const a = []; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) a.push(...walk(p, base)); else a.push(path.relative(base, p).replace(/\\/g, '/')) } return a }
+  for (const rel of walk(path.join(overlay, 'new-files'), path.join(overlay, 'new-files'))) {
+    if (pruneSet.has(rel)) errors.push('collision: new-file also pruned: ' + rel)
+  }
+}
+
+// 2. budget
+const patchFiles = manifest.patches.map((p) => p.target)
+const chatPatches = patchFiles.filter((t) => t.includes('/contrib/chat/'))
+const budget = manifest.budget || { maxPatchedFiles: 40, maxChatPatches: 0 }
+if (budgetMode) {
+  if (patchFiles.length > budget.maxPatchedFiles) errors.push('patch budget exceeded: ' + patchFiles.length + ' > ' + budget.maxPatchedFiles)
+  if (chatPatches.length > budget.maxChatPatches) errors.push('chat direct patches: ' + chatPatches.length + ' > ' + budget.maxChatPatches)
+}
+
+// 3. fresh materialize into temp and compare with target (normalized EOL; worktree may be CRLF)
+const tmp = path.join(repoRoot, '.build', 'verify-mat-' + Date.now())
+let stats
+try {
+  stats = materialize({ out: tmp })
+  const isLocalArtifact = (rel) => rel.split('/').some((seg) => seg === 'node_modules' || seg === '.bin' || seg === '.pnpm') || rel.endsWith('.tsbuildinfo')
+  const walk = (root) => { const a = []; const go = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) go(p); else { const rel = path.relative(root, p).replace(/\\/g, '/'); if (!isLocalArtifact(rel)) a.push(rel); } } }; go(root); return a }
+  const norm = (p) => { const b = fs.readFileSync(p); if (b.includes(0)) return b; let s = b.toString('utf8'); if (s.charCodeAt(0) === 0xFEFF) s = s.slice(1); return Buffer.from(s.replace(/\r\n/g, '\n'), 'utf8') }
+  // Expected files = git-tracked workbench tree (ignores local dist/node_modules build artifacts)
+  const tracked = execFileSync('git', ['-C', repoRoot, 'ls-files', '-z', '--', 'packages/workbench'], { maxBuffer: 1024 * 1024 * 512 }).toString('utf8').split('\0').filter(Boolean).map((p) => p.replace(/^packages\/workbench\//, '').replace(/\\/g, '/'))
+  const trackedSet = new Set(tracked)
+  const a = tracked.filter((x) => fs.existsSync(path.join(wantOut, x))), b = tracked.filter((x) => fs.existsSync(path.join(tmp, x)))
+  const untrackedExtra = walk(tmp).filter((x) => !trackedSet.has(x))
+  if (untrackedExtra.length) errors.push('materialized produces files not tracked in workbench: ' + untrackedExtra.slice(0, 8).join(', '))
+  const sb = new Set(b), sa = new Set(a)
+  const onlyA = a.filter((f) => !sb.has(f)), onlyB = b.filter((f) => !sa.has(f))
+  const diff = []
+  for (const f of a) { if (!sb.has(f)) continue; if (!norm(path.join(wantOut, f)).equals(norm(path.join(tmp, f)))) diff.push(f) }
+  if (onlyA.length) errors.push('materialized has extra files: ' + onlyA.slice(0, 5).join(', '))
+  if (onlyB.length) errors.push('materialized missing files: ' + onlyB.slice(0, 5).join(', '))
+  if (diff.length) errors.push('materialized differs from overlay: ' + diff.slice(0, 10).join(', '))
+  console.log(JSON.stringify({ ok: errors.length === 0, errors: errors.slice(0, 20), patches: stats.patches, patchFailures: stats.patchFailures.length, forks: stats.forks || 0, newFiles: stats.newFiles, patchedFiles: patchFiles.length, chatPatches: chatPatches.length, compared: a.length }, null, 2))
+} finally { fs.rmSync(tmp, { recursive: true, force: true }) }
+if (errors.length) process.exit(1)

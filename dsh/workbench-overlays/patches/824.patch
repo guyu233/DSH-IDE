@@ -1,0 +1,10 @@
+diff --git a/src/vs/workbench/services/extensionManagement/electron-browser/extensionTipsService.ts b/src/vs/workbench/services/extensionManagement/electron-browser/extensionTipsService.ts
+index b20e96c6..6e5e613b 100644
+--- a/src/vs/workbench/services/extensionManagement/electron-browser/extensionTipsService.ts
++++ b/src/vs/workbench/services/extensionManagement/electron-browser/extensionTipsService.ts
+@@ -43,4 +43,4 @@ class NativeExtensionTipsService extends ExtensionTipsService implements IExtens
+ 
+ }
+ 
+-registerSingleton(IExtensionTipsService, NativeExtensionTipsService, InstantiationType.Delayed);
++registerSingleton(IExtensionTipsService, NativeExtensionTipsService, InstantiationType.Lazy); // W2.5 Q51: lazy — no startup instantiation

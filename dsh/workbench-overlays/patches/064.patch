@@ -1,0 +1,51 @@
+diff --git a/build/lib/test/cloudSandbox.test.ts b/build/lib/test/cloudSandbox.test.ts
+index 7101f87d..55233884 100644
+--- a/build/lib/test/cloudSandbox.test.ts
++++ b/build/lib/test/cloudSandbox.test.ts
+@@ -530,7 +530,7 @@ suite('Cloud Sandbox install setup', () => {
+ 
+ 	test('checks browser downloads on cached installs without repeating Playwright OS setup', t => {
+ 		const root = fixture(t);
+-		const playwright = path.join(root, 'node_modules', '@playwright', 'test');
++		const playwright = path.join(root, 'node_modules', '@playwright', 'packages/workbench/test');
+ 		fs.mkdirSync(playwright, { recursive: true });
+ 		fs.writeFileSync(path.join(playwright, 'package.json'), '{"version":"1.56.0"}');
+ 		const calls: { command: string; args: readonly string[] }[] = [];
+@@ -597,8 +597,8 @@ suite('Cloud Sandbox install setup', () => {
+ 
+ 	test('retries Playwright OS setup after failure rather than caching success', t => {
+ 		const root = fixture(t);
+-		fs.mkdirSync(path.join(root, 'node_modules', '@playwright', 'test'), { recursive: true });
+-		fs.writeFileSync(path.join(root, 'node_modules', '@playwright', 'test', 'package.json'), '{"version":"1.56.0"}');
++		fs.mkdirSync(path.join(root, 'node_modules', '@playwright', 'packages/workbench/test'), { recursive: true });
++		fs.writeFileSync(path.join(root, 'node_modules', '@playwright', 'packages/workbench/test', 'package.json'), '{"version":"1.56.0"}');
+ 		const calls: string[][] = [];
+ 		const options = {
+ 			root, platform: 'linux' as const, env: { GITHUB_ENVIRONMENT_ID: 'environment' },
+@@ -686,8 +686,6 @@ suite('Cloud Sandbox install setup', () => {
+ 		updateLockfile(root);
+ 		const git = spawnSync('git', ['init', '--quiet'], { cwd: root, encoding: 'utf8' });
+ 		assert.equal(git.status, 0, git.stderr);
+-		fs.mkdirSync(path.join(root, 'remote'));
+-		fs.writeFileSync(path.join(root, 'remote', 'package.json'), '{}');
+ 		// The postinstall links .claude/CLAUDE.md and .claude/skills to these.
+ 		fs.mkdirSync(path.join(root, '.github'));
+ 		fs.writeFileSync(path.join(root, '.github', 'copilot-instructions.md'), '');
+@@ -823,8 +821,6 @@ suite('Cloud Sandbox install setup', () => {
+ 		}
+ 		const root = fixture(t);
+ 		const npmDirectory = path.join(root, 'build/npm');
+-		fs.mkdirSync(path.join(root, 'remote'));
+-		fs.writeFileSync(path.join(root, 'remote/package.json'), '{}');
+ 		// pnpm runs the preinstall with the first node on PATH.
+ 		const selectedNode = path.join(root, 'selected', 'node');
+ 		fs.mkdirSync(path.dirname(selectedNode));
+@@ -869,8 +865,6 @@ exec ${quote(process.execPath)} "$@"
+ 		test(`concurrent sessions serialize setup and reuse success (initial failure: ${failFirst})`, async t => {
+ 			const root = fixture(t);
+ 			const npmDirectory = path.join(root, 'build/npm');
+-			fs.mkdirSync(path.join(root, 'remote'));
+-			fs.writeFileSync(path.join(root, 'remote/package.json'), '{}');
+ 			copyRepositoryFile(root, 'build/npm/cloudSandboxSetup.ts');
+ 			copyRepositoryFile(root, 'build/npm/nodeGypHeaders.ts');
+ 			copyRepositoryFile(root, 'build/lib/pnpm.ts');

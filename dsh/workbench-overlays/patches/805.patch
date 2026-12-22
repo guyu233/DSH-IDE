@@ -1,0 +1,32 @@
+diff --git a/src/vs/workbench/electron-browser/window.ts b/src/vs/workbench/electron-browser/window.ts
+index 8bccfdce..0a715ed0 100644
+--- a/src/vs/workbench/electron-browser/window.ts
++++ b/src/vs/workbench/electron-browser/window.ts
+@@ -34,7 +34,6 @@ import { RESTART_WHEN_IDLE_SETTING } from '../../platform/update/common/update.j
+ import { IMainProcessService } from '../../platform/ipc/common/mainProcessService.js';
+ import { ProxyChannel } from '../../base/parts/ipc/common/ipc.js';
+ import { IWorkspaceFolderCreationData } from '../../platform/workspaces/common/workspaces.js';
+-import { IIntegrityService } from '../services/integrity/common/integrity.js';
+ import { isWindows, isMacintosh, isLinux } from '../../base/common/platform.js';
+ import { IProductService } from '../../platform/product/common/productService.js';
+ import { INotificationService, NeverShowAgainScope, NotificationPriority, Severity } from '../../platform/notification/common/notification.js';
+@@ -112,7 +111,6 @@ export class NativeWindow extends BaseWindow {
+ 		@IFileService private readonly fileService: IFileService,
+ 		@IMenuService private readonly menuService: IMenuService,
+ 		@ILifecycleService private readonly lifecycleService: ILifecycleService,
+-		@IIntegrityService private readonly integrityService: IIntegrityService,
+ 		@INativeWorkbenchEnvironmentService private readonly nativeEnvironmentService: INativeWorkbenchEnvironmentService,
+ 		@IAccessibilityService private readonly accessibilityService: IAccessibilityService,
+ 		@IWorkspaceContextService private readonly contextService: IWorkspaceContextService,
+@@ -740,10 +738,9 @@ export class NativeWindow extends BaseWindow {
+ 		// Integrity / Root warning
+ 		(async () => {
+ 			const isAdmin = await this.nativeHostService.isAdmin();
+-			const { isPure } = await this.integrityService.isPure();
+ 
+ 			// Update to title
+-			this.titleService.updateProperties({ isPure, isAdmin });
++			this.titleService.updateProperties({ isAdmin });
+ 
+ 			// Show warning message (unix only)
+ 			if (isAdmin && !isWindows) {

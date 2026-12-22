@@ -1,0 +1,9 @@
+diff --git a/src/vs/workbench/contrib/codeEditor/browser/codeEditor.contribution.ts b/src/vs/workbench/contrib/codeEditor/browser/codeEditor.contribution.ts
+index 5787f186..659cf743 100644
+--- a/src/vs/workbench/contrib/codeEditor/browser/codeEditor.contribution.ts
++++ b/src/vs/workbench/contrib/codeEditor/browser/codeEditor.contribution.ts
+@@ -26,4 +26,3 @@ import './emptyTextEditorHint/emptyTextEditorHint.js';
+ import './markdownEditorPromotion.js';
+ import './workbenchReferenceSearch.js';
+ import './editorLineNumberMenu.js';
+-import './dictation/editorDictation.js';

@@ -1,0 +1,13 @@
+diff --git a/src/vs/workbench/contrib/chat/test/browser/widget/input/modelPicker/modelPickerHover.test.ts b/src/vs/workbench/contrib/chat/test/browser/widget/input/modelPicker/modelPickerHover.test.ts
+index 70410c25..737a50b9 100644
+--- a/src/vs/workbench/contrib/chat/test/browser/widget/input/modelPicker/modelPickerHover.test.ts
++++ b/src/vs/workbench/contrib/chat/test/browser/widget/input/modelPicker/modelPickerHover.test.ts
+@@ -147,7 +147,7 @@ suite('ModelPickerHover', () => {
+ 			const model = createModel(id === 'fusion' ? 'auto' : id, id);
+ 			model.metadata = {
+ 				...model.metadata,
+-				...(id === 'fusion' && { autoModelFusion: true }),
++				...(id === 'fusion' && { autoModelFusion: { balanceUsesHydraFusion: false } }),
+ 				configurationSchema: {
+ 					properties: {
+ 						navigationOption: {

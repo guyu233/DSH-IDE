@@ -1,0 +1,10 @@
+diff --git a/src/vs/workbench/services/extensionManagement/electron-browser/extensionManagementServerService.ts b/src/vs/workbench/services/extensionManagement/electron-browser/extensionManagementServerService.ts
+index c76644b7..1ed72843 100644
+--- a/src/vs/workbench/services/extensionManagement/electron-browser/extensionManagementServerService.ts
++++ b/src/vs/workbench/services/extensionManagement/electron-browser/extensionManagementServerService.ts
+@@ -62,4 +62,4 @@ export class ExtensionManagementServerService extends Disposable implements IExt
+ 	}
+ }
+ 
+-registerSingleton(IExtensionManagementServerService, ExtensionManagementServerService, InstantiationType.Delayed);
++registerSingleton(IExtensionManagementServerService, ExtensionManagementServerService, InstantiationType.Lazy); // W2.5 Q51: lazy — no startup instantiation

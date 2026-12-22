@@ -1,0 +1,52 @@
+diff --git a/extensions/theme-red/package.json b/extensions/theme-red/package.json
+index 4721ddd3..742892cf 100644
+--- a/extensions/theme-red/package.json
++++ b/extensions/theme-red/package.json
+@@ -1,26 +1,23 @@
+ {
+-  "name": "theme-red",
+-  "displayName": "%displayName%",
+-  "description": "%description%",
+-  "version": "10.0.0",
+-  "publisher": "vscode",
+-  "license": "MIT",
+-  "engines": {
+-    "vscode": "*"
+-  },
+-  "categories": ["Themes"],
+-  "contributes": {
+-    "themes": [
+-      {
+-        "id": "Red",
+-        "label": "%themeLabel%",
+-        "uiTheme": "vs-dark",
+-        "path": "./themes/Red-color-theme.json"
+-      }
+-    ]
+-  },
+-  "repository": {
+-    "type": "git",
+-    "url": "https://github.com/microsoft/vscode.git"
+-  }
++    "name":  "theme-red",
++    "displayName":  "%displayName%",
++    "description":  "%description%",
++    "version":  "10.0.0",
++    "publisher":  "vscode",
++    "license":  "MIT",
++    "engines":  {
++                    "vscode":  "*"
++                },
++    "categories":  [
++                       "Themes"
++                   ],
++    "contributes":  {
++                        "themes":  [
++
++                                   ]
++                    },
++    "repository":  {
++                       "type":  "git",
++                       "url":  "https://github.com/microsoft/vscode.git"
++                   }
+ }

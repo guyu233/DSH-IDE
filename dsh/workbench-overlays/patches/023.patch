@@ -1,0 +1,16 @@
+diff --git a/build/darwin/sign.ts b/build/darwin/sign.ts
+index eaac79ad..48c21945 100644
+--- a/build/darwin/sign.ts
++++ b/build/darwin/sign.ts
+@@ -9,9 +9,9 @@ import { sign, type SignOptions } from '@electron/osx-sign';
+ import { spawn } from '@malept/cross-spawn-promise';
+ import { getElectronVersion } from '../lib/electronVersion.ts';
+ 
+-const root = path.dirname(path.dirname(import.meta.dirname));
++const root = path.dirname(path.dirname(path.dirname(path.dirname(import.meta.dirname))));
+ const baseDir = path.dirname(import.meta.dirname);
+-const product = JSON.parse(fs.readFileSync(path.join(root, 'product.json'), 'utf8'));
++const product = JSON.parse(fs.readFileSync(path.join(root, 'packages/workbench/product.json'), 'utf8'));
+ 
+ function getEntitlementsForFile(filePath: string): string {
+ 	if (filePath.includes(' Helper (GPU).app')) {

@@ -1,0 +1,141 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/pluginGitCommandService.ts b/src/vs/workbench/contrib/chat/browser/pluginGitCommandService.ts
+index 7ead67a7..470c5295 100644
+--- a/src/vs/workbench/contrib/chat/browser/pluginGitCommandService.ts
++++ b/src/vs/workbench/contrib/chat/browser/pluginGitCommandService.ts
+@@ -4,7 +4,7 @@
+  *--------------------------------------------------------------------------------------------*/
+ 
+ import { CancellationToken, CancellationTokenSource } from '../../../../base/common/cancellation.js';
+-import { CancellationError, isCancellationError } from '../../../../base/common/errors.js';
++import { isCancellationError } from '../../../../base/common/errors.js';
+ import { DisposableStore } from '../../../../base/common/lifecycle.js';
+ import { getComparisonKey } from '../../../../base/common/resources.js';
+ import { URI } from '../../../../base/common/uri.js';
+@@ -57,10 +57,10 @@ export class BrowserPluginGitCommandService implements IPluginGitService {
+ 	async cloneRepository(cloneUrl: string, targetDir: URI, ref?: string, token?: CancellationToken): Promise<void> {
+ 		const repo = this._parseOrThrow(cloneUrl);
+ 		const cancel = token ?? CancellationToken.None;
+-		const clone = async (content: IContentClient, cancellationToken: CancellationToken): Promise<void> => {
+-			const sha = await content.resolveRef(repo, ref || 'HEAD', cancellationToken, { caller: 'pluginGit.resolveSha' });
+-			await fetchAndExtractGitHubRepo(content, this._fileService, this._logService, repo, sha, targetDir, cancellationToken);
+-			this._setCacheEntry(targetDir, { ...repo, ref, sha, fetchedAt: Date.now() });
++		const clone = async (content: IContentClient, operationToken: CancellationToken): Promise<void> => {
++			const sha = await content.resolveRef(repo, ref || 'HEAD', operationToken, { caller: 'pluginGit.resolveSha' });
++			await fetchAndExtractGitHubRepo(content, this._fileService, this._logService, repo, sha, targetDir, operationToken);
++			this._setCacheEntry(targetDir, { owner: repo.owner, repo: repo.repo, ref, sha, fetchedAt: Date.now() });
+ 		};
+ 
+ 		const initialSession = await getExistingGitHubAuthenticationSession(this._authenticationService, this._logService);
+@@ -73,9 +73,7 @@ export class BrowserPluginGitCommandService implements IPluginGitService {
+ 		attempts.push(() => this._requestGitHubSession(repo));
+ 
+ 		for (const getSession of attempts) {
+-			if (cancel.isCancellationRequested) {
+-				throw new CancellationError();
+-			}
++			CancellationToken.throwIfCanceled(cancel);
+ 			try {
+ 				await this._withContentClient(repo, await getSession(), cancel, clone);
+ 				return;
+@@ -100,12 +98,13 @@ export class BrowserPluginGitCommandService implements IPluginGitService {
+ 		}
+ 		const cancel = token ?? CancellationToken.None;
+ 		const session = await getExistingGitHubAuthenticationSession(this._authenticationService, this._logService);
+-		return this._withContentClient(entry, session, cancel, async (content, cancellationToken) => {
+-			const newSha = await content.resolveRef(entry, entry.ref || 'HEAD', cancellationToken, { caller: 'pluginGit.resolveSha' });
++		const repo: RepositoryRef = { owner: entry.owner, repo: entry.repo };
++		return this._withContentClient(repo, session, cancel, async (content, operationToken) => {
++			const newSha = await content.resolveRef(repo, entry.ref || 'HEAD', operationToken, { caller: 'pluginGit.resolveSha' });
+ 			if (newSha === entry.sha) {
+ 				return false;
+ 			}
+-			await fetchAndExtractGitHubRepo(content, this._fileService, this._logService, entry, newSha, repoDir, cancellationToken);
++			await fetchAndExtractGitHubRepo(content, this._fileService, this._logService, repo, newSha, repoDir, operationToken);
+ 			this._setCacheEntry(repoDir, { ...entry, sha: newSha, fetchedAt: Date.now() });
+ 			return true;
+ 		});
+@@ -119,6 +118,7 @@ export class BrowserPluginGitCommandService implements IPluginGitService {
+ 
+ 		const cancel = token ?? CancellationToken.None;
+ 		const session = await getExistingGitHubAuthenticationSession(this._authenticationService, this._logService);
++		const repo: RepositoryRef = { owner: entry.owner, repo: entry.repo };
+ 		const requestedRef = treeish.trim();
+ 
+ 		// 40-hex SHA refs skip the resolveSha round-trip (clone pins to the SHA already).
+@@ -126,11 +126,11 @@ export class BrowserPluginGitCommandService implements IPluginGitService {
+ 		if (isFullSha && requestedRef.toLowerCase() === entry.sha.toLowerCase()) {
+ 			return;
+ 		}
+-		await this._withContentClient(entry, session, cancel, async (content, cancellationToken) => {
++		await this._withContentClient(repo, session, cancel, async (content, operationToken) => {
+ 			const requestedSha = isFullSha
+ 				? requestedRef.toLowerCase()
+-				: await content.resolveRef(entry, requestedRef || 'HEAD', cancellationToken, { caller: 'pluginGit.resolveSha' });
+-			await this._materializeCommit(content, repoDir, entry, requestedSha, isFullSha ? entry.ref : requestedRef, cancellationToken);
++				: await content.resolveRef(repo, requestedRef || 'HEAD', operationToken, { caller: 'pluginGit.resolveSha' });
++			await this._materializeCommit(content, repoDir, entry, requestedSha, isFullSha ? entry.ref : requestedRef, operationToken);
+ 		});
+ 	}
+ 
+@@ -150,12 +150,13 @@ export class BrowserPluginGitCommandService implements IPluginGitService {
+ 
+ 		const cancel = token ?? CancellationToken.None;
+ 		const session = await getExistingGitHubAuthenticationSession(this._authenticationService, this._logService);
+-		await this._withContentClient(entry, session, cancel, async (content, cancellationToken) => {
+-			const resolvedCommit = (await content.resolveRef(entry, expectedCommit, cancellationToken, { caller: 'pluginGit.resolveSha' })).toLowerCase();
++		const repo: RepositoryRef = { owner: entry.owner, repo: entry.repo };
++		await this._withContentClient(repo, session, cancel, async (content, operationToken) => {
++			const resolvedCommit = (await content.resolveRef(repo, expectedCommit, operationToken, { caller: 'pluginGit.resolveSha' })).toLowerCase();
+ 			if (resolvedCommit !== expectedCommit) {
+ 				throw new Error(localize('pluginsPinnedCommitResolutionMismatch', "Pinned plugin commit '{0}' resolved to a different commit '{1}'.", commit, resolvedCommit));
+ 			}
+-			await this._materializeCommit(content, repoDir, entry, resolvedCommit, entry.ref, cancellationToken);
++			await this._materializeCommit(content, repoDir, entry, resolvedCommit, entry.ref, operationToken);
+ 		});
+ 		const checkedOutCommit = (await this.revParse(repoDir, 'HEAD')).toLowerCase();
+ 		if (checkedOutCommit !== expectedCommit) {
+@@ -193,32 +194,33 @@ export class BrowserPluginGitCommandService implements IPluginGitService {
+ 
+ 	// -- helpers --------------------------------------------------------------
+ 
+-	private async _materializeCommit(content: IContentClient, repoDir: URI, entry: IBrowserPluginCacheEntry, commit: string, ref: string | undefined, cancellationToken: CancellationToken): Promise<void> {
++	private async _materializeCommit(content: IContentClient, repoDir: URI, entry: IBrowserPluginCacheEntry, commit: string, ref: string | undefined, token: CancellationToken): Promise<void> {
+ 		if (commit === entry.sha.toLowerCase()) {
+ 			return;
+ 		}
+ 
+-		await fetchAndExtractGitHubRepo(content, this._fileService, this._logService, entry, commit, repoDir, cancellationToken);
++		const repo: RepositoryRef = { owner: entry.owner, repo: entry.repo };
++		await fetchAndExtractGitHubRepo(content, this._fileService, this._logService, repo, commit, repoDir, token);
+ 		this._setCacheEntry(repoDir, { ...entry, ref, sha: commit, fetchedAt: Date.now() });
+ 	}
+ 
+-	private async _withContentClient<T>(repo: RepositoryRef, session: AuthenticationSession | undefined, token: CancellationToken, operation: (content: IContentClient, cancellationToken: CancellationToken) => Promise<T>): Promise<T> {
++	private async _withContentClient<T>(repo: RepositoryRef, session: AuthenticationSession | undefined, token: CancellationToken, operation: (content: IContentClient, token: CancellationToken) => Promise<T>): Promise<T> {
+ 		const lifetime = new DisposableStore();
+-		const controller = lifetime.add(new CancellationTokenSource());
+-		const cancellationToken = CancellationToken.any([token, controller.token], lifetime);
++		const invalidation = lifetime.add(new CancellationTokenSource());
++		const operationToken = CancellationToken.any([token, invalidation.token], lifetime);
+ 		try {
+ 			let content: IContentClient;
+ 			if (session) {
+-				const client = lifetime.add(await this._gitHubService.acquireAccountApiClient('github', session, cancellationToken));
+-				lifetime.add(client.onDidInvalidate(() => controller.cancel()));
++				const client = lifetime.add(await this._gitHubService.acquireAccountApiClient('github', session, operationToken));
++				lifetime.add(client.onDidInvalidate(() => invalidation.cancel()));
+ 				content = client.content;
+ 			} else {
+-				content = lifetime.add(await this._gitHubService.acquireAnonymousApiClient(cancellationToken)).content;
++				content = lifetime.add(await this._gitHubService.acquireAnonymousApiClient(operationToken)).content;
+ 			}
+-			CancellationToken.throwIfCanceled(cancellationToken);
+-			return await operation(content, cancellationToken);
++			CancellationToken.throwIfCanceled(operationToken);
++			return await operation(content, operationToken);
+ 		} catch (error) {
+-			CancellationToken.throwIfCanceled(cancellationToken);
++			CancellationToken.throwIfCanceled(operationToken);
+ 			this._maybeLogTransientError(error, repo);
+ 			throw error;
+ 		} finally {

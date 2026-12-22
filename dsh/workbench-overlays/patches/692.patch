@@ -1,0 +1,15 @@
+diff --git a/src/vs/workbench/contrib/chat/test/common/customizationHarnessService.test.ts b/src/vs/workbench/contrib/chat/test/common/customizationHarnessService.test.ts
+index cd096cf2..0748b2cf 100644
+--- a/src/vs/workbench/contrib/chat/test/common/customizationHarnessService.test.ts
++++ b/src/vs/workbench/contrib/chat/test/common/customizationHarnessService.test.ts
+@@ -10,8 +10,8 @@ import { Emitter } from '../../../../../base/common/event.js';
+ import { URI } from '../../../../../base/common/uri.js';
+ import { ThemeIcon } from '../../../../../base/common/themables.js';
+ import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
+-import { AGENT_BUILTIN_CUSTOMIZATION_SCHEME } from '../../../../../platform/agentHost/common/agentHostCustomizationUri.js';
+-import { toAgentHostUri } from '../../../../../platform/agentHost/common/agentHostUri.js';
++import { AGENT_BUILTIN_CUSTOMIZATION_SCHEME } from '../../../../../platform/chatContracts/common/agentHostCustomizationUri.js';
++import { toAgentHostUri } from '../../../../../platform/chatContracts/common/agentHostUri.js';
+ import { CustomizationHarnessServiceBase, createVSCodeHarnessDescriptor, ICustomizationItemProvider, IHarnessDescriptor, ICustomizationItem } from '../../common/customizationHarnessService.js';
+ import { PromptsType, Target } from '../../common/promptSyntax/promptTypes.js';
+ import { ICustomAgent, IPromptsService, PromptsStorage } from '../../common/promptSyntax/service/promptsService.js';

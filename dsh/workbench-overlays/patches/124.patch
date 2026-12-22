@@ -1,0 +1,26 @@
+diff --git a/extensions/microsoft-authentication/package.json b/extensions/microsoft-authentication/package.json
+index ec606ba5..58a53151 100644
+--- a/extensions/microsoft-authentication/package.json
++++ b/extensions/microsoft-authentication/package.json
+@@ -34,20 +34,7 @@
+     "workspace"
+   ],
+   "contributes": {
+-    "authentication": [
+-      {
+-        "label": "Microsoft",
+-        "id": "microsoft",
+-        "authorizationServerGlobs": [
+-          "https://login.microsoftonline.com/*",
+-          "https://login.microsoftonline.com/*/v2.0"
+-        ]
+-      },
+-      {
+-        "label": "Microsoft Sovereign Cloud",
+-        "id": "microsoft-sovereign-cloud"
+-      }
+-    ],
++    "authentication": [],
+     "configuration": [
+       {
+         "title": "Microsoft Sovereign Cloud",

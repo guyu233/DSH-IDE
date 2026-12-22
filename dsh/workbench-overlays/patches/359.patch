@@ -1,0 +1,36 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/githubRepoFetcher.ts b/src/vs/workbench/contrib/chat/browser/githubRepoFetcher.ts
+index 140f0a9f..f52ce3ef 100644
+--- a/src/vs/workbench/contrib/chat/browser/githubRepoFetcher.ts
++++ b/src/vs/workbench/contrib/chat/browser/githubRepoFetcher.ts
+@@ -44,9 +44,9 @@ export async function fetchAndExtractGitHubRepo(
+ 	repo: RepositoryRef,
+ 	sha: string,
+ 	targetDir: URI,
+-	cancellationToken: CancellationToken,
++	token: CancellationToken,
+ ): Promise<void> {
+-	const tree = await content.getTree(repo, sha, cancellationToken, { caller: 'pluginGit.tree', noCache: true, query: { recursive: true } });
++	const tree = await content.getTree(repo, sha, token, { caller: 'pluginGit.tree', noCache: true, query: { recursive: true } });
+ 	if (tree.truncated) {
+ 		logService.warn(`[GitHubRepoFetcher] Tree for ${repo.owner}/${repo.repo}@${sha} is truncated; some files will be missing from the install`);
+ 	}
+@@ -54,8 +54,8 @@ export async function fetchAndExtractGitHubRepo(
+ 	const stagingDir = joinPath(dirname(targetDir), `.staging-${generateUuid()}`);
+ 	const resources = new DisposableStore();
+ 	const limiter = resources.add(new Limiter<void>(MAX_PARALLEL_BLOB_FETCHES));
+-	const controller = resources.add(new CancellationTokenSource());
+-	const operationToken = CancellationToken.any([cancellationToken, controller.token], resources);
++	const cancelSource = resources.add(new CancellationTokenSource());
++	const operationToken = CancellationToken.any([token, cancelSource.token], resources);
+ 	try {
+ 		CancellationToken.throwIfCanceled(operationToken);
+ 		await fileService.createFolder(stagingDir);
+@@ -102,7 +102,7 @@ export async function fetchAndExtractGitHubRepo(
+ 		CancellationToken.throwIfCanceled(operationToken);
+ 		await fileService.move(stagingDir, targetDir, true);
+ 	} catch (error) {
+-		controller.cancel();
++		cancelSource.cancel();
+ 		// A late write must settle before cleanup or an authentication retry starts.
+ 		await limiter.whenIdle();
+ 		try {

@@ -1,0 +1,50 @@
+diff --git a/src/vs/workbench/browser/parts/titlebar/windowTitle.ts b/src/vs/workbench/browser/parts/titlebar/windowTitle.ts
+index 0f553116..db33bf91 100644
+--- a/src/vs/workbench/browser/parts/titlebar/windowTitle.ts
++++ b/src/vs/workbench/browser/parts/titlebar/windowTitle.ts
+@@ -3,7 +3,7 @@
+  *  Licensed under the MIT License. See License.txt in the project root for license information.
+  *--------------------------------------------------------------------------------------------*/
+ 
+-import { localize } from '../../../../nls.js';
++import { getNLSLanguage, localize } from '../../../../nls.js';
+ import { dirname, basename } from '../../../../base/common/resources.js';
+ import { ITitleProperties, ITitleVariable } from './titlebarPart.js';
+ import { IConfigurationService, IConfigurationChangeEvent, isConfigured } from '../../../../platform/configuration/common/configuration.js';
+@@ -39,14 +39,19 @@ const enum WindowSettingNames {
+ 	title = 'window.title',
+ }
+ 
++/**
++ * Cursor-style title: workspace first, then product (`MyFolder - DSHIDE`).
++ * `${separator}` only renders when both sides have values, so a single-file
++ * window without a folder collapses cleanly to the app name.
++ */
+ export const defaultWindowTitle = (() => {
+ 	if (isMacintosh && isNative) {
+-		return '${activeEditorShort}${separator}${rootName}${separator}${folderLocation}${separator}${profileName}'; // macOS has native dirty indicator
++		return '${dirty}${rootName}${separator}${appName}';
+ 	}
+ 
+-	const base = '${dirty}${activeEditorShort}${separator}${rootName}${separator}${folderLocation}${separator}${profileName}${separator}${appName}';
++	const base = '${dirty}${rootName}${separator}${appName}';
+ 	if (isWeb) {
+-		return base + '${separator}${remoteName}'; // Web: always show remote name
++		return base + '${separator}${remoteName}';
+ 	}
+ 
+ 	return base;
+@@ -109,6 +114,13 @@ export class WindowTitle extends Disposable {
+ 		}
+ 		if (!label) {
+ 			label = localize('commandCenterLabel.search', "Search");
++			// Some Chinese language packs do not yet cover the command center
++			// placeholder; keep the fallback localized instead of mixing an
++			// English word into an otherwise Chinese title bar.
++			const language = getNLSLanguage()?.toLowerCase();
++			if (label === 'Search' && (language === 'zh-cn' || language === 'zh-hans')) {
++				label = '搜索';
++			}
+ 		}
+ 		if (prefix) {
+ 			label = localize('commandCenterLabel.prefix', "{0} {1}", prefix, label);

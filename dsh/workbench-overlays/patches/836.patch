@@ -1,0 +1,10 @@
+diff --git a/src/vs/workbench/services/tunnel/electron-browser/tunnelService.ts b/src/vs/workbench/services/tunnel/electron-browser/tunnelService.ts
+index f16f1c30..97927a7e 100644
+--- a/src/vs/workbench/services/tunnel/electron-browser/tunnelService.ts
++++ b/src/vs/workbench/services/tunnel/electron-browser/tunnelService.ts
+@@ -114,4 +114,4 @@ export class TunnelService extends AbstractTunnelService {
+ 	}
+ }
+ 
+-registerSingleton(ITunnelService, TunnelService, InstantiationType.Delayed);
++registerSingleton(ITunnelService, TunnelService, InstantiationType.Lazy); // W2.5 Q51: lazy — no startup instantiation

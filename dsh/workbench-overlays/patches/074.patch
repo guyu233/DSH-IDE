@@ -1,0 +1,22 @@
+diff --git a/build/lib/test/nodeModulesCacheKeys.test.ts b/build/lib/test/nodeModulesCacheKeys.test.ts
+index 2b8d227a..cfc76414 100644
+--- a/build/lib/test/nodeModulesCacheKeys.test.ts
++++ b/build/lib/test/nodeModulesCacheKeys.test.ts
+@@ -20,7 +20,7 @@ suite('node_modules cache keys', () => {
+ 		assert.deepStrictEqual({
+ 			lockfile: changes({ 'pnpm-lock.yaml': 'lockfileVersion: \'9.0\'' }),
+ 			dependencies: changes({ 'package.json': '{"packageManager":"pnpm@12.0.0","dependencies":{"a":"1.0.0"}}' }),
+-			nativeBuildTarget: changes({ 'remote/package.json': '{"packageManager":"pnpm@12.0.0","nativeBuild":{"runtime":"node","target":"24.0.0","disturl":"https://nodejs.org/dist"}}' }),
++			nativeBuildTarget: changes({ 'package.json': '{"packageManager":"pnpm@12.0.0","nativeBuild":{"runtime":"node","target":"24.0.0","disturl":"https://nodejs.org/dist"}}' }),
+ 			nativeBuildHooks: changes({ '.pnpmfile.mjs': 'export const hooks = {};' }),
+ 			salt: changes({ 'build/.cachesalt': 'salt' }),
+ 			nodeVersion: changes({ '.nvmrc': '24.0.0' }),
+@@ -49,7 +49,7 @@ suite('node_modules cache keys', () => {
+ 			key: computePnpmStoreCacheKey(reader(files)) !== key,
+ 		});
+ 		assert.deepStrictEqual({
+-			lockfile: changes({ 'remote/pnpm-lock.yaml': 'lockfileVersion: \'9.0\'' }),
++			lockfile: changes({ 'build/pnpm-lock.yaml': 'lockfileVersion: \'9.0\'' }),
+ 			nativeBuildHooks: changes({ '.pnpmfile.mjs': 'export const hooks = {};' }),
+ 			salt: changes({ 'build/.cachesalt': 'salt' }),
+ 			pnpmVersion: changes({ 'package.json': '{"packageManager":"pnpm@13.0.0"}' }),

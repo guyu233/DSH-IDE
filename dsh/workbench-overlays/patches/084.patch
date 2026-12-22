@@ -1,0 +1,26 @@
+diff --git a/build/lib/tsb/transpiler.ts b/build/lib/tsb/transpiler.ts
+index ece66df5..b4acad34 100644
+--- a/build/lib/tsb/transpiler.ts
++++ b/build/lib/tsb/transpiler.ts
+@@ -98,7 +98,11 @@ class TranspileWorker {
+ 
+ 	readonly id = TranspileWorker.pool++;
+ 
+-	private _worker = new threads.Worker(import.meta.filename);
++	// The worker runs this same TypeScript file, so it must inherit the parent's
++	// loader flags (this build runs Node with `--experimental-strip-types`).
++	// Without them the worker cannot parse `.ts` and never answers, which hangs
++	// the whole compile with no error.
++	private _worker = new threads.Worker(import.meta.filename, { execArgv: process.execArgv });
+ 	private _pending?: [resolve: Function, reject: Function, file: Vinyl[], options: ts.TranspileOptions, t1: number];
+ 	private _durations: number[] = [];
+ 
+@@ -327,7 +331,7 @@ export class ESBuildTranspiler implements ITranspiler {
+ 
+ 		// Determine whether this project is a built-in extension by looking for an `extensions`
+ 		// path *segment* (not a substring, so a checkout/worktree folder whose name merely contains
+-		// "extensions" is not mistaken for the `extensions/` directory).
++		// "extensions" is not mistaken for the `packages/workbench/extensions/` directory).
+ 		this._isExtension = configFilePath.split(path.sep).includes('extensions');
+ 
+ 		const target = getTargetStringFromTsConfig(configFilePath);

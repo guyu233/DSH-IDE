@@ -1,0 +1,27 @@
+diff --git a/src/vs/workbench/contrib/mcp/common/mcpRegistryTypes.ts b/src/vs/workbench/contrib/mcp/common/mcpRegistryTypes.ts
+index b16735c2..b0b52375 100644
+--- a/src/vs/workbench/contrib/mcp/common/mcpRegistryTypes.ts
++++ b/src/vs/workbench/contrib/mcp/common/mcpRegistryTypes.ts
+@@ -9,7 +9,6 @@ import { IObservable } from '../../../../base/common/observable.js';
+ import { ConfigurationTarget } from '../../../../platform/configuration/common/configuration.js';
+ import { createDecorator } from '../../../../platform/instantiation/common/instantiation.js';
+ import { ILogger, LogLevel } from '../../../../platform/log/common/log.js';
+-import { McpServerPolicyValues } from '../../../../platform/mcp/common/allowedMcpServers.js';
+ import { StorageScope } from '../../../../platform/storage/common/storage.js';
+ import { IWorkspaceFolderData } from '../../../../platform/workspace/common/workspace.js';
+ import { IResolvedValue } from '../../../services/configurationResolver/common/configurationResolverExpression.js';
+@@ -39,13 +38,7 @@ export interface IMcpHostDelegate {
+ 	 * the launch, using the environment of the host that will run or connect to the server.
+ 	 */
+ 	expandEnvironmentVariables(serverDefinition: McpServerDefinition, launch: McpServerLaunch): Promise<McpServerLaunch>;
+-	/** Expands matcher strings against this host's environment without authorizing a server or exposing the whole environment. */
+-	resolvePolicyVariables(values: readonly string[]): Promise<McpServerPolicyValues>;
+-	start(collectionDefinition: McpCollectionDefinition, serverDefinition: McpServerDefinition, resolvedLaunch: McpServerLaunch, options?: {
+-		errorOnUserInteraction?: boolean;
+-		/** Expansions used to authorize this launch, retained for request-destination checks. */
+-		policyValues?: McpServerPolicyValues;
+-	}): IMcpMessageTransport;
++	start(collectionDefinition: McpCollectionDefinition, serverDefinition: McpServerDefinition, resolvedLaunch: McpServerLaunch, options?: { errorOnUserInteraction?: boolean }): IMcpMessageTransport;
+ }
+ 
+ export interface IMcpResolveConnectionOptions {

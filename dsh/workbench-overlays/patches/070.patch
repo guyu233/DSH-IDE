@@ -1,0 +1,13 @@
+diff --git a/build/lib/test/hygiene.test.ts b/build/lib/test/hygiene.test.ts
+index b1b4e674..a454cc78 100644
+--- a/build/lib/test/hygiene.test.ts
++++ b/build/lib/test/hygiene.test.ts
+@@ -15,7 +15,7 @@ suite('hygiene', () => {
+ 		const result = spawnSync(process.execPath, [
+ 			'--experimental-strip-types',
+ 			'build/hygiene.ts',
+-			'src/vs/editor/contrib/colorPicker/browser/images/opacity-background.png',
++			'packages/workbench/src/vs/editor/contrib/colorPicker/browser/images/opacity-background.png',
+ 		], {
+ 			cwd: repositoryRoot,
+ 			encoding: 'utf8',

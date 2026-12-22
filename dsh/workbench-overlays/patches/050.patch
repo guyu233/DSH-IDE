@@ -1,0 +1,15 @@
+diff --git a/build/lib/extractExtensionPoints.ts b/build/lib/extractExtensionPoints.ts
+index 97dbda06..07bed4d8 100644
+--- a/build/lib/extractExtensionPoints.ts
++++ b/build/lib/extractExtensionPoints.ts
+@@ -190,8 +190,8 @@ function findExtensionPointInVariable(sourceFile: ts.SourceFile, varName: string
+ 
+ // --- Standalone CLI ---
+ 
+-const rootDir = path.resolve(import.meta.dirname, '..', '..');
+-const srcDir = path.join(rootDir, 'src');
++const rootDir = path.resolve(import.meta.dirname, '..', '..', '..', '..');
++const srcDir = path.join(rootDir, 'packages/workbench/src');
+ const outputPath = path.join(srcDir, 'vs', 'workbench', 'services', 'extensions', 'common', 'extensionPoints.json');
+ 
+ function scanDirectory(dir: string): string[] {

@@ -1,0 +1,225 @@
+diff --git a/build/lib/extensions.ts b/build/lib/extensions.ts
+index b2f0b914..081c4786 100644
+--- a/build/lib/extensions.ts
++++ b/build/lib/extensions.ts
+@@ -27,7 +27,7 @@ import watcher from './watch/index.ts';
+ import { createRequire } from 'module';
+ const require = createRequire(import.meta.url);
+ 
+-const root = path.dirname(path.dirname(import.meta.dirname));
++const root = path.dirname(path.dirname(path.dirname(path.dirname(import.meta.dirname))));
+ // const commit = getVersion(root);
+ // const sourceMappingURLBase = `https://main.vscode-cdn.net/sourcemaps/${commit}`;
+ 
+@@ -49,7 +49,7 @@ function minifyExtensionResources(input: Stream, patterns: string[] = ['**/*.jso
+ }
+ 
+ function updateExtensionPackageJSON(input: Stream, update: (data: any) => any): Stream {
+-	const packageJsonFilter = filter('extensions/*/package.json', { restore: true });
++	const packageJsonFilter = filter('packages/workbench/extensions/*/package.json', { restore: true });
+ 	return input
+ 		.pipe(packageJsonFilter)
+ 		.pipe(buffer())
+@@ -61,25 +61,11 @@ function updateExtensionPackageJSON(input: Stream, update: (data: any) => any):
+ 		.pipe(packageJsonFilter.restore);
+ }
+ 
+-/**
+- * The esbuild scripts of the extensions whose build doesn't use `esbuild.mts`, with their arguments.
+- * With `typeCheckAfterBuild`, the type check runs after the script instead of alongside it.
+- */
+-const esbuildScriptsByExtension: Record<string, { readonly script: string; readonly args: readonly string[]; readonly typeCheckAfterBuild?: boolean }> = {
+-	// Builds the bundles that ship, without the test bundles that would make the integration tests run
+-	// the extension tests too. The source maps go to `dist-sourcemaps`, which the product build uploads
+-	// (see `build/azure-pipelines/copilot/upload-sourcemaps-steps.yml`). The script ends with Copilot's
+-	// postinstall, which deletes and copies again `node_modules/@github/copilot/sdk`, whose declarations
+-	// the type check reads.
+-	'copilot': { script: '.esbuild.mts', args: ['--sourcemaps', '--shipped-bundles-only'], typeCheckAfterBuild: true },
+-};
+-
+ function fromLocal(extensionPath: string, forWeb: boolean): Stream {
+ 
+-	const esbuildScript = !forWeb ? esbuildScriptsByExtension[path.basename(extensionPath)] : undefined;
+-	const esbuildConfigFileName = esbuildScript?.script ?? (forWeb
++	const esbuildConfigFileName = forWeb
+ 		? 'esbuild.browser.mts'
+-		: 'esbuild.mts');
++		: 'esbuild.mts';
+ 
+ 	const hasEsbuild = fs.existsSync(path.join(extensionPath, esbuildConfigFileName));
+ 
+@@ -88,13 +74,11 @@ function fromLocal(extensionPath: string, forWeb: boolean): Stream {
+ 
+ 	if (hasEsbuild) {
+ 		const typeCheckRoots = getBuildRootsForExtension(extensionPath);
+-		input = esbuildScript?.typeCheckAfterBuild
+-			? fromLocalEsbuild(extensionPath, esbuildConfigFileName, esbuildScript.args, () => Promise.all(typeCheckRoots.map(root => typeCheckExtension(root, forWeb))))
+-			: merge(
+-				fromLocalEsbuild(extensionPath, esbuildConfigFileName, esbuildScript?.args ?? []),
+-				// Esbuild extensions need a separate type check step
+-				...typeCheckRoots.map(root => typeCheckExtensionStream(root, forWeb)),
+-			);
++		input = merge(
++			fromLocalEsbuild(extensionPath, esbuildConfigFileName, []),
++			// Esbuild extensions need a separate type check step
++			...typeCheckRoots.map(root => typeCheckExtensionStream(root, forWeb)),
++		);
+ 		isBundled = true;
+ 	} else {
+ 		input = fromLocalNormal(extensionPath);
+@@ -115,12 +99,6 @@ function fromLocal(extensionPath: string, forWeb: boolean): Stream {
+ 	return input;
+ }
+ 
+-export function typeCheckExtension(extensionPath: string, forWeb: boolean): Promise<void> {
+-	const tsconfigFileName = forWeb ? 'tsconfig.browser.json' : 'tsconfig.json';
+-	const tsconfigPath = path.join(extensionPath, tsconfigFileName);
+-	return spawnTsgo(tsconfigPath, { taskName: 'typechecking extension (tsgo)', noEmit: true });
+-}
+-
+ export function typeCheckExtensionStream(extensionPath: string, forWeb: boolean): Stream {
+ 	const tsconfigFileName = forWeb ? 'tsconfig.browser.json' : 'tsconfig.json';
+ 	const tsconfigPath = path.join(extensionPath, tsconfigFileName);
+@@ -168,7 +146,10 @@ function fromLocalNormal(extensionPath: string): Stream {
+ 
+ 	// The extension is packaged as is, without its dependencies: pnpm can hoist them out of the
+ 	// extension's folder, where vsce doesn't look for them.
+-	const packageJson = JSON.parse(fs.readFileSync(path.join(extensionPath, 'package.json'), 'utf8'));
++	// Strip a leading UTF-8 BOM: several bundled theme extensions ship
++	// `package.json` with one, and `JSON.parse` rejects it (packaging aborted
++	// with "Unexpected token '\uFEFF'" before this guard).
++	const packageJson = JSON.parse(stripBOM(fs.readFileSync(path.join(extensionPath, 'package.json'), 'utf8')));
+ 	const dependencies = [...Object.keys(packageJson.dependencies ?? {}), ...Object.keys(packageJson.optionalDependencies ?? {})];
+ 	if (dependencies.length > 0) {
+ 		throw new Error(`Extension ${path.basename(extensionPath)} has production dependencies (${dependencies.join(', ')}) but is packaged without bundling, so they would be missing. Bundle it with esbuild.mts (and esbuild.browser.mts for the web), or package its dependencies explicitly (packagedDependenciesByExtension in build/lib/extensions.ts).`);
+@@ -181,6 +162,11 @@ function fromLocalNormal(extensionPath: string): Stream {
+ 	return result.pipe(createStatsStream(path.basename(extensionPath)));
+ }
+ 
++/** Remove a leading UTF-8 BOM (U+FEFF) left by editors on Windows. */
++function stripBOM(contents: string): string {
++	return contents.charCodeAt(0) === 0xfeff ? contents.slice(1) : contents;
++}
++
+ /**
+  * Returns whether the `.vscodeignore` of an extension packages the file at `filePath` (a path with
+  * `/` separators, relative to the extension folder), like `vsce` does: a file is packaged unless a
+@@ -211,7 +197,6 @@ function fromLocalEsbuild(extensionPath: string, esbuildConfigFileName: string,
+ 	// Ensure those externals are included in the packaged built-in extension.
+ 	const packagedDependenciesByExtension: Record<string, string[]> = {
+ 		'git': ['@vscode/fs-copyfile'],
+-		'copilot': ['@github/copilot', '@vscode/copilot-typescript-server-plugin'],
+ 	};
+ 	const packagedDependencies = packagedDependenciesByExtension[extensionName] ?? [];
+ 
+@@ -367,13 +352,14 @@ const nativeExtensions = [
+ ];
+ 
+ const excludedExtensions = [
+-	'copilot',
+ 	'vscode-api-tests',
+ 	'vscode-colorize-tests',
+ 	'vscode-colorize-perf-tests',
+ 	'vscode-test-resolver',
+ 	'ms-vscode.node-debug',
+ 	'ms-vscode.node-debug2',
++	// DSH-IDE: ~69MB triple markdown/preview/notebook outs; not needed for product ship.
++	'mermaid-markdown-features',
+ ];
+ 
+ const marketplaceWebExtensionsExclude = new Set([
+@@ -398,7 +384,7 @@ interface IExtensionManifest {
+ 	contributes?: { [id: string]: any };
+ }
+ /**
+- * Loosely based on `getExtensionKind` from `src/vs/workbench/services/extensions/common/extensionManifestPropertiesService.ts`
++ * Loosely based on `getExtensionKind` from `packages/workbench/src/vs/workbench/services/extensions/common/extensionManifestPropertiesService.ts`
+  */
+ export function isWebExtension(manifest: IExtensionManifest): boolean {
+ 	if (Boolean(manifest.browser)) {
+@@ -464,7 +450,7 @@ export function packageAllLocalExtensionsStream(forWeb: boolean): Stream {
+ function doPackageLocalExtensionsStream(forWeb: boolean, native: boolean): Stream {
+ 	const nativeExtensionsSet = new Set(nativeExtensions);
+ 	const localExtensionsDescriptions = (
+-		(glob.sync('extensions/*/package.json') as string[])
++		(glob.sync('packages/workbench/extensions/*/package.json') as string[])
+ 			.map(manifestPath => {
+ 				const absoluteManifestPath = path.join(root, manifestPath);
+ 				const extensionPath = path.dirname(path.join(root, manifestPath));
+@@ -497,8 +483,8 @@ function doPackageLocalExtensionsStream(forWeb: boolean, native: boolean): Strea
+ 			result = merge(
+ 				localExtensionsStream,
+ 				merge(...dependenciesStreams)
+-					.pipe(util2.cleanNodeModules(path.join(root, 'build', '.moduleignore')))
+-					.pipe(util2.cleanNodeModules(path.join(root, 'build', `.moduleignore.${process.platform}`))));
++					.pipe(util2.cleanNodeModules(path.join(root, 'packages', 'workbench', 'build', '.moduleignore')))
++					.pipe(util2.cleanNodeModules(path.join(root, 'packages', 'workbench', 'build', `.moduleignore.${process.platform}`))));
+ 		} else {
+ 			result = localExtensionsStream;
+ 		}
+@@ -545,15 +531,15 @@ export function isPackagedTypeScriptFile(relativePath: string): boolean {
+ }
+ 
+ /**
+- * Returns the production dependencies of `extensions/package.json` (shared by the built-in
++ * Returns the production dependencies of `packages/workbench/extensions/package.json` (shared by the built-in
+  * extensions) with their destination in the build: their folder in the layout of `extensions`
+- * (`extensions/node_modules/...`, see `layoutRoots` in `build/npm/dirs.ts`). `folder` holds the
++ * (`packages/workbench/extensions/node_modules/...`, see `layoutRoots` in `build/npm/dirs.ts`). `folder` holds the
+  * files of the package (in pnpm's virtual store with the isolated linker).
+  */
+ function getSharedExtensionDependencyFolders(): { folder: string; destination: string }[] {
+-	const extensionsNodeModules = path.join(root, 'extensions', 'node_modules');
++	const extensionsNodeModules = path.join(root, 'packages/workbench/extensions', 'node_modules');
+ 	const result = new Map<string, string>();
+-	for (const { folder, source } of getProductionDependencies('extensions/')) {
++	for (const { folder, source } of getProductionDependencies('packages/workbench/extensions/')) {
+ 		const relative = path.relative(extensionsNodeModules, folder);
+ 		if (relative.startsWith('..')) {
+ 			throw new Error(`Unexpected location of a shared extension dependency: ${folder}`);
+@@ -584,26 +570,6 @@ export function getSharedExtensionDependencyStream(folder: string, destination:
+ 		}));
+ }
+ 
+-/**
+- * Packages the built-in Copilot extension like the other local extensions (see
+- * {@link doPackageLocalExtensionsStream}), on its own because the platform Compile jobs build it
+- * after preparing it (see `build/azure-pipelines/copilot/builtin-steps.yml`). Its packaged
+- * dependencies hold the parts of `node_modules` that Copilot loads at runtime, with the native files
+- * of the build machine, which packaging the product replaces with those of the target platform (see
+- * `prepareBuiltInCopilotRipgrepShim` in `copilot.ts`).
+- */
+-export function packageCopilotExtensionStream(): Stream {
+-	const extensionPath = path.join(root, 'extensions', 'copilot');
+-	if (!fs.existsSync(extensionPath)) {
+-		return Readable.from([]);
+-	}
+-
+-	return minifyExtensionResources(
+-		fromLocal(extensionPath, false)
+-			.pipe(rename(p => p.dirname = `extensions/copilot/${p.dirname}`))
+-	).pipe(util2.setExecutableBit(['**/*.sh']));
+-}
+-
+ export function packageMarketplaceExtensionsStream(forWeb: boolean): Stream {
+ 	const marketplaceExtensionsDescriptions = [
+ 		...builtInExtensions.filter(({ name }) => (forWeb ? !marketplaceWebExtensionsExclude.has(name) : true)),
+@@ -700,7 +666,7 @@ export function translatePackageJSON(packageJSON: string, packageNLSPath: string
+ 	return packageJSON;
+ }
+ 
+-const extensionsPath = path.join(root, 'extensions');
++const extensionsPath = path.join(root, 'packages/workbench/extensions');
+ 
+ export async function esbuildExtensions(taskName: string, isWatch: boolean, scripts: { script: string; outputRoot?: string }[]): Promise<void> {
+ 	function reporter(stdError: string, script: string) {
+@@ -745,9 +711,7 @@ const esbuildMediaScripts: { script: string; tsconfig: string }[] = [
+ 	{ script: 'markdown-language-features/esbuild.webview.mts', tsconfig: 'markdown-language-features/preview-src/tsconfig.json' },
+ 	{ script: 'markdown-language-features/esbuild.markdownEditor.mts', tsconfig: 'markdown-language-features/markdown-editor-src/tsconfig.json' },
+ 	{ script: 'markdown-math/esbuild.notebook.mts', tsconfig: 'markdown-math/notebook/tsconfig.json' },
+-	{ script: 'mermaid-markdown-features/esbuild.webview.mts', tsconfig: 'mermaid-markdown-features/preview-src/tsconfig.json' },
+ 	{ script: 'notebook-renderers/esbuild.notebook.mts', tsconfig: 'notebook-renderers/tsconfig.json' },
+-	{ script: 'simple-browser/esbuild.webview.mts', tsconfig: 'simple-browser/preview-src/tsconfig.json' },
+ ];
+ 
+ export function buildExtensionMedia(isWatch: boolean, outputRoot?: string): Promise<void> {

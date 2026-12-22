@@ -1,0 +1,20 @@
+diff --git a/build/next/standalone.ts b/build/next/standalone.ts
+index 76702bff..d0c62375 100644
+--- a/build/next/standalone.ts
++++ b/build/next/standalone.ts
+@@ -15,14 +15,9 @@ import { rewriteSourceMappingURL } from './source-map-url.ts';
+ const desktopStandaloneFiles = [
+ 	'vs/base/parts/sandbox/electron-browser/preload.ts',
+ 	'vs/base/parts/sandbox/electron-browser/preload-aux.ts',
+-	'vs/platform/browserView/electron-browser/preload-browserView.ts',
+ ];
+ 
+-export async function compileStandaloneFiles(srcDir: string, outDir: string, target: BuildTarget, minify: boolean, sourceMapBaseUrl?: string): Promise<void> {
+-	if (target !== 'desktop') {
+-		return;
+-	}
+-
++export async function compileStandaloneFiles(srcDir: string, outDir: string, _target: BuildTarget, minify: boolean, sourceMapBaseUrl?: string): Promise<void> {
+ 	console.log(`[standalone] Compiling ${desktopStandaloneFiles.length} standalone files...`);
+ 
+ 	const banner = `/*!--------------------------------------------------------

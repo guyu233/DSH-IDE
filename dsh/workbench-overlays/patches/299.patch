@@ -1,0 +1,85 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/aiCustomization/media/customizationMarketplaceWelcome.css b/src/vs/workbench/contrib/chat/browser/aiCustomization/media/customizationMarketplaceWelcome.css
+index 606f881f..222117bf 100644
+--- a/src/vs/workbench/contrib/chat/browser/aiCustomization/media/customizationMarketplaceWelcome.css
++++ b/src/vs/workbench/contrib/chat/browser/aiCustomization/media/customizationMarketplaceWelcome.css
+@@ -4,6 +4,7 @@
+  *--------------------------------------------------------------------------------------------*/
+ 
+ .customizations-marketplace-welcome-container {
++	height: 100%;
+ 	width: 100%;
+ 
+ 	&.hide {
+@@ -11,43 +12,26 @@
+ 	}
+ 
+ 	.customizations-marketplace-welcome-content {
+-		box-sizing: border-box;
+-		display: grid;
+-		grid-template-columns: auto minmax(0, 1fr) auto;
++		display: flex;
++		flex-direction: column;
+ 		align-items: center;
+-		column-gap: var(--vscode-spacing-size120);
+-		min-width: 0;
+-		margin: var(--vscode-spacing-size40) var(--vscode-spacing-size100);
+-		padding: var(--vscode-spacing-size100);
+-		border: var(--vscode-strokeThickness) solid var(--vscode-widget-border, transparent);
+-		border-radius: var(--vscode-cornerRadius-medium);
+-		background: var(--vscode-editorWidget-background);
+-
+-		.customizations-marketplace-welcome-icon {
+-			color: var(--vscode-descriptionForeground);
+-			font-size: var(--vscode-codiconFontSize);
+-		}
+-
+-		.customizations-marketplace-welcome-text {
+-			min-width: 0;
+-		}
++		height: 100%;
++		padding: 0 var(--vscode-spacing-size400);
++		text-align: center;
++		margin: var(--vscode-spacing-size200) auto;
+ 
+ 		.customizations-marketplace-welcome-title {
+-			margin: 0;
+-			font-size: var(--vscode-fontSize-body1);
++			font-size: var(--vscode-fontSize-heading3);
++			margin: var(--vscode-spacing-size40) 0 0;
+ 			font-weight: var(--vscode-fontWeight-semiBold);
+ 			line-height: normal;
+ 		}
+ 
+ 		.customizations-marketplace-welcome-description {
+-			margin-top: var(--vscode-spacing-size20);
+-			color: var(--vscode-descriptionForeground);
+-			font-size: var(--vscode-fontSize-body2);
+-			overflow-wrap: anywhere;
+-
+-			p {
+-				margin: 0;
+-			}
++			font-size: var(--vscode-fontSize-body1);
++			max-width: 350px;
++			padding: 0 var(--vscode-spacing-size200);
++			margin-top: var(--vscode-spacing-size160);
+ 
+ 			a {
+ 				color: var(--vscode-textLink-foreground);
+@@ -55,13 +39,9 @@
+ 		}
+ 
+ 		.customizations-marketplace-welcome-button-container {
+-			display: flex;
+-			align-items: center;
++			margin-top: var(--vscode-spacing-size160);
++			max-width: 320px;
++			width: 100%;
+ 		}
+ 	}
+ }
+-
+-.hc-black .customizations-marketplace-welcome-content,
+-.hc-light .customizations-marketplace-welcome-content {
+-	border-color: var(--vscode-contrastBorder);
+-}

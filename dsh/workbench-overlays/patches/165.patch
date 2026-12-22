@@ -1,0 +1,24 @@
+diff --git a/src/vs/base/common/product.ts b/src/vs/base/common/product.ts
+index 37cbeefd..cbf1efc3 100644
+--- a/src/vs/base/common/product.ts
++++ b/src/vs/base/common/product.ts
+@@ -156,11 +156,6 @@ export interface IProductConfiguration {
+ 
+ 	readonly agentSdks?: { readonly [packageId: string]: IAgentSdkProductConfig };
+ 
+-	readonly copilotVersions?: {
+-		readonly runtime: string;
+-		readonly sdk: string;
+-	};
+-
+ 	readonly dictationRuntime?: IDictationRuntimeProductConfig;
+ 
+ 	readonly mcpGallery?: {
+@@ -283,7 +278,6 @@ export interface IProductConfiguration {
+ 	readonly chatParticipantRegistry?: string;
+ 	readonly chatSessionRecommendations?: IChatSessionRecommendation[];
+ 	readonly emergencyAlertUrl?: string;
+-	readonly voiceWsUrl?: string;
+ 
+ 	readonly remoteDefaultExtensionsIfInstalledLocally?: string[];
+ 

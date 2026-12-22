@@ -1,0 +1,30 @@
+diff --git a/build/gulpfile.hygiene.ts b/build/gulpfile.hygiene.ts
+index b6eda5b3..c8fde132 100644
+--- a/build/gulpfile.hygiene.ts
++++ b/build/gulpfile.hygiene.ts
+@@ -11,7 +11,7 @@ import fs from 'fs';
+ import vfs from 'vinyl-fs';
+ import * as task from './lib/gulp/task.ts';
+ import { all } from './filters.ts';
+-import { checkCopilotEnginesVersion, checkNoNewJavaScriptFiles, hygiene } from './hygiene.ts';
++import { checkNoNewJavaScriptFiles, hygiene } from './hygiene.ts';
+ import { getChangedFilesScope, getHygieneScope } from './lib/changedFiles.ts';
+ 
+ const dirName = path.dirname(new URL(import.meta.url).pathname);
+@@ -47,16 +47,10 @@ function checkPackageJSON(this: NodeJS.ReadWriteStream, actualPath: string, allo
+ const checkPackageJSONTask = task.define('check-package-json', () => {
+ 	return gulp.src('package.json').pipe(
+ 		through(function () {
+-			checkPackageJSON.call(this, 'remote/package.json');
+-			checkPackageJSON.call(this, 'remote/web/package.json');
+ 			// The build scripts use glob 7 (and its types); the root's test runners still use glob 5.
+ 			checkPackageJSON.call(this, 'build/package.json', ['glob']);
+ 
+ 			const repoRoot = path.join(dirName, '..');
+-			const copilotError = checkCopilotEnginesVersion(repoRoot);
+-			if (copilotError) {
+-				this.emit('error', copilotError);
+-			}
+ 			const jsAllowlistError = checkNoNewJavaScriptFiles(repoRoot);
+ 			if (jsAllowlistError) {
+ 				this.emit('error', jsAllowlistError);

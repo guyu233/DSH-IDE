@@ -1,0 +1,129 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/widget/input/modePickerActionItem.ts b/src/vs/workbench/contrib/chat/browser/widget/input/modePickerActionItem.ts
+index 58bd2fa4..b5a1d36e 100644
+--- a/src/vs/workbench/contrib/chat/browser/widget/input/modePickerActionItem.ts
++++ b/src/vs/workbench/contrib/chat/browser/widget/input/modePickerActionItem.ts
+@@ -10,7 +10,7 @@ import { coalesce } from '../../../../../../base/common/arrays.js';
+ import { Codicon } from '../../../../../../base/common/codicons.js';
+ import { groupBy } from '../../../../../../base/common/collections.js';
+ import { IDisposable } from '../../../../../../base/common/lifecycle.js';
+-import { autorun, derived, IObservable, observableValue } from '../../../../../../base/common/observable.js';
++import { autorun, IObservable, observableValue } from '../../../../../../base/common/observable.js';
+ import { ThemeIcon } from '../../../../../../base/common/themables.js';
+ import { URI } from '../../../../../../base/common/uri.js';
+ import { localize } from '../../../../../../nls.js';
+@@ -23,11 +23,9 @@ import { IConfigurationService } from '../../../../../../platform/configuration/
+ import { IContextKeyService } from '../../../../../../platform/contextkey/common/contextkey.js';
+ import { IKeybindingService } from '../../../../../../platform/keybinding/common/keybinding.js';
+ import { IProductService } from '../../../../../../platform/product/common/productService.js';
+-import { observableConfigValue } from '../../../../../../platform/observable/common/platformObservableUtils.js';
+-import { logSettingExperimentTrigger } from '../../../../../../platform/telemetry/common/experimentTrigger.js';
+ import { ITelemetryService } from '../../../../../../platform/telemetry/common/telemetry.js';
+ import { IChatAgentService } from '../../../common/participants/chatAgents.js';
+-import { ChatMode, getChatModeSourceLabel, IChatMode, IChatModes } from '../../../common/chatModes.js';
++import { ChatMode, IChatMode, IChatModes } from '../../../common/chatModes.js';
+ import { getCompactCodicon } from '../../chatIcons.js';
+ import { isOrganizationPromptFile } from '../../../common/promptSyntax/utils/promptsServiceUtils.js';
+ import { ChatAgentLocation, ChatConfiguration, ChatModeKind } from '../../../common/constants.js';
+@@ -43,7 +41,6 @@ export interface IModePickerDelegate {
+ 	readonly currentMode: IObservable<IChatMode>;
+ 	readonly currentChatModes: IObservable<IChatModes>;
+ 	readonly sessionResource: () => URI | undefined;
+-	readonly supportsAttachContext?: boolean;
+ 	/** Direct mode-change callback for hosts without a registered IChatWidget (bypasses ToggleAgentModeActionId). */
+ 	readonly setMode?: (mode: IChatMode) => void;
+ 	/**
+@@ -62,17 +59,6 @@ const builtinDefaultIcon = (mode: IChatMode) => {
+ 	}
+ };
+ 
+-export function createAgentPickerInAttachContext(delegate: IModePickerDelegate, configurationService: IConfigurationService, telemetryService: ITelemetryService): IObservable<boolean> {
+-	const setting = observableConfigValue(ChatConfiguration.AgentsPickerInAttachContextMenu, false, configurationService);
+-	return derived(delegate, reader => {
+-		if (!delegate.supportsAttachContext || delegate.currentMode.read(reader).id !== ChatMode.Agent.id) {
+-			return false;
+-		}
+-		logSettingExperimentTrigger(telemetryService, ChatConfiguration.AgentsPickerInAttachContextMenu);
+-		return setting.read(reader);
+-	});
+-}
+-
+ export class ModePickerActionItem extends ChatInputPickerActionViewItem {
+ 	constructor(
+ 		action: MenuItemAction,
+@@ -180,15 +166,11 @@ export class ModePickerActionItem extends ChatInputPickerActionViewItem {
+ 			};
+ 		};
+ 
+-		const makeActionFromCustomMode = (mode: IChatMode, currentMode: IChatMode, offeredModes: readonly IChatMode[]): IActionWidgetDropdownAction => {
+-			const source = getChatModeSourceLabel(mode, offeredModes);
+-			const description = mode.description.get() ?? chatAgentService.getDefaultAgent(ChatAgentLocation.Chat, mode.kind)?.description ?? action.tooltip;
++		const makeActionFromCustomMode = (mode: IChatMode, currentMode: IChatMode): IActionWidgetDropdownAction => {
+ 			return {
+ 				...makeAction(mode, currentMode),
+ 				tooltip: '',
+-				description: source,
+-				ariaDescription: source && description ? localize('modeSourceDescription', "{0}, {1}", source, description) : source,
+-				hover: { content: description },
++				hover: { content: mode.description.get() ?? chatAgentService.getDefaultAgent(ChatAgentLocation.Chat, mode.kind)?.description ?? action.tooltip },
+ 				icon: mode.icon.get() ?? (isModeConsideredBuiltIn(mode, this._productService) ? builtinDefaultIcon(mode) : undefined),
+ 				category: mode.kind === ChatModeKind.Agent && agentModeDisabledViaPolicy ? policyDisabledCategory : customCategory
+ 			};
+@@ -207,18 +189,17 @@ export class ModePickerActionItem extends ChatInputPickerActionViewItem {
+ 			const customModes = groupBy(
+ 				filteredCustomModes,
+ 				mode => isModeConsideredBuiltIn(mode, this._productService) ? 'builtin' : 'custom');
+-			const offeredModes = [ChatMode.Agent, ...filteredCustomModes];
+ 			// Always include the default "Agent" option first
+ 			const checked = currentMode.id === ChatMode.Agent.id;
+ 			const defaultAction = { ...makeAction(ChatMode.Agent, ChatMode.Agent), checked };
+ 			defaultAction.category = builtInCategory;
+ 			const builtInActions = customModes.builtin?.map(mode => {
+-				const action = makeActionFromCustomMode(mode, currentMode, offeredModes);
++				const action = makeActionFromCustomMode(mode, currentMode);
+ 				action.category = builtInCategory;
+ 				return action;
+ 			}) ?? [];
+ 			// Add filtered custom modes
+-			const customActions = customModes.custom?.map(mode => makeActionFromCustomMode(mode, currentMode, offeredModes)) ?? [];
++			const customActions = customModes.custom?.map(mode => makeActionFromCustomMode(mode, currentMode)) ?? [];
+ 			return [
+ 				...(configurationService.getValue<boolean>(ChatConfiguration.AgentEnabled) !== false || agentModeDisabledViaPolicy ? [defaultAction] : []),
+ 				...builtInActions, ...customActions
+@@ -243,20 +224,19 @@ export class ModePickerActionItem extends ChatInputPickerActionViewItem {
+ 					}
+ 					return true;
+ 				});
+-				const offeredModes = [...(agentMode ? [agentMode] : []), ...otherBuiltinModes, ...filteredCustomModes];
+ 				// Filter out 'implement' mode from the dropdown - it's available for handoffs but not user-selectable
+ 				const customModes = groupBy(
+ 					filteredCustomModes,
+ 					mode => isModeConsideredBuiltIn(mode, this._productService) ? 'builtin' : 'custom');
+ 
+ 				const customBuiltinModeActions = customModes.builtin?.map(mode => {
+-					const action = makeActionFromCustomMode(mode, currentMode, offeredModes);
++					const action = makeActionFromCustomMode(mode, currentMode);
+ 					action.category = mode.kind === ChatModeKind.Agent && agentModeDisabledViaPolicy ? policyDisabledCategory : builtInCategory;
+ 					return action;
+ 				}) ?? [];
+ 				customBuiltinModeActions.sort((a, b) => a.label.localeCompare(b.label));
+ 
+-				const customModeActions = customModes.custom?.map(mode => makeActionFromCustomMode(mode, currentMode, offeredModes)) ?? [];
++				const customModeActions = customModes.custom?.map(mode => makeActionFromCustomMode(mode, currentMode)) ?? [];
+ 				customModeActions.sort((a, b) => a.label.localeCompare(b.label));
+ 
+ 				const orderedModes = coalesce([
+@@ -319,14 +299,6 @@ export class ModePickerActionItem extends ChatInputPickerActionViewItem {
+ 		container.classList.add('chat-mode-picker-item');
+ 	}
+ 
+-	get isConnected(): boolean {
+-		return !!this.element?.isConnected;
+-	}
+-
+-	override isFocused(): boolean {
+-		return !!this.element && dom.isAncestorOfActiveElement(this.element);
+-	}
+-
+ 	protected override renderLabel(element: HTMLElement): IDisposable | null {
+ 		const currentMode = this.delegate.currentMode.get();
+ 		const state = currentMode.label.get();

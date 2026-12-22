@@ -1,0 +1,2905 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/widget/input/chatInputPart.ts b/src/vs/workbench/contrib/chat/browser/widget/input/chatInputPart.ts
+index 79b1b0e0..e29eaac4 100644
+--- a/src/vs/workbench/contrib/chat/browser/widget/input/chatInputPart.ts
++++ b/src/vs/workbench/contrib/chat/browser/widget/input/chatInputPart.ts
+@@ -14,7 +14,6 @@ import { ActionViewItem, BaseActionViewItem, IActionViewItemOptions } from '../.
+ import * as aria from '../../../../../../base/browser/ui/aria/aria.js';
+ import { ButtonWithIcon } from '../../../../../../base/browser/ui/button/button.js';
+ import { createInstantHoverDelegate } from '../../../../../../base/browser/ui/hover/hoverDelegateFactory.js';
+-import { IHoverDelegate } from '../../../../../../base/browser/ui/hover/hoverDelegate.js';
+ import { IAction } from '../../../../../../base/common/actions.js';
+ import { equals as arraysEqual } from '../../../../../../base/common/arrays.js';
+ import { DeferredPromise, RunOnceScheduler } from '../../../../../../base/common/async.js';
+@@ -23,7 +22,7 @@ import { isDefined } from '../../../../../../base/common/types.js';
+ import { CancellationToken } from '../../../../../../base/common/cancellation.js';
+ import { Codicon } from '../../../../../../base/common/codicons.js';
+ import { Emitter, Event } from '../../../../../../base/common/event.js';
+-import { onUnexpectedError } from '../../../../../../base/common/errors.js';
++import { getErrorMessage, onUnexpectedError } from '../../../../../../base/common/errors.js';
+ import { Iterable } from '../../../../../../base/common/iterator.js';
+ import { KeyCode } from '../../../../../../base/common/keyCodes.js';
+ import { Lazy } from '../../../../../../base/common/lazy.js';
+@@ -32,9 +31,9 @@ import { ResourceSet } from '../../../../../../base/common/map.js';
+ import { MarshalledId } from '../../../../../../base/common/marshallingIds.js';
+ import { Schemas } from '../../../../../../base/common/network.js';
+ import { mixin } from '../../../../../../base/common/objects.js';
+-import { autorun, constObservable, derived, derivedOpts, IObservable, IReader, ISettableObservable, ITransaction, observableFromEvent, observableSignalFromEvent, observableValue, transaction } from '../../../../../../base/common/observable.js';
+-import { isMacintosh, isWeb, OS } from '../../../../../../base/common/platform.js';
+-import { AgentSandboxEnabledSettingValue, AgentSandboxSettingId, isAgentSandboxEnabledValue, isTerminalSandboxSupported } from '../../../../../../platform/sandbox/common/settings.js';
++import { autorun, constObservable, derived, derivedOpts, IObservable, ISettableObservable, ITransaction, observableSignalFromEvent, observableValue, transaction } from '../../../../../../base/common/observable.js';
++import { isMacintosh, OS } from '../../../../../../base/common/platform.js';
++import { isTerminalSandboxSupported } from '../../../../../../platform/sandbox/common/settings.js';
+ import { IRemoteAgentService } from '../../../../../services/remote/common/remoteAgentService.js';
+ import { isEqual } from '../../../../../../base/common/resources.js';
+ import { ScrollbarVisibility } from '../../../../../../base/common/scrollable.js';
+@@ -43,7 +42,7 @@ import { URI } from '../../../../../../base/common/uri.js';
+ import { IEditorConstructionOptions } from '../../../../../../editor/browser/config/editorConfiguration.js';
+ import { EditorExtensionsRegistry } from '../../../../../../editor/browser/editorExtensions.js';
+ import { CodeEditorWidget } from '../../../../../../editor/browser/widget/codeEditor/codeEditorWidget.js';
+-import { EditorOption, EditorOptions, IEditorOptions, IEditorScrollbarOptions } from '../../../../../../editor/common/config/editorOptions.js';
++import { EditorOptions, IEditorOptions, IEditorScrollbarOptions } from '../../../../../../editor/common/config/editorOptions.js';
+ import { EDITOR_FONT_DEFAULTS } from '../../../../../../editor/common/config/fontInfo.js';
+ import { IDimension } from '../../../../../../editor/common/core/2d/dimension.js';
+ import { IPosition } from '../../../../../../editor/common/core/position.js';
+@@ -62,10 +61,9 @@ import { localize } from '../../../../../../nls.js';
+ import { IAccessibilityService } from '../../../../../../platform/accessibility/common/accessibility.js';
+ import { MenuWorkbenchButtonBar } from '../../../../../../platform/actions/browser/buttonbar.js';
+ import { IActionViewItemService, type IActionViewItemFactory } from '../../../../../../platform/actions/browser/actionViewItemService.js';
+-import { getFlatActionBarActions, MenuEntryActionViewItem } from '../../../../../../platform/actions/browser/menuEntryActionViewItem.js';
++import { MenuEntryActionViewItem } from '../../../../../../platform/actions/browser/menuEntryActionViewItem.js';
+ import { HiddenItemStrategy, MenuWorkbenchToolBar } from '../../../../../../platform/actions/browser/toolbar.js';
+-import { IMenu, IMenuService, MenuId, MenuItemAction } from '../../../../../../platform/actions/common/actions.js';
+-import { ChatQueuePickerActionItem } from './chatQueuePickerActionItem.js';
++import { MenuId, MenuItemAction } from '../../../../../../platform/actions/common/actions.js';
+ import { IConfigurationService } from '../../../../../../platform/configuration/common/configuration.js';
+ import { ContextKeyExpr, IContextKey, IContextKeyService, RawContextKey } from '../../../../../../platform/contextkey/common/contextkey.js';
+ import { IDialogService } from '../../../../../../platform/dialogs/common/dialogs.js';
+@@ -77,16 +75,13 @@ import { IKeybindingService } from '../../../../../../platform/keybinding/common
+ import { WorkbenchList } from '../../../../../../platform/list/browser/listService.js';
+ import { canLog, ILogService, LogLevel } from '../../../../../../platform/log/common/log.js';
+ import { ObservableMemento, observableMemento } from '../../../../../../platform/observable/common/observableMemento.js';
+-import { inheritAutoTierConfiguration } from '../../../../../../platform/agentHost/common/autoModeTiers.js';
+-import { SessionConfigKey } from '../../../../../../platform/agentHost/common/sessionConfigKeys.js';
++import { inheritAutoTierConfiguration } from '../../../../../../platform/chatContracts/common/autoModeTiers.js';
+ import { IManagedSettingsService } from '../../../../../../platform/policy/common/copilotManagedSettings.js';
+ import { bindContextKey, observableConfigValue } from '../../../../../../platform/observable/common/platformObservableUtils.js';
+-import { IVoiceModeOnboardingService } from '../../../../agentsVoice/browser/voiceModeOnboarding.js';
+ import { IStorageService, StorageScope, StorageTarget } from '../../../../../../platform/storage/common/storage.js';
+-import { ITelemetryService } from '../../../../../../platform/telemetry/common/telemetry.js';
+ import { IThemeService } from '../../../../../../platform/theme/common/themeService.js';
+ import { ISharedWebContentExtractorService } from '../../../../../../platform/webContentExtractor/common/webContentExtractor.js';
+-import { IWorkspaceContextService } from '../../../../../../platform/workspace/common/workspace.js';
++import { IWorkspaceContextService, WorkbenchState } from '../../../../../../platform/workspace/common/workspace.js';
+ import { ISCMService } from '../../../../scm/common/scm.js';
+ import { IWorkbenchLayoutService, Position } from '../../../../../services/layout/browser/layoutService.js';
+ import { IViewDescriptorService, ViewContainerLocation } from '../../../../../common/views.js';
+@@ -100,7 +95,7 @@ import { AccessibilityCommandId } from '../../../../accessibility/common/accessi
+ import { getSimpleCodeEditorWidgetOptions, getSimpleEditorOptions, setupSimpleEditorSelectionStyling } from '../../../../codeEditor/browser/simpleEditorOptions.js';
+ import { IChatViewTitleActionContext } from '../../../common/actions/chatActions.js';
+ import { ChatContextKeys } from '../../../common/actions/chatContextKeys.js';
+-import { ChatRequestVariableSet, getImageAttachmentLimit, IChatRequestVariableEntry, isPastedTextArtifact, isAgentHostCompletionVariableEntry, isBrowserViewVariableEntry, isElementVariableEntry, isExplicitFileOrImageVariableEntry, isImageVariableEntry, isNotebookOutputVariableEntry, isPasteVariableEntry, isPromptFileVariableEntry, isPromptTextVariableEntry, isSCMHistoryItemChangeRangeVariableEntry, isSCMHistoryItemChangeVariableEntry, isSCMHistoryItemVariableEntry, OmittedState } from '../../../common/attachments/chatVariableEntries.js';
++import { ChatRequestVariableSet, getImageAttachmentLimit, IChatRequestVariableEntry, isPastedTextArtifact, isAgentHostCompletionVariableEntry, isElementVariableEntry, isExplicitFileOrImageVariableEntry, isImageVariableEntry, isNotebookOutputVariableEntry, isPasteVariableEntry, isPromptFileVariableEntry, isPromptTextVariableEntry, isSCMHistoryItemChangeRangeVariableEntry, isSCMHistoryItemChangeVariableEntry, isSCMHistoryItemVariableEntry, OmittedState } from '../../../common/attachments/chatVariableEntries.js';
+ import { ChatMode, getModeNameForTelemetry, IChatMode, IChatModes, IChatModeService } from '../../../common/chatModes.js';
+ import { IChatFollowup, IChatPlanReview, IChatQuestionCarousel, IChatService, IChatToolInvocation } from '../../../common/chatService/chatService.js';
+ import { getAgentHostProviderForTelemetry, IChatSessionProviderOptionGroup, IChatSessionProviderOptionItem, IChatSessionsService, isAgentHostTarget, localChatSessionType, SessionType } from '../../../common/chatSessionsService.js';
+@@ -110,51 +105,29 @@ import { isAutoApprovePolicyRestricted, isAutoApproveValuePolicyRestricted } fro
+ import { IChatEditingSession, IEditSessionEntryDiff, IModifiedFileEntry, ModifiedFileEntryState } from '../../../common/editing/chatEditingService.js';
+ import { ILanguageModelChatMetadata, ILanguageModelChatMetadataAndIdentifier, ILanguageModelsService, isAutoLanguageModel } from '../../../common/languageModels.js';
+ import { ChatInputModelSelectionController, IChatInputModelSelectionRuntime } from './chatInputModelSelectionController.js';
+-import { ChatSessionWorkingSet, ChatSessionWorkingSetKeptChanges, IChatSessionWorkingSetKeep, IChatSessionWorkingSetUndo } from './chatSessionWorkingSet.js';
++import { ChatSessionWorkingSet, ChatSessionWorkingSetKeptChanges, IChatSessionWorkingSetUndo } from './chatSessionWorkingSet.js';
+ import { ChatModelConfigurationStore } from './chatModelConfigurationStore.js';
+-import { AgentHostAutoTierScope } from '../../agentSessions/agentHost/agentHostAutoTierScope.js';
+ import { ChatModelSelectionDiagnostics } from './chatModelSelectionDiagnostics.js';
+ import { deserializeUntitledInputAttachments, deserializeUntitledInputState, serializeUntitledInputAttachments, serializeUntitledInputState } from './chatInputStatePersistence.js';
+ import { ChatInputStateOrigin, IChatModel, IChatModelInputState, IChatRequestModeInfo, IChatRequestModel, IInputModel, IIntendedModelHolder, IntendedModelSlot, logChangesToStateModel } from '../../../common/model/chatModel.js';
+ import { getRegisteredLanguageModels, isInConversationModelChoice, ModelSelectionReason, resolveConfiguredModel, resolveModelIdentifierFromLanguageModels, RestoredModelReason } from '../../../common/modelSelection.js';
+-import { filterModelsForSession, getNextModelInCycle, hasModelsTargetingSession, isModelHiddenInPicker, isModelSupportedForInlineChat, isModelSupportedForMode, isNewConversation, isSessionStarted, mergeModelsWithCache, shouldDropAgnosticDraftModel, shouldResetOnModelListChange, shouldRestorePerTypeModelOnSessionSwitch } from './chatInputModelUtils.js';
++import { filterModelsForSession, hasModelsTargetingSession, isModelHiddenInPicker, isModelSupportedForInlineChat, isModelSupportedForMode, isNewConversation, isSessionStarted, mergeModelsWithCache, shouldDropAgnosticDraftModel, shouldResetOnModelListChange, shouldRestorePerTypeModelOnSessionSwitch } from './chatInputModelUtils.js';
+ import { getChatSessionType, isUntitledChatSession, LocalChatSessionUri } from '../../../common/model/chatUri.js';
+ import { IChatResponseViewModel, isResponseVM } from '../../../common/model/chatViewModel.js';
+ import { IChatAgentService } from '../../../common/participants/chatAgents.js';
+ import { ILanguageModelToolsService } from '../../../common/tools/languageModelToolsService.js';
+-import { IChatLayoutService } from '../../../common/widget/chatLayoutService.js';
+ import { ChatHistoryNavigator } from '../../../common/widget/chatWidgetHistoryService.js';
+-import { ChatEditingSessionSubmitAction, ChatSessionPrimaryPickerAction, ChatSubmitAction, createChatInputToolbarContext, OpenDelegationPickerAction, OpenModelPickerAction, OpenModePickerAction, OpenPermissionPickerAction, OpenSessionTargetPickerAction } from '../../actions/chatExecuteActions.js';
+-import { ChatVoiceInputModeAction, VoiceInputModeActionViewItem } from '../../voiceInputMode/voiceInputModeActionViewItem.js';
+-import { ChatCustomizationsActionViewItem, ChatCustomizationsHover } from '../../aiCustomization/chatCustomizationsHover.js';
+-import { AICustomizationManagementCommands } from '../../../common/aiCustomizationWorkspaceService.js';
+-import { ChatSpeechToTextConnectingAction, ChatSpeechToTextPreparingAction, ToggleChatSpeechToTextAction } from '../../actions/chatSpeechToTextActions.js';
+-import { DictationActionViewItem } from '../../speechToText/dictationActionViewItem.js';
+-import { DictationDownloadActionViewItem } from '../../speechToText/dictationDownloadActionViewItem.js';
+-import { ChatSpeechToTextState, IChatSpeechToTextService } from '../../speechToText/chatSpeechToTextService.js';
+-import { IDictationOnboardingService } from '../../speechToText/dictationOnboarding.js';
+-import { isDictationActiveForEditor, notifyDictationSubmitted, onDidChangeDictationEditor } from '../../speechToText/dictationSession.js';
+-import { VoiceModeActionViewItem } from '../../voiceClient/voiceModeActionViewItem.js';
+-import { isVoiceSessionActiveForInput, IVoiceSessionController } from '../../voiceClient/voiceSessionController.js';
+-import { AgentSessionProviders, AgentSessionTarget, getAgentSessionProvider } from '../../agentSessions/agentSessions.js';
+-import { getAgentSessionPullRequestContextValue } from '../../agentSessions/agentSessionsModel.js';
+-import { IAgentSessionsService } from '../../agentSessions/agentSessionsService.js';
++import { ChatEditingSessionSubmitAction, ChatSessionPrimaryPickerAction, ChatSubmitAction, IChatExecuteActionContext, OpenDelegationPickerAction, OpenModelPickerAction, OpenModePickerAction, OpenPermissionPickerAction, OpenSessionTargetPickerAction, OpenWorkspacePickerAction } from '../../actions/chatExecuteActions.js';
++import { AgentSessionProviders, AgentSessionTarget, getAgentSessionProvider } from '../../../common/agentSessionProviders.js';
+ import { ChatAttachmentModel } from '../../attachments/chatAttachmentModel.js';
+-import { IChatAttachmentWidgetInstance, IChatAttachmentWidgetRegistry } from '../../attachments/chatAttachmentWidgetRegistry.js';
+-import { GitHubResourceDetailsResolver } from '../../../../github/browser/githubResourceDetails.js';
+-import { DefaultChatAttachmentWidget, ElementChatAttachmentWidget, FileAttachmentWidget, ImageAttachmentWidget, BrowserViewAttachmentWidget, NotebookCellOutputChatAttachmentWidget, PasteAttachmentWidget, PromptFileAttachmentWidget, PromptTextAttachmentWidget, SCMHistoryItemAttachmentWidget, SCMHistoryItemChangeAttachmentWidget, SCMHistoryItemChangeRangeAttachmentWidget, TerminalCommandAttachmentWidget, ToolSetOrToolItemAttachmentWidget } from '../../attachments/chatAttachmentWidgets.js';
++import { IChatAttachmentWidgetRegistry } from '../../attachments/chatAttachmentWidgetRegistry.js';
++import { DefaultChatAttachmentWidget, ElementChatAttachmentWidget, FileAttachmentWidget, ImageAttachmentWidget, NotebookCellOutputChatAttachmentWidget, PasteAttachmentWidget, PromptFileAttachmentWidget, PromptTextAttachmentWidget, SCMHistoryItemAttachmentWidget, SCMHistoryItemChangeAttachmentWidget, SCMHistoryItemChangeRangeAttachmentWidget, TerminalCommandAttachmentWidget, ToolSetOrToolItemAttachmentWidget } from '../../attachments/chatAttachmentWidgets.js';
+ import { ChatImplicitContexts } from '../../attachments/chatImplicitContext.js';
+ import { ImplicitContextAttachmentWidget, isImplicitContextAlreadyAttached } from '../../attachments/implicitContextAttachment.js';
+-import { getAddedImageIds, IChatUserImageAttachmentService } from '../../attachments/chatUserImageAttachments.js';
+-import { IChatWidget, IChatWidgetService, IChatWidgetViewModelChangeEvent, ISessionTypePickerDelegate, isIChatResourceViewContext, isIChatViewViewContext } from '../../chat.js';
++import { IChatWidget, IChatWidgetViewModelChangeEvent, ISessionTypePickerDelegate, isIChatResourceViewContext, isIChatViewViewContext, IWorkspacePickerDelegate } from '../../chat.js';
+ import { ChatEditingShowChangesAction, ViewPreviousEditsAction } from '../../chatEditing/chatEditingActions.js';
+ import { resizeImage } from '../../chatImageUtils.js';
+ import { ChatSessionPickerActionItem, IChatSessionPickerDelegate } from '../../chatSessions/chatSessionPickerActionItem.js';
+-import { AgentHostChatInputPicker, AgentHostChatInputPickerActionViewItem } from '../../agentSessions/agentHost/agentHostChatInputPicker.js';
+-import { getAgentHostPickerProperty, OpenAgentHostAutoApprovePickerAction, OpenAgentHostCodexApprovalsPickerAction, OpenAgentHostModePickerAction, OpenAgentHostPermissionModePickerAction, OpenAgentHostFolderPickerAction } from '../../agentSessions/agentHost/agentHostChatInputPicker.contribution.js';
+-import { AgentHostGenericConfigChips } from '../../agentSessions/agentHost/agentHostGenericConfigChips.js';
+-import { AgentHostFolderPickerActionItem } from '../../agentSessions/agentHost/agentHostFolderPickerActionItem.js';
+-import { createNewWorktreeCheckboxViewItem, ToggleAgentHostNewWorktreeAction } from '../../agentSessions/agentHost/agentHostNewWorktreeToggle.js';
+ import { IChatPhoneInputPresenter, MobileChatInputCombinedPickerActionItem } from './chatPhoneInputPresenter.js';
+ import { IChatContextService } from '../../contextContrib/chatContextService.js';
+ import { IDisposableReference } from '../chatContentParts/chatCollections.js';
+@@ -168,16 +141,11 @@ import { ChatTodoListWidget } from '../chatContentParts/chatTodoListWidget.js';
+ import { ChatArtifactsWidget } from '../chatArtifactsWidget.js';
+ import { handleTerminalCommandPaste, isTerminalCommandInput, isTerminalCommandPaste as isTerminalCommandPasteContent } from '../../chatTerminalCommandPaste.js';
+ import { ChatDynamicVariableModel } from '../../attachments/chatDynamicVariables.js';
+-import { IDynamicVariable } from '../../../common/attachments/chatVariables.js';
+-import { ChatInlineAttachments } from './editor/chatInlineAttachments.js';
+-import { bindChatInputInlineSuggestions } from './editor/chatInputInlineSuggestions.js';
+-import { isInlineAttachmentCandidate } from '../../../common/attachments/chatInlineAttachments.js';
+ import { ChatDragAndDrop } from '../chatDragAndDrop.js';
+-import { getChatPetStackPlatform, IChatPetPlatform } from '../chatPetWidget.js';
+ import { ChatFollowups } from './chatFollowups.js';
+ import { IChatInputNotificationContext, IChatInputNotificationService } from './chatInputNotificationService.js';
+ import { ChatGoalBannerWidget } from './chatGoalBannerWidget.js';
+-import { ChatInputNotificationWidget, IChatInputNotificationModelSelection } from './chatInputNotificationWidget.js';
++import { ChatInputNotificationWidget } from './chatInputNotificationWidget.js';
+ import { ChatInputNoticeHost, ChatInputNoticeLane } from './chatInputNoticeHost.js';
+ import { registerChatInputOnboardingHosts } from './chatInputOnboardingHosts.js';
+ import { IChatInputNoticeHubService } from './chatInputNoticeHub.js';
+@@ -186,47 +154,34 @@ import { ChatInputPickerResponsiveLayout, IChatInputPickerResponsiveLayoutItem,
+ import { chatInputStackClass, chatInputStackSlotClass, chatInputSurfaceStackClass, chatInputSurfaceStackSlotClass, ChatInputStackSlot, setChatInputStackInputFocused, setChatInputStackSlot } from './chatInputStack.js';
+ import { ChatSessionArchiveNudge, IChatSessionArchiveNudgeOptions } from './chatSessionArchiveNudge.js';
+ import { ChatSelectedTools } from './chatSelectedTools.js';
+-import { ChatPetAchievementIds, didExplicitlySwitchChatPetModel } from '../../chatPetAchievements.js';
+-import { IChatPetService } from '../../chatPetService.js';
+ import { DelegationSessionPickerActionItem } from './delegationSessionPickerActionItem.js';
+ import { ModelPickerActionItem, IModelPickerDelegate, IModelPickerPresentationOptions } from './modelPicker/modelPickerActionItem.js';
+-import { withoutFusionEffortLevel } from './modelPicker/modelPickerModelConfig.js';
+ import { getChatSessionTelemetryContext, getChatSessionTelemetryIds } from '../../../common/chatService/chatServiceTelemetry.js';
+-import { IAgentHostConnectionsService } from '../../../../../../platform/agentHost/common/agentHostConnectionsService.js';
+-import { createAgentPickerInAttachContext, IModePickerDelegate, ModePickerActionItem } from './modePickerActionItem.js';
++import { IAgentHostConnectionsService } from '../../../../../../platform/chatContracts/common/agentHostConnectionsService.js';
++import { IModePickerDelegate, ModePickerActionItem } from './modePickerActionItem.js';
+ import { IPermissionPickerDelegate, PermissionPickerActionItem } from './permissionPickerActionItem.js';
+ import { SessionTypePickerActionItem } from './sessionTargetPickerActionItem.js';
+-import { ChatContextUsageWidget } from '../../widgetHosts/viewPane/chatContextUsageWidget.js';
++import { WorkspacePickerActionItem } from './workspacePickerActionItem.js';
+ import { Target } from '../../../common/promptSyntax/promptTypes.js';
+-import { getAgentModelPolicyError, IAgentModelPreferences, resolveAgentModelPreference, resolveAgentModelPreferences, resolveAgentReasoningEffort } from '../../../common/promptSyntax/languageProviders/promptModelResolver.js';
+ import { matchesSessionType } from '../../../common/promptSyntax/service/promptsService.js';
+ import { ConfigureToolsAction } from '../../actions/chatToolActions.js';
+ import { InlineCompletionsController } from '../../../../../../editor/contrib/inlineCompletions/browser/controller/inlineCompletionsController.js';
+-import { bindSandboxPlaceholder } from './editor/chatInputSandboxContribution.js';
+ import { PlaceholderTextContribution } from '../../../../../../editor/contrib/placeholderText/browser/placeholderTextContribution.js';
+ import { SESSIONS_CHAT_CONTENT_HORIZONTAL_PADDING } from '../chatOptions.js';
+-import { isIChatSessionFileChange2 } from '../../../../../common/chatSessionFileChange.js';
+ 
+ const $ = dom.$;
+ 
+ const INPUT_EDITOR_MAX_HEIGHT = 250;
+-// Keep enough vertical space for inline attachment pills.
+-const INPUT_EDITOR_MIN_LINE_HEIGHT = 20;
++const INPUT_EDITOR_LINE_HEIGHT = 20;
+ const INPUT_EDITOR_PADDING = { compact: { top: 2, bottom: 2 }, default: { top: 12, bottom: 12 } };
+ const CachedLanguageModelsKey = 'chat.cachedLanguageModels.v2';
+ const PERMISSION_LEVEL_OPTION_ID = 'permissionLevel';
+ const CHAT_INPUT_COMPACT_PICKER_WIDTH = 22;
+ 
+-export function getChatInputEditorMetrics(options: IChatInputPartOptions['inputEditorOptions'], defaultFontSize: number): { fontSize: number; lineHeight: number } {
+-	const fontSize = options?.fontSize ?? defaultFontSize;
+-	return { fontSize, lineHeight: options?.lineHeight ?? Math.max(INPUT_EDITOR_MIN_LINE_HEIGHT, fontSize * 1.5) };
+-}
+-
+-export function getToolbarPickerResponsiveItems(
++function getToolbarPickerResponsiveItems(
+ 	toolbar: MenuWorkbenchToolBar,
+ 	compactStates: ReadonlyMap<string, ISettableObservable<boolean>>,
+ 	minimalStates?: ReadonlyMap<string, ISettableObservable<boolean>>,
+-	excludedActionId?: string,
+ ): IChatInputPickerResponsiveLayoutItem[] {
+ 	const items: IChatInputPickerResponsiveLayoutItem[] = [];
+ 	const visibleActionIds = new Set<string>();
+@@ -237,7 +192,7 @@ export function getToolbarPickerResponsiveItems(
+ 		const minimalState = action && minimalStates?.get(action.id);
+ 		const viewItem = toolbar.getItemViewItem(index);
+ 		const viewItemState = isChatInputPickerResponsiveState(viewItem) ? viewItem : undefined;
+-		if (!action || action.id === excludedActionId || (!state && !viewItemState)) {
++		if (!action || (!state && !viewItemState)) {
+ 			continue;
+ 		}
+ 		visibleActionIds.add(action.id);
+@@ -257,7 +212,7 @@ export function getToolbarPickerResponsiveItems(
+ 	}
+ 
+ 	for (const [actionId, state] of compactStates) {
+-		if (actionId !== excludedActionId && !visibleActionIds.has(actionId)) {
++		if (!visibleActionIds.has(actionId)) {
+ 			const minimalState = minimalStates?.get(actionId);
+ 			items.push({
+ 				element: undefined,
+@@ -297,26 +252,18 @@ export interface IChatInputStyles {
+ 	listShadow?: string;
+ }
+ 
+-/** Raised pet surfaces and an optional container whose edge replaces its inset controls. */
++/** A dynamic set of elements that can act as raised platforms for the chat pet. */
+ export interface IChatPetHorizontalPlatformProvider {
+ 	readonly onDidChange: Event<void>;
+ 	getElements(): readonly HTMLElement[];
+-	getBaseElement?(): HTMLElement | undefined;
+-	getJumpGameElement?(): HTMLElement | undefined;
+ }
+ 
+ export interface IChatInputPartOptions {
+-	readonly sandboxToggleChecked?: IObservable<boolean>;
+-	readonly inputPlaceholder?: string;
+ 	defaultMode?: IChatMode;
+ 	renderFollowups: boolean;
+-	/** Whether to host input requests, including those routed by another widget. Defaults to true. */
+-	renderInputRequests?: boolean;
+ 	renderStyle?: 'compact';
+ 	renderInputToolbarBelowInput: boolean;
+ 	renderSecondaryToolbar?: boolean;
+-	/** Whether to create the toolbar backed by {@link MenuId.ChatInputStatus}. A host can render its own. */
+-	renderStatusToolbar?: boolean;
+ 	menus: {
+ 		executeToolbar: MenuId;
+ 		telemetrySource: string;
+@@ -329,18 +276,9 @@ export interface IChatInputPartOptions {
+ 	supportsChangingModes?: boolean;
+ 	dndContainer?: HTMLElement;
+ 	inputEditorMinLines?: number;
+-	inputEditorOptions?: Pick<IEditorOptions, 'fontSize' | 'lineHeight'>;
+-	/** Vertical padding of the input editor. Defaults to the render style's padding. */
+-	inputEditorPadding?: { readonly top: number; readonly bottom: number };
+ 	/** Quick-suggestion behavior for the input editor. Defaults to disabled. */
+ 	inputEditorQuickSuggestions?: IEditorOptions['quickSuggestions'];
+-	/**
+-	 * Whether deferred notifications, such as promotions, may show. Defaults to
+-	 * this input's own rule, which holds them back during a first chat session.
+-	 */
+-	deferredNotificationsEnabled?: IObservable<boolean>;
+-	/** Whether this input owns a Voice Mode session that targets a draft. Defaults to never. */
+-	ownsDraftVoiceSession?: IObservable<boolean>;
++	deferredNotificationsEnabled?: boolean;
+ 	/** Whether this input is a transient surface (inline, terminal, or quick chat). */
+ 	isTransientChat?: boolean;
+ 	widgetViewKindTag: string;
+@@ -349,6 +287,12 @@ export interface IChatInputPartOptions {
+ 	 * When provided, allows the input part to maintain independent state for the selected session type.
+ 	 */
+ 	sessionTypePickerDelegate?: ISessionTypePickerDelegate;
++	/**
++	 * Optional delegate for the workspace picker.
++	 * When provided, shows a workspace picker allowing users to select a target workspace
++	 * for their chat request. This is useful for empty window contexts.
++	 */
++	workspacePickerDelegate?: IWorkspacePickerDelegate;
+ 	/**
+ 	 * Optional action view item provider for host-owned secondary toolbar
+ 	 * chips registered on {@link MenuId.ChatInputSecondary}. Used by the
+@@ -382,11 +326,6 @@ export interface IChatInputPartOptions {
+ 	 * When true, the secondary toolbar (permissions picker) is hidden.
+ 	 */
+ 	isSessionsWindow?: boolean;
+-	/**
+-	 * Whether it shows its session's working set: as set, also while {@link isSessionsWindow} is set; unset, where it renders
+-	 * the working set ({@link renderWorkingSet}) outside a sessions window's chat. Never in the Agents window.
+-	 */
+-	sessionWorkingSet?: boolean;
+ 	/**
+ 	 * Total horizontal gutter (in pixels) reserved outside the input box when
+ 	 * computing the editor width. Defaults account for the `.interactive-input-part`
+@@ -395,47 +334,6 @@ export interface IChatInputPartOptions {
+ 	 * can pass `0` so the editor fills the box and its scrollbar sits at the edge.
+ 	 */
+ 	inputPartHorizontalPadding?: number;
+-	/** Model selection owned by the host instead of this input; see {@link IChatInputHostModelSelection}. */
+-	hostModelSelection?: IChatInputHostModelSelection;
+-	/** Submitting that the host takes part in; see {@link IChatInputHostSubmit}. */
+-	hostSubmit?: IChatInputHostSubmit;
+-}
+-
+-/**
+- * Model selection that a host owns instead of the chat input, such as a composer
+- * whose models come from a session provider. The host's current model is the
+- * input's model, and the input's model commands, keybindings and notifications
+- * act on the host's selection. The input does not apply a mode's preferred
+- * model or remember picks for other inputs.
+- */
+-export interface IChatInputHostModelSelection extends IChatInputNotificationModelSelection {
+-	switchToNextModel(): void;
+-	switchToNextPinnedModel(): void;
+-	switchModel(model: Pick<ILanguageModelChatMetadata, 'vendor' | 'id' | 'family'>): void;
+-}
+-
+-/**
+- * How a host that sends requests itself, such as a composer that sends to a
+- * session provider, takes part in submitting the input.
+- */
+-export interface IChatInputHostSubmit {
+-	/**
+-	 * Whether the host currently allows submitting, in addition to the input's own
+-	 * checks. The host also decides whether its session's options are valid, so
+-	 * the input does not check them.
+-	 */
+-	readonly canSubmit: IObservable<boolean>;
+-	/** Whether the host has content to send even when the input is empty, such as feedback it sends along. */
+-	readonly hasContent?: IObservable<boolean>;
+-	/** Label shown on the submit button, for sends that do more than send one request. */
+-	readonly label?: IObservable<string | undefined>;
+-	/**
+-	 * Called as the input submits to the host, before it saves the dirty files it saves before sending and calls the
+-	 * host's `submitHandler`; the returned disposable is disposed as that submit ends, also when it fails.
+-	 */
+-	beginSubmit?(): IDisposable;
+-	/** Show the host label instead of the submit icon. */
+-	readonly labelOnly?: IObservable<boolean>;
+ }
+ 
+ export interface IWorkingSetEntry {
+@@ -507,8 +405,6 @@ interface IChatToolConfirmationCarouselEntry extends IDisposable {
+ interface ISessionFileChanges {
+ 	readonly changes: IObservable<readonly IEditSessionEntryDiff[] | undefined>;
+ 	readonly undo: IObservable<IChatSessionWorkingSetUndo | undefined>;
+-	/** Keeps changes in the session, or `undefined` to remember kept changes in the workbench. */
+-	readonly keep: IObservable<IChatSessionWorkingSetKeep | undefined>;
+ }
+ 
+ export class ChatInputPart extends Disposable implements IHistoryNavigationWidget {
+@@ -593,7 +489,8 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 	private readonly _contextResourceLabels: ResourceLabels;
+ 
+ 	private readonly inputEditorMaxHeight: number;
+-	private singleLine = false;
++	private readonly inputEditorMinHeight: number | undefined;
++	private readonly singleLineInputEditorHeight: number;
+ 	private inputEditorHeight: number = 0;
+ 	private ignoreInputEditorContentSizeChanges = false;
+ 	private _maxHeight: number | undefined;
+@@ -603,6 +500,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 	private secondaryToolbarContainer!: HTMLElement;
+ 	private secondaryToolbar!: MenuWorkbenchToolBar;
+ 	private statusToolbarContainer!: HTMLElement;
++	private statusToolbar!: MenuWorkbenchToolBar;
+ 
+ 	private followupsContainer!: HTMLElement;
+ 	private readonly followupsDisposables: DisposableStore = this._register(new DisposableStore());
+@@ -614,20 +512,16 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 
+ 	private attachedContextContainer!: HTMLElement;
+ 	private readonly attachedContextDisposables: MutableDisposable<DisposableStore> = this._register(new MutableDisposable<DisposableStore>());
+-	/** The elements of the attachments that show above the input, by the id of the attachment. */
+-	private readonly attachedContextElements = new Map<string, HTMLElement>();
+ 
+ 	private chatEditingSessionWidgetContainer!: HTMLElement;
+ 	private chatInputTodoListWidgetContainer!: HTMLElement;
+ 	private chatArtifactsWidgetContainer!: HTMLElement;
+ 	private chatGettingStartedTipContainer!: HTMLElement;
+-	private chatAttachmentHintContainer!: HTMLElement;
+ 	private chatQuestionCarouselContainer!: HTMLElement;
+ 	private chatPlanReviewContainer!: HTMLElement;
+ 	private chatToolConfirmationCarouselContainer!: HTMLElement;
+ 	private chatInputNotificationContainer!: HTMLElement;
+ 	private chatGoalBannerContainer!: HTMLElement;
+-	private chatCustomizationMigrationNoticeContainer!: HTMLElement;
+ 	private persistentContentContainer!: HTMLElement;
+ 	private sessionArchiveNudgeContainer: HTMLElement | undefined;
+ 	private sessionArchiveNudgeOptions: IChatSessionArchiveNudgeOptions | undefined;
+@@ -644,7 +538,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 	/** Fired when the user dismisses the autopilot goal banner. */
+ 	readonly onDidDismissGoalBanner: Event<void> = this._onDidDismissGoalBanner.event;
+ 
+-	private contextUsageWidget?: ChatContextUsageWidget;
++	private contextUsageWidget?: { setSelectedModel(id: string | undefined): void; update(request: unknown): void; updateSessionCost(cost: unknown, status: unknown): void; showDetails(): boolean; domNode: HTMLElement; setChatWidget(w: unknown): void; setModelConfigurationResolver(...args: unknown[]): void };
+ 	private contextUsageWidgetContainer!: HTMLElement;
+ 	private contextUsageWidgetHome!: HTMLElement;
+ 	private inputEditorTrailingSpace = 0;
+@@ -654,10 +548,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		return this.inputContainer;
+ 	}
+ 
+-	get attachmentsContainerElement(): HTMLElement {
+-		return this.attachmentsContainer;
+-	}
+-
+ 	placeContextUsageWidget(container?: HTMLElement): void {
+ 		(container ?? this.contextUsageWidgetHome).append(this.contextUsageWidgetContainer);
+ 	}
+@@ -673,50 +563,15 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		this.layoutForToolbarChange();
+ 	}
+ 
+-	/**
+-	 * Lays the input editor out exactly one line tall, whatever its content or minimum lines: longer
+-	 * content scrolls inside it.
+-	 */
+-	setSingleLine(singleLine: boolean): void {
+-		if (this.singleLine === singleLine) {
+-			return;
+-		}
+-		this.singleLine = singleLine;
+-		if (typeof this.cachedWidth === 'number') {
+-			this._layout(this.cachedWidth);
+-		}
+-	}
+-
+-	get customizationMigrationNoticeContainerElement(): HTMLElement {
+-		return this.chatCustomizationMigrationNoticeContainer;
+-	}
+-
+-	setCustomizationMigrationNoticeVisible(visible: boolean): void {
+-		setChatInputStackSlot(this.chatCustomizationMigrationNoticeContainer, visible ? ChatInputStackSlot.Standalone : ChatInputStackSlot.Empty);
+-	}
+-
+ 	get inputToolbarElement(): HTMLElement {
+ 		return this.inputActionsToolbar.getElement();
+ 	}
+ 
+-	get executeToolbarElement(): HTMLElement {
+-		return this.executeToolbar.getElement();
+-	}
+-
+ 	get attachContextButtonElement(): HTMLElement | undefined {
+ 		const element = this.attachContextActionViewItem?.element;
+ 		return element?.isConnected ? element : undefined;
+ 	}
+ 
+-	private readonly _onDidChangeAttachContextButton = this._register(new Emitter<void>());
+-	readonly onDidChangeAttachContextButton = this._onDidChangeAttachContextButton.event;
+-	get onDidActivateAttachContext(): Event<void> {
+-		return Event.map(Event.filter(Event.any(
+-			this.inputActionsToolbar.actionRunner.onWillRun,
+-			this.executeToolbar.actionRunner.onWillRun,
+-		), event => event.action.id === CHAT_ATTACH_CONTEXT_ACTION_ID), () => undefined);
+-	}
+-
+ 	setInputToolbarAriaLabel(label: string): void {
+ 		this.inputActionsToolbar.setAriaLabel(label);
+ 	}
+@@ -768,15 +623,10 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		return this.chatGettingStartedTipContainer;
+ 	}
+ 
+-	/** The slot above the input for a hint about the attachments that the user just added. */
+-	get attachmentHintContainerElement(): HTMLElement {
+-		return this.chatAttachmentHintContainer;
+-	}
+-
+ 	/** Arbitrates which notice occupies the area above this input. */
+ 	readonly noticeHost = this._register(new ChatInputNoticeHost(() => this.focus()));
+ 
+-	/** Registers raised platforms associated with this input. */
++	/** Registers raised platforms that occupy only part of the input width. */
+ 	registerChatPetHorizontalPlatformProvider(provider: IChatPetHorizontalPlatformProvider): IDisposable {
+ 		this._chatPetHorizontalPlatformProviders.add(provider);
+ 		const store = new DisposableStore();
+@@ -790,45 +640,20 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 	}
+ 
+ 	getChatPetPlatformTop(petCenterX?: number): number {
+-		const stack = getChatPetStackPlatform(this.container, this.inputContainer, this.persistentContentContainer);
+-		if (petCenterX === undefined) {
+-			return stack.top;
+-		}
+-		return this.getChatPetPlatforms()
+-			.filter(platform => petCenterX >= platform.left && petCenterX <= platform.right)
+-			.reduce((top, platform) => Math.min(top, platform.top), stack.top);
+-	}
+-
+-	getChatPetPlatforms(): readonly IChatPetPlatform[] {
+-		const platforms = [getChatPetStackPlatform(this.container, this.inputContainer, this.persistentContentContainer)];
+-		const inputTop = this.inputContainer.getBoundingClientRect().top;
+-		const elements = new Set<HTMLElement>();
+-		const jumpGameElements = new Set<HTMLElement>();
+-		const containers: HTMLElement[] = [];
+-		for (const provider of this._chatPetHorizontalPlatformProviders) {
+-			for (const element of provider.getElements()) {
+-				elements.add(element);
+-			}
+-			const jumpGameElement = provider.getJumpGameElement?.();
+-			if (jumpGameElement) {
+-				jumpGameElements.add(jumpGameElement);
+-			}
+-			const baseElement = provider.getBaseElement?.();
+-			if (baseElement) {
+-				containers.push(baseElement);
+-				elements.add(baseElement);
+-			}
+-		}
+-		for (const element of elements) {
+-			if (!element.checkVisibility({ checkVisibilityCSS: true }) || containers.some(container => container !== element && container.contains(element))) {
+-				continue;
++		if (petCenterX !== undefined) {
++			const pillBounds: DOMRect[] = [];
++			for (const provider of this._chatPetHorizontalPlatformProviders) {
++				for (const element of provider.getElements()) {
++					pillBounds.push(element.getBoundingClientRect());
++				}
+ 			}
+-			const bounds = element.getBoundingClientRect();
+-			if (bounds.width > 0 && bounds.height > 0 && bounds.top <= inputTop) {
+-				platforms.push({ left: bounds.left, right: bounds.right, top: bounds.top, element, isDefault: containers.includes(element), ...(jumpGameElements.has(element) ? { supportsJumpGame: true } : {}) });
++			const pillTop = 0;
++			if (pillTop !== undefined) {
++				return pillTop;
+ 			}
+ 		}
+-		return platforms;
++		// Skips the persistent content, which floats above the input part rather than sitting in the stack.
++		return 0;
+ 	}
+ 
+ 	readonly height = observableValue<number>(this, 0);
+@@ -907,21 +732,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		return this._inputEditor;
+ 	}
+ 
+-	private _inlineAttachments: ChatInlineAttachments | undefined;
+-
+-	/** The attachments shown as pills inline with the prompt, once the input is rendered. */
+-	get inlineAttachments(): ChatInlineAttachments | undefined {
+-		return this._inlineAttachments;
+-	}
+-
+-	/**
+-	 * The prompt the input represents. It differs from the input editor's text
+-	 * when inline attachment pills stand for text, see {@link ChatInlineAttachments}.
+-	 */
+-	getPromptText(): string {
+-		return this._inlineAttachments?.project()?.text ?? this._inputEditor.getValue();
+-	}
+-
+ 	setHistoryKey(historyKey: string | undefined): void {
+ 		this.history.setHistoryKey(historyKey);
+ 	}
+@@ -944,6 +754,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 	private withinEditSessionKey: IContextKey<boolean>;
+ 	private filePartOfEditSessionKey: IContextKey<boolean>;
+ 	private chatSessionHasOptions: IContextKey<boolean>;
++	private chatSessionHasPermissionGroupKey: IContextKey<boolean>;
+ 	private chatSessionOptionsValid: IContextKey<boolean>;
+ 	private agentSessionTypeKey: IContextKey<string>;
+ 	private chatSessionSupportsDelegationKey: IContextKey<boolean>;
+@@ -952,19 +763,10 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 	private chatSessionHasTargetedModels: IContextKey<boolean>;
+ 	private modelWidget: ModelPickerActionItem | undefined;
+ 	private modeWidget: ModePickerActionItem | undefined;
+-	private readonly _agentPickerInAttachContext: IObservable<boolean>;
+-	private modePickerMenu: IMenu | undefined;
+ 	private attachContextActionViewItem: MenuEntryActionViewItem | undefined;
+ 	private permissionWidget: PermissionPickerActionItem | undefined;
+-	private readonly sandboxToggleSource = observableValue<IObservable<boolean> | undefined>(this, undefined);
+-	readonly sandboxToggleChecked = derived(this, reader => (this.options.sandboxToggleChecked ?? this.sandboxToggleSource.read(reader))?.read(reader) ?? false);
+-
+-	private readonly localSandboxToggleAvailable = observableValue(this, false);
+-	private readonly localSandboxSetting: IObservable<AgentSandboxEnabledSettingValue>;
+-	private readonly localSandboxToggleChecked = derived(this, reader => this.localSandboxToggleAvailable.read(reader) && isAgentSandboxEnabledValue(this.localSandboxSetting.read(reader)));
+ 	private _localSandboxSupported = false;
+ 	private readonly permissionWidgetDisposeListener = this._register(new MutableDisposable<IDisposable>());
+-	private readonly agentHostPickers = new Map<string, AgentHostChatInputPicker>();
+ 	private readonly overflowPickerWidget = this._register(new MutableDisposable<IDisposable>());
+ 	private sessionTargetWidget: SessionTypePickerActionItem | undefined;
+ 	private delegationWidget: DelegationSessionPickerActionItem | undefined;
+@@ -989,15 +791,8 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 	private readonly _modelSelectionDiagnostics: ChatModelSelectionDiagnostics;
+ 	private readonly _modelSelectionController: ChatInputModelSelectionController;
+ 	private readonly _currentLanguageModel: IObservable<ILanguageModelChatMetadataAndIdentifier | undefined>;
+-	private _lastAnnouncedModelId: string | undefined;
+ 	private readonly _modelSelectionRuntime: IChatInputModelSelectionRuntime;
+ 
+-	/**
+-	 * The last result of {@link getAllMergedModels}, with the contributed vendors it was merged for.
+-	 * Cleared when the models or the persisted cache change.
+-	 */
+-	private _mergedModels: { readonly vendors: string; readonly models: readonly ILanguageModelChatMetadataAndIdentifier[] } | undefined;
+-
+ 	/**
+ 	 * Per-editor store of each model's configuration (e.g. context size, thinking
+ 	 * effort), persisted to a `(location, sessionType)`-scoped storage bucket.
+@@ -1088,9 +883,8 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 	private readonly _renderingChatEdits = this._register(new MutableDisposable());
+ 	private readonly _sessionFileChanges = observableValue<ISessionFileChanges | undefined>(this, undefined);
+ 	private readonly _sessionWorkingSetView = this._register(new MutableDisposable<DisposableStore>());
+-	private _sessionWorkingSet: ChatSessionWorkingSet | undefined;
+ 	private readonly _sessionWorkingSetDiffs = observableValue<readonly IEditSessionEntryDiff[]>(this, []);
+-	private readonly _sessionWorkingSetCollapsed = observableValue(this, true);
++	private readonly _sessionWorkingSetCollapsed = observableValue(this, false);
+ 	private readonly _sessionWorkingSetKeptChanges = new Lazy(() => this._register(this.instantiationService.createInstance(ChatSessionWorkingSetKeptChanges)));
+ 	private _lastSessionWorkingSetResource: URI | undefined;
+ 
+@@ -1139,12 +933,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 	private set _pendingDelegationTarget(value: AgentSessionTarget | undefined) { this._pendingDelegationTargetObservable.set(value, undefined); }
+ 
+ 	private readonly _currentSessionTypeObservable = observableValue<string | undefined>(this, undefined);
+-	private get _currentSessionType(): string | undefined { return this._readModelSessionTypeOverride() ?? this._currentSessionTypeObservable.get(); }
+-	/**
+-	 * The session type whose models the bound chat selects from when it differs from its resource's
+-	 * (a chat answered by another agent of its session). Scoped to that chat so a rebound input drops it.
+-	 */
+-	private readonly _modelSessionTypeOverride = observableValue<{ readonly resource: URI; readonly sessionType: string | undefined } | undefined>(this, undefined);
++	private get _currentSessionType(): string | undefined { return this._currentSessionTypeObservable.get(); }
+ 	private set _currentSessionType(value: string | undefined) { this._currentSessionTypeObservable.set(value, undefined); }
+ 
+ 	/** The session type (harness) whose models this input selects from. */
+@@ -1159,7 +948,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		return {
+ 			currentModel: models.find(model => model.identifier === currentModel?.identifier),
+ 			models,
+-			agentModelPolicyError: getAgentModelPolicyError(this.getAgentModelPreferences(reader), currentModel?.identifier, models),
+ 		};
+ 	});
+ 	private _isFirstWorkbenchSession: boolean | undefined;
+@@ -1172,7 +960,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 
+ 	private readonly _notificationModelTargetChatSessionType = derived(this, reader =>
+ 		this._pendingDelegationTargetObservable.read(reader)
+-		?? this._readModelSessionTypeOverride(reader)
+ 		?? this._currentSessionTypeObservable.read(reader)
+ 		?? this.getCurrentSessionType()
+ 	);
+@@ -1186,7 +973,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		@IInstantiationService private readonly instantiationService: IInstantiationService,
+ 		@IContextKeyService private readonly contextKeyService: IContextKeyService,
+ 		@IConfigurationService private readonly configurationService: IConfigurationService,
+-		@IChatLayoutService private readonly chatLayoutService: IChatLayoutService,
+ 		@IKeybindingService private readonly keybindingService: IKeybindingService,
+ 		@IAccessibilityService private readonly accessibilityService: IAccessibilityService,
+ 		@ILanguageModelsService private readonly languageModelsService: ILanguageModelsService,
+@@ -1205,11 +991,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		@ILanguageModelToolsService private readonly toolService: ILanguageModelToolsService,
+ 		@IChatSessionsService private readonly chatSessionsService: IChatSessionsService,
+ 		@IChatContextService private readonly chatContextService: IChatContextService,
+-		@IAgentSessionsService private readonly agentSessionsService: IAgentSessionsService,
+-		@IChatSpeechToTextService private readonly speechToTextService: IChatSpeechToTextService,
+-		@IDictationOnboardingService private readonly dictationOnboardingService: IDictationOnboardingService,
+ 		@IChatInputNoticeHubService private readonly chatInputNoticeHubService: IChatInputNoticeHubService,
+-		@IChatUserImageAttachmentService private readonly userImageAttachmentService: IChatUserImageAttachmentService,
+ 		@IWorkspaceContextService private readonly workspaceContextService: IWorkspaceContextService,
+ 		@ISCMService private readonly scmService: ISCMService,
+ 		@IWorkbenchLayoutService private readonly layoutService: IWorkbenchLayoutService,
+@@ -1217,33 +999,19 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		@IChatAttachmentWidgetRegistry private readonly _chatAttachmentWidgetRegistry: IChatAttachmentWidgetRegistry,
+ 		@IChatInputNotificationService private readonly chatInputNotificationService: IChatInputNotificationService,
+ 		@IChatPhoneInputPresenter private readonly chatPhoneInputPresenter: IChatPhoneInputPresenter,
+-		@IVoiceModeOnboardingService private readonly voiceModeOnboardingService: IVoiceModeOnboardingService,
+-		@IChatWidgetService private readonly chatWidgetService: IChatWidgetService,
+-		@IVoiceSessionController private readonly voiceSessionController: IVoiceSessionController,
+ 		@IChatService private readonly chatService: IChatService,
+ 		@IWorkbenchEnvironmentService private readonly environmentService: IWorkbenchEnvironmentService,
+-		@IChatPetService private readonly chatPetService: IChatPetService,
+ 		@IActionViewItemService private readonly actionViewItemService: IActionViewItemService,
+ 		@IAccountPolicyGateService private readonly accountPolicyGateService: IAccountPolicyGateService,
+ 		@IRemoteAgentService remoteAgentService: IRemoteAgentService,
+ 		@IAgentHostConnectionsService private readonly agentHostConnectionsService: IAgentHostConnectionsService,
+-		@IMenuService private readonly menuService: IMenuService,
+-		@ITelemetryService private readonly telemetryService: ITelemetryService,
+ 	) {
+ 		super();
+-		// Registered before anything else here, so every listener below reads the models after the change.
+-		// Vendors coming and going are caught by `getAllMergedModels` comparing the vendors it merged for.
+-		this._register(Event.any<unknown>(
+-			this.languageModelsService.onDidChangeLanguageModels,
+-			this.storageService.onDidChangeValue(StorageScope.APPLICATION, CachedLanguageModelsKey, this._store),
+-		)(() => this._mergedModels = undefined));
+-		this.localSandboxSetting = observableConfigValue<AgentSandboxEnabledSettingValue>(AgentSandboxSettingId.AgentSandboxEnabled, false, this.configurationService);
+ 		remoteAgentService.getEnvironment().then(environment => {
+ 			if (this._store.isDisposed) {
+ 				return;
+ 			}
+ 			this._localSandboxSupported = isTerminalSandboxSupported(environment?.os ?? OS);
+-			this.updateLocalSandboxToggleAvailability(this.getCurrentSessionResource());
+ 			this.permissionWidget?.refresh();
+ 		}, onUnexpectedError);
+ 		this._modelSelectionDiagnostics = new ChatModelSelectionDiagnostics(this.logService, this.storageService, () => ({
+@@ -1275,7 +1043,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 			subscribeToModelChanges: listener => this.languageModelsService.onDidChangeLanguageModels(listener),
+ 			getBoundConversationKey: () => this._inputModelSessionResource?.toString(),
+ 			getIntentHolder: () => this._intentHolder,
+-			restoreModelConfiguration: (modelId, configuration, persist) => this.restoreModelConfiguration(modelId, configuration, persist),
++			restoreModelConfiguration: (modelId, configuration) => this.restoreModelConfiguration(modelId, configuration),
+ 			applyModel: () => {
+ 				if (this.cachedWidth) {
+ 					this.layout(this.cachedWidth);
+@@ -1284,10 +1052,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 			},
+ 		};
+ 		this._modelSelectionController = this._register(new ChatInputModelSelectionController(this._modelSelectionRuntime, this._modelSelectionDiagnostics));
+-		const hostModelSelection = this.options.hostModelSelection;
+-		this._currentLanguageModel = hostModelSelection
+-			? derived(this, reader => hostModelSelection.state.read(reader).currentModel)
+-			: this._modelSelectionController.currentModel;
++		this._currentLanguageModel = this._modelSelectionController.currentModel;
+ 		this._register(this.storageService.onDidChangeValue(StorageScope.PROFILE, undefined, this._store)(event => {
+ 			this._modelSelectionDiagnostics.logStorageChange(event, this._currentLanguageModel.get()?.identifier);
+ 		}));
+@@ -1295,9 +1060,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		this._modelConfigStore = this._register(new ChatModelConfigurationStore(
+ 			() => this.getModelConfigurationStorageKey(),
+ 			() => this._modelSelectionRuntime.isEmpty(),
+-			!isWeb && !this.environmentService.remoteAuthority
+-				? this._register(this.instantiationService.createInstance(AgentHostAutoTierScope, true)).allowed
+-				: constObservable(false),
++			constObservable(false),
+ 			this.languageModelsService,
+ 			this.storageService,
+ 			managedSettingsService,
+@@ -1317,7 +1080,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		const localModes = this.chatModeService.createModes(LocalChatSessionUri.getNewSessionUri());
+ 		this._currentChatModes.value = localModes;
+ 		this._currentChatModesObservable = observableValue<IChatModes>('currentChatModes', localModes);
+-		this._agentPickerInAttachContext = createAgentPickerInAttachContext(this._createModePickerDelegate(), this.configurationService, this.telemetryService);
+ 		this._currentPermissionLevel = observableValue<ChatPermissionLevel>('permissionLevel', this.getDefaultPermissionLevel());
+ 		const languageModelListChanged = observableSignalFromEvent(this, Event.any(
+ 			this.languageModelsService.onDidChangeLanguageModels,
+@@ -1327,7 +1089,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 			languageModelListChanged.read(reader);
+ 			const sessionType = this._notificationModelTargetChatSessionType.read(reader);
+ 			this._currentModeObservable.read(reader);
+-			this.getAgentModelPreferences(reader);
+ 			this._notificationAvailableLanguageModels.set(this.getModelsForSessionType(sessionType), undefined);
+ 		}));
+ 		this._register(this.editorService.onDidActiveEditorChange(() => {
+@@ -1370,25 +1131,22 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		this._register(this._modelConfigStore.onDidSelectConfiguration(modelId => {
+ 			const model = this._currentLanguageModel.get();
+ 			if (model?.identifier === modelId) {
++				// 模型配置项（DSH 的推理档）是内核状态：用户改动后必须写回会话，
++				// 否则界面显示新档位、实际仍按旧档运行。
++				void this._writeModelConfigurationToSession(modelId);
+ 				this.setCurrentLanguageModel(model, true, false);
+ 			}
+ 		}));
+ 		this.selectedToolsModel = this._register(this.instantiationService.createInstance(ChatSelectedTools, this.currentModeObs, this._currentLanguageModel));
+ 		this.dnd = this._register(this.instantiationService.createInstance(ChatDragAndDrop, () => this._widget, {
+ 			get attachments() { return attachmentModel.attachments; },
+-			addAttachments: (entries: readonly IChatRequestVariableEntry[], dropPosition?: IPosition) => {
+-				if (dropPosition && entries.some(isInlineAttachmentCandidate)) {
+-					// The pills of inline attachments are inserted at the cursor.
+-					this._inputEditor.setPosition(dropPosition);
+-				}
+-				const before = attachmentModel.attachments;
+-				attachmentModel.addContext(...entries);
+-				this.userImageAttachmentService.didAttachImages({ inputUri: this.inputUri, attachmentIds: getAddedImageIds(before, attachmentModel.attachments), gesture: 'drop' });
+-			},
+-			getDropPosition: (clientX: number, clientY: number) => this._inlineAttachments?.isEnabled ? this._inlineAttachments.getPositionAtClientPoint(clientX, clientY) : undefined,
++			addAttachments: (entries: readonly IChatRequestVariableEntry[]) => attachmentModel.addContext(...entries),
+ 		}, styles));
+ 
+ 		this.inputEditorMaxHeight = this.options.renderStyle === 'compact' ? INPUT_EDITOR_MAX_HEIGHT / 3 : INPUT_EDITOR_MAX_HEIGHT;
++		const padding = this.options.renderStyle === 'compact' ? INPUT_EDITOR_PADDING.compact : INPUT_EDITOR_PADDING.default;
++		this.singleLineInputEditorHeight = INPUT_EDITOR_LINE_HEIGHT + padding.top + padding.bottom;
++		this.inputEditorMinHeight = this.options.inputEditorMinLines ? this.options.inputEditorMinLines * INPUT_EDITOR_LINE_HEIGHT + padding.top + padding.bottom : undefined;
+ 
+ 		this.inputEditorHasText = ChatContextKeys.inputHasText.bindTo(contextKeyService);
+ 		this.inputEditorHasSendableContent = ChatContextKeys.inputHasSendableContent.bindTo(contextKeyService);
+@@ -1397,13 +1155,13 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		this._hasQuestionCarouselContextKey = ChatContextKeys.Editing.hasQuestionCarousel.bindTo(contextKeyService);
+ 		this.chatModeKindKey = ChatContextKeys.chatModeKind.bindTo(contextKeyService);
+ 		this.chatModeNameKey = ChatContextKeys.chatModeName.bindTo(contextKeyService);
+-		this._register(this.bindAgentPickerPlacement());
+ 		this.chatModelIdKey = ChatContextKeys.chatModelId.bindTo(contextKeyService);
+ 		this.permissionLevelKey = ChatContextKeys.chatPermissionLevel.bindTo(contextKeyService);
+ 		this.permissionLevelKey.set(this._currentPermissionLevel.get());
+ 		this.withinEditSessionKey = ChatContextKeys.withinEditSessionDiff.bindTo(contextKeyService);
+ 		this.filePartOfEditSessionKey = ChatContextKeys.filePartOfEditSession.bindTo(contextKeyService);
+ 		this.chatSessionHasOptions = ChatContextKeys.chatSessionHasModels.bindTo(contextKeyService);
++		this.chatSessionHasPermissionGroupKey = ChatContextKeys.chatSessionHasPermissionGroup.bindTo(contextKeyService);
+ 		this.chatSessionOptionsValid = ChatContextKeys.chatSessionOptionsValid.bindTo(contextKeyService);
+ 		this.agentSessionTypeKey = ChatContextKeys.agentSessionType.bindTo(contextKeyService);
+ 		this.chatSessionSupportsDelegationKey = ChatContextKeys.chatSessionSupportsDelegation.bindTo(contextKeyService);
+@@ -1465,21 +1223,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 
+ 		this.initSelectedModel();
+ 
+-		const contributedModelSessionType = derived(this, reader => {
+-			const resource = this._currentSessionResourceObservable.read(reader);
+-			return resource ? this.chatSessionsService.getChatSessionContribution(getChatSessionType(resource))?.modelSessionType?.(resource, reader) : undefined;
+-		});
+-		this._register(autorun(reader => {
+-			if (this.options.hostModelSelection) {
+-				return;
+-			}
+-			const target = contributedModelSessionType.read(reader);
+-			const resource = this._currentSessionResourceObservable.read(reader);
+-			if (resource && (target !== undefined || this.chatSessionsService.getChatSessionContribution(getChatSessionType(resource))?.modelSessionType)) {
+-				this.revalidateContributedModelPool();
+-			}
+-		}));
+-
+ 		this._register(this._onDidChangeCurrentChatMode.event(() => {
+ 			this._modelSelectionController.ensureCurrentModelSupported();
+ 		}));
+@@ -1526,6 +1269,11 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 			// The available-model set changed: re-evaluate whether sending is
+ 			// possible (a `requiresCustomModels` session may now have, or have
+ 			// lost, its models).
++			const sessionType = this.getCurrentSessionType();
++			this.updateTargetedModelsContextKey(
++				sessionType,
++				!!sessionType && this.chatSessionsService.requiresCustomModelsForSessionType(sessionType),
++			);
+ 			this._updateInputContentContextKeys();
+ 		};
+ 		this._register(this.languageModelsService.onDidChangeLanguageModels(() => updateAfterModelListChange(false)));
+@@ -1539,34 +1287,25 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 			this.setImplicitContextEnablement();
+ 		}));
+ 		this._register(autorun(reader => {
+-			this._updateSelectedModel(this._currentLanguageModel.read(reader));
++			const lm = this._currentLanguageModel.read(reader);
++			this.chatModelIdKey.set(lm?.metadata.id.toLowerCase() ?? '');
++			this.contextUsageWidget?.setSelectedModel(lm?.identifier);
++			if (lm?.metadata.name) {
++				this.accessibilityService.alert(lm.metadata.name);
++			}
++			this._inputEditor?.updateOptions({ ariaLabel: this._getAriaLabel() });
+ 		}));
+ 		this._register(autorun(r => {
+ 			const mode = this._currentModeObservable.read(r);
+ 			this.chatModeKindKey.set(mode.kind);
+ 			this.chatModeNameKey.set(mode.name.read(r));
+-			if (this.options.suppressModePreferredModel || this.options.hostModelSelection) {
++			if (this.options.suppressModePreferredModel) {
+ 				return;
+ 			}
+ 			const models = mode.model?.read(r);
+-			const effort = mode.reasoningEffort?.read(r);
+-			this.applyModeModelPreference(models, effort);
+-		}));
+-		this._register(autorun(reader => {
+-			languageModelListChanged.read(reader);
+-			const preferences = this.getAgentModelPreferences(reader);
+-			const currentModel = this._currentLanguageModel.read(reader);
+-			if (preferences?.required && !this.options.hostModelSelection) {
+-				const models = this.getModels();
+-				if (!models.some(model => model.identifier === currentModel?.identifier)) {
+-					const preferred = resolveAgentModelPreference(preferences.models, models);
+-					if (preferred) {
+-						this.setCurrentLanguageModel(preferred, true, false);
+-						this.applyAgentReasoningEffort(preferred, this._currentModeObservable.read(reader).reasoningEffort?.read(reader));
+-					}
+-				}
++			if (models) {
++				this.switchModelByQualifiedName(models);
+ 			}
+-			this._updateInputContentContextKeys();
+ 		}));
+ 
+ 		this.registerChatModeValidation();
+@@ -1614,10 +1353,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 	}
+ 
+ 	public switchModel(modelMetadata: Pick<ILanguageModelChatMetadata, 'vendor' | 'id' | 'family'>) {
+-		if (this.options.hostModelSelection) {
+-			this.options.hostModelSelection.switchModel(modelMetadata);
+-			return;
+-		}
+ 		const models = this.getModels();
+ 		const model = models.find(m => m.metadata.vendor === modelMetadata.vendor && m.metadata.id === modelMetadata.id && m.metadata.family === modelMetadata.family);
+ 		if (model) {
+@@ -1646,33 +1381,17 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		return false;
+ 	}
+ 
+-	public switchModelByQualifiedName(qualifiedModelNames: readonly string[], reasoningEffort?: string): boolean {
+-		const model = resolveAgentModelPreference(qualifiedModelNames, this.getModels());
+-		if (model) {
+-			this.applyAgentReasoningEffort(model, reasoningEffort);
+-			this._applyProgrammaticLanguageModel(model);
+-			return true;
+-		}
+-		this.logService.warn(`[chat] None of the models "${qualifiedModelNames.join(', ')}" found. Use a model ID or "<name> (<vendor>)", e.g. "GPT-4o (copilot)".`);
+-		return false;
+-	}
+-
+-	private applyModeModelPreference(models: readonly string[] | undefined, effort: string | undefined): void {
+-		if (models) {
+-			this.switchModelByQualifiedName(models, effort);
+-		} else if (effort) {
+-			const model = this._currentLanguageModel.read(undefined);
++	public switchModelByQualifiedName(qualifiedModelNames: readonly string[]): boolean {
++		const models = this.getModels();
++		for (const qualifiedModelName of qualifiedModelNames) {
++			const model = models.find(m => ILanguageModelChatMetadata.matchesQualifiedName(qualifiedModelName, m.metadata));
+ 			if (model) {
+-				this.applyAgentReasoningEffort(model, effort);
++				this._applyProgrammaticLanguageModel(model);
++				return true;
+ 			}
+ 		}
+-	}
+-
+-	private applyAgentReasoningEffort(model: ILanguageModelChatMetadataAndIdentifier, effort: string | undefined): void {
+-		const configuration = resolveAgentReasoningEffort(effort, model.metadata);
+-		if (configuration) {
+-			this.restoreModelConfiguration(model.identifier, configuration, false);
+-		}
++		this.logService.warn(`[chat] Node of the models "${qualifiedModelNames.join(', ')}" not found. Use format "<name> (<vendor>)", e.g. "GPT-4o (copilot)".`);
++		return false;
+ 	}
+ 
+ 	public requestModelByIdentifier(identifier: string, configuration?: IStringDictionary<unknown>): Promise<boolean> {
+@@ -1681,34 +1400,45 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 	}
+ 
+ 	public requestModelByQualifiedName(qualifiedModelNames: readonly string[]): Promise<boolean> {
+-		return this._requestProgrammaticLanguageModel(() => resolveAgentModelPreference(qualifiedModelNames, this.getModels()));
++		return this._requestProgrammaticLanguageModel(() => {
++			const models = this.getModels();
++			return qualifiedModelNames.map(name => models.find(model => ILanguageModelChatMetadata.matchesQualifiedName(name, model.metadata))).find(isDefined);
++		});
+ 	}
+ 
+ 	get hasPendingProgrammaticModelSelection(): boolean {
+-		return !this.options.hostModelSelection && this._modelSelectionController.hasPendingProgrammaticSelection();
++		return this._modelSelectionController.hasPendingProgrammaticSelection();
+ 	}
+ 
+ 
+ 	public switchToNextModel(): void {
+-		if (this.options.hostModelSelection) {
+-			this.options.hostModelSelection.switchToNextModel();
+-			return;
+-		}
+-		const nextModel = getNextModelInCycle(this.getModels(), this._currentLanguageModel.get()?.identifier);
+-		if (nextModel) {
+-			this.setCurrentLanguageModel(nextModel, true);
++		const models = this.getModels();
++		if (models.length > 0) {
++			const currentIndex = models.findIndex(model => model.identifier === this._currentLanguageModel.get()?.identifier);
++			const nextIndex = (currentIndex + 1) % models.length;
++			this.setCurrentLanguageModel(models[nextIndex], true);
+ 		}
+ 	}
+ 
+ 	public switchToNextPinnedModel(): void {
+-		if (this.options.hostModelSelection) {
+-			this.options.hostModelSelection.switchToNextPinnedModel();
++		const models = this.getModels();
++		if (models.length === 0) {
+ 			return;
+ 		}
+-		const nextModel = getNextModelInCycle(this.getModels(), this._currentLanguageModel.get()?.identifier, this.languageModelsService.getPinnedModelIds());
+-		if (nextModel) {
+-			this.setCurrentLanguageModel(nextModel, true);
++
++		const modelMap = new Map(models.map(model => [model.identifier, model]));
++		const pinnedModels = this.languageModelsService
++			.getPinnedModelIds()
++			.map(modelId => modelMap.get(modelId))
++			.filter(isDefined);
++
++		if (pinnedModels.length === 0) {
++			return;
+ 		}
++
++		const currentIndex = pinnedModels.findIndex(model => model.identifier === this._currentLanguageModel.get()?.identifier);
++		const nextIndex = (currentIndex + 1) % pinnedModels.length;
++		this.setCurrentLanguageModel(pinnedModels[nextIndex], true);
+ 	}
+ 
+ 	/** Exact desktop picker owned by this input; combined phone sheets have no search contract. */
+@@ -1717,72 +1447,26 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 	}
+ 
+ 	public openModelPicker(): void {
+-		if (this.options.hostModelSelection) {
+-			this.options.hostModelSelection.openPicker();
+-			return;
+-		}
+ 		if (this.chatPhoneInputPresenter.enabled.get()) {
+-			this._showCombinedPhonePickerSheet('model');
++			this._showCombinedPhonePickerSheet();
+ 			return;
+ 		}
+ 		this.modelWidget?.show();
+ 	}
+ 
+-	/** The Agent Host mode or permissions picker in the input toolbar, if it is rendered. */
+-	public getAgentHostPicker(property: SessionConfigKey.Mode | SessionConfigKey.AutoApprove): Pick<AgentHostChatInputPicker, 'triggerElement' | 'menuElement' | 'combinesPermissions' | 'showSection' | 'hideMenu'> | undefined {
+-		const picker = this.agentHostPickers.get(property);
+-		return picker?.triggerElement?.isConnected ? picker : undefined;
+-	}
+-
+-	public get isAgentPickerInAttachContextMenu(): boolean {
+-		return this._agentPickerInAttachContext.get() && !!this.getModePickerAction();
+-	}
+-
+-	private getModePickerAction(): MenuItemAction | undefined {
+-		return this.modePickerMenu?.getActions({ shouldForwardArgs: true })
+-			.flatMap(([, actions]) => actions)
+-			.find((action): action is MenuItemAction => action.id === OpenModePickerAction.ID && action instanceof MenuItemAction);
+-	}
+-
+-	private bindAgentPickerPlacement(): IDisposable {
+-		return bindContextKey(ChatContextKeys.agentPickerInAttachContext, this.contextKeyService, reader => {
+-			const inAttachContext = this._agentPickerInAttachContext.read(reader);
+-			if (inAttachContext && this.modeWidget?.isFocused()) {
+-				this.focus();
+-			}
+-			return inAttachContext;
+-		});
+-	}
+-
+-	public openModePicker(anchor?: HTMLElement): void {
++	public openModePicker(): void {
+ 		if (this.chatPhoneInputPresenter.enabled.get()) {
+-			this._showCombinedPhonePickerSheet('mode');
++			this._showCombinedPhonePickerSheet();
+ 			return;
+ 		}
+-		if (this.modeWidget?.isConnected) {
+-			this.modeWidget.show(anchor ?? (this.isAgentPickerInAttachContextMenu ? this.attachContextButtonElement : undefined));
+-		} else {
+-			const action = this.getModePickerAction();
+-			if (!action) {
+-				return;
+-			}
+-			const picker = this.instantiationService.createInstance(ModePickerActionItem, action, this._createModePickerDelegate(), {
+-				compact: constObservable(false),
+-				actionContext: this._widget ? { widget: this._widget } : undefined,
+-				getOverflowAnchor: () => this.inputActionsToolbar.getElement(),
+-			});
+-			this.overflowPickerWidget.value = picker;
+-			picker.render(dom.$('.chat-overflow-picker-item'));
+-			picker.show(anchor ?? this.attachContextButtonElement ?? this.inputActionsToolbar.getElement());
+-		}
++		this.modeWidget?.show();
+ 	}
+ 
+-	private _showCombinedPhonePickerSheet(initialSection: 'mode' | 'model'): void {
++	private _showCombinedPhonePickerSheet(): void {
+ 		const target = this.inputActionsToolbar.getElement();
+ 		this.chatPhoneInputPresenter
+ 			.showCombinedModeAndModelSheet(target, {
+ 				kind: 'delegates',
+-				initialSection,
+ 				modeDelegate: this._createModePickerDelegate(),
+ 				modelDelegate: this._createModelPickerDelegate(),
+ 			})
+@@ -1793,11 +1477,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		return {
+ 			currentModel: this._currentLanguageModel,
+ 			setModel: (model: ILanguageModelChatMetadataAndIdentifier) => {
+-				const previousModelIdentifier = this._currentLanguageModel.get()?.identifier;
+-				this.setCurrentLanguageModel(model, true, !this.options.suppressModelPersistence && !this.options.hostModelSelection);
+-				if (didExplicitlySwitchChatPetModel(previousModelIdentifier, model.identifier)) {
+-					this.chatPetService.unlockAchievement(ChatPetAchievementIds.ModelSwitch);
+-				}
++				this.setCurrentLanguageModel(model, true, !this.options.suppressModelPersistence);
+ 				this.renderAttachedContext();
+ 			},
+ 			setModelProgrammatically: (model: ILanguageModelChatMetadataAndIdentifier) => {
+@@ -1806,7 +1486,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 				this.renderAttachedContext();
+ 			},
+ 			getModels: () => this.getModels(),
+-			getAgentModelPreferences: () => this.getAgentModelPreferences(),
+ 			getChatSessionId: () => {
+ 				const resource = this._widget?.viewModel?.sessionResource;
+ 				return resource ? getChatSessionTelemetryContext(resource).chatSessionId : undefined;
+@@ -1817,13 +1496,9 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 			},
+ 			getProvider: () => getAgentHostProviderForTelemetry(this.getCurrentSessionType(), this.chatSessionsService),
+ 			getSessionType: () => this.modelTargetSessionType,
+-			startPromptWith: text => this.startPromptWith(text),
+ 			isCacheWarm: () => (this._widget?.viewModel?.model.getRequests().length ?? 0) > 0,
+ 			getPresentationOptions: () => this._getModelPickerPresentationOptions(),
+-			// Inline chat, editor or terminal, offers no Copilot Fusion effort level: the host runs Fusion at its fast tier there.
+-			modelConfiguration: this.location === ChatAgentLocation.EditorInline || this.location === ChatAgentLocation.Terminal
+-				? withoutFusionEffortLevel(this._modelConfigStore, modelId => this.languageModelsService.lookupLanguageModel(modelId))
+-				: this._modelConfigStore,
++			modelConfiguration: this._modelConfigStore,
+ 		};
+ 	}
+ 
+@@ -1832,7 +1507,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		const useRichPicker = !sessionType || sessionType === localChatSessionType || isAgentHostTarget(sessionType);
+ 		return {
+ 			showManageModelsAction: useRichPicker,
+-			showUnavailableFeatured: useRichPicker && !this.getAgentModelPreferences()?.required,
++			showUnavailableFeatured: useRichPicker,
+ 			showAutoModel: this._showAutoModel(),
+ 			showModelIcon: this.options.isSessionsWindow || !this._usesHarnessProviderIcon(),
+ 		};
+@@ -1880,7 +1555,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 			currentMode: this._currentModeObservable,
+ 			currentChatModes: this._currentChatModesObservable,
+ 			sessionResource: () => this._widget?.viewModel?.sessionResource,
+-			supportsAttachContext: !this.environmentService.isSessionsWindow && !this.options.isSessionsWindow && !this.inline && this.location === ChatAgentLocation.Chat,
+ 			// Direct setter for hosts that embed `ChatInputPart` without
+ 			// registering an `IChatWidget` (e.g. the automations dialog).
+ 			// The picker only calls this when `sessionResource()` is
+@@ -2196,7 +1870,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 			// Sync selected model - validate it belongs to the current session's model pool
+ 			if (state?.selectedModel) {
+ 				const sessionType = getChatSessionType(forSessionResource);
+-				this._modelSelectionController.syncFromConversationState(state.selectedModel, state.modelConfiguration, sessionType, forSessionResource.toString(), state.origin === ChatInputStateOrigin.Remote, this._restoreReasonFor(state.selectedModel), state.modelConfigurationIsTransient);
++				this._modelSelectionController.syncFromConversationState(state.selectedModel, state.modelConfiguration, sessionType, forSessionResource.toString(), state.origin === ChatInputStateOrigin.Remote, this._restoreReasonFor(state.selectedModel));
+ 			} else if (state) {
+ 				// state exists but state.selectedModel is undefined - sync is a NO-OP,
+ 				// but record it so we can see when a session's persisted state lost its model.
+@@ -2246,17 +1920,13 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 	/**
+ 	 * Sync current input state to the input model
+ 	 */
+-	private _syncInputStateToModel(storeMode = false): void {
++	private _syncInputStateToModel(): void {
+ 		if (this._isSyncingToOrFromInputModel) {
+ 			return;
+ 		}
+ 
+ 		this._isSyncingToOrFromInputModel = true;
+ 		const state = this.getCurrentInputState();
+-		const savedMode = this._getSavedAgentHostMode();
+-		if (!storeMode && savedMode) {
+-			state.mode = savedMode;
+-		}
+ 		if (this._chatSessionIsEmpty) {
+ 			this._emptyInputState.set(state, undefined);
+ 		}
+@@ -2282,23 +1952,13 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		}
+ 	}
+ 
+-	private _updateSelectedModel(model: ILanguageModelChatMetadataAndIdentifier | undefined): void {
+-		this.chatModelIdKey.set(model?.metadata.id.toLowerCase() ?? '');
+-		this.contextUsageWidget?.setSelectedModel(model?.identifier);
+-		if (model?.metadata.name && model.identifier !== this._lastAnnouncedModelId) {
+-			this._lastAnnouncedModelId = model.identifier;
+-			this.accessibilityService.alert(model.metadata.name);
+-		}
+-		this._inputEditor?.updateOptions({ ariaLabel: this._getAriaLabel() });
+-	}
+-
+ 	public setCurrentLanguageModel(model: ILanguageModelChatMetadataAndIdentifier, isUserAction = false, storeSelection: boolean = isUserAction) {
+-		const policyError = getAgentModelPolicyError(this.getAgentModelPreferences(), model.identifier, this.getModels());
+-		if (isUserAction && policyError) {
+-			this.logService.warn('[ChatInputPart] Rejected model selection outside the selected agent model list');
+-			throw new Error(policyError);
+-		}
+ 		const persistSelection = isUserAction && storeSelection;
++		// 用户改选模型时，把这次选择写回当前会话的内核（DSH 走 `setModel`）。
++		// 只有真正的用户操作才算：程序性同步（恢复、默认值、会话切换）不得当成一次选择写回去。
++		if (isUserAction) {
++			void this._writeModelSelectionToSession(model);
++		}
+ 		this._modelSelectionDiagnostics.report('set-model', {
+ 			model: model.identifier,
+ 			isUserAction,
+@@ -2318,6 +1978,79 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		}
+ 	}
+ 
++	/**
++	 * 把用户选中的模型写回当前会话。
++	 *
++	 * 原生选择器只改本地状态；对由 content provider 驱动的会话（DSH）来说，内核那边
++	 * 仍是旧模型——不写回就会出现「界面显示 A、实际用 B」。写回失败不改 UI：
++	 * 由会话自己决定是否回滚，选择器不把「显示成功」当成成功。
++	 * @param model 选中的模型
++	 */
++	private async _writeModelSelectionToSession(model: ILanguageModelChatMetadataAndIdentifier): Promise<void> {
++		const resource = this._inputModelSessionResource;
++		if (resource === undefined) {
++			return;
++		}
++		const sessionType = getChatSessionType(resource);
++		if (!this.chatSessionsService.getContentProviderSchemes().includes(sessionType)) {
++			return;
++		}
++		try {
++			const session = await this.chatSessionsService.getOrCreateChatSession(resource, CancellationToken.None);
++			const candidate = session as unknown as {
++				selectModel?: (provider: string, model: string) => Promise<void>;
++			};
++			if (typeof candidate.selectModel !== 'function') {
++				return;
++			}
++			// 身份来自 identifier（`<provider>/<model id>`），不是显示名：
++			// 显示名可以重名，写回内核必须用真实路由。斜杠在模型名里也允许出现，
++			// 因此只按**第一个**斜杠切分。
++			const separator = model.identifier.indexOf('/');
++			if (separator <= 0 || separator === model.identifier.length - 1) {
++				return;
++			}
++			await candidate.selectModel(model.identifier.slice(0, separator), model.identifier.slice(separator + 1));
++		} catch (error) {
++			this.logService.warn('[chat] writing the selected model to the session failed', getErrorMessage(error));
++		}
++	}
++
++	/**
++	 * 把模型配置项（例如 DSH 的推理档）写回当前会话。
++	 *
++	 * 与模型选择分开：模型是「用哪条路由」，配置项是「同一条路由用哪个档」。
++	 * 会话自己决定认哪些键（`applyModelConfiguration` 可选）；不实现就是纯本地配置，
++	 * 不认识的值不会被假装接受。
++	 * @param modelId 发生配置改变的模型标识
++	 */
++	private async _writeModelConfigurationToSession(modelId: string): Promise<void> {
++		const resource = this._inputModelSessionResource;
++		if (resource === undefined) {
++			return;
++		}
++		const sessionType = getChatSessionType(resource);
++		if (!this.chatSessionsService.getContentProviderSchemes().includes(sessionType)) {
++			return;
++		}
++		const configuration = this._modelConfigStore.getModelConfiguration(modelId);
++		if (configuration === undefined) {
++			return;
++		}
++		try {
++			const session = await this.chatSessionsService.getOrCreateChatSession(resource, CancellationToken.None);
++			const candidate = session as unknown as {
++				applyModelConfiguration?: (configuration: IStringDictionary<unknown>) => Promise<void>;
++			};
++			if (typeof candidate.applyModelConfiguration !== 'function') {
++				return;
++			}
++			await candidate.applyModelConfiguration(configuration);
++		} catch (error) {
++			this.logService.warn('[chat] writing the model configuration to the session failed', getErrorMessage(error));
++		}
++	}
++
+ 	private _applyProgrammaticLanguageModel(model: ILanguageModelChatMetadataAndIdentifier): void {
+ 		this._modelSelectionController.applyProgrammaticSelection(model);
+ 	}
+@@ -2368,7 +2101,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 			// Log first so the upcoming _syncInputStateToModel write can be attributed
+ 			// to a mode change.
+ 			logChangesToStateModel(this._inputModel, `setChatMode2 -> _syncInputStateToModel (mode=${mode.id}, storeSelection=${storeSelection}, isUserInitiated=${isUserInitiated}, currentLanguageModel=${this._currentLanguageModel.get()?.identifier}) in ${this._currentSessionKey}`, undefined, undefined, this.logService);
+-			this._syncInputStateToModel(true);
++			this._syncInputStateToModel();
+ 		}
+ 	}
+ 
+@@ -2376,25 +2109,13 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 	 * Get all models merged from live and cache, without session/mode filtering.
+ 	 * This is the canonical source for the full model pool, including cached models
+ 	 * that bridge startup races when live models haven't loaded yet.
+-	 *
+-	 * Read for every row of the model picker, so the merge is kept until one of its inputs
+-	 * changes. Returns a fresh array, which callers may sort or filter in place.
+ 	 */
+ 	private getAllMergedModels(): ILanguageModelChatMetadataAndIdentifier[] {
+-		const contributedVendors = new Set(this.languageModelsService.getVendors().map(v => v.vendor));
+-		// Context keys decide which vendors are contributed, and they change without a model event.
+-		const vendors = [...contributedVendors].join('\n');
+-		if (this._mergedModels?.vendors !== vendors) {
+-			this._mergedModels = { vendors, models: this.computeMergedModels(contributedVendors) };
+-		}
+-		return [...this._mergedModels.models];
+-	}
+-
+-	private computeMergedModels(contributedVendors: Set<string>): ILanguageModelChatMetadataAndIdentifier[] {
+ 		const cachedModels = this.storageService.getObject<ILanguageModelChatMetadataAndIdentifier[]>(CachedLanguageModelsKey, StorageScope.APPLICATION, []);
+ 		const liveModels = this.languageModelsService.getLanguageModelIds()
+ 			.map(modelId => ({ identifier: modelId, metadata: this.languageModelsService.lookupLanguageModel(modelId)! }));
+ 
++		const contributedVendors = new Set(this.languageModelsService.getVendors().map(v => v.vendor));
+ 		const resolvedVendors = new Set<string>();
+ 		for (const v of contributedVendors) {
+ 			if (this.languageModelsService.hasResolvedVendor(v)) {
+@@ -2414,15 +2135,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		return this.getModelsForSessionType(this.getCurrentSessionType());
+ 	}
+ 
+-	private getAgentModelPreferences(reader?: IReader): IAgentModelPreferences | undefined {
+-		const mode = reader ? this._currentModeObservable.read(reader) : this._currentModeObservable.get();
+-		const models = reader ? mode.model?.read(reader) : mode.model?.get();
+-		const policy = reader ? mode.modelPolicy?.read(reader) : mode.modelPolicy?.get();
+-		const uri = reader ? mode.uri?.read(reader) : mode.uri?.get();
+-		const name = reader ? mode.name.read(reader) : mode.name.get();
+-		return models?.length ? { models, required: policy === 'required', source: uri ? { name, uri } : undefined } : undefined;
+-	}
+-
+ 	/**
+ 	 * True when the current session type can fall back to the synthetic "Auto"
+ 	 * model. Defaults to `true` when no session type is set. See
+@@ -2430,12 +2142,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 	 * additionally requires an empty model list.
+ 	 */
+ 	private _showAutoModel(): boolean {
+-		if (this.getAgentModelPreferences()?.required) {
+-			return false;
+-		}
+-		if (this._readBoundModelPoolOverride() && this._readModelSessionTypeOverride() === undefined) {
+-			return false;
+-		}
+ 		const sessionType = this.getCurrentSessionType();
+ 		return !sessionType || this.chatSessionsService.supportsAutoModelForSessionType(sessionType);
+ 	}
+@@ -2451,16 +2157,9 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 	}
+ 
+ 	private getModelsForSessionType(sessionType: string | undefined): ILanguageModelChatMetadataAndIdentifier[] {
+-		// A chat answered by another agent whose pool is not known yet offers nothing rather than its session type's models.
+-		const poolOverride = this._readBoundModelPoolOverride();
+-		if (poolOverride && poolOverride.sessionType === undefined) {
+-			return [];
+-		}
+ 		const allModels = this.getAllMergedModels();
+ 
+ 		// Session owns a pool but no targeted models registered yet: return empty so callers don't treat general-pool models as valid.
+-		// Agent-host session types all require custom models, which is what keeps a chat answered by another agent of the host
+-		// (see setModelSessionTypeOverride) on an empty pool, rather than general or another agent's models, while its models load.
+ 		if (sessionType
+ 			&& this.chatSessionsService.requiresCustomModelsForSessionType(sessionType)
+ 			&& !hasModelsTargetingSession(allModels, sessionType)) {
+@@ -2470,9 +2169,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		allModels.sort((a, b) => a.metadata.name.localeCompare(b.metadata.name));
+ 
+ 		const sessionFiltered = filterModelsForSession(allModels, sessionType, this.currentModeKind, this.location);
+-		const visible = sessionFiltered.filter(m => !isModelHiddenInPicker(m, id => this.languageModelsService.isModelHidden(id)));
+-		const preferences = this.getAgentModelPreferences();
+-		return preferences?.required ? resolveAgentModelPreferences(preferences.models, visible) : visible;
++		return sessionFiltered.filter(m => !isModelHiddenInPicker(m, id => this.languageModelsService.isModelHidden(id)));
+ 	}
+ 
+ 	/**
+@@ -2489,62 +2186,11 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 	private getCurrentSessionType(): string | undefined {
+ 		const sessionResource = this._widget?.viewModel?.model.sessionResource;
+ 		if (sessionResource) {
+-			return this._readModelSessionTypeOverride() ?? getChatSessionType(sessionResource);
++			return getChatSessionType(sessionResource);
+ 		}
+ 		return this.options.sessionTypePickerDelegate?.getActiveSessionProvider?.();
+ 	}
+ 
+-	private _boundModelResource(): URI | undefined {
+-		return this._inputModelSessionResource ?? this._widget?.viewModel?.model.sessionResource;
+-	}
+-
+-	private _readBoundModelPoolOverride(reader?: IReader): { readonly sessionType: string | undefined } | undefined {
+-		const override = this._modelSessionTypeOverride.read(reader);
+-		const resource = this._boundModelResource();
+-		if (override && isEqual(override.resource, resource)) {
+-			return override;
+-		}
+-		const resolve = resource && this.chatSessionsService.getChatSessionContribution(getChatSessionType(resource))?.modelSessionType;
+-		if (resolve && resource) {
+-			this._currentSessionResourceObservable.read(reader);
+-			return { sessionType: resolve(resource, reader) };
+-		}
+-		return undefined;
+-	}
+-
+-	private _readModelSessionTypeOverride(reader?: IReader): string | undefined {
+-		return this._readBoundModelPoolOverride(reader)?.sessionType;
+-	}
+-
+-	private revalidateContributedModelPool(): void {
+-		const current = this._currentLanguageModel.get();
+-		if (!current || !this.getModels().some(model => model.identifier === current.identifier)) {
+-			this._modelSelectionController.revalidateForSessionType(() => this.initSelectedModel());
+-		}
+-	}
+-
+-	/**
+-	 * Selects models for the chat at `resource` (the bound one by default) from another session type's
+-	 * pool than its resource's, for a chat answered by another agent than its session type serves.
+-	 * `{ sessionType: undefined }` means that agent's pool is not known yet, so nothing is selectable;
+-	 * `undefined` restores the resource's own pool. Another pool's models are never offered.
+-	 * Set for a chat before it binds, the pool applies from its first model validation.
+-	 */
+-	setModelSessionTypeOverride(override: { readonly sessionType: string | undefined } | undefined, resource: URI | undefined = this._boundModelResource(), options?: { readonly revalidate?: boolean }): void {
+-		const next = override && resource ? { resource, sessionType: override.sessionType } : undefined;
+-		const current = this._modelSessionTypeOverride.get();
+-		if (!!current === !!next && current?.sessionType === next?.sessionType && isEqual(current?.resource, next?.resource)) {
+-			return;
+-		}
+-		this._modelSessionTypeOverride.set(next, undefined);
+-		// Only the chat bound to the view revalidates; an input still holding an outgoing chat's model, or none, keeps it.
+-		const viewResource = this._widget?.viewModel?.model.sessionResource;
+-		const affectsBound = !!viewResource && (isEqual(current?.resource, viewResource) || isEqual(next?.resource, viewResource));
+-		if (options?.revalidate !== false && affectsBound) {
+-			this._modelSelectionController.revalidateForSessionType(() => this.initSelectedModel());
+-		}
+-	}
+-
+ 	/**
+ 	 * Reset the current mode when it is not valid for the current session type.
+ 	 */
+@@ -2663,7 +2309,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 			},
+ 			selectedModel,
+ 			modelConfiguration: selectedModel ? this._modelConfigStore.getModelConfiguration(selectedModel.identifier) : undefined,
+-			modelConfigurationIsTransient: selectedModel ? this._modelConfigStore.isModelConfigurationTransient(selectedModel.identifier) : undefined,
+ 			selectedModelReason: selectedModel ? this._modelSelectionController.selectionReason : undefined,
+ 			selections: this._inputEditor?.getSelections() || [],
+ 			permissionLevel: this._currentPermissionLevel.get(),
+@@ -2674,19 +2319,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 			contrib.getInputState?.(state.contrib);
+ 		}
+ 
+-		// Persist the prompt that inline attachment pills stand for, rather than their anchors.
+-		const isActiveInput = this._widget?.inputEditor === this._inputEditor;
+-		const references = isActiveInput ? state.contrib[ChatDynamicVariableModel.ID] as IDynamicVariable[] | undefined : undefined;
+-		const projection = this._inlineAttachments?.project(references ?? []);
+-		if (projection) {
+-			return {
+-				...state,
+-				inputText: projection.text,
+-				selections: ChatInlineAttachments.projectSelections(state.selections, projection),
+-				contrib: isActiveInput ? { ...state.contrib, [ChatDynamicVariableModel.ID]: projection.references } : state.contrib,
+-			};
+-		}
+-
+ 		return state;
+ 	}
+ 
+@@ -2747,35 +2379,16 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 			&& gateInfo.reason === AccountPolicyGateUnsatisfiedReason.ManagedSettingsRefresh;
+ 	}
+ 
+-	/**
+-	 * The same custom agent can change its ID, e.g. from a synced copy to its source file while an agent host session starts.
+-	 * Agent names are not unique, so only a single custom agent with the removed agent's name counts as its replacement.
+-	 */
+-	private findReplacementCustomAgent(removed: IChatMode, modes: IChatModes): IChatMode | undefined {
+-		if (removed.isBuiltin) {
+-			return undefined;
+-		}
+-		const sameName = modes.custom.filter(mode => mode.name.get() === removed.name.get());
+-		return sameName.length === 1 ? sameName[0] : undefined;
+-	}
+-
+ 	private validateCurrentChatMode() {
+ 		// The refresh gate blocks AI use; it must not replace the user's persisted agent selection.
+ 		if (this.isManagedSettingsRefreshBlocked) {
+ 			return;
+ 		}
+ 		const currentMode = this._currentModeObservable.get();
+-		const modes = this._currentChatModesObservable.get();
+-		const validMode = modes.findModeById(currentMode.id) ?? this.findReplacementCustomAgent(currentMode, modes);
++		const validMode = this._currentChatModesObservable.get().findModeById(currentMode.id);
+ 		const isAgentModeEnabled = this.configurationService.getValue<boolean>(ChatConfiguration.AgentEnabled);
+-		const storeFallback = !this._getSavedAgentHostMode();
+ 		if (!validMode) {
+-			this.setChatMode(isAgentModeEnabled ? ChatModeKind.Agent : ChatModeKind.Ask, storeFallback);
+-			return;
+-		}
+-		if (validMode.id !== currentMode.id) {
+-			// Store the new ID, so that syncing from the input model does not bring back the old one.
+-			this.setChatMode(validMode.id);
++			this.setChatMode(isAgentModeEnabled ? ChatModeKind.Agent : ChatModeKind.Ask);
+ 			return;
+ 		}
+ 		if (validMode.kind !== currentMode.kind) {
+@@ -2783,28 +2396,17 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 			return;
+ 		}
+ 		if (currentMode.kind === ChatModeKind.Agent && !isAgentModeEnabled) {
+-			this.setChatMode(ChatModeKind.Ask, storeFallback);
++			this.setChatMode(ChatModeKind.Ask);
+ 			return;
+ 		}
+ 		if (currentMode.id === ChatMode.Ask.id) {
+ 			const askMode = this._currentChatModesObservable.get().custom.find(mode => mode.kind === ChatModeKind.Ask);
+ 			if (askMode) {
+-				this.setChatMode(askMode.id, storeFallback);
++				this.setChatMode(askMode.id);
+ 			}
+ 		}
+ 	}
+ 
+-	/** The saved agent can outlive its entry in the composer catalog. */
+-	private _getSavedAgentHostMode(): IChatModelInputState['mode'] | undefined {
+-		const resource = this._inputModelSessionResource;
+-		if (!resource || !isAgentHostTarget(resource.scheme) || isUntitledChatSession(resource)
+-			|| !(this.environmentService.isSessionsWindow || this.options.isSessionsWindow)) {
+-			return undefined;
+-		}
+-		const mode = this._inputModel?.state.get()?.mode;
+-		return mode && ![ChatMode.Agent.id, ChatMode.Ask.id, ChatMode.Edit.id].includes(mode.id) ? mode : undefined;
+-	}
+-
+ 	/**
+ 	 * Re-apply the session's own persisted custom agent once its mode becomes available.
+ 	 *
+@@ -2925,21 +2527,15 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		const historyEntry = previous ?
+ 			this.history.previous() : this.history.next();
+ 
+-		// Attachments are restored before the text and references that their pills stand for.
+-		const inlineAttachmentsSuspension = this._inlineAttachments?.suspend();
+-		try {
+-			await this.restoreAttachments(historyEntry?.attachments ?? []);
+-
+-			const inputText = historyEntry?.inputText ?? '';
+-			const contribData = historyEntry?.contrib ?? {};
+-			aria.status(inputText);
+-			this.setValue(inputText, true);
+-			this._widget?.contribs.forEach(contrib => {
+-				contrib.setInputState?.(contribData);
+-			});
+-		} finally {
+-			inlineAttachmentsSuspension?.dispose();
+-		}
++		await this.restoreAttachments(historyEntry?.attachments ?? []);
++
++		const inputText = historyEntry?.inputText ?? '';
++		const contribData = historyEntry?.contrib ?? {};
++		aria.status(inputText);
++		this.setValue(inputText, true);
++		this._widget?.contribs.forEach(contrib => {
++			contrib.setInputState?.(contribData);
++		});
+ 		this._onDidLoadInputState.fire();
+ 
+ 		const model = this._inputEditor.getModel();
+@@ -2965,22 +2561,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		}
+ 	}
+ 
+-	/** Starts the prompt with the given text, such as a slash command, keeping what is already written after it, and moves focus to it. */
+-	startPromptWith(text: string): void {
+-		const model = this._inputEditor.getModel();
+-		const written = model?.getValue() ?? '';
+-		// Already there only as a whole word: `/model-router-review` does not start with `/model-router`.
+-		if (model && !(written.startsWith(text) && /^(\s|$)/.test(written.slice(text.length)))) {
+-			// An edit, not a new value: the references and attachments of what is already written stay attached, and it can be undone.
+-			this._inputEditor.pushUndoStop();
+-			this._inputEditor.executeEdits('chat.startPromptWith', [{ range: new Range(1, 1, 1, 1), text: `${text} `, forceMoveMarkers: true }]);
+-			this._inputEditor.pushUndoStop();
+-			this._inputEditor.setPosition(getLastPosition(model));
+-			this._widget?.refreshParsedInput();
+-		}
+-		this.focus();
+-	}
+-
+ 	focus() {
+ 		if (this.inputEnabled) {
+ 			this._inputEditor.focus();
+@@ -2989,17 +2569,17 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		}
+ 	}
+ 
+-	/** Disable draft editing without disabling Stop; in-place composers can retain focus in the read-only editor. */
+-	setInputEnabled(enabled: boolean, preserveFocus = false): void {
++	/** Disable draft editing during session preparation without disabling the Stop toolbar. */
++	setInputEnabled(enabled: boolean): void {
+ 		const hadFocus = this.hasFocus();
+ 		this.inputEnabled = enabled;
+ 		this._inputEditor.updateOptions({ readOnly: !enabled });
+-		this._inputEditorElement.inert = !enabled && !preserveFocus;
++		this._inputEditorElement.inert = !enabled;
+ 		this.attachmentsContainer.inert = !enabled;
+ 		this.inputActionsToolbar.getElement().inert = !enabled;
+ 		this.secondaryToolbarContainer.inert = !enabled;
+ 		this.dnd.setDisabledOverlay(!enabled);
+-		if (hadFocus && !preserveFocus) {
++		if (hadFocus) {
+ 			this.focus();
+ 		}
+ 	}
+@@ -3054,7 +2634,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		// Clear attached context, fire event to clear input state, and clear the input editor
+ 		// Measure any pending dictation accuracy against the text actually being
+ 		// sent, before the editor is cleared below.
+-		notifyDictationSubmitted(this._inputEditor);
++		
+ 		logChangesToStateModel(this._inputModel, `[ACCEPT] acceptInput -> attachmentModel.clear() in ${this._currentSessionKey}`, undefined, this._inputModel?.state.get(), this.logService);
+ 		this.attachmentModel.clear();
+ 		this._onDidLoadInputState.fire();
+@@ -3113,14 +2693,10 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 	private _updateInputContentContextKeys(): void {
+ 		const inputHasText = !!this._inputEditor?.getModel()?.getValue().trim();
+ 		this.inputEditorHasText.set(inputHasText);
+-		const hostSubmit = this.options.hostSubmit;
+-		const hasSendableContent = inputHasText || this._attachmentModel.attachments.some(isExplicitFileOrImageVariableEntry) || !!hostSubmit?.hasContent?.get();
++		const hasSendableContent = inputHasText || this._attachmentModel.attachments.some(isExplicitFileOrImageVariableEntry);
+ 		// Block sending when the session type has no usable model (and can't
+-		// fall back to Auto): there is nothing to send the request with. A host
+-		// that owns model selection reports that through `canSubmit` instead.
+-		const hasUsableModel = !!this.options.hostModelSelection || (!this.hasNoAvailableModel() && !this.hasPendingProgrammaticModelSelection
+-			&& !getAgentModelPolicyError(this.getAgentModelPreferences(), this._currentLanguageModel.get()?.identifier, this.getModels()));
+-		this.inputEditorHasSendableContent.set(hasSendableContent && hasUsableModel && (hostSubmit?.canSubmit.get() ?? true));
++		// fall back to Auto): there is nothing to send the request with.
++		this.inputEditorHasSendableContent.set(hasSendableContent && !this.hasNoAvailableModel() && !this.hasPendingProgrammaticModelSelection);
+ 	}
+ 
+ 	private getOrCreateOptionEmitter(optionGroupId: string): Emitter<IChatSessionProviderOptionItem> {
+@@ -3198,12 +2774,14 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		const customAgentTarget = sessionType ? this.chatSessionsService.getCustomAgentTargetForSessionType(sessionType) : Target.Undefined;
+ 		this.chatSessionHasCustomAgentTarget.set(customAgentTarget !== Target.Undefined);
+ 
+-		// Check if this session type requires custom models
+-		const requiresCustomModels = sessionType && this.chatSessionsService.requiresCustomModelsForSessionType(sessionType);
+-		this.chatSessionHasTargetedModels.set(!!requiresCustomModels);
++		// 模型按钮的显隐看「这个会话实际有没有可用模型」，而不是「有没有非权限选项组」：
++		// 只有权限、没有预设的会话也该有模型入口。没有模型目录时保持隐藏。
++		this.updateTargetedModelsContextKey(sessionType, !!sessionType && this.chatSessionsService.requiresCustomModelsForSessionType(sessionType));
+ 
+ 		const visibleOptionGroups = this.getVisibleOptionGroups(sessionResource);
+-		this.updateLocalSandboxToggleAvailability(sessionResource);
++		// 权限组不进 `visibleOptionGroups`（它们在权限选择器内部渲染），必须单独判定：
++		// 用「有可见选项组」代表「有权限组」会让只有权限、没有其它组的会话丢掉权限入口。
++		this.chatSessionHasPermissionGroupKey.set(this.getActiveExtensionPermissionGroup(sessionResource) !== undefined);
+ 		this.permissionWidget?.refresh();
+ 		if (!visibleOptionGroups.length) {
+ 			this.chatSessionHasOptions.set(false);
+@@ -3214,8 +2792,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 			return [];
+ 		}
+ 
+-		// A host that submits for itself decides whether its session's options are valid.
+-		const allOptionsValid = this.options.hostSubmit || !sessionResource ? true : this.areAllOptionsValid(sessionResource, visibleOptionGroups);
++		const allOptionsValid = sessionResource ? this.areAllOptionsValid(sessionResource, visibleOptionGroups) : true;
+ 
+ 		this.chatSessionHasOptions.set(true);
+ 		this.chatSessionOptionsValid.set(allOptionsValid);
+@@ -3227,6 +2804,16 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		return visibleOptionGroups;
+ 	}
+ 
++	/**
++	 * 更新「当前会话有可用模型」这个上下文键。
++	 *
++	 * 模型目录异步到位，因此模型列表变化时也要重算，否则按钮会一直停在初始隐藏状态。
++	 */
++	private updateTargetedModelsContextKey(sessionType: string | undefined, requiresCustomModels: boolean | undefined): void {
++		const hasModels = !!sessionType && !!requiresCustomModels && this.getModelsForSessionType(sessionType).length > 0;
++		this.chatSessionHasTargetedModels.set(hasModels);
++	}
++
+ 	private getCurrentSessionResource() {
+ 		return this._widget?.viewModel?.model.sessionResource;
+ 	}
+@@ -3254,13 +2841,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		});
+ 	}
+ 
+-	private bindInputEditorFontSize(): IDisposable {
+-		return autorun(reader => {
+-			const fontSize = this.chatLayoutService.fontSize.read(reader);
+-			this._inputEditor.updateOptions(getChatInputEditorMetrics(this.options.inputEditorOptions, fontSize));
+-		});
+-	}
+-
+ 	private updateInputEditorFontFamily(): void {
+ 		if (!this._inputEditor) {
+ 			return;
+@@ -3343,10 +2923,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		return Array.from(visibleGroups.values());
+ 	}
+ 
+-	private updateLocalSandboxToggleAvailability(resource: URI | undefined): void {
+-		this.localSandboxToggleAvailable.set(this._localSandboxSupported && this.getEffectiveSessionType(resource) === SessionType.Local && !this.getActiveExtensionPermissionGroup(resource), undefined);
+-	}
+-
+ 	/**
+ 	 * Returns the permissions-kind option group contributed by the active session provider, if any.
+ 	 * Items from this group are surfaced inside the chat permission picker, replacing the
+@@ -3584,10 +3160,10 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 				inputUri: this.inputUri,
+ 				modelTargetChatSessionType: this._notificationModelTargetChatSessionType,
+ 				sessionResource: this._currentSessionResourceObservable,
+-				deferredNotificationsEnabled: this.options.deferredNotificationsEnabled ?? this._deferredNotificationsEnabled,
++				deferredNotificationsEnabled: this._deferredNotificationsEnabled,
+ 				isTransientChat: constObservable(this.options.isTransientChat ?? false),
+ 				sessionStarted: this._sessionStarted,
+-				modelSelection: this.options.hostModelSelection ?? {
++				modelSelection: {
+ 					state: this._notificationModelState,
+ 					openPicker: () => this.openModelPicker(),
+ 					selectModel: modelIdentifier => this.selectNotificationModel(modelIdentifier),
+@@ -3605,10 +3181,10 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 			inputUri: this.inputUri,
+ 			sessionType: this._notificationModelTargetChatSessionType.get(),
+ 			sessionResource: this._currentSessionResourceObservable.get(),
+-			deferredNotificationsEnabled: (this.options.deferredNotificationsEnabled ?? this._deferredNotificationsEnabled).get(),
++			deferredNotificationsEnabled: this._deferredNotificationsEnabled.get(),
+ 			isTransientChat: this.options.isTransientChat ?? false,
+ 			sessionStarted: this._sessionStarted.get(),
+-			modelState: (this.options.hostModelSelection?.state ?? this._notificationModelState).get(),
++			modelState: this._notificationModelState.get(),
+ 		};
+ 	}
+ 
+@@ -3687,7 +3263,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		const previousResponseListeners = store.add(new DisposableMap<string>());
+ 		const observePreviousResponse = (request: IChatRequestModel | undefined) => {
+ 			if (request?.response) {
+-				previousResponseListeners.set(request.id, request.response.onDidChange(() => this.contextUsageWidget?.updateSessionCost(model.sessionCost)));
++				previousResponseListeners.set(request.id, request.response.onDidChange(() => this.contextUsageWidget?.updateSessionCost(model.sessionCost, model.sessionCostStatus)));
+ 			}
+ 		};
+ 		for (const request of model.getRequests().slice(0, -1)) {
+@@ -3716,9 +3292,9 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 					}
+ 					this.contextUsageWidget?.update(lastRequest);
+ 				}
+-				this.contextUsageWidget?.updateSessionCost(model.sessionCost);
++				this.contextUsageWidget?.updateSessionCost(model.sessionCost, model.sessionCostStatus);
+ 			} else if (e.kind === 'setSessionCost') {
+-				this.contextUsageWidget?.updateSessionCost(model.sessionCost);
++				this.contextUsageWidget?.updateSessionCost(model.sessionCost, model.sessionCostStatus);
+ 			} else if (e.kind === 'completedRequest') {
+ 				this.contextUsageWidget?.update(model.lastRequest);
+ 			}
+@@ -3734,24 +3310,8 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		}));
+ 
+ 		// Initial update
+-		this.contextUsageWidget.update(model.lastRequest);
+-	}
+-
+-	/** Refreshes controls after the incoming session's context keys have all been applied. */
+-	refreshToolbars(): void {
+-		this.inputActionsToolbar?.refresh();
+-		this.executeToolbar?.refresh();
+-		this.secondaryToolbar?.refresh();
+-		this.updateChatSessionPickerContainer();
+-		this._toolbarRelayoutScheduler.schedule();
+-	}
+-
+-	private updateChatSessionPickerContainer(): void {
+-		// eslint-disable-next-line eslint-js/no-restricted-syntax
+-		this.chatSessionPickerContainer = this.inputActionsToolbar?.getElement().querySelector<HTMLElement>('.chat-sessionPicker-container')
+-			// eslint-disable-next-line eslint-js/no-restricted-syntax
+-			?? this.secondaryToolbar?.getElement().querySelector<HTMLElement>('.chat-sessionPicker-container')
+-			?? undefined;
++		this.contextUsageWidget?.update(model.lastRequest);
++		this.contextUsageWidget?.updateSessionCost(model.sessionCost, model.sessionCostStatus);
+ 	}
+ 
+ 	private handleViewModelChange(e: IChatWidgetViewModelChangeEvent): void {
+@@ -3778,7 +3338,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 	}
+ 
+ 	private updateDeferredNotificationsEligibility(e?: IChatWidgetViewModelChangeEvent): void {
+-		if (this.environmentService.isSessionsWindow || this.options.isSessionsWindow) {
++		if (this.environmentService.isSessionsWindow) {
+ 			this._deferredNotificationsEnabled.set(true, undefined);
+ 			return;
+ 		}
+@@ -3912,7 +3472,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 					dom.h(`.chat-question-carousel-widget-container.${chatInputSurfaceStackSlotClass}@chatQuestionCarouselContainer`),
+ 					dom.h(`.chat-tool-confirmation-carousel-container.${chatInputSurfaceStackSlotClass}@chatToolConfirmationCarouselContainer`),
+ 					dom.h(`.${chatInputStackClass}`, [
+-						dom.h(`.chat-customization-migration-notice-container.${chatInputStackSlotClass}@chatCustomizationMigrationNoticeContainer`),
+ 						dom.h(`.chat-input-notification-container.${chatInputStackSlotClass}@chatInputNotificationContainer`),
+ 						dom.h(`.voice-mode-onboarding-container.${chatInputStackSlotClass}@voiceModeOnboardingContainer`),
+ 						dom.h(`.dictation-onboarding-container.${chatInputStackSlotClass}@dictationOnboardingContainer`),
+@@ -3920,7 +3479,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 						dom.h('.chat-todo-list-widget-container@chatInputTodoListWidgetContainer'),
+ 						dom.h('.chat-artifacts-widget-container@chatArtifactsWidgetContainer'),
+ 						dom.h('.chat-editing-session@chatEditingSessionWidgetContainer'),
+-						dom.h(`.chat-attachment-hint-container.${chatInputStackSlotClass}@chatAttachmentHintContainer`),
+ 						dom.h(`.chat-getting-started-tip-container.${chatInputStackSlotClass}@chatGettingStartedTipContainer`),
+ 						dom.h('.interactive-input-and-side-toolbar@inputAndSideToolbar', [
+ 							dom.h('.chat-input-container@inputContainer', [
+@@ -3949,7 +3507,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 				dom.h(`.chat-tool-confirmation-carousel-container.${chatInputSurfaceStackSlotClass}@chatToolConfirmationCarouselContainer`),
+ 				dom.h(`.interactive-input-followups.${chatInputSurfaceStackSlotClass}@followupsContainer`),
+ 				dom.h(`.${chatInputStackClass}`, [
+-					dom.h(`.chat-customization-migration-notice-container.${chatInputStackSlotClass}@chatCustomizationMigrationNoticeContainer`),
+ 					dom.h(`.chat-input-notification-container.${chatInputStackSlotClass}@chatInputNotificationContainer`),
+ 					dom.h(`.voice-mode-onboarding-container.${chatInputStackSlotClass}@voiceModeOnboardingContainer`),
+ 					dom.h(`.dictation-onboarding-container.${chatInputStackSlotClass}@dictationOnboardingContainer`),
+@@ -3957,7 +3514,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 					dom.h('.chat-todo-list-widget-container@chatInputTodoListWidgetContainer'),
+ 					dom.h('.chat-artifacts-widget-container@chatArtifactsWidgetContainer'),
+ 					dom.h('.chat-editing-session@chatEditingSessionWidgetContainer'),
+-					dom.h(`.chat-attachment-hint-container.${chatInputStackSlotClass}@chatAttachmentHintContainer`),
+ 					dom.h(`.chat-getting-started-tip-container.${chatInputStackSlotClass}@chatGettingStartedTipContainer`),
+ 					dom.h('.interactive-input-and-side-toolbar@inputAndSideToolbar', [
+ 						dom.h('.chat-input-container@inputContainer', [
+@@ -3980,7 +3536,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		this.persistentContentContainer = elements.persistentContentContainer;
+ 		this.sessionArchiveNudgeContainer = elements.sessionArchiveNudgeContainer;
+ 		this.chatInputOverlay = dom.$('.chat-input-overlay');
+-		this.chatCustomizationMigrationNoticeContainer = elements.chatCustomizationMigrationNoticeContainer;
+ 		container.append(this.container);
+ 		this._pickerFocusListeners.value = trackChatInputPickerFocus(this.container);
+ 		this.container.append(this.chatInputOverlay);
+@@ -4017,7 +3572,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		this.chatInputTodoListWidgetContainer = elements.chatInputTodoListWidgetContainer;
+ 		this.chatArtifactsWidgetContainer = elements.chatArtifactsWidgetContainer;
+ 		this.chatGettingStartedTipContainer = elements.chatGettingStartedTipContainer;
+-		this.chatAttachmentHintContainer = elements.chatAttachmentHintContainer;
+ 		this.chatQuestionCarouselContainer = elements.chatQuestionCarouselContainer;
+ 		this.chatPlanReviewContainer = elements.chatPlanReviewContainer;
+ 		this.chatToolConfirmationCarouselContainer = elements.chatToolConfirmationCarouselContainer;
+@@ -4026,11 +3580,9 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		this.chatInputNotificationContainer = elements.chatInputNotificationContainer;
+ 		this._register(registerChatInputOnboardingHosts(
+ 			this.noticeHost,
+-			{ voice: elements.voiceModeOnboardingContainer, dictation: elements.dictationOnboardingContainer },
++			{ dictation: elements.dictationOnboardingContainer },
+ 			this.container,
+ 			() => this.focus(),
+-			this.voiceModeOnboardingService,
+-			this.dictationOnboardingService,
+ 		));
+ 		this.chatGoalBannerContainer = elements.chatGoalBannerContainer;
+ 		this.contextUsageWidgetContainer = elements.contextUsageWidgetContainer;
+@@ -4042,14 +3594,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		}
+ 
+ 		// Context usage widget — will be positioned in the toolbar after toolbars are created
+-		this.contextUsageWidget = this._register(this.instantiationService.createInstance(ChatContextUsageWidget));
+-		this.contextUsageWidget.setChatWidget(widget);
+-		this.contextUsageWidget.setSelectedModel(this._currentLanguageModel.get()?.identifier);
+-		this.contextUsageWidget.setModelConfigurationResolver(
+-			modelId => this.getModelConfiguration(modelId),
+-			this._modelConfigStore.onDidChange,
+-		);
+-		this.contextUsageWidgetContainer.appendChild(this.contextUsageWidget.domNode);
++		this.contextUsageWidget = undefined;
+ 
+ 		if (this.options.enableImplicitContext && !this._implicitContext) {
+ 			this._implicitContext = this._register(
+@@ -4077,8 +3622,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 
+ 		this.renderChatEditingSessionState(null);
+ 
+-		// Only the input itself takes drags ahead of the pane around it, not the widgets stacked on it, such as notices.
+-		this.dnd.addOverlay(this.options.dndContainer ?? container, this.options.dndContainer ?? container, this.inputContainer);
++		this.dnd.addOverlay(this.options.dndContainer ?? container, this.options.dndContainer ?? container, this.container);
+ 
+ 		const inputScopedContextKeyService = this._register(this.contextKeyService.createScoped(inputContainer));
+ 		ChatContextKeys.inChatInput.bindTo(inputScopedContextKeyService).set(true);
+@@ -4090,17 +3634,15 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		this.historyNavigationBackwardsEnablement = historyNavigationBackwardsEnablement;
+ 		this.historyNavigationForewardsEnablement = historyNavigationForwardsEnablement;
+ 
+-		const options: IEditorConstructionOptions = {
+-			...getSimpleEditorOptions(this.configurationService),
+-			// Monaco measures the font during construction, before the live font-size binding runs.
+-			...getChatInputEditorMetrics(this.options.inputEditorOptions, this.chatLayoutService.fontSize.get()),
+-		};
++		const options: IEditorConstructionOptions = getSimpleEditorOptions(this.configurationService);
+ 		options.overflowWidgetsDomNode = this.options.editorOverflowWidgetsDomNode;
+ 		options.pasteAs = EditorOptions.pasteAs.defaultValue;
+ 		options.readOnly = false;
+ 		options.ariaLabel = this._getAriaLabel();
+ 		options.fontFamily = DEFAULT_FONT_FAMILY;
+-		options.padding = this._getInputEditorPadding();
++		options.fontSize = 13;
++		options.lineHeight = INPUT_EDITOR_LINE_HEIGHT;
++		options.padding = this.options.renderStyle === 'compact' ? INPUT_EDITOR_PADDING.compact : INPUT_EDITOR_PADDING.default;
+ 		options.cursorWidth = 1;
+ 		options.wrappingStrategy = 'advanced';
+ 		options.bracketPairColorization = { enabled: false };
+@@ -4130,68 +3672,9 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		const editorOptions = getSimpleCodeEditorWidgetOptions();
+ 		editorOptions.contributions?.push(...EditorExtensionsRegistry.getSomeEditorContributions([ContentHoverController.ID, GlyphHoverController.ID, DropIntoEditorController.ID, CopyPasteController.ID, LinkDetector.ID, InlineCompletionsController.ID, PlaceholderTextContribution.ID]));
+ 		this._inputEditor = this._register(scopedInstantiationService.createInstance(CodeEditorWidget, this._inputEditorElement, options, editorOptions));
+-		this._register(this.bindInputEditorFontSize());
+-		this._register(bindChatInputInlineSuggestions(this._inputEditor, this.configurationService));
+-		// Same precedence as the widget's placeholder: the host's, then the selected agent's hint, then the session's.
+-		this._register(bindSandboxPlaceholder(this._inputEditor, () => (!this.inline && this.options.inputPlaceholder) || this.currentModeObs.get().argumentHint?.get() || widget.viewModel?.inputPlaceholder, this.sandboxToggleChecked));
+ 		this.updateInputEditorFontFamily();
+ 		this._register(addDisposableListener(this._inputEditorElement, dom.EventType.PASTE, e => this.handleTerminalCommandPaste(e), true));
+ 
+-		const hoverDelegate = this._register(createInstantHoverDelegate());
+-		const getWidget = () => this._widget;
+-		const getSessionResource = () => this._inputModelSessionResource ?? this._widget?.viewModel?.sessionResource;
+-		this._inlineAttachments = this._register(this.instantiationService.createInstance(ChatInlineAttachments, this._inputEditor, this._attachmentModel, {
+-			get widget() { return getWidget(); },
+-			get sessionResource() { return getSessionResource(); },
+-			createAttachmentWidget: (attachment, container, attachmentOptions) => this.createAttachmentWidget(attachment, container, { ...attachmentOptions, hoverDelegate }),
+-			removeAttachments: (attachments, explicit) => this.removeInlineAttachments(attachments, explicit),
+-			resetDragState: () => this.dnd.resetDragState(),
+-		}));
+-		this._register(this._inlineAttachments.onDidChange(() => this.renderAttachedContext()));
+-		// Pills render with the current model and file icon theme, as the attachments above the input do.
+-		const inlineAttachments = this._inlineAttachments;
+-		this._register(autorun(reader => {
+-			this._currentLanguageModel.read(reader);
+-			inlineAttachments.refresh();
+-		}));
+-		this._register(this.themeService.onDidFileIconThemeChange(() => inlineAttachments.refresh()));
+-		// A pill that starts a row leaves no text to click in front of, so clicking the padding beside a row of the input places
+-		// the cursor at that end of the row, as clicking beside the row in the editor does.
+-		this._register(dom.addDisposableListener(inputContainer, dom.EventType.MOUSE_DOWN, e => {
+-			if (e.button !== 0 || (e.target !== inputContainer && e.target !== editorContainer) || !inlineAttachments.isEnabled) {
+-				return;
+-			}
+-			const editorBox = this._inputEditorElement.getBoundingClientRect();
+-			const layout = this._inputEditor.getLayoutInfo();
+-			const contentLeft = editorBox.left + layout.contentLeft;
+-			const contentRight = contentLeft + layout.contentWidth;
+-			if (e.clientY < editorBox.top || e.clientY >= editorBox.bottom || (e.clientX >= contentLeft && e.clientX < contentRight)) {
+-				return;
+-			}
+-			const position = inlineAttachments.getPositionAtClientPoint(e.clientX < contentLeft ? contentLeft + 1 : contentRight - 1, e.clientY);
+-			if (position) {
+-				// The click would otherwise take focus away from the input.
+-				e.preventDefault();
+-				this._inputEditor.setPosition(position, 'mouse');
+-				this._inputEditor.focus();
+-			}
+-		}));
+-
+-		const dictationRecording = ChatContextKeys.speechToTextRecording.bindTo(this.contextKeyService);
+-		const dictationPreparing = ChatContextKeys.speechToTextPreparing.bindTo(this.contextKeyService);
+-		const isDictationInputActive = observableFromEvent(
+-			this,
+-			Event.any(this.speechToTextService.onDidChangeState, this.speechToTextService.onDidChangePreparingModel, onDidChangeDictationEditor),
+-			() => isDictationActiveForEditor(this._inputEditor),
+-		);
+-		const updateDictationContextKeys = () => {
+-			const active = isDictationActiveForEditor(this._inputEditor);
+-			dictationRecording.set(active && this.speechToTextService.state === ChatSpeechToTextState.Recording);
+-			dictationPreparing.set(active && this.speechToTextService.isPreparingModel);
+-		};
+-		this._register(Event.any(this.speechToTextService.onDidChangeState, this.speechToTextService.onDidChangePreparingModel, onDidChangeDictationEditor)(updateDictationContextKeys));
+-		updateDictationContextKeys();
+-
+ 		SuggestController.get(this._inputEditor)?.forceRenderingAbove();
+ 		options.overflowWidgetsDomNode?.classList.add('hideSuggestTextIcons');
+ 		this._inputEditorElement.classList.add('hideSuggestTextIcons');
+@@ -4214,15 +3697,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 			}
+ 		}));
+ 
+-		const hostSubmit = this.options.hostSubmit;
+-		if (hostSubmit) {
+-			this._register(autorun(reader => {
+-				hostSubmit.canSubmit.read(reader);
+-				hostSubmit.hasContent?.read(reader);
+-				this._updateInputContentContextKeys();
+-			}));
+-		}
+-
+ 		this._register(this._inputEditor.onDidChangeModelContent(() => {
+ 			const currentHeight = Math.min(this._inputEditor.getContentHeight(), this._effectiveInputEditorMaxHeight);
+ 			if (currentHeight !== this.inputEditorHeight) {
+@@ -4269,16 +3743,9 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 			DropIntoEditorController.get(this._inputEditor)?.clearWidgets();
+ 		}));
+ 
++		const hoverDelegate = this._register(createInstantHoverDelegate());
++
+ 		const { location } = this.getWidgetLocationInfo(widget);
+-		const focusedWidget = observableFromEvent(this, this.chatWidgetService.onDidChangeFocusedSession, () => this.chatWidgetService.lastFocusedWidget);
+-		const voiceSessionResource = observableFromEvent(this, widget.onDidChangeViewModel, () => widget.viewModel?.sessionResource);
+-		const isVoiceInputActive = derived(this, reader => focusedWidget.read(reader) === widget);
+-		const isVoiceSessionActive = derived(this, reader => {
+-			const target = this.voiceSessionController.targetSession.read(reader);
+-			const hasDraftTarget = this.voiceSessionController.hasDraftTarget.read(reader);
+-			const resource = voiceSessionResource.read(reader);
+-			return isVoiceSessionActiveForInput(isVoiceInputActive.read(reader), target, hasDraftTarget, resource, this.options.ownsDraftVoiceSession?.read(reader));
+-		});
+ 
+ 		const inputPickerCompactStates = new Map<string, ISettableObservable<boolean>>();
+ 		const inputPickerMinimalStates = new Map<string, ISettableObservable<boolean>>();
+@@ -4349,7 +3816,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 					} else if (registeredFactory && showRegisteredOverflowPicker(registeredFactory, action, anchor)) {
+ 						return;
+ 					} else {
+-						void action.run(createChatInputToolbarContext(widget));
++						void action.run({ widget } satisfies IChatExecuteActionContext);
+ 					}
+ 				}, 0);
+ 			});
+@@ -4372,9 +3839,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		this._register(dom.addStandardDisposableListener(toolbarsContainer, dom.EventType.CLICK, e => this.inputEditor.focus()));
+ 		this._register(dom.addStandardDisposableListener(this.attachmentsContainer, dom.EventType.CLICK, e => this.inputEditor.focus()));
+ 		const inputToolbarMenu = this.options.menus.inputToolbar ?? MenuId.ChatInput;
+-		// Retain the original menu eligibility when placement removes the toolbar action.
+-		const modePickerContext = this.contextKeyService.createOverlay([[ChatContextKeys.agentPickerInAttachContext.key, false]]);
+-		this.modePickerMenu = this._register(this.menuService.createMenu(inputToolbarMenu, modePickerContext));
+ 		this.inputActionsToolbar = this._register(this.instantiationService.createInstance(MenuWorkbenchToolBar, this.options.renderInputToolbarBelowInput ? this.attachmentsContainer : toolbarsContainer, inputToolbarMenu, {
+ 			telemetrySource: this.options.menus.telemetrySource,
+ 			menuOptions: { shouldForwardArgs: true },
+@@ -4410,8 +3874,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 						}
+ 						const modelDelegate = this._createModelPickerDelegate();
+ 						const modeDelegate = this._createModePickerDelegate();
+-						return this.chatPhoneInputPresenter.createActionViewItem?.(action, modeDelegate, modelDelegate)
+-							?? this.instantiationService.createInstance(MobileChatInputCombinedPickerActionItem, action, modeDelegate, modelDelegate);
++						return this.instantiationService.createInstance(MobileChatInputCombinedPickerActionItem, action, modeDelegate, modelDelegate);
+ 					} else if (action.id === OpenModePickerAction.ID && action instanceof MenuItemAction) {
+ 						return new HiddenActionViewItem(action);
+ 					}
+@@ -4471,10 +3934,15 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 			}
+ 		}));
+ 		this.inputActionsToolbar.getElement().classList.add('chat-input-toolbar');
+-		this.inputActionsToolbar.context = createChatInputToolbarContext(widget);
++		this.inputActionsToolbar.context = { widget } satisfies IChatExecuteActionContext;
+ 		this._register(this.inputActionsToolbar.onDidChangeMenuItems(() => {
+-			this._onDidChangeAttachContextButton.fire();
+-			this.updateChatSessionPickerContainer();
++			// Update container reference for the pickers (cloud sessions host them in the primary toolbar)
++			const toolbarElement = this.inputActionsToolbar.getElement();
++			// eslint-disable-next-line no-restricted-syntax
++			const primaryPickerContainer = toolbarElement.querySelector('.chat-sessionPicker-container');
++			if (primaryPickerContainer) {
++				this.chatSessionPickerContainer = primaryPickerContainer as HTMLElement;
++			}
+ 			if (this.cachedWidth && typeof this.cachedInputToolbarWidth === 'number' && this.cachedInputToolbarWidth !== this.inputActionsToolbar.getItemsWidth()) {
+ 				this._toolbarRelayoutScheduler.schedule();
+ 			}
+@@ -4489,18 +3957,8 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 			if (enabled !== lastPhoneEnabled) {
+ 				lastPhoneEnabled = enabled;
+ 				this.inputActionsToolbar.refresh();
+-				this.updateChatSessionPickerContainer();
+ 			}
+ 		}));
+-		const secondaryExecuteMenu = this._register(this.menuService.createMenu(MenuId.ChatExecuteSecondary, this.contextKeyService));
+-		const secondaryExecuteActions = () => getFlatActionBarActions(secondaryExecuteMenu.getActions({ shouldForwardArgs: true }));
+-		const hasSecondaryExecuteActions = ChatContextKeys.hasSecondaryExecuteActions.bindTo(this.contextKeyService);
+-		hasSecondaryExecuteActions.set(secondaryExecuteActions().length > 0);
+-		this._register(toDisposable(() => hasSecondaryExecuteActions.reset()));
+-		this._register(secondaryExecuteMenu.onDidChange(() => {
+-			hasSecondaryExecuteActions.set(secondaryExecuteActions().length > 0);
+-			this.executeToolbar?.refresh();
+-		}));
+ 		this.executeToolbar = this._register(this.instantiationService.createInstance(MenuWorkbenchToolBar, toolbarsContainer, this.options.menus.executeToolbar, {
+ 			telemetrySource: this.options.menus.telemetrySource,
+ 			menuOptions: {
+@@ -4509,91 +3967,35 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 			hoverDelegate,
+ 			hiddenItemStrategy: HiddenItemStrategy.NoHide,
+ 			actionViewItemProvider: (action, options) => {
+-				if (action.id === AICustomizationManagementCommands.OpenEditor && action instanceof MenuItemAction) {
+-					return this.instantiationService.createInstance(ChatCustomizationsActionViewItem, action, options, this.instantiationService.createInstance(ChatCustomizationsHover), 'chatInput', undefined, false, undefined);
+-				}
+ 				if (action.id === CHAT_ATTACH_CONTEXT_ACTION_ID && action instanceof MenuItemAction) {
+ 					return this.attachContextActionViewItem = this.instantiationService.createInstance(MenuEntryActionViewItem, action, options);
+ 				}
+-				if (action.id === ChatVoiceInputModeAction.ID) {
+-					return this.instantiationService.createInstance(VoiceInputModeActionViewItem, action, {
+-						isActive: isVoiceInputActive,
+-						isDictationActive: isDictationInputActive,
+-						isVoiceActive: isVoiceSessionActive,
+-					});
+-				}
+ 				if ((action.id === ChatSubmitAction.ID || action.id === ChatEditingSessionSubmitAction.ID) && action instanceof MenuItemAction) {
+-					const hasSecondaryActions = secondaryExecuteActions().length > 0;
+-					const submitLabel = this.options.hostSubmit?.label;
+-					const submitLabelOnly = this.options.hostSubmit?.labelOnly;
+-					const createPrimaryAction = () => this.instantiationService.createInstance(class extends MenuEntryActionViewItem {
++					return this.instantiationService.createInstance(class extends MenuEntryActionViewItem {
+ 						override render(container: HTMLElement): void {
+ 							super.render(container);
+-							container.classList.toggle('chat-submit-button', !hasSecondaryActions);
+-							if (submitLabel) {
+-								const labelElement = dom.append(container, dom.$('span.chat-submit-button-label'));
+-								labelElement.setAttribute('aria-hidden', 'true');
+-								this._register(autorun(reader => {
+-									const label = submitLabel.read(reader);
+-									const labelOnly = !!label && !!submitLabelOnly?.read(reader);
+-									labelElement.textContent = label ?? '';
+-									if (this.label) {
+-										this.label.textContent = labelOnly ? label : '';
+-									}
+-									container.classList.toggle('labeled', !!label);
+-									container.classList.toggle('label-only', labelOnly);
+-									if (hasSecondaryActions) {
+-										container.parentElement?.classList.toggle('chat-submit-button-label-only', labelOnly);
+-									}
+-									container.classList.toggle('chat-submit-button', !hasSecondaryActions || !!label);
+-									this.updateAriaLabel();
+-									this.updateTooltip();
+-								}));
+-							}
+-						}
+-
+-						protected override updateAriaLabel(): void {
+-							super.updateAriaLabel();
+-							const label = submitLabel?.get();
+-							if (label) {
+-								this.label?.setAttribute('aria-label', label);
+-							}
+-						}
+-
+-						protected override getTooltip(): string {
+-							return submitLabelOnly?.get() && submitLabel?.get() || super.getTooltip();
++							container.classList.add('chat-submit-button');
+ 						}
+ 					}, action, options);
+-					return hasSecondaryActions
+-						? this.instantiationService.createInstance(ChatQueuePickerActionItem, action, { ...options, primaryAction: createPrimaryAction() })
+-						: createPrimaryAction();
+-				}
+-				if ((action.id === ChatSpeechToTextPreparingAction.ID || action.id === ChatSpeechToTextConnectingAction.ID) && action instanceof MenuItemAction) {
+-					return this.instantiationService.createInstance(DictationDownloadActionViewItem, action, options);
+ 				}
+-				if (action.id === ToggleChatSpeechToTextAction.ID && action instanceof MenuItemAction) {
+-					return this.instantiationService.createInstance(DictationActionViewItem, action, options, isDictationInputActive);
++				if ((action.id === 'workbench.action.chat.speechToText.preparing' || action.id === 'workbench.action.chat.speechToText.connecting') && action instanceof MenuItemAction) {
++					return this.instantiationService.createInstance(MenuEntryActionViewItem, action, options);
+ 				}
+-				// Voice Mode mic button: add a right-click context menu (Select
+-				// Microphone / Disable Voice Mode) mirroring dictation. While
+-				// listening the toolbar swaps the start action for the
+-				// push-to-talk stop action, so cover both so the menu stays put.
+-				if ((action.id === 'agentsVoice.startVoiceInChat' || action.id === 'agentsVoice.pttStopInChat') && action instanceof MenuItemAction) {
+-					return this.instantiationService.createInstance(VoiceModeActionViewItem, action, options);
++				if (action.id === 'workbench.action.chat.toggleSpeechToText' && action instanceof MenuItemAction) {
++					return this.instantiationService.createInstance(MenuEntryActionViewItem, action, options);
+ 				}
+ 				return undefined;
+ 			},
+ 		}));
+ 		this.executeToolbar.getElement().classList.add('chat-execute-toolbar');
+-		this.executeToolbar.context = createChatInputToolbarContext(widget);
++		this.executeToolbar.context = { widget } satisfies IChatExecuteActionContext;
+ 		// The lone dictation / Voice Mode control drops its circular border and
+ 		// only regains it when both share the row (see the matching rules in
+ 		// chat.css). Count the voice-input actions from the toolbar's action
+ 		// model — matching the same icon set the CSS keys off — rather than
+ 		// querying the DOM.
+ 		const voiceInputActionIconClasses = new Set([
+-			Codicon.micCompact, Codicon.micFilled, Codicon.micDownloadCompact,
+-			Codicon.voiceModeCompact, Codicon.loadingCompact, Codicon.debugDisconnectCompact,
++			Codicon.micCompact, Codicon.micFilled, Codicon.micDownloadCompact, Codicon.loadingCompact,
+ 		].map(icon => ThemeIcon.asClassName(icon)));
+ 		const updateVoiceInputActionBorder = () => {
+ 			let voiceInputActionCount = 0;
+@@ -4610,7 +4012,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		};
+ 		updateVoiceInputActionBorder();
+ 		this._register(this.executeToolbar.onDidChangeMenuItems(() => {
+-			this._onDidChangeAttachContextButton.fire();
+ 			updateVoiceInputActionBorder();
+ 			if (this.cachedWidth && typeof this.cachedExecuteToolbarWidth === 'number' && this.cachedExecuteToolbarWidth !== this.executeToolbar.getItemsWidth()) {
+ 				this._toolbarRelayoutScheduler.schedule();
+@@ -4626,7 +4027,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 			}));
+ 			this.inputSideToolbarContainer = toolbarSide.getElement();
+ 			toolbarSide.getElement().classList.add('chat-side-toolbar');
+-			toolbarSide.context = createChatInputToolbarContext(widget);
++			toolbarSide.context = { widget } satisfies IChatExecuteActionContext;
+ 		}
+ 
+ 		// Secondary toolbar (permissions) — below the input box.
+@@ -4636,40 +4037,13 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		const secondaryPickerMinWidths = new Map<string, number>([
+ 			[OpenSessionTargetPickerAction.ID, CHAT_INPUT_COMPACT_PICKER_WIDTH],
+ 			[OpenDelegationPickerAction.ID, CHAT_INPUT_COMPACT_PICKER_WIDTH],
++			[OpenWorkspacePickerAction.ID, CHAT_INPUT_COMPACT_PICKER_WIDTH],
+ 			[OpenPermissionPickerAction.ID, CHAT_INPUT_COMPACT_PICKER_WIDTH],
+ 			[ChatSessionPrimaryPickerAction.ID, CHAT_INPUT_COMPACT_PICKER_WIDTH],
+-			[OpenAgentHostModePickerAction.ID, CHAT_INPUT_COMPACT_PICKER_WIDTH],
+-			['sessions.agentHost.runningSessionModePicker', CHAT_INPUT_COMPACT_PICKER_WIDTH],
+-			['sessions.agentHost.runningSessionConfigPicker', CHAT_INPUT_COMPACT_PICKER_WIDTH],
+-			['sessions.agentHost.runningSessionPermissionModePicker', CHAT_INPUT_COMPACT_PICKER_WIDTH],
+-			['sessions.agentHost.runningSessionCodexApprovalsPicker', CHAT_INPUT_COMPACT_PICKER_WIDTH],
+-			[OpenAgentHostAutoApprovePickerAction.ID, CHAT_INPUT_COMPACT_PICKER_WIDTH],
+-			[OpenAgentHostPermissionModePickerAction.ID, CHAT_INPUT_COMPACT_PICKER_WIDTH],
+-			[OpenAgentHostCodexApprovalsPickerAction.ID, CHAT_INPUT_COMPACT_PICKER_WIDTH],
+-			[OpenAgentHostFolderPickerAction.ID, CHAT_INPUT_COMPACT_PICKER_WIDTH],
+ 			['sessions.tunnelHost.toggleSharing', 16],
+ 		]);
+-		// Direct-rendered chip lane for agent-host config properties that
+-		// are advertised by the agent's schema but not handled by a
+-		// dedicated `MenuId.ChatInputSecondary` action. Sits as a sibling
+-		// of the content-sized secondary toolbar, so a host that renders no
+-		// secondary toolbar has no lane, and the lane doesn't subscribe to
+-		// that host's sessions.
+ 		const genericChipsContainer = dom.$('.chat-secondary-generic-chips');
+-		const genericChipsLane = this.options.renderSecondaryToolbar !== false
+-			? this._register(this.instantiationService.createInstance(AgentHostGenericConfigChips, widget))
+-			: undefined;
+-		genericChipsLane?.render(genericChipsContainer);
+-		const getSecondaryToolbarAvailableWidth = (): number => {
+-			const laneWidth = responsivePickerContainer.getBoundingClientRect().width;
+-			if (genericChipsContainer.parentElement !== responsivePickerContainer || genericChipsContainer.getClientRects().length === 0) {
+-				return laneWidth;
+-			}
+-			const gap = Number.parseFloat(dom.getWindow(responsivePickerContainer).getComputedStyle(responsivePickerContainer).columnGap) || 0;
+-			return Math.max(0, laneWidth - genericChipsContainer.getBoundingClientRect().width - gap);
+-		};
+-		const agentHostPermissions = this._register(new MutableDisposable<AgentHostChatInputPicker>());
+-		let folderPicker: AgentHostFolderPickerActionItem | undefined;
++		const getSecondaryToolbarAvailableWidth = (): number => responsivePickerContainer.getBoundingClientRect().width;
+ 		if (this.options.renderSecondaryToolbar !== false) {
+ 			this.secondaryToolbar = this._register(this.instantiationService.createInstance(MenuWorkbenchToolBar, responsivePickerContainer, MenuId.ChatInputSecondary, {
+ 				telemetrySource: this.options.menus.telemetrySource,
+@@ -4681,16 +4055,13 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 					kind: 'all',
+ 					minItems: 1,
+ 					actionMinWidth: 48,
+-					// A folder chip that always shows its name needs its width, which it does not give up as compact pickers do
+-					getActionMinWidth: action => (action.id === OpenAgentHostFolderPickerAction.ID ? folderPicker?.getMinimumWidth() : undefined)
+-						?? secondaryPickerMinWidths.get(action.id) ?? (secondaryPickerCompactStates.get(action.id)?.get() ? 22 : undefined),
++					getActionMinWidth: action => secondaryPickerMinWidths.get(action.id) ?? (secondaryPickerCompactStates.get(action.id)?.get() ? 22 : undefined),
+ 					observedElement: responsivePickerContainer,
+ 					getAvailableWidth: getSecondaryToolbarAvailableWidth,
+ 					allowOverflow: () => this._secondaryPickerResponsiveLayout?.areAllItemsCompact() === true,
+ 					getOverflowAction: (action, getAnchor) => getOverflowAction(action, MenuId.ChatInputSecondary, secondaryOverflowPickerHandlers, getAnchor, responsivePickerContainer, this.options.secondaryToolbarOverflowActionHandler),
+ 				},
+ 				actionViewItemProvider: (action, options) => {
+-					const agentHostPickerProperty = getAgentHostPickerProperty(action.id);
+ 					const customSecondaryItem = this.options.secondaryToolbarActionViewItemProvider?.(action, options);
+ 					if (customSecondaryItem) {
+ 						getCompactState(secondaryPickerCompactStates, action.id);
+@@ -4721,6 +4092,15 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 							this.sessionTargetWidget = picker;
+ 						}
+ 						return picker;
++					} else if (action.id === OpenWorkspacePickerAction.ID && action instanceof MenuItemAction) {
++						const workspacePickerDelegate = this.options.workspacePickerDelegate;
++						if (this.workspaceContextService.getWorkbenchState() === WorkbenchState.EMPTY && workspacePickerDelegate) {
++							const createPicker = () => this.instantiationService.createInstance(WorkspacePickerActionItem, action, workspacePickerDelegate, getSecondaryPickerOptions(action.id));
++							secondaryOverflowPickerHandlers.set(action.id, anchor => showOverflowPicker(createPicker, anchor));
++							return createPicker();
++						} else {
++							return new HiddenActionViewItem(action);
++						}
+ 					} else if (action.id === OpenPermissionPickerAction.ID && action instanceof MenuItemAction) {
+ 						const delegate: IPermissionPickerDelegate = {
+ 							currentPermissionLevel: this._currentPermissionLevel,
+@@ -4755,8 +4135,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 								}
+ 								this.permissionWidget?.refresh();
+ 							},
+-							isSandboxToggleApplicable: () => this.localSandboxToggleAvailable.get(),
+-							sandboxEnabled: this.localSandboxToggleChecked,
++							isSandboxToggleApplicable: () => this._localSandboxSupported && this.getEffectiveSessionType(this.getCurrentSessionResource()) === SessionType.Local,
+ 						};
+ 						const createPicker = () => this.instantiationService.createInstance(PermissionPickerActionItem, action, delegate, getSecondaryPickerOptions(action.id));
+ 						secondaryOverflowPickerHandlers.set(action.id, anchor => showOverflowPicker(createPicker, anchor));
+@@ -4769,39 +4148,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 							this.permissionWidgetDisposeListener.clear();
+ 						});
+ 						return widget;
+-					} else if (agentHostPickerProperty && action instanceof MenuItemAction) {
+-						if (this.options.isSessionsWindow) {
+-							return new HiddenActionViewItem(action);
+-						}
+-						getCompactState(secondaryPickerCompactStates, action.id);
+-						const createPicker = () => this.instantiationService.createInstance(AgentHostChatInputPicker, widget, agentHostPickerProperty);
+-						const retainPicker = action.id === OpenAgentHostAutoApprovePickerAction.ID;
+-						const picker = retainPicker ? agentHostPermissions.value ?? (agentHostPermissions.value = createPicker()) : createPicker();
+-						secondaryOverflowPickerHandlers.set(action.id, anchor => {
+-							if (retainPicker) {
+-								picker.show(anchor);
+-							} else {
+-								const overflowPicker = createPicker();
+-								this.overflowPickerWidget.value = overflowPicker;
+-								overflowPicker.show(anchor);
+-							}
+-						});
+-						this.agentHostPickers.set(agentHostPickerProperty, picker);
+-						return new AgentHostChatInputPickerActionViewItem(action, picker, () => {
+-							if (this.agentHostPickers.get(agentHostPickerProperty) === picker) {
+-								this.agentHostPickers.delete(agentHostPickerProperty);
+-							}
+-						}, retainPicker);
+-					} else if (action.id === ToggleAgentHostNewWorktreeAction.ID) {
+-						return createNewWorktreeCheckboxViewItem(action, options, this.instantiationService);
+-					} else if (action.id === OpenAgentHostFolderPickerAction.ID && action instanceof MenuItemAction) {
+-						if (this.options.isSessionsWindow) {
+-							return new HiddenActionViewItem(action);
+-						}
+-						const createPicker = () => this.instantiationService.createInstance(AgentHostFolderPickerActionItem, action, widget, getSecondaryPickerOptions(action.id));
+-						secondaryOverflowPickerHandlers.set(action.id, anchor => showOverflowPicker(createPicker, anchor));
+-						folderPicker = createPicker();
+-						return folderPicker;
+ 					} else if (action.id === ChatSessionPrimaryPickerAction.ID && action instanceof MenuItemAction) {
+ 						const createPicker = () => {
+ 							const widgets = this.createChatSessionPickerWidgets(action, getSecondaryPickerOptions(action.id));
+@@ -4814,36 +4160,36 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 				}
+ 			}));
+ 			this.secondaryToolbar.getElement().classList.add('chat-secondary-input-toolbar');
+-			this.secondaryToolbar.context = createChatInputToolbarContext(widget);
+-			this._register(Event.runAndSubscribe(this.secondaryToolbar.onDidChangeMenuItems, () => {
+-				if (!this.secondaryToolbar.hasPrimaryAction(OpenAgentHostAutoApprovePickerAction.ID)) {
+-					agentHostPermissions.clear();
+-				}
+-				this.sandboxToggleSource.set(agentHostPermissions.value?.sandboxToggleChecked ?? (this.secondaryToolbar.hasPrimaryAction(OpenPermissionPickerAction.ID) ? this.localSandboxToggleChecked : undefined), undefined);
+-			}));
++			this.secondaryToolbar.context = { widget } satisfies IChatExecuteActionContext;
+ 		}
+ 		dom.append(responsivePickerContainer, genericChipsContainer);
+ 		if (this.options.renderSecondaryToolbar !== false) {
+ 			this._register(this.secondaryToolbar.onDidChangeMenuItems(() => {
+-				this.updateChatSessionPickerContainer();
++				// Update container reference for the pickers when the secondary toolbar hosts one.
++				// Only assign when found so we don't overwrite a valid primary container reference
++				// for session types whose pickers live in the primary toolbar (e.g. cloud).
++				const toolbarElement = this.secondaryToolbar.getElement();
++				// eslint-disable-next-line no-restricted-syntax
++				const container = toolbarElement.querySelector('.chat-sessionPicker-container');
++				if (dom.isHTMLElement(container)) {
++					this.chatSessionPickerContainer = container;
++				}
+ 			}));
+ 		}
+ 
+ 		// Extension-contributed status indicators; non-responsive so items don't collapse.
+-		if (this.options.renderStatusToolbar !== false) {
+-			const statusToolbar = this._register(this.instantiationService.createInstance(MenuWorkbenchToolBar, this.statusToolbarContainer, MenuId.ChatInputStatus, {
+-				telemetrySource: this.options.menus.telemetrySource,
+-				menuOptions: { shouldForwardArgs: true },
+-				hiddenItemStrategy: HiddenItemStrategy.NoHide,
+-				hoverDelegate,
+-			}));
+-			statusToolbar.getElement().classList.add('chat-input-status-toolbar');
+-			statusToolbar.context = createChatInputToolbarContext(widget);
+-		}
++		this.statusToolbar = this._register(this.instantiationService.createInstance(MenuWorkbenchToolBar, this.statusToolbarContainer, MenuId.ChatInputStatus, {
++			telemetrySource: this.options.menus.telemetrySource,
++			menuOptions: { shouldForwardArgs: true },
++			hiddenItemStrategy: HiddenItemStrategy.NoHide,
++			hoverDelegate,
++		}));
++		this.statusToolbar.getElement().classList.add('chat-input-status-toolbar');
++		this.statusToolbar.context = { widget } satisfies IChatExecuteActionContext;
+ 
+ 		const inputToolbarElement = this.inputActionsToolbar.getElement();
+ 		this._inputPickerResponsiveLayout = this._register(new ChatInputPickerResponsiveLayout('ChatInputPart.primaryPicker', inputToolbarElement, {
+-			getItems: () => getToolbarPickerResponsiveItems(this.inputActionsToolbar, inputPickerCompactStates, inputPickerMinimalStates, this._agentPickerInAttachContext.get() ? OpenModePickerAction.ID : undefined),
++			getItems: () => getToolbarPickerResponsiveItems(this.inputActionsToolbar, inputPickerCompactStates, inputPickerMinimalStates),
+ 			hasOverflow: () => this.inputActionsToolbar.hasOverflow(),
+ 			relayout: () => this.inputActionsToolbar.relayout(),
+ 		}));
+@@ -4852,12 +4198,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 			this._secondaryPickerResponsiveLayout = this._register(new ChatInputPickerResponsiveLayout('ChatInputPart.secondaryPicker', responsivePickerContainer, {
+ 				getItems: () => [
+ 					...getToolbarPickerResponsiveItems(this.secondaryToolbar, secondaryPickerCompactStates),
+-					...(genericChipsLane?.getCompactableElements() ?? [])
+-						.map(element => ({
+-							element,
+-							isCompact: () => element.classList.contains('compact-picker'),
+-							setCompact: (compact: boolean) => element.classList.toggle('compact-picker', compact),
+-						})),
+ 				],
+ 				hasOverflow: () => this.secondaryToolbar.hasOverflow(),
+ 				relayout: () => this.secondaryToolbar.relayout(),
+@@ -4980,18 +4320,12 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		}
+ 	}
+ 
+-	/** Returns the element that shows the attachment above the input, while it does. */
+-	getAttachmentElement(id: string): HTMLElement | undefined {
+-		return this.attachedContextElements.get(id);
+-	}
+-
+ 	public renderAttachedContext() {
+ 		const container = this.attachedContextContainer;
+ 		const store = new DisposableStore();
+ 		this.attachedContextDisposables.value = store;
+ 
+ 		dom.clearNode(container);
+-		this.attachedContextElements.clear();
+ 
+ 		store.add(dom.addStandardDisposableListener(this.attachmentsContainer, dom.EventType.KEY_DOWN, (e: StandardKeyboardEvent) => {
+ 			this.handleAttachmentNavigation(e);
+@@ -5002,10 +4336,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		// contiguously over the rendered pills so the focus bookkeeping (which
+ 		// stores/compares indices and counts) stays aligned with the visible pills
+ 		// and not the model, which may contain non-rendered entries.
+-		const renderableAttachments = this.getRenderableAttachments();
+-		// Attachments shown as pills inline with the prompt are not repeated above it.
+-		const attachments = renderableAttachments
+-			.filter(attachment => !this.isAttachmentShownInline(attachment))
++		const attachments = this.getRenderableAttachments()
+ 			.map((attachment, index): [number, IChatRequestVariableEntry] => [index, attachment]);
+ 		const hasAttachments = Boolean(attachments.length);
+ 
+@@ -5041,22 +4372,22 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 
+ 		// Mark images that exceed the model-specific per-request limit so they render with a warning
+ 		const maxImagesPerRequest = getImageAttachmentLimit(this._currentLanguageModel.get()?.metadata);
+-		const imageAttachments = renderableAttachments.filter(isImageVariableEntry);
++		const imageAttachments = attachments.filter(([, a]) => isImageVariableEntry(a));
+ 		if (maxImagesPerRequest !== undefined && imageAttachments.length > maxImagesPerRequest) {
+ 			const excessCount = imageAttachments.length - maxImagesPerRequest;
+ 			for (let i = 0; i < excessCount; i++) {
+-				const attachment = imageAttachments[i];
++				const attachment = imageAttachments[i][1];
+ 				if (attachment.omittedState === OmittedState.NotOmitted || attachment.omittedState === OmittedState.ImageLimitExceeded) {
+ 					attachment.omittedState = OmittedState.ImageLimitExceeded;
+ 				}
+ 			}
+ 			for (let i = excessCount; i < imageAttachments.length; i++) {
+-				if (imageAttachments[i].omittedState === OmittedState.ImageLimitExceeded) {
+-					imageAttachments[i].omittedState = OmittedState.NotOmitted;
++				if (imageAttachments[i][1].omittedState === OmittedState.ImageLimitExceeded) {
++					imageAttachments[i][1].omittedState = OmittedState.NotOmitted;
+ 				}
+ 			}
+ 		} else {
+-			for (const a of imageAttachments) {
++			for (const [, a] of imageAttachments) {
+ 				if (a.omittedState === OmittedState.ImageLimitExceeded) {
+ 					a.omittedState = OmittedState.NotOmitted;
+ 				}
+@@ -5065,9 +4396,43 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 
+ 
+ 		for (const [index, attachment] of attachments) {
++			const resource = URI.isUri(attachment.value) ? attachment.value : isLocation(attachment.value) ? attachment.value.uri : undefined;
++			const range = isLocation(attachment.value) ? attachment.value.range : undefined;
+ 			const shouldFocusClearButton = index === Math.min(this._indexOfLastAttachedContextDeletedWithKeyboard, attachments.length - 1) && this._indexOfLastAttachedContextDeletedWithKeyboard > -1;
+-			const attachmentWidget = this.createAttachmentWidget(attachment, container, { shouldFocusClearButton, supportsDeletion: true });
+-			this.attachedContextElements.set(attachment.id, attachmentWidget.element);
++
++			let attachmentWidget;
++			const options = { shouldFocusClearButton, supportsDeletion: true, isCurrentInput: true };
++			const lm = this._currentLanguageModel.get();
++			if (attachment.kind === 'tool' || attachment.kind === 'toolset') {
++				attachmentWidget = this.instantiationService.createInstance(ToolSetOrToolItemAttachmentWidget, attachment, lm, options, container, this._contextResourceLabels);
++			} else if (resource && isNotebookOutputVariableEntry(attachment)) {
++				attachmentWidget = this.instantiationService.createInstance(NotebookCellOutputChatAttachmentWidget, resource, attachment, lm, options, container, this._contextResourceLabels);
++			} else if (isPromptFileVariableEntry(attachment)) {
++				attachmentWidget = this.instantiationService.createInstance(PromptFileAttachmentWidget, attachment, lm, options, container, this._contextResourceLabels);
++			} else if (isPromptTextVariableEntry(attachment)) {
++				attachmentWidget = this.instantiationService.createInstance(PromptTextAttachmentWidget, attachment, undefined, options, container, this._contextResourceLabels);
++			} else if (resource && (attachment.kind === 'file' || attachment.kind === 'directory')) {
++				attachmentWidget = this.instantiationService.createInstance(FileAttachmentWidget, resource, range, attachment, undefined, lm, options, container, this._contextResourceLabels);
++			} else if (attachment.kind === 'terminalCommand') {
++				attachmentWidget = this.instantiationService.createInstance(TerminalCommandAttachmentWidget, attachment, lm, options, container, this._contextResourceLabels);
++			} else if (isImageVariableEntry(attachment)) {
++				attachmentWidget = this.instantiationService.createInstance(ImageAttachmentWidget, resource, attachment, lm, options, container, this._contextResourceLabels);
++			} else if (isElementVariableEntry(attachment)) {
++				attachmentWidget = this.instantiationService.createInstance(ElementChatAttachmentWidget, attachment, lm, options, container, this._contextResourceLabels);
++			} else if (isPasteVariableEntry(attachment)) {
++				attachmentWidget = this.instantiationService.createInstance(PasteAttachmentWidget, attachment, lm, options, container, this._contextResourceLabels);
++			} else if (isSCMHistoryItemVariableEntry(attachment)) {
++				attachmentWidget = this.instantiationService.createInstance(SCMHistoryItemAttachmentWidget, attachment, lm, options, container, this._contextResourceLabels);
++			} else if (isSCMHistoryItemChangeVariableEntry(attachment)) {
++				attachmentWidget = this.instantiationService.createInstance(SCMHistoryItemChangeAttachmentWidget, attachment, lm, options, container, this._contextResourceLabels);
++			} else if (isSCMHistoryItemChangeRangeVariableEntry(attachment)) {
++				attachmentWidget = this.instantiationService.createInstance(SCMHistoryItemChangeRangeAttachmentWidget, attachment, lm, options, container, this._contextResourceLabels);
++			} else {
++				// The bound input model's session owns these attachments: restoring them renders before the widget's view model switches to it.
++				// The inline request-edit input part has no bound input model and falls back to the widget's session.
++				attachmentWidget = this._chatAttachmentWidgetRegistry.createWidget(attachment, options, container, this._inputModelSessionResource ?? this._widget?.viewModel?.sessionResource)
++					?? this.instantiationService.createInstance(DefaultChatAttachmentWidget, resource, range, attachment, undefined, lm, options, container, this._contextResourceLabels);
++			}
+ 
+ 			if (shouldFocusClearButton) {
+ 				attachmentWidget.element.focus();
+@@ -5090,51 +4455,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		this._indexOfLastOpenedContext = -1;
+ 	}
+ 
+-	/**
+-	 * Creates the pill for an attachment, using the widget that matches its kind.
+-	 * Used for the attachments above the input and for inline attachment pills.
+-	 */
+-	createAttachmentWidget(attachment: IChatRequestVariableEntry, container: HTMLElement, options: { shouldFocusClearButton: boolean; supportsDeletion: boolean; gitHubResourceDetailsResolver?: GitHubResourceDetailsResolver; hoverDelegate?: IHoverDelegate }): IChatAttachmentWidgetInstance {
+-		const resource = URI.isUri(attachment.value) ? attachment.value : isLocation(attachment.value) ? attachment.value.uri : undefined;
+-		const range = isLocation(attachment.value) ? attachment.value.range : undefined;
+-		const widgetOptions = { ...options, isCurrentInput: true };
+-		const lm = this._currentLanguageModel.get();
+-		if (attachment.kind === 'tool' || attachment.kind === 'toolset') {
+-			return this.instantiationService.createInstance(ToolSetOrToolItemAttachmentWidget, attachment, lm, widgetOptions, container, this._contextResourceLabels);
+-		} else if (resource && isNotebookOutputVariableEntry(attachment)) {
+-			return this.instantiationService.createInstance(NotebookCellOutputChatAttachmentWidget, resource, attachment, lm, widgetOptions, container, this._contextResourceLabels);
+-		} else if (isPromptFileVariableEntry(attachment)) {
+-			return this.instantiationService.createInstance(PromptFileAttachmentWidget, attachment, lm, widgetOptions, container, this._contextResourceLabels);
+-		} else if (isPromptTextVariableEntry(attachment)) {
+-			return this.instantiationService.createInstance(PromptTextAttachmentWidget, attachment, undefined, widgetOptions, container, this._contextResourceLabels);
+-		} else if (resource && (attachment.kind === 'file' || attachment.kind === 'directory')) {
+-			return this.instantiationService.createInstance(FileAttachmentWidget, resource, range, attachment, undefined, lm, widgetOptions, container, this._contextResourceLabels);
+-		} else if (attachment.kind === 'terminalCommand') {
+-			return this.instantiationService.createInstance(TerminalCommandAttachmentWidget, attachment, lm, widgetOptions, container, this._contextResourceLabels);
+-		} else if (isImageVariableEntry(attachment)) {
+-			// On desktop, the images of the input can be marked up: right away, or from the Images Preview.
+-			const imageEditor = this._chatAttachmentWidgetRegistry.imageEditor;
+-			const imageOptions = imageEditor ? { ...widgetOptions, markUp: () => imageEditor.edit(this._attachmentModel, attachment) } : widgetOptions;
+-			return this.instantiationService.createInstance(ImageAttachmentWidget, resource, attachment, lm, imageOptions, container, this._contextResourceLabels);
+-		} else if (isElementVariableEntry(attachment)) {
+-			return this.instantiationService.createInstance(ElementChatAttachmentWidget, attachment, lm, widgetOptions, container, this._contextResourceLabels);
+-		} else if (isPasteVariableEntry(attachment)) {
+-			return this.instantiationService.createInstance(PasteAttachmentWidget, attachment, lm, widgetOptions, container, this._contextResourceLabels);
+-		} else if (isSCMHistoryItemVariableEntry(attachment)) {
+-			return this.instantiationService.createInstance(SCMHistoryItemAttachmentWidget, attachment, lm, widgetOptions, container, this._contextResourceLabels);
+-		} else if (isSCMHistoryItemChangeVariableEntry(attachment)) {
+-			return this.instantiationService.createInstance(SCMHistoryItemChangeAttachmentWidget, attachment, lm, widgetOptions, container, this._contextResourceLabels);
+-		} else if (isSCMHistoryItemChangeRangeVariableEntry(attachment)) {
+-			return this.instantiationService.createInstance(SCMHistoryItemChangeRangeAttachmentWidget, attachment, lm, widgetOptions, container, this._contextResourceLabels);
+-		} else if (isBrowserViewVariableEntry(attachment)) {
+-			return this.instantiationService.createInstance(BrowserViewAttachmentWidget, attachment, lm, widgetOptions, container, this._contextResourceLabels);
+-		}
+-		// The bound input model's session owns these attachments: restoring them renders before the widget's view model switches to it.
+-		// The inline request-edit input part has no bound input model and falls back to the widget's session.
+-		return this._chatAttachmentWidgetRegistry.createWidget(attachment, widgetOptions, container, this._inputModelSessionResource ?? this._widget?.viewModel?.sessionResource)
+-			?? this.instantiationService.createInstance(DefaultChatAttachmentWidget, resource, range, attachment, undefined, lm, widgetOptions, container, this._contextResourceLabels);
+-	}
+-
+ 	/**
+ 	 * Removes the inline reference bound to a deleted attachment, including one
+ 	 * trailing space, so the input is not left with a token that resolves to
+@@ -5168,34 +4488,8 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 
+ 		this._attachmentModel.delete(attachment.id);
+ 		this.removeInlineReferenceText(attachment);
+-		this.disableImplicitContextOf(attachment);
+ 
+-		if (this.getRenderableAttachments().length === 0) {
+-			this.focus();
+-		}
+-
+-		this._onDidChangeContext.fire({ removed: [attachment] });
+-		this.renderAttachedContext();
+-	}
+-
+-	/**
+-	 * Removes the attachments of inline attachment pills that were removed from
+-	 * the input, see {@link ChatInlineAttachments}.
+-	 *
+-	 * @param explicit Whether the user removed the pills, rather than undoing their addition.
+-	 */
+-	private removeInlineAttachments(attachments: readonly IChatRequestVariableEntry[], explicit: boolean): void {
+-		this._attachmentModel.delete(...attachments.map(attachment => attachment.id));
+-		if (explicit) {
+-			for (const attachment of attachments) {
+-				this.disableImplicitContextOf(attachment);
+-			}
+-		}
+-		this._onDidChangeContext.fire({ removed: [...attachments] });
+-	}
+ 
+-	/** Stops sending the file of a removed attachment as implicit context, as it was removed on purpose. */
+-	private disableImplicitContextOf(attachment: IChatRequestVariableEntry): void {
+ 		if (this.configurationService.getValue<boolean>('chat.implicitContext.enableImplicitContext')) {
+ 			// if currently opened file is deleted, do not show implicit context
+ 			for (const implicitContext of (this._implicitContext?.values || [])) {
+@@ -5206,6 +4500,13 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 				}
+ 			}
+ 		}
++
++		if (this.getRenderableAttachments().length === 0) {
++			this.focus();
++		}
++
++		this._onDidChangeContext.fire({ removed: [attachment] });
++		this.renderAttachedContext();
+ 	}
+ 
+ 	/**
+@@ -5218,14 +4519,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		return this.attachmentModel.attachments.filter(attachment => !isAgentHostCompletionVariableEntry(attachment));
+ 	}
+ 
+-	/**
+-	 * Whether an attachment is shown as a pill inline with the prompt, see
+-	 * {@link ChatInlineAttachments}.
+-	 */
+-	private isAttachmentShownInline(attachment: IChatRequestVariableEntry): boolean {
+-		return !!this._inlineAttachments?.isShownInline(attachment);
+-	}
+-
+ 	private handleAttachmentOpen(index: number, attachment: IChatRequestVariableEntry): void {
+ 		this._indexOfLastOpenedContext = index;
+ 		this._indexOfLastAttachedContextDeletedWithKeyboard = -1;
+@@ -5240,7 +4533,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 			return;
+ 		}
+ 
+-		// eslint-disable-next-line eslint-js/no-restricted-syntax
++		// eslint-disable-next-line no-restricted-syntax
+ 		const attachments = Array.from(this.attachedContextContainer.querySelectorAll('.chat-attached-context-attachment'));
+ 		if (!attachments.length) {
+ 			return;
+@@ -5304,10 +4597,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		this._chatArtifactsWidget.value?.setSessionResource(undefined);
+ 	}
+ 
+-	renderQuestionCarousel(carousel: IChatQuestionCarousel, context: IChatContentPartRenderContext | undefined, options: IChatQuestionCarouselOptions): ChatQuestionCarouselPart | undefined {
+-		if (this.options.renderInputRequests === false) {
+-			return undefined;
+-		}
++	renderQuestionCarousel(carousel: IChatQuestionCarousel, context: IChatContentPartRenderContext | undefined, options: IChatQuestionCarouselOptions): ChatQuestionCarouselPart {
+ 		if (!context && !carousel.resolveId) {
+ 			throw new Error('A question carousel without response context must provide a resolveId.');
+ 		}
+@@ -5326,7 +4616,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 			this._questionCarouselSessionResources.set(carouselKey, context.element.sessionResource);
+ 		}
+ 
+-		const part = this.instantiationService.createInstance(ChatQuestionCarouselPart, carousel, context, { ...options, editorOverflowWidgetsDomNode: this.options.editorOverflowWidgetsDomNode });
++		const part = this.instantiationService.createInstance(ChatQuestionCarouselPart, carousel, context, options);
+ 		this._chatQuestionCarouselWidgets.set(carouselKey, part);
+ 		this._hasQuestionCarouselContextKey?.set(true);
+ 
+@@ -5413,10 +4703,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 
+ 	// --- Plan Review ---
+ 
+-	renderPlanReview(review: IChatPlanReview, context: IChatContentPartRenderContext, options: IChatPlanReviewPartOptions): ChatPlanReviewPart | undefined {
+-		if (this.options.renderInputRequests === false) {
+-			return undefined;
+-		}
++	renderPlanReview(review: IChatPlanReview, context: IChatContentPartRenderContext, options: IChatPlanReviewPartOptions): ChatPlanReviewPart {
+ 		const key = review.resolveId ?? `${isResponseVM(context.element) ? context.element.requestId : ''}_${context.contentIndex}`;
+ 
+ 		const existing = this._chatPlanReviewWidgets.get(key);
+@@ -5480,10 +4767,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		return key ? this._chatToolConfirmationCarousels.get(key)?.part : undefined;
+ 	}
+ 
+-	renderToolConfirmationCarousel(tool: IChatToolInvocation, factory: ToolInvocationPartFactory, subAgentInvocationId?: string, subagentTitle?: string, revealSubagent?: RevealSubagentCallback, revealSubagentLabel?: string, toolPart?: ChatToolInvocationPart): ChatToolConfirmationCarouselPart | undefined {
+-		if (this.options.renderInputRequests === false) {
+-			return undefined;
+-		}
++	renderToolConfirmationCarousel(tool: IChatToolInvocation, factory: ToolInvocationPartFactory, subAgentInvocationId?: string, subagentTitle?: string, revealSubagent?: RevealSubagentCallback, revealSubagentLabel?: string, toolPart?: ChatToolInvocationPart): ChatToolConfirmationCarouselPart {
+ 		const existing = this._currentToolConfirmationCarousel;
+ 		if (existing) {
+ 			existing.addToolInvocation(tool, subAgentInvocationId, subagentTitle, revealSubagent, revealSubagentLabel, toolPart, factory);
+@@ -5600,12 +4884,11 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 	}
+ 
+ 	/**
+-	 * Provides the session's file changes to the session working set, `undo`
+-	 * when the session can undo its changes to single files, and `keep` when
+-	 * the session keeps changes itself.
++	 * Provides the session's file changes to the session working set, and `undo`
++	 * when the session can undo its changes to single files.
+ 	 */
+-	registerSessionFileChanges(changes: IObservable<readonly IEditSessionEntryDiff[] | undefined>, undo: IObservable<IChatSessionWorkingSetUndo | undefined> = constObservable(undefined), keep: IObservable<IChatSessionWorkingSetKeep | undefined> = constObservable(undefined)): IDisposable {
+-		const source: ISessionFileChanges = { changes, undo, keep };
++	registerSessionFileChanges(changes: IObservable<readonly IEditSessionEntryDiff[] | undefined>, undo: IObservable<IChatSessionWorkingSetUndo | undefined> = constObservable(undefined)): IDisposable {
++		const source: ISessionFileChanges = { changes, undo };
+ 		this._sessionFileChanges.set(source, undefined);
+ 		return toDisposable(() => {
+ 			if (this._sessionFileChanges.get() === source) {
+@@ -5614,39 +4897,21 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		});
+ 	}
+ 
+-	/**
+-	 * The files the session working set shows: the registered session file changes, without those the input kept itself,
+-	 * such as for a host without Accept Changes. None while the working set doesn't show.
+-	 */
+-	get sessionWorkingSetDiffs(): IObservable<readonly IEditSessionEntryDiff[]> {
+-		return this._sessionWorkingSetDiffs;
+-	}
+-
+ 	get hasSessionWorkingSet(): boolean {
+ 		return !!this._sessionWorkingSetView.value;
+ 	}
+ 
+-	/**
+-	 * The session working set this input shows in place of the editing
+-	 * session's, which the editing session's working set commands run on.
+-	 */
+-	get sessionWorkingSet(): ChatSessionWorkingSet | undefined {
+-		return this._sessionWorkingSet;
+-	}
+-
+ 	/** Whether the session working set offers Undo for the session's changes. */
+ 	get hasSessionWorkingSetUndo(): boolean {
+ 		return this.hasSessionWorkingSet && !!this._sessionFileChanges.get()?.undo.get();
+ 	}
+ 
+ 	/**
+-	 * Whether this input can show the session working set, as its
+-	 * `sessionWorkingSet` option says, or by default where it renders the
+-	 * working set outside a sessions window's chat. Only the editor window
+-	 * offers it; the Agents window doesn't, even in a chat editor.
++	 * Whether this input can show the session working set. Only the editor
++	 * window offers it; the Agents window doesn't, even in a chat editor.
+ 	 */
+ 	get supportsSessionWorkingSet(): boolean {
+-		return (this.options.sessionWorkingSet ?? (this.options.renderWorkingSet && !this.options.isSessionsWindow)) && !this.environmentService.isSessionsWindow;
++		return this.options.renderWorkingSet && !this.options.isSessionsWindow && !this.environmentService.isSessionsWindow;
+ 	}
+ 
+ 	renderChatEditingSessionState(chatEditingSession: IChatEditingSession | null) {
+@@ -5662,8 +4927,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		}
+ 		const sessionResource = this._widget?.viewModel?.sessionResource ?? chatEditingSession?.chatSessionResource;
+ 		if (!isEqual(sessionResource, this._lastSessionWorkingSetResource)) {
+-			// Like the editing session's working set, each session's starts collapsed.
+-			this._sessionWorkingSetCollapsed.set(true, undefined);
++			this._sessionWorkingSetCollapsed.set(false, undefined);
+ 			this._lastSessionWorkingSetResource = sessionResource;
+ 		}
+ 
+@@ -5716,34 +4980,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 			return entries;
+ 		});
+ 
+-		const sessionFileChanges = observableFromEvent(
+-			this,
+-			this.agentSessionsService.model.onDidChangeSessions,
+-			() => {
+-				const sessionResource = this._widget?.viewModel?.model?.sessionResource;
+-				if (!sessionResource) {
+-					return Iterable.empty();
+-				}
+-				const model = this.agentSessionsService.getSession(sessionResource);
+-				return model?.changes instanceof Array ? model.changes : Iterable.empty();
+-			},
+-		);
+-
+-		const sessionFiles = derived(reader =>
+-			sessionFileChanges.read(reader).map((entry): IChatCollapsibleListItem => ({
+-				reference: isIChatSessionFileChange2(entry)
+-					? entry.modifiedUri ?? entry.uri
+-					: entry.modifiedUri,
+-				state: ModifiedFileEntryState.Accepted,
+-				kind: 'reference',
+-				options: {
+-					diffMeta: { added: entry.insertions, removed: entry.deletions },
+-					isDeletion: entry.modifiedUri === undefined,
+-					originalUri: entry.originalUri,
+-					status: undefined
+-				}
+-			}))
+-		);
++		const sessionFiles = constObservable<readonly IChatCollapsibleListItem[]>([]);
+ 
+ 		const shouldRender = derived(reader =>
+ 			editSessionEntries.read(reader).length > 0 || sessionFiles.read(reader).length > 0);
+@@ -5763,29 +5000,19 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 					dom.clearNode(this.chatEditingSessionWidgetContainer);
+ 
+ 					const store = this._sessionWorkingSetView.value = new DisposableStore();
+-					const sessionKeep = derived(r => this._sessionFileChanges.read(r)?.keep.read(r));
+ 					const workingSet = store.add(this.instantiationService.createInstance(ChatSessionWorkingSet, this._sessionWorkingSetDiffs, this._sessionWorkingSetCollapsed, {
+-						editingSession: () => this._widget?.viewModel?.model.editingSession,
+-						keep: async (diffs, automatic) => {
+-							const keep = sessionKeep.read(undefined);
+-							if (keep) {
+-								return keep.keep(diffs, automatic);
+-							} else if (this._lastSessionWorkingSetResource) {
+-								// The working set outlives session switches, so it keeps changes in the current session.
++						keep: diffs => {
++							// The working set outlives session switches, so it keeps changes in the current session.
++							if (this._lastSessionWorkingSetResource) {
+ 								this._sessionWorkingSetKeptChanges.value.keep(this._lastSessionWorkingSetResource, diffs);
+-								return true;
+ 							}
+-							return false;
+ 						},
+-						keepEnabled: derived(r => sessionKeep.read(r)?.enabled.read(r) ?? true),
+ 						undo: derived(r => this._sessionFileChanges.read(r)?.undo.read(r)),
+-					}, () => this.focus()));
++					}));
+ 					this.chatEditingSessionWidgetContainer.appendChild(workingSet.domNode);
+-					this._sessionWorkingSet = workingSet;
+ 					store.add(workingSet.onDidFocus(() => this._onDidFocus.fire()));
+ 					store.add(toDisposable(() => {
+ 						const restoreFocus = dom.isAncestorOfActiveElement(workingSet.domNode);
+-						this._sessionWorkingSet = undefined;
+ 						workingSet.domNode.remove();
+ 						this._sessionWorkingSetDiffs.set([], undefined);
+ 						if (restoreFocus) {
+@@ -5795,9 +5022,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 				}
+ 				reader.store.add(autorun(r => {
+ 					const changes = sessionDiffs.read(r) ?? [];
+-					// A session that keeps changes itself leaves them out of its changes.
+-					const keptInWorkbench = !this._sessionFileChanges.read(r)?.keep.read(r);
+-					const diffs = sessionResource && keptInWorkbench ? this._sessionWorkingSetKeptChanges.value.filter(sessionResource, changes, r) : changes;
++					const diffs = sessionResource ? this._sessionWorkingSetKeptChanges.value.filter(sessionResource, changes, r) : changes;
+ 					this._sessionWorkingSetDiffs.set(diffs, undefined);
+ 					const visible = diffs.length > 0;
+ 					if (!visible && dom.isAncestorOfActiveElement(this.chatEditingSessionWidgetContainer)) {
+@@ -5836,19 +5061,19 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		sessionEntriesObs: IObservable<readonly IChatCollapsibleListItem[]>
+ 	) {
+ 		// Summary of number of files changed
+-		// eslint-disable-next-line eslint-js/no-restricted-syntax
++		// eslint-disable-next-line no-restricted-syntax
+ 		const innerContainer = this.chatEditingSessionWidgetContainer.querySelector('.chat-editing-session-container.show-file-icons') as HTMLElement ?? dom.append(this.chatEditingSessionWidgetContainer, $('.chat-editing-session-container.show-file-icons'));
+ 
+-		// eslint-disable-next-line eslint-js/no-restricted-syntax
++		// eslint-disable-next-line no-restricted-syntax
+ 		const overviewRegion = innerContainer.querySelector('.chat-editing-session-overview') as HTMLElement ?? dom.append(innerContainer, $('.chat-editing-session-overview'));
+-		// eslint-disable-next-line eslint-js/no-restricted-syntax
++		// eslint-disable-next-line no-restricted-syntax
+ 		const overviewTitle = overviewRegion.querySelector('.working-set-title') as HTMLElement ?? dom.append(overviewRegion, $('.working-set-title'));
+ 
+ 		// Clear out the previous actions (if any)
+ 		this._chatEditsActionsDisposables.clear();
+ 
+ 		// Chat editing session actions
+-		// eslint-disable-next-line eslint-js/no-restricted-syntax
++		// eslint-disable-next-line no-restricted-syntax
+ 		const actionsContainer = overviewRegion.querySelector('.chat-editing-session-actions') as HTMLElement ?? dom.append(overviewRegion, $('.chat-editing-session-actions'));
+ 
+ 		const sessionResource = chatEditingSession?.chatSessionResource || this._widget?.viewModel?.model.sessionResource;
+@@ -5857,16 +5082,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		if (sessionResource) {
+ 			scopedContextKeyService.createKey(ChatContextKeys.agentSessionType.key, getChatSessionType(sessionResource));
+ 
+-			// Metadata can arrive after first render, so track it rather than sampling once.
+-			const sessionPullRequest = observableFromEvent(
+-				this,
+-				this.agentSessionsService.model.onDidChangeSessions,
+-				() => {
+-					const session = this.agentSessionsService.getSession(sessionResource);
+-					return session ? getAgentSessionPullRequestContextValue(session) : '';
+-				},
+-			);
+-			this._chatEditsActionsDisposables.add(bindContextKey(ChatContextKeys.agentSessionPullRequest, scopedContextKeyService, r => sessionPullRequest.read(r)));
++			this._chatEditsActionsDisposables.add(bindContextKey(ChatContextKeys.agentSessionPullRequest, scopedContextKeyService, () => ''));
+ 		}
+ 
+ 		this._chatEditsActionsDisposables.add(bindContextKey(ChatContextKeys.hasAgentSessionChanges, scopedContextKeyService, r => !!sessionEntriesObs.read(r)?.length));
+@@ -5874,7 +5090,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		const scopedInstantiationService = this._chatEditsActionsDisposables.add(this.instantiationService.createChild(new ServiceCollection([IContextKeyService, scopedContextKeyService])));
+ 
+ 		// Working set
+-		// eslint-disable-next-line eslint-js/no-restricted-syntax
++		// eslint-disable-next-line no-restricted-syntax
+ 		const workingSetContainer = innerContainer.querySelector('.chat-editing-session-list') as HTMLElement ?? dom.append(innerContainer, $('.chat-editing-session-list'));
+ 
+ 		const button = this._chatEditsActionsDisposables.add(new ButtonWithIcon(overviewTitle, {
+@@ -5920,7 +5136,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 				telemetrySource: this.options.menus.telemetrySource,
+ 				small: true,
+ 				menuOptions: sessionResource ? (isSessionMenu ? {
+-					args: [sessionResource, this.agentSessionsService.getSession(sessionResource)?.metadata],
++					args: [sessionResource, undefined],
+ 				} : {
+ 					arg: {
+ 						$mid: MarshalledId.ChatViewContext,
+@@ -6164,20 +5380,9 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		}
+ 	}
+ 
+-	private get singleLineInputEditorHeight(): number {
+-		const padding = this._getInputEditorPadding();
+-		return this._inputEditor.getOption(EditorOption.lineHeight) + padding.top + padding.bottom;
+-	}
+-
+-	private get inputEditorMinHeight(): number | undefined {
+-		const padding = this._getInputEditorPadding();
+-		return this.options.inputEditorMinLines ? this.options.inputEditorMinLines * this._inputEditor.getOption(EditorOption.lineHeight) + padding.top + padding.bottom : undefined;
+-	}
+-
+ 	private get _effectiveInputEditorMaxHeight(): number {
+-		const minEditorHeight = this.inputEditorMinHeight ?? this.singleLineInputEditorHeight;
+ 		if (this._maxHeight === undefined) {
+-			return Math.max(minEditorHeight, this.inputEditorMaxHeight);
++			return this.inputEditorMaxHeight;
+ 		}
+ 
+ 		// Compute non-editor height from the cached container height (updated by ResizeObserver)
+@@ -6187,6 +5392,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		const budgetForEditor = this._maxHeight - nonEditorHeight;
+ 
+ 		// Floor the budget so the editor keeps at least one usable line. See #322523.
++		const minEditorHeight = this.inputEditorMinHeight ?? this.singleLineInputEditorHeight;
+ 		return Math.max(minEditorHeight, Math.min(this.inputEditorMaxHeight, Math.max(0, budgetForEditor)));
+ 	}
+ 
+@@ -6204,9 +5410,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 			? this.previousInputEditorDimension.height
+ 			: this._inputEditor.getContentHeight();
+ 		const clampedContentHeight = Math.min(contentHeight, effectiveMaxHeight);
+-		const inputEditorHeight = this.singleLine
+-			? this.singleLineInputEditorHeight
+-			: this.inputEditorMinHeight ? Math.min(Math.max(this.inputEditorMinHeight, clampedContentHeight), effectiveMaxHeight) : clampedContentHeight;
++		const inputEditorHeight = this.inputEditorMinHeight ? Math.min(Math.max(this.inputEditorMinHeight, clampedContentHeight), effectiveMaxHeight) : clampedContentHeight;
+ 		const newDimension = { width: newEditorWidth, height: inputEditorHeight };
+ 		if (!this.previousInputEditorDimension || (this.previousInputEditorDimension.width !== newDimension.width || this.previousInputEditorDimension.height !== newDimension.height)) {
+ 			// This layout call has side-effects that are hard to understand. eg if we are calling this inside a onDidChangeContent handler, this can trigger the next onDidChangeContent handler
+@@ -6226,10 +5430,6 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		}
+ 	}
+ 
+-	private _getInputEditorPadding(): { readonly top: number; readonly bottom: number } {
+-		return this.options.inputEditorPadding ?? (this.options.renderStyle === 'compact' ? INPUT_EDITOR_PADDING.compact : INPUT_EDITOR_PADDING.default);
+-	}
+-
+ 	private getLayoutData() {
+ 
+ 		// ###########################################################################

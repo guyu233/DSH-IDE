@@ -1,0 +1,60 @@
+diff --git a/src/vs/workbench/browser/workbench.contribution.ts b/src/vs/workbench/browser/workbench.contribution.ts
+index 3d622b42..93717651 100644
+--- a/src/vs/workbench/browser/workbench.contribution.ts
++++ b/src/vs/workbench/browser/workbench.contribution.ts
+@@ -284,11 +284,11 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
+ 				'type': 'string',
+ 				'enum': [ModernUIDensity.Default, ModernUIDensity.Compact],
+ 				'enumDescriptions': [
+-					localize('windowDensityLayout.default', "Uses the standard spacing between workbench parts and a taller title bar in the Agents window."),
+-					localize('windowDensityLayout.compact', "Removes the gaps between workbench parts and reduces their internal spacing to provide more room for content. Uses a shorter title bar in the Agents window."),
++					localize('windowDensityLayout.default', "Uses the standard spacing between workbench parts."),
++					localize('windowDensityLayout.compact', "Removes the gaps between workbench parts and reduces their internal spacing to provide more room for content."),
+ 				],
+ 				'default': ModernUIDensity.Default,
+-				'markdownDescription': localize({ key: 'windowDensityLayout', comment: ['{0} is a placeholder for a setting identifier.'] }, "Controls the spacing density of the workbench layout. Applies in the Agents window and when {0} is enabled in the editor window.", '`#workbench.experimental.modernUI#`'),
++				'markdownDescription': localize({ key: 'windowDensityLayout', comment: ['{0} is a placeholder for a setting identifier.'] }, "Controls the spacing density of the workbench layout when {0} is enabled.", '`#workbench.experimental.modernUI#`'),
+ 			},
+ 			'workbench.editor.pinnedTabSizing': {
+ 				'type': 'string',
+@@ -856,10 +856,14 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
+ 			},
+ 			[LayoutSettings.MODERN_UI]: {
+ 				'type': 'boolean',
++				// DSH-IDE: Modern UI is the only product chrome (classic dual-mode removed).
+ 				'default': true,
+-				'description': localize('modernUI', "Controls whether the Modern UI Update is enabled. When on, the side bars and bottom panel are shown as floating cards with rounded corners and gaps, and a set of refreshed workbench styles is applied, matching the Agents window design."),
++				'included': false,
++				'description': localize('modernUI', "Controls whether the Modern UI Update is enabled. When on, the side bars and bottom panel are shown as floating cards with rounded corners and gaps, and a set of refreshed workbench styles is applied."),
+ 				experiment: { mode: 'auto' },
+ 			},
++
++
+ 			[LayoutSettings.MODERN_UI_UPPERCASE_VIEW_HEADERS]: {
+ 				'type': 'boolean',
+ 				'default': false,
+@@ -868,11 +872,13 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
+ 			},
+ 			[LayoutSettings.MODERN_UI_FROSTED_GLASS]: {
+ 				type: 'boolean',
+-				default: true,
++				default: false,
+ 				scope: ConfigurationScope.APPLICATION,
+ 				included: isNative,
+-				markdownDescription: localize({ key: 'modernUIFrostedGlass', comment: ['{0} and {1} are placeholders for setting identifiers.'] }, "Adds a softly blurred background to menus, the Command Palette, and other pop-ups. Available in the Agents window and in editor windows with {0} enabled. Always respects reduced transparency in your operating system's accessibility settings, as well as {1}. Uses solid backgrounds in high contrast themes or when the effect isn't supported. Turn this off if you notice display or performance issues. Your operating system's own menus and dialogs are unchanged.", '`#workbench.experimental.modernUI#`', '`#workbench.reduceTransparency#`'),
++				markdownDescription: localize({ key: 'modernUIFrostedGlass', comment: ['{0} and {1} are placeholders for setting identifiers.'] }, "Adds a softly blurred background to menus, the Command Palette, and other pop-ups when {0} is enabled. Always respects reduced transparency in your operating system's accessibility settings, as well as {1}. Uses solid backgrounds in high contrast themes or when the effect isn't supported. Turn this off if you notice display or performance issues. Your operating system's own menus and dialogs are unchanged.", '`#workbench.experimental.modernUI#`', '`#workbench.reduceTransparency#`'),
+ 			},
++
++
+ 			[LayoutSettings.MODERN_UI_FROSTED_GLASS_OPACITY]: {
+ 				type: 'number',
+ 				default: ModernUIFrostedGlassOpacity.Default,
+@@ -891,7 +897,7 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
+ 				],
+ 				'default': ModernUIEditorTabStyle.Connected,
+ 				'tags': ['experimental'],
+-				'markdownDescription': localize({ key: 'modernUIEditorTabStyle', comment: ['{0} is a placeholder for a setting identifier.'] }, "Controls the editor tab style when {0} is enabled, and the chat and side-panel tab style in the Agents window. High contrast themes retain explicit selection and focus borders.", '`#workbench.experimental.modernUI#`'),
++				'markdownDescription': localize({ key: 'modernUIEditorTabStyle', comment: ['{0} is a placeholder for a setting identifier.'] }, "Controls the editor tab style when {0} is enabled. High contrast themes retain explicit selection and focus borders.", '`#workbench.experimental.modernUI#`'),
+ 			},
+ 		}
+ 	});

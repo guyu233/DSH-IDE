@@ -1,0 +1,13 @@
+diff --git a/src/vs/workbench/contrib/chat/test/browser/chatUserInteractionTelemetry.test.ts b/src/vs/workbench/contrib/chat/test/browser/chatUserInteractionTelemetry.test.ts
+index 54f5f7a2..1c66a846 100644
+--- a/src/vs/workbench/contrib/chat/test/browser/chatUserInteractionTelemetry.test.ts
++++ b/src/vs/workbench/contrib/chat/test/browser/chatUserInteractionTelemetry.test.ts
+@@ -13,7 +13,7 @@ import { TelemetryTrustedValue } from '../../../../../platform/telemetry/common/
+ import { ChatUserInteractionTimingResult, isChatFirstVisibleProgress } from '../../browser/chatUserInteractionTelemetry.js';
+ import { IChatProgress, IChatToolInvocation, IChatToolInvocationSerialized } from '../../common/chatService/chatService.js';
+ import { getChatSessionTelemetryContext, getChatSessionTelemetryIds } from '../../common/chatService/chatServiceTelemetry.js';
+-import { IAgentHostConnectionsService } from '../../../../../platform/agentHost/common/agentHostConnectionsService.js';
++import { IAgentHostConnectionsService } from '../../../../../platform/chatContracts/common/agentHostConnectionsService.js';
+ import { TestInstantiationService } from '../../../../../platform/instantiation/test/common/instantiationServiceMock.js';
+ import { LocalChatSessionUri } from '../../common/model/chatUri.js';
+ import { ChatAgentLocation, ChatModeKind, ChatPermissionLevel } from '../../common/constants.js';

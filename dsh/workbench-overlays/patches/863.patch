@@ -1,0 +1,42 @@
+diff --git a/test/smoke/src/areas/accessibility/accessibility.test.ts b/test/smoke/src/areas/accessibility/accessibility.test.ts
+index 64b54ac7..1069cfe1 100644
+--- a/test/smoke/src/areas/accessibility/accessibility.test.ts
++++ b/test/smoke/src/areas/accessibility/accessibility.test.ts
+@@ -6,7 +6,7 @@
+ import { Application, Logger, Quality } from '../../../../automation';
+ import { installAllHandlers } from '../../utils';
+ 
+-export function setup(logger: Logger, opts: { web?: boolean }, quality: Quality) {
++export function setup(logger: Logger, quality: Quality) {
+ 	describe('Accessibility', function () {
+ 
+ 		// Increase timeout for accessibility scans
+@@ -26,7 +26,7 @@ export function setup(logger: Logger, opts: { web?: boolean }, quality: Quality)
+ 
+ 		describe('Workbench', function () {
+ 
+-			(opts.web ? it.skip : it)('workbench has no accessibility violations', async function () {
++			it('workbench has no accessibility violations', async function () {
+ 				// Wait for workbench to be fully loaded
+ 				await app.code.waitForElement('.monaco-workbench');
+ 
+@@ -70,9 +70,7 @@ export function setup(logger: Logger, opts: { web?: boolean }, quality: Quality)
+ 			});
+ 		});
+ 
+-		// Chat is not available in web mode
+-		if (!opts.web) {
+-			describe('Chat', function () {
++		describe('Chat', function () {
+ 
+ 				it('chat panel has no accessibility violations', async function () {
+ 					// Open chat panel
+@@ -182,7 +180,6 @@ export function setup(logger: Logger, opts: { web?: boolean }, quality: Quality)
+ 						}
+ 					});
+ 				});
+-			});
+-		}
++		});
+ 	});
+ }

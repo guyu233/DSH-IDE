@@ -1,0 +1,58 @@
+diff --git a/extensions/simple-browser/package.json b/extensions/simple-browser/package.json
+index 505b789b..1d844d38 100644
+--- a/extensions/simple-browser/package.json
++++ b/extensions/simple-browser/package.json
+@@ -24,9 +24,9 @@
+   ],
+   "activationEvents": [
+     "onCommand:simpleBrowser.api.open",
++    "onCommand:simpleBrowser.show",
+     "onOpenExternalUri:http",
+-    "onOpenExternalUri:https",
+-    "onWebviewPanel:simpleBrowser.view"
++    "onOpenExternalUri:https"
+   ],
+   "capabilities": {
+     "virtualWorkspaces": true,
+@@ -49,27 +49,13 @@
+           "when": "isWeb"
+         }
+       ]
+-    },
+-    "configuration": [
+-      {
+-        "title": "Simple Browser",
+-        "properties": {
+-          "simpleBrowser.focusLockIndicator.enabled": {
+-            "type": "boolean",
+-            "default": true,
+-            "title": "Focus Lock Indicator Enabled",
+-            "description": "%configuration.focusLockIndicator.enabled.description%"
+-          }
+-        }
+-      }
+-    ]
++    }
+   },
+   "scripts": {
+-    "compile": "gulp compile-extension:simple-browser && pnpm run build-webview",
+-    "watch": "pnpm run build-webview && gulp watch-extension:simple-browser",
+-    "vscode:prepublish": "pnpm run build-ext && pnpm run build-webview",
++    "compile": "gulp compile-extension:simple-browser",
++    "watch": "gulp watch-extension:simple-browser",
++    "vscode:prepublish": "pnpm run build-ext",
+     "build-ext": "node ../../node_modules/gulp/bin/gulp.js --gulpfile ../../build/gulpfile.extensions.mjs compile-extension:simple-browser ./tsconfig.json",
+-    "build-webview": "node ./esbuild.webview.mts",
+     "compile-web": "npm-run-all2 -lp bundle-web typecheck-web",
+     "bundle-web": "node ./esbuild.browser.mts",
+     "typecheck-web": "node ../../node_modules/@typescript/native/lib/tsc.js --project ./tsconfig.json --noEmit",
+@@ -82,8 +68,6 @@
+     "url": "https://github.com/microsoft/vscode.git"
+   },
+   "devDependencies": {
+-    "@types/node": "24.x",
+-    "@types/vscode-webview": "^1.57.0",
+-    "@vscode/codicons": "^0.0.36"
++    "@types/node": "24.x"
+   }
+ }

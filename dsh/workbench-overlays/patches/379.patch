@@ -1,0 +1,22 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/sessionPullRequestPill.ts b/src/vs/workbench/contrib/chat/browser/sessionPullRequestPill.ts
+index ca5db0ce..954174bc 100644
+--- a/src/vs/workbench/contrib/chat/browser/sessionPullRequestPill.ts
++++ b/src/vs/workbench/contrib/chat/browser/sessionPullRequestPill.ts
+@@ -32,7 +32,16 @@ export function createSessionPullRequestPillData(
+ 			...section,
+ 			entries: section.entries.filter(entry => visibility.isVisible(entry.pullRequestState, reader)),
+ 		})).filter(section => section.entries.length > 0);
+-		return visibleSections;
++		if (getChatPillEntries(visibleSections).length <= 1) {
++			return visibleSections;
++		}
++		return visibleSections.map(section => ({
++			...section,
++			entries: section.entries.map(entry => entry.promotedAction ? {
++				...entry,
++				toolbarActions: [...entry.toolbarActions ?? [], entry.promotedAction],
++			} : entry),
++		}));
+ 	});
+ 	return {
+ 		sections: filteredSections,

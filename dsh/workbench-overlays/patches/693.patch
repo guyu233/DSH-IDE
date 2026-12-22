@@ -1,0 +1,105 @@
+diff --git a/src/vs/workbench/contrib/chat/test/common/customizationMarketplaceInstallTelemetry.test.ts b/src/vs/workbench/contrib/chat/test/common/customizationMarketplaceInstallTelemetry.test.ts
+index e819e410..b33cff6e 100644
+--- a/src/vs/workbench/contrib/chat/test/common/customizationMarketplaceInstallTelemetry.test.ts
++++ b/src/vs/workbench/contrib/chat/test/common/customizationMarketplaceInstallTelemetry.test.ts
+@@ -6,8 +6,18 @@
+ import assert from 'assert';
+ import { CancellationTokenSource } from '../../../../../base/common/cancellation.js';
+ import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
++import { NullTelemetryServiceShape } from '../../../../../platform/telemetry/common/telemetryUtils.js';
+ import { getAvailableCustomizationMarketplaceInstallTelemetryContext, getCustomizationMarketplaceInstallTelemetryContext, runCustomizationMarketplaceInstallWithTelemetry } from '../../common/customizationMarketplaceInstallTelemetry.js';
+-import { TestDataTelemetryService } from '../../../../../platform/telemetry/test/common/testTelemetryService.js';
++
++class TestTelemetryService extends NullTelemetryServiceShape {
++	readonly events: { readonly name: string; readonly data: Record<string, unknown> }[] = [];
++
++	override publicLog2(eventName?: string, data?: Record<string, unknown>): void {
++		if (eventName && data) {
++			this.events.push({ name: eventName, data });
++		}
++	}
++}
+ 
+ suite('Customization marketplace install telemetry', () => {
+ 	const store = ensureNoDisposablesAreLeakedInTestSuite();
+@@ -28,39 +38,39 @@ suite('Customization marketplace install telemetry', () => {
+ 			getAvailableCustomizationMarketplaceInstallTelemetryContext('mcpServer'),
+ 			getAvailableCustomizationMarketplaceInstallTelemetryContext('plugin'),
+ 		], [
+-			{ surface: 'marketplace', customizationType: 'skill', installKind: 'skill', origin: 'search' },
+-			{ surface: 'marketplace', customizationType: 'mcpServer', installKind: 'mcp', origin: 'search' },
+-			{ surface: 'marketplace', customizationType: 'mcpServer', installKind: 'mcpGallery', origin: 'search' },
+-			{ surface: 'marketplace', customizationType: 'plugin', installKind: 'plugin', origin: 'search' },
+-			{ surface: 'marketplace', customizationType: 'plugin', installKind: 'configuredPlugin', origin: 'search' },
+-			{ surface: 'marketplace', customizationType: 'plugin', installKind: 'providerPlugin', origin: 'search' },
+-			{ surface: 'marketplace', customizationType: 'skill', installKind: 'providerCatalog', origin: 'search' },
+-			{ surface: 'marketplace', customizationType: 'mcpServer', installKind: 'providerCatalog', origin: 'search' },
+-			{ surface: 'marketplace', customizationType: 'plugin', installKind: 'providerCatalog', origin: 'search' },
+-			{ surface: 'marketplace', customizationType: 'connector', installKind: 'copilotConnector', origin: 'search' },
+-			{ surface: 'marketplace', customizationType: 'unknown', installKind: 'unknown', origin: 'search' },
+-			{ surface: 'available', customizationType: 'mcpServer', installKind: 'mcpGallery', origin: 'search' },
+-			{ surface: 'available', customizationType: 'plugin', installKind: 'configuredPlugin', origin: 'search' },
++			{ surface: 'marketplace', customizationType: 'skill', installKind: 'skill' },
++			{ surface: 'marketplace', customizationType: 'mcpServer', installKind: 'mcp' },
++			{ surface: 'marketplace', customizationType: 'mcpServer', installKind: 'mcpGallery' },
++			{ surface: 'marketplace', customizationType: 'plugin', installKind: 'plugin' },
++			{ surface: 'marketplace', customizationType: 'plugin', installKind: 'configuredPlugin' },
++			{ surface: 'marketplace', customizationType: 'plugin', installKind: 'providerPlugin' },
++			{ surface: 'marketplace', customizationType: 'skill', installKind: 'providerCatalog' },
++			{ surface: 'marketplace', customizationType: 'mcpServer', installKind: 'providerCatalog' },
++			{ surface: 'marketplace', customizationType: 'plugin', installKind: 'providerCatalog' },
++			{ surface: 'marketplace', customizationType: 'connector', installKind: 'copilotConnector' },
++			{ surface: 'marketplace', customizationType: 'unknown', installKind: 'unknown' },
++			{ surface: 'available', customizationType: 'mcpServer', installKind: 'mcpGallery' },
++			{ surface: 'available', customizationType: 'plugin', installKind: 'configuredPlugin' },
+ 		]);
+ 	});
+ 
+ 	test('reports success, error, and cancellation across both surfaces without error content', async () => {
+-		const telemetryService = new TestDataTelemetryService();
++		const telemetryService = new TestTelemetryService();
+ 		await runCustomizationMarketplaceInstallWithTelemetry(
+ 			telemetryService,
+-			{ surface: 'marketplace', customizationType: 'skill', installKind: 'skill', origin: 'curatedSection' },
++			{ surface: 'marketplace', customizationType: 'skill', installKind: 'skill' },
+ 			async () => { },
+ 		);
+ 		await assert.rejects(runCustomizationMarketplaceInstallWithTelemetry(
+ 			telemetryService,
+-			{ surface: 'available', customizationType: 'plugin', installKind: 'configuredPlugin', origin: 'search' },
++			{ surface: 'available', customizationType: 'plugin', installKind: 'configuredPlugin' },
+ 			async () => { throw new Error('private installation error'); },
+ 		), /private installation error/);
+ 		const cancellation = store.add(new CancellationTokenSource());
+ 		cancellation.cancel();
+ 		await assert.rejects(runCustomizationMarketplaceInstallWithTelemetry(
+ 			telemetryService,
+-			{ surface: 'marketplace', customizationType: 'mcpServer', installKind: 'mcpGallery', origin: 'browseFallback' },
++			{ surface: 'marketplace', customizationType: 'mcpServer', installKind: 'mcpGallery' },
+ 			async () => { throw new Error('private cancellation error'); },
+ 			cancellation.token,
+ 		), /private cancellation error/);
+@@ -74,7 +84,6 @@ suite('Customization marketplace install telemetry', () => {
+ 				surface: 'marketplace',
+ 				customizationType: 'skill',
+ 				installKind: 'skill',
+-				origin: 'curatedSection',
+ 				outcome: 'success',
+ 				durationMs: true,
+ 			},
+@@ -84,7 +93,6 @@ suite('Customization marketplace install telemetry', () => {
+ 				surface: 'available',
+ 				customizationType: 'plugin',
+ 				installKind: 'configuredPlugin',
+-				origin: 'search',
+ 				outcome: 'error',
+ 				durationMs: true,
+ 			},
+@@ -94,7 +102,6 @@ suite('Customization marketplace install telemetry', () => {
+ 				surface: 'marketplace',
+ 				customizationType: 'mcpServer',
+ 				installKind: 'mcpGallery',
+-				origin: 'browseFallback',
+ 				outcome: 'cancelled',
+ 				durationMs: true,
+ 			},

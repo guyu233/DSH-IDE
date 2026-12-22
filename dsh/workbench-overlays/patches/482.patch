@@ -1,0 +1,93 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerItemPrimitives.ts b/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerItemPrimitives.ts
+index 3a2dfde6..f536ada8 100644
+--- a/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerItemPrimitives.ts
++++ b/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerItemPrimitives.ts
+@@ -6,7 +6,7 @@
+ import { renderAsPlaintext } from '../../../../../../../base/browser/markdownRenderer.js';
+ import { Codicon } from '../../../../../../../base/common/codicons.js';
+ import { IStringDictionary } from '../../../../../../../base/common/collections.js';
+-import { escapeMarkdownSyntaxTokens, MarkdownString } from '../../../../../../../base/common/htmlContent.js';
++import { MarkdownString } from '../../../../../../../base/common/htmlContent.js';
+ import { stripIcons } from '../../../../../../../base/common/iconLabels.js';
+ import * as semver from '../../../../../../../base/common/semver/semver.js';
+ import Severity from '../../../../../../../base/common/severity.js';
+@@ -17,7 +17,6 @@ import { IActionWidgetDropdownAction } from '../../../../../../../platform/actio
+ import { withSeverityPrefix } from '../../../../../../../platform/notification/common/notification.js';
+ import { StateType } from '../../../../../../../platform/update/common/update.js';
+ import { ChatEntitlement, IChatEntitlementService } from '../../../../../../services/chat/common/chatEntitlementService.js';
+-import { getOrganizationSupportActionLabel } from '../../../../../../services/policies/common/organizationSupport.js';
+ import { getLanguageModelProviderDisplayName, getLanguageModelProviderIcon, IModelControlEntry, ILanguageModelChatMetadata, ILanguageModelChatMetadataAndIdentifier, ILanguageModelsService, LanguageModelProviderIcon } from '../../../../common/languageModels.js';
+ import { languageModelSourcePresentationRegistry } from '../../../../common/languageModelSourcePresentation.js';
+ import { getPriceCategoryLabel, isAutoModel, isMultiplierPricing } from './modelPickerPresentation.js';
+@@ -170,11 +169,6 @@ function getNoticeAriaLabels(model: ILanguageModelChatMetadataAndIdentifier): st
+ 	];
+ }
+ 
+-/** What a model router warns about, such as an error in its file or a route it cannot use. */
+-export function getModelRouterWarning(model: ILanguageModelChatMetadataAndIdentifier): string | undefined {
+-	return model.metadata.detailsResource ? Object.values(model.metadata.warningText ?? {}).at(0) : undefined;
+-}
+-
+ export function getUnavailableReason(
+ 	entry: IModelControlEntry,
+ 	chatEntitlementService: IChatEntitlementService,
+@@ -187,52 +181,29 @@ export function getUnavailableReason(
+ 	return entry.minVSCodeVersion && !isVersionAtLeast(currentVSCodeVersion, entry.minVSCodeVersion) ? 'update' : 'admin';
+ }
+ 
+-/** The organization's help page, resolved once per picker open. */
+-export interface IModelPickerOrganizationSupport {
+-	readonly url: string;
+-	/** Names the page's host, since the organization rather than VS Code controls it. */
+-	readonly tooltip: string;
+-}
+-
+-function createOrganizationSupportLink(label: string, { url, tooltip }: IModelPickerOrganizationSupport): MarkdownString {
+-	// Parentheses would end the link destination early, quotes would end its title, and a
+-	// backslash would be read as a Markdown escape and dropped from the URL.
+-	const destination = url.replace(/\\/g, '%5C').replace(/\(/g, '%28').replace(/\)/g, '%29');
+-	const title = tooltip.replace(/["\\]/g, '\\$&');
+-	return new MarkdownString(`[${escapeMarkdownSyntaxTokens(label)}](${destination} "${title}")`);
+-}
+-
+ export function createUnavailableModelItem(
+ 	id: string,
+ 	entry: IModelControlEntry,
+ 	reason: 'upgrade' | 'update' | 'admin',
+ 	manageSettingsUrl: string | undefined,
+-	organizationSupport: IModelPickerOrganizationSupport | undefined,
+ 	updateStateType: StateType,
+-	chatEntitlementService: IChatEntitlementService,
++	_chatEntitlementService: IChatEntitlementService,
+ ): IActionListItem<IActionWidgetDropdownAction> {
+ 	let description: string | MarkdownString | undefined;
+ 	if (reason === 'upgrade') {
+-		description = new MarkdownString(localize('chat.modelPicker.upgradeLink', "[Upgrade](command:workbench.action.chat.upgradePlan \" \")"), { isTrusted: true });
++		// DSH-IDE: no Copilot plan upgrade CTA.
++		description = localize('chat.modelPicker.upgradeDsh', "Unavailable");
+ 	} else if (reason === 'update') {
+ 		description = localize('chat.modelPicker.updateDescription', "Update VS Code");
+ 	} else {
+-		const label = getOrganizationSupportActionLabel();
+-		description = organizationSupport
+-			? createOrganizationSupportLink(label, organizationSupport)
+-			: manageSettingsUrl
+-				? new MarkdownString(`[${escapeMarkdownSyntaxTokens(label)}](${manageSettingsUrl})`, { isTrusted: true })
+-				: label;
++		description = manageSettingsUrl
++			? new MarkdownString(localize('chat.modelPicker.adminLink', "[Contact your admin]({0})", manageSettingsUrl), { isTrusted: true })
++			: localize('chat.modelPicker.adminDescription', "Contact your admin");
+ 	}
+ 
+ 	let hoverContent: MarkdownString;
+ 	if (reason === 'upgrade') {
+-		hoverContent = new MarkdownString('', { isTrusted: true, supportThemeIcons: true });
+-		if (chatEntitlementService.entitlement === ChatEntitlement.Pro) {
+-			hoverContent.appendMarkdown(localize('chat.modelPicker.upgradeHoverProPlus', "[Upgrade to GitHub Copilot Pro+](command:workbench.action.chat.upgradePlan \" \") to use the best models."));
+-		} else {
+-			hoverContent.appendMarkdown(localize('chat.modelPicker.upgradeHover', "[Upgrade to GitHub Copilot Pro](command:workbench.action.chat.upgradePlan \" \") to use the best models."));
+-		}
++		hoverContent = new MarkdownString(localize('chat.modelPicker.upgradeHoverDsh', "This model is not available in the current DSH session."), { supportThemeIcons: true });
+ 	} else if (reason === 'update') {
+ 		hoverContent = getUpdateHoverContent(updateStateType);
+ 	} else {

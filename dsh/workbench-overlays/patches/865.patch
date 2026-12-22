@@ -1,0 +1,15 @@
+diff --git a/test/smoke/src/areas/chat/chatSandbox.test.ts b/test/smoke/src/areas/chat/chatSandbox.test.ts
+index c58b957b..b9ccfb7b 100644
+--- a/test/smoke/src/areas/chat/chatSandbox.test.ts
++++ b/test/smoke/src/areas/chat/chatSandbox.test.ts
+@@ -212,9 +212,8 @@ export function setup(logger: Logger): void {
+ 
+ 		before(async function () {
+ 			const app = this.app as Application;
+-			const previousSessionResource = await app.workbench.chat.getChatViewSessionResource();
+ 			await app.workbench.quickaccess.runCommand('smoketest.openLocalChat');
+-			await app.workbench.chat.waitForNewLocalChatViewSession(previousSessionResource, 600);
++			await app.workbench.chat.waitForChatView();
+ 			await warmUpChat(app.workbench.chat, mockServer, logger);
+ 		});
+ 

@@ -1,0 +1,13 @@
+diff --git a/extensions/json-language-features/.vscodeignore b/extensions/json-language-features/.vscodeignore
+index ba9d21ed..bf88a3ee 100644
+--- a/extensions/json-language-features/.vscodeignore
++++ b/extensions/json-language-features/.vscodeignore
+@@ -7,6 +7,8 @@ client/out/**
+ server/out/**
+ **/tsconfig*.json
+ **/*.tsbuildinfo
++**/*.js.map
++**/*.css.map
+ server/test/**
+ server/bin/**
+ server/build/**

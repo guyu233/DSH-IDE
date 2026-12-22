@@ -1,0 +1,13 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/viewsWelcome/chatViewWelcomeController.ts b/src/vs/workbench/contrib/chat/browser/viewsWelcome/chatViewWelcomeController.ts
+index 334c6d81..752a93fd 100644
+--- a/src/vs/workbench/contrib/chat/browser/viewsWelcome/chatViewWelcomeController.ts
++++ b/src/vs/workbench/contrib/chat/browser/viewsWelcome/chatViewWelcomeController.ts
+@@ -229,7 +229,7 @@ export class ChatViewWelcomePart extends Disposable {
+ 
+ 	private renderMarkdownMessageContent(content: IMarkdownString, options: IChatViewWelcomeRenderOptions | undefined): IRenderedMarkdown {
+ 		const messageResult = this._register(this.markdownRendererService.render(content));
+-		// eslint-disable-next-line eslint-js/no-restricted-syntax
++		// eslint-disable-next-line no-restricted-syntax
+ 		const firstLink = options?.firstLinkToButton ? messageResult.element.querySelector('a') : undefined;
+ 		if (firstLink) {
+ 			const target = firstLink.getAttribute('data-href');

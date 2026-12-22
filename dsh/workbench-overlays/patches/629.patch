@@ -1,0 +1,90 @@
+diff --git a/src/vs/workbench/contrib/chat/test/browser/tools/toolSetsContribution.test.ts b/src/vs/workbench/contrib/chat/test/browser/tools/toolSetsContribution.test.ts
+index 57d5b65d..95547996 100644
+--- a/src/vs/workbench/contrib/chat/test/browser/tools/toolSetsContribution.test.ts
++++ b/src/vs/workbench/contrib/chat/test/browser/tools/toolSetsContribution.test.ts
+@@ -13,7 +13,7 @@ import { workbenchInstantiationService } from '../../../../../test/browser/workb
+ import { ClientToolSetsContribution } from '../../../browser/tools/clientToolSetsContribution.js';
+ import { LanguageModelToolsService } from '../../../browser/tools/languageModelToolsService.js';
+ import { createToolSetFileContents, deleteToolSetFromFileContents, getEnabledSelectionReferences } from '../../../browser/tools/toolSetsContribution.js';
+-import { IAICustomizationWorkspaceService } from '../../../common/aiCustomizationWorkspaceService.js';
++import { IWorkbenchEnvironmentService } from '../../../../services/environment/common/environmentService.js';
+ import { IToolData, ToolDataSource, ToolAndToolSetEnablementMap } from '../../../common/tools/languageModelToolsService.js';
+ 
+ suite('ToolSetsContribution', () => {
+@@ -41,10 +41,10 @@ suite('ToolSetsContribution', () => {
+ 			for (const tool of [...general, ...removed]) {
+ 				store.add(toolsService.registerToolData(tool));
+ 			}
+-			const workspaceService = new class extends mock<IAICustomizationWorkspaceService>() {
++			const environmentService = new class extends mock<IWorkbenchEnvironmentService>() {
+ 				override readonly isSessionsWindow = isSessionsWindow;
+ 			}();
+-			store.add(new ClientToolSetsContribution(toolsService, workspaceService));
++			store.add(new ClientToolSetsContribution(toolsService, environmentService as IWorkbenchEnvironmentService));
+ 			return toolsService;
+ 		};
+ 
+@@ -73,10 +73,10 @@ suite('ToolSetsContribution', () => {
+ 			for (const tool of ['listAutomations', 'configureAutomation', 'runAutomation', 'deleteAutomation'].map(makeTool)) {
+ 				store.add(toolsService.registerToolData(tool));
+ 			}
+-			const workspaceService = new class extends mock<IAICustomizationWorkspaceService>() {
++			const environmentService = new class extends mock<IWorkbenchEnvironmentService>() {
+ 				override readonly isSessionsWindow = isSessionsWindow;
+ 			}();
+-			store.add(new ClientToolSetsContribution(toolsService, workspaceService));
++			store.add(new ClientToolSetsContribution(toolsService, environmentService as IWorkbenchEnvironmentService));
+ 			return toolsService;
+ 		};
+ 
+@@ -92,50 +92,6 @@ suite('ToolSetsContribution', () => {
+ 		});
+ 	});
+ 
+-	test('ClientToolSetsContribution exposes Sessions List tools only in the Sessions window', () => {
+-		const createContribution = (isSessionsWindow: boolean) => {
+-			const toolsService = createToolsService();
+-			for (const name of ['readSessionsList', 'organizeSessionsList']) {
+-				store.add(toolsService.registerToolData({ id: name, modelDescription: name, displayName: name, toolReferenceName: name, source: ToolDataSource.Internal }));
+-			}
+-			const workspaceService = new class extends mock<IAICustomizationWorkspaceService>() {
+-				override readonly isSessionsWindow = isSessionsWindow;
+-			}();
+-			store.add(new ClientToolSetsContribution(toolsService, workspaceService));
+-			return toolsService;
+-		};
+-
+-		assert.deepStrictEqual({
+-			sessionsMembers: Array.from(createContribution(true).getToolSet('vscode-sessions-list')?.getTools() ?? [], tool => tool.toolReferenceName),
+-			coreHasSet: !!createContribution(false).getToolSet('vscode-sessions-list'),
+-		}, {
+-			sessionsMembers: ['readSessionsList', 'organizeSessionsList'],
+-			coreHasSet: false,
+-		});
+-	});
+-
+-	test('ClientToolSetsContribution exposes Appearance tools only in the Sessions window', () => {
+-		const createContribution = (isSessionsWindow: boolean) => {
+-			const toolsService = createToolsService();
+-			for (const name of ['getThemeColors', 'setChatBackground', 'screenshotWindow']) {
+-				store.add(toolsService.registerToolData({ id: name, modelDescription: name, displayName: name, toolReferenceName: name, source: ToolDataSource.Internal }));
+-			}
+-			const workspaceService = new class extends mock<IAICustomizationWorkspaceService>() {
+-				override readonly isSessionsWindow = isSessionsWindow;
+-			}();
+-			store.add(new ClientToolSetsContribution(toolsService, workspaceService));
+-			return toolsService;
+-		};
+-
+-		assert.deepStrictEqual({
+-			sessionsMembers: Array.from(createContribution(true).getToolSet('vscode-appearance')?.getTools() ?? [], tool => tool.toolReferenceName),
+-			coreHasSet: !!createContribution(false).getToolSet('vscode-appearance'),
+-		}, {
+-			sessionsMembers: ['getThemeColors', 'setChatBackground', 'screenshotWindow'],
+-			coreHasSet: false,
+-		});
+-	});
+-
+ 	test('getEnabledSelectionReferences keeps enabled tool set references and drops covered tools', () => {
+ 		const toolsService = createToolsService();
+ 

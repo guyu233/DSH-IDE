@@ -1,0 +1,12 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatPlanReview.css b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatPlanReview.css
+index 4e29c517..9c7d4eee 100644
+--- a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatPlanReview.css
++++ b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatPlanReview.css
+@@ -42,7 +42,6 @@
+ 
+ /* In the Agents window / editor the surface is the editor background. */
+ .agent-sessions-workbench .interactive-session .chat-plan-review-container > .chat-confirmation-widget2.chat-plan-review,
+-.sessions-chat .interactive-session .chat-plan-review-container > .chat-confirmation-widget2.chat-plan-review,
+ .editor-instance .interactive-session .chat-plan-review-container > .chat-confirmation-widget2.chat-plan-review {
+ 	background-color: var(--vscode-editor-background);
+ }

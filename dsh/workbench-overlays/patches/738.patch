@@ -1,0 +1,18 @@
+diff --git a/src/vs/workbench/contrib/extensions/browser/extensionsViews.ts b/src/vs/workbench/contrib/extensions/browser/extensionsViews.ts
+index f97859a2..d9acbac8 100644
+--- a/src/vs/workbench/contrib/extensions/browser/extensionsViews.ts
++++ b/src/vs/workbench/contrib/extensions/browser/extensionsViews.ts
+@@ -1200,11 +1200,11 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
+ 	}
+ 
+ 	static isInstalledExtensionsQuery(query: string): boolean {
+-		return /@installed$/i.test(query) && !/@mcp/i.test(query) && !/@agentPlugins/i.test(query);
++		return /@installed$/i.test(query) && !/@mcp/i.test(query);
+ 	}
+ 
+ 	static isSearchInstalledExtensionsQuery(query: string): boolean {
+-		return (/@installed\s./i.test(query) && !/@mcp/i.test(query) && !/@agentPlugins/i.test(query)) || this.isFeatureExtensionsQuery(query);
++		return (/@installed\s./i.test(query) && !/@mcp/i.test(query)) || this.isFeatureExtensionsQuery(query);
+ 	}
+ 
+ 	static isOutdatedExtensionsQuery(query: string): boolean {

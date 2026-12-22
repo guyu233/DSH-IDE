@@ -1,0 +1,12 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/sessionChatPillOptions.ts b/src/vs/workbench/contrib/chat/browser/sessionChatPillOptions.ts
+index 2cf90e12..0be129dc 100644
+--- a/src/vs/workbench/contrib/chat/browser/sessionChatPillOptions.ts
++++ b/src/vs/workbench/contrib/chat/browser/sessionChatPillOptions.ts
+@@ -125,7 +125,6 @@ export const sessionSubagentsPillOptions: IChatDropdownPillOptions = {
+ 	summaryAriaLabel: count => count === 1
+ 		? localize('sessionSubagents.showSingle', "Show 1 subagent")
+ 		: localize('sessionSubagents.show', "Show {0} subagents", count),
+-	singleEntry: ChatPillSingleEntry.Summary,
+ };
+ 
+ /** Background shells always open a list, including when only one is active. */

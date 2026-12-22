@@ -1,0 +1,24 @@
+diff --git a/src/vs/workbench/contrib/editTelemetry/browser/telemetry/agentHostEditMarkerService.ts b/src/vs/workbench/contrib/editTelemetry/browser/telemetry/agentHostEditMarkerService.ts
+index c1b5bca8..2a71594f 100644
+--- a/src/vs/workbench/contrib/editTelemetry/browser/telemetry/agentHostEditMarkerService.ts
++++ b/src/vs/workbench/contrib/editTelemetry/browser/telemetry/agentHostEditMarkerService.ts
+@@ -9,13 +9,13 @@ import { Disposable, DisposableStore } from '../../../../../base/common/lifecycl
+ import { Schemas } from '../../../../../base/common/network.js';
+ import { URI } from '../../../../../base/common/uri.js';
+ import { generateUuid } from '../../../../../base/common/uuid.js';
+-import { ActionType } from '../../../../../platform/agentHost/common/state/protocol/common/actions.js';
+-import { ToolResultContentType } from '../../../../../platform/agentHost/common/state/sessionState.js';
+-import { IAgentHostConnectionsService } from '../../../../../platform/agentHost/common/agentHostConnectionsService.js';
+-import { toAgentHostUri } from '../../../../../platform/agentHost/common/agentHostUri.js';
+-import { buildCancelEditAttributionResource, buildCommitEditAttributionResource, buildPrepareEditAttributionResource, createFileEditContentDigest, getFileEditAttributionMarker, IEditAttributionCoverageGapAcknowledgement, IEditAttributionFlushResult, IPreparedEditAttributionFlush, ITrackedFileEditAttributionMarker } from '../../../../../platform/agentHost/common/fileEditAttribution.js';
++import { ActionType } from '../../../../../platform/chatContracts/common/state/protocol/common/actions.js';
++import { ToolResultContentType } from '../../../../../platform/chatContracts/common/state/sessionState.js';
++import { IAgentHostConnectionsService } from '../../../../../platform/chatContracts/common/agentHostConnectionsService.js';
++import { toAgentHostUri } from '../../../../../platform/chatContracts/common/agentHostUri.js';
++import { buildCancelEditAttributionResource, buildCommitEditAttributionResource, buildPrepareEditAttributionResource, createFileEditContentDigest, getFileEditAttributionMarker, IEditAttributionCoverageGapAcknowledgement, IEditAttributionFlushResult, IPreparedEditAttributionFlush, ITrackedFileEditAttributionMarker } from '../../../../../platform/chatContracts/common/fileEditAttribution.js';
+ import { IUriIdentityService } from '../../../../../platform/uriIdentity/common/uriIdentity.js';
+-import { IAgentConnection } from '../../../../../platform/agentHost/common/agentService.js';
++import { IAgentConnection } from '../../../../../platform/chatContracts/common/agentService.js';
+ import { EditTelemetryTrigger } from '../../../../../platform/telemetry/common/editTelemetry.js';
+ import { EditSources, TextModelEditSource } from '../../../../../editor/common/textModelEditSource.js';
+ 

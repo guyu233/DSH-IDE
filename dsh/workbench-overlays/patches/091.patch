@@ -1,0 +1,13 @@
+diff --git a/build/next/nls-plugin.ts b/build/next/nls-plugin.ts
+index b74149d0..636c3165 100644
+--- a/build/next/nls-plugin.ts
++++ b/build/next/nls-plugin.ts
+@@ -409,7 +409,7 @@ export function nlsPlugin(options: NLSPluginOptions): esbuild.Plugin {
+ 
+ 				const source = await fs.promises.readFile(args.path, 'utf-8');
+ 
+-				// Compute module ID (e.g., "vs/editor/editor" from "src/vs/editor/editor.ts")
++				// Compute module ID (e.g., "vs/editor/editor" from "packages/workbench/src/vs/editor/editor.ts")
+ 				const relativePath = path.relative(options.baseDir, args.path);
+ 				const moduleId = relativePath
+ 					.replace(/\\/g, '/')

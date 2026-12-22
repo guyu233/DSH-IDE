@@ -1,0 +1,13 @@
+diff --git a/src/vs/workbench/contrib/chat/test/browser/widget/input/editor/chatInputCommandArgumentHint.test.ts b/src/vs/workbench/contrib/chat/test/browser/widget/input/editor/chatInputCommandArgumentHint.test.ts
+index 9dae871f..9419128a 100644
+--- a/src/vs/workbench/contrib/chat/test/browser/widget/input/editor/chatInputCommandArgumentHint.test.ts
++++ b/src/vs/workbench/contrib/chat/test/browser/widget/input/editor/chatInputCommandArgumentHint.test.ts
+@@ -264,7 +264,7 @@ suite('InputEditorCommandArgumentHint', () => {
+ 			id: 'file:///skills/design-prep/SKILL.md',
+ 			range: new Range(1, 1, 1, 13),
+ 			data: { $mid: 'agentHostCompletion', kind: 'skill' },
+-			_meta: { argumentHint: '<problem>' },
++			_meta: { uri: 'file:///skills/design-prep/SKILL.md', argumentHint: '<problem>' },
+ 		};
+ 		const other: IDynamicVariable = { ...skill, id: 'other', data: 'file:///other.md' };
+ 		assert.deepStrictEqual({ skill: run('/design-prep ', [skill]), other: run('/design-prep ', [other]) }, {

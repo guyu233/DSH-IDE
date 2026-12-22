@@ -1,0 +1,42 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/widget/input/chatInputNotificationWidget.ts b/src/vs/workbench/contrib/chat/browser/widget/input/chatInputNotificationWidget.ts
+index 1e9e963a..1b3fc91c 100644
+--- a/src/vs/workbench/contrib/chat/browser/widget/input/chatInputNotificationWidget.ts
++++ b/src/vs/workbench/contrib/chat/browser/widget/input/chatInputNotificationWidget.ts
+@@ -102,7 +102,6 @@ export interface IChatInputNotificationModelSelection {
+ 
+ /** Input-local capabilities used to filter and execute semantic notification actions. */
+ export interface IChatInputNotificationDelegate {
+-	readonly placement?: 'transcript';
+ 	readonly hostVisible?: IObservable<boolean>;
+ 	readonly inputUri?: URI;
+ 	readonly modelTargetChatSessionType?: IObservable<string | undefined>;
+@@ -194,19 +193,7 @@ export class ChatInputNotificationWidget extends Disposable implements IChatInpu
+ 
+ 	private _render(): void {
+ 		const bodies = new Map<string, IChatInputNotificationBody>();
+-		const policyError = this._modelState.agentModelPolicyError;
+-		const notification: IChatInputNotification | undefined = policyError ? {
+-			id: 'agentRequiredModel',
+-			severity: ChatInputNotificationSeverity.Warning,
+-			message: policyError,
+-			description: undefined,
+-			actions: [],
+-			dismissible: false,
+-			autoDismissOnMessage: false,
+-		} : this._notificationService.getActiveNotification(candidate => {
+-			if (candidate.placement !== this._delegate?.placement) {
+-				return false;
+-			}
++		const notification = this._notificationService.getActiveNotification(candidate => {
+ 			const body = this._resolveBody(candidate);
+ 			if (body) {
+ 				bodies.set(candidate.id, body);
+@@ -214,7 +201,7 @@ export class ChatInputNotificationWidget extends Disposable implements IChatInpu
+ 			}
+ 			return false;
+ 		});
+-		const body = policyError ? notification : notification ? bodies.get(notification.id) : undefined;
++		const body = notification ? bodies.get(notification.id) : undefined;
+ 		if (notification && body && this._updateInPlace(notification, body)) {
+ 			this._currentNotification = notification;
+ 			this._announce(notification, body);

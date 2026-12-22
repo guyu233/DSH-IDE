@@ -1,0 +1,13 @@
+diff --git a/src/vs/workbench/browser/workbench.ts b/src/vs/workbench/browser/workbench.ts
+index c8066248..8e1e5b00 100644
+--- a/src/vs/workbench/browser/workbench.ts
++++ b/src/vs/workbench/browser/workbench.ts
+@@ -287,7 +287,7 @@ export class Workbench extends Layout {
+ 			}
+ 		}
+ 
+-		FontMeasurements.readFontInfo(mainWindow, createBareFontInfoFromRawSettings(configurationService.getValue('editor'), PixelRatio.getInstance(mainWindow).value));
++		FontMeasurements.readFontInfo(mainWindow, createBareFontInfoFromRawSettings(configurationService.getValue('editor') ?? Object.create(null), PixelRatio.getInstance(mainWindow).value));
+ 	}
+ 
+ 	private storeFontInfo(storageService: IStorageService): void {

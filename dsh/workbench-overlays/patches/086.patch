@@ -1,0 +1,83 @@
+diff --git a/build/lib/util.ts b/build/lib/util.ts
+index d72fa500..46f50ba8 100644
+--- a/build/lib/util.ts
++++ b/build/lib/util.ts
+@@ -13,11 +13,10 @@ import _rimraf from 'rimraf';
+ import VinylFile from 'vinyl';
+ import sm from 'source-map';
+ import { pathToFileURL } from 'url';
+-import ternaryStream from 'ternary-stream';
+-import { Readable, type Transform } from 'stream';
++import { Duplex, Readable, type Transform } from 'stream';
+ import * as tar from 'tar';
+ 
+-const root = path.dirname(path.dirname(import.meta.dirname));
++const root = path.dirname(path.dirname(path.dirname(path.dirname(import.meta.dirname))));
+ 
+ export interface ICancellationToken {
+ 	isCancellationRequested(): boolean;
+@@ -258,7 +257,29 @@ export function $if(test: boolean | ((f: VinylFile) => boolean), onTrue: NodeJS.
+ 		return test ? onTrue : onFalse;
+ 	}
+ 
+-	return ternaryStream(test, onTrue, onFalse);
++	// Inlined `ternary-stream`: route each file into the matching branch and
++	// merge both branches' output back into a single duplex.
++	const branches = [onTrue, onFalse];
++	const duplex = new Duplex({
++		objectMode: true,
++		read() { /* push-based output */ },
++		write(file: VinylFile, _encoding, callback) {
++			(test(file) ? onTrue : onFalse).write(file, callback);
++		},
++		final(callback) {
++			let open = branches.length;
++			const done = () => { if (--open === 0) { callback(); } };
++			for (const branch of branches) {
++				branch.once('end', done);
++				branch.end();
++			}
++		},
++	});
++	for (const branch of branches) {
++		branch.on('data', (file: VinylFile) => duplex.push(file));
++	}
++
++	return duplex;
+ }
+ 
+ /** Operator that appends the js files' original path a sourceURL, so debug locations map */
+@@ -368,13 +389,30 @@ export function filter(fn: (data: any) => boolean): FilterStream {
+ 
+ export function streamToPromise(stream: NodeJS.ReadWriteStream): Promise<void> {
+ 	return new Promise((c, e) => {
+-		stream.on('error', err => e(err));
+-		stream.on('end', () => c());
++		// A pipeline that ends in a writable destination (e.g. `gulp.dest`) emits
++		// `finish`, not `end` — listening for `end` alone left `compile-src`
++		// pending forever and made `gulp compile` report "did not complete".
++		let settled = false;
++		const done = () => {
++			if (settled) {
++				return;
++			}
++			settled = true;
++			c();
++		};
++		stream.on('error', err => {
++			if (!settled) {
++				settled = true;
++				e(err);
++			}
++		});
++		stream.on('end', done);
++		stream.on('finish', done);
+ 	});
+ }
+ 
+ export function getVersionedResourcesFolder(platform: string, commit: string): string {
+-	const productJson = JSON.parse(fs.readFileSync(path.join(root, 'product.json'), 'utf8'));
++	const productJson = JSON.parse(fs.readFileSync(path.join(root, 'packages/workbench/product.json'), 'utf8'));
+ 	const useVersionedUpdate = platform === 'win32' && productJson.win32VersionedUpdate;
+ 	return useVersionedUpdate ? commit.substring(0, 10) : '';
+ }

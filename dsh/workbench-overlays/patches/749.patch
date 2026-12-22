@@ -1,0 +1,13 @@
+diff --git a/src/vs/workbench/contrib/interactive/browser/interactive.contribution.ts b/src/vs/workbench/contrib/interactive/browser/interactive.contribution.ts
+index c6dd6f89..72e3ce6c 100644
+--- a/src/vs/workbench/contrib/interactive/browser/interactive.contribution.ts
++++ b/src/vs/workbench/contrib/interactive/browser/interactive.contribution.ts
+@@ -60,7 +60,7 @@ import { IExtensionService } from '../../../services/extensions/common/extension
+ import { IWorkingCopyIdentifier } from '../../../services/workingCopy/common/workingCopy.js';
+ import { IWorkingCopyEditorHandler, IWorkingCopyEditorService } from '../../../services/workingCopy/common/workingCopyEditorService.js';
+ import { isReplEditorControl, ReplEditorControl } from '../../replNotebook/browser/replEditor.js';
+-import { InlineChatController } from '../../inlineChat/browser/inlineChatController.js';
++import { InlineChatController } from '../../dsh/browser/stubs/dshInlineChatContract.js';
+ import { IsLinuxContext, IsWindowsContext } from '../../../../platform/contextkey/common/contextkeys.js';
+ 
+ const interactiveWindowCategory: ILocalizedString = localize2('interactiveWindow', "Interactive Window");

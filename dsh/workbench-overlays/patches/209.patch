@@ -1,0 +1,29 @@
+diff --git a/src/vs/platform/launch/electron-main/launchMainService.ts b/src/vs/platform/launch/electron-main/launchMainService.ts
+index 4fe6a02d..9e679b23 100644
+--- a/src/vs/platform/launch/electron-main/launchMainService.ts
++++ b/src/vs/platform/launch/electron-main/launchMainService.ts
+@@ -19,6 +19,7 @@ import { ICodeWindow } from '../../window/electron-main/window.js';
+ import { IWindowSettings } from '../../window/common/window.js';
+ import { IOpenConfiguration, isHiddenWindowMode, IWindowsMainService, OpenContext } from '../../windows/electron-main/windows.js';
+ import { IProtocolUrl } from '../../url/electron-main/url.js';
++import { refuseAgentsWindow } from '../../dsh/common/dshProductGuards.js';
+ 
+ export const ID = 'launchMainService';
+ export const ILaunchMainService = createDecorator<ILaunchMainService>(ID);
+@@ -146,9 +147,14 @@ export class LaunchMainService implements ILaunchMainService {
+ 			await this.windowsMainService.openExtensionDevelopmentHostWindow(args.extensionDevelopmentPath, baseConfig);
+ 		}
+ 
+-		// Agents window
++		// Product guard: --agents never opens a sessions window (see dshProductGuards).
+ 		else if (args['agents']) {
+-			usedWindows = await this.windowsMainService.openAgentsWindow(baseConfig);
++			refuseAgentsWindow(this.logService, 'launchMainService#start/--agents');
++			usedWindows = await this.windowsMainService.open({
++				...baseConfig,
++				forceNewWindow: true,
++				forceEmpty: !args._.length && !args['folder-uri'] && !args['file-uri'],
++			});
+ 		}
+ 
+ 		// Start without file/folder arguments

@@ -1,0 +1,26 @@
+diff --git a/build/lib/test/dependencies.test.ts b/build/lib/test/dependencies.test.ts
+index a37574d8..581dc8a4 100644
+--- a/build/lib/test/dependencies.test.ts
++++ b/build/lib/test/dependencies.test.ts
+@@ -40,9 +40,9 @@ suite('dependencies', () => {
+ 
+ 	test('lays out the projects of each layout root as a separate install of the folder', () => {
+ 		// The root and the built-in extensions are in one install, but `extensions` and
+-		// `extensions/copilot` are laid out without the rest of the workspace: `c@2.0.0` of
+-		// `extensions` takes `extensions/node_modules/c`, and Copilot is not one of its projects.
+-		const repo = fs.realpathSync(path.join(import.meta.dirname, '..', '..', '..'));
++		// `packages/workbench/extensions/copilot` are laid out without the rest of the workspace: `c@2.0.0` of
++		// `extensions` takes `packages/workbench/extensions/node_modules/c`, and Copilot is not one of its projects.
++		const repo = fs.realpathSync(path.join(import.meta.dirname, '..', '..', '..', '..', '..'));
+ 		const lockfile = parsePnpmLockfile(`lockfileVersion: '9.0'
+ importers:
+   .:
+@@ -76,7 +76,7 @@ snapshots:
+ `);
+ 		const layout = (layoutRoot: string) => Object.fromEntries(getHoistedLocations(getLayoutLockfile(lockfile, repo, path.join(repo, layoutRoot)), new Set()));
+ 
+-		assert.deepStrictEqual({ root: layout(''), extensions: layout('extensions'), copilot: layout('extensions/copilot') }, {
++		assert.deepStrictEqual({ root: layout(''), extensions: layout('extensions'), copilot: layout('packages/workbench/extensions/copilot') }, {
+ 			root: { 'c@1.0.0': ['node_modules/c'] },
+ 			extensions: { 'c@2.0.0': ['node_modules/c'], 'c@1.0.0': ['git/node_modules/c'] },
+ 			copilot: { 'c@1.0.0': ['node_modules/c'] },

@@ -1,0 +1,25 @@
+diff --git a/build/oxlint.ts b/build/oxlint.ts
+index b1946c73..1c46bca2 100644
+--- a/build/oxlint.ts
++++ b/build/oxlint.ts
+@@ -16,7 +16,7 @@ import { getChangedFilesScope, getLintScope, typeAwareLintFolders } from './lib/
+ // process, so a large run is split into processes by folder. The extensions that use rules with type information run
+ // in a separate process with `--type-aware`, so that only that process builds TypeScript programs.
+ 
+-const root = path.dirname(import.meta.dirname);
++const root = path.dirname(path.dirname(path.dirname(import.meta.dirname)));
+ const oxlintBin = path.join(path.dirname(createRequire(import.meta.url).resolve('oxlint/package.json')), 'bin', 'oxlint');
+ 
+ /** Below this length a command line fits on every platform (Windows allows 32,767 characters). */
+@@ -181,7 +181,10 @@ export function formatCompact(diagnostics: readonly IOxlintDiagnostic[], cwd: st
+ 		const { line, column } = diagnostic.labels?.[0]?.span ?? { line: 0, column: 0 };
+ 		const rule = toEslintRuleId(diagnostic.code);
+ 		const severity = diagnostic.severity === 'error' ? 'Error' : 'Warning';
+-		return { file: path.resolve(cwd, diagnostic.filename), line, column, text: `line ${line}, col ${column}, ${severity} - ${diagnostic.message}${rule ? ` (${rule})` : ''}` };
++		// Some diagnostics (configuration/unknown-rule errors) carry no filename;
++		// resolving `undefined` used to throw and mask the real problem.
++		const file = diagnostic.filename ? path.resolve(cwd, diagnostic.filename) : '<unknown>';
++		return { file, line, column, text: `line ${line}, col ${column}, ${severity} - ${diagnostic.message}${rule ? ` (${rule})` : ''}` };
+ 	});
+ 	lines.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.column - b.column);
+ 	return lines.map(line => `${line.file}: ${line.text}`).join('\n');

@@ -1,0 +1,13 @@
+diff --git a/src/vs/workbench/contrib/interactive/browser/interactiveEditor.ts b/src/vs/workbench/contrib/interactive/browser/interactiveEditor.ts
+index 1bbdfe21..7e75ac1f 100644
+--- a/src/vs/workbench/contrib/interactive/browser/interactiveEditor.ts
++++ b/src/vs/workbench/contrib/interactive/browser/interactiveEditor.ts
+@@ -64,7 +64,7 @@ import { ContentHoverController } from '../../../../editor/contrib/hover/browser
+ import { GlyphHoverController } from '../../../../editor/contrib/hover/browser/glyphHoverController.js';
+ import { ReplInputHintContentWidget } from './replInputHintContentWidget.js';
+ import { ServiceCollection } from '../../../../platform/instantiation/common/serviceCollection.js';
+-import { INLINE_CHAT_ID } from '../../inlineChat/common/inlineChat.js';
++import { INLINE_CHAT_ID } from '../../dsh/browser/stubs/dshInlineChatContract.js';
+ import { ReplEditorControl } from '../../replNotebook/browser/replEditor.js';
+ 
+ const DECORATION_KEY = 'interactiveInputDecoration';

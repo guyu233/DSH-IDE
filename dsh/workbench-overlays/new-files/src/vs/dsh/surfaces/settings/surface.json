@@ -1,0 +1,14 @@
+{
+	"schema": 1,
+	"id": "settings",
+	"displayName": "DSH 设置",
+	"entry": "./index",
+	"allowedSlots": [
+		"editorTab"
+	],
+	"defaultSlot": "editorTab",
+	"requires": [
+		"dshSurface"
+	],
+	"surfaceDependencies": []
+}

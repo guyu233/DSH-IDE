@@ -1,0 +1,69 @@
+diff --git a/build/lib/electron.ts b/build/lib/electron.ts
+index 3a55d04b..59e18639 100644
+--- a/build/lib/electron.ts
++++ b/build/lib/electron.ts
+@@ -28,8 +28,8 @@ function isDocumentSuffix(str?: string): str is DarwinDocumentSuffix {
+ 	return str === 'document' || str === 'script' || str === 'file' || str === 'source code';
+ }
+ 
+-const root = path.dirname(path.dirname(import.meta.dirname));
+-const product = JSON.parse(fs.readFileSync(path.join(root, 'product.json'), 'utf8'));
++const root = path.dirname(path.dirname(path.dirname(path.dirname(import.meta.dirname))));
++const product = JSON.parse(fs.readFileSync(path.join(root, 'packages/workbench/product.json'), 'utf8'));
+ const commit = getVersion(root);
+ const useVersionedUpdate = process.platform === 'win32' && (product as typeof product & { win32VersionedUpdate?: boolean })?.win32VersionedUpdate;
+ const versionedResourcesFolder = useVersionedUpdate ? commit!.substring(0, 10) : '';
+@@ -74,7 +74,7 @@ function darwinBundleDocumentType(extensions: string[], icon: string, nameOrSuff
+ 		role: 'Editor',
+ 		ostypes: ['TEXT', 'utxt', 'TUTX', '****'],
+ 		extensions,
+-		iconFile: 'resources/darwin/' + icon.toLowerCase() + '.icns',
++		iconFile: 'packages/workbench/resources/darwin/' + icon.toLowerCase() + '.icns',
+ 		utis
+ 	};
+ }
+@@ -82,7 +82,7 @@ function darwinBundleDocumentType(extensions: string[], icon: string, nameOrSuff
+ /**
+  * Generate several `DarwinDocumentType`s with unique names and a shared icon.
+  * @param types A map of file type names to their associated file extensions.
+- * @param icon A darwin icon resource to use. For example, `'HTML'` would refer to `resources/darwin/html.icns`
++ * @param icon A darwin icon resource to use. For example, `'HTML'` would refer to `packages/workbench/resources/darwin/html.icns`
+  *
+  * Examples:
+  * ```
+@@ -98,7 +98,7 @@ function darwinBundleDocumentTypes(types: { [name: string]: string | string[] },
+ 			role: 'Editor',
+ 			ostypes: ['TEXT', 'utxt', 'TUTX', '****'],
+ 			extensions: Array.isArray(extensions) ? extensions : [extensions],
+-			iconFile: 'resources/darwin/' + icon + '.icns'
++			iconFile: 'packages/workbench/resources/darwin/' + icon + '.icns'
+ 		};
+ 	});
+ }
+@@ -126,7 +126,7 @@ function feedPackageName(fileName: string): string | undefined {
+ 	return fileName.replace(/\.zip$/, '');
+ }
+ 
+-const electronChecksumFile = path.join(root, 'build', 'checksums', 'electron.txt');
++const electronChecksumFile = path.join(root, 'packages', 'workbench', 'build', 'checksums', 'electron.txt');
+ 
+ // Without a feed, the archives come from electron's GitHub releases. `@electron/get` validates even an
+ // archive it finds in its cache against a `SHASUMS256.txt` that it downloads again every time, so a
+@@ -160,7 +160,7 @@ export const config = {
+ 	companyName: 'Microsoft Corporation',
+ 	copyright: 'Copyright (C) 2026 Microsoft. All rights reserved',
+ 	darwinExecutable: product.nameShort,
+-	darwinIcon: 'resources/darwin/code.icns',
++	darwinIcon: 'packages/workbench/resources/darwin/code.icns',
+ 	darwinBundleIdentifier: product.darwinBundleIdentifier,
+ 	darwinApplicationCategoryType: 'public.app-category.developer-tools',
+ 	darwinHelpBookFolder: 'VS Code HelpBook',
+@@ -251,7 +251,7 @@ export const config = {
+ 	darwinForceDarkModeSupport: true,
+ 	darwinCredits: darwinCreditsTemplate ? Buffer.from(darwinCreditsTemplate({ commit: commit, date: new Date().toISOString() })) : undefined,
+ 	linuxExecutableName: product.applicationName,
+-	winIcon: 'resources/win32/code.ico',
++	winIcon: 'packages/workbench/resources/win32/code.ico',
+ 	token: process.env['GITHUB_TOKEN'],
+ 	repo: electronAssetResolver,
+ 	validateChecksum: true,

@@ -1,0 +1,71 @@
+diff --git a/src/vs/platform/extensionResourceLoader/common/extensionResourceLoader.ts b/src/vs/platform/extensionResourceLoader/common/extensionResourceLoader.ts
+index 83247cb0..5df0ff02 100644
+--- a/src/vs/platform/extensionResourceLoader/common/extensionResourceLoader.ts
++++ b/src/vs/platform/extensionResourceLoader/common/extensionResourceLoader.ts
+@@ -68,7 +68,7 @@ export abstract class AbstractExtensionResourceLoaderService extends Disposable
+ 
+ 	readonly _serviceBrand: undefined;
+ 
+-	private readonly _initPromise: Promise<void>;
++	private _initPromise: Promise<void> | undefined;
+ 
+ 	private _extensionGalleryResourceUrlTemplate: string | undefined;
+ 	private _extensionGalleryAuthority: string | undefined;
+@@ -83,7 +83,23 @@ export abstract class AbstractExtensionResourceLoaderService extends Disposable
+ 		protected readonly _logService: ILogService,
+ 	) {
+ 		super();
+-		this._initPromise = this._init();
++		// W4.1 S3: do not start the gallery-manifest init in the constructor.
++		// A local extensionResource read (theme/icon load) must not wake the
++		// gallery manifest service / shared process. `_init()` starts only
++		// from ensureInit() on a real gallery-facing call.
++	}
++
++	/**
++	 * W4.1 S3: lazily start the gallery-manifest init. Only gallery-facing
++	 * calls (`supportsExtensionGalleryResources`, `getExtensionGalleryResourceURL`,
++	 * or `isExtensionGalleryResource` for a URI with a candidate gallery
++	 * authority) may call this.
++	 */
++	private ensureInit(): Promise<void> {
++		if (!this._initPromise) {
++			this._initPromise = this._init();
++		}
++		return this._initPromise;
+ 	}
+ 
+ 	private async _init(): Promise<void> {
+@@ -102,12 +118,12 @@ export abstract class AbstractExtensionResourceLoaderService extends Disposable
+ 	}
+ 
+ 	public async supportsExtensionGalleryResources(): Promise<boolean> {
+-		await this._initPromise;
++		await this.ensureInit();
+ 		return this._extensionGalleryResourceUrlTemplate !== undefined;
+ 	}
+ 
+ 	public async getExtensionGalleryResourceURL({ publisher, name, version, targetPlatform }: { publisher: string; name: string; version: string; targetPlatform?: TargetPlatform }, path?: string): Promise<URI | undefined> {
+-		await this._initPromise;
++		await this.ensureInit();
+ 		if (this._extensionGalleryResourceUrlTemplate) {
+ 			const uri = URI.parse(format2(this._extensionGalleryResourceUrlTemplate, {
+ 				publisher,
+@@ -128,8 +144,15 @@ export abstract class AbstractExtensionResourceLoaderService extends Disposable
+ 	public abstract readExtensionResource(uri: URI): Promise<string>;
+ 
+ 	async isExtensionGalleryResource(uri: URI): Promise<boolean> {
+-		await this._initPromise;
+-		return !!this._extensionGalleryAuthority && this._extensionGalleryAuthority === this._getExtensionGalleryAuthority(uri);
++		// W4.1 S3: compute the candidate gallery authority first. A URI with no
++		// candidate (e.g. local vscode-file://vscode-app/... — authority has no dot)
++		// is never a gallery resource and must NOT await/trigger the manifest init.
++		const candidate = this._getExtensionGalleryAuthority(uri);
++		if (!candidate) {
++			return false;
++		}
++		await this.ensureInit();
++		return !!this._extensionGalleryAuthority && this._extensionGalleryAuthority === candidate;
+ 	}
+ 
+ 	protected async getExtensionGalleryRequestHeaders(resource: URI): Promise<Record<string, string>> {

@@ -1,0 +1,83 @@
+diff --git a/build/filters.ts b/build/filters.ts
+index aed17e6a..aedd9f37 100644
+--- a/build/filters.ts
++++ b/build/filters.ts
+@@ -18,10 +18,10 @@ import { join } from 'path';
+ export const all = Object.freeze<string[]>([
+ 	'*',
+ 	'build/**/*',
+-	'extensions/**/*',
++	'packages/workbench/extensions/**/*',
+ 	'scripts/**/*',
+-	'src/**/*',
+-	'test/**/*',
++	'packages/workbench/src/**/*',
++	'packages/workbench/test/**/*',
+ 	'!cli/**/*',
+ 	'!out*/**',
+ 	'!extensions/**/out*/**',
+@@ -68,8 +68,6 @@ export const unicodeFilter = Object.freeze<string[]>([
+ 	'!extensions/**/colorize-fixtures/**',
+ 	'!extensions/terminal-suggest/src/shell/fishBuiltinsCache.ts',
+ 
+-	// extensions/copilot has its own code style
+-	'!extensions/copilot/**',
+ 
+ 	'!src/vs/base/browser/dompurify/**',
+ 	'!src/vs/workbench/services/keybinding/browser/keyboardLayouts/**',
+@@ -142,8 +140,6 @@ export const indentationFilter = Object.freeze<string[]>([
+ 	'!extensions/**/themes/**',
+ 	'!extensions/**/colorize-fixtures/**',
+ 
+-	// extensions/copilot has its own code style
+-	'!extensions/copilot/**',
+ 
+ 	// except specific file types
+ 	'!src/vs/*/**/*.d.ts',
+@@ -232,14 +228,12 @@ export const copyrightFilter = Object.freeze<string[]>([
+ 	'!src/vs/base/common/lit-html/**',
+ 	'!src/vs/base/common/signals-core/**',
+ 
+-	// extensions/copilot has its own code style
+-	'!extensions/copilot/**',
+ ]);
+ 
+ export const tsFormattingFilter = Object.freeze<string[]>([
+-	'src/**/*.ts',
+-	'test/**/*.ts',
+-	'extensions/**/*.ts',
++	'packages/workbench/src/**/*.ts',
++	'packages/workbench/test/**/*.ts',
++	'packages/workbench/extensions/**/*.ts',
+ 	'!src/vs/*/**/*.d.ts',
+ 	'!src/typings/**/*.d.ts',
+ 	'!extensions/**/*.d.ts',
+@@ -255,8 +249,6 @@ export const tsFormattingFilter = Object.freeze<string[]>([
+ 	'!extensions/terminal-suggest/src/shell/fishBuiltinsCache.ts',
+ 	'!src/vs/platform/agentHost/node/codex/protocol/generated/**',
+ 
+-	// extensions/copilot has its own code style
+-	'!extensions/copilot/**',
+ ]);
+ 
+ export const lintFilter = Object.freeze<string[]>([
+@@ -264,7 +256,7 @@ export const lintFilter = Object.freeze<string[]>([
+ 	'**/*.{ts,tsx,mts,cts}',
+ 	'.eslint-plugin-local/**/*.ts',
+ 	'!src/vs/platform/agentHost/node/codex/protocol/generated/**',
+-	...readFileSync(join(import.meta.dirname, '..', '.eslint-ignore'))
++	...readFileSync(join(import.meta.dirname, '..', '..', '..', '.eslint-ignore'))
+ 		.toString()
+ 		.split(/\r\n|\n/)
+ 		.filter(line => line && !line.startsWith('#'))
+@@ -272,8 +264,8 @@ export const lintFilter = Object.freeze<string[]>([
+ ]);
+ 
+ export const stylelintFilter = Object.freeze<string[]>([
+-	'src/**/*.css',
+-	'extensions/**/*.css',
++	'packages/workbench/src/**/*.css',
++	'packages/workbench/extensions/**/*.css',
+ 	'!extensions/**/node_modules/**',
+ 	'!extensions/**/test/**',
+ 	'!extensions/**/test-data/**',

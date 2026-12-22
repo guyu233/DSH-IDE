@@ -1,0 +1,13 @@
+diff --git a/src/vs/workbench/contrib/welcomeGettingStarted/browser/media/gettingStarted.css b/src/vs/workbench/contrib/welcomeGettingStarted/browser/media/gettingStarted.css
+index 53f34ca5..1f3b65ae 100644
+--- a/src/vs/workbench/contrib/welcomeGettingStarted/browser/media/gettingStarted.css
++++ b/src/vs/workbench/contrib/welcomeGettingStarted/browser/media/gettingStarted.css
+@@ -6,7 +6,7 @@
+ .file-icons-enabled .show-file-icons .vscode_getting_started_page-name-file-icon.file-icon::before {
+ 	content: ' ';
+ 	background-color: transparent;
+-	background-image: url('../../../../browser/media/code-icon.svg');
++	background-image: url('../../../dsh/browser/media/dsh-whale.svg');
+ 	mask: none;
+ 	-webkit-mask: none;
+ }

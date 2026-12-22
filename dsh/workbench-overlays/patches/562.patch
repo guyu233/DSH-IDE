@@ -1,0 +1,19 @@
+diff --git a/src/vs/workbench/contrib/chat/common/promptSyntax/utils/promptEditHelper.ts b/src/vs/workbench/contrib/chat/common/promptSyntax/utils/promptEditHelper.ts
+index 9000de77..152288f1 100644
+--- a/src/vs/workbench/contrib/chat/common/promptSyntax/utils/promptEditHelper.ts
++++ b/src/vs/workbench/contrib/chat/common/promptSyntax/utils/promptEditHelper.ts
+@@ -11,11 +11,11 @@ const isSimpleNameRegex = /^[\w\/\.-]+$/;
+ export function formatArrayValue(name: string, quotePreference?: QuotePreference) {
+ 	switch (quotePreference) {
+ 		case '\'':
+-			return `'${name.replace(/'/g, '\'\'')}'`;
++			return `'${name}'`;
+ 		case '"':
+-			return JSON.stringify(name);
++			return `"${name}"`;
+ 	}
+-	return isSimpleNameRegex.test(name) ? name : `'${name.replace(/'/g, '\'\'')}'`;
++	return isSimpleNameRegex.test(name) ? name : `'${name}'`;
+ }
+ 
+ export type QuotePreference = '\'' | '\"' | '';

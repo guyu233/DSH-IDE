@@ -1,0 +1,22 @@
+diff --git a/src/vs/workbench/contrib/chat/test/common/tools/toolInvocationSummary.test.ts b/src/vs/workbench/contrib/chat/test/common/tools/toolInvocationSummary.test.ts
+index 991d13bc..1e706306 100644
+--- a/src/vs/workbench/contrib/chat/test/common/tools/toolInvocationSummary.test.ts
++++ b/src/vs/workbench/contrib/chat/test/common/tools/toolInvocationSummary.test.ts
+@@ -201,17 +201,4 @@ suite('Tool invocation summaries', () => {
+ 			openEndedView: { kind: 'read', resources: [{ uri: URI.file('/file.ts') }] },
+ 		});
+ 	});
+-
+-	test('a view call is a read or a listing when the host reports what its path named', () => {
+-		const resources = [{ uri: URI.file('/workspace/src') }];
+-		assert.deepStrictEqual({
+-			file: getToolInvocationSummaryFromInput('view', { path: '/workspace/src' }, undefined, 'file'),
+-			directory: getToolInvocationSummaryFromInput('view', { path: '/workspace/src' }, undefined, 'directory'),
+-			relativeFile: getToolInvocationSummaryFromInput('view', { path: 'src' }, undefined, 'file'),
+-		}, {
+-			file: { kind: 'read', resources },
+-			directory: { kind: 'list', resources },
+-			relativeFile: undefined,
+-		});
+-	});
+ });

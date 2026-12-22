@@ -1,0 +1,171 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/actions/chatCodeblockActions.ts b/src/vs/workbench/contrib/chat/browser/actions/chatCodeblockActions.ts
+index 6cb052a4..4ee18964 100644
+--- a/src/vs/workbench/contrib/chat/browser/actions/chatCodeblockActions.ts
++++ b/src/vs/workbench/contrib/chat/browser/actions/chatCodeblockActions.ts
+@@ -3,12 +3,11 @@
+  *  Licensed under the MIT License. See License.txt in the project root for license information.
+  *--------------------------------------------------------------------------------------------*/
+ 
+-import { getActiveElement, isHTMLElement } from '../../../../../base/browser/dom.js';
+ import { AsyncIterableProducer } from '../../../../../base/common/async.js';
+ import { CancellationToken } from '../../../../../base/common/cancellation.js';
+ import { Codicon } from '../../../../../base/common/codicons.js';
+ import { KeyCode, KeyMod } from '../../../../../base/common/keyCodes.js';
+-import { Disposable, DisposableStore, markAsSingleton } from '../../../../../base/common/lifecycle.js';
++import { Disposable, markAsSingleton } from '../../../../../base/common/lifecycle.js';
+ import { ICodeEditor } from '../../../../../editor/browser/editorBrowser.js';
+ import { ServicesAccessor } from '../../../../../editor/browser/editorExtensions.js';
+ import { ICodeEditorService } from '../../../../../editor/browser/services/codeEditorService.js';
+@@ -37,7 +36,7 @@ import { ChatCopyKind, IChatService } from '../../common/chatService/chatService
+ import { getAgentHostProviderForTelemetry, IChatSessionsService, isAgentHostSessionResource } from '../../common/chatSessionsService.js';
+ import { getChatSessionType } from '../../common/model/chatUri.js';
+ import { getChatSessionTelemetryIds } from '../../common/chatService/chatServiceTelemetry.js';
+-import { IAgentHostConnectionsService } from '../../../../../platform/agentHost/common/agentHostConnectionsService.js';
++import { IAgentHostConnectionsService } from '../../../../../platform/chatContracts/common/agentHostConnectionsService.js';
+ import { IChatRequestViewModel, IChatResponseViewModel, isRequestVM, isResponseVM } from '../../common/model/chatViewModel.js';
+ import { ChatAgentLocation } from '../../common/constants.js';
+ import { IChatCodeBlockContextProviderService, IChatWidgetService } from '../chat.js';
+@@ -142,9 +141,8 @@ export class CodeBlockActionRendering extends Disposable implements IWorkbenchCo
+ 	}
+ }
+ 
+-export function registerChatCodeBlockActions(): DisposableStore {
+-	const store = new DisposableStore();
+-	store.add(registerAction2(class CopyCodeBlockAction extends Action2 {
++export function registerChatCodeBlockActions() {
++	registerAction2(class CopyCodeBlockAction extends Action2 {
+ 		constructor() {
+ 			super({
+ 				id: 'workbench.action.chat.copyCodeBlock',
+@@ -215,9 +213,9 @@ export function registerChatCodeBlockActions(): DisposableStore {
+ 				});
+ 			}
+ 		}
+-	}));
++	});
+ 
+-	const copyImplementation = CopyAction?.addImplementation(50000, 'chat-codeblock', (accessor) => {
++	CopyAction?.addImplementation(50000, 'chat-codeblock', (accessor) => {
+ 		// get active code editor
+ 		const editor = accessor.get(ICodeEditorService).getFocusedCodeEditor();
+ 		if (!editor) {
+@@ -302,11 +300,8 @@ export function registerChatCodeBlockActions(): DisposableStore {
+ 		reportCopy();
+ 		return false;
+ 	});
+-	if (copyImplementation) {
+-		store.add(copyImplementation);
+-	}
+ 
+-	store.add(registerAction2(class SmartApplyInEditorAction extends ChatCodeBlockAction {
++	registerAction2(class SmartApplyInEditorAction extends ChatCodeBlockAction {
+ 
+ 		private operation: ApplyCodeBlockOperation | undefined;
+ 
+@@ -350,9 +345,9 @@ export function registerChatCodeBlockActions(): DisposableStore {
+ 			}
+ 			return this.operation.run(context);
+ 		}
+-	}));
++	});
+ 
+-	store.add(registerAction2(class InsertAtCursorAction extends ChatCodeBlockAction {
++	registerAction2(class InsertAtCursorAction extends ChatCodeBlockAction {
+ 		constructor() {
+ 			super({
+ 				id: 'workbench.action.chat.insertCodeBlock',
+@@ -386,9 +381,9 @@ export function registerChatCodeBlockActions(): DisposableStore {
+ 			const operation = accessor.get(IInstantiationService).createInstance(InsertCodeBlockOperation);
+ 			return operation.run(context);
+ 		}
+-	}));
++	});
+ 
+-	store.add(registerAction2(class InsertIntoNewFileAction extends ChatCodeBlockAction {
++	registerAction2(class InsertIntoNewFileAction extends ChatCodeBlockAction {
+ 		constructor() {
+ 			super({
+ 				id: 'workbench.action.chat.insertIntoNewFile',
+@@ -418,7 +413,7 @@ export function registerChatCodeBlockActions(): DisposableStore {
+ 			const chatSessionsService = accessor.get(IChatSessionsService);
+ 			const sessionTelemetry = isResponseVM(context.element) ? getChatSessionTelemetryIds(context.element.sessionResource, accessor.get(IAgentHostConnectionsService)) : undefined;
+ 
+-			const editor = await editorService.openEditor({ contents: context.code, languageId: context.languageId, resource: undefined, untitledOrigin: 'chat' } satisfies IUntitledTextResourceEditorInput);
++			const editor = await editorService.openEditor({ contents: context.code, languageId: context.languageId, resource: undefined } satisfies IUntitledTextResourceEditorInput);
+ 
+ 			if (editor && isResponseVM(context.element)) {
+ 				const requestId = context.element.requestId;
+@@ -460,9 +455,9 @@ export function registerChatCodeBlockActions(): DisposableStore {
+ 				});
+ 			}
+ 		}
+-	}));
++	});
+ 
+-	store.add(registerAction2(class RunInTerminalAction extends ChatCodeBlockAction {
++	registerAction2(class RunInTerminalAction extends ChatCodeBlockAction {
+ 		constructor() {
+ 			super({
+ 				id: 'workbench.action.chat.runInTerminal',
+@@ -544,7 +539,7 @@ export function registerChatCodeBlockActions(): DisposableStore {
+ 				});
+ 			}
+ 		}
+-	}));
++	});
+ 
+ 	function navigateCodeBlocks(accessor: ServicesAccessor, reverse?: boolean): void {
+ 		const codeEditorService = accessor.get(ICodeEditorService);
+@@ -556,10 +551,8 @@ export function registerChatCodeBlockActions(): DisposableStore {
+ 
+ 		const editor = codeEditorService.getFocusedCodeEditor();
+ 		const editorUri = editor?.getModel()?.uri;
+-		let curCodeBlockInfo = editorUri ? widget.getCodeBlockInfoForEditor(editorUri) : undefined;
+-		const activeElement = getActiveElement();
+-		const focusedItem = isHTMLElement(activeElement) ? widget.getElementFromNode(activeElement) : undefined;
+-		const focused = !widget.inputEditor.hasWidgetFocus() && (focusedItem ?? widget.getFocus());
++		const curCodeBlockInfo = editorUri ? widget.getCodeBlockInfoForEditor(editorUri) : undefined;
++		const focused = !widget.inputEditor.hasWidgetFocus() && widget.getFocus();
+ 		const focusedResponse = isResponseVM(focused) ? focused : undefined;
+ 
+ 		const elementId = curCodeBlockInfo?.elementId;
+@@ -570,7 +563,6 @@ export function registerChatCodeBlockActions(): DisposableStore {
+ 			return;
+ 		}
+ 
+-		curCodeBlockInfo ??= widget.getCodeBlockInfosForResponse(currentResponse).find(block => block?.isFocused);
+ 		widget.reveal(currentResponse);
+ 		const responseCodeblocks = widget.getCodeBlockInfosForResponse(currentResponse);
+ 		const focusIdx = curCodeBlockInfo ?
+@@ -580,7 +572,7 @@ export function registerChatCodeBlockActions(): DisposableStore {
+ 		responseCodeblocks[focusIdx]?.focus();
+ 	}
+ 
+-	store.add(registerAction2(class NextCodeBlockAction extends Action2 {
++	registerAction2(class NextCodeBlockAction extends Action2 {
+ 		constructor() {
+ 			super({
+ 				id: 'workbench.action.chat.nextCodeBlock',
+@@ -600,9 +592,9 @@ export function registerChatCodeBlockActions(): DisposableStore {
+ 		run(accessor: ServicesAccessor, ...args: unknown[]) {
+ 			navigateCodeBlocks(accessor);
+ 		}
+-	}));
++	});
+ 
+-	store.add(registerAction2(class PreviousCodeBlockAction extends Action2 {
++	registerAction2(class PreviousCodeBlockAction extends Action2 {
+ 		constructor() {
+ 			super({
+ 				id: 'workbench.action.chat.previousCodeBlock',
+@@ -622,9 +614,7 @@ export function registerChatCodeBlockActions(): DisposableStore {
+ 		run(accessor: ServicesAccessor, ...args: unknown[]) {
+ 			navigateCodeBlocks(accessor, true);
+ 		}
+-	}));
+-
+-	return store;
++	});
+ }
+ 
+ function getContextFromEditor(editor: ICodeEditor, accessor: ServicesAccessor): ICodeBlockActionContext | undefined {

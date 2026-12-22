@@ -1,0 +1,74 @@
+diff --git a/src/vs/platform/extensionManagement/common/extensionsScannerService.ts b/src/vs/platform/extensionManagement/common/extensionsScannerService.ts
+index df80d99f..36559d83 100644
+--- a/src/vs/platform/extensionManagement/common/extensionsScannerService.ts
++++ b/src/vs/platform/extensionManagement/common/extensionsScannerService.ts
+@@ -744,6 +744,12 @@ class ExtensionsScanner extends Disposable {
+ 		};
+ 		if (input.validate) {
+ 			extension = this.validate(extension, input);
++			// VSCODE_DEV scans the whole repo extensions/ tree. Unbuilt mains would
++			// otherwise activate and toast "Cannot find module …/out/…" on every
++			// extension-host reload. Mark them invalid so applyScanOptions drops them.
++			if (input.devMode && extension.isValid) {
++				extension = await this.validateDevModeEntryPoints(extension, input);
++			}
+ 		}
+ 		if (manifest.enabledApiProposals) {
+ 			manifest.originalEnabledApiProposals = manifest.enabledApiProposals;
+@@ -766,6 +772,44 @@ class ExtensionsScanner extends Disposable {
+ 		return extension;
+ 	}
+ 
++	/**
++	 * Under VSCODE_DEV, skip extensions whose package.json points at a missing
++	 * load entry (typical for uncompiled *-tests / optional builtins).
++	 *
++	 * Only the entry this host loads is required: desktop uses `main`, web uses
++	 * `browser`. Requiring both would drop builtins like git-base that ship
++	 * `out/extension.js` but have not built `dist/browser/…`.
++	 */
++	private async validateDevModeEntryPoints(extension: IRelaxedScannedExtension, input: ExtensionScannerInput): Promise<IRelaxedScannedExtension> {
++		const entry = (typeof extension.manifest.main === 'string' && extension.manifest.main.length > 0
++			? extension.manifest.main
++			: typeof extension.manifest.browser === 'string' && extension.manifest.browser.length > 0
++				? extension.manifest.browser
++				: undefined);
++		if (!entry) {
++			return extension;
++		}
++		const candidates = entry.endsWith('.js')
++			? [joinPath(input.location, entry)]
++			: [joinPath(input.location, `${entry}.js`), joinPath(input.location, entry)];
++		for (const candidate of candidates) {
++			if (await this.fileService.exists(candidate)) {
++				return extension;
++			}
++		}
++		const message = localize(
++			'devModeMissingEntry',
++			"Extension entry '{0}' is missing (not built). Skipped while VSCODE_DEV is set.",
++			entry,
++		);
++		this.logService.trace(this.formatMessage(input.location, message));
++		return {
++			...extension,
++			isValid: false,
++			validations: [...extension.validations, [Severity.Error, message]],
++		};
++	}
++
+ 	private async scanExtensionManifest(extensionLocation: URI): Promise<IScannedExtensionManifest> {
+ 		const manifestLocation = joinPath(extensionLocation, 'package.json');
+ 		let content;
+@@ -1023,7 +1067,10 @@ class CachedExtensionsScanner extends ExtensionsScanner {
+ 		}
+ 
+ 		try {
+-			this.logService.info('Invalidating Cache', actual, expected);
++			// Do not dump full manifests — that was ~1MB/line and stalled startup I/O.
++			const actualIds = Array.isArray(actual) ? actual.map((e: { identifier?: { id?: string } }) => e?.identifier?.id).filter(Boolean) : [];
++			const expectedIds = Array.isArray(expected) ? expected.map((e: { identifier?: { id?: string } }) => e?.identifier?.id).filter(Boolean) : [];
++			this.logService.info(`Invalidating Cache cacheFile=${cacheFile.path} actual=${actualIds.length} expected=${expectedIds.length}`);
+ 			// Cache is invalid, delete it
+ 			await this.fileService.del(cacheFile);
+ 			this._onDidChangeCache.fire();

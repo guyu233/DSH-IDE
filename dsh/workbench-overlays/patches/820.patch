@@ -1,0 +1,75 @@
+diff --git a/src/vs/workbench/services/extensionManagement/browser/extensionEnablementService.ts b/src/vs/workbench/services/extensionManagement/browser/extensionEnablementService.ts
+index 94592fa2..0a584b81 100644
+--- a/src/vs/workbench/services/extensionManagement/browser/extensionEnablementService.ts
++++ b/src/vs/workbench/services/extensionManagement/browser/extensionEnablementService.ts
+@@ -5,7 +5,7 @@
+ 
+ import { localize } from '../../../../nls.js';
+ import { Event, Emitter } from '../../../../base/common/event.js';
+-import { Disposable, toDisposable } from '../../../../base/common/lifecycle.js';
++import { Disposable, IDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
+ import { IExtensionManagementService, IExtensionIdentifier, IGlobalExtensionEnablementService, ENABLED_EXTENSIONS_STORAGE_PATH, DISABLED_EXTENSIONS_STORAGE_PATH, InstallOperation, IAllowedExtensionsService, MaliciousExtensionInfo } from '../../../../platform/extensionManagement/common/extensionManagement.js';
+ import { IWorkbenchExtensionEnablementService, EnablementState, IExtensionManagementServerService, IWorkbenchExtensionManagementService, IExtensionManagementServer, ExtensionInstallLocation } from '../common/extensionManagement.js';
+ import { areSameExtensions, BetterMergeId, getExtensionDependencies, isMalicious } from '../../../../platform/extensionManagement/common/extensionManagementUtil.js';
+@@ -52,7 +52,26 @@ export class ExtensionEnablementService extends Disposable implements IWorkbench
+ 	private readonly _onEnablementChanged = this._register(new Emitter<readonly IExtension[]>());
+ 	public readonly onEnablementChanged: Event<readonly IExtension[]> = this._onEnablementChanged.event;
+ 
+-	protected readonly extensionsManager: ExtensionsManager;
++	private _extensionsManager: ExtensionsManager | undefined;
++	private _uninstallDisposable: IDisposable | undefined;
++
++	// W2.5 Q51: extensionsManager is created on first real use — not in the constructor (its initialize() would call the extensions channel).
++	protected get extensionsManager(): ExtensionsManager {
++		if (!this._extensionsManager) {
++			this._extensionsManager = this._register(this.instantiationService.createInstance(ExtensionsManager));
++			const manager = this._extensionsManager;
++			manager.whenInitialized().then(() => {
++				if (!this._store.isDisposed) {
++					this._uninstallDisposable?.dispose();
++					this._onDidChangeExtensions([], [], false);
++					this._register(manager.onDidChangeExtensions(({ added, removed, isProfileSwitch }) => this._onDidChangeExtensions(added, removed, isProfileSwitch)));
++					this.loopCheckForMaliciousExtensions();
++				}
++			});
++		}
++		return this._extensionsManager;
++	}
++
+ 	private readonly storageManager: StorageManager;
+ 	private extensionsDisabledExtensions: IExtension[] = [];
+ 	private readonly delayer = this._register(new Delayer<void>(0));
+@@ -84,25 +103,14 @@ export class ExtensionEnablementService extends Disposable implements IWorkbench
+ 		@IWorkspaceTrustRequestService private readonly workspaceTrustRequestService: IWorkspaceTrustRequestService,
+ 		@IExtensionManifestPropertiesService private readonly extensionManifestPropertiesService: IExtensionManifestPropertiesService,
+ 		@IChatEntitlementService private readonly chatEntitlementService: IChatEntitlementService,
+-		@IInstantiationService instantiationService: IInstantiationService,
++		@IInstantiationService private readonly instantiationService: IInstantiationService,
+ 		@ILogService private readonly logService: ILogService,
+ 		@IProductService productService: IProductService
+ 	) {
+ 		super();
+ 		this.storageManager = this._register(new StorageManager(storageService));
+ 
+-		const uninstallDisposable = this._register(Event.filter(extensionManagementService.onDidUninstallExtension, e => !e.error)(({ identifier }) => this._reset(identifier)));
+-		let isDisposed = false;
+-		this._register(toDisposable(() => isDisposed = true));
+-		this.extensionsManager = this._register(instantiationService.createInstance(ExtensionsManager));
+-		this.extensionsManager.whenInitialized().then(() => {
+-			if (!isDisposed) {
+-				uninstallDisposable.dispose();
+-				this._onDidChangeExtensions([], [], false);
+-				this._register(this.extensionsManager.onDidChangeExtensions(({ added, removed, isProfileSwitch }) => this._onDidChangeExtensions(added, removed, isProfileSwitch)));
+-				this.loopCheckForMaliciousExtensions();
+-			}
+-		});
++		this._uninstallDisposable = this._register(Event.filter(extensionManagementService.onDidUninstallExtension, e => !e.error)(({ identifier }) => this._reset(identifier)));
+ 
+ 		this._register(this.globalExtensionEnablementService.onDidChangeEnablement(({ extensions, source }) => this._onDidChangeGloballyDisabledExtensions(extensions, source)));
+ 		this._register(allowedExtensionsService.onDidChangeAllowedExtensionsConfigValue(() => this._onDidChangeExtensions([], [], false)));
+@@ -1007,4 +1015,4 @@ class ExtensionsManager extends Disposable {
+ 	}
+ }
+ 
+-registerSingleton(IWorkbenchExtensionEnablementService, ExtensionEnablementService, InstantiationType.Delayed);
++registerSingleton(IWorkbenchExtensionEnablementService, ExtensionEnablementService, InstantiationType.Lazy); // W2.5 Q51: lazy — no startup instantiation

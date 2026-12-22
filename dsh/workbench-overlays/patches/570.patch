@@ -1,0 +1,13 @@
+diff --git a/src/vs/workbench/contrib/chat/common/tools/builtinTools/confirmationTool.ts b/src/vs/workbench/contrib/chat/common/tools/builtinTools/confirmationTool.ts
+index 169fa6ed..72df3687 100644
+--- a/src/vs/workbench/contrib/chat/common/tools/builtinTools/confirmationTool.ts
++++ b/src/vs/workbench/contrib/chat/common/tools/builtinTools/confirmationTool.ts
+@@ -6,7 +6,7 @@
+ import { CancellationToken } from '../../../../../../base/common/cancellation.js';
+ import { MarkdownString } from '../../../../../../base/common/htmlContent.js';
+ import { URI } from '../../../../../../base/common/uri.js';
+-import { ConfirmationOptionKind } from '../../../../../../platform/agentHost/common/state/protocol/state.js';
++import { ConfirmationOptionKind } from '../../../../../../platform/chatContracts/common/state/protocol/state.js';
+ import { IChatModifiedFilesConfirmationData, IChatTerminalToolInvocationData } from '../../chatService/chatService.js';
+ import { CountTokensCallback, IPreparedToolInvocation, IToolData, IToolImpl, IToolInvocation, IToolInvocationPreparationContext, IToolResult, ToolDataSource, ToolInvocationPresentation, ToolProgress } from '../languageModelToolsService.js';
+ 

@@ -1,0 +1,21 @@
+diff --git a/src/vs/workbench/contrib/terminal/browser/terminalTabbedView.ts b/src/vs/workbench/contrib/terminal/browser/terminalTabbedView.ts
+index 90381330..141f689c 100644
+--- a/src/vs/workbench/contrib/terminal/browser/terminalTabbedView.ts
++++ b/src/vs/workbench/contrib/terminal/browser/terminalTabbedView.ts
+@@ -27,7 +27,6 @@ import { TerminalTabsChatEntry } from './terminalTabsChatEntry.js';
+ import { containsDragType } from '../../../../platform/dnd/browser/dnd.js';
+ import { getTerminalResourcesFromDragEvent, parseTerminalUri } from './terminalUri.js';
+ import type { IProcessDetails } from '../../../../platform/terminal/common/terminalProcess.js';
+-import { TerminalContribContextKeyStrings } from '../terminalContribExports.js';
+ 
+ const $ = dom.$;
+ 
+@@ -146,7 +145,7 @@ export class TerminalTabbedView extends Disposable {
+ 		}));
+ 
+ 		this._register(contextKeyService.onDidChangeContext(e => {
+-			if (e.affectsSome(new Set([TerminalContribContextKeyStrings.ChatHasHiddenTerminals]))) {
++			if (false as boolean) {
+ 				this._refreshShowTabs();
+ 				this._updateChatTerminalsEntry();
+ 			}

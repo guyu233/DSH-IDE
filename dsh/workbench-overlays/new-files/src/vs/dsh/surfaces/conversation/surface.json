@@ -1,0 +1,16 @@
+{
+	"schema": 1,
+	"id": "conversation",
+	"displayName": "会话",
+	"entry": "./index",
+	"allowedSlots": [
+		"auxiliaryBar",
+		"editorTab"
+	],
+	"defaultSlot": "auxiliaryBar",
+	"requires": [
+		"dshSurface",
+		"dshConnection"
+	],
+	"surfaceDependencies": []
+}

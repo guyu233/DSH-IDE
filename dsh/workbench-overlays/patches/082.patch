@@ -1,0 +1,86 @@
+diff --git a/build/lib/testAgentHostE2EStartup.test.ts b/build/lib/testAgentHostE2EStartup.test.ts
+index 03333835..96b25569 100644
+--- a/build/lib/testAgentHostE2EStartup.test.ts
++++ b/build/lib/testAgentHostE2EStartup.test.ts
+@@ -22,29 +22,29 @@ interface IRunnerRepository {
+ }
+ 
+ async function createRunnerRepository(repoRoot: string): Promise<IRunnerRepository> {
+-	const sourceRoot = path.resolve(import.meta.dirname, '../..');
+-	for (const directory of ['scripts', 'test/integration/agentHost', 'build/lib', 'node_modules', '.build/electron']) {
++	const sourceRoot = path.resolve(import.meta.dirname, '../../../..');
++	for (const directory of ['scripts', 'packages/workbench/test/integration/agentHost', 'build/lib', 'node_modules', '.build/electron']) {
+ 		await fs.mkdir(path.join(repoRoot, directory), { recursive: true });
+ 	}
+ 	for (const file of [
+-		'test/integration/agentHost/runner.ts',
+-		'test/integration/agentHost/child.ps1',
++		'packages/workbench/test/integration/agentHost/runner.ts',
++		'packages/workbench/test/integration/agentHost/child.ps1',
+ 		'build/lib/electronVersion.ts',
+ 		'build/npm/pnpm/nativeBuildEnv.ts',
+ 		'build/lib/pnpm.ts',
+-		'src/vs/platform/agentHost/test/node/agentHostTestProfile.ts',
++		'packages/workbench/src/vs/platform/agentHost/test/node/agentHostTestProfile.ts',
+ 	]) {
+ 		await fs.mkdir(path.dirname(path.join(repoRoot, file)), { recursive: true });
+ 		await fs.copyFile(path.join(sourceRoot, file), path.join(repoRoot, file));
+ 	}
+-	await fs.writeFile(path.join(repoRoot, 'test/integration/agentHost/package.json'), '{"type":"commonjs"}');
++	await fs.writeFile(path.join(repoRoot, 'packages/workbench/test/integration/agentHost/package.json'), '{"type":"commonjs"}');
+ 	await fs.writeFile(path.join(repoRoot, 'package.json'), JSON.stringify({
+ 		type: 'module', scripts: { electron: 'node setup-electron.ts' },
+ 		nativeBuild: { runtime: 'electron', target: '42.9.3', disturl: 'https://electronjs.org/headers', msBuildId: 'test' },
+ 	}));
+ 	// Like the repository: `pnpm run` doesn't install dependencies first.
+ 	await fs.writeFile(path.join(repoRoot, 'pnpm-workspace.yaml'), 'verifyDepsBeforeRun: false\n');
+-	await fs.writeFile(path.join(repoRoot, 'product.json'), JSON.stringify({
++	await fs.writeFile(path.join(repoRoot, 'packages/workbench/product.json'), JSON.stringify({
+ 		nameLong: 'Code - OSS', nameShort: 'Code - OSS', applicationName: 'code-oss',
+ 	}));
+ 	const executable = process.platform === 'darwin'
+@@ -77,7 +77,7 @@ async function createRunnerRepository(repoRoot: string): Promise<IRunnerReposito
+ 	};
+ 	return {
+ 		executable,
+-		run: (extra = {}, args = []) => execFileSync(process.execPath, ['test/integration/agentHost/runner.ts', '--storage', 'disk', '--jobs', '1', ...args], {
++		run: (extra = {}, args = []) => execFileSync(process.execPath, ['packages/workbench/test/integration/agentHost/runner.ts', '--storage', 'disk', '--jobs', '1', ...args], {
+ 			cwd: repoRoot, env: { ...environment, ...extra }, encoding: 'utf8',
+ 		}),
+ 	};
+@@ -122,15 +122,15 @@ test('Agent Host E2E runs only the suites that a --runList file lists, and prepa
+ 	const repoRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'vscode-e2e-run-list-'));
+ 	try {
+ 		const { executable, run } = await createRunnerRepository(repoRoot);
+-		// The test plan lists the files as `src/` paths; also with Windows line endings and separators, empty lines
++		// The test plan lists the files as `packages/workbench/src/` paths; also with Windows line endings and separators, empty lines
+ 		// and unit test files.
+ 		await fs.writeFile(path.join(repoRoot, 'two.txt'), [
+-			'src/vs/platform/agentHost/test/node/e2e/providers/claudeAgentHostE2E.integrationTest.ts',
++			'packages/workbench/src/vs/platform/agentHost/test/node/e2e/providers/claudeAgentHostE2E.integrationTest.ts',
+ 			'src\\vs\\platform\\agentHost\\test\\node\\e2e\\conformance\\agentHostConformance.integrationTest.ts',
+ 			'',
+-			'src/vs/base/test/common/strings.test.ts',
++			'packages/workbench/src/vs/base/test/common/strings.test.ts',
+ 		].join('\r\n'));
+-		await fs.writeFile(path.join(repoRoot, 'none.txt'), 'src/vs/platform/agentHost/test/node/protocol/handshake.integrationTest.ts\n');
++		await fs.writeFile(path.join(repoRoot, 'none.txt'), 'packages/workbench/src/vs/platform/agentHost/test/node/protocol/handshake.integrationTest.ts\n');
+ 		const twoListed = run({}, ['--runList', 'two.txt']);
+ 		// Without the runtime, a run that prepares it records a preparation.
+ 		await fs.rm(path.join(repoRoot, executable));
+@@ -155,11 +155,11 @@ test('Agent Host E2E shards take the processes of the listed suites in turn, and
+ 	try {
+ 		const { executable, run } = await createRunnerRepository(repoRoot);
+ 		await fs.writeFile(path.join(repoRoot, 'three.txt'), [
+-			'src/vs/platform/agentHost/test/node/e2e/conformance/agentHostConformance.integrationTest.ts',
+-			'src/vs/platform/agentHost/test/node/e2e/providers/claudeAgentHostE2E.integrationTest.ts',
+-			'src/vs/platform/agentHost/test/node/e2e/providers/copilotAgentHostE2E.integrationTest.ts',
++			'packages/workbench/src/vs/platform/agentHost/test/node/e2e/conformance/agentHostConformance.integrationTest.ts',
++			'packages/workbench/src/vs/platform/agentHost/test/node/e2e/providers/claudeAgentHostE2E.integrationTest.ts',
++			'packages/workbench/src/vs/platform/agentHost/test/node/e2e/providers/copilotAgentHostE2E.integrationTest.ts',
+ 		].join('\n'));
+-		await fs.writeFile(path.join(repoRoot, 'one.txt'), 'src/vs/platform/agentHost/test/node/e2e/providers/copilotOtelAgentHostE2E.integrationTest.ts\n');
++		await fs.writeFile(path.join(repoRoot, 'one.txt'), 'packages/workbench/src/vs/platform/agentHost/test/node/e2e/providers/copilotOtelAgentHostE2E.integrationTest.ts\n');
+ 		const passed = (output: string) => [...output.matchAll(/^ {2}PASS (?<suite>[^:]+):/gm)].map(match => match.groups!.suite);
+ 		const everySuite = run({}, ['--shard', '2/2']);
+ 		const firstListed = run({}, ['--shard', '1/2', '--runList', 'three.txt']);

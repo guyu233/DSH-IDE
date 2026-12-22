@@ -1,0 +1,21 @@
+diff --git a/src/vs/platform/environment/common/argv.ts b/src/vs/platform/environment/common/argv.ts
+index cb471c16..d2ff5258 100644
+--- a/src/vs/platform/environment/common/argv.ts
++++ b/src/vs/platform/environment/common/argv.ts
+@@ -58,6 +58,16 @@ export interface NativeParsedArgs {
+ 	'session-title-base64'?: string;
+ 	locale?: string;
+ 	'user-data-dir'?: string;
++	/** DeepSeek Harness host pid; IDE exits when this process disappears. */
++	'dsh-parent-pid'?: string;
++	/** Open the DSH Settings editor tab once the workbench restores (Cursor-style settings handoff). */
++	'dsh-open-settings'?: boolean;
++	/**
++	 * DSH startup intent for `window.restoreWindows` (`preserve|all|folders|one|none`).
++	 * The launcher speaks the intent; the window layer decides. An explicit user
++	 * setting always wins over this value.
++	 */
++	'dsh-restore-windows'?: string;
+ 	'prof-startup'?: boolean;
+ 	'prof-startup-prefix'?: string;
+ 	'prof-append-timers'?: string;

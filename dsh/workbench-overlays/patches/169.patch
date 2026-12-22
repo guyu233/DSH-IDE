@@ -1,0 +1,78 @@
+diff --git a/src/vs/base/parts/sandbox/electron-browser/preload.ts b/src/vs/base/parts/sandbox/electron-browser/preload.ts
+index 589949f0..df5dbab0 100644
+--- a/src/vs/base/parts/sandbox/electron-browser/preload.ts
++++ b/src/vs/base/parts/sandbox/electron-browser/preload.ts
+@@ -8,13 +8,20 @@
+ (function () {
+ 
+ 	const { ipcRenderer, webFrame, contextBridge, webUtils } = require('electron');
++	const DSH_BROWSER_ACQUIRE_CHANNEL = 'dsh-ide-browser:acquire';
++	const DSH_BROWSER_RELEASE_CHANNEL = 'dsh-ide-browser:release';
++	const DSH_BROWSER_OPEN_REQUESTED_CHANNEL = 'dsh-ide-browser:open-requested';
+ 
+ 	type ISandboxConfiguration = import('../common/sandboxTypes.js').ISandboxConfiguration;
+ 
+ 	//#region Utilities
+ 
+ 	function validateIPC(channel: string): true | never {
+-		if (!channel?.startsWith('vscode:')) {
++		if (!channel?.startsWith('vscode:') && channel !== 'dsh-ide:boot' && channel !== 'dsh-ide:launch' && channel !== 'dsh-ide:endpoint') {
++			if (channel === DSH_BROWSER_ACQUIRE_CHANNEL || channel === DSH_BROWSER_RELEASE_CHANNEL
++				|| channel === DSH_BROWSER_OPEN_REQUESTED_CHANNEL) {
++				return true;
++			}
+ 			throw new Error(`Unsupported event IPC channel '${channel}'`);
+ 		}
+ 
+@@ -253,4 +260,51 @@
+ 	} catch (error) {
+ 		console.error(error);
+ 	}
++
++	// DSH browser editor: a lease-scoped bridge with no Electron objects or IPC surface.
++	try {
++		contextBridge.exposeInMainWorld('__DSH_IDE_BROWSER__', {
++			acquire(workspace: unknown): Promise<{ lease: string; partition: string }> {
++				return ipcRenderer.invoke(DSH_BROWSER_ACQUIRE_CHANNEL, workspace);
++			},
++			release(lease: string): Promise<void> {
++				return ipcRenderer.invoke(DSH_BROWSER_RELEASE_CHANNEL, lease);
++			},
++			onOpenRequested(listener: (event: { lease: string; url: string }) => void): () => void {
++				const handle = (_event: Electron.IpcRendererEvent, request: unknown): void => {
++					if (typeof request === 'object' && request !== null
++						&& typeof (request as { lease?: unknown }).lease === 'string'
++						&& typeof (request as { url?: unknown }).url === 'string') {
++						listener({ lease: (request as { lease: string }).lease, url: (request as { url: string }).url });
++					}
++				};
++				ipcRenderer.on(DSH_BROWSER_OPEN_REQUESTED_CHANNEL, handle);
++				return () => ipcRenderer.removeListener(DSH_BROWSER_OPEN_REQUESTED_CHANNEL, handle);
++			},
++		});
++	} catch (error) {
++		console.error(error);
++	}
++
++	// DSH-IDE: the DSH client's composer reports the harness-host path of a picked
++	// file through `__DSH_HOST_PATHS__`, which the DeepSeek Harness Desktop preload
++	// installs. Inside the IDE shell that global has no other installer, so every
++	// non-image pick falls back to uploading the bytes instead of referencing the
++	// path (IDE-DEF-25, amplified by IDE-DEF-31). Expose the same one-method shape
++	// over the `webUtils` capability this preload already carries.
++	try {
++		contextBridge.exposeInMainWorld('__DSH_HOST_PATHS__', {
++			pathFor(file: File): string {
++				try {
++					return webUtils.getPathForFile(file);
++				} catch {
++					// A file without an on-disk origin (synthesised, remote, or
++					// already detached) has no host path; the client then uploads.
++					return '';
++				}
++			}
++		});
++	} catch (error) {
++		console.error(error);
++	}
+ }());

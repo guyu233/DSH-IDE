@@ -1,0 +1,10 @@
+diff --git a/src/vs/workbench/services/integrity/electron-browser/integrityService.ts b/src/vs/workbench/services/integrity/electron-browser/integrityService.ts
+index a2466a69..92da0eba 100644
+--- a/src/vs/workbench/services/integrity/electron-browser/integrityService.ts
++++ b/src/vs/workbench/services/integrity/electron-browser/integrityService.ts
+@@ -177,4 +177,4 @@ export class IntegrityService implements IIntegrityService {
+ 	}
+ }
+ 
+-registerSingleton(IIntegrityService, IntegrityService, InstantiationType.Delayed);
++registerSingleton(IIntegrityService, IntegrityService, InstantiationType.Lazy); // W2.5 Q51: lazy — no startup instantiation

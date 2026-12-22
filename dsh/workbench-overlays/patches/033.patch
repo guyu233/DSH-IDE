@@ -1,0 +1,373 @@
+diff --git a/build/gulpfile.vscode.ts b/build/gulpfile.vscode.ts
+index 331fc071..0f72eaea 100644
+--- a/build/gulpfile.vscode.ts
++++ b/build/gulpfile.vscode.ts
+@@ -25,12 +25,10 @@ import { getProductionDependencies, toPackagedLayout } from './lib/dependencies.
+ import { config } from './lib/electron.ts';
+ import { createAsar } from './lib/asar.ts';
+ import minimist from 'minimist';
+-import { compileNonNativeExtensionsBuildTask, compileNativeExtensionsBuildTask, compileAllExtensionsBuildTask, compileExtensionMediaBuildTask, cleanExtensionsBuildTask, compileCopilotExtensionBuildTask } from './gulpfile.extensions.ts';
++import { compileNonNativeExtensionsBuildTask, compileNativeExtensionsBuildTask, compileAllExtensionsBuildTask, compileExtensionMediaBuildTask, cleanExtensionsBuildTask } from './gulpfile.extensions.ts';
+ import { checkApiProposalNamesTask, copyCodiconsTask } from './lib/compilation.ts';
+-import { ensureCopilotPlatformPackage, getCopilotExcludeFilter, getCopilotRuntimePrebuildFiles, getCopilotRuntimeVersion, getCopilotTgrepExcludeFilter, getRipgrepExcludeFilter, prepareBuiltInCopilotRipgrepShim, renderCopilotShimLauncher } from './lib/copilot.ts';
+-import { getLockedVersion } from './lib/pnpmLock.ts';
++import { getRipgrepExcludeFilter } from './lib/ripgrep.ts';
+ import { ensureOSProxyResolverPlatformPackage, getOSProxyResolverExcludeFilter, getOSProxyResolverPlatformFiles } from './lib/osProxyResolver.ts';
+-import { readAgentSdkResults } from './agent-sdk/common.ts';
+ import { readDictationRuntimeResults } from './dictation-runtime/common.ts';
+ import { promisify } from 'util';
+ import globCallback from 'glob';
+@@ -42,26 +40,14 @@ import { generateNodeCompileCache, shouldGenerateNodeCompileCache } from './lib/
+ 
+ const glob = promisify(globCallback);
+ const rcedit = promisify(rceditCallback);
+-const root = path.dirname(import.meta.dirname);
++const root = path.dirname(path.dirname(path.dirname(import.meta.dirname)));
+ const commit = getVersion(root);
+-const copilotRuntimeVersion = getCopilotRuntimeVersion(path.join(root, 'node_modules'));
+-if (packageJson.copilotRuntimeVersion !== copilotRuntimeVersion) {
+-	throw new Error(`package.json declares Copilot runtime ${packageJson.copilotRuntimeVersion}, but @microsoft/copilot-sdk bundles ${copilotRuntimeVersion}.`);
+-}
+-
+-function getLockedPackageVersion(packageName: string): string {
+-	const version = getLockedVersion('', packageName, root);
+-	if (!version) {
+-		throw new Error(`Package ${packageName} is missing a version in pnpm-lock.yaml.`);
+-	}
+-
+-	return version;
+-}
+ 
+ const sourceMappingURLBase = `https://main.vscode-cdn.net/sourcemaps/${commit}`;
+ const isCI = !!process.env['CI'] || !!process.env['BUILD_ARTIFACTSTAGINGDIRECTORY'] || !!process.env['GITHUB_WORKSPACE'];
+ const useCdnSourceMapsForPackagingTasks = isCI;
+-const stripSourceMapsInPackagingTasks = isCI;
++// DSH-IDE: strip maps for local packages too (was CI-only; ~137MB out/**/*.map).
++const stripSourceMapsInPackagingTasks = true;
+ 
+ const coreCIOutBuildTask = task.series(
+ 	checkApiProposalNamesTask,
+@@ -70,7 +56,7 @@ const coreCIOutBuildTask = task.series(
+ 	compileExtensionMediaBuildTask,
+ 	writeISODate('out-build'),
+ 	// Type-check with tsgo (no emit)
+-	task.define('tsgo-typecheck', () => spawnTsgo(path.join(root, 'src', 'tsconfig.json'), { taskName: 'tsgo-typecheck', noEmit: true })),
++	task.define('tsgo-typecheck', () => spawnTsgo(path.join(root, 'packages/workbench/src', 'tsconfig.json'), { taskName: 'tsgo-typecheck', noEmit: true })),
+ 	// Transpile individual files to out-build first (for unit tests)
+ 	task.define('esbuild-out-build', () => runEsbuildTranspile('out-build', false)),
+ );
+@@ -82,11 +68,7 @@ task.task(task.define('core-ci-pr', coreCIOutBuildTask));
+ task.task(task.define('core-ci', task.series(
+ 	coreCIOutBuildTask,
+ 	// Then bundle for shipping (bundles also write NLS files to out-build)
+-	task.parallel(
+-		task.define('esbuild-vscode-min', () => runEsbuildBundle('out-vscode-min', true, true, 'desktop', `${sourceMappingURLBase}/core`)),
+-		task.define('esbuild-vscode-reh-min', () => runEsbuildBundle('out-vscode-reh-min', true, true, 'server', `${sourceMappingURLBase}/core`)),
+-		task.define('esbuild-vscode-reh-web-min', () => runEsbuildBundle('out-vscode-reh-web-min', true, true, 'server-web', `${sourceMappingURLBase}/core`)),
+-	)
++	task.define('esbuild-vscode-min', () => runEsbuildBundle('out-vscode-min', true, true, 'desktop', `${sourceMappingURLBase}/core`)),
+ )));
+ 
+ /**
+@@ -147,11 +129,7 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+ 			'vs/workbench/workbench.desktop.main.css',
+ 			'vs/workbench/api/node/extensionHostProcess.js',
+ 			'vs/code/electron-browser/workbench/workbench.html',
+-			'vs/code/electron-browser/workbench/workbench.js',
+-			'vs/sessions/sessions.desktop.main.js',
+-			'vs/sessions/sessions.desktop.main.css',
+-			'vs/sessions/electron-browser/sessions.html',
+-			'vs/sessions/electron-browser/sessions.js'
++			'vs/code/electron-browser/workbench/workbench.js'
+ 		]);
+ 
+ 		const src = gulp.src(out + '/**', { base: '.' })
+@@ -198,21 +176,15 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+ 			}));
+ 
+ 		let productJsonContents: string;
+-		const productJsonStream = gulp.src(['product.json'], { base: '.' })
++		const productJsonStream = gulp.src(['packages/workbench/product.json'], { base: 'packages/workbench' })
+ 			.pipe(jsonEditor((json: Record<string, unknown>) => {
+ 				json.commit = commit;
+-				json.nlsMetadataHash = computeNLSMetadataHash(path.join(import.meta.dirname, '..', out), commit);
++				json.nlsMetadataHash = computeNLSMetadataHash(path.join(import.meta.dirname, '..', '..', '..', out), commit);
+ 				json.date = readISODate(out);
+ 				json.checksums = checksums;
+ 				json.version = version;
+-				json.copilotVersions = {
+-					runtime: copilotRuntimeVersion,
+-					sdk: getLockedPackageVersion('@microsoft/copilot-sdk'),
+-				};
+-				// Stamp agentSdks from the per-platform results file produced
+-				// by `build/agent-sdk/produce.ts` (an earlier pipeline step).
+-				// Local dev: file absent → empty → not stamped.
+-				const agentSdks = readAgentSdkResults();
++				// The agent-sdk producer was trimmed from this fork, so nothing is stamped.
++				const agentSdks: Record<string, unknown> = {};
+ 				if (Object.keys(agentSdks).length > 0) {
+ 					json.agentSdks = agentSdks;
+ 				}
+@@ -233,12 +205,12 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+ 		const license = gulp.src([product.licenseFileName, 'ThirdPartyNotices.txt', 'licenses/**'], { base: '.', allowEmpty: true });
+ 
+ 		// TODO the API should be copied to `out` during compile, not here
+-		const api = gulp.src('src/vscode-dts/vscode.d.ts').pipe(rename('out/vscode-dts/vscode.d.ts'));
++		const api = gulp.src('packages/workbench/src/vscode-dts/vscode.d.ts').pipe(rename('out/vscode-dts/vscode.d.ts'));
+ 
+ 		const telemetry = gulp.src('.build/telemetry/**', { base: '.build/telemetry', dot: true });
+ 
+ 		const jsFilter = util.filter(data => !data.isDirectory() && /\.js$/.test(data.path));
+-		const root = path.resolve(path.join(import.meta.dirname, '..'));
++		const root = path.resolve(import.meta.dirname, '..', '..', '..');
+ 		const productionDependencies = getProductionDependencies(root);
+ 		const dependenciesSrc = productionDependencies.map(d => path.relative(root, d.source)).map(d => [`${d}/**`, `!${d}/**/{test,tests}/**`]).flat().concat('!**/*.mk');
+ 
+@@ -252,14 +224,9 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+ 			.pipe(filter(depFilterPattern))
+ 			.pipe(util.cleanNodeModules(path.join(import.meta.dirname, '.moduleignore')))
+ 			.pipe(util.cleanNodeModules(path.join(import.meta.dirname, `.moduleignore.${process.platform}`)));
+-		ensureCopilotPlatformPackage(platform, arch);
+-		const copilotRuntimePrebuilds = gulp.src(getCopilotRuntimePrebuildFiles(platform, arch), { base: '.', dot: true, allowEmpty: true });
+ 		ensureOSProxyResolverPlatformPackage(platform, arch);
+ 		const osProxyResolverPlatformPackage = gulp.src(getOSProxyResolverPlatformFiles(platform, arch), { base: '.', dot: true, allowEmpty: true });
+-		// `cleanedDeps` has already dropped dot files; keep those of the platform packages, such as SDK plugin manifests.
+-		const deps = merge(cleanedDeps, copilotRuntimePrebuilds, osProxyResolverPlatformPackage)
+-			.pipe(filter(getCopilotExcludeFilter(platform, arch), { dot: true }))
+-			.pipe(filter(getCopilotTgrepExcludeFilter(platform, arch), { dot: true }))
++		const deps = merge(cleanedDeps, osProxyResolverPlatformPackage)
+ 			.pipe(filter(getRipgrepExcludeFilter(platform, arch), { dot: true }))
+ 			.pipe(filter(getFoundryLocalExcludeFilter(), { dot: true }))
+ 			.pipe(filter(getOSProxyResolverExcludeFilter(platform, arch), { dot: true }))
+@@ -269,8 +236,6 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+ 			.pipe(createAsar(path.join(process.cwd(), 'node_modules'), [
+ 				'**/*.node',
+ 				'**/@vscode/ripgrep-universal/bin/**',
+-				// The SDK runtime wrapper and native module must remain adjacent on disk.
+-				'**/@microsoft/copilot-sdk-{darwin,linux,linuxmusl,win32}-*/**',
+ 				// The Dev Container CLI is spawned as an external Node process,
+ 				// so its bundled entrypoint must be available outside the ASAR.
+ 				'**/@devcontainers/cli/**',
+@@ -314,44 +279,44 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+ 
+ 		if (platform === 'win32') {
+ 			all = merge(all, gulp.src([
+-				'resources/win32/bower.ico',
+-				'resources/win32/c.ico',
+-				'resources/win32/code.ico',
+-				'resources/win32/config.ico',
+-				'resources/win32/cpp.ico',
+-				'resources/win32/csharp.ico',
+-				'resources/win32/css.ico',
+-				'resources/win32/default.ico',
+-				'resources/win32/go.ico',
+-				'resources/win32/html.ico',
+-				'resources/win32/jade.ico',
+-				'resources/win32/java.ico',
+-				'resources/win32/javascript.ico',
+-				'resources/win32/json.ico',
+-				'resources/win32/less.ico',
+-				'resources/win32/markdown.ico',
+-				'resources/win32/php.ico',
+-				'resources/win32/powershell.ico',
+-				'resources/win32/python.ico',
+-				'resources/win32/react.ico',
+-				'resources/win32/ruby.ico',
+-				'resources/win32/sass.ico',
+-				'resources/win32/sessions.ico',
+-				'resources/win32/shell.ico',
+-				'resources/win32/sql.ico',
+-				'resources/win32/typescript.ico',
+-				'resources/win32/vue.ico',
+-				'resources/win32/xml.ico',
+-				'resources/win32/yaml.ico',
+-				'resources/win32/code_70x70.png',
+-				'resources/win32/code_150x150.png'
++				'packages/workbench/resources/win32/bower.ico',
++				'packages/workbench/resources/win32/c.ico',
++				'packages/workbench/resources/win32/code.ico',
++				'packages/workbench/resources/win32/config.ico',
++				'packages/workbench/resources/win32/cpp.ico',
++				'packages/workbench/resources/win32/csharp.ico',
++				'packages/workbench/resources/win32/css.ico',
++				'packages/workbench/resources/win32/default.ico',
++				'packages/workbench/resources/win32/go.ico',
++				'packages/workbench/resources/win32/html.ico',
++				'packages/workbench/resources/win32/jade.ico',
++				'packages/workbench/resources/win32/java.ico',
++				'packages/workbench/resources/win32/javascript.ico',
++				'packages/workbench/resources/win32/json.ico',
++				'packages/workbench/resources/win32/less.ico',
++				'packages/workbench/resources/win32/markdown.ico',
++				'packages/workbench/resources/win32/php.ico',
++				'packages/workbench/resources/win32/powershell.ico',
++				'packages/workbench/resources/win32/python.ico',
++				'packages/workbench/resources/win32/react.ico',
++				'packages/workbench/resources/win32/ruby.ico',
++				'packages/workbench/resources/win32/sass.ico',
++				'packages/workbench/resources/win32/sessions.ico',
++				'packages/workbench/resources/win32/shell.ico',
++				'packages/workbench/resources/win32/sql.ico',
++				'packages/workbench/resources/win32/typescript.ico',
++				'packages/workbench/resources/win32/vue.ico',
++				'packages/workbench/resources/win32/xml.ico',
++				'packages/workbench/resources/win32/yaml.ico',
++				'packages/workbench/resources/win32/code_70x70.png',
++				'packages/workbench/resources/win32/code_150x150.png'
+ 			], { base: '.' }));
+ 		} else if (platform === 'linux') {
+ 			const policyDest = gulp.src('.build/policies/linux/**', { base: '.build/policies/linux' })
+ 				.pipe(rename(f => f.dirname = `policies/${f.dirname}`));
+-			all = merge(all, gulp.src('resources/linux/code.png', { base: '.' }), policyDest);
++			all = merge(all, gulp.src('packages/workbench/resources/linux/code.png', { base: '.' }), policyDest);
+ 		} else if (platform === 'darwin') {
+-			const shortcut = gulp.src('resources/darwin/bin/code.sh')
++			const shortcut = gulp.src('packages/workbench/resources/darwin/bin/code.sh')
+ 				.pipe(replace('@@APPNAME@@', product.applicationName))
+ 				.pipe(replace('@@NAME@@', product.nameShort))
+ 				.pipe(rename('bin/code'));
+@@ -381,25 +346,25 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+ 			], { dot: true }));
+ 
+ 		if (platform === 'linux') {
+-			result = merge(result, gulp.src('resources/completions/bash/code', { base: '.' })
++			result = merge(result, gulp.src('packages/workbench/resources/completions/bash/code', { base: '.' })
+ 				.pipe(replace('@@APPNAME@@', product.applicationName))
+ 				.pipe(rename(function (f) { f.basename = product.applicationName; })));
+ 
+-			result = merge(result, gulp.src('resources/completions/zsh/_code', { base: '.' })
++			result = merge(result, gulp.src('packages/workbench/resources/completions/zsh/_code', { base: '.' })
+ 				.pipe(replace('@@APPNAME@@', product.applicationName))
+ 				.pipe(rename(function (f) { f.basename = '_' + product.applicationName; })));
+ 		}
+ 
+ 		if (platform === 'win32') {
+-			result = merge(result, gulp.src('resources/win32/bin/code.js', { base: 'resources/win32', allowEmpty: true }));
++			result = merge(result, gulp.src('packages/workbench/resources/win32/bin/code.js', { base: 'packages/workbench/resources/win32', allowEmpty: true }));
+ 
+ 			if (versionedResourcesFolder) {
+-				result = merge(result, gulp.src('resources/win32/versioned/bin/code.cmd', { base: 'resources/win32/versioned' })
++				result = merge(result, gulp.src('packages/workbench/resources/win32/versioned/bin/code.cmd', { base: 'packages/workbench/resources/win32/versioned' })
+ 					.pipe(replace('@@NAME@@', product.nameShort))
+ 					.pipe(replace('@@VERSIONFOLDER@@', versionedResourcesFolder))
+ 					.pipe(rename(function (f) { f.basename = product.applicationName; })));
+ 
+-				result = merge(result, gulp.src('resources/win32/versioned/bin/code.sh', { base: 'resources/win32/versioned' })
++				result = merge(result, gulp.src('packages/workbench/resources/win32/versioned/bin/code.sh', { base: 'packages/workbench/resources/win32/versioned' })
+ 					.pipe(replace('@@NAME@@', product.nameShort))
+ 					.pipe(replace('@@PRODNAME@@', product.nameLong))
+ 					.pipe(replace('@@VERSION@@', version))
+@@ -410,11 +375,11 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+ 					.pipe(replace('@@QUALITY@@', quality!))
+ 					.pipe(rename(function (f) { f.basename = product.applicationName; f.extname = ''; })));
+ 			} else {
+-				result = merge(result, gulp.src('resources/win32/bin/code.cmd', { base: 'resources/win32' })
++				result = merge(result, gulp.src('packages/workbench/resources/win32/bin/code.cmd', { base: 'packages/workbench/resources/win32' })
+ 					.pipe(replace('@@NAME@@', product.nameShort))
+ 					.pipe(rename(function (f) { f.basename = product.applicationName; })));
+ 
+-				result = merge(result, gulp.src('resources/win32/bin/code.sh', { base: 'resources/win32' })
++				result = merge(result, gulp.src('packages/workbench/resources/win32/bin/code.sh', { base: 'packages/workbench/resources/win32' })
+ 					.pipe(replace('@@NAME@@', product.nameShort))
+ 					.pipe(replace('@@PRODNAME@@', product.nameLong))
+ 					.pipe(replace('@@VERSION@@', version))
+@@ -425,24 +390,10 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+ 					.pipe(rename(function (f) { f.basename = product.applicationName; f.extname = ''; })));
+ 			}
+ 
+-			result = merge(result, gulp.src('resources/win32/VisualElementsManifest.xml', { base: 'resources/win32' })
++			result = merge(result, gulp.src('packages/workbench/resources/win32/VisualElementsManifest.xml', { base: 'packages/workbench/resources/win32' })
+ 				.pipe(replace('@@VERSIONFOLDER@@', versionedResourcesFolder ? `${versionedResourcesFolder}\\` : ''))
+ 				.pipe(rename(product.nameShort + '.VisualElementsManifest.xml')));
+ 
+-			// Setup publishes it next to the copilot.exe shim; see build/win32/copilot.iss.
+-			result = merge(result, gulp.src('resources/win32/bin/copilot.sh', { base: 'resources/win32' })
+-				.pipe(through(function (file: File.BufferFile) {
+-					file.contents = Buffer.from(renderCopilotShimLauncher(file.contents.toString('utf8'), {
+-						commit: String(commit),
+-						quality: String(quality),
+-						applicationName: product.applicationName,
+-						dataFolderName: product.dataFolderName,
+-						serverDataFolderName: product.serverDataFolderName || '.vscode-remote',
+-					}));
+-					this.emit('data', file);
+-				}))
+-				.pipe(rename(f => { f.dirname = 'bin/copilot-shim'; f.basename = 'copilot'; f.extname = ''; })));
+-
+ 			result = merge(result, gulp.src('.build/policies/win32/**', { base: '.build/policies/win32' })
+ 				.pipe(rename(f => f.dirname = `policies/${f.dirname}`)));
+ 
+@@ -450,7 +401,7 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+ 				result = merge(result, gulp.src('.build/win32/appx/**', { base: '.build/win32' }));
+ 				const rawVersion = version.replace(/-\w+$/, '').split('.');
+ 				const appxVersion = `${rawVersion[0]}.0.${rawVersion[1]}.${rawVersion[2]}`;
+-				result = merge(result, gulp.src('resources/win32/appx/AppxManifest.xml', { base: '.' })
++				result = merge(result, gulp.src('packages/workbench/resources/win32/appx/AppxManifest.xml', { base: '.' })
+ 					.pipe(replace('@@AppxPackageName@@', product.win32AppUserModelId))
+ 					.pipe(replace('@@AppxPackageVersion@@', appxVersion))
+ 					.pipe(replace('@@AppxPackageDisplayName@@', product.nameLong))
+@@ -463,7 +414,7 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+ 					.pipe(rename(f => f.dirname = `appx/manifest`)));
+ 			}
+ 		} else if (platform === 'linux') {
+-			result = merge(result, gulp.src('resources/linux/bin/code.sh', { base: '.' })
++			result = merge(result, gulp.src('packages/workbench/resources/linux/bin/code.sh', { base: '.' })
+ 				.pipe(replace('@@PRODNAME@@', product.nameLong))
+ 				.pipe(replace('@@APPNAME@@', product.applicationName))
+ 				.pipe(rename('bin/' + product.applicationName)));
+@@ -519,12 +470,9 @@ function patchWin32DependenciesTask(destinationFolderName: string) {
+ 	return async () => {
+ 		const versionedResourcesFolder = util.getVersionedResourcesFolder('win32', commit!);
+ 		const deps = (await Promise.all([
+-			glob('**/*.node', { cwd, ignore: 'extensions/node_modules/@parcel/watcher/**' }),
++			glob('**/*.node', { cwd, ignore: 'packages/workbench/extensions/node_modules/@parcel/watcher/**' }),
+ 			glob('**/rg.exe', { cwd }),
+-			glob('**/tgrep.exe', { cwd }),
+ 			glob('**/*explorer_command*.dll', { cwd }),
+-			// TODO@anthonykim1 Remove once @github/copilot ships OneAuthInterop.dll with complete version information.
+-			glob('**/OneAuthInterop.dll', { cwd }),
+ 		])).flatMap(o => o);
+ 		const packageJson = JSON.parse(await fs.promises.readFile(path.join(cwd, versionedResourcesFolder, 'resources', 'app', 'package.json'), 'utf8'));
+ 		const product = JSON.parse(await fs.promises.readFile(path.join(cwd, versionedResourcesFolder, 'resources', 'app', 'product.json'), 'utf8'));
+@@ -554,23 +502,6 @@ function patchWin32DependenciesTask(destinationFolderName: string) {
+ 	};
+ }
+ 
+-function prepareCopilotRipgrepShimTask(platform: string, arch: string, destinationFolderName: string) {
+-	const outputDir = path.join(path.dirname(root), destinationFolderName);
+-
+-	return async () => {
+-		// On Windows with win32VersionedUpdate, app resources live under a
+-		// commit-hash prefix: {output}/{commitHash}/resources/app/
+-		const versionedResourcesFolder = util.getVersionedResourcesFolder(platform, commit!);
+-		const appBase = platform === 'darwin'
+-			? path.join(outputDir, `${product.nameLong}.app`, 'Contents', 'Resources', 'app')
+-			: path.join(outputDir, versionedResourcesFolder, 'resources', 'app');
+-		const appNodeModulesDir = path.join(appBase, 'node_modules.asar.unpacked');
+-
+-		const builtInCopilotExtensionDir = path.join(appBase, 'extensions', 'copilot');
+-		prepareBuiltInCopilotRipgrepShim(platform, arch, builtInCopilotExtensionDir, appNodeModulesDir);
+-	};
+-}
+-
+ function generateNodeCompileCacheTask(platform: string, destinationFolderName: string) {
+ 	const outputDirectory = path.join(path.dirname(root), destinationFolderName);
+ 
+@@ -606,8 +537,7 @@ BUILD_TARGETS.forEach(buildTarget => {
+ 		const packageTasks: task.Task[] = [
+ 			compileNativeExtensionsBuildTask,
+ 			util.rimraf(path.join(buildRoot, destinationFolderName)),
+-			packageTask(platform, arch, sourceFolderName, destinationFolderName, opts),
+-			prepareCopilotRipgrepShimTask(platform, arch, destinationFolderName)
++			packageTask(platform, arch, sourceFolderName, destinationFolderName, opts)
+ 		];
+ 
+ 		if (platform === 'win32') {
+@@ -634,7 +564,6 @@ BUILD_TARGETS.forEach(buildTarget => {
+ 			copyCodiconsTask,
+ 			cleanExtensionsBuildTask,
+ 			compileNonNativeExtensionsBuildTask,
+-			compileCopilotExtensionBuildTask,
+ 			compileExtensionMediaBuildTask,
+ 			writeISODate('out-build'),
+ 			esbuildBundleTask,

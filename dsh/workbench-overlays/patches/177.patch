@@ -1,0 +1,22 @@
+diff --git a/src/vs/editor/common/diff/externalLinesDiffComputer.ts b/src/vs/editor/common/diff/externalLinesDiffComputer.ts
+index 63c28fd2..e9aa1510 100644
+--- a/src/vs/editor/common/diff/externalLinesDiffComputer.ts
++++ b/src/vs/editor/common/diff/externalLinesDiffComputer.ts
+@@ -79,7 +79,9 @@ class ExternalLinesDiffComputer implements ILinesDiffComputer {
+ 			const modifiedRange = new OffsetRange(r.range.start + delta, r.range.start + delta + r.newText.length);
+ 			delta += r.newText.length - originalRange.length;
+ 
+-			if (options.ignoreTrimWhitespace && r.data.isTrimWhitespaceChange) {
++			// The trim-only annotation is optional on the diff provider's payload;
++			// older providers omit it entirely.
++			if (options.ignoreTrimWhitespace && (r.data as { readonly isTrimWhitespaceChange?: boolean }).isTrimWhitespaceChange) {
+ 				continue;
+ 			}
+ 			rangeMappings.push(new RangeMapping(originalTransformer.getRange(originalRange), modifiedTransformer.getRange(modifiedRange)));
+@@ -122,4 +124,4 @@ function toLineRange(transformer: PositionOffsetTransformerBase, range: { readon
+ 	const start = transformer.getPosition(range.start);
+ 	const end = transformer.getPosition(range.endExclusive);
+ 	return new LineRange(start.lineNumber, end.column === 1 ? end.lineNumber : end.lineNumber + 1);
+-}
+\ No newline at end of file
++}

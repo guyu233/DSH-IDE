@@ -1,0 +1,34 @@
+diff --git a/build/lib/test/oxlint.test.ts b/build/lib/test/oxlint.test.ts
+index 2c9223ff..7565c8c3 100644
+--- a/build/lib/test/oxlint.test.ts
++++ b/build/lib/test/oxlint.test.ts
+@@ -18,21 +18,21 @@ suite('oxlint', () => {
+ 
+ 	test('passes folders whole unless they contain excluded files, and balances the groups', () => {
+ 		const files = [
+-			{ path: 'src/a/1.ts', weight: 1 },
+-			{ path: 'src/a/2.ts', weight: 1 },
+-			{ path: 'src/b/1.ts', weight: 1 },
+-			{ path: 'extensions/x/1.ts', weight: 1 },
++			{ path: 'packages/workbench/src/a/1.ts', weight: 1 },
++			{ path: 'packages/workbench/src/a/2.ts', weight: 1 },
++			{ path: 'packages/workbench/src/b/1.ts', weight: 1 },
++			{ path: 'packages/workbench/extensions/x/1.ts', weight: 1 },
+ 			{ path: 'root.ts', weight: 4 },
+ 		];
+ 
+ 		assert.deepStrictEqual([
+ 			splitByFolder(files, 1, []),
+-			splitByFolder(files, 1, ['extensions/z/']),
++			splitByFolder(files, 1, ['packages/workbench/extensions/z/']),
+ 			splitByFolder(files, 2, []),
+ 		], [
+-			[['extensions', 'root.ts', 'src/a', 'src/b']],
+-			[['extensions/x', 'root.ts', 'src/a', 'src/b']],
+-			[['root.ts'], ['extensions', 'src/a/1.ts', 'src/a/2.ts', 'src/b']],
++			[['extensions', 'root.ts', 'packages/workbench/src/a', 'packages/workbench/src/b']],
++			[['packages/workbench/extensions/x', 'root.ts', 'packages/workbench/src/a', 'packages/workbench/src/b']],
++			[['root.ts'], ['extensions', 'packages/workbench/src/a/1.ts', 'packages/workbench/src/a/2.ts', 'packages/workbench/src/b']],
+ 		]);
+ 	});
+ 

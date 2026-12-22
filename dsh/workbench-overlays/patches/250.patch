@@ -1,0 +1,416 @@
+diff --git a/src/vs/workbench/api/common/extHost.protocol.ts b/src/vs/workbench/api/common/extHost.protocol.ts
+index b95596fd..ff1633ac 100644
+--- a/src/vs/workbench/api/common/extHost.protocol.ts
++++ b/src/vs/workbench/api/common/extHost.protocol.ts
+@@ -32,11 +32,10 @@ import { EditSuggestionId } from '../../../editor/common/textModelEditSource.js'
+ import { ISerializedModelContentChangedEvent } from '../../../editor/common/textModelEvents.js';
+ import { IAccessibilityInformation } from '../../../platform/accessibility/common/accessibility.js';
+ import { ILocalizedString } from '../../../platform/action/common/action.js';
+-import { ArtifactActionDescriptor, ArtifactAutomationConfiguration, ArtifactAutomationOption, ArtifactAutomationRequest, ArtifactCodeResult, ArtifactContributionView, ArtifactDetails, ArtifactMainPresentation, ArtifactPreparation, ArtifactPrompt, ArtifactReconciliation, ArtifactRun } from '../../../platform/artifactIntegrations/common/artifactIntegration.js';
+ import { ConfigurationTarget, IConfigurationChange, IConfigurationData, IConfigurationOverrides } from '../../../platform/configuration/common/configuration.js';
+ import { LinkPresentationKind } from '../../../platform/dataChannel/common/dataChannel.js';
+ import { ConfigurationScope } from '../../../platform/configuration/common/configurationRegistry.js';
+-import { IEditorOptions, ViewColumn } from '../../../platform/editor/common/editor.js';
++import { ViewColumn } from '../../../platform/editor/common/editor.js';
+ import { IExtensionIdWithVersion } from '../../../platform/extensionManagement/common/extensionStorage.js';
+ import { ExtensionIdentifier, IExtensionDescription } from '../../../platform/extensions/common/extensions.js';
+ import * as files from '../../../platform/files/common/files.js';
+@@ -49,7 +48,6 @@ import { User } from '../../../platform/github/common/core/users.js';
+ import { ResourceLabelFormatter } from '../../../platform/label/common/label.js';
+ import { ILoggerOptions, ILoggerResource, LogLevel } from '../../../platform/log/common/log.js';
+ import { IMarkerData } from '../../../platform/markers/common/markers.js';
+-import { McpServerPolicyValues } from '../../../platform/mcp/common/allowedMcpServers.js';
+ import { IProgressOptions, IProgressStep } from '../../../platform/progress/common/progress.js';
+ import { NotificationTelemetryId } from '../../../platform/notification/common/notificationTelemetry.js';
+ import * as quickInput from '../../../platform/quickinput/common/quickInput.js';
+@@ -60,7 +58,6 @@ import { TelemetryLevel } from '../../../platform/telemetry/common/telemetry.js'
+ import { ISerializableEnvironmentDescriptionMap, ISerializableEnvironmentVariableCollection } from '../../../platform/terminal/common/environmentVariable.js';
+ import { ICreateContributedTerminalProfileOptions, IProcessProperty, IProcessReadyWindowsPty, IShellLaunchConfigDto, ITerminalEnvironment, ITerminalLaunchError, ITerminalProfile, TerminalExitReason, TerminalLocation, TerminalShellType } from '../../../platform/terminal/common/terminal.js';
+ import { ProvidedPortAttributes, TunnelCreationOptions, TunnelOptions, TunnelPrivacyId, TunnelProviderFeatures } from '../../../platform/tunnel/common/tunnel.js';
+-import { ITunnelProxyInfo } from '../../../platform/tunnel/common/tunnelProxy.js';
+ import { EditSessionIdentityMatch } from '../../../platform/workspace/common/editSessions.js';
+ import { WorkspaceTrustRequestOptions } from '../../../platform/workspace/common/workspaceTrust.js';
+ import { SaveReason } from '../../common/editor.js';
+@@ -78,7 +75,6 @@ import { IChatMessage, IChatResponsePart, ILanguageModelChatInfoOptions, ILangua
+ import { IPreparedToolInvocation, IStreamedToolInvocation, IToolInvocation, IToolInvocationPreparationContext, IToolInvocationStreamContext, IToolProgressStep, IToolResult, ToolDataSource } from '../../contrib/chat/common/tools/languageModelToolsService.js';
+ import { IPromptFileContext, IPromptFileResource } from '../../contrib/chat/common/promptSyntax/service/promptsService.js';
+ import { DebugConfigurationProviderTriggerKind, IAdapterDescriptor, IConfig, IDebugSessionReplMode, IDebugTestRunReference, IDebugVisualization, IDebugVisualizationContext, IDebugVisualizationTreeItem, MainThreadDebugVisualization } from '../../contrib/debug/common/debug.js';
+-import { McpCollectionDefinition, McpConnectionState, McpServerDefinition, McpServerEnvironmentVariableExpansion, McpServerLaunch } from '../../contrib/mcp/common/mcpTypes.js';
+ import * as notebookCommon from '../../contrib/notebook/common/notebookCommon.js';
+ import { CellExecutionUpdateType } from '../../contrib/notebook/common/notebookExecutionService.js';
+ import { ICellExecutionComplete, ICellExecutionStateUpdate } from '../../contrib/notebook/common/notebookExecutionStateService.js';
+@@ -111,7 +107,6 @@ import { IExtHostDocumentSaveDelegate } from './extHostDocumentData.js';
+ import { TerminalShellExecutionCommandLineConfidence } from './extHostTypes.js';
+ import * as tasks from './shared/tasks.js';
+ import { PromptsType } from '../../contrib/chat/common/promptSyntax/promptTypes.js';
+-import { CDPEvent, CDPRequest, CDPResponse } from '../../../platform/browserView/common/cdp/types.js';
+ 
+ export type IconPathDto =
+ 	| UriComponents
+@@ -709,7 +704,6 @@ export interface TerminalLaunchConfig {
+ 	titleTemplate?: string;
+ }
+ 
+-
+ export interface MainThreadTerminalServiceShape extends IDisposable {
+ 	$createTerminal(extHostTerminalId: string, config: TerminalLaunchConfig): Promise<void>;
+ 	$dispose(id: ExtHostTerminalIdentifier): void;
+@@ -1298,24 +1292,6 @@ export interface ExtHostManagedSocketsShape {
+ 	$remoteSocketDrain(socketId: number): Promise<void>;
+ }
+ 
+-export interface MainThreadBrowserTunnelProxyShape extends IDisposable {
+-	/** Opens a TCP connection on the network of the agent host with the given connection authority. */
+-	$openNetworkConnection(authority: string, host: string, port: number): Promise<number>;
+-	/** Resolves the next chunk, or `undefined` at EOF. At most one read is pending per connection. */
+-	$readNetworkConnection(id: number): Promise<VSBuffer | undefined>;
+-	/** Resolves once the agent host connection has accepted the data. */
+-	$writeNetworkConnection(id: number, data: VSBuffer): Promise<void>;
+-	/** Half-closes the connection once previously written data has been delivered. */
+-	$endNetworkConnection(id: number): Promise<void>;
+-	$closeNetworkConnection(id: number): void;
+-}
+-
+-export interface ExtHostBrowserTunnelProxyShape {
+-	/** Starts (or returns the running) proxy whose connections use the network with this authority: the window's remote or an agent host. */
+-	$acquireNetworkProxy(authority: string): Promise<ITunnelProxyInfo>;
+-	$releaseNetworkProxy(authority: string): void;
+-}
+-
+ export enum CellOutputKind {
+ 	Text = 1,
+ 	Error = 2,
+@@ -1480,30 +1456,6 @@ export interface ExtHostSpeechShape {
+ 	$createVoiceLiveSession(handle: number, sdp: string | undefined, token: CancellationToken): Promise<IVoiceLiveSessionResult | undefined>;
+ }
+ 
+-export interface BrowserTabDto {
+-	id: string;
+-	url: string;
+-	title: string;
+-	favicon: string | undefined;
+-}
+-
+-export interface MainThreadBrowsersShape extends IDisposable {
+-	$openBrowserTab(url: string, viewColumn?: EditorGroupColumn, options?: IEditorOptions): Promise<BrowserTabDto>;
+-	$closeBrowserTab(browserId: string): Promise<void>;
+-	$startCDPSession(sessionId: string, browserId: string): Promise<void>;
+-	$closeCDPSession(sessionId: string): Promise<void>;
+-	$sendCDPMessage(sessionId: string, message: CDPRequest): Promise<void>;
+-}
+-
+-export interface ExtHostBrowsersShape {
+-	$onDidOpenBrowserTab(browser: BrowserTabDto): void;
+-	$onDidCloseBrowserTab(browserId: string): void;
+-	$onDidChangeActiveBrowserTab(browserId: string | undefined): void;
+-	$onDidChangeBrowserTabState(browser: BrowserTabDto): void;
+-	$onCDPSessionMessage(sessionId: string, message: CDPResponse | CDPEvent): void;
+-	$onCDPSessionClosed(sessionId: string): void;
+-}
+-
+ export interface MainThreadLanguageModelsShape extends IDisposable {
+ 	$registerLanguageModelProvider(vendor: string): void;
+ 	$onLMProviderChange(vendor: string): void;
+@@ -2402,95 +2354,6 @@ export interface MainThreadTimelineShape extends IDisposable {
+ 	$emitWorkspaceTimelineChangeEvent(source: string): void;
+ }
+ 
+-export interface ChatArtifactIntegrationStateDto {
+-	readonly revision: number;
+-	readonly view: ArtifactContributionView;
+-}
+-
+-export interface ChatArtifactActionDto extends ArtifactActionDescriptor {
+-	readonly canReconcile: boolean;
+-	readonly executionScope?: 'resource' | 'resourceAndWorkspace';
+-}
+-
+-export type ChatArtifactResourceMatchDto =
+-	| { readonly kind: 'matched'; readonly resource: UriComponents; readonly key: string; readonly credentialScope: string }
+-	| { readonly kind: 'authenticationRequired'; readonly reason: string; readonly main: ArtifactMainPresentation };
+-
+-export interface ChatArtifactActionContextDto {
+-	readonly runId: string;
+-	readonly source: 'manual' | 'automation';
+-	/** Who started the run: a person, an agent through its tools, or an automation rule. */
+-	readonly initiator: 'user' | 'agent' | 'automation';
+-	readonly optionId?: string;
+-	readonly input?: string;
+-}
+-
+-export type ChatArtifactAutomationRequestDto = Omit<ArtifactAutomationRequest, 'input'> & { readonly input?: string };
+-
+-export type ChatArtifactRunDto = Pick<ArtifactRun, 'id' | 'actionId' | 'source' | 'state' | 'reason' | 'createdAt' | 'updatedAt' | 'optionId' | 'generation' | 'occurrenceKey' | 'dispatched' | 'indeterminate'>;
+-
+-export interface ChatArtifactAutomationSnapshotDto {
+-	readonly revision: number;
+-	readonly configuration: Omit<ArtifactAutomationConfiguration, 'enabledAt' | 'grants' | 'disabledBy'> & { readonly enabledAt: Readonly<Record<string, number>> };
+-	readonly state: { readonly revision: number; readonly value?: string };
+-	readonly runs: readonly ChatArtifactRunDto[];
+-}
+-
+-export type ChatArtifactActionResultDto =
+-	| Omit<Extract<ArtifactCodeResult, { readonly kind: 'completed' }>, 'result'>
+-	| Extract<ArtifactCodeResult, { readonly kind: 'skipped' }>;
+-
+-export interface ChatArtifactIntegrationProviderMetadataDto {
+-	readonly label: string;
+-	readonly description?: string;
+-	readonly groupLabel?: string;
+-	readonly automationOptions: readonly ArtifactAutomationOption[];
+-	readonly canSignIn: boolean;
+-}
+-
+-export interface RemoteAgentHostDto {
+-	readonly extensionId: string;
+-	readonly extensionDisplayName: string;
+-	readonly name: string;
+-	readonly address: string;
+-	readonly connectionToken?: string;
+-}
+-
+-export interface MainThreadRemoteAgentHostsShape extends IDisposable {
+-	$registerRemoteAgentHost(handle: number, host: RemoteAgentHostDto): void;
+-	$unregisterRemoteAgentHost(handle: number): void;
+-}
+-
+-export interface MainThreadChatArtifactIntegrationsShape extends IDisposable {
+-	$registerProvider(handle: number, id: string, metadata: ChatArtifactIntegrationProviderMetadataDto): void;
+-	$unregisterProvider(handle: number): void;
+-	$onDidChangeProvider(handle: number): void;
+-	$onDidChangeIntegration(handle: number, state: ChatArtifactIntegrationStateDto): void;
+-	$onDidChangeDetails(handle: number, details: ArtifactDetails): void;
+-	$runAutomation(handle: number, request: ChatArtifactAutomationRequestDto): Promise<ChatArtifactRunDto>;
+-	$writeAutomationState(handle: number, expectedRevision: number, value: string): Promise<ChatArtifactAutomationSnapshotDto>;
+-	$reconcileAutomationRun(handle: number, runId: string): Promise<void>;
+-	$disableAutomation(handle: number, optionId: string, expectedRevision: number, reason: string): Promise<void>;
+-}
+-
+-export interface ExtHostChatArtifactIntegrationsShape {
+-	$match(handle: number, resource: UriComponents, token: CancellationToken): Promise<ChatArtifactResourceMatchDto | undefined>;
+-	$signIn(handle: number, resource: UriComponents, token: CancellationToken): Promise<void>;
+-	$createIntegration(providerHandle: number, handle: number, resource: UriComponents, token: CancellationToken): Promise<{ readonly state: ChatArtifactIntegrationStateDto; readonly actions: readonly ChatArtifactActionDto[]; readonly initialDetails: Readonly<Record<string, { readonly details: ArtifactDetails; readonly canLoadMore: boolean }>> }>;
+-	$disposeIntegration(handle: number): void;
+-	$acquireDetails(resourceHandle: number, detailsHandle: number, detailsId: string): Promise<{ readonly details: ArtifactDetails; readonly canLoadMore: boolean }>;
+-	$loadMoreDetails(detailsHandle: number, token: CancellationToken): Promise<void>;
+-	$runItemAction(detailsHandle: number, itemId: string, actionId: string, token: CancellationToken): Promise<void>;
+-	$disposeDetails(detailsHandle: number): void;
+-	$prepareAction(handle: number, actionId: string, context: ChatArtifactActionContextDto, token: CancellationToken): Promise<{ readonly kind: 'ready' } | { readonly kind: 'skip'; readonly reason: string }>;
+-	$runAction(handle: number, actionId: string, context: ChatArtifactActionContextDto, token: CancellationToken): Promise<ChatArtifactActionResultDto | undefined>;
+-	$providePrompt(handle: number, actionId: string, context: ChatArtifactActionContextDto, token: CancellationToken): Promise<ArtifactPreparation<ArtifactPrompt>>;
+-	$reconcileAction(handle: number, actionId: string, runId: string, token: CancellationToken): Promise<ArtifactReconciliation>;
+-	$activateAutomation(resourceHandle: number, handle: number, snapshot: ChatArtifactAutomationSnapshotDto, token: CancellationToken): Promise<void>;
+-	$onDidChangeAutomation(handle: number, snapshot: ChatArtifactAutomationSnapshotDto): void;
+-	$disposeAutomation(handle: number): void;
+-}
+-
+ export interface HoverWithId extends languages.Hover {
+ 	/**
+ 	 * Id of the hover
+@@ -2950,36 +2813,6 @@ export interface IChatUsageDto {
+ 	promptTokenDetails?: readonly { category: string; label: string; percentageOfPrompt: number }[];
+ }
+ 
+-export interface IQuotaSnapshotDto {
+-	readonly percentRemaining: number;
+-	readonly unlimited: boolean;
+-	readonly hasQuota?: boolean;
+-	readonly resetAt?: number;
+-	readonly usageBasedBilling?: boolean;
+-	readonly entitlement?: number;
+-	readonly quotaRemaining?: number;
+-}
+-
+-export interface IRateLimitSnapshotDto {
+-	readonly percentRemaining: number;
+-	readonly unlimited: boolean;
+-	readonly resetDate?: string;
+-}
+-
+-export interface IQuotaSnapshotsDto {
+-	readonly resetDate?: string;
+-	readonly resetDateHasTime?: boolean;
+-	readonly usageBasedBilling?: boolean;
+-	readonly canUpgradePlan?: boolean;
+-	readonly chat?: IQuotaSnapshotDto;
+-	readonly completions?: IQuotaSnapshotDto;
+-	readonly premiumChat?: IQuotaSnapshotDto;
+-	readonly additionalUsageEnabled?: boolean;
+-	readonly additionalUsageCount?: number;
+-	readonly sessionRateLimit?: IRateLimitSnapshotDto;
+-	readonly weeklyRateLimit?: IRateLimitSnapshotDto;
+-}
+-
+ export type ICellEditOperationDto =
+ 	notebookCommon.ICellMetadataEdit
+ 	| notebookCommon.IDocumentMetadataEdit
+@@ -3477,7 +3310,6 @@ export interface IStackFrameFocusDto {
+ 	frameId: number;
+ }
+ 
+-
+ export interface ExtHostDebugServiceShape {
+ 	$substituteVariables(folder: UriComponents | undefined, config: IConfig): Promise<IConfig>;
+ 	$runInTerminal(args: DebugProtocol.RunInTerminalRequestArguments, sessionId: string): Promise<number | undefined>;
+@@ -3505,7 +3337,6 @@ export interface ExtHostDebugServiceShape {
+ 	$disposeVisualizedTree(element: number): void;
+ }
+ 
+-
+ export interface DecorationRequest {
+ 	readonly id: number;
+ 	readonly uri: UriComponents;
+@@ -3835,7 +3666,6 @@ export interface TunnelDto {
+ 	protocol: string | undefined;
+ }
+ 
+-
+ export interface ExtHostTunnelServiceShape {
+ 	$forwardPort(tunnelOptions: TunnelOptions, tunnelCreationOptions: TunnelCreationOptions): Promise<TunnelDto | string | undefined>;
+ 	$closeTunnel(remote: { host: string; port: number }, silent?: boolean): Promise<void>;
+@@ -3892,47 +3722,6 @@ export interface ExtHostTestingShape {
+ 	$disposeTestFollowups(id: number[]): void;
+ }
+ 
+-export interface IStartMcpOptions {
+-	launch: McpServerLaunch.Serialized;
+-	defaultCwd?: UriComponents;
+-	errorOnUserInteraction?: boolean;
+-}
+-
+-export interface ExtHostMcpShape {
+-	$substituteVariables(workspaceFolder: UriComponents | undefined, value: McpServerLaunch.Serialized): Promise<McpServerLaunch.Serialized>;
+-	$expandEnvironmentVariables(launch: McpServerLaunch.Serialized, expansion: McpServerEnvironmentVariableExpansion): Promise<McpServerLaunch.Serialized>;
+-	/** Expands matcher strings on the executing host; the client must still enforce allow/deny rules using the returned values. */
+-	$resolveMcpPolicyVariables(values: readonly string[]): Promise<McpServerPolicyValues>;
+-	$resolveMcpLaunch(collectionId: string, label: string): Promise<McpServerLaunch.Serialized | undefined>;
+-	$startMcp(id: number, opts: IStartMcpOptions): void;
+-	$stopMcp(id: number): void;
+-	$sendMessage(id: number, message: string): void;
+-	$waitForInitialCollectionProviders(): Promise<void>;
+-	$onDidChangeMcpServerDefinitions(servers: McpServerDefinition.Serialized[]): void;
+-	$onDidChangeGatewayServers(gatewayId: string, servers: { label: string; address: UriComponents }[]): void;
+-}
+-
+-export interface IMcpAuthenticationDetails {
+-	authorizationServer: UriComponents;
+-	authorizationServerMetadata: IAuthorizationServerMetadata;
+-	resourceMetadata: IAuthorizationProtectedResourceMetadata | undefined;
+-	scopes: string[] | undefined;
+-	clientId?: string;
+-	/**
+-	 * When true, the MCP server has opted into enterprise-managed authentication
+-	 * (OAuth Identity Assertion Authorization Grant). The main thread is expected
+-	 * to route token acquisition through the XAA authentication provider for the
+-	 * configured issuer rather than the per-resource dynamic auth provider.
+-	 */
+-	enterpriseManaged?: boolean;
+-}
+-
+-export interface IMcpAuthenticationOptions {
+-	errorOnUserInteraction?: boolean;
+-	forceNewRegistration?: boolean;
+-	clientId?: string;
+-}
+-
+ export const enum IAuthResourceMetadataSource {
+ 	Header = 'header',
+ 	WellKnown = 'wellKnown',
+@@ -3950,21 +3739,6 @@ export interface IAuthMetadataSource {
+ 	serverMetadataSource: IAuthServerMetadataSource;
+ }
+ 
+-export interface MainThreadMcpShape {
+-	/** Checks an MCP request destination against current policy, returning the denial reason if blocked. */
+-	$checkMcpServerAllowed(id: number, url: string): Promise<string | undefined>;
+-	$onDidChangeState(id: number, state: McpConnectionState): void;
+-	$onDidPublishLog(id: number, level: LogLevel, log: string): void;
+-	$onDidReceiveMessage(id: number, message: string): void;
+-	$upsertMcpCollection(collection: McpCollectionDefinition.FromExtHost, servers: McpServerDefinition.Serialized[]): void;
+-	$deleteMcpCollection(collectionId: string): void;
+-	$getTokenFromServerMetadata(id: number, authDetails: IMcpAuthenticationDetails, options?: IMcpAuthenticationOptions): Promise<string | undefined>;
+-	$getTokenForProviderId(id: number, providerId: string, scopes: string[], options?: IMcpAuthenticationOptions): Promise<string | undefined>;
+-	$logMcpAuthSetup(data: IAuthMetadataSource): void;
+-	$startMcpGateway(chatSessionResource?: UriComponents): Promise<{ servers: { label: string; address: UriComponents }[]; gatewayId: string } | undefined>;
+-	$disposeMcpGateway(gatewayId: string): void;
+-}
+-
+ export interface MainThreadDataChannelsShape extends IDisposable {
+ 	$createLinkPresentationWatcher(handle: number, providerId: string, kind: LinkPresentationKind, resource: UriComponents): void;
+ 	$disposeLinkPresentationWatcher(handle: number): void;
+@@ -4032,7 +3806,6 @@ export interface MainThreadTestingShape {
+ 	/** Removes a previously-published test run config */
+ 	$removeTestProfile(controllerId: string, configId: number): void;
+ 
+-
+ 	// --- test run handling:
+ 
+ 	/** Applies ordered test run updates sent in a single message. */
+@@ -4078,13 +3851,6 @@ export interface MainThreadChatStatusShape {
+ 	$disposeEntry(id: string): void;
+ }
+ 
+-export interface MainThreadChatQuotaShape extends IDisposable {
+-	$updateQuotas(quotas: IQuotaSnapshotsDto): void;
+-}
+-
+-export interface ExtHostChatQuotaShape {
+-}
+-
+ export const enum ChatInputNotificationSeverityDto {
+ 	Info = 0,
+ 	Warning = 1,
+@@ -4131,8 +3897,6 @@ export type IChatSessionHistoryItemDto = {
+ 
+ export type IChatSessionRequestHistoryItemDto = Extract<IChatSessionHistoryItemDto, { type: 'request' }>;
+ 
+-
+-
+ export interface ChatSessionContentContextDto {
+ 	readonly initialSessionOptions?: ReadonlyArray<{ optionId: string; value: string }>;
+ }
+@@ -4357,16 +4121,12 @@ export const MainContext = {
+ 	MainThreadTheming: createProxyIdentifier<MainThreadThemingShape>('MainThreadTheming'),
+ 	MainThreadTunnelService: createProxyIdentifier<MainThreadTunnelServiceShape>('MainThreadTunnelService'),
+ 	MainThreadManagedSockets: createProxyIdentifier<MainThreadManagedSocketsShape>('MainThreadManagedSockets'),
+-	MainThreadBrowserTunnelProxy: createProxyIdentifier<MainThreadBrowserTunnelProxyShape>('MainThreadBrowserTunnelProxy'),
+ 	MainThreadTimeline: createProxyIdentifier<MainThreadTimelineShape>('MainThreadTimeline'),
+-	MainThreadChatArtifactIntegrations: createProxyIdentifier<MainThreadChatArtifactIntegrationsShape>('MainThreadChatArtifactIntegrations'),
+ 	MainThreadTesting: createProxyIdentifier<MainThreadTestingShape>('MainThreadTesting'),
+ 	MainThreadLocalization: createProxyIdentifier<MainThreadLocalizationShape>('MainThreadLocalizationShape'),
+-	MainThreadMcp: createProxyIdentifier<MainThreadMcpShape>('MainThreadMcpShape'),
+ 	MainThreadAiRelatedInformation: createProxyIdentifier<MainThreadAiRelatedInformationShape>('MainThreadAiRelatedInformation'),
+ 	MainThreadAiEmbeddingVector: createProxyIdentifier<MainThreadAiEmbeddingVectorShape>('MainThreadAiEmbeddingVector'),
+ 	MainThreadChatStatus: createProxyIdentifier<MainThreadChatStatusShape>('MainThreadChatStatus'),
+-	MainThreadChatQuota: createProxyIdentifier<MainThreadChatQuotaShape>('MainThreadChatQuota'),
+ 	MainThreadChatInputNotification: createProxyIdentifier<MainThreadChatInputNotificationShape>('MainThreadChatInputNotification'),
+ 	MainThreadAiSettingsSearch: createProxyIdentifier<MainThreadAiSettingsSearchShape>('MainThreadAiSettingsSearch'),
+ 	MainThreadDataChannels: createProxyIdentifier<MainThreadDataChannelsShape>('MainThreadDataChannels'),
+@@ -4374,8 +4134,6 @@ export const MainContext = {
+ 	MainThreadChatOutputRenderer: createProxyIdentifier<MainThreadChatOutputRendererShape>('MainThreadChatOutputRenderer'),
+ 	MainThreadChatContext: createProxyIdentifier<MainThreadChatContextShape>('MainThreadChatContext'),
+ 	MainThreadChatDebug: createProxyIdentifier<MainThreadChatDebugShape>('MainThreadChatDebug'),
+-	MainThreadBrowsers: createProxyIdentifier<MainThreadBrowsersShape>('MainThreadBrowsers'),
+-	MainThreadRemoteAgentHosts: createProxyIdentifier<MainThreadRemoteAgentHostsShape>('MainThreadRemoteAgentHosts'),
+ };
+ 
+ export const ExtHostContext = {
+@@ -4447,18 +4205,13 @@ export const ExtHostContext = {
+ 	ExtHostTheming: createProxyIdentifier<ExtHostThemingShape>('ExtHostTheming'),
+ 	ExtHostTunnelService: createProxyIdentifier<ExtHostTunnelServiceShape>('ExtHostTunnelService'),
+ 	ExtHostManagedSockets: createProxyIdentifier<ExtHostManagedSocketsShape>('ExtHostManagedSockets'),
+-	ExtHostBrowserTunnelProxy: createProxyIdentifier<ExtHostBrowserTunnelProxyShape>('ExtHostBrowserTunnelProxy'),
+ 	ExtHostAuthentication: createProxyIdentifier<ExtHostAuthenticationShape>('ExtHostAuthentication'),
+ 	ExtHostTimeline: createProxyIdentifier<ExtHostTimelineShape>('ExtHostTimeline'),
+-	ExtHostChatArtifactIntegrations: createProxyIdentifier<ExtHostChatArtifactIntegrationsShape>('ExtHostChatArtifactIntegrations'),
+ 	ExtHostTesting: createProxyIdentifier<ExtHostTestingShape>('ExtHostTesting'),
+ 	ExtHostTelemetry: createProxyIdentifier<ExtHostTelemetryShape>('ExtHostTelemetry'),
+ 	ExtHostMeteredConnection: createProxyIdentifier<ExtHostMeteredConnectionShape>('ExtHostMeteredConnection'),
+ 	ExtHostLocalization: createProxyIdentifier<ExtHostLocalizationShape>('ExtHostLocalization'),
+-	ExtHostMcp: createProxyIdentifier<ExtHostMcpShape>('ExtHostMcp'),
+ 	ExtHostDataChannels: createProxyIdentifier<ExtHostDataChannelsShape>('ExtHostDataChannels'),
+ 	ExtHostChatSessions: createProxyIdentifier<ExtHostChatSessionsShape>('ExtHostChatSessions'),
+-	ExtHostChatQuota: createProxyIdentifier<ExtHostChatQuotaShape>('ExtHostChatQuota'),
+ 	ExtHostGitExtension: createProxyIdentifier<ExtHostGitExtensionShape>('ExtHostGitExtension'),
+-	ExtHostBrowsers: createProxyIdentifier<ExtHostBrowsersShape>('ExtHostBrowsers'),
+ };

@@ -1,0 +1,23 @@
+diff --git a/src/vs/workbench/contrib/chat/test/common/plugins/configuredAgentPluginDiscovery.test.ts b/src/vs/workbench/contrib/chat/test/common/plugins/configuredAgentPluginDiscovery.test.ts
+index 58878adb..5f095305 100644
+--- a/src/vs/workbench/contrib/chat/test/common/plugins/configuredAgentPluginDiscovery.test.ts
++++ b/src/vs/workbench/contrib/chat/test/common/plugins/configuredAgentPluginDiscovery.test.ts
+@@ -196,7 +196,7 @@ suite('ConfiguredAgentPluginDiscovery', () => {
+ 		);
+ 	});
+ 
+-	test('leaves Copilot CLI cache paths to authoritative CLI discovery', async () => {
++	test('resolves explicitly configured plugin paths even under the former CLI cache', async () => {
+ 		const remoteUserHome = URI.from({ scheme: 'vscode-remote', authority: 'wsl+ubuntu', path: '/home/user' });
+ 		const discovery = createDiscovery({
+ 			workspaceUri: URI.from({ scheme: 'vscode-remote', authority: 'wsl+ubuntu', path: '/workspace' }),
+@@ -207,6 +207,8 @@ suite('ConfiguredAgentPluginDiscovery', () => {
+ 			enabledPlugins: { 'plugin@marketplace': true },
+ 		});
+ 
+-		assert.deepStrictEqual(await discovery.discoverPluginSources(), []);
++		assert.deepStrictEqual((await discovery.discoverPluginSources()).map(source => source.uri), [
++			URI.from({ scheme: 'vscode-remote', authority: 'wsl+ubuntu', path: '/home/user/.copilot/installed-plugins/marketplace/plugin' }),
++		]);
+ 	});
+ });

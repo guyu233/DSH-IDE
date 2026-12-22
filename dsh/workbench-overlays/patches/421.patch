@@ -1,0 +1,37 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatToolGroupSummary.ts b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatToolGroupSummary.ts
+index cd6cd6bb..b26b2a88 100644
+--- a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatToolGroupSummary.ts
++++ b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatToolGroupSummary.ts
+@@ -37,7 +37,6 @@ export function getToolGroupSummary(
+ 	let directorySteps = 0;
+ 	let diagnosticSteps = 0;
+ 	let failed = 0;
+-	let blockedByHook = 0;
+ 	let skipped = 0;
+ 	let denied = 0;
+ 	let unfinished = 0;
+@@ -58,10 +57,6 @@ export function getToolGroupSummary(
+ 			skipped++;
+ 			continue;
+ 		}
+-		if (summary?.kind === 'blockedByHook') {
+-			blockedByHook++;
+-			continue;
+-		}
+ 		const resultDetails = IChatToolInvocation.resultDetails(tool);
+ 		if (IChatToolInvocation.resultError(tool) || isToolResultInputOutputDetails(resultDetails) && resultDetails.isError) {
+ 			failed++;
+@@ -177,13 +172,6 @@ export function getToolGroupSummary(
+ 			diagnostics.size === 1 ? localize('toolSummary.checkedPath', "Checked {0} for problems", basename(first) || first.path) : localize('toolSummary.checkedPaths', "Checked {0} paths for problems", diagnostics.size),
+ 			diagnostics.size === 1 ? localize('toolSummary.checkedPath.continued', "checked {0} for problems", basename(first) || first.path) : localize('toolSummary.checkedPaths.continued', "checked {0} paths for problems", diagnostics.size), diagnosticSteps);
+ 	}
+-	if (blockedByHook > 0) {
+-		labels.push({
+-			text: blockedByHook === 1 ? localize('toolSummary.blockedByHook', "1 tool call blocked by a hook") : localize('toolSummary.blockedByHookPlural', "{0} tool calls blocked by hooks", blockedByHook),
+-			steps: blockedByHook,
+-			overflowDetail: localize('toolSummary.blockedByHookOverflow', "{0} blocked by hooks", blockedByHook),
+-		});
+-	}
+ 	if (failed > 0) {
+ 		labels.push({
+ 			text: failed === 1 ? localize('toolSummary.failed', "1 tool call failed") : localize('toolSummary.failedPlural', "{0} tool calls failed", failed),

@@ -1,0 +1,13 @@
+diff --git a/src/vs/workbench/contrib/chat/test/common/promptSyntax/computeAutomaticInstructions.test.ts b/src/vs/workbench/contrib/chat/test/common/promptSyntax/computeAutomaticInstructions.test.ts
+index 5a816a7c..729ae44e 100644
+--- a/src/vs/workbench/contrib/chat/test/common/promptSyntax/computeAutomaticInstructions.test.ts
++++ b/src/vs/workbench/contrib/chat/test/common/promptSyntax/computeAutomaticInstructions.test.ts
+@@ -44,7 +44,7 @@ import { IFileQuery, ISearchService } from '../../../../../services/search/commo
+ import { IExtensionService } from '../../../../../services/extensions/common/extensions.js';
+ import { ILanguageModelToolsService } from '../../../common/tools/languageModelToolsService.js';
+ import { TerminalToolId } from '../../../common/tools/terminalToolIds.js';
+-import { IRemoteAgentService } from '../../../../../../workbench/services/remote/common/remoteAgentService.js';
++import { IRemoteAgentService } from '../../../../../services/remote/common/remoteAgentService.js';
+ import { basename } from '../../../../../../base/common/resources.js';
+ import { match } from '../../../../../../base/common/glob.js';
+ import { ChatModeKind } from '../../../common/constants.js';

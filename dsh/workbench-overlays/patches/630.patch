@@ -1,0 +1,34 @@
+diff --git a/src/vs/workbench/contrib/chat/test/browser/tools/usagesTool.test.ts b/src/vs/workbench/contrib/chat/test/browser/tools/usagesTool.test.ts
+index a1f491bb..f87136d9 100644
+--- a/src/vs/workbench/contrib/chat/test/browser/tools/usagesTool.test.ts
++++ b/src/vs/workbench/contrib/chat/test/browser/tools/usagesTool.test.ts
+@@ -5,6 +5,7 @@
+ 
+ import assert from 'assert';
+ import { CancellationToken } from '../../../../../../base/common/cancellation.js';
++import { DisposableStore } from '../../../../../../base/common/lifecycle.js';
+ import { ExtUri, extUriBiasedIgnorePathCase } from '../../../../../../base/common/resources.js';
+ import { URI } from '../../../../../../base/common/uri.js';
+ import { Range } from '../../../../../../editor/common/core/range.js';
+@@ -28,7 +29,7 @@ function getTextContent(result: IToolResult): string {
+ 
+ suite('UsagesTool', () => {
+ 
+-	const disposables = ensureNoDisposablesAreLeakedInTestSuite();
++	const disposables = new DisposableStore();
+ 	let langFeatures: LanguageFeaturesService;
+ 	const uriIdentityService = { extUri: new ExtUri(() => false) } as Partial<IUriIdentityService> as IUriIdentityService;
+ 
+@@ -96,6 +97,12 @@ suite('UsagesTool', () => {
+ 		langFeatures = new LanguageFeaturesService();
+ 	});
+ 
++	teardown(() => {
++		disposables.clear();
++	});
++
++	ensureNoDisposablesAreLeakedInTestSuite();
++
+ 	suite('getToolData', () => {
+ 
+ 		test('returns tool data when no providers are registered', () => {

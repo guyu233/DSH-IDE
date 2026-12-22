@@ -1,0 +1,128 @@
+#!/usr/bin/env node
+/**
+ * dsh-upstream-materialize.mjs — regenerate packages/workbench from the read-only
+ * upstream cache plus dsh/workbench-overlays (prune -> patches -> new-files).
+ *
+ * Usage:
+ *   node scripts/dsh-upstream-materialize.mjs [--out <dir>] [--tag <tag>]
+ */
+import fs from 'node:fs'
+import path from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+
+export const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const DIRS = ['src', 'build', 'extensions', 'resources', 'test']
+
+function parseArgs(argv) {
+  const out = { out: path.join(repoRoot, 'packages', 'workbench'), tag: null }
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--out') out.out = path.resolve(repoRoot, argv[++i])
+    else if (argv[i] === '--tag') out.tag = argv[++i]
+  }
+  return out
+}
+
+function norm(buf) {
+  if (buf.includes(0)) return buf
+  let s = buf.toString('utf8')
+  if (s.charCodeAt(0) === 0xFEFF) s = s.slice(1)
+  return Buffer.from(s.replace(/\r\n/g, '\n'), 'utf8')
+}
+
+function listFiles(root, rel) {
+  const full = path.join(root, rel)
+  const acc = []
+  if (!fs.existsSync(full)) return acc
+  const walk = (d) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name)
+      if (e.isDirectory()) walk(p)
+      else if (e.isFile()) acc.push(path.relative(root, p).replace(/\\/g, '/'))
+    }
+  }
+  walk(full)
+  return acc
+}
+
+export function loadLock(root = repoRoot) {
+  const p = path.join(root, 'dsh', 'upstream.lock.json')
+  return JSON.parse(fs.readFileSync(p, 'utf8'))
+}
+
+export function materialize({ out, tag } = {}) {
+  out = out || path.join(repoRoot, 'packages', 'workbench')
+  const lock = loadLock()
+  const overlay = path.join(repoRoot, lock.overlay || 'dsh/workbench-overlays')
+  const upTag = tag || lock.workbench.tag
+  const up = path.join(repoRoot, lock.workbench.cache.replace(/1\.148\.0$/, upTag))
+  if (!fs.existsSync(up)) throw new Error('upstream cache missing: ' + up)
+  const manifest = JSON.parse(fs.readFileSync(path.join(overlay, 'manifest.json'), 'utf8'))
+  const prune = new Set(
+    fs.readFileSync(path.join(overlay, manifest.pruneFile || 'prune.globs'), 'utf8')
+      .split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#')),
+  )
+  const stats = { upstream: 0, pruned: 0, patches: 0, patchFailures: [], newFiles: 0, skipped: 0 }
+
+  fs.mkdirSync(out, { recursive: true })
+  // 1. copy upstream dirs minus prune and minus patched targets (patched targets get overwritten)
+  const patched = new Set(manifest.patches.map((p) => p.target))
+  for (const dir of DIRS) {
+    for (const rel of listFiles(up, dir)) {
+      if (prune.has(rel)) { stats.pruned++; continue }
+      // If old-tag upstream file matches a new-file destination, skip (collision reported by verify)
+      const dst = path.join(out, rel)
+      fs.mkdirSync(path.dirname(dst), { recursive: true })
+      fs.copyFileSync(path.join(up, rel), dst)
+      stats.upstream++
+    }
+  }
+  // 2. overlay new-files (byte copy)
+  const nfRoot = path.join(overlay, 'new-files')
+  if (fs.existsSync(nfRoot)) {
+    for (const rel of listFiles(nfRoot, '')) {
+      const dst = path.join(out, rel)
+      fs.mkdirSync(path.dirname(dst), { recursive: true })
+      fs.copyFileSync(path.join(nfRoot, rel), dst)
+      stats.newFiles++
+    }
+  }
+  // 2b. whole-file forks (binary assets and any file replaced entirely)
+  const forkRoot = path.join(overlay, 'fork')
+  if (fs.existsSync(forkRoot)) {
+    for (const rel of listFiles(forkRoot, '')) {
+      const dst = path.join(out, rel)
+      fs.mkdirSync(path.dirname(dst), { recursive: true })
+      fs.copyFileSync(path.join(forkRoot, rel), dst)
+      stats.forks = (stats.forks || 0) + 1
+    }
+  }
+  // 3. patches
+  const patchDir = path.join(overlay, 'patches')
+  const absOut = path.resolve(out)
+  // Stop git from discovering the enclosing repo above the output directory:
+  // otherwise `git apply` resolves paths against that repo and silently no-ops.
+  const gitEnv = { ...process.env, GIT_CEILING_DIRECTORIES: path.dirname(absOut) }
+  for (const p of manifest.patches) {
+    const pf = path.join(overlay, 'patches', p.file || (p.id + '.patch'))
+    if (!fs.existsSync(pf)) { stats.patchFailures.push({ id: p.id, target: p.target, error: 'patch file missing' }); continue }
+    try {
+      // normalize target before applying for stable LF-based patches
+      const dst = path.join(absOut, p.target)
+      if (fs.existsSync(dst)) fs.writeFileSync(dst, norm(fs.readFileSync(dst)))
+      execFileSync('git', ['apply', '--whitespace=nowarn', pf], { cwd: absOut, env: gitEnv, stdio: 'pipe' })
+      stats.patches++
+    } catch (error) {
+      stats.patchFailures.push({ id: p.id, target: p.target, error: String(error.stderr || error.message).slice(0, 300) })
+    }
+  }
+  return stats
+}
+
+if (import.meta.url === 'file://' + process.argv[1].replace(/\\/g, '/') || process.argv[1].endsWith('dsh-upstream-materialize.mjs')) {
+  const args = parseArgs(process.argv.slice(2))
+  const t0 = Date.now()
+  const stats = materialize(args)
+  console.log(JSON.stringify({ ok: stats.patchFailures.length === 0, out: args.out, ms: Date.now() - t0, ...stats, patchFailures: stats.patchFailures.slice(0, 10) }, null, 2))
+  if (stats.patchFailures.length) process.exit(1)
+}

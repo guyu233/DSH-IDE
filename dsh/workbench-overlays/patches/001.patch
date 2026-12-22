@@ -1,0 +1,45 @@
+diff --git a/build/azure-pipelines/alpine/product-build-alpine.yml b/build/azure-pipelines/alpine/product-build-alpine.yml
+index ff4393cf..a5a53fcb 100644
+--- a/build/azure-pipelines/alpine/product-build-alpine.yml
++++ b/build/azure-pipelines/alpine/product-build-alpine.yml
+@@ -233,40 +233,6 @@ jobs:
+           path: $(Build.ArtifactStagingDirectory)/copilot-shim
+         displayName: Download Copilot shim
+ 
+-      - script: |
+-          set -e
+-          TARGET=$([ "$VSCODE_ARCH" == "x64" ] && echo "linux-alpine" || echo "alpine-arm64") # TODO@joaomoreno
+-          pnpm run gulp vscode-reh-$TARGET-min-ci
+-          (cd .. && mv vscode-reh-$TARGET vscode-server-$TARGET) # TODO@joaomoreno
+-          tar -xzf $(Build.ArtifactStagingDirectory)/copilot-shim/*.tar.gz -C $(Build.ArtifactStagingDirectory)/copilot-shim
+-          install -D -m 755 $(Build.ArtifactStagingDirectory)/copilot-shim/copilot ../vscode-server-$TARGET/bin/copilot-shim/copilot
+-          ARCHIVE_PATH="$(Build.ArtifactStagingDirectory)/out/server/vscode-server-$TARGET.tar.gz"
+-          DIR_PATH="$(realpath ../vscode-server-$TARGET)"
+-          mkdir -p $(dirname $ARCHIVE_PATH)
+-          tar --owner=0 --group=0 -czf $ARCHIVE_PATH -C .. vscode-server-$TARGET
+-          echo "##vso[task.setvariable variable=SERVER_DIR_PATH]$DIR_PATH"
+-          echo "##vso[task.setvariable variable=SERVER_PATH]$ARCHIVE_PATH"
+-        env:
+-          GITHUB_TOKEN: "$(github-token-code-oss)"
+-          AZURE_DEVOPS_EXT_PAT: $(System.AccessToken)
+-        displayName: Build server
+-
+-      - script: |
+-          set -e
+-          TARGET=$([ "$VSCODE_ARCH" == "x64" ] && echo "linux-alpine" || echo "alpine-arm64")
+-          pnpm run gulp vscode-reh-web-$TARGET-min-ci
+-          (cd .. && mv vscode-reh-web-$TARGET vscode-server-$TARGET-web) # TODO@joaomoreno
+-          ARCHIVE_PATH="$(Build.ArtifactStagingDirectory)/out/web/vscode-server-$TARGET-web.tar.gz"
+-          DIR_PATH="$(realpath ../vscode-server-$TARGET-web)"
+-          mkdir -p $(dirname $ARCHIVE_PATH)
+-          tar --owner=0 --group=0 -czf $ARCHIVE_PATH -C .. vscode-server-$TARGET-web
+-          echo "##vso[task.setvariable variable=WEB_DIR_PATH]$DIR_PATH"
+-          echo "##vso[task.setvariable variable=WEB_PATH]$ARCHIVE_PATH"
+-        env:
+-          GITHUB_TOKEN: "$(github-token-code-oss)"
+-          AZURE_DEVOPS_EXT_PAT: $(System.AccessToken)
+-        displayName: Build server (web)
+-
+       # Pipeline artifacts can't be overwritten, so a retry of this job must skip
+       # the artifacts that an earlier attempt already published, for example
+       # before an injected SDL step hung (see ../common/checkForArtifact.ts)

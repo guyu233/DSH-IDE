@@ -1,0 +1,13 @@
+diff --git a/build/next/agentHostCrypto.ts b/build/next/agentHostCrypto.ts
+index 72dd2c0c..ab60c7bd 100644
+--- a/build/next/agentHostCrypto.ts
++++ b/build/next/agentHostCrypto.ts
+@@ -9,7 +9,7 @@ import * as path from 'path';
+ import { rewriteSourceMappingURL } from './source-map-url.ts';
+ 
+ export const agentHostCryptoOutDir = 'vs/platform/agentHost/browser';
+-const repoRoot = path.dirname(path.dirname(import.meta.dirname));
++const repoRoot = path.dirname(path.dirname(path.dirname(path.dirname(import.meta.dirname))));
+ 
+ /** Emits the lazily loaded credential-encryption dependencies for browser and desktop clients. */
+ export async function bundleAgentHostCrypto(options: { outDir: string; minify?: boolean; sourceMapBaseUrl?: string }): Promise<void> {

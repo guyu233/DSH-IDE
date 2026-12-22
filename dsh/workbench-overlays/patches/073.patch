@@ -1,0 +1,31 @@
+diff --git a/build/lib/test/installWithoutSaving.test.ts b/build/lib/test/installWithoutSaving.test.ts
+index 879cdffc..cf714d2a 100644
+--- a/build/lib/test/installWithoutSaving.test.ts
++++ b/build/lib/test/installWithoutSaving.test.ts
+@@ -10,7 +10,7 @@ import path from 'path';
+ import { suite, test } from 'node:test';
+ import { getFilesToRestore, installWithoutSaving, parseGroups } from '../../npm/installWithoutSaving.ts';
+ 
+-const repoRoot = path.join(import.meta.dirname, '..', '..', '..');
++const repoRoot = path.join(import.meta.dirname, '..', '..', '..', '..', '..');
+ 
+ function scriptGroups(name: string) {
+ 	const script: string = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8')).scripts[name];
+@@ -23,7 +23,7 @@ suite('installWithoutSaving', () => {
+ 		assert.deepStrictEqual({
+ 			folders: scriptGroups('install-local-component-explorer').map(group => group.folder),
+ 			files: getFilesToRestore(scriptGroups('install-local-component-explorer').map(group => group.folder)),
+-			member: getFilesToRestore(['extensions/git']),
++			member: getFilesToRestore(['packages/workbench/extensions/git']),
+ 		}, {
+ 			folders: ['.', 'build/rspack', 'build/vite'],
+ 			files: [
+@@ -31,7 +31,7 @@ suite('installWithoutSaving', () => {
+ 				'build/rspack/package.json', 'build/pnpm-lock.yaml', 'build/pnpm-workspace.yaml',
+ 				'build/vite/package.json',
+ 			],
+-			member: ['extensions/git/package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml'],
++			member: ['packages/workbench/extensions/git/package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml'],
+ 		});
+ 		assert.throws(() => getFilesToRestore(['not/a/project']), /not a pnpm project folder/);
+ 	});

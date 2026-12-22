@@ -1,0 +1,13 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatImageGenerationBatchPart.css b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatImageGenerationBatchPart.css
+index a0ac6d5c..a59961ec 100644
+--- a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatImageGenerationBatchPart.css
++++ b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatImageGenerationBatchPart.css
+@@ -46,8 +46,6 @@
+ 		}
+ 
+ 		.chat-image-generation-placeholder {
+-			/* Spans the preview, so that the loading square is sized against the width the image will have. */
+-			width: 100%;
+ 			margin: 0;
+ 		}
+ 	}

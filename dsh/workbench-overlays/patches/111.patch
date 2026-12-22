@@ -1,0 +1,19 @@
+diff --git a/build/package.json b/build/package.json
+index 8368e2a6..70fcdeae 100644
+--- a/build/package.json
++++ b/build/package.json
+@@ -68,7 +68,13 @@
+     "vinyl": "^2.2.1",
+     "vscode-universal-bundler": "^0.1.3",
+     "yauzl": "^3.3.1",
+-    "zx": "^8.8.5"
++    "zx": "^8.8.5",
++    "@vscode/gulp-vinyl-zip": "2.7.0",
++    "duplexer": "0.1.1",
++    "vinyl-fs": "4.0.2",
++    "libsodium-wrappers": "0.8.4",
++    "@hpke/core": "1.10.1",
++    "oxlint": "1.90.0"
+   },
+   "type": "module",
+   "scripts": {

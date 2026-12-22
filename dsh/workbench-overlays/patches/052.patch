@@ -1,0 +1,126 @@
+diff --git a/build/lib/gulp/facade.ts b/build/lib/gulp/facade.ts
+index fe4c24d6..26998f99 100644
+--- a/build/lib/gulp/facade.ts
++++ b/build/lib/gulp/facade.ts
+@@ -14,7 +14,8 @@
+ import filter_ from 'gulp-filter';
+ import minimatch from 'minimatch';
+ import path from 'path';
+-import type File from 'vinyl';
++import { Transform } from 'stream';
++import File from 'vinyl';
+ import rename_ from 'gulp-rename';
+ import replace_ from 'gulp-replace';
+ import plumber_ from 'gulp-plumber';
+@@ -23,12 +24,10 @@ import flatmap_ from 'gulp-flatmap';
+ import gunzip_ from 'gulp-gunzip';
+ import gzip_ from 'gulp-gzip';
+ import jsonEditor_ from 'gulp-json-editor';
+-import mergeJson_ from 'gulp-merge-json';
+ import azureStorage_ from 'gulp-azure-storage';
+ import bom_ from 'gulp-bom';
+ import buffer_ from 'gulp-buffer';
+ import vinylZip_ from '@vscode/gulp-vinyl-zip';
+-import sort_ from 'gulp-sort';
+ import g from 'gulp';
+ 
+ /**
+@@ -68,12 +67,96 @@ export const flatmap = flatmap_;
+ export const gunzip = gunzip_;
+ export const gzip = gzip_;
+ export const jsonEditor = jsonEditor_;
+-export const mergeJson = mergeJson_;
++
++/**
++ * Merge every JSON file in the stream into one file named `options.fileName`.
++ * Replaces the unmaintained `gulp-merge-json` package: deep-merges objects and
++ * optionally concatenates arrays.
++ */
++export function mergeJson(options: {
++	fileName: string;
++	jsonSpace?: string | number;
++	concatArrays?: boolean;
++	/**
++	 * Transform one parsed file before it is merged; `undefined` drops it.
++	 * The shape is caller-defined JSON, so the callback stays untyped (`any`),
++	 * matching the `gulp-merge-json` API this replaces.
++	 */
++	// eslint-disable-next-line @typescript-eslint/no-explicit-any
++	edit?: (parsedJson: any, file: File) => any;
++}): NodeJS.ReadWriteStream {
++	const merged: Record<string, unknown> = {};
++
++	const mergeInto = (target: Record<string, unknown>, source: Record<string, unknown>): void => {
++		for (const key of Object.keys(source)) {
++			const value = source[key];
++			if (Array.isArray(value)) {
++				if (options.concatArrays && Array.isArray(target[key])) {
++					target[key] = (target[key] as unknown[]).concat(value);
++				} else {
++					target[key] = value;
++				}
++			} else if (value !== null && typeof value === 'object') {
++				const current = target[key];
++				if (current === null || typeof current !== 'object' || Array.isArray(current)) {
++					target[key] = {};
++				}
++				mergeInto(target[key] as Record<string, unknown>, value as Record<string, unknown>);
++			} else {
++				target[key] = value;
++			}
++		}
++	};
++
++	return new Transform({
++		objectMode: true,
++		transform(file: File, _encoding, callback) {
++			try {
++				const parsed = JSON.parse(file.contents!.toString('utf8')) as unknown;
++				const edited = options.edit ? options.edit(parsed, file) : parsed;
++				if (edited !== undefined && edited !== null) {
++					mergeInto(merged, edited as Record<string, unknown>);
++				}
++				callback();
++			} catch (error) {
++				callback(error as Error);
++			}
++		},
++		flush(callback) {
++			this.push(new File({
++				path: options.fileName,
++				contents: Buffer.from(JSON.stringify(merged, null, options.jsonSpace ?? 2)),
++			}));
++			callback();
++		},
++	});
++}
++
+ export const azureStorage = azureStorage_;
+ export const bom = bom_;
+ export const buffer = buffer_;
+ export const vinylZip = vinylZip_;
+-export const sort = sort_;
++
++/**
++ * Buffer every file and emit them in sorted order. Stands in for `gulp-sort`
++ * (an unmaintained plugin) so NLS metadata generation stays deterministic.
++ */
++export function sort(comparator: (a: File, b: File) => number = (a, b) => a.path.localeCompare(b.path)): NodeJS.ReadWriteStream {
++	const files: File[] = [];
++	return new Transform({
++		objectMode: true,
++		transform(file: File, _encoding, callback) {
++			files.push(file);
++			callback();
++		},
++		flush(callback) {
++			for (const file of files.sort(comparator)) {
++				this.push(file);
++			}
++			callback();
++		},
++	});
++}
+ 
+ export const gulp = {
+ 	// Import task, sequence and parallel from "../lib/task"!

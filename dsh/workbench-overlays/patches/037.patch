@@ -1,0 +1,13 @@
+diff --git a/build/lib/builtInExtensions.ts b/build/lib/builtInExtensions.ts
+index b2ca998e..abe462d1 100644
+--- a/build/lib/builtInExtensions.ts
++++ b/build/lib/builtInExtensions.ts
+@@ -41,7 +41,7 @@ export interface IExtensionDefinition {
+ 	};
+ }
+ 
+-const root = path.dirname(path.dirname(import.meta.dirname));
++const root = path.dirname(path.dirname(path.dirname(path.dirname(import.meta.dirname))));
+ const productjson = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../../product.json'), 'utf8'));
+ const builtInExtensions = productjson.builtInExtensions as IExtensionDefinition[] || [];
+ const webBuiltInExtensions = productjson.webBuiltInExtensions as IExtensionDefinition[] || [];

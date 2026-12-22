@@ -1,0 +1,13 @@
+diff --git a/src/vscode-dts/vscode.proposed.chatHooks.d.ts b/src/vscode-dts/vscode.proposed.chatHooks.d.ts
+index ee47eda3..817ddd87 100644
+--- a/src/vscode-dts/vscode.proposed.chatHooks.d.ts
++++ b/src/vscode-dts/vscode.proposed.chatHooks.d.ts
+@@ -8,7 +8,7 @@ declare module 'vscode' {
+ 	/**
+ 	 * The type of hook to execute.
+ 	 */
+-	export type ChatHookType = 'SessionStart' | 'SessionEnd' | 'UserPromptSubmit' | 'UserPromptTransformed' | 'PreToolUse' | 'PostToolUse' | 'PreCompact' | 'SubagentStart' | 'SubagentStop' | 'Stop' | 'ErrorOccurred';
++	export type ChatHookType = 'SessionStart' | 'SessionEnd' | 'UserPromptSubmit' | 'PreToolUse' | 'PostToolUse' | 'PreCompact' | 'SubagentStart' | 'SubagentStop' | 'Stop' | 'ErrorOccurred';
+ 
+ 	/**
+ 	 * A resolved hook command ready for execution.

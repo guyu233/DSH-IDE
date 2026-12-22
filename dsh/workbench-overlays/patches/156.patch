@@ -1,0 +1,13 @@
+diff --git a/src/bootstrap-fork.ts b/src/bootstrap-fork.ts
+index 09b88058..e6a935bb 100644
+--- a/src/bootstrap-fork.ts
++++ b/src/bootstrap-fork.ts
+@@ -183,7 +183,7 @@ function terminateWhenParentTerminates(): void {
+ 			} catch (e) {
+ 				process.exit();
+ 			}
+-		}, 5000);
++		}, 1000); // DSH-IDE W2 D4: 1s poll, same parent-PID semantics as dshParentLifecycle (was 5000ms).
+ 	}
+ }
+ 

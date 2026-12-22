@@ -1,0 +1,16 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/widget/input/media/chatInputNotice.css b/src/vs/workbench/contrib/chat/browser/widget/input/media/chatInputNotice.css
+index 92df580f..baa191b2 100644
+--- a/src/vs/workbench/contrib/chat/browser/widget/input/media/chatInputNotice.css
++++ b/src/vs/workbench/contrib/chat/browser/widget/input/media/chatInputNotice.css
+@@ -115,11 +115,6 @@
+ 	--chat-input-notice-severity: var(--vscode-editorWarning-foreground);
+ }
+ 
+-.chat-input-notice.chat-input-notice-notification.severity-warning,
+-.chat-input-notice.chat-input-notice-notification.severity-error {
+-	border-bottom: var(--vscode-strokeThickness) solid var(--chat-input-notice-severity);
+-}
+-
+ .chat-input-notice.chat-input-notice-notification.severity-error {
+ 	--chat-input-notice-severity: var(--vscode-editorError-foreground);
+ }

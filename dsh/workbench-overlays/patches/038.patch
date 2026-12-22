@@ -1,0 +1,13 @@
+diff --git a/build/lib/builtInExtensionsCG.ts b/build/lib/builtInExtensionsCG.ts
+index a12b86a9..55b365eb 100644
+--- a/build/lib/builtInExtensionsCG.ts
++++ b/build/lib/builtInExtensionsCG.ts
+@@ -8,7 +8,7 @@ import path from 'path';
+ import ansiColors from 'ansi-colors';
+ import type { IExtensionDefinition } from './builtInExtensions.ts';
+ 
+-const root = path.dirname(path.dirname(import.meta.dirname));
++const root = path.dirname(path.dirname(path.dirname(path.dirname(import.meta.dirname))));
+ const rootCG = path.join(root, 'extensionsCG');
+ const productjson = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../../product.json'), 'utf8'));
+ const builtInExtensions = productjson.builtInExtensions as IExtensionDefinition[] || [];

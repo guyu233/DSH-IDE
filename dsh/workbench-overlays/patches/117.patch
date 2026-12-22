@@ -1,0 +1,13 @@
+diff --git a/extensions/debug-server-ready/src/extension.ts b/extensions/debug-server-ready/src/extension.ts
+index d5e1bdbc..17fcdde2 100644
+--- a/extensions/debug-server-ready/src/extension.ts
++++ b/extensions/debug-server-ready/src/extension.ts
+@@ -194,7 +194,7 @@ class ServerReadyDetector extends vscode.Disposable {
+ 				break;
+ 
+ 			case 'openIntegratedBrowser':
+-				vscode.commands.executeCommand('workbench.action.browser.open', uri);
++				await vscode.commands.executeCommand('workbench.action.browser.open', uri);
+ 				break;
+ 
+ 			case 'debugWithChrome':

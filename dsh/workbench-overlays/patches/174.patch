@@ -1,0 +1,453 @@
+diff --git a/src/vs/code/electron-main/app.ts b/src/vs/code/electron-main/app.ts
+index 4152fb65..2a98fb4a 100644
+--- a/src/vs/code/electron-main/app.ts
++++ b/src/vs/code/electron-main/app.ts
+@@ -6,7 +6,6 @@
+ import { app, BrowserWindow, desktopCapturer, globalShortcut, powerMonitor, protocol, screen as electronScreen, session, Session, systemPreferences, WebFrameMain } from 'electron';
+ import { addUNCHostToAllowlist, disableUNCAccessRestrictions } from '../../base/node/unc.js';
+ import { validatedIpcMain } from '../../base/parts/ipc/electron-main/ipcMain.js';
+-import { hostname, release } from 'os';
+ import { initWindowsVersionInfo } from '../../base/node/windowsVersion.js';
+ import { VSBuffer } from '../../base/common/buffer.js';
+ import { toErrorMessage } from '../../base/common/errorMessage.js';
+@@ -17,7 +16,7 @@ import { Disposable, DisposableStore, toDisposable } from '../../base/common/lif
+ import { Schemas, VSCODE_AUTHORITY } from '../../base/common/network.js';
+ import { join, posix } from '../../base/common/path.js';
+ import { mark } from '../../base/common/performance.js';
+-import { IProcessEnvironment, isLinux, isLinuxSnap, isMacintosh, isWindows, OS } from '../../base/common/platform.js';
++import { IProcessEnvironment, isLinux, isMacintosh, isWindows, OS } from '../../base/common/platform.js';
+ import { assertType } from '../../base/common/types.js';
+ import { URI } from '../../base/common/uri.js';
+ import { generateUuid } from '../../base/common/uuid.js';
+@@ -37,10 +36,6 @@ import { DiagnosticsMainService, IDiagnosticsMainService } from '../../platform/
+ import { DialogMainService, IDialogMainService } from '../../platform/dialogs/electron-main/dialogMainService.js';
+ import { IEncryptionMainService } from '../../platform/encryption/common/encryptionService.js';
+ import { EncryptionMainService } from '../../platform/encryption/electron-main/encryptionMainService.js';
+-import { ipcBrowserViewChannelName } from '../../platform/browserView/common/browserView.js';
+-import { ipcBrowserViewGroupChannelName } from '../../platform/browserView/common/browserViewGroup.js';
+-import { BrowserViewMainService, IBrowserViewMainService } from '../../platform/browserView/electron-main/browserViewMainService.js';
+-import { BrowserViewGroupMainService, IBrowserViewGroupMainService } from '../../platform/browserView/electron-main/browserViewGroupMainService.js';
+ import { NativeParsedArgs } from '../../platform/environment/common/argv.js';
+ import { IEnvironmentMainService } from '../../platform/environment/electron-main/environmentMainService.js';
+ import { isLaunchedFromCli } from '../../platform/environment/node/argvHelper.js';
+@@ -63,6 +58,9 @@ import { IKeyboardLayoutMainService, KeyboardLayoutMainService } from '../../pla
+ import { ILaunchMainService, LaunchMainService } from '../../platform/launch/electron-main/launchMainService.js';
+ import { ILifecycleMainService, LifecycleMainPhase, ShutdownReason } from '../../platform/lifecycle/electron-main/lifecycleMainService.js';
+ import { ILoggerService, ILogService } from '../../platform/log/common/log.js';
++import { DSH_CHANNEL_NAME, IDshMainService } from '../../platform/dsh/common/dshProtocol.js';
++import { DshMainService } from '../../platform/dsh/electron-main/dshMainService.js';
++import { DshNullUpdateService } from '../../platform/dsh/common/dshNullUpdateService.js';
+ import { IMenubarMainService, MenubarMainService } from '../../platform/menubar/electron-main/menubarMainService.js';
+ import type { IOSProxyConfig } from '../../platform/native/common/native.js';
+ import { INativeHostMainService, NativeHostMainService } from '../../platform/native/electron-main/nativeHostMainService.js';
+@@ -81,18 +79,11 @@ import { ISignService } from '../../platform/sign/common/sign.js';
+ import { IStateService } from '../../platform/state/node/state.js';
+ import { StorageDatabaseChannel } from '../../platform/storage/electron-main/storageIpc.js';
+ import { ApplicationStorageMainService, IApplicationStorageMainService, IStorageMainService, StorageMainService } from '../../platform/storage/electron-main/storageMainService.js';
+-import { resolveCommonProperties } from '../../platform/telemetry/common/commonProperties.js';
+ import { ITelemetryService, TelemetryLevel } from '../../platform/telemetry/common/telemetry.js';
+-import { TelemetryAppenderClient } from '../../platform/telemetry/common/telemetryIpc.js';
+-import { ITelemetryServiceConfig, TelemetryService } from '../../platform/telemetry/common/telemetryService.js';
+-import { getPiiPathsFromEnvironment, getTelemetryLevel, getUserContentPathsFromEnvironment, isInternalTelemetry, NullTelemetryService, supportsTelemetry } from '../../platform/telemetry/common/telemetryUtils.js';
++import { getTelemetryLevel, NullTelemetryService } from '../../platform/telemetry/common/telemetryUtils.js';
+ import { IUpdateService } from '../../platform/update/common/update.js';
+ import { UpdateChannel } from '../../platform/update/common/updateIpc.js';
+ import { NotAvailableUpdateDialog } from '../../platform/update/electron-main/notAvailableUpdateDialog.js';
+-import { DarwinUpdateService } from '../../platform/update/electron-main/updateService.darwin.js';
+-import { LinuxUpdateService } from '../../platform/update/electron-main/updateService.linux.js';
+-import { SnapUpdateService } from '../../platform/update/electron-main/updateService.snap.js';
+-import { Win32UpdateService } from '../../platform/update/electron-main/updateService.win32.js';
+ import { UnattendedRestartScheduler } from '../../platform/update/electron-main/unattendedRestartScheduler.js';
+ import { IUnattendedRestartReadinessProvider, UnattendedRestartChannelName } from '../../platform/lifecycle/common/unattendedRestart.js';
+ import { isInnoSetupInstall } from '../../platform/update/electron-main/win32UpdateType.js';
+@@ -102,7 +93,12 @@ import { NativeURLService } from '../../platform/url/common/urlService.js';
+ import { ElectronURLListener } from '../../platform/url/electron-main/electronUrlListener.js';
+ import { IWebviewManagerService } from '../../platform/webview/common/webviewManagerService.js';
+ import { WebviewMainService } from '../../platform/webview/electron-main/webviewMainService.js';
+-import { AgentsWindowOpenSource, ChatSessionToOpen, extractChatSessionToOpen, isFolderToOpen, isWorkspaceToOpen, IWindowOpenable, parseExternalAgentsWindowNewSessionLinkUri } from '../../platform/window/common/window.js';
++import { DSH_BOOT_CHANNEL, DSH_ENDPOINT_CHANNEL, DSH_LAUNCH_CHANNEL } from '../../platform/dsh/common/dshProtocol.js';
++import { refuseAgentsWindow } from '../../platform/dsh/common/dshProductGuards.js';
++import { dshOrigin } from '../../platform/dsh/electron-main/dshOrigin.js';
++import { dshLink } from '../../platform/dsh/electron-main/dshLink.js';
++import { DSH_BROWSER_ACQUIRE_CHANNEL, DSH_BROWSER_RELEASE_CHANNEL, DshBrowserGuests } from '../../platform/dsh/electron-main/dshBrowserGuests.js';
++import { ChatSessionToOpen, extractChatSessionToOpen, isFolderToOpen, isWorkspaceToOpen, IWindowOpenable, parseExternalAgentsWindowNewSessionLinkUri } from '../../platform/window/common/window.js';
+ import { FolderLocationsMainService, IFolderLocationsMainService } from '../../platform/windows/electron-main/folderLocationsMainService.js';
+ import { getAllWindowsExcludingOffscreen, isHiddenWindowMode, IWindowsMainService, OpenContext } from '../../platform/windows/electron-main/windows.js';
+ import { ICodeWindow } from '../../platform/window/electron-main/window.js';
+@@ -136,20 +132,13 @@ import { ILocalPtyService, LocalReconnectConstants, TerminalIpcChannels, Termina
+ import { createLocalPtyChannel } from '../../platform/terminal/common/localPtyChannel.js';
+ import { ElectronPtyHostStarter } from '../../platform/terminal/electron-main/electronPtyHostStarter.js';
+ import { PtyHostService } from '../../platform/terminal/node/ptyHostService.js';
+-import { parseExternalOpenSessionLinkUri } from '../../platform/agentHost/common/openSessionLink.js';
+-import { ElectronAgentHostStarter } from '../../platform/agentHost/electron-main/electronAgentHostStarter.js';
+-import { AgentHostProcessManager } from '../../platform/agentHost/node/agentHostService.js';
++import { parseExternalOpenSessionLinkUri } from '../../platform/chatContracts/common/openSessionLink.js';
+ import { NODE_REMOTE_RESOURCE_CHANNEL_NAME, NODE_REMOTE_RESOURCE_IPC_METHOD_NAME, NodeRemoteResourceResponse, NodeRemoteResourceRouter } from '../../platform/remote/common/electronRemoteResources.js';
+ import { Lazy } from '../../base/common/lazy.js';
+ import { IAuxiliaryWindowsMainService } from '../../platform/auxiliaryWindow/electron-main/auxiliaryWindows.js';
+ import { AuxiliaryWindowsMainService } from '../../platform/auxiliaryWindow/electron-main/auxiliaryWindowsMainService.js';
+ import { normalizeNFC } from '../../base/common/normalization.js';
+ import { ICSSDevelopmentService, CSSDevelopmentService } from '../../platform/cssDev/node/cssDevService.js';
+-import { INativeMcpDiscoveryHelperService, NativeMcpDiscoveryHelperChannelName } from '../../platform/mcp/common/nativeMcpDiscoveryHelper.js';
+-import { NativeMcpDiscoveryHelperService } from '../../platform/mcp/node/nativeMcpDiscoveryHelperService.js';
+-import { IMcpGatewayService, McpGatewayChannelName } from '../../platform/mcp/common/mcpGateway.js';
+-import { McpGatewayService } from '../../platform/mcp/node/mcpGatewayService.js';
+-import { McpGatewayChannel } from '../../platform/mcp/node/mcpGatewayChannel.js';
+ import { IWebContentExtractorService } from '../../platform/webContentExtractor/common/webContentExtractor.js';
+ import { NativeWebContentExtractorService } from '../../platform/webContentExtractor/electron-main/webContentExtractorService.js';
+ import { AgentNetworkFilterService, IAgentNetworkFilterService } from '../../platform/networkFilter/common/networkFilterService.js';
+@@ -224,6 +213,7 @@ export class CodeApplication extends Disposable {
+ 
+ 	private windowsMainService: IWindowsMainService | undefined;
+ 	private auxiliaryWindowsMainService: IAuxiliaryWindowsMainService | undefined;
++	private dshBrowserGuests: DshBrowserGuests | undefined;
+ 	private nativeHostMainService: INativeHostMainService | undefined;
+ 
+ 	constructor(
+@@ -388,16 +378,44 @@ export class CodeApplication extends Disposable {
+ 		};
+ 
+ 		const isAllowedVsCodeFileRequest = (details: Electron.OnBeforeRequestListenerDetails) => {
+-			const frame = details.frame;
+-			if (!frame || frame.isDestroyed() || !this.windowsMainService) {
++			if (!this.windowsMainService) {
+ 				return false;
+ 			}
+ 
+-			// Check to see if the request comes from one of the main windows (or shared process) and not from embedded content
+ 			const windows = getAllWindowsExcludingOffscreen();
+-			for (const window of windows) {
+-				if (frame.processId === window.webContents.mainFrame.processId) {
+-					return true;
++			const frame = details.frame;
++
++			// Keep vscode-file out of extension webview documents. Worker frames
++			// may throw on `.url` access — never treat that as a deny.
++			if (frame && !frame.isDestroyed()) {
++				try {
++					if (frame.url.startsWith(`${Schemas.vscodeWebview}://`)) {
++						return false;
++					}
++				} catch {
++					// ignore disposed/worker frames
++				}
++			}
++
++			// Electron 44+ module workers load vscode-file:// scripts/WASM with neither
++			// a frame nor webContentsId. protocolMainService still enforces validRoots.
++			if ((!frame || frame.isDestroyed()) && windows.length > 0) {
++				return true;
++			}
++
++			if (typeof details.webContentsId === 'number') {
++				for (const window of windows) {
++					if (window.webContents.id === details.webContentsId) {
++						return true;
++					}
++				}
++			}
++
++			if (frame && !frame.isDestroyed()) {
++				for (const window of windows) {
++					if (frame.processId === window.webContents.mainFrame.processId) {
++						return true;
++					}
+ 				}
+ 			}
+ 
+@@ -587,10 +605,6 @@ export class CodeApplication extends Disposable {
+ 
+ 			// Handle any in-page navigation
+ 			contents.on('will-navigate', event => {
+-				if (BrowserViewMainService.isBrowserViewWebContents(contents)) {
+-					return; // Allow navigation in integrated browser views
+-				}
+-
+ 				this.logService.error('webContents#will-navigate: Prevented webcontent navigation');
+ 
+ 				event.preventDefault(); // Prevent any in-page navigation
+@@ -698,12 +712,39 @@ export class CodeApplication extends Disposable {
+ 			}
+ 		});
+ 
++		validatedIpcMain.handle(DSH_BOOT_CHANNEL, async () => dshOrigin.boot());
++		// Native browser guest IPC is registered here; window binding happens in
++		// openFirstWindow once the window main service exists.
++		this.dshBrowserGuests = new DshBrowserGuests(() => [
++			...(() => { const endpoint = dshLink.endpoint(); return endpoint ? [`http://${endpoint.host}:${endpoint.port}`] : []; })(),
++			dshOrigin.baseUrlForBrowser(),
++		]);
++		const dshBrowserGuests = this.dshBrowserGuests;
++		validatedIpcMain.handle(DSH_BROWSER_ACQUIRE_CHANNEL, async (event, workspace: unknown) =>
++			dshBrowserGuests.acquire(event.sender, workspace));
++		validatedIpcMain.handle(DSH_BROWSER_RELEASE_CHANNEL, (event, lease: unknown) =>
++			dshBrowserGuests.release(event.sender, lease));
++		validatedIpcMain.handle(DSH_LAUNCH_CHANNEL, async (_event, workspacePath?: unknown) => {
++			const path = typeof workspacePath === 'string' && workspacePath.trim().length > 0
++				? workspacePath.trim()
++				: undefined;
++			return dshLink.launch(path);
++		});
++		// Broadcast endpoint reachability (never the ticket) so surfaces can auto-retry.
++		this._register(dshLink.onDidChangeEndpoint(endpoint => {
++			this.windowsMainService?.sendToAll(DSH_ENDPOINT_CHANNEL, { reachable: endpoint !== undefined });
++		}));
++		Event.once(this.lifecycleMainService.onWillShutdown)(() => {
++			dshOrigin.dispose();
++			dshLink.dispose();
++		});
++
+ 		//#endregion
+ 	}
+ 
+ 	async startup(): Promise<void> {
+ 		mark('code/willStartCodeApplication');
+-		this.logService.debug('Starting VS Code');
++		this.logService.debug('Starting DSH-IDE');
+ 		this.logService.debug(`from: ${this.environmentMainService.appRoot}`);
+ 		this.logService.debug('args:', this.environmentMainService.args);
+ 		logNodeCompileCacheStatus(message => this.logService.info(message));
+@@ -711,9 +752,14 @@ export class CodeApplication extends Disposable {
+ 		// Associate the program with the app user model id so that Windows
+ 		// matches it with pinned taskbar shortcuts. Use a distinct id in
+ 		// portable mode to not interfere with a regularly installed version.
++		//
++		// Must stay `com.deepseek.dsh` — the same AUMID as DeepSeek Harness —
++		// so the IDE window stacks under the Desktop whale on the taskbar
++		// (one app, many windows). A different id splits into two whales.
+ 		const win32AppUserModelId = this.productService.win32AppUserModelId;
+ 		if (isWindows && win32AppUserModelId) {
+ 			app.setAppUserModelId(this.environmentMainService.isPortable ? `${win32AppUserModelId}.Portable` : win32AppUserModelId);
++			this.logService.info(`[DSH] AppUserModelID = ${win32AppUserModelId}`);
+ 		}
+ 
+ 		// Fix native tabs on macOS 10.13
+@@ -770,10 +816,6 @@ export class CodeApplication extends Disposable {
+ 		// request. The renderer only requests a connection when the runtime is
+ 		// available and AI features are enabled there, which the main process
+ 		// cannot fully observe.
+-		const agentHostStarter = appInstantiationService.createInstance(ElectronAgentHostStarter, { machineId, sqmId, devDeviceId });
+-		// This manager self-disposes after its lifecycle join; CodeApplication disposes before later shutdown listeners run.
+-		const agentHostProcessManager = appInstantiationService.createInstance(AgentHostProcessManager, agentHostStarter, process.platform);
+-
+ 		// Metered connection telemetry
+ 		appInstantiationService.invokeFunction(accessor => {
+ 			(accessor.get(IMeteredConnectionService) as MeteredConnectionMainService).setTelemetryService(accessor.get(ITelemetryService));
+@@ -822,8 +864,7 @@ export class CodeApplication extends Disposable {
+ 			await Promise.all([
+ 				...windows.map(window => window.ready()),
+ 				sharedProcessReady,
+-				appInstantiationService.invokeFunction(accessor => accessor.get(ILocalPtyService).getLatency()),
+-				agentHostProcessManager.start()
++				appInstantiationService.invokeFunction(accessor => accessor.get(ILocalPtyService).getLatency())
+ 			]);
+ 		}
+ 
+@@ -1095,22 +1136,11 @@ export class CodeApplication extends Disposable {
+ 	private async handleProtocolUrl(windowsMainService: IWindowsMainService, dialogMainService: IDialogMainService, urlService: IURLService, uri: URI, options?: IOpenURLOptions): Promise<boolean> {
+ 		this.logService.trace('app#handleProtocolUrl():', uri.toString(true), options);
+ 
+-		const agentSessionLink = parseExternalOpenSessionLinkUri(uri, this.productService.urlProtocol);
+-		if (agentSessionLink) {
+-			const windows = await windowsMainService.openAgentsWindow({
+-				context: OpenContext.LINK,
+-				cli: { ...this.environmentMainService.args },
+-			}, undefined, agentSessionLink, AgentsWindowOpenSource.Link);
+-			return windows.length > 0;
+-		}
+-
+-		const newSessionLink = parseExternalAgentsWindowNewSessionLinkUri(uri, this.productService.urlProtocol);
+-		if (newSessionLink) {
+-			const windows = await windowsMainService.openAgentsWindow({
+-				context: OpenContext.LINK,
+-				cli: { ...this.environmentMainService.args },
+-			}, newSessionLink.workspaceUri, undefined, AgentsWindowOpenSource.Link, false, newSessionLink.draft);
+-			return windows.length > 0;
++		// Product guard: Agents window is not a DSH-IDE surface (see dshProductGuards).
++		if ((parseExternalOpenSessionLinkUri(uri, this.productService.urlProtocol)
++			|| parseExternalAgentsWindowNewSessionLinkUri(uri, this.productService.urlProtocol))
++			&& refuseAgentsWindow(this.logService, 'app#handleProtocolUrl')) {
++			return false;
+ 		}
+ 
+ 		// Support 'workspace' URLs (https://github.com/microsoft/vscode/issues/124263)
+@@ -1237,24 +1267,8 @@ export class CodeApplication extends Disposable {
+ 	private async initServices(machineId: string, sqmId: string, devDeviceId: string, sharedProcessReady: Promise<MessagePortClient>): Promise<IInstantiationService> {
+ 		const services = new ServiceCollection();
+ 
+-		// Update
+-		switch (process.platform) {
+-			case 'win32':
+-				services.set(IUpdateService, new SyncDescriptor(Win32UpdateService));
+-				break;
+-
+-			case 'linux':
+-				if (isLinuxSnap) {
+-					services.set(IUpdateService, new SyncDescriptor(SnapUpdateService, [process.env['SNAP'], process.env['SNAP_REVISION']]));
+-				} else {
+-					services.set(IUpdateService, new SyncDescriptor(LinuxUpdateService));
+-				}
+-				break;
+-
+-			case 'darwin':
+-				services.set(IUpdateService, new SyncDescriptor(DarwinUpdateService));
+-				break;
+-		}
++		// Update — DSH-IDE W2.5 Q49②: Q37 no built-in auto-update; null service.
++		services.set(IUpdateService, new DshNullUpdateService());
+ 
+ 		// Windows
+ 		services.set(IWindowsMainService, new SyncDescriptor(WindowsMainService, [machineId, sqmId, devDeviceId, this.userEnv], false));
+@@ -1275,10 +1289,6 @@ export class CodeApplication extends Disposable {
+ 		// Encryption
+ 		services.set(IEncryptionMainService, new SyncDescriptor(EncryptionMainService));
+ 
+-		// Browser View
+-		services.set(IBrowserViewMainService, new SyncDescriptor(BrowserViewMainService, undefined, false /* proxied to other processes */));
+-		services.set(IBrowserViewGroupMainService, new SyncDescriptor(BrowserViewGroupMainService, undefined, false /* proxied to other processes */));
+-
+ 		// Keyboard Layout
+ 		services.set(IKeyboardLayoutMainService, new SyncDescriptor(KeyboardLayoutMainService));
+ 
+@@ -1292,6 +1302,9 @@ export class CodeApplication extends Disposable {
+ 		const meteredConnectionService = new MeteredConnectionMainService(this.configurationService);
+ 		services.set(IMeteredConnectionService, meteredConnectionService);
+ 
++		// DSH: the one AI backend this build talks to (the Host that runs this window)
++		services.set(IDshMainService, new SyncDescriptor(DshMainService, undefined, false /* proxied to other processes */));
++
+ 		// Web Contents Extractor
+ 		services.set(ITerminalSandboxService, new SyncDescriptor(NullTerminalSandboxService));
+ 		services.set(IAgentNetworkFilterService, new SyncDescriptor(AgentNetworkFilterService, undefined, true));
+@@ -1347,20 +1360,8 @@ export class CodeApplication extends Disposable {
+ 		// URL handling
+ 		services.set(IURLService, new SyncDescriptor(NativeURLService, undefined, false /* proxied to other processes */));
+ 
+-		// Telemetry
+-		if (supportsTelemetry(this.productService, this.environmentMainService)) {
+-			const isInternal = isInternalTelemetry(this.productService, this.configurationService);
+-			const channel = getDelayedChannel(sharedProcessReady.then(client => client.getChannel('telemetryAppender')));
+-			const appender = new TelemetryAppenderClient(channel);
+-			const commonProperties = resolveCommonProperties(release(), hostname(), process.arch, this.productService.commit, this.productService.version, machineId, sqmId, devDeviceId, isInternal, this.productService.date);
+-			const piiPaths = getPiiPathsFromEnvironment(this.environmentMainService);
+-			const userContentPaths = getUserContentPathsFromEnvironment(this.environmentMainService);
+-			const config: ITelemetryServiceConfig = { appenders: [appender], commonProperties, piiPaths, userContentPaths, sendErrorTelemetry: true };
+-
+-			services.set(ITelemetryService, new SyncDescriptor(TelemetryService, [config], false));
+-		} else {
+-			services.set(ITelemetryService, NullTelemetryService);
+-		}
++		// Telemetry — DSH-IDE W2.5 Q49②: Q37 no built-in telemetry; always the null service.
++		services.set(ITelemetryService, NullTelemetryService);
+ 
+ 		// Default Extensions Profile Init
+ 		services.set(IExtensionsProfileScannerService, new SyncDescriptor(ExtensionsProfileScannerService, undefined, true));
+@@ -1372,13 +1373,6 @@ export class CodeApplication extends Disposable {
+ 		// Proxy Auth
+ 		services.set(IProxyAuthService, new SyncDescriptor(ProxyAuthService));
+ 
+-		// MCP
+-		services.set(INativeMcpDiscoveryHelperService, new SyncDescriptor(NativeMcpDiscoveryHelperService, [
+-			process.env,
+-			() => this.resolveShellEnvironment(this.environmentMainService.args, process.env, false),
+-		]));
+-		services.set(IMcpGatewayService, new SyncDescriptor(McpGatewayService));
+-
+ 		// Dev Only: CSS service (for ESM)
+ 		services.set(ICSSDevelopmentService, new SyncDescriptor(CSSDevelopmentService, undefined, true));
+ 
+@@ -1403,6 +1397,10 @@ export class CodeApplication extends Disposable {
+ 		const launchChannel = ProxyChannel.fromService(accessor.get(ILaunchMainService), disposables, { disableMarshalling: true });
+ 		this.mainProcessNodeIpcServer.registerChannel('launch', launchChannel);
+ 
++		// DSH: renderer-facing transport to the Host that owns this window
++		const dshChannel = ProxyChannel.fromService(accessor.get(IDshMainService), disposables);
++		mainProcessElectronServer.registerChannel(DSH_CHANNEL_NAME, dshChannel);
++
+ 		const diagnosticsChannel = ProxyChannel.fromService(accessor.get(IDiagnosticsMainService), disposables, { disableMarshalling: true });
+ 		this.mainProcessNodeIpcServer.registerChannel('diagnostics', diagnosticsChannel);
+ 
+@@ -1450,16 +1448,6 @@ export class CodeApplication extends Disposable {
+ 		const encryptionChannel = ProxyChannel.fromService(accessor.get(IEncryptionMainService), disposables);
+ 		mainProcessElectronServer.registerChannel('encryption', encryptionChannel);
+ 
+-		// Browser View
+-		const browserViewChannel = ProxyChannel.fromService(accessor.get(IBrowserViewMainService), disposables, { unbufferedEvents: ['onDidCreateBrowserView'] });
+-		mainProcessElectronServer.registerChannel(ipcBrowserViewChannelName, browserViewChannel);
+-		sharedProcessClient.then(client => client.registerChannel(ipcBrowserViewChannelName, browserViewChannel));
+-
+-		// Browser View Group
+-		const browserViewGroupChannel = ProxyChannel.fromService(accessor.get(IBrowserViewGroupMainService), disposables);
+-		mainProcessElectronServer.registerChannel(ipcBrowserViewGroupChannelName, browserViewGroupChannel);
+-		sharedProcessClient.then(client => client.registerChannel(ipcBrowserViewGroupChannelName, browserViewGroupChannel));
+-
+ 		// Signing
+ 		const signChannel = ProxyChannel.fromService(accessor.get(ISignService), disposables);
+ 		mainProcessElectronServer.registerChannel('sign', signChannel);
+@@ -1526,12 +1514,6 @@ export class CodeApplication extends Disposable {
+ 		const sandboxHelperChannel = ProxyChannel.fromService(accessor.get(ISandboxHelperMainService), disposables);
+ 		mainProcessElectronServer.registerChannel('sandboxHelper', sandboxHelperChannel);
+ 
+-		// MCP
+-		const mcpDiscoveryChannel = ProxyChannel.fromService(accessor.get(INativeMcpDiscoveryHelperService), disposables);
+-		mainProcessElectronServer.registerChannel(NativeMcpDiscoveryHelperChannelName, mcpDiscoveryChannel);
+-		const mcpGatewayChannel = this._register(new McpGatewayChannel(mainProcessElectronServer, accessor.get(IMcpGatewayService), accessor.get(ILoggerMainService)));
+-		mainProcessElectronServer.registerChannel(McpGatewayChannelName, mcpGatewayChannel);
+-
+ 		// Logger
+ 		const loggerChannel = this._register(new LoggerChannel(accessor.get(ILoggerMainService)));
+ 		mainProcessElectronServer.registerChannel('logger', loggerChannel);
+@@ -1554,33 +1536,36 @@ export class CodeApplication extends Disposable {
+ 		const windowsMainService = this.windowsMainService = accessor.get(IWindowsMainService);
+ 		this.auxiliaryWindowsMainService = accessor.get(IAuxiliaryWindowsMainService);
+ 
++		// Native browser guests: bind every Workbench window (current and future).
++		if (this.dshBrowserGuests !== undefined) {
++			const guests = this.dshBrowserGuests;
++			const bindWindow = (window: ICodeWindow): void => {
++				if (window.win) {
++					guests.bind(window.win);
++				}
++			};
++			this._register(windowsMainService.onDidOpenWindow(bindWindow));
++			for (const window of windowsMainService.getWindows()) {
++				bindWindow(window);
++			}
++		}
++
+ 		const context = isLaunchedFromCli(process.env) ? OpenContext.CLI : OpenContext.DESKTOP;
+ 		const args = this.environmentMainService.args;
+ 
+-		// Handle agents window first based on context
++		// Product guard: --agents / Agents protocol URLs (see dshProductGuards).
+ 		if (args['agents']) {
+-			return windowsMainService.openAgentsWindow({
+-				context,
+-				cli: args,
+-				initialStartup: true
+-			});
++			refuseAgentsWindow(this.logService, 'app#openFirstWindow/--agents');
+ 		}
+-
+-		// Then check for windows from protocol links to open
+ 		if (initialProtocolUrls) {
+ 			const agentsWindowProtocolUrlIndex = initialProtocolUrls.urls.findIndex(protocolUrl =>
+ 				parseExternalOpenSessionLinkUri(protocolUrl.uri, this.productService.urlProtocol)
+ 				|| parseExternalAgentsWindowNewSessionLinkUri(protocolUrl.uri, this.productService.urlProtocol));
+-			if (agentsWindowProtocolUrlIndex >= 0) {
+-				const [agentsWindowProtocolUrl] = initialProtocolUrls.urls.splice(agentsWindowProtocolUrlIndex, 1);
+-				const agentSessionLink = parseExternalOpenSessionLinkUri(agentsWindowProtocolUrl.uri, this.productService.urlProtocol);
+-				const newSessionLink = parseExternalAgentsWindowNewSessionLinkUri(agentsWindowProtocolUrl.uri, this.productService.urlProtocol);
+-				return windowsMainService.openAgentsWindow({
+-					context: OpenContext.LINK,
+-					cli: args,
+-					initialStartup: true,
+-				}, newSessionLink?.workspaceUri, agentSessionLink, AgentsWindowOpenSource.Link, false, newSessionLink?.draft);
++			if (agentsWindowProtocolUrlIndex >= 0 && refuseAgentsWindow(this.logService, 'app#openFirstWindow/protocol')) {
++				initialProtocolUrls.urls.splice(agentsWindowProtocolUrlIndex, 1);
+ 			}
++		}
++		if (initialProtocolUrls) {
+ 
+ 			// Openables can open as windows directly
+ 			if (initialProtocolUrls.openables.length > 0) {

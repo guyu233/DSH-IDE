@@ -1,0 +1,83 @@
+diff --git a/src/vs/workbench/contrib/issue/browser/issueReporterOverlay.ts b/src/vs/workbench/contrib/issue/browser/issueReporterOverlay.ts
+index 5f4e3996..aa572be8 100644
+--- a/src/vs/workbench/contrib/issue/browser/issueReporterOverlay.ts
++++ b/src/vs/workbench/contrib/issue/browser/issueReporterOverlay.ts
+@@ -692,9 +692,8 @@ export class IssueReporterOverlay {
+ 		}
+ 		if (this.data.extensionId) {
+ 			this.selectedIssueSource = IssueSource.Extension;
+-		} else if (this.data.isSessionsWindow) {
+-			this.selectedIssueSource = IssueSource.AgentsWindow;
+ 		} else {
++			// DSH-IDE PEEL: Agents Window is not a product issue source.
+ 			this.selectedIssueSource = IssueSource.VSCode;
+ 		}
+ 		this.updateIssueSourceFlags();
+@@ -1014,9 +1013,9 @@ export class IssueReporterOverlay {
+ 	}
+ 
+ 	private getAllSourceOptions(): { label: string; value: IssueSource }[] {
++		// DSH-IDE A2: Agents Window is not an issue source (product surface removed).
+ 		return [
+ 			{ label: product.nameLong || localize('vscode', "Visual Studio Code"), value: IssueSource.VSCode },
+-			{ label: localize('agentsWindow', "Agents Window"), value: IssueSource.AgentsWindow },
+ 			{ label: localize('extensionSource', "A VS Code extension"), value: IssueSource.Extension },
+ 			{ label: localize('marketplace', "Extensions Marketplace"), value: IssueSource.Marketplace },
+ 		];
+@@ -1102,8 +1101,8 @@ export class IssueReporterOverlay {
+ 	private updateIssueSourceFlags(): void {
+ 		const fileOnExtension = this.selectedIssueSource === IssueSource.Extension;
+ 		const fileOnMarketplace = this.selectedIssueSource === IssueSource.Marketplace;
+-		const fileOnProduct = this.selectedIssueSource === IssueSource.VSCode || this.selectedIssueSource === IssueSource.AgentsWindow || this.selectedIssueSource === IssueSource.Unknown;
+-		const fileOnAgentsWindow = this.selectedIssueSource === IssueSource.AgentsWindow;
++		const fileOnProduct = this.selectedIssueSource === IssueSource.VSCode || this.selectedIssueSource === IssueSource.Unknown;
++		const fileOnAgentsWindow = false;
+ 		this.model.update({
+ 			issueSource: this.selectedIssueSource,
+ 			fileOnExtension,
+@@ -1134,9 +1133,6 @@ export class IssueReporterOverlay {
+ 			case IssueSource.Marketplace:
+ 				this.titleInput.setPlaceHolder(localize('marketplacePlaceholder', "E.g. Cannot disable installed extension"));
+ 				break;
+-			case IssueSource.AgentsWindow:
+-				this.titleInput.setPlaceHolder(localize('agentsWindowPlaceholder', "E.g. Sessions list does not refresh after creating a new session"));
+-				break;
+ 			case IssueSource.VSCode:
+ 				this.titleInput.setPlaceHolder(localize('vscodePlaceholder', "E.g. Workbench is missing problems panel"));
+ 				break;
+@@ -1301,8 +1297,6 @@ export class IssueReporterOverlay {
+ 		switch (this.selectedIssueSource) {
+ 			case IssueSource.VSCode:
+ 				return product.nameLong || localize('vscode', "Visual Studio Code");
+-			case IssueSource.AgentsWindow:
+-				return localize('agentsWindow', "Agents Window");
+ 			case IssueSource.Extension:
+ 				return this.selectedExtension?.displayName || this.selectedExtension?.name || localize('extensionSource', "A VS Code extension");
+ 			case IssueSource.Marketplace:
+@@ -1468,7 +1462,7 @@ export class IssueReporterOverlay {
+ 				if (modelData.versionInfo || modelData.systemInfo) {
+ 					const sysTable = append(container, $('table.review-diag-table'));
+ 					if (modelData.versionInfo) {
+-						this.addDiagRow(sysTable, 'VS Code', modelData.versionInfo.vscodeVersion);
++						this.addDiagRow(sysTable, product.nameLong, modelData.versionInfo.vscodeVersion);
+ 						this.addDiagRow(sysTable, 'OS', modelData.versionInfo.os);
+ 					}
+ 					if (modelData.systemInfo) {
+@@ -2462,7 +2456,7 @@ export class IssueReporterOverlay {
+ 		rows.push(
+ 			['Target', this.getIssueSourceLabel()],
+ 			['Repository', this.getIssueRepositoryLabel()],
+-			['VS Code Version', modelData.versionInfo?.vscodeVersion ?? product.version],
++			['DSH-IDE Version', modelData.versionInfo?.vscodeVersion ?? product.version],
+ 			['OS Version', modelData.versionInfo?.os ?? modelData.systemInfo?.os],
+ 		);
+ 
+@@ -2483,7 +2477,7 @@ export class IssueReporterOverlay {
+ 
+ 		if (modelData.versionInfo) {
+ 			rows.push(
+-				['VS Code Version', modelData.versionInfo.vscodeVersion],
++				['DSH-IDE Version', modelData.versionInfo.vscodeVersion],
+ 				['OS Version', modelData.versionInfo.os],
+ 			);
+ 		}

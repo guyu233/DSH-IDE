@@ -1,0 +1,47 @@
+diff --git a/build/lib/test/extensionTranspilation.test.ts b/build/lib/test/extensionTranspilation.test.ts
+index bfbd2c5e..e03ae8a6 100644
+--- a/build/lib/test/extensionTranspilation.test.ts
++++ b/build/lib/test/extensionTranspilation.test.ts
+@@ -20,14 +20,14 @@ suite('extension transpilation pipeline', () => {
+ 	test('watcher recompiles source edits and recovers from compiler errors', async () => {
+ 		const root = await fs.mkdtemp(path.join(os.tmpdir(), 'vscode-extension-watch-'));
+ 		try {
+-			const extension = path.join(root, 'extensions', 'watch-fixture');
++			const extension = path.join(root, 'packages/workbench/extensions', 'watch-fixture');
+ 			const source = path.join(extension, 'src', 'entry.ts');
+ 			const output = path.join(extension, 'out', 'entry.js');
+ 			await fs.mkdir(path.dirname(source), { recursive: true });
+ 			await fs.writeFile(path.join(extension, 'package.json'), '{"type":"commonjs"}');
+ 			await fs.writeFile(path.join(extension, 'tsconfig.json'), JSON.stringify({
+ 				compilerOptions: { module: 'commonjs', target: 'es2024', rootDir: './src', outDir: './out', types: [] },
+-				include: ['src/**/*'],
++				include: ['packages/workbench/src/**/*'],
+ 			}));
+ 			await fs.writeFile(source, 'export const value: number = 1;');
+ 
+@@ -35,7 +35,7 @@ suite('extension transpilation pipeline', () => {
+ 				process.once('message', () => process.exit(0));
+ 				const { createExtensionTasks } = await import(${JSON.stringify(new URL('../../gulpfile.extensions.ts', import.meta.url).href)});
+ 				const task = await import(${JSON.stringify(new URL('../gulp/task.ts', import.meta.url).href)});
+-				await task.series(createExtensionTasks('extensions/watch-fixture/tsconfig.json', process.cwd()).watchTask)();
++				await task.series(createExtensionTasks('packages/workbench/extensions/watch-fixture/tsconfig.json', process.cwd()).watchTask)();
+ 			`], { cwd: root, env: process.env, stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
+ 			const exited = once(child, 'exit');
+ 			let stdout = '';
+@@ -80,14 +80,14 @@ suite('extension transpilation pipeline', () => {
+ 	test('emits loadable modules for ts, mts and cts without copying sources or declarations', async () => {
+ 		const root = await fs.mkdtemp(path.join(os.tmpdir(), 'vscode-extension-pipeline-'));
+ 		try {
+-			const extension = path.join(root, 'extensions', 'pipeline-fixture');
++			const extension = path.join(root, 'packages/workbench/extensions', 'pipeline-fixture');
+ 			const source = path.join(extension, 'src');
+ 			const out = path.join(extension, 'out');
+ 			await fs.mkdir(source, { recursive: true });
+ 			await fs.writeFile(path.join(extension, 'package.json'), '{"type":"commonjs"}');
+ 			await fs.writeFile(path.join(extension, 'tsconfig.json'), JSON.stringify({
+ 				compilerOptions: { module: 'nodenext', target: 'es2024', rootDir: './src', outDir: './out' },
+-				include: ['src/**/*'],
++				include: ['packages/workbench/src/**/*'],
+ 			}));
+ 			for (const suffix of ['ts', 'mts', 'cts']) {
+ 				await fs.writeFile(path.join(source, `entry.${suffix}`), 'export const value: number = 42;');

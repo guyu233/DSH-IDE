@@ -1,0 +1,13 @@
+diff --git a/src/vs/platform/remote/electron-browser/electronRemoteResourceLoader.ts b/src/vs/platform/remote/electron-browser/electronRemoteResourceLoader.ts
+index 2918c961..f0c4006b 100644
+--- a/src/vs/platform/remote/electron-browser/electronRemoteResourceLoader.ts
++++ b/src/vs/platform/remote/electron-browser/electronRemoteResourceLoader.ts
+@@ -10,7 +10,7 @@ import { Disposable } from '../../../base/common/lifecycle.js';
+ import { getMediaOrTextMime } from '../../../base/common/mime.js';
+ import { Schemas } from '../../../base/common/network.js';
+ import { URI } from '../../../base/common/uri.js';
+-import { AGENT_HOST_SCHEME, toAgentHostUri } from '../../agentHost/common/agentHostUri.js';
++import { AGENT_HOST_SCHEME, toAgentHostUri } from '../../chatContracts/common/agentHostUri.js';
+ import { IServerChannel } from '../../../base/parts/ipc/common/ipc.js';
+ import { FileOperationError, FileOperationResult, IFileContent, IFileService } from '../../files/common/files.js';
+ import { IBrowserResourceService } from '../../files/common/browserResourceService.js';

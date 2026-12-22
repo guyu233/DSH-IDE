@@ -1,0 +1,170 @@
+diff --git a/build/npm/postinstall.ts b/build/npm/postinstall.ts
+index a2a22270..085ca359 100644
+--- a/build/npm/postinstall.ts
++++ b/build/npm/postinstall.ts
+@@ -10,10 +10,10 @@ import * as child_process from 'child_process';
+ import { separateRoots, distroRoots } from './dirs.ts';
+ import { ensureElectronTypes } from './electronTypes.ts';
+ import { finishCloudSandbox } from './cloudSandbox.ts';
+-import { getNativeBuildEnv, nativeBuildKeys } from './pnpm/nativeBuildEnv.ts';
+-import { getPinnedPnpmVersion, getPnpmCommand } from '../lib/pnpm.ts';
++import { nativeBuildKeys } from './pnpm/nativeBuildEnv.ts';
++import { getPnpmCommand } from '../lib/pnpm.ts';
+ 
+-const root = fs.realpathSync.native(path.dirname(path.dirname(import.meta.dirname)));
++const root = fs.realpathSync.native(path.dirname(path.dirname(path.dirname(path.dirname(import.meta.dirname)))));
+ const pnpm = getPnpmCommand();
+ 
+ function log(dir: string, message: string) {
+@@ -24,22 +24,6 @@ function log(dir: string, message: string) {
+ 	}
+ }
+ 
+-/**
+- * Runs `command` and throws if it fails. It throws instead of exiting, so that the postinstall
+- * waits for the installs that run next to it (see `main`) before it reports the failure.
+- */
+-function run(command: string, args: string[], opts: child_process.SpawnSyncOptions) {
+-	log(opts.cwd as string || '.', '$ ' + command + ' ' + args.join(' '));
+-
+-	const result = child_process.spawnSync(command, args, opts);
+-
+-	if (result.error) {
+-		throw new Error(`Failed to spawn ${command}: ${result.error}`);
+-	} else if (result.status !== 0) {
+-		throw new Error(`${command} exited with ${result.status !== null ? `code ${result.status}` : `signal ${result.signal}`}`);
+-	}
+-}
+-
+ function spawnAsync(command: string, args: string[], opts: child_process.SpawnOptions): Promise<string> {
+ 	return new Promise((resolve, reject) => {
+ 		const child = child_process.spawn(command, args, { ...opts, stdio: ['ignore', 'pipe', 'pipe'] });
+@@ -65,62 +49,13 @@ function spawnAsync(command: string, args: string[], opts: child_process.SpawnOp
+  * doesn't pass that option on to scripts.
+  */
+ async function pnpmInstallAsync(dir: string, env: NodeJS.ProcessEnv): Promise<void> {
+-	if (process.env['VSCODE_REMOTE_DEPENDENCIES_CONTAINER_NAME'] && /^(.build\/distro\/npm\/)?remote$/.test(dir)) {
+-		const syncOpts: child_process.SpawnSyncOptions = {
+-			env,
+-			cwd: root,
+-			stdio: 'inherit',
+-			shell: true,
+-		};
+-		const userinfo = os.userInfo();
+-		const pnpmVersion = getPinnedPnpmVersion(root);
+-		if (!pnpmVersion) {
+-			throw new Error('The root package.json must pin pnpm in its packageManager field.');
+-		}
+-		// The container gets the pinned pnpm in the mounted musl Node.js and keeps its own store
+-		// inside the mounted repository, so it never writes to the host's pnpm store.
+-		const storeDir = '/root/vscode/.build/pnpm-store-container';
+-		const containerPlatform = process.env['VSCODE_REMOTE_DEPENDENCIES_CONTAINER_PLATFORM'];
+-		log(dir, `Installing dependencies inside container ${process.env['VSCODE_REMOTE_DEPENDENCIES_CONTAINER_NAME']}...`);
+-
+-		run('sudo', [
+-			'docker', 'run',
+-			...(containerPlatform ? ['--platform', containerPlatform] : []),
+-			'-e', 'GITHUB_TOKEN',
+-			'-v', `${process.env['VSCODE_HOST_MOUNT']}:/root/vscode`,
+-			'-v', `${process.env['VSCODE_HOST_MOUNT']}/.build/.gitconfig-distro:/root/.gitconfig`,
+-			'-v', `${process.env['VSCODE_NPMRC_PATH']}:/root/.npmrc`,
+-			'-w', path.resolve('/root/vscode', dir),
+-			process.env['VSCODE_REMOTE_DEPENDENCIES_CONTAINER_NAME'],
+-			'sh', '-c', `\"chown -R root:root ${path.resolve('/root/vscode', dir)} && export PATH="/root/vscode/.build/nodejs-musl/usr/local/bin:$PATH" && npm i -g node-gyp-build pnpm@${pnpmVersion} && pnpm install --frozen-lockfile --store-dir ${storeDir}\"`
+-		], syncOpts);
+-		run('sudo', ['chown', '-R', `${userinfo.uid}:${userinfo.gid}`, `${path.resolve(root, dir)}`], syncOpts);
+-		if (fs.existsSync(path.join(root, '.build', 'pnpm-store-container'))) {
+-			run('sudo', ['chown', '-R', `${userinfo.uid}:${userinfo.gid}`, path.join(root, '.build', 'pnpm-store-container')], syncOpts);
+-		}
+-	} else {
+-		log(dir, 'Installing dependencies...');
+-		const output = await spawnAsync(pnpm.command, [...pnpm.args, 'install'], { env, cwd: path.join(root, dir), shell: pnpm.shell });
+-		if (output.trim()) {
+-			for (const line of output.trim().split('\n')) {
+-				log(dir, line);
+-			}
+-		}
+-	}
+-}
+-
+-/**
+- * Applies native module build variables (`undefined` removes a variable).
+- */
+-function applyEnv(env: NodeJS.ProcessEnv, values: Record<string, string | undefined>): NodeJS.ProcessEnv {
+-	for (const [key, value] of Object.entries(values)) {
+-		if (value === undefined) {
+-			delete env[key];
+-		} else {
+-			env[key] = value;
++	log(dir, 'Installing dependencies...');
++	const output = await spawnAsync(pnpm.command, [...pnpm.args, 'install'], { env, cwd: path.join(root, dir), shell: pnpm.shell });
++	if (output.trim()) {
++		for (const line of output.trim().split('\n')) {
++			log(dir, line);
+ 		}
+ 	}
+-	return env;
+ }
+ 
+ /**
+@@ -134,26 +69,6 @@ function clearNativeBuildEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+ 	return env;
+ }
+ 
+-function getRemoteEnv(): NodeJS.ProcessEnv {
+-	const env: NodeJS.ProcessEnv = { ...process.env };
+-	if (process.env['VSCODE_REMOTE_CC']) {
+-		env['CC'] = process.env['VSCODE_REMOTE_CC'];
+-	} else {
+-		delete env['CC'];
+-	}
+-	if (process.env['VSCODE_REMOTE_CXX']) {
+-		env['CXX'] = process.env['VSCODE_REMOTE_CXX'];
+-	} else {
+-		delete env['CXX'];
+-	}
+-	if (process.env['CXXFLAGS']) { delete env['CXXFLAGS']; }
+-	if (process.env['CFLAGS']) { delete env['CFLAGS']; }
+-	if (process.env['LDFLAGS']) { delete env['LDFLAGS']; }
+-	if (process.env['VSCODE_REMOTE_CXXFLAGS']) { env['CXXFLAGS'] = process.env['VSCODE_REMOTE_CXXFLAGS']; }
+-	if (process.env['VSCODE_REMOTE_LDFLAGS']) { env['LDFLAGS'] = process.env['VSCODE_REMOTE_LDFLAGS']; }
+-	return env;
+-}
+-
+ function ensureAgentHarnessLink(sourceRelativePath: string, linkPath: string): 'existing' | 'junction' | 'symlink' | 'hard link' {
+ 	if (fs.existsSync(linkPath)) {
+ 		return 'existing';
+@@ -230,12 +145,6 @@ async function main() {
+ 			if (process.env['CXXFLAGS']) { env['CXXFLAGS'] = ''; }
+ 			if (process.env['LDFLAGS']) { env['LDFLAGS'] = ''; }
+ 			nativeTasks.push(install(env));
+-		} else if (dir === 'remote') {
+-			// remote/.pnpmfile.mjs sets the native module build variables of remote/package.json.
+-			nativeTasks.push(install(getRemoteEnv()));
+-		} else if (dir === '.build/distro/npm/remote') {
+-			// Distro roots have no `nativeBuild` field or pnpmfile: build for the remote server like remote/.
+-			nativeTasks.push(install(applyEnv(getRemoteEnv(), getNativeBuildEnv(path.join(root, 'remote')))));
+ 		} else {
+ 			parallelTasks.push(install(clearNativeBuildEnv({ ...process.env })));
+ 		}
+@@ -290,6 +199,20 @@ async function main() {
+ 	if (claudeSkillsLinkType !== 'existing') {
+ 		log('.', `Created ${claudeSkillsLinkType} .claude/skills -> .agents/skills`);
+ 	}
++
++	// DSH-IDE: @vscode/deviceid ships no windows.node; rebuild against borrowed Electron
++	// when MSVC is available. getDevDeviceId also falls back to the same HKCU key.
++	if (process.platform === 'win32') {
++		try {
++			log('.', 'Rebuilding @vscode/deviceid for Electron (best-effort)...');
++			child_process.execFileSync(process.execPath, [path.join(root, 'scripts', 'rebuild-deviceid.mjs')], {
++				stdio: 'inherit',
++				cwd: root,
++			});
++		} catch (error) {
++			log('.', `deviceid rebuild skipped: ${error instanceof Error ? error.message : String(error)}`);
++		}
++	}
+ }
+ 
+ main().catch(err => {

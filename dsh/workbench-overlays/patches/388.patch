@@ -1,0 +1,30 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/tools/toolSetsContribution.ts b/src/vs/workbench/contrib/chat/browser/tools/toolSetsContribution.ts
+index f003ac40..3942e701 100644
+--- a/src/vs/workbench/contrib/chat/browser/tools/toolSetsContribution.ts
++++ b/src/vs/workbench/contrib/chat/browser/tools/toolSetsContribution.ts
+@@ -152,7 +152,6 @@ export class UserToolSetsContributions extends Disposable implements IWorkbenchC
+ 		this._store.add(autorun(r => {
+ 			const tools = toolsObs.read(r);
+ 			const toolSets = this._languageModelToolsService.toolSets.read(r);
+-			const getFullReferenceName = this._languageModelToolsService.createFullReferenceNameResolver();
+ 
+ 
+ 			type ToolDesc = {
+@@ -166,7 +165,7 @@ export class UserToolSetsContributions extends Disposable implements IWorkbenchC
+ 			for (const tool of tools) {
+ 				if (tool.canBeReferencedInPrompt) {
+ 					data.push({
+-						name: getFullReferenceName(tool),
++						name: this._languageModelToolsService.getFullReferenceName(tool),
+ 						sourceLabel: ToolDataSource.classify(tool.source).label,
+ 						sourceOrdinal: ToolDataSource.classify(tool.source).ordinal,
+ 						description: tool.userDescription ?? tool.modelDescription
+@@ -175,7 +174,7 @@ export class UserToolSetsContributions extends Disposable implements IWorkbenchC
+ 			}
+ 			for (const toolSet of toolSets) {
+ 				data.push({
+-					name: getFullReferenceName(toolSet),
++					name: this._languageModelToolsService.getFullReferenceName(toolSet),
+ 					sourceLabel: ToolDataSource.classify(toolSet.source).label,
+ 					sourceOrdinal: ToolDataSource.classify(toolSet.source).ordinal,
+ 					description: toolSet.description

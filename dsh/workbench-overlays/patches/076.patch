@@ -1,0 +1,31 @@
+diff --git a/build/lib/test/oxlintConfig.test.ts b/build/lib/test/oxlintConfig.test.ts
+index d11c563b..dcef535b 100644
+--- a/build/lib/test/oxlintConfig.test.ts
++++ b/build/lib/test/oxlintConfig.test.ts
+@@ -15,7 +15,7 @@ suite('oxlintConfig', () => {
+ 		const config = toOxlintConfig([
+ 			{ ignores: ['**/out/**'] },
+ 			{ rules: { 'curly': 'warn', 'header/header': [2, 'block'] } },
+-			{ files: ['src/**/*.ts'], ignores: ['**/*.test.ts'], rules: { '@typescript-eslint/no-explicit-any': 'warn', 'local/code-layering': 'off' } },
++			{ files: ['packages/workbench/src/**/*.ts'], ignores: ['**/*.test.ts'], rules: { '@typescript-eslint/no-explicit-any': 'warn', 'local/code-layering': 'off' } },
+ 		]);
+ 
+ 		assert.deepStrictEqual(config, {
+@@ -29,7 +29,7 @@ suite('oxlintConfig', () => {
+ 			],
+ 			overrides: [
+ 				{ files: ['**/*'], rules: { 'curly': 'warn', 'header/header': [2, 'block'] } },
+-				{ files: ['src/**/*.ts'], excludeFiles: ['**/*.test.ts'], rules: { '@typescript-eslint/no-explicit-any': 'warn', 'local/code-layering': 'off' } },
++				{ files: ['packages/workbench/src/**/*.ts'], excludeFiles: ['**/*.test.ts'], rules: { '@typescript-eslint/no-explicit-any': 'warn', 'local/code-layering': 'off' } },
+ 			],
+ 		});
+ 	});
+@@ -40,7 +40,7 @@ suite('oxlintConfig', () => {
+ 	});
+ 
+ 	test('converts the configuration of the repository', async () => {
+-		const root = path.join(import.meta.dirname, '..', '..', '..');
++		const root = path.join(import.meta.dirname, '..', '..', '..', '..', '..');
+ 		const { default: eslintConfig } = await import(pathToFileURL(path.join(root, 'eslint.config.js')).href) as { default: ILintConfigBlock[] };
+ 
+ 		assert.doesNotThrow(() => toOxlintConfig(eslintConfig));

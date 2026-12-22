@@ -1,0 +1,28 @@
+diff --git a/extensions/github-authentication/package.json b/extensions/github-authentication/package.json
+index 77aee69e..74595025 100644
+--- a/extensions/github-authentication/package.json
++++ b/extensions/github-authentication/package.json
+@@ -36,22 +36,7 @@
+     }
+   },
+   "contributes": {
+-    "authentication": [
+-      {
+-        "label": "GitHub",
+-        "id": "github",
+-        "authorizationServerGlobs": [
+-          "https://github.com/login/oauth"
+-        ]
+-      },
+-      {
+-        "label": "GitHub Enterprise Server",
+-        "id": "github-enterprise",
+-        "authorizationServerGlobs": [
+-          "*"
+-        ]
+-      }
+-    ],
++    "authentication": [],
+     "configuration": [
+       {
+         "title": "%config.github-enterprise.title%",

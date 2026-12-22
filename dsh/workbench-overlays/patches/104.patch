@@ -1,0 +1,18 @@
+diff --git a/build/npm/electronTypes.ts b/build/npm/electronTypes.ts
+index d49b8a2b..3f041422 100644
+--- a/build/npm/electronTypes.ts
++++ b/build/npm/electronTypes.ts
+@@ -8,11 +8,11 @@ import path from 'path';
+ import { download, sha256 } from '../lib/download.ts';
+ import { getElectronVersion } from '../lib/electronVersion.ts';
+ 
+-const root = fs.realpathSync.native(path.dirname(path.dirname(import.meta.dirname)));
++const root = fs.realpathSync.native(path.dirname(path.dirname(path.dirname(path.dirname(import.meta.dirname)))));
+ const electronTypesPath = path.join(root, '.build', 'typings', 'electron.d.ts');
+ 
+ function getExpectedChecksum(): string {
+-	const checksumFile = fs.readFileSync(path.join(root, 'build', 'checksums', 'electron.txt'), 'utf8');
++	const checksumFile = fs.readFileSync(path.join(root, 'packages', 'workbench', 'build', 'checksums', 'electron.txt'), 'utf8');
+ 	const checksum = /^(?<checksum>[a-f0-9]{64}) \*electron\.d\.ts$/m.exec(checksumFile)?.groups?.checksum;
+ 	if (!checksum) {
+ 		throw new Error('Electron checksum manifest does not contain electron.d.ts');

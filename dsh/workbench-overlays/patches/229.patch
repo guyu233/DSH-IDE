@@ -1,0 +1,72 @@
+diff --git a/src/vs/platform/product/common/product.ts b/src/vs/platform/product/common/product.ts
+index 7f9a5a73..6c536766 100644
+--- a/src/vs/platform/product/common/product.ts
++++ b/src/vs/platform/product/common/product.ts
+@@ -9,12 +9,6 @@ import { ISandboxConfiguration } from '../../../base/parts/sandbox/common/sandbo
+ 
+ interface IPackageConfiguration {
+ 	readonly version: string;
+-	readonly copilotRuntimeVersion?: string;
+-	readonly dependencies?: Readonly<Record<string, string>>;
+-}
+-
+-function getDependencyVersion(packageConfiguration: IPackageConfiguration, packageName: string): string | undefined {
+-	return packageConfiguration.dependencies?.[packageName]?.replace(/^[~^]/, '');
+ }
+ 
+ /**
+@@ -58,13 +52,6 @@ else if (globalThis._VSCODE_PRODUCT_JSON && globalThis._VSCODE_PACKAGE_JSON) {
+ 			version: packageConfiguration.version
+ 		});
+ 	}
+-
+-	if (!product.copilotVersions) {
+-		const sdk = getDependencyVersion(packageConfiguration, '@microsoft/copilot-sdk');
+-		if (packageConfiguration.copilotRuntimeVersion && sdk) {
+-			Object.assign(product, { copilotVersions: { runtime: packageConfiguration.copilotRuntimeVersion, sdk } });
+-		}
+-	}
+ }
+ 
+ // Web environment or unknown
+@@ -77,31 +64,16 @@ else {
+ 	// Running out of sources
+ 	if (Object.keys(product).length === 0) {
+ 		Object.assign(product, {
+-			version: '1.104.0-dev',
+-			nameShort: 'Code - OSS Dev',
+-			nameLong: 'Code - OSS Dev',
+-			applicationName: 'code-oss',
+-			dataFolderName: '.vscode-oss',
+-			urlProtocol: 'code-oss',
+-			reportIssueUrl: 'https://github.com/microsoft/vscode/issues/new',
++			version: '1.148.0-dev',
++			nameShort: 'DSHIDE',
++			nameLong: 'DSHIDE',
++			applicationName: 'dsh-ide',
++			dataFolderName: '.dsh-ide',
++			urlProtocol: 'dsh-ide',
++			reportIssueUrl: 'https://github.com/guyu233/DSH-IDE/issues',
+ 			licenseName: 'MIT',
+-			licenseUrl: 'https://github.com/microsoft/vscode/blob/main/LICENSE.txt',
+-			serverLicenseUrl: 'https://github.com/microsoft/vscode/blob/main/LICENSE.txt',
+-			defaultChatAgent: {
+-				extensionId: 'GitHub.copilot',
+-				chatExtensionId: 'GitHub.copilot-chat',
+-				provider: {
+-					default: {
+-						id: 'github',
+-						name: 'GitHub',
+-					},
+-					enterprise: {
+-						id: 'github-enterprise',
+-						name: 'GitHub Enterprise',
+-					}
+-				},
+-				providerScopes: []
+-			}
++			licenseUrl: 'https://github.com/guyu233/DSH-IDE/blob/main/LICENSE.txt',
++			serverLicenseUrl: 'https://github.com/guyu233/DSH-IDE/blob/main/LICENSE.txt',
+ 		});
+ 	}
+ }

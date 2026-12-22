@@ -1,0 +1,13 @@
+diff --git a/build/azure-pipelines/common/checkDistroCommit.ts b/build/azure-pipelines/common/checkDistroCommit.ts
+index 934073c8..ec9d58c6 100644
+--- a/build/azure-pipelines/common/checkDistroCommit.ts
++++ b/build/azure-pipelines/common/checkDistroCommit.ts
+@@ -7,7 +7,7 @@ import path from 'path';
+ import fs from 'fs';
+ import { execFileSync } from 'child_process';
+ 
+-const root = path.dirname(path.dirname(path.dirname(import.meta.dirname)));
++const root = path.dirname(path.dirname(path.dirname(path.dirname(path.dirname(import.meta.dirname)))));
+ 
+ // The microsoft/vscode-distro repository is checked out locally by
+ // download-distro.yml (into .build/distro) using the agent's GitHub App

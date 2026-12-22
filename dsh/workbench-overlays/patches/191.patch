@@ -1,0 +1,19 @@
+diff --git a/src/vs/platform/dnd/browser/dnd.ts b/src/vs/platform/dnd/browser/dnd.ts
+index 7f853959..70d2eea7 100644
+--- a/src/vs/platform/dnd/browser/dnd.ts
++++ b/src/vs/platform/dnd/browser/dnd.ts
+@@ -531,6 +531,14 @@ export interface ChatReferenceTransferData {
+ 	readonly title: string;
+ }
+ 
++/**
++ * Identity class for {@link LocalSelectionTransfer} chat references: each instance carries the
++ * client-side chat resource, and the workbench compares it for self-reference detection.
++ */
++export class DraggedChatReferenceIdentifier {
++	constructor(readonly clientResource: string) { }
++}
++
+ /**
+  * The chat reference of the drag in progress in this window. Unlike the {@link ChatReferenceTransferData} `dataTransfer`
+  * payload, it is readable during `dragover`, so that a drop target can decide whether it takes the reference, such as

@@ -1,0 +1,116 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatSubagentContentPart.ts b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatSubagentContentPart.ts
+index cddd6054..1d270f14 100644
+--- a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatSubagentContentPart.ts
++++ b/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatSubagentContentPart.ts
+@@ -6,6 +6,7 @@
+ import * as dom from '../../../../../../base/browser/dom.js';
+ import { $, AnimationFrameScheduler, DisposableResizeObserver } from '../../../../../../base/browser/dom.js';
+ import { Codicon } from '../../../../../../base/common/codicons.js';
++import { Action } from '../../../../../../base/common/actions.js';
+ import { Event } from '../../../../../../base/common/event.js';
+ import { MarkdownString } from '../../../../../../base/common/htmlContent.js';
+ import { Lazy } from '../../../../../../base/common/lazy.js';
+@@ -16,11 +17,14 @@ import { rcut } from '../../../../../../base/common/strings.js';
+ import { ThemeIcon } from '../../../../../../base/common/themables.js';
+ import { generateUuid } from '../../../../../../base/common/uuid.js';
+ import { localize } from '../../../../../../nls.js';
++import { HiddenItemStrategy, WorkbenchToolBar } from '../../../../../../platform/actions/browser/toolbar.js';
+ import { IHoverService } from '../../../../../../platform/hover/browser/hover.js';
+ import { ITelemetryService } from '../../../../../../platform/telemetry/common/telemetry.js';
+ import { IInstantiationService } from '../../../../../../platform/instantiation/common/instantiation.js';
+ import { IConfigurationService } from '../../../../../../platform/configuration/common/configuration.js';
+ import { IMarkdownRenderer } from '../../../../../../platform/markdown/browser/markdownRenderer.js';
++import { IWorkbenchEnvironmentService } from '../../../../../services/environment/common/environmentService.js';
++import { CHAT_OPEN_AGENT_HOST_CHAT_COMMAND_ID } from '../../../common/constants.js';
+ import { getSubagentIsActive, IChatHookPart, IChatToolInvocation, IChatToolInvocationSerialized, isLegacyChatTerminalToolInvocationData, ToolConfirmKind } from '../../../common/chatService/chatService.js';
+ import { IChatRendererContent, isResponseVM } from '../../../common/model/chatViewModel.js';
+ import { IRunSubagentToolInputParams } from '../../../common/tools/builtinTools/runSubagentTool.js';
+@@ -35,7 +39,7 @@ import { ChatThinkingStyleContentPart, createThinkingIcon } from './chatThinking
+ import { ChatToolInvocationPart } from './toolInvocationParts/chatToolInvocationPart.js';
+ import { getToolInvocationIcon } from './toolInvocationParts/chatToolPartUtilities.js';
+ import { FusionPhasePillActionViewItem, type ISubagentPhaseContext } from './fusionPhasePillActionViewItem.js';
+-import { IInlineSubagentDetailsContext, ISubagentActivity, SubagentChatToolbar } from './chatSubagentOpenChat.js';
++import { IInlineSubagentDetailsContext, ISubagentActivity, OpenSubagentChatActionViewItem } from './chatSubagentOpenChat.js';
+ import './media/chatSubagentContent.css';
+ 
+ const MAX_TITLE_LENGTH = 100;
+@@ -147,7 +151,7 @@ export class ChatSubagentContentPart extends ChatThinkingStyleContentPart implem
+ 	// The subagent tool invocation, kept so the "Open Subagent" action can re-read
+ 	// the subagent chat resource as it arrives/changes.
+ 	private readonly _subagentToolInvocation: IChatToolInvocation | IChatToolInvocationSerialized;
+-	private _openChatToolbar: SubagentChatToolbar | undefined;
++	private _openChatToolbar: WorkbenchToolBar | undefined;
+ 
+ 	// Confirmation auto-expand tracking
+ 	private toolsWaitingForConfirmation: number = 0;
+@@ -258,11 +262,22 @@ export class ChatSubagentContentPart extends ChatThinkingStyleContentPart implem
+ 			return;
+ 		}
+ 		const isPhase = this._isPhasePresentation();
++		const openChatAction = this._register(new Action(
++			CHAT_OPEN_AGENT_HOST_CHAT_COMMAND_ID,
++			localize('chat.subagent.openChat', "Open Subagent"),
++			undefined,
++			false,
++		));
++
+ 		const container = $('.chat-subagent-open-chat-toolbar');
+ 		this.headerContainer.appendChild(container);
+-		this._openChatToolbar = this._register(this.instantiationService.createInstance(SubagentChatToolbar, container, isPhase
+-			? (action, options) => this.instantiationService.createInstance(FusionPhasePillActionViewItem, undefined, action, { ...options, showElapsedOnly: true }, false)
+-			: undefined));
++		this._openChatToolbar = this._register(this.instantiationService.createInstance(WorkbenchToolBar, container, {
++			hiddenItemStrategy: HiddenItemStrategy.Ignore,
++			actionViewItemProvider: (action, options) => isPhase
++				? this.instantiationService.createInstance(FusionPhasePillActionViewItem, undefined, action, { ...options, showElapsedOnly: true }, false)
++				: this.instantiationService.createInstance(OpenSubagentChatActionViewItem, undefined, action, options, !this.environmentService.isSessionsWindow),
++		}));
++		this._openChatToolbar.setActions([openChatAction]);
+ 		this._updateOpenChatOnlyMode();
+ 	}
+ 
+@@ -302,7 +317,6 @@ export class ChatSubagentContentPart extends ChatThinkingStyleContentPart implem
+ 				startedAt: data?.kind === 'subagent' ? data.startedAt : undefined,
+ 				duration: data?.kind === 'subagent' ? data.duration : undefined,
+ 				isActive: this.isActive,
+-				isError: (data?.kind === 'subagent' ? data.isError : undefined) ?? !!IChatToolInvocation.resultError(this._subagentToolInvocation),
+ 				...(this.credits ? { credits: this.credits } : {}),
+ 				...(data?.kind === 'subagent' && data.modelId ? { modelId: data.modelId } : {}),
+ 				...(this.modelName ? { modelName: this.modelName } : {}),
+@@ -314,23 +328,23 @@ export class ChatSubagentContentPart extends ChatThinkingStyleContentPart implem
+ 				...(this.isActive && displayedTool ? { activeToolCallId: displayedTool.callId, activeToolLabel: displayedTool.label, activeToolIcon: displayedTool.icon, activeToolSubagent: displayedTool.subagent } : {}),
+ 			};
+ 			if (data?.kind === 'subagent' && data.presentation === 'phase') {
+-				this._openChatToolbar.setContext({
++				this._openChatToolbar.context = {
+ 					...commonContext,
+ 					presentation: 'phase',
+ 					phaseStatus: data.phaseStatus,
+ 					activityLabel: data.activityDescription ? new MarkdownString().appendText(data.activityDescription).value : undefined,
+ 					...(chatResource ? { chatResource, isChatAvailable: data.isChatAvailable } : {}),
+-				} satisfies ISubagentPhaseContext);
++				} satisfies ISubagentPhaseContext;
+ 			} else if (chatResource) {
+-				this._openChatToolbar.setContext({ ...commonContext, chatResource, isChatAvailable: data?.kind === 'subagent' ? data.isChatAvailable : undefined });
++				this._openChatToolbar.context = { ...commonContext, chatResource, isChatAvailable: data?.kind === 'subagent' ? data.isChatAvailable : undefined };
+ 			} else {
+-				this._openChatToolbar.setContext({
++				this._openChatToolbar.context = {
+ 					...commonContext,
+ 					presentation: 'inline',
+ 					expanded: this.isExpanded(),
+ 					contentId: this.detailsId,
+ 					toggleDetails: this.toggleDetails,
+-				} satisfies IInlineSubagentDetailsContext);
++				} satisfies IInlineSubagentDetailsContext;
+ 			}
+ 			this._updateOpenChatOnlyMode();
+ 		}
+@@ -365,6 +379,7 @@ export class ChatSubagentContentPart extends ChatThinkingStyleContentPart implem
+ 		@IHoverService hoverService: IHoverService,
+ 		@ITelemetryService telemetryService: ITelemetryService,
+ 		@IConfigurationService private readonly configurationService: IConfigurationService,
++		@IWorkbenchEnvironmentService private readonly environmentService: IWorkbenchEnvironmentService,
+ 	) {
+ 		// Extract subagent metadata from the tool invocation
+ 		const { description, isDefaultDescription, agentDisplayName, agentName, prompt, modelName, credits } = ChatSubagentContentPart.extractSubagentInfo(toolInvocation);

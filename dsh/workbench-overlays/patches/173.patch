@@ -1,0 +1,60 @@
+diff --git a/src/vs/code/electron-browser/workbench/workbench.html b/src/vs/code/electron-browser/workbench/workbench.html
+index 47c5748b..bf74b568 100644
+--- a/src/vs/code/electron-browser/workbench/workbench.html
++++ b/src/vs/code/electron-browser/workbench/workbench.html
+@@ -13,33 +13,45 @@
+ 					'self'
+ 					data:
+ 					blob:
++					http://127.0.0.1:*
+ 					vscode-remote-resource:
+ 					vscode-managed-remote-resource:
+ 					https:
+ 				;
+ 				media-src
+ 					'self'
++					http://127.0.0.1:*
+ 				;
+ 				frame-src
+ 					'self'
+ 					vscode-webview:
++					blob:
++				;
++				worker-src
++					'self'
++					blob:
+ 				;
+ 				script-src
+ 					'self'
+ 					'unsafe-eval'
+ 					blob:
++					http://127.0.0.1:*
+ 				;
+ 				style-src
+ 					'self'
+ 					'unsafe-inline'
++					http://127.0.0.1:*
+ 				;
+ 				connect-src
+ 					'self'
+ 					https:
+ 					ws:
++					http://127.0.0.1:*
++					ws://127.0.0.1:*
+ 				;
+ 				font-src
+ 					'self'
++					http://127.0.0.1:*
+ 					vscode-remote-resource:
+ 					vscode-managed-remote-resource:
+ 					https://*.vscode-unpkg.net
+@@ -66,6 +78,9 @@
+ 					notebookChatEditController
+ 					richScreenReaderContent
+ 					chatDebugTokenizer
++					dshBoot
++					dshBootFallback
++					default
+ 				;
+ 		"/>
+ 

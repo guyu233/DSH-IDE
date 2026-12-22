@@ -1,0 +1,13 @@
+diff --git a/extensions/notebook-renderers/package.json b/extensions/notebook-renderers/package.json
+index f864d2c9..a44c5c7c 100644
+--- a/extensions/notebook-renderers/package.json
++++ b/extensions/notebook-renderers/package.json
+@@ -50,7 +50,7 @@
+ 		"@types/jsdom": "^21.1.0",
+ 		"@types/mocha": "^10.0.10",
+ 		"@types/node": "24.x",
+-		"@types/vscode-notebook-renderer": "^1.60.0",
++		"@types/vscode-notebook-renderer": "^1.72.0",
+ 		"jsdom": "^28.1.0",
+ 		"mocha": "^10.8.2"
+ 	},

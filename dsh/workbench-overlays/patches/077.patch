@@ -1,0 +1,39 @@
+diff --git a/build/lib/test/pnpmLock.test.ts b/build/lib/test/pnpmLock.test.ts
+index 6e214f86..a7a0b918 100644
+--- a/build/lib/test/pnpmLock.test.ts
++++ b/build/lib/test/pnpmLock.test.ts
+@@ -66,8 +66,8 @@ suite('pnpmLock', () => {
+ 		].join('\r\n');
+ 		assert.deepStrictEqual([
+ 			readLockfileImporter(content, '.'),
+-			readLockfileImporter(content, 'extensions/empty'),
+-			readLockfileImporter(content, 'extensions/missing'),
++			readLockfileImporter(content, 'packages/workbench/extensions/empty'),
++			readLockfileImporter(content, 'packages/workbench/extensions/missing'),
+ 		], [
+ 			{
+ 				dependencies: { '@scope/a': { specifier: '^1.0.0', version: '1.3.0(b@2.1.0)' }, ws: { specifier: 'link:../ws', version: 'link:../ws' } },
+@@ -98,13 +98,13 @@ suite('pnpmLock', () => {
+ 		const parsed = parsePnpmLockfile(withPackageManager);
+ 		assert.deepStrictEqual([
+ 			readLockfileImporter(withPackageManager, '.'),
+-			readLockfileImporter(withPackageManager, 'extensions/empty'),
++			readLockfileImporter(withPackageManager, 'packages/workbench/extensions/empty'),
+ 			Object.keys(parsed.importers),
+ 			parsed.importers['.'].devDependencies,
+ 		], [
+ 			readLockfileImporter(content, '.'),
+ 			{},
+-			['.', 'extensions/empty'],
++			['.', 'packages/workbench/extensions/empty'],
+ 			{ ts: { specifier: '*', version: '@scope/ts6@6.0.2' } },
+ 		]);
+ 	});
+@@ -138,6 +138,6 @@ suite('pnpmLock', () => {
+ 	});
+ 
+ 	test('lockfile folders of projects', () => {
+-		assert.deepStrictEqual(['', '.', 'extensions/git', './extensions/git/', 'extensions', '.vscode/extensions/vscode-pr-pinger', './.vscode/extensions/vscode-pr-pinger', 'remote', 'remote/web', 'build', 'build/rspack', 'build/vite/', 'extensions/copilot', 'extensions/copilot/chat-lib', 'test/sanity', 'build/agent-sdk/agents/claude', 'src', '.vscode'].map(getLockfileFolder), ['', '', '', '', '', '', '', 'remote', 'remote', 'build', 'build', 'build', '', '', '', undefined, undefined, undefined]);
++		assert.deepStrictEqual(['', '.', 'packages/workbench/extensions/git', './extensions/git/', 'extensions', '.vscode/extensions/vscode-pr-pinger', './.vscode/extensions/vscode-pr-pinger', 'build', 'build/rspack', 'build/vite/', 'packages/workbench/extensions/copilot', 'packages/workbench/extensions/copilot/chat-lib', 'packages/workbench/test/sanity', 'build/agent-sdk/agents/claude', 'src', '.vscode'].map(getLockfileFolder), ['', '', '', '', '', '', '', 'build', 'build', 'build', '', '', '', undefined, undefined, undefined]);
+ 	});
+ });

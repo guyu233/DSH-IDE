@@ -1,0 +1,12 @@
+diff --git a/src/vs/workbench/contrib/codeEditor/test/browser/emptyEditorHintActions.test.ts b/src/vs/workbench/contrib/codeEditor/test/browser/emptyEditorHintActions.test.ts
+index 5e202cb7..af26e946 100644
+--- a/src/vs/workbench/contrib/codeEditor/test/browser/emptyEditorHintActions.test.ts
++++ b/src/vs/workbench/contrib/codeEditor/test/browser/emptyEditorHintActions.test.ts
+@@ -29,7 +29,6 @@ import { ChatContextKeys } from '../../../chat/common/actions/chatContextKeys.js
+ import { IChatAgentService } from '../../../chat/common/participants/chatAgents.js';
+ import { EmptyEditorHintActionsWidget } from '../../browser/emptyTextEditorHint/emptyEditorHintActions.js';
+ import { emptyEditorHintOpenInMarkdownEditorSetting, EmptyTextEditorHintContentWidget, EmptyTextEditorHintContribution } from '../../browser/emptyTextEditorHint/emptyTextEditorHintController.js';
+-import { IInlineChatSessionService } from '../../../inlineChat/browser/inlineChatSessionService.js';
+ import { TestConfigurationService } from '../../../../../platform/configuration/test/common/testConfigurationService.js';
+ 
+ suite('EmptyEditorHintActionsWidget', () => {

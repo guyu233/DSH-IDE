@@ -1,0 +1,20 @@
+diff --git a/src/vs/workbench/browser/parts/editor/editorGroupWatermark.ts b/src/vs/workbench/browser/parts/editor/editorGroupWatermark.ts
+index bdb7ef57..ba56bdb8 100644
+--- a/src/vs/workbench/browser/parts/editor/editorGroupWatermark.ts
++++ b/src/vs/workbench/browser/parts/editor/editorGroupWatermark.ts
+@@ -41,12 +41,10 @@ interface WatermarkEntry {
+ 	};
+ }
+ 
+-const showChatContextKey = ContextKeyExpr.and(ContextKeyExpr.equals('chatSetupHidden', false), ContextKeyExpr.equals('chatSetupDisabledInWorkspace', false));
+-
++// G4 / IDE-DEF-14: product Conversation door is `dsh.toggleChat` (no Action2 chat.open).
+ const openChat: WatermarkEntry = {
+-	text: localize('watermark.openChat', "Open Chat"), id: 'workbench.action.chat.open',
+-	icon: registerIcon('watermark-chat', Codicon.chatSparkle, localize('watermark.chatIcon', "Icon for opening chat in the editor watermark.")),
+-	when: { native: showChatContextKey, web: showChatContextKey }
++	text: localize('watermark.openConversation', "Open Conversation"), id: 'dsh.toggleChat',
++	icon: registerIcon('watermark-chat', Codicon.chatSparkle, localize('watermark.chatIcon', "Icon for opening conversation in the editor watermark.")),
+ };
+ const showCommands: WatermarkEntry = {
+ 	text: localize('watermark.showCommands', "Show All Commands"), id: 'workbench.action.showCommands',

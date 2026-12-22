@@ -1,0 +1,13 @@
+diff --git a/build/lib/reporter.ts b/build/lib/reporter.ts
+index dad633f5..79c664ca 100644
+--- a/build/lib/reporter.ts
++++ b/build/lib/reporter.ts
+@@ -76,7 +76,7 @@ function getErrorLog(id: string = '') {
+ 	return errorLog;
+ }
+ 
+-const buildLogFolder = path.join(path.dirname(path.dirname(import.meta.dirname)), '.build');
++const buildLogFolder = path.join(path.dirname(path.dirname(path.dirname(path.dirname(import.meta.dirname)))), '.build');
+ 
+ try {
+ 	fs.mkdirSync(buildLogFolder);

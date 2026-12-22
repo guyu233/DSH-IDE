@@ -1,0 +1,13 @@
+diff --git a/test/sanity/src/webviewDiagnostics.ts b/test/sanity/src/webviewDiagnostics.ts
+index 320a642a..1e08d293 100644
+--- a/test/sanity/src/webviewDiagnostics.ts
++++ b/test/sanity/src/webviewDiagnostics.ts
+@@ -79,7 +79,7 @@ export class WebviewDiagnostics {
+ 		return [
+ 			'Markdown preview did not render.',
+ 			`Failed webview resources: ${this.failedResources.join(', ') || 'none observed'}`,
+-			'For server-web artifact sanity, verify that the same commit\'s Web stage uploaded its webview assets before this test.',
++			'Verify that the tested build uploaded its webview assets before this test.',
+ 			`Frames: ${this.page.frames().map(frame => this.safeUrl(frame.url())).join(', ')}`,
+ 			...this.diagnostics.slice(0, 20),
+ 		].join('\n');

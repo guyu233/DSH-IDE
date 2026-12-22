@@ -1,0 +1,18 @@
+diff --git a/build/lib/test/inlineMeta.test.ts b/build/lib/test/inlineMeta.test.ts
+index f46d2a83..912d65e5 100644
+--- a/build/lib/test/inlineMeta.test.ts
++++ b/build/lib/test/inlineMeta.test.ts
+@@ -13,11 +13,10 @@ import { getBootstrapEntryPointsForTarget, type BuildTarget } from '../esbuild.t
+ import { inlineMeta } from '../inlineMeta.ts';
+ 
+ suite('Bootstrap package metadata', () => {
++	// DSH-IDE ships the desktop target only; `BuildTarget` no longer names the
++	// upstream server/web variants, so the table carries the one real target.
+ 	const targets: { target: BuildTarget; files: string[] }[] = [
+ 		{ target: 'desktop', files: ['main.js', 'cli.js', 'bootstrap-fork.js'] },
+-		{ target: 'server', files: ['server-main.js', 'server-cli.js', 'bootstrap-fork.js'] },
+-		{ target: 'server-web', files: ['server-main.js', 'server-cli.js', 'bootstrap-fork.js'] },
+-		{ target: 'web', files: [] },
+ 	];
+ 
+ 	for (const { target, files } of targets) {

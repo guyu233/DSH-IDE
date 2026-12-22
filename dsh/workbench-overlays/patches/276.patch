@@ -1,0 +1,29 @@
+diff --git a/src/vs/workbench/browser/parts/titlebar/titlebarPart.ts b/src/vs/workbench/browser/parts/titlebar/titlebarPart.ts
+index bfc24071..36d35088 100644
+--- a/src/vs/workbench/browser/parts/titlebar/titlebarPart.ts
++++ b/src/vs/workbench/browser/parts/titlebar/titlebarPart.ts
+@@ -49,6 +49,7 @@ import { EditorCommandsContextActionRunner } from '../editor/editorTabsControl.j
+ import { IEditorCommandsContext, IEditorPartOptionsChangeEvent, IToolbarActions } from '../../../common/editor.js';
+ import { CodeWindow, mainWindow } from '../../../../base/browser/window.js';
+ import { ACCOUNTS_ACTIVITY_TILE_ACTION, GLOBAL_ACTIVITY_TITLE_ACTION, TitleBarLeadingActionsGroup } from './titlebarActions.js';
++import { DSH_HIDE_MANAGE_ACTIVITY } from '../../../../platform/dsh/common/dshProductGuards.js';
+ import { IView } from '../../../../base/browser/ui/grid/grid.js';
+ import { createInstantHoverDelegate } from '../../../../base/browser/ui/hover/hoverDelegateFactory.js';
+ import { IBaseActionViewItemOptions } from '../../../../base/browser/ui/actionbar/actionViewItems.js';
+@@ -805,12 +806,14 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
+ 			}
+ 
+ 			// --- Activity Actions (always at the end)
++			// Product guard: Manage gear omitted when DSH_HIDE_MANAGE_ACTIVITY (see dshProductGuards).
+ 			if (this.activityActionsEnabled) {
++				if (!DSH_HIDE_MANAGE_ACTIVITY) {
++					actions.primary.push(GLOBAL_ACTIVITY_TITLE_ACTION);
++				}
+ 				if (isAccountsActionVisible(this.storageService)) {
+ 					actions.primary.push(ACCOUNTS_ACTIVITY_TILE_ACTION);
+ 				}
+-
+-				actions.primary.push(GLOBAL_ACTIVITY_TITLE_ACTION);
+ 			}
+ 
+ 			this.actionToolBar.setActions(prepareActions(actions.primary), prepareActions(actions.secondary));

@@ -1,0 +1,174 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/widget/input/sessionTargetPickerActionItem.ts b/src/vs/workbench/contrib/chat/browser/widget/input/sessionTargetPickerActionItem.ts
+index 9c7cb4e2..78fd70b8 100644
+--- a/src/vs/workbench/contrib/chat/browser/widget/input/sessionTargetPickerActionItem.ts
++++ b/src/vs/workbench/contrib/chat/browser/widget/input/sessionTargetPickerActionItem.ts
+@@ -3,7 +3,6 @@
+  *  Licensed under the MIT License. See License.txt in the project root for license information.
+  *--------------------------------------------------------------------------------------------*/
+ 
+-import { ChatContextKeys } from '../../../common/actions/chatContextKeys.js';
+ import * as dom from '../../../../../../base/browser/dom.js';
+ import { renderAsPlaintext } from '../../../../../../base/browser/markdownRenderer.js';
+ import { renderLabelWithIcons } from '../../../../../../base/browser/ui/iconLabel/iconLabels.js';
+@@ -27,23 +26,20 @@ import { IStorageService } from '../../../../../../platform/storage/common/stora
+ import { ITelemetryService } from '../../../../../../platform/telemetry/common/telemetry.js';
+ import { getCompactCodicon } from '../../chatIcons.js';
+ import { IWorkspaceContextService } from '../../../../../../platform/workspace/common/workspace.js';
+-import { IAgentHostEnablementService } from '../../../../../../platform/agentHost/common/agentHostEnablementService.js';
++import { IAgentHostEnablementService } from '../../../../../../platform/chatContracts/common/agentHostEnablementService.js';
+ import { requiresCopilotAgentHost, IManagedSettingsService } from '../../../../../../platform/policy/common/copilotManagedSettings.js';
++import { AgentHostAllowSignedOutWhenUsableSettingId } from '../../../../../../platform/chatContracts/common/agentService.js';
+ import { IsSessionsWindowContext } from '../../../../../common/contextkeys.js';
+ import { IChatEntitlementService } from '../../../../../services/chat/common/chatEntitlementService.js';
+-import { IAgentSdkSetupService } from '../../../../../services/agentHost/browser/agentSdkSetupService.js';
+-import { IChatSessionsService, SessionType } from '../../../common/chatSessionsService.js';
++import { IChatSessionsService, SessionType, isAgentHostTarget } from '../../../common/chatSessionsService.js';
+ import { getChatSessionTelemetryContext } from '../../../common/chatService/chatServiceTelemetry.js';
+ import { ILanguageModelsService } from '../../../common/languageModels.js';
+-import { AgentSessionProviders, AgentSessionTarget, getAgentSessionProvider, getAgentSessionProviderDescription, getAgentSessionProviderIcon, getAgentSessionProviderName, isFirstPartyAgentSessionProvider } from '../../agentSessions/agentSessions.js';
+-import { getSessionTypeAvailability, getSessionTypePickerAvailability, getSessionTypeUnavailableDescription, getSessionTypeUnavailableHover, SessionTypeAvailability } from '../../agentSessions/sessionTypeAvailability.js';
+-import { hasAgentSdkSetupForSessionType } from '../../agentSessions/agentHost/agentHostSdkSetupNotification.js';
++import { AgentSessionProviders, AgentSessionTarget, getAgentSessionProvider, getAgentSessionProviderDescription, getAgentSessionProviderIcon, getAgentSessionProviderName, isFirstPartyAgentSessionProvider } from '../../../common/agentSessionProviders.js';
++import { canInitializeSessionTypeOnSelection, getSessionTypeAvailability, getSessionTypePickerAvailability, getSessionTypeUnavailableDescription, getSessionTypeUnavailableHover, SessionTypeAvailability } from '../../sessionTypeAvailability.js';
+ import { ChatConfiguration, CopilotHarnessIntroductionMode, getCopilotHarnessIntroductionMode, getDefaultNewChatSessionType, isVisibleEditorChatSessionType, recordUserSelectedSessionType } from '../../../common/constants.js';
+-import { IChatHarnessSwitchFeedbackSurveyService } from '../../feedbackSurvey/chatHarnessSwitchFeedbackSurveyService.js';
+ import { ChatInputPickerActionViewItem, IChatInputPickerOptions } from './chatInputPickerActionItem.js';
+ import { ISessionTypePickerDelegate } from '../../chat.js';
+ import { IActionProvider } from '../../../../../../base/browser/ui/dropdown/dropdown.js';
+-import { ILocalChatAvailabilityService } from '../../../common/localChatAvailability.js';
+ 
+ 
+ export interface ISessionTypeItem {
+@@ -139,7 +135,7 @@ export function createSessionTypePickerAction(
+ }
+ 
+ /**
+- * Returns picker availability for every chat surface.
++ * Returns picker availability using the signed-out Agent Host setting for every chat surface.
+  */
+ export function getConfiguredSessionTypePickerAvailability(
+ 	type: AgentSessionTarget,
+@@ -147,18 +143,17 @@ export function getConfiguredSessionTypePickerAvailability(
+ 	chatSessionsService: IChatSessionsService,
+ 	chatEntitlementService: IChatEntitlementService,
+ 	languageModelsService: ILanguageModelsService,
+-	agentSdkSetupService: IAgentSdkSetupService,
+ 	managedSettingsService: IManagedSettingsService,
+ ): SessionTypeAvailability {
+ 	if (type === AgentSessionProviders.Local && requiresCopilotAgentHost(managedSettingsService, configurationService)) {
+ 		return SessionTypeAvailability.DisabledByPolicy;
+ 	}
+-
+-	const hasAgentSdkSetup = hasAgentSdkSetupForSessionType(agentSdkSetupService.setups, type);
++	const allowSignedOutWhenUsable = configurationService.getValue<boolean>(AgentHostAllowSignedOutWhenUsableSettingId) === true;
+ 	return getSessionTypePickerAvailability(
+ 		type,
+-		getSessionTypeAvailability(chatSessionsService, chatEntitlementService, languageModelsService, type),
+-		hasAgentSdkSetup,
++		getSessionTypeAvailability(chatSessionsService, chatEntitlementService, languageModelsService, type, allowSignedOutWhenUsable),
++		allowSignedOutWhenUsable,
++		canInitializeSessionTypeOnSelection(chatEntitlementService.entitlement, allowSignedOutWhenUsable, false, false),
+ 	);
+ }
+ 
+@@ -175,7 +170,7 @@ export class SessionTypePickerActionItem extends ChatInputPickerActionViewItem {
+ 		protected readonly chatSessionPosition: 'sidebar' | 'editor',
+ 		protected readonly delegate: ISessionTypePickerDelegate,
+ 		pickerOptions: IChatInputPickerOptions,
+-		private readonly inputUri: URI,
++		inputUri: URI,
+ 		@IActionWidgetService actionWidgetService: IActionWidgetService,
+ 		@IKeybindingService protected readonly keybindingService: IKeybindingService,
+ 		@IContextKeyService contextKeyService: IContextKeyService,
+@@ -189,10 +184,7 @@ export class SessionTypePickerActionItem extends ChatInputPickerActionViewItem {
+ 		@IStorageService protected readonly storageService: IStorageService,
+ 		@IWorkspaceContextService private readonly workspaceContextService: IWorkspaceContextService,
+ 		@IAgentHostEnablementService private readonly agentHostEnablementService: IAgentHostEnablementService,
+-		@IAgentSdkSetupService protected readonly agentSdkSetupService: IAgentSdkSetupService,
+-		@IChatHarnessSwitchFeedbackSurveyService private readonly harnessSwitchFeedbackSurveyService: IChatHarnessSwitchFeedbackSurveyService,
+ 		@IManagedSettingsService private readonly managedSettingsService: IManagedSettingsService,
+-		@ILocalChatAvailabilityService private readonly localChatAvailabilityService: ILocalChatAvailabilityService,
+ 	) {
+ 
+ 		const actionProvider: IActionWidgetDropdownActionProvider = {
+@@ -207,7 +199,6 @@ export class SessionTypePickerActionItem extends ChatInputPickerActionViewItem {
+ 						this.chatSessionsService,
+ 						this.chatEntitlementService,
+ 						this.languageModelsService,
+-						this.agentSdkSetupService,
+ 						this.managedSettingsService,
+ 					);
+ 					actions.push(createSessionTypePickerAction(
+@@ -246,7 +237,7 @@ export class SessionTypePickerActionItem extends ChatInputPickerActionViewItem {
+ 
+ 		super(action, sessionTargetPickerOptions, pickerOptions, actionWidgetService, keybindingService, contextKeyService, telemetryService);
+ 
+-		this._isSessionsWindow = IsSessionsWindowContext.getValue(contextKeyService) === true || ChatContextKeys.inSessionsChat.getValue(contextKeyService) === true;
++		this._isSessionsWindow = IsSessionsWindowContext.getValue(contextKeyService) === true;
+ 
+ 		if (this.delegate.onDidChangeActiveSessionProvider) {
+ 			this._register(this.delegate.onDidChangeActiveSessionProvider(() => {
+@@ -275,11 +266,10 @@ export class SessionTypePickerActionItem extends ChatInputPickerActionViewItem {
+ 			}
+ 		}));
+ 
+-		// The managed sandbox floor is delivered by managed settings, not configuration, and a feature hides local chats
+-		// without changing the configuration, so they need their own subscription to keep the visible harness list in sync.
++		// The managed sandbox floor is delivered by managed settings, not configuration, so it needs
++		// its own subscription to keep the visible harness list in sync.
+ 		this._register(autorun(reader => {
+ 			this.agentHostEnablementService.managedSandboxEnforced.read(reader);
+-			this.localChatAvailabilityService.hidden.read(reader);
+ 			this._updateAgentSessionItems();
+ 			if (this.element) {
+ 				this.renderLabel(this.element);
+@@ -303,7 +293,7 @@ export class SessionTypePickerActionItem extends ChatInputPickerActionViewItem {
+ 		this._promptForCopilotToLocalSwitch(previousTarget, sessionTypeItem.type);
+ 
+ 		if (!this._isSessionsWindow) {
+-			recordUserSelectedSessionType(this.storageService, this.configurationService, this.chatSessionsService, this.workspaceContextService.getWorkspace(), sessionTypeItem.type, this.agentHostEnablementService.enabled.get(), this.localChatAvailabilityService.hidden.get());
++			recordUserSelectedSessionType(this.storageService, this.configurationService, this.chatSessionsService, this.workspaceContextService.getWorkspace(), sessionTypeItem.type, this.agentHostEnablementService.enabled.get());
+ 		}
+ 
+ 		if (this.delegate.setActiveSessionProvider) {
+@@ -342,14 +332,6 @@ export class SessionTypePickerActionItem extends ChatInputPickerActionViewItem {
+ 			|| getCopilotHarnessTargetCategory(target, this.chatSessionsService) !== 'local') {
+ 			return;
+ 		}
+-
+-		const sessionResource = this.delegate.getSessionResource?.();
+-		const session = sessionResource ? getChatSessionTelemetryContext(sessionResource) : { chatSessionId: undefined, sessionType: undefined, harness: undefined };
+-		this.harnessSwitchFeedbackSurveyService.prompt(this.inputUri, {
+-			mode: getCopilotHarnessIntroductionMode(this.configurationService),
+-			surface: this.chatSessionPosition,
+-			...session,
+-		});
+ 	}
+ 
+ 	protected _getSelectedSessionType(): AgentSessionTarget | undefined {
+@@ -389,6 +371,11 @@ export class SessionTypePickerActionItem extends ChatInputPickerActionViewItem {
+ 			if (contribution.hideFromSessionTypePicker) {
+ 				continue;
+ 			}
++			// DSH 集成：隐藏所有依赖 Copilot 的 harness（Copilot / Claude / Codex 等 agent-host 类型），
++			// 只保留 Local 与我们自己的 DeepSeek（dsh）会话类型。
++			if (isAgentHostTarget(contribution.type)) {
++				continue;
++			}
+ 			// TODO: Remove hardcoded providers from core
+ 			const agentSessionType = getAgentSessionProvider(contribution.type);
+ 			if (agentSessionType) {
+@@ -438,11 +425,11 @@ export class SessionTypePickerActionItem extends ChatInputPickerActionViewItem {
+ 	 * {@link AgentSessionProviders.Local}.
+ 	 */
+ 	protected _getDefaultSessionType(): AgentSessionTarget {
+-		return getDefaultNewChatSessionType(this.configurationService, this.chatSessionsService, this.storageService, this.workspaceContextService.getWorkspace(), this.agentHostEnablementService.enabled.get(), { localChatHidden: this.localChatAvailabilityService.hidden.get() }, this.agentHostEnablementService.managedSandboxEnforced.get(), requiresCopilotAgentHost(this.managedSettingsService, this.configurationService)) as AgentSessionTarget;
++		return getDefaultNewChatSessionType(this.configurationService, this.chatSessionsService, this.storageService, this.workspaceContextService.getWorkspace(), this.agentHostEnablementService.enabled.get(), undefined, this.agentHostEnablementService.managedSandboxEnforced.get(), requiresCopilotAgentHost(this.managedSettingsService, this.configurationService)) as AgentSessionTarget;
+ 	}
+ 
+ 	protected _isVisible(type: AgentSessionTarget): boolean {
+-		return isVisibleEditorChatSessionType(type, this.configurationService, this.chatSessionsService, this.workspaceContextService.getWorkspace(), this.agentHostEnablementService.managedSandboxEnforced.get(), this.agentHostEnablementService.enabled.get(), requiresCopilotAgentHost(this.managedSettingsService, this.configurationService), this.localChatAvailabilityService.hidden.get());
++		return isVisibleEditorChatSessionType(type, this.configurationService, this.chatSessionsService, this.workspaceContextService.getWorkspace(), this.agentHostEnablementService.managedSandboxEnforced.get(), this.agentHostEnablementService.enabled.get(), requiresCopilotAgentHost(this.managedSettingsService, this.configurationService));
+ 	}
+ 
+ 	protected _isSessionTypeEnabled(type: AgentSessionTarget): boolean {

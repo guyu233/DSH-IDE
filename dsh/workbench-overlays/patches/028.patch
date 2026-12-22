@@ -1,0 +1,157 @@
+diff --git a/build/gulpfile.extensions.ts b/build/gulpfile.extensions.ts
+index 02b5eefb..d9afccc7 100644
+--- a/build/gulpfile.extensions.ts
++++ b/build/gulpfile.extensions.ts
+@@ -11,10 +11,8 @@ import duplexer from 'duplexer';
+ import { through, merge } from './lib/streams.ts';
+ import fancyLog from 'fancy-log';
+ import * as fs from 'fs';
+-import glob from 'glob';
+ import { gulp, filter, plumber, sourcemaps } from './lib/gulp/facade.ts';
+ import * as path from 'path';
+-import * as nodeUtil from 'util';
+ import * as ext from './lib/extensions.ts';
+ import { getVersion } from './lib/getVersion.ts';
+ import { createReporter } from './lib/reporter.ts';
+@@ -26,7 +24,7 @@ import * as util from './lib/util.ts';
+ import watcher from './lib/watch/index.ts';
+ import { BuildLifecycle } from './lib/buildEvents.ts';
+ 
+-const root = path.dirname(import.meta.dirname);
++const root = path.dirname(path.dirname(path.dirname(import.meta.dirname)));
+ const commit = getVersion(root);
+ 
+ // Tracks active extension compilations to emit aggregate
+@@ -43,44 +41,39 @@ const extensionCompilation = new BuildLifecycle(
+ // 	ignore: ['**/out/**', '**/node_modules/**']
+ // });
+ const compilations = [
+-	'extensions/configuration-editing/tsconfig.json',
+-	'extensions/css-language-features/client/tsconfig.json',
+-	'extensions/css-language-features/server/tsconfig.json',
+-	'extensions/debug-auto-launch/tsconfig.json',
+-	'extensions/debug-server-ready/tsconfig.json',
+-	'extensions/emmet/tsconfig.json',
+-	'extensions/extension-editing/tsconfig.json',
+-	'extensions/git/tsconfig.json',
+-	'extensions/git-base/tsconfig.json',
+-	'extensions/github/tsconfig.json',
+-	'extensions/github-authentication/tsconfig.json',
+-	'extensions/grunt/tsconfig.json',
+-	'extensions/gulp/tsconfig.json',
+-	'extensions/html-language-features/client/tsconfig.json',
+-	'extensions/html-language-features/server/tsconfig.json',
+-	'extensions/ipynb/tsconfig.json',
+-	'extensions/jake/tsconfig.json',
+-	'extensions/json-language-features/client/tsconfig.json',
+-	'extensions/json-language-features/server/tsconfig.json',
+-	'extensions/markdown-language-features/tsconfig.json',
+-	'extensions/markdown-math/tsconfig.json',
+-	'extensions/merge-conflict/tsconfig.json',
+-	'extensions/mermaid-markdown-features/tsconfig.json',
+-	'extensions/terminal-suggest/tsconfig.json',
+-	'extensions/microsoft-authentication/tsconfig.json',
+-	'extensions/notebook-renderers/tsconfig.json',
+-	'extensions/npm/tsconfig.json',
+-	'extensions/php-language-features/tsconfig.json',
+-	'extensions/references-view/tsconfig.json',
+-	'extensions/search-result/tsconfig.json',
+-	'extensions/simple-browser/tsconfig.json',
+-	'extensions/tunnel-forwarding/tsconfig.json',
+-	'extensions/typescript-language-features/web/tsconfig.json',
+-	'extensions/typescript-language-features/tsconfig.json',
+-	'extensions/vscode-api-tests/tsconfig.json',
+-	'extensions/vscode-colorize-tests/tsconfig.json',
+-	'extensions/vscode-colorize-perf-tests/tsconfig.json',
+-	'extensions/vscode-test-resolver/tsconfig.json',
++	'packages/workbench/extensions/configuration-editing/tsconfig.json',
++	'packages/workbench/extensions/css-language-features/client/tsconfig.json',
++	'packages/workbench/extensions/css-language-features/server/tsconfig.json',
++	'packages/workbench/extensions/debug-auto-launch/tsconfig.json',
++	'packages/workbench/extensions/debug-server-ready/tsconfig.json',
++	'packages/workbench/extensions/emmet/tsconfig.json',
++	'packages/workbench/extensions/extension-editing/tsconfig.json',
++	'packages/workbench/extensions/git/tsconfig.json',
++	'packages/workbench/extensions/git-base/tsconfig.json',
++	'packages/workbench/extensions/github/tsconfig.json',
++	'packages/workbench/extensions/github-authentication/tsconfig.json',
++	'packages/workbench/extensions/grunt/tsconfig.json',
++	'packages/workbench/extensions/gulp/tsconfig.json',
++	'packages/workbench/extensions/html-language-features/client/tsconfig.json',
++	'packages/workbench/extensions/html-language-features/server/tsconfig.json',
++	'packages/workbench/extensions/ipynb/tsconfig.json',
++	'packages/workbench/extensions/jake/tsconfig.json',
++	'packages/workbench/extensions/json-language-features/client/tsconfig.json',
++	'packages/workbench/extensions/json-language-features/server/tsconfig.json',
++	'packages/workbench/extensions/markdown-language-features/tsconfig.json',
++	'packages/workbench/extensions/markdown-math/tsconfig.json',
++	'packages/workbench/extensions/merge-conflict/tsconfig.json',
++	'packages/workbench/extensions/terminal-suggest/tsconfig.json',
++	'packages/workbench/extensions/microsoft-authentication/tsconfig.json',
++	'packages/workbench/extensions/notebook-renderers/tsconfig.json',
++	'packages/workbench/extensions/npm/tsconfig.json',
++	'packages/workbench/extensions/php-language-features/tsconfig.json',
++	'packages/workbench/extensions/references-view/tsconfig.json',
++	'packages/workbench/extensions/search-result/tsconfig.json',
++	'packages/workbench/extensions/simple-browser/tsconfig.json',
++	'packages/workbench/extensions/tunnel-forwarding/tsconfig.json',
++	'packages/workbench/extensions/typescript-language-features/web/tsconfig.json',
++	'packages/workbench/extensions/typescript-language-features/tsconfig.json',
+ 
+ 	'.vscode/extensions/vscode-selfhost-test-provider/tsconfig.json',
+ 	'.vscode/extensions/vscode-selfhost-import-aid/tsconfig.json',
+@@ -275,18 +268,6 @@ task.task(compileNonNativeExtensionsBuildTask);
+ export const compileNativeExtensionsBuildTask = task.define('compile-native-extensions-build', () => ext.packageNativeLocalExtensionsStream(false).pipe(gulp.dest('.build')));
+ task.task(compileNativeExtensionsBuildTask);
+ 
+-/**
+- * Compiles the built-in Copilot extension for the build, with the files that its `.vscodeignore`
+- * selects (see {@link ext.packageCopilotExtensionStream}). The platform Compile jobs run it on its own (see
+- * `build/azure-pipelines/copilot/builtin-steps.yml`), and the local builds with the other built-in
+- * extensions.
+- */
+-export const compileCopilotExtensionBuildTask = task.define('compile-copilot-extension-build', task.series(
+-	util.rimraf('.build/extensions/copilot'),
+-	task.define('bundle-copilot-extension-build', () => ext.packageCopilotExtensionStream().pipe(gulp.dest('.build')))
+-));
+-task.task(compileCopilotExtensionBuildTask);
+-
+ /**
+  * Compiles the extensions for the build.
+  * This is essentially a helper task that combines {@link cleanExtensionsBuildTask}, {@link compileNonNativeExtensionsBuildTask} and {@link compileNativeExtensionsBuildTask}
+@@ -301,35 +282,3 @@ task.task(compileAllExtensionsBuildTask);
+ 
+ 
+ //#endregion
+-
+-export const compileWebExtensionsTask = task.define('compile-web', () => buildWebExtensions(false));
+-task.task(compileWebExtensionsTask);
+-
+-export const watchWebExtensionsTask = task.define('watch-web', () => buildWebExtensions(true));
+-task.task(watchWebExtensionsTask);
+-
+-async function buildWebExtensions(isWatch: boolean): Promise<void> {
+-	const extensionsPath = path.join(root, 'extensions');
+-
+-	// Find all esbuild.browser.mts files
+-	const esbuildConfigLocations = await nodeUtil.promisify(glob)(
+-		path.join(extensionsPath, '**', 'esbuild.browser.mts'),
+-		{ ignore: ['**/node_modules'] }
+-	);
+-
+-	const promises: Promise<unknown>[] = [];
+-
+-	// Esbuild for extensions
+-	if (esbuildConfigLocations.length > 0) {
+-		promises.push(
+-			ext.esbuildExtensions('packaging web extension (esbuild)', isWatch, esbuildConfigLocations.map(script => ({ script }))),
+-			// Also run type check on extensions
+-			...esbuildConfigLocations.flatMap(script => {
+-				const roots = ext.getBuildRootsForExtension(path.dirname(script));
+-				return roots.map(root => ext.typeCheckExtension(root, true));
+-			})
+-		);
+-	}
+-
+-	await Promise.all(promises);
+-}

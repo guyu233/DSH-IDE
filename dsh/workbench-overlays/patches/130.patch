@@ -1,0 +1,9 @@
+diff --git a/extensions/terminal-suggest/src/test/fixtures/symlink-test/symlink-executable.sh b/extensions/terminal-suggest/src/test/fixtures/symlink-test/symlink-executable.sh
+index 8f2b5db2..8ff19e15 100644
+--- a/extensions/terminal-suggest/src/test/fixtures/symlink-test/symlink-executable.sh
++++ b/extensions/terminal-suggest/src/test/fixtures/symlink-test/symlink-executable.sh
+@@ -1 +1,2 @@
+-real-executable.sh
+\ No newline at end of file
++#!/bin/bash
++echo "real executable"

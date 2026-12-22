@@ -1,0 +1,27 @@
+diff --git a/build/lib/test/workspaceImage.test.ts b/build/lib/test/workspaceImage.test.ts
+index 9d623473..cc59732e 100644
+--- a/build/lib/test/workspaceImage.test.ts
++++ b/build/lib/test/workspaceImage.test.ts
+@@ -201,17 +201,17 @@ suite('workspace images', () => {
+ 			link('node_modules/.pnpm/node_modules/isexe', '../isexe@3.1.1/node_modules/isexe');
+ 			link('node_modules/.pnpm/x@1.0.0/node_modules/npm', '../../../../extensions/npm');
+ 			link('node_modules/vscode-git', '../extensions/git');
+-			link('extensions/npm/node_modules/which', '../../../node_modules/.pnpm/which@4.0.0/node_modules/which');
+-			link('extensions/npm/node_modules/@types/node', '../../../../node_modules/.pnpm/@types+node@22.0.0/node_modules/@types/node');
+-			link('extensions/npm/node_modules/absolute', path.join(ws, 'node_modules/.pnpm/which@4.0.0/node_modules/which'));
++			link('packages/workbench/extensions/npm/node_modules/which', '../../../node_modules/.pnpm/which@4.0.0/node_modules/which');
++			link('packages/workbench/extensions/npm/node_modules/@types/node', '../../../../node_modules/.pnpm/@types+node@22.0.0/node_modules/@types/node');
++			link('packages/workbench/extensions/npm/node_modules/absolute', path.join(ws, 'node_modules/.pnpm/which@4.0.0/node_modules/which'));
+ 			link('build/rspack/node_modules/x', '../../node_modules/.pnpm/x@1.0.0/node_modules/x');
+ 			link('not-installed/node_modules/x', '../../node_modules/x');
+ 
+ 			assert.deepEqual(
+ 				findLinksToRoot(ws).map(({ link, target }) => [link, target].map(file => path.relative(ws, file).replaceAll(path.sep, '/')).join(' -> ')).sort(),
+ 				[
+-					'extensions/npm/node_modules/@types/node -> node_modules/.pnpm/@types+node@22.0.0/node_modules/@types/node',
+-					'extensions/npm/node_modules/which -> node_modules/.pnpm/which@4.0.0/node_modules/which',
++					'packages/workbench/extensions/npm/node_modules/@types/node -> node_modules/.pnpm/@types+node@22.0.0/node_modules/@types/node',
++					'packages/workbench/extensions/npm/node_modules/which -> node_modules/.pnpm/which@4.0.0/node_modules/which',
+ 					'node_modules/.pnpm/x@1.0.0/node_modules/npm -> extensions/npm',
+ 					'node_modules/vscode-git -> extensions/git',
+ 				]

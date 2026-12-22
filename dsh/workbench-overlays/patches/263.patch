@@ -1,0 +1,34 @@
+diff --git a/src/vs/workbench/browser/media/floatingPanels.css b/src/vs/workbench/browser/media/floatingPanels.css
+index 732424a4..1fc8c3b6 100644
+--- a/src/vs/workbench/browser/media/floatingPanels.css
++++ b/src/vs/workbench/browser/media/floatingPanels.css
+@@ -54,24 +54,16 @@
+ }
+ 
+ /*
+- * The primary side bar meets the activity bar rail flush, so the two read as one connected
+- * surface: the facing edge drops its gap and its rounded corners, and gives up its border so
+- * the rail's own facing border is the single hairline seam. The rail has to be the one that
+- * draws it — otherwise its visible interior would run past its transparent edge to the side
+- * bar's border, leaving an odd number of pixels around the icon column and pushing the items
+- * 1px off-center. Kept in sync with `getFloatingPaneCompositeHorizontalMargins`.
++ * DSH-IDE: keep a full four-sided card stroke on the primary side bar even when
++ * the activity bar is visible. The upstream "flush seam" (transparent facing
++ * edge + square corners) read as missing borders / crooked chrome.
+  */
+ .monaco-workbench.floating-panels:not(.noactivitybar) .part.sidebar.left {
+-	--modern-ui-floating-card-seam-left-color: transparent;
+-	margin-left: var(--modern-ui-floating-card-inner-margin);
+-	border-top-left-radius: 0;
+-	border-bottom-left-radius: 0;
++	margin-left: var(--modern-ui-floating-card-margin);
+ }
+ 
+ .monaco-workbench.floating-panels:not(.noactivitybar) .part.sidebar.right {
+-	--modern-ui-floating-card-seam-right-color: transparent;
+-	border-top-right-radius: 0;
+-	border-bottom-right-radius: 0;
++	margin-right: var(--modern-ui-floating-card-margin);
+ }
+ 
+ /* Keep the panel surface aligned with the panel theme background in light theme. */

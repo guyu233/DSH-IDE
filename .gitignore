@@ -108,6 +108,9 @@ packages/host/app/
 !/dsh/client/**
 !/dsh/ide-overlays/
 !/dsh/ide-overlays/**
+!/dsh/upstream.lock.json
+!/dsh/workbench-overlays/
+!/dsh/workbench-overlays/**
 
 # R-14: the `!/dsh/client/**` re-include above also re-includes build caches and
 # local-only junctions, so they need explicit re-ignores after it.

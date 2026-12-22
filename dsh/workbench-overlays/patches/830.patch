@@ -1,0 +1,38 @@
+diff --git a/src/vs/workbench/services/keybinding/browser/keybindingService.ts b/src/vs/workbench/services/keybinding/browser/keybindingService.ts
+index 41f0ba4d..e7a4fe42 100644
+--- a/src/vs/workbench/services/keybinding/browser/keybindingService.ts
++++ b/src/vs/workbench/services/keybinding/browser/keybindingService.ts
+@@ -54,6 +54,8 @@ import { ExtensionMessageCollector, ExtensionsRegistry } from '../../extensions/
+ import { IHostService } from '../../host/browser/host.js';
+ import { IUserDataProfileService } from '../../userDataProfile/common/userDataProfile.js';
+ import { IUserKeybindingItem, KeybindingIO, OutputBuilder } from '../common/keybindingIO.js';
++import { createDshProductKeybindingOverrides } from '../common/dshKeybindingPolicy.js';
++import { applyKeychordLeaderToDefaultKeybindings, resolveKeychordLeaderChord } from '../common/dshKeychordLeader.js';
+ import { IKeyboard, INavigatorWithKeyboard } from './navigatorKeyboard.js';
+ import { getAllUnboundCommands } from './unboundCommands.js';
+ import { EditorContextKeys } from '../../../../editor/common/editorContextKeys.js';
+@@ -441,9 +443,22 @@ export class WorkbenchKeybindingService extends AbstractKeybindingService {
+ 
+ 	protected _getResolver(): KeybindingResolver {
+ 		if (!this._cachedResolver) {
++			// DSH-IDE product keybinding layer (Cursor-style sole keyboard owner):
++			// 1) Rewrite default Ctrl/Cmd+K multi-chords onto keychord.leader (Ctrl/Cmd+R)
++			// 2) Inject catalog removals that free product keys from VS Code defaults
++			// 3) Append real user keybindings.json (last wins)
++			// Host shortcuts core is dispatch-fenced separately; not rewritten here.
++			const keychordLeader = resolveKeychordLeaderChord(this.userKeybindings.keybindings, OS);
++			const defaultItems = applyKeychordLeaderToDefaultKeybindings(
++				KeybindingsRegistry.getDefaultKeybindings(),
++				keychordLeader,
++				OS,
++			);
++			const productOverrides = createDshProductKeybindingOverrides(OS);
++			const userItems = productOverrides.concat(this.userKeybindings.keybindings);
+ 			const { defaults, overrides } = KeybindingResolver.applyAliases(
+-				this._resolveKeybindingItems(KeybindingsRegistry.getDefaultKeybindings(), true),
+-				this._resolveUserKeybindingItems(this.userKeybindings.keybindings, false),
++				this._resolveKeybindingItems(defaultItems, true),
++				this._resolveUserKeybindingItems(userItems, false),
+ 				KeybindingsRegistry.getKeybindingAliases()
+ 			);
+ 			this._cachedResolver = new KeybindingResolver(defaults, overrides, (str) => this._log(str));

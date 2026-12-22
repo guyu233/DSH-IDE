@@ -1,0 +1,22 @@
+diff --git a/src/vs/workbench/contrib/chat/test/browser/promptSyntax/languageProviders/promptCodeActions.test.ts b/src/vs/workbench/contrib/chat/test/browser/promptSyntax/languageProviders/promptCodeActions.test.ts
+index da9914b9..2b85fd72 100644
+--- a/src/vs/workbench/contrib/chat/test/browser/promptSyntax/languageProviders/promptCodeActions.test.ts
++++ b/src/vs/workbench/contrib/chat/test/browser/promptSyntax/languageProviders/promptCodeActions.test.ts
+@@ -27,7 +27,6 @@ import { PromptCodeActionProvider } from '../../../../common/promptSyntax/langua
+ import { PromptValidatorMarkerCode } from '../../../../common/promptSyntax/languageProviders/promptValidator.js';
+ import { IFileService } from '../../../../../../../platform/files/common/files.js';
+ import { CodeActionKind } from '../../../../../../../editor/contrib/codeAction/common/types.js';
+-import { createVSCodeHarnessDescriptor, ICustomizationHarnessService } from '../../../../common/customizationHarnessService.js';
+ 
+ suite('PromptCodeActionProvider', () => {
+ 	const disposables = ensureNoDisposablesAreLeakedInTestSuite();
+@@ -87,9 +86,6 @@ suite('PromptCodeActionProvider', () => {
+ 				return undefined;
+ 			}
+ 		});
+-		instaService.stub(ICustomizationHarnessService, {
+-			getActiveDescriptor: () => createVSCodeHarnessDescriptor(),
+-		});
+ 
+ 		codeActionProvider = instaService.createInstance(PromptCodeActionProvider);
+ 	});

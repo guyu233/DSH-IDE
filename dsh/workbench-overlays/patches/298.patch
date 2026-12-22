@@ -1,0 +1,36 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/aiCustomization/media/customizationMarketplaceSourceWarnings.css b/src/vs/workbench/contrib/chat/browser/aiCustomization/media/customizationMarketplaceSourceWarnings.css
+index 445aa196..6bf71c92 100644
+--- a/src/vs/workbench/contrib/chat/browser/aiCustomization/media/customizationMarketplaceSourceWarnings.css
++++ b/src/vs/workbench/contrib/chat/browser/aiCustomization/media/customizationMarketplaceSourceWarnings.css
+@@ -15,12 +15,18 @@
+ 	display: none;
+ }
+ 
++.customization-marketplace-source-warning,
+ .customization-marketplace-source-signin {
+ 	display: flex;
+ 	align-items: center;
+ 	gap: var(--vscode-spacing-size80);
+ }
+ 
++.customization-marketplace-source-warning > .codicon {
++	flex-shrink: 0;
++	color: var(--vscode-editorWarning-foreground);
++}
++
+ .customization-marketplace-source-signin {
+ 	flex-wrap: wrap;
+ 	padding: var(--vscode-spacing-size120);
+@@ -40,7 +46,12 @@
+ 	overflow-wrap: anywhere;
+ }
+ 
++.customization-marketplace-source-warning > .monaco-button,
+ .customization-marketplace-source-signin > .monaco-button {
+ 	width: auto;
+ 	flex-shrink: 0;
+ }
++
++.customization-marketplace-source-warning-help {
++	color: var(--vscode-descriptionForeground);
++}

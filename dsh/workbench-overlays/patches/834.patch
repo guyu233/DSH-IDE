@@ -1,0 +1,13 @@
+diff --git a/src/vs/workbench/services/themes/common/themeConfiguration.ts b/src/vs/workbench/services/themes/common/themeConfiguration.ts
+index ce649fad..96f27ca9 100644
+--- a/src/vs/workbench/services/themes/common/themeConfiguration.ts
++++ b/src/vs/workbench/services/themes/common/themeConfiguration.ts
+@@ -43,6 +43,8 @@ const colorThemeSettingSchema: IConfigurationPropertySchema = {
+ 	enumDescriptions: colorThemeSettingEnumDescriptions,
+ 	enumItemLabels: colorThemeSettingEnumItemLabels,
+ 	errorMessage: nls.localize('colorThemeError', "Theme is unknown or not installed."),
++	// DSH-IDE: keep registered for dshThemeSync writes; product UI is peeled (commands/menus).
++	// Do NOT set included:false — that unregisters the key and breaks USER updates.
+ };
+ const preferredDarkThemeSettingSchema: IConfigurationPropertySchema = {
+ 	type: 'string', //

@@ -1,0 +1,10 @@
+diff --git a/src/vs/workbench/services/userDataSync/electron-browser/userDataAutoSyncService.ts b/src/vs/workbench/services/userDataSync/electron-browser/userDataAutoSyncService.ts
+index 69503a49..0de16dbc 100644
+--- a/src/vs/workbench/services/userDataSync/electron-browser/userDataAutoSyncService.ts
++++ b/src/vs/workbench/services/userDataSync/electron-browser/userDataAutoSyncService.ts
+@@ -36,4 +36,4 @@ class UserDataAutoSyncService implements IUserDataAutoSyncService {
+ 
+ }
+ 
+-registerSingleton(IUserDataAutoSyncService, UserDataAutoSyncService, InstantiationType.Delayed);
++registerSingleton(IUserDataAutoSyncService, UserDataAutoSyncService, InstantiationType.Lazy); // W2.5 Q51: lazy — no startup instantiation

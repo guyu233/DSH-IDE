@@ -1,0 +1,57 @@
+diff --git a/src/vs/workbench/contrib/preferences/browser/settingsLayout.ts b/src/vs/workbench/contrib/preferences/browser/settingsLayout.ts
+index 2c363f15..0e43b9c6 100644
+--- a/src/vs/workbench/contrib/preferences/browser/settingsLayout.ts
++++ b/src/vs/workbench/contrib/preferences/browser/settingsLayout.ts
+@@ -38,7 +38,7 @@ const COMMONLY_USED_SETTINGS: readonly string[] = [
+ 	'editor.wordWrap',
+ 	'chat.agent.maxRequests',
+ 	'files.exclude',
+-	'workbench.colorTheme',
++	// Color theme is owned by DSH Appearance (light/dark/system) — not stock settings.
+ 	'editor.tabSize',
+ 	'editor.mouseWheelZoom',
+ 	'editor.formatOnPaste'
+@@ -131,7 +131,8 @@ export const tocData: ITOCEntry<string> = {
+ 				{
+ 					id: 'workbench/appearance',
+ 					label: localize('appearance', "Appearance"),
+-					settings: ['workbench.activityBar.*', 'workbench.*color*', 'workbench.fontAliasing', 'workbench.iconTheme', 'workbench.sidebar.location', 'workbench.*.visible', 'workbench.tips.enabled', 'workbench.tree.*', 'workbench.view.*']
++					// DSH-IDE: omit workbench.*color* / colorTheme — DSH Appearance owns chrome colors.
++					settings: ['workbench.activityBar.*', 'workbench.fontAliasing', 'workbench.iconTheme', 'workbench.productIconTheme', 'workbench.sidebar.location', 'workbench.*.visible', 'workbench.tips.enabled', 'workbench.tree.*', 'workbench.view.*']
+ 				},
+ 				{
+ 					id: 'workbench/breadcrumbs',
+@@ -188,7 +189,6 @@ export const tocData: ITOCEntry<string> = {
+ 						'chat.agent.*',
+ 						'chat.checkpoints.*',
+ 						'chat.editRequests',
+-						'chat.requestQueuing.*',
+ 						'chat.undoRequests.*',
+ 						'chat.customAgentInSubagent.*',
+ 						'chat.editing.autoAcceptDelay',
+@@ -204,17 +204,12 @@ export const tocData: ITOCEntry<string> = {
+ 						'chat.fontFamily',
+ 						'chat.fontSize',
+ 						'chat.math.*',
+-						'chat.agentsControl.*',
+ 						'chat.alternativeToolAction.*',
+ 						'chat.codeBlock.*',
+ 						'chat.editing.explainChanges.enabled',
+ 						'chat.editorAssociations',
+-						'chat.extensionUnification.*',
+ 						'chat.inlineReferences.*',
+ 						'chat.notifyWindow*',
+-						'chat.statusWidget.*',
+-						'chat.tips.*',
+-						'chat.unifiedAgentsBar.*',
+ 						'accessibility.signals.chatUserActionRequired',
+ 						'accessibility.signals.chatResponseReceived'
+ 					]
+@@ -226,7 +221,6 @@ export const tocData: ITOCEntry<string> = {
+ 						'chat.agentSessionProjection.*',
+ 						'chat.sessions.*',
+ 						'chat.viewProgressBadge.*',
+-						'chat.viewSessions.*',
+ 						'chat.restoreLastPanelSession',
+ 						'chat.exitAfterDelegation',
+ 						'chat.repoInfo.*'

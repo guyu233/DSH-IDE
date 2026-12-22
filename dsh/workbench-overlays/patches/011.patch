@@ -1,0 +1,29 @@
+diff --git a/build/azure-pipelines/product-build-ado-ci.yml b/build/azure-pipelines/product-build-ado-ci.yml
+index a982026a..33858445 100644
+--- a/build/azure-pipelines/product-build-ado-ci.yml
++++ b/build/azure-pipelines/product-build-ado-ci.yml
+@@ -65,10 +65,6 @@ parameters:
+     displayName: "🎯 macOS universal"
+     type: boolean
+     default: true
+-  - name: VSCODE_BUILD_WEB
+-    displayName: "🎯 Web"
+-    type: boolean
+-    default: true
+   - name: VSCODE_USE_LEGACY_OSS_NOTICE
+     displayName: "Use legacy OSS Notice"
+     type: boolean
+@@ -118,8 +114,6 @@ variables:
+     value: ${{ or(eq(parameters.VSCODE_BUILD_ALPINE, true), eq(parameters.VSCODE_BUILD_ALPINE_ARM64, true)) }}
+   - name: VSCODE_BUILD_STAGE_MACOS
+     value: ${{ or(eq(parameters.VSCODE_BUILD_MACOS, true), eq(parameters.VSCODE_BUILD_MACOS_ARM64, true)) }}
+-  - name: VSCODE_BUILD_STAGE_WEB
+-    value: ${{ eq(parameters.VSCODE_BUILD_WEB, true) }}
+   - name: VSCODE_PUBLISH_COUNTER_PREFIX
+     value: $[format('{0:yyyyMMdd}-{1}-{2}', pipeline.startTime, variables['VSCODE_QUALITY'], variables['Build.SourceBranch'])]
+   - name: VSCODE_PUBLISH_COUNTER
+@@ -556,4 +550,3 @@ extends:
+                   - smoke-agents-kerberos-pac-proxy
+                   - smoke-agents-basic-proxy
+ 
+-

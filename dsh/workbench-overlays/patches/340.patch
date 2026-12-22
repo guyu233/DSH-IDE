@@ -1,0 +1,56 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/chatOutputItemRenderer.ts b/src/vs/workbench/contrib/chat/browser/chatOutputItemRenderer.ts
+index 3096ff10..98660146 100644
+--- a/src/vs/workbench/contrib/chat/browser/chatOutputItemRenderer.ts
++++ b/src/vs/workbench/contrib/chat/browser/chatOutputItemRenderer.ts
+@@ -19,7 +19,7 @@ import { IContextKeyService } from '../../../../platform/contextkey/common/conte
+ import { ExtensionIdentifier } from '../../../../platform/extensions/common/extensions.js';
+ import { createDecorator } from '../../../../platform/instantiation/common/instantiation.js';
+ import { IStorageService } from '../../../../platform/storage/common/storage.js';
+-import { ExtensionKeyedWebviewOriginStore, IWebview, IWebviewService, WebviewContentPurpose } from '../../../contrib/webview/browser/webview.js';
++import { ExtensionKeyedWebviewOriginStore, IWebview, IWebviewService, WebviewContentPurpose } from '../../webview/browser/webview.js';
+ import { IExtensionService, isProposedApiEnabled } from '../../../services/extensions/common/extensions.js';
+ import { ExtensionsRegistry, IExtensionPointUser } from '../../../services/extensions/common/extensionsRegistry.js';
+ import { IChatWidgetService } from './chat.js';
+@@ -164,7 +164,7 @@ export class ChatOutputRendererService extends Disposable implements IChatOutput
+ 		}));
+ 		webview.setContextKeyService(store.add(this._contextKeyService.createScoped(parent)));
+ 		if (webviewOptions.chatSessionResource) {
+-			store.add(delegateWebviewScrollToChatWidget(webview, webviewOptions.chatSessionResource, this._chatWidgetService));
++			store.add(this.delegateScrollToChatWidget(webview, webviewOptions.chatSessionResource));
+ 		}
+ 
+ 		const onDidChangeHeight = store.add(new Emitter<number>());
+@@ -195,6 +195,16 @@ export class ChatOutputRendererService extends Disposable implements IChatOutput
+ 		};
+ 	}
+ 
++	private delegateScrollToChatWidget(webview: IWebview, chatSessionResource: URI): IDisposable {
++		return webview.onDidWheel(e => {
++			this._chatWidgetService.getWidgetBySessionResource(chatSessionResource)?.delegateScrollFromMouseWheelEvent({
++				...e,
++				preventDefault: () => { },
++				stopPropagation: () => { }
++			});
++		});
++	}
++
+ 	private getOrigin(rendererData: RendererEntry): string | undefined {
+ 		return rendererData.options.extension ? this._originStore.getOrigin(rendererData.viewType, rendererData.options.extension.id) : undefined;
+ 	}
+@@ -251,16 +261,6 @@ export class ChatOutputRendererService extends Disposable implements IChatOutput
+ 	}
+ }
+ 
+-export function delegateWebviewScrollToChatWidget(webview: IWebview, chatSessionResource: URI, chatWidgetService: IChatWidgetService): IDisposable {
+-	return webview.onDidWheel(e => {
+-		chatWidgetService.getWidgetBySessionResource(chatSessionResource)?.delegateScrollFromMouseWheelEvent({
+-			...e,
+-			preventDefault: () => { },
+-			stopPropagation: () => { }
+-		});
+-	});
+-}
+-
+ const chatOutputRendererContributionSchema = {
+ 	type: 'object',
+ 	additionalProperties: false,

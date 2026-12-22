@@ -1,0 +1,86 @@
+diff --git a/src/vs/workbench/contrib/extensions/browser/extensionsWorkbenchService.ts b/src/vs/workbench/contrib/extensions/browser/extensionsWorkbenchService.ts
+index a87bd94a..7d71292c 100644
+--- a/src/vs/workbench/contrib/extensions/browser/extensionsWorkbenchService.ts
++++ b/src/vs/workbench/contrib/extensions/browser/extensionsWorkbenchService.ts
+@@ -537,7 +537,7 @@ export class Extension implements IExtension {
+ 
+ 		if (this.type === ExtensionType.System) {
+ 			return Promise.resolve(`# ${this.displayName || this.name}
+-**Notice:** This extension is bundled with Visual Studio Code. It can be disabled but not uninstalled.
++**Notice:** This extension is bundled with DSH-IDE. It can be disabled but not uninstalled.
+ ## Features
+ ${this.description}
+ `);
+@@ -575,7 +575,7 @@ ${this.description}
+ 		}
+ 
+ 		if (this.type === ExtensionType.System) {
+-			return Promise.resolve(`Please check the [VS Code Release Notes](command:${ShowCurrentReleaseNotesActionId}) for changes to the built-in extensions.`);
++			return Promise.resolve(`Please check the [DSH-IDE Release Notes](command:${ShowCurrentReleaseNotesActionId}) for changes to the built-in extensions.`);
+ 		}
+ 
+ 		return Promise.reject(new Error('not available'));
+@@ -1090,7 +1090,8 @@ export class ExtensionsWorkbenchService extends Disposable implements IExtension
+ 	private installing: IExtension[] = [];
+ 	private tasksInProgress: CancelablePromise<any>[] = [];
+ 
+-	readonly whenInitialized: Promise<void>;
++	private _whenInitialized: Promise<void> | undefined;
++	get whenInitialized(): Promise<void> { return this._whenInitialized ??= this.initialize(); }
+ 
+ 	constructor(
+ 		@IInstantiationService private readonly instantiationService: IInstantiationService,
+@@ -1177,7 +1178,7 @@ export class ExtensionsWorkbenchService extends Disposable implements IExtension
+ 
+ 		urlService.registerHandler(this);
+ 
+-		this.whenInitialized = this.initialize();
++		// W2.5 Q51: initialization is deferred to the first real use (whenInitialized getter).
+ 	}
+ 
+ 	private async initialize(): Promise<void> {
+@@ -2703,6 +2704,35 @@ export class ExtensionsWorkbenchService extends Disposable implements IExtension
+ 			return new MarkdownString().appendText(nls.localize('disallowed', "This extension is disallowed to be installed."));
+ 		}
+ 
++		// DSH-IDE: refuse color-theme extensions at the Install button (platform install still hard-fails).
++		{
++			const { DSH_STOCK_COLOR_THEME_DISABLED } = await import('../../../../platform/dsh/common/dshProductGuards.js');
++			const { DSH_COLOR_THEME_INSTALL_REFUSE_MESSAGE, shouldRefuseColorThemeExtensionInstall } = await import('../../../../platform/dsh/common/dshColorThemePolicy.js');
++			if (DSH_STOCK_COLOR_THEME_DISABLED) {
++				const cats = extension.gallery?.categories ?? [];
++				if (cats.some(c => /^themes$/i.test(c))) {
++					return new MarkdownString().appendText(DSH_COLOR_THEME_INSTALL_REFUSE_MESSAGE);
++				}
++				const manifest = extension.local?.manifest ?? extension.resourceExtension?.manifest;
++				if (shouldRefuseColorThemeExtensionInstall(manifest, extension.identifier.id)) {
++					return new MarkdownString().appendText(DSH_COLOR_THEME_INSTALL_REFUSE_MESSAGE);
++				}
++			}
++		}
++
++		// DSH-IDE: refuse color-theme extensions up-front (Appearance owns chrome colors).
++		{
++			const { shouldRefuseColorThemeExtensionInstall, DSH_COLOR_THEME_INSTALL_REFUSE_MESSAGE } = await import('../../../../platform/dsh/common/dshColorThemePolicy.js');
++			const manifest = extension.local?.manifest ?? extension.resourceExtension?.manifest;
++			if (shouldRefuseColorThemeExtensionInstall(manifest, extension.identifier.id)) {
++				return new MarkdownString().appendText(DSH_COLOR_THEME_INSTALL_REFUSE_MESSAGE);
++			}
++			if (extension.gallery?.categories?.some(c => /^themes$/i.test(c))
++				&& extension.identifier.id.toLowerCase() !== 'vscode.theme-defaults') {
++				return new MarkdownString().appendText(DSH_COLOR_THEME_INSTALL_REFUSE_MESSAGE);
++			}
++		}
++
+ 		if (extension.gallery) {
+ 			if (!extension.gallery.isSigned && shouldRequireRepositorySignatureFor(extension.private, await this.extensionGalleryManifestService.getExtensionGalleryManifest())) {
+ 				return new MarkdownString().appendText(nls.localize('not signed', "This extension is not signed."));
+@@ -2997,7 +3027,7 @@ export class ExtensionsWorkbenchService extends Disposable implements IExtension
+ 		}
+ 
+ 		const extensionsToUninstall: UninstallExtensionInfo[] = [{ extension: extension.local }];
+-		if (!areSameExtensions(extension.identifier, { id: this.productService.defaultChatAgent.extensionId })) {
++		if (!this.productService.defaultChatAgent || !areSameExtensions(extension.identifier, { id: this.productService.defaultChatAgent.extensionId })) { // W2.5 Q41: DSH-IDE product.json 无 defaultChatAgent
+ 			for (const packExtension of this.getAllPackedExtensions(extension, this.local)) {
+ 				if (packExtension.local && !extensionsToUninstall.some(e => areSameExtensions(e.extension.identifier, packExtension.identifier))) {
+ 					extensionsToUninstall.push({ extension: packExtension.local });

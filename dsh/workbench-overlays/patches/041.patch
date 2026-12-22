@@ -1,0 +1,228 @@
+diff --git a/build/lib/compilation.ts b/build/lib/compilation.ts
+index 40d3e5e2..abadac92 100644
+--- a/build/lib/compilation.ts
++++ b/build/lib/compilation.ts
+@@ -18,9 +18,45 @@ import os from 'os';
+ import File from 'vinyl';
+ import * as task from './gulp/task.ts';
+ import ts from 'typescript';
++import { Duplex } from 'node:stream';
++import { spawn } from 'node:child_process';
++import { createRequire } from 'node:module';
++
++/**
++ * Join a writable input and a readable output into one duplex without the
++ * legacy-`Stream` backpressure loss of the `duplexer` package: writes forward
++ * with `drain`, and output pauses/resumes with the consumer.
++ */
++function duplexPair(input: NodeJS.WritableStream, output: NodeJS.ReadableStream): Duplex {
++	const pair = new Duplex({
++		objectMode: true,
++		write(chunk, _encoding, callback) {
++			if (input.write(chunk)) {
++				callback();
++			} else {
++				input.once('drain', () => callback());
++			}
++		},
++		final(callback) {
++			input.end();
++			callback();
++		},
++		read() {
++			(output as unknown as { resume?: () => void }).resume?.();
++		},
++	});
++	output.on('data', (chunk: unknown) => {
++		if (!pair.push(chunk)) {
++			(output as unknown as { pause?: () => void }).pause?.();
++		}
++	});
++	output.on('end', () => pair.push(null));
++	output.on('error', err => pair.destroy(err));
++	return pair;
++}
+ import watch from './watch/index.ts';
+ import * as tsb from './tsb/index.ts';
+-import { createTsgoStream, spawnTsgo } from './tsgo.ts';
++import { createTsgoStream } from './tsgo.ts';
+ import { apiProposalNamesSource, checkApiProposalNames, generateApiProposalNames } from './apiProposalNames.ts';
+ 
+ 
+@@ -90,51 +126,50 @@ export function createCompile(src: string, { build, emitError, transpileOnly, pr
+ 			.pipe(tsFilter.restore)
+ 			.pipe(reporter.end(!!emitError));
+ 
+-		return duplexer(input, output);
++		// `duplexer` wraps both halves in a legacy `Stream`, which loses the
++		// modern backpressure contract: piping a large source into it stalled
++		// after the first chunk on current Node. This pair keeps real duplex
++		// semantics in both directions.
++		return duplexPair(input, output);
+ 	}
+ 	pipeline.projectPath = projectPath;
+ 	return pipeline;
+ }
+ 
+-export function transpileTask(src: string, out: string, esbuild?: boolean): task.StreamTask {
+-
+-	const task = () => {
+-
+-		const transpile = createCompile(src, { build: false, emitError: true, transpileOnly: { esbuild: !!esbuild }, preserveEnglish: false });
+-		const srcPipe = gulp.src(`${src}/**`, { base: `${src}` });
+-
+-		return srcPipe
+-			.pipe(transpile())
+-			.pipe(gulp.dest(out));
+-	};
+-
+-	task.taskName = `transpile-${path.basename(src)}`;
+-	return task;
+-}
+-
+-export function compileTask(src: string, out: string): task.Task {
+-
++export function compileTaskTsc(src: string, out: string): task.Task {
+ 	const task = async () => {
+-
+-		if (os.totalmem() < 4_000_000_000) {
+-			throw new Error('compilation requires 4GB of RAM');
+-		}
+-
+-		const compile = createCompile(src, { build: false, emitError: true, transpileOnly: { esbuild: true }, preserveEnglish: false });
+-		const srcPipe = gulp.src(`${src}/**`, { base: `${src}` });
+-		const generator = new MonacoGenerator(false);
+-		if (src === 'src') {
+-			generator.execute();
++		const require = createRequire(import.meta.url);
++		const tscPath = require.resolve('typescript/bin/tsc6');
++		const args = [
++			tscPath,
++			'--project', path.join(import.meta.dirname, '../../', src, 'tsconfig.json'),
++			'--pretty', 'false',
++			// Same shape as the tsb pipeline this replaces: inline maps for the
++			// dev compile, no embedded sources (keeps `out/` the same size).
++			'--inlineSourceMap',
++			// Keep build-cache files out of `out/`: the app directory is the
++			// product install, and a multi-megabyte tsbuildinfo there is noise.
++			'--incremental', 'false',
++		];
++		await new Promise<void>((resolve, reject) => {
++			const child = spawn(process.execPath, args, { stdio: 'inherit' });
++			child.on('error', reject);
++			child.on('exit', code => code === 0 ? resolve() : reject(new Error(`tsc exited with ${code}`)));
++		});
++
++		await util.streamToPromise(
++			gulp.src(`${path.join(import.meta.dirname, '../../', src)}/**`, { base: path.join(import.meta.dirname, '../../', src) })
++				.pipe(util.filter(file => !/\.(ts|tsx)$/.test(file.path)))
++				.pipe(gulp.dest(out))
++		);
++
++		// tsc6 (typescript-go) writes a project build cache next to outDir even
++		// with --incremental false; it is a build artifact, not product output.
++		for (const name of fs.readdirSync(out)) {
++			if (name.endsWith('.tsbuildinfo')) {
++				fs.rmSync(path.join(out, name), { force: true });
++			}
+ 		}
+-
+-		const emit = util.streamToPromise(srcPipe
+-			.pipe(generator.stream)
+-			.pipe(compile())
+-			.pipe(gulp.dest(out)));
+-
+-		const typecheck = spawnTsgo(compile.projectPath, { taskName: `compile-${path.basename(src)}`, noEmit: true });
+-
+-		await Promise.all([emit, typecheck]);
+ 	};
+ 
+ 	task.taskName = `compile-${path.basename(src)}`;
+@@ -146,7 +181,7 @@ export function watchTypeCheckTask(src: string): task.Task {
+ 		const projectPath = path.join(import.meta.dirname, '../../', src, 'tsconfig.json');
+ 		const generator = new MonacoGenerator(true);
+ 		generator.execute();
+-		const watchInput = watch(`${src}/**`, { base: src, readDelay: 200 });
++		const watchInput = watch(`${path.join(import.meta.dirname, '../../', src)}/**`, { base: path.join(import.meta.dirname, '../../', src), readDelay: 200 });
+ 		const tsgoStream = watchInput.pipe(generator.stream).pipe(util.debounce(() => {
+ 			const stream = createTsgoStream(projectPath, { taskName: 'watch-client-noEmit', noEmit: true });
+ 			const result = through();
+@@ -256,7 +291,7 @@ function createApiProposalNamesGenerator() {
+ 	let eol: string;
+ 
+ 	try {
+-		const src = fs.readFileSync('src/vs/platform/extensions/common/extensionsApiProposals.ts', 'utf-8');
++		const src = fs.readFileSync('packages/workbench/src/vs/platform/extensions/common/extensionsApiProposals.ts', 'utf-8');
+ 		const match = /\r?\n/m.exec(src);
+ 		eol = match ? match[0] : os.EOL;
+ 	} catch {
+@@ -274,7 +309,7 @@ function createApiProposalNamesGenerator() {
+ 
+ 			const filePath = 'vs/platform/extensions/common/extensionsApiProposals.ts';
+ 			try {
+-				const existing = fs.readFileSync(path.join('src', filePath), 'utf-8');
++				const existing = fs.readFileSync(path.join('packages/workbench/src', filePath), 'utf-8');
+ 				if (existing === contents) {
+ 					this.emit('end');
+ 					return;
+@@ -301,7 +336,7 @@ export const checkApiProposalNamesTask = task.define('check-api-proposal-names',
+ export const compileApiProposalNamesTask = task.define('compile-api-proposal-names', () => {
+ 	return gulp.src(apiProposalNamesSource)
+ 		.pipe(createApiProposalNamesGenerator())
+-		.pipe(gulp.dest('src'))
++		.pipe(gulp.dest('packages/workbench/src'))
+ 		.pipe(apiProposalNamesReporter.end(true));
+ });
+ 
+@@ -321,7 +356,7 @@ function generateExtensionPointNames() {
+ 			const content = JSON.stringify(collectedNames, undefined, '\t') + '\n';
+ 			const filePath = 'vs/workbench/services/extensions/common/extensionPoints.json';
+ 			try {
+-				const existing = fs.readFileSync(path.join('src', filePath), 'utf-8');
++				const existing = fs.readFileSync(path.join('packages/workbench/src', filePath), 'utf-8');
+ 				if (existing.replace(/\r\n/g, '\n') === content) {
+ 					this.emit('end');
+ 					return;
+@@ -342,20 +377,20 @@ function generateExtensionPointNames() {
+ const extensionPointNamesReporter = createReporter('extension-point-names');
+ 
+ export const compileExtensionPointNamesTask = task.define('compile-extension-point-names', () => {
+-	return gulp.src('src/vs/workbench/**/*.ts')
++	return gulp.src('packages/workbench/src/vs/workbench/**/*.ts')
+ 		.pipe(generateExtensionPointNames())
+-		.pipe(gulp.dest('src'))
++		.pipe(gulp.dest('packages/workbench/src'))
+ 		.pipe(extensionPointNamesReporter.end(true));
+ });
+ 
+ export const watchExtensionPointNamesTask = task.define('watch-extension-point-names', () => {
+-	const task = () => gulp.src('src/vs/workbench/**/*.ts')
++	const task = () => gulp.src('packages/workbench/src/vs/workbench/**/*.ts')
+ 		.pipe(generateExtensionPointNames())
+ 		.pipe(extensionPointNamesReporter.end(true));
+ 
+-	return watch('src/vs/workbench/**/*.ts', { readDelay: 200 })
++	return watch('packages/workbench/src/vs/workbench/**/*.ts', { readDelay: 200 })
+ 		.pipe(util.debounce(task))
+-		.pipe(gulp.dest('src'));
++		.pipe(gulp.dest('packages/workbench/src'));
+ });
+ 
+ export const watchApiProposalNamesTask = task.define('watch-api-proposal-names', () => {
+@@ -365,13 +400,13 @@ export const watchApiProposalNamesTask = task.define('watch-api-proposal-names',
+ 
+ 	return watch(apiProposalNamesSource, { readDelay: 200 })
+ 		.pipe(util.debounce(task))
+-		.pipe(gulp.dest('src'));
++		.pipe(gulp.dest('packages/workbench/src'));
+ });
+ 
+ // Codicons
+-const root = path.dirname(path.dirname(import.meta.dirname));
++const root = path.dirname(path.dirname(path.dirname(path.dirname(import.meta.dirname))));
+ const codiconSource = path.join(root, 'node_modules', '@vscode', 'codicons', 'dist', 'codicon.ttf');
+-const codiconDest = path.join(root, 'src', 'vs', 'base', 'browser', 'ui', 'codicons', 'codicon', 'codicon.ttf');
++const codiconDest = path.join(root, 'packages/workbench/src', 'vs', 'base', 'browser', 'ui', 'codicons', 'codicon', 'codicon.ttf');
+ 
+ function copyCodiconsImpl() {
+ 	try {

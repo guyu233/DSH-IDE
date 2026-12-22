@@ -1,0 +1,22 @@
+diff --git a/build/vite/vite.config.ts b/build/vite/vite.config.ts
+index 24aaa12c..89183c39 100644
+--- a/build/vite/vite.config.ts
++++ b/build/vite/vite.config.ts
+@@ -63,7 +63,7 @@ function injectBuiltinExtensionsPlugin(): Plugin {
+ 				}
+ 				const browserMainLocation = path.join(vsCodeDevLocation, 'extensions', ext.extensionPath, browserMain);
+ 				if (!fileExists(browserMainLocation)) {
+-					console.log(`${browserMainLocation} not found. Make sure all extensions are compiled (use 'yarn watch-web').`);
++					console.log(`${browserMainLocation} not found. Make sure all extensions are compiled (use 'pnpm run watch-extensions').`);
+ 				}
+ 			}
+ 		}
+@@ -191,7 +191,7 @@ export default defineConfig({
+ 		rollupOptions: {
+ 			input: {
+ 				//index: path.resolve(__dirname, 'index.html'),
+-				workbench: path.resolve(__dirname, 'workbench-vite.html'),
++				workbench: path.resolve(__dirname, 'workbench-vite-electron.html'),
+ 			}
+ 		}
+ 	},

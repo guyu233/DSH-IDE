@@ -1,0 +1,17 @@
+diff --git a/src/tsconfig.base.json b/src/tsconfig.base.json
+index 113982ef..bb7c037c 100644
+--- a/src/tsconfig.base.json
++++ b/src/tsconfig.base.json
+@@ -17,10 +17,10 @@
+ 		"useDefineForClassFields": false,
+ 		"paths": {
+ 			"electron": [
+-				"../.build/typings/electron.d.ts"
++				"../../../.build/typings/electron.d.ts"
+ 			],
+ 			"electron/*": [
+-				"../.build/typings/electron.d.ts"
++				"../../../.build/typings/electron.d.ts"
+ 			]
+ 		},
+ 		"lib": [

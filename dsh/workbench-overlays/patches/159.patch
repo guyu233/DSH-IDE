@@ -1,0 +1,22 @@
+diff --git a/src/tsconfig.json b/src/tsconfig.json
+index 815c7bfe..106585d4 100644
+--- a/src/tsconfig.json
++++ b/src/tsconfig.json
+@@ -9,7 +9,7 @@
+ 		"resolveJsonModule": true,
+ 		"isolatedModules": false,
+ 		"skipLibCheck": true,
+-		"outDir": "../out/vs",
++		"outDir": "../../../out",
+ 		"types": [
+ 			"@webgpu/types",
+ 			"mocha",
+@@ -34,6 +34,7 @@
+ 		"./vscode-dts/vscode.d.ts"
+ 	],
+ 	"exclude": [
+-		"vs/workbench/contrib/webview/browser/pre/service-worker.js"
++		"vs/workbench/contrib/webview/browser/pre/service-worker.js",
++		"vs/**/test/**"
+ 	]
+ }

@@ -1,0 +1,29 @@
+diff --git a/src/vs/workbench/services/accounts/browser/managedSettings.ts b/src/vs/workbench/services/accounts/browser/managedSettings.ts
+index 908a69e8..9e0c7b09 100644
+--- a/src/vs/workbench/services/accounts/browser/managedSettings.ts
++++ b/src/vs/workbench/services/accounts/browser/managedSettings.ts
+@@ -105,7 +105,7 @@ export interface IManagedSettingsResponse {
+  * travels in the query string because neither header channel reaches the service; see the PR and
+  * ADR for that rationale.
+  */
+-export function appendManagedSettingsClientIdentity(url: string, product: Pick<IProductConfiguration, 'version' | 'copilotVersions'>): string {
++export function appendManagedSettingsClientIdentity(url: string, product: Pick<IProductConfiguration, 'version'>): string {
+ 	let parsed: URL;
+ 	try {
+ 		parsed = new URL(url);
+@@ -115,13 +115,8 @@ export function appendManagedSettingsClientIdentity(url: string, product: Pick<I
+ 
+ 	parsed.searchParams.set('client_id', MANAGED_SETTINGS_CLIENT_ID);
+ 	parsed.searchParams.set('client_version', product.version);
+-	const runtimeVersion = product.copilotVersions?.runtime;
+-	if (runtimeVersion) {
+-		parsed.searchParams.set('copilot_runtime_version', runtimeVersion);
+-	} else {
+-		// Never let a value configured on the endpoint URL stand in for a runtime we did not bundle.
+-		parsed.searchParams.delete('copilot_runtime_version');
+-	}
++	// Never let a value configured on the endpoint URL stand in for a runtime we did not bundle.
++	parsed.searchParams.delete('copilot_runtime_version');
+ 	return parsed.toString();
+ }
+ 

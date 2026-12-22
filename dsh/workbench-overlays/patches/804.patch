@@ -1,0 +1,79 @@
+diff --git a/src/vs/workbench/electron-browser/desktop.main.ts b/src/vs/workbench/electron-browser/desktop.main.ts
+index 4449dd98..10ab1bbb 100644
+--- a/src/vs/workbench/electron-browser/desktop.main.ts
++++ b/src/vs/workbench/electron-browser/desktop.main.ts
+@@ -5,6 +5,9 @@
+ 
+ import { localize } from '../../nls.js';
+ import product from '../../platform/product/common/product.js';
++// W1-CUT: stock Agent Host Connections renderer providers removed (WB-Q14).
++// import '../../platform/chatContracts/electron-browser/agentHostService.js';
++// import '../../platform/chatContracts/electron-browser/remoteAgentHostService.js';
+ import { INativeWindowConfiguration, IWindowsConfiguration } from '../../platform/window/common/window.js';
+ import { Workbench } from '../browser/workbench.js';
+ import { NativeWindow } from './window.js';
+@@ -34,6 +37,7 @@ import { BrowserResourceService, IBrowserResourceService } from '../../platform/
+ import { RemoteFileSystemProviderClient } from '../services/remote/common/remoteFileSystemProviderClient.js';
+ import { ConfigurationCache } from '../services/configuration/common/configurationCache.js';
+ import { ISignService } from '../../platform/sign/common/sign.js';
++import { DSH_CHANNEL_NAME, IDshMainService } from '../../platform/dsh/common/dshProtocol.js';
+ import { IProductService } from '../../platform/product/common/productService.js';
+ import { IUriIdentityService } from '../../platform/uriIdentity/common/uriIdentity.js';
+ import { UriIdentityService } from '../../platform/uriIdentity/common/uriIdentityService.js';
+@@ -54,10 +58,7 @@ import { DiskFileSystemProvider } from '../services/files/electron-browser/diskF
+ import { FileUserDataProvider } from '../../platform/userData/common/fileUserDataProvider.js';
+ import { IUserDataProfilesService, reviveProfile } from '../../platform/userDataProfile/common/userDataProfile.js';
+ import { UserDataProfilesService } from '../../platform/userDataProfile/common/userDataProfileIpc.js';
+-import { PolicyChannelClient } from '../../platform/policy/common/policyIpc.js';
+-import { NativeManagedSettingsChannelClient } from '../../platform/policy/common/nativeManagedSettingsIpc.js';
+-import { INativeManagedSettingsService, IFileManagedSettingsService, IManagedSettingsService } from '../../platform/policy/common/copilotManagedSettings.js';
+-import { FileManagedSettingsChannelClient } from '../../platform/policy/common/fileManagedSettingsIpc.js';
++import { INativeManagedSettingsService, IFileManagedSettingsService, IManagedSettingsService, NullNativeManagedSettingsService, NullFileManagedSettingsService } from '../../platform/policy/common/copilotManagedSettings.js';
+ import { IPolicyService } from '../../platform/policy/common/policy.js';
+ import { UserDataProfileService } from '../services/userDataProfile/common/userDataProfileService.js';
+ import { IUserDataProfileService } from '../services/userDataProfile/common/userDataProfile.js';
+@@ -70,7 +71,6 @@ import { mainWindow } from '../../base/browser/window.js';
+ import { IDefaultAccountService } from '../../platform/defaultAccount/common/defaultAccount.js';
+ import { DefaultAccountService } from '../services/accounts/browser/defaultAccount.js';
+ import { AccountPolicyService, IAccountPolicyGateService } from '../services/policies/common/accountPolicyService.js';
+-import { MultiplexPolicyService } from '../../platform/policy/common/multiplexPolicyService.js';
+ 
+ export class DesktopMain extends Disposable {
+ 
+@@ -220,19 +220,16 @@ export class DesktopMain extends Disposable {
+ 		serviceCollection.set(IDefaultAccountService, defaultAccountService);
+ 
+ 		// Policies
+-		let policyService: IPolicyService;
+-		const policyChannel = this.configuration.policiesData ? this._register(new PolicyChannelClient(this.configuration.policiesData, mainProcessService.getChannel('policy'))) : undefined;
+-		const nativeManagedSettings = this._register(new NativeManagedSettingsChannelClient(mainProcessService.getChannel('nativeManagedSettings'), logService));
++		// DSH host does not expose the policy / managed-settings IPC channels that
++		// stock Code expects; wiring them causes native policy-watcher load failures
++		// and can leave configuration sections (e.g. zenMode) unset during restore.
++		const nativeManagedSettings = new NullNativeManagedSettingsService();
+ 		serviceCollection.set(INativeManagedSettingsService, nativeManagedSettings);
+-		const fileManagedSettings = this._register(new FileManagedSettingsChannelClient(mainProcessService.getChannel('fileManagedSettings')));
++		const fileManagedSettings = new NullFileManagedSettingsService();
+ 		serviceCollection.set(IFileManagedSettingsService, fileManagedSettings);
+-		const accountPolicy = this._register(new AccountPolicyService(logService, defaultAccountService, policyChannel, nativeManagedSettings, fileManagedSettings));
++		const accountPolicy = this._register(new AccountPolicyService(logService, defaultAccountService, undefined, nativeManagedSettings, fileManagedSettings));
+ 		serviceCollection.set(IManagedSettingsService, accountPolicy);
+-		if (policyChannel) {
+-			policyService = this._register(new MultiplexPolicyService([policyChannel, accountPolicy], logService));
+-		} else {
+-			policyService = accountPolicy;
+-		}
++		const policyService: IPolicyService = accountPolicy;
+ 		serviceCollection.set(IPolicyService, policyService);
+ 		serviceCollection.set(IAccountPolicyGateService, accountPolicy);
+ 
+@@ -258,6 +255,9 @@ export class DesktopMain extends Disposable {
+ 		const signService = ProxyChannel.toService<ISignService>(mainProcessService.getChannel('sign'));
+ 		serviceCollection.set(ISignService, signService);
+ 
++		// DSH: the typed EditorPeer client (status, session RPC, launch), bridged from main
++		serviceCollection.set(IDshMainService, ProxyChannel.toService<IDshMainService>(mainProcessService.getChannel(DSH_CHANNEL_NAME)));
++
+ 		// Files
+ 		const fileService = this._register(new FileService(logService));
+ 		serviceCollection.set(IFileService, fileService);

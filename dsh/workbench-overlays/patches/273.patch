@@ -1,0 +1,42 @@
+diff --git a/src/vs/workbench/browser/parts/media/globalCompositeBar.css b/src/vs/workbench/browser/parts/media/globalCompositeBar.css
+index 69a4c169..223823b2 100644
+--- a/src/vs/workbench/browser/parts/media/globalCompositeBar.css
++++ b/src/vs/workbench/browser/parts/media/globalCompositeBar.css
+@@ -13,3 +13,36 @@
+ 	object-fit: cover;
+ 	border-radius: var(--vscode-cornerRadius-circle);
+ }
++
++/* Product contract §0.4: single-click whale spout on the account avatar.
++   A short vertical water jet above the avatar; purely decorative, disabled
++   under prefers-reduced-motion. */
++.monaco-workbench .monaco-action-bar .action-label.dsh-accounts-spout {
++	position: relative;
++}
++
++.monaco-workbench .monaco-action-bar .action-label.dsh-accounts-spout::after {
++	content: '';
++	position: absolute;
++	left: 50%;
++	bottom: 100%;
++	width: 3px;
++	height: 14px;
++	margin-left: -1.5px;
++	border-radius: 2px;
++	background: linear-gradient(to top, transparent, var(--vscode-focusBorder) 30%, transparent);
++	animation: dsh-accounts-spout 700ms ease-out;
++	pointer-events: none;
++}
++
++@keyframes dsh-accounts-spout {
++	0% { height: 0; opacity: 0; }
++	35% { height: 16px; opacity: 0.9; }
++	100% { height: 0; opacity: 0; }
++}
++
++@media (prefers-reduced-motion: reduce) {
++	.monaco-workbench .monaco-action-bar .action-label.dsh-accounts-spout::after {
++		animation: none;
++	}
++}
+\ No newline at end of file

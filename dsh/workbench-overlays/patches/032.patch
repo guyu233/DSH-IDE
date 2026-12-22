@@ -1,0 +1,203 @@
+diff --git a/build/gulpfile.vscode.linux.ts b/build/gulpfile.vscode.linux.ts
+index 76a2f429..872a6512 100644
+--- a/build/gulpfile.vscode.linux.ts
++++ b/build/gulpfile.vscode.linux.ts
+@@ -14,17 +14,14 @@ import product from '../product.json' with { type: 'json' };
+ import { getDependencies } from './linux/dependencies-generator.ts';
+ import { recommendedDeps as debianRecommendedDependencies } from './linux/debian/dep-lists.ts';
+ import { recommendedDeps as rpmRecommendedDependencies } from './linux/rpm/dep-lists.ts';
+-import { readFileSync } from 'fs';
+ import * as path from 'path';
+ import * as cp from 'child_process';
+ import { promisify } from 'util';
+ 
+ const exec = promisify(cp.exec);
+-const root = path.dirname(import.meta.dirname);
++const root = path.dirname(path.dirname(path.dirname(import.meta.dirname)));
+ const commit = getVersion(root);
+ const linuxDesktopName = product.linuxDesktopName;
+-const copilotLinkHelper = readFileSync(path.join(root, 'resources/linux/copilot-link.sh'), 'utf8');
+-const rpmCopilotLinkHelper = copilotLinkHelper.replace(/%/g, '%%');
+ 
+ const linuxPackageRevision = Math.floor(new Date().getTime() / 1000);
+ 
+@@ -45,10 +42,10 @@ function prepareDebPackage(arch: string) {
+ 	return async function () {
+ 		const dependencies = await getDependencies('deb', binaryDir, product.applicationName, debArch);
+ 
+-		const desktop = gulp.src('resources/linux/code.desktop', { base: '.' })
++		const desktop = gulp.src('packages/workbench/resources/linux/code.desktop', { base: '.' })
+ 			.pipe(rename(`usr/share/applications/${linuxDesktopName}.desktop`));
+ 
+-		const desktopUrlHandler = gulp.src('resources/linux/code-url-handler.desktop', { base: '.' })
++		const desktopUrlHandler = gulp.src('packages/workbench/resources/linux/code-url-handler.desktop', { base: '.' })
+ 			.pipe(rename(`usr/share/applications/${linuxDesktopName}.UrlHandler.desktop`));
+ 
+ 		const desktops = merge(desktop, desktopUrlHandler)
+@@ -60,25 +57,25 @@ function prepareDebPackage(arch: string) {
+ 			.pipe(replace('@@ICON@@', product.linuxIconName))
+ 			.pipe(replace('@@URLPROTOCOL@@', product.urlProtocol));
+ 
+-		const appdata = gulp.src('resources/linux/code.appdata.xml', { base: '.' })
++		const appdata = gulp.src('packages/workbench/resources/linux/code.appdata.xml', { base: '.' })
+ 			.pipe(replace('@@NAME_LONG@@', product.nameLong))
+ 			.pipe(replace('@@NAME@@', linuxDesktopName))
+ 			.pipe(replace('@@LICENSE@@', product.licenseName))
+ 			.pipe(rename(`usr/share/appdata/${linuxDesktopName}.appdata.xml`));
+ 
+-		const workspaceMime = gulp.src('resources/linux/code-workspace.xml', { base: '.' })
++		const workspaceMime = gulp.src('packages/workbench/resources/linux/code-workspace.xml', { base: '.' })
+ 			.pipe(replace('@@NAME_LONG@@', product.nameLong))
+ 			.pipe(replace('@@NAME@@', product.applicationName))
+ 			.pipe(rename('usr/share/mime/packages/' + product.applicationName + '-workspace.xml'));
+ 
+-		const icon = gulp.src('resources/linux/code.png', { base: '.' })
++		const icon = gulp.src('packages/workbench/resources/linux/code.png', { base: '.' })
+ 			.pipe(rename('usr/share/pixmaps/' + product.linuxIconName + '.png'));
+ 
+-		const bash_completion = gulp.src('resources/completions/bash/code')
++		const bash_completion = gulp.src('packages/workbench/resources/completions/bash/code')
+ 			.pipe(replace('@@APPNAME@@', product.applicationName))
+ 			.pipe(rename('usr/share/bash-completion/completions/' + product.applicationName));
+ 
+-		const zsh_completion = gulp.src('resources/completions/zsh/_code')
++		const zsh_completion = gulp.src('packages/workbench/resources/completions/zsh/_code')
+ 			.pipe(replace('@@APPNAME@@', product.applicationName))
+ 			.pipe(rename('usr/share/zsh/vendor-completions/_' + product.applicationName));
+ 
+@@ -98,7 +95,7 @@ function prepareDebPackage(arch: string) {
+ 			},
+ 			function () {
+ 				const that = this;
+-				gulp.src('resources/linux/debian/control.template', { base: '.' })
++				gulp.src('packages/workbench/resources/linux/debian/control.template', { base: '.' })
+ 					.pipe(replace('@@NAME@@', product.applicationName))
+ 					.pipe(replace('@@VERSION@@', packageJson.version + '-' + linuxPackageRevision))
+ 					.pipe(replace('@@ARCHITECTURE@@', debArch))
+@@ -109,22 +106,20 @@ function prepareDebPackage(arch: string) {
+ 					.pipe(through(function (f) { that.emit('data', f); }, function () { that.emit('end'); }));
+ 			}));
+ 
+-		const prerm = gulp.src('resources/linux/debian/prerm.template', { base: '.' })
++		const prerm = gulp.src('packages/workbench/resources/linux/debian/prerm.template', { base: '.' })
+ 			.pipe(replace('@@NAME@@', product.applicationName))
+ 			.pipe(rename('DEBIAN/prerm'));
+ 
+-		const postrm = gulp.src('resources/linux/debian/postrm.template', { base: '.' })
+-			.pipe(replace('@@COPILOT_LINK_HELPER@@', () => copilotLinkHelper))
++		const postrm = gulp.src('packages/workbench/resources/linux/debian/postrm.template', { base: '.' })
+ 			.pipe(replace('@@NAME@@', product.applicationName))
+ 			.pipe(rename('DEBIAN/postrm'));
+ 
+-		const postinst = gulp.src('resources/linux/debian/postinst.template', { base: '.' })
+-			.pipe(replace('@@COPILOT_LINK_HELPER@@', () => copilotLinkHelper))
++		const postinst = gulp.src('packages/workbench/resources/linux/debian/postinst.template', { base: '.' })
+ 			.pipe(replace('@@NAME@@', product.applicationName))
+ 			.pipe(replace('@@ARCHITECTURE@@', debArch))
+ 			.pipe(rename('DEBIAN/postinst'));
+ 
+-		const templates = gulp.src('resources/linux/debian/templates.template', { base: '.' })
++		const templates = gulp.src('packages/workbench/resources/linux/debian/templates.template', { base: '.' })
+ 			.pipe(replace('@@NAME@@', product.applicationName))
+ 			.pipe(rename('DEBIAN/templates'));
+ 
+@@ -166,10 +161,10 @@ function prepareRpmPackage(arch: string) {
+ 	return async function () {
+ 		const dependencies = await getDependencies('rpm', binaryDir, product.applicationName, rpmArch);
+ 
+-		const desktop = gulp.src('resources/linux/code.desktop', { base: '.' })
++		const desktop = gulp.src('packages/workbench/resources/linux/code.desktop', { base: '.' })
+ 			.pipe(rename(`BUILD/usr/share/applications/${linuxDesktopName}.desktop`));
+ 
+-		const desktopUrlHandler = gulp.src('resources/linux/code-url-handler.desktop', { base: '.' })
++		const desktopUrlHandler = gulp.src('packages/workbench/resources/linux/code-url-handler.desktop', { base: '.' })
+ 			.pipe(rename(`BUILD/usr/share/applications/${linuxDesktopName}.UrlHandler.desktop`));
+ 
+ 		const desktops = merge(desktop, desktopUrlHandler)
+@@ -181,33 +176,32 @@ function prepareRpmPackage(arch: string) {
+ 			.pipe(replace('@@ICON@@', product.linuxIconName))
+ 			.pipe(replace('@@URLPROTOCOL@@', product.urlProtocol));
+ 
+-		const appdata = gulp.src('resources/linux/code.appdata.xml', { base: '.' })
++		const appdata = gulp.src('packages/workbench/resources/linux/code.appdata.xml', { base: '.' })
+ 			.pipe(replace('@@NAME_LONG@@', product.nameLong))
+ 			.pipe(replace('@@NAME@@', linuxDesktopName))
+ 			.pipe(replace('@@LICENSE@@', product.licenseName))
+ 			.pipe(rename(`BUILD/usr/share/appdata/${linuxDesktopName}.appdata.xml`));
+ 
+-		const workspaceMime = gulp.src('resources/linux/code-workspace.xml', { base: '.' })
++		const workspaceMime = gulp.src('packages/workbench/resources/linux/code-workspace.xml', { base: '.' })
+ 			.pipe(replace('@@NAME_LONG@@', product.nameLong))
+ 			.pipe(replace('@@NAME@@', product.applicationName))
+ 			.pipe(rename('BUILD/usr/share/mime/packages/' + product.applicationName + '-workspace.xml'));
+ 
+-		const icon = gulp.src('resources/linux/code.png', { base: '.' })
++		const icon = gulp.src('packages/workbench/resources/linux/code.png', { base: '.' })
+ 			.pipe(rename('BUILD/usr/share/pixmaps/' + product.linuxIconName + '.png'));
+ 
+-		const bash_completion = gulp.src('resources/completions/bash/code')
++		const bash_completion = gulp.src('packages/workbench/resources/completions/bash/code')
+ 			.pipe(replace('@@APPNAME@@', product.applicationName))
+ 			.pipe(rename('BUILD/usr/share/bash-completion/completions/' + product.applicationName));
+ 
+-		const zsh_completion = gulp.src('resources/completions/zsh/_code')
++		const zsh_completion = gulp.src('packages/workbench/resources/completions/zsh/_code')
+ 			.pipe(replace('@@APPNAME@@', product.applicationName))
+ 			.pipe(rename('BUILD/usr/share/zsh/site-functions/_' + product.applicationName));
+ 
+ 		const code = gulp.src(binaryDir + '/**/*', { base: binaryDir })
+ 			.pipe(rename(function (p) { p.dirname = 'BUILD/usr/share/' + product.applicationName + '/' + p.dirname; }));
+ 
+-		const spec = gulp.src('resources/linux/rpm/code.spec.template', { base: '.' })
+-			.pipe(replace('@@COPILOT_LINK_HELPER@@', () => rpmCopilotLinkHelper))
++		const spec = gulp.src('packages/workbench/resources/linux/rpm/code.spec.template', { base: '.' })
+ 			.pipe(replace('@@NAME@@', product.applicationName))
+ 			.pipe(replace('@@NAME_LONG@@', product.nameLong))
+ 			.pipe(replace('@@DESKTOP_NAME@@', linuxDesktopName))
+@@ -223,7 +217,7 @@ function prepareRpmPackage(arch: string) {
+ 			.pipe(replace('@@STRIP@@', stripBinary))
+ 			.pipe(rename('SPECS/' + product.applicationName + '.spec'));
+ 
+-		const specIcon = gulp.src('resources/linux/rpm/code.xpm', { base: '.' })
++		const specIcon = gulp.src('packages/workbench/resources/linux/rpm/code.xpm', { base: '.' })
+ 			.pipe(rename('SOURCES/' + product.applicationName + '.xpm'));
+ 
+ 		const all = merge(code, desktops, appdata, workspaceMime, icon, bash_completion, zsh_completion, spec, specIcon);
+@@ -255,11 +249,11 @@ function prepareSnapPackage(arch: string) {
+ 
+ 	return function () {
+ 		// A desktop file that is placed in snap/gui will be placed into meta/gui verbatim.
+-		const desktop = gulp.src('resources/linux/code.desktop', { base: '.' })
++		const desktop = gulp.src('packages/workbench/resources/linux/code.desktop', { base: '.' })
+ 			.pipe(rename(`snap/gui/${product.applicationName}.desktop`));
+ 
+ 		// A desktop file that is placed in snap/gui will be placed into meta/gui verbatim.
+-		const desktopUrlHandler = gulp.src('resources/linux/code-url-handler.desktop', { base: '.' })
++		const desktopUrlHandler = gulp.src('packages/workbench/resources/linux/code-url-handler.desktop', { base: '.' })
+ 			.pipe(rename(`snap/gui/${product.applicationName}-url-handler.desktop`));
+ 
+ 		const desktops = merge(desktop, desktopUrlHandler)
+@@ -272,20 +266,20 @@ function prepareSnapPackage(arch: string) {
+ 			.pipe(replace('@@URLPROTOCOL@@', product.urlProtocol));
+ 
+ 		// An icon that is placed in snap/gui will be placed into meta/gui verbatim.
+-		const icon = gulp.src('resources/linux/code.png', { base: '.' })
++		const icon = gulp.src('packages/workbench/resources/linux/code.png', { base: '.' })
+ 			.pipe(rename(`snap/gui/${product.linuxIconName}.png`));
+ 
+ 		const code = gulp.src(binaryDir + '/**/*', { base: binaryDir })
+ 			.pipe(rename(function (p) { p.dirname = `usr/share/${product.applicationName}/${p.dirname}`; }));
+ 
+-		const snapcraft = gulp.src('resources/linux/snap/snapcraft.yaml', { base: '.' })
++		const snapcraft = gulp.src('packages/workbench/resources/linux/snap/snapcraft.yaml', { base: '.' })
+ 			.pipe(replace('@@NAME@@', product.applicationName))
+ 			.pipe(replace('@@VERSION@@', commit!.substr(0, 8)))
+ 			// Possible run-on values https://snapcraft.io/docs/architectures
+ 			.pipe(replace('@@ARCHITECTURE@@', arch === 'x64' ? 'amd64' : arch))
+ 			.pipe(rename('snap/snapcraft.yaml'));
+ 
+-		const electronLaunch = gulp.src('resources/linux/snap/electron-launch', { base: '.' })
++		const electronLaunch = gulp.src('packages/workbench/resources/linux/snap/electron-launch', { base: '.' })
+ 			.pipe(rename('electron-launch'));
+ 
+ 		const all = merge(desktops, icon, code, snapcraft, electronLaunch);

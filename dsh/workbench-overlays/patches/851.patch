@@ -1,0 +1,10 @@
+diff --git a/test/automation/src/index.ts b/test/automation/src/index.ts
+index 81d6531b..a3ac04db 100644
+--- a/test/automation/src/index.ts
++++ b/test/automation/src/index.ts
+@@ -28,5 +28,4 @@ export * from './modelConfigPicker';
+ export * from './workbench';
+ export * from './task';
+ export * from './chat';
+-export * from './agentsWindow';
+ export { getDevElectronPath, getBuildElectronPath, getBuildProductPath, getBuildVersion } from './electron';

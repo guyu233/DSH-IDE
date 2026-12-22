@@ -1,0 +1,39 @@
+diff --git a/build/lib/tsb/transpiler.test.ts b/build/lib/tsb/transpiler.test.ts
+index 71913a92..42e2691b 100644
+--- a/build/lib/tsb/transpiler.test.ts
++++ b/build/lib/tsb/transpiler.test.ts
+@@ -30,14 +30,14 @@ suite('extension transpilation module formats', () => {
+ 		test(`${module} ${type} ${suffix} produces loadable ${commonJS ? 'CommonJS' : 'ESM'}`, async () => {
+ 			const root = await fs.mkdtemp(path.join(os.tmpdir(), 'vscode-extension-transpile-'));
+ 			try {
+-				const extension = path.join(root, 'extensions', 'sample');
++				const extension = path.join(root, 'packages/workbench/extensions', 'sample');
+ 				const sourceDir = path.join(extension, 'src');
+ 				await fs.mkdir(sourceDir, { recursive: true });
+ 				await fs.writeFile(path.join(extension, 'package.json'), JSON.stringify({ type }));
+ 				const configPath = path.join(extension, 'tsconfig.json');
+ 				await fs.writeFile(configPath, JSON.stringify({
+ 					compilerOptions: { module, target: 'es2024', rootDir: './src', outDir: './out' },
+-					include: ['src/**/*'],
++					include: ['packages/workbench/src/**/*'],
+ 				}));
+ 				const source = path.join(sourceDir, `extension${suffix}`);
+ 				await fs.writeFile(source, 'export const value: number = 42;\nexport const load = () => import("./dependency.js");\n');
+@@ -70,14 +70,14 @@ suite('extension transpilation module formats', () => {
+ 	test('resolves inherited output directories and skips declaration-only inputs', async () => {
+ 		const root = await fs.mkdtemp(path.join(os.tmpdir(), 'vscode-extension-transpile-'));
+ 		try {
+-			const project = path.join(root, 'extensions', 'sample', 'web');
++			const project = path.join(root, 'packages/workbench/extensions', 'sample', 'web');
+ 			const sourceDir = path.join(project, 'src');
+ 			await fs.mkdir(sourceDir, { recursive: true });
+-			await fs.writeFile(path.join(root, 'extensions', 'tsconfig.json'), JSON.stringify({
++			await fs.writeFile(path.join(root, 'packages/workbench/extensions', 'tsconfig.json'), JSON.stringify({
+ 				compilerOptions: { module: 'commonjs', target: 'es2024', outDir: './out' },
+ 			}));
+ 			const configPath = path.join(project, 'tsconfig.json');
+-			await fs.writeFile(configPath, JSON.stringify({ extends: '../../tsconfig.json', compilerOptions: { rootDir: './src' }, include: ['src/**/*'] }));
++			await fs.writeFile(configPath, JSON.stringify({ extends: '../../tsconfig.json', compilerOptions: { rootDir: './src' }, include: ['packages/workbench/src/**/*'] }));
+ 			await fs.writeFile(path.join(sourceDir, 'main.ts'), 'export const value = 1;');
+ 			await fs.writeFile(path.join(sourceDir, 'types.d.ts'), 'export interface Value { value: number; }');
+ 			const compiler = create(configPath, {}, { transpileOnly: true, transpileWithEsbuild: true }, error => {

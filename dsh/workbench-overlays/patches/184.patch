@@ -1,0 +1,25 @@
+diff --git a/src/vs/platform/customizationMarketplace/common/customizationMarketplaceSources.ts b/src/vs/platform/customizationMarketplace/common/customizationMarketplaceSources.ts
+index 53b98601..78160ae9 100644
+--- a/src/vs/platform/customizationMarketplace/common/customizationMarketplaceSources.ts
++++ b/src/vs/platform/customizationMarketplace/common/customizationMarketplaceSources.ts
+@@ -10,7 +10,6 @@ import { CancellationError } from '../../../base/common/errors.js';
+ import { DisposableStore } from '../../../base/common/lifecycle.js';
+ import { localize } from '../../../nls.js';
+ import { IConfigurationChangeEvent, IConfigurationService } from '../../configuration/common/configuration.js';
+-import { mcpGalleryServiceEnablementConfig, mcpGalleryServiceUrlConfig } from '../../mcp/common/mcpManagement.js';
+ import { CustomizationMarketplaceQueryProgressCallback, ICustomizationMarketplacePage, ICustomizationMarketplaceQuery, ICustomizationMarketplaceRequest, ICustomizationMarketplaceSourceInfo } from './customizationMarketplaceService.js';
+ 
+ export const enum CustomizationMarketplaceConfiguration {
+@@ -25,12 +24,6 @@ export const CustomizationMarketplaceSources = {
+ 		displayName: localize('customizationMarketplace.pluginMarketplaces', "Configured Plugin Marketplaces"),
+ 		enablementSetting: CustomizationMarketplaceConfiguration.MarketplaceEnabled,
+ 	},
+-	McpGallery: {
+-		id: 'mcpGallery',
+-		displayName: localize('customizationMarketplace.mcpGallery', "MCP Gallery"),
+-		enablementSetting: CustomizationMarketplaceConfiguration.MarketplaceEnabled,
+-		configurationDependencies: [mcpGalleryServiceUrlConfig, mcpGalleryServiceEnablementConfig],
+-	},
+ 	AgentFinderPublicFeed: {
+ 		id: 'agentFinder',
+ 		displayName: localize('customizationMarketplace.githubFeed', "GitHub Feed"),

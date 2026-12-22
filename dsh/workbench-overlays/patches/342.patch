@@ -1,0 +1,20 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/chatPetAchievements.ts b/src/vs/workbench/contrib/chat/browser/chatPetAchievements.ts
+index 1d3b7858..46bc10f9 100644
+--- a/src/vs/workbench/contrib/chat/browser/chatPetAchievements.ts
++++ b/src/vs/workbench/contrib/chat/browser/chatPetAchievements.ts
+@@ -60,7 +60,6 @@ export interface IChatPetAccessory {
+ 	readonly atlasCellSize?: 64 | 96;
+ 	readonly eyeAccessoryMirrorsWithFacing?: boolean;
+ 	readonly coversAntennae?: boolean;
+-	readonly hasAnimatedPropeller?: boolean;
+ }
+ 
+ export interface IChatPetAchievement {
+@@ -187,7 +186,6 @@ const enabledChatPetAchievements: readonly IChatPetAchievement[] = [
+ 			atlasName: 'propeller-hat',
+ 			atlasCellSize: 96,
+ 			coversAntennae: true,
+-			hasAnimatedPropeller: true,
+ 		}],
+ 	},
+ 	{

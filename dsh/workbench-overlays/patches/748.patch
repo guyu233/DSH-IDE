@@ -1,0 +1,18 @@
+diff --git a/src/vs/workbench/contrib/inlineCompletions/browser/inlineCompletions.contribution.ts b/src/vs/workbench/contrib/inlineCompletions/browser/inlineCompletions.contribution.ts
+index b1de7782..2975ddd7 100644
+--- a/src/vs/workbench/contrib/inlineCompletions/browser/inlineCompletions.contribution.ts
++++ b/src/vs/workbench/contrib/inlineCompletions/browser/inlineCompletions.contribution.ts
+@@ -9,12 +9,9 @@ import { autorun, observableFromEvent } from '../../../../base/common/observable
+ import { ILanguageFeaturesService } from '../../../../editor/common/services/languageFeatures.js';
+ import { inlineCompletionProviderGetMatcher, providerIdSchemaUri } from '../../../../editor/contrib/inlineCompletions/browser/controller/commands.js';
+ import { Extensions, IJSONContributionRegistry } from '../../../../platform/jsonschemas/common/jsonContributionRegistry.js';
+-import { wrapInHotClass1 } from '../../../../platform/observable/common/wrapInHotClass.js';
+ import { Registry } from '../../../../platform/registry/common/platform.js';
+ import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
+-import { InlineCompletionLanguageStatusBarContribution } from './inlineCompletionLanguageStatusBarContribution.js';
+-
+-registerWorkbenchContribution2(InlineCompletionLanguageStatusBarContribution.Id, wrapInHotClass1(InlineCompletionLanguageStatusBarContribution.hot), WorkbenchPhase.Eventually);
++// W1-CUT: remove Copilot $(copilot) language status bar; generic inline completion stays.
+ 
+ export class InlineCompletionSchemaContribution extends Disposable implements IWorkbenchContribution {
+ 	public static Id = 'vs.contrib.InlineCompletionSchemaContribution';

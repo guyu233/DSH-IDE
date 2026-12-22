@@ -1,0 +1,24 @@
+diff --git a/build/azure-pipelines/upload-sourcemaps.ts b/build/azure-pipelines/upload-sourcemaps.ts
+index 2748629b..22ad370c 100644
+--- a/build/azure-pipelines/upload-sourcemaps.ts
++++ b/build/azure-pipelines/upload-sourcemaps.ts
+@@ -13,7 +13,7 @@ import { ClientAssertionCredential } from '@azure/identity';
+ import Stream from 'stream';
+ import { azureStorage } from '../lib/gulp/facade.ts';
+ 
+-const root = path.dirname(path.dirname(import.meta.dirname));
++const root = path.dirname(path.dirname(path.dirname(path.dirname(import.meta.dirname))));
+ const commit = process.env['BUILD_SOURCEVERSION'];
+ const credential = new ClientAssertionCredential(process.env['AZURE_TENANT_ID']!, process.env['AZURE_CLIENT_ID']!, () => Promise.resolve(process.env['AZURE_ID_TOKEN']!));
+ 
+@@ -40,8 +40,8 @@ function main(): Promise<void> {
+ 		const productionDependenciesSrc = productionDependencies.map(d => path.relative(root, d.source)).map(d => `./${d}/**/*.map`);
+ 		const nodeModules = vfs.src(productionDependenciesSrc, { base: '.' })
+ 			.pipe(toPackagedLayout(productionDependencies))
+-			.pipe(util.cleanNodeModules(path.join(root, 'build', '.moduleignore')))
+-			.pipe(util.cleanNodeModules(path.join(root, 'build', `.moduleignore.${process.platform}`)));
++			.pipe(util.cleanNodeModules(path.join(root, 'packages', 'workbench', 'build', '.moduleignore')))
++			.pipe(util.cleanNodeModules(path.join(root, 'packages', 'workbench', 'build', `.moduleignore.${process.platform}`)));
+ 		sources.push(nodeModules);
+ 
+ 		const extensionsOut = vfs.src(['.build/extensions/**/*.js.map', '!**/node_modules/**'], { base: '.build' });

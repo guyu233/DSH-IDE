@@ -1,0 +1,104 @@
+diff --git a/src/vs/workbench/services/accounts/browser/defaultAccount.ts b/src/vs/workbench/services/accounts/browser/defaultAccount.ts
+index 37f70aec..383563c5 100644
+--- a/src/vs/workbench/services/accounts/browser/defaultAccount.ts
++++ b/src/vs/workbench/services/accounts/browser/defaultAccount.ts
+@@ -28,7 +28,7 @@ import { ILogService } from '../../../../platform/log/common/log.js';
+ import { IFileManagedSettingsService, INativeManagedSettingsService, ManagedSettingsChannel, ManagedSettingsData, resolveForceRemoteSettingsRefresh } from '../../../../platform/policy/common/copilotManagedSettings.js';
+ import { IManagedSettingsFreshness, IManagedSettingsFreshnessScope, isManagedSettingsFreshnessBlocking, isManagedSettingsFreshnessSatisfiedFor, MANAGED_SETTINGS_FRESHNESS_NOT_REQUIRED, ManagedSettingsFreshnessFailure, ManagedSettingsFreshnessState } from '../../../../platform/policy/common/managedSettingsFreshness.js';
+ import { IProductService } from '../../../../platform/product/common/productService.js';
+-import { asJson, asText, IRequestService, isSuccess, readHeader, retryAfterFromHeaders } from '../../../../platform/request/common/request.js';
++import { asJson, asText, IRequestService, isClientError, isSuccess, readHeader, retryAfterFromHeaders } from '../../../../platform/request/common/request.js';
+ import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
+ import { ITelemetryService } from '../../../../platform/telemetry/common/telemetry.js';
+ import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
+@@ -92,7 +92,30 @@ interface IMcpRegistryResponse {
+ 	readonly mcp_registries: ReadonlyArray<IMcpRegistryProvider>;
+ }
+ 
+-function toDefaultAccountConfig(defaultChatAgent: IDefaultChatAgent): IDefaultAccountConfig {
++/**
++ * DSH-IDE 未配置 Copilot 类 `defaultChatAgent` 时的中性账号配置。
++ *
++ * 账号与登录由 DSH 决定，DSH-IDE 不注册 GitHub / Microsoft 默认账号 provider；
++ * 这里返回空配置而不是抛错，保证服务构造不阻断工作台启动（不伪造可用账号）。
++ */
++const EMPTY_DEFAULT_ACCOUNT_CONFIG: IDefaultAccountConfig = {
++	preferredExtensions: [],
++	authenticationProvider: {
++		default: { id: '', name: '' },
++		enterprise: { id: '', name: '' },
++		enterpriseProviderConfig: '',
++		scopes: [],
++	},
++	tokenEntitlementUrl: '',
++	entitlementUrl: '',
++	mcpRegistryDataUrl: '',
++	managedSettingsUrl: '',
++};
++
++function toDefaultAccountConfig(defaultChatAgent: IDefaultChatAgent | undefined): IDefaultAccountConfig {
++	if (!defaultChatAgent) {
++		return EMPTY_DEFAULT_ACCOUNT_CONFIG;
++	}
+ 	return {
+ 		preferredExtensions: [
+ 			defaultChatAgent.chatExtensionId,
+@@ -485,16 +508,6 @@ export class DefaultAccountProvider extends Disposable implements IDefaultAccoun
+ 			this.updateDefaultAccount();
+ 		}));
+ 
+-		let configuredProviderId = this.getDefaultAccountAuthenticationProvider().id;
+-		this._register(this.configurationService.onDidChangeConfiguration(() => {
+-			const providerId = this.getDefaultAccountAuthenticationProvider().id;
+-			if (providerId !== configuredProviderId) {
+-				configuredProviderId = providerId;
+-				this.logService.debug('[DefaultAccount] Authentication provider configuration changed, updating default account');
+-				this.updateDefaultAccount();
+-			}
+-		}));
+-
+ 		this._register(this.authenticationService.onDidRegisterAuthenticationProvider(e => {
+ 			const defaultAccountProvider = this.getDefaultAccountAuthenticationProvider();
+ 			if (e.id !== defaultAccountProvider.id) {
+@@ -903,16 +916,9 @@ export class DefaultAccountProvider extends Disposable implements IDefaultAccoun
+ 				policyData.mcp = tokenEntitlementsData.policyData.mcp;
+ 				if (policyData.mcp) {
+ 					const mcpRegistryResult = await this.getMcpRegistryProvider(sessions, accountPolicyData, options, sessionContext);
+-					if (mcpRegistryResult) {
+-						mcpRegistryDataFetchedAt = mcpRegistryResult.fetchedAt;
+-						policyData.mcpRegistryUrl = mcpRegistryResult.data?.url;
+-						policyData.mcpAccess = mcpRegistryResult.data?.registry_access;
+-					} else {
+-						// A failed fetch is not evidence that the registry policy was withdrawn: keep the last known
+-						// registry URL and access level (already copied from the same account's cached policy) and its
+-						// original timestamp, so the failure does not count as a refresh and the next refresh retries.
+-						mcpRegistryDataFetchedAt = accountPolicyData?.mcpRegistryDataFetchedAt;
+-					}
++					mcpRegistryDataFetchedAt = mcpRegistryResult?.fetchedAt;
++					policyData.mcpRegistryUrl = mcpRegistryResult?.data?.url;
++					policyData.mcpAccess = mcpRegistryResult?.data?.registry_access;
+ 				} else {
+ 					policyData.mcpRegistryUrl = undefined;
+ 					policyData.mcpAccess = undefined;
+@@ -1042,7 +1048,6 @@ export class DefaultAccountProvider extends Disposable implements IDefaultAccoun
+ 					copilotTokenInfo: {
+ 						sn: tokenMap.get('sn'),
+ 						fcv1: tokenMap.get('fcv1'),
+-						st: tokenMap.get('st'),
+ 					},
+ 				};
+ 			}
+@@ -1121,11 +1126,8 @@ export class DefaultAccountProvider extends Disposable implements IDefaultAccoun
+ 		}
+ 
+ 		if (!isSuccess(response)) {
+-			// Only a 404 means no organization or enterprise registry policy applies to the user. A 403 means MCP was
+-			// disabled for the user (enforced separately through the token's `mcp` flag) or rate limiting, and 401/429/5xx
+-			// are failures; none of them withdraw a registry restriction.
+-			if (response.res.statusCode === 404) {
+-				this.logService.debug('[DefaultAccount] Received 404 for MCP registry data, treating as no registry available.');
++			if (isClientError(response)) {
++				this.logService.debug(`[DefaultAccount] Received ${response.res.statusCode} for MCP registry data, treating as no registry available.`);
+ 				return null;
+ 			}
+ 			this.logService.debug(`[DefaultAccount] unexpected status code ${response.res.statusCode} while fetching MCP registry data`);

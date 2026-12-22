@@ -1,0 +1,43 @@
+diff --git a/build/azure-pipelines/common/cacheKeys.ts b/build/azure-pipelines/common/cacheKeys.ts
+index 626705e5..88eedea6 100644
+--- a/build/azure-pipelines/common/cacheKeys.ts
++++ b/build/azure-pipelines/common/cacheKeys.ts
+@@ -25,15 +25,15 @@ function readRepositoryFile(relativePath: string): Buffer {
+  * install roots' `package.json` (see {@link getNativeBuildTargets}). A node_modules folder only
+  * works with the configuration that built it.
+  */
+-const nativeBuildConfigFiles = ['.pnpmfile.mjs', 'build/.pnpmfile.mjs', 'remote/.pnpmfile.mjs', 'build/npm/pnpm/nativeBuildEnv.ts'];
++const nativeBuildConfigFiles = ['.pnpmfile.mjs', 'build/.pnpmfile.mjs', 'build/npm/pnpm/nativeBuildEnv.ts'];
+ 
+ /**
+- * Returns the `nativeBuild` field of the root and `remote` `package.json`: the runtime and version
+- * that their native modules are built for. `build` builds for the Node.js that runs the install,
+- * whose version is in `.nvmrc`.
++ * Returns the `nativeBuild` field of the root `package.json`: the runtime and version that its
++ * native modules are built for. `build` builds for the Node.js that runs the install, whose
++ * version is in `.nvmrc`.
+  */
+ function getNativeBuildTargets(readFile: ReadRepositoryFile): string {
+-	return JSON.stringify(['package.json', 'remote/package.json'].map(file => JSON.parse(readFile(file).toString()).nativeBuild ?? null));
++	return JSON.stringify(['package.json'].map(file => JSON.parse(readFile(file).toString()).nativeBuild ?? null));
+ }
+ 
+ /**
+@@ -47,7 +47,7 @@ export function computeNodeModulesBaseCacheKey(args: readonly string[], readFile
+ 	const shasum = crypto.createHash('sha256');
+ 
+ 	shasum.update(readFile('build/.cachesalt'));
+-	for (const file of [...nativeBuildConfigFiles, '.nvmrc', 'extensions/copilot/.nvmrc']) {
++	for (const file of [...nativeBuildConfigFiles, '.nvmrc']) {
+ 		shasum.update(readFile(file));
+ 	}
+ 	shasum.update(getNativeBuildTargets(readFile));
+@@ -102,7 +102,7 @@ export function computePnpmStoreCacheKey(readFile: ReadRepositoryFile = readRepo
+  * @param getTarget Returns the marketplace target platform of the build.
+  */
+ export function computeBuiltInDepsCacheKey(getTarget: () => string | undefined = getCurrentExtensionTarget, readFile: ReadRepositoryFile = readRepositoryFile): string {
+-	const productjson = JSON.parse(readFile('product.json').toString());
++	const productjson = JSON.parse(readFile('packages/workbench/product.json').toString());
+ 	const shasum = crypto.createHash('sha256');
+ 
+ 	// Only fold the build target into the key when at least one built-in extension is platform-specific.

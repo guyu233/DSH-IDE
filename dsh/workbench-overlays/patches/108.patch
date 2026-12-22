@@ -1,0 +1,43 @@
+diff --git a/build/npm/preinstall.ts b/build/npm/preinstall.ts
+index 2de1c57e..a01de187 100644
+--- a/build/npm/preinstall.ts
++++ b/build/npm/preinstall.ts
+@@ -24,7 +24,7 @@ if (!process.env['VSCODE_SKIP_NODE_VERSION_CHECK']) {
+ 	const patchNodeVersion = parseInt(nodeVersion![3]);
+ 
+ 	// Get the required Node.js version from .nvmrc
+-	const nvmrcPath = path.join(import.meta.dirname, '..', '..', '.nvmrc');
++	const nvmrcPath = path.join(import.meta.dirname, '..', '..', '..', '..', '.nvmrc');
+ 	const requiredVersion = fs.readFileSync(nvmrcPath, 'utf8').trim();
+ 	const requiredVersionMatch = /^(\d+)\.(\d+)\.(\d+)/.exec(requiredVersion);
+ 
+@@ -45,7 +45,7 @@ if (!process.env['VSCODE_SKIP_NODE_VERSION_CHECK']) {
+ 	}
+ }
+ 
+-const packageManagerError = checkPackageManager(process.env.npm_config_user_agent, getPinnedPnpmVersion(path.join(import.meta.dirname, '..', '..')), process.env.pnpm_config_pm_on_fail);
++const packageManagerError = checkPackageManager(process.env.npm_config_user_agent, getPinnedPnpmVersion(path.join(import.meta.dirname, '..', '..', '..', '..')), process.env.pnpm_config_pm_on_fail);
+ if (packageManagerError) {
+ 	for (const line of packageManagerError.split('\n')) {
+ 		console.error(`\x1b[1;31m*** ${line}\x1b[0;0m`);
+@@ -118,19 +118,13 @@ async function installHeaders() {
+ 	// bundled with pnpm, unless npm_config_node_gyp was already set when pnpm started.
+ 	const nodeGypScript = process.env.npm_config_node_gyp!;
+ 
+-	const local = getHeaderInfo(path.join(import.meta.dirname, '..', '..'));
+-	const remote = getHeaderInfo(path.join(import.meta.dirname, '..', '..', 'remote'));
++	const local = getHeaderInfo(path.join(import.meta.dirname, '..', '..', '..', '..'));
+ 
+ 	if (local !== undefined) {
+ 		// Both disturl and target come from a file checked into our repository
+ 		await installNodeGypHeaders(nodeGypScript, local.disturl, local.target);
+ 	}
+ 
+-	if (remote !== undefined) {
+-		// Both disturl and target come from a file checked into our repository
+-		await installNodeGypHeaders(nodeGypScript, remote.disturl, remote.target);
+-	}
+-
+ 	// Overlay the custom headers in build/npm/headers on top of
+ 	// the downloaded Electron headers. This is used to work around upstream issues:
+ 	//   - v8-source-location.h: remove dependency on std::source_location (GCC 11+ requirement)

@@ -1,0 +1,52 @@
+diff --git a/extensions/theme-monokai-dimmed/package.json b/extensions/theme-monokai-dimmed/package.json
+index 88f0a9d8..4a18a7ad 100644
+--- a/extensions/theme-monokai-dimmed/package.json
++++ b/extensions/theme-monokai-dimmed/package.json
+@@ -1,26 +1,23 @@
+ {
+-  "name": "theme-monokai-dimmed",
+-  "displayName": "%displayName%",
+-  "description": "%description%",
+-  "version": "10.0.0",
+-  "publisher": "vscode",
+-  "license": "MIT",
+-  "engines": {
+-    "vscode": "*"
+-  },
+-  "categories": ["Themes"],
+-  "contributes": {
+-    "themes": [
+-      {
+-        "id": "Monokai Dimmed",
+-        "label": "%themeLabel%",
+-        "uiTheme": "vs-dark",
+-        "path": "./themes/dimmed-monokai-color-theme.json"
+-      }
+-    ]
+-  },
+-  "repository": {
+-    "type": "git",
+-    "url": "https://github.com/microsoft/vscode.git"
+-  }
++    "name":  "theme-monokai-dimmed",
++    "displayName":  "%displayName%",
++    "description":  "%description%",
++    "version":  "10.0.0",
++    "publisher":  "vscode",
++    "license":  "MIT",
++    "engines":  {
++                    "vscode":  "*"
++                },
++    "categories":  [
++                       "Themes"
++                   ],
++    "contributes":  {
++                        "themes":  [
++
++                                   ]
++                    },
++    "repository":  {
++                       "type":  "git",
++                       "url":  "https://github.com/microsoft/vscode.git"
++                   }
+ }

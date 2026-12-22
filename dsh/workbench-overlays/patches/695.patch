@@ -1,0 +1,18 @@
+diff --git a/src/vs/workbench/contrib/chat/test/common/languageModels.ts b/src/vs/workbench/contrib/chat/test/common/languageModels.ts
+index 5799879a..faf71784 100644
+--- a/src/vs/workbench/contrib/chat/test/common/languageModels.ts
++++ b/src/vs/workbench/contrib/chat/test/common/languageModels.ts
+@@ -116,6 +116,13 @@ export class NullLanguageModelsService implements ILanguageModelsService {
+ 
+ 	async migrateLanguageModelsProviderGroup(languageModelsProviderGroup: ILanguageModelsProviderGroup): Promise<void> { }
+ 
++	getRecentlyUsedModelIds(): string[] {
++		return [];
++	}
++
++	addToRecentlyUsedList(): void { }
++	clearRecentlyUsedList(): void { }
++
+ 	getPinnedModelIds(): string[] { return []; }
+ 	pinModel(_modelIdentifier: string): void { }
+ 	unpinModel(_modelIdentifier: string): void { }

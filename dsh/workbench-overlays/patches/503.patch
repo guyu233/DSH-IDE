@@ -1,0 +1,69 @@
+diff --git a/src/vs/workbench/contrib/chat/common/attachments/chatVariableEntries.ts b/src/vs/workbench/contrib/chat/common/attachments/chatVariableEntries.ts
+index 65261948..4ed488e4 100644
+--- a/src/vs/workbench/contrib/chat/common/attachments/chatVariableEntries.ts
++++ b/src/vs/workbench/contrib/chat/common/attachments/chatVariableEntries.ts
+@@ -14,7 +14,7 @@ import { IOffsetRange } from '../../../../../editor/common/core/ranges/offsetRan
+ import { isLocation, Location, SymbolKind } from '../../../../../editor/common/languages.js';
+ import { localize } from '../../../../../nls.js';
+ import { MarkerSeverity, IMarker } from '../../../../../platform/markers/common/markers.js';
+-import type { IFeedbackPullRequest } from '../../../../../platform/agentHost/common/meta/agentFeedbackAnnotations.js';
++import type { IFeedbackPullRequest } from '../../../../../platform/chatContracts/common/meta/agentFeedbackAnnotations.js';
+ import { ISCMHistoryItem } from '../../../scm/common/history.js';
+ import { IChatContentReference } from '../chatService/chatService.js';
+ import { IChatRequestVariableValue } from './chatVariables.js';
+@@ -149,6 +149,15 @@ export function toAgentHostCompletionVariableEntry(kind: AgentHostCompletionRefe
+ 	};
+ }
+ 
++export function toAgentHostCompletionVariableEntryFromMetadata(kind: AgentHostCompletionReferenceKind, name: string, _meta: Record<string, unknown> | undefined): IGenericChatRequestVariableEntry & { value: IAgentHostCompletionVariableValue } {
++	switch (kind) {
++		case AgentHostCompletionReferenceKind.Skill:
++			return toAgentHostCompletionVariableEntry(kind, name, typeof _meta?.uri === 'string' ? _meta.uri : undefined, _meta);
++		case AgentHostCompletionReferenceKind.Command:
++			return toAgentHostCompletionVariableEntry(kind, name, typeof _meta?.command === 'string' ? _meta.command : undefined, _meta);
++	}
++}
++
+ export function getAgentHostCompletionReferenceKind(entry: IChatRequestVariableEntry): AgentHostCompletionReferenceKind | undefined {
+ 	if (entry.kind !== 'generic') {
+ 		return undefined;
+@@ -560,8 +569,6 @@ export interface IChatRequestDebugEventsVariableEntry extends IBaseChatRequestVa
+ 	readonly sessionResource: URI;
+ }
+ 
+-export const ChatSessionReferenceVariableId = 'vscode.sessionReference';
+-
+ export interface IChatRequestSessionReferenceVariableEntry extends IBaseChatRequestVariableEntry {
+ 	readonly kind: 'sessionReference';
+ 	readonly value: URI;
+@@ -722,21 +729,6 @@ export function chatReferenceVariableEntryFromDynamicValue(value: IChatReference
+ 	};
+ }
+ 
+-/**
+- * A link to an agent session in the chat input, which its inline attachment
+- * pill shows as the session's title and status. The pill is derived from the
+- * link's text and is not attached to the request: the prompt keeps the link.
+- */
+-export interface IChatRequestSessionLinkVariableEntry extends IBaseChatRequestVariableEntry {
+-	readonly kind: 'sessionLink';
+-	/** The `agent-host-session://` link that opens the session, which the link in the input carries. */
+-	readonly value: URI;
+-}
+-
+-export function isSessionLinkVariableEntry(entry: IChatRequestVariableEntry): entry is IChatRequestSessionLinkVariableEntry {
+-	return entry.kind === 'sessionLink';
+-}
+-
+ export type IChatRequestVariableEntry = IGenericChatRequestVariableEntry | IChatRequestImplicitVariableEntry | IChatRequestPasteVariableEntry
+ 	| ISymbolVariableEntry | ICommandResultVariableEntry | IDiagnosticVariableEntry | IImageVariableEntry
+ 	| IChatRequestToolEntry | IChatRequestToolSetEntry
+@@ -745,7 +737,7 @@ export type IChatRequestVariableEntry = IGenericChatRequestVariableEntry | IChat
+ 	| ISCMHistoryItemVariableEntry | ISCMHistoryItemChangeVariableEntry | ISCMHistoryItemChangeRangeVariableEntry | ITerminalVariableEntry
+ 	| IChatRequestStringVariableEntry | IChatRequestWorkspaceVariableEntry | IDebugVariableEntry | IAgentFeedbackVariableEntry
+ 	| IChatRequestDebugEventsVariableEntry | IChatRequestSessionReferenceVariableEntry | IBrowserViewVariableEntry | IChatRequestChatReferenceVariableEntry
+-	| IChatRequestTranscriptContextVariableEntry | IChatRequestSessionLinkVariableEntry;
++	| IChatRequestTranscriptContextVariableEntry;
+ 
+ export namespace IChatRequestVariableEntry {
+ 

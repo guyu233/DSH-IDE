@@ -1,0 +1,13 @@
+diff --git a/src/vs/workbench/contrib/files/test/electron-browser/fileActions.contribution.test.ts b/src/vs/workbench/contrib/files/test/electron-browser/fileActions.contribution.test.ts
+index ef371971..6bbed90a 100644
+--- a/src/vs/workbench/contrib/files/test/electron-browser/fileActions.contribution.test.ts
++++ b/src/vs/workbench/contrib/files/test/electron-browser/fileActions.contribution.test.ts
+@@ -8,7 +8,7 @@ import { Schemas } from '../../../../../base/common/network.js';
+ import { isMacintosh, isWindows } from '../../../../../base/common/platform.js';
+ import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
+ import { isIMenuItem, MenuId, MenuRegistry } from '../../../../../platform/actions/common/actions.js';
+-import { AGENT_HOST_SCHEME } from '../../../../../platform/agentHost/common/agentHostUri.js';
++import { AGENT_HOST_SCHEME } from '../../../../../platform/chatContracts/common/agentHostUri.js';
+ import { MockContextKeyService } from '../../../../../platform/keybinding/test/common/mockKeybindingService.js';
+ import { IsSessionsWindowContext, ResourceContextKey } from '../../../../common/contextkeys.js';
+ import { REVEAL_IN_EXPLORER_COMMAND_ID } from '../../browser/fileConstants.js';

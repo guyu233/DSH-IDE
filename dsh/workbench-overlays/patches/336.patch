@@ -1,0 +1,33 @@
+diff --git a/src/vs/workbench/contrib/chat/browser/chatImageUtils.ts b/src/vs/workbench/contrib/chat/browser/chatImageUtils.ts
+index d343dadd..62f7c38e 100644
+--- a/src/vs/workbench/contrib/chat/browser/chatImageUtils.ts
++++ b/src/vs/workbench/contrib/chat/browser/chatImageUtils.ts
+@@ -86,11 +86,7 @@ export async function resizeImage(data: Uint8Array | string, mimeType?: string):
+ export function convertStringToUInt8Array(data: string): Uint8Array {
+ 	const base64Data = data.includes(',') ? data.split(',')[1] : data;
+ 	if (isValidBase64(base64Data)) {
+-		try {
+-			return decodeBase64(base64Data).buffer;
+-		} catch {
+-			// fall through to TextEncoder
+-		}
++		return decodeBase64(base64Data).buffer;
+ 	}
+ 	return new TextEncoder().encode(data);
+ }
+@@ -108,7 +104,14 @@ export function convertUint8ArrayToString(data: Uint8Array): string {
+ 
+ function isValidBase64(str: string): boolean {
+ 	// checks if the string is a valid base64 string that is NOT encoded
+-	return str.length % 4 === 0 && /^[A-Za-z0-9+/]*={0,2}$/.test(str);
++	return /^[A-Za-z0-9+/]*={0,2}$/.test(str) && (() => {
++		try {
++			atob(str);
++			return true;
++		} catch {
++			return false;
++		}
++	})();
+ }
+ 
+ export async function createFileForMedia(fileService: IFileService, imagesFolder: URI, dataTransfer: Uint8Array, mimeType: string): Promise<URI | undefined> {

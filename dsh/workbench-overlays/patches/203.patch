@@ -1,0 +1,40 @@
+diff --git a/src/vs/platform/extensions/common/extensionsApiProposals.ts b/src/vs/platform/extensions/common/extensionsApiProposals.ts
+index 6cffd03a..71ca0546 100644
+--- a/src/vs/platform/extensions/common/extensionsApiProposals.ts
++++ b/src/vs/platform/extensions/common/extensionsApiProposals.ts
+@@ -54,15 +54,9 @@ const _allApiProposals = {
+ 	autoClosingPairBeforeText: {
+ 		proposal: 'https://raw.githubusercontent.com/microsoft/vscode/main/src/vscode-dts/vscode.proposed.autoClosingPairBeforeText.d.ts',
+ 	},
+-	browser: {
+-		proposal: 'https://raw.githubusercontent.com/microsoft/vscode/main/src/vscode-dts/vscode.proposed.browser.d.ts',
+-	},
+ 	canonicalUriProvider: {
+ 		proposal: 'https://raw.githubusercontent.com/microsoft/vscode/main/src/vscode-dts/vscode.proposed.canonicalUriProvider.d.ts',
+ 	},
+-	chatArtifactIntegrations: {
+-		proposal: 'https://raw.githubusercontent.com/microsoft/vscode/main/src/vscode-dts/vscode.proposed.chatArtifactIntegrations.d.ts',
+-	},
+ 	chatContextProvider: {
+ 		proposal: 'https://raw.githubusercontent.com/microsoft/vscode/main/src/vscode-dts/vscode.proposed.chatContextProvider.d.ts',
+ 	},
+@@ -138,9 +132,6 @@ const _allApiProposals = {
+ 	contribChatEditorInlineGutterMenu: {
+ 		proposal: 'https://raw.githubusercontent.com/microsoft/vscode/main/src/vscode-dts/vscode.proposed.contribChatEditorInlineGutterMenu.d.ts',
+ 	},
+-	contribChatResources: {
+-		proposal: 'https://raw.githubusercontent.com/microsoft/vscode/main/src/vscode-dts/vscode.proposed.contribChatResources.d.ts',
+-	},
+ 	contribCommentEditorActionsMenu: {
+ 		proposal: 'https://raw.githubusercontent.com/microsoft/vscode/main/src/vscode-dts/vscode.proposed.contribCommentEditorActionsMenu.d.ts',
+ 	},
+@@ -420,9 +411,6 @@ const _allApiProposals = {
+ 	quickPickSortByLabel: {
+ 		proposal: 'https://raw.githubusercontent.com/microsoft/vscode/main/src/vscode-dts/vscode.proposed.quickPickSortByLabel.d.ts',
+ 	},
+-	remoteAgentHost: {
+-		proposal: 'https://raw.githubusercontent.com/microsoft/vscode/main/src/vscode-dts/vscode.proposed.remoteAgentHost.d.ts',
+-	},
+ 	remoteCodingAgents: {
+ 		proposal: 'https://raw.githubusercontent.com/microsoft/vscode/main/src/vscode-dts/vscode.proposed.remoteCodingAgents.d.ts',
+ 	},

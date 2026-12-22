@@ -1,0 +1,12 @@
+diff --git a/test/README.md b/test/README.md
+index 727f5c2c..b1320a5e 100644
+--- a/test/README.md
++++ b/test/README.md
+@@ -5,6 +5,6 @@
+ This folder contains the various test runners for VS Code. Please refer to the documentation within for how to run them:
+ 
+ * `unit`: our suite of unit tests ([README](unit/README.md))
+-* `integration`: our suite of API tests ([README](integration/browser/README.md))
++* `integration`: our suite of API tests
+ * `smoke`: our suite of automated UI tests ([README](smoke/README.md))
+ * `sanity`: release sanity tests ([README](sanity/README.md))
