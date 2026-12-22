@@ -3,7 +3,7 @@
 > **本文件由 `node scripts/gen-ledgers.mjs` 生成，请勿手改。**
 > JSON 真相在 `.build/ledgers/*.json`；本文件只是渲染视图。
 >
-> 生成时间：2026-12-22T08:38:38.648Z
+> 生成时间：2026-12-22T09:30:20.230Z
 
 ## 1. UI 包
 
@@ -205,7 +205,7 @@
 
 ## 8. stock 改动
 
-来源：`src/vs copyright headers` · 总数 **168**
+来源：`src/vs copyright headers` · 总数 **167**
 
 | 文件 |
 |---|
@@ -253,7 +253,6 @@
 | `packages/workbench/src/vs/platform/dsh/test/node/dshBorrowPaths.test.ts` |
 | `packages/workbench/src/vs/platform/dsh/test/node/dshOriginSecurity.test.ts` |
 | `packages/workbench/src/vs/workbench/browser/parts/auxiliarybar/test/browser/dshAuxiliaryBarMinimumWidth.test.ts` |
-| `packages/workbench/src/vs/workbench/contrib/chat/browser/chatPetService.ts` |
 | `packages/workbench/src/vs/workbench/contrib/chat/browser/chatStatus/chatStatusItemService.ts` |
 | `packages/workbench/src/vs/workbench/contrib/chat/browser/speechToText/chatSpeechToTextServiceUnavailable.ts` |
 | `packages/workbench/src/vs/workbench/contrib/chat/browser/widget/input/chatInputOnboardingHosts.ts` |
