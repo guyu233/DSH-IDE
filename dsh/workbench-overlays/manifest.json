@@ -12,7 +12,6 @@
       "file": "chatcontracts-agenthost-path.mjs",
       "targets": [
         "src/vs/platform/remote/electron-browser/electronRemoteResourceLoader.ts",
-        "src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingModifiedNotebookEntry.ts",
         "src/vs/workbench/contrib/chat/browser/chatUserInteractionOTel.ts",
         "src/vs/workbench/contrib/chat/browser/widget/input/chatModelConfigurationLogic.ts",
         "src/vs/workbench/contrib/chat/common/languageModelSourcePresentation.ts",
@@ -1905,14 +1904,6 @@
       "lastVerifiedTag": "1.148.0"
     },
     {
-      "id": "318",
-      "target": "src/vs/workbench/contrib/chat/browser/chatEditing/chatEditing.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
       "id": "319",
       "target": "src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingActions.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -1921,40 +1912,8 @@
       "lastVerifiedTag": "1.148.0"
     },
     {
-      "id": "320",
-      "target": "src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingCodeEditorIntegration.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
       "id": "324",
       "target": "src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingEditorContextKeys.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "326",
-      "target": "src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingExplanationWidget.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "328",
-      "target": "src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingModifiedFileEntry.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.148.0"
-    },
-    {
-      "id": "333",
-      "target": "src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingTextModelChangeService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
