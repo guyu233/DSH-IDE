@@ -53,6 +53,10 @@
 
 **批次 9（`c5f7f143`）· inlinechat-import-alias transform**：第三个 transform `transforms/inlinechat-import-alias.mjs` — 把 10 个文件中 `inlineChat/{browser/inlineChatController.js,browser/inlineChatSessionService.js,common/inlineChat.js}` 的相对 import 改指向 DSH 存根 `contrib/dsh/browser/stubs/dshInlineChatContract.js`（按各文件目录动态计算相对路径；纯确定性、幂等）。精确复现并取代 **10 个** 补丁（749/750/758/759/760/763/764/765/766/773）。**patches 518 → 508，transforms 目标 28 → 38（3 个 transform）**。实测：materialize `transforms:38`、verify ok:true（compared 8868、patchFailures 0）、tsc 0 errors、`dsh:quality` exit 0、`dsh-opt-gates ov-batch9` 19/19、`gen-ledgers --check` OK。
 
+**批次 10（`add9003a`）**：`policyExport.contribution.ts`（patch 768）的 `/agentHost/`→`/chatContracts/` 别名并入 `chatcontracts-agenthost-path` transform（目标 15→16；**patches 508→507**）。
+
+**批次 11（`3571b84b`）· 品牌与 eslint 指令 transform**：新增 `transforms/product-brand-string.mjs`（6 文件：`VS Code`→`DSH-IDE` 纯字符串改名，只作用于 manifest targets，不做全仓改名）与 `transforms/eslint-directive-rename.mjs`（3 文件：`eslint-js/no-restricted-syntax`→`no-restricted-syntax`）；精确复现并取代 **9 个** 补丁（188/189/251/252/744/792 + 389/411/439）。**patches 507 → 498，chat 222 → 219，transforms 5 个 / 48 个目标**。实测：materialize `transforms:48`、verify ok:true（compared 8868、patchFailures 0）、tsc 0 errors、`dsh:quality` exit 0、`dsh-opt-gates ov-batch11` 19/19、`gen-ledgers --check` OK。
+
 **出口目标（35 §6 Phase 2，尚未达成）**：patched upstream files ≤ ~40（以清单为准）、chat 目录直接上游 patch = 0、prune/transforms/new-files 五桶等效验证 + 全量门禁绿。661 → ≤40 仍需后续批次把机械改写转 transforms/alias、把产品代码归 new-files、恢复上游原样。
 
 ## 4. 观察项（非验收证据）
