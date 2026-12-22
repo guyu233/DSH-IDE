@@ -53,6 +53,15 @@
 4. **Phase 4**：DSH client OV-1–OV-5 工具落地（29 号方案规格；`dsh-overlay-sync` / materialize 防丢 / 登记表生成 / `dsh-client-upgrade` / `dsh-client-patch`）；DSH 基线入 lock；收口后 29 方案归档 `docs/archive/overlay-optimization/`（提示词已先归档）。
 5. **Phase 5**：文档/CI 固化（AGENTS / architecture 01/03 / 台账 / 索引 / `docs/上游Overlay登记.md` 生成、`verify --check` + `patch budget` 门禁、bootstrap/README）；全量收口 + 长期基线（如涉及）；合并回主线；真机手动验收（用户）。
 
+## 5b. Phase 4 · DSH client overlay 统一（进行中，2026-12-22 续工）
+
+| 提交 | 内容 |
+|---|---|
+| `266f945b` | OV-1/2/4/5：新增 `scripts/dsh-overlay-sync.mjs`（gen→sync 单入口；`--check` 级联 gen/sync/delta）、`scripts/dsh-client-upgrade.mjs`（OV-4 三方分类：patch OK/CONFLICT/REVIEW、fork OK/CONFLICT、delete OK/INFO/REVIEW；只读+报告 `.build/dsh-client-upgrade-report.json`）、`scripts/dsh-client-patch.mjs`（OV-5 unified diff，`--pkg`/`--write`）；`scripts/materialize-dsh-client.mjs` 增 OV-2 防丢 guard（写入前 gen/sync `--check`，不通过则拒绝并提示 `dsh:overlay:sync`；`--force` 才覆盖）；package.json 增 `dsh:overlay:sync` / `dsh:overlay:check` / `dsh:client:rebuild` / `dsh:client:upgrade` / `dsh:client:patch`；新增 `scripts/probe-overlay-tooling.test.mjs`（temp fixture，覆盖 OV-1/3/4/5）；`scripts/dsh-opt-gates.mjs` 加 `overlay-tooling` 门（18→19）。当前基线实测：OV-4 `counts {OK:78}`、`addedUpstreamFiles 1594`（仅 INFO）；OV-2 guard 临时未登记编辑→拒绝、`--force` 未测（按代码可推断）→ 恢复后 `materialize --check` up to date。 |
+| `366a2698` | OV-3：`gen-client-overlays.mjs` 增受控标记块（`<!-- BEGIN overlay-registry ... -->` / `<!-- END overlay-registry -->`）的统计+表格生成（人工说明段保留）；`--check` 现在既校验 registry 也校验 `docs/前端分叉登记.md`；补全 17 个占位 reason（ui-deliverables 1 / ui-layout 6 / ui-open-in-app 1 / ui-sidebar 5 / ui-sidebar-* 4 / ui-skill 1，共 18 文件写入 FILE_REASONS）；修正 FILE_REASONS key 为 `pkg/client/...` 查表格式；`gen` 重生成 registry（`dsh/ide-overlays/client-overlays.json`，23 包 78 文件，67 patch+7 fork+4 delete 不变）与 doc block。验收：`pnpm run dsh:overlay:check` exit 0（gen/sync/delta 三相）；`node scripts/verify-client-overlays.mjs` OK；`probe-overlay-tooling.test.mjs` OK；`gen-ledgers --check` OK（10 ledgers）；`dsh:quality` exit 0（`.build/ov-quality6.log`）。 |
+
+- 待补：OV-6 单源化不做（可选后续）；29 号方案归档已完成（提示词归档、方案本体仍留 `docs/方案/29-...` 作为 FROZEN spec）；DSH 基线已写 `dsh/upstream.lock.json.dshClient`（tag `dsh-v0.3.0-rc.4` commit `22a53e17…`）。
+
 ## 6. 证据与复核命令
 
 - 进度事实：`git log --oneline`（`f385f034` → `8856482e` → `2c27d3a1` → `a06138a4` → `a34a4a12`）、`git status`、`git tag --list`。
