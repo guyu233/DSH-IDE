@@ -158,6 +158,7 @@ export async function materialize({ out, tag } = {}) {
     return execFileSync('git', ['--git-dir', dir, 'hash-object', '-w', '--stdin'], { input: content, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim()
   }
   stats.applied3way = 0
+  stats.applied3wayIds = []
   try {
   for (const p of manifest.patches) {
     const pf = path.join(overlay, 'patches', p.file || (p.id + '.patch'))
@@ -192,6 +193,7 @@ export async function materialize({ out, tag } = {}) {
           throw plainError
         }
         stats.applied3way++
+        stats.applied3wayIds.push(p.id)
       } finally { try { fs.rmSync(lfTmp, { force: true }) } catch {} }
       // git apply may write CRLF under core.autocrlf=true; the generated tree keeps LF like the index.
       const after = fs.readFileSync(dst)
