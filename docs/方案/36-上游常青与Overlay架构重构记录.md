@@ -690,3 +690,15 @@
 - 因此 §60 的「ide-only 366–372 MB」= idePid children only（准确叫 IdeChildren）；**S4 真正 IDE 进程树合计 ≈ 540 MB**（4 proc：main + 3 utility），仍 **> 初拟 ≤100–150 MB 预算**。
 - 采样取 `CommandLine` 确认：S4 剩下的 3 个 IDE 子进程 = `--type=gpu-process`（142–158 MB）、`--type=utility --utility-sub-type=network.mojom.NetworkService`（58–59 MB）、`--type=utility --utility-sub-type=node.mojom.NodeService`（158–160 MB；即 `utility:shared-process`? 命令行名 node.mojom.NodeService，对应 IDE main 保活的共享进程）。Host children: 1 Harness.exe（~170–173 MB）+ dsh-cua-windows.exe（~38.8 MB）+ conhost.exe（10.6 MB，cua 子进程）。
 
+
+## 61. AO-17 P2 LSH 第十二批：HTML 适配（仅内嵌 `<style>`/`<script>` 诊断）——`workspace/configuration` 按 section 应答（`f8bdf3d2`，2026-12-23）
+
+- **子代理调查结论**（`html-ls-probe`，证据 `.build/probe-html/`）：捆绑 `htmlServerMain.js` **没有** HTML 语法校验（`vscode-html-languageservice` 无 `doValidation`；全包 9 处 `doValidation` 只属 CSS/TS 与调度器）；非空 diagnostics 仅来自内嵌 `<style>`/`<script>` 的 CSS/JS 校验，且需要正确的 `workspace/configuration` 应答（请求 sections `css,html,javascript,js-ts`）。`textDocument/diagnostic` 返回 -32601。
+- **实测应答形状（关键）**：每个 item 按 section → **仅 `css` 返回 `{validate:true}`，其余 `null`** → HTML server 产出 2 条诊断（`css: property value expected` 1:49 + `javascript: Expression expected.` 1:76）。**返回非空对象给 `html`/`javascript` 反而 0 条**（`dshLshClient` 首版对 html/javascript 返回非空 → 探针 0；改成 css-only 后 2 条）。
+- **改动**：
+  - `dshLshClient.ts`：`initialize` capabilities 增 `workspace: { configuration: true }`；server→client `workspace/configuration` 请求按 items 逐项回 `section==='css' ? {validate:true} : null`；其余请求仍 `result:null`。
+  - `dshMainService.resolveServer`：`.html`/`.htm` → `htmlServerMain.js`（`languageId:'html'`）；注明只校验内嵌 CSS/JS（无裸 HTML 语法校验）。
+  - 探针 `probe-dsh-lsh-host.test.mjs` 追加：`p.html`（含 `style>body{color:;}</style>` + `script>var x=;</script>`）→ `ok:true, items:2`，messages 匹配 `property value expected` 与 `Expression expected`；裸畸形 HTML `<div><span></div>` → `ok:true, items:0`。
+- **限制（如实）**：HTML 仅内嵌 CSS/JS 诊断返回；**裸 HTML 标签/属性语法错误（如畸形标签）在此捆绑 server 下无诊断**（任何配置）；`format` 对 HTML 未验证（server 的 format require `html.format.enable` 设置，本批未做）；未测 TS/JS 独立文件。
+- **验证**：materialize+verify ok；tsc 0；quality exit 0（host 探针含新 HTML 断言、e2e 仍绿）；gulp → stage → **tgz 41,375,361 B / 2792 files** sha `8936b523…`（bundle 含 `htmlServerMain` 与 workspace/configuration css-only 应答）；profile fresh；`ov-p2-j` **20/20 gates green**。
+- **子代理**：`html-ls-probe`（调查/证据）、`docs-number-audit`（文档数字审计 → 修复 commit `61a194dd`）。
