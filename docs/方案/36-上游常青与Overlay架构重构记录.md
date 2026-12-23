@@ -244,3 +244,19 @@
 
 ### AO-17 P0 仍未做（需继续）
 - IDE main 侧真正成为唯一消费者：main 调 inbox 并用 `decideDispatch` 把 job 经 IPC 派给目标 renderer（带 `correlationId` + 超时），结果回 main 统一 `reportCapabilityResult`（workerId）；renderer 侧 `DshCapabilitiesContribution` 改为 IPC 收活；`required:'headless'` 的 headless 执行器（P1 模型 B 挂钩）；per-window presence / `ide.context.dirty` 带 `windowId`；`/launch` 多窗参数 `{workspace,newWindow?,background?,focus?}`→`windowId`；多窗端到端探针（交叉调用不串窗、关 A 窗 B 正常、focus 切换 auto-context 对应窗口）。
+## 16. AO-17 P0 第四批：IDE main 成为 inbox 唯一消费者（中央派发接线，`a4c7b4fe`，2026-12-23）
+
+按 33 号方案 §5.3 把 inbox 长轮询从 renderer 上移到 IDE main：
+
+- **协议** `dshProtocol.ts`：新增 `DSH_CAPABILITY_DISPATCH_CHANNEL='dsh-ide:capability-dispatch'`、`DSH_CAPABILITY_RESULT_CHANNEL='dsh-ide:capability-result'`、`DSH_CAPABILITY_WORKER_READY_CHANNEL='dsh-ide:capability-worker-ready'`；`IDshIdeCapabilityJob` 加 `target?`/`required?`；`IDshMainService` 加 `noteWorkerReady(workerId)` / `acceptCapabilityResult(workerId, payload)`。
+- **main 派发器纯模块** `dsh/workbench-overlays/new-files/src/vs/platform/dsh/electron-main/dshCapabilityDispatcher.ts`：`decideDshDispatch(job, windows)`（顺序同 Host 内核：headless 优先 → 显式 windowId → 同 workspace → 聚焦 → 只读安全回退 → typed 错误）；`createDshCapabilityDispatcher({windows, send, report, log?, timeoutMs?})`：`dispatch(job)`（去重、错误直接上报、`headless` 在 P1 执行器落地前显式报错、发送带 `correlationId`、20 s 超时兜底上报）、`acceptResult(workerId, payload)`（workerId 不匹配/未知或过期 job 拒绝）、`snapshot()`。
+- **`DshMainService`**：构造器 `dsh-parent-pid` 时 `startCapabilityDispatch(windowsMainService)`——创建 dispatcher（`windows: readyDispatchWindows` = `win.isReady && window.win` 的 `{windowId:'win:<id>', workspace, focused}`；`send: target.send(DSH_CAPABILITY_DISPATCH_CHANNEL, job)`；`report: dshLink.reportCapabilityResult`）；单循环仅当 `workerReady.size > 0` 才 `pollCapability(25_000)` 并 `dispatcher.dispatch(job)`；`noteWorkerReady(workerId)`；`acceptCapabilityResult(workerId, payload)`；`onDidDestroyWindow` 清除 `workerReady`。
+- **`app.ts`**（patch 174）：`initChannels` 里 `validatedIpcMain.on(DSH_CAPABILITY_WORKER_READY_CHANNEL / DSH_CAPABILITY_RESULT_CHANNEL)` → `windowsMainService.getWindowByWebContents(event.sender)` 得窗 → `dshMainService.noteWorkerReady('win:<id>')` / `acceptCapabilityResult('win:<id>', payload)`。
+- **`ipcMain.ts`**（patch 167）：`validateEvent` 通道白名单加入三条新 channel（否则 `validatedIpcMain` 拒绝）。
+- **renderer** `dshCapabilities.contribution.ts`：删除自轮询 `startLoop()`（不再调 `pollCapability`/`reportCapabilityResult`），改为 `startDispatchListener()`：`ipcRenderer.on(DSH_CAPABILITY_DISPATCH_CHANNEL, …)` 执行 `this.handlers.execute(capability, args)` 后 `ipcRenderer.send(DSH_CAPABILITY_RESULT_CHANNEL, {id, ok, value|error})`；构造时 `ipcRenderer.send(DSH_CAPABILITY_WORKER_READY_CHANNEL)`；移除 `loopGeneration`/`sleep`/`dispose`。
+- **探针** `packages/workbench/test/dsh-probes/probe-dsh-capability-dispatcher.test.mjs`：纯逻辑（决策顺序、发送、错 worker 拒绝、超时上报、headless 显式报错、错误传播）+ 源码接线门（main/app/contribution/protocol/ipcMain）。
+- **验证**：物化 verify ok（patches 527 / newFiles 546）；客户端 tsc **0**；`dsh:quality` exit 0；`dsh-opt-gates ov-p0-e` 与重打包后 `ov-p0-f` **20/20 gates green**；gulp `vscode-win32-x64-min` exit 0（1.38 min）；stage 后 `build-plugin --no-probes` → tgz **41,293,504 B / 2771 files** sha `e7cc69ad…`；desktop profile 重装 OK；**产物确认**：`workbench.desktop.main.js` 与 `out/mainImpl.js` 都含三条 channel，`mainImpl.js` 含 `pollCapability`/`decideDshDispatch`。
+- **踩坑**：`dshMainService.ts` 初版留了未读的 `windowsMainService` 字段（TS6133），删掉后 tsc 0；`app.ts` 修改被重物化冲掉（它是 patch 174 目标）→ 重新应用并重生成 patch 174；`ipcMain.ts` 白名单由 patch 167 维护，重生成。
+
+### AO-17 P0 剩余（后续）
+- headless 执行器（P1 模型 B 挂钩）、per-window presence / auto-context 按 workspace、`ide.context.dirty` 带 windowId、`/launch` 多窗参数、多窗端到端探针与 S2/S3 基线；以及真机手动验收（用户）。
