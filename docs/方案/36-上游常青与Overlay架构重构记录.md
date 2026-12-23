@@ -679,6 +679,6 @@
   - S2 窗口打开：Combined 9 proc 1,269,755,904 / 1,280,274,432 B；**IdeOnly 6 proc 1,050,701,824 / 1,058,885,632 B**；HostOnly 3 proc 219,402,240 / 219,557,888 B。
   - S4 关窗 6 秒后：Combined 6 proc 585,428,992 / 591,822,848 B；**IdeOnly 3 proc 365,793,280 / 372,105,216 B**；HostOnly 3 proc 219,656,192 / 219,746,304 B。
   - `ideAliveAfterClose:true`、`cdpPages:0`（两次）。
-- **结构**：S4 IdeOnly = 3 × DeepSeek Harness.exe（IDE main + 其保活子进程）；HostOnly = 3 × Harness.exe + dsh-cua-windows.exe + conhost（来自 HostPid 子树的 5 项，其中 2 个 Harness 算 Host 子树的直接子？——见原始 items）。
+- **结构**（实测 items）：S4 IdeOnly = 3 × DeepSeek Harness.exe（153.9 + 57.9 + 160.3 MB）；S4 HostOnly = 1 × DeepSeek Harness.exe (170.2 MB) + dsh-cua-windows.exe (38.9 MB) + conhost.exe (10.6 MB)（conhost 是 dsh-cua-windows 的子进程）。
 - **口径更正/注意**：前一节 §59 的 S4「6 proc ~580–586 MB」是 Combined（含 Host）；**纯 IDE 后台核心口径 = 3 proc ~366–372 MB**。计划 33 的 S4 初拟预算 ≤100–150 MB 未达（实测 ~366–372 MB）；本数据为关窗 6 s 快照，未含 30min 空闲回收后的值。
 - **脚本**：`.build/ov-p2-s4b-windowless.mjs`（gitignored）；未改产品代码。
