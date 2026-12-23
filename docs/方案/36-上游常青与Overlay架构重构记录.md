@@ -213,3 +213,20 @@
 - **门禁修复**：`probe-reversibility-ledger.test.mjs` 的 `heapMb` 从精确相等改为 ±2 MB 容差（Q53 自述 heapUsed ±1–2 MB 噪声；基线 7→稳定 8，非泄漏）。`probe-reversibility-audit` 通过（window-routes 无裸 listener；改走 readJsonText）。
 - **验证**：materialize ok（newFiles 543、patches 527、upstream 7496 / pruned 14455）；`dsh-upstream-verify ok`；host tsc 0；`dsh:quality` exit 0；`dsh-opt-gates ov-p0-a` **20/20 gates green**；`build-plugin --no-probes` → tgz **41,289,614 B / 2770 files** sha `912967db…`（+2,852 B，新增内核/路由/探针）；desktop profile 重装 OK；gen-ledgers 重新生成（protocol-truth 31）。
 - **P0 仍未做（后续）**：① **集中式派发器**（把 inbox 长轮询从每个 renderer 上移到 IDE main 唯一消费者，带 `target{windowId,workspace}`、`required:'ui'|'headless'|'any'`、`correlationId`＋超时、workerId 校验）；② **IDE main 侧窗口注册表上报**（BrowserWindow 创建/ready/focus/blur/workspace-changed/closing/closed 时 POST C1 windowEvent；`windowId` mint）；③ per-window presence / auto-context 按 workspace 匹配、`ide.context.dirty` 带 windowId；④ `/launch` 支持 `{workspace,newWindow?,background?,focus?}` → 返回 windowId；同 folder 二次 openIde 聚焦已有窗、`--new-window` 强制新窗；⑤ 多窗探针（交叉调用不串窗等）与 S2/S3 基线。
+## 14. AO-17 P0 第二批：IDE main 窗口上报 + 阶段 4 裁剪后的 gulp 打包修复（`7c61de3e` / `164da883`，2026-12-23）
+
+### 14.1 IDE main → Host 窗口注册表上报（`7c61de3e`）
+- `dsh/workbench-overlays/new-files/src/vs/platform/dsh/electron-main/dshLink.ts`：新增 `reportWindowEvent(event)`（POST `DSH_SESSION.windowEvent` = `/dsh-ide/ide/window`，JSON header；401 失效缓存并抛错；!ok 抛错）。
+- `.../electron-main/dshMainService.ts`：构造器在 `dsh-parent-pid` 分支调用 `watchWindows(windowsMainService)`：订阅 `onDidOpenWindow`（→`opened`，`focused:win.isFocused()`）、`onDidSignalReadyWindow`（→`ready`，`rendererPid:webContents.getOSProcessId()`；给 `win` 挂 `focus`/`blur` 监听 → `focus`/`blur` 事件）、`onDidDestroyWindow`（→`closed`）。`reportWindow(window,type,extra)` 以 `windowId: win:<window.id>` 上报，workspace 取 `openedWorkspace` 的 `uri.fsPath`（单文件夹）或 `configPath.fsPath`（多根）；所有上报 `.catch` 仅 trace，不抛不阻塞窗口。
+- 探针：`dsh/workbench-overlays/new-files/test/dsh-probes/probe-dsh-window-reporting.test.mjs`（源码门：订阅/上报/协议路径各断言）。
+- 验证：materialize/verify ok；客户端 tsc 0；`dsh:quality` exit 0；`dsh-opt-gates ov-p0-b` 20/20。
+
+### 14.2 阶段 4 裁剪后的 gulp 打包修复（`164da883`，由 AO-17 改动进入真实产物需重打包暴露）
+- **问题 1**：`gulpfile.ts` 用 `glob.sync('gulpfile.*.ts')` 加载所有 gulpfile；`build/gulpfile.vscode.linux.ts`（patch 032）模块加载即 import `./linux/dependencies-generator.ts` 与 `./linux/{debian,rpm}/dep-lists.ts`，而阶段 4 第一批把 `build/linux/**` prune 了 → `ERR_MODULE_NOT_FOUND`。**修复**：把 `build/linux/**` 从 `prune.globs` 移回（9 文件 0.04 MB，上游 `build-repo-root-depth` 转换与 087 补丁语义仍需它）。
+- **问题 2**：`build/gulpfile.extensions.ts`（patch 028）硬编码 42 个扩展 tsconfig，含已 prune 扩展 → `Cannot read …/extensions/grunt/tsconfig.json`。**修复**：生成树 `compilations` 数组末尾追加 `.filter((tsconfigFile) => fs.existsSync(path.join(root, tsconfigFile)))`，并重生成 patch 028。
+- **问题 3**：`build/lib/extensions.ts`（patch 049）`esbuildMediaScripts` 列了 `ipynb/markdown-math/notebook-renderers/pdf-preview` 等已 prune 扩展的 esbuild 脚本 → `compile-extension-media-build` 报 `esbuild.webview.mts` MODULE_NOT_FOUND。**修复**：数组末尾追加 `.filter(({ script }) => fs.existsSync(path.join(extensionsPath, script)))`，并重生成 patch 049。
+- **结果**：materialize `upstream 7496 / pruned 14446（+9）/ patches 527 / newFiles 544 / forks 8 / transforms 46`；`verify ok`；重装依赖后 `pnpm run gulp vscode-win32-x64-min` **exit 0（2.12 min）**；`dsh-stage-slim-app` → staged **140.7 MB**；`build-plugin --no-probes` → **tgz 41,288,937 B / 2770 files** sha `df9476c0…`；desktop profile 重装 exit 0；`dsh:quality` exit 0；`dsh-opt-gates ov-p0-c` **20/20 gates green**。
+- **产物确认**：新 gulp 的 `packages/host/app/out/mainImpl.js`（mtime 01:45Z）含 `watchWindows` / `reportWindowEvent` / `windowEvent` / `/ide/window` / `onDidOpenWindow` / `onDidSignalReadyWindow`；`workbench.desktop.main.js` 含 `windowEvent`。
+
+### 14.3 AO-17 P0 待做（后续）
+集中派发器（inbox 长轮询上移到 IDE main 单消费者，job `target{windowId,workspace}` / `required:'ui'|'headless'|'any'` / `correlationId`+超时 / `workerId` 校验）；IDE main 侧多窗 `newWindow` 参数与 `windowId` mint（现用 `win:<id>`）；per-window presence/auto-context 按 workspace 匹配、`ide.context.dirty` 带 windowId；`/launch` 多窗参数；多窗探针与 S2/S3 基线。
