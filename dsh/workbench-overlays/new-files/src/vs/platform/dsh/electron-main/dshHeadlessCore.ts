@@ -27,6 +27,8 @@ export interface DshHeadlessRunResult {
 export interface DshHeadlessPorts {
 	/** Run `git` in `cwd` with `args`. Reject or resolve with non-zero code when git is unavailable. */
 	runGit: (args: string[], cwd: string) => Promise<DshHeadlessRunResult>;
+	/** AO-17 P1: run ripgrep (`rg`) with a search query for a windowless `ide.searchView`. Optional: without it the closed-view shape is answered. */
+	runRg?: (args: string[], cwd: string) => Promise<DshHeadlessRunResult>;
 }
 
 export interface DshHeadlessOutcome {
@@ -92,6 +94,42 @@ export function createDshHeadlessExecutor(ports: DshHeadlessPorts) {
 		};
 	}
 
+	/** AO-17 P1 (plan 33 §6.3): with args.query, run ripgrep in the workspace (windowless) and answer the searchView shape. */
+	async function searchView(job: DshHeadlessJob): Promise<DshHeadlessOutcome> {
+		const args = job.args !== null && typeof job.args === 'object' ? job.args as Record<string, unknown> : {};
+		const query = typeof args.query === 'string' && args.query.length > 0 ? args.query : undefined;
+		if (query === undefined) return { ok: true, value: { open: false, query: null, count: 0, matches: [], source: 'headless' } };
+		if (ports.runRg === undefined) return { ok: false, error: 'headless ide.searchView needs a ripgrep port (runRg)' };
+		const cwd = workspaceOf(job);
+		if (cwd === undefined) return { ok: false, error: 'headless ide.searchView needs a workspace in target.workspace' };
+		const limit = typeof args.limit === 'number' && Number.isInteger(args.limit) && args.limit > 0 ? Math.min(args.limit, 200) : 30;
+		let result: DshHeadlessRunResult;
+		try {
+			result = await ports.runRg(['--json', '--color', 'never', '-e', query, '.'], cwd);
+		} catch (error) {
+			return { ok: false, error: `headless ide.searchView: ripgrep unavailable: ${error instanceof Error ? error.message : String(error)}` };
+		}
+		if (typeof result.code === 'number' && result.code !== 0 && result.code !== 1) {
+			return { ok: false, error: `headless ide.searchView: ripgrep exited ${result.code}: ${(result.stderr ?? '').trim().slice(0, 200)}` };
+		}
+		const matches: { label: string; path: string; line: number; preview: string }[] = [];
+		const files = new Set<string>();
+		let total = 0;
+		for (const raw of result.stdout.split('\n')) {
+			if (raw.trim().length === 0) continue;
+			let event: { type?: string; data?: { path?: { text?: string }; line_number?: number; lines?: { text?: string }; submatches?: { start?: number; end?: number }[] } };
+			try { event = JSON.parse(raw) } catch { continue }
+			if (event.type !== 'match' || event.data === undefined) continue;
+			const path = (event.data.path?.text ?? '').replace(/^\.\//, '').replace(/\\/g, '/');
+			const line = typeof event.data.line_number === 'number' ? event.data.line_number : 0;
+			const text = (event.data.lines?.text ?? '').replace(/\r?\n$/, '');
+			const sub = event.data.submatches?.[0];
+			const preview = sub !== undefined && typeof sub.start === 'number' && typeof sub.end === 'number' ? text.slice(sub.start, sub.end) : text.trim();
+			total++; files.add(path);
+			if (matches.length < limit) matches.push({ label: `${path}:${line}`, path, line, preview: preview.length > 0 ? preview : text.trim().slice(0, 200) });
+		}
+		return { ok: true, value: { open: true, query, count: total, fileCount: files.size, matches, source: 'headless' } };
+	}
 	async function execute(job: DshHeadlessJob): Promise<DshHeadlessOutcome> {
 		switch (job.capability) {
 			case 'ide.scmStatus':
@@ -99,7 +137,7 @@ export function createDshHeadlessExecutor(ports: DshHeadlessPorts) {
 			case 'ide.buffers':
 				return { ok: true, value: { count: 0, buffers: [], stale: true, source: 'headless' } };
 			case 'ide.searchView':
-				return { ok: true, value: { open: false, query: null, count: 0, matches: [], source: 'headless' } };
+				return searchView(job);
 			default:
 				return { ok: false, error: `headless executor does not implement ${job.capability} yet` };
 		}

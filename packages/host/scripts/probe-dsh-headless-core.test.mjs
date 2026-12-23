@@ -112,3 +112,35 @@ console.log('OK ao17-p1 zero-window headless fallback: scmStatus/buffers/searchV
   d4.windowClosed('2'); assert.equal(d4.snapshot().pending, 0)
   console.log('OK ao17-p1 windowClosed: in-flight jobs for a destroyed window report window-closing and clear; other windows untouched')
 }
+
+
+// --- P1 batch 5: windowless ide.searchView real ripgrep search with args.query ---
+{
+  const lines = [
+    JSON.stringify({ type: 'match', data: { path: { text: './src/a.ts' }, line_number: 3, lines: { text: 'const foo = 1\n' }, submatches: [{ start: 6, end: 9 }] } }),
+    JSON.stringify({ type: 'begin', data: { path: { text: './src/a.ts' } } }),
+    JSON.stringify({ type: 'match', data: { path: { text: 'src/b.ts' }, line_number: 7, lines: { text: 'foo()\n' }, submatches: [{ start: 0, end: 3 }] } }),
+  ].join('\n')
+  let calls = []
+  const rgEx = createDshHeadlessExecutor({ runGit: async () => ({ stdout: '', code: 0 }), runRg: async (args, cwd) => { calls.push([args, cwd]); return { stdout: lines, code: 0 } } })
+  const sr = await rgEx.execute({ id: 's1', capability: 'ide.searchView', args: { query: 'foo', limit: 10 }, target: { workspace: 'C:/work/a' } })
+  assert.equal(sr.ok, true); assert.equal(sr.value.open, true); assert.equal(sr.value.query, 'foo'); assert.equal(sr.value.count, 2); assert.equal(sr.value.fileCount, 2)
+  assert.deepEqual(sr.value.matches[0], { label: 'src/a.ts:3', path: 'src/a.ts', line: 3, preview: 'foo' })
+  assert.deepEqual(calls[0][0], ['--json', '--color', 'never', '-e', 'foo', '.']); assert.equal(calls[0][1], 'C:/work/a')
+  // no query keeps the closed-view shape (no rg call)
+  calls = []
+  const sr0 = await rgEx.execute({ id: 's0', capability: 'ide.searchView', args: {} })
+  assert.equal(sr0.value.open, false); assert.equal(calls.length, 0)
+  // query but no runRg port → typed error
+  const rgNoPort = createDshHeadlessExecutor({ runGit: async () => ({ stdout: '', code: 0 }) })
+  const sr1 = await rgNoPort.execute({ id: 's2', capability: 'ide.searchView', args: { query: 'x' }, target: { workspace: 'C:/a' } })
+  assert.equal(sr1.ok, false); assert.match(sr1.error, /needs a ripgrep port/)
+  // query but no workspace → error
+  const sr2 = await rgEx.execute({ id: 's3', capability: 'ide.searchView', args: { query: 'x' } })
+  assert.equal(sr2.ok, false); assert.match(sr2.error, /needs a workspace/)
+  // rg exit 2 → error
+  const rgBad = createDshHeadlessExecutor({ runGit: async () => ({ stdout: '', code: 0 }), runRg: async () => ({ stdout: '', stderr: 'bad pattern', code: 2 }) })
+  const sr3 = await rgBad.execute({ id: 's4', capability: 'ide.searchView', args: { query: 'x' }, target: { workspace: 'C:/a' } })
+  assert.equal(sr3.ok, false); assert.match(sr3.error, /ripgrep exited 2/)
+  console.log('OK ao17-p1 searchView ripgrep: args.query runs rg --json in workspace, parses match lines (path/line/preview), no query → closed shape; no port/no workspace/rg error typed')
+}

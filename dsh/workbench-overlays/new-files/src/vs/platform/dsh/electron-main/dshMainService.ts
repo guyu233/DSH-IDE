@@ -141,6 +141,20 @@ export class DshMainService implements IDshMainService {
 					resolve({ stdout: String(stdout ?? ''), stderr: String(stderr ?? '') + (error !== null && stderr.length === 0 ? error.message : ''), code });
 				});
 			}),
+			runRg: (args, cwd) => new Promise((resolve) => {
+				// AO-17 P1: resolved lazily; the same module workbench uses (rg.exe ships under node_modules.asar.unpacked).
+				let rgPathPromise: Promise<string> | undefined = (this as { __dshRgPath?: Promise<string> }).__dshRgPath;
+				if (rgPathPromise === undefined) {
+					rgPathPromise = import('@vscode/ripgrep-universal').then((m: { rgPath: string }) => m.rgPath.replace(/\bnode_modules\.asar\b/, 'node_modules.asar.unpacked'));
+					(this as { __dshRgPath?: Promise<string> }).__dshRgPath = rgPathPromise;
+				}
+				rgPathPromise.then((rgPath) => {
+					execFile(rgPath, args, { cwd, timeout: 10_000, windowsHide: true, maxBuffer: 8 * 1024 * 1024 }, (error, stdout, stderr) => {
+						const code = error === null ? 0 : (typeof (error as { code?: unknown }).code === 'number' ? (error as { code: number }).code : 1);
+						resolve({ stdout: String(stdout ?? ''), stderr: String(stderr ?? '') + (error !== null && stderr.length === 0 ? error.message : ''), code });
+					});
+				}, (error) => resolve({ stdout: '', stderr: error instanceof Error ? error.message : String(error), code: 1 }));
+			}),
 		});
 		const dispatcher = createDshCapabilityDispatcher({
 			windows: () => this.readyDispatchWindows(windowsMainService),
