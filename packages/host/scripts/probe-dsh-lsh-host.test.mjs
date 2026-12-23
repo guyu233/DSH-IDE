@@ -50,3 +50,25 @@ try {
   hb.dispose()
   console.log('OK ao17-p2 LSH failure backoff: broken server → typed initialize failure; next call within backoff window → backing off error (no respawn)')
 }
+
+
+// --- P2 batch 10: backoff expiry → retry; success clears failure record ---
+{
+  const bogus = path.join(os.tmpdir(), 'dsh-lsh-bogus-' + Date.now() + '.js')
+  let target = bogus
+  const h3 = createDshLshHost({ resolveServer: (p) => /\.json$/i.test(p) ? { script: target, languageId: 'json' } : undefined, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } })
+  const a = await h3.diagnostics(ws, 'r.json', '{oops}', 3000)
+  assert.equal(a.ok, false); assert.match(a.error, /initialize failed|exited/)
+  const b = await h3.diagnostics(ws, 'r.json', '{oops}', 3000)
+  assert.match(b.error, /backing off after 1 failure/)
+  await new Promise((r) => setTimeout(r, 1200))
+  target = server
+  const c = await h3.diagnostics(ws, 'r.json', '{oops}', 8000)
+  assert.equal(c.ok, true, 'after backoff expiry a healthy server is spawned and answers: ' + JSON.stringify(c).slice(0, 200))
+  assert.ok(c.items.length > 0)
+  // failure record cleared by the successful initialize: a second call is not backed off
+  const d = await h3.diagnostics(ws, 'r.json', '{oops}', 8000)
+  assert.equal(d.ok, true)
+  h3.dispose()
+  console.log('OK ao17-p2 LSH backoff expiry: after 1.1s the host retries, a now-healthy server answers diagnostics, success clears the failure record')
+}
