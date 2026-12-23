@@ -702,3 +702,9 @@
 - **限制（如实）**：HTML 仅内嵌 CSS/JS 诊断返回；**裸 HTML 标签/属性语法错误（如畸形标签）在此捆绑 server 下无诊断**（任何配置）；`format` 对 HTML 未验证（server 的 format require `html.format.enable` 设置，本批未做）；未测 TS/JS 独立文件。
 - **验证**：materialize+verify ok；tsc 0；quality exit 0（host 探针含新 HTML 断言、e2e 仍绿）；gulp → stage → **tgz 41,375,361 B / 2792 files** sha `8936b523…`（bundle 含 `htmlServerMain` 与 workspace/configuration css-only 应答）；profile fresh；`ov-p2-j` **20/20 gates green**。
 - **子代理**：`html-ls-probe`（调查/证据）、`docs-number-audit`（文档数字审计 → 修复 commit `61a194dd`）。
+## 62. AO-17 P2 LSH 第十三批：HTML format 探针 + 文档数字/sha 清扫（`7ccc420a`、`6accb7df`，2026-12-23）
+
+- **HTML format 实测（探针）**：`probe-dsh-lsh-host.test.mjs` 追加断言——`dshLshClient.format` 对 `.html`（`body{color:red}` 内联样式 + `<div><span>x</span></div>` 的丑 HTML）→ `ok:true`、返回 2 空格缩进的 HTML（`<style>` 块、`body {`、`<div><span>x</span></div>`）；`format` 自己调 `ensureSession`（无需先 diagnostics）。**HTML format 可用**；HTML diagnostics 仍只内嵌 CSS/JS。仅探针，无产品代码改动；`dsh:quality` exit 0。
+- **子代理 `doc-stale-sweep` 审计** → 修正（`6accb7df`）：方案 32 §13.2 P2 十二批含 HTML 适配、§13.3 tgz **41,375,361 B / 2792 files** sha **`8936b523…`**；报告 37 的 sha 由旧 `33acc46c…` 更正、最近门禁补 `ov-p2-j` 20/20；`docs/README.md`、方案 README、台账、`AGENTS.md` 的「P2 LSH 十一批 / eleven batches」→ **十二批 / twelve batches**。`gen-ledgers --check` OK。
+- **当前数字**：tgz 41,375,361 B / 2792 files（sha `8936b523…`）；patches 529 / newFiles 548 / compared 8114；最新门禁 `ov-p2-j` 20/20（整树收口 `ov-final-d` 20/20 @2026-12-23T09:44Z）；long-term `ov-bc1-b`。
+- **未做**：TS/JS 独立文件适配（子代理 `ts-ls-probe` 调查中）、`lsh.*` 设置、真机 E2E。
