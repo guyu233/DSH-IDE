@@ -93,6 +93,9 @@ export const DSH_IDE_NOTIFY_CONTEXT_DIRTY = 'ide.context.dirty';
  */
 export const DSH_IDE_NOTIFY_SURFACE_CLOSED = 'ide.surface.closed';
 
+/** AO-17 P1 crash recovery: an intentional IDE exit (explicit quit). The Host must not treat the following process exit as a crash. */
+export const DSH_IDE_NOTIFY_EXPECTED_EXIT = 'ide.expected.exit';
+
 /** One IDE→Host notify posted to `POST /dsh-ide/ide/notify`. */
 export interface IDshIdeNotifyEvent {
 	readonly kind: typeof DSH_IDE_NOTIFY_CONTEXT_DIRTY | typeof DSH_IDE_NOTIFY_SURFACE_CLOSED | string;

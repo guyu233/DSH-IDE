@@ -18,6 +18,7 @@ import {
 	restoreModeForStartupTarget,
 } from '../config/startup-policy.ts'
 import { createConfigAuthority } from '../config/authority.ts'
+import { dshCrashLoopStep, dshCrashLoopReset } from '../capability/crashRecovery.ts'
 
 /** IDE liveness poll: an editor closing mid-session feeds the `last` startup policy. */
 const IDE_EXIT_POLL_MS = 2_000
@@ -84,6 +85,12 @@ export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock
 	let ideSurfaceClosed = false
 	/** @type {NodeJS.Timeout | null} */
 	let ideExitWatch = null
+	/** AO-17 P1: an explicit quit / locale restart was signalled — the next IDE exit is expected, not a crash. */
+	let expectedExit = false
+	/** AO-17 P1: crash-loop state (shared with the exit watcher); a pending backoff deadline is `recoverAt`. */
+	let crashLoop: { crashes: number; lastCrashAt: number } = { crashes: 0, lastCrashAt: 0 }
+	let recoverAt = 0
+	let recovering = false
 
 	/**
 	 * W2 Q21: the five-step shutdown ladder. `refuse` is the `disposed` gate
@@ -120,7 +127,41 @@ export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock
 			if (disposed) return
 			const pid = lifecycle.getIdePid()
 			if (typeof pid !== 'number' || pid <= 0) return
-			if (runtime.process.isAlive(pid)) return
+			// AO-17 P1 crash recovery: a backoff deadline is pending and the old process is gone → retry start().
+			if (recoverAt > 0 && clock.now() >= recoverAt) {
+				recoverAt = 0
+				if (recovering) return
+				recovering = true
+				trace(`ide crash recovery: retry start after backoff (crashes=${crashLoop.crashes})`)
+				void start('crash-recovery', { restoreWindows: 'all' }).then((outcome) => {
+					recovering = false
+					if (outcome.ok) { crashLoop = dshCrashLoopReset(); trace('ide crash recovery: restarted pid=' + String(outcome.pid ?? 'null')) }
+					else trace('ide crash recovery: restart failed: ' + String(outcome.error ?? 'unknown'))
+				}, (error) => { recovering = false; trace('ide crash recovery: start threw ' + String(error)) })
+				return
+			}
+			if (recoverAt > 0) return // waiting for the backoff deadline
+			if (runtime.process.isAlive(pid)) { // still alive: a newer process may belong to a successful restart
+				if (crashLoop.crashes > 0 && recoverAt === 0 && !recovering) crashLoop = dshCrashLoopReset()
+				return
+			}
+			if (!expectedExit && !ideSurfaceClosed) {
+				// Unexpected exit → crash. Step the crash loop; if a restart is allowed, re-arm the watch and record the deadline.
+				const step = dshCrashLoopStep(crashLoop, clock.now())
+				crashLoop = step.state
+				lifecycle.trackIde(null)
+				if (step.restart) {
+					recoverAt = clock.now() + step.delayMs
+					trace(`ide crashed (pid=${pid}); restart in ${step.delayMs}ms (consecutive=${crashLoop.crashes})`)
+					return
+				}
+				trace(`ide crashed (pid=${pid}); crash loop limit reached (${crashLoop.crashes}) — no restart`)
+				expectedExit = false
+				ideSurfaceClosed = true
+				stopIdeExitWatch()
+				return
+			}
+			expectedExit = false
 			stopIdeExitWatch()
 			lifecycle.trackIde(null)
 			ideSurfaceClosed = true
@@ -367,6 +408,9 @@ export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock
 			}
 			trace(`${result.reused ? 'reused' : 'launched'} kind=${result.kind ?? decision.kind} pid=${result.pid} path=${path ?? '(none)'} runtime=${result.borrow?.runtimeDir ?? 'n/a'}`)
 			ideSurfaceClosed = false
+			expectedExit = false
+			recoverAt = 0
+			crashLoop = dshCrashLoopReset()
 			watchIdeExit()
 			const next = mark(result.reused ? 'running' : 'launched', reason, {
 				runtime: result.borrow?.runtimeDir ?? state.runtime,
@@ -416,6 +460,7 @@ export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock
 			trace('restartForLocale skipped: no live IDE')
 			return { ok: false, ...mark('running', reason, { error: null }), pid: null }
 		}
+		expectedExit = true
 		trace(`restartForLocale kill pid=${pid} reason=${reason}`)
 		lifecycle.killIdeTree(pid, reason)
 		const exited = await runtime.process.waitForExit(pid)
@@ -437,6 +482,12 @@ export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock
 	 * surface that remains in use is the Harness window (Cursor's model), so that
 	 * is what `startupWindow: last` resumes from. Idempotent with the exit watcher.
 	 */
+	/** AO-17 P1: the current IDE exit is intentional (explicit quit / locale restart) — do not treat it as a crash. */
+	function noteExpectedExit() {
+		expectedExit = true
+		trace('ide expected exit noted')
+	}
+
 	function noteIdeSurfaceClosed() {
 		ideSurfaceClosed = true
 		const outcome = runtime.state.writeStartupState({ lastSurface: SURFACE_DESKTOP })
@@ -486,6 +537,7 @@ export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock
 		getStartup,
 		install,
 		noteIdeSurfaceClosed,
+		noteExpectedExit,
 		setStartup,
 		start,
 		restartForLocale,

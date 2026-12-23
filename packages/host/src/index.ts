@@ -100,6 +100,7 @@ export function apply(ctx, config: { appDir?: string; lshIdleMinutes?: number; l
 	// resumes from; on platforms where the editor app outlives its last window,
 	// process exit cannot carry it.
 	ctx.effect(() => broker.subscribeNotify((event) => {
+		if (event?.kind === 'ide.expected.exit') { kernel.noteExpectedExit?.(); return }
 		if (event?.kind !== 'ide.surface.closed') return
 		kernel.noteIdeSurfaceClosed()
 	}), 'dsh-ide: surface-close notify')

@@ -3,7 +3,7 @@
 > **本文件由 `node scripts/gen-ledgers.mjs` 生成，请勿手改。**
 > JSON 真相在 `.build/ledgers/*.json`；本文件只是渲染视图。
 >
-> 生成时间：2026-12-23T11:51:01.164Z
+> 生成时间：2026-12-23T12:05:34.025Z
 
 ## 1. UI 包
 
@@ -193,15 +193,15 @@
 
 来源：`dist tgz + client baseline + lib stamp` · 总数 **—**
 
-- tgz：`packages/host/dist/dsh-ide-1.0.0-dev.2.tgz` · **41380245** B · `7c651d2a17bc358f…`
+- tgz：`packages/host/dist/dsh-ide-1.0.0-dev.2.tgz` · **41380722** B · `99c192aaca61212f…`
 - baseline sha：`5a0cf465bfe9b2cd…`
 - lib-stamp sha：`a8b89562668436a4…`
 
 ## 7. 协议真源
 
-来源：`packages/workbench/src/vs/platform/dsh/common/dshProtocol.ts` · 总数 **35**
+来源：`packages/workbench/src/vs/platform/dsh/common/dshProtocol.ts` · 总数 **36**
 
-- 导出 35 项：`DSH_CHANNEL_NAME`, `DSH_BOOT_CHANNEL`, `DSH_LAUNCH_CHANNEL`, `DSH_ENDPOINT_CHANNEL`, `DSH_CAPABILITY_DISPATCH_CHANNEL`, `DSH_CAPABILITY_RESULT_CHANNEL`, `DSH_CAPABILITY_WORKER_READY_CHANNEL`, `DSH_BUFFERS_SNAPSHOT_CHANNEL`, `DSH_SESSION_ROOT`, `DSH_SESSION`, `DSH_IDE_NOTIFY_CONTEXT_DIRTY`, `DSH_IDE_NOTIFY_SURFACE_CLOSED`, `IDshIdeNotifyEvent`, `DshIdeCapabilityName`, `IDshIdeCapabilityJob`, `IDshIdeCapabilityResult`, `DSH_EDITOR_AUTH_SCHEME`, `dshEditorAuthorization`, `IDshWebRoute`, `IDshRouteTable`, `DSH_RPC`, `IDshAccountClientMetadata`, `dshAccountClientMetadata`, `IDshEndpoint`, `IDshEditorCredential`, `IDshHello`, `IDshLaunchState`, `IDshEndpointInfo`, `IDshStatus`, `IDshLaunchResult`, `DshIndexInjection`, `IDshShellBoot`, `IDshBootPayload`, `IDshMainService`, `IDshMainService`
+- 导出 36 项：`DSH_CHANNEL_NAME`, `DSH_BOOT_CHANNEL`, `DSH_LAUNCH_CHANNEL`, `DSH_ENDPOINT_CHANNEL`, `DSH_CAPABILITY_DISPATCH_CHANNEL`, `DSH_CAPABILITY_RESULT_CHANNEL`, `DSH_CAPABILITY_WORKER_READY_CHANNEL`, `DSH_BUFFERS_SNAPSHOT_CHANNEL`, `DSH_SESSION_ROOT`, `DSH_SESSION`, `DSH_IDE_NOTIFY_CONTEXT_DIRTY`, `DSH_IDE_NOTIFY_SURFACE_CLOSED`, `DSH_IDE_NOTIFY_EXPECTED_EXIT`, `IDshIdeNotifyEvent`, `DshIdeCapabilityName`, `IDshIdeCapabilityJob`, `IDshIdeCapabilityResult`, `DSH_EDITOR_AUTH_SCHEME`, `dshEditorAuthorization`, `IDshWebRoute`, `IDshRouteTable`, `DSH_RPC`, `IDshAccountClientMetadata`, `dshAccountClientMetadata`, `IDshEndpoint`, `IDshEditorCredential`, `IDshHello`, `IDshLaunchState`, `IDshEndpointInfo`, `IDshStatus`, `IDshLaunchResult`, `DshIndexInjection`, `IDshShellBoot`, `IDshBootPayload`, `IDshMainService`, `IDshMainService`
 
 ## 8. stock 改动
 

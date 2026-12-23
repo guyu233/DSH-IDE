@@ -281,6 +281,8 @@ export interface LifecycleCommands {
 	teardown(reason: string): ShutdownSnapshot | Promise<ShutdownSnapshot>
 	onPeerReady(): void
 	noteIdeSurfaceClosed(): WriteOutcome
+	/** AO-17 P1 crash recovery: an expected exit (explicit quit / locale restart) must not be treated as a crash. */
+	noteExpectedExit?(): void
 	setStartup(value: unknown): StartupWriteOutcome
 	reportProcess(body: ReportProcessBody): ReportProcessResult
 }
