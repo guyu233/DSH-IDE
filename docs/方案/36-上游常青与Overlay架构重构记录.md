@@ -835,3 +835,8 @@
 - **结论**：审计**未发现需修的边界问题**；无代码改动，只加探针。
 - **验证**：`dsh:quality` exit 0；`gen-ledgers --check` OK；`build-plugin` 复建 → **tgz 41,380,738 B / 2793 files sha `f63f92bd…` 不变**（探针不入包）→ 未重跑门禁（产物逐字节相同，上次 `ov-p2-t` 20/20 仍代表当前包）。
 - **限制（如实）**：边界审计是子代理外部实测非入仓探针；`.jsx`、`formatRange-full`、多行 diff 仍只在审计里未入探针。
+## 78. 整树收口门禁复跑六：`ov-final-f` 20/20（2026-12-23T12:43:24Z，HEAD `de060ad2`，P1 十一批 + P2 十九批后）
+
+- clean HEAD `de660ad2`（`de060ad2`，`git status` 0 / ahead 0）上 `node scripts/dsh-opt-gates.mjs ov-final-f` → **20/20 gates green**；`.build/opt/gates/ov-final-f/gates-summary.json`（20 results / exit0 20，recordedAt `2026-12-23T12:43:24.194Z`）。
+- 覆盖自 `ov-final-e` 后：P2 十八批 tsserver `format-full` 适配（`477ffd7d`）+ 十九批 `.tsx`/`.js` 探针（`9049d83b`）+ 记录 §77/文档同步 + ledgers 时间戳刷新。
+- **子代理 `doc-audit-84` 审计 → 修 11 处**：docs/README、台账去掉「P1 十一批+P2 十八批」混写 →「P1 十一批、P2 LSH 十九批」；报告 37 的 tgz 行改「P2 第十八批 `477ffd7d` 后；第十九批 `9049d83b` 仅探针，产物不变」，旧「未做 HTML format/TS/JS 独立文件」措辞改为「后续已落」；37「最近门禁/整树」→ `ov-final-f` 20/20（12:43:24Z）+ 门禁日志路径 `.build/opt/gates/ov-final-f/`；32 记录 P0 十批→十一批、tgz 行→十九批后；AGENTS 整树 `ov-final-f`。当前数字：tgz 41,380,738 B / 2793 files sha `f63f92bd…`；patches 529 / newFiles 548 / compared 8114；基线 `ov-bc1-b`。
