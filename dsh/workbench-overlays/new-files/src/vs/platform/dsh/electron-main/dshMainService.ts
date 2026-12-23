@@ -80,9 +80,11 @@ export class DshMainService implements IDshMainService {
 			(globalThis as { __DSH_IDE_RENDERER_RECOVERY__?: boolean }).__DSH_IDE_RENDERER_RECOVERY__ = true;
 			// AO-17 P1 (model B / plan 33 §6.2): windowless background core — the last window closing must
 			// not quit the IDE main while the Host is alive and the background core is enabled.
+			const backgroundIdleMs = lshEnvNumber('DSH_IDE_BACKGROUND_IDLE_MS'); // AO-17 P1 batch 17: optional Host-config idle window (ms); default 30 min in the lifecycle.
 			this.backgroundLifecycle = createDshBackgroundLifecycle({
 				quit: () => app.quit(),
 				setKeepAlive: (on) => { (globalThis as { __DSH_IDE_KEEP_BACKGROUND__?: boolean }).__DSH_IDE_KEEP_BACKGROUND__ = on; },
+				...(backgroundIdleMs !== undefined ? { idleMs: backgroundIdleMs } : {}),
 			});
 			windowsMainService.onDidChangeWindowsCount(event => {
 				if (event.newCount > 0) {
@@ -232,7 +234,15 @@ export class DshMainService implements IDshMainService {
 			report: (result) => dshLink.reportCapabilityResult({ id: result.id, ok: result.ok, value: result.value, error: result.error }),
 			log: (message) => this.logService.trace(`[dsh] capability: ${message}`),
 			// AO-17 P1: windowless activity keeps the background core alive (idle timer restarts).
-			headless: (job) => { this.backgroundLifecycle?.activity(); return headlessExecutor.execute({ id: job.id, capability: job.capability, args: job.args, target: job.target }); },
+			headless: (job) => {
+				// AO-17 P1 batch 17: an in-flight headless job pins the windowless core — the idle timer never reaps while work > 0.
+				this.backgroundLifecycle?.activity();
+				this.backgroundLifecycle?.beginWork();
+				const settle = (): void => { this.backgroundLifecycle?.endWork(); };
+				try {
+					return headlessExecutor.execute({ id: job.id, capability: job.capability, args: job.args, target: job.target }).then((outcome) => { settle(); return outcome; }, (error) => { settle(); throw error; });
+				} catch (error) { settle(); throw error; }
+			},
 		});
 		this.capabilityDispatcher = dispatcher;
 		const generation = ++this.dispatchLoopGeneration;

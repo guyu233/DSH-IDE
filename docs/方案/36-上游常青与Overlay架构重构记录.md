@@ -937,3 +937,20 @@
 - profile 重装 exit 0、`probe-installed-plugin-freshness` OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`（tgz 41380815 / fd463b8e…）。
 - `node scripts/dsh-opt-gates.mjs ov-final-k` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-k/gates-summary.json`）。
 - 本批同时修复了 `probe-wave4-ai-convergence` 闭集注册 `ide.statPath`、`probe-dsh-headless-core` 新增 batch16 段。
+
+## 90. AO-17 P1 第十七批：后台无窗口核心 in-flight 引用计数 + 可配置 idle 窗口（2026-12-23，第 100 轮）
+
+- **缺口**（`p1-gap-audit` 审计）：`dshBackgroundLifecycle` 硬编码 30 min、无 in-flight 引用计数——长 headless job 运行中 idle 定时器仍会到时回收（reap）并 quit。同时缺 Host config → IDE main 的 idle 配置通道（config 仅 3 个 lsh* 键）。
+- **实现**：
+  - `dshBackgroundLifecycle.ts`（overlay new-files）：接口增 `beginWork()` / `endWork()` / `inFlight()`；内部 `let work = 0`，idle 定时器回调加 `if (work > 0) return`（在 `state='reaping'` 前）；`beginWork` 在 `disposed/stopped/reaping` 时忽略否则 `work++`；`endWork` 在 `work>0` 时 `work--` 并在 `work===0 && windowless && !disposed` 时重新 `arm()`；`inFlight: () => work`。
+  - `dshMainService.ts`：`backgroundLifecycle` 创建时读 `lshEnvNumber('DSH_IDE_BACKGROUND_IDLE_MS')` 作 `idleMs`（仅有限正数）；dispatcher `headless` 回调用 `beginWork()`/`endWork()` 包裹 `headlessExecutor.execute`（`.then` 两个分支与同步 `catch` 均 settle）。
+  - 配置链路：`packages/host/src/config.ts` 增可选 `backgroundIdleMinutes: z.number().min(1).max(240)`；`index.ts` apply 签名与 `createRuntimeAdapter` 选项增 `background: { idleMs? }`（分钟×60000，非法省略）；`runtime-adapter.ts` 传 `background`；`launch.ts` 解构 `background` 并写 `DSH_IDE_BACKGROUND_IDLE_MS`（仅有限正数）。
+- **探针** `packages/host/scripts/probe-dsh-background-lifecycle.test.mjs` 追加 batch17 段：in-flight 1 个钉住不 reap → endWork 后重新武装并 reap；2 个并发 → 只结束 1 个仍不 reap、全结束后 reap；空 endWork 无操作；stopped 后 beginWork 被忽略；idleMs 0 仍立即 reap；`backgroundIdleMinutes` 键存在且 `lshLaunchEnv` 行为不变。原有 6 段 + batch6 仍绿，整探针全过。
+- **验证**：materialize exit 0（530 patches / compared 8115）、verify exit 0；host tsc exit 0、client tsc exit 0；`probe-config-schema`/`probe-config-cold-start`/`probe-config-exec`/`probe-scrub-env`/`probe-dsh-background-lifecycle`/`probe-dsh-headless-core` 全 exit 0；`dsh:quality` exit 0。
+- 重建/门禁/文档结果见 §91。
+
+## 91. 整树收口门禁复跑十一：`ov-final-l` 20/20（recordedAt `2026-12-23T16:09:15.833Z`，P1 十七批重建后）
+
+- 重建：gulp vscode-win32-x64-min exit 0（3.67 min）→ stage exit 0（staged slim app 141.0 MB）→ build-host exit 0 → build-plugin exit 0：tgz **41,380,911 B / 2793 files / sha256 `e51d4521…`**（十七批前 41,380,815 B / `fd463b8e…`）。
+- profile 重装 exit 0、`probe-installed-plugin-freshness` OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`（tgz 41380911 / e51d4521…）。
+- `node scripts/dsh-opt-gates.mjs ov-final-l` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-l/gates-summary.json`）。

@@ -184,6 +184,7 @@ async function startIdeProcess(exe: string, cliJs: string, sharedArgs: string[],
  *   editorCredential?: string,
  *   locale?: string,
  *   lsh?: { idleMs?: number; maxServers?: number; startupTimeoutMs?: number },
+ *   background?: { idleMs?: number },
  *   trackIde?: (pid: number | null) => void,
  * }} options
  */
@@ -196,6 +197,7 @@ export async function launch({
 	editorCredential,
 	locale,
 	lsh,
+	background,
 	trackIde,
 }) {
 	if (!trackIde || typeof trackIde !== 'function') {
@@ -259,6 +261,8 @@ export async function launch({
 	]
 	const env = await buildLaunchEnv(parent, borrowEnv, appDir, editorCredential)
 	Object.assign(env, lshLaunchEnv(lsh))
+	// AO-17 P1 batch 17: windowless background core idle window → IDE main env (invalid/absent omitted; IDE default 30 min).
+	if (typeof background?.idleMs === 'number' && Number.isFinite(background.idleMs) && background.idleMs > 0) env.DSH_IDE_BACKGROUND_IDLE_MS = String(Math.floor(background.idleMs))
 	if (env.VSCODE_DEV !== '1' && env.VSCODE_DEV !== undefined) {
 		trace(`launch warning: unexpected VSCODE_DEV=${JSON.stringify(env.VSCODE_DEV)}`)
 	} else {

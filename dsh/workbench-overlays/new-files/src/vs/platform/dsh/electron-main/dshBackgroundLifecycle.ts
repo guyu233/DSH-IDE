@@ -39,6 +39,12 @@ export interface DshBackgroundLifecycle {
 	explicitQuit: () => void;
 	/** Electron `before-quit` hook: stop keeping the process alive without calling quit (idempotent). */
 	onQuitRequested: () => void;
+	/** AO-17 P1 batch 17: a headless job is in flight — the windowless core must not reap until it settles. */
+	beginWork: () => void;
+	/** End one in-flight job; the last one re-arms the idle timer while still windowless. */
+	endWork: () => void;
+	/** Current in-flight job count (diagnostics / probes). */
+	inFlight: () => number;
 	state: () => DshBackgroundState;
 	dispose: () => void;
 }
@@ -48,6 +54,7 @@ export function createDshBackgroundLifecycle(ports: DshBackgroundLifecyclePorts)
 	let state: DshBackgroundState = 'ready';
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let disposed = false;
+	let work = 0 // AO-17 P1 batch 17: headless jobs in flight; the idle timer never reaps while work > 0.
 	const clear = (): void => { if (timer !== undefined) { clearTimeout(timer); timer = undefined; } };
 	const arm = (): void => {
 		clear();
@@ -55,6 +62,7 @@ export function createDshBackgroundLifecycle(ports: DshBackgroundLifecyclePorts)
 		timer = setTimeout(() => {
 			timer = undefined;
 			if (disposed || state !== 'windowless') return;
+			if (work > 0) return // in-flight work keeps the windowless core alive; endWork re-arms the timer.
 			state = 'reaping';
 			ports.setKeepAlive(false);
 			ports.quit();
@@ -81,6 +89,16 @@ export function createDshBackgroundLifecycle(ports: DshBackgroundLifecyclePorts)
 			if (disposed || state !== 'windowless') return;
 			arm();
 		},
+		beginWork(): void {
+			if (disposed || state === 'stopped' || state === 'reaping') return;
+			work += 1;
+		},
+		endWork(): void {
+			if (work <= 0) return;
+			work -= 1;
+			if (work === 0 && state === 'windowless' && !disposed) arm();
+		},
+		inFlight: () => work,
 		explicitQuit(): void {
 			this.onQuitRequested();
 			ports.quit();
