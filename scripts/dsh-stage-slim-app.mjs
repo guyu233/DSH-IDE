@@ -256,6 +256,30 @@ await slimNodeModulesAsar(join(pluginApp, 'node_modules.asar'))
 	}
 }
 
+// AO stage 4: `ui-sidebar-documentpreview` lazy chunks are reachable only in the standalone
+// DSH Desktop shell. In the IDE shell (isDshIdeShell()) the text/PDF/Office preview registrations
+// are skipped (`if (!ide)`), fused instead into Workbench native docpreview editors, so these
+// react.lazy(require.async) chunks are never fetched. Drop them from the staged app only.
+const IDE_UNREACHABLE_DOCPREVIEW_CHUNKS = [
+	'client.pdf.js', // pdfjs (6.85 MB)
+	'client.excel.js', // SheetJS xlsx (5.61 MB)
+	'client.source-preview.js', // 1.45 MB
+	'client.frontmatter-fields.js', // 0.14 MB
+]
+{
+	const libDir = join(pluginApp, 'dsh', 'client', 'ui-sidebar-documentpreview', 'lib')
+	let saved = 0
+	let removed = 0
+	for (const name of IDE_UNREACHABLE_DOCPREVIEW_CHUNKS) {
+		const file = join(libDir, name)
+		if (!existsSync(file)) continue
+		saved += statSync(file).size
+		rmSync(file, { force: true })
+		removed += 1
+	}
+	console.log(`stage: removed ${removed} IDE-shell-unreachable docpreview chunk(s) (~${(saved / 1e6).toFixed(2)} MB)`)
+}
+
 // Stage patches workbench (gestures / ingest stub / media). Refresh product.json
 // checksums so IntegrityService does not warn "installation appears to be corrupt".
 refreshProductChecksums(pluginApp)
