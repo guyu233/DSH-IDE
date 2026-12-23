@@ -160,3 +160,11 @@
 - **仍待做**：`html[lang]` 双写收口（当前 DSH 写 `zh-CN`、Workbench 写 `zh-Hans`，CDP 实测 `zh-CN` 由后写者 DSH 保留；需定单一写者）；`workbench.action.configureLocale` gate；DSH 设置切换语言时 `settings/document-updated` → `restartForLocale` 的运行期实机验证（隔离 Host 上用 HTTP 改 settings 触发）；真实 Desktop 手动验收。
 - **重启逻辑探针（`cc3bcbb0`）**：`packages/host/scripts/probe-locale-restart.test.mjs`（fake RuntimePort 驱动 `createKernel`）：无 live IDE → `restartForLocale` 跳过（0 kill/0 launch）；有 live IDE → `forceKillTree(pid,'locale-change')` → `waitForExit(pid)` → cold `start(reason,{restoreWindows:'all'})`（extraArgs 含 `--dsh-restore-windows=all`）→ 新 pid 被 kernel 跟踪。OK。probe-groups 158 文件四组 OK。
 - **AO-16 仍待做**：①`html[lang]` 单写（隔离 CDP 实测最终 `document.documentElement.lang === 'zh-CN'`，DSH `syncDocumentLanguage` 后写；Workbench `setupNLS` 先写 `zh-Hans`；需选单一写者，可能新增 workbench overlay 补丁）；②`workbench.action.configureLocale` 在 IDE 壳 gate/重定向；③`settings/document-updated` → `restartForLocale` 的运行期实机验证（隔离 Host 通过 DSH 设置 API 改 `locale.preference`）；④第三方 DSH 语言插件规则；⑤真机手动验收。
+### 7.2 切换接线探针（2026-12-23，`bceccd9c`）
+- **`packages/host/scripts/probe-locale-switch.test.mjs`**（真实 `index.ts apply()` + 支持事件分发的 stub Cordis ctx + 最小 fixture app（含 1 个带 `langpack-compat.json` 的 zh-hans 语言包）+ stub `settings.describe()` 返回可变 `locale.preference`）：
+  - apply 后 installPrepare 播种出 `languagepacks.json`（zh-cn 条目）；`settings/document-updated` 监听已注册。
+  - `preference` 设为 `zh` 并 emit `settings/document-updated('locale', 2)` → trace 出现 `locale preference changed to zh ide=zh-cn` 与 `locale mirror refresh ok=true seeded=…`。
+  - emit 其他 namespace（`other-namespace`）或同值不触发刷新；卸载后监听器移除（emit 不再触发）。→ OK。
+  - `dsh:quality` 再跑 → **exit 0（114 offline probes passed）**；probe-groups --check OK（159 文件）。
+- **`html[lang]` 实测结论（未改代码，属 §14.5 待议①）**：隔离 CDP 实测最终 `document.documentElement.lang === 'zh-CN'`（Workbench `setupNLS` 先写 `zh-Hans`，DSH `syncDocumentLanguage` 后写 `zh-CN` 覆盖，最终值 = DSH 权威值）；是否把 `setupNLS` 改为不写/同值待用户拍板（若改需新增 workbench.ts overlay patch，现未加入目录以保证 patch 预算）。
+- **AO-16 剩余**：`workbench.action.configureLocale` 的 IDE 壳 gate/重定向（需新 workbench overlay patch）；第三方 DSH 语言插件规则；真实 Desktop 真机手动验收（用户）。
