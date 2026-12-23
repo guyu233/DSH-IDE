@@ -22,6 +22,7 @@ import { borrowManifestPath, userDataDir } from './borrow/paths.ts'
 import { readStartupState, writeStartupState } from './startup-store.ts'
 import { snapshotResourceLedger } from './process-sampler.ts'
 import { nativeGate } from '../native/native-gate.ts'
+import { trace } from '../../shared/trace.ts'
 
 export function createRuntimeAdapter(options: { pluginRoot: string; configuredAppDir?: string; locale?: { read(): string | undefined } }): RuntimePort {
 	const pluginRoot = options.pluginRoot
@@ -50,13 +51,15 @@ export function createRuntimeAdapter(options: { pluginRoot: string; configuredAp
 			return resolveLiveIdePid(dataDir, trackedPid)
 		},
 		async launch(input) {
+			const locale = input.locale ?? localeProvider?.read()
+			trace(`launch locale resolve=${JSON.stringify(locale)} fromInput=${input.locale !== undefined}`)
 			return await launch({
 				stamp: input.stamp,
 				extraArgs: input.extraArgs,
 				existingIdePid: input.existingIdePid,
 				kind: input.kind,
 				editorCredential: input.editorCredential,
-				locale: input.locale ?? localeProvider?.read(),
+				locale,
 				trackIde: input.trackIde,
 			})
 		},
