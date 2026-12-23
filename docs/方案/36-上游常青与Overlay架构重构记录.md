@@ -546,3 +546,16 @@
 - **探针** `probe-dsh-background-lifecycle.test.mjs` 追加：windowless 下 `onQuitRequested()` → stopped、keepalive false、`quits===0`（不重入 quit）；随后 `windowClosed(0)` 不再复活、再调 `onQuitRequested()` 仍不 quit。
 - **验证**：materialize+verify ok；client tsc 0；`dsh:quality` 0；gulp → stage → **tgz 41,365,774 B / 2789 files** sha `0c31dbcf…`；profile fresh；`ov-p1-f` **20/20 gates green**；bundle 含 `onQuitRequested` 与 `before-quit`。
 - **未做**：真实的托盘/菜单退出路径未跑 E2E（仅纯逻辑探针）；按需唤起、崩溃恢复、真实 buffers 快照。
+## 45. AO-17 P2 LSH 首批：LSP 帧层 + stdio 语言服务会话（真实 JSON language server 探针）（`ebbb3fe2`，2026-12-23）
+
+- **新模块 1** `packages/host/src/kernel/lsh/lspFrames.ts`（纯）：`encodeLspMessage`（`Content-Length: n\r\n\r\n` + UTF-8 JSON）；`createLspFrameParser(onMessage)` 增量解析器（任意 chunk 切分、多帧、忽略坏 body，`pendingBytes()`）。
+- **新模块 2** `packages/host/src/adapters/runtime/lshSession.ts`（因 kernel 禁 `child_process`，放 adapters/runtime）：`createDshLshSession({command,args,workspace,languageId,cwd?,env?})` → `spawn`（stdio pipe，windowsHide）→ LSP `initialize`/`initialized` → `diagnostics(uri,text,timeoutMs)`（`didOpen` → 等 `publishDiagnostics` → `[{severity,message,line,column}]`）；`format(uri,text,timeoutMs)`（`textDocument/formatting` → 应用 TextEdit → 返回新文本或 null）；`dispose()`（`shutdown` → `exit` → 500ms 后 kill 兜底）；`alive` getter。
+- **新探针** `packages/host/scripts/probe-dsh-lsh.test.mjs`：帧层 round-trip/分片/多帧；用 staged app 的 **真实 JSON language server**（`packages/host/app/extensions/json-language-features/server/dist/node/jsonServerMain.js`，`node <entry> --stdio`）：invalid JSON → `diagnostics count: 1 [severity 1 "Colon expected" line 0 column 12]`；format `{"a":1,"b":[1,2]}` → 2 空格缩进多行结果；dispose 后 `alive=false`。
+- **踩坑与门禁**：
+  - 首版放 `kernel/lsh/lshSession.ts` 触发 kernel boundary（`kernel banned API token: child_process`）→ 移到 `adapters/runtime/`（同层已有 `launch.ts`/`process-control.ts` 用 child_process），`lspFrames.ts` 留 kernel（纯）。
+  - `verify-typed-errors` 3 处裸 `new Error`：plain-error 注释须**紧邻 new Error 站点前**（放在 `new Error(` 参数内不算；规则 `/^\/\* plain-error:\s+\S[^\r\n]*\*\/$/`）→ 调整位置后 gate OK。
+  - `probe-reversibility-audit` 5 处 BARE（3 `.on(` + 2 `setTimeout`）→ 存 handler 引用并在 `release()` 里 `child.stdout.off('data',…)`、`child.stderr.off`、`child.off('exit')`、`clearTimeout`；重跑 **wrapped 30 / allowed 4 / BARE 0**。
+  - 探针 server 路径不能用 `process.cwd()`（dsh-quality 以别的 cwd 跑）→ 用 `new URL('../app/extensions/.../jsonServerMain.js', import.meta.url)`。
+  - 门禁初次 19/20：`probe-installed-plugin-freshness` 失败（tgz 新 dist 未重装 profile）→ 重装 desktop profile + freshness OK → 复跑 `ov-p2-a` **20/20**。
+- **验证**：`dsh-quality` exit 0（含新探针 127 项）；`build-host` 成功（dist/lsh）；`build-plugin --no-probes` → **tgz 41,370,437 B / 2791 files**（+2 js）sha `0abb706e…`；`ov-p2-a` **20/20 gates green**；`gen-ledgers` OK。
+- **范围外 / 未做（P2 其余）**：LSH Host 侧池（`lsh.maxServers` LRU、idleMinutes 回收、startupTimeout、退避重启）、Host 无窗口路由（`ide.diagnostics`/`ide.format` → LSH）、web/extension host 窗口路径优先与「窗口开着时 LSH 不重复起」、CSS/HTML/TS-JS 适配、workspace 边界/`.dshignore`/`no-language-service` typed 错误、进程登记、S5 预算实测、设置项 `lsh.*`。当前只是可用的底层会话与真实 server 自证。
