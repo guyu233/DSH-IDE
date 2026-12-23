@@ -77,8 +77,9 @@ assert.match(addToSession, /detail: `L\$\{range\}`/, 'Diagnostics quote summary 
 
 // 5. Settings slots: copy renamed, wire/storage keys kept
 const hostI18n = read('packages/host/catalog/src/10-i18n.ts')
-const mirror = read('packages/workbench/src/vs/dsh/surfaces/settings/browser/dshIdeNls.ts')
-for (const src of [hostI18n, mirror]) {
+// AO stage 4 (§7.5 ②): the Workbench mirror dshIdeNls.ts was removed (no runtime importer);
+// the Host catalog copy stays the single copy source.
+for (const src of [hostI18n]) {
 	assert.ok(src.includes('单次生成'), 'zh label reflects the general single-shot slot')
 	assert.ok(src.includes('Single-shot generation'), 'en label reflects the general single-shot slot')
 	assert.ok(src.includes('editorAiInlineEdit:'), 'editorAiInlineEdit NLS key kept')

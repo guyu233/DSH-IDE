@@ -151,14 +151,13 @@ try {
 	assert.ok(!/function visibleComposer\(/.test(part40), '40 shell does not duplicate composer DOM')
 	assert.ok(!/function installIdeMimeDropAdapter\(/.test(part50), '50 shell does not duplicate DnD adapter')
 
-	// 8) Workbench nls mirror stays key-identical with the Host catalog copy (M5 10-i18n).
+	// 8) AO stage 4 (§7.5 ②): the Workbench mirror dshIdeNls.ts was removed — nothing imported it at
+	// runtime. The Host catalog copy (packages/host/catalog/src/10-i18n.ts) stays the single Chinese/English
+	// source; DSH locale.register remains the only runtime registry. Probe keeps its Host key sanity check.
 	const hostI18n = readFileSync(join(repoRoot, 'packages/host/catalog/src/10-i18n.ts'), 'utf8')
-	const mirror = readFileSync(join(surfaceDir('settings'), 'browser/dshIdeNls.ts'), 'utf8')
 	const keysOf = (text) => [...text.matchAll(/^\t\t([a-zA-Z0-9_]+): '/gm)].map((m) => m[1])
 	const hostKeys = keysOf(hostI18n)
-	const mirrorKeys = keysOf(mirror)
 	assert.ok(hostKeys.length > 20, 'host i18n keys parsed')
-	assert.deepEqual(mirrorKeys, hostKeys, 'workbench nls mirror has zh+en keys identical to Host catalog')
 
 	console.log('OK wave3 surface lifecycle + migrated modules: 4 surfaces, DnD install/dispose, composer helpers, build embedding, route reconciliation')
 } finally {

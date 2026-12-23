@@ -3,7 +3,7 @@
 > **本文件由 `node scripts/gen-ledgers.mjs` 生成，请勿手改。**
 > JSON 真相在 `.build/ledgers/*.json`；本文件只是渲染视图。
 >
-> 生成时间：2026-12-23T00:51:32.969Z
+> 生成时间：2026-12-23T01:02:43.400Z
 
 ## 1. UI 包
 
@@ -205,7 +205,7 @@
 
 ## 8. stock 改动
 
-来源：`src/vs copyright headers` · 总数 **167**
+来源：`src/vs copyright headers` · 总数 **166**
 
 | 文件 |
 |---|
@@ -221,7 +221,6 @@
 | `packages/workbench/src/vs/dsh/surfaces/conversation/index.ts` |
 | `packages/workbench/src/vs/dsh/surfaces/plugin-manager/index.ts` |
 | `packages/workbench/src/vs/dsh/surfaces/rightbar/index.ts` |
-| `packages/workbench/src/vs/dsh/surfaces/settings/browser/dshIdeNls.ts` |
 | `packages/workbench/src/vs/dsh/surfaces/settings/browser/settingsSectionUi.ts` |
 | `packages/workbench/src/vs/dsh/surfaces/settings/index.ts` |
 | `packages/workbench/src/vs/platform/chatContracts/common/mcpConfigTypes.ts` |
@@ -429,5 +428,5 @@
 | `scripts/probe-workbench-runtime-regressions.test.mjs` | `44991d8ba876…` |
 | `scripts/probe-workbench-surface-assembly.test.mjs` | `c0e0661c5d5f…` |
 | `scripts/probe-workbench-surface-manifest.test.mjs` | `c865ea82f36a…` |
-| `scripts/probe-workbench-wave3-migration.test.mjs` | `bfe2e9f0361d…` |
+| `scripts/probe-workbench-wave3-migration.test.mjs` | `96e8d95be541…` |
 
