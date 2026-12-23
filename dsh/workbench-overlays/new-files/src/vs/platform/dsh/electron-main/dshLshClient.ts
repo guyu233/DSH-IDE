@@ -36,7 +36,7 @@ export interface DshLshHostPort {
 	dispose(): void;
 }
 
-interface ActiveSession { readonly key: string; lastUsedAt: number; docVersion: number; readonly child: ChildProcessWithoutNullStreams; readonly request: (method: string, params?: unknown) => Promise<{ result?: unknown; error?: { message?: string } }>; readonly notify: (method: string, params?: unknown) => void; readonly diag: Map<string, unknown[]>; readonly waiters: Map<string, (() => void)[]>; readonly dispose: () => void; alive: boolean }
+interface ActiveSession { readonly key: string; lastUsedAt: number; docVersion: number; failureNoted: boolean; readonly child: ChildProcessWithoutNullStreams; readonly request: (method: string, params?: unknown) => Promise<{ result?: unknown; error?: { message?: string } }>; readonly notify: (method: string, params?: unknown) => void; readonly diag: Map<string, unknown[]>; readonly waiters: Map<string, (() => void)[]>; readonly dispose: () => void; alive: boolean }
 
 function frame(message: unknown): Buffer {
 	const body = Buffer.from(JSON.stringify(message), 'utf8');
@@ -52,6 +52,10 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 	const idleMs = typeof options.idleMs === 'number' && options.idleMs > 0 ? options.idleMs : 10 * 60 * 1000;
 	const maxServers = typeof options.maxServers === 'number' && options.maxServers > 0 ? Math.floor(options.maxServers) : 2;
 	const sessions = new Map<string, ActiveSession>();
+	/** AO-17 P2: per-key failure backoff (1s→2s→4s…cap 30s) so a broken server is not respawned on every call. */
+	const failures = new Map<string, { attempts: number; until: number }>();
+	const backoffMs = (attempts: number): number => Math.min(30_000, 1000 * 2 ** Math.max(0, attempts - 1));
+	const noteFailure = (key: string): void => { const prev = failures.get(key); const attempts = (prev?.attempts ?? 0) + 1; failures.set(key, { attempts, until: Date.now() + backoffMs(attempts) }); };
 	let idleTimer: ReturnType<typeof setTimeout> | undefined;
 	const clearIdle = (): void => { if (idleTimer !== undefined) { clearTimeout(idleTimer); idleTimer = undefined; } };
 	const armIdle = (): void => {
@@ -99,13 +103,13 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 			}
 		};
 		child.stdout.on('data', onData);
-		const onExit = (): void => { session.alive = false; for (const [, fn] of pending) fn({ error: { message: 'language server exited' } }); pending.clear(); };
+		const onExit = (): void => { if (session.alive && !session.failureNoted) { session.failureNoted = true; noteFailure(session.key); } session.alive = false; for (const [, fn] of pending) fn({ error: { message: 'language server exited' } }); pending.clear(); };
 		child.on('exit', onExit);
 		const dispose = (): void => { session.alive = false; try { child.kill(); } catch { /* ignore */ } child.stdout.off('data', onData); child.off('exit', onExit); };
 		const send = (message: unknown): void => { if (session.alive) child.stdin.write(frame(message)); };
 		const request = (method: string, params?: unknown): Promise<{ result?: unknown; error?: { message?: string } }> => new Promise((resolve) => { const id = nextId++; pending.set(id, resolve); send({ jsonrpc: '2.0', id, method, params }); });
 		const notify = (method: string, params?: unknown): void => send({ jsonrpc: '2.0', method, params });
-		const session: ActiveSession = { key: workspace + '|' + server.languageId, lastUsedAt: Date.now(), docVersion: 0, child, request, notify, diag, waiters, dispose, alive: true };
+		const session: ActiveSession = { key: workspace + '|' + server.languageId, lastUsedAt: Date.now(), docVersion: 0, failureNoted: false, child, request, notify, diag, waiters, dispose, alive: true };
 		return session;
 	}
 
@@ -122,10 +126,13 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 		const key = workspace + '|' + server.languageId;
 		const existing = sessions.get(key);
 		if (existing !== undefined && existing.alive) { existing.lastUsedAt = Date.now(); armIdle(); return { ok: true, session: existing }; }
+		const backoff = failures.get(key);
+		if (backoff !== undefined && Date.now() < backoff.until) return { ok: false, error: `language server for ${server.languageId} is backing off after ${backoff.attempts} failure(s); retry in ${backoff.until - Date.now()}ms` };
 		const fresh = start(workspace, server);
 		sessions.set(key, fresh);
 		const init = await Promise.race([fresh.request('initialize', { processId: process.pid, rootUri: 'file:///' + workspace.replace(/\\/g, '/').replace(/^\/+/, ''), capabilities: { textDocument: { publishDiagnostics: {}, formatting: {} } } }), new Promise<{ error?: { message?: string } }>((r) => setTimeout(() => r({ error: { message: 'initialize timeout' } }), 10000))]);
-		if (init.error !== undefined) { sessions.delete(key); fresh.dispose(); return { ok: false, error: `language server initialize failed: ${init.error.message ?? 'unknown'}` }; }
+		if (init.error !== undefined) { sessions.delete(key); fresh.dispose(); if (!fresh.failureNoted) { fresh.failureNoted = true; noteFailure(key); } return { ok: false, error: `language server initialize failed: ${init.error.message ?? 'unknown'}` }; }
+		failures.delete(key);
 		fresh.notify('initialized', {});
 		evictLru();
 		armIdle();

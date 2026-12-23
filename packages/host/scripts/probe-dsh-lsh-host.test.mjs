@@ -38,3 +38,15 @@ try {
   h2.dispose()
   console.log('OK ao17-p2 LSH host pool: JSON + CSS servers via one host (css property value expected), format still works, html not mapped → no-language-service, dispose closes both')
 }
+
+
+// --- P2 batch 9: failure backoff — a broken server script → typed error, then backing off (not respawned per call) ---
+{
+  const hb = createDshLshHost({ resolveServer: () => ({ script: path.join(os.tmpdir(), 'dsh-lsh-no-such-server-' + Date.now() + '.js'), languageId: 'bogus' }), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } })
+  const first = await hb.diagnostics(ws, 'x.bogus', 'x', 3000)
+  assert.equal(first.ok, false); assert.match(first.error, /language server (initialize failed|exited)/)
+  const second = await hb.diagnostics(ws, 'x.bogus', 'x', 3000)
+  assert.equal(second.ok, false); assert.match(second.error, /backing off after 1 failure/)
+  hb.dispose()
+  console.log('OK ao17-p2 LSH failure backoff: broken server → typed initialize failure; next call within backoff window → backing off error (no respawn)')
+}
