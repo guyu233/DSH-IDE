@@ -1,0 +1,95 @@
+/*--------------------------------------------------------------------------------
+ *  Copyright (c) DSH-IDE contributors. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------*/
+
+/**
+ * AO-17 P1 (model B) — windowless background lifecycle (plan 33 §6.2), pure state machine.
+ *
+ *  stopped → starting → ready(windows: N) → windowless(background) → reaping → stopped
+ *
+ * Closing the last window does NOT quit the IDE main while the background core is enabled:
+ * the main process keeps polling the Host inbox and the headless executor keeps serving
+ * `required:'headless'` / fallback jobs. After `idleMs` without any window or job the core
+ * reaps itself (and allows the normal Electron quit). An explicit quit always quits.
+ *
+ * The Electron side is injected (quit / setKeepAlive / timers) so offline probes drive it.
+ */
+
+export interface DshBackgroundLifecyclePorts {
+	/** Ask Electron to quit (window-all-closed normal path when no keep-alive is set). */
+	quit: () => void;
+	/** Toggle the global that lets lifecycleMainService skip app.quit() on window-all-closed. */
+	setKeepAlive: (on: boolean) => void;
+	/** Default idle window before reaping; 30 minutes per plan 33 §6.2. */
+	idleMs?: number;
+	now?: () => number;
+}
+
+export type DshBackgroundState = 'ready' | 'windowless' | 'reaping' | 'stopped';
+
+export interface DshBackgroundLifecycle {
+	/** A window was opened/ready: leave the windowless state and cancel any idle timer. */
+	windowOpened: () => void;
+	/** A window closed: entering windowless only when this was the last one. */
+	windowClosed: (remainingWindows: number) => void;
+	/** Work arrived or completed (windowless activity) — restart the idle timer. */
+	activity: () => void;
+	/** Explicit quit (menu / app.quit): never keep the process alive. */
+	explicitQuit: () => void;
+	state: () => DshBackgroundState;
+	dispose: () => void;
+}
+
+export function createDshBackgroundLifecycle(ports: DshBackgroundLifecyclePorts): DshBackgroundLifecycle {
+	const idleMs = typeof ports.idleMs === 'number' && ports.idleMs >= 0 ? ports.idleMs : 30 * 60 * 1000;
+	let state: DshBackgroundState = 'ready';
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	let disposed = false;
+	const clear = (): void => { if (timer !== undefined) { clearTimeout(timer); timer = undefined; } };
+	const arm = (): void => {
+		clear();
+		if (idleMs === 0) return; // 0 = reap immediately on last window close
+		timer = setTimeout(() => {
+			timer = undefined;
+			if (disposed || state !== 'windowless') return;
+			state = 'reaping';
+			ports.setKeepAlive(false);
+			ports.quit();
+		}, idleMs);
+		const handle = timer as unknown as { unref?: () => void }; // Node timers expose unref; DOM typings do not declare it.
+		if (typeof handle.unref === 'function') handle.unref();
+	};
+	return {
+		windowOpened(): void {
+			if (disposed || state === 'stopped') return;
+			clear();
+			state = 'ready';
+			ports.setKeepAlive(false);
+		},
+		windowClosed(remainingWindows: number): void {
+			if (disposed || state === 'stopped' || state === 'reaping') return;
+			if (remainingWindows > 0) return;
+			state = 'windowless';
+			ports.setKeepAlive(true);
+			if (idleMs === 0) { state = 'reaping'; ports.setKeepAlive(false); ports.quit(); return; }
+			arm();
+		},
+		activity(): void {
+			if (disposed || state !== 'windowless') return;
+			arm();
+		},
+		explicitQuit(): void {
+			clear();
+			state = 'stopped';
+			ports.setKeepAlive(false);
+			ports.quit();
+		},
+		state: () => state,
+		dispose(): void {
+			disposed = true;
+			clear();
+			if (state !== 'stopped') { state = 'stopped'; ports.setKeepAlive(false); }
+		},
+	};
+}

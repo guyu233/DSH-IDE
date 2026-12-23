@@ -4333,6 +4333,14 @@
       "owner": "dsh-ide",
       "tests": [],
       "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "903",
+      "target": "src/vs/platform/lifecycle/electron-main/lifecycleMainService.ts",
+      "reason": "AO-17 P1 (model B): window-all-closed keeps the IDE main alive windowless while the background core is enabled (globalThis.__DSH_IDE_KEEP_BACKGROUND__ set by dshBackgroundLifecycle); explicit quit still quits",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
     }
   ],
   "forks": [

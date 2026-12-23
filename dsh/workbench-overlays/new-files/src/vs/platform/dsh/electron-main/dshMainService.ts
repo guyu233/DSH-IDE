@@ -10,6 +10,8 @@ import { ICodeWindow } from '../../window/electron-main/window.js';
 import { DSH_CAPABILITY_DISPATCH_CHANNEL, DSH_IDE_NOTIFY_SURFACE_CLOSED, IDshIdeCapabilityJob, IDshIdeCapabilityResult, IDshIdeNotifyEvent, IDshLaunchResult, IDshMainService, IDshStatus } from '../common/dshProtocol.js';
 import { DshDispatchWindow, DshDispatchedJob, createDshCapabilityDispatcher } from './dshCapabilityDispatcher.js';
 import { createDshHeadlessExecutor } from './dshHeadlessCore.js';
+import { createDshBackgroundLifecycle } from './dshBackgroundLifecycle.js';
+import { app } from 'electron';
 import { execFile } from 'node:child_process';
 import { dshLink } from './dshLink.js';
 
@@ -23,6 +25,7 @@ export class DshMainService implements IDshMainService {
 	private capabilityDispatcher: ReturnType<typeof createDshCapabilityDispatcher> | undefined;
 	private dispatchLoopGeneration = 0;
 	private readonly workerReady = new Set<string>();
+	private backgroundLifecycle: ReturnType<typeof createDshBackgroundLifecycle> | undefined;
 
 	constructor(
 		@ILogService private readonly logService: ILogService,
@@ -49,6 +52,16 @@ export class DshMainService implements IDshMainService {
 			// AO-17 P0 (plan 33 §5.3): IDE main is the SINGLE inbox consumer. Jobs are routed
 			// to one renderer window (win:<id> workerId) or the future headless executor.
 			this.startCapabilityDispatch(windowsMainService);
+			// AO-17 P1 (model B / plan 33 §6.2): windowless background core — the last window closing must
+			// not quit the IDE main while the Host is alive and the background core is enabled.
+			this.backgroundLifecycle = createDshBackgroundLifecycle({
+				quit: () => app.quit(),
+				setKeepAlive: (on) => { (globalThis as { __DSH_IDE_KEEP_BACKGROUND__?: boolean }).__DSH_IDE_KEEP_BACKGROUND__ = on; },
+			});
+			windowsMainService.onDidChangeWindowsCount(event => {
+				if (event.newCount > 0) this.backgroundLifecycle?.windowOpened();
+				else this.backgroundLifecycle?.windowClosed(event.newCount);
+			});
 		}
 	}
 
@@ -133,7 +146,8 @@ export class DshMainService implements IDshMainService {
 			send: (windowId, job) => this.sendToWindow(windowsMainService, windowId, job),
 			report: (result) => dshLink.reportCapabilityResult({ id: result.id, ok: result.ok, value: result.value, error: result.error }),
 			log: (message) => this.logService.trace(`[dsh] capability: ${message}`),
-			headless: (job) => headlessExecutor.execute({ id: job.id, capability: job.capability, args: job.args, target: job.target }),
+			// AO-17 P1: windowless activity keeps the background core alive (idle timer restarts).
+			headless: (job) => { this.backgroundLifecycle?.activity(); return headlessExecutor.execute({ id: job.id, capability: job.capability, args: job.args, target: job.target }); },
 		});
 		this.capabilityDispatcher = dispatcher;
 		const generation = ++this.dispatchLoopGeneration;
