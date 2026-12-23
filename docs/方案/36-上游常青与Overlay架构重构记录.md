@@ -748,3 +748,8 @@
 - **踩坑**：首轮 `dsh:quality` 失败 3 项（`probe-import-timing`/`probe-locale-switch`/`probe-plugin-lifecycle`）——它们的 schemastery stub 没有 `z.number` → 补 stub；`probe-import-timing` 的 `chain` 又缺 `min/max` → 补齐后 quality exit 0。
 - **验证**：materialize+verify ok；host tsc 0；client tsc 0；`dsh:quality` exit 0；gulp → stage → **tgz 41,377,359 B / 2792 files** sha `a60c6ee9…`（bundle 含 `DSH_IDE_LSH_IDLE_MS`/`DSH_IDE_LSH_MAX_SERVERS`）；profile fresh；`ov-p2-m` **20/20 gates green**。
 - **限制**：`startupTimeoutMs` 未加（另需 `dshLshClient.ts:163` 初始化超时参数化）；真机/真实 Desktop 启动下设置是否生效未做真机验证；未加 `lsh.*` 的 UI 说明文档。
+## 68. AO-17 P2 LSH 第十七批：`lshStartupTimeoutMs`（language server initialize 超时可配）（`9ccc1434`，2026-12-23）
+
+- **改动**：`dshLshClient.ts` `DshLshHostOptions.startupTimeoutMs?: number`（默认 10000）替换硬编码 `initialize` 超时；`config.ts` 加可选无默认键 `lshStartupTimeoutMs: z.number().min(500).max(60000)`；`index.ts`/`runtime-adapter.ts`/`ports.ts`/`launch.ts`（`lshLaunchEnv` 写 `DSH_IDE_LSH_STARTUP_TIMEOUT_MS`）/`dshMainService.lshHost` 读入传 `createDshLshHost`。
+- **验证**：非响应 stub server + `startupTimeoutMs: 300` → `language server initialize failed: initialize timeout`，**331ms** 返回（超时生效）；host+client tsc 0；`dsh:quality` exit 0；gulp → stage → **tgz 41,377,534 B / 2792 files** sha `6dda282a…`（bundle 含 `DSH_IDE_LSH_STARTUP_TIMEOUT_MS`）；profile fresh；`ov-p2-n` **20/20 gates green**。
+- **限制（如实）**：设置仍只在离线探针验证（`lshLaunchEnv` 映射 + `startupTimeoutMs` 生效）；**未做真实 Desktop 启动下设置生效的真机验证**；`config.ts` 的 schema 校验（500–60000）未加单独探针断言（仅人工/之前同类实测）。
