@@ -894,3 +894,11 @@
 - 之后仅文档措辞收尾（`doc-sync-b13` 同步六文档 + 主代理替换占位语）；`gen-ledgers --check` 仍 OK（10 ledgers match）。
 - 提交 `8188b4ae` 已推送 `origin/overlay-migration`（`46926993..8188b4ae`）；工作树干净、ahead 0。
 - 当前数字：tgz **41,380,457 B / 2793 files** sha256 `ad87b5a7…`；patches 530 / newFiles 548 / compared 8115；长期基线 `ov-bc1-b`（tgz 数字为当时值）。
+
+## 85. AO-17 P1 第十四批：崩溃恢复探针 E/F（超窗失效与存活清零，仅探针，2026-12-23，第 89 轮）
+
+- **E（stale `expectedExit` 过期）**：`noteExpectedExit()` 后 IDE 仍存活，假 clock 前移 61 s → tick 触发 `ide expected exit flag expired`；随后 kill → 正常恢复重启（launch 1→2）。
+- **F（存活满窗后计数清零）**：首崩恢复（launch=2）后假 clock 前移 61 s、存活 tick 清 crash loop、再 kill → 新一次崩溃重新从 `consecutive=1`/1 s 退避开始，无 `consecutive=2` 残留。**注意**：该场景下 `dshCrashLoopStep` 自身的 60 s `freshIncident` 也会给出 `consecutive=1`（子代理 `crash-b13-review` 指出），因此 F 是端到端通过、**未单独隔离** alive 分支的清零行。
+- **探针** `packages/host/scripts/probe-dsh-crash-wire.test.mjs` 现含 A–F 六例（假 `clock.now = Date.now() + offset`，仍用真实 2 s `setInterval`；整探针约 1.5 分钟），**6/6 通过**；`node scripts/dsh-quality.mjs` exit 0。无源码/产物变化（tgz 仍 41,380,457 B / 2793 files / sha `ad87b5a7…`）。
+- **子代理 `crash-b13-review` 复审第十三批结论**：E 成立；F 成立但不隔离清零行（见上）；`expectedExitAt=0` 不可达；ensure-only reused 路径不重置 `crashSince`，但外部非 crash-recovery `start()` 清 `crashLoop`/`recoverAt` 可绕过 5 崩上限（内部分支保持）；`recoveryFailed` 有 disposed/watch 守卫、teardown 后安全；真实 `Date.now()` 非单调或预期退出 >60 s 时会提前失效（风险备查）。下一批候选：`expected.exit` 丢失；达限/放弃未写 `lastSurface=desktop`。
+- 记录 36 §84 为 `ov-final-i`；本批未重建、未再跑整树门禁（上一批 `ov-final-i` 20/20 担保的源码未变）。

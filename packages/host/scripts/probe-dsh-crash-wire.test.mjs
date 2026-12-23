@@ -3,8 +3,8 @@
  * AO-17 P1 crash-recovery wiring probe (fake RuntimePort + fake clock + real timers, short waits).
  *
  * Drives the wired controller.watchIdeExit(): unexpected exit → dshCrashLoopStep → recoverAt → start('crash-recovery')
- * on a later 2 s tick; expected exit → old surface-closed path, no restart. Batch 13 adds the loop ceiling (C) and failed-relaunch retry (D). Uses a fake process table and fake clock
- * so no Electron is involved. Real intervals are used (2 s); the full probe takes about a minute.
+ * on a later 2 s tick; expected exit → old surface-closed path, no restart. Batch 13 adds the loop ceiling (C) and failed-relaunch retry (D); batch 14 adds stale-flag expiry (E) and alive-window reset (F, fake clock offset). Uses a fake process table and fake clock
+ * so no Electron is involved. Real intervals are used (2 s); the full probe takes about 1.5 minutes.
  */
 import assert from 'node:assert/strict'
 const { createKernel } = await import('../src/kernel/create.ts')
@@ -111,4 +111,44 @@ const trace = () => {}
 	assert.equal(counts.launch, 5, 'no retry after giving up')
 	await kernel.teardown('probe')
 	console.log('OK ao17-p1 batch13 crash loop: failed recovery start is counted (2s backoff) and retried up to the limit; no silent stall')
+}
+
+// ---- E (batch 14): a stale expected-exit flag expires while the process is still alive, so a later real crash is recovered
+{
+	const lines = []
+	const offset = { ms: 0 }
+	const { runtime, counts, kill } = makeRuntime()
+	const kernel = createKernel({ runtime, clock: { now: () => Date.now() + offset.ms }, trace: (m) => lines.push(String(m)) })
+	await kernel.install('probe'); await kernel.start('probe')
+	kernel.noteExpectedExit?.()
+	offset.ms += 61_000 // the IDE keeps running past the quiet window (cancelled quit)
+	await sleep(2300) // one 2 s tick in the alive branch
+	assert.ok(lines.some((l) => l.includes('ide expected exit flag expired')), 'stale expected-exit flag expires while the IDE is still alive')
+	kill()
+	await sleep(2500 + 3400)
+	assert.equal(counts.launch, 2, 'after the flag expired a real crash is recovered again (launch 1→2)')
+	await kernel.teardown('probe')
+	console.log('OK ao17-p1 batch14: stale expected-exit flag expires after the quiet window while alive → later crash is recovered')
+}
+
+// ---- F (batch 14): the crash loop is cleared only after the relaunched IDE stays alive for CRASH_WINDOW_MS; a much later crash is fresh
+{
+	const lines = []
+	const offset = { ms: 0 }
+	const { runtime, counts, kill } = makeRuntime()
+	const kernel = createKernel({ runtime, clock: { now: () => Date.now() + offset.ms }, trace: (m) => lines.push(String(m)) })
+	await kernel.install('probe'); await kernel.start('probe')
+	kill() // first crash
+	await sleep(2500 + 3400)
+	assert.equal(counts.launch, 2, 'first crash recovered (launch 2)')
+	assert.ok(lines.some((l) => l.includes('restart in 1000ms (consecutive=1)')), 'first crash backed off 1 s')
+	offset.ms += 61_000 // the relaunched process stays alive past CRASH_WINDOW_MS
+	await sleep(2300) // a tick in the alive branch clears the crash loop
+	kill() // a much later, fresh crash
+	await sleep(2500)
+	const oneSec = lines.filter((l) => l.includes('restart in 1000ms (consecutive=1)')).length
+	assert.ok(oneSec >= 2, 'after staying alive 60 s the next crash starts again at consecutive=1 (loop was reset)')
+	assert.ok(!lines.some((l) => l.includes('consecutive=2')), 'no stale count carried across the quiet window')
+	await kernel.teardown('probe')
+	console.log('OK ao17-p1 batch14: crash loop resets only after the relaunched IDE stayed alive 60 s → next crash is consecutive=1 again')
 }
