@@ -368,3 +368,10 @@
 - 重装后首次 `ov-ao16-d` 18/20：`gen-ledgers-check`/`dsh-quality` 因 **`build-snapshot` 漂移**（tgz sha 变化）失败 → `gen-ledgers.mjs` 重生（`build-snapshot`、`protocol-truth 34`、`stock-changes 167` 等）→ 提交 `ee95d30b` → 复跑 **`ov-ao16-e` 20/20 gates green**。
 - 提交：`0c827b30`（patch 902 + manifest + probe）→ `ee95d30b`（ledger 刷新）。
 - **AO-16 仍余**：`html[lang]` 单写（DSH 写 `zh-CN`、Workbench 写 `zh-Hans`，需定单一写者）、第三方 DSH 语言插件规则、真机手动验收（用户）；`configureLocale` 的 gate 已落入代码与产物（真机确认归用户）。
+## 26. AO-17 P0 第十一批：同 folder 二次打开聚焦已有窗；`--new-window` 强制第二窗（`01492182`，2026-12-23）
+
+- **发现**：上游 1.151.1 `windowsMainService.doOpen` 的「Check for existing instances」块（`windowsOnWorkspace`、`windowsOnFolderPath`）**未看 `openConfig.forceNewWindow`**：即使 IDE 以 `--new-window` 启动（`launchMainService` 已把 `args['new-window']` → `forceNewWindow`），同一 folder 的第二次 `openIde` 仍会被 `findWindowOnWorkspaceOrFolder` 命中并 `doOpenFilesInExistingWindow` 复用 → `--new-window` 被吞；无 `--new-window` 时默认复用并 `focusMainOrChildWindow` 聚焦已有窗（33 §5.4 期望的默认行为 ✓）。
+- **改动（patch 241 重生成，`windowsMainService.ts`，+2 处守卫）**：`const windowsOnWorkspace = openConfig.forceNewWindow === true ? [] : coalesce(...)`；`const windowsOnFolderPath = openConfig.forceNewWindow === true ? [] : coalesce(...)`（各带 AO-17 P0 注释）。`forceNewWindow=true` → 不复用 → 进入「Open remaining ones」循环（其跳过条件 `windowsOnFolderPath.some(...)` 对 `[]` 恒 false）→ `doOpenFolderOrWorkspace` → 新窗口。默认（无 flag）行为不变：复用 + 聚焦已有窗。
+- **探针** `packages/host/scripts/probe-same-folder-window-reuse.test.mjs`：两处守卫存在、默认复用路径 + `focusMainOrChildWindow` 仍在。
+- **验证**：materialize ok（patches 528 / compared 8112 / verify ok）；client tsc 0；`dsh:quality` exit 0；`ov-ao17-r` 与重打包后 `ov-ao17-s` 均 **20/20 gates green**；gulp `vscode-win32-x64-min` exit 0（3.07 min）→ stage → **tgz 41,295,401 B / 2771 files** sha `ac771506…`；desktop profile 重装 OK、freshness OK；ledger 刷新 `f93f3649`；产物 `out/mainImpl.js` 含 `forceNewWindow` 守卫逻辑。
+- **未做**：真实双窗端到端（关 A 窗 B 正常、focus 切换 auto-context 对应窗口、同会话双开单写者）需真机手动验收（用户）；`--new-window` 真机实测同。
