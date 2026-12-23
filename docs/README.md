@@ -57,7 +57,7 @@ docs/
 | [`方案/开工提示词-多窗口与无窗口IDE能力.md`](./方案/开工提示词-多窗口与无窗口IDE能力.md) | **AO-17 专项子提示词**（可直接转发；以 33 号方案与台账 §15 AO-17 为准；全量总提示词见 [`方案/开工提示词-整体架构优化.md`](./方案/开工提示词-整体架构优化.md)） |
 | [`方案/35-上游常青与Overlay架构重构方案.md`](./方案/35-上游常青与Overlay架构重构方案.md) | **全项目换轨方案（已拍板；施工中：Phase 0/1 完成、Phase 2 进行中）**：上游只读 + Overlay 唯一真源（prune.globs / patches / fork / new-files / transforms）+ materialize 生成 `packages/workbench` + `dsh/upstream.lock.json` + CI `patch budget` + DSH client overlay 统一；Phase 0–5 换轨，再升 1.151.1 |
 | [`方案/开工提示词-上游常青与Overlay架构重构.md`](./方案/开工提示词-上游常青与Overlay架构重构.md) | **全项目换轨施工提示词**（续工入口：Phase 2 批次 3 起；以 35 号方案与台账 §15 AO-18 为准） |
-| [`方案/36-上游常青与Overlay架构重构记录.md`](./方案/36-上游常青与Overlay架构重构记录.md) | **换轨施工记录（续写至 §26，2026-12-23）**：换轨 1.151.1、AO-15/16/17/18、阶段 4 五批、AO-17 P0 十一批与门禁/实测事实 |
+| [`方案/36-上游常青与Overlay架构重构记录.md`](./方案/36-上游常青与Overlay架构重构记录.md) | **换轨施工记录（续写至 §81，2026-12-23）**：换轨 1.151.1、AO-15/16/17/18、阶段 4 五批、AO-17 P0 十一批与门禁/实测事实 |
 | [`archive/layout-refactor/25-布局重构方案.md`](./archive/layout-refactor/25-布局重构方案.md) | 布局重构方案（已执行；已归档 [`archive/layout-refactor/`](./archive/layout-refactor/)） |
 | [`archive/layout-refactor/开工提示词-布局重构.md`](./archive/layout-refactor/开工提示词-布局重构.md) | **布局重构施工提示词**（可直接转发；以台账 §12 与 25 号方案为准，不写步骤） |
 | [`笔记/重写决策台账.md`](./笔记/重写决策台账.md) | 决策真源：Q1–Q59（**Q59 产品形态铁律：DSH-IDE 是 DSH 桌面端的一个插件，不可谈判**）+ H1–H27 + WB-Q1–WB-Q31 + **§11 OO-1–OO-26（整体优化 + 收尾轮）** + **§12 LY-1–LY-26（布局重构，已落地）** + **§13 TF-1–TF-29（工具面融合，已落地）** + **§14 OV-1–OV-7（Overlay 机制优化，已冻结、待施工）** + **§15 AO-1–AO-20（整体架构优化，边界已拍板，施工中；AO-18 修订为全项目 Overlay 换轨、AO-19 Rust 轨道入换轨、AO-20 会话纪要与文档整理）** |

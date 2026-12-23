@@ -865,3 +865,9 @@
 - **踩坑**：(a) 首版手写 unified diff hunk 行数/空白错 → materialize `corrupt patch at .tmp:35`；(b) 第二版用 JS 生成 diff 时 `// Handle choice` 第一次命中的是 UNRESPONSIVE 分支 → 改用 `PROCESS_GONE` 之后查找并取行首；(c) 探针正则初版匹配不到（多余 `\?`）；(d) `manifest.json` 重写时 indent 从 2 变 1 → 8800 行 diff，已改回 `JSON.stringify(m,null,2)+'\n'`（最终 manifest diff 仅 +8 行）。
 - **验证**：materialize ok（patches 530 / patchFailures [] / newFiles 549）；verify ok（compared 8115）；client tsc 0；`dsh:quality` exit 0；gulp → stage → build-plugin → **tgz 41,380,748 B / 2793 files** sha `9ece996c…`（`app/out/mainImpl.js` 含 `__DSH_IDE_RENDERER_RECOVERY__`）；profile fresh；**`ov-p2-u` 20/20 gates green**。
 - **限制（如实）**：**未真机/E2E**（真实 kill renderer 未做）；静态探针只断言源码/物化文本，不执行 Electron；崩溃循环上限（3 次/60 s）在代码里但未动态验证；`destroyWindow(true,false)` 依赖原 `windowsMainService.open` 重开同 workspace 的 stock 行为；不影响 stock Desktop（无标志时走对话框）。
+## 82. 整树收口门禁复跑七：`ov-final-g` 20/20（2026-12-23T13:11:03Z，HEAD `82521e77`，P1 十二批 + P2 十九批后）
+
+- clean HEAD `82521e77` 上 `node scripts/dsh-opt-gates.mjs ov-final-g` → **20/20 gates green**；`.build/opt/gates/ov-final-g/gates-summary.json`（20 results / exit0 20，recordedAt `2026-12-23T13:11:03.543Z`）。
+- 覆盖：P1 第十二批 renderer 崩溃自动重建（patch 904）后的整树验证。
+- **子代理 `doc-audit-87` 审计 → 修 10+ 处**：docs/README 续写至 §81 / 整树 `ov-final-g`；方案 README §81；报告 37 patches 530、tgz 行「P2 第十八批 `477ffd7d` 后；第十九批仅探针」、`其余 P1 未做` 改为已落 `a154e44c`、`patches ≤40 …现为 530 / 257`、最近门禁 `ov-final-g`；32 记录 patches 530 / §81 / 仍进行中→真机验收 / 整树 `ov-final-g`；台账 P1 十二批说明 + 去重 P2 十九批。
+- 当前数字：tgz 41,380,748 B / 2793 files sha `9ece996c…`；patches 530 / newFiles 548 / compared 8115；基线 `ov-bc1-b`；`dsh:quality` exit 0。
