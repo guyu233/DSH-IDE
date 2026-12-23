@@ -126,7 +126,6 @@ export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock
 		const timer = setInterval(() => {
 			if (disposed) return
 			const pid = lifecycle.getIdePid()
-			if (typeof pid !== 'number' || pid <= 0) return
 			// AO-17 P1 crash recovery: a backoff deadline is pending and the old process is gone → retry start().
 			if (recoverAt > 0 && clock.now() >= recoverAt) {
 				recoverAt = 0
@@ -140,6 +139,7 @@ export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock
 				}, (error) => { recovering = false; trace('ide crash recovery: start threw ' + String(error)) })
 				return
 			}
+			if (typeof pid !== 'number' || pid <= 0) return
 			if (recoverAt > 0) return // waiting for the backoff deadline
 			if (runtime.process.isAlive(pid)) { // still alive: a newer process may belong to a successful restart
 				if (crashLoop.crashes > 0 && recoverAt === 0 && !recovering) crashLoop = dshCrashLoopReset()
