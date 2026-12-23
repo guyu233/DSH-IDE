@@ -815,3 +815,11 @@
 - 当前数字：**tgz 41,380,701 B / 2793 files** sha `dbce1eba…`；overlay patches 529 / newFiles 548 / compared 8114；长期基线 `ov-bc1-b`；desktop profile fresh。
 - 文档同步：report 37「最近门禁/整树收口」→ `ov-final-e`（2026-12-23T12:17:02Z）；README/AGENTS/32 的 `ov-final-d` → `ov-final-e`；门禁目录 `.build/opt/gates/ov-final-e/`。
 - 同轮另修（`4421e512`）：子代理 `doc-audit-81` 审计后清掉「P1 崩溃恢复未做/仅纯策略」7 处过时措辞（接线 8f30398b + 探针 8d005982 已落，P1 仅余真机 E2E）。
+## 76. AO-17 P2 第十八批：tsserver `format-full` 适配（`477ffd7d`，2026-12-23）
+
+- **子代理 `tsserver-format-spike` 实测**（脚本在 `.build/ts-format-spike/`）：tsserver **支持格式化**——`format-full`（`{file}` 整文档，按 0-based 字符偏移返回 `{span:{start,length},newText}[]`）；`formatRange-full`（`{file,position,endPosition}`）；`format`（1-based `{line,offset,endLine,endOffset}`，不接受 `{lineOffset,endLineOffset}`）。`getformattingEditsForDocument`/`ForRange` → `Unrecognized JSON command`。
+- **改动** `dshLshClient.ts`：`TsSession` 接口加 `format`；`startTs` 内新增 `responses` map，`onData` 处理 `type:'response'`（按 `request_seq` 交回等待者），child exit 清空；`format(full,text,scriptKind,timeoutMs)`：`write('open',…)` → 发 `{command:'format-full',arguments:{file:full}}` → 把 `body` 的 `{span:{start,length},newText}` 过滤后按 `span.start` **降序**替换得到文本；超时 500ms 下限 / 失败返回 typed error；`format()` 的 `tsserver` 分支从「typed unsupported」改为 `ensureTsSession` → `session.format(tsFullPath(workspace,path), text, scriptKindOf(path), timeoutMs)`。
+- **探针** `probe-dsh-lsh-host.test.mjs` 更新：`format(const   x   =   1;\n)` → `const x = 1;\n`；`format(function f(){return 1}\n)` → `function f() { return 1 }\n`；池化 tsserver 会话复用仍断言 2322 诊断。
+- **踩坑**：写改文件的脚本用 JS 模板拼接把 `\t`/`\n` 转义弄坏多次；最终用「按行号 splice + `String.fromCharCode(10)`」的 line-splice 脚本（`.build/ov-ts-format-wire5.mjs`）一次通过。另：探针 import 的是 **materialized** `packages/workbench/...`，改 overlay 后必须先 `dsh-upstream-materialize.mjs` 才能让探针看到新代码。
+- **验证**：materialize+verify ok；client tsc 0；`probe-dsh-lsh-host` 通过（含新 format 断言）；`dsh:quality` exit 0；gulp → stage → build-plugin → **tgz 41,380,738 B / 2793 files** sha `f63f92bd…`；profile fresh；`ov-p2-t` **20/20 gates green**。
+- **限制（如实）**：只断言了 `.ts` 两个样例（未测 `.tsx/.js/.jsx`、未测 `formatRange-full`、未测大文件/多行 diff 的边界）；无真机/E2E；`format` 走 1-based 的 tsserver `format` 命令未接入（本批用 `format-full`）。另：`overlay patches 529` 等数字不变（new-files 改动不改 patches）；文档数字在下一提交同步。
