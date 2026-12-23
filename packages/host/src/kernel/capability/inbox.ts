@@ -38,11 +38,21 @@ const DEFAULT_MAX_PENDING = 256
 
 export type InboxJobState = 'queued' | 'taken' | 'settled'
 
+/** AO-17 P0 (plan 33 §5.3): dispatch target + required capability class carried on every job. */
+export type CapabilityRequired = 'ui' | 'headless' | 'any'
+
+export interface CapabilityTarget {
+	windowId?: string
+	workspace?: string
+}
+
 export interface IdeCapabilityJob {
 	id: string
 	capability: string
 	args: unknown
 	enqueuedAt: number
+	target?: CapabilityTarget
+	required?: CapabilityRequired
 }
 
 interface Job extends IdeCapabilityJob {
@@ -52,6 +62,8 @@ interface Job extends IdeCapabilityJob {
 	onAbort?: () => void
 	signal?: AbortSignal
 	timeoutMs: number
+	/** Worker that took the job (e.g. `win:<windowId>`), for workerId-checked completion. */
+	workerId?: string
 	resolve: (value: unknown) => void
 	reject: (error: Error) => void
 }
@@ -59,6 +71,8 @@ interface Job extends IdeCapabilityJob {
 interface Poller {
 	resolve: (job: IdeCapabilityJob | null) => void
 	timer: ReturnType<typeof setTimeout> | undefined
+	/** Worker identity (e.g. `win:<windowId>`), recorded on the taken job for completion check. */
+	workerId?: string
 }
 
 /** The only legal job-state transitions (queued → taken → settled). */
@@ -69,7 +83,23 @@ const JOB_TRANSITIONS: Readonly<Record<InboxJobState, readonly InboxJobState[]>>
 }
 
 function toJobView(job: Job): IdeCapabilityJob {
-	return { id: job.id, capability: job.capability, args: job.args, enqueuedAt: job.enqueuedAt }
+	const view: IdeCapabilityJob = { id: job.id, capability: job.capability, args: job.args, enqueuedAt: job.enqueuedAt }
+	if (job.target !== undefined) view.target = { ...job.target }
+	if (job.required !== undefined) view.required = job.required
+	return view
+}
+
+function normaliseWorkerId(value: unknown): string | undefined {
+	return typeof value === 'string' && value.trim().length > 0 ? value.trim() : undefined
+}
+
+function normaliseTarget(value: unknown): CapabilityTarget | undefined {
+	if (value === null || typeof value !== 'object') return undefined
+	const raw = value as { windowId?: unknown, workspace?: unknown }
+	const target: CapabilityTarget = {}
+	if (typeof raw.windowId === 'string' && raw.windowId.trim().length > 0) target.windowId = raw.windowId.trim()
+	if (typeof raw.workspace === 'string' && raw.workspace.trim().length > 0) target.workspace = raw.workspace.trim()
+	return target.windowId !== undefined || target.workspace !== undefined ? target : undefined
 }
 
 export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: number, noTakerGraceMs?: number, maxPending?: number } = {}) {
@@ -228,6 +258,7 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 			if (job === undefined || job.state !== 'queued') continue
 			transition(job, 'taken')
 			job.noTakerDeadline = null
+			if (poller.workerId !== undefined) job.workerId = poller.workerId
 			if (poller.timer !== undefined) clearTimeout(poller.timer)
 			rescheduleNoTakerScan()
 			poller.resolve(toJobView(job))
@@ -242,7 +273,7 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 	 * @param args
 	 * @param exec
 	 */
-	function ask(capability: string, args: unknown = {}, exec: { signal?: AbortSignal, timeoutMs?: number } = {}) {
+	function ask(capability: string, args: unknown = {}, exec: { signal?: AbortSignal, timeoutMs?: number, target?: CapabilityTarget, required?: CapabilityRequired } = {}) {
 		if (disposed) {
 			return Promise.reject(new DshIdeError('inbox.disposed', 'dsh-ide inbox is disposed'))
 		}
@@ -266,6 +297,8 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 				capability,
 				args: args ?? {},
 				enqueuedAt: Date.now(),
+				target: normaliseTarget(exec.target),
+				required: exec.required === 'ui' || exec.required === 'headless' || exec.required === 'any' ? exec.required : undefined,
 				state: 'queued',
 				noTakerDeadline: null,
 				timeoutTimer: undefined,
@@ -319,7 +352,7 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 	 * @param timeoutMs
 	 * @returns
 	 */
-	function take(timeoutMs = pollTimeoutMs): Promise<IdeCapabilityJob | null> {
+	function take(timeoutMs = pollTimeoutMs, options: { workerId?: string } = {}): Promise<IdeCapabilityJob | null> {
 		if (disposed) return Promise.resolve(null)
 		lastTakerAt = Date.now()
 		if (presenceIdleTimer !== undefined) {
@@ -329,7 +362,7 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 		publishPresence()
 
 		return new Promise((resolve) => {
-			const poller: Poller = { resolve: (job) => resolve(job), timer: undefined }
+			const poller: Poller = { resolve: (job) => resolve(job), timer: undefined, workerId: normaliseWorkerId(options.workerId) }
 			if (deliverNext(poller)) {
 				schedulePresenceIdle()
 				return
@@ -398,7 +431,7 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 	/**
 	 * IDE posts the tool result (or error) for a job id.
 	 */
-	function complete(body: { id: string, ok: boolean, value?: unknown, error?: string }) {
+	function complete(body: { id: string, ok: boolean, value?: unknown, error?: string, workerId?: string }) {
 		if (disposed) return { ok: false, error: 'inbox disposed' }
 		if (body === null || typeof body !== 'object' || typeof body.id !== 'string') {
 			return { ok: false, error: 'id is required' }
@@ -407,6 +440,12 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 		if (job === undefined) {
 			return { ok: false, error: 'unknown or expired job id' }
 		}
+		// AO-17 P0 (plan 33 §5.3): a result may only settle the job taken by that worker.
+		const claimant = normaliseWorkerId(body.workerId)
+		if (claimant !== undefined && job.workerId !== undefined && claimant !== job.workerId) {
+			return { ok: false, error: `workerId mismatch for job ${body.id}` }
+		}
+		if (claimant !== undefined && job.workerId === undefined) job.workerId = claimant
 		if (job.state === 'queued') transition(job, 'taken')
 		if (body.ok === true) {
 			settle(job, { ok: true, value: body.value ?? null })

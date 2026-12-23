@@ -311,6 +311,7 @@ export function createSession(options) {
 					throw /* plain-error: local invariant message text preserved (H21) */ new Error('dsh-ide session: inbox required (agent/peer assembly bug)')
 				}
 				let timeoutMs = 25_000
+				let workerId
 				try {
 					const url = new URL(req.url ?? '', 'http://127.0.0.1')
 					const raw = url.searchParams.get('timeoutMs')
@@ -320,23 +321,26 @@ export function createSession(options) {
 							timeoutMs = parsed
 						}
 					}
+					const wid = url.searchParams.get('workerId')
+					if (wid !== null && wid.trim().length > 0) workerId = wid.trim()
 				} catch {
 					/* keep default */
 				}
 				catchAsync('inbox', res, async () => {
-					const job = await inbox.take(timeoutMs)
+					// AO-17 P0 (plan 33 §5.3): workerId ties the taken job to the worker that will answer it.
+					const job = await inbox.take(timeoutMs, workerId !== undefined ? { workerId } : {})
 					if (job === null) {
 						sendJson(res, 200, { ok: true, job: null })
 						return
 					}
-					sendJson(res, 200, {
-						ok: true,
-						job: {
-							id: job.id,
-							capability: job.capability,
-							args: job.args,
-						},
-					})
+					const wire: Record<string, unknown> = {
+						id: job.id,
+						capability: job.capability,
+						args: job.args,
+					}
+					if (job.target !== undefined) wire.target = job.target
+					if (job.required !== undefined) wire.required = job.required
+					sendJson(res, 200, { ok: true, job: wire })
 				})
 			},
 		})
