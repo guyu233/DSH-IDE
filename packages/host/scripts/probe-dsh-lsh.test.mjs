@@ -42,3 +42,22 @@ await session.dispose()
 await new Promise(r => setTimeout(r, 800))
 assert.equal(session.alive, false, 'server exited after shutdown/exit')
 console.log('OK ao17-p2 LSH JSON server: initialize, didOpen invalid JSON → diagnostics; format → edits applied; dispose shuts down')
+
+// --- P2 batch 2: LSH pool policy (pure): LRU maxServers, idle reap, restart backoff ---
+{
+  const { createDshLshPool, lshRestartBackoffMs } = await import('../src/kernel/lsh/lshPool.ts')
+  let clock = 1000
+  const pool = createDshLshPool({ maxServers: 2, idleMs: 600, now: () => clock })
+  assert.deepEqual(pool.put('json|a', 's1'), []); clock += 10
+  pool.put('css|a', 's2'); clock += 10
+  pool.get('json|a') // touch json so css becomes LRU
+  const evicted = pool.put('html|a', 's3'); assert.equal(evicted.length, 1); assert.equal(evicted[0].key, 'css|a')
+  assert.deepEqual(pool.keys().sort(), ['html|a', 'json|a']); assert.equal(pool.size(), 2)
+  clock += 200; pool.get('html|a') // html touched later than json
+  clock += 550
+  const reaped = pool.reap(clock); assert.equal(reaped.length, 1); assert.equal(reaped[0].key, 'json|a', 'json last used earlier than html')
+  assert.equal(pool.size(), 1); assert.equal(pool.get('json|a'), undefined)
+  pool.delete('html|a'); assert.equal(pool.size(), 0)
+  assert.equal(lshRestartBackoffMs(0), 0); assert.equal(lshRestartBackoffMs(1), 1000); assert.equal(lshRestartBackoffMs(2), 2000); assert.equal(lshRestartBackoffMs(3), 4000); assert.equal(lshRestartBackoffMs(99), 30000)
+  console.log('OK ao17-p2 LSH pool policy: LRU eviction at maxServers, idle reap by lastUsedAt, delete, restart backoff 1s→2s→4s…cap 30s')
+}
