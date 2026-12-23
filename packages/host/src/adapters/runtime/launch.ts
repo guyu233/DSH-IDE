@@ -124,10 +124,11 @@ function spawnDetached(exe: string, args: string[], { cwd, env, windowsHide = fa
 }
 
 /** AO-17 P2: optional LSH settings (lshIdleMinutes / lshMaxServers) as IDE-main env; invalid values are omitted (IDE falls back to its defaults). */
-export function lshLaunchEnv(lsh?: { idleMs?: number; maxServers?: number }): Record<string, string> {
+export function lshLaunchEnv(lsh?: { idleMs?: number; maxServers?: number; startupTimeoutMs?: number }): Record<string, string> {
 	const out: Record<string, string> = {}
 	if (typeof lsh?.idleMs === 'number' && Number.isFinite(lsh.idleMs) && lsh.idleMs > 0) out.DSH_IDE_LSH_IDLE_MS = String(Math.floor(lsh.idleMs))
 	if (typeof lsh?.maxServers === 'number' && Number.isFinite(lsh.maxServers) && lsh.maxServers > 0) out.DSH_IDE_LSH_MAX_SERVERS = String(Math.floor(lsh.maxServers))
+	if (typeof lsh?.startupTimeoutMs === 'number' && Number.isFinite(lsh.startupTimeoutMs) && lsh.startupTimeoutMs > 0) out.DSH_IDE_LSH_STARTUP_TIMEOUT_MS = String(Math.floor(lsh.startupTimeoutMs))
 	return out
 }
 
@@ -182,7 +183,7 @@ async function startIdeProcess(exe: string, cliJs: string, sharedArgs: string[],
  *   kind: 'focus' | 'open-folder' | 'cold',
  *   editorCredential?: string,
  *   locale?: string,
- *   lsh?: { idleMs?: number; maxServers?: number },
+ *   lsh?: { idleMs?: number; maxServers?: number; startupTimeoutMs?: number },
  *   trackIde?: (pid: number | null) => void,
  * }} options
  */

@@ -97,6 +97,7 @@ export class DshMainService implements IDshMainService {
 			// AO-17 P2: optional lsh.* settings arrive as DSH_IDE_LSH_* env stamped by the Host launcher; invalid values fall back to the defaults.
 			...(lshEnvNumber('DSH_IDE_LSH_IDLE_MS') !== undefined ? { idleMs: lshEnvNumber('DSH_IDE_LSH_IDLE_MS') } : {}),
 			...(lshEnvNumber('DSH_IDE_LSH_MAX_SERVERS') !== undefined ? { maxServers: lshEnvNumber('DSH_IDE_LSH_MAX_SERVERS') } : {}),
+			...(lshEnvNumber('DSH_IDE_LSH_STARTUP_TIMEOUT_MS') !== undefined ? { startupTimeoutMs: lshEnvNumber('DSH_IDE_LSH_STARTUP_TIMEOUT_MS') } : {}),
 		});
 		return this.lshHostInstance;
 	}

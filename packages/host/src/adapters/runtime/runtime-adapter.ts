@@ -24,7 +24,7 @@ import { snapshotResourceLedger } from './process-sampler.ts'
 import { nativeGate } from '../native/native-gate.ts'
 import { trace } from '../../shared/trace.ts'
 
-export function createRuntimeAdapter(options: { pluginRoot: string; configuredAppDir?: string; locale?: { read(): string | undefined }; lsh?: { idleMs?: number; maxServers?: number } }): RuntimePort {
+export function createRuntimeAdapter(options: { pluginRoot: string; configuredAppDir?: string; locale?: { read(): string | undefined }; lsh?: { idleMs?: number; maxServers?: number; startupTimeoutMs?: number } }): RuntimePort {
 	const pluginRoot = options.pluginRoot
 	const configuredAppDir = options.configuredAppDir
 	const localeProvider = options.locale

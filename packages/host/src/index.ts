@@ -34,7 +34,7 @@ export const name = 'dsh-ide'
 export const inject = ['webServer', 'connection', 'connection.authentication']
 export { Config } from './config.ts'
 
-export function apply(ctx, config: { appDir?: string; lshIdleMinutes?: number; lshMaxServers?: number } = {}) {
+export function apply(ctx, config: { appDir?: string; lshIdleMinutes?: number; lshMaxServers?: number; lshStartupTimeoutMs?: number } = {}) {
 	const settings = config ?? {}
 	const osLanguages = (() => {
 		const tags = []
@@ -67,7 +67,7 @@ export function apply(ctx, config: { appDir?: string; lshIdleMinutes?: number; l
 		configuredAppDir: settings.appDir,
 		locale: { read: () => resolveIdeLocale(lastPreference, osLanguages) },
 		// AO-17 P2: optional LSH settings (config keys are validated by the schema; pass only finite numbers).
-		lsh: { idleMs: typeof settings.lshIdleMinutes === 'number' && Number.isFinite(settings.lshIdleMinutes) ? settings.lshIdleMinutes * 60000 : undefined, maxServers: typeof settings.lshMaxServers === 'number' && Number.isFinite(settings.lshMaxServers) ? settings.lshMaxServers : undefined },
+		lsh: { idleMs: typeof settings.lshIdleMinutes === 'number' && Number.isFinite(settings.lshIdleMinutes) ? settings.lshIdleMinutes * 60000 : undefined, maxServers: typeof settings.lshMaxServers === 'number' && Number.isFinite(settings.lshMaxServers) ? settings.lshMaxServers : undefined, startupTimeoutMs: typeof (settings as { lshStartupTimeoutMs?: number }).lshStartupTimeoutMs === 'number' && Number.isFinite((settings as { lshStartupTimeoutMs?: number }).lshStartupTimeoutMs) ? (settings as { lshStartupTimeoutMs?: number }).lshStartupTimeoutMs : undefined },
 	})
 	const kernel = createKernel({ runtime, clock: { now: () => Date.now() }, trace })
 	const broker = kernel.broker

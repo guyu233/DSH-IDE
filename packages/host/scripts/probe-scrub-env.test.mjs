@@ -51,6 +51,7 @@ console.log('OK ideLaunchEnv strips Electron + parent-editor identity + stamps p
 // AO-17 P2: lsh.* settings stamped as DSH_IDE_LSH_* env (not dropped by scrub; invalid values omitted).
 const { lshLaunchEnv } = await import('../src/adapters/runtime/launch.ts')
 assert.deepEqual(lshLaunchEnv({ idleMs: 300000, maxServers: 4 }), { DSH_IDE_LSH_IDLE_MS: '300000', DSH_IDE_LSH_MAX_SERVERS: '4' })
+assert.deepEqual(lshLaunchEnv({ idleMs: 60000, maxServers: 1, startupTimeoutMs: 15000 }), { DSH_IDE_LSH_IDLE_MS: '60000', DSH_IDE_LSH_MAX_SERVERS: '1', DSH_IDE_LSH_STARTUP_TIMEOUT_MS: '15000' })
 assert.deepEqual(lshLaunchEnv({ idleMs: 0, maxServers: -1 }), {})
 assert.deepEqual(lshLaunchEnv(undefined), {})
 const stamped = Object.assign(Object.assign({}, env), lshLaunchEnv({ idleMs: 120000, maxServers: 3 }))

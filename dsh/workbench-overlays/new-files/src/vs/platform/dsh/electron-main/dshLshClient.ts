@@ -28,6 +28,8 @@ export interface DshLshHostOptions {
 	idleMs?: number;
 	/** Maximum concurrent language servers (default 2). */
 	maxServers?: number;
+	/** Language-server initialize timeout in ms (default 10000). */
+	startupTimeoutMs?: number;
 }
 
 export interface DshLshHostPort {
@@ -67,6 +69,7 @@ function tsFullPath(workspace: string, path: string): string { return workspace.
 export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 	const idleMs = typeof options.idleMs === 'number' && options.idleMs > 0 ? options.idleMs : 10 * 60 * 1000;
 	const maxServers = typeof options.maxServers === 'number' && options.maxServers > 0 ? Math.floor(options.maxServers) : 2;
+	const startupTimeoutMs = typeof options.startupTimeoutMs === 'number' && options.startupTimeoutMs > 0 ? Math.floor(options.startupTimeoutMs) : 10000;
 	const sessions = new Map<string, ActiveSession>();
 	/** AO-17 P2 TS/JS: pooled tsserver sessions (line-JSON request protocol; same LRU/idle policy as LSP sessions). */
 	const tsSessions = new Map<string, TsSession>();
@@ -164,7 +167,7 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 		if (backoff !== undefined && Date.now() < backoff.until) return { ok: false, error: `language server for ${server.languageId} is backing off after ${backoff.attempts} failure(s); retry in ${backoff.until - Date.now()}ms` };
 		const fresh = start(workspace, server);
 		sessions.set(key, fresh);
-		const init = await Promise.race([fresh.request('initialize', { processId: process.pid, rootUri: 'file:///' + workspace.replace(/\\/g, '/').replace(/^\/+/, ''), capabilities: { workspace: { configuration: true }, textDocument: { publishDiagnostics: {}, formatting: {} } } }), new Promise<{ error?: { message?: string } }>((r) => setTimeout(() => r({ error: { message: 'initialize timeout' } }), 10000))]);
+		const init = await Promise.race([fresh.request('initialize', { processId: process.pid, rootUri: 'file:///' + workspace.replace(/\\/g, '/').replace(/^\/+/, ''), capabilities: { workspace: { configuration: true }, textDocument: { publishDiagnostics: {}, formatting: {} } } }), new Promise<{ error?: { message?: string } }>((r) => setTimeout(() => r({ error: { message: 'initialize timeout' } }), startupTimeoutMs))]);
 		if (init.error !== undefined) { sessions.delete(key); fresh.dispose(); if (!fresh.failureNoted) { fresh.failureNoted = true; noteFailure(key); } return { ok: false, error: `language server initialize failed: ${init.error.message ?? 'unknown'}` }; }
 		failures.delete(key);
 		fresh.notify('initialized', {});
