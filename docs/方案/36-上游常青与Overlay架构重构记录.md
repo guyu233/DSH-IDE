@@ -568,3 +568,17 @@
 - **踩坑**：探针起初 json 与 html 在同一时刻被 touch 导致 reap 回收 2 个（`2 !== 1`）→ 改为先 touch html 再推进时钟，只让 json 过期。
 - **验证**：`dsh-quality` exit 0；`build-host`、`build-plugin --no-probes` OK → **tgz 41,371,454 B / 2792 files** sha `18cd0250…`（+lshPool.js）；profile 重装 fresh；`ov-p2-b` **20/20 gates green**；`gen-ledgers` OK。
 - **未做**：池尚未接入运行时（无 Host 侧「按语言/workspace 取会话、启动失败计入退避、定时 reap、dispose 时全部关闭」的接线）；Host 无窗口路由 `ide.diagnostics`/`ide.format` → LSH 未做；CSS/HTML/TS 适配未做；`lsh.*` 设置未加；S5 预算未测。
+## 47. AO-17 P2 LSH 第三批：无窗口 `ide.diagnostics`/`ide.format` 路由到 LSH（`0771e3f8`，2026-12-23）
+
+- **dispatcher（内核 `packages/host/src/kernel/capability/dispatcher.ts` + IDE 镜像 `dshCapabilityDispatcher.ts`）**：
+  - `HEADLESS_CAPABILITIES` / `DSH_HEADLESS_CAPABILITIES` 增加 `ide.diagnostics`、`ide.format`；新增 `LSH_CAPABILITIES` / `DSH_LSH_CAPABILITIES = {'ide.diagnostics','ide.format'}`。
+  - `required:'headless'` 分支：先判 headless 集合再判 UI 集合（否则 `ide.format` 会因在 `UI_CAPABILITIES` 里被拒）；其余不变。
+  - 无就绪窗口时：`required:'any'` 且能力在 headless 集合 → `headless:host`，reason 对 LSH 能力为 **`lsh-fallback`**（其它仍 `headless-fallback`）；**带 `target.workspace` 的请求**在没有同 workspace 窗口且 `ready.length===0` 时也回退 `lsh-fallback`（不再 `target-unavailable`）；有窗口（focused / 同 workspace / read-only fallback）仍走窗口优先。
+- **headless 执行器 `dshHeadlessCore.ts`**：
+  - `DshHeadlessPorts` 增可选 `lsh?: { diagnostics(workspace,path,text,timeoutMs); format(...) }` 与 `files?: { read(abs); write(abs,text) }`。
+  - `ide.diagnostics` → `lshDiagnostics`：需 `target.workspace`；path 必须在 workspace 内（拒绝 `..` 与越界）；读文件（`files.read`）；调 `lsh.diagnostics` → 只保留 `error`/`warning` 项，`count`、`truncated`（>50）、`items` 前 50、`{path,count,truncated,items,source:'lsh'}`。缺 LSH/文件端口 → error `no-language-service: …`。
+  - `ide.format` → `lshFormat`：同上路径守卫 + 读文件 → `lsh.format` → 无编辑 `{path,formatted:false,reason:'no edits',source:'lsh'}`；有编辑则 `files.write` 落盘 → `{path,formatted:true,source:'lsh'}`。
+- **探针**（`probe-dsh-headless-core.test.mjs` 追加 + 旧断言更新；`probe-window-dispatcher.test.mjs`、workbench `probe-dsh-capability-dispatcher.test.mjs` 更新）：镜像/内核 `ide.diagnostics`/`ide.format` 无窗口 → headless reason `lsh-fallback`；有窗口 → window；`ide.openFile` + headless 仍 `target-unavailable`；执行器用假 LSH 端口：diagnostics 仅 error/warning（info 被滤）、path 越界拒绝、format 写回 `files.write`、无编辑形状、无端口 → `no-language-service`。旧断言里 `ide.diagnostics` 的 `no-window-for-capability` 改用 `ide.context` 代表；r7 旧「does not implement ide.diagnostics」改为 `no-language-service`。
+- **踩坑**：`DshHeadlessPorts` 接口在插入 lsh/files 端口时漏了闭合 `}` → 物化后 TS 解析错误（`Expected '{', got 'interface'`）→ 补 `}`。workbench 探针真源在 `dsh/workbench-overlays/new-files/test/dsh-probes/`（物化树是 gitignored 生成物）→ 改真源再物化。
+- **验证**：materialize+verify ok；client tsc **0**；`dsh:quality` exit 0（含 workbench probes）；build-host/build-plugin → **tgz 41,371,554 B / 2792 files** sha `20e12753…`；profile 重装 fresh；`ov-p2-c` **20/20 gates green**。
+- **未做（下一步）**：**main 尚未把真实 LSH 会话接入执行器**（`dshMainService` 的 `createDshHeadlessExecutor` 仍只有 runGit/runRg → 无窗口 `ide.diagnostics`/`ide.format` 目前会得到 typed `no-language-service`，不会假装成功）；LSH 池未接运行时（启动/复用/退避/reap）；CSS/HTML/TS 语言映射；`lsh.*` 设置；进程登记与 S5 预算；真机。
