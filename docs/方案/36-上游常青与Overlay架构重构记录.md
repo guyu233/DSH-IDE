@@ -871,3 +871,19 @@
 - 覆盖：P1 第十二批 renderer 崩溃自动重建（patch 904）后的整树验证。
 - **子代理 `doc-audit-87` 审计 → 修 10+ 处**：docs/README 续写至 §81 / 整树 `ov-final-g`；方案 README §81；报告 37 patches 530、tgz 行「P2 第十八批 `477ffd7d` 后；第十九批仅探针」、`其余 P1 未做` 改为已落 `a154e44c`、`patches ≤40 …现为 530 / 257`、最近门禁 `ov-final-g`；32 记录 patches 530 / §81 / 仍进行中→真机验收 / 整树 `ov-final-g`；台账 P1 十二批说明 + 去重 P2 十九批。
 - 当前数字：tgz 41,380,748 B / 2793 files sha `9ece996c…`；patches 530 / newFiles 548 / compared 8115；基线 `ov-bc1-b`；`dsh:quality` exit 0。
+## 83. AO-17 P1 第十三批：崩溃循环上限/失败重挂修复（controller.ts，2026-12-23，第 88 轮）
+
+- **起因**：子代理 `crash-loop-audit` 审查 + 主代理复现（`.build/crash-loop-repro.mjs`，fake RuntimePort）发现崩溃恢复三缺陷：
+  1) `start()` 成功路径无条件 `crashLoop = dshCrashLoopReset()`（且 crash-recovery 分支又 reset 一次）→ 即死重启时计数永远回到 1，`dshCrashLoopStep` 的连续 ≥5 停止上限**永不触发**。复现：每次 relaunch 100 ms 内即死的 IDE，26 s 内 launches=7（期望 5）。
+  2) 恢复 `start()` 失败（ok:false / 抛错）只写 trace → 此前已 `trackIde(null)`，下一 2 s tick 在 `typeof pid !== 'number'` 守卫直接 return → 恢复**静默停摆**（复现：launches 停在 2，再等 5 s 仍 2）。
+  3) `expectedExit` 无时间界：若取消的退出/失败启动残留标志，后续真实崩溃会被当作预期退出。
+- **修复**（`packages/host/src/kernel/lifecycle/controller.ts`，CRLF 保留）：新增 `crashSince`、`expectedExitAt`；`start()` 仅在 `reason !== 'crash-recovery'` 时清 `recoverAt` 与 `crashLoop`；crash-recovery 成功只置 `crashSince = clock.now()`，存活分支需 `now - crashSince >= CRASH_WINDOW_MS`(60 s) 才 `dshCrashLoopReset()`；新增 `recoveryFailed()`：恢复失败用 `dshCrashLoopStep` 计入崩溃计数并 `recoverAt = now + delayMs` 重试，达到上限停 watcher、置 `ideSurfaceClosed=true`、trace `giving up`；`expectedExit` 置位时记 `expectedExitAt`，存活分支超窗自动失效；未新增 `setTimeout`/`1500` 字面量（`probe-launch-reuse` 约束）、状态写计数不变。
+- **探针** `packages/host/scripts/probe-dsh-crash-wire.test.mjs` 增 C/D 用例（fake launch 支持 `opts.failFrom`）：
+  - C（连崩）：1s→2s→4s→8s 退避、第 5 崩 `crash loop limit reached (5)` 拒绝重启、launches=5 后不再重启；
+  - D（恢复失败）：失败计入 `consecutive=2` → 2 s 重试，连续失败到 5 次 `giving up` 后停；无静默停摆。
+  - 全套 A/B/C/D 通过（整探针约 1 分钟，此前 9.6 s）；原有 A/B 仍绿。
+- **验证**：host tsc exit 0；`probe-launch-reuse` / `probe-kernel-fake-adapters` / `probe-dsh-crash-recovery` / `probe-dsh-renderer-recovery` / `probe-dsh-background-window` 全 exit 0；`node scripts/dsh-quality.mjs` exit 0（自动发现 C/D）。
+- **重建**：`build-host`（77 ESM）→ `build-plugin --no-probes`：tgz **41,380,457 B / 2793 files / sha256 `ad87b5a7…`**（此前 41,380,748 / `9ece996c…`）；profile 重装 OK、`probe-installed-plugin-freshness` OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md` tgz 行（41380457 / ad87b5a78aed4dbd…）。
+- **整树门禁**：`ov-final-h` 首跑 **18/20**（`dsh-quality` 的 gen-ledgers-check 因刚重建后旧台账数字漂移失败；功能探针全过）→ `gen-ledgers` 后再跑 `ov-final-i`（见 §84）。
+- **仍未做（如实）**：真机/E2E（真实 kill IDE main → 自动重建的全程）；`expectedExit` 在『退出被取消/启动失败但进程仍在』场景的探针未加；renderer 自动重建仍只静态探针。
+- **同时**：子代理 `tgz-safe-savings` 只读实测（`.build/tgz-safe-savings/`）：不碰 8 语言包/已批功能前提下 Top5 可减项约 6.05 MB（onboarding webp ~2.40 MB、pdfjs cmaps/fonts ~1.54 MB、typescript lib *.d.ts ~0.61 MB、pdfjs wasm ~0.55 MB、js-debug readme 图 ~0.95 MB；粗估），仍差 ~3.6 MB；同 sha 去重等再 ~0.9–1.4 MB。**均未实施**，需用户对『PDF 退化/TS 补全退化/README 图』风险拍板。

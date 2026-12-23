@@ -3,8 +3,8 @@
  * AO-17 P1 crash-recovery wiring probe (fake RuntimePort + fake clock + real timers, short waits).
  *
  * Drives the wired controller.watchIdeExit(): unexpected exit → dshCrashLoopStep → recoverAt → start('crash-recovery')
- * on a later 2 s tick; expected exit → old surface-closed path, no restart. Uses a fake process table and fake clock
- * so no Electron is involved. Real intervals are used (2 s), so the probe takes a few seconds.
+ * on a later 2 s tick; expected exit → old surface-closed path, no restart. Batch 13 adds the loop ceiling (C) and failed-relaunch retry (D). Uses a fake process table and fake clock
+ * so no Electron is involved. Real intervals are used (2 s); the full probe takes about a minute.
  */
 import assert from 'node:assert/strict'
 const { createKernel } = await import('../src/kernel/create.ts')
@@ -26,7 +26,7 @@ function makeRuntime(opts = {}) {
 		},
 		launch: {
 			resolveLiveIdePid: () => alive && pid > 0 ? pid : null,
-			launch: async (input) => { counts.launch += 1; pid = 7000 + counts.launch; alive = true; input.trackIde(pid); if (opts.onLaunch) opts.onLaunch(counts.launch); return { pid, reused: false, kind: 'cold', userDataDir: '/fake/userdata', borrow: { runtimeDir: '/fake/rt' } } },
+			launch: async (input) => { counts.launch += 1; if (opts.failFrom && counts.launch >= opts.failFrom) throw new Error('spawn failed (simulated)'); pid = 7000 + counts.launch; alive = true; input.trackIde(pid); if (opts.onLaunch) opts.onLaunch(counts.launch); return { pid, reused: false, kind: 'cold', userDataDir: '/fake/userdata', borrow: { runtimeDir: '/fake/rt' } } },
 		},
 		appDir: { resolve: () => '/fake/app' },
 		state: { readStartupState: () => ({ ...state }), writeStartupState: (patch) => { counts.stateWrite += 1; Object.assign(state, patch); return { ok: true, target: state.target, lastSurface: state.lastSurface } }, readBorrowManifest: () => null, userDataDir: () => '/fake/userdata', borrowManifestPath: () => '/fake/borrow-manifest.json' },
@@ -67,4 +67,48 @@ const trace = () => {}
 	assert.equal(counts.launch, 1, 'expected exit is not restarted')
 	await kernel.teardown('probe')
 	console.log('OK ao17-p1 crash recovery wiring: expected exit (noteExpectedExit) → no relaunch')
+}
+
+// ---- C (batch 13): crash-loop ceiling survives crash-recovery relaunches; delays keep growing 1s→2s→4s→8s
+// A relaunched IDE that dies again within the quiet window is another crash in the same incident: after 5 crashes no 6th launch.
+{
+	const lines = []
+	const opts = {}
+	const { runtime, counts, kill } = makeRuntime(opts)
+	opts.onLaunch = () => { setTimeout(() => kill(), 120) }
+	const kernel = createKernel({ runtime, clock: { now: () => Date.now() }, trace: (m) => lines.push(String(m)) })
+	await kernel.install('probe'); await kernel.start('probe')
+	assert.equal(counts.launch, 1)
+	await sleep(27000)
+	assert.equal(counts.launch, 5, 'initial launch + 4 recoveries; the 5th crash hits the loop limit')
+	assert.ok(lines.some((l) => l.includes('restart in 1000ms (consecutive=1)')), 'first crash backoff 1s')
+	assert.ok(lines.some((l) => l.includes('restart in 2000ms (consecutive=2)')), 'second crash after a relaunch is counted (consecutive=2, not reset to 1)')
+	assert.ok(lines.some((l) => l.includes('restart in 4000ms (consecutive=3)')), 'third crash backoff 4s')
+	assert.ok(lines.some((l) => l.includes('restart in 8000ms (consecutive=4)')), 'fourth crash backoff 8s')
+	assert.ok(lines.some((l) => l.includes('crash loop limit reached (5)')), 'fifth crash refuses restart')
+	await sleep(3600)
+	assert.equal(counts.launch, 5, 'no further relaunch after the limit')
+	await kernel.teardown('probe')
+	console.log('OK ao17-p1 batch13 crash loop: relaunches do not reset the counter → 1s/2s/4s/8s backoff, stops at 5 crashes (launches=5)')
+}
+
+// ---- D (batch 13): a failed crash-recovery start (spawn error) is counted and retried on the next backoff instead of stalling with pid=null
+{
+	const lines = []
+	const opts = { failFrom: 2 }
+	const { runtime, counts, kill } = makeRuntime(opts)
+	opts.onLaunch = () => { setTimeout(() => kill(), 150) }
+	const kernel = createKernel({ runtime, clock: { now: () => Date.now() }, trace: (m) => lines.push(String(m)) })
+	await kernel.install('probe'); await kernel.start('probe')
+	await sleep(9000)
+	assert.ok(counts.launch >= 3, 'after a failed recovery start the watcher keeps retrying (not stuck at 2 launches)')
+	assert.ok(lines.some((l) => l.includes('restart failed')), 'failure was surfaced in the trace')
+	assert.ok(lines.some((l) => l.includes('retry in 2000ms after failed start (consecutive=2)')), 'failed start counted as second crash → 2s backoff')
+	await sleep(13000)
+	assert.equal(counts.launch, 5, 'consecutive failures end at the loop limit')
+	assert.ok(lines.some((l) => l.includes('giving up after failed start (consecutive=5)')), 'refused after 5 failures')
+	await sleep(2500)
+	assert.equal(counts.launch, 5, 'no retry after giving up')
+	await kernel.teardown('probe')
+	console.log('OK ao17-p1 batch13 crash loop: failed recovery start is counted (2s backoff) and retried up to the limit; no silent stall')
 }
