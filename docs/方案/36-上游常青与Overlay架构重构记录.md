@@ -840,3 +840,12 @@
 - clean HEAD `de660ad2`（`de060ad2`，`git status` 0 / ahead 0）上 `node scripts/dsh-opt-gates.mjs ov-final-f` → **20/20 gates green**；`.build/opt/gates/ov-final-f/gates-summary.json`（20 results / exit0 20，recordedAt `2026-12-23T12:43:24.194Z`）。
 - 覆盖自 `ov-final-e` 后：P2 十八批 tsserver `format-full` 适配（`477ffd7d`）+ 十九批 `.tsx`/`.js` 探针（`9049d83b`）+ 记录 §77/文档同步 + ledgers 时间戳刷新。
 - **子代理 `doc-audit-84` 审计 → 修 11 处**：docs/README、台账去掉「P1 十一批+P2 十八批」混写 →「P1 十一批、P2 LSH 十九批」；报告 37 的 tgz 行改「P2 第十八批 `477ffd7d` 后；第十九批 `9049d83b` 仅探针，产物不变」，旧「未做 HTML format/TS/JS 独立文件」措辞改为「后续已落」；37「最近门禁/整树」→ `ov-final-f` 20/20（12:43:24Z）+ 门禁日志路径 `.build/opt/gates/ov-final-f/`；32 记录 P0 十批→十一批、tgz 行→十九批后；AGENTS 整树 `ov-final-f`。当前数字：tgz 41,380,738 B / 2793 files sha `f63f92bd…`；patches 529 / newFiles 548 / compared 8114；基线 `ov-bc1-b`。
+## 79. AO-17 P1「renderer 崩溃重建」现状调查（2026-12-23，未改代码）
+
+- **计划 33 §11（第 169 行）**：崩溃恢复——「main/core 崩溃 → Host 标记 + 按需重启（指数退避 + 崩溃循环上限）；**renderer 崩溃 → 重建窗口并 attach**；任务重试须幂等」。
+- **上游（stock）行为** `packages/workbench/src/vs/platform/windows/electron-main/windowImpl.ts`：
+  - `:1002` 监听 `webContents.on('render-process-gone')` → `onWindowError(WindowError.PROCESS_GONE, details)`；
+  - `:1084` `onWindowError` 的 `:1197` 分支：`dialogMainService.showMessageBox` 警告框，按钮 `Reopen`（有 workspace 时）/`Close`，detail 提示可重开继续；
+  - 用户选 `Reopen` → `destroyWindow(reopen=true, checkboxChecked)`（`:1231`）→ `:1265` `windowsMainService.open({context: Context.API, folderUri/workspaceUri…})` 重新开同一 workspace 的新窗口（并可选不恢复编辑器）。即「重建窗口」上游已有但**要用户点一下**，非自动。
+- **我们的 overlay**：`dsh/workbench-overlays/new-files/src/vs/platform/dsh/electron-main/` 下（dshBackgroundLifecycle/dshCapabilityDispatcher/dshHeadlessCore/dshLink/dshLshClient/dshMainService/dshProcessReport/dshWindowRestore/dshBrowserGuests/dshBootHtml/dshOrigin/dshParentLifecycle）**没有**自定义 `render-process-gone` 处理器或自动重建逻辑；`git grep` 仅 dshBrowserGuests/browser editor 命中（那是对 browser guest 的处理，非主窗口 renderer）。
+- **现状结论**：main/core 崩溃恢复已由 §71–§74（crashRecovery 策略 + ide.expected.exit + controller watchIdeExit 退避重启 + 探针）落地；**renderer 崩溃仅股票弹窗→用户点 Reopen 的手动路径，自动「重建窗口并 attach」未实现**（未改代码，留作后续）。若要做，最小路径：在 `dshMainService` 或 windowImpl overlay 对 `render-process-gone` 的 `reason`（如 `crashed`/`oom`）做计数 + `dshCrashLoopStep` 退避后调用 `windowsMainService.open` 同 folder（或直接 `destroyWindow(true)`），并用 `dshBackgroundLifecycle`/window registry 重新 attach；需新增探针（Electron 主进程崩溃难以在离线探针模拟）。
