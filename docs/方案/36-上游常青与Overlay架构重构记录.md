@@ -726,3 +726,17 @@
   - 探针 `probe-dsh-lsh-host.test.mjs` 追加：`sample.ts` `const x: number = "a";` → `ok:true, items.length:1`，message `/Type 'string' is not assignable to type 'number'/`，`startLine:1,startColumn:7,code:'2322',severity:'error'`；`format` → typed unsupported。
 - **验证**：materialize+verify ok；tsc 0；`dsh:quality` exit 0；gulp → stage → **tgz 41,377,140 B / 2792 files** sha `f8b24e33…`（bundle 含 `geterr`/`requestCompleted`/`semanticDiag`/`tsserver.js`/`scriptKindName`）；profile fresh；`ov-p2-k` **20/20 gates green**。
 - **限制（如实）**：tsserver 适配 **仅 diagnostics**（每次调用 spawn 一个 tsserver 并退出，未进池/未复用；进程 ~82→174 MB/次）；`format` typed unsupported；未测 `.js/.tsx/.jsx` 实文件（只测 `.ts`）与真机 E2E。
+## 65. AO-17 P2 LSH 第十五批：tsserver 会话池化复用（`067aa3d6`，2026-12-23）
+
+- **改动**（`dshLshClient.ts`）：tsserver 从“每次 diagnostics spawn 并退出”改为**按 `workspace|languageId` 复用会话**——新增 `tsSessions: Map<string, TsSession>`，与 LSP `sessions` 共用 `maxServers` LRU、idle 回收、typed backoff；`startTs` 持有长驻 child，`open`/`geterr` 以 `seq` 逐批登记 `batches`（`requestCompleted{request_seq}` 结算）；`exit`/`dispose` 清理。
+- **实测**：同一 host 第一次 `diagnostics` **621ms**（1 item），第二次 **26ms**（2 items：`2322` 1:7 + `2322` 2:5）——复用同一 tsserver 进程（`node.exe` tsserver PID 持续存在）；`dispose()` 后进程退出。
+- **探针**：`probe-dsh-lsh-host.test.mjs` 追加断言——第二次 `diagnostics` 同 host 返回 2 items（1:7 与 2:5，code 2322）。
+- **踩坑（如实）**：首版用 `s.replace('\treturn {')` 把两个方法插进了 `return { … }` 对象字面量内部（`ensureTsSession is not defined`），随后按行修复时切错边界损坏文件 → `git checkout -- dshLshClient.ts` 从 HEAD 恢复后改用**按行号 splice** 精确插入（并处理 CRLF 归一化），diff 89+/60− 局部改动。
+- **验证**：materialize+verify ok；tsc 0；`dsh:quality` exit 0（e2e 仍绿）；gulp → stage → **tgz 41,377,399 B / 2792 files** sha `7216b1ba…`（bundle 含 `tsserver exited`/`timed out after`/`geterr`）；profile fresh；`ov-p2-l` **20/20 gates green**。
+- **未做**：tsserver `format` 仍 typed unsupported；`.tsx/.jsx/.js` 实文件只做了映射未单独测；TSS 进程内存/空闲回收后的 S4 未复测。
+
+## 66. `lsh.*` 设置通道调查（子代理 `lsh-settings-channel`，2026-12-23，未改代码）
+
+- **实测**（`.build/probe-lsh-config.mjs`，schemastery 3.20.1）：在 `Config` z.object 加**无默认值**的 `z.number().min().max()` 可选键（如 `lshIdleMinutes`）时 `Config({}) === {}`、`Config({ lshIdleMinutes:5 })` 原样保留；`probe-config-schema` 只禁 `z.any/unknown/autoLaunch`。风险：`probe-config-cold-start:84-92` stub 缺 `z.number()`；`probe-config-exec:32` 路径误指 `packages/.build`（当前 SKIP），修正后会因 schemastery 3.20.1 保留 autoLaunch 而失败（**既有问题，与 lsh 无关**）。
+- **最小通道**（约 6 文件 / 20 行）：`config.ts:16-20` 加可选数值键 → `index.ts:37,65-69` → `runtime-adapter.ts:27,53-65`（仿 `localeProvider`，免改 `ports.ts`/`controller.ts:344`）→ `launch.ts:126-133,249` → `scrub-env.ts:73-88` 白名单补 `DSH_IDE_LSH_IDLE_MS` / `DSH_IDE_LSH_MAX_SERVERS`（scrub 清 `DSH_*`；`spawn-windows.ts` 不挡 `DSH_IDE_*`；`DSH_IDE_CDP/LOG` 只在 launch.ts 转 argv）→ `dshMainService.ts:81-95` 读 `process.env` 传给 `createDshLshHost({ idleMs, maxServers })`（`dshLshClient.ts:66-67` 已支持）；`startupTimeoutMs` 需另改 `dshLshClient.ts:163`。
+- **结论**：方案可行但**本轮未实施**（需改 Host 插件 config + runtime-adapter + env scrub 白名单 + launch；以及先修 `probe-config-exec` 的既有 SKIP/失败）。
