@@ -515,3 +515,7 @@
 - **含义**：patch 903 的 `window-all-closed` 保活在真实运行中生效（stock Windows 在此路径会 `app.quit()`）。运行日志未出现 keepalive trace 行（main.log 是 info 级，trace 不落盘）；`ideSurfaceClosed` 已由既有 `onDidChangeWindowsCount(0) → notifyIde(SURFACE_CLOSED)` 发出。
 - **未证明**：关窗后 Host 的 `ide.*` 能力 ask 是否被 main 的轮询接走并返回成功（需要 Host 侧 ask API；本轮只验证 main 存活 + 无窗口）。按代码：Host inbox `/dsh-ide/ide/inbox` 无 surfaceClosed 门禁（只有 command-bus 的 `ide.bus` 用 `getIdeSurfaceClosed`）→ headless 路径不受 `ideSurfaceClosed` 影响；且 P1 batch 2 的 zero-window fallback 会把三能力路由到 `headless:host`。
 - **未做**：完整「关窗 → Host ask ide.scmStatus → 成功」端到端（需 Host 侧触发通道）；真机。
+## 41. 收口门禁复跑二（`ov-final-b`，2026-12-23T07:02Z，P1 三批之后）
+
+- `node scripts/dsh-opt-gates.mjs ov-final-b` → **20/20 gates green**；`.build/opt/gates/ov-final-b/gates-summary.json`（results 20 / exit0 20，recordedAt 07:02:59Z）；门禁集合同 ov-final-a（typecheck-client、dsh-quality、boundary-scan、client-delta、lib-freshness、audit-borrow、surface-validate、gen-ledgers-check、probe-groups-check、gen-client-overlays-check、sync-client-overlays-check、verify-client-overlays、overlay-tooling、upstream-sync-selfcheck、materialize-check、gen-sync-package-list-check、scan-packaged-artifacts、gen-peer-paths-check、catalog-client-check、coexistence-probes）。
+- 自 ov-final-a 后变更：P1 三批（dshHeadlessCore、headless fallback、patch 903 + dshBackgroundLifecycle）与文档；overlay `patches 529 / newFiles 548 / compared 8114`；tgz **41,364,829 B / 2789 files** sha `33acc46c…`；长期基线仍 `ov-bc1-b`（其 `quality.label` 是 ov-bc1-b；新数字按需要再 `--record`，本轮未重复）。
