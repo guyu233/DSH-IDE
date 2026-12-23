@@ -460,3 +460,11 @@
 - **判断**：fileWatcher（111–114 MB）承载 stock 的 settings/配置/扩展/策略 watch，延迟/按需会改变设置热加载等 stock 语义或需重写多个 stock 监听；收益仅 ~111 MB（占 IDE 树 ~10%），**不做实施**；BC-2 结论 = 「先测已得、按测量不实施（保留测量与回退路径：将来如 stock 提供懒加载/合并 hook 再评估）」。这是基于测量的范围判断，**不是代码变更**。
 - **要再省内存的已测可行动项**（不在本轮范围）：renderer 401 MB（DSH surfaces 常驻，依赖 DSH 上报 U-4）、gpu 137 MB、main 166 MB、shared-process 149 MB、extensionHost 146 MB（均 stock 必需）。
 - 提交：`bd78061c` 报告37 → `b4a95454` §33 → （本轮）§34。
+## 35. BC-1 动态自证：deferred 插件资源在 ready 之后 2.55 s 才请求（CDP `performance` 实测，2026-12-23）
+
+- **方法**：隔离 harness（Host peer + `launch()` 带 folder）启动后，用 `env.cdpEval(cdpPort, expr)` 每 ~100 ms 轮询 `performance.getEntriesByType('resource').map(e=>e.name).filter(n=>n.includes('ui-plugin-recommendations'))` 与 `document.readyState`（`.build/ov-bc1-defer-verify.mjs`，Electron-as-Node）。
+- **实测（idePid 38392）**：t0 → `readyState complete` at **957 ms**（该时刻 resources 中无 rec）；rec 的资源（`…/dsh-client-ui-plugin-recommendations/client.js&rev=e720a503511f`）首次出现 at **3508 ms** → **ready + 2,551 ms**（走 `requestIdleCallback` 的 idle 时机）；出现前资源计数 0→2→89→95。
+- **副作用检查**：该 run 的 12 个日志文件里 grep `web boot|did not activate|plugin-recommendations|[warning]` → 仅 main.log 一条 jumpList warning（既有，无关）；**无 `web boot: warning … did not activate`**；无 rec 相关 error。
+- **含义**：延迟创建在真实渲染器中生效（非 jsdom）：推荐的 script 不在首屏关键路径的 89–95 个资源里，而是 idle 后才加载 → 首屏不需要下载它的单包 URL（与 §29 的 Host manifest 实测一致：IDE 壳按单包 URL 逐 entry 加载）。
+- **收益陈述（谨慎）**：`ov-bc1-b` connected 中位 `dshUsableMs 2557` vs 旧 `closeout-p01c` 3476（−919 ms）与 `windowReadyMs 376` vs 707 是**整体**对比（同期还有 1.151.1 上游、7 语言包、24 in-tree 包等），不是纯 BC-1 A/B；本次只证明**行为**（延迟生效、无告警）。
+- **未做**：打开 Plugins 页确认推荐卡片/Discover 渲染（需要 UI 交互，归真机验收）；`dshUsable` 3 轮纯 A/B。
