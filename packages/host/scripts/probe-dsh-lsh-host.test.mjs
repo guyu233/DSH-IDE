@@ -103,7 +103,7 @@ try {
 }
 
 
-// --- P2 batch 14: TS/JS via tsserver line-JSON adapter (diagnostics only; format typed unsupported) ---
+// --- P2 batch 14/18: TS/JS via tsserver line-JSON adapter (diagnostics + format-full) ---
 {
   const ts = fileURLToPath(new URL('../app/extensions/node_modules/typescript/lib/tsserver.js', import.meta.url))
   const th = createDshLshHost({ resolveServer: (p) => /\.(ts|tsx|js|jsx)$/i.test(p) ? { script: ts, languageId: 'typescript', args: ['--disableAutomaticTypingAcquisition'], protocol: 'tsserver' } : undefined, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } })
@@ -116,8 +116,10 @@ try {
   assert.equal(td2.items.length, 2); assert.equal(td2.items[1].startLine, 2); assert.equal(td2.items[1].startColumn, 5); assert.equal(td2.items[1].code, '2322')
   console.log('OK ao17-p2 TS/JS pooled tsserver session: second diagnostics call reuses the session (2 items after edit: 1:7 and 2:5)')
 
-  const tf = await th.format(ws, 'sample.ts', 'const x = 1;\n', 3000)
-  assert.equal(tf.ok, false); assert.match(tf.error, /format unsupported: typescript tsserver adapter provides diagnostics only/)
+  const tf = await th.format(ws, 'sample.ts', 'const   x   =   1;\n', 15000)
+  assert.equal(tf.ok, true, 'ts format ok: ' + JSON.stringify(tf).slice(0, 200)); assert.equal(tf.text, 'const x = 1;\n')
+  const tf2 = await th.format(ws, 'sample.ts', 'function f(){return 1}\n', 15000)
+  assert.equal(tf2.ok, true); assert.equal(tf2.text, 'function f() { return 1 }\n')
   th.dispose()
-  console.log('OK ao17-p2 TS/JS via LSH: bundled tsserver line-JSON adapter → 1 diagnostic (2322, line 1 col 7); format → typed unsupported error')
+  console.log('OK ao17-p2 TS/JS via LSH: bundled tsserver line-JSON adapter → 1 diagnostic (2322, line 1 col 7); format-full → spaced const/fn normalized (const x = 1; / function f() { return 1 })')
 }
