@@ -88,6 +88,7 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 				let msg: { id?: number; method?: string; result?: unknown; error?: { message?: string }; params?: { uri?: string; diagnostics?: Array<{ severity?: number; message?: string; range?: { start?: { line?: number; character?: number } } }> } };
 				try { msg = JSON.parse(raw) } catch { continue }
 				if (typeof msg.id === 'number' && (msg.result !== undefined || msg.error !== undefined)) { pending.get(msg.id)?.(msg); pending.delete(msg.id); continue; }
+				if (typeof msg.id === 'number' && typeof msg.method === 'string') { send({ jsonrpc: '2.0', id: msg.id, result: null }); continue; } // server→client request (e.g. workspace/configuration): answer null so it never hangs
 				if (msg.method === 'textDocument/publishDiagnostics') {
 					const uri = msg.params?.uri ?? '';
 					const items = (msg.params?.diagnostics ?? []).map((d) => ({ severity: (d.severity ?? 1) === 1 ? 'error' : (d.severity === 2 ? 'warning' : 'info'), message: d.message ?? '', startLine: (d.range?.start?.line ?? 0) + 1, startColumn: (d.range?.start?.character ?? 0) + 1, endLine: (d.range?.start?.line ?? 0) + 1, endColumn: (d.range?.start?.character ?? 0) + 2, source: server.languageId, code: null }));
