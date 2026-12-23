@@ -644,3 +644,10 @@
 - **仅探针**（`probe-dsh-lsh-host.test.mjs` 追加）：可变 `target` 脚本路径——先指向不存在的脚本：首调 `initialize failed`，次调 `backing off after 1 failure`；等 1.1s（退避窗口 1s 到期）后把 target 换回真实 JSON server → `diagnostics` 成功（`ok:true` 且 items 非空），**成功清除失败记录**（再调一次仍 `ok:true`，不 backoff）。
 - **验证**：`dsh:quality` exit 0；`dsh-upstream-verify` ok；host 探针 4 项 OK。未改产品代码（tgz 保持 41,375,173 B / 2792 files 不变）。
 - **仍未做**：真机 E2E；HTML/TS；`lsh.*` 设置；S5 预算。
+## 56. AO-17 P2 LSH 第十一批：S5（LSH 活跃态）实测记账探针（`d57db1d8`，2026-12-23）
+
+- **新探针** `packages/host/scripts/probe-dsh-lsh-s5.mjs`：经 `dshLshClient` 起 bundled JSON 与 CSS language server，用 PowerShell `Win32_Process` 枚举本进程直接子进程（node/electron）的 WorkingSetSize 求和。
+- **实测（本机，一次采样）**：before `0 proc / 0 B` → JSON 诊断后 `1 proc / 56.6 MB`（56,590,336 B）→ 再加 CSS `2 proc / 120.3 MB`（120,250,368 B）→ `dispose()` 后 `0 proc / 0 B`。诊断结果：JSON invalid `{oops}` → 2 items；CSS `a { color: ; }` → 1 item。
+- **踩坑**：探针起初写了 `path.join(process.cwd(), '.build', ...)` → dsh-quality 的 cwd 是 `packages/host` → ENOENT 导致 quality 失败；改为写 `os.tmpdir()` 后 quality 通过（quality runner 会自动跑 `probe-dsh-lsh-*.mjs`）。
+- **口径**：此为本机 `node` 子进程工作集（约 56.6 MB/服务），非 Electron Host 进程树口径，不含 Host 自身；S5 预算按计划属“实测记账”性质（S4 才独立小预算）。**未做**：反复采样/置信区间、在真实 Host 下的 S5 采样、S4（关窗后台空闲）。
+- **验证**：`dsh:quality` exit 0（含新探针，自动运行）；未改产品代码（tgz 41,375,173 B 不变）。
