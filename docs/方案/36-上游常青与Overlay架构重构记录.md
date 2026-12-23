@@ -753,3 +753,15 @@
 - **改动**：`dshLshClient.ts` `DshLshHostOptions.startupTimeoutMs?: number`（默认 10000）替换硬编码 `initialize` 超时；`config.ts` 加可选无默认键 `lshStartupTimeoutMs: z.number().min(500).max(60000)`；`index.ts`/`runtime-adapter.ts`/`ports.ts`/`launch.ts`（`lshLaunchEnv` 写 `DSH_IDE_LSH_STARTUP_TIMEOUT_MS`）/`dshMainService.lshHost` 读入传 `createDshLshHost`。
 - **验证**：非响应 stub server + `startupTimeoutMs: 300` → `language server initialize failed: initialize timeout`，**331ms** 返回（超时生效）；host+client tsc 0；`dsh:quality` exit 0；gulp → stage → **tgz 41,377,534 B / 2792 files** sha `6dda282a…`（bundle 含 `DSH_IDE_LSH_STARTUP_TIMEOUT_MS`）；profile fresh；`ov-p2-n` **20/20 gates green**。
 - **限制（如实）**：设置仍只在离线探针验证（`lshLaunchEnv` 映射 + `startupTimeoutMs` 生效）；**未做真实 Desktop 启动下设置生效的真机验证**；`config.ts` 的 schema 校验（500–60000）未加单独探针断言（仅人工/之前同类实测）。
+## 69. AO-17 P1 第七批：`ide.buffers` 无窗口快照——从固定空形状到 renderer→main 持久化快照（`10e060ee`，2026-12-23）
+
+- **子代理 `buffers-snapshot-probe` 结论**：`ide.buffers` 固定返回 `{count:0,buffers:[],stale:true,source:'headless'}`；无 buffers 上报通道；renderer 有 `DshCapabilityHandlers.buffers()`（dirty 模型列表）与 `ILifecycleService.onWillShutdown` 钩子；main 有 `userDataPath`、`dshMainService` 已用 readFile/writeFile。
+- **改动**：
+  - `common/dshProtocol.ts`：新常量 `DSH_BUFFERS_SNAPSHOT_CHANNEL = 'dsh-ide:buffers-snapshot'`。
+  - renderer `dshCapabilities.contribution.ts`：注入 `ILifecycleService`（并令 `workspace`/`textFileService`/`modelService` 成 `private readonly` 属性）；`onWillShutdown` 时 `ipcRenderer.send(DSH_BUFFERS_SNAPSHOT_CHANNEL, { buffers: this.collectBuffersSnapshot() })`——`collectBuffersSnapshot()` 取 dirty 文本模型 `{path,languageId,length,preview}`（至多 40 条，preview ≤400）。
+  - `dshMainService.ts`：`import { app, ipcMain } from 'electron'`、`join` from node:path；`ipcMain.on(DSH_BUFFERS_SNAPSHOT_CHANNEL, …)` → `saveBuffersSnapshot(payload)`（内存 + `userData/dsh-ide-buffers-snapshot.json`）；`readBuffersSnapshot()` 读内存/磁盘；`createDshHeadlessExecutor` 增 `buffers: { read: () => this.readBuffersSnapshot() }`。
+  - `dshHeadlessCore.ts`：`DshHeadlessPorts.buffers?: { read: () => Promise<unknown[] | null> }`；`ide.buffers` 有快照 → `{count: buffers.length, buffers, stale:true, source:'headless'}`；无/异常/null → 旧空形状（兼容旧探针断言）。
+  - probe-dsh-headless-core: 追加断言（有快照返回 list + stale:true/count；null → 空形状）。
+- **踩坑（如实）**：最初改 `patches/174.patch` 加 ipcMain listener，但 hunk 头计数没同步 → materialize 失败 `corrupt patch at …:390`，workbench 树半坏、tsc 出现大量缺模块错 → `git checkout -- 174.patch` 回退后改为在 `dshMainService` 的 constructor 里直接 `ipcMain.on(...)` 注册（少量、不动补丁计数）。随后 tsc 报 `lifecycleService` 未用/`modelService` 等不存在（构造参数不是属性）→ 给三个参数加 `private readonly` + `this.lifecycleService` 修复。
+- **验证**：materialize+verify ok；client tsc 0；`dsh:quality` exit 0（新 buffers 断言过）；gulp → stage → **tgz 41,378,276 B / 2792 files** sha `31ea0882…`（bundle 含 `dsh-ide:buffers-snapshot`/`dsh-ide-buffers-snapshot.json`/`saveBuffersSnapshot`）；profile fresh；`ov-p2-o` **20/20 gates green**。
+- **限制（如实）**：只做了「dirty 文本 buffer 的 windowless 快照读取」；**未真机/未 E2E 验证**（没有真实 renderer 关窗→main 写盘的端到端运行）；`stale:true` 恒为 true（设计如此）；快照不含「非 dirty 的打开编辑器」（仅 dirty 文本模型，来自 collectBuffersSnapshot 的 `isDirty` 过滤——与 plan 33「打开的编辑器列表」略有偏差，记为限制）；空快照写 {} 的边界未测。
