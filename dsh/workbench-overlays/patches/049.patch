@@ -1,5 +1,5 @@
 diff --git a/build/lib/extensions.ts b/build/lib/extensions.ts
-index 98796806..00d6b39f 100644
+index 98796806..2d60801b 100644
 --- a/build/lib/extensions.ts
 +++ b/build/lib/extensions.ts
 @@ -27,7 +27,7 @@ import watcher from './watch/index.ts';
@@ -210,7 +210,14 @@ index 98796806..00d6b39f 100644
  
  export async function esbuildExtensions(taskName: string, isWatch: boolean, scripts: { script: string; outputRoot?: string }[]): Promise<void> {
  	function reporter(stdError: string, script: string) {
-@@ -735,10 +704,8 @@ const esbuildMediaScripts: { script: string; tsconfig: string }[] = [
+@@ -729,17 +698,16 @@ export async function esbuildExtensions(taskName: string, isWatch: boolean, scri
+ 
+ 
+ // Additional projects to run esbuild on. These typically build code for webviews
++// AO stage 4: extensions pruned from packages/workbench/extensions drop out (script missing).
+ const esbuildMediaScripts: { script: string; tsconfig: string }[] = [
+ 	{ script: 'ipynb/esbuild.notebook.mts', tsconfig: 'ipynb/notebook-src/tsconfig.json' },
+ 	{ script: 'markdown-language-features/esbuild.notebook.mts', tsconfig: 'markdown-language-features/notebook/tsconfig.json' },
  	{ script: 'markdown-language-features/esbuild.webview.mts', tsconfig: 'markdown-language-features/preview-src/tsconfig.json' },
  	{ script: 'markdown-language-features/esbuild.markdownEditor.mts', tsconfig: 'markdown-language-features/markdown-editor-src/tsconfig.json' },
  	{ script: 'markdown-math/esbuild.notebook.mts', tsconfig: 'markdown-math/notebook/tsconfig.json' },
@@ -218,6 +225,8 @@ index 98796806..00d6b39f 100644
  	{ script: 'notebook-renderers/esbuild.notebook.mts', tsconfig: 'notebook-renderers/tsconfig.json' },
  	{ script: 'pdf-preview/esbuild.webview.mts', tsconfig: 'pdf-preview/preview-src/tsconfig.json' },
 -	{ script: 'simple-browser/esbuild.webview.mts', tsconfig: 'simple-browser/preview-src/tsconfig.json' },
- ];
+-];
++].filter(({ script }) => fs.existsSync(path.join(extensionsPath, script)));
  
  export function buildExtensionMedia(isWatch: boolean, outputRoot?: string): Promise<void> {
+ 	const esbuildTask = esbuildExtensions('esbuilding extension media', isWatch, esbuildMediaScripts.map(({ script }) => ({

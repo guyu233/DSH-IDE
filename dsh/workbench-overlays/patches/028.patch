@@ -1,5 +1,5 @@
 diff --git a/build/gulpfile.extensions.ts b/build/gulpfile.extensions.ts
-index edcd14b7..54c4fc69 100644
+index edcd14b7..b249d87a 100644
 --- a/build/gulpfile.extensions.ts
 +++ b/build/gulpfile.extensions.ts
 @@ -11,10 +11,8 @@ import duplexer from 'duplexer';
@@ -22,9 +22,11 @@ index edcd14b7..54c4fc69 100644
  const commit = getVersion(root);
  
  // Tracks active extension compilations to emit aggregate
-@@ -43,45 +41,45 @@ const extensionCompilation = new BuildLifecycle(
+@@ -42,51 +40,52 @@ const extensionCompilation = new BuildLifecycle(
+ // 	cwd: extensionsPath,
  // 	ignore: ['**/out/**', '**/node_modules/**']
  // });
++// AO stage 4: packages pruned from extensions/ by overlay prune.globs drop out here.
  const compilations = [
 -	'extensions/configuration-editing/tsconfig.json',
 -	'extensions/css-language-features/client/tsconfig.json',
@@ -107,7 +109,13 @@ index edcd14b7..54c4fc69 100644
  
  	'.vscode/extensions/vscode-selfhost-test-provider/tsconfig.json',
  	'.vscode/extensions/vscode-selfhost-import-aid/tsconfig.json',
-@@ -276,18 +274,6 @@ task.task(compileNonNativeExtensionsBuildTask);
+ 	'.vscode/extensions/vscode-pr-pinger/tsconfig.json',
+-];
++].filter((tsconfigFile) => fs.existsSync(path.join(root, tsconfigFile)));
+ 
+ const getBaseUrl = (out: string) => `https://main.vscode-cdn.net/sourcemaps/${commit}/${out}`;
+ 
+@@ -276,18 +275,6 @@ task.task(compileNonNativeExtensionsBuildTask);
  export const compileNativeExtensionsBuildTask = task.define('compile-native-extensions-build', () => ext.packageNativeLocalExtensionsStream(false).pipe(gulp.dest('.build')));
  task.task(compileNativeExtensionsBuildTask);
  
@@ -126,7 +134,7 @@ index edcd14b7..54c4fc69 100644
  /**
   * Compiles the extensions for the build.
   * This is essentially a helper task that combines {@link cleanExtensionsBuildTask}, {@link compileNonNativeExtensionsBuildTask} and {@link compileNativeExtensionsBuildTask}
-@@ -302,35 +288,3 @@ task.task(compileAllExtensionsBuildTask);
+@@ -302,35 +289,3 @@ task.task(compileAllExtensionsBuildTask);
  
  
  //#endregion

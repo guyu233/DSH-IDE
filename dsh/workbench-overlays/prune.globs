@@ -1731,7 +1731,6 @@ src/vs/workbench/services/sessions/test/**
 src/vs/workbench/contrib/chat/browser/agentSessions/welcomeSignInCard.ts
 build/azure-pipelines/**
 build/darwin/**
-build/linux/**
 resources/darwin/bat.icns
 resources/darwin/bin/code.sh
 resources/darwin/bower.icns
