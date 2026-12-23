@@ -88,3 +88,16 @@ try {
   hh.dispose()
   console.log('OK ao17-p2 HTML via LSH: embedded <style>/<script> diagnostics arrive (css property value expected + js Expression expected.) after css-only workspace/configuration reply; bare malformed HTML → 0 items (html server has no HTML syntax validation)')
 }
+
+
+// --- P2 batch 13: HTML formatting works (2-space indented HTML with style/body); diagnostics still embedded-only ---
+{
+  const htmlServer = fileURLToPath(new URL('../app/extensions/html-language-features/server/dist/node/htmlServerMain.js', import.meta.url))
+  const hf = createDshLshHost({ resolveServer: (p) => /\.html?$/i.test(p) ? { script: htmlServer, languageId: 'html' } : undefined, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } })
+  const ugly = '<!DOCTYPE html><html><head><style>body{color:red}</style></head><body><div><span>x</span></div></body></html>'
+  const fmt = await hf.format(ws, 'u.html', ugly, 8000)
+  assert.equal(fmt.ok, true, 'html format ok: ' + JSON.stringify(fmt).slice(0, 200))
+  assert.equal(typeof fmt.text, 'string'); assert.match(fmt.text, /\n  <style>\n    body {\n      color: red\n    }\n  <\/style>/); assert.match(fmt.text, /\n  <div><span>x<\/span><\/div>/)
+  hf.dispose()
+  console.log('OK ao17-p2 HTML format via LSH: 2-space indented <style>/<body> formatting returned (server-enable default); HTML diagnostics remain embedded-only')
+}
