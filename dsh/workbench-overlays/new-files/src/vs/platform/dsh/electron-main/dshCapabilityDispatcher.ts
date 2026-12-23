@@ -49,6 +49,9 @@ export const DSH_UI_CAPABILITIES: ReadonlySet<string> = new Set([
 	'ide.showDiff', 'ide.bus', 'ide.format', 'ide.openFile',
 ]);
 
+/** AO-17 P1 (model B) headless executor capabilities: when no ready window exists, `required:'any'` jobs of these kinds fall back to `headless:host` (plan 33 §6.3). */
+export const DSH_HEADLESS_CAPABILITIES: ReadonlySet<string> = new Set(['ide.scmStatus', 'ide.buffers', 'ide.searchView']);
+
 function normWorkspace(value: string | null | undefined): string | null {
 	if (typeof value !== 'string' || value.trim().length === 0) return null;
 	let p = value.trim().replace(/\\/g, '/');
@@ -95,6 +98,11 @@ export function decideDshDispatch(job: Pick<DshDispatchJob, 'capability' | 'targ
 	// Read-only safe falls back to any ready window.
 	if (DSH_READ_ONLY_SAFE_CAPABILITIES.has(job.capability) && ready.length > 0) {
 		return { kind: 'window', windowId: ready[0].windowId, workerId: ready[0].windowId, reason: 'read-only-fallback' };
+	}
+
+	// AO-17 P1: no ready window but the capability is implemented by the headless executor → run it windowless.
+	if (ready.length === 0 && DSH_HEADLESS_CAPABILITIES.has(job.capability)) {
+		return { kind: 'headless', workerId: 'headless:host', reason: 'headless-fallback' };
 	}
 
 	if (ready.length === 0 && DSH_UI_CAPABILITIES.has(job.capability)) {

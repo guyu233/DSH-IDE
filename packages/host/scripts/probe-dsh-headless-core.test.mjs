@@ -66,3 +66,27 @@ d2.dispatch({ id: 'h3', capability: 'ide.scmStatus', args: {}, target: { workspa
 await new Promise(r => setTimeout(r, 30))
 assert.equal(reported2[0].ok, false); assert.match(reported2[0].error, /headless executor is not available yet/)
 console.log('OK ao17-p1 dispatcher headless branch: required:headless → injected executor → report ok; ui capability refused; absent executor keeps prior typed error')
+
+// --- zero-window headless fallback (P1 batch 2): implemented capabilities only ---
+const { decideDshDispatch: decideMirror, DSH_HEADLESS_CAPABILITIES } = await import(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshCapabilityDispatcher.ts', import.meta.url).href)
+const win = (windowId, workspace, focused) => ({ windowId, workspace, focused })
+for (const cap of ['ide.scmStatus', 'ide.buffers', 'ide.searchView']) {
+  assert.ok(DSH_HEADLESS_CAPABILITIES.has(cap))
+  const d = decideMirror({ capability: cap, required: 'any' }, [])
+  assert.equal(d.kind, 'headless'); assert.equal(d.reason, 'headless-fallback'); assert.equal(d.workerId, 'headless:host')
+}
+// a window-ready capability still prefers the window when one is ready
+assert.equal(decideMirror({ capability: 'ide.scmStatus', required: 'any' }, [win('w1', 'c:/a', true)]).kind, 'window')
+// not-implemented headless capability keeps typed error
+assert.equal(decideMirror({ capability: 'ide.diagnostics', required: 'any' }, []).code, 'no-window-for-capability')
+// UI capability stays no-window
+assert.equal(decideMirror({ capability: 'ide.openFile', required: 'any' }, []).code, 'no-window')
+// kernel dispatcher mirrors the same fallback
+const { decideDispatch: decideKernel, HEADLESS_CAPABILITIES } = await import('../src/kernel/capability/dispatcher.ts')
+for (const cap of ['ide.scmStatus', 'ide.buffers', 'ide.searchView']) {
+  assert.ok(HEADLESS_CAPABILITIES.has(cap))
+  const d = decideKernel({ capability: cap, required: 'any' }, [])
+  assert.equal(d.kind, 'headless'); assert.equal(d.reason, 'headless-fallback')
+}
+assert.equal(decideKernel({ capability: 'ide.diagnostics', required: 'any' }, []).code, 'no-window-for-capability')
+console.log('OK ao17-p1 zero-window headless fallback: scmStatus/buffers/searchView → headless:host when no ready window; window preferred when ready; others keep typed errors; kernel + mirror agree')
