@@ -135,38 +135,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "021",
-      "target": "build/darwin/create-dmg.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "022",
-      "target": "build/darwin/create-universal-app.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "023",
-      "target": "build/darwin/sign.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "024",
-      "target": "build/darwin/verify-macho.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "025",
       "target": "build/dictation-runtime/common.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -417,14 +385,6 @@
     {
       "id": "086",
       "target": "build/lib/util.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "087",
-      "target": "build/linux/debian/install-sysroot.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -761,54 +721,6 @@
     {
       "id": "140",
       "target": "extensions/theme-tomorrow-night-blue/package.json",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "143",
-      "target": "resources/linux/debian/postinst.template",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "144",
-      "target": "resources/linux/debian/postrm.template",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "145",
-      "target": "resources/linux/debian/templates.template",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "146",
-      "target": "resources/linux/rpm/code.spec.template",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "147",
-      "target": "resources/linux/rpm/code.xpm",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "148",
-      "target": "resources/linux/snap/snapcraft.yaml",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -4482,6 +4394,14 @@
       "id": "079",
       "target": "src/vs/workbench/services/workspaces/common/workspaceTrust.ts",
       "reason": "workspace trust agent-host helpers: local inert stubs replacing pruned agentHost exports",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "147",
+      "target": "resources/linux/rpm/code.xpm",
+      "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
       "lastVerifiedTag": "1.151.1"
