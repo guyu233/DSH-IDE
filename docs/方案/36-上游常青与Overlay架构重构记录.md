@@ -765,3 +765,11 @@
 - **踩坑（如实）**：最初改 `patches/174.patch` 加 ipcMain listener，但 hunk 头计数没同步 → materialize 失败 `corrupt patch at …:390`，workbench 树半坏、tsc 出现大量缺模块错 → `git checkout -- 174.patch` 回退后改为在 `dshMainService` 的 constructor 里直接 `ipcMain.on(...)` 注册（少量、不动补丁计数）。随后 tsc 报 `lifecycleService` 未用/`modelService` 等不存在（构造参数不是属性）→ 给三个参数加 `private readonly` + `this.lifecycleService` 修复。
 - **验证**：materialize+verify ok；client tsc 0；`dsh:quality` exit 0（新 buffers 断言过）；gulp → stage → **tgz 41,378,276 B / 2792 files** sha `31ea0882…`（bundle 含 `dsh-ide:buffers-snapshot`/`dsh-ide-buffers-snapshot.json`/`saveBuffersSnapshot`）；profile fresh；`ov-p2-o` **20/20 gates green**。
 - **限制（如实）**：只做了「dirty 文本 buffer 的 windowless 快照读取」；**未真机/未 E2E 验证**（没有真实 renderer 关窗→main 写盘的端到端运行）；`stale:true` 恒为 true（设计如此）；快照不含「非 dirty 的打开编辑器」（仅 dirty 文本模型，来自 collectBuffersSnapshot 的 `isDirty` 过滤——与 plan 33「打开的编辑器列表」略有偏差，记为限制）；空快照写 {} 的边界未测。
+## 70. AO-17 P1 第八批：无窗口 UI 任务自动后台开窗（`35735a59`，2026-12-23）
+
+- **背景**：`decideDshDispatch` 在无就绪窗口时对 `ide.openFile`/`ide.showDiff`/`ide.openBrowser` 等 UI 能力返回 `{kind:'error', code:'no-window'}`，不自动唤起（计划 33 §5.4 策略 A：自动唤起目标 workspace 窗口、`focus:false` 不抢焦点；显式退出后不再自动起）。
+- **改动**：
+  - `dshLink.ts`：`launch(workspacePath?, options?: { focus?: boolean })`——payload `focus` 取 `options?.focus !== false`（默认 true 保持菜单行为；`focus:false` 为后台唤起）。
+  - `dshMainService.ts` 派发循环：`const decision = dispatcher.dispatch(job);` 若 `decision.kind==='error' && decision.code==='no-window'` 且 `backgroundLifecycle.state()==='windowless'`（非 stopped/显式退出）→ `dshLink.launch(job.target?.workspace, { focus:false })`（fire-and-forget，错误仅 trace）。本次 job 仍回报 typed `no-window` 错误。
+- **验证**：materialize+verify ok；client tsc 0；`dsh:quality` exit 0；gulp → stage → **tgz 41,378,431 B / 2792 files** sha `4e1a3ff7…`（bundle 含 `auto-open for`）；profile fresh；`ov-p2-p` **20/20 gates green**。
+- **限制（如实）**：**无自动化探针**直接断言该自动开窗分支（`dshLink.launch` 的网络调用在 Electron main 里，离线下无法直证）；**未做真机/E2E**（真实无窗口 + UI 任务 → Host `/launch` → 后台窗口拉起的路径未实测）；`no-window` 错误仍先回给 Host，是否重试/成功打开窗口取决于 Host 侧的 `/launch` 行为；`backgroundLifecycle.state()==='windowless'` 之外（如 `ready` 但无 ready window 的边界）不触发。
