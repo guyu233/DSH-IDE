@@ -424,3 +424,25 @@
   - build：gulp 72,756 ms / stage 8,801 ms / build-plugin 25,558 ms / dsh:quality 29,755 ms。
 - **污染声明（如实）**：`groups.resource.whole` 的 desktopApp 数值（`desktopAppWorkingSetBytes 5,399,465,984`、`desktopAppIdleCpuPercentOfOneCore 656.47`、`wholeIdleCpuPercentOfOneCore 657.88`、`wholeWorkingSetBytes 7,160,848,384`）来自**用户真实正在运行的 Desktop（root pid 5608）**，含并行构建负载 → 与 AO 阶段 1 结论一致，**不作验收基线**；仅 IDE/Host 的隔离进程指标（上列）可比较。
 - **记录**：`scripts/dsh-opt-baseline.recorded.json` 更新（label `ov-bc1-b`，`repo.head 1ae16161`，dirty false）；`.build/opt/connected/prev-2026-12-20/` 保留了旧 connected 报告；旧 recorded 备份 `.build/opt/baseline/closeout-p01c.recorded.json`。
+## 32. AO 阶段 3（BC-2）先测：隔离 IDE 进程树与 utility 归属（2026-12-23，`.build/bc2-util-*`，未改代码）
+
+- **方法**：Electron-as-Node 跑 `.build/ov-bc2-utils.mjs`（真实隔离 Host peer + `launch()` 冷启 IDE，settle 15 s），用 `Win32_Process` 枚举整棵 IDE 树（pid/parent/CommandLine/WorkingSetSize），再用 Host `dsh-ide-trace.log` 的 `process register id=… kind=utility:<name> pid=…`（W2 D1 进程登记，IDE main `reportDshProcessSpawn` → `POST /dsh-ide/ide/process`）做 pid→角色映射。
+- **实测（1 次，空载稳定态，总 IDE 树 7 进程 / 1,164.8 MB）**：
+
+| PID | 类型（登记 kind / `--type`） | WS | 说明 |
+|---|---|---:|---|
+| 9636 | main（`--type=main`） | 166 MB | IDE 主进程 |
+| 50184 | renderer | 401 MB | workbench renderer |
+| 45164 | gpu-process | 137 MB | |
+| 31956 | **utility:fileWatcher** | **111 MB** | trace `proc-1 kind=utility:fileWatcher` |
+| 1812 | **utility:extensionHost** | **146 MB** | trace `proc-2`；exthost.log 「Extension host with pid 1812 started」；命令行带 `--inspect-port=0 --experimental-network-inspection` |
+| 14364 | **utility:shared-process** | **149 MB** | trace `proc-3` |
+| 6940 | utility:network.mojom.NetworkService | 56 MB | |
+
+- 汇总（MB）：main 166 + renderer 401 + gpu 137 + **NodeService 406（fileWatcher 111 / extensionHost 146 / shared-process 149）** + network 56 = **1,165 MB**；与 connected 采样 IDE WS 1.14 GB 一致。**与 31 §4 表一致**：fileWatcher 约 109–111 MB、network 约 54–56 MB 属实；此前只报了这两项，实际 **shared-process（149 MB）与 extensionHost（146 MB）更大**。
+- **对 BC-2 的含义（下一步决策输入，不是实施）**：
+  - `fileWatcher`（111 MB）：先测后做——是否可按需启动/并入别的 utility 需再测“没人开工作区时是否仍起”等（本轮启动即起：trace 06:06:23 在 window 起来时注册）；改动会碰 `utilityProcessWorkerWorkbenchService` / `watcherClient`（stock 机制）→ 边界变更 BC-2 已批，但收益仅 ~111 MB 中的一部分。
+  - `shared-process`（149 MB）：stock 启动必起（extensions management / telemetry 等宿主链）——要延迟/合并会更大范围触碰 stock，本轮**不**动。
+  - `extensionHost`（146 MB）：stock 必需（扩展宿主）不做按需。
+  - 结论（本轮）：**先测已得结论；下一步实施优先级：fileWatcher 按需 > shared-process（不建议）**；本轮**未改代码**，`dsh-opt-connected` 的 multiWindow 也显示第二个窗口时 IDE 进程 7→10（+3，含一个 renderer + gpu 等），可按同法跟踪。
+- **复现**：`.build/ov-bc2-utils.mjs`（isolated: prepareProfile/installPrepare/startHostPeer/launch → Get-CimInstance Win32_Process → 树遍历 → report.json）。注意：**非 Electron-as-Node 运行会报 `@deepseek-ai/dsh-subprocess` 找不到**（scrub-env 的原生解析），须用 `.build/ov-electron-run.mjs` 以 Desktop exe `ELECTRON_RUN_AS_NODE=1` 运行。
