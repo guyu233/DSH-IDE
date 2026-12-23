@@ -86,6 +86,7 @@ try {
 							'\tobject(shape) { return { type: "object", shape, description() { return this } } },',
 							'\tstring() { return { type: "string", description() { return this } } },',
 							'\tboolean() { return { type: "boolean", default(v) { this._default = v; return this }, description() { return this } } },',
+							'\tnumber() { return { type: "number", min() { return this }, max() { return this }, description() { return this } } },',
 							'}',
 							'export default z',
 							'',

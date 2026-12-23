@@ -89,7 +89,7 @@ export interface LaunchResult {
 /** Runtime adapter implements: launch / spawn-windows / scrub-env. */
 export interface LaunchPort {
 	resolveLiveIdePid(userDataDir: string, trackedPid: number | null): number | null
-	launch(input: { stamp: ReadyStamp; extraArgs: string[]; existingIdePid: number | null; kind: OpenKind; editorCredential?: string; locale?: string; trackIde?: (pid: number | null) => void }): Promise<LaunchResult>
+	launch(input: { stamp: ReadyStamp; extraArgs: string[]; existingIdePid: number | null; kind: OpenKind; editorCredential?: string; locale?: string; lsh?: { idleMs?: number; maxServers?: number }; trackIde?: (pid: number | null) => void }): Promise<LaunchResult>
 }
 
 /** Runtime adapter implements: app-dir candidate resolution (six candidates, FS-checked). */

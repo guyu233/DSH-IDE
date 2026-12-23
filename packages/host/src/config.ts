@@ -17,4 +17,7 @@ export const Config = z.object({
 	appDir: z.string().description(
 		'Compiled DSH-IDE app directory (must contain package.json and out/main.js). Omit to use the checkout or bundled app.',
 	),
+	// AO-17 P2: optional windowless language-service host settings (no defaults so Config({}) stays {}).
+	lshIdleMinutes: z.number().min(1).max(240).description('LSH: idle minutes before a windowless language server is reaped (1-240).'),
+	lshMaxServers: z.number().min(1).max(16).description('LSH: maximum concurrent windowless language servers (1-16).'),
 })

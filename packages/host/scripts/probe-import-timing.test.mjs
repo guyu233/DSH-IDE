@@ -30,14 +30,15 @@ writeFileSync(join(packageDir, 'package.json'), `${JSON.stringify({
 	exports: './index.js',
 }, null, 2)}\n`)
 writeFileSync(join(packageDir, 'index.js'), [
-	'const chain = { description() { return this } }',
+	'const chain = { min() { return this }, max() { return this }, description() { return this } }',
 	'const string = () => chain',
+	'const number = () => chain',
 	'const object = (shape) => Object.assign(function Config() {}, {',
 	'  shape,',
 	'  parse: (value) => value,',
 	'  description() { return this },',
 	'})',
-	'const z = { object, string }',
+	'const z = { object, string, number }',
 	'export default z',
 	'export { z, string }',
 ].join('\n'))

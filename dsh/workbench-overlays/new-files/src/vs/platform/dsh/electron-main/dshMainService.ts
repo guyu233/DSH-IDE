@@ -15,6 +15,9 @@ import { app } from 'electron';
 import { execFile } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createDshLshHost } from './dshLshClient.js';
+
+/** AO-17 P2: read a positive finite number setting from the launcher env (undefined when absent/invalid). */
+function lshEnvNumber(name: string): number | undefined { const raw = process.env[name]; if (typeof raw !== 'string' || raw.trim() === '') return undefined; const n = Number(raw); return Number.isFinite(n) && n > 0 ? Math.floor(n) : undefined; }
 import { dshLink } from './dshLink.js';
 
 /**
@@ -91,7 +94,9 @@ export class DshMainService implements IDshMainService {
 				return undefined;
 			},
 			env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
-			maxServers: 2,
+			// AO-17 P2: optional lsh.* settings arrive as DSH_IDE_LSH_* env stamped by the Host launcher; invalid values fall back to the defaults.
+			...(lshEnvNumber('DSH_IDE_LSH_IDLE_MS') !== undefined ? { idleMs: lshEnvNumber('DSH_IDE_LSH_IDLE_MS') } : {}),
+			...(lshEnvNumber('DSH_IDE_LSH_MAX_SERVERS') !== undefined ? { maxServers: lshEnvNumber('DSH_IDE_LSH_MAX_SERVERS') } : {}),
 		});
 		return this.lshHostInstance;
 	}

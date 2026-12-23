@@ -43,7 +43,8 @@ function writeSyntheticInstall(install) {
 	const peers = {
 		'dsh-tools': ['export function defineTool(options) { return { ...options } }', 'export default { defineTool }', ''].join('\n'),
 		'dsh-subprocess': 'export function spawn() { throw new Error("not used in this probe") }\n',
-		'schemastery': ['const z = {', '\tobject(shape) { return { type: "object", shape, description() { return this } } },', '\tstring() { return { type: "string", description() { return this } } },', '\tboolean() { return { type: "boolean", default(v) { this._default = v; return this }, description() { return this } } },', '}', 'export default z', ''].join('\n'),
+		'schemastery': ['const z = {', '\tobject(shape) { return { type: "object", shape, description() { return this } } },', '\tstring() { return { type: "string", description() { return this } } },', '\tboolean() { return { type: "boolean", default(v) { this._default = v; return this }, description() { return this } } },',
+			'\tnumber() { return { type: "number", min() { return this }, max() { return this }, description() { return this } } },', '}', 'export default z', ''].join('\n'),
 	}
 	for (const [name, body] of Object.entries(peers)) {
 		const dir = join(unpacked, '@deepseek-ai', name)

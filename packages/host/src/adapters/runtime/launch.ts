@@ -123,6 +123,14 @@ function spawnDetached(exe: string, args: string[], { cwd, env, windowsHide = fa
 	})
 }
 
+/** AO-17 P2: optional LSH settings (lshIdleMinutes / lshMaxServers) as IDE-main env; invalid values are omitted (IDE falls back to its defaults). */
+export function lshLaunchEnv(lsh?: { idleMs?: number; maxServers?: number }): Record<string, string> {
+	const out: Record<string, string> = {}
+	if (typeof lsh?.idleMs === 'number' && Number.isFinite(lsh.idleMs) && lsh.idleMs > 0) out.DSH_IDE_LSH_IDLE_MS = String(Math.floor(lsh.idleMs))
+	if (typeof lsh?.maxServers === 'number' && Number.isFinite(lsh.maxServers) && lsh.maxServers > 0) out.DSH_IDE_LSH_MAX_SERVERS = String(Math.floor(lsh.maxServers))
+	return out
+}
+
 async function buildLaunchEnv(parentPid: number, borrowEnv: Record<string, string>, appDir: string, editorCredential?: string): Promise<Record<string, any>> {
 	scrubbedParentEnvPromise ??= loadScrubbedParentEnv()
 	const scrubbedParentEnv = await scrubbedParentEnvPromise
@@ -174,6 +182,7 @@ async function startIdeProcess(exe: string, cliJs: string, sharedArgs: string[],
  *   kind: 'focus' | 'open-folder' | 'cold',
  *   editorCredential?: string,
  *   locale?: string,
+ *   lsh?: { idleMs?: number; maxServers?: number },
  *   trackIde?: (pid: number | null) => void,
  * }} options
  */
@@ -185,6 +194,7 @@ export async function launch({
 	kind,
 	editorCredential,
 	locale,
+	lsh,
 	trackIde,
 }) {
 	if (!trackIde || typeof trackIde !== 'function') {
@@ -247,6 +257,7 @@ export async function launch({
 		...extraArgs,
 	]
 	const env = await buildLaunchEnv(parent, borrowEnv, appDir, editorCredential)
+	Object.assign(env, lshLaunchEnv(lsh))
 	if (env.VSCODE_DEV !== '1' && env.VSCODE_DEV !== undefined) {
 		trace(`launch warning: unexpected VSCODE_DEV=${JSON.stringify(env.VSCODE_DEV)}`)
 	} else {
