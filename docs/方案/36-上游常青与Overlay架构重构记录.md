@@ -657,3 +657,10 @@
 - 当前数字：tgz **41,375,173 B / 2792 files**（sha `afa0c375…`）；overlay patches 529 / newFiles 548 / compared 8114；长期基线仍 `ov-bc1-b`（windowReadyMs 376 / dshUsableMs 2557 / IDE WS 1.14 GB）。
 - 文档同步：report 37 与 README/AGENTS/台账「最近门禁」标签 `ov-final-c` → **`ov-final-d`**；门禁日志目录 `.build/opt/gates/ov-final-d/`。
 - 自 ov-final-c 后的变更：P2 第 8–11 批（窗口重开回收 LSH + didOpen docVersion、失败退避、退避到期恢复探针、S5 记账探针）+ 文档。
+## 58. AO-17 P2 S5 记账补测：3 次重复采样（2026-12-23，文档；无代码改动）
+
+- `probe-dsh-lsh-s5.mjs` 连续 3 次：
+  - JSON 单服务：56,832,000 / 56,680,448 / 56,619,008 B → **~56.6–56.8 MB**（1 proc）
+  - JSON+CSS 两服务：120,877,056 / 120,717,312 / 120,782,848 B → **~120.7–120.9 MB**（2 proc）
+  - dispose 后 3 次均 0 proc / 0 B；JSON 诊断 items=2、CSS items=1 每次一致。
+- **口径不变**：本机 node 子进程 WorkingSetSize 求和（PowerShell Win32_Process），不含 Host，非 Electron Host 树口径；仅 3 次、单机，不含置信区间。S4（关窗后台空闲）未测。
