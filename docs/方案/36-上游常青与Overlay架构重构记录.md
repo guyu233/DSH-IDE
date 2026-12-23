@@ -303,3 +303,9 @@
 - `probe-launch-multiwindow.test.mjs` 断言更新（`...(windowId ? { windowId } : {})`、`windowRegistry.route(path ? { workspace: path } : {}`）。
 - 验证：host tsc 0；quality exit 0；`ov-p0-m` 与重打包后 `ov-p0-n` **20/20 gates green**；tgz **41,294,797 B / 2771 files** sha `a8e04971…`；profile 重装 OK。
 - 仍未做：同 folder 二次 openIde 聚焦已有窗、`--new-window` 端到端、`background` 焦点消费、`ide.context` 结果回显 windowId、多窗端到端探针、S2/S3 基线、P1 headless（真机验收归用户）。
+## 21. AO-17 P0 第九批：离线多窗派发端到端探针（`a371600a`，2026-12-23）
+
+- 新增 `packages/host/scripts/probe-multiwindow-dispatch-e2e.test.mjs`：把**真实** Host `createInbox` + `createWindowRegistry` + IDE main 的 `decideDshDispatch`（导入 materialized workbench 的 `dshCapabilityDispatcher.ts`）接到两个模拟 renderer 窗口（win:1=C:/Work/A 未聚焦、win:2=C:/Work/B 聚焦）。
+- 断言：① `target.workspace` C:/Work/A → 只到 win:1（win:2 未收到）；② 无 target → 聚焦的 win:2；③ 显式 windowId win:1 胜过聚焦；④ 无聚焦窗口时只读能力回退任一 ready（reason=read-only-fallback）；⑤ `closing` win:1 后 workspace A 的 ui 作业 → typed `target-unavailable`，**绝不静默落到 win:2**。结果通过 `inbox.complete` 回到 Host ask 等待者。
+- 验证：`dsh:quality` exit 0；`dsh-opt-gates ov-p0-o` **20/20 gates green**。
+- 仍未做：真机多窗端到端（需用户手动）。
