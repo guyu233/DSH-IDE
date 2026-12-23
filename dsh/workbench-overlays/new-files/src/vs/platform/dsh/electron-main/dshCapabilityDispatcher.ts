@@ -50,7 +50,10 @@ export const DSH_UI_CAPABILITIES: ReadonlySet<string> = new Set([
 ]);
 
 /** AO-17 P1 (model B) headless executor capabilities: when no ready window exists, `required:'any'` jobs of these kinds fall back to `headless:host` (plan 33 §6.3). */
-export const DSH_HEADLESS_CAPABILITIES: ReadonlySet<string> = new Set(['ide.scmStatus', 'ide.buffers', 'ide.searchView']);
+export const DSH_HEADLESS_CAPABILITIES: ReadonlySet<string> = new Set(['ide.scmStatus', 'ide.buffers', 'ide.searchView', 'ide.diagnostics', 'ide.format']);
+
+/** AO-17 P2: windowless diagnostics/format are served by the language-service host (LSH). */
+export const DSH_LSH_CAPABILITIES: ReadonlySet<string> = new Set(['ide.diagnostics', 'ide.format']);
 
 function normWorkspace(value: string | null | undefined): string | null {
 	if (typeof value !== 'string' || value.trim().length === 0) return null;
@@ -67,6 +70,9 @@ export function decideDshDispatch(job: Pick<DshDispatchJob, 'capability' | 'targ
 
 	// required:'headless' is a hard requirement — never sent to a window.
 	if (required === 'headless') {
+		if (DSH_HEADLESS_CAPABILITIES.has(job.capability)) {
+			return { kind: 'headless', workerId: 'headless:host', reason: 'headless-required' };
+		}
 		if (DSH_UI_CAPABILITIES.has(job.capability)) {
 			return { kind: 'error', code: 'target-unavailable', error: `${job.capability} needs a UI window but the job requires headless` };
 		}
@@ -88,6 +94,10 @@ export function decideDshDispatch(job: Pick<DshDispatchJob, 'capability' | 'targ
 			const pick = same.find((w) => w.focused) ?? same[0];
 			return { kind: 'window', windowId: pick.windowId, workerId: pick.windowId, reason: 'same-workspace' };
 		}
+		// AO-17 P2: windowless — diagnostics/format are served by LSH for the requested workspace.
+		if (ready.length === 0 && DSH_HEADLESS_CAPABILITIES.has(job.capability)) {
+			return { kind: 'headless', workerId: 'headless:host', reason: DSH_LSH_CAPABILITIES.has(job.capability) ? 'lsh-fallback' : 'headless-fallback' };
+		}
 		return { kind: 'error', code: 'target-unavailable', error: `no ready window for workspace ${target.workspace}` };
 	}
 
@@ -102,7 +112,7 @@ export function decideDshDispatch(job: Pick<DshDispatchJob, 'capability' | 'targ
 
 	// AO-17 P1: no ready window but the capability is implemented by the headless executor → run it windowless.
 	if (ready.length === 0 && DSH_HEADLESS_CAPABILITIES.has(job.capability)) {
-		return { kind: 'headless', workerId: 'headless:host', reason: 'headless-fallback' };
+		return { kind: 'headless', workerId: 'headless:host', reason: DSH_LSH_CAPABILITIES.has(job.capability) ? 'lsh-fallback' : 'headless-fallback' };
 	}
 
 	if (ready.length === 0 && DSH_UI_CAPABILITIES.has(job.capability)) {

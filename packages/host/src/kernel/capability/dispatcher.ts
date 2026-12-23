@@ -46,7 +46,10 @@ export const UI_CAPABILITIES: ReadonlySet<string> = new Set([
 ])
 
 /** AO-17 P1 (model B): capabilities the headless executor implements; with no ready window, `required:'any'` jobs fall back to `headless:host`. */
-export const HEADLESS_CAPABILITIES: ReadonlySet<string> = new Set(['ide.scmStatus', 'ide.buffers', 'ide.searchView'])
+export const HEADLESS_CAPABILITIES: ReadonlySet<string> = new Set(['ide.scmStatus', 'ide.buffers', 'ide.searchView', 'ide.diagnostics', 'ide.format'])
+
+/** AO-17 P2: windowless diagnostics/format are served by the language-service host (LSH). */
+export const LSH_CAPABILITIES: ReadonlySet<string> = new Set(['ide.diagnostics', 'ide.format'])
 
 export function isReadOnlySafe(capability: string): boolean {
 	return READ_ONLY_SAFE_CAPABILITIES.has(capability)
@@ -81,6 +84,9 @@ export function decideDispatch(job: Pick<IdeCapabilityJob, 'capability' | 'targe
 	// 0. required:'headless' is a hard requirement (plan 33 §5.3): never sent to a window.
 	//    UI-only capabilities cannot run headless → typed error.
 	if (required === 'headless') {
+		if (HEADLESS_CAPABILITIES.has(job.capability)) {
+			return { kind: 'headless', workerId: headlessWorkerId(), reason: 'headless-required' }
+		}
 		if (UI_CAPABILITIES.has(job.capability)) {
 			return { kind: 'error', code: 'target-unavailable', error: `${job.capability} needs a UI window but the job requires headless` }
 		}
@@ -101,6 +107,10 @@ export function decideDispatch(job: Pick<IdeCapabilityJob, 'capability' | 'targe
 			const pick = same.find((w) => w.focused) ?? [...same].sort((a, b) => a.seq - b.seq)[0]
 			return { kind: 'window', workerId: workerIdForWindow(pick.windowId), window: pick, reason: 'same-workspace' }
 		}
+		// AO-17 P2: windowless — diagnostics/format are served by LSH for the requested workspace.
+		if (ready.length === 0 && HEADLESS_CAPABILITIES.has(job.capability)) {
+			return { kind: 'headless', workerId: headlessWorkerId(), reason: LSH_CAPABILITIES.has(job.capability) ? 'lsh-fallback' : 'headless-fallback' }
+		}
 		// No ready window with that workspace: never cross silently (headless jobs were
 		// already routed before this point).
 		return { kind: 'error', code: 'target-unavailable', error: `no ready window for workspace ${target.workspace}` }
@@ -118,7 +128,7 @@ export function decideDispatch(job: Pick<IdeCapabilityJob, 'capability' | 'targe
 
 	// 5b. AO-17 P1: no ready window but the headless executor implements this capability.
 	if (ready.length === 0 && HEADLESS_CAPABILITIES.has(job.capability)) {
-		return { kind: 'headless', workerId: headlessWorkerId(), reason: 'headless-fallback' }
+		return { kind: 'headless', workerId: headlessWorkerId(), reason: LSH_CAPABILITIES.has(job.capability) ? 'lsh-fallback' : 'headless-fallback' }
 	}
 
 	// 6. nothing can serve it: typed error (no-window / no-window-for-capability).

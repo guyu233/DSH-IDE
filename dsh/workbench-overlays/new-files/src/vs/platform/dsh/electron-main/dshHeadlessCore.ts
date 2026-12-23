@@ -29,6 +29,19 @@ export interface DshHeadlessPorts {
 	runGit: (args: string[], cwd: string) => Promise<DshHeadlessRunResult>;
 	/** AO-17 P1: run ripgrep (`rg`) with a search query for a windowless `ide.searchView`. Optional: without it the closed-view shape is answered. */
 	runRg?: (args: string[], cwd: string) => Promise<DshHeadlessRunResult>;
+
+	/** AO-17 P2: language-service host (LSH) port used only windowless; absent when LSH is unavailable. */
+	lsh?: {
+		/** Diagnostics for one workspace-relative path; `items` already normalized to the renderer shape. */
+		diagnostics: (workspace: string, path: string, text: string, timeoutMs: number) => Promise<{ ok: true; items: unknown[] } | { ok: false; error: string }>;
+		/** Format one workspace-relative path with the language server; returns the formatted text (null = no edits). */
+		format: (workspace: string, path: string, text: string, timeoutMs: number) => Promise<{ ok: true; text: string | null } | { ok: false; error: string }>;
+	};
+	/** AO-17 P2: file access for LSH-routed capabilities (read for diagnostics/format; write for format). */
+	files?: {
+		read: (absolutePath: string) => Promise<string | null>;
+		write: (absolutePath: string, text: string) => Promise<{ ok: boolean; error?: string }>;
+	};
 }
 
 export interface DshHeadlessOutcome {
@@ -130,6 +143,56 @@ export function createDshHeadlessExecutor(ports: DshHeadlessPorts) {
 		}
 		return { ok: true, value: { open: true, query, count: total, fileCount: files.size, matches, source: 'headless' } };
 	}
+	/** AO-17 P2: resolve args.path against the workspace and refuse escapes. */
+	function insideWorkspace(workspace: string, path: string): string | null {
+		const p = path.trim().replace(/\\/g, '/');
+		if (p.length === 0) return null;
+		if (p.includes('..')) return null;
+		const ws = workspace.replace(/\\/g, '/').replace(/\/+$/, '');
+		const lower = (s: string): string => (/^[A-Za-z]:/.test(s) ? s.toLowerCase() : s);
+		const full = p.startsWith('/') || /^[A-Za-z]:/.test(p) ? p : `${ws}/${p}`;
+		return lower(full).startsWith(lower(ws) + '/') ? full : null;
+	}
+	function relLabel(workspace: string, absolute: string): string {
+		return absolute.replace(/\\/g, '/').slice(workspace.replace(/\\/g, '/').replace(/\/+$/, '').length + 1);
+	}
+	async function lshDiagnostics(job: DshHeadlessJob): Promise<DshHeadlessOutcome> {
+		if (ports.lsh === undefined) return { ok: false, error: 'no-language-service: LSH is not configured' };
+		if (ports.files === undefined) return { ok: false, error: 'no-language-service: LSH file port is not configured' };
+		const args = job.args !== null && typeof job.args === 'object' ? job.args as Record<string, unknown> : {};
+		const rawPath = typeof args.path === 'string' ? args.path : '';
+		const cwd = workspaceOf(job);
+		if (cwd === undefined) return { ok: false, error: 'headless ide.diagnostics needs a workspace in target.workspace' };
+		const full = insideWorkspace(cwd, rawPath);
+		if (full === null) return { ok: false, error: `path ${rawPath} is outside the workspace` };
+		const text = await ports.files.read(full);
+		if (text === null) return { ok: false, error: `file not readable: ${rawPath}` };
+		const res = await ports.lsh.diagnostics(cwd, relLabel(cwd, full), text, 2500);
+		if (!res.ok) return { ok: false, error: res.error };
+		const items = res.items as Array<{ severity?: string }>;
+		const relevant = items.filter((i) => i.severity === 'error' || i.severity === 'warning');
+		return { ok: true, value: { path: relLabel(cwd, full), count: relevant.length, truncated: relevant.length > 50, items: relevant.slice(0, 50), source: 'lsh' } };
+	}
+	async function lshFormat(job: DshHeadlessJob): Promise<DshHeadlessOutcome> {
+		if (ports.lsh === undefined) return { ok: false, error: 'no-language-service: LSH is not configured' };
+		if (ports.files === undefined) return { ok: false, error: 'no-language-service: LSH file port is not configured' };
+		const args = job.args !== null && typeof job.args === 'object' ? job.args as Record<string, unknown> : {};
+		const rawPath = typeof args.path === 'string' ? args.path : '';
+		const cwd = workspaceOf(job);
+		if (cwd === undefined) return { ok: false, error: 'headless ide.format needs a workspace in target.workspace' };
+		const full = insideWorkspace(cwd, rawPath);
+		if (full === null) return { ok: false, error: `path ${rawPath} is outside the workspace` };
+		const text = await ports.files.read(full);
+		if (text === null) return { ok: false, error: `file not readable: ${rawPath}` };
+		const res = await ports.lsh.format(cwd, relLabel(cwd, full), text, 10000);
+		if (!res.ok) return { ok: false, error: res.error };
+		const label = relLabel(cwd, full);
+		if (res.text === null) return { ok: true, value: { path: label, formatted: false, reason: 'no edits', source: 'lsh' } };
+		if (res.text === text) return { ok: true, value: { path: label, formatted: true, source: 'lsh' } };
+		const written = await ports.files.write(full, res.text);
+		if (!written.ok) return { ok: false, error: `cannot write ${label}: ${written.error ?? 'unknown'}` };
+		return { ok: true, value: { path: label, formatted: true, source: 'lsh' } };
+	}
 	async function execute(job: DshHeadlessJob): Promise<DshHeadlessOutcome> {
 		switch (job.capability) {
 			case 'ide.scmStatus':
@@ -138,6 +201,10 @@ export function createDshHeadlessExecutor(ports: DshHeadlessPorts) {
 				return { ok: true, value: { count: 0, buffers: [], stale: true, source: 'headless' } };
 			case 'ide.searchView':
 				return searchView(job);
+			case 'ide.diagnostics':
+				return lshDiagnostics(job);
+			case 'ide.format':
+				return lshFormat(job);
 			default:
 				return { ok: false, error: `headless executor does not implement ${job.capability} yet` };
 		}

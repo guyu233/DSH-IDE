@@ -42,7 +42,7 @@ assert.deepEqual(r5, { ok: true, value: { count: 0, buffers: [], stale: true, so
 const r6 = await ex.execute({ id: 'j6', capability: 'ide.searchView', args: {} })
 assert.equal(r6.ok, true); assert.equal(r6.value.open, false)
 const r7 = await ex.execute({ id: 'j7', capability: 'ide.diagnostics', args: {} })
-assert.equal(r7.ok, false); assert.match(r7.error, /does not implement ide\.diagnostics/)
+assert.equal(r7.ok, false); assert.match(r7.error, /no-language-service/) // AO-17 P2: diagnostics is now an LSH capability; without the port it fails typed
 
 console.log('OK ao17-p1 headless executor: scmStatus porcelain grouping + workspace/git error paths; buffers/searchView windowless shapes; unknown capability typed error')
 // --- dispatcher headless branch: required:'headless' runs the injected executor and reports the outcome ---
@@ -78,7 +78,7 @@ for (const cap of ['ide.scmStatus', 'ide.buffers', 'ide.searchView']) {
 // a window-ready capability still prefers the window when one is ready
 assert.equal(decideMirror({ capability: 'ide.scmStatus', required: 'any' }, [win('w1', 'c:/a', true)]).kind, 'window')
 // not-implemented headless capability keeps typed error
-assert.equal(decideMirror({ capability: 'ide.diagnostics', required: 'any' }, []).code, 'no-window-for-capability')
+assert.equal(decideMirror({ capability: 'ide.context', required: 'any' }, []).code, 'no-window-for-capability')
 // UI capability stays no-window
 assert.equal(decideMirror({ capability: 'ide.openFile', required: 'any' }, []).code, 'no-window')
 // kernel dispatcher mirrors the same fallback
@@ -88,7 +88,7 @@ for (const cap of ['ide.scmStatus', 'ide.buffers', 'ide.searchView']) {
   const d = decideKernel({ capability: cap, required: 'any' }, [])
   assert.equal(d.kind, 'headless'); assert.equal(d.reason, 'headless-fallback')
 }
-assert.equal(decideKernel({ capability: 'ide.diagnostics', required: 'any' }, []).code, 'no-window-for-capability')
+assert.equal(decideKernel({ capability: 'ide.context', required: 'any' }, []).code, 'no-window-for-capability')
 console.log('OK ao17-p1 zero-window headless fallback: scmStatus/buffers/searchView → headless:host when no ready window; window preferred when ready; others keep typed errors; kernel + mirror agree')
 
 
@@ -143,4 +143,39 @@ console.log('OK ao17-p1 zero-window headless fallback: scmStatus/buffers/searchV
   const sr3 = await rgBad.execute({ id: 's4', capability: 'ide.searchView', args: { query: 'x' }, target: { workspace: 'C:/a' } })
   assert.equal(sr3.ok, false); assert.match(sr3.error, /ripgrep exited 2/)
   console.log('OK ao17-p1 searchView ripgrep: args.query runs rg --json in workspace, parses match lines (path/line/preview), no query → closed shape; no port/no workspace/rg error typed')
+}
+
+
+// --- P2 batch 3: windowless ide.diagnostics / ide.format route to headless LSH ---
+{
+  assert.equal(decideMirror({ capability: 'ide.diagnostics', required: 'any' }, []).kind, 'headless')
+  assert.equal(decideMirror({ capability: 'ide.diagnostics', required: 'any' }, []).reason, 'lsh-fallback')
+  assert.equal(decideMirror({ capability: 'ide.format', required: 'any' }, []).reason, 'lsh-fallback')
+  assert.equal(decideMirror({ capability: 'ide.format', required: 'headless' }, []).kind, 'headless')
+  assert.equal(decideMirror({ capability: 'ide.format', required: 'any' }, [win('win:1', 'c:/work/a', true)]).kind, 'window')
+  assert.equal(decideMirror({ capability: 'ide.openFile', required: 'headless' }, []).code, 'target-unavailable')
+  assert.equal(decideKernel({ capability: 'ide.diagnostics', required: 'any' }, []).reason, 'lsh-fallback')
+  assert.equal(decideKernel({ capability: 'ide.format', required: 'headless' }, []).kind, 'headless')
+
+  // executor with fake LSH + files ports
+  let written = null
+  let diagArgs = null
+  const files = { read: async (p) => (p.endsWith('bad.json') ? '{oops}' : '{"a":1}'), write: async (p, t) => { written = [p, t]; return { ok: true } } }
+  const lsh = {
+    diagnostics: async (ws, p, text, ms) => { diagArgs = [ws, p, text, ms]; return { ok: true, items: [{ path: p, severity: 'error', message: 'Colon expected', startLine: 1, startColumn: 4, endLine: 1, endColumn: 5, source: 'json', code: null }, { path: p, severity: 'info', message: 'hint' }] } },
+    format: async (ws, p, text, ms) => ({ ok: true, text: p.endsWith('dirty.json') ? '{\n  "a": 1\n}' : null }),
+  }
+  const lx = createDshHeadlessExecutor({ runGit: async () => ({ stdout: '', code: 0 }), lsh, files })
+  const d = await lx.execute({ id: 'd1', capability: 'ide.diagnostics', args: { path: 'bad.json' }, target: { workspace: 'C:/work/a' } })
+  assert.equal(d.ok, true); assert.equal(d.value.count, 1); assert.equal(d.value.items.length, 1); assert.equal(d.value.items[0].message, 'Colon expected'); assert.equal(d.value.path, 'bad.json'); assert.equal(d.value.source, 'lsh')
+  assert.deepEqual(diagArgs.slice(0, 3), ['C:/work/a', 'bad.json', '{oops}'])
+  assert.equal((await lx.execute({ id: 'd2', capability: 'ide.diagnostics', args: { path: '../secret.json' }, target: { workspace: 'C:/work/a' } })).ok, false)
+  const d3 = await lx.execute({ id: 'd3', capability: 'ide.diagnostics', args: { path: 'bad.json' }, target: { workspace: 'C:/work/a' } })
+  const f = await lx.execute({ id: 'f1', capability: 'ide.format', args: { path: 'dirty.json' }, target: { workspace: 'C:/work/a' } })
+  assert.equal(f.ok, true); assert.equal(f.value.formatted, true); assert.equal(written[0], 'C:/work/a/dirty.json'); assert.match(written[1], /\n  "a": 1\n/)
+  const f2 = await lx.execute({ id: 'f2', capability: 'ide.format', args: { path: 'clean.json' }, target: { workspace: 'C:/work/a' } })
+  assert.equal(f2.ok, true); assert.equal(f2.value.formatted, false); assert.equal(f2.value.reason, 'no edits')
+  const noLsh = createDshHeadlessExecutor({ runGit: async () => ({ stdout: '', code: 0 }) })
+  assert.match((await noLsh.execute({ id: 'd4', capability: 'ide.diagnostics', args: { path: 'a.json' }, target: { workspace: 'C:/work/a' } })).error, /no-language-service/)
+  console.log('OK ao17-p2 LSH routing: windowless diagnostics/format → headless lsh-fallback (required:headless allowed); window still wins; executor diagnostics via lsh port (only error/warning items, path guard), format writes through files port, no edits shape, missing LSH → no-language-service')
 }

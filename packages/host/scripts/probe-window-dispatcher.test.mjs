@@ -41,7 +41,7 @@ const ro = decideDispatch({ capability: 'ide.diagnostics', required: 'any' }, no
 assert.equal(ro.kind, 'window'); assert.equal(ro.window.windowId, 'w1'); assert.equal(ro.reason, 'read-only-fallback')
 // UI capability without any window → typed no-window; non-UI read-only with no window → no-window-for-capability
 assert.equal(decideDispatch({ capability: 'ide.openFile', required: 'ui' }, []).code, 'no-window')
-assert.equal(decideDispatch({ capability: 'ide.diagnostics', required: 'any' }, []).code, 'no-window-for-capability')
+assert.equal(decideDispatch({ capability: 'ide.context', required: 'any' }, []).code, 'no-window-for-capability')
 assert.equal(isReadOnlySafe('ide.searchView'), true); assert.equal(isReadOnlySafe('ide.bus'), false)
 assert.equal(workerIdForWindow('w1'), 'win:w1'); assert.equal(headlessWorkerId('ts'), 'headless:ts')
 
