@@ -800,3 +800,11 @@
   - `start()` 成功路径重置 `expectedExit=false; recoverAt=0; crashLoop=dshCrashLoopReset()`；`restartForLocale` 杀 pid 前置 `expectedExit=true`；`noteExpectedExit()` 新导出（ports.ts `LifecycleCommands.noteExpectedExit?()`）。
 - **验证**：materialize+verify ok；host tsc 0；client tsc 0；敏感探针 `probe-launch-reuse`、`probe-kernel-fake-adapters`、`probe-reversibility-audit` 全过；`dsh:quality` exit 0；gulp → stage → **build-host** → build-plugin → **tgz 41,380,722 B / 2793 files** sha `99c192aa…`（注意：`build-plugin` 不会重建 host dist 的 kernel，必须 `build-host`，首轮漏跑时 dist 里没有 expectedExit）；profile fresh；`ov-p2-r` **20/20 gates green**。
 - **限制（如实）**：**无自动化探针**直接驱动 controller 的崩溃→退避→重启循环（fake clock 的 kernel 测试未写）；**未真机/E2E**（真实 kill IDE main → Host 2 s 内发现 → 1s 后 start 的路径未实跑）；「预期退出」信号依赖 IDE 能在退出前成功 POST `ide.expected.exit`（Host 已不在/网络失败时按崩溃处理，可能误重启——未处理）；`before-quit` 对 `app.quit()` 与 `restartForLocale` 的 kill 都发通知；renderer 崩溃重建未做。
+## 74. AO-17 P1 第十一批：崩溃恢复接线探针 + 修复 recoverAt 检查顺序 bug（`8d005982`，2026-12-23）
+
+- **新探针** `packages/host/scripts/probe-dsh-crash-wire.test.mjs`：fake RuntimePort + 真实 clock + 真实 2 s tick（约 9 s）。
+  - **A（意外退出）**：`install`→`start`（launch=1）→ 假进程表 pid 置死 → 第一 tick 发现并 `recoverAt=now+1000`→ 后续 tick 到点后 `start('crash-recovery',{restoreWindows:'all'})` → **launch 1→2，新 pid 被 track**。
+  - **B（预期退出）**：`kernel.noteExpectedExit()` 后 pid 死 → 不重启（launch 仍 1）。
+- **被探针抓到的 bug**：`watchIdeExit` 原先在 pid 守卫（`if (typeof pid !== 'number' || pid <= 0) return`）**之后**才检查 `recoverAt`；而崩溃分支先 `trackIde(null)` → 下一 tick `getIdePid()` 为 null → 提前 return，退避截止永不到达，重启从不发生。修复：把 `recoverAt` 块前移到 pid 守卫之前（先 `const pid=lifecycle.getIdePid()`，检查 recoverAt 期限，再 pid 守卫）。`host tsc 0`。
+- **验证**：`dsh:quality` exit 0（自动发现新探针）；`build-host` → build-plugin → **tgz 41,380,701 B / 2793 files** sha `dbce1eba…`；profile fresh；`ov-p2-s` **20/20 gates green**。
+- **限制（如实）**：探针用真实 2 s tick + `clock.now()=Date.now()`（不是完全 fake timer）；**未真机/E2E**（真实 kill IDE main 的路径未实跑）；崩溃循环上限（≥5 次停止）与 60 s 静默重置在 controller 集成层未专门断言（纯策略层 §71 探针已断言）；renderer 崩溃重建未做。
