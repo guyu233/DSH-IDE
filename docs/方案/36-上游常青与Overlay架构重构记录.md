@@ -495,3 +495,16 @@
 - **探针**（`probe-dsh-headless-core.test.mjs` 追加）：三个能力无窗口 → `headless`/`headless-fallback`；有窗口仍走 window；`ide.diagnostics` 保持错误；UI 能力保持 no-window；内核 `decideDispatch` 同样三能力 → headless-fallback；`probe-window-dispatcher`、`probe-multiwindow-dispatch-e2e` 仍绿。
 - **验证**：materialize+verify ok；client tsc 0；`dsh:quality` exit 0；gulp 1.8 min → stage → **tgz 41,364,078 B / 2789 files** sha `f4740702…`；profile 重装 fresh；`ov-p1-b` **20/20 gates green**；`out/mainImpl.js` 含 `headless-fallback`。
 - **仍余**：P1 状态机（window-all-closed 不退出/显式退出/空闲回收/按需唤起/崩溃恢复/in-flight）；`ide.searchView` 真 ripgrep；`ide.buffers` 真实快照；`statPath`。
+## 39. AO-17 P1 第三批：无窗口后台生命周期（`70a63ef2`，2026-12-23）——`window-all-closed` 保活 + 空闲回收状态机
+
+- **新增 overlay patch 903**（`dsh/workbench-overlays/patches/903.patch`，manifest patches **528→529**）：`src/vs/platform/lifecycle/electron-main/lifecycleMainService.ts` 的 `windowAllClosedListener` 开头加：`if (!this._quitRequested && (globalThis as { __DSH_IDE_KEEP_BACKGROUND__?: boolean }).__DSH_IDE_KEEP_BACKGROUND__ === true) { this.trace(...); return; }` —— 最后一个窗口关闭时不再立即 `app.quit()`；显式退出（`_quitRequested`）仍走原路径。
+- **新纯模块** `dsh/workbench-overlays/new-files/src/vs/platform/dsh/electron-main/dshBackgroundLifecycle.ts`（注入 `quit`/`setKeepAlive`/`idleMs`/`now`）：状态 `ready → windowless → reaping → stopped`。
+  - `windowClosed(remaining)`：仅当 remaining === 0 → `windowless` + `setKeepAlive(true)` + 武装 idle 定时器（默认 **30 min**，plan 33 §6.2；`idleMs:0` = 关窗即回收）；有窗口时忽略。
+  - `windowOpened()`：回 `ready` 并取消定时器 + 关 keepalive。
+  - `activity()`：windowless 下重新武装定时器（headless 任务到达时调用）。
+  - 空闲到期：`reaping` → keepalive false → `quit()`；`explicitQuit()`：清 timer、`stopped`、keepalive false、`quit()`，之后 `windowClosed` 不再复活。`dispose()` 清 keepalive 不 quit。
+  - Node timer `unref()` 用 `unknown` 过渡类型调用（DOM typings 无 unref；修 TS2352）。
+- **main 接线** `dshMainService.ts`：`dsh-parent-pid` 分支内 `createDshBackgroundLifecycle({quit: () => app.quit(), setKeepAlive: (on) => { (globalThis as {...}).__DSH_IDE_KEEP_BACKGROUND__ = on; }})`；`windowsMainService.onDidChangeWindowsCount(event => newCount>0 ? windowOpened() : windowClosed(0))`；dispatcher `headless:` 包装先 `this.backgroundLifecycle?.activity()` 再 execute。
+- **探针** `packages/host/scripts/probe-dsh-background-lifecycle.test.mjs`（离线，短超时轮询）：正常窗口生命周期（有剩余窗口忽略、最后窗口 keepalive）；idle reap（短 idleMs 达 reaping、keepalive false、quit 1 次）；activity 重置 timer（50ms 后 activity →  postpone reap）；explicitQuit 后 stopped 且不复生；idleMs 0 立即 reap；dispose 不 quit。**全绿**。
+- **验证**：materialize ok（patches 529 / newFiles 548 / compared 8114 / verify ok）；client tsc 0（先修 TS2352）；`dsh:quality` exit 0；gulp → stage → **tgz 41,364,829 B / 2789 files** sha `33acc46c…`；profile 重装 fresh；`ov-p1-c` **20/20 gates green**；`out/mainImpl.js` 含 `__DSH_IDE_KEEP_BACKGROUND__` 与 backgroundLifecycle 逻辑。
+- **未做 / 限制**：Node 侧 `app.quit()` 的实际效果、真实关窗后 Host 的 `ideSurfaceClosed` 语义（Host 可能认为 IDE 不可用 → 需 Host 侧状态拆分，未做）；`window-all-closed` 保活只有 dsh-parent-pid 启动（`install` 在 constructor 的 `if (args['dsh-parent-pid'])` 分支）；macOS 语义未测；崩溃恢复/in-flight/按需唤起未做；真机未验证。
