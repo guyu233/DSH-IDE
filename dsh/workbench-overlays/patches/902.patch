@@ -1,0 +1,27 @@
+diff --git a/src/vs/workbench/contrib/localization/common/localizationsActions.ts b/src/vs/workbench/contrib/localization/common/localizationsActions.ts
+index 050dde41..5785a6b8 100644
+--- a/src/vs/workbench/contrib/localization/common/localizationsActions.ts
++++ b/src/vs/workbench/contrib/localization/common/localizationsActions.ts
+@@ -11,6 +11,8 @@ import { ServicesAccessor } from '../../../../platform/instantiation/common/inst
+ import { ILanguagePackItem, ILanguagePackService } from '../../../../platform/languagePacks/common/languagePacks.js';
+ import { ILocaleService } from '../../../services/localization/common/locale.js';
+ import { IExtensionsWorkbenchService } from '../../extensions/common/extensions.js';
++import { getDshThemeBridge } from '../../../services/dshShell/common/dshThemeBridge.js';
++import { INotificationService } from '../../../../platform/notification/common/notification.js';
+ 
+ export class ConfigureDisplayLanguageAction extends Action2 {
+ 	public static readonly ID = 'workbench.action.configureLocale';
+@@ -34,6 +36,13 @@ export class ConfigureDisplayLanguageAction extends Action2 {
+ 		const localeService: ILocaleService = accessor.get(ILocaleService);
+ 		const extensionWorkbenchService: IExtensionsWorkbenchService = accessor.get(IExtensionsWorkbenchService);
+ 
++		// AO-16 gate: in the DSH-IDE shell the UI language is DSH's locale.preference (Host-mirrored
++		// to VS Code --locale), never a second VS Code language-pack switch.
++		if (getDshThemeBridge() !== undefined) {
++			accessor.get(INotificationService).info(localize('dshConfigureLocale', "界面语言由 DSH 设置统一管理：请在 DeepSeek Harness 设置 → 通用 → 语言 中切换，IDE 会随语言包重启并恢复窗口。"));
++			return;
++		}
++
+ 		const installedLanguages = await languagePackService.getInstalledLanguages();
+ 
+ 		const disposables = new DisposableStore();

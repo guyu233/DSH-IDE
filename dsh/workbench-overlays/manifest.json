@@ -4325,6 +4325,14 @@
       "owner": "dsh-ide",
       "tests": [],
       "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "902",
+      "target": "src/vs/workbench/contrib/localization/common/localizationsActions.ts",
+      "reason": "AO-16: workbench.action.configureLocale is gated in the DSH-IDE shell — language is owned by DSH locale.preference, so the VS Code language-pack picker is replaced by a notification pointing at DSH settings",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
     }
   ],
   "forks": [
