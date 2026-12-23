@@ -739,7 +739,7 @@
 
 - **实测**（`.build/probe-lsh-config.mjs`，schemastery 3.20.1）：在 `Config` z.object 加**无默认值**的 `z.number().min().max()` 可选键（如 `lshIdleMinutes`）时 `Config({}) === {}`、`Config({ lshIdleMinutes:5 })` 原样保留；`probe-config-schema` 只禁 `z.any/unknown/autoLaunch`。风险：`probe-config-cold-start:84-92` stub 缺 `z.number()`；`probe-config-exec:32` 路径误指 `packages/.build`（当前 SKIP），修正后会因 schemastery 3.20.1 保留 autoLaunch 而失败（**既有问题，与 lsh 无关**）。
 - **最小通道**（约 6 文件 / 20 行）：`config.ts:16-20` 加可选数值键 → `index.ts:37,65-69` → `runtime-adapter.ts:27,53-65`（仿 `localeProvider`，免改 `ports.ts`/`controller.ts:344`）→ `launch.ts:126-133,249` → `scrub-env.ts:73-88` 白名单补 `DSH_IDE_LSH_IDLE_MS` / `DSH_IDE_LSH_MAX_SERVERS`（scrub 清 `DSH_*`；`spawn-windows.ts` 不挡 `DSH_IDE_*`；`DSH_IDE_CDP/LOG` 只在 launch.ts 转 argv）→ `dshMainService.ts:81-95` 读 `process.env` 传给 `createDshLshHost({ idleMs, maxServers })`（`dshLshClient.ts:66-67` 已支持）；`startupTimeoutMs` 需另改 `dshLshClient.ts:163`。
-- **结论**：方案可行但**本轮未实施**（需改 Host 插件 config + runtime-adapter + env scrub 白名单 + launch；以及先修 `probe-config-exec` 的既有 SKIP/失败）。
+- **结论**：方案可行但**本轮未实施**（需改 Host 插件 config + runtime-adapter + env scrub 白名单 + launch；以及先修 `probe-config-exec` 的既有 SKIP/失败）。（**后续：§67/§68 已实施**）
 ## 67. AO-17 P2 LSH 第十六批：`lsh.*` 设置通道落地（`lshIdleMinutes` / `lshMaxServers`）（`57b65d85`，2026-12-23）
 
 - **配置**（`packages/host/src/config.ts`）：`Config` 增两个**无可默认值**可选数值键——`lshIdleMinutes: z.number().min(1).max(240)`、`lshMaxServers: z.number().min(1).max(16)`；实测 `Config({}) === {}`、显式值原样保留、越界抛错。
@@ -747,7 +747,7 @@
 - **探针**：5 个带 schemastery stub 的 host 探针补 `number()`/链式 `min/max`（`probe-config-cold-start`、`probe-import-timing`、`probe-locale-switch`、`probe-plugin-lifecycle`、`probe-reversibility-ledger`）；`probe-scrub-env` 追加 `lshLaunchEnv` 映射与非法值省略断言。
 - **踩坑**：首轮 `dsh:quality` 失败 3 项（`probe-import-timing`/`probe-locale-switch`/`probe-plugin-lifecycle`）——它们的 schemastery stub 没有 `z.number` → 补 stub；`probe-import-timing` 的 `chain` 又缺 `min/max` → 补齐后 quality exit 0。
 - **验证**：materialize+verify ok；host tsc 0；client tsc 0；`dsh:quality` exit 0；gulp → stage → **tgz 41,377,359 B / 2792 files** sha `a60c6ee9…`（bundle 含 `DSH_IDE_LSH_IDLE_MS`/`DSH_IDE_LSH_MAX_SERVERS`）；profile fresh；`ov-p2-m` **20/20 gates green**。
-- **限制**：`startupTimeoutMs` 未加（另需 `dshLshClient.ts:163` 初始化超时参数化）；真机/真实 Desktop 启动下设置是否生效未做真机验证；未加 `lsh.*` 的 UI 说明文档。
+- **限制**：`startupTimeoutMs` 未加（另需 `dshLshClient.ts:163` 初始化超时参数化；**后续 §68 已加**）；真机/真实 Desktop 启动下设置是否生效未做真机验证；未加 `lsh.*` 的 UI 说明文档。
 ## 68. AO-17 P2 LSH 第十七批：`lshStartupTimeoutMs`（language server initialize 超时可配）（`9ccc1434`，2026-12-23）
 
 - **改动**：`dshLshClient.ts` `DshLshHostOptions.startupTimeoutMs?: number`（默认 10000）替换硬编码 `initialize` 超时；`config.ts` 加可选无默认键 `lshStartupTimeoutMs: z.number().min(500).max(60000)`；`index.ts`/`runtime-adapter.ts`/`ports.ts`/`launch.ts`（`lshLaunchEnv` 写 `DSH_IDE_LSH_STARTUP_TIMEOUT_MS`）/`dshMainService.lshHost` 读入传 `createDshLshHost`。
