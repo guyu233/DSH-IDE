@@ -41,6 +41,7 @@ const PACKAGE_REASONS = {
 	'ui-sidebar-right': '右侧栏 IDE 启动器 + 编辑器页签宿主（StartLauncherButton / SidebarRight dispose 收口）',
 	'ui-theme': 'DSH_IDE_THEME__：主题写入只经 IDE 主题根',
 	'ui-workspace': 'DSH_IDE_SINGLE_WORKSPACE：单工作区身份与导航',
+	modules: 'BC-1（AO 阶段 2）启动优化：entries.ts 对 IDE 壳下发的延迟名单（__DSH_IDE_DEFER_PLUGINS__）在首帧后空闲时创建入口；其余宿主/测试不设该全局时行为不变（manifest/batches 字节不变）',
 }
 
 /** File-level reasons where the package line would be too vague. */

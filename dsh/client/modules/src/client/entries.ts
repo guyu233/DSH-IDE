@@ -3,7 +3,7 @@ import type { FiberState } from '@deepseek-ai/cordis'
 import type { Entry, Loader } from '@deepseek-ai/cordis-plugin-loader'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import { parseBootManifest, readRelease } from './manifest.ts'
-import type { BootManifest, ClientModuleLoader } from './manifest.ts'
+import type { BootManifest, BootPluginRow, ClientModuleLoader } from './manifest.ts'
 import { ISOLATED_REALM_PROVIDER_ROWS } from './isolated-realms.ts'
 import { ReleaseChangeGate, type ClientReleaseChange } from './release-change.ts'
 import { notifySubscribers } from './notify.ts'
@@ -40,6 +40,20 @@ interface ModuleIndex {
 /** Numeric values mirror Cordis's const enum, which bundle loaders cannot import as a runtime object. */
 const ACTIVE = 2 as FiberState.ACTIVE
 const FAILED = 3 as FiberState.FAILED
+
+/** Numeral mirror of Cordis's const enum (bundle loaders cannot import a runtime enum). */
+/**
+ * AO-16/BC-1: plugin rows whose entries are created lazily after the first-frame boot settles.
+ * The IDE shell supplies the id list through a page global; any other host (DSH Desktop,
+ * tests) has no global and keeps the original eager behavior. Deferred rows are created on
+ * idle while the manifest and batches stay exactly as the Host served them.
+ */
+const DEFER_PLUGINS_GLOBAL = '__DSH_IDE_DEFER_PLUGINS__'
+function deferredPluginIds(): ReadonlySet<string> {
+  const raw = (globalThis as Record<string, unknown>)[DEFER_PLUGINS_GLOBAL]
+  if (!Array.isArray(raw)) return new Set()
+  return new Set(raw.filter((value): value is string => typeof value === 'string' && value.length > 0))
+}
 
 /** Revisions and requests identify desired code; URLs only select its immutable delivery resource. */
 function entryTargets(manifest: BootManifest): string {
@@ -140,9 +154,22 @@ export class ClientEntries {
         await Promise.all(manifest.plugins.filter(row => ISOLATED_REALM_PROVIDER_ROWS.includes(row.id)).map(create))
         await loader.await()
       }
-      await Promise.all(manifest.plugins.filter(row => !this.managed.has(row.id)).map(create))
+      const deferred = deferredPluginIds()
+      const eager = manifest.plugins.filter(row => !this.managed.has(row.id) && !deferred.has(row.id))
+      await Promise.all(eager.map(create))
       await loader.await()
       for (const row of this.modules.manifest.modules) this.revisions.set(row.id, row.rev)
+      const lazyRows = manifest.plugins.filter(row => !this.managed.has(row.id) && deferred.has(row.id))
+      if (lazyRows.length > 0) {
+        const schedule = (): void => {
+          const idle = (globalThis as { requestIdleCallback?: (cb: () => void, options?: { timeout: number }) => unknown }).requestIdleCallback
+          if (typeof idle === 'function') idle(() => { void this.createDeferred(lazyRows) }, { timeout: 2_500 })
+          else setTimeout(() => { void this.createDeferred(lazyRows) }, 900)
+        }
+        if (typeof (globalThis as { requestAnimationFrame?: unknown }).requestAnimationFrame === 'function') {
+          (globalThis as { requestAnimationFrame: (cb: () => void) => unknown }).requestAnimationFrame(() => schedule())
+        } else schedule()
+      }
     })
   }
 
@@ -260,6 +287,21 @@ export class ClientEntries {
       await loader.create(options)
     } finally {
       this.managed.set(id, loader.resolve(entryId))
+    }
+  }
+
+  /** Create the deferred entries after the first-frame boot audit has settled. */
+  private async createDeferred(rows: readonly BootPluginRow[]): Promise<void> {
+    const loader = this.loader
+    if (loader === undefined || this.stopped) return
+    for (const row of rows) {
+      if (!this.release.matches || this.stopped) return
+      if (this.managed.has(row.id)) continue
+      try {
+        await this.create(loader, row.id)
+      } catch (error) {
+        loader.ctx.logger.error(error)
+      }
     }
   }
 

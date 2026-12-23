@@ -80,6 +80,9 @@ const DSH_TRANSPORT_GLOBAL = '__DSH_TRANSPORT__';
 const DSH_DESKTOP_BOOT_GLOBAL = 'dshDesktopBoot';
 const DSH_MODULES_ID = '@deepseek-ai/dsh-client-modules';
 const DSH_FILE_UPLOAD_GLOBAL = '__DSH_FILE_UPLOAD__';
+const DSH_DEFER_PLUGINS_GLOBAL = '__DSH_IDE_DEFER_PLUGINS__';
+/** BC-1 (AO stage 2): non-first-screen plugins the in-tree modules client creates on idle after boot. */
+const DSH_IDE_DEFERRED_PLUGINS = ['@deepseek-ai/dsh-client-ui-plugin-recommendations', '@deepseek-ai/dsh-client-ui-plugin-market'] as const;
 
 /**
  * Mount the official DSH shell into `container`.
@@ -132,6 +135,7 @@ export async function mountDshNativeShell(
 	const originalDesktop = (globalThis as Record<string, unknown>)[DSH_DESKTOP_BOOT_GLOBAL];
 	const originalBoot = (globalThis as Record<string, unknown>)[DSH_BOOT_GLOBAL];
 	const originalReady = (globalThis as Record<string, unknown>)[DSH_BOOT_READY_GLOBAL];
+	const originalDeferPlugins = (globalThis as Record<string, unknown>)[DSH_DEFER_PLUGINS_GLOBAL];
 	const global = globalThis as Record<string, unknown>;
 
 	let disposed = false;
@@ -462,9 +466,19 @@ export async function mountDshNativeShell(
 		if (!releaseCheck.ok) {
 			throw degrade(releaseCheck.code, 'host-release', releaseCheck.message);
 		}
+		// BC-1 (AO stage 2): hand the in-tree modules client the deferred-plugin list
+		// before the bootstrap registers it; the Host manifest/batches stay unchanged.
+		(globalThis as Record<string, unknown>)[DSH_DEFER_PLUGINS_GLOBAL] = [...DSH_IDE_DEFERRED_PLUGINS];
 		// The bootstrap registration must be in the queue before the official
 		// shell calls `__ModuleLoader__.create`.
-		await loadScript(payload.shell.bootstrapUrl, false);
+		// BC-1 (AO stage 2): modules is now an in-tree fork; load its local lib so the
+		// deferred-plugin policy takes effect, falling back to the Host combo when absent.
+		const bootstrapLocalCandidates = tryLocalUrlCandidates(payload.shell.bootstrapUrl);
+		if (bootstrapLocalCandidates.length > 0) {
+			await loadFirstCandidate(bootstrapLocalCandidates, payload.shell.bootstrapUrl);
+		} else {
+			await loadScript(payload.shell.bootstrapUrl, false);
+		}
 		container.dataset.dshShellStage = 'bootstrap';
 		ensureAlive();
 		await loadScript(payload.shell.scriptUrl, true);
@@ -508,6 +522,7 @@ export async function mountDshNativeShell(
 		restoreGlobal(global, DSH_DESKTOP_BOOT_GLOBAL, originalDesktop);
 		restoreGlobal(global, DSH_BOOT_GLOBAL, originalBoot);
 		restoreGlobal(global, DSH_BOOT_READY_GLOBAL, originalReady);
+		restoreGlobal(global, DSH_DEFER_PLUGINS_GLOBAL, originalDeferPlugins);
 	}
 
 	return { dispose, chrome, bootFailed: false };

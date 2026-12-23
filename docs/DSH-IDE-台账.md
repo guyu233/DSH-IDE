@@ -3,7 +3,7 @@
 > **本文件由 `node scripts/gen-ledgers.mjs` 生成，请勿手改。**
 > JSON 真相在 `.build/ledgers/*.json`；本文件只是渲染视图。
 >
-> 生成时间：2026-12-23T04:55:31.307Z
+> 生成时间：2026-12-23T05:38:14.495Z
 
 ## 1. UI 包
 
@@ -16,7 +16,7 @@
 | `file-upload` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
 | `hmr` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
 | `locale` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `modules` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
+| `modules` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
 | `product-analytics` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
 | `remote-connection` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
 | `resources` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
@@ -186,16 +186,16 @@
 
 来源：`dsh/client/lib-manifest.json sources` · 总数 **58**
 
-- **host** (35)：`config`, `file-upload`, `locale`, `modules`, `resources`, `shortcuts`, `store`, `ui-approval`, `ui-attachment`, `ui-brand-official`, `ui-commands`, `ui-context-menu`, `ui-directory-picker-browse`, `ui-directory-picker-native`, `ui-input-trigger`, `ui-message-feedback`, `ui-model-selection`, `ui-plugin-market`, `ui-plugin-recommendations`, `ui-responsive`, `ui-secret-mask`, `ui-session`, `ui-session-panel`, `ui-session-status`, `ui-settings`, `ui-settings-agent-loop`, `ui-settings-session-log`, `ui-settings-shell`, `ui-settings-subagent`, `ui-settings-web-search`, `ui-slots`, `ui-tool`, `ui-trajectory`, `ui-user-questions`, `web`
-- **in-tree** (23)：`connection`, `ui-chat`, `ui-conversation`, `ui-deliverables`, `ui-dockkit`, `ui-layout`, `ui-open-in-app`, `ui-plugin-manager`, `ui-primitives`, `ui-reference`, `ui-renderer`, `ui-settings-account`, `ui-settings-general`, `ui-settings-models`, `ui-sidebar`, `ui-sidebar-browser`, `ui-sidebar-documentpreview`, `ui-sidebar-files`, `ui-sidebar-right`, `ui-sidebar-terminal`, `ui-skill`, `ui-theme`, `ui-workspace`
+- **host** (34)：`config`, `file-upload`, `locale`, `resources`, `shortcuts`, `store`, `ui-approval`, `ui-attachment`, `ui-brand-official`, `ui-commands`, `ui-context-menu`, `ui-directory-picker-browse`, `ui-directory-picker-native`, `ui-input-trigger`, `ui-message-feedback`, `ui-model-selection`, `ui-plugin-market`, `ui-plugin-recommendations`, `ui-responsive`, `ui-secret-mask`, `ui-session`, `ui-session-panel`, `ui-session-status`, `ui-settings`, `ui-settings-agent-loop`, `ui-settings-session-log`, `ui-settings-shell`, `ui-settings-subagent`, `ui-settings-web-search`, `ui-slots`, `ui-tool`, `ui-trajectory`, `ui-user-questions`, `web`
+- **in-tree** (24)：`connection`, `modules`, `ui-chat`, `ui-conversation`, `ui-deliverables`, `ui-dockkit`, `ui-layout`, `ui-open-in-app`, `ui-plugin-manager`, `ui-primitives`, `ui-reference`, `ui-renderer`, `ui-settings-account`, `ui-settings-general`, `ui-settings-models`, `ui-sidebar`, `ui-sidebar-browser`, `ui-sidebar-documentpreview`, `ui-sidebar-files`, `ui-sidebar-right`, `ui-sidebar-terminal`, `ui-skill`, `ui-theme`, `ui-workspace`
 
 ## 6. 构建快照
 
 来源：`dist tgz + client baseline + lib stamp` · 总数 **—**
 
-- tgz：`packages/host/dist/dsh-ide-1.0.0-dev.2.tgz` · **41295401** B · `ac77150696c836d1…`
+- tgz：`packages/host/dist/dsh-ide-1.0.0-dev.2.tgz` · **41363814** B · `ab29e0a3cd609111…`
 - baseline sha：`5a0cf465bfe9b2cd…`
-- lib-stamp sha：`915b2fa5652791f5…`
+- lib-stamp sha：`a162b6117146bc93…`
 
 ## 7. 协议真源
 
@@ -396,7 +396,7 @@
 | `packages/workbench/src/vs/workbench/services/dshShell/common/dshSidebarLayout.ts` | `44497bbfaa11…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/common/dshThemeBridge.ts` | `12a6e0a49bf0…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshBootModuleDrop.ts` | `5730506a81c7…` |
-| `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshNativeShell.ts` | `ada8b6bbd5ad…` |
+| `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshNativeShell.ts` | `e51b893ffa04…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshNativeShellTransport.ts` | `30a79c74c390…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshShellChrome.ts` | `8c5c8a5dd983…` |
 | `packages/workbench/src/vs/workbench/services/dshShell/electron-browser/dshShellStylesheetWrap.ts` | `950eb48b957b…` |

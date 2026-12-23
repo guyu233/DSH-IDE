@@ -1,5 +1,5 @@
 {
-	"generatedAt": "2026-12-22T03:02:38.106Z",
+	"generatedAt": "2026-12-23T05:26:13.087Z",
 	"method": "scripts/build-dsh-client.mjs",
 	"pipeline": [
 		"generate-typert",
@@ -19,6 +19,7 @@
 	},
 	"packages": [
 		"connection",
+		"modules",
 		"ui-chat",
 		"ui-conversation",
 		"ui-deliverables",
@@ -47,7 +48,7 @@
 		"connection": "in-tree",
 		"file-upload": "host",
 		"locale": "host",
-		"modules": "host",
+		"modules": "in-tree",
 		"resources": "host",
 		"shortcuts": "host",
 		"store": "host",
@@ -106,7 +107,6 @@
 		"config",
 		"file-upload",
 		"locale",
-		"modules",
 		"resources",
 		"shortcuts",
 		"store",

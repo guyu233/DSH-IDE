@@ -100,6 +100,8 @@ export declare class ClientEntries {
     private current;
     /** Keep ownership even when Loader rejects a module's plugin exports after inserting its entry. */
     private create;
+    /** Create the deferred entries after the first-frame boot audit has settled. */
+    private createDeferred;
     private replace;
     private reconcile;
 }

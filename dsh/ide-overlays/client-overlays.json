@@ -18,6 +18,17 @@
 				}
 			}
 		},
+		"modules": {
+			"baselineCommit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
+			"files": {
+				"src/client/entries.ts": {
+					"class": "patch",
+					"baselineSha256": "559850d062d806d4533a15137d0d9bca16033526c8aa0f1fc5bbb33659376901",
+					"overlaySha256": "bef0f761dbce0b91c3a5257752f6d0244dcbee5f815e7af09ecd5d6947050d8a",
+					"reason": "BC-1（AO 阶段 2）启动优化：entries.ts 对 IDE 壳下发的延迟名单（__DSH_IDE_DEFER_PLUGINS__）在首帧后空闲时创建入口；其余宿主/测试不设该全局时行为不变（manifest/batches 字节不变）"
+				}
+			}
+		},
 		"ui-chat": {
 			"baselineCommit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
 			"files": {
