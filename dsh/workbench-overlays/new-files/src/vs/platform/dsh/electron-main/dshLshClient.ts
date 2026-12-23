@@ -17,7 +17,7 @@
 
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 
-export interface DshLshServerResolution { readonly script: string; readonly languageId: string; readonly args?: readonly string[] }
+export interface DshLshServerResolution { readonly script: string; readonly languageId: string; readonly args?: readonly string[]; /** AO-17 P2 TS/JS: the bundled TypeScript tsserver uses its own line-JSON request / framed-event protocol instead of LSP. */ readonly protocol?: 'lsp' | 'tsserver' }
 
 export interface DshLshHostOptions {
 	/** Resolve the language server for a workspace-relative file path; undefined → no-language-service. */
@@ -46,6 +46,66 @@ function frame(message: unknown): Buffer {
 function fileUri(workspace: string, path: string): string {
 	const full = (workspace.replace(/\\/g, '/').replace(/\/+$/, '') + '/' + path.replace(/\\/g, '/').replace(/^\.\//, '')).replace(/^\/+/, '');
 	return 'file:///' + full;
+}
+
+
+/**
+ * AO-17 P2 TS/JS: the bundled TypeScript `tsserver` (typescript@6.0.3) is not an LSP server. It reads one-line JSON
+ * requests `{seq,type:'request',command,arguments}` on stdin and writes Content-Length-framed events on stdout.
+ * `open` -> `geterr` -> `syntaxDiag`/`semanticDiag` events, closed by `requestCompleted{request_seq}`. Diagnostics carry
+ * 1-based {line,offset} positions. This helper spawns one server for a single diagnostics call and exits it afterwards.
+ */
+function tsserverDiagnostics(env: NodeJS.ProcessEnv, script: string, args: readonly string[], workspace: string, path: string, text: string, languageId: string, timeoutMs: number): Promise<{ ok: true; items: unknown[] } | { ok: false; error: string }> {
+	const full = (workspace.replace(/\\/g, '/').replace(/\/+$/, '') + '/' + path.replace(/\\/g, '/').replace(/^\.\//, ''));
+	const key = full.toLowerCase();
+	return new Promise((resolve) => {
+		const child = spawn(process.execPath, [script, ...args], { cwd: workspace, env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+		let buffer = Buffer.alloc(0);
+		let seq = 1;
+		let geterrSeq = 0;
+		let settled = false;
+		const items: unknown[] = [];
+		const finish = (r: { ok: true; items: unknown[] } | { ok: false; error: string }): void => {
+			if (settled) return;
+			settled = true;
+			clearTimeout(timer);
+			try { child.stdin.write(JSON.stringify({ seq: seq++, type: 'request', command: 'exit', arguments: {} }) + '\n'); } catch { /* ignore */ }
+			try { child.kill(); } catch { /* ignore */ }
+			resolve(r);
+		};
+		const timer = setTimeout(() => finish(items.length > 0 || geterrSeq > 0 ? { ok: true, items } : { ok: false, error: `tsserver timed out after ${timeoutMs}ms` }), Math.max(500, timeoutMs));
+		const categorySeverity = (c: unknown): string => (c === 'error' ? 'error' : c === 'warning' ? 'warning' : 'info');
+		const onData = (chunk: Buffer): void => {
+			buffer = Buffer.concat([buffer, chunk]);
+			for (;;) {
+				const headerEnd = buffer.indexOf('\r\n\r\n');
+				if (headerEnd < 0) break;
+				const m = /content-length:\s*(\d+)/i.exec(buffer.subarray(0, headerEnd).toString('ascii'));
+				if (m === null) { buffer = buffer.subarray(headerEnd + 4); continue; }
+				const start = headerEnd + 4, length = Number(m[1]);
+				if (buffer.length < start + length) break;
+				const raw = buffer.subarray(start, start + length).toString('utf8');
+				buffer = buffer.subarray(start + length);
+				let ev: { type?: string; event?: string; command?: string; request_seq?: number; body?: { file?: string; request_seq?: number; diagnostics?: Array<{ start?: { line?: number; offset?: number }; end?: { line?: number; offset?: number }; text?: string; code?: number; category?: string }> }; message?: string };
+				try { ev = JSON.parse(raw); } catch { continue; }
+				if (ev.type === 'event' && (ev.event === 'semanticDiag' || ev.event === 'syntaxDiag' || ev.event === 'suggestionDiag')) {
+					const body = ev.body;
+					if (body === undefined || typeof body.file !== 'string' || !Array.isArray(body.diagnostics)) continue;
+					if (body.file.replace(/\\/g, '/').toLowerCase() !== key) continue;
+					for (const d of body.diagnostics) items.push({ severity: categorySeverity(d.category), message: d.text ?? '', startLine: d.start?.line ?? 1, startColumn: d.start?.offset ?? 1, endLine: d.end?.line ?? d.start?.line ?? 1, endColumn: d.end?.offset ?? (d.start?.offset ?? 1) + 1, source: languageId, code: typeof d.code === 'number' ? String(d.code) : null });
+					continue;
+				}
+				if (ev.type === 'event' && ev.event === 'requestCompleted' && ev.body?.request_seq === geterrSeq) { finish({ ok: true, items }); return; }
+				if (ev.type === 'response' && ev.command === 'exit') { finish({ ok: true, items }); return; }
+			}
+		};
+		child.stdout.on('data', onData);
+		child.on('error', (e) => finish({ ok: false, error: `tsserver failed: ${e.message}` }));
+		child.on('exit', () => { if (!settled) { settled = true; clearTimeout(timer); resolve(items.length > 0 || geterrSeq > 0 ? { ok: true, items } : { ok: false, error: 'tsserver exited before diagnostics' }); } });
+		const send = (command: string, argsObj: unknown): number => { const s = seq++; try { child.stdin.write(JSON.stringify({ seq: s, type: 'request', command, arguments: argsObj }) + '\n'); } catch { /* ignore */ } return s; };
+		const kind = /\.tsx$/i.test(path) ? 'TSX' : /\.jsx$/i.test(path) ? 'JSX' : /\.js$/i.test(path) ? 'JS' : 'TS';
+		try { send('open', { file: full, fileContent: text, scriptKindName: kind }); geterrSeq = send('geterr', { delay: 0, files: [full] }); } catch (e) { finish({ ok: false, error: `tsserver failed: ${e instanceof Error ? e.message : String(e)}` }); }
+	});
 }
 
 export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
@@ -156,6 +216,7 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 			try {
 				const server = options.resolveServer(path);
 				if (server === undefined) return { ok: false, error: `no-language-service: no language server for ${path}` };
+				if (server.protocol === 'tsserver') return tsserverDiagnostics(options.env ?? { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, server.script, server.args ?? [], workspace, path, text, server.languageId, timeoutMs);
 				const ensured = await ensureSession(workspace, server);
 				if (!ensured.ok) return ensured;
 				const session = ensured.session;
@@ -171,6 +232,7 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 			try {
 				const server = options.resolveServer(path);
 				if (server === undefined) return { ok: false, error: `no-language-service: no language server for ${path}` };
+				if (server.protocol === 'tsserver') return { ok: false, error: `language server format unsupported: ${server.languageId} tsserver adapter provides diagnostics only` };
 				const ensured = await ensureSession(workspace, server);
 				if (!ensured.ok) return ensured;
 				const session = ensured.session;

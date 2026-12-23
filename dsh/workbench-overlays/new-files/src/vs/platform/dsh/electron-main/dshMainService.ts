@@ -86,6 +86,8 @@ export class DshMainService implements IDshMainService {
 				if (/\.css$/i.test(path)) return { script: `${appRoot}/extensions/css-language-features/server/dist/node/cssServerMain.js`, languageId: 'css' };
 				// HTML: only embedded <style>/<script> content is validated (the html language service has no standalone HTML syntax validation); needs css validate reply in workspace/configuration (see dshLshClient).
 				if (/\.html?$/i.test(path)) return { script: `${appRoot}/extensions/html-language-features/server/dist/node/htmlServerMain.js`, languageId: 'html' };
+				// TS/JS: the bundled TypeScript tsserver is not an LSP server; dshLshClient has a line-JSON tsserver adapter (diagnostics only; format unsupported → typed error).
+				if (/\.(ts|tsx|js|jsx)$/i.test(path)) return { script: `${appRoot}/extensions/node_modules/typescript/lib/tsserver.js`, languageId: 'typescript', args: ['--disableAutomaticTypingAcquisition'], protocol: 'tsserver' };
 				return undefined;
 			},
 			env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },

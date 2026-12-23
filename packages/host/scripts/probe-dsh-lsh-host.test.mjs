@@ -101,3 +101,17 @@ try {
   hf.dispose()
   console.log('OK ao17-p2 HTML format via LSH: 2-space indented <style>/<body> formatting returned (server-enable default); HTML diagnostics remain embedded-only')
 }
+
+
+// --- P2 batch 14: TS/JS via tsserver line-JSON adapter (diagnostics only; format typed unsupported) ---
+{
+  const ts = fileURLToPath(new URL('../app/extensions/node_modules/typescript/lib/tsserver.js', import.meta.url))
+  const th = createDshLshHost({ resolveServer: (p) => /\.(ts|tsx|js|jsx)$/i.test(p) ? { script: ts, languageId: 'typescript', args: ['--disableAutomaticTypingAcquisition'], protocol: 'tsserver' } : undefined, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } })
+  const td = await th.diagnostics(ws, 'sample.ts', 'const x: number = "a";\n', 15000)
+  assert.equal(td.ok, true, 'ts diag: ' + JSON.stringify(td).slice(0, 200))
+  assert.equal(td.items.length, 1); assert.match(td.items[0].message, /Type 'string' is not assignable to type 'number'/); assert.equal(td.items[0].startLine, 1); assert.equal(td.items[0].startColumn, 7); assert.equal(td.items[0].code, '2322'); assert.equal(td.items[0].severity, 'error')
+  const tf = await th.format(ws, 'sample.ts', 'const x = 1;\n', 3000)
+  assert.equal(tf.ok, false); assert.match(tf.error, /format unsupported: typescript tsserver adapter provides diagnostics only/)
+  th.dispose()
+  console.log('OK ao17-p2 TS/JS via LSH: bundled tsserver line-JSON adapter → 1 diagnostic (2322, line 1 col 7); format → typed unsupported error')
+}
