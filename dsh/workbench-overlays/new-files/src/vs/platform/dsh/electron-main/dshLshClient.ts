@@ -36,7 +36,7 @@ export interface DshLshHostPort {
 	dispose(): void;
 }
 
-interface ActiveSession { readonly key: string; lastUsedAt: number; readonly child: ChildProcessWithoutNullStreams; readonly request: (method: string, params?: unknown) => Promise<{ result?: unknown; error?: { message?: string } }>; readonly notify: (method: string, params?: unknown) => void; readonly diag: Map<string, unknown[]>; readonly waiters: Map<string, (() => void)[]>; readonly dispose: () => void; alive: boolean }
+interface ActiveSession { readonly key: string; lastUsedAt: number; docVersion: number; readonly child: ChildProcessWithoutNullStreams; readonly request: (method: string, params?: unknown) => Promise<{ result?: unknown; error?: { message?: string } }>; readonly notify: (method: string, params?: unknown) => void; readonly diag: Map<string, unknown[]>; readonly waiters: Map<string, (() => void)[]>; readonly dispose: () => void; alive: boolean }
 
 function frame(message: unknown): Buffer {
 	const body = Buffer.from(JSON.stringify(message), 'utf8');
@@ -105,7 +105,7 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 		const send = (message: unknown): void => { if (session.alive) child.stdin.write(frame(message)); };
 		const request = (method: string, params?: unknown): Promise<{ result?: unknown; error?: { message?: string } }> => new Promise((resolve) => { const id = nextId++; pending.set(id, resolve); send({ jsonrpc: '2.0', id, method, params }); });
 		const notify = (method: string, params?: unknown): void => send({ jsonrpc: '2.0', method, params });
-		const session: ActiveSession = { key: workspace + '|' + server.languageId, lastUsedAt: Date.now(), child, request, notify, diag, waiters, dispose, alive: true };
+		const session: ActiveSession = { key: workspace + '|' + server.languageId, lastUsedAt: Date.now(), docVersion: 0, child, request, notify, diag, waiters, dispose, alive: true };
 		return session;
 	}
 
@@ -142,7 +142,8 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 				const session = ensured.session;
 				session.lastUsedAt = Date.now();
 				const uri = fileUri(workspace, path);
-				session.notify('textDocument/didOpen', { textDocument: { uri, languageId: server.languageId, version: 1, text } });
+				// version increments per open so a repeated didOpen for the same URI is accepted as a newer document.
+				session.notify('textDocument/didOpen', { textDocument: { uri, languageId: server.languageId, version: ++session.docVersion, text } });
 				await Promise.race([new Promise<void>((r) => { const l = session.waiters.get(uri) ?? []; l.push(r); session.waiters.set(uri, l); }), new Promise<void>((r) => setTimeout(r, Math.max(200, timeoutMs)))]);
 				return { ok: true, items: session.diag.get(uri) ?? [] };
 			} catch (error) { return { ok: false, error: `language server failed: ${error instanceof Error ? error.message : String(error)}` }; }
@@ -156,7 +157,7 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 				const session = ensured.session;
 				session.lastUsedAt = Date.now();
 				const uri = fileUri(workspace, path);
-				session.notify('textDocument/didOpen', { textDocument: { uri, languageId: server.languageId, version: 2, text } });
+				session.notify('textDocument/didOpen', { textDocument: { uri, languageId: server.languageId, version: ++session.docVersion, text } });
 				const res: { result?: unknown; error?: { message?: string } } = await Promise.race([session.request('textDocument/formatting', { textDocument: { uri }, options: { tabSize: 2, insertSpaces: true } }), new Promise<{ result?: unknown; error?: { message?: string } }>((r) => setTimeout(() => r({ error: { message: 'formatting timeout' } }), timeoutMs))]);
 				if (res.error !== undefined) return { ok: false, error: `language server format failed: ${res.error.message ?? 'unknown'}` };
 				const edits = (res.result as Array<{ range: { start: { line: number; character: number }; end: { line: number; character: number } }; newText: string }> | null | undefined) ?? null;

@@ -62,8 +62,10 @@ export class DshMainService implements IDshMainService {
 				setKeepAlive: (on) => { (globalThis as { __DSH_IDE_KEEP_BACKGROUND__?: boolean }).__DSH_IDE_KEEP_BACKGROUND__ = on; },
 			});
 			windowsMainService.onDidChangeWindowsCount(event => {
-				if (event.newCount > 0) this.backgroundLifecycle?.windowOpened();
-				else this.backgroundLifecycle?.windowClosed(event.newCount);
+				if (event.newCount > 0) {
+					this.disposeLsh(); // AO-17 P2: a window is back — the renderer path owns diagnostics/format; drop the windowless language servers.
+					this.backgroundLifecycle?.windowOpened();
+				} else this.backgroundLifecycle?.windowClosed(event.newCount);
 			});
 			// AO-17 P1: an explicit app.quit() (menu / tray / Host) fires before-quit — clear keep-alive
 			// and stop the idle timer so the quit is never vetoed by the windowless core.
