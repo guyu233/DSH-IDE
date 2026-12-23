@@ -781,3 +781,12 @@
 - **验证**：host tsc 0；`dsh:quality` exit 0；`build-host` → `build-plugin` → **tgz 41,380,245 B / 2793 files**（+1 文件）sha `7c651d2a…`；profile fresh；`ov-p2-q` **20/20 gates green**。
 - **明确未做（如实）**：**未接线**——`controller.ts` `watchIdeExit` 仍只标 `ideSurfaceClosed`，没有自动重启/退避计时/崩溃循环判定调用；`window-registry` 无 reset；`inbox` 无幂等键；renderer 崩溃重建未做；**无真机/E2E**。本批只落纯策略 + 探针（first slice），自动重启留待后续。
 - 另：文档清扫由子代理 `doc-sweep-77` 审计后修 25 处（commit `aa75c5d9`）。
+## 72. AO-17 P1 崩溃恢复「接线」评审（子代理 `crash-wire-review`，2026-12-23，未改代码）
+
+- **结论：暂不接线**，理由如下（逐条核实）：
+  1) **信号不足**：`controller.ts` `watchIdeExit`（:117-132）在 pid 不再存活时处理，但无可靠信号区分「崩溃」与「显式退出/关窗」——现有信号只有 `disposed`(:120)、`isAlive`(:123)、`ideSurfaceClosed`(:126/:441，IDE 关窗通知 `index.ts:102` 也会置位)、`teardown`(:195-209)、`restartForLocale`(:409-432，杀旧 pid 后到 `:429` 有约 2 s 窗口)。无差别在 `watchIdeExit` 重启会把显式退出/正常关窗也复活，违背「显式退出后不再自动起」。需要 IDE 新增「预期退出」通知（如 before-quit 上报 Host）才能安全重启。
+  2) **探针约束**：`probe-launch-reuse.test.mjs:49` 静态断言 `assert.doesNotMatch(controller, /ideFolders|rememberIdeFolders|startInFlight|setTimeout|1500/)` —— controller 里**禁止 `setTimeout` 字面量**；`probe-kernel-fake-adapters.test.mjs:84-88` 把 fake RuntimePort 计数锁为 `install 1 / launch 1 / stateWrite 2 / sampler 1`，新增状态写入会破。
+  3) **改动面**：`start()`(:249) 是唯一 launch 入口（内部 `resolveLiveIdePid`(:307)、`assertReadyStamp`(:280)、`launch`(:344)…）；接退避需要 controller 级 timer（受上述静态断言限制）、`stopIdeExitWatch`/`teardown` 清理、以及 fake clock 的离线探针。估计 4 处 ~10-15 行 + 2 条探针调整 + 一个新的「预期退出」通道。
+- **本批交付维持**：纯策略模块 `kernel/capability/crashRecovery.ts` + 探针 `probe-dsh-crash-recovery`（§71，`e8b2872d`）仍有效，但**仍未接入 controller**。
+- **后续接线的最小路径（记录备查）**：IDE main 显式退出（`before-quit`/菜单 quit/`restartForLocale` 的 kill）先经 `dshLink.notifyIde({kind:'expected-exit'})` 或现有 surface-closed 语义告知 Host → Host 在 `watchIdeExit` 触发时若 `ideSurfaceClosed`/预期退出则维持现状，否则视为崩溃 → 用 `dshCrashLoopStep` 计算 delay → controller 级 timer（需调整 `probe-launch-reuse` 的静态断言或用注入的 scheduler 避免字面量 `setTimeout`）→ 到期 `start('crash-recovery', {restoreWindows:'all'})`；重试成功 `dshCrashLoopReset`；需要 fake clock 探针覆盖退避/上限/重置。
+- **文档**：同轮 `doc-sweep-78` 审计后修 17 处（`25ec9a8b`）：P1 九批、`ov-p2-q`、tgz 41,380,245 B / 2793 files / sha `7c651d2a…`。
