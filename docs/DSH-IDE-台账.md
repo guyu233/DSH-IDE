@@ -3,7 +3,7 @@
 > **本文件由 `node scripts/gen-ledgers.mjs` 生成，请勿手改。**
 > JSON 真相在 `.build/ledgers/*.json`；本文件只是渲染视图。
 >
-> 生成时间：2026-12-23T12:37:59.923Z
+> 生成时间：2026-12-23T13:02:46.591Z
 
 ## 1. UI 包
 
@@ -193,7 +193,7 @@
 
 来源：`dist tgz + client baseline + lib stamp` · 总数 **—**
 
-- tgz：`packages/host/dist/dsh-ide-1.0.0-dev.2.tgz` · **41380738** B · `f63f92bd6408c912…`
+- tgz：`packages/host/dist/dsh-ide-1.0.0-dev.2.tgz` · **41380748** B · `9ece996c97ea0d54…`
 - baseline sha：`5a0cf465bfe9b2cd…`
 - lib-stamp sha：`a8b89562668436a4…`
 

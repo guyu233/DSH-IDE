@@ -1,0 +1,30 @@
+diff --git a/src/vs/platform/windows/electron-main/windowImpl.ts b/src/vs/platform/windows/electron-main/windowImpl.ts
+index f1f31a54..31b97f20 100644
+--- a/src/vs/platform/windows/electron-main/windowImpl.ts
++++ b/src/vs/platform/windows/electron-main/windowImpl.ts
+@@ -1217,6 +1217,25 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
+ 					}, this._win);
+ 
+ 					// Handle choice
++					// DSH-IDE AO-17 P1: renderer crash auto-rebuild. When the DSH shell enables renderer
++					// recovery (globalThis.__DSH_IDE_RENDERER_RECOVERY__), skip the stock Reopen/Close dialog and
++					// reopen this window's workspace after a short backoff; at most 3 consecutive auto-rebuilds
++					// within 60s, then fall back to the stock dialog (and its choice) to avoid a crash loop.
++					const dshRecovery = (globalThis as { __DSH_IDE_RENDERER_RECOVERY__?: boolean }).__DSH_IDE_RENDERER_RECOVERY__ === true;
++					if (dshRecovery) {
++						const g = globalThis as { __DSH_IDE_RENDERER_CRASH_STATE__?: { count: number; lastAt: number; timer?: ReturnType<typeof setTimeout> } };
++						const now = Date.now();
++						const state = g.__DSH_IDE_RENDERER_CRASH_STATE__ && now - g.__DSH_IDE_RENDERER_CRASH_STATE__.lastAt < 60_000 ? g.__DSH_IDE_RENDERER_CRASH_STATE__ : { count: 0, lastAt: 0 };
++						state.count += 1; state.lastAt = now; g.__DSH_IDE_RENDERER_CRASH_STATE__ = state;
++						if (state.count <= 3) {
++							this.logService.warn('[dsh-ide] renderer gone; auto-rebuilding window (attempt ' + state.count + ')');
++							const delay = state.count === 1 ? 500 : state.count === 2 ? 1500 : 3000;
++							if (state.timer) clearTimeout(state.timer);
++							state.timer = setTimeout(() => { void this.destroyWindow(true, false); }, delay);
++							return;
++						}
++						this.logService.warn('[dsh-ide] renderer gone auto-rebuild limit reached; showing stock dialog');
++					}
+ 					const reopen = response === 0;
+ 					await this.destroyWindow(reopen, checkboxChecked);
+ 				}

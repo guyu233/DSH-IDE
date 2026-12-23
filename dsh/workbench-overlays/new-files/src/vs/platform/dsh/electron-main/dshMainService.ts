@@ -75,6 +75,9 @@ export class DshMainService implements IDshMainService {
 			// AO-17 P0 (plan 33 §5.3): IDE main is the SINGLE inbox consumer. Jobs are routed
 			// to one renderer window (win:<id> workerId) or the future headless executor.
 			this.startCapabilityDispatch(windowsMainService);
+			// AO-17 P1 crash recovery (renderer): allow windowImpl's PROCESS_GONE branch (overlay patch 904)
+			// to auto-rebuild the crashed window instead of only showing the stock Reopen/Close dialog.
+			(globalThis as { __DSH_IDE_RENDERER_RECOVERY__?: boolean }).__DSH_IDE_RENDERER_RECOVERY__ = true;
 			// AO-17 P1 (model B / plan 33 §6.2): windowless background core — the last window closing must
 			// not quit the IDE main while the Host is alive and the background core is enabled.
 			this.backgroundLifecycle = createDshBackgroundLifecycle({

@@ -4341,6 +4341,14 @@
       "owner": "dsh-ide",
       "tests": [],
       "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "904",
+      "target": "src/vs/platform/windows/electron-main/windowImpl.ts",
+      "reason": "AO-17 P1: renderer crash auto-rebuild when globalThis.__DSH_IDE_RENDERER_RECOVERY__ is set (skip stock dialog, reopen same workspace after 500ms/1500ms/3000ms backoff, max 3 in 60s then stock dialog)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
     }
   ],
   "forks": [
