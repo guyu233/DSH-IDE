@@ -331,11 +331,14 @@ export class ClientEntries {
             while (fiber?.inertia !== undefined)
                 await fiber.inertia;
         }
+        const deferred = deferredPluginIds();
         for (const row of manifest.modules) {
             if (!this.current(generation))
                 break;
             try {
                 const entry = this.managed.get(row.id);
+                if (entry === undefined && deferred.has(row.id))
+                    continue; // BC-1: idle-created deferred rows stay deferred across sync/retry
                 if (entry === undefined) {
                     await this.modules.prefetch(row.id);
                     if (!this.current(generation))

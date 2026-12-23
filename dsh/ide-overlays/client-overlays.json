@@ -24,7 +24,7 @@
 				"src/client/entries.ts": {
 					"class": "patch",
 					"baselineSha256": "559850d062d806d4533a15137d0d9bca16033526c8aa0f1fc5bbb33659376901",
-					"overlaySha256": "bef0f761dbce0b91c3a5257752f6d0244dcbee5f815e7af09ecd5d6947050d8a",
+					"overlaySha256": "1858ebd90f8f0d1908cb8edecdaa8a2bc85513e6ac47c00b85512d22e189e7d8",
 					"reason": "BC-1（AO 阶段 2）启动优化：entries.ts 对 IDE 壳下发的延迟名单（__DSH_IDE_DEFER_PLUGINS__）在首帧后空闲时创建入口；其余宿主/测试不设该全局时行为不变（manifest/batches 字节不变）"
 				}
 			}

@@ -1028,4 +1028,22 @@ describe('BC-1 deferred plugin tier (IDE shell global)', () => {
     const b = await bench(graph(row(rec)), { [rec]: () => ({ apply() {} }) })
     expect([...b.ctx.loader.entries()].map(e => e.options.name)).toContain(rec)
   })
+
+  it('keeps deferred rows deferred across retry() (reconcile does not eagerly create them)', async () => {
+    ;(globalThis as Record<string, unknown>).__DSH_IDE_DEFER_PLUGINS__ = ['@deepseek-ai/dsh-client-ui-plugin-recommendations']
+    try {
+      const rec = '@deepseek-ai/dsh-client-ui-plugin-recommendations'
+      const app = '@deepseek-ai/dsh-client-ui-app'
+      const b = await bench(graph(row(rec), row(app)), {
+        [rec]: () => ({ apply() {} }),
+        [app]: () => ({ apply() {} }),
+      })
+      const names = () => [...b.ctx.loader.entries()].map(e => e.options.name)
+      expect(names()).not.toContain(rec)
+      await b.modules.entries.retry()
+      expect(names()).not.toContain(rec)
+      await new Promise(r => setTimeout(r, 1200))
+      expect(names()).toContain(rec)
+    } finally { delete (globalThis as Record<string, unknown>).__DSH_IDE_DEFER_PLUGINS__ }
+  })
 })
