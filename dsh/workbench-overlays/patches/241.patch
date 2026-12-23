@@ -1,5 +1,5 @@
 diff --git a/src/vs/platform/windows/electron-main/windowsMainService.ts b/src/vs/platform/windows/electron-main/windowsMainService.ts
-index 7f13d213..7a704eab 100644
+index 7f13d213..5cbb2f95 100644
 --- a/src/vs/platform/windows/electron-main/windowsMainService.ts
 +++ b/src/vs/platform/windows/electron-main/windowsMainService.ts
 @@ -19,7 +19,7 @@ import { basename, join, normalize, posix } from '../../../base/common/path.js';
@@ -87,7 +87,31 @@ index 7f13d213..7a704eab 100644
  	async open(openConfig: IOpenConfiguration): Promise<ICodeWindow[]> {
  		this.logService.trace('windowsManager#open');
  
-@@ -1132,19 +1097,27 @@ export class WindowsMainService extends Disposable implements IWindowsMainServic
+@@ -676,8 +641,10 @@ export class WindowsMainService extends Disposable implements IWindowsMainServic
+ 		const allWorkspacesToOpen = distinct(workspacesToOpen, workspace => workspace.workspace.id); // prevent duplicates
+ 		if (allWorkspacesToOpen.length > 0) {
+ 
++			// AO-17 P0: --new-window explicitly asks for another window, even for an already
++			// open workspace/folder (same-folder second open without it still focuses the existing one).
+ 			// Check for existing instances
+-			const windowsOnWorkspace = coalesce(allWorkspacesToOpen.map(workspaceToOpen => findWindowOnWorkspaceOrFolder(this.getWindows(), workspaceToOpen.workspace.configPath)));
++			const windowsOnWorkspace = openConfig.forceNewWindow === true ? [] : coalesce(allWorkspacesToOpen.map(workspaceToOpen => findWindowOnWorkspaceOrFolder(this.getWindows(), workspaceToOpen.workspace.configPath)));
+ 			if (windowsOnWorkspace.length > 0) {
+ 				const windowOnWorkspace = windowsOnWorkspace[0];
+ 				const filesToOpenInWindow = isEqualAuthority(filesToOpen?.remoteAuthority, windowOnWorkspace.remoteAuthority) ? filesToOpen : undefined;
+@@ -708,8 +675,10 @@ export class WindowsMainService extends Disposable implements IWindowsMainServic
+ 		const allFoldersToOpen = distinct(foldersToOpen, folder => extUriBiasedIgnorePathCase.getComparisonKey(folder.workspace.uri)); // prevent duplicates
+ 		if (allFoldersToOpen.length > 0) {
+ 
++			// AO-17 P0: --new-window opens a second window for the same folder; without it a
++			// second openIde for the folder only focuses the existing window (below).
+ 			// Check for existing instances
+-			const windowsOnFolderPath = coalesce(allFoldersToOpen.map(folderToOpen => findWindowOnWorkspaceOrFolder(this.getWindows(), folderToOpen.workspace.uri)));
++			const windowsOnFolderPath = openConfig.forceNewWindow === true ? [] : coalesce(allFoldersToOpen.map(folderToOpen => findWindowOnWorkspaceOrFolder(this.getWindows(), folderToOpen.workspace.uri)));
+ 			if (windowsOnFolderPath.length > 0) {
+ 				const windowOnFolderPath = windowsOnFolderPath[0];
+ 				const filesToOpenInWindow = isEqualAuthority(filesToOpen?.remoteAuthority, windowOnFolderPath.remoteAuthority) ? filesToOpen : undefined;
+@@ -1132,19 +1101,27 @@ export class WindowsMainService extends Disposable implements IWindowsMainServic
  	}
  
  	private getRestoreWindowsSetting(): RestoreWindowsSetting {
@@ -124,7 +148,7 @@ index 7f13d213..7a704eab 100644
  	}
  
  	private async doGetWorkspaceMatchingFoldersFromLastSession(remoteAuthority: string | undefined, folders: ISingleFolderWorkspacePathToOpen[]): Promise<IWorkspaceIdentifier | undefined> {
-@@ -1666,8 +1639,6 @@ export class WindowsMainService extends Disposable implements IWindowsMainServic
+@@ -1666,8 +1643,6 @@ export class WindowsMainService extends Disposable implements IWindowsMainServic
  			continueOn: this.environmentMainService.continueOn,
  
  			cssModules: this.cssDevelopmentService.isEnabled ? await this.cssDevelopmentService.getCssModules() : undefined,
