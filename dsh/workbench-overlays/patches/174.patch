@@ -1,5 +1,5 @@
 diff --git a/src/vs/code/electron-main/app.ts b/src/vs/code/electron-main/app.ts
-index d4668ed7..bedf881a 100644
+index d4668ed7..af9a1d3f 100644
 --- a/src/vs/code/electron-main/app.ts
 +++ b/src/vs/code/electron-main/app.ts
 @@ -6,7 +6,6 @@
@@ -65,7 +65,7 @@ index d4668ed7..bedf881a 100644
  import { IWebviewManagerService } from '../../platform/webview/common/webviewManagerService.js';
  import { WebviewMainService } from '../../platform/webview/electron-main/webviewMainService.js';
 -import { AgentsWindowOpenSource, ChatSessionToOpen, extractChatSessionToOpen, isFolderToOpen, isWorkspaceToOpen, IWindowOpenable, parseExternalAgentsWindowNewSessionLinkUri } from '../../platform/window/common/window.js';
-+import { DSH_BOOT_CHANNEL, DSH_ENDPOINT_CHANNEL, DSH_LAUNCH_CHANNEL } from '../../platform/dsh/common/dshProtocol.js';
++import { DSH_BOOT_CHANNEL, DSH_CAPABILITY_RESULT_CHANNEL, DSH_CAPABILITY_WORKER_READY_CHANNEL, DSH_ENDPOINT_CHANNEL, DSH_LAUNCH_CHANNEL } from '../../platform/dsh/common/dshProtocol.js';
 +import { refuseAgentsWindow } from '../../platform/dsh/common/dshProductGuards.js';
 +import { dshOrigin } from '../../platform/dsh/electron-main/dshOrigin.js';
 +import { dshLink } from '../../platform/dsh/electron-main/dshLink.js';
@@ -352,18 +352,34 @@ index d4668ed7..bedf881a 100644
  		// Dev Only: CSS service (for ESM)
  		services.set(ICSSDevelopmentService, new SyncDescriptor(CSSDevelopmentService, undefined, true));
  
-@@ -1404,6 +1402,10 @@ export class CodeApplication extends Disposable {
+@@ -1404,6 +1402,26 @@ export class CodeApplication extends Disposable {
  		const launchChannel = ProxyChannel.fromService(accessor.get(ILaunchMainService), disposables, { disableMarshalling: true });
  		this.mainProcessNodeIpcServer.registerChannel('launch', launchChannel);
  
 +		// DSH: renderer-facing transport to the Host that owns this window
-+		const dshChannel = ProxyChannel.fromService(accessor.get(IDshMainService), disposables);
++		const dshMainService = accessor.get(IDshMainService);
++		const dshChannel = ProxyChannel.fromService(dshMainService, disposables);
 +		mainProcessElectronServer.registerChannel(DSH_CHANNEL_NAME, dshChannel);
++
++		// AO-17 P0 (plan 33 §5.3): main is the single inbox consumer; renderers announce
++		// readiness here and return results for jobs main routes to them.
++		validatedIpcMain.on(DSH_CAPABILITY_WORKER_READY_CHANNEL, event => {
++			const window = this.windowsMainService?.getWindowByWebContents(event.sender);
++			if (window) {
++				dshMainService.noteWorkerReady(`win:${window.id}`);
++			}
++		});
++		validatedIpcMain.on(DSH_CAPABILITY_RESULT_CHANNEL, (event, payload: unknown) => {
++			const window = this.windowsMainService?.getWindowByWebContents(event.sender);
++			if (window) {
++				dshMainService.acceptCapabilityResult(`win:${window.id}`, payload);
++			}
++		});
 +
  		const diagnosticsChannel = ProxyChannel.fromService(accessor.get(IDiagnosticsMainService), disposables, { disableMarshalling: true });
  		this.mainProcessNodeIpcServer.registerChannel('diagnostics', diagnosticsChannel);
  
-@@ -1451,16 +1453,6 @@ export class CodeApplication extends Disposable {
+@@ -1451,16 +1469,6 @@ export class CodeApplication extends Disposable {
  		const encryptionChannel = ProxyChannel.fromService(accessor.get(IEncryptionMainService), disposables);
  		mainProcessElectronServer.registerChannel('encryption', encryptionChannel);
  
@@ -380,7 +396,7 @@ index d4668ed7..bedf881a 100644
  		// Signing
  		const signChannel = ProxyChannel.fromService(accessor.get(ISignService), disposables);
  		mainProcessElectronServer.registerChannel('sign', signChannel);
-@@ -1527,10 +1519,6 @@ export class CodeApplication extends Disposable {
+@@ -1527,10 +1535,6 @@ export class CodeApplication extends Disposable {
  		const sandboxHelperChannel = ProxyChannel.fromService(accessor.get(ISandboxHelperMainService), disposables);
  		mainProcessElectronServer.registerChannel('sandboxHelper', sandboxHelperChannel);
  
@@ -391,7 +407,7 @@ index d4668ed7..bedf881a 100644
  		// Logger
  		const loggerChannel = this._register(new LoggerChannel(accessor.get(ILoggerMainService)));
  		mainProcessElectronServer.registerChannel('logger', loggerChannel);
-@@ -1557,33 +1545,36 @@ export class CodeApplication extends Disposable {
+@@ -1557,33 +1561,36 @@ export class CodeApplication extends Disposable {
  		const windowsMainService = this.windowsMainService = accessor.get(IWindowsMainService);
  		this.auxiliaryWindowsMainService = accessor.get(IAuxiliaryWindowsMainService);
  

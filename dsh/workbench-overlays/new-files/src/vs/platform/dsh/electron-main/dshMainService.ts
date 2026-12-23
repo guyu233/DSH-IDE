@@ -7,7 +7,8 @@ import { ILogService } from '../../log/common/log.js';
 import { IEnvironmentMainService } from '../../environment/electron-main/environmentMainService.js';
 import { IWindowsMainService } from '../../windows/electron-main/windows.js';
 import { ICodeWindow } from '../../window/electron-main/window.js';
-import { DSH_IDE_NOTIFY_SURFACE_CLOSED, IDshIdeCapabilityJob, IDshIdeCapabilityResult, IDshIdeNotifyEvent, IDshLaunchResult, IDshMainService, IDshStatus } from '../common/dshProtocol.js';
+import { DSH_CAPABILITY_DISPATCH_CHANNEL, DSH_IDE_NOTIFY_SURFACE_CLOSED, IDshIdeCapabilityJob, IDshIdeCapabilityResult, IDshIdeNotifyEvent, IDshLaunchResult, IDshMainService, IDshStatus } from '../common/dshProtocol.js';
+import { DshDispatchWindow, DshDispatchedJob, createDshCapabilityDispatcher } from './dshCapabilityDispatcher.js';
 import { dshLink } from './dshLink.js';
 
 /**
@@ -17,6 +18,9 @@ import { dshLink } from './dshLink.js';
 export class DshMainService implements IDshMainService {
 
 	declare readonly _serviceBrand: undefined;
+	private capabilityDispatcher: ReturnType<typeof createDshCapabilityDispatcher> | undefined;
+	private dispatchLoopGeneration = 0;
+	private readonly workerReady = new Set<string>();
 
 	constructor(
 		@ILogService private readonly logService: ILogService,
@@ -40,6 +44,9 @@ export class DshMainService implements IDshMainService {
 			// identity, so the lifecycle is reported here (C1 windowEvent). Failures are
 			// traced only: a missing Host registry (older Host / no IDE) must not break windows.
 			this.watchWindows(windowsMainService);
+			// AO-17 P0 (plan 33 §5.3): IDE main is the SINGLE inbox consumer. Jobs are routed
+			// to one renderer window (win:<id> workerId) or the future headless executor.
+			this.startCapabilityDispatch(windowsMainService);
 		}
 	}
 
@@ -70,11 +77,74 @@ export class DshMainService implements IDshMainService {
 				}
 			});
 			windowsMainService.onDidDestroyWindow?.(window => {
+				this.workerReady.delete(`win:${window.id}`);
 				this.reportWindow(window, 'closed');
 			});
 		} catch (error) {
 			this.logService.trace(`[dsh] window reporting unavailable: ${error instanceof Error ? error.message : String(error)}`);
 		}
+	}
+
+	/** AO-17 P0: windows that can accept a dispatched capability job (ready + live BrowserWindow). */
+	private readyDispatchWindows(windowsMainService: IWindowsMainService): DshDispatchWindow[] {
+		const out: DshDispatchWindow[] = [];
+		for (const window of windowsMainService.getWindows()) {
+			if (!window.win || !window.isReady) continue;
+			const opened = window.openedWorkspace as { uri?: { fsPath?: string }, configPath?: { fsPath?: string } } | undefined;
+			out.push({
+				windowId: `win:${window.id}`,
+				workspace: opened?.uri?.fsPath ?? opened?.configPath?.fsPath ?? null,
+				focused: !!window.win && window.win.isFocused(),
+			});
+		}
+		return out;
+	}
+
+	private sendToWindow(windowsMainService: IWindowsMainService, windowId: string, job: DshDispatchedJob): void {
+		const target = windowsMainService.getWindows().find((w) => `win:${w.id}` === windowId);
+		if (!target || !target.win) throw new Error(`target window ${windowId} is gone`);
+		target.send(DSH_CAPABILITY_DISPATCH_CHANNEL, job);
+	}
+
+	/** Renderer → main: this window can accept dispatched jobs (workerId = win:<id>). */
+	noteWorkerReady(workerId: string): void {
+		if (typeof workerId === 'string' && workerId.length > 0) this.workerReady.add(workerId);
+	}
+
+	/** Renderer → main: result of one dispatched job (workerId checked by the dispatcher). */
+	acceptCapabilityResult(workerId: string, payload: unknown): { ok: boolean; error?: string } {
+		if (!this.capabilityDispatcher) return { ok: false, error: 'capability dispatcher not started' };
+		return this.capabilityDispatcher.acceptResult(workerId, payload);
+	}
+
+	private startCapabilityDispatch(windowsMainService: IWindowsMainService): void {
+		const dispatcher = createDshCapabilityDispatcher({
+			windows: () => this.readyDispatchWindows(windowsMainService),
+			send: (windowId, job) => this.sendToWindow(windowsMainService, windowId, job),
+			report: (result) => dshLink.reportCapabilityResult({ id: result.id, ok: result.ok, value: result.value, error: result.error }),
+			log: (message) => this.logService.trace(`[dsh] capability: ${message}`),
+		});
+		this.capabilityDispatcher = dispatcher;
+		const generation = ++this.dispatchLoopGeneration;
+		void (async () => {
+			while (generation === this.dispatchLoopGeneration) {
+				// Only the renderers that announced themselves can take jobs; with none, wait.
+				if (this.workerReady.size === 0) {
+					await new Promise<void>((resolve) => setTimeout(resolve, 250));
+					continue;
+				}
+				try {
+					const job = await dshLink.pollCapability(25_000);
+					if (generation !== this.dispatchLoopGeneration) return;
+					if (job === null) continue;
+					dispatcher.dispatch(job as DshDispatchedJob);
+				} catch (error) {
+					if (generation !== this.dispatchLoopGeneration) return;
+					this.logService.trace(`[dsh] capability poll failed: ${error instanceof Error ? error.message : String(error)}`);
+					await new Promise<void>((resolve) => setTimeout(resolve, 2_000));
+				}
+			}
+		})();
 	}
 
 	async status(): Promise<IDshStatus> {

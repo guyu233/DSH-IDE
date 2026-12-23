@@ -3,7 +3,7 @@
 > **本文件由 `node scripts/gen-ledgers.mjs` 生成，请勿手改。**
 > JSON 真相在 `.build/ledgers/*.json`；本文件只是渲染视图。
 >
-> 生成时间：2026-12-23T01:55:48.953Z
+> 生成时间：2026-12-23T02:23:06.861Z
 
 ## 1. UI 包
 
@@ -199,13 +199,13 @@
 
 ## 7. 协议真源
 
-来源：`packages/workbench/src/vs/platform/dsh/common/dshProtocol.ts` · 总数 **31**
+来源：`packages/workbench/src/vs/platform/dsh/common/dshProtocol.ts` · 总数 **34**
 
-- 导出 31 项：`DSH_CHANNEL_NAME`, `DSH_BOOT_CHANNEL`, `DSH_LAUNCH_CHANNEL`, `DSH_ENDPOINT_CHANNEL`, `DSH_SESSION_ROOT`, `DSH_SESSION`, `DSH_IDE_NOTIFY_CONTEXT_DIRTY`, `DSH_IDE_NOTIFY_SURFACE_CLOSED`, `IDshIdeNotifyEvent`, `DshIdeCapabilityName`, `IDshIdeCapabilityJob`, `IDshIdeCapabilityResult`, `DSH_EDITOR_AUTH_SCHEME`, `dshEditorAuthorization`, `IDshWebRoute`, `IDshRouteTable`, `DSH_RPC`, `IDshAccountClientMetadata`, `dshAccountClientMetadata`, `IDshEndpoint`, `IDshEditorCredential`, `IDshHello`, `IDshLaunchState`, `IDshEndpointInfo`, `IDshStatus`, `IDshLaunchResult`, `DshIndexInjection`, `IDshShellBoot`, `IDshBootPayload`, `IDshMainService`, `IDshMainService`
+- 导出 34 项：`DSH_CHANNEL_NAME`, `DSH_BOOT_CHANNEL`, `DSH_LAUNCH_CHANNEL`, `DSH_ENDPOINT_CHANNEL`, `DSH_CAPABILITY_DISPATCH_CHANNEL`, `DSH_CAPABILITY_RESULT_CHANNEL`, `DSH_CAPABILITY_WORKER_READY_CHANNEL`, `DSH_SESSION_ROOT`, `DSH_SESSION`, `DSH_IDE_NOTIFY_CONTEXT_DIRTY`, `DSH_IDE_NOTIFY_SURFACE_CLOSED`, `IDshIdeNotifyEvent`, `DshIdeCapabilityName`, `IDshIdeCapabilityJob`, `IDshIdeCapabilityResult`, `DSH_EDITOR_AUTH_SCHEME`, `dshEditorAuthorization`, `IDshWebRoute`, `IDshRouteTable`, `DSH_RPC`, `IDshAccountClientMetadata`, `dshAccountClientMetadata`, `IDshEndpoint`, `IDshEditorCredential`, `IDshHello`, `IDshLaunchState`, `IDshEndpointInfo`, `IDshStatus`, `IDshLaunchResult`, `DshIndexInjection`, `IDshShellBoot`, `IDshBootPayload`, `IDshMainService`, `IDshMainService`
 
 ## 8. stock 改动
 
-来源：`src/vs copyright headers` · 总数 **166**
+来源：`src/vs copyright headers` · 总数 **167**
 
 | 文件 |
 |---|
@@ -235,6 +235,7 @@
 | `packages/workbench/src/vs/platform/dsh/common/dshProtocol.ts` |
 | `packages/workbench/src/vs/platform/dsh/electron-main/dshBootHtml.ts` |
 | `packages/workbench/src/vs/platform/dsh/electron-main/dshBrowserGuests.ts` |
+| `packages/workbench/src/vs/platform/dsh/electron-main/dshCapabilityDispatcher.ts` |
 | `packages/workbench/src/vs/platform/dsh/electron-main/dshLink.ts` |
 | `packages/workbench/src/vs/platform/dsh/electron-main/dshMainService.ts` |
 | `packages/workbench/src/vs/platform/dsh/electron-main/dshOrigin.ts` |

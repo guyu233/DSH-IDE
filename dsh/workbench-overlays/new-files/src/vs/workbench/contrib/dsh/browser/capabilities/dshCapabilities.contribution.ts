@@ -15,7 +15,8 @@ import { ILogService } from '../../../../../platform/log/common/log.js';
 import { IMarkerService } from '../../../../../platform/markers/common/markers.js';
 import { IWorkspaceContextService } from '../../../../../platform/workspace/common/workspace.js';
 import { URI } from '../../../../../base/common/uri.js';
-import { IDshMainService } from '../../../../../platform/dsh/common/dshProtocol.js';
+import { ipcRenderer } from '../../../../../base/parts/sandbox/electron-browser/globals.js';
+import { DSH_CAPABILITY_DISPATCH_CHANNEL, DSH_CAPABILITY_RESULT_CHANNEL, DSH_CAPABILITY_WORKER_READY_CHANNEL } from '../../../../../platform/dsh/common/dshProtocol.js';
 import { IEditorService } from '../../../../services/editor/common/editorService.js';
 import { ITextFileService } from '../../../../services/textfile/common/textfiles.js';
 import { ISCMService } from '../../../scm/common/scm.js';
@@ -42,10 +43,8 @@ class DshCapabilitiesContribution extends Disposable implements IWorkbenchContri
 	static readonly ID = 'workbench.contrib.dsh.capabilities';
 
 	private readonly handlers: DshCapabilityHandlers;
-	private loopGeneration = 0;
 
 	constructor(
-		@IDshMainService private readonly dshMainService: IDshMainService,
 		@ILogService private readonly logService: ILogService,
 		@IWorkspaceContextService workspace: IWorkspaceContextService,
 		@ICodeEditorService codeEditorService: ICodeEditorService,
@@ -132,52 +131,33 @@ class DshCapabilitiesContribution extends Disposable implements IWorkbenchContri
 			return { exists: id.length > 0 && CommandsRegistry.getCommand(id) !== undefined };
 		}));
 		this._register(CommandsRegistry.registerCommand('dsh.ide.getDiagnostics', async (_accessor, args?: unknown) => this.handlers.getDiagnosticsValue(args)));
-		this.startLoop();
+		this.startDispatchListener();
 	}
 
-	private startLoop(): void {
-		const generation = ++this.loopGeneration;
-		const run = async () => {
-			while (generation === this.loopGeneration && !this._store.isDisposed) {
+	private startDispatchListener(): void {
+		// AO-17 P0 (plan 33 §5.3): the IDE main process is the single inbox consumer.
+		// This window only runs jobs main routes to it (workerId win:<id>) and posts the
+		// result back to main; credentials never enter the renderer.
+		const onDispatch = (_event: unknown, job: unknown) => {
+			if (!job || typeof job !== 'object') return;
+			const { id, capability, args } = job as { id?: unknown; capability?: unknown; args?: unknown };
+			if (typeof id !== 'string' || typeof capability !== 'string') return;
+			void (async () => {
 				try {
-					const job = await this.dshMainService.pollCapability(25_000);
-					if (generation !== this.loopGeneration || this._store.isDisposed) {
-						return;
-					}
-					if (job === null) {
-						continue;
-					}
-					try {
-						const value = await this.handlers.execute(job.capability, job.args);
-						await this.dshMainService.reportCapabilityResult({ id: job.id, ok: true, value });
-					} catch (error) {
-						const message = error instanceof Error ? error.message : String(error);
-						this.logService.warn(`[dsh] capability ${job.capability} failed: ${message}`);
-						await this.dshMainService.reportCapabilityResult({ id: job.id, ok: false, error: message });
-					}
+					const value = await this.handlers.execute(capability, args);
+					ipcRenderer.send(DSH_CAPABILITY_RESULT_CHANNEL, { id, ok: true, value });
 				} catch (error) {
-					if (generation !== this.loopGeneration || this._store.isDisposed) {
-						return;
-					}
 					const message = error instanceof Error ? error.message : String(error);
-					// Warn (not trace): empty/offline polls are normal, but auth/IPC
-					// failures must stay visible when diagnosing ide.* timeouts.
-					this.logService.warn(`[dsh] capability poll: ${message}`);
-					await sleep(2_000);
+					this.logService.warn(`[dsh] capability ${capability} failed: ${message}`);
+					ipcRenderer.send(DSH_CAPABILITY_RESULT_CHANNEL, { id, ok: false, error: message });
 				}
-			}
+			})();
 		};
-		void run();
+		ipcRenderer.on(DSH_CAPABILITY_DISPATCH_CHANNEL, onDispatch);
+		this._register({ dispose: () => ipcRenderer.removeListener(DSH_CAPABILITY_DISPATCH_CHANNEL, onDispatch) });
+		ipcRenderer.send(DSH_CAPABILITY_WORKER_READY_CHANNEL);
 	}
 
-	override dispose(): void {
-		this.loopGeneration++;
-		super.dispose();
-	}
-}
-
-function sleep(ms: number): Promise<void> {
-	return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 registerWorkbenchContribution2(DshCapabilitiesContribution.ID, DshCapabilitiesContribution, WorkbenchPhase.AfterRestored);

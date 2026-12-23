@@ -32,6 +32,18 @@ export const DSH_LAUNCH_CHANNEL = 'dsh-ide:launch';
  */
 export const DSH_ENDPOINT_CHANNEL = 'dsh-ide:endpoint';
 
+/**
+ * AO-17 P0: main → target renderer capability job (plan 33 §5.3 centralized dispatcher).
+ * Payload: `{ id, capability, args, correlationId }`.
+ */
+export const DSH_CAPABILITY_DISPATCH_CHANNEL = 'dsh-ide:capability-dispatch';
+
+/** AO-17 P0: renderer → main capability result for one dispatched job. */
+export const DSH_CAPABILITY_RESULT_CHANNEL = 'dsh-ide:capability-result';
+
+/** AO-17 P0: renderer → main announcement that a window can accept dispatched jobs. */
+export const DSH_CAPABILITY_WORKER_READY_CHANNEL = 'dsh-ide:capability-worker-ready';
+
 /** EditorPeer control URL prefix (on-wire paths under `/dsh-ide`). */
 export const DSH_SESSION_ROOT = '/dsh-ide';
 
@@ -111,6 +123,9 @@ export interface IDshIdeCapabilityJob {
 	readonly id: string;
 	readonly capability: DshIdeCapabilityName | string;
 	readonly args: unknown;
+	/** AO-17 P0: routing target + capability class (plan 33 §5.3). */
+	readonly target?: { readonly windowId?: string; readonly workspace?: string };
+	readonly required?: 'ui' | 'headless' | 'any';
 }
 
 /** IDE answer posted to `POST /dsh-ide/ide/result`. */
@@ -352,6 +367,12 @@ export interface IDshMainService {
 
 	/** Post the workbench result for a capability job. */
 	reportCapabilityResult(result: IDshIdeCapabilityResult): Promise<void>;
+
+	/** AO-17 P0: a renderer window announced it can accept dispatched capability jobs. */
+	noteWorkerReady(workerId: string): void;
+
+	/** AO-17 P0: a renderer posted the result of a dispatched job (workerId checked). */
+	acceptCapabilityResult(workerId: string, payload: unknown): { ok: boolean; error?: string };
 
 	/**
 	 * Fire-and-forget IDE→Host notify (editor context dirty, …).
