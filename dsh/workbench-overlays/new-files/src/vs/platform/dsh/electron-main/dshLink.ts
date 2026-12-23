@@ -320,6 +320,23 @@ export class DshLink {
 		}
 	}
 
+	/** AO-17 P0: report one window lifecycle event to the Host window registry (C1 `windowEvent`). */
+	async reportWindowEvent(event: { readonly type: string; readonly windowId?: string; readonly workspace?: string | null; readonly focused?: boolean; readonly rendererPid?: number | null }): Promise<void> {
+		const response = await this.fetchPeer(DSH_SESSION.windowEvent, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify(event),
+		}, REQUEST_TIMEOUT_MS);
+		if (response.status === 401) {
+			this.invalidateCache();
+			throw new Error('dsh peer unauthorized (credential/generation mismatch); wait for new session');
+		}
+		if (!response.ok) {
+			const text = await response.text().catch(() => '');
+			throw new Error(`dsh window event failed (${response.status}): ${text.slice(0, 200)}`);
+		}
+	}
+
 	/** Fire-and-forget IDE→Host notify (editor context dirty, …). */
 	async notifyIde(event: { readonly kind: string }): Promise<void> {
 		const response = await this.fetchPeer(DSH_SESSION.notify, {
