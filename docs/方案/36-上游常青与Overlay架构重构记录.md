@@ -600,3 +600,12 @@
 - **踩坑**：首次把 CSS 映射直接改在物化树 `packages/workbench/.../dshMainService.ts` → 重新物化被覆盖（overlay 真源没改）；随后改 overlay 真源 `dsh/workbench-overlays/new-files/.../dshMainService.ts` 才持久。`maxServers` 同样只在 overlay 真源里加。
 - **验证**：materialize+verify ok；client tsc 0；`dsh:quality` exit 0；gulp → stage → **tgz 41,375,018 B / 2792 files** sha `625a7c2a…`（bundle 含 `cssServerMain`、`maxServers`）；profile fresh；`ov-p2-e` **20/20 gates green**。
 - **仍未做**：无窗口端到端 E2E（关窗 → Host ask → LSH 返回）；HTML 适配（需 initializationOptions）；TS/JS；`lsh.*` 设置；`.dshignore`；进程登记/S5 预算；真机。`lshPool.ts`（纯策略）与 `lshClient.ts` 内置池逻辑目前各自独立（client 未使用 lshPool）。
+## 50. AO-17 P2 LSH 第六批：客户端应答 server→client 请求 + HTML 实测结论（`9a276cdf`，2026-12-23）
+
+- **修复** `dshLshClient.ts`：`onData` 收到 `typeof msg.id === 'number' && typeof msg.method === 'string'`（server→client 请求，典型 `workspace/configuration`）时回 `{jsonrpc:'2.0', id, result:null}` → 服务器拉配置不会挂起。
+- **HTML 实测（未启用，不声称支持）**：
+  - 直接 `spawn(node, htmlServerMain.js --stdio)` + `initialize` + `initialized` + `workspace/didChangeConfiguration {settings:{html:{validate:{scripts:true,styles:true},format:{enable:true}}}}` + `didOpen('<div><span></div>')` → 4 s 后只有 1 条 `publishDiagnostics` 且 `diagnostics: []`。
+  - 无配置时也试过 4 个畸形样例（未闭合 span/div、`<foo></bar>`、合法片段）→ 全部 0 条。
+  - server 代码显示诊断需要 `workspace/configuration` 拉取（`ConfigurationRequest`）与 `didChangeConfiguration` 设置；客户端之前不应答该请求可能造成缺失，但补了通用应答后依然为 0 ⇒ **本轮把 HTML 留作未映射**（`resolveServer` 仅 `.json`/`.css`），在记录与报告写明「HTML 未适配」。
+- **验证**：materialize ok；client tsc 0；`dsh:quality` exit 0；gulp → stage → **tgz 41,375,047 B / 2792 files** sha `c6ccb0e1…`；profile fresh；`ov-p2-f` **20/20 gates green**。
+- **仍未做**：无窗口端到端 E2E；HTML 适配（需弄清 htmlServerMain 的诊断条件，可能需真正应答 `workspace/configuration` 的 html/css/javascript/js-ts 四段设置而非 null）；TS/JS；`lsh.*` 设置；`.dshignore`；进程登记/S5 预算；真机。
