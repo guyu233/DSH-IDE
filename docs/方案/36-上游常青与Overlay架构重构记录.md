@@ -309,3 +309,19 @@
 - 断言：① `target.workspace` C:/Work/A → 只到 win:1（win:2 未收到）；② 无 target → 聚焦的 win:2；③ 显式 windowId win:1 胜过聚焦；④ 无聚焦窗口时只读能力回退任一 ready（reason=read-only-fallback）；⑤ `closing` win:1 后 workspace A 的 ui 作业 → typed `target-unavailable`，**绝不静默落到 win:2**。结果通过 `inbox.complete` 回到 Host ask 等待者。
 - 验证：`dsh:quality` exit 0；`dsh-opt-gates ov-p0-o` **20/20 gates green**。
 - 仍未做：真机多窗端到端（需用户手动）。
+## 22. AO 阶段 2（BC-1）与 `--dsh-background` 焦点消费：入口勘察（未改代码，2026-12-23）
+
+下一批施工前的只读事实，不改变任何代码：
+
+### 22.1 BC-1（overlay 分叉 `dsh/client/modules`）入口事实
+- `dsh/client/modules`：`src/` 16 个 ts（合计 181,186 B），`src/index.ts` 1348 行（`/plugins` 路由、combo 组合、chunk/asset 服务、`compose()` 构建 `WebBootGraph`、`buildBatch(phase, records, sourceMapOf)`、`PARSER_PRELOAD_IDS` bootstrap、`application` 其余）；`src/client/manifest.ts` 580 行（`WebBootBatchPhase = 'bootstrap' | 'application'`、`WebBootBatch{phase,url,rev,entries}`、`WebBootEntry.immediately`）；`src/client/system.ts` 36977 B（`prefetch`/`import`/`loadCache`/`bootstrapIds`）。
+- **当前不在 overlay 分叉集**：`dsh/ide-overlays/client-overlays.json` 的 23 个包无 `modules`；`client-baseline.json`（82 包）**有** modules 基线（`.build/dsh-upstream` 与 `.build/dsh-source` 都在）。
+- overlay 工具链可直接支持新增包：`gen-client-overlays.mjs` 从 `dsh-client-delta` 的 delta 自动发现改动包并写 registry（需加 `PACKAGE_REASONS.modules` / `FILE_REASONS` 文案）；`sync-client-overlays.mjs` 把 live `dsh/client/**` 复制到 `dsh/ide-overlays/client/**`（只列 registry 行）；`build-dsh-client.mjs` 用 `--only a,b` 可只重建指定包 lib；`lib-manifest.json` 的 `sources` 按 registry 分 in-tree/host。
+- **待改点（BC-1 方向）**：`compose()` 里 `application` 批次把所有非 bootstrap 非 script-isolated 的插件都塞进 application phase（`partitionComboRecords` 后 `buildBatch('application',…)`）——「非首屏插件延迟 / 预加载」要在 `compose()` 或 `buildBatch` 层面加 phase/调度策略，同时 `WebBootBatchPhase` 类型与 manifest/bootstrap HTML 的消费方需同步（`client/web` 的 `boot.ts` / `boot-client.ts` 是渲染端读取处）。
+- 预期收益仍按 31 §5：`dshUsable` −0.4–1.2 s（92 个请求并发累计 6.4 s、最大 444 ms，两个非首屏推荐插件各 ~440 ms）；施工后须 3 轮复测 + CDP 六审计 + 真机。**本轮未动。**
+
+### 22.2 `--dsh-background`（不抢焦点）窗口层消费的落点勘察
+- `--dsh-background` 已由 patch 192/193 声明、`controller.start(...background)` 已传 `--dsh-background`；**窗口层尚未消费**。
+- `windowsMainService.ts`（patch 241，1895 行）里的 `focus()` 调用点：297（openExistingWindow）、403/416/433/441（多窗聚焦选择）、517（chat request window）、758（doFocus…）、764、1455（扩展宿主 reload）、1566（`if (!options.forceNewWindow && !options.forceNewTabbedWindow)` 时 `window.focus()`）；共 10 处。
+- `windowImpl.ts`（patch 239）的 `focus(options?: {mode:FocusMode})`（`Transfer` → `doFocusWindow`；`Force` macOS `app.focus({steal:true})`）与 `isHiddenWindowMode(environmentMainService)` 早退可作拦截点（读 `environmentMainService.args['dsh-background']` → 跳过 focus）。
+- 建议最小实现：在 `windowImpl.focus()` 入口（或 `doFocusWindow`）检测 `args['dsh-background']` 为 true 时直接 return（不 steal），新窗口创建路径（`openFirstWindow` 的 `windowsMainService.open` 后）也要避免 `show()` 抢焦点——这需要确认 `windowImpl` 的 `_win.show()` 路径（377/1414 等）是否可改 `showInactive`。**本轮未动。**
