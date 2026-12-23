@@ -539,3 +539,10 @@
 - **踩坑**：插入 runRg 时锚点吞掉了 runGit 回调的闭合 `}),` → tsc TS1109/TS1005（157 行）；补回闭合后 tsc 0（脚本锚点 indentation 要对准 `\t\t\t\t});`）。
 - **验证**：materialize+verify ok；client tsc **0**；`dsh:quality` exit 0；gulp → stage → **tgz 41,365,653 B / 2789 files** sha `e5a8a139…`；profile fresh；`dsh-opt-gates ov-p1-e` **20/20 gates green**；bundle 含 `runRg`、`ripgrep-universal`、`--json`。
 - **未做**：真机验证 rg 实际执行；`ide.buffers` 真实快照；按需唤起、崩溃恢复。
+## 44. AO-17 P1 第六批：`before-quit` 钩子让显式退出永不被保活否决（`41790ca6`，2026-12-23）
+
+- **问题**：patch 903 的保活条件只看 `!this._quitRequested && __DSH_IDE_KEEP_BACKGROUND__`。显式退出走 `app.quit()` → `before-quit` 设 `_quitRequested` 后才 `window-all-closed`；但当最后一个窗口已关（windowless，keepalive=true）后用户从托盘/菜单退出时，需要保证 keepalive 标记及时清掉、idle timer 不再触发二次 quit。
+- **改动**：`dshBackgroundLifecycle.ts` 增 `onQuitRequested()`（清 idle timer → `stopped` → `setKeepAlive(false)`，**不调用 quit**，幂等）；`explicitQuit()` 改为 `this.onQuitRequested(); ports.quit();`；`dshMainService.ts` 在 `dsh-parent-pid` 分支注册 `app.on('before-quit', () => { this.backgroundLifecycle?.onQuitRequested(); })`。
+- **探针** `probe-dsh-background-lifecycle.test.mjs` 追加：windowless 下 `onQuitRequested()` → stopped、keepalive false、`quits===0`（不重入 quit）；随后 `windowClosed(0)` 不再复活、再调 `onQuitRequested()` 仍不 quit。
+- **验证**：materialize+verify ok；client tsc 0；`dsh:quality` 0；gulp → stage → **tgz 41,365,774 B / 2789 files** sha `0c31dbcf…`；profile fresh；`ov-p1-f` **20/20 gates green**；bundle 含 `onQuitRequested` 与 `before-quit`。
+- **未做**：真实的托盘/菜单退出路径未跑 E2E（仅纯逻辑探针）；按需唤起、崩溃恢复、真实 buffers 快照。
