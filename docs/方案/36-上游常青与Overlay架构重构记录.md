@@ -620,3 +620,9 @@
 - **路线说明**：本批未改产品代码（tgz 保持 41,375,047 B / 2792 files 不变），只新增探针。它与真实运行时差异：运行时 `dshMainService.lshHost()` 的 `resolveServer` 由 `app.getAppPath()` 构建（探针里由 `fileURLToPath` 直接给 script 路径）；dispatcher 的 `report` 在运行时是 `dshLink.reportCapabilityResult`（探针里是 `inbox.complete`）。
 - **验证**：`dsh:quality` exit 0（含新探针）；`ov-p2-g` **20/20 gates green**；profile fresh。
 - **仍未做**：真机/真实运行的关窗→Host ask→LSH 端到端；HTML/TS 适配；`lsh.*` 设置；`.dshignore`；进程登记/S5 预算。
+## 52. 收口门禁复跑三：`ov-final-c` 20/20（2026-12-23T09:11Z，P1 六批 + P2 七批之后，干净 HEAD）
+
+- `node scripts/dsh-opt-gates.mjs ov-final-c` → **20/20 gates green**；`.build/opt/gates/ov-final-c/gates-summary.json`（20 results, exit0 20, recordedAt 2026-12-23T09:11:28Z）。
+- 当前数字：tgz **41,375,047 B / 2792 files**（sha `c6ccb0e1…`）；overlay patches 529 / newFiles 548 / compared 8114；长期基线仍 `ov-bc1-b`。
+- 文档同步：report 37 与 README/AGENTS/台账的「最近门禁」标签 `ov-final-b` → `ov-final-c`；门禁日志目录改为 `.build/opt/gates/ov-final-c/`。
+- 本轮还做了 HTML 语言服务的进一步实测（不改变代码）：①给 `workspace/configuration` 回真实 `html.validate{scripts:true,styles:true}` 设置；②先 `didOpen` 再 `didChange`（触发 500ms 校验路径）；③换非法属性样例 `<div class=></div><p><b></p>` → 均只收到 `publishDiagnostics diagnostics:[]`。**结论：HTML 保持未映射**（`resolveServer` 仅 json/css）。
