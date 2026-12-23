@@ -632,3 +632,10 @@
 - **`dshLshClient`**：`ActiveSession.docVersion` 字段；每次 `didOpen`（diagnostics 与 format 两处）用 `++session.docVersion`，同一 URI 重复 open 视为更新文档（此前固定 `version:1`/`2`）。
 - **验证**：materialize+verify ok；client tsc 0；`dsh:quality` exit 0（含 `probe-dsh-lsh-host`、`probe-dsh-lsh-e2e` 仍绿）；gulp → stage → **tgz 41,375,040 B / 2792 files** sha `f14f102b…`（bundle 含 `docVersion`）；profile fresh；`ov-p2-h` **20/20 gates green**。
 - **未做**：`lsh.*` 设置——查 `probe-config-exec`：`Config({})` 必须 `deepEqual {}`，向 Host Config 加带默认值的 `lsh` 键会破坏该断言，且 Host config 目前无线到 IDE main 的通路（只有 appDir）→ 本次没加；HTML/TS 适配、S5 预算、真机 E2E 仍未做。
+## 54. AO-17 P2 LSH 第九批：失败退避（initialize 失败/异常退出 → 1s→2s→4s…30s 内不再每次重起）（`a662bc9a`，2026-12-23）
+
+- **`dshLshClient.ts`**：新增 `failures: Map<key,{attempts,until}>` + `backoffMs(attempts)=min(30000, 1000*2^(attempts-1))`；`ensureSession` 在创建前检查 `Date.now() < until` → 返回 typed 错误 `language server for <lang> is backing off after N failure(s); retry in Xms`（不 respawn）；initialize 失败或**意外** server exit → `noteFailure(key)`；成功 initialize → `failures.delete(key)`；`dispose` 不记失败；`ActiveSession.failureNoted` 去重（server 立即 exit + initialize 失败只算 1 次）。
+- **探针** `probe-dsh-lsh-host.test.mjs` 追加：不存在的 server 脚本 → 第一次 `diagnostics` 返回 `language server initialize failed`（typed）；紧接着第二次调用 → `/backing off after 1 failure/`（不重起）。
+- **踩坑**：第一次退避探针失败——错误是 `backing off after 2 failure(s)`。原因：脚本不存在 → child exit 先触发 `onExit`（+1），随后 initialize 失败分支再 `noteFailure`（+1）。加 `failureNoted` 去重后为 1。
+- **验证**：materialize+verify ok；client tsc 0；`dsh:quality` exit 0（`probe-dsh-lsh-host`、`probe-dsh-lsh-e2e` 仍绿）；gulp → stage → **tgz 41,375,173 B / 2792 files** sha `afa0c375…`（bundle 含 `failureNoted`、`backing off after`）；profile fresh；`ov-p2-i` **20/20 gates green**。
+- **未做**：实际崩溃重启成功的路径（退避后到期的恢复）未做探针；HTML/TS；`lsh.*` 设置；S5 预算；真机 E2E。
