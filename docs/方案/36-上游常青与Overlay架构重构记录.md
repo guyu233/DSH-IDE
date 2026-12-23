@@ -808,3 +808,10 @@
 - **被探针抓到的 bug**：`watchIdeExit` 原先在 pid 守卫（`if (typeof pid !== 'number' || pid <= 0) return`）**之后**才检查 `recoverAt`；而崩溃分支先 `trackIde(null)` → 下一 tick `getIdePid()` 为 null → 提前 return，退避截止永不到达，重启从不发生。修复：把 `recoverAt` 块前移到 pid 守卫之前（先 `const pid=lifecycle.getIdePid()`，检查 recoverAt 期限，再 pid 守卫）。`host tsc 0`。
 - **验证**：`dsh:quality` exit 0（自动发现新探针）；`build-host` → build-plugin → **tgz 41,380,701 B / 2793 files** sha `dbce1eba…`；profile fresh；`ov-p2-s` **20/20 gates green**。
 - **限制（如实）**：探针用真实 2 s tick + `clock.now()=Date.now()`（不是完全 fake timer）；**未真机/E2E**（真实 kill IDE main 的路径未实跑）；崩溃循环上限（≥5 次停止）与 60 s 静默重置在 controller 集成层未专门断言（纯策略层 §71 探针已断言）；renderer 崩溃重建未做。
+## 75. 收口门禁复跑五：`ov-final-e` 20/20（2026-12-23T12:17Z，P1 十一批 + P2 十七批之后，干净 HEAD `6e0a1c76`）
+
+- `node scripts/dsh-opt-gates.mjs ov-final-e` → **20/20 gates green**；`.build/opt/gates/ov-final-e/gates-summary.json`（20 results / exit0 20，recordedAt `2026-12-23T12:17:02.699Z`；运行前 `git status` 0）。
+- 覆盖自 `ov-final-d` 后的全部批次：P1 七–十一批（buffers 快照、无窗 UI 自动后台开窗、崩溃恢复策略/接线/探针+recoverAt 修复）、P2 十二–十七批（HTML 适配、HTML format 探针、TS/JS tsserver 适配+池化、lsh.* 设置、lshStartupTimeoutMs）、文档清扫。
+- 当前数字：**tgz 41,380,701 B / 2793 files** sha `dbce1eba…`；overlay patches 529 / newFiles 548 / compared 8114；长期基线 `ov-bc1-b`；desktop profile fresh。
+- 文档同步：report 37「最近门禁/整树收口」→ `ov-final-e`（2026-12-23T12:17:02Z）；README/AGENTS/32 的 `ov-final-d` → `ov-final-e`；门禁目录 `.build/opt/gates/ov-final-e/`。
+- 同轮另修（`4421e512`）：子代理 `doc-audit-81` 审计后清掉「P1 崩溃恢复未做/仅纯策略」7 处过时措辞（接线 8f30398b + 探针 8d005982 已落，P1 仅余真机 E2E）。
