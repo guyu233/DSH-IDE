@@ -592,3 +592,11 @@
 - **新探针** `packages/host/scripts/probe-dsh-lsh-host.test.mjs`（经 `.ts` 直接 import 物化后的 dshLshClient）：真实 JSON language server：invalid JSON → `severity error, startLine 1, message /Colon expected/`；format `{"a":1,"b":[1,2]}` → 2 空格缩进；非 `.json` 路径 → `no-language-service`。**通过**。
 - **验证**：materialize+verify ok；client tsc **0**（先修 Promise.race 联合类型缺 `result` → 显式标注）；`dsh:quality` exit 0（含新探针）；gulp → stage → **tgz 41,374,648 B / 2792 files** sha `15823f47…`（bundle 含 `jsonServerMain`/`textDocument/formatting`/`lshHost`）；profile 重装 fresh；`ov-p2-d` **20/20 gates green**。
 - **仍未做**：真实无窗口 E2E（关窗 → Host ask `ide.diagnostics` → LSH 返回）；池接运行时（多语言/多 workspace LRU、退避重启）；CSS/HTML/TS 映射（目前仅 JSON）；`lsh.*` 设置；`.dshignore`；进程登记/S5 预算；真机。
+## 49. AO-17 P2 LSH 第五批：多语言宿主池（JSON + CSS，LRU 2 / idle / 按语言会话）（`96a8b341`，2026-12-23）
+
+- **`dshLshClient.ts` 重写为按语言会话池**：`sessions: Map<workspace|languageId, ActiveSession>`；`maxServers`（默认 2）→ `evictLru()`；每会话 `lastUsedAt`；`idleMs` 到期逐出所有过期会话并在尚有会话时重新武装定时器；`ensureSession(workspace, server)`：命中且 alive 复用并刷新 lastUsedAt；否则 start → initialize → initialized → evictLru → armIdle；`diagnostics`/`format` 都先 `ensureSession`（format 可自行启动会话）；`dispose()` 关闭所有会话。
+- **`dshMainService.resolveServer`**：`.json` → jsonServerMain（json）；**`.css` → cssServerMain（css）**；HTML **故意不映射**（实测 htmlServerMain 不带 initializationOptions 时对 4 种畸形样例返回 0 条 diagnostics → 不能声称支持；记录 TODO）；`maxServers: 2`。
+- **探针** `probe-dsh-lsh-host.test.mjs` 追加：真实 CSS server `a { color: ; }` → `severity error, /property value expected/, source css`；同一 host 内 JSON 诊断 + JSON format 仍正常；`.html` → `no-language-service`；`dispose` 关闭两个会话。通过。
+- **踩坑**：首次把 CSS 映射直接改在物化树 `packages/workbench/.../dshMainService.ts` → 重新物化被覆盖（overlay 真源没改）；随后改 overlay 真源 `dsh/workbench-overlays/new-files/.../dshMainService.ts` 才持久。`maxServers` 同样只在 overlay 真源里加。
+- **验证**：materialize+verify ok；client tsc 0；`dsh:quality` exit 0；gulp → stage → **tgz 41,375,018 B / 2792 files** sha `625a7c2a…`（bundle 含 `cssServerMain`、`maxServers`）；profile fresh；`ov-p2-e` **20/20 gates green**。
+- **仍未做**：无窗口端到端 E2E（关窗 → Host ask → LSH 返回）；HTML 适配（需 initializationOptions）；TS/JS；`lsh.*` 设置；`.dshignore`；进程登记/S5 预算；真机。`lshPool.ts`（纯策略）与 `lshClient.ts` 内置池逻辑目前各自独立（client 未使用 lshPool）。
