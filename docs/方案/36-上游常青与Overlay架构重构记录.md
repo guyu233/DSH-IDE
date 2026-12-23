@@ -260,3 +260,17 @@
 
 ### AO-17 P0 剩余（后续）
 - headless 执行器（P1 模型 B 挂钩）、per-window presence / auto-context 按 workspace、`ide.context.dirty` 带 windowId、`/launch` 多窗参数、多窗端到端探针与 S2/S3 基线；以及真机手动验收（用户）。
+## 17. AO-17 P0 第五批：`/launch` 多窗口参数（`d272fde5`，2026-12-23）
+
+按 33 号方案 §5.4 `/launch` 参数扩为 `{ workspace, newWindow?, background?, focus? }` → `{ windowId?, pid, reused }`：
+
+- **协议面**：`parseOpenBody`（`open-path.ts`）接受可选 `newWindow:true` / `background:true`（严格 boolean）；**旧 body 返回形状逐字节不变**（`{app,path,focus,openSettings}`），只有出现新字段时才附带。
+- **路由** `open-routes.ts`：把 `newWindow`/`background` 透传给 `start('web', {...})`；成功响应在 `outcome.windowId` 存在时附带 `windowId`（响应其它字段不变）。
+- **`controller.ts` `start()`**：`startOptions` 加 `newWindow?: boolean, background?: boolean`；`newWindow` 为真时在 `extraArgs` 追加 `--new-window`（IDE CLI 既有的 `args['new-window'] → forceNewWindow` 语义，可对同一 folder 开第二窗）；`background` 追加 `--dsh-background`；**`newWindow` 绕过 `isEnsureOnlyFocus` 短路**（`!openSettings && !newWindow && isEnsureOnlyFocus(...)`），使 live 状态下 `{path, newWindow:true}` 真正会 spawn CLI 打开新窗而不是被 ensure-only 吞掉。
+- **argv**：`platform/environment/common/argv.ts`（patch 192）与 `platform/environment/node/argv.ts`（patch 193）声明 `dsh-background` 布尔标志；两个 patch 从物化树 diff 重生成（仅多 2 行新增，其余 hunk 不变）。
+- **探针**：`packages/host/scripts/probe-launch-multiwindow.test.mjs`（parseOpenBody 新旧形状、转发字段、controller 的 `--new-window`/`--dsh-background`/短路条件、argv 声明）；`probe-launch-reuse.test.mjs` 原断言 `/!openSettings && isEnsureOnlyFocus/` 更新为 `/!openSettings && !newWindow && isEnsureOnlyFocus/`（跨文件契约变化）。
+- **验证**：物化 verify ok（patches 527 / newFiles 546）；host tsc **0**、client tsc **0**；`dsh:quality` exit 0；`dsh-opt-gates ov-p0-g` **20/20**；重新 gulp `vscode-win32-x64-min` exit 0（1.35 min）→ stage → tgz **41,293,812 B / 2771 files** sha `2e4ff0d7…`；desktop profile 重装 OK；重打包后 `dsh:quality` exit 0、`ov-p0-h` **20/20**。产物 `out/mainImpl.js` 含 `dsh-background` 与 `newWindow`。
+
+### 说明 / 未完成
+- `background:true` 目前只**传到 IDE 窗口层**（argv 标志已声明、main 已 `--dsh-background`），**窗口“不抢焦点”的消费尚未实装**（窗口层 `window.focus()` 有 10 处条件聚焦调用，需独立改窗口创建/聚焦路径）；`focus:false` 在 open-routes 里仍是 `forceFocus = parsed.focus === true` 即缺省 false 的既有语义。
+- 仍未做：同 folder 二次 openIde **聚焦已有窗**（现在 open-folder 在 live 时走 CLI —— 已有窗的聚焦由 IDE 的 `windowsMainService.open` 决定）；`--new-window` 的端到端多窗实测；`windowId` 目前仅 Host 端透传（`start()` 尚无返回值带 windowId 的来源，需从窗口注册表回填）；per-window presence / auto-context 按 workspace；多窗端到端探针；S2/S3 基线；真机手动验收（用户）。
