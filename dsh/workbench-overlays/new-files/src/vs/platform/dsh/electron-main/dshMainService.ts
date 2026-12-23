@@ -13,6 +13,8 @@ import { createDshHeadlessExecutor } from './dshHeadlessCore.js';
 import { createDshBackgroundLifecycle } from './dshBackgroundLifecycle.js';
 import { app } from 'electron';
 import { execFile } from 'node:child_process';
+import { readFile, writeFile } from 'node:fs/promises';
+import { createDshLshHost } from './dshLshClient.js';
 import { dshLink } from './dshLink.js';
 
 /**
@@ -26,6 +28,7 @@ export class DshMainService implements IDshMainService {
 	private dispatchLoopGeneration = 0;
 	private readonly workerReady = new Set<string>();
 	private backgroundLifecycle: ReturnType<typeof createDshBackgroundLifecycle> | undefined;
+	private lshHostInstance: ReturnType<typeof createDshLshHost> | undefined;
 
 	constructor(
 		@ILogService private readonly logService: ILogService,
@@ -64,10 +67,27 @@ export class DshMainService implements IDshMainService {
 			});
 			// AO-17 P1: an explicit app.quit() (menu / tray / Host) fires before-quit — clear keep-alive
 			// and stop the idle timer so the quit is never vetoed by the windowless core.
-			app.on('before-quit', () => { this.backgroundLifecycle?.onQuitRequested(); });
+			app.on('before-quit', () => { this.disposeLsh(); this.backgroundLifecycle?.onQuitRequested(); });
 		}
 	}
 
+
+	/** AO-17 P2: windowless language-service host (lazy; spawns the bundled JSON server with ELECTRON_RUN_AS_NODE). */
+	private lshHost(): ReturnType<typeof createDshLshHost> {
+		if (this.lshHostInstance !== undefined) return this.lshHostInstance;
+		const appRoot = (() => { try { return app.getAppPath(); } catch { return undefined; } })() as string | undefined;
+		this.lshHostInstance = createDshLshHost({
+			resolveServer: (path: string) => {
+				if (appRoot === undefined) return undefined;
+				if (!/\.json$/i.test(path)) return undefined;
+				return { script: `${appRoot}/extensions/json-language-features/server/dist/node/jsonServerMain.js`, languageId: 'json' };
+			},
+			env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+		});
+		return this.lshHostInstance;
+	}
+	/** AO-17 P2: stop the windowless language server (called on explicit quit / window restore). */
+	private disposeLsh(): void { this.lshHostInstance?.dispose(); this.lshHostInstance = undefined; }
 	/** Report one BrowserWindow lifecycle event to the Host registry; never throws. */
 	private reportWindow(window: ICodeWindow, type: string, extra: Record<string, unknown> = {}): void {
 		try {
@@ -158,6 +178,11 @@ export class DshMainService implements IDshMainService {
 					});
 				}, (error) => resolve({ stdout: '', stderr: error instanceof Error ? error.message : String(error), code: 1 }));
 			}),
+			lsh: this.lshHost(),
+			files: {
+				read: async (absolutePath) => { try { return await readFile(absolutePath, 'utf8'); } catch { return null; } },
+				write: async (absolutePath, text) => { try { await writeFile(absolutePath, text, 'utf8'); return { ok: true }; } catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; } },
+			},
 		});
 		const dispatcher = createDshCapabilityDispatcher({
 			windows: () => this.readyDispatchWindows(windowsMainService),

@@ -3,7 +3,7 @@
 > **本文件由 `node scripts/gen-ledgers.mjs` 生成，请勿手改。**
 > JSON 真相在 `.build/ledgers/*.json`；本文件只是渲染视图。
 >
-> 生成时间：2026-12-23T08:16:33.643Z
+> 生成时间：2026-12-23T08:33:28.103Z
 
 ## 1. UI 包
 
@@ -193,7 +193,7 @@
 
 来源：`dist tgz + client baseline + lib stamp` · 总数 **—**
 
-- tgz：`packages/host/dist/dsh-ide-1.0.0-dev.2.tgz` · **41371554** B · `20e12753ac8c341c…`
+- tgz：`packages/host/dist/dsh-ide-1.0.0-dev.2.tgz` · **41374648** B · `15823f474368fc8e…`
 - baseline sha：`5a0cf465bfe9b2cd…`
 - lib-stamp sha：`a8b89562668436a4…`
 
@@ -205,7 +205,7 @@
 
 ## 8. stock 改动
 
-来源：`src/vs copyright headers` · 总数 **169**
+来源：`src/vs copyright headers` · 总数 **170**
 
 | 文件 |
 |---|
@@ -239,6 +239,7 @@
 | `packages/workbench/src/vs/platform/dsh/electron-main/dshCapabilityDispatcher.ts` |
 | `packages/workbench/src/vs/platform/dsh/electron-main/dshHeadlessCore.ts` |
 | `packages/workbench/src/vs/platform/dsh/electron-main/dshLink.ts` |
+| `packages/workbench/src/vs/platform/dsh/electron-main/dshLshClient.ts` |
 | `packages/workbench/src/vs/platform/dsh/electron-main/dshMainService.ts` |
 | `packages/workbench/src/vs/platform/dsh/electron-main/dshOrigin.ts` |
 | `packages/workbench/src/vs/platform/dsh/electron-main/dshParentLifecycle.ts` |
