@@ -651,3 +651,9 @@
 - **踩坑**：探针起初写了 `path.join(process.cwd(), '.build', ...)` → dsh-quality 的 cwd 是 `packages/host` → ENOENT 导致 quality 失败；改为写 `os.tmpdir()` 后 quality 通过（quality runner 会自动跑 `probe-dsh-lsh-*.mjs`）。
 - **口径**：此为本机 `node` 子进程工作集（约 56.6 MB/服务），非 Electron Host 进程树口径，不含 Host 自身；S5 预算按计划属“实测记账”性质（S4 才独立小预算）。**未做**：反复采样/置信区间、在真实 Host 下的 S5 采样、S4（关窗后台空闲）。
 - **验证**：`dsh:quality` exit 0（含新探针，自动运行）；未改产品代码（tgz 41,375,173 B 不变）。
+## 57. 收口门禁复跑四：`ov-final-d` 20/20（2026-12-23T09:44Z，P1 六批 + P2 十一批之后，干净 HEAD）
+
+- `node scripts/dsh-opt-gates.mjs ov-final-d` → **20/20 gates green**；`.build/opt/gates/ov-final-d/gates-summary.json`（20 results / exit0 20，recordedAt 2026-12-23T09:44:26Z）。
+- 当前数字：tgz **41,375,173 B / 2792 files**（sha `afa0c375…`）；overlay patches 529 / newFiles 548 / compared 8114；长期基线仍 `ov-bc1-b`（windowReadyMs 376 / dshUsableMs 2557 / IDE WS 1.14 GB）。
+- 文档同步：report 37 与 README/AGENTS/台账「最近门禁」标签 `ov-final-c` → **`ov-final-d`**；门禁日志目录 `.build/opt/gates/ov-final-d/`。
+- 自 ov-final-c 后的变更：P2 第 8–11 批（窗口重开回收 LSH + didOpen docVersion、失败退避、退避到期恢复探针、S5 记账探针）+ 文档。
