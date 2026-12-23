@@ -121,6 +121,9 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 	let disposed = false
 	let lastTakerAt = 0
 	let presenceLive = false
+	/** AO-17 P0 (plan 33 §5.3): per-window presence — last take time keyed by workerId (win:<id>). */
+	const windowPresence = new Map<string, number>()
+	const windowPresenceListeners = new Set<(snapshot: { windows: Array<{ workerId: string, live: boolean }>, headlessReady: boolean }) => void>()
 	/** @type {ReturnType<typeof setTimeout> | undefined} */
 	let presenceIdleTimer: ReturnType<typeof setTimeout> | undefined
 	/** ONE queue-level no-taker scan timer for the whole inbox. */
@@ -160,6 +163,30 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 				/* presence listeners must not break inbox */
 			}
 		}
+	}
+
+	/** Per-window presence view (plan 33 §5.3): one live flag per workerId; headlessReady stays false until P1. */
+	function presenceSnapshot() {
+		const now = Date.now()
+		const windows: Array<{ workerId: string, live: boolean }> = []
+		for (const [workerId, at] of windowPresence) {
+			windows.push({ workerId, live: !disposed && now - at < PRESENCE_GRACE_MS })
+		}
+		return { live: !disposed && isLive(), windows, headlessReady: false }
+	}
+
+	function publishWindowPresence() {
+		const snapshot = presenceSnapshot()
+		for (const listener of [...windowPresenceListeners]) {
+			try { listener(snapshot) } catch { /* presence listeners must not break inbox */ }
+		}
+	}
+
+	function subscribeWindowPresence(listener: (snapshot: { windows: Array<{ workerId: string, live: boolean }>, headlessReady: boolean }) => void) {
+		if (typeof listener !== 'function') return () => {}
+		windowPresenceListeners.add(listener)
+		try { listener(presenceSnapshot()) } catch { /* ignore */ }
+		return () => { windowPresenceListeners.delete(listener) }
 	}
 
 	function schedulePresenceIdle() {
@@ -355,6 +382,11 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 	function take(timeoutMs = pollTimeoutMs, options: { workerId?: string } = {}): Promise<IdeCapabilityJob | null> {
 		if (disposed) return Promise.resolve(null)
 		lastTakerAt = Date.now()
+		const takerWorker = normaliseWorkerId(options.workerId)
+		if (takerWorker !== undefined) {
+			windowPresence.set(takerWorker, lastTakerAt)
+			publishWindowPresence()
+		}
 		if (presenceIdleTimer !== undefined) {
 			clearTimeout(presenceIdleTimer)
 			presenceIdleTimer = undefined
@@ -477,7 +509,9 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 		}
 		queue.length = 0
 		publishPresence()
+		publishWindowPresence()
 		presenceListeners.clear()
+		windowPresenceListeners.clear()
 		notifyListeners.clear()
 	}
 
@@ -488,8 +522,11 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 			pollers: pollers.length,
 			disposed,
 			live: presenceLive,
+			// AO-17 P0 per-window presence (additive; `live` stays the aggregate boolean).
+			windows: presenceSnapshot().windows,
+			headlessReady: false,
 		}
 	}
 
-	return { ask, take, complete, dispose, snapshot, isLive, subscribePresence, subscribeNotify, notify }
+	return { ask, take, complete, dispose, snapshot, isLive, subscribePresence, subscribeWindowPresence, presenceSnapshot, subscribeNotify, notify }
 }

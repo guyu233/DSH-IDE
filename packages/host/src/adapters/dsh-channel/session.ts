@@ -438,6 +438,8 @@ export function createSession(options) {
 		const windowRoutes = createWindowRouteHandlers({
 			admitsLaunch: (req) => admitsLaunch(req, undefined),
 			registry: options.windowRegistry,
+			// AO-17 P0: per-window presence for diagnostics (same shape as inbox.presenceSnapshot()).
+			presence: typeof inbox?.presenceSnapshot === 'function' ? () => inbox.presenceSnapshot() : undefined,
 		})
 		add({
 			kind: 'exact',

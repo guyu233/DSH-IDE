@@ -11,7 +11,7 @@
 import { sendJson } from './http.ts'
 import { readJsonText } from './json-body.ts'
 
-export function createWindowRouteHandlers(deps: { admitsLaunch: (req: any) => boolean, registry?: any }) {
+export function createWindowRouteHandlers(deps: { admitsLaunch: (req: any) => boolean, registry?: any, presence?: () => unknown }) {
 	const { admitsLaunch, registry } = deps
 
 	async function handleWindowEvent(req: any, res: any) {
@@ -51,7 +51,9 @@ export function createWindowRouteHandlers(deps: { admitsLaunch: (req: any) => bo
 			return
 		}
 		const list = registry && typeof registry.list === 'function' ? registry.list() : []
-		sendJson(res, 200, { ok: true, count: list.length, windows: list })
+		// AO-17 P0: transient per-window presence (inbox) alongside the window registry rows.
+		const presence = typeof deps.presence === 'function' ? deps.presence() : undefined
+		sendJson(res, 200, { ok: true, count: list.length, windows: list, ...(presence !== undefined ? { presence } : {}) })
 	}
 
 	return { handleWindowEvent, handleWindowsList }
