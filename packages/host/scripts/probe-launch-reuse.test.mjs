@@ -53,7 +53,7 @@ assert.match(controller, /\binstall\b/)
 assert.match(controller, /if \(installInFlight\)/)
 assert.match(controller, /stamp:\s*ready\.stamp/)
 assert.match(controller, /--dsh-open-settings/, 'openSettings must reach the IDE argv')
-assert.match(controller, /!openSettings && isEnsureOnlyFocus/, 'openSettings must not take the no-spawn ensure-only shortcut')
+assert.match(controller, /!openSettings && !newWindow && isEnsureOnlyFocus/, 'openSettings and --new-window must not take the no-spawn ensure-only shortcut')
 
 assert.doesNotMatch(scrub, /localScrubbedParentEnv/)
 assert.match(scrub, /dsh-subprocess.*scrubbedParentEnv|scrubbedParentEnv missing/)

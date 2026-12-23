@@ -131,10 +131,15 @@ export function createOpenRouteHandlers(deps) {
 					path = directory.path
 				}
 				// Empty path = ensure/focus; `focus: true` = intentional bring-to-front.
+				// AO-17 P0 (plan 33 §5.4): multi-window launch. newWindow forces a second window;
+				// background/focus:false asks the IDE to open without stealing focus; the
+				// response carries the Host window registry's routed windowId (when known).
 				outcome = await start('web', {
 					...(path ? { path } : {}),
 					forceFocus: parsed.focus === true,
 					openSettings: parsed.openSettings === true,
+					...(parsed.newWindow === true ? { newWindow: true } : {}),
+					...(parsed.background === true ? { background: true } : {}),
 				})
 				if (outcome?.ok) {
 					sendJson(res, 200, {
@@ -143,6 +148,7 @@ export function createOpenRouteHandlers(deps) {
 						path: path ?? null,
 						phase: outcome.phase ?? null,
 						pid: outcome.pid ?? null,
+						...(outcome.windowId ? { windowId: outcome.windowId } : {}),
 					})
 					return
 				}

@@ -30,6 +30,12 @@ export function parseOpenBody(text) {
 		: ''
 	const focus = body.focus === true
 	const openSettings = body.openSettings === true
+	// AO-17 P0 (plan 33 §5.4): multi-window launch params. Only present when the
+	// caller actually sent them, so the legacy {app, path, focus, openSettings}
+	// return shape stays byte-identical for existing callers/probes.
+	if (body.newWindow === true || body.background === true) {
+		return { app: body.app, path, focus, openSettings, ...(body.newWindow === true ? { newWindow: true } : {}), ...(body.background === true ? { background: true } : {}), ...(body.focus === false ? { focus: false } : {}) }
+	}
 	return { app: body.app, path, focus, openSettings }
 }
 

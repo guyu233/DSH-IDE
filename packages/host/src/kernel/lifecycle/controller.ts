@@ -246,7 +246,7 @@ export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock
 		}
 	}
 
-	async function start(reason: string, startOptions: { path?: string, forceFocus?: boolean, openSettings?: boolean, restoreWindows?: string, editorCredential?: string } = {}) {
+	async function start(reason: string, startOptions: { path?: string, forceFocus?: boolean, openSettings?: boolean, restoreWindows?: string, editorCredential?: string, newWindow?: boolean, background?: boolean } = {}) {
 		if (disposed) return { ok: false, ...mark('failed', reason, { error: 'plugin is unloading' }), pid: null }
 
 		// Wait for in-flight install so apply→start does not race the stamp.
@@ -292,6 +292,11 @@ export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock
 			: undefined
 		const forceFocus = startOptions.forceFocus === true
 		const openSettings = startOptions.openSettings === true
+		// AO-17 P0 (plan 33 §5.4): multi-window launch — --new-window forces a second window
+		// for the same folder (the window layer's forceNewWindow); background asks for no
+		// focus steal (the editor opens the window without calling focus).
+		const newWindow = startOptions.newWindow === true
+		const background = startOptions.background === true
 		// Launcher intent for the editor's restore policy. The editor's window layer
 		// decides (explicit user setting wins); this is not a window-launch switch.
 		const restoreWindows = typeof startOptions.restoreWindows === 'string' && startOptions.restoreWindows.trim().length > 0
@@ -309,7 +314,7 @@ export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock
 			})
 			// openSettings must reach the IDE even for an ensure-only focus, so it
 			// cannot take the no-spawn shortcut.
-			if (!openSettings && isEnsureOnlyFocus({ live: !!existingIdePid, kind: decision.kind, forceFocus })) {
+			if (!openSettings && !newWindow && isEnsureOnlyFocus({ live: !!existingIdePid, kind: decision.kind, forceFocus })) {
 				trace(`start ensure-only reason=${reason} pid=${existingIdePid}`)
 				return {
 					ok: true,
@@ -328,6 +333,12 @@ export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock
 			}
 			if (restoreWindows) {
 				extraArgs.push(`--dsh-restore-windows=${restoreWindows}`)
+			}
+			if (newWindow) {
+				extraArgs.push('--new-window')
+			}
+			if (background) {
+				extraArgs.push('--dsh-background')
 			}
 			trace(`openIde decide reason=${reason} kind=${decision.kind} path=${decision.path ?? '(none)'} live=${!!existingIdePid} forceFocus=${forceFocus}`)
 			const result = await runtime.launch.launch({

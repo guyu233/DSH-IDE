@@ -1,8 +1,8 @@
 diff --git a/src/vs/platform/environment/common/argv.ts b/src/vs/platform/environment/common/argv.ts
-index cb471c16..d2ff5258 100644
+index cb471c16..14dc8343 100644
 --- a/src/vs/platform/environment/common/argv.ts
 +++ b/src/vs/platform/environment/common/argv.ts
-@@ -58,6 +58,16 @@ export interface NativeParsedArgs {
+@@ -58,6 +58,18 @@ export interface NativeParsedArgs {
  	'session-title-base64'?: string;
  	locale?: string;
  	'user-data-dir'?: string;
@@ -10,6 +10,8 @@ index cb471c16..d2ff5258 100644
 +	'dsh-parent-pid'?: string;
 +	/** Open the DSH Settings editor tab once the workbench restores (Cursor-style settings handoff). */
 +	'dsh-open-settings'?: boolean;
++	/** AO-17 P0: open the window without stealing focus (background launch). */
++	'dsh-background'?: boolean;
 +	/**
 +	 * DSH startup intent for `window.restoreWindows` (`preserve|all|folders|one|none`).
 +	 * The launcher speaks the intent; the window layer decides. An explicit user
