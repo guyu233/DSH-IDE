@@ -41,6 +41,9 @@ let failed = 0
 failed += run('ledgers', process.execPath, [join(repoRoot, 'scripts', 'gen-ledgers.mjs'), '--check']) === 0 ? 0 : 1
 failed += run('verify-typed-errors', process.execPath, [join(repoRoot, 'scripts', 'verify-typed-errors.mjs')]) === 0 ? 0 : 1
 failed += run('probe-groups', process.execPath, [join(repoRoot, 'scripts', 'probe-groups.mjs'), '--check']) === 0 ? 0 : 1
+// AO stage 4: dead-source / orphan inventory must run in the regular gate (read-only report;
+// non-zero on scanner failure only). Includes the materialized packages/workbench tree.
+failed += run('orphan-audit', process.execPath, [join(repoRoot, 'scripts', 'dsh-orphan-audit.mjs'), '--out', join('.build', 'orphan-audit.json')]) === 0 ? 0 : 1
 for (const probe of [
 	'probe-workbench-boundary.test.mjs',
 	'probe-workbench-surface-manifest.test.mjs',

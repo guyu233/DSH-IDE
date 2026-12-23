@@ -16,7 +16,7 @@
 // 只用于缩小人工复核范围；「可删候选」不等于已批准删除（本轮只列清单，不删文件）。
 
 import { execFileSync } from 'node:child_process';
-import { readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { basename, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -31,6 +31,30 @@ function git(args) {
 }
 
 const tracked = git(['-c', 'core.quotepath=false', 'ls-files', '-z']).toString('utf8').split('\0').filter(Boolean);
+
+// Overlay migration: packages/workbench is a materialized tree (untracked). Include it in the
+// inventory so the audit still measures workbench source, extensions and platform assets.
+// Skipped silently when the tree has not been materialized yet.
+function walkGeneratedWorkbench(acc = []) {
+	const root = 'packages/workbench';
+	const stack = [root];
+	while (stack.length) {
+		const dir = stack.pop();
+		let entries;
+		try { entries = readdirSync(resolve(ROOT, dir), { withFileTypes: true }); } catch { continue; }
+		for (const e of entries) {
+			const p = dir + '/' + e.name;
+			if (e.isDirectory()) {
+				if (e.name === 'node_modules' || e.name === '.git') continue;
+				stack.push(p);
+			} else if (e.isFile()) {
+				if (!tracked.includes(p)) acc.push(p);
+			}
+		}
+	}
+	return acc;
+}
+if (existsSync(resolve(ROOT, 'packages/workbench'))) walkGeneratedWorkbench(tracked);
 
 function sizeOf(p) {
 	try {
