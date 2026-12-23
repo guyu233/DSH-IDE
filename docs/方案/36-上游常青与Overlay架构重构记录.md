@@ -274,3 +274,15 @@
 ### 说明 / 未完成
 - `background:true` 目前只**传到 IDE 窗口层**（argv 标志已声明、main 已 `--dsh-background`），**窗口“不抢焦点”的消费尚未实装**（窗口层 `window.focus()` 有 10 处条件聚焦调用，需独立改窗口创建/聚焦路径）；`focus:false` 在 open-routes 里仍是 `forceFocus = parsed.focus === true` 即缺省 false 的既有语义。
 - 仍未做：同 folder 二次 openIde **聚焦已有窗**（现在 open-folder 在 live 时走 CLI —— 已有窗的聚焦由 IDE 的 `windowsMainService.open` 决定）；`--new-window` 的端到端多窗实测；`windowId` 目前仅 Host 端透传（`start()` 尚无返回值带 windowId 的来源，需从窗口注册表回填）；per-window presence / auto-context 按 workspace；多窗端到端探针；S2/S3 基线；真机手动验收（用户）。
+## 18. AO-17 P0 第六批：per-window auto-context 路由（`64a2f387`，2026-12-23）
+
+按 33 §5.2「auto-context / ide.context：按 DSH 会话 workspace 匹配窗口；`ide.context.dirty` 带 windowId」：
+
+- **renderer** `dshEditorContextBridge.ts`：发 `ide.context.dirty` 时带 `windowId: getActiveWindow().vscodeWindowId`（已证实 `windowsMainService: configuration.windowId = window.id`，即主进程 BrowserWindow id）与首个 workspace folder 的 `fsPath`。
+- **协议** `IDshIdeNotifyEvent` 增可选 `windowId?: number` / `workspace?: string`；`inbox.notify(body)` 透传（`Number.isInteger(windowId)` 才收、非空 `workspace` 才收，否则事件保持最小 `{kind}`）；`subscribeNotify` 的 listener 类型同步。
+- **auto-context**：记住最近一次 dirty 的 `windowId` / `workspace`；`refresh()` 的 `inbox.ask('ide.context', args, exec)` 在已知 windowId 时带 `target: { windowId: 'win:<n>', workspace }` —— main 派发器（§16）据此把 `ide.context` 只发给该窗口；未知时不变（走 focused-window 回退）。
+- **探针** `packages/host/scripts/probe-auto-context-window-target.test.mjs`：inbox.notify 透传与最小化、auto-context 两次 dirty（win:7 + workspace → win:9 保留 workspace）。注意 dirty 门有 400 ms（`CONTEXT_DIRTY_MIN_MS`），探针需等过该门。
+- **验证**：host tsc 0、client tsc 0；6 个既有 auto-context/inbox 探针全过；`dsh:quality` exit 0；`dsh-opt-gates ov-p0-i`（host 改动）与重打包后 `ov-p0-j`、host dist 重建后 `ov-p0-k` 均 **20/20 gates green**；gulp `vscode-win32-x64-min` exit 0（1.33 min）→ stage → tgz **41,294,036 B / 2771 files** sha `38c4da95…`；desktop profile 重装 OK；产物 `workbench.desktop.main.js` 含 windowId dirty 通知、`dist/adapters/dsh-channel/auto-context.js` 含 `win:`/`lastDirtyWindowId`（host dist 曾遗漏 → `build-host` 重建后补齐、freshness 重装 OK）。
+
+### 未完成（AO-17 P0 剩余）
+- per-window **presence**（inbox presence 仍是单布尔/presenceListeners 兼容层）+ `headlessReady`；同 folder 二次 openIde 聚焦已有窗；`--new-window` 端到端多窗实测；`windowId` 从 `start()` 回填响应；`background` 不抢焦点窗口层消费；`ide.context` 结果带 windowId 回显；多窗端到端探针与 S2/S3 基线；真机手动验收（用户）。
