@@ -529,3 +529,13 @@
 - **验证**：materialize+verify ok；client tsc 0；`dsh:quality` exit 0；gulp → stage → **tgz 41,365,066 B / 2789 files** sha `b67368f2…`；profile fresh；`ov-p1-d` **20/20 gates green**；`out/mainImpl.js` 含 `window-closing`。
   - 探针 bug 小结：windowClosed 起初把入参直接拼成 `win:<id>`，而 probe 的 windowId 用了 `w1`（非 `win:` 约定），断言失败 → 改为兼容两种并让 probe 用 `win:1` 的 windowId 调用裸 `'1'`。
 - **未做**：按需唤起、崩溃恢复、ripgrep 真搜索、真实 buffers 快照、statPath。
+## 43. AO-17 P1 第五批：无窗口 `ide.searchView` 真 ripgrep 搜索（`c762f8af`，2026-12-23）
+
+- **契约观察**：renderer 的 `ide.searchView` 读取当前打开的搜索视图（忽略 args 除 `limit`），Host 无 `ide.searchView` 主动 caller；协议没有 `statPath` 能力名（`dsh.ide.statPath` 是命令总线本地命令）。为了无窗口可搜索，本批启用 `args.query`：
+- **改动**：
+  - `dshHeadlessCore.ts`：`DshHeadlessPorts` 增可选 `runRg?`；`ide.searchView` 改为 `searchView(job)`：无 `args.query` → 原关闭形状 `{open:false,query:null,count:0,matches:[]}`；有 query → `runRg(['--json','--color','never','-e',query,'.'], workspace)`（缺端口 → 错误 `needs a ripgrep port`；缺 workspace → `needs a workspace`；rg 退出非 0/1 → 错误）；解析 rg JSON 行：`type:'match'` 的 `data.path.text`（去 `./`，`\`→`/`）、`line_number`、`lines.text`、首个 `submatches[0]` 取命中文本 preview → `{open:true, query, count: 总匹配, fileCount: 去重文件, matches:[{label:'path:line',path,line,preview}]（limit 1..200，默认 30）}`。
+  - `dshMainService.ts`：真实 `runRg` 端口——懒加载动态 `import('@vscode/ripgrep-universal')` 取 `rgPath`，把 `node_modules.asar` 替换为 `node_modules.asar.unpacked`（与 workbench 同法；已核实 dev staged 与安装布局都有 unpacked `ripgrep-universal`），`execFile(rgPath, args, {cwd, timeout:10_000, windowsHide:true, maxBuffer:8MB})`；模块路径缓存在 service 实例上。
+  - 探针 `probe-dsh-headless-core.test.mjs` 追加：两行匹配的 JSON → `count=2/fileCount=2/matches[0]={label:'src/a.ts:3',path:'src/a.ts',line:3,preview:'foo'}`；`rg` 参数 `['--json','--color','never','-e','foo','.']` + cwd；无 query 不调 rg 且返回关闭形状；无端口/无 workspace/rg exit 2 三种错误。
+- **踩坑**：插入 runRg 时锚点吞掉了 runGit 回调的闭合 `}),` → tsc TS1109/TS1005（157 行）；补回闭合后 tsc 0（脚本锚点 indentation 要对准 `\t\t\t\t});`）。
+- **验证**：materialize+verify ok；client tsc **0**；`dsh:quality` exit 0；gulp → stage → **tgz 41,365,653 B / 2789 files** sha `e5a8a139…`；profile fresh；`dsh-opt-gates ov-p1-e` **20/20 gates green**；bundle 含 `runRg`、`ripgrep-universal`、`--json`。
+- **未做**：真机验证 rg 实际执行；`ide.buffers` 真实快照；按需唤起、崩溃恢复。
