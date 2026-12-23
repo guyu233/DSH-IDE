@@ -412,3 +412,15 @@
 - **验证**：client tsc 0；`gen-ledgers` 重生；`dsh:quality` exit 0；`dsh-opt-gates ov-bc1-b` **20/20 gates green**。
 - **注**：`entries.sync()` 在 dsh/client 中无调用方（`ui-plugin-manager` 只调 `retry()`），故主要影响是“插件页重试”不再提前激活推荐插件；如后续有 Host graph 推送走 `sync()`，本守卫同样生效。
 - **仍未做**：真机验证（延迟后插件页推荐卡/Discover 正常渲染；`dshUsable` 3 轮复测；`requestIdleCallback` 在 Chromium 的 idling 时机）。
+## 31. 阶段 5：长期基线刷新（`ov-bc1-b`，2026-12-23 06:04Z，`--record`）
+
+- **做法**：新的 connected 采样（真实隔离 Host peer + IDE，3 runs，idle 5 s / settle 8 s / drift 120 s + multi-window）→ `node scripts/dsh-opt-baseline.mjs --label ov-bc1-b --record`（读取 `.build/opt/connected/report.json`、`.build/opt/cdp/report.json`（七审计 ok，2026-12-23 00:39Z）、`.build/opt/gates/ov-bc1-b/gates-summary.json`（20/20））。`.build/opt/baseline/closeout-p01c.recorded.json` 备份了旧基线。
+- **踩坑**：PowerShell 直接 `& 'DeepSeek Harness.exe' script` 立即返回（GUI 子系统 exe 不被等待），导致第一次后台采样只走到 run 1 host peer 就停；改用 node `spawn` 包装（`.build/ov-bc1-run-connected.mjs`）后正常；第一次 wrapper 运行 run 1 报 `host peer not alive`（残留干扰），清理后重跑 **3/3 runs，errors []，ok=true**。
+- **新基线 vs 旧（closeout-p01c，2026-12-21）**：
+  - tgz **41,363,816 B / 2789 files** ← 31,739,511 B / 1970（+9.62 MB；AO 阶段 4 曾把 46.10→41.29 MB 但预算 31.74 MB 仍差 ~9.62 MB）；staged app 140,965,625 B ← 110,916,127 B；in-tree 包 **24** ← 14；inTreeLib 37,035,975 B ← 13,950,405 B（BC-1 fork modules 等）。
+  - **windowReadyMs 376 ← 707**；**dshUsableMs 2557 ← 3476**（−919 ms；含 BC-1 延迟与阶段 4 精简之后的首次实测，非严格 A/B：同时变了 1.151.1 上游/语言包/24 包等）。
+  - IDE WS 1,139,961,856 B ← 1,192,734,720 B（−52.8 MB）；Host WS 621,420,544 ← 648,605,696（−27.2 MB）；IDE 进程 7 = 7、Host 进程 4 = 4；IDE handles 3555 ← 3611；IDE idle CPU 0.28% ← 0.57%、Host 0.57% ← 0.29%。
+  - quality **20/20**（← 18/18，门禁增加）；offline probes **124**（← 111）、workbench **27**（← 25）；CDP 七审计 ok（新增 startdoors/browser/docpreview 3 项 vs 旧 4 项）；drift（125.3 s）：IDE WS −54,079,488 B、handles −65、进程 0 变化；Host WS −1,167,360 B。
+  - build：gulp 72,756 ms / stage 8,801 ms / build-plugin 25,558 ms / dsh:quality 29,755 ms。
+- **污染声明（如实）**：`groups.resource.whole` 的 desktopApp 数值（`desktopAppWorkingSetBytes 5,399,465,984`、`desktopAppIdleCpuPercentOfOneCore 656.47`、`wholeIdleCpuPercentOfOneCore 657.88`、`wholeWorkingSetBytes 7,160,848,384`）来自**用户真实正在运行的 Desktop（root pid 5608）**，含并行构建负载 → 与 AO 阶段 1 结论一致，**不作验收基线**；仅 IDE/Host 的隔离进程指标（上列）可比较。
+- **记录**：`scripts/dsh-opt-baseline.recorded.json` 更新（label `ov-bc1-b`，`repo.head 1ae16161`，dirty false）；`.build/opt/connected/prev-2026-12-20/` 保留了旧 connected 报告；旧 recorded 备份 `.build/opt/baseline/closeout-p01c.recorded.json`。
