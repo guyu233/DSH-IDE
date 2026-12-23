@@ -110,6 +110,12 @@ try {
   const td = await th.diagnostics(ws, 'sample.ts', 'const x: number = "a";\n', 15000)
   assert.equal(td.ok, true, 'ts diag: ' + JSON.stringify(td).slice(0, 200))
   assert.equal(td.items.length, 1); assert.match(td.items[0].message, /Type 'string' is not assignable to type 'number'/); assert.equal(td.items[0].startLine, 1); assert.equal(td.items[0].startColumn, 7); assert.equal(td.items[0].code, '2322'); assert.equal(td.items[0].severity, 'error')
+  // P2 batch 15: the tsserver session is pooled — a second diagnostics call reuses the same session and sees the updated text
+  const td2 = await th.diagnostics(ws, 'sample.ts', 'const x: number = "a";\nlet y: string = 2;\n', 15000)
+  assert.equal(td2.ok, true, 'ts second call: ' + JSON.stringify(td2).slice(0, 200))
+  assert.equal(td2.items.length, 2); assert.equal(td2.items[1].startLine, 2); assert.equal(td2.items[1].startColumn, 5); assert.equal(td2.items[1].code, '2322')
+  console.log('OK ao17-p2 TS/JS pooled tsserver session: second diagnostics call reuses the session (2 items after edit: 1:7 and 2:5)')
+
   const tf = await th.format(ws, 'sample.ts', 'const x = 1;\n', 3000)
   assert.equal(tf.ok, false); assert.match(tf.error, /format unsupported: typescript tsserver adapter provides diagnostics only/)
   th.dispose()

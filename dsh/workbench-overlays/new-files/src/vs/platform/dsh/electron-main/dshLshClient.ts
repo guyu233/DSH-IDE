@@ -55,63 +55,21 @@ function fileUri(workspace: string, path: string): string {
  * `open` -> `geterr` -> `syntaxDiag`/`semanticDiag` events, closed by `requestCompleted{request_seq}`. Diagnostics carry
  * 1-based {line,offset} positions. This helper spawns one server for a single diagnostics call and exits it afterwards.
  */
-function tsserverDiagnostics(env: NodeJS.ProcessEnv, script: string, args: readonly string[], workspace: string, path: string, text: string, languageId: string, timeoutMs: number): Promise<{ ok: true; items: unknown[] } | { ok: false; error: string }> {
-	const full = (workspace.replace(/\\/g, '/').replace(/\/+$/, '') + '/' + path.replace(/\\/g, '/').replace(/^\.\//, ''));
-	const key = full.toLowerCase();
-	return new Promise((resolve) => {
-		const child = spawn(process.execPath, [script, ...args], { cwd: workspace, env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
-		let buffer = Buffer.alloc(0);
-		let seq = 1;
-		let geterrSeq = 0;
-		let settled = false;
-		const items: unknown[] = [];
-		const finish = (r: { ok: true; items: unknown[] } | { ok: false; error: string }): void => {
-			if (settled) return;
-			settled = true;
-			clearTimeout(timer);
-			try { child.stdin.write(JSON.stringify({ seq: seq++, type: 'request', command: 'exit', arguments: {} }) + '\n'); } catch { /* ignore */ }
-			try { child.kill(); } catch { /* ignore */ }
-			resolve(r);
-		};
-		const timer = setTimeout(() => finish(items.length > 0 || geterrSeq > 0 ? { ok: true, items } : { ok: false, error: `tsserver timed out after ${timeoutMs}ms` }), Math.max(500, timeoutMs));
-		const categorySeverity = (c: unknown): string => (c === 'error' ? 'error' : c === 'warning' ? 'warning' : 'info');
-		const onData = (chunk: Buffer): void => {
-			buffer = Buffer.concat([buffer, chunk]);
-			for (;;) {
-				const headerEnd = buffer.indexOf('\r\n\r\n');
-				if (headerEnd < 0) break;
-				const m = /content-length:\s*(\d+)/i.exec(buffer.subarray(0, headerEnd).toString('ascii'));
-				if (m === null) { buffer = buffer.subarray(headerEnd + 4); continue; }
-				const start = headerEnd + 4, length = Number(m[1]);
-				if (buffer.length < start + length) break;
-				const raw = buffer.subarray(start, start + length).toString('utf8');
-				buffer = buffer.subarray(start + length);
-				let ev: { type?: string; event?: string; command?: string; request_seq?: number; body?: { file?: string; request_seq?: number; diagnostics?: Array<{ start?: { line?: number; offset?: number }; end?: { line?: number; offset?: number }; text?: string; code?: number; category?: string }> }; message?: string };
-				try { ev = JSON.parse(raw); } catch { continue; }
-				if (ev.type === 'event' && (ev.event === 'semanticDiag' || ev.event === 'syntaxDiag' || ev.event === 'suggestionDiag')) {
-					const body = ev.body;
-					if (body === undefined || typeof body.file !== 'string' || !Array.isArray(body.diagnostics)) continue;
-					if (body.file.replace(/\\/g, '/').toLowerCase() !== key) continue;
-					for (const d of body.diagnostics) items.push({ severity: categorySeverity(d.category), message: d.text ?? '', startLine: d.start?.line ?? 1, startColumn: d.start?.offset ?? 1, endLine: d.end?.line ?? d.start?.line ?? 1, endColumn: d.end?.offset ?? (d.start?.offset ?? 1) + 1, source: languageId, code: typeof d.code === 'number' ? String(d.code) : null });
-					continue;
-				}
-				if (ev.type === 'event' && ev.event === 'requestCompleted' && ev.body?.request_seq === geterrSeq) { finish({ ok: true, items }); return; }
-				if (ev.type === 'response' && ev.command === 'exit') { finish({ ok: true, items }); return; }
-			}
-		};
-		child.stdout.on('data', onData);
-		child.on('error', (e) => finish({ ok: false, error: `tsserver failed: ${e.message}` }));
-		child.on('exit', () => { if (!settled) { settled = true; clearTimeout(timer); resolve(items.length > 0 || geterrSeq > 0 ? { ok: true, items } : { ok: false, error: 'tsserver exited before diagnostics' }); } });
-		const send = (command: string, argsObj: unknown): number => { const s = seq++; try { child.stdin.write(JSON.stringify({ seq: s, type: 'request', command, arguments: argsObj }) + '\n'); } catch { /* ignore */ } return s; };
-		const kind = /\.tsx$/i.test(path) ? 'TSX' : /\.jsx$/i.test(path) ? 'JSX' : /\.js$/i.test(path) ? 'JS' : 'TS';
-		try { send('open', { file: full, fileContent: text, scriptKindName: kind }); geterrSeq = send('geterr', { delay: 0, files: [full] }); } catch (e) { finish({ ok: false, error: `tsserver failed: ${e instanceof Error ? e.message : String(e)}` }); }
-	});
-}
+
+interface TsSession { readonly key: string; lastUsedAt: number; readonly alive: boolean; readonly dispose: () => void; readonly diagnostics: (full: string, text: string, scriptKind: string, timeoutMs: number) => Promise<{ ok: true; items: unknown[] } | { ok: false; error: string }>; }
+
+function categorySeverity(c: unknown): string { return c === 'error' ? 'error' : c === 'warning' ? 'warning' : 'info'; }
+function scriptKindOf(path: string): string { return /\.tsx$/i.test(path) ? 'TSX' : /\.jsx$/i.test(path) ? 'JSX' : /\.js$/i.test(path) ? 'JS' : 'TS'; }
+function tsFullPath(workspace: string, path: string): string { return workspace.replace(/\\/g, '/').replace(/\/+$/, '') + '/' + path.replace(/\\/g, '/').replace(/^\.\//, ''); }
+
+
 
 export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 	const idleMs = typeof options.idleMs === 'number' && options.idleMs > 0 ? options.idleMs : 10 * 60 * 1000;
 	const maxServers = typeof options.maxServers === 'number' && options.maxServers > 0 ? Math.floor(options.maxServers) : 2;
 	const sessions = new Map<string, ActiveSession>();
+	/** AO-17 P2 TS/JS: pooled tsserver sessions (line-JSON request protocol; same LRU/idle policy as LSP sessions). */
+	const tsSessions = new Map<string, TsSession>();
 	/** AO-17 P2: per-key failure backoff (1s→2s→4s…cap 30s) so a broken server is not respawned on every call. */
 	const failures = new Map<string, { attempts: number; until: number }>();
 	const backoffMs = (attempts: number): number => Math.min(30_000, 1000 * 2 ** Math.max(0, attempts - 1));
@@ -120,12 +78,13 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 	const clearIdle = (): void => { if (idleTimer !== undefined) { clearTimeout(idleTimer); idleTimer = undefined; } };
 	const armIdle = (): void => {
 		clearIdle();
-		if (sessions.size === 0) return;
+		if (sessions.size === 0 && tsSessions.size === 0) return;
 		idleTimer = setTimeout(() => {
 			idleTimer = undefined;
 			const now = Date.now();
 			for (const [key, s] of [...sessions]) { if (now - s.lastUsedAt >= idleMs) { sessions.delete(key); s.dispose(); } }
-			if (sessions.size > 0) armIdle();
+			for (const [key, s] of [...tsSessions]) { if (now - s.lastUsedAt >= idleMs) { tsSessions.delete(key); s.dispose(); } }
+			if (sessions.size > 0 || tsSessions.size > 0) armIdle();
 		}, idleMs);
 		(idleTimer as unknown as { unref?: () => void }).unref?.();
 	};
@@ -186,13 +145,16 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 	}
 
 	function evictLru(): void {
-		while (sessions.size > maxServers) {
-			let oldestKey: string | undefined; let oldest = Infinity;
-			for (const [k, s] of sessions) { if (s.lastUsedAt < oldest) { oldest = s.lastUsedAt; oldestKey = k; } }
+		while (sessions.size + tsSessions.size > maxServers) {
+			let oldestKey: string | undefined; let oldest = Infinity; let fromTs = false;
+			for (const [k, s] of sessions) { if (s.lastUsedAt < oldest) { oldest = s.lastUsedAt; oldestKey = k; fromTs = false; } }
+			for (const [k, s] of tsSessions) { if (s.lastUsedAt < oldest) { oldest = s.lastUsedAt; oldestKey = k; fromTs = true; } }
 			if (oldestKey === undefined) break;
-			const s = sessions.get(oldestKey); sessions.delete(oldestKey); s?.dispose();
+			if (fromTs) { tsSessions.get(oldestKey)?.dispose(); tsSessions.delete(oldestKey); } else { sessions.get(oldestKey)?.dispose(); sessions.delete(oldestKey); }
 		}
 	}
+
+
 
 	async function ensureSession(workspace: string, server: DshLshServerResolution): Promise<{ ok: true; session: ActiveSession } | { ok: false; error: string }> {
 		const key = workspace + '|' + server.languageId;
@@ -211,12 +173,79 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 		return { ok: true, session: fresh };
 	}
 
+
+	function startTs(workspace: string, server: DshLshServerResolution): TsSession {
+		const env = options.env ?? { ...process.env, ELECTRON_RUN_AS_NODE: '1' };
+		const child = spawn(process.execPath, [server.script, ...(server.args ?? [])], { cwd: workspace, env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+		let buffer = Buffer.alloc(0);
+		let seq = 1;
+		let alive = true;
+		const batches = new Map<number, { key: string; items: unknown[]; done: (items: unknown[]) => void }>();
+		const onData = (chunk: Buffer): void => {
+			buffer = Buffer.concat([buffer, chunk]);
+			for (;;) {
+				const headerEnd = buffer.indexOf('\r\n\r\n');
+				if (headerEnd < 0) break;
+				const m = /content-length:\s*(\d+)/i.exec(buffer.subarray(0, headerEnd).toString('ascii'));
+				if (m === null) { buffer = buffer.subarray(headerEnd + 4); continue; }
+				const start = headerEnd + 4, length = Number(m[1]);
+				if (buffer.length < start + length) break;
+				const raw = buffer.subarray(start, start + length).toString('utf8');
+				buffer = buffer.subarray(start + length);
+				let ev: { type?: string; event?: string; body?: { file?: string; request_seq?: number; diagnostics?: Array<{ start?: { line?: number; offset?: number }; end?: { line?: number; offset?: number }; text?: string; code?: number; category?: string }> } };
+				try { ev = JSON.parse(raw); } catch { continue; }
+				if (ev.type === 'event' && (ev.event === 'semanticDiag' || ev.event === 'syntaxDiag' || ev.event === 'suggestionDiag')) {
+					const body = ev.body;
+					if (body === undefined || typeof body.file !== 'string' || !Array.isArray(body.diagnostics)) continue;
+					const fileKey = body.file.replace(/\\/g, '/').toLowerCase();
+					for (const b of batches.values()) {
+						if (b.key !== fileKey) continue;
+						for (const d of body.diagnostics) b.items.push({ severity: categorySeverity(d.category), message: d.text ?? '', startLine: d.start?.line ?? 1, startColumn: d.start?.offset ?? 1, endLine: d.end?.line ?? d.start?.line ?? 1, endColumn: d.end?.offset ?? (d.start?.offset ?? 1) + 1, source: server.languageId, code: typeof d.code === 'number' ? String(d.code) : null });
+					}
+					continue;
+				}
+				if (ev.type === 'event' && ev.event === 'requestCompleted' && typeof ev.body?.request_seq === 'number') {
+					const b = batches.get(ev.body.request_seq);
+					if (b !== undefined) { batches.delete(ev.body.request_seq); b.done(b.items); }
+				}
+			}
+		};
+		child.stdout.on('data', onData);
+		child.on('exit', () => { alive = false; for (const b of batches.values()) b.done([]); batches.clear(); });
+		const write = (command: string, argsObj: unknown): void => { try { child.stdin.write(JSON.stringify({ seq: seq++, type: 'request', command, arguments: argsObj }) + '\n'); } catch { /* ignore */ } };
+		const dispose = (): void => { alive = false; write('exit', {}); try { child.kill(); } catch { /* ignore */ } child.stdout.off('data', onData); };
+		const diagnostics = (full: string, text: string, scriptKind: string, timeoutMs: number): Promise<{ ok: true; items: unknown[] } | { ok: false; error: string }> => new Promise((resolve) => {
+			if (!alive) { resolve({ ok: false, error: 'tsserver exited' }); return; }
+			write('open', { file: full, fileContent: text, scriptKindName: scriptKind });
+			const gseq = seq++;
+			const timer = setTimeout(() => { if (batches.delete(gseq)) resolve({ ok: false, error: `tsserver timed out after ${timeoutMs}ms` }); }, Math.max(500, timeoutMs));
+			batches.set(gseq, { key: full.toLowerCase(), items: [], done: (items) => { clearTimeout(timer); resolve({ ok: true, items }); } });
+			try { child.stdin.write(JSON.stringify({ seq: gseq, type: 'request', command: 'geterr', arguments: { delay: 0, files: [full] } }) + '\n'); } catch (e) { if (batches.delete(gseq)) { clearTimeout(timer); resolve({ ok: false, error: `tsserver failed: ${e instanceof Error ? e.message : String(e)}` }); } }
+		});
+		return { key: workspace + '|' + server.languageId, lastUsedAt: Date.now(), get alive() { return alive; }, dispose, diagnostics };
+	}
+
+	async function ensureTsSession(workspace: string, server: DshLshServerResolution): Promise<{ ok: true; session: TsSession } | { ok: false; error: string }> {
+		const key = workspace + '|' + server.languageId;
+		const existing = tsSessions.get(key);
+		if (existing !== undefined && existing.alive) { existing.lastUsedAt = Date.now(); armIdle(); return { ok: true, session: existing }; }
+		const backoff = failures.get(key);
+		if (backoff !== undefined && Date.now() < backoff.until) return { ok: false, error: `language server for ${server.languageId} is backing off after ${backoff.attempts} failure(s); retry in ${backoff.until - Date.now()}ms` };
+		const fresh = startTs(workspace, server);
+		tsSessions.set(key, fresh);
+		failures.delete(key);
+		evictLru();
+		armIdle();
+		return { ok: true, session: fresh };
+	}
+
+
 	return {
 		async diagnostics(workspace: string, path: string, text: string, timeoutMs: number) {
 			try {
 				const server = options.resolveServer(path);
 				if (server === undefined) return { ok: false, error: `no-language-service: no language server for ${path}` };
-				if (server.protocol === 'tsserver') return tsserverDiagnostics(options.env ?? { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, server.script, server.args ?? [], workspace, path, text, server.languageId, timeoutMs);
+				if (server.protocol === 'tsserver') { const ensuredTs = await ensureTsSession(workspace, server); if (!ensuredTs.ok) return ensuredTs; ensuredTs.session.lastUsedAt = Date.now(); return ensuredTs.session.diagnostics(tsFullPath(workspace, path), text, scriptKindOf(path), timeoutMs); }
 				const ensured = await ensureSession(workspace, server);
 				if (!ensured.ok) return ensured;
 				const session = ensured.session;
@@ -252,6 +281,6 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 				return { ok: true, text: out };
 			} catch (error) { return { ok: false, error: `language server failed: ${error instanceof Error ? error.message : String(error)}` }; }
 		},
-		dispose(): void { clearIdle(); for (const s of sessions.values()) s.dispose(); sessions.clear(); },
+		dispose(): void { clearIdle(); for (const s of sessions.values()) s.dispose(); sessions.clear(); for (const s of tsSessions.values()) s.dispose(); tsSessions.clear(); },
 	};
 }
