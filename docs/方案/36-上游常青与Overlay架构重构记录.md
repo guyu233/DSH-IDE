@@ -639,3 +639,8 @@
 - **踩坑**：第一次退避探针失败——错误是 `backing off after 2 failure(s)`。原因：脚本不存在 → child exit 先触发 `onExit`（+1），随后 initialize 失败分支再 `noteFailure`（+1）。加 `failureNoted` 去重后为 1。
 - **验证**：materialize+verify ok；client tsc 0；`dsh:quality` exit 0（`probe-dsh-lsh-host`、`probe-dsh-lsh-e2e` 仍绿）；gulp → stage → **tgz 41,375,173 B / 2792 files** sha `afa0c375…`（bundle 含 `failureNoted`、`backing off after`）；profile fresh；`ov-p2-i` **20/20 gates green**。
 - **未做**：实际崩溃重启成功的路径（退避后到期的恢复）未做探针；HTML/TS；`lsh.*` 设置；S5 预算；真机 E2E。
+## 55. AO-17 P2 LSH 第十批：退避到期恢复探针（`9ecf957e`，2026-12-23）
+
+- **仅探针**（`probe-dsh-lsh-host.test.mjs` 追加）：可变 `target` 脚本路径——先指向不存在的脚本：首调 `initialize failed`，次调 `backing off after 1 failure`；等 1.1s（退避窗口 1s 到期）后把 target 换回真实 JSON server → `diagnostics` 成功（`ok:true` 且 items 非空），**成功清除失败记录**（再调一次仍 `ok:true`，不 backoff）。
+- **验证**：`dsh:quality` exit 0；`dsh-upstream-verify` ok；host 探针 4 项 OK。未改产品代码（tgz 保持 41,375,173 B / 2792 files 不变）。
+- **仍未做**：真机 E2E；HTML/TS；`lsh.*` 设置；S5 预算。
