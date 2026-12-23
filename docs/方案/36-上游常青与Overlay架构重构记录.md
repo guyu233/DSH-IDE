@@ -626,3 +626,9 @@
 - 当前数字：tgz **41,375,047 B / 2792 files**（sha `c6ccb0e1…`）；overlay patches 529 / newFiles 548 / compared 8114；长期基线仍 `ov-bc1-b`。
 - 文档同步：report 37 与 README/AGENTS/台账的「最近门禁」标签 `ov-final-b` → `ov-final-c`；门禁日志目录改为 `.build/opt/gates/ov-final-c/`。
 - 本轮还做了 HTML 语言服务的进一步实测（不改变代码）：①给 `workspace/configuration` 回真实 `html.validate{scripts:true,styles:true}` 设置；②先 `didOpen` 再 `didChange`（触发 500ms 校验路径）；③换非法属性样例 `<div class=></div><p><b></p>` → 均只收到 `publishDiagnostics diagnostics:[]`。**结论：HTML 保持未映射**（`resolveServer` 仅 json/css）。
+## 53. AO-17 P2 LSH 第八批：窗口重开回收 LSH + didOpen version 递增（`c9f0370c`，2026-12-23）
+
+- **`dshMainService.onDidChangeWindowsCount`**：`newCount > 0` 时先 `this.disposeLsh()` 再 `backgroundLifecycle.windowOpened()` —— 窗口重新打开后由 renderer 路径接管 diagnostics/format，无窗口 LSH 会话被回收（计划 33「窗口重开 LSH 回收」）。
+- **`dshLshClient`**：`ActiveSession.docVersion` 字段；每次 `didOpen`（diagnostics 与 format 两处）用 `++session.docVersion`，同一 URI 重复 open 视为更新文档（此前固定 `version:1`/`2`）。
+- **验证**：materialize+verify ok；client tsc 0；`dsh:quality` exit 0（含 `probe-dsh-lsh-host`、`probe-dsh-lsh-e2e` 仍绿）；gulp → stage → **tgz 41,375,040 B / 2792 files** sha `f14f102b…`（bundle 含 `docVersion`）；profile fresh；`ov-p2-h` **20/20 gates green**。
+- **未做**：`lsh.*` 设置——查 `probe-config-exec`：`Config({})` 必须 `deepEqual {}`，向 Host Config 加带默认值的 `lsh` 键会破坏该断言，且 Host config 目前无线到 IDE main 的通路（只有 appDir）→ 本次没加；HTML/TS 适配、S5 预算、真机 E2E 仍未做。
