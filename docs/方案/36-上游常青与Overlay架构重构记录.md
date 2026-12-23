@@ -887,3 +887,10 @@
 - **整树门禁**：`ov-final-h` 首跑 **18/20**（`dsh-quality` 的 gen-ledgers-check 因刚重建后旧台账数字漂移失败；功能探针全过）→ `gen-ledgers` 后再跑 `ov-final-i`（见 §84）。
 - **仍未做（如实）**：真机/E2E（真实 kill IDE main → 自动重建的全程）；`expectedExit` 在『退出被取消/启动失败但进程仍在』场景的探针未加；renderer 自动重建仍只静态探针。
 - **同时**：子代理 `tgz-safe-savings` 只读实测（`.build/tgz-safe-savings/`）：不碰 8 语言包/已批功能前提下 Top5 可减项约 6.05 MB（onboarding webp ~2.40 MB、pdfjs cmaps/fonts ~1.54 MB、typescript lib *.d.ts ~0.61 MB、pdfjs wasm ~0.55 MB、js-debug readme 图 ~0.95 MB；粗估），仍差 ~3.6 MB；同 sha 去重等再 ~0.9–1.4 MB。**均未实施**，需用户对『PDF 退化/TS 补全退化/README 图』风险拍板。
+## 84. 整树收口门禁复跑八：`ov-final-i` 20/20（2026-12-23T14:03:46Z，P1 十三批重建后，基线 `46926993` + 本批工作树改动；提交 `8188b4ae`）
+
+- `ov-final-h` 首跑 **18/20**：`dsh-quality`（内含 `gen-ledgers --check`）与 `gen-ledgers-check` 因刚重建 tgz 后旧台账数字漂移失败（`drift: build-snapshot`），其余 18 项含全部功能探针通过。
+- `node scripts/gen-ledgers.mjs` 更新 `docs/DSH-IDE-台账.md`（tgz 41380457 / `ad87b5a78aed4dbd…`）→ 重跑 `node scripts/dsh-opt-gates.mjs ov-final-i` → **20/20 gates green**（`.build/opt/gates/ov-final-i/gates-summary.json`，20 results / exit0 20，recordedAt `2026-12-23T14:03:46.672Z`）。
+- 之后仅文档措辞收尾（`doc-sync-b13` 同步六文档 + 主代理替换占位语）；`gen-ledgers --check` 仍 OK（10 ledgers match）。
+- 提交 `8188b4ae` 已推送 `origin/overlay-migration`（`46926993..8188b4ae`）；工作树干净、ahead 0。
+- 当前数字：tgz **41,380,457 B / 2793 files** sha256 `ad87b5a7…`；patches 530 / newFiles 548 / compared 8115；长期基线 `ov-bc1-b`（tgz 数字为当时值）。
