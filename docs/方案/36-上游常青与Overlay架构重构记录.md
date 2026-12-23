@@ -473,3 +473,15 @@
 - `node scripts/dsh-opt-gates.mjs ov-final-a` → **20/20 gates green**；`.build/opt/gates/ov-final-a/gates-summary.json`（recordedAt 06:17:17Z，results 20 / exit0 20）。
 - 文档把旧数字统一到最终状态：tgz **41,363,816 B / 2789 files**（旧 41,295,401/2771 为 BC-1 前）、最近门禁 **ov-final-a**（旧 `ov-ao17-s`）、预算差 **~9.62 MB**；同步了 `docs/README.md`、`docs/方案/README.md`、`docs/方案/37-AO-交付报告.md`、`AGENTS.md`、台账 §15 的对应表述（12 处替换）。
 - 注：本轮纯文档替换 + 门禁复跑，**未改产品代码**；基线 `ov-bc1-b` 仍对应 `dsh:quality` 的 20/20 + probes 124/27（与 ov-final-a 一致）。
+## 37. AO-17 P1（无窗口核心，模型 B）首批：headless 能力执行器 + 调度器 headless 分支（`7b1f4141`，2026-12-23）
+
+- **新模块** `dsh/workbench-overlays/new-files/src/vs/platform/dsh/electron-main/dshHeadlessCore.ts`（纯逻辑，I/O 全部经注入端口）：`createDshHeadlessExecutor({runGit})` → `execute(job)`：
+  - `ide.scmStatus`：`git -C <workspace> status --porcelain=v1` → `groupPorcelainCounts`（与 Host `scm_status` 相同的分组标签：Conflict/Untracked/Renamed/Copied/Deletion/Addition/Modification/Other）→ `{repositoryCount:1,repositories:[{label:'git',root:'.',groups}],source:'headless'}`；无 workspace → 错误 `needs a workspace in target.workspace`；git 非零/抛错 → 带文本的错误（无 git 调用时也不崩）。
+  - `ide.buffers`：无窗口无模型存储 → `{count:0,buffers:[],stale:true,source:'headless'}`（plan 33 §6.3「空则空列表、标 stale」）。
+  - `ide.searchView`：无窗口无打开的搜索视图 → `{open:false,query:null,count:0,matches:[],source:'headless'}`。
+  - 其他能力 → 错误 `headless executor does not implement <capability> yet`。
+- **调度器** `dshCapabilityDispatcher.ts`：`DshCapabilityDispatcherDeps` 增 `headless?: (job) => Promise<{ok,value?,error?}>`；`decision.kind === 'headless'` 分支改为**异步执行**（pending 登记 + `timeoutMs` 兜底 + 结果 `report`；未注入时仍返回旧的 `headless executor is not available yet` 文本以兼容旧探针）。
+- **main 接线** `dshMainService.ts`：用 `execFile('git', args, {timeout:8000, windowsHide:true, maxBuffer:4MB})` 建真实 `runGit` 端口并 `headless: (job) => headlessExecutor.execute(...)`；**轮询门禁改动**：去掉 `if (this.workerReady.size === 0) { wait 250; continue }` → 没有 renderer worker 也轮询（headless 任务可执行；需窗口的任务由调度器返回 typed error）。
+- **探针** `packages/host/scripts/probe-dsh-headless-core.test.mjs`：porcelain 分组/空输入/冲突；scmStatus 正常路径（断言 git 参数 `['-C', ws, 'status', '--porcelain=v1']`）；无 workspace / git 非零 / git 抛错；buffers、searchView 形状；未知能力错误；dispatcher `required:'headless'` → 注入 executor → report ok；UI 能力 + required:headless 仍拒；未注入 executor 时旧错误。
+- **验证**：materialize + verify ok（新增文件出现在 `packages/workbench/src/vs/platform/dsh/electron-main/dshHeadlessCore.ts`）；client tsc 0；`dsh:quality` exit 0；`dsh-opt-gates ov-p1-a` **20/20 green**；gulp 1.75 min → stage → **tgz 41,364,096 B / 2789 files** sha `cb7027bb…`；desktop profile 重装 OK + freshness OK；产物 `out/mainImpl.js` 含 `headless ide.scmStatus`/`git unavailable`/`porcelain=v1` 等（确认新代码进包）。
+- **未做（P1 其余）**：`window-all-closed` 不退出状态机、显式退出、空闲回收、按需唤起、崩溃恢复、in-flight、父进程看管（`dshParentLifecycle` 已有 Part）、`ide.searchView` 真 ripgrep 搜索、`ide.buffers` 真实快照、`statPath`、`ide.context`→no-window 行为等。本轮只是 P1 的「headless 执行器」最小批（required:headless 任务此前必然报错，现在可被 IDE main 在无 renderer 参与下执行）。
