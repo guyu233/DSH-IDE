@@ -609,3 +609,14 @@
   - server 代码显示诊断需要 `workspace/configuration` 拉取（`ConfigurationRequest`）与 `didChangeConfiguration` 设置；客户端之前不应答该请求可能造成缺失，但补了通用应答后依然为 0 ⇒ **本轮把 HTML 留作未映射**（`resolveServer` 仅 `.json`/`.css`），在记录与报告写明「HTML 未适配」。
 - **验证**：materialize ok；client tsc 0；`dsh:quality` exit 0；gulp → stage → **tgz 41,375,047 B / 2792 files** sha `c6ccb0e1…`；profile fresh；`ov-p2-f` **20/20 gates green**。
 - **仍未做**：无窗口端到端 E2E；HTML 适配（需弄清 htmlServerMain 的诊断条件，可能需真正应答 `workspace/configuration` 的 html/css/javascript/js-ts 四段设置而非 null）；TS/JS；`lsh.*` 设置；`.dshignore`；进程登记/S5 预算；真机。
+## 51. AO-17 P2 LSH 第七批：无窗口 diagnostics/format 端到端（离线 e2e 探针，`0b27c1dd`，2026-12-23）
+
+- **新探针** `packages/host/scripts/probe-dsh-lsh-e2e.test.mjs`：**真实 Host inbox + IDE-main dispatcher（`windows: () => []`，零窗口）+ headless 执行器 + 真实 `dshLshClient`（spawn bundled JSON language server）+ 真实文件读写** 的离线端到端：
+  1. `inbox.ask('ide.diagnostics', {path:'a.json'}, {target:{workspace: ws}})` → 收到 `{count:1, items:[{severity:'error', message:/Colon expected/, source:'json'}], source:'lsh', path:'a.json'}`；
+  2. `inbox.ask('ide.format', {path:'b.json'}, …)` → `{formatted:true, path:'b.json', source:'lsh'}`，磁盘上 `b.json` 被写成 2 空格缩进；
+  3. `a.html`（文件存在但未映射）→ inbox 错误信息含 `no-language-service: no language server for a.html`；
+  4. `sends === 0`：无窗口被触达（路由全部 `lsh-fallback` → headless）。
+- **踩坑**：最初没在临时 workspace 写 `a.html` → 得到 `file not readable: a.html`（执行器先读文件再问 LSH）；补文件后得到预期的 no-language-service。
+- **路线说明**：本批未改产品代码（tgz 保持 41,375,047 B / 2792 files 不变），只新增探针。它与真实运行时差异：运行时 `dshMainService.lshHost()` 的 `resolveServer` 由 `app.getAppPath()` 构建（探针里由 `fileURLToPath` 直接给 script 路径）；dispatcher 的 `report` 在运行时是 `dshLink.reportCapabilityResult`（探针里是 `inbox.complete`）。
+- **验证**：`dsh:quality` exit 0（含新探针）；`ov-p2-g` **20/20 gates green**；profile fresh。
+- **仍未做**：真机/真实运行的关窗→Host ask→LSH 端到端；HTML/TS 适配；`lsh.*` 设置；`.dshignore`；进程登记/S5 预算。
