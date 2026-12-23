@@ -823,3 +823,15 @@
 - **踩坑**：写改文件的脚本用 JS 模板拼接把 `\t`/`\n` 转义弄坏多次；最终用「按行号 splice + `String.fromCharCode(10)`」的 line-splice 脚本（`.build/ov-ts-format-wire5.mjs`）一次通过。另：探针 import 的是 **materialized** `packages/workbench/...`，改 overlay 后必须先 `dsh-upstream-materialize.mjs` 才能让探针看到新代码。
 - **验证**：materialize+verify ok；client tsc 0；`probe-dsh-lsh-host` 通过（含新 format 断言）；`dsh:quality` exit 0；gulp → stage → build-plugin → **tgz 41,380,738 B / 2793 files** sha `f63f92bd…`；profile fresh；`ov-p2-t` **20/20 gates green**。
 - **限制（如实）**：只断言了 `.ts` 两个样例（未测 `.tsx/.js/.jsx`、未测 `formatRange-full`、未测大文件/多行 diff 的边界）；无真机/E2E；`format` 走 1-based 的 tsserver `format` 命令未接入（本批用 `format-full`）。另：`overlay patches 529` 等数字不变（new-files 改动不改 patches）；文档数字在下一提交同步。
+## 77. AO-17 P2 第十九批：`.tsx`/`.js` format 探针覆盖 + 边界审计（`9049d83b`，2026-12-23，无产物变化）
+
+- **探针** `probe-dsh-lsh-host.test.mjs` 追加：`view.tsx` `const el=(<div   className="a">hi</div>)\n` → `ok` 且 `/ <div className="a">hi<\/div>/` 属性间距归一；`lib.js` `function g(){return   2}\n` → `'function g() { return 2 }\n'`。原 `.ts` 两样例保留。
+- **子代理 `ts-format-edge-audit` 边界审计**（证据 `.build/ts-format-edge/result*.json`）：
+  1) `scriptKindOf(.tsx)=TSX`、`(.js)=JS`；`tsFullPath('D:\\DSH-IDE','x.tsx')='D:/DSH-IDE/x.tsx'`；`.tsx const x=<div/>` → `const x = <div />`；`.js` → `const a = 1;\nfunction f() { return a }`；`.js` 无 tsconfig 时 allowJs 默认开，类型错误 0 项、TS 语法 8010、`@ts-check` 2349。
+  2) 多 edits：13 spans（含代理对样例 6 个），无重叠、无 `start` 落在代理对中间；降序替换 = tsserver 自身结果。
+  3) CRLF：默认 `newLineCharacter="\n"` 但 spans 不含 `\r`，`\r\n` 保留，**无需归一**（`const x = 1;\r\n`）。
+  4) 空/空白/语法错：均 success；`''` → `[]` 原样；`'   '` → 删除 span → `''`；`'const = ;'` → `const =;`；安全。
+  5) 依赖 `open`：未 open → `success:false "No Project."`（我们的实现每次先 `open`）；同文件重复 format 不同 text 及诊断/格式交替均正确，无陈旧缓存。
+- **结论**：审计**未发现需修的边界问题**；无代码改动，只加探针。
+- **验证**：`dsh:quality` exit 0；`gen-ledgers --check` OK；`build-plugin` 复建 → **tgz 41,380,738 B / 2793 files sha `f63f92bd…` 不变**（探针不入包）→ 未重跑门禁（产物逐字节相同，上次 `ov-p2-t` 20/20 仍代表当前包）。
+- **限制（如实）**：边界审计是子代理外部实测非入仓探针；`.jsx`、`formatRange-full`、多行 diff 仍只在审计里未入探针。
