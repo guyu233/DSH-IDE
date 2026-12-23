@@ -519,3 +519,13 @@
 
 - `node scripts/dsh-opt-gates.mjs ov-final-b` → **20/20 gates green**；`.build/opt/gates/ov-final-b/gates-summary.json`（results 20 / exit0 20，recordedAt 07:02:59Z）；门禁集合同 ov-final-a（typecheck-client、dsh-quality、boundary-scan、client-delta、lib-freshness、audit-borrow、surface-validate、gen-ledgers-check、probe-groups-check、gen-client-overlays-check、sync-client-overlays-check、verify-client-overlays、overlay-tooling、upstream-sync-selfcheck、materialize-check、gen-sync-package-list-check、scan-packaged-artifacts、gen-peer-paths-check、catalog-client-check、coexistence-probes）。
 - 自 ov-final-a 后变更：P1 三批（dshHeadlessCore、headless fallback、patch 903 + dshBackgroundLifecycle）与文档；overlay `patches 529 / newFiles 548 / compared 8114`；tgz **41,364,829 B / 2789 files** sha `33acc46c…`；长期基线仍 `ov-bc1-b`（其 `quality.label` 是 ov-bc1-b；新数字按需要再 `--record`，本轮未重复）。
+## 42. AO-17 P1 第四批：窗口销毁时 in-flight 任务立即结算 `window-closing`（`48414db3`，2026-12-23）
+
+- **问题**（plan 33 §6.2「关窗瞬间 in-flight job」）：`dshCapabilityDispatcher` 把任务发给窗口后，如果窗口在其回答前被销毁，要等 20 s `timeoutMs` 才 report 失败。
+- **改动**：
+  - `dshCapabilityDispatcher.ts` 增加 `windowClosed(windowId): number`：对 `pending` 中 `workerId === win:<id>`（或等于传入的 windowId 原值）的任务立即 `clear` 并 `reportResult({ ok:false, error: 'window-closing: window <id> closed before answering <cap>' })`，返回失败数；其他窗口的 pending 不动。id 兼容 `win:<id>` 与裸 `<id>`。
+  - `dshMainService.ts` 的 `onDidDestroyWindow` 钩子增加 `this.capabilityDispatcher?.windowClosed(String(window.id))`。
+  - 探针 `probe-dsh-headless-core.test.mjs` 追加：pending=1 → windowClosed('1') 返回 1 → report 到 `window-closing` 且 pending=0；两个窗口时只清对应窗口。
+- **验证**：materialize+verify ok；client tsc 0；`dsh:quality` exit 0；gulp → stage → **tgz 41,365,066 B / 2789 files** sha `b67368f2…`；profile fresh；`ov-p1-d` **20/20 gates green**；`out/mainImpl.js` 含 `window-closing`。
+  - 探针 bug 小结：windowClosed 起初把入参直接拼成 `win:<id>`，而 probe 的 windowId 用了 `w1`（非 `win:` 约定），断言失败 → 改为兼容两种并让 probe 用 `win:1` 的 windowId 调用裸 `'1'`。
+- **未做**：按需唤起、崩溃恢复、ripgrep 真搜索、真实 buffers 快照、statPath。
