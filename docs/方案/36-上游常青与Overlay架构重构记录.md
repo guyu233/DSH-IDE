@@ -338,3 +338,19 @@
 
 ### 仍未做
 - 真机多窗 + 后台启动手动确认（`--dsh-background` 实际不抢焦点，用户）；同 folder 二次 openIde 聚焦已有窗；多窗 `screen` 端到端。AO-17 P1/P2、AO 阶段 2/3/5、AO-16 余项、§7.5 ③ `contrib/mcp` 待拍板、tgz 差 ~9.55 MB、35 Phase 2 出口。
+## 24. AO 阶段 2（BC-1）落点勘察续：IDE 侧 shell 与 `dshNativeShell` 的真实消费点（2026-12-23，未改代码）
+
+续 §22.1，第 2 轮只读勘察补齐 BC-1 的「IDE 侧」链路：
+
+- **`dshBootHtml.ts`（overlay new-file）**：`extractDshShellBoot(html, baseUrl, manifest)` 从 `__DSH_BOOT__` 取 `scriptUrl`（`/assets/index-*.js`）、`styleUrl`、`injections`，并用 `findBootstrapUrl(manifest, baseUrl)` 取 **第一个 `phase === 'bootstrap'` 的 batch 的 `url`** 作为 `bootstrapUrl`（`@deepseek-ai/dsh-client-modules` 包，用 `__ModuleLoader__` 工厂注册）。`filterDshBootHtml` 只改 `entries` 与 `batches[].entries`（剔除 DSH_BOOT_MODULES_TO_REMOVE），**batch url 保持字节一致**（Host 按精确 URL 供 combo）。
+- **`dshOrigin.boot()`**（IDE main，覆盖 `POST /dsh-ide/...` 之前的 peer）：`render` → `filterDshBootHtml` → `extractDshBootManifest` → `extractDshShellBoot` → `IDshShellBoot{manifest, injections, bootstrapUrl, scriptUrl, styleUrl}` → 随 `IDshBootPayload.shell` 下发。
+- **IDE 渲染侧 `dshNativeShell.ts`**（overlay new-file，641 行）：`loadBundle(url)` 对 combo（`multiModuleComboEntries`）做「干净批直载 Host 精确 combo → 含 in-tree 包的混合批**按 entry 拆开**逐条加载（本地 in-tree lib 优先）」，**不重写 combo 串**。启动序列：`loadScript(bootstrapUrl)` → `loadScript(scriptUrl, true)`（Host 官方 shell `/assets/index-*.js`）→ 等待 `__DSH_BOOT_READY__`。
+- **Host 官方 shell `dsh/client/web/src/boot.ts`（dsh-v0.3.0-rc.4）**：`AppWebEntry.run()` → `prefetchImmediateTier(modules)` = `manifest.plugins.filter(row => row.immediately).map(row => modules.prefetch(row.id))`（只预取 `immediately` 行）→ `bootClient(...)` → `mountClient(...)`；`dispose()` 收口。
+- **结论（BC-1 的可落地切口，按此前的「允许 overlay 分叉 `dsh/client/modules`」）**：
+  1. `dsh/client/modules/src/index.ts` 的 `compose()` 目前把所有非 bootstrap、非 script-isolated 插件压进 `application` 批（`partitionComboRecords`→`buildBatch('application',…)`）；「非首屏插件延迟」需在 `compose()`/`buildBatch` 增加 tier（如 `deferred`）或**不并入 application 批**，同时 `WebBootBatchPhase`（`manifest.ts` 类型）与 Host shell `boot.ts` 的 `prefetchImmediateTier`/`bootClient` 需允许 deferred 行（或依赖 `modules.prefetch` 的新 tier）。
+  2. IDE 侧的 `dshNativeShell.loadBundle` 与 `dshBootManifest` 目前假定 batch url 精确不变；若新增 phase，需同步 `findBootstrapUrl`（只认 bootstrap）与 `dshNativeShell` 的拆分/加载逻辑（混合批拆开加载已存在，可复用）。
+  3. 施工顺序建议：先在 `dsh/client/modules` 源码（overlay 新分叉包，需 `gen-client-overlays` 加 `modules` → 24 包）加 deferred tier + Host shell 消费 + 重建 `lib`（`build-dsh-client --only modules`）；再 3 轮复测 `dshUsable` + CDP 六审计 + 真机。
+- **风险**：改 `compose()` 的批划分会改变 `batches[].url` 内容（Host 服务按 `this.responses` 的 exact artifact URL），需服务端同时按新 artifact 生成；`boot.ts` 是 Host 包（不是本仓 fork），改它等于新增 **`dsh/client/web`** 分叉包（不在 23 包）→ 需评估是否改为只改 `modules` 侧并由 IDE 的 `dshNativeShell` 延迟加载 `deferred` 行（不改 Host `boot.ts`）。**本轮未动代码，仅登记。**
+
+### 长期基线刷新（阶段 5）本轮评估
+- `scripts/dsh-opt-baseline.recorded.json`（label `closeout-p01c`，recordedAt 2026-12-21T02:55Z，tgz 31,739,511 B / inTreePackages 14）未刷新；`--record` 需 `.build/opt/connected/report.json`（**现为 2026-12-20 14:52Z 旧文件**）+ `.build/opt/cdp/report.json`（2026-12-23 00:39Z，CDP 七审计 ok）+ gates 目录。由于 connected 需真实 Desktop 长时采样（用户 Desktop 同时运行会污染口径，之前已记录），**本轮未运行 `--record`**，留待用户空闲时段或约定口径后刷新。
