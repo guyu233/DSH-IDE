@@ -286,3 +286,14 @@
 
 ### 未完成（AO-17 P0 剩余）
 - per-window **presence**（inbox presence 仍是单布尔/presenceListeners 兼容层）+ `headlessReady`；同 folder 二次 openIde 聚焦已有窗；`--new-window` 端到端多窗实测；`windowId` 从 `start()` 回填响应；`background` 不抢焦点窗口层消费；`ide.context` 结果带 windowId 回显；多窗端到端探针与 S2/S3 基线；真机手动验收（用户）。
+## 19. AO-17 P0 第七批：per-window presence（`d09fa942`，2026-12-23）
+
+按 33 §5.3「presence：由单布尔改为 per-window + `headlessReady: boolean`；`presenceListeners` 兼容层保留到切换完成」：
+
+- **inbox 内核** `inbox.ts`：新增 `windowPresence: Map<workerId, lastTakerAt>`；`take(timeoutMs, {workerId})` 记录该 worker 的 presence；新 API `presenceSnapshot()` → `{live, windows:[{workerId, live}], headlessReady:false}`、`subscribeWindowPresence(listener)`、`snapshot()` 附带 `windows` 与 `headlessReady:false`；`dispose()` 清空 per-window 表。**旧 `subscribePresence(live:boolean)` / `isLive()` 语义不变**（兼容层保留）。
+- **诊断** `/dsh-ide/ide/windows`（window-routes.ts）：响应带 `presence`（收 `inbox.presenceSnapshot()`；无 inbox 时省略）；session.ts 传 `presence` provider。
+- **探针** `packages/host/scripts/probe-inbox-window-presence.test.mjs`：新鲜 inbox 空存在；`take(workerId)` 两个窗口独立追踪；匿名 take 不造窗口；旧 boolean 订阅不变；dispose 清空。
+- **验证**：host tsc 0；既有 inbox/window 探针 5 个全过；`dsh:quality` exit 0（重打 tgz+重装 profile 后）；`dsh-opt-gates ov-p0-l` **20/20 gates green**；tgz **41,294,653 B / 2771 files** sha `ec27fb2a…`（+617 B）。
+
+### AO-17 P0 剩余（如实）
+- 同 folder 二次 openIde 聚焦已有窗、`--new-window` 端到端实测、`windowId` 从 `start()` 回填、`background` 不抢焦点窗口层消费、`ide.context` 结果带 windowId 回显、多窗端到端探针与 S2/S3 基线、`headlessReady` 真实来源（P1）、真机手动验收（用户）。
