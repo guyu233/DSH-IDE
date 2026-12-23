@@ -62,6 +62,10 @@ export const DSH_SESSION = {
 	bus: `${DSH_SESSION_ROOT}/ide/bus`,
 	/** IDE document preview -> DSH Host officeKit conversion (render/generation); additive bridge, TF-10. */
 	office: `${DSH_SESSION_ROOT}/ide/office`,
+	/** AO-17 P0 window registry: IDE main reports per-window lifecycle (POST). */
+	windowEvent: `${DSH_SESSION_ROOT}/ide/window`,
+	/** AO-17 P0 window registry diagnostics (GET). */
+	windowList: `${DSH_SESSION_ROOT}/ide/windows`,
 } as const;
 
 /** IDE→Host: editor buffers changed state (auto-context refresh). */

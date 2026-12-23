@@ -14,6 +14,7 @@ import { createOpenRouteHandlers } from './open-routes.ts'
 import { createStartupRouteHandlers } from './startup-routes.ts'
 import { createEditorAiRouteHandlers } from './editor-ai-routes.ts'
 import { createOfficeRouteHandlers } from './office-routes.ts'
+import { createWindowRouteHandlers } from './window-routes.ts'
 import { createCommandBusRouteHandlers } from '../bridge/command-bus.ts'
 import { SESSION_PATHS, isSessionPath } from './paths.ts'
 import { unwrapWebServer } from './when-port.ts'
@@ -426,6 +427,25 @@ export function createSession(options) {
 			path: SESSION_PATHS.bus,
 			auth: 'required',
 			handler: commandBus.handleBus,
+		})
+
+		// AO-17 P0: per-window registry (C1). IDE main reports window lifecycle; Host
+		// keeps the authoritative table for routing/capability dispatch.
+		const windowRoutes = createWindowRouteHandlers({
+			admitsLaunch: (req) => admitsLaunch(req, undefined),
+			registry: options.windowRegistry,
+		})
+		add({
+			kind: 'exact',
+			path: SESSION_PATHS.windowEvent,
+			auth: 'required',
+			handler: (req, res) => catchAsync('window-event', res, () => windowRoutes.handleWindowEvent(req, res)),
+		})
+		add({
+			kind: 'exact',
+			path: SESSION_PATHS.windowList,
+			auth: 'required',
+			handler: (req, res) => catchAsync('window-list', res, () => windowRoutes.handleWindowsList(req, res)),
 		})
 
 		trace(`editor session control routes registered (${disposables.length})`)

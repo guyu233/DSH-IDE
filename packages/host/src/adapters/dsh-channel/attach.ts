@@ -158,6 +158,7 @@ export function attachPeer(ctx, launch, inbox, extras: { bridge?: any } = {}) {
 			getCredential: () => bridge.credential,
 			ensurePeer: () => bridge.ensureMounted(connection).peer,
 			inbox,
+			windowRegistry: launch.windows,
 			getIdeSurfaceClosed: launch.getIdeSurfaceClosed,
 			hostCtx: inner,
 			processReport: (body) => (typeof launch.reportProcess === 'function'

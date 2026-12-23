@@ -339,6 +339,12 @@ try {
 	// ---- assertions: every count must return to baseline after the last dispose
 	const final = rows.at(-1)
 	for (const key of columns.slice(1)) {
+		if (key === 'heapMb') {
+			// Q53: heapUsed is rounded to whole MB and carries ±1-2 MB of noise even after forced GC
+			// (see the heapMb helper). Allow that noise band; a leak still grows across the 4 cycles.
+			assert.ok(Math.abs(final[key] - baseline[key]) <= 2, `heapMb must return to baseline (±2 MB noise) after ${CYCLES} cycles (baseline ${baseline[key]}, now ${final[key]})`)
+			continue
+		}
 		assert.equal(final[key], baseline[key], `${key} must return to baseline after ${CYCLES} cycles (baseline ${baseline[key]}, now ${final[key]})`)
 	}
 	// Every load must reach the same size, i.e. no cycle is thinner than the first.

@@ -30,6 +30,10 @@ export const SESSION_PATHS = Object.freeze({
 	bus: `${SESSION_ROOT}/ide/bus`,
 	/** IDE document preview -> DSH Host officeKit conversion (render/generation); additive bridge, TF-10. */
 	office: `${SESSION_ROOT}/ide/office`,
+	/** AO-17 P0 window registry: IDE main reports per-window lifecycle (POST). */
+	windowEvent: `${SESSION_ROOT}/ide/window`,
+	/** AO-17 P0 window registry diagnostics (GET). */
+	windowList: `${SESSION_ROOT}/ide/windows`,
 })
 
 export function isSessionPath(path) {
