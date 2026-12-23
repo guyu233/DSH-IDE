@@ -508,3 +508,10 @@
 - **探针** `packages/host/scripts/probe-dsh-background-lifecycle.test.mjs`（离线，短超时轮询）：正常窗口生命周期（有剩余窗口忽略、最后窗口 keepalive）；idle reap（短 idleMs 达 reaping、keepalive false、quit 1 次）；activity 重置 timer（50ms 后 activity →  postpone reap）；explicitQuit 后 stopped 且不复生；idleMs 0 立即 reap；dispose 不 quit。**全绿**。
 - **验证**：materialize ok（patches 529 / newFiles 548 / compared 8114 / verify ok）；client tsc 0（先修 TS2352）；`dsh:quality` exit 0；gulp → stage → **tgz 41,364,829 B / 2789 files** sha `33acc46c…`；profile 重装 fresh；`ov-p1-c` **20/20 gates green**；`out/mainImpl.js` 含 `__DSH_IDE_KEEP_BACKGROUND__` 与 backgroundLifecycle 逻辑。
 - **未做 / 限制**：Node 侧 `app.quit()` 的实际效果、真实关窗后 Host 的 `ideSurfaceClosed` 语义（Host 可能认为 IDE 不可用 → 需 Host 侧状态拆分，未做）；`window-all-closed` 保活只有 dsh-parent-pid 启动（`install` 在 constructor 的 `if (args['dsh-parent-pid'])` 分支）；macOS 语义未测；崩溃恢复/in-flight/按需唤起未做；真机未验证。
+## 40. AO-17 P1 第三批的动态自证：关最后一个窗口后 IDE main 仍存活（隔离 E2E，`.build/p1-windowless-*`，2026-12-23）
+
+- **方法**：`.build/ov-p1-windowless-e2e.mjs`（经 `.build/ov-electron-run.mjs`、Electron-as-Node）：隔离 Host peer → `launch()`（folder=repo）→ 等 `readyState=complete` + `USABLE_EXPR` usable → 等 3 s → CDP 在 renderer 里 `window.close()` → 等 6 s → 查 `idePid` 存活 + `cdpTargets(cdpPort)` 的 page 数。
+- **结果（idePid 25916）**：ready true、usable true → 关窗后 **`ideAliveAfterClose: true`、`cdpPages: 0`**（没有窗口、IDE main 仍存活）→ `ok: true`。Host trace 另记 `ide surface closed; lastSurface=desktop ok=true`、`launchWindowsGui kind=cold … --dsh-parent-pid=47004`。
+- **含义**：patch 903 的 `window-all-closed` 保活在真实运行中生效（stock Windows 在此路径会 `app.quit()`）。运行日志未出现 keepalive trace 行（main.log 是 info 级，trace 不落盘）；`ideSurfaceClosed` 已由既有 `onDidChangeWindowsCount(0) → notifyIde(SURFACE_CLOSED)` 发出。
+- **未证明**：关窗后 Host 的 `ide.*` 能力 ask 是否被 main 的轮询接走并返回成功（需要 Host 侧 ask API；本轮只验证 main 存活 + 无窗口）。按代码：Host inbox `/dsh-ide/ide/inbox` 无 surfaceClosed 门禁（只有 command-bus 的 `ide.bus` 用 `getIdeSurfaceClosed`）→ headless 路径不受 `ideSurfaceClosed` 影响；且 P1 batch 2 的 zero-window fallback 会把三能力路由到 `headless:host`。
+- **未做**：完整「关窗 → Host ask ide.scmStatus → 成功」端到端（需 Host 侧触发通道）；真机。
