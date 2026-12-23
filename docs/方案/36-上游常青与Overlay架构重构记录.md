@@ -446,3 +446,10 @@
   - `extensionHost`（146 MB）：stock 必需（扩展宿主）不做按需。
   - 结论（本轮）：**先测已得结论；下一步实施优先级：fileWatcher 按需 > shared-process（不建议）**；本轮**未改代码**，`dsh-opt-connected` 的 multiWindow 也显示第二个窗口时 IDE 进程 7→10（+3，含一个 renderer + gpu 等），可按同法跟踪。
 - **复现**：`.build/ov-bc2-utils.mjs`（isolated: prepareProfile/installPrepare/startHostPeer/launch → Get-CimInstance Win32_Process → 树遍历 → report.json）。注意：**非 Electron-as-Node 运行会报 `@deepseek-ai/dsh-subprocess` 找不到**（scrub-env 的原生解析），须用 `.build/ov-electron-run.mjs` 以 Desktop exe `ELECTRON_RUN_AS_NODE=1` 运行。
+## 33. AO 阶段 3（BC-2）先测补充：无 folder 启动同样起 fileWatcher（2026-12-23，`.build/bc2-nofolder-*`，未改代码）
+
+- **方法**：同 §32 的隔离 harness，但 `launch({ text: ... })` 的 `extraArgs: []`（不打开任何 folder），settle 15 s，读 Host trace 的 `process register`。
+- **实测**：`idePid 23912`，ready true；trace 三条：`utility:fileWatcher pid=3800`（WS 114 MB）、`utility:extensionHost pid=43332`、`utility:shared-process pid=26844`。**即不打开 folder 时 fileWatcher utility 依然在启动后被拉起** → 它并不是“只有资源管理器 watch 工作区时才起”。
+- **含义**：说明 fileWatcher 的 111 MB 不能靠“等用户打开 folder 再起”来省；要省需要看启动时**谁先发出 watch 请求**（stock `diskFileSystemProvider.doRefreshUniversalWatchers` 在第一个 `watch()` 请求后 `createUniversalWatcher`，`AbstractWatcherClient.init()` 随后 `createWatcher` → `utilityProcessWorkerWorkbenchService.createWorker` → fork）。本轮未定位到具体首个 watch 请求方（候选：user settings / logs / extension 安装目录 / workspaceStorage 的 watch），**未实施**。
+- **下一步（若继续 BC-2 实施）**：在 `watcherClient.createWatcher` 处加日志或临时改 `doRefreshUniversalWatchers` 打印 `universalWatchRequests`（request.path）以找第一个发起者；若来自非必要路径（如日志目录）则可以 `forceUniversal:false`/排除掉；若是 stock 语义必需（例如 settings 变更监听）则不做，如实记账。
+- **注**：本轮为纯测量，无代码改动；复现入口 `.build/ov-bc2-nofolder.mjs`（经 `.build/ov-electron-run.mjs` 跑）。
