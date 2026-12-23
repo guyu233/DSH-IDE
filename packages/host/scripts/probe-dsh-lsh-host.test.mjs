@@ -72,3 +72,19 @@ try {
   h3.dispose()
   console.log('OK ao17-p2 LSH backoff expiry: after 1.1s the host retries, a now-healthy server answers diagnostics, success clears the failure record')
 }
+
+
+// --- P2 batch 12: HTML mapped (embedded <style>/<script> diagnostics only) + workspace/configuration css reply ---
+{
+  const htmlServer = fileURLToPath(new URL('../app/extensions/html-language-features/server/dist/node/htmlServerMain.js', import.meta.url))
+  const hh = createDshLshHost({ resolveServer: (p) => /\.html?$/i.test(p) ? { script: htmlServer, languageId: 'html' } : undefined, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } })
+  const page = '<!DOCTYPE html><html><head><style>body { color: ; }</style><script>var x = ;</script></head><body><div><span></body></html>'
+  const hd = await hh.diagnostics(ws, 'p.html', page, 8000)
+  assert.equal(hd.ok, true); assert.equal(hd.items.length, 2, 'embedded CSS + JS diagnostics: ' + JSON.stringify(hd.items).slice(0, 200))
+  assert.match(hd.items[0].message, /property value expected/); assert.match(hd.items[1].message, /Expression expected/)
+  // pure malformed HTML (no embedded script/style) yields nothing — the bundled html language service has no HTML syntax validation
+  const bare = await hh.diagnostics(ws, 'b.html', '<div><span></div>', 8000)
+  assert.equal(bare.ok, true); assert.equal(bare.items.length, 0)
+  hh.dispose()
+  console.log('OK ao17-p2 HTML via LSH: embedded <style>/<script> diagnostics arrive (css property value expected + js Expression expected.) after css-only workspace/configuration reply; bare malformed HTML → 0 items (html server has no HTML syntax validation)')
+}

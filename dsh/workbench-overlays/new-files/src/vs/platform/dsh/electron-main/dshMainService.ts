@@ -84,6 +84,8 @@ export class DshMainService implements IDshMainService {
 				if (/\.json$/i.test(path)) return { script: `${appRoot}/extensions/json-language-features/server/dist/node/jsonServerMain.js`, languageId: 'json' };
 				// CSS: verified against the bundled cssServerMain (property value expected). HTML server answered 0 diagnostics without initializationOptions — not mapped until that is verified.
 				if (/\.css$/i.test(path)) return { script: `${appRoot}/extensions/css-language-features/server/dist/node/cssServerMain.js`, languageId: 'css' };
+				// HTML: only embedded <style>/<script> content is validated (the html language service has no standalone HTML syntax validation); needs css validate reply in workspace/configuration (see dshLshClient).
+				if (/\.html?$/i.test(path)) return { script: `${appRoot}/extensions/html-language-features/server/dist/node/htmlServerMain.js`, languageId: 'html' };
 				return undefined;
 			},
 			env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },

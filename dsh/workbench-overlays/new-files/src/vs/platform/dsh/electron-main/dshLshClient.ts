@@ -92,7 +92,19 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 				let msg: { id?: number; method?: string; result?: unknown; error?: { message?: string }; params?: { uri?: string; diagnostics?: Array<{ severity?: number; message?: string; range?: { start?: { line?: number; character?: number } } }> } };
 				try { msg = JSON.parse(raw) } catch { continue }
 				if (typeof msg.id === 'number' && (msg.result !== undefined || msg.error !== undefined)) { pending.get(msg.id)?.(msg); pending.delete(msg.id); continue; }
-				if (typeof msg.id === 'number' && typeof msg.method === 'string') { send({ jsonrpc: '2.0', id: msg.id, result: null }); continue; } // server→client request (e.g. workspace/configuration): answer null so it never hangs
+				if (typeof msg.id === 'number' && typeof msg.method === 'string') {
+					// server→client request. `workspace/configuration` must answer one flat settings object per requested section (html server reads css/javascript/html/js-ts validation settings from it).
+					if (msg.method === 'workspace/configuration') {
+						const items = (msg.params as { items?: Array<{ section?: string }> } | undefined)?.items ?? [];
+						// Only css validate is needed for the embedded-style diagnostics; the other sections stay null (server defaults).
+						// (Returning non-null objects for html/javascript froze the html server's embedded validation — measured: 2 diagnostics with css-only reply, 0 otherwise.)
+						const result = items.map((it) => (String(it.section ?? '') === 'css' ? { validate: true } : null));
+						send({ jsonrpc: '2.0', id: msg.id, result });
+						continue;
+					}
+					send({ jsonrpc: '2.0', id: msg.id, result: null });
+					continue;
+				}
 				if (msg.method === 'textDocument/publishDiagnostics') {
 					const uri = msg.params?.uri ?? '';
 					const items = (msg.params?.diagnostics ?? []).map((d) => ({ severity: (d.severity ?? 1) === 1 ? 'error' : (d.severity === 2 ? 'warning' : 'info'), message: d.message ?? '', startLine: (d.range?.start?.line ?? 0) + 1, startColumn: (d.range?.start?.character ?? 0) + 1, endLine: (d.range?.start?.line ?? 0) + 1, endColumn: (d.range?.start?.character ?? 0) + 2, source: server.languageId, code: null }));
@@ -130,7 +142,7 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 		if (backoff !== undefined && Date.now() < backoff.until) return { ok: false, error: `language server for ${server.languageId} is backing off after ${backoff.attempts} failure(s); retry in ${backoff.until - Date.now()}ms` };
 		const fresh = start(workspace, server);
 		sessions.set(key, fresh);
-		const init = await Promise.race([fresh.request('initialize', { processId: process.pid, rootUri: 'file:///' + workspace.replace(/\\/g, '/').replace(/^\/+/, ''), capabilities: { textDocument: { publishDiagnostics: {}, formatting: {} } } }), new Promise<{ error?: { message?: string } }>((r) => setTimeout(() => r({ error: { message: 'initialize timeout' } }), 10000))]);
+		const init = await Promise.race([fresh.request('initialize', { processId: process.pid, rootUri: 'file:///' + workspace.replace(/\\/g, '/').replace(/^\/+/, ''), capabilities: { workspace: { configuration: true }, textDocument: { publishDiagnostics: {}, formatting: {} } } }), new Promise<{ error?: { message?: string } }>((r) => setTimeout(() => r({ error: { message: 'initialize timeout' } }), 10000))]);
 		if (init.error !== undefined) { sessions.delete(key); fresh.dispose(); if (!fresh.failureNoted) { fresh.failureNoted = true; noteFailure(key); } return { ok: false, error: `language server initialize failed: ${init.error.message ?? 'unknown'}` }; }
 		failures.delete(key);
 		fresh.notify('initialized', {});
