@@ -559,3 +559,12 @@
   - 门禁初次 19/20：`probe-installed-plugin-freshness` 失败（tgz 新 dist 未重装 profile）→ 重装 desktop profile + freshness OK → 复跑 `ov-p2-a` **20/20**。
 - **验证**：`dsh-quality` exit 0（含新探针 127 项）；`build-host` 成功（dist/lsh）；`build-plugin --no-probes` → **tgz 41,370,437 B / 2791 files**（+2 js）sha `0abb706e…`；`ov-p2-a` **20/20 gates green**；`gen-ledgers` OK。
 - **范围外 / 未做（P2 其余）**：LSH Host 侧池（`lsh.maxServers` LRU、idleMinutes 回收、startupTimeout、退避重启）、Host 无窗口路由（`ide.diagnostics`/`ide.format` → LSH）、web/extension host 窗口路径优先与「窗口开着时 LSH 不重复起」、CSS/HTML/TS-JS 适配、workspace 边界/`.dshignore`/`no-language-service` typed 错误、进程登记、S5 预算实测、设置项 `lsh.*`。当前只是可用的底层会话与真实 server 自证。
+## 46. AO-17 P2 LSH 第二批：语言服务池策略（纯）——LRU 上限 / 空闲回收 / 重启退避（`3446b26f`，2026-12-23）
+
+- **新模块** `packages/host/src/kernel/lsh/lshPool.ts`（纯，无 I/O）：
+  - `createDshLshPool({maxServers, idleMs, now})` → `get`（命中即刷新 `lastUsedAt`）、`put`（超出 `maxServers` 时逐出最久未用的条目并返回 evicted）、`delete`、`reap(nowMs)`（`now - lastUsedAt >= idleMs` 的条目移出并返回）、`keys`、`size`；默认 `maxServers 2`、`idleMs 10min`（计划 33 `lsh.maxServers=2` / `lsh.idleMinutes=10`）。
+  - `lshRestartBackoffMs(attempt)`：0→0，1→1s、2→2s、3→4s… 上限 30s（崩溃/启动失败退避重启的纯计算）。
+- **探针**（`probe-dsh-lsh.test.mjs` 追加）：2 个 server 上限下插第三个 → 逐出 css（被 touch 过的 json 留下）；推进时钟并 touch html 后 `reap` 只回收 json；`delete` 后 size 0；退避 0/1s/2s/4s/30s 断言。
+- **踩坑**：探针起初 json 与 html 在同一时刻被 touch 导致 reap 回收 2 个（`2 !== 1`）→ 改为先 touch html 再推进时钟，只让 json 过期。
+- **验证**：`dsh-quality` exit 0；`build-host`、`build-plugin --no-probes` OK → **tgz 41,371,454 B / 2792 files** sha `18cd0250…`（+lshPool.js）；profile 重装 fresh；`ov-p2-b` **20/20 gates green**；`gen-ledgers` OK。
+- **未做**：池尚未接入运行时（无 Host 侧「按语言/workspace 取会话、启动失败计入退避、定时 reap、dispose 时全部关闭」的接线）；Host 无窗口路由 `ide.diagnostics`/`ide.format` → LSH 未做；CSS/HTML/TS 适配未做；`lsh.*` 设置未加；S5 预算未测。
