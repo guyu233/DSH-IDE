@@ -9,6 +9,8 @@ import { IWindowsMainService } from '../../windows/electron-main/windows.js';
 import { ICodeWindow } from '../../window/electron-main/window.js';
 import { DSH_CAPABILITY_DISPATCH_CHANNEL, DSH_IDE_NOTIFY_SURFACE_CLOSED, IDshIdeCapabilityJob, IDshIdeCapabilityResult, IDshIdeNotifyEvent, IDshLaunchResult, IDshMainService, IDshStatus } from '../common/dshProtocol.js';
 import { DshDispatchWindow, DshDispatchedJob, createDshCapabilityDispatcher } from './dshCapabilityDispatcher.js';
+import { createDshHeadlessExecutor } from './dshHeadlessCore.js';
+import { execFile } from 'node:child_process';
 import { dshLink } from './dshLink.js';
 
 /**
@@ -118,21 +120,28 @@ export class DshMainService implements IDshMainService {
 	}
 
 	private startCapabilityDispatch(windowsMainService: IWindowsMainService): void {
+		const headlessExecutor = createDshHeadlessExecutor({
+			runGit: (args, cwd) => new Promise((resolve) => {
+				execFile('git', args, { cwd, timeout: 8_000, windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (error, stdout, stderr) => {
+					const code = error === null ? 0 : (typeof (error as { code?: unknown }).code === 'number' ? (error as { code: number }).code : 1);
+					resolve({ stdout: String(stdout ?? ''), stderr: String(stderr ?? '') + (error !== null && stderr.length === 0 ? error.message : ''), code });
+				});
+			}),
+		});
 		const dispatcher = createDshCapabilityDispatcher({
 			windows: () => this.readyDispatchWindows(windowsMainService),
 			send: (windowId, job) => this.sendToWindow(windowsMainService, windowId, job),
 			report: (result) => dshLink.reportCapabilityResult({ id: result.id, ok: result.ok, value: result.value, error: result.error }),
 			log: (message) => this.logService.trace(`[dsh] capability: ${message}`),
+			headless: (job) => headlessExecutor.execute({ id: job.id, capability: job.capability, args: job.args, target: job.target }),
 		});
 		this.capabilityDispatcher = dispatcher;
 		const generation = ++this.dispatchLoopGeneration;
 		void (async () => {
 			while (generation === this.dispatchLoopGeneration) {
-				// Only the renderers that announced themselves can take jobs; with none, wait.
-				if (this.workerReady.size === 0) {
-					await new Promise<void>((resolve) => setTimeout(resolve, 250));
-					continue;
-				}
+				// AO-17 P1: the headless executor can serve required:'headless' jobs without any
+				// renderer worker, so main polls even when no window has announced readiness yet.
+				// Jobs that need a window still get a typed error from the dispatcher.
 				try {
 					const job = await dshLink.pollCapability(25_000);
 					if (generation !== this.dispatchLoopGeneration) return;

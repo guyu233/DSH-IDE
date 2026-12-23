@@ -1,0 +1,68 @@
+#!/usr/bin/env node
+/**
+ * AO-17 P1 (model B) first batch — headless capability executor and dispatcher headless branch.
+ * Pure logic (injected git port); no Electron.
+ */
+import assert from 'node:assert/strict'
+const { createDshHeadlessExecutor, groupPorcelainCounts } = await import(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshHeadlessCore.ts', import.meta.url).href)
+
+// porcelain parser mirrors the Host scm_status group labels
+assert.deepEqual(groupPorcelainCounts(' M a.ts\n?? b.ts\nA  c.ts\n'), [{ label: 'Modification', count: 1 }, { label: 'Untracked', count: 1 }, { label: 'Addition', count: 1 }])
+assert.deepEqual(groupPorcelainCounts(''), [])
+assert.deepEqual(groupPorcelainCounts('UU conflict.ts\n'), [{ label: 'Conflict', count: 1 }])
+
+let calls = []
+const git = async (args, cwd) => { calls.push([args, cwd]); return { stdout: ' M a.ts\n?? b.ts\n', code: 0 } }
+const ex = createDshHeadlessExecutor({ runGit: git })
+const r = await ex.execute({ id: 'j1', capability: 'ide.scmStatus', args: {}, target: { workspace: 'C:/work/a' } })
+assert.equal(r.ok, true)
+assert.equal(r.value.repositoryCount, 1)
+assert.equal(r.value.repositories[0].root, '.')
+assert.deepEqual(r.value.repositories[0].groups, [{ label: 'Modification', count: 1 }, { label: 'Untracked', count: 1 }])
+assert.equal(calls.length, 1); assert.deepEqual(calls[0][0], ['-C', 'C:/work/a', 'status', '--porcelain=v1'])
+
+// no workspace → typed error (no git call)
+calls = []
+const r2 = await ex.execute({ id: 'j2', capability: 'ide.scmStatus', args: {} })
+assert.equal(r2.ok, false); assert.match(r2.error, /needs a workspace/)
+assert.equal(calls.length, 0)
+
+// git non-zero → error text
+const exFail = createDshHeadlessExecutor({ runGit: async () => ({ stdout: '', stderr: 'not a git repository', code: 128 }) })
+const r3 = await exFail.execute({ id: 'j3', capability: 'ide.scmStatus', args: {}, target: { workspace: 'C:/nope' } })
+assert.equal(r3.ok, false); assert.match(r3.error, /git exited 128/)
+// git throws → error
+const exThrow = createDshHeadlessExecutor({ runGit: async () => { throw new Error('ENOENT git') } })
+const r4 = await exThrow.execute({ id: 'j4', capability: 'ide.scmStatus', args: {}, target: { workspace: 'C:/nope' } })
+assert.equal(r4.ok, false); assert.match(r4.error, /git unavailable: ENOENT git/)
+
+// empty snapshot answers (windowless)
+const r5 = await ex.execute({ id: 'j5', capability: 'ide.buffers', args: {} })
+assert.deepEqual(r5, { ok: true, value: { count: 0, buffers: [], stale: true, source: 'headless' } })
+const r6 = await ex.execute({ id: 'j6', capability: 'ide.searchView', args: {} })
+assert.equal(r6.ok, true); assert.equal(r6.value.open, false)
+const r7 = await ex.execute({ id: 'j7', capability: 'ide.diagnostics', args: {} })
+assert.equal(r7.ok, false); assert.match(r7.error, /does not implement ide\.diagnostics/)
+
+console.log('OK ao17-p1 headless executor: scmStatus porcelain grouping + workspace/git error paths; buffers/searchView windowless shapes; unknown capability typed error')
+// --- dispatcher headless branch: required:'headless' runs the injected executor and reports the outcome ---
+const { createDshCapabilityDispatcher } = await import(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshCapabilityDispatcher.ts', import.meta.url).href)
+const reported = []
+const d = createDshCapabilityDispatcher({ windows: () => [], send: () => { throw new Error('no window should be used') }, report: async (r) => { reported.push(r) }, headless: (job) => ex.execute(job) })
+const dec = d.dispatch({ id: 'h1', capability: 'ide.scmStatus', args: {}, target: { workspace: 'C:/work/a' }, required: 'headless' })
+assert.equal(dec.kind, 'headless')
+await new Promise(r => setTimeout(r, 30))
+assert.equal(reported.length, 1); assert.equal(reported[0].id, 'h1'); assert.equal(reported[0].ok, true)
+assert.equal(reported[0].value.repositories[0].groups[0].label, 'Modification')
+// ui capability with required:'headless' is refused (no headless execution)
+const dec2 = d.dispatch({ id: 'h2', capability: 'ide.openFile', args: {}, required: 'headless' })
+assert.equal(dec2.kind, 'error')
+await new Promise(r => setTimeout(r, 30))
+assert.equal(reported[1].ok, false)
+// without an executor the previous typed failure is kept
+const reported2 = []
+const d2 = createDshCapabilityDispatcher({ windows: () => [], send: () => {}, report: async (r) => { reported2.push(r) } })
+d2.dispatch({ id: 'h3', capability: 'ide.scmStatus', args: {}, target: { workspace: 'C:/work/a' }, required: 'headless' })
+await new Promise(r => setTimeout(r, 30))
+assert.equal(reported2[0].ok, false); assert.match(reported2[0].error, /headless executor is not available yet/)
+console.log('OK ao17-p1 dispatcher headless branch: required:headless → injected executor → report ok; ui capability refused; absent executor keeps prior typed error')

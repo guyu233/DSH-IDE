@@ -127,6 +127,8 @@ export interface DshCapabilityDispatcherDeps {
 	log?: (message: string) => void;
 	/** Per-job guard when the renderer never answers (default 20 s; Host ask timeout is 30 s). */
 	timeoutMs?: number;
+	/** AO-17 P1 (model B): optional headless executor for jobs the dispatcher routes to `headless:host`. */
+	headless?: (job: DshDispatchJob) => Promise<{ ok: boolean; value?: unknown; error?: string }>;
 }
 
 export interface PendingDispatch {
@@ -167,10 +169,30 @@ export function createDshCapabilityDispatcher(deps: DshCapabilityDispatcherDeps)
 			return decision;
 		}
 		if (decision.kind === 'headless') {
-			// P1 (model B) installs the headless executor behind this branch.
-			const error = `headless executor is not available yet for ${job.capability}`;
-			log(`job ${job.id}: ${error}`);
-			reportResult({ id: job.id, ok: false, error });
+			const executor = deps.headless;
+			if (executor === undefined) {
+				const error = `headless executor is not available yet for ${job.capability}`;
+				log(`job ${job.id}: ${error}`);
+				reportResult({ id: job.id, ok: false, error });
+				return decision;
+			}
+			pending.set(job.id, { workerId: decision.workerId, capability: job.capability });
+			const timer = setTimeout(() => {
+				if (!pending.has(job.id)) return;
+				clear(job.id);
+				log(`job ${job.id} headless ${job.capability} timed out after ${timeoutMs}ms`);
+				reportResult({ id: job.id, ok: false, error: `headless ${job.capability} did not answer within ${timeoutMs}ms` });
+			}, timeoutMs);
+			timers.set(job.id, timer);
+			void Promise.resolve().then(() => executor(job)).then((outcome) => {
+				if (!pending.has(job.id)) return;
+				clear(job.id);
+				reportResult(outcome.ok ? { id: job.id, ok: true, value: outcome.value ?? null } : { id: job.id, ok: false, error: outcome.error ?? 'headless capability failed' });
+			}, (error: unknown) => {
+				if (!pending.has(job.id)) return;
+				clear(job.id);
+				reportResult({ id: job.id, ok: false, error: error instanceof Error ? error.message : String(error) });
+			});
 			return decision;
 		}
 		const correlationId = `${job.id}#${++seq}`;
