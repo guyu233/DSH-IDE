@@ -42,6 +42,10 @@ export interface DshHeadlessPorts {
 		read: (absolutePath: string) => Promise<string | null>;
 		write: (absolutePath: string, text: string) => Promise<{ ok: boolean; error?: string }>;
 	};
+	/** AO-17 P1: persisted editor-buffer snapshot handed over by the renderer before the last window closed (plan 33 §). Returns null when no snapshot exists. */
+	buffers?: {
+		read: () => Promise<unknown[] | null>;
+	};
 }
 
 export interface DshHeadlessOutcome {
@@ -197,8 +201,13 @@ export function createDshHeadlessExecutor(ports: DshHeadlessPorts) {
 		switch (job.capability) {
 			case 'ide.scmStatus':
 				return scmStatus(job);
-			case 'ide.buffers':
-				return { ok: true, value: { count: 0, buffers: [], stale: true, source: 'headless' } };
+			case 'ide.buffers': {
+				// AO-17 P1: the renderer hands its open-editor list to main before the last window closes; the windowless core reads that persisted snapshot and marks it stale (it is a point-in-time copy, not a live model). No snapshot → the empty shape.
+				let buffers: unknown[] | null = null;
+				try { buffers = ports.buffers === undefined ? null : await ports.buffers.read(); } catch { buffers = null; }
+				if (buffers === null || !Array.isArray(buffers)) return { ok: true, value: { count: 0, buffers: [], stale: true, source: 'headless' } };
+				return { ok: true, value: { count: buffers.length, buffers, stale: true, source: 'headless' } };
+			}
 			case 'ide.searchView':
 				return searchView(job);
 			case 'ide.diagnostics':

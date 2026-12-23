@@ -44,6 +44,9 @@ export const DSH_CAPABILITY_RESULT_CHANNEL = 'dsh-ide:capability-result';
 /** AO-17 P0: renderer → main announcement that a window can accept dispatched jobs. */
 export const DSH_CAPABILITY_WORKER_READY_CHANNEL = 'dsh-ide:capability-worker-ready';
 
+/** AO-17 P1: renderer → main editor-buffer snapshot handed over before the last window closes (plan 33 ide.buffers). */
+export const DSH_BUFFERS_SNAPSHOT_CHANNEL = 'dsh-ide:buffers-snapshot';
+
 /** EditorPeer control URL prefix (on-wire paths under `/dsh-ide`). */
 export const DSH_SESSION_ROOT = '/dsh-ide';
 

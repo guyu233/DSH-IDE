@@ -7,13 +7,14 @@ import { ILogService } from '../../log/common/log.js';
 import { IEnvironmentMainService } from '../../environment/electron-main/environmentMainService.js';
 import { IWindowsMainService } from '../../windows/electron-main/windows.js';
 import { ICodeWindow } from '../../window/electron-main/window.js';
-import { DSH_CAPABILITY_DISPATCH_CHANNEL, DSH_IDE_NOTIFY_SURFACE_CLOSED, IDshIdeCapabilityJob, IDshIdeCapabilityResult, IDshIdeNotifyEvent, IDshLaunchResult, IDshMainService, IDshStatus } from '../common/dshProtocol.js';
+import { DSH_BUFFERS_SNAPSHOT_CHANNEL, DSH_CAPABILITY_DISPATCH_CHANNEL, DSH_IDE_NOTIFY_SURFACE_CLOSED, IDshIdeCapabilityJob, IDshIdeCapabilityResult, IDshIdeNotifyEvent, IDshLaunchResult, IDshMainService, IDshStatus } from '../common/dshProtocol.js';
 import { DshDispatchWindow, DshDispatchedJob, createDshCapabilityDispatcher } from './dshCapabilityDispatcher.js';
 import { createDshHeadlessExecutor } from './dshHeadlessCore.js';
 import { createDshBackgroundLifecycle } from './dshBackgroundLifecycle.js';
-import { app } from 'electron';
+import { app, ipcMain } from 'electron';
 import { execFile } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { createDshLshHost } from './dshLshClient.js';
 
 /** AO-17 P2: read a positive finite number setting from the launcher env (undefined when absent/invalid). */
@@ -32,6 +33,22 @@ export class DshMainService implements IDshMainService {
 	private readonly workerReady = new Set<string>();
 	private backgroundLifecycle: ReturnType<typeof createDshBackgroundLifecycle> | undefined;
 	private lshHostInstance: ReturnType<typeof createDshLshHost> | undefined;
+	/** AO-17 P1: editor-buffer snapshot persisted before the last window closes (plan 33 ide.buffers). */
+	private buffersSnapshot: unknown[] | null = null;
+	private static readonly BUFFERS_SNAPSHOT_FILE = 'dsh-ide-buffers-snapshot.json';
+
+	/** AO-17 P1: persist the renderer-supplied open-editor list; it is read by the windowless ide.buffers handler (always marked stale). */
+	async saveBuffersSnapshot(payload: unknown): Promise<void> {
+		const list = Array.isArray(payload) ? payload : (payload !== null && typeof payload === 'object' && Array.isArray((payload as { buffers?: unknown[] }).buffers) ? (payload as { buffers: unknown[] }).buffers : null);
+		if (list === null) return;
+		this.buffersSnapshot = list;
+		try { await writeFile(join(app.getPath('userData'), DshMainService.BUFFERS_SNAPSHOT_FILE), JSON.stringify(list), 'utf8'); } catch (error) { this.logService.trace(`[dsh] buffers snapshot write failed: ${error instanceof Error ? error.message : String(error)}`); }
+	}
+	private async readBuffersSnapshot(): Promise<unknown[] | null> {
+		if (this.buffersSnapshot !== null) return this.buffersSnapshot;
+		try { const raw = await readFile(join(app.getPath('userData'), DshMainService.BUFFERS_SNAPSHOT_FILE), 'utf8'); const parsed: unknown = JSON.parse(raw); if (Array.isArray(parsed)) { this.buffersSnapshot = parsed; return parsed; } } catch { /* no snapshot yet */ }
+		return null;
+	}
 
 	constructor(
 		@ILogService private readonly logService: ILogService,
@@ -73,6 +90,9 @@ export class DshMainService implements IDshMainService {
 			// AO-17 P1: an explicit app.quit() (menu / tray / Host) fires before-quit — clear keep-alive
 			// and stop the idle timer so the quit is never vetoed by the windowless core.
 			app.on('before-quit', () => { this.disposeLsh(); this.backgroundLifecycle?.onQuitRequested(); });
+			// AO-17 P1 (plan 33 ide.buffers): the renderer hands over its open dirty-buffer list before its window shuts down;
+			// the windowless ide.buffers handler reads that persisted snapshot (stale:true).
+			ipcMain.on(DSH_BUFFERS_SNAPSHOT_CHANNEL, (_event, payload: unknown) => { void this.saveBuffersSnapshot(payload); });
 		}
 	}
 
@@ -198,6 +218,8 @@ export class DshMainService implements IDshMainService {
 				read: async (absolutePath) => { try { return await readFile(absolutePath, 'utf8'); } catch { return null; } },
 				write: async (absolutePath, text) => { try { await writeFile(absolutePath, text, 'utf8'); return { ok: true }; } catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; } },
 			},
+			// AO-17 P1: renderer-persisted editor buffers snapshot (read by windowless ide.buffers).
+			buffers: { read: () => this.readBuffersSnapshot() },
 		});
 		const dispatcher = createDshCapabilityDispatcher({
 			windows: () => this.readyDispatchWindows(windowsMainService),

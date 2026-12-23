@@ -179,3 +179,14 @@ console.log('OK ao17-p1 zero-window headless fallback: scmStatus/buffers/searchV
   assert.match((await noLsh.execute({ id: 'd4', capability: 'ide.diagnostics', args: { path: 'a.json' }, target: { workspace: 'C:/work/a' } })).error, /no-language-service/)
   console.log('OK ao17-p2 LSH routing: windowless diagnostics/format → headless lsh-fallback (required:headless allowed); window still wins; executor diagnostics via lsh port (only error/warning items, path guard), format writes through files port, no edits shape, missing LSH → no-language-service')
 }
+
+// AO-17 P1 buffers snapshot: persisted renderer list → headless ide.buffers returns it with stale:true; absent → empty shape
+{
+  const exBuf = createDshHeadlessExecutor({ runGit: git, buffers: { read: async () => [{ path: 'a.ts', languageId: 'typescript', length: 10, preview: 'const a=1;' }] } })
+  const rb = await exBuf.execute({ id: 'jb1', capability: 'ide.buffers', args: {} })
+  assert.equal(rb.ok, true); assert.equal(rb.value.count, 1); assert.equal(rb.value.stale, true); assert.equal(rb.value.buffers[0].path, 'a.ts'); assert.equal(rb.value.source, 'headless')
+  const exBufEmpty = createDshHeadlessExecutor({ runGit: git, buffers: { read: async () => null } })
+  const rb2 = await exBufEmpty.execute({ id: 'jb2', capability: 'ide.buffers', args: {} })
+  assert.deepEqual(rb2, { ok: true, value: { count: 0, buffers: [], stale: true, source: 'headless' } })
+  console.log('OK ao17-p1 headless ide.buffers snapshot: persisted buffers returned with stale:true + count; null snapshot → empty shape')
+}

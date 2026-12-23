@@ -16,7 +16,7 @@ import { IMarkerService } from '../../../../../platform/markers/common/markers.j
 import { IWorkspaceContextService } from '../../../../../platform/workspace/common/workspace.js';
 import { URI } from '../../../../../base/common/uri.js';
 import { ipcRenderer } from '../../../../../base/parts/sandbox/electron-browser/globals.js';
-import { DSH_CAPABILITY_DISPATCH_CHANNEL, DSH_CAPABILITY_RESULT_CHANNEL, DSH_CAPABILITY_WORKER_READY_CHANNEL } from '../../../../../platform/dsh/common/dshProtocol.js';
+import { DSH_BUFFERS_SNAPSHOT_CHANNEL, DSH_CAPABILITY_DISPATCH_CHANNEL, DSH_CAPABILITY_RESULT_CHANNEL, DSH_CAPABILITY_WORKER_READY_CHANNEL } from '../../../../../platform/dsh/common/dshProtocol.js';
 import { IEditorService } from '../../../../services/editor/common/editorService.js';
 import { ITextFileService } from '../../../../services/textfile/common/textfiles.js';
 import { ISCMService } from '../../../scm/common/scm.js';
@@ -32,6 +32,8 @@ import {
 	DSH_IDE_STAT_PATH_COMMAND_ID,
 } from '../commands/dshIdeHumanCommands.js';
 import { DshCapabilityHandlers } from './dshCapabilityHandlers.js';
+import { relativePathLabel } from './dshIdeContext.js';
+import { ILifecycleService } from '../../../../../workbench/services/lifecycle/common/lifecycle.js';
 
 /**
  * Long-polls the Host reverse inbox and runs IDE capability handlers.
@@ -46,13 +48,13 @@ class DshCapabilitiesContribution extends Disposable implements IWorkbenchContri
 
 	constructor(
 		@ILogService private readonly logService: ILogService,
-		@IWorkspaceContextService workspace: IWorkspaceContextService,
+		@IWorkspaceContextService private readonly workspace: IWorkspaceContextService,
 		@ICodeEditorService codeEditorService: ICodeEditorService,
 		@IEditorService editorService: IEditorService,
 		@IMarkerService markerService: IMarkerService,
-		@ITextFileService textFileService: ITextFileService,
+		@ITextFileService private readonly textFileService: ITextFileService,
 		@ITextModelService textModelService: ITextModelService,
-		@IModelService modelService: IModelService,
+		@IModelService private readonly modelService: IModelService,
 		@ILanguageService languageService: ILanguageService,
 		@ICommandService commandService: ICommandService,
 		@IInstantiationService instantiationService: IInstantiationService,
@@ -61,6 +63,7 @@ class DshCapabilitiesContribution extends Disposable implements IWorkbenchContri
 		@ITestResultService testResultService: ITestResultService,
 		@ISCMService scmService: ISCMService,
 		@ITerminalService terminalService: ITerminalService,
+		@ILifecycleService private readonly lifecycleService: ILifecycleService,
 	) {
 		super();
 		this.handlers = new DshCapabilityHandlers(
@@ -156,6 +159,29 @@ class DshCapabilitiesContribution extends Disposable implements IWorkbenchContri
 		ipcRenderer.on(DSH_CAPABILITY_DISPATCH_CHANNEL, onDispatch);
 		this._register({ dispose: () => ipcRenderer.removeListener(DSH_CAPABILITY_DISPATCH_CHANNEL, onDispatch) });
 		ipcRenderer.send(DSH_CAPABILITY_WORKER_READY_CHANNEL);
+		// AO-17 P1 (plan 33 ide.buffers): hand the open dirty-editor list to main before this window shuts down;
+		// the windowless headless core reads that persisted snapshot and marks it stale.
+		this._register(this.lifecycleService.onWillShutdown(() => {
+			try {
+				ipcRenderer.send(DSH_BUFFERS_SNAPSHOT_CHANNEL, { buffers: this.collectBuffersSnapshot() });
+			} catch (error) {
+				this.logService.trace(`[dsh] buffers snapshot send failed: ${error instanceof Error ? error.message : String(error)}`);
+			}
+		}));
+	}
+
+	/** AO-17 P1: dirty text buffers snapshot (paths are workspace-relative like the ide.buffers handler). */
+	private collectBuffersSnapshot(): { path: string; languageId: string; length: number; preview: string }[] {
+		const items: { path: string; languageId: string; length: number; preview: string }[] = [];
+		try {
+			for (const model of this.modelService.getModels()) {
+				if (!this.textFileService.isDirty(model.uri)) { continue; }
+				const text = model.getValue();
+				items.push({ path: relativePathLabel(this.workspace, model.uri), languageId: model.getLanguageId(), length: text.length, preview: text.length <= 400 ? text : `${text.slice(0, 400)}\n…` });
+				if (items.length >= 40) { break; }
+			}
+		} catch { /* snapshot is best effort */ }
+		return items;
 	}
 
 }
