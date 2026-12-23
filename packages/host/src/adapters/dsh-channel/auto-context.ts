@@ -43,6 +43,9 @@ export function installIdeAutoContext(ctx, inbox, trace) {
 	let ideLive = false
 	/** Last path mutated by a write/edit tool — echoed into systemPrompt.context. */
 	let lastEditedPath = ''
+	/** AO-17 P0: window that last reported dirty (plan 33 §5.2: auto-context follows the DSH session workspace). */
+	let lastDirtyWindowId: number | undefined
+	let lastDirtyWorkspace: string | undefined
 	const disposers = []
 
 	async function refresh({ force = false } = {}) {
@@ -53,7 +56,12 @@ export function installIdeAutoContext(ctx, inbox, trace) {
 		dirty = false
 		try {
 			const args = lastEditedPath.length > 0 ? { lastEditedPath } : {}
-			const snap = await inbox.ask('ide.context', args, { timeoutMs: 20_000 })
+			// AO-17 P0: route ide.context to the window that reported the edit (target.windowId),
+			// falling back to the focused window when no window identity is known yet.
+			const exec = lastDirtyWindowId !== undefined
+				? { timeoutMs: 20_000, target: { windowId: `win:${lastDirtyWindowId}`, ...(lastDirtyWorkspace ? { workspace: lastDirtyWorkspace } : {}) } }
+				: { timeoutMs: 20_000 }
+			const snap = await inbox.ask('ide.context', args, exec)
 			cached = formatContextSnapshot(snap, lastEditedPath)
 			lastRefreshAt = Date.now()
 			nextAttemptAt = 0
@@ -103,6 +111,9 @@ export function installIdeAutoContext(ctx, inbox, trace) {
 	if (typeof inbox.subscribeNotify === 'function') {
 		disposers.push(inbox.subscribeNotify((event) => {
 			if (event?.kind !== 'ide.context.dirty') return
+			// AO-17 P0: remember which window reported (per-window auto-context routing).
+			if (typeof event.windowId === 'number') lastDirtyWindowId = event.windowId
+			if (typeof event.workspace === 'string') lastDirtyWorkspace = event.workspace
 			markDirty()
 		}))
 	}

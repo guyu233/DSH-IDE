@@ -401,7 +401,7 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 	/**
 	 * IDE→Host fire-and-forget events (editor context dirty, …).
 	 */
-	function subscribeNotify(listener: (event: { kind: string }) => void) {
+	function subscribeNotify(listener: (event: { kind: string, windowId?: number, workspace?: string }) => void) {
 		if (typeof listener !== 'function') return () => {}
 		notifyListeners.add(listener)
 		return () => {
@@ -412,12 +412,15 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 	/**
 	 * Accept one IDE notify body and fan out to Host listeners.
 	 */
-	function notify(body: { kind?: unknown }) {
+	function notify(body: { kind?: unknown, windowId?: unknown, workspace?: unknown }) {
 		if (disposed) return { ok: false, error: 'inbox disposed' }
 		if (body === null || typeof body !== 'object' || typeof body.kind !== 'string' || body.kind.length === 0) {
 			return { ok: false, error: 'kind is required' }
 		}
-		const event = { kind: body.kind }
+		// AO-17 P0: carry the sender window identity + workspace (optional, additive).
+		const event: { kind: string, windowId?: number, workspace?: string } = { kind: body.kind }
+		if (Number.isInteger((body as { windowId?: unknown }).windowId)) event.windowId = (body as { windowId: number }).windowId
+		if (typeof (body as { workspace?: unknown }).workspace === 'string' && ((body as { workspace: string }).workspace).trim().length > 0) event.workspace = (body as { workspace: string }).workspace.trim()
 		for (const listener of [...notifyListeners]) {
 			try {
 				listener(event)

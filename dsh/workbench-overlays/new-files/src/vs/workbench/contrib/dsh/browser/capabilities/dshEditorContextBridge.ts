@@ -57,7 +57,14 @@ export class DshEditorContextBridgeContribution extends Disposable implements IW
 		super();
 		this.publish = this._register(new RunOnceScheduler(() => this.refreshAndBroadcast(), 80));
 		this.hostDirty = this._register(new RunOnceScheduler(() => {
-			void this.dshMainService.notifyIde({ kind: 'ide.context.dirty' }).catch(error => {
+			// AO-17 P0: tag the notify with this window (vscodeWindowId == BrowserWindow id)
+			// and its workspace root so the Host can route ide.context to this window.
+			const folder = this.workspace.getWorkspace().folders[0];
+			void this.dshMainService.notifyIde({
+				kind: 'ide.context.dirty',
+				windowId: getActiveWindow().vscodeWindowId,
+				...(folder ? { workspace: folder.uri.fsPath || folder.uri.toString() } : {}),
+			}).catch(error => {
 				const message = error instanceof Error ? error.message : String(error);
 				this.logService.trace(`[dsh] context dirty notify: ${message}`);
 			});

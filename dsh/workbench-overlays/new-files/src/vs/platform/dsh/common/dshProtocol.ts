@@ -93,6 +93,10 @@ export const DSH_IDE_NOTIFY_SURFACE_CLOSED = 'ide.surface.closed';
 /** One IDE→Host notify posted to `POST /dsh-ide/ide/notify`. */
 export interface IDshIdeNotifyEvent {
 	readonly kind: typeof DSH_IDE_NOTIFY_CONTEXT_DIRTY | typeof DSH_IDE_NOTIFY_SURFACE_CLOSED | string;
+	/** AO-17 P0: which window sent the notify (renderer vscodeWindowId = BrowserWindow id). */
+	readonly windowId?: number;
+	/** AO-17 P0: workspace root of the sender, for cross-window context routing. */
+	readonly workspace?: string;
 }
 
 /**
