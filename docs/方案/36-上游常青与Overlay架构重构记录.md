@@ -354,3 +354,17 @@
 
 ### 长期基线刷新（阶段 5）本轮评估
 - `scripts/dsh-opt-baseline.recorded.json`（label `closeout-p01c`，recordedAt 2026-12-21T02:55Z，tgz 31,739,511 B / inTreePackages 14）未刷新；`--record` 需 `.build/opt/connected/report.json`（**现为 2026-12-20 14:52Z 旧文件**）+ `.build/opt/cdp/report.json`（2026-12-23 00:39Z，CDP 七审计 ok）+ gates 目录。由于 connected 需真实 Desktop 长时采样（用户 Desktop 同时运行会污染口径，之前已记录），**本轮未运行 `--record`**，留待用户空闲时段或约定口径后刷新。
+## 25. AO-16 剩余项：`workbench.action.configureLocale` 的 IDE 壳 gate（patch 902，2026-12-23）
+
+- **新增 overlay patch `902`**（`manifest.json` 注册，patches 527→**528**）：`src/vs/workbench/contrib/localization/common/localizationsActions.ts` 的 `ConfigureDisplayLanguageAction.run()` 开头加 gate：`if (getDshThemeBridge() !== undefined) { notificationService.info(localize('dshConfigureLocale', "界面语言由 DSH 设置统一管理：请在 DeepSeek Harness 设置 → 通用 → 语言 中切换，IDE 会随语言包重启并恢复窗口。")); return; }`，在 `languagePackService.getInstalledLanguages()` 之前 —— **IDE 壳下不再弹 VS Code 语言包选择器（第二开关），而是指向 DSH 设置**；非 IDE 壳（独立 VS Code 行为/测试）不变。
+  - `getDshThemeBridge()` 读 `__DSH_IDE_THEME__`（IDE 壳的既有标记，AO-15 主题桥）；import 从 `../../../services/dshShell/common/dshThemeBridge.js` 取。
+- **探针** `packages/host/scripts/probe-configure-locale-gate.test.mjs`：断言 import、`getDshThemeBridge() !== undefined` gate、`dshConfigureLocale` 提示、gate 在 `getInstalledLanguages()` 之前。
+- **踩坑**：先写成 `'../../../dshShell/...'`（TS2307）→ 改 `'../../../../services/...'` 仍错 → 正确为 `'../../../services/dshShell/common/dshThemeBridge.js'`；去掉未用 `Severity` import（TS6133）；`localizationsActions.ts` 非 new-file 目标（new-files 与上游同路径会被 verify 报 collision），故走 overlay patch。
+- **验证（截至本记录）**：materialize ok（upstream 7505 / pruned 14446 / **patches 528** / newFiles 546 / transforms 46）；`dsh-upstream-verify ok:true`（compared 8112）；client tsc **0**；`dsh:quality` exit 0；`dsh-opt-gates ov-ao16-a` **20/20 gates green**；重装依赖后再物化 gate 存活、tsc 0；探针通过。
+- **待收盘**：探针入树后 `ov-ao16-b` 在 600 s 工具超时处被中断（当时 13 项 OK 全绿）；已改为后台作业重跑 `ov-ao16-c`（等待中）。真机/实机确认 `configureLocale` 在 IDE 壳内不再出现 VS Code 语言包选择器（归用户手动验收）。
+### 25.1 重打包与最终验证（2026-12-23）
+- gulp `vscode-win32-x64-min` exit 0（2.72 min）→ stage → `build-plugin --no-probes` → **tgz 41,295,365 B / 2771 files** sha `f944a549…`；desktop profile 重装 OK，`probe-installed-plugin-freshness` OK。
+- **产物确认**：`out/vs/workbench/workbench.desktop.main.js` 中 `ConfigureDisplayLanguageAction.run` 开头为 `if(Y0t()!==void 0){i.get(Oe).info(u(9226,null));return}`（`Y0t`=压缩后的 `getDshThemeBridge`，消息 key 9226 在 `nls.messages.json` 含 `dshConfigureLocale`），位于 `getInstalledLanguages()` 之前；nls key 对应的文案随语言包下发。
+- 重装后首次 `ov-ao16-d` 18/20：`gen-ledgers-check`/`dsh-quality` 因 **`build-snapshot` 漂移**（tgz sha 变化）失败 → `gen-ledgers.mjs` 重生（`build-snapshot`、`protocol-truth 34`、`stock-changes 167` 等）→ 提交 `ee95d30b` → 复跑 **`ov-ao16-e` 20/20 gates green**。
+- 提交：`0c827b30`（patch 902 + manifest + probe）→ `ee95d30b`（ledger 刷新）。
+- **AO-16 仍余**：`html[lang]` 单写（DSH 写 `zh-CN`、Workbench 写 `zh-Hans`，需定单一写者）、第三方 DSH 语言插件规则、真机手动验收（用户）；`configureLocale` 的 gate 已落入代码与产物（真机确认归用户）。
