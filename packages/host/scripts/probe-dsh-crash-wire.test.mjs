@@ -3,8 +3,8 @@
  * AO-17 P1 crash-recovery wiring probe (fake RuntimePort + fake clock + real timers, short waits).
  *
  * Drives the wired controller.watchIdeExit(): unexpected exit → dshCrashLoopStep → recoverAt → start('crash-recovery')
- * on a later 2 s tick; expected exit → old surface-closed path, no restart. Batch 13 adds the loop ceiling (C) and failed-relaunch retry (D); batch 14 adds stale-flag expiry (E) and alive-window reset (F, fake clock offset). Uses a fake process table and fake clock
- * so no Electron is involved. Real intervals are used (2 s); the full probe takes about 1.5 minutes.
+ * on a later 2 s tick; expected exit → old surface-closed path, no restart. Batch 13 adds the loop ceiling (C) and failed-relaunch retry (D); batch 14 adds stale-flag expiry (E) and alive-window reset (F, fake clock offset); batch 15 adds desktop-surface recording on give-up (C/D assertions) and quit-during-backoff cancel (G). Uses a fake process table and fake clock
+ * so no Electron is involved. Real intervals are used (2 s); the full probe takes about 2 minutes.
  */
 import assert from 'node:assert/strict'
 const { createKernel } = await import('../src/kernel/create.ts')
@@ -74,7 +74,7 @@ const trace = () => {}
 {
 	const lines = []
 	const opts = {}
-	const { runtime, counts, kill } = makeRuntime(opts)
+	const { runtime, counts, kill, state } = makeRuntime(opts)
 	opts.onLaunch = () => { setTimeout(() => kill(), 120) }
 	const kernel = createKernel({ runtime, clock: { now: () => Date.now() }, trace: (m) => lines.push(String(m)) })
 	await kernel.install('probe'); await kernel.start('probe')
@@ -86,8 +86,12 @@ const trace = () => {}
 	assert.ok(lines.some((l) => l.includes('restart in 4000ms (consecutive=3)')), 'third crash backoff 4s')
 	assert.ok(lines.some((l) => l.includes('restart in 8000ms (consecutive=4)')), 'fourth crash backoff 8s')
 	assert.ok(lines.some((l) => l.includes('crash loop limit reached (5)')), 'fifth crash refuses restart')
+	assert.equal(state.lastSurface, 'desktop', 'giving up records the Desktop surface as last in use (batch 15)')
+	assert.equal(counts.stateWrite, 1, 'one state write for the whole crash loop; intermediate crash ticks do not write')
+	assert.ok(lines.some((l) => l.includes('ide crash recovery stopped')), 'stop is traced')
 	await sleep(3600)
 	assert.equal(counts.launch, 5, 'no further relaunch after the limit')
+	assert.equal(counts.stateWrite, 1, 'no further writes after the watcher stopped')
 	await kernel.teardown('probe')
 	console.log('OK ao17-p1 batch13 crash loop: relaunches do not reset the counter → 1s/2s/4s/8s backoff, stops at 5 crashes (launches=5)')
 }
@@ -96,7 +100,7 @@ const trace = () => {}
 {
 	const lines = []
 	const opts = { failFrom: 2 }
-	const { runtime, counts, kill } = makeRuntime(opts)
+	const { runtime, counts, kill, state } = makeRuntime(opts)
 	opts.onLaunch = () => { setTimeout(() => kill(), 150) }
 	const kernel = createKernel({ runtime, clock: { now: () => Date.now() }, trace: (m) => lines.push(String(m)) })
 	await kernel.install('probe'); await kernel.start('probe')
@@ -107,8 +111,11 @@ const trace = () => {}
 	await sleep(13000)
 	assert.equal(counts.launch, 5, 'consecutive failures end at the loop limit')
 	assert.ok(lines.some((l) => l.includes('giving up after failed start (consecutive=5)')), 'refused after 5 failures')
+	assert.equal(state.lastSurface, 'desktop', 'giving up after failed relaunches records the Desktop surface (batch 15)')
+	assert.equal(counts.stateWrite, 1, 'exactly one state write on give-up')
 	await sleep(2500)
 	assert.equal(counts.launch, 5, 'no retry after giving up')
+	assert.equal(counts.stateWrite, 1, 'no further writes after the watcher stopped')
 	await kernel.teardown('probe')
 	console.log('OK ao17-p1 batch13 crash loop: failed recovery start is counted (2s backoff) and retried up to the limit; no silent stall')
 }
@@ -151,4 +158,23 @@ const trace = () => {}
 	assert.ok(!lines.some((l) => l.includes('consecutive=2')), 'no stale count carried across the quiet window')
 	await kernel.teardown('probe')
 	console.log('OK ao17-p1 batch14: crash loop resets only after the relaunched IDE stayed alive 60 s → next crash is consecutive=1 again')
+}
+
+// ---- G (batch 15): an explicit quit arriving during the backoff window cancels the pending restart (no relaunch, desktop recorded)
+{
+	const lines = []
+	const { runtime, counts, kill, state } = makeRuntime()
+	const kernel = createKernel({ runtime, clock: { now: () => Date.now() }, trace: (m) => lines.push(String(m)) })
+	await kernel.install('probe'); await kernel.start('probe')
+	kill()
+	await sleep(2300) // first tick saw the dead pid and armed recoverAt = now + 1000
+	assert.equal(counts.launch, 1, 'still inside the backoff window')
+	kernel.noteExpectedExit?.()
+	await sleep(3200) // a tick past the deadline must cancel instead of relaunching
+	assert.equal(counts.launch, 1, 'expected exit noted during backoff → no relaunch')
+	assert.ok(lines.some((l) => l.includes('ide crash recovery cancelled: expected exit noted during backoff')), 'cancellation is traced')
+	assert.equal(state.lastSurface, 'desktop', 'cancelled recovery records the Desktop surface')
+	assert.equal(counts.stateWrite, 1, 'one state write on cancellation')
+	await kernel.teardown('probe')
+	console.log('OK ao17-p1 batch15: expected exit during backoff cancels recovery (no relaunch, lastSurface=desktop)')
 }

@@ -142,9 +142,20 @@ export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock
 		}
 		expectedExit = false
 		expectedExitAt = 0
+		trace(`ide crash recovery: giving up after failed start (consecutive=${crashLoop.crashes})`)
+		noteCrashRecoveryStopped()
+	}
+
+	/**
+	 * AO-17 P1 batch 15: when recovery finally gives up (crash-loop ceiling reached, or repeated failed relaunch),
+	 * record the Desktop surface as the last one in use so a `startupWindow: last` policy does not immediately
+	 * try to reopen the IDE that keeps crashing.
+	 */
+	function noteCrashRecoveryStopped() {
 		ideSurfaceClosed = true
 		stopIdeExitWatch()
-		trace(`ide crash recovery: giving up after failed start (consecutive=${crashLoop.crashes})`)
+		const outcome = runtime.state.writeStartupState({ lastSurface: SURFACE_DESKTOP })
+		trace(`ide crash recovery stopped; lastSurface=${outcome.lastSurface} ok=${outcome.ok}`)
 	}
 
 	function watchIdeExit() {
@@ -154,6 +165,18 @@ export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock
 			const pid = lifecycle.getIdePid()
 			// AO-17 P1 crash recovery: a backoff deadline is pending and the old process is gone → retry start().
 			if (recoverAt > 0 && clock.now() >= recoverAt) {
+				// AO-17 P1 batch 15: an explicit quit that arrives during the backoff window cancels the pending restart.
+				if (expectedExit) {
+					recoverAt = 0
+					expectedExit = false
+					expectedExitAt = 0
+					trace('ide crash recovery cancelled: expected exit noted during backoff')
+					ideSurfaceClosed = true
+					stopIdeExitWatch()
+					const cancelled = runtime.state.writeStartupState({ lastSurface: SURFACE_DESKTOP })
+					trace(`ide crash recovery cancelled; lastSurface=${cancelled.lastSurface} ok=${cancelled.ok}`)
+					return
+				}
 				recoverAt = 0
 				if (recovering) return
 				recovering = true
@@ -189,8 +212,7 @@ export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock
 				trace(`ide crashed (pid=${pid}); crash loop limit reached (${crashLoop.crashes}) — no restart`)
 				expectedExit = false
 				expectedExitAt = 0
-				ideSurfaceClosed = true
-				stopIdeExitWatch()
+				noteCrashRecoveryStopped()
 				return
 			}
 			expectedExit = false

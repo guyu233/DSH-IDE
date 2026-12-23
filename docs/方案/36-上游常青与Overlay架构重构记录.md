@@ -902,3 +902,18 @@
 - **探针** `packages/host/scripts/probe-dsh-crash-wire.test.mjs` 现含 A–F 六例（假 `clock.now = Date.now() + offset`，仍用真实 2 s `setInterval`；整探针约 1.5 分钟），**6/6 通过**；`node scripts/dsh-quality.mjs` exit 0。无源码/产物变化（tgz 仍 41,380,457 B / 2793 files / sha `ad87b5a7…`）。
 - **子代理 `crash-b13-review` 复审第十三批结论**：E 成立；F 成立但不隔离清零行（见上）；`expectedExitAt=0` 不可达；ensure-only reused 路径不重置 `crashSince`，但外部非 crash-recovery `start()` 清 `crashLoop`/`recoverAt` 可绕过 5 崩上限（内部分支保持）；`recoveryFailed` 有 disposed/watch 守卫、teardown 后安全；真实 `Date.now()` 非单调或预期退出 >60 s 时会提前失效（风险备查）。下一批候选：`expected.exit` 丢失；达限/放弃未写 `lastSurface=desktop`。
 - 记录 36 §84 为 `ov-final-i`；本批未重建、未再跑整树门禁（上一批 `ov-final-i` 20/20 担保的源码未变）。
+## 86. AO-17 P1 第十五批：崩溃恢复让位时的界面记录 + 退避期间显式退出取消重启（controller.ts，2026-12-23，第 90 轮）
+
+- **起因**（子代理 `crash-b13-review` 候选 + `expected-exit-audit`）：① 达限/放弃时未写 `lastSurface=desktop`，`startupWindow:last` 策略可能立刻把刚停止的 IDE 再拉起；② 显式退出通知 `ide.expected.exit` 若在退避窗口内到达（2 s tick 竞态），仍会重启；③ `before-quit` 里 `void notifyIde` fire-and-forget、Host 失联时通知必失败——正常关窗有 `ide.surface.closed`→`ideSurfaceClosed` 兜底，暴露面仅 menu quit/无窗态 quit/Host 已失联（低-中风险）。
+- **修复**（`controller.ts`）：新增 `noteCrashRecoveryStopped()`：`ideSurfaceClosed=true; stopIdeExitWatch(); writeStartupState({lastSurface:SURFACE_DESKTOP}); trace`。`recoveryFailed` 达限时改调它；意外退出达 `CRASH_LOOP_LIMIT` 时改调它。`recoverAt` 到点分支新增：若 `expectedExit` 为真 → 取消待执行重启（清 `recoverAt`/`expectedExit`/`expectedExitAt`、`stopIdeExitWatch`、写 `lastSurface=desktop`、trace `cancelled: expected exit noted during backoff`）。
+- **探针** `probe-dsh-crash-wire.test.mjs`：C/D 增断言 `state.lastSurface==='desktop'`、`stateWrite===1`（整个崩溃循环只写一次，中间 tick 不写）、trace `ide crash recovery stopped`；新增 **G**（kill → 2.3 s 后退避中 `noteExpectedExit()` → 再等 3.2 s 不重启、trace `cancelled`、`lastSurface=desktop`、stateWrite=1）。**A–G 7/7 通过**（整探针约 2 分钟）。
+- **其它验证**：host tsc exit 0；`probe-launch-reuse`/`probe-kernel-fake-adapters`/`probe-dsh-crash-recovery`/`probe-dsh-renderer-recovery`/`probe-dsh-background-window`/`probe-kernel-port-contracts`/`probe-lifecycle-phase-state-machine`/`probe-locale-restart` 全 exit 0；`dsh:quality` exit 0。
+- **重建**：build-host（77 ESM）→ build-plugin：tgz **41,380,510 B / 2793 files / sha256 `2dffdee7…`**（此前 41,380,457 / `ad87b5a7…`）；profile 重装 OK、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
+- **未做（如实）**：`expected.exit` 丢失本身（IDE `before-quit` await/flush）未改——受 `before-quit` 同步限制、收益有限；Host 侧对「退出通知迟到超过 1 s 退避」无宽限，仅退避窗口内的取消已覆盖。真机/E2E 未做。`expected-exit-audit` 草稿 `.build/expected-exit-audit/audit.md`。
+
+## 87. 整树收口门禁复跑九：`ov-final-j` 20/20（recordedAt `2026-12-23T14:34:32.766Z`，P1 十五批重建后）
+
+- 重建后整树 `node scripts/dsh-opt-gates.mjs ov-final-j` → **20/20 gates green**（`.build/opt/gates/ov-final-j/gates-summary.json`：20 results 全 `exit:0`；typecheck-client 87.9 s、dsh-quality 136.8 s、upstream-sync-selfcheck 356.0 s、materialize-check 26.7 s 等）。
+- 说明：作者一度用错字段名（`code`，实际为 `exit`）误判失败，复核后确认全部 exit=0；`ov-final-h` 18/20 同样是重建后旧台账数字漂移所致（`gen-ledgers` 后自愈）。
+- 本批数字：tgz **41,380,510 B / 2793 files / sha256 `2dffdee7…`**；`patches 530 / forks 8 / newFiles 548 / transforms 46`；verify compared 8115；profile 重装 + freshness OK。
+- 文档：六件套 P1 批十五、tgz 新值、门禁标签 `ov-final-j` 已同步；`gen-ledgers --check` OK。
