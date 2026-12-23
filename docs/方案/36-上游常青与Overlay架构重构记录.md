@@ -230,3 +230,17 @@
 
 ### 14.3 AO-17 P0 待做（后续）
 集中派发器（inbox 长轮询上移到 IDE main 单消费者，job `target{windowId,workspace}` / `required:'ui'|'headless'|'any'` / `correlationId`+超时 / `workerId` 校验）；IDE main 侧多窗 `newWindow` 参数与 `windowId` mint（现用 `win:<id>`）；per-window presence/auto-context 按 workspace 匹配、`ide.context.dirty` 带 windowId；`/launch` 多窗参数；多窗探针与 S2/S3 基线。
+## 15. AO-17 P0 第三批：集中式派发器内核 + inbox target/required/workerId（`43fb91eb`，2026-12-23）
+
+### 内核派发裁定器（纯）`packages/host/src/kernel/capability/dispatcher.ts`
+- `decideDispatch(job, windows) → {kind:'window', workerId:'win:<windowId>', window, reason} | {kind:'headless', workerId:'headless:<kind>', reason} | {kind:'error', code, error}`；分类表 `READ_ONLY_SAFE_CAPABILITIES`（diagnostics/buffers/context/testFailures/searchView/scmStatus/terminalTail）与 `UI_CAPABILITIES`（showDiff/bus/format/openFile）；`workerIdForWindow`/`headlessWorkerId`。
+- **裁定顺序（按 33 §5.2/§5.3）**：`required:'headless'` 硬要求最先（绝不送窗口；UI-only 能力 + headless → `target-unavailable`）→ 显式 `target.windowId`（未 ready/未知 → `target-unavailable`，不回退）→ `target.workspace` 同 workspace ready（聚焦者优先，否则 seq 最小；无匹配 → `target-unavailable`，不静默跨窗）→ 无 target 取聚焦 ready → 只读安全能力回退任一 ready（seq 最小）→ 余下：UI 能力无窗口 → `no-window`；其它 → `no-window-for-capability`。
+### inbox 扩展 `packages/host/src/kernel/capability/inbox.ts`
+- job 增 `target?: {windowId?, workspace?}`、`required?: 'ui'|'headless'|'any'`（ask 的 exec 参数传入，归一化后进 `toJobView`/HTTP wire；非法值丢弃）。
+- `take(timeoutMs, {workerId?})`：把 `workerId` 记到 job；`complete({id, ok, value, error, workerId?})` 校验：`workerId` 不匹配 → `{ok:false,error:'workerId mismatch…'}`，不结算；未记 workerId 时首次 complete 补记。
+- `session.ts` inbox GET 路由：`workerId` query 透传 `take`；wire 带 `target`/`required`（有则带）。
+- 探针 `packages/host/scripts/probe-window-dispatcher.test.mjs`：裁定矩阵全分支 + inbox target/required 往返 + 错 worker 拒结算 + 归一化 + 与 window-registry `list()` 协作。
+- 验证：host tsc **0**；3 个 inbox 既有探针（inbox / state-machine / backpressure）全 ok；`build-host` ok；`dsh:quality` exit 0（重装 profile 后）；`dsh-opt-gates ov-p0-d` **20/20 gates green**；tgz **41,291,459 B / 2771 files**
+
+### AO-17 P0 仍未做（需继续）
+- IDE main 侧真正成为唯一消费者：main 调 inbox 并用 `decideDispatch` 把 job 经 IPC 派给目标 renderer（带 `correlationId` + 超时），结果回 main 统一 `reportCapabilityResult`（workerId）；renderer 侧 `DshCapabilitiesContribution` 改为 IPC 收活；`required:'headless'` 的 headless 执行器（P1 模型 B 挂钩）；per-window presence / `ide.context.dirty` 带 `windowId`；`/launch` 多窗参数 `{workspace,newWindow?,background?,focus?}`→`windowId`；多窗端到端探针（交叉调用不串窗、关 A 窗 B 正常、focus 切换 auto-context 对应窗口）。
