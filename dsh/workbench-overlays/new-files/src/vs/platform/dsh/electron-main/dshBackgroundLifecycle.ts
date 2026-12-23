@@ -37,6 +37,8 @@ export interface DshBackgroundLifecycle {
 	activity: () => void;
 	/** Explicit quit (menu / app.quit): never keep the process alive. */
 	explicitQuit: () => void;
+	/** Electron `before-quit` hook: stop keeping the process alive without calling quit (idempotent). */
+	onQuitRequested: () => void;
 	state: () => DshBackgroundState;
 	dispose: () => void;
 }
@@ -80,10 +82,13 @@ export function createDshBackgroundLifecycle(ports: DshBackgroundLifecyclePorts)
 			arm();
 		},
 		explicitQuit(): void {
+			this.onQuitRequested();
+			ports.quit();
+		},
+		onQuitRequested(): void {
 			clear();
 			state = 'stopped';
 			ports.setKeepAlive(false);
-			ports.quit();
 		},
 		state: () => state,
 		dispose(): void {

@@ -34,3 +34,14 @@ quits = 0; lc = mk(0); lc.windowClosed(0); assert.equal(lc.state(), 'reaping'); 
 // 6) dispose clears keep-alive without quitting
 quits = 0; lc = mk(60_000); lc.windowClosed(0); lc.dispose(); assert.equal(lc.state(), 'stopped'); assert.equal(keep, false); assert.equal(quits, 0)
 console.log('OK ao17-p1 windowless background lifecycle: last-window keepalive, idle reap, activity reset, explicit quit stops, idleMs 0, dispose')
+
+// --- P1 batch 6: onQuitRequested (Electron before-quit) stops keep-alive without calling quit ---
+{
+  let quits = 0, keep = false
+  const lc = createDshBackgroundLifecycle({ quit: () => { quits++ }, setKeepAlive: (on) => { keep = on }, idleMs: 60_000 })
+  lc.windowClosed(0); assert.equal(lc.state(), 'windowless'); assert.equal(keep, true)
+  lc.onQuitRequested(); assert.equal(lc.state(), 'stopped'); assert.equal(keep, false); assert.equal(quits, 0, 'before-quit hook must not re-enter quit')
+  lc.windowClosed(0); assert.equal(lc.state(), 'stopped'); assert.equal(keep, false, 'no keep-alive after explicit quit request')
+  lc.onQuitRequested(); assert.equal(quits, 0)
+  console.log('OK ao17-p1 onQuitRequested: before-quit clears keep-alive and stops idle timer without calling quit; no resurrection')
+}

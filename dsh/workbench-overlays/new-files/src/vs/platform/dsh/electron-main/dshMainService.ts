@@ -62,6 +62,9 @@ export class DshMainService implements IDshMainService {
 				if (event.newCount > 0) this.backgroundLifecycle?.windowOpened();
 				else this.backgroundLifecycle?.windowClosed(event.newCount);
 			});
+			// AO-17 P1: an explicit app.quit() (menu / tray / Host) fires before-quit — clear keep-alive
+			// and stop the idle timer so the quit is never vetoed by the windowless core.
+			app.on('before-quit', () => { this.backgroundLifecycle?.onQuitRequested(); });
 		}
 	}
 
