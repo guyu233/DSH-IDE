@@ -664,3 +664,12 @@
   - JSON+CSS 两服务：120,877,056 / 120,717,312 / 120,782,848 B → **~120.7–120.9 MB**（2 proc）
   - dispose 后 3 次均 0 proc / 0 B；JSON 诊断 items=2、CSS items=1 每次一致。
 - **口径不变**：本机 node 子进程 WorkingSetSize 求和（PowerShell Win32_Process），不含 Host，非 Electron Host 树口径；仅 3 次、单机，不含置信区间。S4（关窗后台空闲）未测。
+## 59. AO-17 P2 S4（关窗后台空闲）实测：头一批（`.build/ov-p2-s4-windowless.mjs`，2026-12-23）
+
+- **脚本**（复用 p1 windowless e2e 口径）：隔离 host+IDE → `launch` folder=repo → usable → 等 3s → 采样 S2（窗口打开）→ CDP `window.close()` → 等 6s → 采样 S4（windowless）→ 验证 `ideAliveAfterClose`、`cdpPages`。进程树：由 `idePid` 与 `hostPid` 向下的 `Win32_Process` 子树（含 Host 侧），**加 PID 复用防护**（子进程 CreationDate 在近 10 分钟内）。
+- **结果（4 次 run，其中 1 次 S2 采样污染被防）**：
+  - S2（窗口打开，9 proc）：1,273,282,560 / 1,272,770,560 / 1,280,253,952 B → ~1.273–1.280 GB；**1 次被 PID 复用污染为 268 proc / 11.1 GB——该值作废**（已加 CreationDate 防护后消失）。
+  - S4（关窗 6 秒，windowless，6 proc）：580,894,720 / 586,506,240 / 581,816,320 / 579,846,144 B → **~580–586 MB**，4 次均 6 proc。
+  - 结构：S4 的 6 proc = DeepSeek Harness.exe ×4（Host 侧 + IDE main 等）+ `dsh-cua-windows.exe`（Host 的 CUA 辅助）+ conhost.exe。`ideAliveAfterClose:true`、`cdpPages:0`。
+- **口径注意**：S2/S4 均为「idePid+hostPid 子树」的总工作集（含 Host 侧与 Host 的 CUA 辅助），不是纯 IDE 树；一次性窗口关闭后 6s 的快照，尚未到 LSH/后台回收时机（30min），也非稳定态。S4 是否满足「独立小预算（初拟 ≤100–150 MB）」未做结论——该口径包含 Host 侧 4 个 Harness 进程与 CUA，不是纯 IDE 后台核心值。
+- **未改产品代码**，脚本在 `.build`（gitignored）。
