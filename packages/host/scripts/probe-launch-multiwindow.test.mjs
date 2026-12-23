@@ -28,7 +28,8 @@ assert.equal(parseOpenBody('{"app":"dsh-ide","newWindow":"yes"}').newWindow, und
 const openRoutes = readHost('src/adapters/dsh-channel/open-routes.ts')
 assert.match(openRoutes, /parsed\.newWindow === true \? \{ newWindow: true \}/, 'forwards newWindow to start')
 assert.match(openRoutes, /parsed\.background === true \? \{ background: true \}/, 'forwards background to start')
-assert.match(openRoutes, /outcome\.windowId \? \{ windowId: outcome\.windowId \}/, 'returns windowId when known')
+assert.match(openRoutes, /\.\.\.\(windowId \? \{ windowId \} : \{\}\)/, 'returns windowId when known')
+assert.match(openRoutes, /windowRegistry\.route\(path \? \{ workspace: path \} : \{\}/, 'resolves windowId from the window registry for this folder')
 
 const controller = readHost('src/kernel/lifecycle/controller.ts')
 assert.match(controller, /newWindow\?: boolean, background\?: boolean/, 'start options accept newWindow/background')

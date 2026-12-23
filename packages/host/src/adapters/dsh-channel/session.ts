@@ -263,7 +263,7 @@ export function createSession(options) {
 			},
 		})
 
-		const openRoutes = createOpenRouteHandlers({ admitsLaunch, start })
+		const openRoutes = createOpenRouteHandlers({ admitsLaunch, start, windowRegistry: options.windowRegistry })
 		add({
 			kind: 'exact',
 			path: SESSION_PATHS.apps,

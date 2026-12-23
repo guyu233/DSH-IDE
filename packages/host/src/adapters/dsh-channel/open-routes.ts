@@ -62,7 +62,7 @@ export function mapLaunchFailure(outcome) {
  * }} deps
  */
 export function createOpenRouteHandlers(deps) {
-	const { admitsLaunch, start } = deps
+	const { admitsLaunch, start, windowRegistry } = deps
 	/** @type {Promise<unknown> | null} */
 	let launchInFlight = null
 
@@ -142,13 +142,22 @@ export function createOpenRouteHandlers(deps) {
 					...(parsed.background === true ? { background: true } : {}),
 				})
 				if (outcome?.ok) {
+					// AO-17 P0 (plan 33 §5.4): surface the routed windowId when the IDE main
+					// registry already knows a ready window for this folder (or the focused one).
+					let windowId = outcome.windowId
+					if (!windowId && windowRegistry && typeof windowRegistry.route === 'function') {
+						try {
+							const routed = windowRegistry.route(path ? { workspace: path } : {}, { readOnlySafe: false })
+							if (routed && routed.windowId) windowId = routed.windowId
+						} catch { /* diagnostics only */ }
+					}
 					sendJson(res, 200, {
 						ok: true,
 						reused: !!outcome.reused,
 						path: path ?? null,
 						phase: outcome.phase ?? null,
 						pid: outcome.pid ?? null,
-						...(outcome.windowId ? { windowId: outcome.windowId } : {}),
+						...(windowId ? { windowId } : {}),
 					})
 					return
 				}
