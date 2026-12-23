@@ -468,3 +468,8 @@
 - **含义**：延迟创建在真实渲染器中生效（非 jsdom）：推荐的 script 不在首屏关键路径的 89–95 个资源里，而是 idle 后才加载 → 首屏不需要下载它的单包 URL（与 §29 的 Host manifest 实测一致：IDE 壳按单包 URL 逐 entry 加载）。
 - **收益陈述（谨慎）**：`ov-bc1-b` connected 中位 `dshUsableMs 2557` vs 旧 `closeout-p01c` 3476（−919 ms）与 `windowReadyMs 376` vs 707 是**整体**对比（同期还有 1.151.1 上游、7 语言包、24 in-tree 包等），不是纯 BC-1 A/B；本次只证明**行为**（延迟生效、无告警）。
 - **未做**：打开 Plugins 页确认推荐卡片/Discover 渲染（需要 UI 交互，归真机验收）；`dshUsable` 3 轮纯 A/B。
+## 36. 收口门禁复跑（`ov-final-a`，2026-12-23T06:17Z，HEAD 之后工作树干净）
+
+- `node scripts/dsh-opt-gates.mjs ov-final-a` → **20/20 gates green**；`.build/opt/gates/ov-final-a/gates-summary.json`（recordedAt 06:17:17Z，results 20 / exit0 20）。
+- 文档把旧数字统一到最终状态：tgz **41,363,816 B / 2789 files**（旧 41,295,401/2771 为 BC-1 前）、最近门禁 **ov-final-a**（旧 `ov-ao17-s`）、预算差 **~9.62 MB**；同步了 `docs/README.md`、`docs/方案/README.md`、`docs/方案/37-AO-交付报告.md`、`AGENTS.md`、台账 §15 的对应表述（12 处替换）。
+- 注：本轮纯文档替换 + 门禁复跑，**未改产品代码**；基线 `ov-bc1-b` 仍对应 `dsh:quality` 的 20/20 + probes 124/27（与 ov-final-a 一致）。
