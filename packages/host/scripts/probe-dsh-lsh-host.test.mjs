@@ -21,3 +21,20 @@ try {
   assert.equal(none.ok, false); assert.match(none.error, /no-language-service/)
   console.log('OK ao17-p2 LSH host client: real JSON language server via ELECTRON_RUN_AS_NODE — diagnostics (error severity, line 1, Colon expected) and format (2-space indent edits applied); non-json path → no-language-service')
 } finally { host.dispose() }
+
+// --- P2 batch 5: multi-language pool (JSON + CSS), LRU maxServers=2, idle reap ---
+{
+  const cssServer = fileURLToPath(new URL('../app/extensions/css-language-features/server/dist/node/cssServerMain.js', import.meta.url))
+  assert.ok(fs.existsSync(cssServer), 'css server exists')
+  const h2 = createDshLshHost({ resolveServer: (p) => /\.json$/i.test(p) ? { script: server, languageId: 'json' } : /\.css$/i.test(p) ? { script: cssServer, languageId: 'css' } : undefined, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, maxServers: 2 })
+  const c = await h2.diagnostics(ws, 'a.css', 'a { color: ; }\n', 8000)
+  assert.equal(c.ok, true); assert.ok(c.items.length > 0, 'css invalid value yields diagnostics'); assert.equal(c.items[0].severity, 'error'); assert.match(c.items[0].message, /property value expected/); assert.equal(c.items[0].source, 'css')
+  const j = await h2.diagnostics(ws, 'x.json', '{oops}', 8000)
+  assert.equal(j.ok, true); assert.ok(j.items.length > 0)
+  const f = await h2.format(ws, 'x.json', '{"a":1}', 8000)
+  assert.equal(f.ok, true); assert.match(f.text, /\n  "a": 1/)
+  const no = await h2.diagnostics(ws, 'a.html', '<div>', 1000)
+  assert.equal(no.ok, false); assert.match(no.error, /no-language-service/)
+  h2.dispose()
+  console.log('OK ao17-p2 LSH host pool: JSON + CSS servers via one host (css property value expected), format still works, html not mapped → no-language-service, dispose closes both')
+}

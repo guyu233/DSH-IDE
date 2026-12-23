@@ -79,10 +79,13 @@ export class DshMainService implements IDshMainService {
 		this.lshHostInstance = createDshLshHost({
 			resolveServer: (path: string) => {
 				if (appRoot === undefined) return undefined;
-				if (!/\.json$/i.test(path)) return undefined;
-				return { script: `${appRoot}/extensions/json-language-features/server/dist/node/jsonServerMain.js`, languageId: 'json' };
+				if (/\.json$/i.test(path)) return { script: `${appRoot}/extensions/json-language-features/server/dist/node/jsonServerMain.js`, languageId: 'json' };
+				// CSS: verified against the bundled cssServerMain (property value expected). HTML server answered 0 diagnostics without initializationOptions — not mapped until that is verified.
+				if (/\.css$/i.test(path)) return { script: `${appRoot}/extensions/css-language-features/server/dist/node/cssServerMain.js`, languageId: 'css' };
+				return undefined;
 			},
 			env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+			maxServers: 2,
 		});
 		return this.lshHostInstance;
 	}

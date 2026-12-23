@@ -7,9 +7,10 @@
  * AO-17 P2 (LSH) — IDE-main half of the language-service host wiring.
  *
  * Windowless `ide.diagnostics` / `ide.format` jobs reach the headless executor with an `lsh` port.
- * This module spawns one bundled JSON language server on demand over stdio (LSP framing) and
- * answers the two calls. The server script is resolved by the caller from the app root, so the
- * same code works from the staged tree and from the installed runtime.
+ * This module owns the pool of bundled language servers (JSON / CSS / HTML) over stdio:
+ * at most `maxServers` sessions (LRU), each idle-reaped after `idleMs`.
+ * The server scripts are resolved by the caller from the app root, so the same code works from
+ * the staged tree and from the installed runtime.
  *
  * Servers run with ELECTRON_RUN_AS_NODE=1 (plain node semantics, no window).
  */
@@ -23,8 +24,10 @@ export interface DshLshHostOptions {
 	resolveServer: (path: string) => DshLshServerResolution | undefined;
 	/** Spawn environment (defaults to process.env plus ELECTRON_RUN_AS_NODE). */
 	env?: NodeJS.ProcessEnv;
-	/** Idle time before the server is reaped (default 10 min). */
+	/** Idle time before a server is reaped (default 10 min). */
 	idleMs?: number;
+	/** Maximum concurrent language servers (default 2). */
+	maxServers?: number;
 }
 
 export interface DshLshHostPort {
@@ -33,7 +36,7 @@ export interface DshLshHostPort {
 	dispose(): void;
 }
 
-interface ActiveSession { readonly key: string; readonly child: ChildProcessWithoutNullStreams; readonly send: (message: unknown) => void; readonly request: (method: string, params?: unknown) => Promise<{ result?: unknown; error?: { message?: string } }>; readonly notify: (method: string, params?: unknown) => void; readonly diag: Map<string, unknown[]>; readonly waiters: Map<string, (() => void)[]>; readonly dispose: () => void }
+interface ActiveSession { readonly key: string; lastUsedAt: number; readonly child: ChildProcessWithoutNullStreams; readonly request: (method: string, params?: unknown) => Promise<{ result?: unknown; error?: { message?: string } }>; readonly notify: (method: string, params?: unknown) => void; readonly diag: Map<string, unknown[]>; readonly waiters: Map<string, (() => void)[]>; readonly dispose: () => void; alive: boolean }
 
 function frame(message: unknown): Buffer {
 	const body = Buffer.from(JSON.stringify(message), 'utf8');
@@ -47,17 +50,27 @@ function fileUri(workspace: string, path: string): string {
 
 export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 	const idleMs = typeof options.idleMs === 'number' && options.idleMs > 0 ? options.idleMs : 10 * 60 * 1000;
-	let session: ActiveSession | undefined;
+	const maxServers = typeof options.maxServers === 'number' && options.maxServers > 0 ? Math.floor(options.maxServers) : 2;
+	const sessions = new Map<string, ActiveSession>();
 	let idleTimer: ReturnType<typeof setTimeout> | undefined;
 	const clearIdle = (): void => { if (idleTimer !== undefined) { clearTimeout(idleTimer); idleTimer = undefined; } };
-	const armIdle = (): void => { clearIdle(); idleTimer = setTimeout(() => { idleTimer = undefined; const s = session; session = undefined; s?.dispose(); }, idleMs); (idleTimer as unknown as { unref?: () => void }).unref?.(); };
+	const armIdle = (): void => {
+		clearIdle();
+		if (sessions.size === 0) return;
+		idleTimer = setTimeout(() => {
+			idleTimer = undefined;
+			const now = Date.now();
+			for (const [key, s] of [...sessions]) { if (now - s.lastUsedAt >= idleMs) { sessions.delete(key); s.dispose(); } }
+			if (sessions.size > 0) armIdle();
+		}, idleMs);
+		(idleTimer as unknown as { unref?: () => void }).unref?.();
+	};
 
 	function start(workspace: string, server: DshLshServerResolution): ActiveSession {
 		const env = options.env ?? { ...process.env, ELECTRON_RUN_AS_NODE: '1' };
 		const child = spawn(process.execPath, [server.script, ...(server.args ?? ['--stdio'])], { cwd: workspace, env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
 		let buffer = Buffer.alloc(0);
 		let nextId = 1;
-		let alive = true;
 		const pending = new Map<number, (m: { result?: unknown; error?: { message?: string } }) => void>();
 		const diag = new Map<string, unknown[]>();
 		const waiters = new Map<string, (() => void)[]>();
@@ -77,7 +90,7 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 				if (typeof msg.id === 'number' && (msg.result !== undefined || msg.error !== undefined)) { pending.get(msg.id)?.(msg); pending.delete(msg.id); continue; }
 				if (msg.method === 'textDocument/publishDiagnostics') {
 					const uri = msg.params?.uri ?? '';
-					const items = (msg.params?.diagnostics ?? []).map((d) => ({ severity: (d.severity ?? 1) === 1 ? 'error' : (d.severity === 2 ? 'warning' : 'info'), message: d.message ?? '', startLine: (d.range?.start?.line ?? 0) + 1, startColumn: (d.range?.start?.character ?? 0) + 1, endLine: (d.range?.start?.line ?? 0) + 1, endColumn: (d.range?.start?.character ?? 0) + 2, source: 'json', code: null }));
+					const items = (msg.params?.diagnostics ?? []).map((d) => ({ severity: (d.severity ?? 1) === 1 ? 'error' : (d.severity === 2 ? 'warning' : 'info'), message: d.message ?? '', startLine: (d.range?.start?.line ?? 0) + 1, startColumn: (d.range?.start?.character ?? 0) + 1, endLine: (d.range?.start?.line ?? 0) + 1, endColumn: (d.range?.start?.character ?? 0) + 2, source: server.languageId, code: null }));
 					diag.set(uri, items);
 					for (const w of waiters.get(uri) ?? []) w();
 					waiters.delete(uri);
@@ -85,12 +98,37 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 			}
 		};
 		child.stdout.on('data', onData);
-		child.on('exit', () => { alive = false; for (const [, fn] of pending) fn({ error: { message: 'language server exited' } }); pending.clear(); });
-		const dispose = (): void => { if (alive) { try { child.kill(); } catch { /* ignore */ } } alive = false; child.stdout.off('data', onData); };
-		const send = (message: unknown): void => { if (alive) child.stdin.write(frame(message)); };
+		const onExit = (): void => { session.alive = false; for (const [, fn] of pending) fn({ error: { message: 'language server exited' } }); pending.clear(); };
+		child.on('exit', onExit);
+		const dispose = (): void => { session.alive = false; try { child.kill(); } catch { /* ignore */ } child.stdout.off('data', onData); child.off('exit', onExit); };
+		const send = (message: unknown): void => { if (session.alive) child.stdin.write(frame(message)); };
 		const request = (method: string, params?: unknown): Promise<{ result?: unknown; error?: { message?: string } }> => new Promise((resolve) => { const id = nextId++; pending.set(id, resolve); send({ jsonrpc: '2.0', id, method, params }); });
 		const notify = (method: string, params?: unknown): void => send({ jsonrpc: '2.0', method, params });
-		return { key: workspace + '|' + server.languageId, child, send, request, notify, diag, waiters, dispose };
+		const session: ActiveSession = { key: workspace + '|' + server.languageId, lastUsedAt: Date.now(), child, request, notify, diag, waiters, dispose, alive: true };
+		return session;
+	}
+
+	function evictLru(): void {
+		while (sessions.size > maxServers) {
+			let oldestKey: string | undefined; let oldest = Infinity;
+			for (const [k, s] of sessions) { if (s.lastUsedAt < oldest) { oldest = s.lastUsedAt; oldestKey = k; } }
+			if (oldestKey === undefined) break;
+			const s = sessions.get(oldestKey); sessions.delete(oldestKey); s?.dispose();
+		}
+	}
+
+	async function ensureSession(workspace: string, server: DshLshServerResolution): Promise<{ ok: true; session: ActiveSession } | { ok: false; error: string }> {
+		const key = workspace + '|' + server.languageId;
+		const existing = sessions.get(key);
+		if (existing !== undefined && existing.alive) { existing.lastUsedAt = Date.now(); armIdle(); return { ok: true, session: existing }; }
+		const fresh = start(workspace, server);
+		sessions.set(key, fresh);
+		const init = await Promise.race([fresh.request('initialize', { processId: process.pid, rootUri: 'file:///' + workspace.replace(/\\/g, '/').replace(/^\/+/, ''), capabilities: { textDocument: { publishDiagnostics: {}, formatting: {} } } }), new Promise<{ error?: { message?: string } }>((r) => setTimeout(() => r({ error: { message: 'initialize timeout' } }), 10000))]);
+		if (init.error !== undefined) { sessions.delete(key); fresh.dispose(); return { ok: false, error: `language server initialize failed: ${init.error.message ?? 'unknown'}` }; }
+		fresh.notify('initialized', {});
+		evictLru();
+		armIdle();
+		return { ok: true, session: fresh };
 	}
 
 	return {
@@ -98,16 +136,13 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 			try {
 				const server = options.resolveServer(path);
 				if (server === undefined) return { ok: false, error: `no-language-service: no language server for ${path}` };
-				if (session === undefined) {
-					session = start(workspace, server);
-					const init = await Promise.race([session.request('initialize', { processId: process.pid, rootUri: 'file:///' + workspace.replace(/\\/g, '/').replace(/^\/+/, ''), capabilities: { textDocument: { publishDiagnostics: {}, formatting: {} } } }), new Promise<{ error?: { message?: string } }>((r) => setTimeout(() => r({ error: { message: 'initialize timeout' } }), 10000))]);
-					if (init.error !== undefined) { session.dispose(); session = undefined; return { ok: false, error: `language server initialize failed: ${init.error.message ?? 'unknown'}` }; }
-					session.notify('initialized', {});
-				}
-				armIdle();
+				const ensured = await ensureSession(workspace, server);
+				if (!ensured.ok) return ensured;
+				const session = ensured.session;
+				session.lastUsedAt = Date.now();
 				const uri = fileUri(workspace, path);
 				session.notify('textDocument/didOpen', { textDocument: { uri, languageId: server.languageId, version: 1, text } });
-				await Promise.race([new Promise<void>((r) => { const l = session!.waiters.get(uri) ?? []; l.push(r); session!.waiters.set(uri, l); }), new Promise<void>((r) => setTimeout(r, Math.max(200, timeoutMs)))]);
+				await Promise.race([new Promise<void>((r) => { const l = session.waiters.get(uri) ?? []; l.push(r); session.waiters.set(uri, l); }), new Promise<void>((r) => setTimeout(r, Math.max(200, timeoutMs)))]);
 				return { ok: true, items: session.diag.get(uri) ?? [] };
 			} catch (error) { return { ok: false, error: `language server failed: ${error instanceof Error ? error.message : String(error)}` }; }
 		},
@@ -115,8 +150,10 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 			try {
 				const server = options.resolveServer(path);
 				if (server === undefined) return { ok: false, error: `no-language-service: no language server for ${path}` };
-				if (session === undefined) return { ok: false, error: 'language server not started; run diagnostics first' };
-				armIdle();
+				const ensured = await ensureSession(workspace, server);
+				if (!ensured.ok) return ensured;
+				const session = ensured.session;
+				session.lastUsedAt = Date.now();
 				const uri = fileUri(workspace, path);
 				session.notify('textDocument/didOpen', { textDocument: { uri, languageId: server.languageId, version: 2, text } });
 				const res: { result?: unknown; error?: { message?: string } } = await Promise.race([session.request('textDocument/formatting', { textDocument: { uri }, options: { tabSize: 2, insertSpaces: true } }), new Promise<{ result?: unknown; error?: { message?: string } }>((r) => setTimeout(() => r({ error: { message: 'formatting timeout' } }), timeoutMs))]);
@@ -132,6 +169,6 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 				return { ok: true, text: out };
 			} catch (error) { return { ok: false, error: `language server failed: ${error instanceof Error ? error.message : String(error)}` }; }
 		},
-		dispose(): void { clearIdle(); session?.dispose(); session = undefined; },
+		dispose(): void { clearIdle(); for (const s of sessions.values()) s.dispose(); sessions.clear(); },
 	};
 }
