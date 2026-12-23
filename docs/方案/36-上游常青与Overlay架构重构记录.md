@@ -325,3 +325,16 @@
 - `windowsMainService.ts`（patch 241，1895 行）里的 `focus()` 调用点：297（openExistingWindow）、403/416/433/441（多窗聚焦选择）、517（chat request window）、758（doFocus…）、764、1455（扩展宿主 reload）、1566（`if (!options.forceNewWindow && !options.forceNewTabbedWindow)` 时 `window.focus()`）；共 10 处。
 - `windowImpl.ts`（patch 239）的 `focus(options?: {mode:FocusMode})`（`Transfer` → `doFocusWindow`；`Force` macOS `app.focus({steal:true})`）与 `isHiddenWindowMode(environmentMainService)` 早退可作拦截点（读 `environmentMainService.args['dsh-background']` → 跳过 focus）。
 - 建议最小实现：在 `windowImpl.focus()` 入口（或 `doFocusWindow`）检测 `args['dsh-background']` 为 true 时直接 return（不 steal），新窗口创建路径（`openFirstWindow` 的 `windowsMainService.open` 后）也要避免 `show()` 抢焦点——这需要确认 `windowImpl` 的 `_win.show()` 路径（377/1414 等）是否可改 `showInactive`。**本轮未动。**
+## 23. AO-17 P0 第十批：`--dsh-background` 窗口层消费（`14f222db`，2026-12-23）
+
+补上第 17 批（§17 说明未完成）的「不抢焦点」消费：
+
+- **`windowImpl.ts`（patch 239 重生成，+3 hunk，原 hunk 保留）**：
+  - `focus(options)` 入口：`if (this.environmentMainService.args['dsh-background'] === true) return;`（在 `isHiddenWindowMode` 早退之后）——不为后台启动的窗口抢焦点（覆盖 `windowsMainService` 的 10 处 `window.focus()` 调用）。
+  - 构造函数：`const dshBackground = args['dsh-background'] === true; if (dshBackground) options.show = false;`——创建时不显示（不抢焦点）。
+  - `setReady()`：`if (args['dsh-background']===true && this._win && !this._win.isVisible()) this._win.showInactive();`——就绪后以 `showInactive` 显示窗口（不激活）。
+- **探针** `packages/host/scripts/probe-dsh-background-window.test.mjs`：focus 早退、show=false 构造、showInactive 就绪、argv/controller 已接线。
+- **验证**：client tsc 0；materialize verify ok（patches 527 / newFiles 546）；`dsh:quality` exit 0；`ov-p0-p` 与重打包后 `ov-p0-q` **20/20 gates green**；gulp `vscode-win32-x64-min` exit 0（1.35 min）→ stage → tgz **41,295,082 B / 2771 files** sha `73d4d25e…`；desktop profile 重装 OK；产物 `out/mainImpl.js` 含 `showInactive` 与 `dsh-background`。
+
+### 仍未做
+- 真机多窗 + 后台启动手动确认（`--dsh-background` 实际不抢焦点，用户）；同 folder 二次 openIde 聚焦已有窗；多窗 `screen` 端到端。AO-17 P1/P2、AO 阶段 2/3/5、AO-16 余项、§7.5 ③ `contrib/mcp` 待拍板、tgz 差 ~9.55 MB、35 Phase 2 出口。
