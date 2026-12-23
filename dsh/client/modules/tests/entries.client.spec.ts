@@ -1005,3 +1005,27 @@ describe('Host release changes', () => {
     expect(error).toHaveBeenCalledWith('client-modules: release change subscriber failed', failure)
   })
 })
+
+describe('BC-1 deferred plugin tier (IDE shell global)', () => {
+  it('creates listed rows on idle after start() and leaves eager rows immediate', async () => {
+    ;(globalThis as Record<string, unknown>).__DSH_IDE_DEFER_PLUGINS__ = ['@deepseek-ai/dsh-client-ui-plugin-recommendations']
+    try {
+      const rec = '@deepseek-ai/dsh-client-ui-plugin-recommendations'
+      const app = '@deepseek-ai/dsh-client-ui-app'
+      const b = await bench(graph(row(rec), row(app)), {
+        [rec]: () => ({ apply() {} }),
+        [app]: () => ({ apply() {} }),
+      })
+      const names = () => [...b.ctx.loader.entries()].map(e => e.options.name)
+      expect(names()).toContain(app)
+      expect(names()).not.toContain(rec)
+      await new Promise(r => setTimeout(r, 1200))
+      expect(names()).toContain(rec)
+    } finally { delete (globalThis as Record<string, unknown>).__DSH_IDE_DEFER_PLUGINS__ }
+  })
+  it('keeps the original eager behavior when the global is absent', async () => {
+    const rec = '@deepseek-ai/dsh-client-ui-plugin-recommendations'
+    const b = await bench(graph(row(rec)), { [rec]: () => ({ apply() {} }) })
+    expect([...b.ctx.loader.entries()].map(e => e.options.name)).toContain(rec)
+  })
+})
