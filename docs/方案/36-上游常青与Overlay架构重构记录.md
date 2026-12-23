@@ -682,3 +682,11 @@
 - **结构**（实测 items）：S4 IdeOnly = 3 × DeepSeek Harness.exe（153.9 + 57.9 + 160.3 MB）；S4 HostOnly = 1 × DeepSeek Harness.exe (170.2 MB) + dsh-cua-windows.exe (38.9 MB) + conhost.exe (10.6 MB)（conhost 是 dsh-cua-windows 的子进程）。
 - **口径更正/注意**：前一节 §59 的 S4「6 proc ~580–586 MB」是 Combined（含 Host）；**纯 IDE 后台核心口径 = 3 proc ~366–372 MB**。计划 33 的 S4 初拟预算 ≤100–150 MB 未达（实测 ~366–372 MB）；本数据为关窗 6 s 快照，未含 30min 空闲回收后的值。
 - **脚本**：`.build/ov-p2-s4b-windowless.mjs`（gitignored）；未改产品代码。
+
+**更正（重要）**：`.build/ov-p2-s4b-windowless.mjs` 的 `tree([idePid])` 只遍历**子进程**，不含根进程本身；补测（`selfWs`，`Get-CimInstance Win32_Process -Filter ProcessId===` 取该进程 WorkingSetSize）后：
+- S4（关窗 6s）idePid 本体 = **178,495,488 B (178.5 MB)**（另一 run 180,154,368 / 178.5 MB），children 3 proc 361,517,056 / 365,793,280 / 370,688,000 / 372,105,216 B（~361–372 MB，3 个 GPU/NetworkService/node.mojom.NodeService utility）。**纯 IDE 进程合计 = 540.0 MB**（178.5 + 361.5）。
+- S2（窗口打开）idePid 本体 = 173,506,560 B（~173.5 MB）；children 6 proc 1,044,434,944 B → **纯 IDE 合计 ≈ 1.218 GB**（三 run 约 1.218–1.232 GB）。
+- Host 侧：hostPid 本体 = 397,524,992 / 397,737,984 B（~397.5 MB）；hostPid children 3 proc ≈ 219.5–219.7 MB（1 Harness.exe + dsh-cua-windows + conhost）。**Host + Host 进程合计 ≈ 617 MB**。
+- 因此 §60 的「ide-only 366–372 MB」= idePid children only（准确叫 IdeChildren）；**S4 真正 IDE 进程树合计 ≈ 540 MB**（4 proc：main + 3 utility），仍 **> 初拟 ≤100–150 MB 预算**。
+- 采样取 `CommandLine` 确认：S4 剩下的 3 个 IDE 子进程 = `--type=gpu-process`（142–158 MB）、`--type=utility --utility-sub-type=network.mojom.NetworkService`（58–59 MB）、`--type=utility --utility-sub-type=node.mojom.NodeService`（158–160 MB；即 `utility:shared-process`? 命令行名 node.mojom.NodeService，对应 IDE main 保活的共享进程）。Host children: 1 Harness.exe（~170–173 MB）+ dsh-cua-windows.exe（~38.8 MB）+ conhost.exe（10.6 MB，cua 子进程）。
+
