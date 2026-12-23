@@ -246,5 +246,20 @@ export function createDshCapabilityDispatcher(deps: DshCapabilityDispatcherDeps)
 		return { pending: pending.size };
 	}
 
-	return { dispatch, acceptResult, snapshot };
+	/** AO-17 P1: a window was destroyed while jobs were in flight — fail them now (plan 33 §6.2 window-closing) instead of waiting for the timeout. */
+	function windowClosed(windowId: string): number {
+		// Pending workerIds are the dispatch window ids (dshMainService: `win:<id>`); callers may pass the raw id.
+		const workerId = windowId.startsWith('win:') ? windowId : `win:${windowId}`;
+		let failed = 0;
+		for (const [id, entry] of [...pending]) {
+			if (entry.workerId !== workerId && entry.workerId !== windowId) continue;
+			clear(id);
+			failed++;
+			log(`job ${id} failed: window ${windowId} closed before answering ${entry.capability}`);
+			reportResult({ id, ok: false, error: `window-closing: window ${windowId} closed before answering ${entry.capability}` });
+		}
+		return failed;
+	}
+
+	return { dispatch, acceptResult, snapshot, windowClosed };
 }

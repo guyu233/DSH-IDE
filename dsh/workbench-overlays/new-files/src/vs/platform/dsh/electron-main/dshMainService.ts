@@ -93,6 +93,7 @@ export class DshMainService implements IDshMainService {
 			});
 			windowsMainService.onDidDestroyWindow?.(window => {
 				this.workerReady.delete(`win:${window.id}`);
+				this.capabilityDispatcher?.windowClosed(String(window.id));
 				this.reportWindow(window, 'closed');
 			});
 		} catch (error) {

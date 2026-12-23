@@ -90,3 +90,25 @@ for (const cap of ['ide.scmStatus', 'ide.buffers', 'ide.searchView']) {
 }
 assert.equal(decideKernel({ capability: 'ide.diagnostics', required: 'any' }, []).code, 'no-window-for-capability')
 console.log('OK ao17-p1 zero-window headless fallback: scmStatus/buffers/searchView → headless:host when no ready window; window preferred when ready; others keep typed errors; kernel + mirror agree')
+
+
+// --- P1 batch 4: windowClosed fails in-flight jobs for a destroyed window (window-closing) ---
+{
+  const reported3 = []
+  const d3 = createDshCapabilityDispatcher({ windows: () => [{ windowId: 'win:1', workspace: 'c:/work/a', focused: true }], send: () => {}, report: async (r) => { reported3.push(r) }, timeoutMs: 60_000 })
+  d3.dispatch({ id: 'wc1', capability: 'ide.diagnostics', args: {}, target: { windowId: 'win:1' } })
+  assert.equal(d3.snapshot().pending, 1)
+  const failed = d3.windowClosed('1')
+  assert.equal(failed, 1)
+  await new Promise(r => setTimeout(r, 30))
+  assert.equal(reported3.length, 1); assert.equal(reported3[0].ok, false); assert.match(reported3[0].error, /window-closing/)
+  assert.equal(d3.snapshot().pending, 0)
+  // other window's pending job is untouched
+  const d4 = createDshCapabilityDispatcher({ windows: () => [{ windowId: 'win:1', workspace: 'c:/work/a', focused: true }, { windowId: 'win:2', workspace: 'c:/work/b', focused: false }], send: () => {}, report: async () => {}, timeoutMs: 60_000 })
+  d4.dispatch({ id: 'wc2', capability: 'ide.diagnostics', args: {}, target: { windowId: 'win:1' } })
+  d4.dispatch({ id: 'wc3', capability: 'ide.diagnostics', args: {}, target: { windowId: 'win:2' } })
+  assert.equal(d4.windowClosed('1'), 1)
+  assert.equal(d4.snapshot().pending, 1)
+  d4.windowClosed('2'); assert.equal(d4.snapshot().pending, 0)
+  console.log('OK ao17-p1 windowClosed: in-flight jobs for a destroyed window report window-closing and clear; other windows untouched')
+}
