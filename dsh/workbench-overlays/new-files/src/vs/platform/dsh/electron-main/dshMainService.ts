@@ -240,7 +240,14 @@ export class DshMainService implements IDshMainService {
 					const job = await dshLink.pollCapability(25_000);
 					if (generation !== this.dispatchLoopGeneration) return;
 					if (job === null) continue;
-					dispatcher.dispatch(job as DshDispatchedJob);
+					const decision = dispatcher.dispatch(job as DshDispatchedJob);
+					// AO-17 P1 (plan 33 §5.4): a windowless UI job (openFile/showDiff/newTerminal/…) auto-opens the target workspace window in the background (focus:false). Explicit quit (state stopped) never reopens; a generation with live windowless core only.
+					if (decision.kind === 'error' && decision.code === 'no-window' && this.backgroundLifecycle !== undefined && this.backgroundLifecycle.state() === 'windowless') {
+						const workspace = job.target?.workspace;
+						void dshLink.launch(typeof workspace === 'string' && workspace.length > 0 ? workspace : undefined, { focus: false }).then((r) => {
+							if (!r.ok) this.logService.trace(`[dsh] auto-open for ${job.capability} failed: ${r.error ?? 'unknown'}`);
+						}, (error: unknown) => this.logService.trace(`[dsh] auto-open for ${job.capability} failed: ${error instanceof Error ? error.message : String(error)}`));
+					}
 				} catch (error) {
 					if (generation !== this.dispatchLoopGeneration) return;
 					this.logService.trace(`[dsh] capability poll failed: ${error instanceof Error ? error.message : String(error)}`);

@@ -261,12 +261,13 @@ export class DshLink {
 	 * Ask the peer session to focus or open the IDE window.
 	 * Pass an absolute workspace folder, or omit for intentional focus (`focus: true`).
 	 */
-	async launch(workspacePath?: string): Promise<IDshLaunchResult> {
+	async launch(workspacePath?: string, options?: { focus?: boolean }): Promise<IDshLaunchResult> {
 		if (this.endpoint() === undefined) {
 			return { ok: false, error: `dsh peer not published (${ENDPOINT_FILE} is missing)` };
 		}
 		try {
-			const payload: { app: string; path?: string; focus: true } = { app: 'dsh-ide', focus: true };
+			// AO-17 P1: focus:false = background auto-window on a windowless UI job (no focus steal); default stays true.
+			const payload: { app: string; path?: string; focus: boolean } = { app: 'dsh-ide', focus: options?.focus !== false };
 			if (typeof workspacePath === 'string' && workspacePath.trim().length > 0) {
 				payload.path = workspacePath.trim();
 			}
