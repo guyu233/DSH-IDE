@@ -485,3 +485,13 @@
 - **探针** `packages/host/scripts/probe-dsh-headless-core.test.mjs`：porcelain 分组/空输入/冲突；scmStatus 正常路径（断言 git 参数 `['-C', ws, 'status', '--porcelain=v1']`）；无 workspace / git 非零 / git 抛错；buffers、searchView 形状；未知能力错误；dispatcher `required:'headless'` → 注入 executor → report ok；UI 能力 + required:headless 仍拒；未注入 executor 时旧错误。
 - **验证**：materialize + verify ok（新增文件出现在 `packages/workbench/src/vs/platform/dsh/electron-main/dshHeadlessCore.ts`）；client tsc 0；`dsh:quality` exit 0；`dsh-opt-gates ov-p1-a` **20/20 green**；gulp 1.75 min → stage → **tgz 41,364,096 B / 2789 files** sha `cb7027bb…`；desktop profile 重装 OK + freshness OK；产物 `out/mainImpl.js` 含 `headless ide.scmStatus`/`git unavailable`/`porcelain=v1` 等（确认新代码进包）。
 - **未做（P1 其余）**：`window-all-closed` 不退出状态机、显式退出、空闲回收、按需唤起、崩溃恢复、in-flight、父进程看管（`dshParentLifecycle` 已有 Part）、`ide.searchView` 真 ripgrep 搜索、`ide.buffers` 真实快照、`statPath`、`ide.context`→no-window 行为等。本轮只是 P1 的「headless 执行器」最小批（required:headless 任务此前必然报错，现在可被 IDE main 在无 renderer 参与下执行）。
+## 38. AO-17 P1 第二批：无就绪窗口时已实现的 headless 能力回退到 `headless:host`（`1be807e4`，2026-12-23）
+
+- **背景**：第一批只让 `required:'headless'` 的任务走 headless 执行器；`required:'any'`（默认）的 `ide.scmStatus` 等在没有就绪窗口时仍返 `no-window-for-capability`，与计划 33 §6.3（无窗口时 searchView/scmStatus/buffers 可服务）不符。
+- **改动**：
+  - IDE 镜像 `dshCapabilityDispatcher.ts`：导出 `DSH_HEADLESS_CAPABILITIES = new Set(['ide.scmStatus','ide.buffers','ide.searchView'])`；在“read-only safe 回退到任一就绪窗口”之后、错误分支之前插入：`if (ready.length === 0 && DSH_HEADLESS_CAPABILITIES.has(job.capability)) return { kind:'headless', workerId:'headless:host', reason:'headless-fallback' }`。
+  - 内核 `packages/host/src/kernel/capability/dispatcher.ts`：同样导出 `HEADLESS_CAPABILITIES` 并在镜像同一位置返回 `{kind:'headless', workerId:headlessWorkerId(), reason:'headless-fallback'}`（内核与镜像语义一致）。
+  - 优先级不变：有就绪窗口 → 窗口；`required:'headless'` 仍优先（reason `headless-required`）；未实现的无头能力（`ide.diagnostics`）仍 `no-window-for-capability`；UI 能力仍 `no-window`。
+- **探针**（`probe-dsh-headless-core.test.mjs` 追加）：三个能力无窗口 → `headless`/`headless-fallback`；有窗口仍走 window；`ide.diagnostics` 保持错误；UI 能力保持 no-window；内核 `decideDispatch` 同样三能力 → headless-fallback；`probe-window-dispatcher`、`probe-multiwindow-dispatch-e2e` 仍绿。
+- **验证**：materialize+verify ok；client tsc 0；`dsh:quality` exit 0；gulp 1.8 min → stage → **tgz 41,364,078 B / 2789 files** sha `f4740702…`；profile 重装 fresh；`ov-p1-b` **20/20 gates green**；`out/mainImpl.js` 含 `headless-fallback`。
+- **仍余**：P1 状态机（window-all-closed 不退出/显式退出/空闲回收/按需唤起/崩溃恢复/in-flight）；`ide.searchView` 真 ripgrep；`ide.buffers` 真实快照；`statPath`。
