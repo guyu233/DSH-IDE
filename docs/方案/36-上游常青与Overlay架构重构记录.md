@@ -917,3 +917,23 @@
 - 说明：作者一度用错字段名（`code`，实际为 `exit`）误判失败，复核后确认全部 exit=0；`ov-final-h` 18/20 同样是重建后旧台账数字漂移所致（`gen-ledgers` 后自愈）。
 - 本批数字：tgz **41,380,510 B / 2793 files / sha256 `2dffdee7…`**；`patches 530 / forks 8 / newFiles 548 / transforms 46`；verify compared 8115；profile 重装 + freshness OK。
 - 文档：六件套 P1 批十五、tgz 新值、门禁标签 `ov-final-j` 已同步；`gen-ledgers --check` OK。
+
+## 88. AO-17 P1 第十六批：无窗口 `ide.statPath`（dshHeadlessCore + 双 dispatcher + renderer 同形状，2026-12-23）
+
+- **缺口**（子代理 `p1-gap-audit` 审计，plan 33 §6.3 要求 `statPath` 类纯 fs 操作无窗口可服务）：headless 执行器原先只有 `ide.scmStatus` / `ide.buffers` / `ide.searchView` / `ide.diagnostics` / `ide.format`，`statPath` 仅在 renderer 有 `dsh.ide.statPath` 命令。
+- **实现**：
+  - `dsh/workbench-overlays/new-files/.../dshHeadlessCore.ts`：新增 `parseDshIgnore(content)` / `isDshIgnoredByRules(rules, relPath)` / `dshIgnoreGlobToRegExp`（与 renderer `dshIgnore.ts` 同一 gitignore 子集方言：`!` 取反、尾 `/`、前导 `/` 锚定、`*` `**` `?`），`DshHeadlessPorts.files.stat?: (abs) => Promise<'file'|'folder'|'missing'>`；新增 `statPath(job)`：需 `target.workspace`，`insideWorkspace` 边界（拒绝 `..` 与越界绝对路径，Windows 大小写不敏感），空路径 → `{kind:'missing',path:'',source:'headless'}`，读 `<workspace>/.dshignore`（经 `ports.files.read`）命中即 `{ok:false,error:'path … is ignored by .dshignore'}`；返回 `{kind,path(rel),source:'headless'}`；`switch` 增 `case 'ide.statPath'`。
+  - `packages/host/src/kernel/capability/dispatcher.ts`：`HEADLESS_CAPABILITIES` 与 `READ_ONLY_SAFE_CAPABILITIES` 增 `ide.statPath`；`dshCapabilityDispatcher.ts` 的 `DSH_HEADLESS_CAPABILITIES`、`DSH_READ_ONLY_SAFE_CAPABILITIES` 同步。
+  - `dshCapabilityHandlers.ts`（renderer）：新增 `statPath(args)` 方法返回 `{kind,path,source:'window'}`（`resolveWorkspacePath` + `assertNotIgnored` + `fileService.stat`），`execute` 增 case，构造器 `fileService` 改 `private readonly`。
+  - `dshMainService.ts`：`import { readFile, stat, writeFile } from 'node:fs/promises'`；headless 端口 `files.stat` 实现（`stat().isDirectory()` → folder/file，异常 → missing）。
+  - `dsh/workbench-overlays/new-files/test/dsh-probes/probe-wave4-ai-convergence.test.mjs`：闭集 `known` 登记 `ide.statPath`（plan 33 §6.3 既有能力名，无新通道）。
+- **探针** `packages/host/scripts/probe-dsh-headless-core.test.mjs` 追加 batch16 段：`.dshignore` 规则单测（取反/目录/锚定/否定）、headless file/folder/missing、空参数 → missing、越界 `../` 拒绝、`.dshignore` 命中拒绝、绝对路径在 workspace 内接受/越界拒绝、无 workspace 报错、无 `files.stat` 端口 typed error、双 dispatcher `ide.statPath` → headless。整探针 **8 段全过**。
+- **验证**：materialize exit 0（530 patches / compared 8115）、verify exit 0；host tsc exit 0、client tsc exit 0；`dsh:quality` 首次因 wave4 闭集探针拒收 `ide.statPath` 失败，登记后复跑 **exit 0**。
+- **本轮上下文**：子代理 `p1-gap-audit` 只读审计还指出以下缺口（**未做**，留待后续）：`dshBackgroundLifecycle` 硬编码 30min / 无 in-flight 引用计数、config 仅 3 个 lsh* 键、自动开窗无探针、buffers 单全局不按 workspace 隔离、`searchView` 未显式处理 `.dshignore`、policy 错误码未映射 no-window；`p2-gap-audit` 子代理因服务 503 失败未产出。
+
+## 89. 整树收口门禁复跑十：`ov-final-k` 20/20（recordedAt `2026-12-23T15:50:45.713Z`，P1 十六批重建后）
+
+- 重建：gulp vscode-win32-x64-min exit 0（3.63 min）→ stage exit 0（staged slim app 141.0 MB，saved 12.9 MB）→ build-host exit 0 → build-plugin exit 0：tgz **41,380,815 B / 2793 files / sha256 `fd463b8e…`**（十六批前 41,380,510 B / `2dffdee7…`）。
+- profile 重装 exit 0、`probe-installed-plugin-freshness` OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`（tgz 41380815 / fd463b8e…）。
+- `node scripts/dsh-opt-gates.mjs ov-final-k` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-k/gates-summary.json`）。
+- 本批同时修复了 `probe-wave4-ai-convergence` 闭集注册 `ide.statPath`、`probe-dsh-headless-core` 新增 batch16 段。

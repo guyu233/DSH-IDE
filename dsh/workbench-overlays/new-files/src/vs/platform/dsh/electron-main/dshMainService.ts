@@ -13,7 +13,7 @@ import { createDshHeadlessExecutor } from './dshHeadlessCore.js';
 import { createDshBackgroundLifecycle } from './dshBackgroundLifecycle.js';
 import { app, ipcMain } from 'electron';
 import { execFile } from 'node:child_process';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createDshLshHost } from './dshLshClient.js';
 
@@ -220,6 +220,8 @@ export class DshMainService implements IDshMainService {
 			files: {
 				read: async (absolutePath) => { try { return await readFile(absolutePath, 'utf8'); } catch { return null; } },
 				write: async (absolutePath, text) => { try { await writeFile(absolutePath, text, 'utf8'); return { ok: true }; } catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; } },
+				// AO-17 P1 batch 16: windowless ide.statPath — stat inside the workspace (missing on any fs error).
+				stat: async (absolutePath) => { try { const s = await stat(absolutePath); return s.isDirectory() ? 'folder' as const : 'file' as const; } catch { return 'missing' as const; } },
 			},
 			// AO-17 P1: renderer-persisted editor buffers snapshot (read by windowless ide.buffers).
 			buffers: { read: () => this.readBuffersSnapshot() },

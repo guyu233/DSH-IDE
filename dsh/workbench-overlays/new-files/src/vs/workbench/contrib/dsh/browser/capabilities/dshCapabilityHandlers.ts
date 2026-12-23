@@ -64,7 +64,7 @@ export class DshCapabilityHandlers {
 		private readonly languageService: ILanguageService,
 		private readonly commandService: ICommandService,
 		private readonly instantiationService: IInstantiationService,
-		fileService: IFileService,
+		private readonly fileService: IFileService,
 		private readonly searchViewModelService: ISearchViewModelWorkbenchService,
 		private readonly testResultService: ITestResultService,
 		private readonly scmService: ISCMService,
@@ -93,6 +93,8 @@ export class DshCapabilityHandlers {
 				return this.testFailures(asRecord(args));
 			case 'ide.searchView':
 				return this.searchView(asRecord(args));
+			case 'ide.statPath':
+				return this.statPath(asRecord(args));
 			case 'ide.scmStatus':
 				return this.scmStatus(asRecord(args));
 			case 'ide.terminalTail':
@@ -104,6 +106,20 @@ export class DshCapabilityHandlers {
 			}
 			default:
 				throw new Error(`Unknown IDE capability: ${capability}`);
+		}
+	}
+
+	/** AO-17 P1 batch 16: window counterpart of the windowless `ide.statPath` — same shape, workspace folder + .dshignore rules. */
+	private async statPath(args: Record<string, unknown>) {
+		const path = requiredString(args.path, 'path');
+		const resource = resolveWorkspacePath(this.workspace, path);
+		this.assertNotIgnored(resource);
+		const label = relativePathLabel(this.workspace, resource);
+		try {
+			const stat = await this.fileService.stat(resource);
+			return { kind: stat.isDirectory ? 'folder' : 'file', path: label, source: 'window' };
+		} catch {
+			return { kind: 'missing', path: label, source: 'window' };
 		}
 	}
 

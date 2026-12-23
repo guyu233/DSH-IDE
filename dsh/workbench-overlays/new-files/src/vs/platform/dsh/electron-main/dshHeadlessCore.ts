@@ -16,6 +16,7 @@
  *  - `ide.buffers`: no renderer model store exists windowless; answers the empty snapshot and
  *    marks it `stale: true` (plan 33 §6.3).
  *  - `ide.searchView`: no open search view exists windowless; answers the closed-view shape.
+ *  - `ide.statPath`: AO-17 P1 batch 16 — stat a workspace path (workspace boundary + `.dshignore`).
  */
 
 export interface DshHeadlessRunResult {
@@ -41,6 +42,8 @@ export interface DshHeadlessPorts {
 	files?: {
 		read: (absolutePath: string) => Promise<string | null>;
 		write: (absolutePath: string, text: string) => Promise<{ ok: boolean; error?: string }>;
+		/** AO-17 P1 batch 16: stat one absolute path; 'missing' when it does not exist. */
+		stat?: (absolutePath: string) => Promise<'file' | 'folder' | 'missing'>;
 	};
 	/** AO-17 P1: persisted editor-buffer snapshot handed over by the renderer before the last window closed (plan 33 §). Returns null when no snapshot exists. */
 	buffers?: {
@@ -87,6 +90,69 @@ function workspaceOf(job: DshHeadlessJob): string | undefined {
 	return typeof ws === 'string' && ws.trim().length > 0 ? ws : undefined;
 }
 
+/** AO-17 P1 batch 16: `.dshignore` (gitignore subset) — same rule dialect as the renderer DshIgnoreMatcher (dshIgnore.ts). */
+export interface DshIgnoreRule {
+	readonly negate: boolean;
+	readonly regex: RegExp;
+}
+
+function dshIgnoreGlobToRegExp(glob: string, matchFromStart: boolean): RegExp {
+	let source = '';
+	for (let i = 0; i < glob.length; i++) {
+		const ch = glob[i];
+		if (ch === '*' && glob[i + 1] === '*') {
+			source += '.*';
+			i++;
+			if (glob[i + 1] === '/') {
+				i++;
+			}
+			continue;
+		}
+		if (ch === '*') {
+			source += '[^/]*';
+			continue;
+		}
+		if (ch === '?') {
+			source += '[^/]';
+			continue;
+		}
+		if ('+|(){}^$'.includes(ch) || ch === '.' || ch === '[' || ch === ']' || ch === '\\') {
+			source += '\\' + ch;
+			continue;
+		}
+		source += ch;
+	}
+	const body = matchFromStart ? `^${source}(?:/.*)?$` : `(^|/)${source}(?:/.*)?$`;
+	return new RegExp(body);
+}
+
+/** Parse `.dshignore` text (gitignore subset: `!` negation, trailing `/` directory-only, leading `/` anchored, `*` `**` `?`). */
+export function parseDshIgnore(content: string): DshIgnoreRule[] {
+	const rules: DshIgnoreRule[] = [];
+	for (const raw of content.split(/\r?\n/)) {
+		const line = raw.trim();
+		if (line.length === 0 || line.startsWith('#')) continue;
+		let pattern = line;
+		let negate = false;
+		if (pattern.startsWith('!')) { negate = true; pattern = pattern.slice(1); }
+		if (pattern.length === 0) continue;
+		if (pattern.endsWith('/')) pattern = pattern.slice(0, -1);
+		const anchored = pattern.startsWith('/');
+		if (anchored) pattern = pattern.slice(1);
+		rules.push({ negate, regex: dshIgnoreGlobToRegExp(pattern, anchored || pattern.includes('/')) });
+	}
+	return rules;
+}
+
+/** True when the workspace-relative POSIX path matches the `.dshignore` rules (last matching rule wins). */
+export function isDshIgnoredByRules(rules: readonly DshIgnoreRule[], relativePath: string): boolean {
+	const path = relativePath.replace(/\\/g, '/').replace(/^\.\//, '');
+	let ignored = false;
+	for (const rule of rules) {
+		if (rule.regex.test(path) || rule.regex.test(path + '/')) ignored = !rule.negate;
+	}
+	return ignored;
+}
 export function createDshHeadlessExecutor(ports: DshHeadlessPorts) {
 	async function scmStatus(job: DshHeadlessJob): Promise<DshHeadlessOutcome> {
 		const cwd = workspaceOf(job);
@@ -197,6 +263,29 @@ export function createDshHeadlessExecutor(ports: DshHeadlessPorts) {
 		if (!written.ok) return { ok: false, error: `cannot write ${label}: ${written.error ?? 'unknown'}` };
 		return { ok: true, value: { path: label, formatted: true, source: 'lsh' } };
 	}
+	/** AO-17 P1 batch 16: stat one path for a windowless `ide.statPath` (plan 33 §6.3). Workspace boundary + `.dshignore`. */
+	async function statPath(job: DshHeadlessJob): Promise<DshHeadlessOutcome> {
+		const cwd = workspaceOf(job);
+		if (cwd === undefined) return { ok: false, error: 'headless ide.statPath needs a workspace in target.workspace' };
+		const args = job.args !== null && typeof job.args === 'object' ? job.args as Record<string, unknown> : {};
+		const rawPath = typeof args.path === 'string' ? args.path : '';
+		if (rawPath.trim().length === 0) return { ok: true, value: { kind: 'missing', path: '', source: 'headless' } };
+		const full = insideWorkspace(cwd, rawPath);
+		if (full === null) return { ok: false, error: `path ${rawPath} is outside the workspace` };
+		if (ports.files === undefined || typeof ports.files.stat !== 'function') return { ok: false, error: 'headless ide.statPath needs a files.stat port' };
+		const label = relLabel(cwd, full);
+		// `.dshignore`: the renderer refuses Agent/@/ide.* reads of ignored paths (dshIgnore.ts); windowless reads obey the same rules.
+		if (typeof ports.files.read === 'function') {
+			let ignoreText: string | null = null;
+			try { ignoreText = await ports.files.read(`${cwd.replace(/\\/g, '/').replace(/\/+$/, '')}/.dshignore`); } catch { ignoreText = null; }
+			if (ignoreText !== null && isDshIgnoredByRules(parseDshIgnore(ignoreText), label)) return { ok: false, error: `path ${label} is ignored by .dshignore` };
+		}
+		let kind: 'file' | 'folder' | 'missing';
+		try { kind = await ports.files.stat(full); } catch (error) {
+			return { ok: false, error: `headless ide.statPath: stat failed: ${error instanceof Error ? error.message : String(error)}` };
+		}
+		return { ok: true, value: { kind, path: label, source: 'headless' } };
+	}
 	async function execute(job: DshHeadlessJob): Promise<DshHeadlessOutcome> {
 		switch (job.capability) {
 			case 'ide.scmStatus':
@@ -210,6 +299,8 @@ export function createDshHeadlessExecutor(ports: DshHeadlessPorts) {
 			}
 			case 'ide.searchView':
 				return searchView(job);
+			case 'ide.statPath':
+				return statPath(job);
 			case 'ide.diagnostics':
 				return lshDiagnostics(job);
 			case 'ide.format':

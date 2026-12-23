@@ -41,7 +41,7 @@ export type DshDispatchDecision =
 
 /** Read-only safe capabilities may fall back to any ready window. */
 export const DSH_READ_ONLY_SAFE_CAPABILITIES: ReadonlySet<string> = new Set([
-	'ide.diagnostics', 'ide.buffers', 'ide.context', 'ide.testFailures', 'ide.searchView', 'ide.scmStatus', 'ide.terminalTail',
+	'ide.diagnostics', 'ide.buffers', 'ide.context', 'ide.testFailures', 'ide.searchView', 'ide.scmStatus', 'ide.terminalTail', 'ide.statPath',
 ]);
 
 /** Capabilities that need a renderer (UI) worker. */
@@ -50,7 +50,7 @@ export const DSH_UI_CAPABILITIES: ReadonlySet<string> = new Set([
 ]);
 
 /** AO-17 P1 (model B) headless executor capabilities: when no ready window exists, `required:'any'` jobs of these kinds fall back to `headless:host` (plan 33 §6.3). */
-export const DSH_HEADLESS_CAPABILITIES: ReadonlySet<string> = new Set(['ide.scmStatus', 'ide.buffers', 'ide.searchView', 'ide.diagnostics', 'ide.format']);
+export const DSH_HEADLESS_CAPABILITIES: ReadonlySet<string> = new Set(['ide.scmStatus', 'ide.buffers', 'ide.searchView', 'ide.diagnostics', 'ide.format', 'ide.statPath']);
 
 /** AO-17 P2: windowless diagnostics/format are served by the language-service host (LSH). */
 export const DSH_LSH_CAPABILITIES: ReadonlySet<string> = new Set(['ide.diagnostics', 'ide.format']);

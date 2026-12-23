@@ -157,6 +157,8 @@ const capNames = [...handlers.matchAll(/case '(ide\.[A-Za-z_]+)':/g)].map(m => m
 const known = new Set([
 	'ide.context', 'ide.diagnostics', 'ide.openFile', 'ide.showDiff', 'ide.buffers',
 	'ide.format', 'ide.testFailures', 'ide.searchView', 'ide.scmStatus', 'ide.terminalTail', 'ide.bus',
+	// AO-17 P1 batch 16: windowless ide.statPath (plan 33 §6.3) — joins the existing IDE-CAP set; no new channel.
+	'ide.statPath',
 ])
 assert.ok(capNames.length > 0, 'capability handlers still declare names')
 for (const name of capNames) {

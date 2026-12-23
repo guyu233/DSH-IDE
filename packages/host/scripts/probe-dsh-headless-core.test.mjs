@@ -4,6 +4,7 @@
  * Pure logic (injected git port); no Electron.
  */
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 const { createDshHeadlessExecutor, groupPorcelainCounts } = await import(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshHeadlessCore.ts', import.meta.url).href)
 
 // porcelain parser mirrors the Host scm_status group labels
@@ -189,4 +190,60 @@ console.log('OK ao17-p1 zero-window headless fallback: scmStatus/buffers/searchV
   const rb2 = await exBufEmpty.execute({ id: 'jb2', capability: 'ide.buffers', args: {} })
   assert.deepEqual(rb2, { ok: true, value: { count: 0, buffers: [], stale: true, source: 'headless' } })
   console.log('OK ao17-p1 headless ide.buffers snapshot: persisted buffers returned with stale:true + count; null snapshot → empty shape')
+}
+
+// --- P1 batch 16: windowless ide.statPath (workspace boundary + .dshignore) ---
+{
+  const lines = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshHeadlessCore.ts', import.meta.url), 'utf8')
+  assert.match(lines, /case 'ide\.statPath':\s*return statPath\(job\)/)
+  const { parseDshIgnore, isDshIgnoredByRules } = await import(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshHeadlessCore.ts', import.meta.url).href)
+  assert.equal(typeof parseDshIgnore, 'function')
+  // pure ignore matcher: gitignore subset rules
+  const rules = parseDshIgnore('# comment\nsecret.txt\nbuild/\n*.log\n!keep.log\n/dist/\n')
+  assert.equal(isDshIgnoredByRules(rules, 'secret.txt'), true)
+  assert.equal(isDshIgnoredByRules(rules, 'a/secret.txt'), true)
+  assert.equal(isDshIgnoredByRules(rules, 'build/out.js'), true)
+  assert.equal(isDshIgnoredByRules(rules, 'x/y/build/out.js'), true)
+  assert.equal(isDshIgnoredByRules(rules, 'logs/debug.log'), true)
+  assert.equal(isDshIgnoredByRules(rules, 'keep.log'), false)
+  assert.equal(isDshIgnoredByRules(rules, 'src/dist/a.ts'), false)
+  assert.equal(isDshIgnoredByRules(rules, 'dist/a.ts'), true)
+  assert.equal(isDshIgnoredByRules(rules, 'src/main.ts'), false)
+
+  const ignoreFile = 'secret.txt\nbuild/\n'
+  const seen = []
+  let tree = { 'a.ts': 'file', 'src': 'folder', 'missing.ts': 'missing' }
+  const files = {
+    read: async (p) => (p.endsWith('/.dshignore') ? ignoreFile : null),
+    write: async () => ({ ok: true }),
+    stat: async (p) => { seen.push(p); return tree[Object.keys(tree).find(k => p.toLowerCase().endsWith('/' + k.toLowerCase()))] ?? tree[Object.keys(tree).find(k => p.toLowerCase() === k.toLowerCase())] ?? 'missing' },
+  }
+  const sx = createDshHeadlessExecutor({ runGit: git, files })
+  const sp = async (args, ws = 'C:/work/a') => sx.execute({ id: 'sp', capability: 'ide.statPath', args, target: { workspace: ws } })
+  const file = await sp({ path: 'a.ts' })
+  assert.equal(file.ok, true); assert.equal(file.value.kind, 'file'); assert.equal(file.value.path, 'a.ts'); assert.equal(file.value.source, 'headless')
+  assert.equal((await sp({ path: 'src' })).value.kind, 'folder')
+  assert.equal((await sp({ path: 'missing.ts' })).value.kind, 'missing')
+  assert.equal((await sp({ path: '' })).value.kind, 'missing')
+  assert.equal((await sp({})).value.kind, 'missing')
+  assert.equal((await sp({ path: '../outside.ts' })).ok, false)
+  assert.equal((await sp({ path: 'secret.txt' })).ok, false); assert.match((await sp({ path: 'secret.txt' })).error, /\.dshignore/)
+  assert.equal((await sp({ path: 'build/out.js' })).ok, false)
+  assert.equal((await sp({ path: 'a.ts' }, null)).ok, false)
+  const noWs = await sx.execute({ id: 'sp0', capability: 'ide.statPath', args: { path: 'a.ts' } })
+  assert.equal(noWs.ok, false); assert.match(noWs.error, /needs a workspace/)
+  // absent files.stat port → typed error
+  const noStat = createDshHeadlessExecutor({ runGit: git, files: { read: async () => null, write: async () => ({ ok: true }) } })
+  const nr = await noStat.execute({ id: 'sp1', capability: 'ide.statPath', args: { path: 'a.ts' }, target: { workspace: 'C:/work/a' } })
+  assert.equal(nr.ok, false); assert.match(nr.error, /files\.stat port/)
+  // absolute path inside workspace is accepted, outside is refused
+  assert.equal((await sp({ path: 'C:/work/a/a.ts' })).ok, true)
+  assert.equal((await sp({ path: 'C:/work/a/../b/x.ts' })).ok, false)
+  // dispatcher: ide.statPath is a headless capability (both mirrors), read-only safe set includes it
+  assert.ok(DSH_HEADLESS_CAPABILITIES.has('ide.statPath'))
+  assert.ok(HEADLESS_CAPABILITIES.has('ide.statPath'))
+  assert.equal(decideMirror({ capability: 'ide.statPath', required: 'any' }, []).kind, 'headless')
+  assert.equal(decideKernel({ capability: 'ide.statPath', required: 'any' }, []).kind, 'headless')
+  assert.equal(decideKernel({ capability: 'ide.statPath', required: 'headless' }, []).kind, 'headless')
+  console.log('OK ao17-p1 batch16 ide.statPath: headless file/folder/missing shapes; empty args → missing; workspace escape & .dshignore refused; absolute inside accepted; dispatcher routes to headless')
 }
