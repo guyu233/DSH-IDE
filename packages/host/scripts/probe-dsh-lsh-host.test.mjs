@@ -120,6 +120,11 @@ try {
   assert.equal(tf.ok, true, 'ts format ok: ' + JSON.stringify(tf).slice(0, 200)); assert.equal(tf.text, 'const x = 1;\n')
   const tf2 = await th.format(ws, 'sample.ts', 'function f(){return 1}\n', 15000)
   assert.equal(tf2.ok, true); assert.equal(tf2.text, 'function f() { return 1 }\n')
+  // P2 batch 19 extension: .tsx / .js script kinds reach tsserver format-full too
+  const tfx = await th.format(ws, 'view.tsx', 'const el=(<div   className="a">hi</div>)\n', 15000)
+  assert.equal(tfx.ok, true, 'tsx format ok: ' + JSON.stringify(tfx).slice(0, 200)); assert.match(tfx.text, /<div className="a">hi<\/div>/)
+  const tfj = await th.format(ws, 'lib.js', 'function g(){return   2}\n', 15000)
+  assert.equal(tfj.ok, true, 'js format ok: ' + JSON.stringify(tfj).slice(0, 200)); assert.equal(tfj.text, 'function g() { return 2 }\n')
   th.dispose()
-  console.log('OK ao17-p2 TS/JS via LSH: bundled tsserver line-JSON adapter → 1 diagnostic (2322, line 1 col 7); format-full → spaced const/fn normalized (const x = 1; / function f() { return 1 })')
+  console.log('OK ao17-p2 TS/JS via LSH: bundled tsserver line-JSON adapter → 1 diagnostic (2322, line 1 col 7); format-full → spaced const/fn normalized (const x = 1; / function f() { return 1 }) + TSX attr spacing + JS function normalized')
 }
