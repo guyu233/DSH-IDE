@@ -16,34 +16,20 @@ packages:
   - packages/workbench/extensions/git-base
   - packages/workbench/extensions/github
   - packages/workbench/extensions/github-authentication
-  - packages/workbench/extensions/grunt
-  - packages/workbench/extensions/gulp
   - packages/workbench/extensions/html-language-features
   - packages/workbench/extensions/html-language-features/server
-  - packages/workbench/extensions/ipynb
-  - packages/workbench/extensions/jake
   - packages/workbench/extensions/json-language-features
   - packages/workbench/extensions/json-language-features/server
   - packages/workbench/extensions/markdown-language-features
   - packages/workbench/extensions/markdown-language-features/test-workspace/checkbox-count-extension
-  - packages/workbench/extensions/markdown-math
   - packages/workbench/extensions/merge-conflict
-  - packages/workbench/extensions/mermaid-markdown-features
   - packages/workbench/extensions/microsoft-authentication
-  - packages/workbench/extensions/notebook-renderers
   - packages/workbench/extensions/npm
-  - packages/workbench/extensions/pdf-preview
-  - packages/workbench/extensions/php-language-features
   - packages/workbench/extensions/references-view
   - packages/workbench/extensions/search-result
   - packages/workbench/extensions/simple-browser
-  - packages/workbench/extensions/terminal-suggest
   - packages/workbench/extensions/tunnel-forwarding
   - packages/workbench/extensions/typescript-language-features
-  - packages/workbench/extensions/vscode-api-tests
-  - packages/workbench/extensions/vscode-colorize-perf-tests
-  - packages/workbench/extensions/vscode-colorize-tests
-  - packages/workbench/extensions/vscode-test-resolver
   - scripts
   - packages/workbench/test/automation
   - packages/workbench/test/componentFixtures/playwright
@@ -72,13 +58,8 @@ minimumReleaseAgeExclude:
   - '@typescript/*'
   - '@vscode/*'
   - '@xterm/*'
-  - electron
-  - native-keymap
-  - node-pty
   - playwright*
-  - typescript
   - vscode-*-languageservice
-  - vscode-textmate
 strictDepBuilds: true
 # Reuse dependency builds (native modules) across installs and worktrees on a machine. The pnpmfile
 # hooks turn it off in CI (createNativeBuildHooks in build/npm/pnpm/nativeBuildEnv.ts); turn it off

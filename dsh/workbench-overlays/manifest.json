@@ -623,14 +623,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "126",
-      "target": "extensions/notebook-renderers/package.json",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "128",
       "target": "extensions/simple-browser/package.json",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -647,80 +639,8 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "131",
-      "target": "extensions/theme-abyss/package.json",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "132",
       "target": "extensions/theme-defaults/package.json",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "133",
-      "target": "extensions/theme-kimbie-dark/package.json",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "134",
-      "target": "extensions/theme-monokai-dimmed/package.json",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "135",
-      "target": "extensions/theme-monokai/package.json",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "136",
-      "target": "extensions/theme-quietlight/package.json",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "137",
-      "target": "extensions/theme-red/package.json",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "138",
-      "target": "extensions/theme-solarized-dark/package.json",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "139",
-      "target": "extensions/theme-solarized-light/package.json",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "140",
-      "target": "extensions/theme-tomorrow-night-blue/package.json",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
