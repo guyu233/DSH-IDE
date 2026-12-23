@@ -708,3 +708,12 @@
 - **子代理 `doc-stale-sweep` 审计** → 修正（`6accb7df`）：方案 32 §13.2 P2 十二批含 HTML 适配、§13.3 tgz **41,375,361 B / 2792 files** sha **`8936b523…`**；报告 37 的 sha 由旧 `33acc46c…` 更正、最近门禁补 `ov-p2-j` 20/20；`docs/README.md`、方案 README、台账、`AGENTS.md` 的「P2 LSH 十一批 / eleven batches」→ **十二批 / twelve batches**。`gen-ledgers --check` OK。
 - **当前数字**：tgz 41,375,361 B / 2792 files（sha `8936b523…`）；patches 529 / newFiles 548 / compared 8114；最新门禁 `ov-p2-j` 20/20（整树收口 `ov-final-d` 20/20 @2026-12-23T09:44Z）；long-term `ov-bc1-b`。
 - **未做**：TS/JS 独立文件适配（子代理 `ts-ls-probe` 调查中）、`lsh.*` 设置、真机 E2E。
+## 63. AO-17 P2 TS/JS 适配调查（子代理 `ts-ls-probe`，2026-12-23，未改代码）
+
+- **结论**：staged app **无 TS/JS 标准 LSP server**，不能直接用 `dshLshClient` 的 Content-Length 帧驱动；可行最小路径是 **tsserver 私有协议薄适配**。
+- **证据**：
+  - `packages/host/app/extensions/typescript-language-features/dist/extension.js` 只有扩展主进程，无 `server/`；传 `--useInferredProjectPerProjectRoot` 等，无 `--stdio`。
+  - `packages/host/app/extensions/node_modules/typescript@6.0.3/lib/` 有 `tsserver.js`（272 B shim → `_tsserver.js`）、`typescript.js`（9.1 MB）；`_tsserver.js` 用 `readline` 按**单行 JSON** 解析，`typescript.js` 直接 `JSON.parse`；无 `tsserverlibrary.js`。
+  - 全仓及 `node_modules.asar` 均无 `typescript-language-server`。
+  - `.build/ts-probe/probe.cjs`：`node tsserver.js --stdio` 发 LSP 帧 → `Unexpected token 'C', "Content-Length: 215" is not valid JSON`；发行 JSON `configure/open/geterr` → `semanticDiag` 返回 `code:2322 Type 'string' is not assignable to type 'number'`。
+- **建议**：`dshMainService.resolveServer` **暂不映射** `.ts/.js` 为 LSP；在 `dshLshClient` 增 tsserver 适配（行 JSON + `configure/open/geterr`，`semanticDiag`→现有诊断项），或引入 `typescript-language-server` 才走 LSP。**尚未实施 tsserver 适配**（另一协议、另一会话模型；本轮只调查记账）。
