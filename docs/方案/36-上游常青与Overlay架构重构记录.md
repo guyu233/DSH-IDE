@@ -297,3 +297,9 @@
 
 ### AO-17 P0 剩余（如实）
 - 同 folder 二次 openIde 聚焦已有窗、`--new-window` 端到端实测、`windowId` 从 `start()` 回填、`background` 不抢焦点窗口层消费、`ide.context` 结果带 windowId 回显、多窗端到端探针与 S2/S3 基线、`headlessReady` 真实来源（P1）、真机手动验收（用户）。
+## 20. AO-17 P0 第八批：`/launch` 响应回填 `windowId`（`e2b1e9b1`，2026-12-23）
+
+- `createOpenRouteHandlers(deps)` 增可选 `windowRegistry`（`session.ts` 传 `options.windowRegistry`）；`/launch` 成功且 `outcome.windowId` 缺失时，用 `windowRegistry.route(path ? {workspace:path} : {}, {readOnlySafe:false})` 解析同 workspace / 聚焦的 ready 窗并回填响应 `windowId`（try/catch 静默，纯诊断字段）。
+- `probe-launch-multiwindow.test.mjs` 断言更新（`...(windowId ? { windowId } : {})`、`windowRegistry.route(path ? { workspace: path } : {}`）。
+- 验证：host tsc 0；quality exit 0；`ov-p0-m` 与重打包后 `ov-p0-n` **20/20 gates green**；tgz **41,294,797 B / 2771 files** sha `a8e04971…`；profile 重装 OK。
+- 仍未做：同 folder 二次 openIde 聚焦已有窗、`--new-window` 端到端、`background` 焦点消费、`ide.context` 结果回显 windowId、多窗端到端探针、S2/S3 基线、P1 headless（真机验收归用户）。
