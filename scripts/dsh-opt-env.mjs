@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, symlinkSync, writeFileSy
 import { spawnSync, fork } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { homedir, cpus, totalmem, release, type } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -168,6 +168,8 @@ export async function wholeStackMetrics({ idePid, hostPid }) {
 		ide, hostPeer, desktopApp, whole, productEstimate,
 		desktopAppRoots: roots.map((r) => r.Id),
 		desktopAppRows: desktopRows.map((r) => ({ pid: r.Id, ppid: r.PPID, name: r.Name, workingSetBytes: Number(r.WS || 0), handles: Number(r.Handles || 0) })),
+		// AO-17 P2 batch 39: deduped pid set of the whole stack (ide + host peer + desktop app) so the state-aware sampler can measure idle CPU on exactly this stack.
+		stackPids: [...new Set([...ideRows, ...hostRows, ...desktopRows].map((r) => Number(r.Id)))],
 		totalSystemProcesses: rows.length,
 	}
 }
@@ -289,6 +291,126 @@ export const USABLE_EXPR = `JSON.stringify((() => {
 export function parseUsable(v) {
 	if (!v) return null
 	try { const s = JSON.parse(v); return s.host && s.connected && s.stage === 'blocks' && s.mainSlot && s.composer ? s : null } catch { return null }
+}
+
+// ---------- AO-17 P2 batch 39: S1–S6 state-aware whole-stack sampling (plan 33 §9.1 / §12.4) ----------
+/**
+ * The six measurement states of plan 33 §9.1. S1–S3 are the classic window states; S4–S6 are the windowless
+ * states added by AO-17: after the last window closes the IDE main + Host stay alive windowless (S4), LSH
+ * spawns language servers on demand (S5), and after the background idle budget the whole tree is reclaimed
+ * leaving zero residue (S6, same zero as S1). `countInIdleBudget` encodes §9.1: the idle CPU budget applies
+ * to S1/S2/S4 (and S6), S3 is measured as a per-window increment, S5 is accounted separately.
+ */
+export const WHOLE_STACK_STATES = Object.freeze({
+	S1: Object.freeze({ label: 'no IDE started (baseline)', budget: 'idle', countInIdleBudget: true }),
+	S2: Object.freeze({ label: 'one window open', budget: 'window', countInIdleBudget: true }),
+	S3: Object.freeze({ label: 'N windows open (N>=2; per-window increment separate)', budget: 'window', countInIdleBudget: false }),
+	S4: Object.freeze({ label: 'windows closed; windowless core idle; no LSH/language server', budget: 's4', countInIdleBudget: true }),
+	S5: Object.freeze({ label: 'windowless invoked: LSH + language server(s) active (accounted separately)', budget: 's5', countInIdleBudget: false }),
+	S6: Object.freeze({ label: 'after windowless idle reclaim: zero residue (same as S1)', budget: 'idle', countInIdleBudget: true }),
+})
+/** Normalise an operator-supplied state name to S1..S6; anything else is null (never guessed). */
+export function normaliseWholeStackState(value) {
+	if (typeof value !== 'string') return null
+	const st = value.trim().toUpperCase()
+	return Object.prototype.hasOwnProperty.call(WHOLE_STACK_STATES, st) ? st : null
+}
+/**
+ * Derive the S1–S6 state from observed signals (pure). signals: { windowCount?, ideAlive?, lshSessions?, hasRunBefore? }.
+ *  - windowCount >= 2 → S3; == 1 → S2; == 0 with no IDE process → S1 (never ran) or S6 (ran, then reclaimed);
+ *  - windowCount == 0 with the IDE still alive: lshSessions > 0 → S5, otherwise S4.
+ * Returns null when the provided signals cannot decide (missing/contradictory input is never guessed into a state).
+ */
+export function classifyWholeStackState(signals) {
+	const s = signals ?? {}
+	const windows = typeof s.windowCount === 'number' && Number.isFinite(s.windowCount) && s.windowCount >= 0 ? s.windowCount : null
+	if (windows === null) return null
+	if (windows >= 2) return 'S3'
+	if (windows === 1) return s.ideAlive === true ? 'S2' : null
+	if (s.ideAlive === false) return s.hasRunBefore === true ? 'S6' : s.hasRunBefore === false ? 'S1' : null
+	if (s.ideAlive !== true) return null
+	const lsh = typeof s.lshSessions === 'number' && Number.isFinite(s.lshSessions) && s.lshSessions >= 0 ? s.lshSessions : null
+	if (lsh === null) return null
+	return lsh > 0 ? 'S5' : 'S4'
+}
+/**
+ * Cross-check a sampled record against the state it was labelled with (plan 33 §7.5/§9.1). Returns
+ * { ok, reasons[] }; reasons are human-readable contradictions, never silently dropped.
+ * observed: { ideProcesses, lshSessions, idleCpuPercentOfOneCore? }
+ */
+export function wholeStackStateExpectation(state, observed) {
+	const st = normaliseWholeStackState(state)
+	if (st === null) return { ok: false, reasons: ['unknown whole-stack state: ' + String(state)] }
+	const o = observed ?? {}
+	const reasons = []
+	const ide = typeof o.ideProcesses === 'number' ? o.ideProcesses : null
+	const lsh = typeof o.lshSessions === 'number' ? o.lshSessions : null
+	const cpu = typeof o.idleCpuPercentOfOneCore === 'number' ? o.idleCpuPercentOfOneCore : null
+	if (st === 'S1' || st === 'S6') {
+		if (ide === null) reasons.push('ide process count not observed')
+		else if (ide !== 0) reasons.push(`${st} expects zero IDE processes, observed ${ide}`)
+		if (lsh === null) reasons.push('lshSessions not observed')
+		else if (lsh !== 0) reasons.push(`${st} expects zero LSH sessions, observed ${lsh}`)
+	} else if (st === 'S4') {
+		if (ide === null || ide < 1) reasons.push('S4 expects the windowless core process tree (ideProcesses >= 1)')
+		if (lsh === null) reasons.push('lshSessions not observed')
+		else if (lsh !== 0) reasons.push(`S4 expects LSH/language servers to be gone, observed ${lsh} session(s) — that is S5`)
+	} else if (st === 'S5') {
+		if (lsh === null) reasons.push('lshSessions not observed')
+		else if (lsh < 1) reasons.push('S5 expects at least one active LSH/language server session, observed ' + lsh)
+	} else {
+		if (ide === null || ide < 1) reasons.push(`${st} expects a running IDE process tree`)
+	}
+	// §9.1: the idle CPU budget (<= 0.8% of one core) applies to S1/S2/S4 (and S6); S5/S3 are accounted separately.
+	if (WHOLE_STACK_STATES[st].countInIdleBudget && cpu !== null && cpu > 0.8) reasons.push(`idle CPU ${cpu}% of one core exceeds the 0.8% idle budget`)
+	return { ok: reasons.length === 0, reasons }
+}
+/**
+ * State-aware whole-stack sample (plan 33 §9.1/§12.4). Wraps wholeStackMetrics with the S1–S6 label, the
+ * whole-stack idle CPU window (idleCpuPids over the same deduped pid set), the optional LSH pool stats, and
+ * an expectation cross-check so a mislabelled capture cannot be recorded as evidence.
+ * `lshStats` is the dshLshClient stats() snapshot ({ sessions, tsSessions, ... }); omit it when no LSH host exists.
+ */
+export async function wholeStackStateSample({ state, idePid, hostPid, idleSeconds = 0, lshStats = null } = {}) {
+	const st = normaliseWholeStackState(state)
+	if (st === null) throw new TypeError('wholeStackStateSample: state must be one of S1..S6, got ' + String(state))
+	const base = await wholeStackMetrics({ idePid, hostPid })
+	const lshSessions = lshStats && typeof lshStats.sessions === 'number' ? lshStats.sessions + (typeof lshStats.tsSessions === 'number' ? lshStats.tsSessions : 0) : null
+	let idleCpuWhole = null
+	if (idleSeconds > 0 && base.stackPids.length > 0) idleCpuWhole = await idleCpuPids(base.stackPids, idleSeconds)
+	const observed = { ideProcesses: base.ide.processCount, lshSessions, idleCpuPercentOfOneCore: idleCpuWhole?.percentOfOneCore ?? null }
+	return {
+		state: st,
+		stateLabel: WHOLE_STACK_STATES[st].label,
+		budgetClass: WHOLE_STACK_STATES[st].budget,
+		countInIdleBudget: WHOLE_STACK_STATES[st].countInIdleBudget,
+		...base,
+		lshStats: lshStats ?? null,
+		lshSessions,
+		idleCpuWhole,
+		observed,
+		expectation: wholeStackStateExpectation(st, observed),
+	}
+}
+
+// CLI: node scripts/dsh-opt-env.mjs --whole-stack-state S4 [--ide-pid N] [--host-pid N] [--idle-seconds N] [--lsh-stats JSON] [--out FILE]
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+	const argv = process.argv.slice(2)
+	const arg = (name) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined }
+	const usage = 'usage: node scripts/dsh-opt-env.mjs --whole-stack-state S1..S6 [--ide-pid N] [--host-pid N] [--idle-seconds N] [--lsh-stats JSON] [--out FILE]'
+	if (argv.includes('--help') || !argv.includes('--whole-stack-state')) {
+		console.log(usage)
+		process.exit(argv.includes('--help') ? 0 : 2)
+	}
+	const num = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : undefined }
+	let lshStats = null
+	const rawStats = arg('--lsh-stats')
+	if (rawStats !== undefined) { try { lshStats = JSON.parse(rawStats) } catch { console.error('invalid --lsh-stats JSON'); process.exit(2) } }
+	const sample = await wholeStackStateSample({ state: arg('--whole-stack-state'), idePid: num(arg('--ide-pid')), hostPid: num(arg('--host-pid')), idleSeconds: num(arg('--idle-seconds')) ?? 0, lshStats })
+	const text = JSON.stringify(sample, null, 2)
+	const outFile = arg('--out')
+	if (outFile) { writeFileSync(outFile, text + '\n', 'utf8'); console.log(`wrote ${outFile} state=${sample.state} expectation=${sample.expectation.ok ? 'ok' : 'MISMATCH: ' + sample.expectation.reasons.join('; ')}`) }
+	else console.log(text)
 }
 
 export { existsSync, mkdirSync, readFileSync, statSync, writeFileSync }

@@ -1289,3 +1289,24 @@
 - 重建（P2 第三十八批）：gulp exit 0 → stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,388,079 B / 2794 files / sha256 `bfecd2a2…`**（三十八批前 41,388,037 B / 2794 files / `6e5005da…`；+42 B 为 `$/cancelRequest` 取消语义：request 第三参 cancelAfterMs + format/initialize 取消）。
 - profile 重装（删 `node_modules/dsh-ide` 后 `pnpm add file:…tgz --force`）exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
 - `node scripts/dsh-opt-gates.mjs ov-final-ae` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-ae/gates-summary.json`）。
+
+## 130. AO-17 P2 第三十九批：S1–S6 状态感知整栈采样入口（plan 33 §9.1 / §12.4）（2026-12-24，第 118 轮）
+
+- **缺口**（`p2-gap-audit-b31` 候选 #10；方案 33 §9.1「新增状态（`dsh-opt-env` / `dsh-opt-baseline` / `dsh-opt-connected` 的 `wholeStack` 采样纳入）」、§12.4「S1–S6 工作集/进程数/CPU/句柄；`wholeStack` 采样含后台态与 LSH 活跃态」）：`scripts/dsh-opt-env.mjs` 的 `wholeStackMetrics({idePid,hostPid})` 只有 ide/hostPeer/desktopApp/whole/productEstimate，没有 S1–S6 状态标签、没有整栈 idle CPU 窗口、也没有 LSH 活跃态（S5）的池统计；六态口径只在方案文字里。
+- **实现**（`scripts/dsh-opt-env.mjs`，纯增量、不改既有字段与调用方）：
+  - `WHOLE_STACK_STATES`：S1 无 IDE（基线）/ S2 单窗 / S3 N 窗（每窗增量单列）/ S4 关窗后无窗口核心空闲（无 LSH/language server）/ S5 后台被调用中（LSH + language server 活跃，单独记账）/ S6 关窗空闲回收后零残留（=S1）；每态带 `label`、`budget`（idle/window/s4/s5）与 `countInIdleBudget`（S1/S2/S4/S6 为 true，S3/S5 为 false，对应 §9.1「空闲 CPU ≤0.8% 只在 S1/S2/S4 量；S5 活跃只记账」）。
+  - `normaliseWholeStackState(value)`：' s4 ' → 'S4'，未知 → null。
+  - `classifyWholeStackState(signals)`（纯函数）：windowCount≥2→S3；==1 且 ideAlive→S2；==0 且 ideAlive 时 lshSessions>0→S5、==0→S4；==0 且无 IDE 时 hasRunBefore?→S6:S1；其余（缺信号/矛盾）→ null，绝不猜。
+  - `wholeStackStateExpectation(state, {ideProcesses, lshSessions, idleCpuPercentOfOneCore})` → `{ok, reasons[]}` 交叉校验：S1/S6 要求 IDE 进程 0 且 LSH 0；S4 要求 ideProcesses≥1 且 LSH 0（有 session 则报「that is S5」）；S5 要求 LSH≥1；S2/S3 要求 IDE 进程树存在；带 `countInIdleBudget` 的态 CPU>0.8% 判超预算（S3/S5 豁免）；未知状态 fail。
+  - `wholeStackStateSample({state, idePid, hostPid, idleSeconds, lshStats})`：校验 state（否则抛 TypeError）→ `wholeStackMetrics` → `lshSessions = stats.sessions + stats.tsSessions`（无 stats → null，不虚报 0）→ `idleSeconds>0` 时 `idleCpuPids(stackPids)` → 返回 `{state, stateLabel, budgetClass, countInIdleBudget, ...wholeStackMetrics, lshStats, lshSessions, idleCpuWhole, observed, expectation}`。
+  - `wholeStackMetrics` 返回值**新增** `stackPids`（ide ∪ hostPeer ∪ desktopApp，去重 pid），供整栈 idle CPU 用；既有字段不变。
+  - CLI：`node scripts/dsh-opt-env.mjs --whole-stack-state S4 [--ide-pid N] [--host-pid N] [--idle-seconds N] [--lsh-stats JSON] [--out FILE]`；`--help` 打印用法；缺参 exit 2；`--out` 写 JSON 并打印 `state=… expectation=ok|MISMATCH: reasons`。
+- **探针**：新 `packages/host/scripts/probe-dsh-opt-state.test.mjs`（dsh-probe-plugin 自动发现，离线、无系统命令断言）：五段——六态定义与 idle 预算归属；normalise + classify 全态与 null（不可判定）；expectation 交叉校验（S4+LSH→S5 矛盾、idle 态 CPU>0.8% 失败、S3/S5 豁免、S5 需≥1 LSH、未知态 fail）；真实 S1 采样（无 idePid → ide 0、stackPids 为数组、lshSessions=0、expectation ok；S5 样例 lshSessions=1+1=2；无 lshStats → null 且 expectation 报未验证；非法 state 抛错）；静态断言（stackPids 接线、导出与 CLI 标志存在）。
+- **实测（CLI 冒烟）**：`--whole-stack-state S1` → `ide.processCount 0`、`stackPids 17`、`totalSystemProcesses 288`、expectation 仅「lshSessions not observed」；带 `--lsh-stats {"sessions":1,"tsSessions":1}` 的 S5 → `state=S5 budgetClass=s5 lshSessions=2 expectation=ok []`。`probe-groups --json` 把新探针归入 host-offline，`probe-groups --check` OK。
+- **验证**：`node --check scripts/dsh-opt-env.mjs` exit 0；`probe-dsh-opt-state.test.mjs` exit 0（5 段 OK）；`gen-ledgers --check` OK；`dsh:quality` exit 0（含 dsh-probe-plugin 自动运行新探针）。
+
+## 131. 整树收口门禁复跑三十一：`ov-final-af` 20/20（recordedAt `2026-12-24T10:11:46.110Z`，P2 三十九批重建后）
+
+- 重建（P2 第三十九批）：gulp exit 0 → stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,388,093 B / 2794 files / sha256 `529a9d32…`**（三十九批前 41,388,079 B / 2794 files / `bfecd2a2…`；+14 B 为 `scripts/dsh-opt-env.mjs` 的 S1–S6 状态采样入口，未改 IDE 包内代码）。
+- profile 重装（删 `node_modules/dsh-ide` 后 `pnpm add file:…tgz --force`）exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
+- `node scripts/dsh-opt-gates.mjs ov-final-af` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-af/gates-summary.json`）。
