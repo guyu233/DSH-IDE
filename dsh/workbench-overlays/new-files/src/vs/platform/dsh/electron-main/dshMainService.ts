@@ -345,7 +345,7 @@ export class DshMainService implements IDshMainService {
 		const dispatcher = createDshCapabilityDispatcher({
 			windows: () => this.readyDispatchWindows(windowsMainService),
 			send: (windowId, job) => this.sendToWindow(windowsMainService, windowId, job),
-			report: (result) => dshLink.reportCapabilityResult({ id: result.id, ok: result.ok, value: result.value, error: result.error }),
+			report: (result) => dshLink.reportCapabilityResult({ id: result.id, ok: result.ok, value: result.value, error: result.error, ...(result.code !== undefined ? { code: result.code } : {}), ...(result.retryable !== undefined ? { retryable: result.retryable } : {}) }),
 			log: (message) => this.logService.trace(`[dsh] capability: ${message}`),
 			// AO-17 P1: windowless activity keeps the background core alive (idle timer restarts).
 			headless: (job) => {

@@ -477,7 +477,7 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 	/**
 	 * IDE posts the tool result (or error) for a job id.
 	 */
-	function complete(body: { id: string, ok: boolean, value?: unknown, error?: string, workerId?: string }) {
+	function complete(body: { id: string, ok: boolean, value?: unknown, error?: string, workerId?: string, code?: string, retryable?: boolean }) {
 		if (disposed) return { ok: false, error: 'inbox disposed' }
 		if (body === null || typeof body !== 'object' || typeof body.id !== 'string') {
 			return { ok: false, error: 'id is required' }
@@ -498,7 +498,7 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 		} else {
 			settle(job, { ok: false, error: new DshIdeError('inbox.remote-error', typeof body.error === 'string' && body.error.length > 0
 				? body.error
-				: `IDE capability failed for ${body.id}`) })
+				: `IDE capability failed for ${body.id}`, { retryable: body.retryable === true, ...(typeof body.code === 'string' && body.code.length > 0 ? { failureClass: body.code } : {}) }) })
 		}
 		return { ok: true }
 	}

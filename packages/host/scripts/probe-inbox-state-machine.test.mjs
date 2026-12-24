@@ -171,6 +171,29 @@ async function main() {
 		inbox.dispose()
 	}
 
+
+	// ---- AO-17 P2 batch 33: complete({code,retryable}) → DshIdeError classification (plan 33 §8.4)
+	{
+		const inbox = createInbox({ askTimeoutMs: 5_000, noTakerGraceMs: 25, pollTimeoutMs: 50 })
+		const ask1 = inbox.ask('ide.openFile', {})
+		const job1 = await inbox.take(100)
+		assert.equal(inbox.complete({ id: job1.id, ok: false, error: 'no-language-service: no language server for a.py', code: 'no-language-service', retryable: false }).ok, true)
+		await assert.rejects(ask1, (error) => error.code === 'inbox.remote-error' && error.retryable === false && error.failureClass === 'no-language-service')
+		const ask2 = inbox.ask('ide.openFile', {})
+		const job2 = await inbox.take(100)
+		assert.equal(inbox.complete({ id: job2.id, ok: false, error: 'window-closing: window win:1 closed before answering ide.openFile', code: 'window-closing', retryable: true }).ok, true)
+		await assert.rejects(ask2, (error) => error.code === 'inbox.remote-error' && error.retryable === true && error.failureClass === 'window-closing')
+		const ask3 = inbox.ask('ide.openFile', {})
+		const job3 = await inbox.take(100)
+		assert.equal(inbox.complete({ id: job3.id, ok: false, error: 'legacy failure without classification' }).ok, true)
+		await assert.rejects(ask3, (error) => error.code === 'inbox.remote-error' && error.retryable === false && error.failureClass === undefined, 'absent classification fails closed (not retryable, no class)')
+		const ask4 = inbox.ask('ide.openFile', {})
+		const job4 = await inbox.take(100)
+		assert.equal(inbox.complete({ id: job4.id, ok: false, error: 'x', retryable: 'yes', code: '' }).ok, true)
+		await assert.rejects(ask4, (error) => error.retryable === false && error.failureClass === undefined, 'non-boolean retryable / empty code are ignored')
+		inbox.dispose()
+		console.log('OK ao17-p2 batch33 inbox error classification: complete({code,retryable}) reaches the asker as DshIdeError.retryable/failureClass; absent/invalid fields fail closed')
+	}
 	console.log('OK inbox state machine: matrix queued→taken→settled + P0 ask→100ms take→>2s complete SUCCESS')
 }
 

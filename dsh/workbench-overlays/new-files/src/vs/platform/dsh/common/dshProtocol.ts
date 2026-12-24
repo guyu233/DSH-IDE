@@ -144,6 +144,9 @@ export interface IDshIdeCapabilityResult {
 	readonly ok: boolean;
 	readonly value?: unknown;
 	readonly error?: string;
+	/** AO-17 P2 batch 33 (plan 33 §8.4): stable error code + retryable classification on failures. */
+	readonly code?: string;
+	readonly retryable?: boolean;
 }
 
 /** Authorization scheme for EditorPeer session credentials. */

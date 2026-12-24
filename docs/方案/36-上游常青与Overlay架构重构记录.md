@@ -1185,3 +1185,23 @@
 - profile 重装 exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
 - `node scripts/dsh-opt-gates.mjs ov-final-y` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-y/gates-summary.json`）。
 
+
+## 118. AO-17 P2 第三十三批：能力错误分类（`code` + `retryable`）贯通 IDE main → Host（plan 33 §8.4）（2026-12-24，第 112 轮）
+
+- **缺口**（`p2-gap-audit-b31` 候选 #8，方案 33 §8.4/§11「错误码：…（带 `retryable` 分类）」「给 DSH 明确『可重试 / 不可重试』分类；文案不隐喻」）：派发/无头/LSH 的失败只回一个自由文本 `error` 字符串，`DshCapabilityResult`/`IDshIdeCapabilityResult` 没有 `code`/`retryable` 字段，Host 的 `DshIdeError` 也没有可重试标记——DSH 只能解析文案猜测能否重试。
+- **实现**：
+  - `dshCapabilityDispatcher.ts`：导出 `DshDispatchFailureClass` 与纯函数 `classifyDispatchFailure(message)`，按 §8.4 码表首条命中：`window-closing`/`background-unavailable`（retryable）、`version-mismatch`/`workspace-mismatch`/`no-language-service`（不可重试）、`no-window`（含 requires a ready window / no ready window / is not ready / needs a workspace / outside the workspace；可重试）、`server-start-failed`（initialize failed / server-start / format failed / language server failed / cannot write / not readable；可重试）、`reaped`（backing off / timed out / did not answer / exited / is disposed / reaped；可重试）；未知失败 fail-closed → `{ code: 'capability-failed', retryable: false }`。`DshCapabilityResult` 增可选 `code`/`retryable`。`reportResult()` 对每个失败结果补 `code`+`retryable`（成功结果不带）；headless 超时→`reaped`、headless 结果按 `outcome.error` 分类、headless 抛错→`capability-failed`、窗口超时→`reaped`、发送失败→`window-closing`、`windowClosed` 在途失败→`window-closing`、`acceptResult` 渲染器失败按 `body.error` 分类。
+  - `dshProtocol.ts`：`IDshIdeCapabilityResult` 增可选 `code?: string`、`retryable?: boolean`。
+  - `dshMainService.ts`：`report: (result) => dshLink.reportCapabilityResult({ … 原有字段, ...(code), ...(retryable) })` 透传（`dshLink` 本就 JSON.stringify 整个对象）。
+  - `packages/host/src/kernel/errors.ts`：`DshIdeError` 增 `readonly retryable: boolean` 与 `readonly failureClass: string | undefined`；构造 options 增 `retryable?: boolean`、`failureClass?: string`（默认 `false`/`undefined`，既有调用不受影响）。
+  - `packages/host/src/kernel/capability/inbox.ts`：`complete(body)` 接受 `code?: string`、`retryable?: boolean`，在 `inbox.remote-error` 上带 `{ retryable: body.retryable === true, ...(非空 code → failureClass) }`；非布尔 `retryable`/空 `code` 被忽略 → `retryable:false`、`failureClass:undefined`。
+- **探针**：`probe-dsh-capability-dispatcher.test.mjs` 追加 batch33 段（`classifyDispatchFailure` 对 §8.4 全部码与代表文案的分类断言、未知与 `undefined` 输入 fail-closed；`reportResult`：成功结果无 `code`/`retryable`，渲染器失败 `no-language-service`(false)/`window-closing`(true) 传播，headless 超时 `reaped`(true)）；`probe-inbox-state-machine.test.mjs` 追加 batch33 段（`complete({code,retryable})` → ask 者收到 `DshIdeError.retryable`/`failureClass`；缺字段与非布尔/空 code fail-closed）。
+- **验证**：host tsc exit 0；materialize exit 0、verify exit 0（patches 530 / compared 8115 / newFiles 549）；client tsc exit 0；两探针 exit 0；`probe-inbox`/`probe-inbox-backpressure`/`probe-inbox-window-presence`/`probe-command-bus`/`probe-dsh-headless-core`/`probe-dsh-crash-wire`/`probe-dsh-lsh-host`/`probe-lsh-runtime-settings`/`probe-dsh-background-lifecycle`/`probe-typed-errors`/`probe-kernel-port-contracts`/`probe-reversibility-audit` 与 `probe-dsh-window-reporting`/`probe-dsh-window-restore` 全 exit 0；`dsh:quality` exit 0。重建与整树门禁见 §119。
+
+
+## 119. 整树收口门禁复跑二十五：`ov-final-z` 20/20（recordedAt `2026-12-24T07:31:14.495Z`，P2 三十三批重建后）
+
+- 重建（P2 第三十三批）：gulp exit 0（1.85 min）→ stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,387,298 B / 2794 files / sha256 `12290152…`**（三十三批前 41,386,915 B / 2794 files / `70741325…`；+383 B 为错误分类 `classifyDispatchFailure`/`code`/`retryable` 相关）。
+- profile 重装 exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
+- `node scripts/dsh-opt-gates.mjs ov-final-z` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-z/gates-summary.json`）。
+- 注：首跑（recordedAt `2026-12-24T07:23:50.464Z`）仅 typecheck-client exit 0，其余 19 个 gate 以 `0xC0000142`（STATUS_DLL_INIT_FAILED，Windows 进程创建失败，非代码失败）瞬时退出；同时 profile 的 `node_modules/dsh-ide` 残缺（只有 `app/`，`package.json` 缺失、freshness 报 SKIP）。处理：profile 用 desktop 自带 pnpm `add file:D:/DSH-IDE/packages/host/dist/dsh-ide-1.0.0-dev.2.tgz --force` 重装 → freshness OK（`profile "desktop" v1.0.0-dev.2 matches repo bytes`）→ 复跑 `ov-final-z` 20/20。

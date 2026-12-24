@@ -18,11 +18,17 @@ export type DshIdeErrorCode =
 
 export class DshIdeError extends /* plain-error: typed error base class — it declares the code field itself (H21=A) */ Error {
 	readonly code: string
+	/** AO-17 P2 batch 33 (plan 33 §8.4): whether DSH may retry the call (false = 不可重试). */
+	readonly retryable: boolean
+	/** AO-17 P2 batch 33: plan 33 §8.4 stable error class (e.g. no-window / window-closing / no-language-service). */
+	readonly failureClass: string | undefined
 
-	constructor(code: DshIdeErrorCode, message: string, options?: { cause?: unknown }) {
+	constructor(code: DshIdeErrorCode, message: string, options?: { cause?: unknown; retryable?: boolean; failureClass?: string }) {
 		super(message, options)
 		this.name = 'DshIdeError'
 		this.code = code
+		this.retryable = options?.retryable === true
+		this.failureClass = options?.failureClass
 	}
 }
 

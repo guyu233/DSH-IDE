@@ -128,11 +128,35 @@ export interface DshDispatchedJob {
 	readonly correlationId: string;
 }
 
+/** AO-17 P2 batch 33 (plan 33 §8.4): stable error classification carried on every failed capability result. */
+export interface DshDispatchFailureClass { readonly code: string; readonly retryable: boolean }
+
+/**
+ * AO-17 P2 batch 33: classify one dispatcher/headless/LSH failure message into the plan 33 §8.4 taxonomy
+ * so DSH can tell 可重试 from 不可重试 without parsing prose. Unknown failures fail closed (not retryable).
+ * pure; first matching rule wins.
+ */
+export function classifyDispatchFailure(message: unknown): DshDispatchFailureClass {
+	const text = typeof message === 'string' ? message : String(message ?? '');
+	if (/window-closing/.test(text)) return { code: 'window-closing', retryable: true };
+	if (/background-unavailable/.test(text)) return { code: 'background-unavailable', retryable: true };
+	if (/version-mismatch/.test(text)) return { code: 'version-mismatch', retryable: false };
+	if (/workspace-mismatch/.test(text)) return { code: 'workspace-mismatch', retryable: false };
+	if (/no-language-service/.test(text)) return { code: 'no-language-service', retryable: false };
+	if (/no-window|requires a ready window|no ready window|is not ready|needs a workspace|outside the workspace/.test(text)) return { code: 'no-window', retryable: true };
+	if (/initialize failed|server-start|format failed|language-server failed|language server failed|cannot write|not readable/.test(text)) return { code: 'server-start-failed', retryable: true };
+	if (/is backing off|timed out|did not answer|exited|is disposed|reaped/.test(text)) return { code: 'reaped', retryable: true };
+	return { code: 'capability-failed', retryable: false };
+}
+
 export interface DshCapabilityResult {
 	readonly id: string;
 	readonly ok: boolean;
 	readonly value?: unknown;
 	readonly error?: string;
+	/** AO-17 P2 batch 33: plan 33 §8.4 code + retryable classification on failures (absent on success). */
+	readonly code?: string;
+	readonly retryable?: boolean;
 }
 
 export interface DshCapabilityDispatcherDeps {
@@ -169,8 +193,11 @@ export function createDshCapabilityDispatcher(deps: DshCapabilityDispatcherDeps)
 	}
 
 	function reportResult(result: DshCapabilityResult): void {
+		const classified = result.ok === true || result.code !== undefined
+			? result
+			: (() => { const c = classifyDispatchFailure(result.error); return { ...result, code: c.code, retryable: c.retryable } })();
 		void Promise.resolve()
-			.then(() => deps.report(result))
+			.then(() => deps.report(classified))
 			.catch((error) => log(`report ${result.id} failed: ${error instanceof Error ? error.message : String(error)}`));
 	}
 
@@ -199,17 +226,17 @@ export function createDshCapabilityDispatcher(deps: DshCapabilityDispatcherDeps)
 				if (!pending.has(job.id)) return;
 				clear(job.id);
 				log(`job ${job.id} headless ${job.capability} timed out after ${timeoutMs}ms`);
-				reportResult({ id: job.id, ok: false, error: `headless ${job.capability} did not answer within ${timeoutMs}ms` });
+				reportResult({ id: job.id, ok: false, error: `headless ${job.capability} did not answer within ${timeoutMs}ms`, code: 'reaped', retryable: true });
 			}, timeoutMs);
 			timers.set(job.id, timer);
 			void Promise.resolve().then(() => executor(job)).then((outcome) => {
 				if (!pending.has(job.id)) return;
 				clear(job.id);
-				reportResult(outcome.ok ? { id: job.id, ok: true, value: outcome.value ?? null } : { id: job.id, ok: false, error: outcome.error ?? 'headless capability failed' });
+				reportResult(outcome.ok ? { id: job.id, ok: true, value: outcome.value ?? null } : { id: job.id, ok: false, error: outcome.error ?? 'headless capability failed', code: classifyDispatchFailure(outcome.error).code, retryable: classifyDispatchFailure(outcome.error).retryable });
 			}, (error: unknown) => {
 				if (!pending.has(job.id)) return;
 				clear(job.id);
-				reportResult({ id: job.id, ok: false, error: error instanceof Error ? error.message : String(error) });
+				reportResult({ id: job.id, ok: false, error: error instanceof Error ? error.message : String(error), code: 'capability-failed', retryable: false });
 			});
 			return decision;
 		}
@@ -219,7 +246,7 @@ export function createDshCapabilityDispatcher(deps: DshCapabilityDispatcherDeps)
 			if (!pending.has(job.id)) return;
 			clear(job.id);
 			log(`job ${job.id} timed out waiting for ${decision.workerId}`);
-			reportResult({ id: job.id, ok: false, error: `window ${decision.windowId} did not answer ${job.capability} within ${timeoutMs}ms` });
+			reportResult({ id: job.id, ok: false, error: `window ${decision.windowId} did not answer ${job.capability} within ${timeoutMs}ms`, code: 'reaped', retryable: true });
 		}, timeoutMs);
 		timers.set(job.id, timer);
 		try {
@@ -228,7 +255,7 @@ export function createDshCapabilityDispatcher(deps: DshCapabilityDispatcherDeps)
 			clear(job.id);
 			const message = error instanceof Error ? error.message : String(error);
 			log(`job ${job.id} send to ${decision.windowId} failed: ${message}`);
-			reportResult({ id: job.id, ok: false, error: `dispatch to ${decision.windowId} failed: ${message}` });
+			reportResult({ id: job.id, ok: false, error: `dispatch to ${decision.windowId} failed: ${message}`, code: 'window-closing', retryable: true });
 		}
 		return decision;
 	}
@@ -247,7 +274,7 @@ export function createDshCapabilityDispatcher(deps: DshCapabilityDispatcherDeps)
 		clear(body.id);
 		const result: DshCapabilityResult = body.ok === true
 			? { id: body.id, ok: true, value: body.value ?? null }
-			: { id: body.id, ok: false, error: typeof body.error === 'string' && body.error.length > 0 ? body.error : 'capability failed' };
+			: (() => { const c = classifyDispatchFailure(typeof body.error === 'string' && body.error.length > 0 ? body.error : 'capability failed'); return { id: body.id, ok: false, error: typeof body.error === 'string' && body.error.length > 0 ? body.error : 'capability failed', code: c.code, retryable: c.retryable } })();
 		reportResult(result);
 		return { ok: true };
 	}
@@ -266,7 +293,7 @@ export function createDshCapabilityDispatcher(deps: DshCapabilityDispatcherDeps)
 			clear(id);
 			failed++;
 			log(`job ${id} failed: window ${windowId} closed before answering ${entry.capability}`);
-			reportResult({ id, ok: false, error: `window-closing: window ${windowId} closed before answering ${entry.capability}` });
+			reportResult({ id, ok: false, error: `window-closing: window ${windowId} closed before answering ${entry.capability}`, code: 'window-closing', retryable: true });
 		}
 		return failed;
 	}

@@ -62,6 +62,52 @@ assert.equal(decideDshDispatch({ capability: 'ide.diagnostics' }, [W('win:1', 'c
   assert.equal(disp.snapshot().pending, 0)
 }
 
+
+// ---- AO-17 P2 batch 33: error classification (plan 33 §8.4) -----------------
+{
+  const { classifyDispatchFailure } = mod
+  assert.equal(typeof classifyDispatchFailure, 'function')
+  const cls = (s) => classifyDispatchFailure(s)
+  assert.deepEqual(cls("window-closing: window win:1 closed before answering ide.openFile"), { code: 'window-closing', retryable: true })
+  assert.deepEqual(cls('background-unavailable: launch failed'), { code: 'background-unavailable', retryable: true })
+  assert.deepEqual(cls('version-mismatch: host plugin is older'), { code: 'version-mismatch', retryable: false })
+  assert.deepEqual(cls('workspace-mismatch: folder /b is not /a'), { code: 'workspace-mismatch', retryable: false })
+  assert.deepEqual(cls('no-language-service: no language server for a.py'), { code: 'no-language-service', retryable: false })
+  assert.deepEqual(cls('ide.openFile requires a ready window; none is open'), { code: 'no-window', retryable: true })
+  assert.deepEqual(cls('headless ide.format needs a workspace in target.workspace'), { code: 'no-window', retryable: true })
+  assert.deepEqual(cls('language server initialize failed: spawn ENOENT'), { code: 'server-start-failed', retryable: true })
+  assert.deepEqual(cls('language server timed out after 2500ms waiting for diagnostics of a.json'), { code: 'reaped', retryable: true })
+  assert.deepEqual(cls('language server is backing off after 2 failure(s); retry in 4000ms'), { code: 'reaped', retryable: true })
+  assert.deepEqual(cls('something nobody classified'), { code: 'capability-failed', retryable: false }, 'unknown fails closed: not retryable')
+  assert.deepEqual(cls(undefined), { code: 'capability-failed', retryable: false }, 'non-string input is safe')
+
+  // reportResult: every failed result carries code + retryable; success results do not
+  const sent2 = [], reports2 = []
+  const disp2 = createDshCapabilityDispatcher({
+    windows: () => [W('win:1', 'c:/work/a', true)],
+    send: (windowId, job) => sent2.push({ windowId, job }),
+    report: (r) => { reports2.push(r); return Promise.resolve() },
+    timeoutMs: 40,
+  })
+  disp2.dispatch({ id: 'c1', capability: 'ide.openFile', args: {} })
+  assert.equal(disp2.acceptResult('win:1', { id: 'c1', ok: true, value: 7 }).ok, true)
+  await new Promise((r) => setTimeout(r, 10))
+  assert.deepEqual(reports2.at(-1), { id: 'c1', ok: true, value: 7 }, 'success result carries no code/retryable')
+  disp2.dispatch({ id: 'c2', capability: 'ide.openFile', args: {} })
+  assert.equal(disp2.acceptResult('win:1', { id: 'c2', ok: false, error: 'no-language-service: no language server for a.py' }).ok, true)
+  await new Promise((r) => setTimeout(r, 10))
+  assert.equal(reports2.at(-1).code, 'no-language-service'); assert.equal(reports2.at(-1).retryable, false)
+  disp2.dispatch({ id: 'c3', capability: 'ide.openFile', args: {} })
+  assert.equal(disp2.acceptResult('win:1', { id: 'c3', ok: false, error: 'window-closing: window win:1 closed before answering ide.openFile' }).ok, true)
+  await new Promise((r) => setTimeout(r, 10))
+  assert.equal(reports2.at(-1).code, 'window-closing'); assert.equal(reports2.at(-1).retryable, true)
+  disp2.dispatch({ id: 'c4', capability: 'ide.diagnostics', args: {} })
+  await new Promise((r) => setTimeout(r, 80))
+  assert.equal(reports2.at(-1).id, 'c4'); assert.equal(reports2.at(-1).ok, false)
+  assert.equal(reports2.at(-1).code, 'reaped'); assert.equal(reports2.at(-1).retryable, true, 'headless timeout is retryable')
+  disp2.windowClosed('win:9')
+  console.log('OK ao17-p2 batch33 error classification: classifyDispatchFailure maps §8.4 codes (window-closing/background-unavailable/version-mismatch/workspace-mismatch/no-language-service/no-window/server-start-failed/reaped) with retryable; unknown fails closed; reportResult attaches code+retryable on every failure (not on success)')
+}
 // ---- source wiring gates --------------------------------------------------
 const main = read('packages/workbench/src/vs/platform/dsh/electron-main/dshMainService.ts')
 const app = read('packages/workbench/src/vs/code/electron-main/app.ts')
