@@ -637,3 +637,62 @@ try {
   assert.ok(src41.includes('if (c.type !== 1) session.diag.delete(c.uri)'), 'type 2/3 drops the stale cached diagnostics')
   console.log('OK ao17-p2 batch41 notifyWatchedFiles: live LSP session receives workspace/didChangeWatchedFiles {uri,type:2}, stale diag cache dropped, other workspace/disposed → 0 and no spawn')
 }
+
+// --- P2 batch 42: plan 33 §8.3 lsh/status() + graceful lsh/shutdown() ---
+{
+  const mod42 = await import(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshLshClient.ts', import.meta.url).href)
+  const log42 = path.join(ws, 'b42-status-log.jsonl')
+  const srv42 = path.join(ws, 'b42-status-server.mjs')
+  const srv42Lines = [
+    "import fs from 'node:fs'",
+    "const log = process.env.DSH_B42_LOG",
+    "const rec = (o) => fs.appendFileSync(log, JSON.stringify(o) + '\\n')",
+    "let buf = Buffer.alloc(0)",
+    "const send = (o) => { const b = Buffer.from(JSON.stringify(o), 'utf8'); process.stdout.write('Content-Length: ' + b.length + '\\r\\n\\r\\n'); process.stdout.write(b) }",
+    "const handle = (msg) => {",
+    "  if (msg.method === 'initialize') { send({ jsonrpc: '2.0', id: msg.id, result: { capabilities: { textDocumentSync: 1, documentFormattingProvider: true } } }); return }",
+    "  if (msg.method === 'textDocument/didOpen') { send({ jsonrpc: '2.0', method: 'textDocument/publishDiagnostics', params: { uri: msg.params.textDocument.uri, diagnostics: [] } }); return }",
+    "  if (msg.method === 'textDocument/formatting') { send({ jsonrpc: '2.0', id: msg.id, result: [] }); return }",
+    "  if (msg.method === 'shutdown') { rec({ m: 'shutdown', id: msg.id }); send({ jsonrpc: '2.0', id: msg.id, result: null }); return }",
+    "  if (msg.method === 'exit') { rec({ m: 'exit' }); return }",
+    "}",
+    "process.stdin.on('data', (c) => { buf = Buffer.concat([buf, c]); for (;;) { const i = buf.indexOf('\\r\\n\\r\\n'); if (i < 0) return; const m = /content-length:\\s*(\\d+)/i.exec(buf.subarray(0, i).toString('ascii')); if (!m) { buf = buf.subarray(i + 4); continue } const st = i + 4, n = Number(m[1]); if (buf.length < st + n) return; const raw = buf.subarray(st, st + n).toString('utf8'); buf = buf.subarray(st + n); try { handle(JSON.parse(raw)) } catch { /* ignore */ } } })",
+  ]
+  fs.writeFileSync(srv42, srv42Lines.join('\n'))
+  const readLog42 = (lp) => fs.existsSync(lp) ? fs.readFileSync(lp, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []
+  const h42 = mod42.createDshLshHost({ resolveServer: (p) => (/\.json$/i.test(p) ? { script: srv42, languageId: 'json' } : undefined), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', DSH_B42_LOG: log42 }, idleMs: 60000 })
+  assert.equal(typeof h42.status, 'function', 'status() is on the host port')
+  assert.equal(typeof h42.shutdown, 'function', 'shutdown() is on the host port')
+  assert.deepEqual(h42.status(), { servers: [], lru: [] }, 'empty pool status')
+  const frag = await h42.diagnostics(ws, 's42.json', '{"a": 1, "b" 2}\n', 8000)
+  assert.equal(frag.ok, true, JSON.stringify(frag).slice(0, 200))
+  const st = h42.status()
+  assert.equal(st.servers.length, 1)
+  assert.equal(st.servers[0].workspaceRoot, ws, 'workspaceRoot is the workspace as given (session key prefix)')
+  assert.equal(st.servers[0].languageId, 'json')
+  assert.equal(typeof st.servers[0].pid, 'number'); assert.ok(st.servers[0].pid > 0, 'pid is the child pid')
+  assert.equal(st.servers[0].state, 'idle')
+  assert.equal(typeof st.servers[0].lastUsedAt, 'number'); assert.ok(st.servers[0].lastUsedAt > 0)
+  assert.equal(st.lru.length, 1); assert.equal(st.lru[0].languageId, 'json'); assert.equal(st.lru[0].workspaceRoot, ws)
+  const before42 = h42.status()
+  assert.equal(st.servers.length, 1)
+  await h42.shutdown(500)
+  assert.deepEqual(h42.status(), { servers: [], lru: [] }, 'shutdown clears the pool')
+  await new Promise((r) => setTimeout(r, 250))
+  const lg42 = readLog42(log42)
+  assert.ok(lg42.some((m) => m.m === 'shutdown'), 'LSP session received a shutdown request')
+  assert.ok(lg42.some((m) => m.m === 'exit'), 'LSP session received an exit notification after shutdown')
+  assert.ok(lg42.indexOf(lg42.find((m) => m.m === 'exit')) > lg42.indexOf(lg42.find((m) => m.m === 'shutdown')), 'exit arrives after shutdown')
+  const after42 = await h42.diagnostics(ws, 's42.json', '{"a": 1, "b" 2}\n', 8000)
+  assert.equal(after42.ok, false, 'host disposed by shutdown does not respawn')
+  assert.match(after42.error, /disposed/)
+  // static wiring
+  const src42 = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshLshClient.ts', import.meta.url), 'utf8')
+  assert.ok(src42.includes('status(): { servers: Array<{ workspaceRoot: string; languageId: string; pid: number | null; state'), 'status typed on the port')
+  assert.ok(src42.includes('shutdown(graceMs?: number): Promise<void>;'), 'shutdown typed on the port')
+  assert.ok(src42.includes("await session.request('shutdown', undefined, grace)"), 'shutdown request bounded by grace')
+  assert.ok(src42.includes("session.notify('exit', undefined)"), 'exit notification after shutdown')
+  assert.ok(src42.includes('pid: child.pid, starting: true'), 'LSP session carries pid + starting')
+  assert.ok(src42.includes('pid: child.pid, starting: false'), 'TsSession carries pid')
+  console.log('OK ao17-p2 batch42 status/shutdown: empty pool; live JSON session status row (workspaceRoot/languageId/pid/state idle/lastUsedAt) + lru; graceful shutdown sends shutdown then exit, clears pool and does not respawn; static wiring')
+}
