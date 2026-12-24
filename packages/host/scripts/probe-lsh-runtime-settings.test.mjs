@@ -170,18 +170,30 @@ try {
 	assert.equal(parsed.ok, true, 'published document parses: ' + parsed.error)
 	assert.equal(parsed.patch.idleMs, 2 * 60000, 'idleMinutes → idleMs')
 	assert.equal(parsed.patch.watchdogMs, 1200, 'watchdogMs stays in ms')
-	assert.deepEqual(parsed.clear, ['maxServers', 'startupTimeoutMs'], 'absent keys become reset-to-default markers')
+	assert.deepEqual(parsed.clear, ['maxServers', 'startupTimeoutMs', 'diagnosticQuietMs', 'diagnosticMaxMs'], 'absent keys become reset-to-default markers')
 	assert.equal(parsed.languages?.length, 1); assert.equal(parsed.languages[0].languageId, 'lua')
 	const full = parseRuntimeLshSettings(JSON.stringify({ version: 1, lsh: { idleMs: 45000, maxServers: 4, startupTimeoutMs: 3000, watchdogMs: 900 } }))
-	assert.equal(full.ok, true); assert.deepEqual(full.patch, { idleMs: 45000, maxServers: 4, startupTimeoutMs: 3000, watchdogMs: 900 }); assert.deepEqual(full.clear, [])
+	assert.equal(full.ok, true); assert.deepEqual(full.patch, { idleMs: 45000, maxServers: 4, startupTimeoutMs: 3000, watchdogMs: 900 }); assert.deepEqual(full.clear, ['diagnosticQuietMs', 'diagnosticMaxMs'])
 	const bad = parseRuntimeLshSettings('{"lsh":{"idleMinutes":-1}}')
 	assert.equal(bad.ok, false); assert.match(bad.error, /idleMinutes must be a positive finite number/)
 	const empty = parseRuntimeLshSettings('')
 	assert.equal(empty.ok, false); assert.match(empty.error, /empty/)
 	const cleared = parseRuntimeLshSettings('{"version":1,"lsh":{}}')
 	assert.equal(cleared.ok, true, 'empty lsh block is valid: resets every pool limit to built-in defaults')
-	assert.equal(cleared.patch.idleMs, undefined); assert.deepEqual(cleared.clear, ['idleMs', 'maxServers', 'startupTimeoutMs', 'watchdogMs'])
+	assert.equal(cleared.patch.idleMs, undefined); assert.deepEqual(cleared.clear, ['idleMs', 'maxServers', 'startupTimeoutMs', 'watchdogMs', 'diagnosticQuietMs', 'diagnosticMaxMs'])
 	console.log('OK ao17-p2 batch31 IDE parse: published document → typed patch (idleMinutes→idleMs, watchdogMs as-is) + clear markers; malformed/empty documents refused with typed errors')
+
+	// ---- batch36: diagnostics budget row fields travel Host → document → IDE patch ----
+	lshRow = { lshDiagnosticQuietMs: 90, lshDiagnosticMaxMs: 4000 }
+	emit('settings/document-updated', 'dsh-ide', 3)
+	await new Promise((r) => setTimeout(r, 150))
+	const doc36 = JSON.parse(readFileSync(docFile, 'utf8'))
+	assert.equal(doc36.lsh.diagnosticQuietMs, 90, 'diagnosticQuietMs published from the plugin row')
+	assert.equal(doc36.lsh.diagnosticMaxMs, 4000, 'diagnosticMaxMs published from the plugin row')
+	const parsed36 = parseRuntimeLshSettings(readFileSync(docFile, 'utf8'))
+	assert.equal(parsed36.ok, true); assert.equal(parsed36.patch.diagnosticQuietMs, 90); assert.equal(parsed36.patch.diagnosticMaxMs, 4000)
+	assert.equal(parsed36.clear.includes('diagnosticQuietMs'), false)
+	console.log('OK ao17-p2 batch36 diagnostics budget document: lshDiagnosticQuietMs/lshDiagnosticMaxMs published by the Host row and parsed into the typed runtime patch')
 
 	// ---- static wiring: launch stamps the path; main watches it and reconfigures the live pool ----
 	const launchSrc = readFileSync(join(sourceRoot, 'src', 'adapters', 'runtime', 'launch.ts'), 'utf8')

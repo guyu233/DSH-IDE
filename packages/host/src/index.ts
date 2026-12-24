@@ -35,7 +35,7 @@ export const name = 'dsh-ide'
 export const inject = ['webServer', 'connection', 'connection.authentication']
 export { Config } from './config.ts'
 
-export function apply(ctx, config: { appDir?: string; lshIdleMinutes?: number; lshMaxServers?: number; lshStartupTimeoutMs?: number; lshWatchdogMs?: number; lshLanguages?: string; backgroundIdleMinutes?: number; backgroundAutoOpenWindow?: boolean } = {}) {
+export function apply(ctx, config: { appDir?: string; lshIdleMinutes?: number; lshMaxServers?: number; lshStartupTimeoutMs?: number; lshWatchdogMs?: number; lshDiagnosticQuietMs?: number; lshDiagnosticMaxMs?: number; lshLanguages?: string; backgroundIdleMinutes?: number; backgroundAutoOpenWindow?: boolean } = {}) {
 	const settings = config ?? {}
 	const osLanguages = (() => {
 		const tags = []
@@ -68,7 +68,7 @@ export function apply(ctx, config: { appDir?: string; lshIdleMinutes?: number; l
 		configuredAppDir: settings.appDir,
 		locale: { read: () => resolveIdeLocale(lastPreference, osLanguages) },
 		// AO-17 P2: optional LSH settings (config keys are validated by the schema; pass only finite numbers).
-		lsh: { idleMs: typeof settings.lshIdleMinutes === 'number' && Number.isFinite(settings.lshIdleMinutes) ? settings.lshIdleMinutes * 60000 : undefined, maxServers: typeof settings.lshMaxServers === 'number' && Number.isFinite(settings.lshMaxServers) ? settings.lshMaxServers : undefined, startupTimeoutMs: typeof (settings as { lshStartupTimeoutMs?: number }).lshStartupTimeoutMs === 'number' && Number.isFinite((settings as { lshStartupTimeoutMs?: number }).lshStartupTimeoutMs) ? (settings as { lshStartupTimeoutMs?: number }).lshStartupTimeoutMs : undefined, watchdogMs: typeof settings.lshWatchdogMs === 'number' && Number.isFinite(settings.lshWatchdogMs) ? settings.lshWatchdogMs : undefined, languages: typeof settings.lshLanguages === 'string' && settings.lshLanguages.trim() !== '' ? settings.lshLanguages : undefined },
+		lsh: { idleMs: typeof settings.lshIdleMinutes === 'number' && Number.isFinite(settings.lshIdleMinutes) ? settings.lshIdleMinutes * 60000 : undefined, maxServers: typeof settings.lshMaxServers === 'number' && Number.isFinite(settings.lshMaxServers) ? settings.lshMaxServers : undefined, startupTimeoutMs: typeof (settings as { lshStartupTimeoutMs?: number }).lshStartupTimeoutMs === 'number' && Number.isFinite((settings as { lshStartupTimeoutMs?: number }).lshStartupTimeoutMs) ? (settings as { lshStartupTimeoutMs?: number }).lshStartupTimeoutMs : undefined, watchdogMs: typeof settings.lshWatchdogMs === 'number' && Number.isFinite(settings.lshWatchdogMs) ? settings.lshWatchdogMs : undefined, diagnosticQuietMs: typeof settings.lshDiagnosticQuietMs === 'number' && Number.isFinite(settings.lshDiagnosticQuietMs) ? settings.lshDiagnosticQuietMs : undefined, diagnosticMaxMs: typeof settings.lshDiagnosticMaxMs === 'number' && Number.isFinite(settings.lshDiagnosticMaxMs) ? settings.lshDiagnosticMaxMs : undefined, languages: typeof settings.lshLanguages === 'string' && settings.lshLanguages.trim() !== '' ? settings.lshLanguages : undefined },
 		// AO-17 P1 batch 17: optional background core idle window (minutes → ms); invalid omitted, IDE defaults to 30 min.
 		background: { idleMs: typeof settings.backgroundIdleMinutes === 'number' && Number.isFinite(settings.backgroundIdleMinutes) && settings.backgroundIdleMinutes > 0 ? settings.backgroundIdleMinutes * 60000 : undefined, autoOpenWindow: typeof settings.backgroundAutoOpenWindow === 'boolean' ? settings.backgroundAutoOpenWindow : undefined },
 	})
@@ -145,10 +145,10 @@ export function apply(ctx, config: { appDir?: string; lshIdleMinutes?: number; l
 			const rows = (ctx.get('settings')?.describe?.() ?? []) as Array<{ ns?: string; value?: Record<string, unknown> }>
 			const row = rows.find((entry) => entry?.ns === 'dsh-ide' && entry?.value !== null && entry?.value !== undefined)
 				?? rows.find((entry) => entry?.value !== null && entry?.value !== undefined
-					&& ('lshIdleMinutes' in entry.value || 'lshMaxServers' in entry.value || 'lshStartupTimeoutMs' in entry.value || 'lshWatchdogMs' in entry.value || 'lshLanguages' in entry.value))
+					&& ('lshIdleMinutes' in entry.value || 'lshMaxServers' in entry.value || 'lshStartupTimeoutMs' in entry.value || 'lshWatchdogMs' in entry.value || 'lshDiagnosticQuietMs' in entry.value || 'lshDiagnosticMaxMs' in entry.value || 'lshLanguages' in entry.value))
 			const value: Record<string, unknown> = row?.value ?? (settings as unknown as Record<string, unknown>)
 			const num = (k: string): number | undefined => (typeof value[k] === 'number' ? value[k] as number : undefined)
-			return { lshIdleMinutes: num('lshIdleMinutes'), lshMaxServers: num('lshMaxServers'), lshStartupTimeoutMs: num('lshStartupTimeoutMs'), lshWatchdogMs: num('lshWatchdogMs'), lshLanguages: typeof value.lshLanguages === 'string' ? value.lshLanguages : undefined }
+			return { lshIdleMinutes: num('lshIdleMinutes'), lshMaxServers: num('lshMaxServers'), lshStartupTimeoutMs: num('lshStartupTimeoutMs'), lshWatchdogMs: num('lshWatchdogMs'), lshDiagnosticQuietMs: num('lshDiagnosticQuietMs'), lshDiagnosticMaxMs: num('lshDiagnosticMaxMs'), lshLanguages: typeof value.lshLanguages === 'string' ? value.lshLanguages : undefined }
 		} catch (error) {
 			trace(`runtime lsh settings read failed: ${String(error)}`)
 			return {}

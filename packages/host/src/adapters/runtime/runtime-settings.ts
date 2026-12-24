@@ -21,6 +21,9 @@ export interface RuntimeLshValues {
 	lshMaxServers?: number
 	lshStartupTimeoutMs?: number
 	lshWatchdogMs?: number
+	/** AO-17 P2 batch 36: diagnostics budget (plan 33 §6 lsh.diagnosticQuietMs / lsh.diagnosticMaxMs). */
+	lshDiagnosticQuietMs?: number
+	lshDiagnosticMaxMs?: number
 	lshLanguages?: string
 }
 
@@ -44,6 +47,10 @@ export function runtimeSettingsDocument(values: RuntimeLshValues): Record<string
 	if (startupTimeoutMs !== undefined) lsh.startupTimeoutMs = Math.floor(startupTimeoutMs)
 	const watchdogMs = positive(values.lshWatchdogMs)
 	if (watchdogMs !== undefined) lsh.watchdogMs = Math.floor(watchdogMs)
+	const diagnosticQuietMs = positive(values.lshDiagnosticQuietMs)
+	if (diagnosticQuietMs !== undefined) lsh.diagnosticQuietMs = Math.floor(diagnosticQuietMs)
+	const diagnosticMaxMs = positive(values.lshDiagnosticMaxMs)
+	if (diagnosticMaxMs !== undefined) lsh.diagnosticMaxMs = Math.floor(diagnosticMaxMs)
 	if (typeof values.lshLanguages === 'string' && values.lshLanguages.trim() !== '') lsh.languages = values.lshLanguages.trim()
 	return { version: 1, lsh }
 }

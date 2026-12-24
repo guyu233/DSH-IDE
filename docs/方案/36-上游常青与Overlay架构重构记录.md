@@ -1239,3 +1239,21 @@
 - 重建（P2 第三十五批）：gulp exit 0 → stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,387,787 B / 2794 files / sha256 `d8827309…`**（三十五批前 41,387,619 B / 2794 files / `f5c5e310…`；+168 B 为 `cachedDiagnostics` + workspace 范围诊断分支）。
 - profile 重装（删 `node_modules/dsh-ide` 后 `pnpm add file:…tgz --force`）exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
 - `node scripts/dsh-opt-gates.mjs ov-final-ab` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-ab/gates-summary.json`）。
+
+## 124. AO-17 P2 第三十六批：`lsh.diagnosticQuietMs` / `lsh.diagnosticMaxMs` 设置贯通（plan 33 §6/§7.3）（2026-12-24，第 115 轮）
+
+- **缺口**（方案 33 §6「`lsh.diagnosticQuietMs = 180`，`lsh.diagnosticMaxMs = 2500`」与 §7.3「诊断等待静默与超时」）：批次 34 的 180 ms 静默期与 2500 ms 诊断上限都是硬编码常量（`DSH_LSH_DIAG_QUIET_MS`、`timeoutMs 2500`），`config.ts` 只有 lshIdleMinutes/lshMaxServers/lshStartupTimeoutMs/lshWatchdogMs/lshLanguages，没有这两个设置项。
+- **实现**：
+  - `dshLshClient.ts`：`DshLshHostOptions` 增 `diagnosticQuietMs?` / `diagnosticMaxMs?`（默认 180 / 2500）；池内 `let diagnosticQuietMs` / `let diagnosticMaxMs`；`reconfigure` 接受这两个 key（null → 恢复默认 180 / 2500，非法值 typed 拒绝，合法值立即生效）；`stats()` 返回 `diagnosticQuietMs`、`diagnosticMaxMs`；`DshLshRuntimePatch` 与 `parseRuntimeLshSettings` 的字段表增 `diagnosticQuietMs` / `diagnosticMaxMs`（字段名同名，1:1 毫秒）；diagnostics 调用改为 `awaitDiagnosticsPublish(session.waiters, uri, Math.min(timeoutMs, diagnosticMaxMs), diagnosticQuietMs)`（总上限被 diagnosticMaxMs 夹住）。
+  - `packages/host/src/config.ts`：增 `lshDiagnosticQuietMs`（z.number().min(1).max(5000)）与 `lshDiagnosticMaxMs`（min(200).max(60000)）两项带 description。
+  - `packages/host/src/index.ts`：`apply` 签名加两字段、`settings.lsh` 映射补 diagnosticQuietMs/diagnosticMaxMs、`readLshValues` 的 row 探测（`'lshDiagnosticQuietMs' in entry.value || 'lshDiagnosticMaxMs' in entry.value`）与返回值补两字段。
+  - `packages/host/src/adapters/runtime/runtime-adapter.ts`：lsh 选项类型补两字段。`launch.ts`：`lshLaunchEnv` 增加 `DSH_IDE_LSH_DIAGNOSTIC_QUIET_MS` 与 `DSH_IDE_LSH_DIAGNOSTIC_MAX_MS`（>0 才写）。`runtime-settings.ts`：`RuntimeLshValues` 加两字段，`runtimeSettingsDocument` 写 `lsh.diagnosticQuietMs` / `lsh.diagnosticMaxMs`。
+  - `dshMainService.ts`：`lshHost()` 的 createDshLshHost options 从 env 读 `DSH_IDE_LSH_DIAGNOSTIC_QUIET_MS` / `DSH_IDE_LSH_DIAGNOSTIC_MAX_MS` 并传 `diagnosticQuietMs` / `diagnosticMaxMs`。
+- **探针**：`probe-dsh-lsh-host.test.mjs` 更新旧静态断言（新调用形如 `Math.min(timeoutMs, diagnosticMaxMs), diagnosticQuietMs`），追加 batch36 段（stats 默认 180/2500；reconfigure 两个 key 接受、非法拒绝、null 回默认；配置 120 ms 静默窗可见；diagnosticMaxMs 300 夹住等待；Host config→launch env→main→pool 静态接线）。`probe-lsh-runtime-settings.test.mjs` 更新旧 clear 列表断言（新增两字段），追加 batch36 段（lshRow 设 lshDiagnosticQuietMs 90 / lshDiagnosticMaxMs 4000 → 文档出现 → parse patch 带出）。
+- **验证**：host tsc exit 0；materialize/verify exit 0（patches 530 / compared 8115 / newFiles 549）；client tsc exit 0（首跑一处 tuple 少了 target 键的 TS2322，改后重物化通过）；`probe-dsh-lsh-host`、`probe-lsh-runtime-settings` exit 0（含 batch36 OK 行）；`probe-dsh-headless-core` / `probe-dsh-lsh-e2e` / `probe-dsh-lsh` / `probe-dsh-background-lifecycle` / `probe-dsh-crash-wire` 全 exit 0；`gen-ledgers --check` OK；`dsh:quality` exit 0。
+
+## 125. 整树收口门禁复跑二十八：`ov-final-ac` 20/20（recordedAt `2026-12-24T09:06:10.592Z`，P2 三十六批重建后）
+
+- 重建（P2 第三十六批）：gulp exit 0 → stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,388,162 B / 2794 files / sha256 `1e8040fc…`**（三十六批前 41,387,787 B / 2794 files / `d8827309…`；+375 B 为 `diagnosticQuietMs`/`diagnosticMaxMs` 设置贯通：Host config/index/runtime-settings/launch + IDE main 池 reconfigure/stats + diagnostics 调用）。
+- profile 重装（删 `node_modules/dsh-ide` 后 `pnpm add file:…tgz --force`）exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
+- `node scripts/dsh-opt-gates.mjs ov-final-ac` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-ac/gates-summary.json`）。

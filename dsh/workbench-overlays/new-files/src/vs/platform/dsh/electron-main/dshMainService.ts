@@ -158,6 +158,9 @@ export class DshMainService implements IDshMainService {
 			...(lshEnvNumber('DSH_IDE_LSH_STARTUP_TIMEOUT_MS') !== undefined ? { startupTimeoutMs: lshEnvNumber('DSH_IDE_LSH_STARTUP_TIMEOUT_MS') } : {}),
 			// AO-17 P2 batch 30: stuck-call watchdog (ms) for the pool; invalid/absent falls back to the 60 s default.
 			...(lshEnvNumber('DSH_IDE_LSH_WATCHDOG_MS') !== undefined ? { watchdogMs: lshEnvNumber('DSH_IDE_LSH_WATCHDOG_MS') } : {}),
+			// AO-17 P2 batch 36: diagnostics budget (plan 33 §6 lsh.diagnosticQuietMs / lsh.diagnosticMaxMs); invalid/absent falls back to the 180 ms / 2500 ms defaults.
+			...(lshEnvNumber('DSH_IDE_LSH_DIAGNOSTIC_QUIET_MS') !== undefined ? { diagnosticQuietMs: lshEnvNumber('DSH_IDE_LSH_DIAGNOSTIC_QUIET_MS') } : {}),
+			...(lshEnvNumber('DSH_IDE_LSH_DIAGNOSTIC_MAX_MS') !== undefined ? { diagnosticMaxMs: lshEnvNumber('DSH_IDE_LSH_DIAGNOSTIC_MAX_MS') } : {}),
 			// AO-17 P2 batch 26: every language-server child (LSP or tsserver) is registered in the Host process registry (W2 D1 channel).
 			onProcess: (event) => { if (event.kind === 'spawn') reportDshProcessSpawn('lsh', event.pid, event.label); else reportDshProcessExit(event.pid); },
 		});

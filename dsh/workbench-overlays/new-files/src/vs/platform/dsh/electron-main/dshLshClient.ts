@@ -85,7 +85,7 @@ export function resolveDshLshTable(table: readonly DshLshLanguageEntry[], path: 
 }
 
 /** AO-17 P2 batch 31: pool limits a Host-published runtime settings payload may change in place. */
-export interface DshLshRuntimePatch { idleMs?: number; maxServers?: number; startupTimeoutMs?: number; watchdogMs?: number }
+export interface DshLshRuntimePatch { idleMs?: number; maxServers?: number; startupTimeoutMs?: number; watchdogMs?: number; diagnosticQuietMs?: number; diagnosticMaxMs?: number }
 
 /**
  * AO-17 P2 batch 31: parse one Host-published runtime settings document (never throws).
@@ -114,6 +114,8 @@ export function parseRuntimeLshSettings(raw: string | undefined | null):
 		['maxServers', 'maxServers', 'maxServers', 1],
 		['startupTimeoutMs', 'startupTimeoutMs', 'startupTimeoutMs', 1],
 		['watchdogMs', 'watchdogMs', 'watchdogMs', 1],
+		['diagnosticQuietMs', 'diagnosticQuietMs', 'diagnosticQuietMs', 1],
+		['diagnosticMaxMs', 'diagnosticMaxMs', 'diagnosticMaxMs', 1],
 	];
 	for (const [rowKey, msKey, target, factor] of fields) {
 		const rawValue = src[rowKey] !== undefined ? src[rowKey] : src[msKey]; const unit = src[rowKey] !== undefined ? factor : 1;
@@ -146,6 +148,10 @@ export interface DshLshHostOptions {
 	onProcess?: (event: { readonly kind: 'spawn' | 'exit'; readonly pid: number | undefined; readonly label: string }) => void;
 	/** AO-17 P2 batch 30: watchdog ms for a call left in-flight on a stuck server (default 60000); the pool reaps it and answers a typed error. */
 	watchdogMs?: number;
+	/** AO-17 P2 batch 36: diagnostics quiet period after the first publishDiagnostics (plan 33 §6 `lsh.diagnosticQuietMs`, default 180 ms). */
+	diagnosticQuietMs?: number;
+	/** AO-17 P2 batch 36: overall diagnostics wait cap (plan 33 §6 `lsh.diagnosticMaxMs`, default 2500 ms). */
+	diagnosticMaxMs?: number;
 }
 
 export interface DshLshHostPort {
@@ -153,9 +159,9 @@ export interface DshLshHostPort {
 	format(workspace: string, path: string, text: string, timeoutMs: number): Promise<{ ok: true; text: string | null } | { ok: false; error: string }>;
 	dispose(): void;
 	/** AO-17 P2 batch 30: runtime reconfiguration (idleMs/maxServers/startupTimeoutMs/watchdogMs); invalid values are refused with a typed error and nothing changes. */
-	reconfigure(patch: { idleMs?: number | null; maxServers?: number | null; startupTimeoutMs?: number | null; watchdogMs?: number | null }): { ok: boolean; error?: string };
+	reconfigure(patch: { idleMs?: number | null; maxServers?: number | null; startupTimeoutMs?: number | null; watchdogMs?: number | null; diagnosticQuietMs?: number | null; diagnosticMaxMs?: number | null }): { ok: boolean; error?: string };
 	/** AO-17 P2 batch 30: observability snapshot of the pool (sizes, limits, reaped-stuck count). */
-	stats(): { sessions: number; tsSessions: number; idleMs: number; maxServers: number; startupTimeoutMs: number; watchdogMs: number; reapedStuck: number };
+	stats(): { sessions: number; tsSessions: number; idleMs: number; maxServers: number; startupTimeoutMs: number; watchdogMs: number; diagnosticQuietMs: number; diagnosticMaxMs: number; reapedStuck: number };
 	/** AO-17 P2 batch 35: diagnostics already published for documents of this workspace (plan 33 §7.3 workspace scope — no scan, only the cache). Items carry a workspace-relative `path`. */
 	cachedDiagnostics(workspace: string): { ok: true; items: unknown[] } | { ok: false; error: string };
 }
@@ -249,6 +255,8 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 	let maxServers = typeof options.maxServers === 'number' && options.maxServers > 0 ? Math.floor(options.maxServers) : 2;
 	let startupTimeoutMs = typeof options.startupTimeoutMs === 'number' && options.startupTimeoutMs > 0 ? Math.floor(options.startupTimeoutMs) : 10000;
 	let watchdogMs = typeof options.watchdogMs === 'number' && options.watchdogMs > 0 ? Math.floor(options.watchdogMs) : 60000;
+	let diagnosticQuietMs = typeof options.diagnosticQuietMs === 'number' && options.diagnosticQuietMs > 0 ? Math.floor(options.diagnosticQuietMs) : DSH_LSH_DIAG_QUIET_MS;
+	let diagnosticMaxMs = typeof options.diagnosticMaxMs === 'number' && options.diagnosticMaxMs > 0 ? Math.floor(options.diagnosticMaxMs) : 2500;
 	let reapedStuck = 0;
 	let watchdogTimer: ReturnType<typeof setTimeout> | undefined;
 	const sessions = new Map<string, ActiveSession>();
@@ -518,7 +526,7 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 				if (docAction === 'none') docAction = syncDocument(session, uri, server.languageId, text, true);
 				// AO-17 P2 batch 27: drop the previous version's diagnostics so a stale publish can never masquerade as the new result.
 				session.diag.delete(uri);
-				const waited = await awaitDiagnosticsPublish(session.waiters, uri, timeoutMs, DSH_LSH_DIAG_QUIET_MS);
+				const waited = await awaitDiagnosticsPublish(session.waiters, uri, Math.min(timeoutMs, diagnosticMaxMs), diagnosticQuietMs);
 				if (waited === 'timeout') return { ok: false, error: `language server timed out after ${Math.max(200, timeoutMs)}ms waiting for diagnostics of ${path}` };
 				if (waited === 'closed') return { ok: false, error: 'language server exited before publishing diagnostics' };
 				return { ok: true, items: session.diag.get(uri) ?? [] };
@@ -552,14 +560,14 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 				});
 			} catch (error) { return { ok: false, error: `language server failed: ${error instanceof Error ? error.message : String(error)}` }; }
 		},
-		reconfigure(patch: { idleMs?: number; maxServers?: number; startupTimeoutMs?: number; watchdogMs?: number }): { ok: boolean; error?: string } {
+		reconfigure(patch: { idleMs?: number; maxServers?: number; startupTimeoutMs?: number; watchdogMs?: number; diagnosticQuietMs?: number; diagnosticMaxMs?: number }): { ok: boolean; error?: string } {
 			try {
 				const p = (patch ?? {}) as Record<string, unknown>;
 				const next: Record<string, number> = {};
-				for (const key of ['idleMs', 'maxServers', 'startupTimeoutMs', 'watchdogMs'] as const) {
+				for (const key of ['idleMs', 'maxServers', 'startupTimeoutMs', 'watchdogMs', 'diagnosticQuietMs', 'diagnosticMaxMs'] as const) {
 					const v = p[key];
 					if (v === undefined) continue;
-				if (v === null) { next[key] = key === 'idleMs' ? 10 * 60 * 1000 : key === 'maxServers' ? 2 : key === 'startupTimeoutMs' ? 10000 : 60000; continue; }
+				if (v === null) { next[key] = key === 'idleMs' ? 10 * 60 * 1000 : key === 'maxServers' ? 2 : key === 'startupTimeoutMs' ? 10000 : key === 'watchdogMs' ? 60000 : key === 'diagnosticQuietMs' ? DSH_LSH_DIAG_QUIET_MS : 2500; continue; }
 					if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) return { ok: false, error: `${key} must be a positive finite number` };
 					next[key] = Math.floor(v);
 				}
@@ -567,6 +575,8 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 				if (next.maxServers !== undefined) { maxServers = next.maxServers; evictLru(); }
 				if (next.startupTimeoutMs !== undefined) startupTimeoutMs = next.startupTimeoutMs;
 				if (next.watchdogMs !== undefined) { watchdogMs = next.watchdogMs; clearWatchdog(); armWatchdog(); }
+				if (next.diagnosticQuietMs !== undefined) diagnosticQuietMs = next.diagnosticQuietMs;
+				if (next.diagnosticMaxMs !== undefined) diagnosticMaxMs = next.diagnosticMaxMs;
 				return { ok: true };
 			} catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; }
 		},
@@ -585,7 +595,7 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 			}
 			return { ok: true, items: out };
 		},
-		stats() { return { sessions: sessions.size, tsSessions: tsSessions.size, idleMs, maxServers, startupTimeoutMs, watchdogMs, reapedStuck }; },
+		stats() { return { sessions: sessions.size, tsSessions: tsSessions.size, idleMs, maxServers, startupTimeoutMs, watchdogMs, diagnosticQuietMs, diagnosticMaxMs, reapedStuck }; },
 		dispose(): void { disposed = true; clearIdle(); clearWatchdog(); for (const s of sessions.values()) s.dispose(); sessions.clear(); for (const s of tsSessions.values()) s.dispose(); tsSessions.clear(); },
 	};
 }

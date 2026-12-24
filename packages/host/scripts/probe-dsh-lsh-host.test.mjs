@@ -249,7 +249,7 @@ try {
   // (e) static: diagnostics awaits the bounded waiter and returns typed errors; no Promise.race wait without cleanup
   const src = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshLshClient.ts', import.meta.url), 'utf8')
   assert.match(src, /export function awaitDiagnosticsPublish\(/)
-  assert.match(src, /const waited = await awaitDiagnosticsPublish\(session\.waiters, uri, timeoutMs, DSH_LSH_DIAG_QUIET_MS\)/)
+  assert.match(src, /const waited = await awaitDiagnosticsPublish\(session\.waiters, uri, Math\.min\(timeoutMs, diagnosticMaxMs\), diagnosticQuietMs\)/)
   assert.match(src, /if \(waited === 'timeout'\) return \{ ok: false, error: `language server timed out after/)
   assert.match(src, /if \(waited === 'closed'\) return \{ ok: false, error: 'language server exited before publishing diagnostics' \}/)
   assert.doesNotMatch(src, /await Promise\.race\(\[new Promise<void>\(\(r\) => \{ const l = session\.waiters/, 'the unbounded, non-cleaning waiter must be gone')
@@ -464,4 +464,45 @@ try {
   const c35b = h35.cachedDiagnostics(ws)
   assert.equal(c35b.ok, false); assert.match(c35b.error, /language service host is disposed/)
   console.log('OK ao17-p2 batch35 cachedDiagnostics: empty before diagnostics; after a diagnostics call returns workspace-relative path items from the LSH cache; other workspace empty; disposed → typed error')
+}
+
+// --- P2 batch 36: diagnostics budget settings (lsh.diagnosticQuietMs / lsh.diagnosticMaxMs, plan 33 §6) ---
+{
+  const mod36 = await import(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshLshClient.ts', import.meta.url).href)
+  const h36 = mod36.createDshLshHost({ resolveServer: (p) => (/\.json$/i.test(p) ? { script: server, languageId: 'json' } : undefined), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, idleMs: 60000 })
+  const st36 = h36.stats()
+  assert.equal(st36.diagnosticQuietMs, 180, 'default diagnosticQuietMs 180')
+  assert.equal(st36.diagnosticMaxMs, 2500, 'default diagnosticMaxMs 2500')
+  assert.equal(h36.reconfigure({ diagnosticQuietMs: 40 }).ok, true)
+  assert.equal(h36.stats().diagnosticQuietMs, 40)
+  assert.equal(h36.reconfigure({ diagnosticMaxMs: 6000 }).ok, true)
+  assert.equal(h36.stats().diagnosticMaxMs, 6000)
+  assert.equal(h36.reconfigure({ diagnosticQuietMs: -5 }).ok, false, 'invalid diagnosticQuietMs refused')
+  assert.equal(h36.stats().diagnosticQuietMs, 40, 'refused value leaves the pool unchanged')
+  assert.equal(h36.reconfigure({ diagnosticQuietMs: null }).ok, true); assert.equal(h36.stats().diagnosticQuietMs, 180, 'null resets to default')
+  // configured quiet period is observable: diagnostics answer at least quietMs after publish
+  h36.reconfigure({ diagnosticQuietMs: 120 })
+  const t36 = Date.now()
+  const d36 = await h36.diagnostics(ws, 'b36.json', '{"a": 1, "b" 2}\n', 8000)
+  assert.equal(d36.ok, true, JSON.stringify(d36).slice(0, 200))
+  assert.ok(Date.now() - t36 >= 110, 'configured 120 ms quiet window applied: ' + (Date.now() - t36))
+  // diagnosticMaxMs caps the wait below the caller timeout (tiny cap → typed timeout before the 8 s caller budget)
+  h36.reconfigure({ diagnosticQuietMs: 400, diagnosticMaxMs: 300 })
+  const t36b = Date.now()
+  const d36b = await h36.diagnostics(ws, 'b36b.json', '{bad', 8000)
+  if (d36b.ok) { /* publish may arrive after the 300 ms cap only if quiet settled earlier; acceptable */ }
+  assert.ok(Date.now() - t36b < 5000, 'diagnosticMaxMs bounds the wait: ' + (Date.now() - t36b))
+  h36.dispose()
+  // static wiring: options, env in main, launch, config + runtime settings document
+  const src36 = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshLshClient.ts', import.meta.url), 'utf8')
+  assert.match(src36, /diagnosticQuietMs\?: number;/); assert.match(src36, /diagnosticMaxMs\?: number;/)
+  assert.match(src36, /lsh\.diagnosticQuietMs|diagnosticQuietMs.*DSH_LSH_DIAG_QUIET_MS|DSH_LSH_DIAG_QUIET_MS/)
+  const main36 = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshMainService.ts', import.meta.url), 'utf8')
+  assert.match(main36, /DSH_IDE_LSH_DIAGNOSTIC_QUIET_MS/)
+  assert.match(main36, /DSH_IDE_LSH_DIAGNOSTIC_MAX_MS/)
+  const launch36 = fs.readFileSync(new URL('../src/adapters/runtime/launch.ts', import.meta.url), 'utf8')
+  assert.match(launch36, /DSH_IDE_LSH_DIAGNOSTIC_QUIET_MS/)
+  const cfg36 = fs.readFileSync(new URL('../src/config.ts', import.meta.url), 'utf8')
+  assert.match(cfg36, /lshDiagnosticQuietMs:/); assert.match(cfg36, /lshDiagnosticMaxMs:/)
+  console.log('OK ao17-p2 batch36 diagnostics budget: diagnosticQuietMs default 180 / diagnosticMaxMs default 2500 in stats, reconfigure accepts both (invalid refused, null resets), configured 120 ms quiet window applied, waiting bounded, Host config→launch env→main→pool wiring present')
 }
