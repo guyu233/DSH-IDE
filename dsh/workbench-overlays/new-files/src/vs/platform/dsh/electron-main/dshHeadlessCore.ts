@@ -186,6 +186,12 @@ export function createDshHeadlessExecutor(ports: DshHeadlessPorts) {
 		const cwd = workspaceOf(job);
 		if (cwd === undefined) return { ok: false, error: 'headless ide.searchView needs a workspace in target.workspace' };
 		const limit = typeof args.limit === 'number' && Number.isInteger(args.limit) && args.limit > 0 ? Math.min(args.limit, 200) : 30;
+		// AO-17 P1 batch 22: windowless searchView honours `.dshignore` (same rule dialect as statPath / renderer DshIgnoreMatcher);
+		// read once per search; absent port/file → no rules (the plain rg args stay unchanged).
+		let ignoreRules: DshIgnoreRule[] = [];
+		if (ports.files !== undefined && typeof ports.files.read === 'function') {
+			try { const ignoreText = await ports.files.read(`${cwd.replace(/\\/g, '/').replace(/\/+$/, '')}/.dshignore`); if (ignoreText !== null) ignoreRules = parseDshIgnore(ignoreText); } catch { /* rules unavailable: continue without filtering */ }
+		}
 		let result: DshHeadlessRunResult;
 		try {
 			result = await ports.runRg(['--json', '--color', 'never', '-e', query, '.'], cwd);
@@ -204,6 +210,7 @@ export function createDshHeadlessExecutor(ports: DshHeadlessPorts) {
 			try { event = JSON.parse(raw) } catch { continue }
 			if (event.type !== 'match' || event.data === undefined) continue;
 			const path = (event.data.path?.text ?? '').replace(/^\.\//, '').replace(/\\/g, '/');
+			if (ignoreRules.length > 0 && isDshIgnoredByRules(ignoreRules, path)) continue; // `.dshignore`d paths never surface in windowless search results
 			const line = typeof event.data.line_number === 'number' ? event.data.line_number : 0;
 			const text = (event.data.lines?.text ?? '').replace(/\r?\n$/, '');
 			const sub = event.data.submatches?.[0];

@@ -1006,3 +1006,18 @@
 - profile 重装 exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
 - `node scripts/dsh-opt-gates.mjs ov-final-o` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-o/gates-summary.json`）。
 
+
+## 98. AO-17 P1 第十九批：无窗口 `ide.searchView` 应用 `.dshignore` 过滤（2026-12-24，第 103 轮）
+
+- **缺口**（`p1-gap-audit` 遗留项）：`dshHeadlessCore.ts` 的 `searchView` 直接 `rg --json -e <query> .` 后把全部 match 汇入结果，没有像 `statPath`/LSH 那样读 `.dshignore`；被忽略路径（secret.txt、build/、*.log 等）会出现在无窗口搜索结果里。
+- **实现**：`searchView` 在 `limit` 之后先读取规则：仅在 `ports.files?.read` 存在时读 `<ws>/.dshignore`（读失败/无文件 → `ignoreRules = []`），`parseDshIgnore` 解析；解析 match 后对 path（已去 `./`、统一 `/`）做 `if (ignoreRules.length > 0 && isDshIgnoredByRules(ignoreRules, path)) continue;`——`total`、`files` 集合、`matches` 都基于过滤后的结果，`limit` 在过滤之后再截断；`rg` 调用参数保持不变（无文件端口时行为不变）。
+- **探针** `packages/host/scripts/probe-dsh-headless-core.test.mjs` 追加 batch22 段：`.dshignore` 含 `secret.txt`、`build/`、`*.log`、`!keep.log`；5 个 match → 仅 `src/a.ts`、`logs/keep.log`（否定保留）、`src/b.ts` 3 条，`count`/`fileCount` 均 3；无 `.dshignore` 文件 → 5 条全出；无 `files` 端口 → 5 条（旧断言 `['--json','--color','never','-e','foo','.']` 不变）；`limit:2` 时取过滤后前 2 条且 `count` 仍 3；静态断言读规则与过滤两处代码。
+- **验证**：materialize exit 0、verify exit 0；client tsc exit 0；`probe-dsh-headless-core` / `probe-dsh-background-lifecycle` / `probe-window-dispatcher` / `probe-dsh-lsh-host` exit 0；`dsh:quality` 见下。
+
+
+## 99. 整树收口门禁复跑十五：`ov-final-p` 20/20（recordedAt `2026-12-24T02:17:40.883Z`，P1 十九批重建后）
+
+- 重建（P1 第十九批）：gulp exit 0（1.17 min）→ stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,381,277 B / 2793 files / sha256 `6bdbc84f…`**（十九批前 41,381,133 B / `3fea4063…`；+144 B 为 `searchView` 的 `.dshignore` 读规则与过滤代码）。
+- profile 重装 exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
+- `node scripts/dsh-opt-gates.mjs ov-final-p` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-p/gates-summary.json`）。
+

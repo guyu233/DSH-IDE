@@ -284,3 +284,32 @@ console.log('OK ao17-p1 zero-window headless fallback: scmStatus/buffers/searchV
   assert.equal((src.match(/async function dshIgnored\(/g) || []).length, 1)
   console.log('OK ao17-p2 batch21 LSH .dshignore: diagnostics/format refuse ignored paths (secret/build/*.json) without spawning LSH or writing; negated keep.json and a.ts allowed; no files.read → normal path; shared dshIgnored helper used by diagnostics, format and statPath')
 }
+
+// --- P1 batch 22: windowless searchView honours .dshignore (filters matches, count/fileCount exclude ignored) ---
+{
+  const match = (p, line, text) => JSON.stringify({ type: 'match', data: { path: { text: p }, line_number: line, lines: { text }, submatches: [{ start: 0, end: 3 }] } })
+  const out = [match('./src/a.ts', 1, 'foo a\n'), match('./secret.txt', 2, 'foo secret\n'), match('./build/out.js', 3, 'foo build\n'), match('./logs/keep.log', 4, 'foo keep\n'), match('./src/b.ts', 5, 'foo b\n')].join('\n')
+  const ruled = 'secret.txt\nbuild/\n*.log\n!keep.log\n'
+  const files = { read: async (p) => (p.endsWith('/.dshignore') ? ruled : null), write: async () => ({ ok: true }) }
+  const rg = createDshHeadlessExecutor({ runGit: async () => ({ stdout: '', code: 0 }), files, runRg: async () => ({ stdout: out, code: 0 }) })
+  const res = await rg.execute({ id: 'sf1', capability: 'ide.searchView', args: { query: 'foo' }, target: { workspace: 'C:/work/a' } })
+  assert.equal(res.ok, true); assert.equal(res.value.open, true)
+  assert.deepEqual(res.value.matches.map(m => m.path), ['src/a.ts', 'logs/keep.log', 'src/b.ts'], 'ignored paths excluded; negation keep.log retained')
+  assert.equal(res.value.count, 3, 'count excludes ignored matches'); assert.equal(res.value.fileCount, 3, 'fileCount excludes ignored files')
+  // no .dshignore file: every match is reported
+  const rgClean = createDshHeadlessExecutor({ runGit: async () => ({ stdout: '', code: 0 }), files: { read: async () => null, write: async () => ({ ok: true }) }, runRg: async () => ({ stdout: out, code: 0 }) })
+  const res0 = await rgClean.execute({ id: 'sf2', capability: 'ide.searchView', args: { query: 'foo' }, target: { workspace: 'C:/work/a' } })
+  assert.equal(res0.value.count, 5); assert.equal(res0.value.fileCount, 5)
+  // no files port at all: plain rg behaviour unchanged (legacy probe args assertion still holds)
+  const rgNoFiles = createDshHeadlessExecutor({ runGit: async () => ({ stdout: '', code: 0 }), runRg: async () => ({ stdout: out, code: 0 }) })
+  const res1 = await rgNoFiles.execute({ id: 'sf3', capability: 'ide.searchView', args: { query: 'foo' }, target: { workspace: 'C:/work/a' } })
+  assert.equal(res1.value.count, 5)
+  // limit applies after filtering: only non-ignored matches filled up to the limit
+  const res2 = await rg.execute({ id: 'sf4', capability: 'ide.searchView', args: { query: 'foo', limit: 2 }, target: { workspace: 'C:/work/a' } })
+  assert.equal(res2.value.matches.length, 2); assert.deepEqual(res2.value.matches.map(m => m.path), ['src/a.ts', 'logs/keep.log']); assert.equal(res2.value.count, 3)
+  // static: searchView reads rules via ports.files.read and filters with isDshIgnoredByRules
+  const coreSrc = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshHeadlessCore.ts', import.meta.url), 'utf8')
+  assert.match(coreSrc, /\.dshignore`\); if \(ignoreText !== null\) ignoreRules = parseDshIgnore\(ignoreText\)/)
+  assert.match(coreSrc, /if \(ignoreRules\.length > 0 && isDshIgnoredByRules\(ignoreRules, path\)\) continue;/)
+  console.log('OK ao17-p1 batch22 searchView .dshignore: matches/count/fileCount exclude ignored paths (negation kept); no ignore file or no files port → unchanged; limit applies after filtering')
+}
