@@ -1,105 +1,106 @@
-# 开工提示词 · 上游常青与 Overlay 架构重构（全项目换轨）
+# 开工提示词 · 上游常青与 Overlay 架构重构（全项目换轨）· 续工版（2026-12-24 第 128 轮核对 git）
 
 > 说明：本文件是 **35 号方案的全量施工入口**，覆盖用户 2026-12-22 拍板「整个项目都重来，改成这种更好的机制」；覆盖 VS Code Workbench + DSH client 两条上游的常青维护机制。AO-17 专项子提示词另有 [`开工提示词-多窗口与无窗口IDE能力.md`](./开工提示词-多窗口与无窗口IDE能力.md)（其代码必须按本提示词的 overlay 规则落）。
-> 方案真源：[`35-上游常青与Overlay架构重构方案.md`](./35-上游常青与Overlay架构重构方案.md)；决策真源：[`../笔记/重写决策台账.md`](../笔记/重写决策台账.md) **§15 AO-18（已修订为全项目 Overlay 化）**、§14 OV-1–OV-7；背景：[`31-整体架构优化方案.md`](./31-整体架构优化方案.md) §16/§17、[`32-整体架构优化记录.md`](./32-整体架构优化记录.md) §9–§11；并行方案：[`33-多窗口与无窗口IDE能力方案.md`](./33-多窗口与无窗口IDE能力方案.md)、[`29-Overlay机制优化方案.md`](./29-Overlay机制优化方案.md)。
-> 状态：**施工中（2026-12-22 文档整理轮核对 git）**：Phase 0 完成（tag `pre-overlay-migration` / `pre-vscode-1.151.1`，分支 `overlay-migration`）；Phase 1 完成（`8856482e` 工具链 + 等效种子、`2c27d3a1` workbench 转生成树）；Phase 2 批次 1–2 完成（`a06138a4` patches 866→661、`a34a4a12` prune 收敛 142 目录 glob + 1104 文件）；**续工入口以 36 号记录最新进度为准**（本轮复核时 Phase 4 OV-1–OV-5 工具已落地）。进度与待办见 [`36-上游常青与Overlay架构重构记录.md`](./36-上游常青与Overlay架构重构记录.md)。不要重新讨论已定稿决策。
+> 方案真源：[`35-上游常青与Overlay架构重构方案.md`](./35-上游常青与Overlay架构重构方案.md)；决策真源：[`../笔记/重写决策台账.md`](../笔记/重写决策台账.md) **§15 AO-18（已修订为全项目 Overlay 化）**、§14 OV-1–OV-7；背景：[`31-整体架构优化方案.md`](./31-整体架构优化方案.md) §16/§17、[`32-整体架构优化记录.md`](./32-整体架构优化记录.md) §9–§11；并行方案：[`33-多窗口与无窗口IDE能力方案.md`](./33-多窗口与无窗口IDE能力方案.md)、[`29-Overlay机制优化方案.md`](./29-Overlay机制优化方案.md)；**进度真源**：[`36-上游常青与Overlay架构重构记录.md`](./36-上游常青与Overlay架构重构记录.md)（最新 §146）。
+> 状态（2026-12-24 第 128 轮收口后）：**换轨主体已落地，Phase 2 瘦身出口未达**——分支 `overlay-migration`；VS Code 基座 **1.151.1**（overlay：`patches 531 / forks 8 / new-files 550 / transforms 46`，verify `compared 8116`，`applied3way 0`）；DSH client 基线 **dsh-v0.4.0-alpha.1**（`e018ed8b99`，24 包 / 79 文件 = 68 patch + 7 fork + 4 delete）；tgz **42,000,735 B / 2807 files / sha256 `94bccc7e51feebe4…`**；最近整树门禁 **`ov-final-an` 20/20**（recordedAt `2026-12-24T17:31:45Z`）；CDP 七审计 `ok=true`（`run-2026-12-24T17-00-09-894Z`）；长期基线 **`ov-final-an`**（`scripts/dsh-opt-baseline.recorded.json`，recordedAt `2026-12-24T17:54:27Z`）；desktop profile 已重装、freshness OK。**下一次门禁 label 用 `ov-final-ao`**。不要重新讨论已定稿决策。
 
 ---
 
-你接手 DSH-IDE（`D:\DSH-IDE`，Windows，PowerShell；远端 `origin/main`）的 **全项目换轨施工**：把项目从「就地修改上游源码树的 fat fork」改造成「**上游只读 + Overlay 为唯一真源 + materialize 生成构建树 + 产品层独立 + CI patch budget**」；VS Code Workbench 与 DSH client 统一此机制；现有本地改动全部迁入 overlay 并保留功能；换轨后通过新机制把 VS Code 升到 1.151.1（AO-18 目标）并让 DSH 更新也可重复。
+你接手 DSH-IDE（`D:\DSH-IDE`，Windows，PowerShell；远端 `origin/overlay-migration`）的**换轨收口施工**：机制已换成「**上游只读 + Overlay 为唯一真源 + materialize 生成构建树 + 产品层独立 + CI patch budget**」，VS Code 基座已走新机制升到 1.151.1，DSH client 已升到 0.4.0-alpha.1。接下来按 35 号方案的 Phase 2 出口继续瘦身，并把 AO 阶段 5 剩余项、长期基线与文档收口做干净。
 
 ## 0. 开工前必读（按顺序；冲突时以 35 号方案与台账 §15 为准）
 
 1. `docs/方案/35-上游常青与Overlay架构重构方案.md`（全文，唯一方案真源）
-2. `docs/笔记/重写决策台账.md` §15 **AO-18**（含 2026-12-22 修订：全项目 Overlay 化）与 AO-1–AO-17、§14 OV-1–OV-7；Q23/Q4/Q8 等底线
-3. `docs/方案/31-整体架构优化方案.md` §16（原 AO-18 背景）与 §17（Overlay 化提案/换轨来源）；`docs/方案/32-整体架构优化记录.md` §10（升级试跑数据）+ §11（提案）；`docs/方案/33-多窗口与无窗口IDE能力方案.md`（后续代码的 overlay 规则）
-4. `docs/方案/29-Overlay机制优化方案.md`（DSH client OV-1–OV-5 规格真源，由本提示词 Phase 4 落地；OV-6 参考）；原独立提示词已归档 [`../archive/overlay-optimization/开工提示词-Overlay机制优化.md`](../archive/overlay-optimization/开工提示词-Overlay机制优化.md)（被本提示词取代，只作追溯）
+2. `docs/笔记/重写决策台账.md` §15 **AO-18**（含 2026-12-22 修订：全项目 Overlay 化）与 AO-1–AO-17、§14 OV-1–OV-7；Q23/Q4/Q8/Q59 等底线
+3. `docs/方案/36-上游常青与Overlay架构重构记录.md` **§144–§146**（0.4.0-alpha.1 升级、preload IPC 白名单、conpty.node、CDP browser 审计去外网依赖、长期基线 `ov-final-an`）——**续工入口以该记录尾部为准**
+4. `docs/方案/31-整体架构优化方案.md` §16/§17、`docs/方案/32-整体架构优化记录.md` §9–§11、`docs/方案/33-多窗口与无窗口IDE能力方案.md`、`docs/方案/29-Overlay机制优化方案.md`（DSH client OV-1–OV-5 规格真源；独立提示词已归档 `docs/archive/overlay-optimization/`，只作追溯）
 5. `AGENTS.md`（§0.0 底线、门禁命令、产品事实）；`docs/architecture/03-骨架与触点.md`、`04-Workbench契约基线.md`；`docs/方案/03-补丁台账.md`；`docs/README.md` / `docs/方案/README.md`
-6. 现有工具/数据：`scripts/dsh-upstream-materialize.mjs` / `dsh-upstream-verify.mjs` / `dsh-upstream-sync.mjs` / `dsh-upstream-doctor.mjs`（Phase 1 已落，package.json `dsh:upstream:*`）、`dsh/upstream.lock.json`、`dsh/workbench-overlays/**`（当前 patches 661 / forks 8 / new-files 541）、`scripts/dsh-workbench-upgrade.mjs`（AO-18 旧试跑，仅背景数据）、`.build/dsh-workbench-upgrade-report.json`、`.build/vscode-upstream/1.148.0`、`.build/vscode-upstream/1.151.1`；`scripts/gen-client-overlays.mjs`、`sync-client-overlays.mjs`、`verify-client-overlays.mjs`、`overlay-dsh-client-into-source.mjs`、`materialize-dsh-client.mjs`（若存在）、`scripts/dsh-opt-*.mjs`、`scripts/dsh-opt-gates.mjs`、`scripts/gen-ledgers.mjs`；`packages/workbench`、`packages/host`、`dsh/client`、`dsh/ide-overlays`
+6. 现有工具/数据：`scripts/dsh-upstream-materialize.mjs` / `dsh-upstream-verify.mjs` / `dsh-upstream-sync.mjs` / `dsh-upstream-doctor.mjs`、`dsh/upstream.lock.json`、`dsh/workbench-overlays/**`（`manifest.json` 531 条 patch、`prune.globs`、`patches/`、`fork/`、`new-files/`、`transforms/`）、`scripts/dsh-overlay-sync.mjs`、`scripts/dsh-client-upgrade.mjs`、`scripts/dsh-client-patch.mjs`、`scripts/gen-client-overlays.mjs` / `sync-client-overlays.mjs` / `verify-client-overlays.mjs` / `materialize-dsh-client.mjs`、`scripts/dsh-opt-*.mjs`、`scripts/dsh-opt-gates.mjs`、`scripts/gen-ledgers.mjs`、`scripts/dsh-browser-audit.mjs`（自带本地 LAN 内容服务器）、`.build/ov-dsh04-run-cdp.mjs`（Electron-as-node 的 CDP 审计包装器）、`packages/workbench`（materialize 生成物，**不是源码真源**）、`packages/host`、`dsh/client`、`dsh/ide-overlays`
 
-> **工作树保护（第一件事）**：当前 `git status` 很可能包含并发/未提交改动（AO-14 登录适配代码、AO-15 已落代码、阶段 1 测量脚本、文档、未跟踪文件等）。**先检查 `git status`，整理提交全部现有改动，打 tag `pre-overlay-migration`，再新建分支 `overlay-migration` 施工**；不得回退、覆盖、丢弃任何既有改动或用户文件。若同一工作区有并行会话在改文件，先停下核对/协调，不要互相覆盖。
+> **工作树保护（第一件事）**：先 `git status` 与 `git log -3` 核对现场；若存在并发/未提交改动（另一会话或用户正在改），**不得回退、覆盖、丢弃**，先提交/协调。`packages/workbench` 手改会被 `dsh-upstream-verify` 拒绝——凡是 workbench 改动一律改 `dsh/workbench-overlays/**` 后 materialize。`docs/DSH-IDE-台账.md` 由 `gen-ledgers` 生成，勿手改。
 
-> **在途保护（2026-12-22 核）**：Phase 0 的 tag/分支已存在，**勿重做**；当前未提交的 `dsh/workbench-overlays/prune.globs`（+219 行）与 `scripts/dsh-upstream-verify.mjs` 属并发施工会话的 Phase 2 批次 3，**不得回退/覆盖**；`docs/DSH-IDE-台账.md` 是 gen-ledgers 生成视图，勿手改。
+> **本轮（第 128 轮）已修、下轮不要回退**：① overlay `patches/168.patch` + `169.patch`（preload `validateIPC` 白名单）含 `dsh-ide:capability-dispatch|capability-result|capability-worker-ready|buffers-snapshot` 四个 channel + 新探针 `new-files/test/dsh-probes/probe-preload-ipc-whitelist.test.mjs`；② overlay `patches/000.patch`（`.moduleignore` 只忽略非 win32 平台与 pdb）+ 新 `patches/905.patch`（`gulpfile.vscode.ts` unpack globs 含 win32-x64 conpty）+ `scripts/dsh-stage-slim-app.mjs` 的 `ASAR_DELETE_PATHS`/`ASAR_UNPACK_GLOBS`（终端 `conpty.node` 缺失根修）；③ `scripts/dsh-browser-audit.mjs` 自带本地内容服务器（去外网依赖）；④ `probe-g8-workspace-menus.test.mjs` 断言 DSH 0.4 的 `workspace.edit`（原 `workspace.rename` 已改名）；⑤ `scripts/dsh-opt-connected.mjs` 每次调用新建 `runs/run-<ISO>/` 目录。
 
 ## 1. 已定稿原则（不得偏离）
 
-- **产品形态铁律（台账 Q59，2026-12-22 用户定死，不可谈判）**：DSH-IDE 是、且永远是 **DSH 桌面端（DeepSeek Harness Desktop）的一个插件**（Host 插件 `dsh-ide`；一个 tgz 内带 IDE `app/`，npm/tgz 装进 DSH profile；运行期借本机 DSH Desktop 的 Electron/Node，不自带 exe）；DSH Host 是唯一 Agent 运行时，一棵进程树、一个生命周期权威（插件 fiber，Q23 零残留）；B1/B2/B3 共存 + P1–P4 安装可移植。**不做独立 IDE 产品/独立安装包/独立 Agent 运行时/独立常驻服务/云端 agent**；任何与此冲突的方案、施工、外部对照或「性能优化」默认拒绝（fail-closed），只有用户本人显式重新拍板才可修订。 换轨只改维护机制，不改插件交付形态（tgz 内带 `app/`、`engines.dsh` pin、借用 DSH 运行时、B1/B2/B3 + P1–P4 + Q23 全部不变）。
-- **上游只读**：VS Code 上游（`.build/vscode-upstream/<tag>` 或缓存）与 DSH 上游源树只读；不手改、不提交上游原文件；`packages/workbench` 是 **materialize 生成目录**，不是源码真源。
-- **Overlay 是唯一真源**（VS Code）：`dsh/upstream.lock.json` + `dsh/workbench-overlays/**`（`manifest.json`、`prune.globs`、`patches/`、`fork/`、`new-files/`、`transforms/`；目录名可在方案约束内定，但须写进文档并一次定死）。
-  - `prune.globs`：目录/文件级声明裁剪（如 agentHost / copilot / sessions / stock chat-AI / 非目标平台资源 / 测试资产等，最终清单以构建与边界扫描验证为准）；上游在 prune 内的变化自动忽略。
-  - `patches/`：**仅上游 seam 文件**的最小 unified diff + manifest 元数据（id/target/reason/owner/tests/lastVerifiedTag）；目标 ≤ ~40 个上游文件、chat 目录直接 patch = 0。
-  - `fork/`：极少量整文件替换（优先 patch；确需才用）。
-  - `new-files/`：产品自有代码（DSH 产品层等），目标路径上游不得同名；同名碰撞 fail。
-  - `transforms/`：构建期确定性机械变换（module alias / peel / import 重写 / 路径改写等），取代手改 stock 文件；同一上游文件只能属于 prune/patches/fork/transforms 之一。
-- **DSH client**：沿用 `dsh/ide-overlays` 注册表 + 混合借用，落地 29 号 OV-1–OV-5 工具（单入口同步、materialize 防丢、登记表自动生成、上游三方冲突报告、patch 视图）；DSH 基线纳入 `dsh/upstream.lock.json`；升级走同一 dry-run/apply/门禁流程；现有 23 包 / 78 文件 overlay 只减不增；AO-14 `ui-settings-account` 两 patch 保留；OV-6 单源化可选后续（不在本提示词硬性验收内）。
-- **进度不后退**：`packages/workbench` 的产品代码放 `new-files/`；base bump 先 dry-run，失败不推进 `upstream.lock.json`；整个迁移在 `overlay-migration` 分支，绿后合并；不冻结版本（lock 只是当前快照指针，想换就换）。
-- **不丢现有功能/决策**：AO-14/15 等已落代码、DSH 产品层、DSH client overlay、既有门禁全部保留；不碰 DSH 本体/第三方插件源码；无隐藏窗口、无模型 C、无 detached daemon、无云 agent；B1/B2/B3 + P1–P4 + Q23 不破。
-- **Rust / 原生加速（不遗漏，不阻塞换轨）**：沿用 31 §6 AO-5/AO-6 与 BC-3——无测量不立项（当前 A 级 0 / B 级 5：R-C1–R-C5；本轮新增观察候选 R-C6 LSH sidecar、R-C7 overlay 工具链）；DSH 插件层只能 TS/JS，Rust 只能 NAPI（默认 `packages/host/native` 单 crate `dsh-ide-native`）或过测量闸的 sidecar（进进程账/零残留/tgz 称重）；renderer 侧 Rust 默认 WASM，不建 Workbench 第二 crate；不重写语言分析、不替换上游原生件、不换渲染栈。Rust 源码/产物归产品层，不写进 `workbench-overlays/patches`（只有 native loader 入口这类极小 seam 才用 patch/transform 登记）；升级上游若已有原生/WASM 实现优先复用。详见 35 §10。
-- **不承诺零冲突**：目标是把冲突限制在少数 seam patch；任何未登记的上游路径修改必须被 verify 拒绝。
-- **外部成熟实践对照（35 §11）**：本机制与 Debian quilt / pnpm patchedDependencies / VSCodium / Yocto devtool / GitLab Web IDE fork（submodule + format-patch + `git am -3`）同构。施工建议（待验证，非已定稿）：materialize 当前用 `git apply`（无三方回退），可评估 `git apply -3` 等价三方合并减少手工解冲突，升级留 `git range-diff` 审计轨迹；先测再改，不阻塞换轨。
+- **产品形态铁律（台账 Q59，2026-12-22 用户定死，不可谈判）**：DSH-IDE 是、且永远是 **DSH 桌面端（DeepSeek Harness Desktop）的一个插件**（Host 插件 `dsh-ide`；一个 tgz 内带 IDE `app/`，npm/tgz 装进 DSH profile；运行期借本机 DSH Desktop 的 Electron/Node，不自带 exe）；DSH Host 是唯一 Agent 运行时，一棵进程树、一个生命周期权威（插件 fiber，Q23 零残留）；B1/B2/B3 共存 + P1–P4 安装可移植。**不做独立 IDE 产品/独立安装包/独立 Agent 运行时/独立常驻服务/云端 agent**；任何与此冲突的方案、施工、外部对照或「性能优化」默认拒绝（fail-closed），只有用户本人显式重新拍板才可修订。换轨只改维护机制，不改插件交付形态（tgz 内带 `app/`、`engines.dsh ^0.4.0-alpha.1` pin、借用 DSH 运行时、B1/B2/B3 + P1–P4 + Q23 全部不变）。
+- **上游只读**：VS Code 上游缓存（`.build/vscode-upstream/<tag>`）与 DSH 上游源树只读；不手改、不提交上游原文件；`packages/workbench` 是 **materialize 生成目录**（在 `.gitignore` 内）。
+- **Overlay 是唯一真源**（VS Code）：`dsh/upstream.lock.json` + `dsh/workbench-overlays/**`（`manifest.json`、`prune.globs`、`patches/`、`fork/`、`new-files/`、`transforms/`）。
+  - `prune.globs`：目录/文件级声明裁剪；上游在 prune 内的变化自动忽略。
+  - `patches/`：**仅上游 seam 文件**的最小 unified diff + manifest 元数据（id/target/reason/owner/tests/lastVerifiedTag）；目标 ≤ ~40 个上游文件、chat 目录直接 patch = 0（**当前 531 / chat 257，未达**）。
+  - `fork/`：极少量整文件替换（优先 patch；确需才用）。`new-files/`：产品自有代码（含探针与 DSH 产品层），目标路径上游不得同名；同名碰撞 fail。`transforms/`：构建期确定性机械变换；同一上游文件只能属于 prune/patches/fork/transforms 之一。
+- **DSH client**：沿用 `dsh/ide-overlays` 注册表 + 混合借用（24 包 / 79 文件 = 68 patch + 7 fork + 4 delete，含 AO-14 `ui-settings-account`）；OV-1–OV-5 工具已落（`dsh-overlay-sync`、materialize 防丢 guard、`gen-client-overlays` 生成 `docs/前端分叉登记.md` 受控块 + `--check`、`dsh-client-upgrade` 冲突报告、`dsh-client-patch` 视图）；升级走 dry-run → 修 overlay → verify → 重建 lib/staged app → 门禁；overlay 包数只减不增；OV-6 单源化可后续。
+- **进度不后退**：base bump 先 dry-run，失败不推进 `upstream.lock.json`；不冻结版本（lock 只是当前快照指针）；不丢现有功能/决策；不碰 DSH 本体/第三方插件源码；无隐藏窗口、无模型 C、无 detached daemon、无云 agent；B1/B2/B3 + P1–P4 + Q23 不破。
+- **Rust / 原生加速**：沿用 31 §6 AO-5/AO-6 与 BC-3——无测量不立项（A 级 0 / B 级 5：R-C1–R-C5 + 观察候选 R-C6 LSH sidecar、R-C7 overlay 工具链）；DSH 插件层只能 TS/JS，Rust 只能 NAPI（默认 `packages/host/native` 单 crate `dsh-ide-native`）或过测量闸的 sidecar；renderer 侧默认 WASM；不重写语言分析、不替换上游原生件、不换渲染栈。Rust 源码/产物归产品层，不写进 `workbench-overlays/patches`。CPU 看门狗 Rust 改动需本机 `cargo`（**当前机器没有**，见 §5 待拍板）。
+- **外部成熟实践对照（35 §11）**：quilt / pnpm patchedDependencies / VSCodium / Yocto devtool / GitLab Web IDE fork 同构；`git apply -3` 等价三方合并、`git range-diff` 审计轨迹属「先测再改」候选，不阻塞。
 
 ## 2. 施工阶段与验收（详细步骤见 35 号方案 §6）
 
-**Phase 0 · 冻结与保护（已完成，勿重做）**
-- `git status` 整理提交 → tag `pre-overlay-migration` → 分支 `overlay-migration`；确认不丢任何未提交/未跟踪改动。
-- 产出 inventory：用 `.build/dsh-workbench-upgrade-report.json` + `.build/vscode-upstream/1.148.0` 对比当前 `packages/workbench`，列出本地新增/修改/删除文件与 873 改 / 10,315 删的分类底稿。
+**Phase 0 · 冻结与保护（已完成，勿重做）**：tag `pre-overlay-migration` / `pre-vscode-1.151.1`，分支 `overlay-migration`。
 
-**Phase 1 · Overlay 工具链与等效验证（base 1.148.0）（已完成：`8856482e` + `2c27d3a1`）**
-- 实现 `dsh/upstream.lock.json`（schema；记录 vscode tag/commit/distro/electron 目标、DSH client tag/commit、materializeRoot；**不是冻结**）。
-- 实现 `dsh/workbench-overlays/manifest.json` + materialize / verify / sync / doctor 脚本（或等价命名；写进 package.json 与文档）：
-  - materialize：上游缓存 → prune → transforms → new-files/fork → patches → `packages/workbench`；
-  - verify `--check`：临时目录干净重生成 + 与 `packages/workbench` 比对、manifest 完整性、碰撞/互斥、patch budget、生成登记最新；
-  - sync `--to <tag> --dry-run|--apply`：换基线前报告 fast-forward / prune 忽略 / transforms / new-files 碰撞 / patches 3-way 结果与冲突；失败不写 lock。
-  - 上游源：复用 `.build/vscode-upstream/<tag>` 缓存（本机已有 1.148.0 / 1.151.1）；提供 fetch + sha256 校验；缓存缺失/无网络明确报错。文档写清 bootstrap 顺序。
-- **快照等效验证**：先把当前全部本地改动完整表达进 overlay（允许先用较多 fork/patches），materialize 到临时目录与当前 `packages/workbench` 逐字节比对一致；证明不丢行为。
-- 切 `packages/workbench` 为生成目录（先临时输出验证，再切换；从 git 跟踪移除手改源码并 `.gitignore`，保持路径不变以免改大量脚本/tsconfig；处理 workspace/install 顺序）。更新 bootstrap 说明与 package.json 脚本别名。
-- 验收：在生成树上现有 typecheck / `dsh:quality` / 边界扫描等门禁绿。
+**Phase 1 · Overlay 工具链与等效验证（已完成）**：`dsh/upstream.lock.json` + materialize/verify/sync/doctor 四工具；`packages/workbench` 移出 git 成为生成物；快照等效 11264/11264。
 
-**Phase 2 · Workbench 瘦身（873 改 / 10k 删 → 薄分叉）（进行中：批次 1–2 完成，patches 661 / forks 8 / new-files 541；从批次 3 续，出口 ≤ ~40）**
+**Phase 2 · Workbench 瘦身（进行中：patches 531 / forks 8 / new-files 550 / transforms 46，chatPatches 257；出口 ≤ ~40、chat=0）**
 - 五桶拆分：prune / transforms / new-files / patches / 恢复上游原样；每批提交、每批门禁绿：
-  1. `prune.globs` 替换 10,315 个删除/审查项（验证无引用/无类型错/边界扫描绿）；
-  2. 本地新增文件迁入 `new-files/`（含 DSH 产品层）；
-  3. 机械修改改 transforms/alias（如路径改写、MCP 菜单移除、stock chat CUT/PEEL 装载）；
-  4. 剩余 seam 改最小 patches 并登记元数据；逐项 review 519 keep-local + 190 conflict + 164 merged-clean；能下沉的全下沉；
+  1. `prune.globs` 已是目录级（142 条）声明裁剪；
+  2. 本地新增文件在 `new-files/`；
+  3. 机械修改下沉 transforms（现 46 条）；
+  4. 剩余 seam 改最小 patches 并登记元数据；**逐类归类**：大量本地 semantic 改动仍以 patch 形式存在（531 个），需继续归入 prune / transforms / new-files 或恢复上游原样；**先做 `dsh-upstream-doctor` / `dsh-workbench-upgrade` 报告盘点再动手**；
   5. 验证等效 + 全量门禁。
-- **出口标准**：patched upstream files ≤ ~40（以清单为准；不得把大量改动藏进 fork）、chat 目录直接上游 patch 数 = 0、prune 无泄漏、`verify --check` 绿、`patch budget` CI/门禁启用；`packages/workbench` 可干净 materialize 重建。
+- **出口标准**：patched upstream files ≤ ~40（不得把大量改动藏进 fork）、chat 目录直接上游 patch 数 = 0、prune 无泄漏、`verify --check` 绿、`patch budget` 门禁启用；`packages/workbench` 可干净 materialize 重建。
 
-**Phase 3 · AO-18 升级到 1.151.1（走新机制）**
-- `dsh-upstream-sync --to 1.151.1 --dry-run` → 只在 `patches/`/必要时 `fork/`/`transforms/` 修冲突 → materialize → 版本点（`version`/`distro`/pnpm `12.16.0→12.26.0`/lockfile；Electron 沿用 DSH 借用的 44.11.5 + 真机验证，若上游要求 45.x 再上报）→ 上游新 AI 入口（Agents window / Agent Host）按 prune/transform/peel 处理，不手改 stock 文件。
-- 语言包按 AO-16 取 1.151.1（7 非英文包 + en；tgz 增量单列记账、先称重后钉数）；`installPrepare` 播种逻辑保留。
-- 全量门禁（typecheck / `dsh:quality` / 边界扫描 / `dsh-opt-gates` 18/18 / gulp + stage + `dsh:build-plugin` / CDP 审计 / 资源）→ `03-补丁台账.md` 基线表 + 生成登记 + `gen-ledgers` + 记录 `36-上游常青与Overlay架构重构记录.md`（前值 → 后值 → 差 → 证据 → 门禁 → 提交号）+ 用户真机手动验收清单。
-- 若用户催 1.151.1 可提前并行做，但必须基于新 overlay 流程，不得回到 fat fork 硬解 190 冲突。
+**Phase 3 · AO-18 升级到 1.151.1（已完成：1.148.0 overlay 形态 → 新机制升 1.151.1，Electron 44.11.5 沿用 DSH 借用）**
+- 语言包按 AO-16 取 1.151.1（7 非英文包 + en，+10.82 MB 单列记账）；`configureLocale` 在 IDE 壳门控（patch 902）。
 
-**Phase 3.5 · Rust 原生加速轨道（可并行/后置，不阻塞换轨与升级）**
-- 完成 B 级候选逐项测量与升降表（R-C1 asar、R-C2 ensureHostPeers、R-C3 docpreview、R-C4 工程脚本、R-C5 已倾向降 C、R-C6 LSH sidecar 等）；同一 AO 口径（stage 1 / wholeStack / S1–S6）。
-- 达阈值者才按 AO-5/AO-6 立项：默认在 `packages/host/native` 单 crate 加 NAPI 模块；sidecar 需经 BC-3 测量闸 + 进程账 + 零残留 + 包体称重 + 回退；renderer 侧候选优先 WASM/复用上游原生件；未达标降 C 如实留账；A 级为空就写 0。
-- 产出 Rust 候选测量/升降表与（如有）实现，不阻塞 Phase 4–5 收口。
+**Phase 3.5 · Rust 原生加速轨道（可并行/后置，不阻塞）**
+- 完成 B 级候选逐项测量与升降表（R-C1 asar、R-C2 ensureHostPeers、R-C3 docpreview、R-C4 工程脚本、R-C5 已倾向降 C、R-C6 LSH sidecar、R-C7 overlay 工具链）；达阈值者才按 AO-5/AO-6 立项（NAPI 单 crate 优先；sidecar 过 BC-3 测量闸）；未达标降 C 如实留账；A 级为空就写 0。
 
-**Phase 4 · DSH client overlay 统一**
-- 落地 29 号 OV-1–OV-5：`dsh-overlay-sync`（gen → sync）、materialize 防丢校验、`gen-client-overlays` 渲染 `docs/前端分叉登记.md` 且 `--check` 校验、`dsh-client-upgrade`（pristine 上游 + 注册表旧 baseline hash 分类：patch/fork/delete 的 OK/CONFLICT/REVIEW，只读不改源码）、`dsh-client-patch` 视图；加测试（临时目录夹具，不真实改 `dsh/client`）。
-- DSH 基线与 VS Code 一起进 `dsh/upstream.lock.json`；更新文档说明 DSH bump 流程（fetch pristine 上游 → upgrade dry-run → 修 overlay → verify → 重建 lib/staged app → 门禁）；保持 23 包 / 78 文件 overlay 只减不增、AO-14 patch 保留；OV-6 单源化可后续。
-- 验收：`dsh:overlay:check` / OV 测试绿；当前基线 dry-run 通过；不改动 DSH 本体/第三方插件源码。
+**Phase 4 · DSH client overlay 统一（已完成 OV-1–OV-5；DSH 基线已进 `dsh/upstream.lock.json`，DSH 0.4.0-alpha.1 升级已落 `2b98a5cb`）**
+- DSH bump 流程：fetch pristine 上游 → `dsh-client-upgrade` dry-run → 修 overlay（`dsh-client-patch` 视图）→ `dsh-overlay-sync` → verify → 重建 lib/staged app → 门禁 → 重装 profile + freshness。
 
-**Phase 5 · 文档、CI 固化与收口**
-- 更新 `AGENTS.md`、`docs/README.md`、`docs/方案/README.md`、`docs/笔记/README.md`、`docs/architecture/01-现状架构.md` / `03-骨架与触点.md`（写明：上游只读、overlay 目录、materialize 生成 `packages/workbench`、bootstrap、patch budget、升级流程）；新增 `docs/上游Overlay登记.md`（生成式）或并入 gen-ledgers。
-- CI/脚本：`verify --check`、`patch budget` 门禁、可选 `upstream-watch` dry-run 报告任务；package.json 别名；bootstrap/README。
-- 全量收口：全量门禁 + 长期基线 `--record`（如涉及）+ `gen-ledgers --check`；写 `36` 记录；台账 §15 AO-18 续写完工状态；提交并推送（OO-12：绿即 commit + push；Windows schannel 失败用 `git -c http.sslBackend=openssl push`）。
+**Phase 5 · 文档、CI 固化与收口（进行中）**
+- 已：`AGENTS.md` / `docs/README.md` / `docs/方案/README.md` / `docs/architecture/**` 写明 overlay 机制、bootstrap、升级流程；`gen-ledgers` 产出 `docs/DSH-IDE-台账.md`（含 build-snapshot tgz 行）；`docs/前端分叉登记.md` 受控块由 `gen-client-overlays` 生成；门禁 `probe-overlay-tooling`（第 19 道）/ 整树 20 道含 overlay-tooling。
+- 未完：AO 阶段 5 剩余（交付报告 37 的未完成项、长期基线随包体变化再刷、`docs/方案/32` 与 `README`/`AGENTS` 的当前数字同步）；CI/patch budget 固化（`verify --check`、patch budget 门禁已有，需确认 CI 挂载）；tgz 预算缺口（见 §5 待拍板）。
 
 ## 3. 纪律与门禁（不得放宽）
 
-- **产品形态铁律（Q59）优先于一切**：DSH-IDE 永远是 DSH 桌面端的一个插件；换轨/升级不得改变插件交付形态，不得引入独立产品/安装包/独立运行时/常驻守护；冲突默认拒绝、停手上报。
+- **产品形态铁律（Q59）优先于一切**：换轨/升级/优化不得改变插件交付形态；冲突默认拒绝、停手上报。
 - 不绕路、不兜底、根治不打补丁；不碰 DSH 本体与第三方插件源码；Host 保持 additive；凭据只在 main/Host；Q23 不破；无隐藏窗口、无模型 C、无 detached daemon、无云 agent、不新增独立 Agents Window。
-- **唯一入口**：换轨后任何上游路径改动只能通过 overlay（patches/fork/transforms/prune/new-files）；`packages/workbench` 手改被 `verify --check` 拒绝；CI 必须从干净 checkout + 缓存上游 materialize 后构建通过。
+- **唯一入口**：换轨后任何上游路径改动只能通过 overlay；`packages/workbench` 手改被 `verify --check` 拒绝；CI 必须从干净 checkout + 缓存上游 materialize 后构建通过。
 - **Rust 纪律**：无测量不立项；NAPI 单 crate 优先；sidecar 过测量闸（BC-3）。
-- **体积纪律**：tgz 只降不升（AO-16 语言包增量单列豁免/记账）；新增上游缓存文件不进 tgz；DSH overlay 只减不增。
-- **门禁**：`typecheck`（相关）→ `dsh:quality`（含 `probe-host-isolation` / `probe-plugin-coexistence` / `probe-desktop-ide-coexistence`）→ 边界扫描 → `dsh-opt-gates` 18/18（扩展场景则如实记账）→ gulp + stage + `dsh:build-plugin` → CDP 审计；`gen-ledgers --check`；真机手动验收由用户手动、不代签、不伪造。
-- **阶段提交**：每阶段/每批绿后按 OO-12 提交推送；迁移在 `overlay-migration` 分支，未全绿不合主线；任何失败保留旧树/tag 可回退。
-- **停手上报条件**：发现会丢现有功能或无法等效的改动、上游缓存/网络不可用导致无法复现、patch budget 无法压到目标且需要修改验收口径、需要改 DSH 本体/第三方源码、需要动未拍板边界（如 Electron 45.x 升级/新增外部依赖）、迁移影响 `packages/host`/B1–B3/P1–P4/Q23——报证据与选项，不擅自放宽。
+- **体积纪律**：tgz 只降不升（AO-16 语言包增量单列豁免/记账）；DSH overlay 只减不增。
+- **门禁顺序**（按经验排序，耗时在括号里）：
+  1. `node scripts/dsh-upstream-materialize.mjs`（~3–4 min）→ `node scripts/dsh-upstream-verify.mjs`（expect `patches 531 / newFiles 550 / compared 8116` 一类数字）；
+  2. 重建 app（**不要用 `pnpm run gulp`**）：`$env:PATH="C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64;$env:PATH"; node --experimental-strip-types --max-old-space-size=8192 ./node_modules/gulp/bin/gulp.js vscode-win32-x64-min`（~2.25 min，输出 `D:\VSCode-win32-x64\resources\app`，**signtool 在 PATH 里否则 `spawn signtool.exe ENOENT`**）→ `node scripts/dsh-stage-slim-app.mjs` → `node packages/host/scripts/build-host.mjs` → `node packages/host/scripts/build-plugin.mjs`（135 offline probes；产出 tgz 并打印 bytes/files/sha256）；
+  3. `node scripts/dsh-quality.mjs`（~2.5 min；失败先看 `.build/quality*.log` 末尾是哪个探针）→ `node scripts/gen-ledgers.mjs --check` → `node scripts/dsh-opt-gates.mjs ov-final-<next>`（~10 min，其中 `upstream-sync-selfcheck` 占 ~340 s；**最新 label `ov-final-an` 20/20，下一个用 `ov-final-ao`**）；
+  4. CDP 七审计：**必须用 Electron-as-node 包装器** `node .build\ov-dsh04-run-cdp.mjs`（内部 `DeepSeek Harness.exe` + `ELECTRON_RUN_AS_NODE=1` spawn `scripts/dsh-opt-cdp-audits.mjs`，日志 `.build/ov-cdp-dsh04.log` 末尾看 `DONE ok=true`；可用 `AUDIT_ONLY="settings,browser"` 窄跑；裸 `node` 跑会因 asar 的 ESM import 失败）；
+  5. connected 采样（长期基线）：`$env:ELECTRON_RUN_AS_NODE='1'; & "C:\Users\xiaow\AppData\Local\Programs\DeepSeek Harness\DeepSeek Harness.exe" scripts/dsh-opt-connected.mjs --runs 3 --idle-seconds 5 --settle-seconds 8 --drift-seconds 120 --drift-runs 1 --multi-window --out .build/opt/connected/report.json`（~4 min）→ `node scripts/dsh-opt-baseline.mjs --label <label> --record`（写 `scripts/dsh-opt-baseline.recorded.json` + `.build/opt/baseline/<label>.json`）；
+  6. desktop profile 重装：`%USERPROFILE%\.dsh\profiles\desktop` 下删 `node_modules\dsh-ide` → `pnpm add "file:D:/DSH-IDE/packages/host/dist/dsh-ide-1.0.0-dev.2.tgz" --force`（**可能在外网依赖解析上挂起**：若 CPU 长时间不动则终止 pnpm，核对安装树文件数= tgz 条目数、`app/out/**/preload.js` 含 `capability-dispatch`、`node-pty/prebuilds/win32-x64/conpty.node` 在位）→ `node packages/host/scripts/probe-installed-plugin-freshness.test.mjs`（expect `OK installed-plugin freshness ... matches repo bytes`）；
+  7. 真机手动验收由用户本人做，不代签、不伪造。
 
-## 4. 交付物
+## 4. 操作坑位（本轮实测，务必遵守）
 
-- 代码/工具：`dsh/upstream.lock.json`、`dsh/workbench-overlays/**`、materialize/verify/sync/doctor 脚本、package.json 脚本、CI/patch budget 检查；DSH OV-1–OV-5 工具与测试；`packages/workbench` 生成目录机制与 bootstrap 文档。
-- 升级成果：VS Code 1.151.1（Phase 3）+ 语言包 1.151.1（AO-16 保持拍板参数）+ AO-14/15/17 已有/后续改动按 overlay 规则保留；全量门禁绿 + `36-上游常青与Overlay架构重构记录.md` + 真机手动验收清单。
-- 文档：AGENTS/docs/architecture/台账/索引/生成登记全部同步；Rust 轨道交付物为 §10 候选测量/升降表（如有达标项：NAPI 模块/sidecar、测试/探针/预算/回退）。
+- **EBUSY on `node_modules.asar`**：清理 `D:\VSCode-win32-x64\resources\app` 前先查持有者；可能是用户运行中的 Desktop host 派生的泄漏 worker（如 `dsh-ptc-runtime-node/lib/process.js`）。**绝不杀用户运行中的 Desktop host**（本轮它是 pid 32036 / 根 28836）；只杀持锁的泄漏子进程（用 NtQueryObject/DuplicateHandle 句柄枚举定位，脚本在 `C:\Users\xiaow\AppData\Local\Temp\dsh-handlefind2.ps1`，不要用会卡死的 `NtQueryObject` 直调版）。
+- **清 run 目录禁用 `Remove-Item -Recurse`**：Windows 递归删除**跟随 junction**（`host-home/profiles/cdp/node_modules/dsh-ide` → `packages/host`、runtime 的 `resources/app`），曾删掉 `packages/host/app` 2218 文件。只用 lstat 后逐项删（符号链接只 unlink）。`dsh-opt-connected.mjs` 已改为每次新建 `runs/run-<ISO>/`；旧目录清理请手动安全删。
+- **CDP browser 审计不得依赖外网**：系统代理 `127.0.0.1:17897`（`ProxyEnable=1`，`ProxyOverride` 含 `localhost;127.*;10.*;172.16-31.*;192.168.*`）会把 `example.com` 走代理、TLS 握手偶发卡 8 s+，guest 停在 `about:blank#<lease>` → 审计超时假红。`scripts/dsh-browser-audit.mjs` 默认自带 LAN IPv4 上的本地内容服务器（`/a`、`/b`、`/popup`）+ `expectedHost` 推导；不要改回外网 URL。
+- **`pnpm run gulp` 不可用**（pnpm 尝试安装 pnpm-engine 12.26.0 → symlink os error 2）：用 `node --experimental-strip-types ./node_modules/gulp/bin/gulp.js …` 直调。
+- **CDP 审计时段的 renderer `renderer evaluation timed out` 两类来源**：① conpty 缺失期的 startdoors/terminal（已随 conpty 修复消失）；② browser 审计的外网卡顿（已随本地服务器消失）。若复现先查这两处是否被回退。
+- **`dsh:quality` 里的 `probe-g8-workspace-menus`**：DSH 0.4 已把右键 `workspace.rename` 改名 `workspace.edit`（门控 `if (isDshIdeShell()) return []` 不变）；探针在 overlay `new-files/test/dsh-probes/` 里，改了要重新 materialize 才生效。
+- **new-files 里的探针改了要重跑 materialize**（`packages/workbench` 是生成物）；探针文件不进 tgz（tgz 数字不变）。
 
-从 **第 0 步（提交现状 + tag `pre-overlay-migration` + 建 `overlay-migration` 分支 + inventory）** 开始，按 35 号方案 §6 的 Phase 0→5 一路做到收口、反照门禁全绿、文档回写并推送。
+## 5. 待用户拍板（集中放最后；未拍板前不擅自执行）
+
+1. **tgz 体积**：当前 42,000,735 B（2807 files）距预算 31,739,511 B 差 ~10.3 MB。删减候选：`typescript/lib`（~13.6 MB）、语言包（10.82 MB，AO-16 用户拍板 8 语种）、`docpreview`（~9 MB）、`pdfjs`（~3.5 MB）、`msal`（~3.1 MB）、onboarding webp（~2.4 MB）。删哪些由用户定。
+2. **`html[lang]` 单一写入方**与**第三方 DSH 语言插件规则**。
+3. **`contrib/mcp` 删除**（未批准只列不删）。
+4. **CPU 看门狗 Rust 改动**：需本机 `cargo` 重编原生 sampler，当前机器没有 cargo。
+5. **真机手动验收**：按既定规则全部由用户本人做、不代签（含升级 DSH 0.4 后的 IDE 实际使用、多窗口/无窗口、终端与预览等）；另需用户在方便时**重启 DSH Desktop**，让 profile 里新装的插件生效。
+6. **壳身份对齐（BC-4）**：`dshDesktop`/`dshOnboarding` 能力子集对齐仍待拍板（AO-14 分支保持 `desktop=false`）。
+
+## 6. 交付物
+
+- 代码/工具：`dsh/upstream.lock.json`、`dsh/workbench-overlays/**`、materialize/verify/sync/doctor 脚本、package.json 脚本、`dsh-overlay-sync` 等 OV 工具；`packages/workbench` 生成目录机制与 bootstrap 文档；本轮新增 `patches/905.patch`、`probe-preload-ipc-whitelist.test.mjs`、`dsh-browser-audit.mjs` 本地服务器、conpty 打包修复。
+- 升级成果：VS Code 1.151.1 + 语言包 1.151.1（AO-16 拍板参数）+ DSH client 0.4.0-alpha.1 + AO-14/15/16/17（P0 多窗口 11 批、P1 无窗口核心 25 批、P2 LSH 44 批）全部按 overlay 规则落地；整树门禁 `ov-final-an` 20/20；CDP 七审计 ok；长期基线 `ov-final-an`；`36-上游常青与Overlay架构重构记录.md` §146 终稿。
+- 文档：AGENTS/docs/architecture/台账/索引/生成登记同步；Rust 轨道交付物为 35 §10 候选测量/升降表（如有达标项：NAPI 模块/sidecar、测试/探针/预算/回退）。
+
+从 **核对 `git status` / `git log -3`** 开始，按 35 号方案 §6 的 Phase 2 出口 → Phase 3.5 测量 → Phase 5 收口推进；每阶段绿后 `git add` + commit + push（OO-12；Windows schannel 失败用 `git -c http.sslBackend=openssl push`），文档回写并把待拍板项留给用户。

@@ -7,7 +7,7 @@ index 0299893e..cd4acff1 100644
  
  	function validateIPC(channel: string): true | never {
 -		if (!channel?.startsWith('vscode:')) {
-+		if (!channel?.startsWith('vscode:') && channel !== 'dsh-ide:boot' && channel !== 'dsh-ide:launch' && channel !== 'dsh-ide:endpoint') {
++		if (!channel?.startsWith('vscode:') && channel !== 'dsh-ide:boot' && channel !== 'dsh-ide:launch' && channel !== 'dsh-ide:endpoint' && channel !== 'dsh-ide:capability-dispatch' && channel !== 'dsh-ide:capability-result' && channel !== 'dsh-ide:capability-worker-ready' && channel !== 'dsh-ide:buffers-snapshot') {
  			throw new Error(`Unsupported event IPC channel '${channel}'`);
  		}
  

@@ -1,0 +1,16 @@
+diff --git a/build/gulpfile.vscode.ts b/build/gulpfile.vscode.ts
+index 4aff774..46d85fd 100644
+--- a/build/gulpfile.vscode.ts
++++ b/build/gulpfile.vscode.ts
+@@ -242,6 +242,11 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+ 				'**/@devcontainers/cli/**',
+ 				'**/node-pty/build/Release/*',
+ 				'**/node-pty/build/Release/conpty/*',
++				// node-pty 1.2 prebuilds layout (DSH 0.4 / VS Code 1.151): native binaries live under
++				// prebuilds/win32-x64, not build/Release; keep the .node/.dll/.exe outside the asar so
++				// conpty.node can LoadLibrary(conpty.dll) from a real filesystem path.
++				'**/node-pty/prebuilds/win32-x64/*.node',
++				'**/node-pty/prebuilds/win32-x64/conpty/*',
+ 				'**/node-pty/lib/worker/conoutSocketWorker.js',
+ 				'**/node-pty/lib/shared/conout.js',
+ 				// node-pty spawns `conoutSocketWorker.js` as a Worker from the unpacked

@@ -87,7 +87,16 @@ const EXTENSION_ALLOWLIST = new Set([
 
 /** Paths inside node_modules.asar to delete after extract (unpacked natives stay). */
 const ASAR_DELETE_PATHS = [
-	'node-pty/prebuilds',
+	// node-pty 1.2 (DSH 0.4 / VS Code 1.151) keeps its natives under prebuilds/<platform>-<arch>;
+	// keep only win32-x64 runtime files (the conpty.node / conpty.dll / OpenConsole.exe trio that
+	// utils.js loads from prebuilds/win32-x64) and drop the other platforms plus the .pdb symbols.
+	'node-pty/prebuilds/darwin-arm64',
+	'node-pty/prebuilds/darwin-x64',
+	'node-pty/prebuilds/linux-arm64',
+	'node-pty/prebuilds/linux-x64',
+	'node-pty/prebuilds/win32-arm64',
+	'node-pty/prebuilds/win32-x64/conpty.pdb',
+	'node-pty/prebuilds/win32-x64/conpty_console_list.pdb',
 	'katex',
 	// Whole codicons package: the workbench CSS references out/media/codicon.ttf;
 	// no built file imports @vscode/codicons (stage-2 measured 2.69 MB packed).
@@ -124,6 +133,8 @@ const ASAR_UNPACK_GLOBS = [
 	'**/@devcontainers/cli/**',
 	'**/node-pty/build/Release/*',
 	'**/node-pty/build/Release/conpty/*',
+	'**/node-pty/prebuilds/win32-x64/*.node',
+	'**/node-pty/prebuilds/win32-x64/conpty/*',
 	'**/node-pty/lib/worker/conoutSocketWorker.js',
 	'**/node-pty/lib/shared/conout.js',
 	'**/node-pty/package.json',

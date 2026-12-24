@@ -36,7 +36,12 @@ const driftRuns = Number(arg('--drift-runs', '1'))
 const multiWindow = has('--multi-window')
 const outPath = resolve(repoRoot, arg('--out', '.build/opt/connected/report.json'))
 const outDir = dirname(outPath)
-const rawDir = join(outDir, 'runs')
+// Per-invocation run root. NEVER reuse a fixed run-1/run-2/run-3 directory: old
+// run dirs keep the previous code.lock (a stale primary pid) and Electron's
+// recursive removal follows the profile's dsh-ide junction into packages/host.
+// Same convention as probe-launch-window-visible.mjs (fresh dir per call).
+const runRoot = join(outDir, 'runs', `run-${new Date().toISOString().replace(/[:.]/g, '-')}`)
+const rawDir = runRoot
 const logPath = join(outDir, 'connected.log')
 mkdirSync(rawDir, { recursive: true })
 const log = (line) => { const s = `${new Date().toISOString()} ${line}`; appendFileSync(logPath, s + '\n'); console.log(s) }

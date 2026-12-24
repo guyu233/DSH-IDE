@@ -4349,6 +4349,14 @@
       "owner": "dsh-ide",
       "tests": [],
       "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "905",
+      "target": "build/gulpfile.vscode.ts",
+      "reason": "node-pty 1.2 prebuilds layout: unpack win32-x64 prebuilds (.node/.dll/.exe) out of node_modules.asar (conpty.node LoadLibrary); paired with 000 narrowing .moduleignore so prebuilds/win32-x64 survives",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
     }
   ],
   "forks": [

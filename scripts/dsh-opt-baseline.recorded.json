@@ -1,77 +1,77 @@
 {
   "schema": 1,
   "kind": "dsh-opt-baseline",
-  "label": "ov-bc1-b",
-  "recordedAt": "2026-12-23T06:04:06.425Z",
+  "label": "ov-final-an",
+  "recordedAt": "2026-12-24T17:54:27.448Z",
   "machine": {
     "os": "Windows_NT 10.0.26300",
     "arch": "x64",
     "cpuModel": "13th Gen Intel(R) Core(TM) i9-13900HX",
     "cpuCount": 32,
     "totalMemMB": 32453,
-    "node": "v24.22.1"
+    "node": "v22.23.2"
   },
   "repo": {
-    "head": "1ae1616117f719368e782aa9f0f438eed278d57c",
+    "head": "ca76c54cc6cbd4198002cbc543cf7c1622161376",
     "branch": "overlay-migration",
-    "dirty": false
+    "dirty": true
   },
   "commands": {
     "connected": "$env:ELECTRON_RUN_AS_NODE='1'; & \"<Desktop>\\DeepSeek Harness.exe\" scripts/dsh-opt-connected.mjs --runs 3 --idle-seconds 5 --settle-seconds 8 --drift-seconds 120 --drift-runs 1 --multi-window --out .build/opt/connected/report.json",
     "cdp": "$env:ELECTRON_RUN_AS_NODE='1'; & \"<Desktop>\\DeepSeek Harness.exe\" scripts/dsh-opt-cdp-audits.mjs",
-    "gates": "node scripts/dsh-opt-gates.mjs ov-bc1-b",
-    "build": "node scripts/dsh-opt-baseline.mjs --build --record --label ov-bc1-b",
-    "baseline": "node scripts/dsh-opt-baseline.mjs --record --label ov-bc1-b"
+    "gates": "node scripts/dsh-opt-gates.mjs ov-final-an",
+    "build": "node scripts/dsh-opt-baseline.mjs --build --record --label ov-final-an",
+    "baseline": "node scripts/dsh-opt-baseline.mjs --record --label ov-final-an"
   },
   "groups": {
     "size": {
       "tgz": {
         "name": "dsh-ide-1.0.0-dev.2.tgz",
-        "bytes": 41363816,
-        "files": 2789,
-        "unpackedBytes": 142810545
+        "bytes": 42000735,
+        "files": 2807,
+        "unpackedBytes": 144101592
       },
-      "stagedAppBytes": 140965625,
-      "asarBytes": 13035191,
-      "asarUnpackedBytes": 16967853,
+      "stagedAppBytes": 142838243,
+      "asarBytes": 13035463,
+      "asarUnpackedBytes": 18570557,
       "inTreePackages": 24,
-      "inTreeLibBytes": 37035975,
+      "inTreeLibBytes": 35967703,
       "inTreeLibByPackage": {
-        "connection": 331136,
-        "modules": 404589,
-        "ui-chat": 1751341,
-        "ui-conversation": 2041346,
-        "ui-deliverables": 506205,
-        "ui-dockkit": 368165,
-        "ui-layout": 211344,
-        "ui-open-in-app": 303682,
-        "ui-plugin-manager": 1203247,
-        "ui-primitives": 6209109,
-        "ui-reference": 233197,
-        "ui-renderer": 240986,
-        "ui-settings-account": 2988636,
-        "ui-settings-general": 439468,
-        "ui-settings-models": 760324,
-        "ui-sidebar": 212619,
-        "ui-sidebar-browser": 318206,
-        "ui-sidebar-documentpreview": 14948455,
-        "ui-sidebar-files": 494853,
-        "ui-sidebar-right": 595083,
-        "ui-sidebar-terminal": 773731,
-        "ui-skill": 228962,
-        "ui-theme": 586311,
-        "ui-workspace": 884980
+        "connection": 329708,
+        "modules": 418079,
+        "ui-chat": 1724752,
+        "ui-conversation": 2037133,
+        "ui-deliverables": 506703,
+        "ui-dockkit": 362994,
+        "ui-layout": 213093,
+        "ui-open-in-app": 304589,
+        "ui-plugin-manager": 1386720,
+        "ui-primitives": 6226887,
+        "ui-reference": 234513,
+        "ui-renderer": 237775,
+        "ui-settings-account": 3069662,
+        "ui-settings-general": 437543,
+        "ui-settings-models": 842053,
+        "ui-sidebar": 213385,
+        "ui-sidebar-browser": 319555,
+        "ui-sidebar-documentpreview": 13477654,
+        "ui-sidebar-files": 491481,
+        "ui-sidebar-right": 594990,
+        "ui-sidebar-terminal": 775930,
+        "ui-skill": 230626,
+        "ui-theme": 586836,
+        "ui-workspace": 945042
       },
-      "dshClientBytes": 70695009,
+      "dshClientBytes": 70194890,
       "extensionsBytes": 48182766,
-      "appOutBytes": 42428935,
-      "appDshClientBytes": 17236096
+      "appOutBytes": 42474432,
+      "appDshClientBytes": 17460241
     },
     "latency": {
       "source": ".build\\opt\\connected\\report.json",
       "runs": 3,
-      "windowReadyMs": 376,
-      "dshUsableMs": 2557,
+      "windowReadyMs": 643,
+      "dshUsableMs": 3352,
       "cdp": {
         "ok": true,
         "audits": [
@@ -104,59 +104,59 @@
             "exit": 0
           }
         ],
-        "windowReadyMs": 422,
-        "dshUsableMs": 3874
+        "windowReadyMs": 104,
+        "dshUsableMs": 4964
       }
     },
     "resource": {
       "runs": 3,
       "ideProcessCount": 7,
       "hostProcessCount": 4,
-      "ideWorkingSetBytes": 1139961856,
-      "hostWorkingSetBytes": 621420544,
-      "ideHandles": 3555,
-      "hostHandles": 951,
+      "ideWorkingSetBytes": 1208492032,
+      "hostWorkingSetBytes": 624779264,
+      "ideHandles": 3765,
+      "hostHandles": 1020,
       "idleCpuPercentOfOneCore": 0.28,
-      "hostIdleCpuPercentOfOneCore": 0.57,
-      "ideIdleWorkingSetBytes": 1138569216,
-      "hostIdleWorkingSetBytes": 621752320,
+      "hostIdleCpuPercentOfOneCore": 1.7,
+      "ideIdleWorkingSetBytes": 1207087104,
+      "hostIdleWorkingSetBytes": 600825856,
       "whole": {
-        "desktopAppProcessCount": 40,
-        "desktopAppWorkingSetBytes": 5399465984,
-        "desktopAppHandles": 12469,
-        "desktopAppIdleCpuPercentOfOneCore": 656.47,
+        "desktopAppProcessCount": 15,
+        "desktopAppWorkingSetBytes": 1860788224,
+        "desktopAppHandles": 5839,
+        "desktopAppIdleCpuPercentOfOneCore": 100.05,
         "desktopAppRoots": [
-          5608
+          28836
         ],
-        "wholeProcessCount": 51,
-        "wholeWorkingSetBytes": 7160848384,
-        "wholeHandles": 16975,
-        "wholeIdleCpuPercentOfOneCore": 657.88,
-        "productEstimateProcessCount": 47,
-        "productEstimateWorkingSetBytes": 6539427840,
-        "productEstimateHandles": 16024,
+        "wholeProcessCount": 26,
+        "wholeWorkingSetBytes": 3694059520,
+        "wholeHandles": 10615,
+        "wholeIdleCpuPercentOfOneCore": 102.82,
+        "productEstimateProcessCount": 22,
+        "productEstimateWorkingSetBytes": 3069280256,
+        "productEstimateHandles": 9595,
         "caliber": "whole = ide tree + isolated Host peer tree + real Desktop host app tree (live run); productEstimate = ide + desktopApp (real product embeds Host in Desktop tree)"
       },
       "drift": {
-        "ideWorkingSetDeltaBytes": -54079488,
-        "ideHandlesDelta": -65,
+        "ideWorkingSetDeltaBytes": -48394240,
+        "ideHandlesDelta": -61,
         "ideProcessesDelta": 0,
-        "hostWorkingSetDeltaBytes": -1167360,
-        "hostHandlesDelta": -11,
+        "hostWorkingSetDeltaBytes": -1789952,
+        "hostHandlesDelta": -9,
         "hostProcessesDelta": 0,
-        "ideIdleCpuPercentOfOneCore": 1.55,
-        "hostIdleCpuPercentOfOneCore": 0.94,
-        "elapsedSeconds": 125.3
+        "ideIdleCpuPercentOfOneCore": 1.11,
+        "hostIdleCpuPercentOfOneCore": 1.26,
+        "elapsedSeconds": 125.2
       },
       "multiWindow": {
         "before": {
           "pages": 1,
           "ideProcesses": 7,
-          "ideWorkingSetBytes": 971403264,
-          "ideHandles": 3552
+          "ideWorkingSetBytes": 1059254272,
+          "ideHandles": 3777
         },
         "secondLaunch": {
-          "pid": 45432,
+          "pid": 32632,
           "reused": false,
           "kind": "cold",
           "earlyExit": false
@@ -164,132 +164,132 @@
         "pagesAfter": 2,
         "secondWindow": {
           "usable": true,
-          "ms": 3,
-          "title": "DSH-IDE - DSHIDE [管理员]",
+          "ms": 2,
+          "title": "DSH-IDE - DSHIDE",
           "url": "vscode-file://vscode-app/d:/DSH-IDE/packages/host/app/out/vs/code/electron-browser/workbench/workbench.html"
         },
         "withTwo": {
           "pages": 2,
           "ideProcesses": 10,
-          "ideWorkingSetBytes": 1750163456,
-          "ideHandles": 4806
+          "ideWorkingSetBytes": 1802711040,
+          "ideHandles": 5065
         },
         "afterClose": {
           "pages": 1,
           "closedBackToOne": true,
           "ideProcesses": 7,
-          "ideWorkingSetBytes": 1171091456,
-          "ideHandles": 3528
+          "ideWorkingSetBytes": 1237893120,
+          "ideHandles": 3757
         }
       }
     },
     "quality": {
-      "label": "ov-bc1-b",
+      "label": "ov-final-an",
       "total": 20,
       "green": 20,
-      "totalMs": 153104,
-      "offlineProbes": 124,
-      "workbenchProbes": 27,
+      "totalMs": 582983,
+      "offlineProbes": 135,
+      "workbenchProbes": 28,
       "gates": [
         {
           "name": "typecheck-client",
           "exit": 0,
-          "ms": 43288
+          "ms": 60139
         },
         {
           "name": "dsh-quality",
           "exit": 0,
-          "ms": 60879
+          "ms": 142071
         },
         {
           "name": "boundary-scan",
           "exit": 0,
-          "ms": 5928
+          "ms": 10720
         },
         {
           "name": "client-delta",
           "exit": 0,
-          "ms": 217
+          "ms": 483
         },
         {
           "name": "lib-freshness",
           "exit": 0,
-          "ms": 127
+          "ms": 247
         },
         {
           "name": "audit-borrow",
           "exit": 0,
-          "ms": 118
+          "ms": 746
         },
         {
           "name": "surface-validate",
           "exit": 0,
-          "ms": 65
+          "ms": 132
         },
         {
           "name": "gen-ledgers-check",
           "exit": 0,
-          "ms": 393
+          "ms": 763
         },
         {
           "name": "probe-groups-check",
           "exit": 0,
-          "ms": 72
+          "ms": 106
         },
         {
           "name": "gen-client-overlays-check",
           "exit": 0,
-          "ms": 219
+          "ms": 472
         },
         {
           "name": "sync-client-overlays-check",
           "exit": 0,
-          "ms": 84
+          "ms": 161
         },
         {
           "name": "verify-client-overlays",
           "exit": 0,
-          "ms": 108
+          "ms": 239
         },
         {
           "name": "overlay-tooling",
           "exit": 0,
-          "ms": 1135
+          "ms": 3364
         },
         {
           "name": "upstream-sync-selfcheck",
           "exit": 0,
-          "ms": 39396
+          "ms": 342719
         },
         {
           "name": "materialize-check",
           "exit": 0,
-          "ms": 264
+          "ms": 19501
         },
         {
           "name": "gen-sync-package-list-check",
           "exit": 0,
-          "ms": 50
+          "ms": 82
         },
         {
           "name": "scan-packaged-artifacts",
           "exit": 0,
-          "ms": 118
+          "ms": 237
         },
         {
           "name": "gen-peer-paths-check",
           "exit": 0,
-          "ms": 50
+          "ms": 66
         },
         {
           "name": "catalog-client-check",
           "exit": 0,
-          "ms": 88
+          "ms": 130
         },
         {
           "name": "coexistence-probes",
           "exit": 0,
-          "ms": 505
+          "ms": 605
         }
       ]
     },
@@ -331,7 +331,7 @@
       },
       "firstAttachAuxiliary": {
         "bootPayloadChars": {
-          "boot": 44108,
+          "boot": 44022,
           "bootReady": 14,
           "transport": 58,
           "dshDesktopBoot": 2,
@@ -354,7 +354,22 @@
             "__DSH_CONNECTION__"
           ]
         },
-        "liveEditorContext": null
+        "liveEditorContext": {
+          "chars": 93,
+          "heuristicTokens": 24,
+          "formattedChars": 36,
+          "formattedHeuristicTokens": 9,
+          "value": {
+            "status": "no-document",
+            "folders": [
+              {
+                "name": "DSH-IDE",
+                "path": "d:\\DSH-IDE"
+              }
+            ],
+            "openEditors": []
+          }
+        }
       }
     },
     "build": {

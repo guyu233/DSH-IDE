@@ -16,7 +16,7 @@ index 589949f0..df5dbab0 100644
  
  	function validateIPC(channel: string): true | never {
 -		if (!channel?.startsWith('vscode:')) {
-+		if (!channel?.startsWith('vscode:') && channel !== 'dsh-ide:boot' && channel !== 'dsh-ide:launch' && channel !== 'dsh-ide:endpoint') {
++		if (!channel?.startsWith('vscode:') && channel !== 'dsh-ide:boot' && channel !== 'dsh-ide:launch' && channel !== 'dsh-ide:endpoint' && channel !== 'dsh-ide:capability-dispatch' && channel !== 'dsh-ide:capability-result' && channel !== 'dsh-ide:capability-worker-ready' && channel !== 'dsh-ide:buffers-snapshot') {
 +			if (channel === DSH_BROWSER_ACQUIRE_CHANNEL || channel === DSH_BROWSER_RELEASE_CHANNEL
 +				|| channel === DSH_BROWSER_OPEN_REQUESTED_CHANNEL) {
 +				return true;

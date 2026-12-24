@@ -2,11 +2,14 @@ diff --git a/build/.moduleignore b/build/.moduleignore
 index 085b905b..6e004ef2 100644
 --- a/build/.moduleignore
 +++ b/build/.moduleignore
-@@ -134,6 +134,7 @@ node-pty/tools/**
+@@ -134,6 +134,10 @@ node-pty/tools/**
  node-pty/deps/**
  node-pty/scripts/**
  node-pty/third_party/**
-+node-pty/prebuilds/**
++node-pty/prebuilds/darwin-*/**
++node-pty/prebuilds/linux-*/**
++node-pty/prebuilds/win32-arm64/**
++node-pty/prebuilds/win32-x64/*.pdb
  !node-pty/build/Release/spawn-helper
  !node-pty/build/Release/*.exe
  !node-pty/build/Release/*.dll
