@@ -39,6 +39,8 @@ export interface DshHeadlessPorts {
 		format: (workspace: string, path: string, text: string, timeoutMs: number) => Promise<{ ok: true; text: string | null } | { ok: false; error: string }>;
 		/** AO-17 P2 batch 35: diagnostics already published for this workspace (plan 33 §7.3 workspace scope — cache only, no scan). */
 		cachedDiagnostics?: (workspace: string) => { ok: true; items: unknown[] } | { ok: false; error: string };
+		/** AO-17 P2 batch 41: forward workspace/didChangeWatchedFiles to this workspace's live LSP sessions after a format write (plan 33 §7.3). */
+		notifyWatchedFiles?: (workspace: string, changes: Array<{ readonly uri: string; readonly type: 1 | 2 | 3 }>) => number;
 	};
 	/** AO-17 P2: file access for LSH-routed capabilities (read for diagnostics/format; write for format). */
 	files?: {
@@ -199,6 +201,24 @@ export function pickDshBuffersSnapshot(stored: unknown, workspace: unknown): unk
 	const hit = doc.byWorkspace[normalizeDshBufferWorkspace(workspace)];
 	return hit !== undefined ? hit : null;
 }
+/**
+ * AO-17 P2 batch 41 (plan 33 §7.3 格式化「保持原 EOL/编码」): re-apply the source document's BOM and dominant line ending
+ * to the text a language server returned. The bundled JSON/CSS servers already echo CRLF and the BOM, but the
+ * tsserver adapter drops a leading BOM and any server may normalise EOL — the write-back must not silently change
+ * the file's encoding marker or line endings. Pure; empty formatted text is returned unchanged.
+ */
+export function applyDshFormatStyle(original: string, formatted: string): string {
+	if (typeof original !== 'string' || typeof formatted !== 'string' || formatted.length === 0) return formatted;
+	let out = formatted;
+	const hadBom = original.charCodeAt(0) === 0xFEFF;
+	const hasBom = out.charCodeAt(0) === 0xFEFF;
+	if (hadBom && !hasBom) out = '\uFEFF' + out;
+	else if (!hadBom && hasBom) out = out.slice(1);
+	if (original.includes('\r\n')) out = out.replace(/\r?\n/g, '\r\n');
+	else if (original.includes('\n')) out = out.replace(/\r\n/g, '\n');
+	return out;
+}
+
 export function createDshHeadlessExecutor(ports: DshHeadlessPorts) {
 	async function scmStatus(job: DshHeadlessJob): Promise<DshHeadlessOutcome> {
 		const cwd = workspaceOf(job);
@@ -334,8 +354,14 @@ export function createDshHeadlessExecutor(ports: DshHeadlessPorts) {
 		const label = relLabel(cwd, full);
 		if (res.text === null) return { ok: true, value: { path: label, formatted: false, reason: 'no edits', source: 'lsh' } };
 		if (res.text === text) return { ok: true, value: { path: label, formatted: true, source: 'lsh' } };
-		const written = await ports.files.write(full, res.text);
+		// AO-17 P2 batch 41: keep the original BOM / line endings (plan 33 §7.3 「保持原 EOL/编码」) on the way to disk.
+		const styled = applyDshFormatStyle(text, res.text);
+		const written = await ports.files.write(full, styled);
 		if (!written.ok) return { ok: false, error: `cannot write ${label}: ${written.error ?? 'unknown'}` };
+		// AO-17 P2 batch 41: tell this workspace's live LSP sessions that the file changed on disk (plan 33 §7.3
+		// workspace/didChangeWatchedFiles); the host drops that uri's cached diagnostics for type 2 so a later
+		// workspace-scope read cannot serve a stale entry. Best effort: a port without the method is an old caller.
+		try { ports.lsh.notifyWatchedFiles?.(cwd, [{ uri: 'file:///' + full.replace(/\\/g, '/').replace(/^\/+/, ''), type: 2 }]); } catch { /* notification must not fail a completed write */ }
 		return { ok: true, value: { path: label, formatted: true, source: 'lsh' } };
 	}
 	/** AO-17 P1 batch 16: stat one path for a windowless `ide.statPath` (plan 33 §6.3). Workspace boundary + `.dshignore`. */

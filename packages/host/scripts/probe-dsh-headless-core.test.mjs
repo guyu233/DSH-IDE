@@ -393,3 +393,45 @@ console.log('OK ao17-p1 zero-window headless fallback: scmStatus/buffers/searchV
   assert.match(main35, /cachedDiagnostics: \(workspace\) => this\.lshHost\(\)\.cachedDiagnostics\(workspace\)/)
   console.log('OK ao17-p2 batch35 diagnostics workspace scope: returns only the LSH cached diagnostics for that workspace (error/warning, .dshignore filtered, count/truncated/items/source lsh + scope workspace + cached true), no scan, missing cache port → typed no-language-service, file scope untouched')
 }
+
+// --- P2 batch 41: format write-back keeps BOM/EOL, atomic files.write, workspace/didChangeWatchedFiles (plan 33 §7.3) ---
+{
+  const mod41 = await import(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshHeadlessCore.ts', import.meta.url).href)
+  assert.equal(typeof mod41.applyDshFormatStyle, 'function', 'applyDshFormatStyle exported')
+  // pure: BOM and CRLF restored from the source text
+  assert.equal(mod41.applyDshFormatStyle('\uFEFF{\r\n"a":1\r\n}\r\n', '{\n  "a": 1\n}\n'), '\uFEFF{\r\n  "a": 1\r\n}\r\n')
+  assert.equal(mod41.applyDshFormatStyle('{\n"a":1\n}\n', '{\r\n  "a": 1\r\n}\r\n'), '{\n  "a": 1\n}\n', 'LF source stays LF')
+  assert.equal(mod41.applyDshFormatStyle('\uFEFF{\n"a":1\n}\n', '\uFEFF{\n  "a": 1\n}\n'), '\uFEFF{\n  "a": 1\n}\n', 'BOM already present is not doubled')
+  assert.equal(mod41.applyDshFormatStyle('{\n"a":1\n}\n', '\uFEFF{\n  "a": 1\n}\n'), '{\n  "a": 1\n}\n', 'a BOM the source lacks is stripped')
+  assert.equal(mod41.applyDshFormatStyle('const a=1;\n', ''), '', 'empty formatted text untouched')
+  assert.equal(mod41.applyDshFormatStyle('', 'x'), 'x')
+  // executor: original CRLF+BOM source, server returns LF without BOM -> write-back styled text; notify called once
+  let wrote41 = null; const notified41 = []
+  const files41 = { read: async (p2) => (p2.endsWith('bom.json') ? '\uFEFF{\r\n"a":1\r\n}\r\n' : null), write: async (p2, t) => { wrote41 = [p2, t]; return { ok: true } } }
+  const lsh41 = { diagnostics: async () => ({ ok: true, items: [] }), format: async () => ({ ok: true, text: '{\n  "a": 1\n}\n' }), notifyWatchedFiles: (ws, changes) => { notified41.push([ws, changes]); return 1 } }
+  const ex41 = createDshHeadlessExecutor({ runGit: async () => ({ stdout: '', code: 0 }), lsh: lsh41, files: files41 })
+  const f41 = await ex41.execute({ id: 'f41', capability: 'ide.format', args: { path: 'bom.json' }, target: { workspace: 'C:/work/a' } })
+  assert.equal(f41.ok, true); assert.equal(f41.value.formatted, true)
+  assert.equal(wrote41[0], 'C:/work/a/bom.json'); assert.equal(wrote41[1], '\uFEFF{\r\n  "a": 1\r\n}\r\n', 'written text keeps source BOM+CRLF')
+  assert.equal(notified41.length, 1); assert.equal(notified41[0][0], 'C:/work/a')
+  assert.deepEqual(notified41[0][1], [{ uri: 'file:///C:/work/a/bom.json', type: 2 }])
+  // a port without notifyWatchedFiles is tolerated (old caller)
+  const wrote41b = { v: null }; const ex41b = createDshHeadlessExecutor({ runGit: async () => ({ stdout: '', code: 0 }), lsh: { diagnostics: async () => ({ ok: true, items: [] }), format: async () => ({ ok: true, text: 'x  \n' }) }, files: { read: async () => 'x\n', write: async (p2, t) => { wrote41b.v = t; return { ok: true } } } })
+  const f41b = await ex41b.execute({ id: 'f41b', capability: 'ide.format', args: { path: 'b.json' }, target: { workspace: 'C:/work/a' } })
+  assert.equal(f41b.ok, true); assert.equal(wrote41b.v, 'x  \n', 'old caller without notifyWatchedFiles still writes styled text')
+  // no edits → no write, no notification
+  const notified41c = []; const ex41c = createDshHeadlessExecutor({ runGit: async () => ({ stdout: '', code: 0 }), lsh: { diagnostics: async () => ({ ok: true, items: [] }), format: async () => ({ ok: true, text: null }), notifyWatchedFiles: (w, c) => { notified41c.push(1); return 1 } }, files: { read: async () => 'x', write: async () => ({ ok: true }) } })
+  await ex41c.execute({ id: 'f41c', capability: 'ide.format', args: { path: 'c.json' }, target: { workspace: 'C:/work/a' } })
+  assert.equal(notified41c.length, 0, 'no edits → no watched-files notification')
+  // static: styled text goes to files.write; notify wired; atomic files.write in main; type present
+  const src41 = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshHeadlessCore.ts', import.meta.url), 'utf8')
+  assert.match(src41, /const styled = applyDshFormatStyle\(text, res\.text\);/)
+  assert.match(src41, /ports\.files\.write\(full, styled\)/)
+  assert.match(src41, /ports\.lsh\.notifyWatchedFiles\?\.\(cwd, \[\{ uri: 'file:\/\/\/'/)
+  assert.match(src41, /notifyWatchedFiles\?: \(workspace: string, changes: Array</)
+  const main41 = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshMainService.ts', import.meta.url), 'utf8')
+  assert.match(main41, /rename\(temp, absolutePath\)/)
+  assert.match(main41, /await unlink\(temp\)/)
+  assert.match(main41, /notifyWatchedFiles: \(workspace, changes\) => this\.lshHost\(\)\.notifyWatchedFiles/)
+  console.log('OK ao17-p2 batch41 format write-back: BOM+EOL restored from source, write gets styled text, workspace/didChangeWatchedFiles type2 sent once for the written uri, no-edit case silent; atomic temp+rename wiring in main')
+}

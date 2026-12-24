@@ -14,7 +14,7 @@ import { createDshBackgroundLifecycle, createDshQuitNotifier, decideAutoOpenWind
 import { app, ipcMain } from 'electron';
 import { execFile } from 'node:child_process';
 import { readFileSync, unwatchFile, watchFile } from 'node:fs';
-import { readFile, stat, writeFile } from 'node:fs/promises';
+import { readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createDshLshHost, parseDshLshLanguages, parseRuntimeLshSettings, resolveDshLshTable, type DshLshLanguageEntry } from './dshLshClient.js';
 import { reportDshProcessExit, reportDshProcessSpawn } from './dshProcessReport.js';
@@ -341,10 +341,12 @@ export class DshMainService implements IDshMainService {
 				diagnostics: (workspace, path, text, timeoutMs) => this.lshHost().diagnostics(workspace, path, text, timeoutMs),
 				format: (workspace, path, text, timeoutMs) => this.lshHost().format(workspace, path, text, timeoutMs),
 				cachedDiagnostics: (workspace) => this.lshHost().cachedDiagnostics(workspace),
+				notifyWatchedFiles: (workspace, changes) => this.lshHost().notifyWatchedFiles?.(workspace, changes) ?? 0,
 			},
 			files: {
 				read: async (absolutePath) => { try { return await readFile(absolutePath, 'utf8'); } catch { return null; } },
-				write: async (absolutePath, text) => { try { await writeFile(absolutePath, text, 'utf8'); return { ok: true }; } catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; } },
+				// AO-17 P2 batch 41 (plan 33 §7.3 格式化「原子写回」): write a sibling temp file, then rename over the target, so an interrupted format can never leave a truncated file. On any failure the temp is removed and the original stays untouched.
+				write: async (absolutePath, text) => { const temp = `${absolutePath}.${process.pid}.${Date.now()}.${Math.floor(Math.random() * 1e9)}.tmp`; try { await writeFile(temp, text, 'utf8'); await rename(temp, absolutePath); return { ok: true }; } catch (error) { try { await unlink(temp); } catch { /* temp may not exist */ } return { ok: false, error: error instanceof Error ? error.message : String(error) }; } },
 				// AO-17 P1 batch 16: windowless ide.statPath — stat inside the workspace (missing on any fs error).
 				stat: async (absolutePath) => { try { const s = await stat(absolutePath); return s.isDirectory() ? 'folder' as const : 'file' as const; } catch { return 'missing' as const; } },
 			},

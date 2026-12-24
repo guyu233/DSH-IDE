@@ -590,3 +590,50 @@ try {
   assert.ok(src38.includes("fresh.request('initialize',") && src38.includes('startupTimeoutMs); // AO-17 P2 batch 38'), 'initialize passes startupTimeoutMs as cancelAfterMs')
   console.log('OK ao17-p2 batch38 LSP cancellation: format timeout sends $/cancelRequest with the matching request id and returns typed "request cancelled after 300ms"; initialize timeout cancelled the same way; static wiring')
 }
+
+// --- P2 batch 41: workspace/didChangeWatchedFiles + stale diag cleanup (plan 33 §7.3) ---
+{
+  const mod41 = await import(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshLshClient.ts', import.meta.url).href)
+  const log41 = path.join(ws, 'b41-watched-log.jsonl')
+  const srv41 = path.join(ws, 'b41-watched-server.mjs')
+  const srv41Lines = [
+    "import fs from 'node:fs'",
+    "const log = process.env.DSH_B41_LOG",
+    "const rec = (o) => fs.appendFileSync(log, JSON.stringify(o) + '\\n')",
+    "let buf = Buffer.alloc(0)",
+    "const send = (o) => { const b = Buffer.from(JSON.stringify(o), 'utf8'); process.stdout.write('Content-Length: ' + b.length + '\\r\\n\\r\\n'); process.stdout.write(b) }",
+    "const handle = (msg) => {",
+    "  if (msg.method === 'initialize') { send({ jsonrpc: '2.0', id: msg.id, result: { capabilities: { textDocumentSync: 1, documentFormattingProvider: true } } }); return }",
+    "  if (msg.method === 'textDocument/didOpen') { rec({ m: 'didOpen' }); send({ jsonrpc: '2.0', method: 'textDocument/publishDiagnostics', params: { uri: msg.params.textDocument.uri, diagnostics: [{ severity: 1, message: 'batch41 diag', range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } } }] } }); return }",
+    "  if (msg.method === 'workspace/didChangeWatchedFiles') { rec({ m: 'watched', changes: msg.params && msg.params.changes }); return }",
+    "}",
+    "process.stdin.on('data', (c) => { buf = Buffer.concat([buf, c]); for (;;) { const i = buf.indexOf('\\r\\n\\r\\n'); if (i < 0) return; const m = /content-length:\\s*(\\d+)/i.exec(buf.subarray(0, i).toString('ascii')); if (!m) { buf = buf.subarray(i + 4); continue } const st = i + 4, n = Number(m[1]); if (buf.length < st + n) return; const raw = buf.subarray(st, st + n).toString('utf8'); buf = buf.subarray(st + n); try { handle(JSON.parse(raw)) } catch { /* ignore */ } } })",
+  ]
+  fs.writeFileSync(srv41, srv41Lines.join('\n'))
+  const readLog41 = (lp) => fs.existsSync(lp) ? fs.readFileSync(lp, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []
+  const h41 = mod41.createDshLshHost({ resolveServer: (p) => (/\.json$/i.test(p) ? { script: srv41, languageId: 'json' } : undefined), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', DSH_B41_LOG: log41 }, idleMs: 60000 })
+  assert.equal(typeof h41.notifyWatchedFiles, 'function', 'notifyWatchedFiles is on the host port')
+  assert.equal(h41.notifyWatchedFiles(ws, [{ uri: 'file:///x', type: 2 }]), 0, 'no live session yet → nothing notified and no spawn')
+  const d41 = await h41.diagnostics(ws, 'w1.json', '{"a":1}', 5000)
+  assert.equal(d41.ok, true, JSON.stringify(d41).slice(0, 200))
+  const c41 = h41.cachedDiagnostics(ws)
+  assert.equal(c41.ok, true); assert.equal(c41.items.length, 1, 'one cached diagnostic before the watched-files notification')
+  const target = 'file:///' + ws.replace(/\\/g, '/').replace(/^\/+/, '') + '/w1.json'
+  const n41 = h41.notifyWatchedFiles(ws, [{ uri: target, type: 2 }])
+  assert.equal(n41, 1, 'one live LSP session notified')
+  await new Promise((r) => setTimeout(r, 250))
+  const lg41 = readLog41(log41)
+  const w41 = lg41.find((m) => m.m === 'watched')
+  assert.ok(w41 !== undefined, 'server received workspace/didChangeWatchedFiles')
+  assert.deepEqual(w41.changes, [{ uri: target, type: 2 }], 'params.changes carries the uri and type 2 (changed)')
+  assert.equal(h41.cachedDiagnostics(ws).items.length, 0, 'type 2 drops that uri stale diagnostics')
+  assert.equal(h41.notifyWatchedFiles(ws, [{ uri: 'file:///other.json', type: 2 }]), 1, 'session still alive is notified again')
+  assert.equal(h41.notifyWatchedFiles(path.join(ws, 'elsewhere'), [{ uri: 'file:///z', type: 2 }]), 0, 'other workspace → 0 (no session created)')
+  h41.dispose()
+  assert.equal(h41.notifyWatchedFiles(ws, [{ uri: target, type: 2 }]), 0, 'disposed host notifies nothing')
+  const src41 = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshLshClient.ts', import.meta.url), 'utf8')
+  assert.ok(src41.includes("session.notify('workspace/didChangeWatchedFiles', { changes })"), 'client sends the LSP watched-files notification')
+  assert.ok(src41.includes('notifyWatchedFiles?(workspace: string, changes: Array<{ readonly uri: string; readonly type: 1 | 2 | 3 }>): number'), 'port method typed')
+  assert.ok(src41.includes('if (c.type !== 1) session.diag.delete(c.uri)'), 'type 2/3 drops the stale cached diagnostics')
+  console.log('OK ao17-p2 batch41 notifyWatchedFiles: live LSP session receives workspace/didChangeWatchedFiles {uri,type:2}, stale diag cache dropped, other workspace/disposed → 0 and no spawn')
+}

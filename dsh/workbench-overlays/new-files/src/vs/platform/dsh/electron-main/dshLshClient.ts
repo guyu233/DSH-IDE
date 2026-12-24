@@ -164,6 +164,8 @@ export interface DshLshHostPort {
 	stats(): { sessions: number; tsSessions: number; idleMs: number; maxServers: number; startupTimeoutMs: number; watchdogMs: number; diagnosticQuietMs: number; diagnosticMaxMs: number; reapedStuck: number };
 	/** AO-17 P2 batch 35: diagnostics already published for documents of this workspace (plan 33 §7.3 workspace scope — no scan, only the cache). Items carry a workspace-relative `path`. */
 	cachedDiagnostics(workspace: string): { ok: true; items: unknown[] } | { ok: false; error: string };
+	/** AO-17 P2 batch 41 (plan 33 §7.3): forward `workspace/didChangeWatchedFiles` to the live LSP sessions of one workspace (type 1 created / 2 changed / 3 deleted); never spawns a server. Type 2/3 also drops that uri's cached diagnostics so the next workspace-scope read cannot serve a stale entry. Returns how many sessions were notified (0 = no live LSP session for that workspace). */
+	notifyWatchedFiles?(workspace: string, changes: Array<{ readonly uri: string; readonly type: 1 | 2 | 3 }>): number;
 }
 
 interface ActiveSession { readonly key: string; lastUsedAt: number; docVersion: number; failureNoted: boolean; readonly child: ChildProcessWithoutNullStreams; readonly request: (method: string, params?: unknown, cancelAfterMs?: number) => Promise<{ result?: unknown; error?: { message?: string } }>; readonly notify: (method: string, params?: unknown) => void; readonly diag: Map<string, unknown[]>; readonly waiters: Map<string, ((published: boolean) => void)[]>; readonly docs: Map<string, { version: number; text: string }>; readonly dispose: () => void; alive: boolean; busy?: number; busySince?: number }
@@ -606,6 +608,19 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 				}
 			}
 			return { ok: true, items: out };
+		},
+		notifyWatchedFiles(workspace: string, changes: Array<{ readonly uri: string; readonly type: 1 | 2 | 3 }>): number {
+			if (disposed) return 0;
+			const ws = workspace.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+			let notified = 0;
+			for (const session of sessions.values()) {
+				const key = session.key.split('|')[0].replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+				if (key !== ws || !session.alive) continue;
+				session.notify('workspace/didChangeWatchedFiles', { changes });
+				notified++;
+				for (const c of changes) if (c.type !== 1) session.diag.delete(c.uri);
+			}
+			return notified;
 		},
 		stats() { return { sessions: sessions.size, tsSessions: tsSessions.size, idleMs, maxServers, startupTimeoutMs, watchdogMs, diagnosticQuietMs, diagnosticMaxMs, reapedStuck }; },
 		dispose(): void { disposed = true; clearIdle(); clearWatchdog(); for (const s of sessions.values()) s.dispose(); sessions.clear(); for (const s of tsSessions.values()) s.dispose(); tsSessions.clear(); },
