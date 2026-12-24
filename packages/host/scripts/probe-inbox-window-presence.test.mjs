@@ -48,3 +48,27 @@ import { createInbox } from '../src/kernel/capability/inbox.ts'
 }
 
 console.log('OK ao17 per-window presence: take(workerId) tracks windows separately, aggregate boolean unchanged, snapshot/presenceSnapshot expose windows + headlessReady')
+// --- AO-17 P2 batch 32: headlessReady derives from the single inbox consumer (anonymous long-poll = IDE main's loop) ---
+{
+  const { createInbox: createInbox32 } = await import('../src/kernel/capability/inbox.ts')
+  const i32 = createInbox32()
+  assert.equal(i32.presenceSnapshot().headlessReady, false, 'fresh inbox: headlessReady false (no consumer has polled yet)')
+  // a windowed take (workerId present) is NOT the headless consumer
+  const w32 = i32.take(60, { workerId: 'win:1' })
+  await new Promise((r) => setTimeout(r, 15))
+  assert.equal(i32.presenceSnapshot().headlessReady, false, 'a windowed take alone does not mark headlessReady')
+  await w32
+  // anonymous take = IDE main loop (owns the headless executor + LSH)
+  const seen32 = []
+  const off32 = i32.subscribeWindowPresence((s) => seen32.push(s))
+  const h32 = i32.take(80)
+  await new Promise((r) => setTimeout(r, 15))
+  assert.equal(i32.presenceSnapshot().headlessReady, true, 'anonymous long-poll → headlessReady true')
+  assert.equal(i32.snapshot().headlessReady, true, 'snapshot().headlessReady agrees')
+  assert.equal(seen32.at(-1)?.headlessReady, true, 'window-presence listeners were notified of the headless flip')
+  await h32
+  off32()
+  i32.dispose()
+  assert.equal(i32.presenceSnapshot().headlessReady, false, 'dispose clears headlessReady')
+  console.log('OK ao17-p2 batch32 headlessReady: anonymous inbox long-poll (IDE main single consumer) → headlessReady true in presenceSnapshot/snapshot + listener notified; windowed-only take stays false; dispose clears')
+}

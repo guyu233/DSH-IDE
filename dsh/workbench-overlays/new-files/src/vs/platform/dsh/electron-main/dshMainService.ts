@@ -37,6 +37,10 @@ export class DshMainService implements IDshMainService {
 	/** AO-17 P1 batch 18: `backgroundAutoOpenWindow` setting (default on; DSH_IDE_BACKGROUND_AUTO_OPEN_WINDOW=0 disables). */
 	private readonly backgroundAutoOpenWindow: boolean = process.env.DSH_IDE_BACKGROUND_AUTO_OPEN_WINDOW !== '0';
 	private lshHostInstance: ReturnType<typeof createDshLshHost> | undefined;
+	/** AO-17 P2 batch 32 (plan 33 §5.1): last workspace reported per window id, so a folder/workspace switch is reported as `workspace-changed`. */
+	private readonly reportedWorkspace = new Map<number, string | null>();
+	/** AO-17 P2 batch 32: windows whose BrowserWindow close listener is already attached (ready fires again on enter-workspace). */
+	private readonly closeHooked = new WeakSet<object>();
 	/** AO-17 P2 batch 31: the live LSP table; a Host-published runtime settings file may replace it (plan 33 §7.2). */
 	private lshCustomTable: DshLshLanguageEntry[] = parseDshLshLanguages(process.env.DSH_IDE_LSH_LANGUAGES);
 	/** AO-17 P1 batch 24: editor-buffer snapshots persisted before the last window closes, one bucket per workspace (plan 33 ide.buffers). */
@@ -240,16 +244,28 @@ export class DshMainService implements IDshMainService {
 				this.reportWindow(window, 'opened', { focused: !!window.win && window.win.isFocused() });
 			});
 			windowsMainService.onDidSignalReadyWindow?.(window => {
-				this.reportWindow(window, 'ready', { rendererPid: window.win ? window.win.webContents.getOSProcessId() : null });
+				// AO-17 P2 batch 32 (plan 33 §5.1): `workspace-changed` — ready fires again when the window enters another workspace; report only on change.
+				const openedNow = window.openedWorkspace as { uri?: { fsPath?: string }, configPath?: { fsPath?: string } } | undefined;
+				const wsNow = openedNow?.uri?.fsPath ?? openedNow?.configPath?.fsPath ?? null;
+				const wsBefore = this.reportedWorkspace.get(window.id);
+				const isWorkspaceSwitch = wsBefore !== undefined && wsBefore !== wsNow;
+				this.reportedWorkspace.set(window.id, wsNow);
+				this.reportWindow(window, isWorkspaceSwitch ? 'workspace-changed' : 'ready', { rendererPid: window.win ? window.win.webContents.getOSProcessId() : null });
 				const win = window.win;
 				if (win) {
 					win.on('focus', () => this.reportWindow(window, 'focus'));
 					win.on('blur', () => this.reportWindow(window, 'blur'));
+					// AO-17 P2 batch 32 (plan 33 §5.1): `closing` — reported when the BrowserWindow starts to close (before destroyed).
+					if (!this.closeHooked.has(win)) {
+						this.closeHooked.add(win);
+						win.on('close', () => { if (!win.isDestroyed()) this.reportWindow(window, 'closing'); });
+					}
 				}
 			});
 			windowsMainService.onDidDestroyWindow?.(window => {
 				this.workerReady.delete(`win:${window.id}`);
 				this.capabilityDispatcher?.windowClosed(String(window.id));
+				this.reportedWorkspace.delete(window.id);
 				this.reportWindow(window, 'closed');
 			});
 		} catch (error) {

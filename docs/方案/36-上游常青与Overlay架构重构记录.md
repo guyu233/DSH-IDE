@@ -1168,3 +1168,20 @@
 - profile 重装 exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
 - `node scripts/dsh-opt-gates.mjs ov-final-x` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-x/gates-summary.json`）。
 
+
+## 116. AO-17 P2 第三十二批：`headlessReady` 真实推导 + IDE main 补报 `closing` / `workspace-changed`（2026-12-24，第 111 轮）
+
+- **缺口**（`p2-gap-audit-b31` 候选 #4 #6，方案 33 §5.3/§5.1/§8.1）：①`inbox.presenceSnapshot()`/`snapshot()` 的 `headlessReady` 恒为 `false`——Host 无法知道拥有无头执行器（headless executor + LSH）的 IDE main 是否在线，presence 订阅者与 `/ide/windows` presence 永远看不到 headless 就绪；②IDE main 只上报 opened/ready/focus/blur/closed，从不报 `closing`（Host registry 的 `closing` 分支与 dispatcher 的 `window-closing` 提前失败永不会发生）或 `workspace-changed`（同窗切换 folder/workspace 时 Host registry 的 workspace 不更新）。
+- **实现**：
+  - `packages/host/src/kernel/capability/inbox.ts`：新增 `let headlessLastPollAt = 0` 与 `function headlessReady()`（`!disposed && headlessLastPollAt > 0 && Date.now() - headlessLastPollAt < PRESENCE_GRACE_MS`）；`take()` 中 `takerWorker === undefined` 的匿名长轮询即 IDE main 唯一 inbox 消费者（renderer 已不再 poll）时记 `headlessLastPollAt = lastTakerAt` 并 `publishWindowPresence()`；带 `workerId` 的窗口 take 不置 headless 就绪。`presenceSnapshot()` 返回 `headlessReady: headlessReady()`；`snapshot()` 同步返回真实值（原为常量 `false`）。
+  - `dshMainService.ts`：新增字段 `reportedWorkspace = new Map<number, string | null>()` 与 `closeHooked = new WeakSet<object>()`。`onDidSignalReadyWindow` 回调：读 `openedWorkspace` 的 fsPath（与 `reportWindow` 同 cast），若该窗口此前已有上报且 workspace 变了则 `reportWindow(window, 'workspace-changed', …)`，否则原样 `'ready'`；并记住新值。`win` 存在时幂等挂 `win.on('close', () => { if (!win.isDestroyed()) this.reportWindow(window, 'closing'); })`（WeakSet 防止 enter-workspace 再次触发 ready 时重复挂）；`onDidDestroyWindow` 里 `reportedWorkspace.delete(window.id)`。
+- **探针**：`probe-inbox-window-presence.test.mjs` 追加 batch32 段（新鲜 inbox `headlessReady:false`；仅窗口 `take(workerId)` 仍 false；匿名 `take()` → `presenceSnapshot().headlessReady === true` 且 `snapshot().headlessReady === true`、window-presence 订阅者收到翻转；`dispose()` 清除）；`probe-dsh-window-reporting.test.mjs` 追加 batch32 静态断言（`win.on('close'` + `reportWindow(window, 'closing')`、`isWorkspaceSwitch ? 'workspace-changed' : 'ready'`、`reportedWorkspace.set/delete`、`closeHooked.has`），并把旧 `/reportWindow(window, 'ready'/` 断言更新为新三元写法。
+- **验证**：host tsc exit 0；materialize exit 0、verify exit 0（patches 530 / compared 8115 / newFiles 549）；client tsc 首跑 2 处 `openedWorkspace` 联合类型误（改用与 `reportWindow` 相同的 cast）后 exit 0；`probe-inbox-window-presence` exit 0；`probe-dsh-window-reporting` exit 0；相关 10 个 Host 探针（window-registry、inbox、inbox-state-machine、inbox-backpressure、command-bus、headless-core、background-lifecycle、lsh-host、crash-wire、lsh-runtime-settings）与 dispatcher、window-restore 探针全 exit 0；`dsh:quality` exit 0。重建与整树门禁见 §117。
+
+
+## 117. 整树收口门禁复跑二十四：`ov-final-y` 20/20（recordedAt `2026-12-24T06:51:22.929Z`，P2 三十二批重建后）
+
+- 重建（P2 第三十二批）：gulp exit 0（1.5 min）→ stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,386,915 B / 2794 files / sha256 `70741325…`**（三十二批前 41,386,909 B / 2794 files / `ded8e3ed…`；+6 B 为 inbox.ts 的 `headlessLastPollAt`/`headlessReady()` 与 dshMainService 的 `reportedWorkspace`/`closeHooked`/closing/workspace-changed 逻辑）。
+- profile 重装 exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
+- `node scripts/dsh-opt-gates.mjs ov-final-y` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-y/gates-summary.json`）。
+

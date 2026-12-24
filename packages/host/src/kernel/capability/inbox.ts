@@ -121,6 +121,8 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 	let disposed = false
 	let lastTakerAt = 0
 	let presenceLive = false
+	/** AO-17 P2 batch 32 (plan 33 §5.3): last anonymous inbox long-poll — the single inbox consumer (IDE main, which owns the headless executor + LSH) is alive and can serve headless:* jobs. */
+	let headlessLastPollAt = 0
 	/** AO-17 P0 (plan 33 §5.3): per-window presence — last take time keyed by workerId (win:<id>). */
 	const windowPresence = new Map<string, number>()
 	const windowPresenceListeners = new Set<(snapshot: { windows: Array<{ workerId: string, live: boolean }>, headlessReady: boolean }) => void>()
@@ -172,7 +174,12 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 		for (const [workerId, at] of windowPresence) {
 			windows.push({ workerId, live: !disposed && now - at < PRESENCE_GRACE_MS })
 		}
-		return { live: !disposed && isLive(), windows, headlessReady: false }
+		return { live: !disposed && isLive(), windows, headlessReady: headlessReady() }
+	}
+
+	/** AO-17 P2 batch 32: the windowless executor can answer headless jobs while the IDE main loop keeps polling the inbox (no workerId = main, the single consumer). */
+	function headlessReady() {
+		return !disposed && headlessLastPollAt > 0 && Date.now() - headlessLastPollAt < PRESENCE_GRACE_MS
 	}
 
 	function publishWindowPresence() {
@@ -386,6 +393,10 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 		if (takerWorker !== undefined) {
 			windowPresence.set(takerWorker, lastTakerAt)
 			publishWindowPresence()
+		} else {
+			// AO-17 P2 batch 32: anonymous take = IDE main's single inbox consumer (headless executor + LSH alive).
+			headlessLastPollAt = lastTakerAt
+			publishWindowPresence()
 		}
 		if (presenceIdleTimer !== undefined) {
 			clearTimeout(presenceIdleTimer)
@@ -524,7 +535,7 @@ export function createInbox(options: { askTimeoutMs?: number, pollTimeoutMs?: nu
 			live: presenceLive,
 			// AO-17 P0 per-window presence (additive; `live` stays the aggregate boolean).
 			windows: presenceSnapshot().windows,
-			headlessReady: false,
+			headlessReady: presenceSnapshot().headlessReady,
 		}
 	}
 
