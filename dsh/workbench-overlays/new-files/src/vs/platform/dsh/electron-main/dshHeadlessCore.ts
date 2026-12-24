@@ -45,9 +45,9 @@ export interface DshHeadlessPorts {
 		/** AO-17 P1 batch 16: stat one absolute path; 'missing' when it does not exist. */
 		stat?: (absolutePath: string) => Promise<'file' | 'folder' | 'missing'>;
 	};
-	/** AO-17 P1: persisted editor-buffer snapshot handed over by the renderer before the last window closed (plan 33 §). Returns null when no snapshot exists. */
+	/** AO-17 P1: persisted editor-buffer snapshot handed over by the renderer before the last window closed (plan 33 §). Batch 24: asks for the snapshot of one workspace (undefined = no workspace context). Returns null when no snapshot exists for it. */
 	buffers?: {
-		read: () => Promise<unknown[] | null>;
+		read: (workspace?: string) => Promise<unknown[] | null>;
 	};
 }
 
@@ -152,6 +152,50 @@ export function isDshIgnoredByRules(rules: readonly DshIgnoreRule[], relativePat
 		if (rule.regex.test(path) || rule.regex.test(path + '/')) ignored = !rule.negate;
 	}
 	return ignored;
+}
+
+/** AO-17 P1 batch 24: `ide.buffers` snapshot layout (plan 33 §5: one persisted snapshot, kept per workspace). */
+export interface DshBuffersSnapshot { readonly version: 2; readonly byWorkspace: Readonly<Record<string, unknown[]>>; }
+/** Normalised workspace key for buffers snapshots: '' when unknown/blank; slash-normalised, trailing slashes stripped, lower-cased. */
+export function normalizeDshBufferWorkspace(workspace: unknown): string {
+	if (typeof workspace !== 'string') return '';
+	const key = workspace.trim();
+	if (key.length === 0) return '';
+	return key.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+}
+function buffersListOf(payload: unknown): unknown[] | null {
+	if (Array.isArray(payload)) return payload;
+	if (payload !== null && typeof payload === 'object' && Array.isArray((payload as { buffers?: unknown }).buffers)) return (payload as { buffers: unknown[] }).buffers;
+	return null;
+}
+/** Read any stored snapshot shape (v2 document, legacy array, legacy `{buffers}`) into the per-workspace map. Legacy untagged snapshots live under '' and never leak into a named workspace. */
+export function normalizeDshBuffersSnapshot(stored: unknown): DshBuffersSnapshot {
+	const byWorkspace: Record<string, unknown[]> = {};
+	if (stored !== null && typeof stored === 'object' && !Array.isArray(stored) && (stored as { version?: unknown }).version === 2) {
+		const map = (stored as { byWorkspace?: unknown }).byWorkspace;
+		if (map !== null && typeof map === 'object' && !Array.isArray(map)) {
+			for (const [k, v] of Object.entries(map as Record<string, unknown>)) { if (Array.isArray(v)) byWorkspace[normalizeDshBufferWorkspace(k)] = v; }
+			return { version: 2, byWorkspace };
+		}
+	}
+	const legacy = buffersListOf(stored);
+	if (legacy !== null) byWorkspace[''] = legacy;
+	return { version: 2, byWorkspace };
+}
+/** Merge one renderer submission into the stored snapshot for its workspace (never overwrites another workspace's bucket). */
+export function mergeDshBuffersSnapshot(stored: unknown, workspace: unknown, payload: unknown): DshBuffersSnapshot {
+	const current = normalizeDshBuffersSnapshot(stored);
+	const list = buffersListOf(payload);
+	if (list === null) return current;
+	const byWorkspace: Record<string, unknown[]> = { ...current.byWorkspace };
+	byWorkspace[normalizeDshBufferWorkspace(workspace)] = list;
+	return { version: 2, byWorkspace };
+}
+/** Pick the snapshot for one workspace: exact bucket only; never another workspace's list. */
+export function pickDshBuffersSnapshot(stored: unknown, workspace: unknown): unknown[] | null {
+	const doc = normalizeDshBuffersSnapshot(stored);
+	const hit = doc.byWorkspace[normalizeDshBufferWorkspace(workspace)];
+	return hit !== undefined ? hit : null;
 }
 export function createDshHeadlessExecutor(ports: DshHeadlessPorts) {
 	async function scmStatus(job: DshHeadlessJob): Promise<DshHeadlessOutcome> {
@@ -307,7 +351,7 @@ export function createDshHeadlessExecutor(ports: DshHeadlessPorts) {
 			case 'ide.buffers': {
 				// AO-17 P1: the renderer hands its open-editor list to main before the last window closes; the windowless core reads that persisted snapshot and marks it stale (it is a point-in-time copy, not a live model). No snapshot → the empty shape.
 				let buffers: unknown[] | null = null;
-				try { buffers = ports.buffers === undefined ? null : await ports.buffers.read(); } catch { buffers = null; }
+				try { buffers = ports.buffers === undefined ? null : await ports.buffers.read(workspaceOf(job)); } catch { buffers = null; } // batch 24: only this workspace's snapshot
 				if (buffers === null || !Array.isArray(buffers)) return { ok: true, value: { count: 0, buffers: [], stale: true, source: 'headless' } };
 				return { ok: true, value: { count: buffers.length, buffers, stale: true, source: 'headless' } };
 			}

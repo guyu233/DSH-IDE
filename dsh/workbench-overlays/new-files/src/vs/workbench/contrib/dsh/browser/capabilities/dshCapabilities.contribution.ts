@@ -163,7 +163,7 @@ class DshCapabilitiesContribution extends Disposable implements IWorkbenchContri
 		// the windowless headless core reads that persisted snapshot and marks it stale.
 		this._register(this.lifecycleService.onWillShutdown(() => {
 			try {
-				ipcRenderer.send(DSH_BUFFERS_SNAPSHOT_CHANNEL, { buffers: this.collectBuffersSnapshot() });
+				ipcRenderer.send(DSH_BUFFERS_SNAPSHOT_CHANNEL, { buffers: this.collectBuffersSnapshot(), workspace: this.workspace.getWorkspace().folders[0]?.uri.fsPath }); // AO-17 P1 batch 24: tag the snapshot with its workspace
 			} catch (error) {
 				this.logService.trace(`[dsh] buffers snapshot send failed: ${error instanceof Error ? error.message : String(error)}`);
 			}

@@ -1021,3 +1021,21 @@
 - profile 重装 exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
 - `node scripts/dsh-opt-gates.mjs ov-final-p` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-p/gates-summary.json`）。
 
+
+## 100. AO-17 P1 第二十四批：`ide.buffers` 快照按 workspace 分桶（2026-12-24，第 103 轮）
+
+- **缺口**（`p1-gap-audit` 遗留项）：`dshMainService` 的 `buffersSnapshot` 是单个全局数组（持久化文件 `dsh-ide-buffers-snapshot.json` 也是裸数组）——多 workspace 依次关窗时后写覆盖前写，无窗口 `ide.buffers` 不区分 workspace 直接返回别人窗口的快照。
+- **实现**：
+  - `dshHeadlessCore.ts`：新增纯 helpers `DshBuffersSnapshot { version: 2; byWorkspace: Record<string, unknown[]> }`、`normalizeDshBufferWorkspace(workspace)`（trim→`\`→`/`、去尾斜杠、小写；非字符串/空白→`''`）、`normalizeDshBuffersSnapshot(stored)`（v2 文档→读 `byWorkspace` 合法数组；旧裸数组与旧 `{buffers}` 统一落到 `''` 桶，不泄漏给具名 workspace）、`mergeDshBuffersSnapshot(stored, workspace, payload)`（只替换该 workspace 桶）、`pickDshBuffersSnapshot(stored, workspace)`（不匹配→null）。`DshHeadlessPorts.buffers.read` 签名改为 `(workspace?: string) => Promise<unknown[] | null>`；`ide.buffers` 分支改为 `ports.buffers.read(workspaceOf(job))`。
+  - `dshMainService.ts`：`buffersSnapshot` 改为 `buffersSnapshots: Record<string, unknown[]> | null`；`saveBuffersSnapshot(payload)` 从 `{buffers, workspace}` 载荷取 workspace，经 `loadBuffersSnapshots()`（内存缓存或从文件读并 normalize）→ `mergeDshBuffersSnapshot` → 写 `version:2 byWorkspace` JSON；`readBuffersSnapshot(workspace?)` 经 `loadBuffersSnapshots` → `pickDshBuffersSnapshot(doc, workspace)`；`buffers` 端口改 `read: (workspace?: string) => this.readBuffersSnapshot(workspace)`。
+  - renderer `dshCapabilities.contribution.ts`：`DSH_BUFFERS_SNAPSHOT_CHANNEL` 发送载荷加 `workspace: this.workspace.getWorkspace().folders[0]?.uri.fsPath`。
+- **探针** `probe-dsh-headless-core.test.mjs` 追加 batch24 段：归一化 key（大小写/斜杠/尾斜杠/空白）；merge/pick 两 workspace 隔离、未知名 null、`''` 桶（匿名与 legacy 数组/`{buffers}` 兼容）不泄漏给具名 workspace、重存 A 不覆盖 B、无 buffers 的 payload 忽略；executor `buffers.read` 收到 job 的 `target.workspace` 且只返回该 workspace 快照（stale:true 保持；无 target→undefined→null→空形状）；静态断言 main `buffers` 端口签名与 renderer workspace tag。旧 `ide.buffers` 两项断言仍过（无参 port 接受 undefined 实参）。
+- **验证**：materialize exit 0、verify exit 0；client tsc exit 0；`probe-dsh-headless-core` / `probe-dsh-background-lifecycle` / `probe-dsh-lsh-host` / `probe-window-dispatcher` / `probe-dsh-background-window` exit 0；`dsh:quality` 见下。
+
+
+## 101. 整树收口门禁复跑十六：`ov-final-q` 20/20（recordedAt `2026-12-24T02:32:58.256Z`，P1 二十四批重建后）
+
+- 重建（P1 第二十四批）：gulp exit 0（1.15 min）→ stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,381,675 B / 2793 files / sha256 `9fda4b00…`**（二十四批前 41,381,277 B / `6bdbc84f…`；+398 B 为 per-workspace 快照 helpers、main service 分桶与 renderer workspace tag）。
+- profile 重装 exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
+- `node scripts/dsh-opt-gates.mjs ov-final-q` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-q/gates-summary.json`）。
+

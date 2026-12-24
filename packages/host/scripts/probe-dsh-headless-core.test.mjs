@@ -313,3 +313,48 @@ console.log('OK ao17-p1 zero-window headless fallback: scmStatus/buffers/searchV
   assert.match(coreSrc, /if \(ignoreRules\.length > 0 && isDshIgnoredByRules\(ignoreRules, path\)\) continue;/)
   console.log('OK ao17-p1 batch22 searchView .dshignore: matches/count/fileCount exclude ignored paths (negation kept); no ignore file or no files port → unchanged; limit applies after filtering')
 }
+
+// --- P1 batch 24: windowless ide.buffers snapshot is per-workspace (workspace key normalised; no cross-workspace leak) ---
+{
+  const core = await import(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshHeadlessCore.ts', import.meta.url).href)
+  assert.equal(typeof core.normalizeDshBufferWorkspace, 'function')
+  assert.equal(core.normalizeDshBufferWorkspace('C:\\Work\\A\\'), 'c:/work/a')
+  assert.equal(core.normalizeDshBufferWorkspace('  c:/work/a/  '), 'c:/work/a')
+  assert.equal(core.normalizeDshBufferWorkspace(undefined), ''); assert.equal(core.normalizeDshBufferWorkspace('   '), '')
+  // merge: two workspaces kept apart; unknown workspace goes to the '' bucket; a later save replaces only its own bucket
+  const abuf = [{ path: 'a.ts' }]; const bbuf = [{ path: 'b.ts' }, { path: 'b2.ts' }]
+  let doc = core.mergeDshBuffersSnapshot(null, 'C:/work/a', { buffers: abuf })
+  doc = core.mergeDshBuffersSnapshot(doc, 'C:/work/b/', { buffers: bbuf })
+  doc = core.mergeDshBuffersSnapshot(doc, undefined, { buffers: [{ path: 'anon.ts' }] })
+  assert.equal(doc.version, 2)
+  assert.deepEqual(core.pickDshBuffersSnapshot(doc, 'c:/work/a'), abuf)
+  assert.deepEqual(core.pickDshBuffersSnapshot(doc, 'C:\\WORK\\B\\'), bbuf)
+  assert.deepEqual(core.pickDshBuffersSnapshot(doc, undefined), [{ path: 'anon.ts' }])
+  assert.equal(core.pickDshBuffersSnapshot(doc, 'C:/work/other'), null, 'unknown workspace must not get another workspace snapshot')
+  const doc2 = core.mergeDshBuffersSnapshot(doc, 'C:/work/a', { buffers: [{ path: 'a2.ts' }] })
+  assert.deepEqual(core.pickDshBuffersSnapshot(doc2, 'C:/work/a'), [{ path: 'a2.ts' }]); assert.deepEqual(core.pickDshBuffersSnapshot(doc2, 'C:/work/b'), bbuf, 'saving a does not clobber b')
+  // backwards compatibility: legacy array snapshot and legacy {buffers} snapshot map to the '' bucket only
+  const legacy = core.normalizeDshBuffersSnapshot([{ path: 'old.ts' }])
+  assert.deepEqual(core.pickDshBuffersSnapshot(legacy, undefined), [{ path: 'old.ts' }]); assert.equal(core.pickDshBuffersSnapshot(legacy, 'c:/work/a'), null)
+  assert.deepEqual(core.pickDshBuffersSnapshot(core.normalizeDshBuffersSnapshot({ buffers: [{ path: 'o2.ts' }] }), ''), [{ path: 'o2.ts' }])
+  // merge ignores a payload without a buffers list
+  assert.deepEqual(core.pickDshBuffersSnapshot(core.mergeDshBuffersSnapshot(doc, 'c:/work/a', { nope: 1 }), 'C:/WORK/A'), abuf)
+  // executor: buffers.read receives the job's workspace and only that workspace's list is returned (stale:true kept)
+  const seen = []
+  const exWs = createDshHeadlessExecutor({ runGit: git, buffers: { read: async (ws) => { seen.push(ws); return ws === 'C:/work/a' ? abuf : ws === 'C:/work/b' ? bbuf : null } } })
+  const ba = await exWs.execute({ id: 'wb1', capability: 'ide.buffers', args: {}, target: { workspace: 'C:/work/a' } })
+  assert.deepEqual(ba.value, { count: 1, buffers: abuf, stale: true, source: 'headless' }); assert.equal(seen[0], 'C:/work/a')
+  const bb = await exWs.execute({ id: 'wb2', capability: 'ide.buffers', args: {}, target: { workspace: 'C:/work/b' } })
+  assert.equal(bb.value.count, 2); assert.deepEqual(bb.value.buffers, bbuf)
+  const bc = await exWs.execute({ id: 'wb3', capability: 'ide.buffers', args: {}, target: { workspace: 'C:/work/other' } })
+  assert.deepEqual(bc.value, { count: 0, buffers: [], stale: true, source: 'headless' }, 'no cross-workspace leak')
+  const bn = await exWs.execute({ id: 'wb4', capability: 'ide.buffers', args: {} })
+  assert.equal(bn.value.count, 0); assert.equal(seen[3], undefined, 'no workspace target → undefined passed to port')
+  // static wiring: main service asks the port for the job workspace and renderer tags its snapshot with the folder
+  const mainSrc = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshMainService.ts', import.meta.url), 'utf8')
+  assert.match(mainSrc, /buffers: \{ read: \(workspace\?: string\) => this\.readBuffersSnapshot\(workspace\) \}/)
+  assert.match(mainSrc, /buffers: \{ read: \(workspace\?: string\) => this\.readBuffersSnapshot\(workspace\) \}/)
+  const contribSrc = fs.readFileSync(new URL('../../../packages/workbench/src/vs/workbench/contrib/dsh/browser/capabilities/dshCapabilities.contribution.ts', import.meta.url), 'utf8')
+  assert.match(contribSrc, /DSH_BUFFERS_SNAPSHOT_CHANNEL, \{ buffers: this\.collectBuffersSnapshot\(\), workspace: this\.workspace\.getWorkspace\(\)\.folders\[0\]\?\.uri\.fsPath \}/)
+  console.log('OK ao17-p1 batch24 buffers snapshot per workspace: normalised keys, merge/pick isolation (namespaces + legacy "" bucket), executor passes job workspace, main port signature + renderer workspace tag')
+}

@@ -9,7 +9,7 @@ import { IWindowsMainService } from '../../windows/electron-main/windows.js';
 import { ICodeWindow } from '../../window/electron-main/window.js';
 import { DSH_BUFFERS_SNAPSHOT_CHANNEL, DSH_CAPABILITY_DISPATCH_CHANNEL, DSH_IDE_NOTIFY_EXPECTED_EXIT, DSH_IDE_NOTIFY_SURFACE_CLOSED, IDshIdeCapabilityJob, IDshIdeCapabilityResult, IDshIdeNotifyEvent, IDshLaunchResult, IDshMainService, IDshStatus } from '../common/dshProtocol.js';
 import { DshDispatchWindow, DshDispatchedJob, createDshCapabilityDispatcher } from './dshCapabilityDispatcher.js';
-import { createDshHeadlessExecutor } from './dshHeadlessCore.js';
+import { createDshHeadlessExecutor, mergeDshBuffersSnapshot, normalizeDshBuffersSnapshot, pickDshBuffersSnapshot, type DshBuffersSnapshot } from './dshHeadlessCore.js';
 import { createDshBackgroundLifecycle, decideAutoOpenWindow } from './dshBackgroundLifecycle.js';
 import { app, ipcMain } from 'electron';
 import { execFile } from 'node:child_process';
@@ -35,21 +35,28 @@ export class DshMainService implements IDshMainService {
 	/** AO-17 P1 batch 18: `backgroundAutoOpenWindow` setting (default on; DSH_IDE_BACKGROUND_AUTO_OPEN_WINDOW=0 disables). */
 	private readonly backgroundAutoOpenWindow: boolean = process.env.DSH_IDE_BACKGROUND_AUTO_OPEN_WINDOW !== '0';
 	private lshHostInstance: ReturnType<typeof createDshLshHost> | undefined;
-	/** AO-17 P1: editor-buffer snapshot persisted before the last window closes (plan 33 ide.buffers). */
-	private buffersSnapshot: unknown[] | null = null;
+	/** AO-17 P1 batch 24: editor-buffer snapshots persisted before the last window closes, one bucket per workspace (plan 33 ide.buffers). */
+	private buffersSnapshots: Record<string, unknown[]> | null = null;
 	private static readonly BUFFERS_SNAPSHOT_FILE = 'dsh-ide-buffers-snapshot.json';
 
-	/** AO-17 P1: persist the renderer-supplied open-editor list; it is read by the windowless ide.buffers handler (always marked stale). */
+	/** AO-17 P1 batch 24: persist the renderer-supplied open-editor list under its own workspace; never clobbers another workspace's bucket. */
 	async saveBuffersSnapshot(payload: unknown): Promise<void> {
 		const list = Array.isArray(payload) ? payload : (payload !== null && typeof payload === 'object' && Array.isArray((payload as { buffers?: unknown[] }).buffers) ? (payload as { buffers: unknown[] }).buffers : null);
 		if (list === null) return;
-		this.buffersSnapshot = list;
-		try { await writeFile(join(app.getPath('userData'), DshMainService.BUFFERS_SNAPSHOT_FILE), JSON.stringify(list), 'utf8'); } catch (error) { this.logService.trace(`[dsh] buffers snapshot write failed: ${error instanceof Error ? error.message : String(error)}`); }
+		const workspace = payload !== null && typeof payload === 'object' && !Array.isArray(payload) ? (payload as { workspace?: unknown }).workspace : undefined;
+		const existing = await this.loadBuffersSnapshots();
+		const merged = mergeDshBuffersSnapshot(existing, workspace, payload);
+		this.buffersSnapshots = { ...merged.byWorkspace };
+		try { await writeFile(join(app.getPath('userData'), DshMainService.BUFFERS_SNAPSHOT_FILE), JSON.stringify(merged), 'utf8'); } catch (error) { this.logService.trace(`[dsh] buffers snapshot write failed: ${error instanceof Error ? error.message : String(error)}`); }
 	}
-	private async readBuffersSnapshot(): Promise<unknown[] | null> {
-		if (this.buffersSnapshot !== null) return this.buffersSnapshot;
-		try { const raw = await readFile(join(app.getPath('userData'), DshMainService.BUFFERS_SNAPSHOT_FILE), 'utf8'); const parsed: unknown = JSON.parse(raw); if (Array.isArray(parsed)) { this.buffersSnapshot = parsed; return parsed; } } catch { /* no snapshot yet */ }
-		return null;
+	private async loadBuffersSnapshots(): Promise<DshBuffersSnapshot> {
+		if (this.buffersSnapshots !== null) return { version: 2, byWorkspace: this.buffersSnapshots };
+		try { const raw = await readFile(join(app.getPath('userData'), DshMainService.BUFFERS_SNAPSHOT_FILE), 'utf8'); const doc = normalizeDshBuffersSnapshot(JSON.parse(raw)); this.buffersSnapshots = { ...doc.byWorkspace }; return doc; } catch { /* no snapshot yet */ }
+		return { version: 2, byWorkspace: {} };
+	}
+	private async readBuffersSnapshot(workspace?: string): Promise<unknown[] | null> {
+		const doc = await this.loadBuffersSnapshots();
+		return pickDshBuffersSnapshot(doc, workspace);
 	}
 
 	constructor(
@@ -233,7 +240,7 @@ export class DshMainService implements IDshMainService {
 				stat: async (absolutePath) => { try { const s = await stat(absolutePath); return s.isDirectory() ? 'folder' as const : 'file' as const; } catch { return 'missing' as const; } },
 			},
 			// AO-17 P1: renderer-persisted editor buffers snapshot (read by windowless ide.buffers).
-			buffers: { read: () => this.readBuffersSnapshot() },
+			buffers: { read: (workspace?: string) => this.readBuffersSnapshot(workspace) },
 		});
 		const dispatcher = createDshCapabilityDispatcher({
 			windows: () => this.readyDispatchWindows(windowsMainService),
