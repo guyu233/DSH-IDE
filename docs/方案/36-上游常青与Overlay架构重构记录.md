@@ -1405,3 +1405,19 @@
 - 重建（P2 第四十四批）：gulp exit 0 → stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,388,458 B / 2794 files / sha256 `5b486c41…`**（四十四批前 41,388,225 B / 2794 files / `5d33ca0f…`；+233 B）。
 - profile 重装（删 `node_modules/dsh-ide` 后 `pnpm add file:…tgz --force`）exit 0、freshness OK、mainImpl.js hash 一致；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
 - `node scripts/dsh-opt-gates.mjs ov-final-ak` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-ak/gates-summary.json`）。
+
+## 142. AO 阶段 4 第六批：tgz 去重——排除 `native/packages/**` 重复 `.node`（2026-12-24，第 124 轮）
+
+- **背景**：tgz 巡检发现 `package/native/dsh-ide-native.win32-x64-msvc.node`（607,744 B）与 `package/native/packages/win32-x64-msvc/dsh-ide-native.win32-x64-msvc.node`（607,744 B）同大小、同 sha256（`6306648F…`）。运行时只用根 `.node`：`packages/host/native/index.js:150` 与 `native-gate.ts` 只 require `./dsh-ide-native.win32-x64-msvc.node`；`index.js:155-156` 的 `require('dsh-ide-native-win32-x64-msvc')` 仅作 node_modules 回退，不读 `native/packages`。`native/packages/win32-x64-msvc/package.json` 只服务历史独立平台包 prepack（`native/scripts/verify-packed.mjs`），无产品运行时/脚本引用。
+- **改动**（不动根 `.node`、不删源文件，只调打包清单）：
+  - `packages/host/package.json` `files[]` 在 `"!native/src/**"` 后加 `"!native/packages/**"`（npm-packlist 语义，实测 `npm pack --dry-run` 的 native 文件 19→17、tgz 2794→2792）。
+  - `packages/host/scripts/build-plugin.mjs` `forbidden` 清单加 `'native/packages/'`，防以后重新打进包。
+  - `packages/host/scripts/probe-package-manifest.test.mjs`：三断言（files[] 含 `!native/packages/**`、仍含 `native/**`、根 `.node` 存在于磁盘）。
+  - `packages/host/LAYERS.md` Native gate 段补注：`native/packages/**` 是 dev-time 重复副本，不进 tgz。
+- **验证**：`npm pack --dry-run` 文件清单与旧 tgz 逐项比 diff 仅少 `native/packages/win32-x64-msvc/{package.json,dsh-ide-native.win32-x64-msvc.node}`；`probe-package-manifest`/`probe-package-closure`/`probe-native-and-catalog` exit 0；`gen-ledgers --check` OK；`dsh:quality` exit 0；`build-plugin --no-probes` exit 0 → tgz **41,125,950 B / 2792 files / sha256 `3dd5994d…`**（前 41,388,458 B / 2794 files / `5b486c41…`，−262,508 B）；profile 重装、freshness OK、`native/packages` 不在安装树、根 `.node` 存在。
+
+## 143. 整树收口门禁复跑三十七：`ov-final-al` 20/20（recordedAt `2026-12-24T12:31:39.883Z`，阶段 4 第六批重建后）
+
+- 打包（阶段 4 第六批，未重跑 gulp/stage/build-host——app/ 与 dist/ 与 P2 第四十四批相同，仅 `files[]` 变化）：`build-plugin.mjs --no-probes` exit 0 → tgz **41,125,950 B / 2792 files / sha256 `3dd5994d…`**（前 41,388,458 B / 2794 files / `5b486c41…`；−262,508 B，−2 files：`native/packages/win32-x64-msvc/{package.json,dsh-ide-native.win32-x64-msvc.node}`）。
+- profile 重装 exit 0、freshness OK；安装树无 `native/packages`、根 `.node` 存在。
+- `node scripts/dsh-opt-gates.mjs ov-final-al` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-al/gates-summary.json`）。

@@ -306,6 +306,8 @@ for (const forbidden of [
 	'app/dsh/client/SOURCE.md',
 	'dsh/ide-overlays/',
 	'.build/',
+	// AO stage 4 batch 6 (2026-12-24): the platform package copy under native/packages/** duplicates the root .node byte-for-byte; npm pack excludes it via files[] and it must never come back.
+	'native/packages/',
 ]) {
 	if ([...packedPaths].some((path) => path === forbidden || path.startsWith(`${forbidden}/`) || (forbidden.endsWith('/') && path.startsWith(forbidden)) || (forbidden.startsWith('app/') && path === forbidden))) {
 		fail(`packed tarball includes ${forbidden}`)

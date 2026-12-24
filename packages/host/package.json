@@ -28,7 +28,8 @@
     "app/**",
     "native/**",
     "!native/target/**",
-    "!native/src/**"
+    "!native/src/**",
+    "!native/packages/**"
   ],
   "engines": {
     "dsh": "^0.3.0-rc.4"

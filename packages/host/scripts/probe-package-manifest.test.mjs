@@ -84,6 +84,10 @@ const walk = (dir) => {
 }
 walk(root)
 assert.ok(allFiles.includes('docs/preview.svg'), 'detail image ships beside the document')
+// AO stage 4 batch 6 (2026-12-24): the duplicated platform package copy under native/packages/** is excluded from the tarball; the loaded root .node stays.
+assert.ok(files.includes('!native/packages/**'), 'files[] excludes the duplicated native/packages copy')
+assert.ok(files.includes('native/**'), 'files[] still ships the native root loader + .node')
+assert.ok(existsSync(join(root, 'native', 'dsh-ide-native.win32-x64-msvc.node')), 'root native .node exists (the one the loader requires)')
 assert.ok(!files.some((entry) => entry.startsWith('scripts/probe-')), 'probe scripts are development-only')
 
 console.log('OK bundle manifest (exports, files, locale, detail, icon, patch)')
