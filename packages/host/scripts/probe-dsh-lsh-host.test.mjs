@@ -506,3 +506,35 @@ try {
   assert.match(cfg36, /lshDiagnosticQuietMs:/); assert.match(cfg36, /lshDiagnosticMaxMs:/)
   console.log('OK ao17-p2 batch36 diagnostics budget: diagnosticQuietMs default 180 / diagnosticMaxMs default 2500 in stats, reconfigure accepts both (invalid refused, null resets), configured 120 ms quiet window applied, waiting bounded, Host config→launch env→main→pool wiring present')
 }
+
+// --- P2 batch 37: JSONC / SCSS / LESS coverage (plan 33 §7.2) ---
+{
+  const mod37 = await import(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshLshClient.ts', import.meta.url).href)
+  const cssSrv = fileURLToPath(new URL('../app/extensions/css-language-features/server/dist/node/cssServerMain.js', import.meta.url))
+  const resolve37 = (p) => (/\.jsonc?$/i.test(p) ? { script: server, languageId: /\.jsonc$/i.test(p) ? 'jsonc' : 'json' } : /\.scss$/i.test(p) ? { script: cssSrv, languageId: 'scss' } : /\.less$/i.test(p) ? { script: cssSrv, languageId: 'less' } : /\.css$/i.test(p) ? { script: cssSrv, languageId: 'css' } : undefined)
+  const h37 = mod37.createDshLshHost({ resolveServer: resolve37, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, idleMs: 60000 })
+  // JSONC: comments allowed (json languageId would report 'Comments are not permitted in JSON.'), trailing comma is a warning
+  const c37a = await h37.diagnostics(ws, 'c37a.jsonc', '// note\n{"a": 1}\n', 8000)
+  assert.equal(c37a.ok, true, JSON.stringify(c37a).slice(0, 200)); assert.deepEqual(c37a.items, [], 'jsonc comment is not a diagnostic')
+  const c37b = await h37.diagnostics(ws, 'c37b.jsonc', '{"a": 1,}\n', 8000)
+  assert.equal(c37b.ok, true); assert.ok(c37b.items.length > 0, 'jsonc trailing comma still reported'); assert.equal(c37b.items[0].severity, 'warning', 'jsonc trailing comma is a warning'); assert.equal(c37b.items[0].source, 'jsonc')
+  const c37c = await h37.diagnostics(ws, 'c37c.json', '{"a": 1,}\n', 8000)
+  assert.equal(c37c.ok, true); assert.equal(c37c.items[0].severity, 'error', 'plain json keeps trailing comma as an error')
+  // SCSS / LESS: the css server publishes diagnostics only when its per-language configuration section replies validate:true
+  const s37 = await h37.diagnostics(ws, 's37.scss', 'a { color: ; }\n', 8000)
+  assert.equal(s37.ok, true, 'scss diagnostics do not time out: ' + JSON.stringify(s37).slice(0, 200)); assert.ok(s37.items.length > 0); assert.match(s37.items[0].message, /property value expected/); assert.equal(s37.items[0].source, 'scss')
+  const l37 = await h37.diagnostics(ws, 'l37.less', 'a { color: ; }\n', 8000)
+  assert.equal(l37.ok, true); assert.ok(l37.items.length > 0); assert.match(l37.items[0].message, /property value expected/); assert.equal(l37.items[0].source, 'less')
+  const f37s = await h37.format(ws, 's37.scss', 'a{color:red}', 8000)
+  assert.equal(f37s.ok, true); assert.match(f37s.text, /a \{\n  color: red\n\}/, 'scss format via css server')
+  const f37l = await h37.format(ws, 'l37.less', 'a{color:red}', 8000)
+  assert.equal(f37l.ok, true); assert.match(f37l.text, /a \{\n  color: red\n\}/, 'less format via css server')
+  h37.dispose()
+  const src37 = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshLshClient.ts', import.meta.url), 'utf8')
+  assert.match(src37, /sec === 'css' \|\| sec === 'scss' \|\| sec === 'less'/)
+  const main37 = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshMainService.ts', import.meta.url), 'utf8')
+  assert.ok(main37.includes("/\\.jsonc$/i.test(path)) return { script: `${appRoot}/extensions/json-language-features/server/dist/node/jsonServerMain.js`, languageId: 'jsonc' }"), 'jsonc mapped to json server with languageId jsonc')
+  assert.ok(main37.includes("/\\.scss$/i.test(path)) return { script: `${appRoot}/extensions/css-language-features/server/dist/node/cssServerMain.js`, languageId: 'scss' }"), 'scss mapped to css server')
+  assert.ok(main37.includes("/\\.less$/i.test(path)) return { script: `${appRoot}/extensions/css-language-features/server/dist/node/cssServerMain.js`, languageId: 'less' }"), 'less mapped to css server')
+  console.log('OK ao17-p2 batch37 JSONC/SCSS/LESS coverage: jsonc comment silent + trailing comma warning (plain json error); scss/less diagnostics via css server (validate:true reply per section), scss/less format applied; static mapping in main service')
+}

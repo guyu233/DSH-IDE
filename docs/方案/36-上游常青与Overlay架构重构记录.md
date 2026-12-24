@@ -1257,3 +1257,19 @@
 - 重建（P2 第三十六批）：gulp exit 0 → stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,388,162 B / 2794 files / sha256 `1e8040fc…`**（三十六批前 41,387,787 B / 2794 files / `d8827309…`；+375 B 为 `diagnosticQuietMs`/`diagnosticMaxMs` 设置贯通：Host config/index/runtime-settings/launch + IDE main 池 reconfigure/stats + diagnostics 调用）。
 - profile 重装（删 `node_modules/dsh-ide` 后 `pnpm add file:…tgz --force`）exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
 - `node scripts/dsh-opt-gates.mjs ov-final-ac` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-ac/gates-summary.json`）。
+
+## 126. AO-17 P2 第三十七批：JSONC / SCSS / LESS 覆盖（plan 33 §7.2 语言表）（2026-12-24，第 116 轮）
+
+- **缺口**（`p2-gap-audit-b31` 候选 #9；方案 33 §7.2 表：「JSON / JSONC → json-language-features server」「CSS / SCSS / LESS → css-language-features server」）：`dshMainService.ts` 的 `resolveServer` 只映射 `.json`（languageId json）、`.css`（css）、`.html?`、`.ts|tsx|js|jsx`；`.jsonc`、`.scss`、`.less` 没有映射 → headless diagnostics/format 返回 `no-language-service`。
+- **实测**（对内置 server 直接探测）：JSON server 以 `languageId: jsonc` 时注释不再报错（`json` 会报 `Comments are not permitted in JSON.`）、尾随逗号降为 warning；以 `json` 时为 error。CSS server 对 `languageId: scss`/`less` 会向客户端发 `workspace/configuration` 请求 section `scss`/`less`，只有回复 `{validate:true}` 才发布诊断（回复 null 时 8s 超时）；format 两种 languageId 都正常。
+- **实现**：
+  - `dshLshClient.ts`：`workspace/configuration` 的回复从「仅 `css` 段 → `{validate:true}`」改为「`css`/`scss`/`less` 三段 → `{validate:true}`，其余 null」。html/javascript 段仍回 null（此前实测非 null 会让 html server 的嵌入式校验冻结）。
+  - `dshMainService.ts` `resolveServer`：增 `.jsonc` → json server + `languageId: 'jsonc'`；`.scss` → css server + `languageId: 'scss'`；`.less` → css server + `languageId: 'less'`（顺序在 `.css` 之前，避免被 `.css` 正则漏掉；实际不冲突）。
+- **探针**：`probe-dsh-lsh-host.test.mjs` 追加 batch37 段（jsonc 注释无诊断 / 尾随逗号 warning、纯 json 尾随逗号 error；scss/less diagnostics 不超时且 `property value expected`、source 分别 scss/less；scss/less format 输出 `a {\n  color: red\n}`；静态断言 configuration 回复含 css/scss/less 三段、main 三个新映射）。
+- **验证**：client tsc exit 0；materialize/verify exit 0（patches 530 / compared 8115 / newFiles 549）；`probe-dsh-lsh-host` exit 0（含 batch37 OK 行）；`probe-dsh-lsh-e2e` / `probe-dsh-lsh` / `probe-lsh-runtime-settings` / `probe-dsh-headless-core` / `probe-dsh-background-lifecycle` / `probe-dsh-crash-wire` 全 exit 0；`gen-ledgers --check` OK；`dsh:quality` exit 0。
+
+## 127. 整树收口门禁复跑二十九：`ov-final-ad` 20/20（recordedAt `2026-12-24T09:28:32.550Z`，P2 三十七批重建后）
+
+- 重建（P2 第三十七批）：gulp exit 0 → stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,388,037 B / 2794 files / sha256 `6e5005da…`**（三十七批前 41,388,162 B / 2794 files / `1e8040fc…`；−125 B 为 JSONC/SCSS/LESS 映射 + configuration 回复 `css|scss|less` 三段）。
+- profile 重装（删 `node_modules/dsh-ide` 后 `pnpm add file:…tgz --force`）exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
+- `node scripts/dsh-opt-gates.mjs ov-final-ad` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-ad/gates-summary.json`）。

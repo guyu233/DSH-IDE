@@ -143,8 +143,13 @@ export class DshMainService implements IDshMainService {
 				if (custom !== undefined) return custom;
 				if (appRoot === undefined) return undefined;
 				if (/\.json$/i.test(path)) return { script: `${appRoot}/extensions/json-language-features/server/dist/node/jsonServerMain.js`, languageId: 'json' };
+				// AO-17 P2 batch 37 (plan 33 §7.2): JSONC is served by the JSON server with languageId jsonc (comments allowed, trailing comma is a warning).
+				if (/\.jsonc$/i.test(path)) return { script: `${appRoot}/extensions/json-language-features/server/dist/node/jsonServerMain.js`, languageId: 'jsonc' };
 				// CSS: verified against the bundled cssServerMain (property value expected). HTML server answered 0 diagnostics without initializationOptions — not mapped until that is verified.
 				if (/\.css$/i.test(path)) return { script: `${appRoot}/extensions/css-language-features/server/dist/node/cssServerMain.js`, languageId: 'css' };
+				// AO-17 P2 batch 37 (plan 33 §7.2): SCSS / LESS use the CSS server with their own languageId (validate reply in workspace/configuration, see dshLshClient).
+				if (/\.scss$/i.test(path)) return { script: `${appRoot}/extensions/css-language-features/server/dist/node/cssServerMain.js`, languageId: 'scss' };
+				if (/\.less$/i.test(path)) return { script: `${appRoot}/extensions/css-language-features/server/dist/node/cssServerMain.js`, languageId: 'less' };
 				// HTML: only embedded <style>/<script> content is validated (the html language service has no standalone HTML syntax validation); needs css validate reply in workspace/configuration (see dshLshClient).
 				if (/\.html?$/i.test(path)) return { script: `${appRoot}/extensions/html-language-features/server/dist/node/htmlServerMain.js`, languageId: 'html' };
 				// TS/JS: the bundled TypeScript tsserver is not an LSP server; dshLshClient has a line-JSON tsserver adapter (diagnostics only; format unsupported → typed error).

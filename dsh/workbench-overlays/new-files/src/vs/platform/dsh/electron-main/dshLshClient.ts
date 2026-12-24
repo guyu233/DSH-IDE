@@ -357,9 +357,8 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 					// server→client request. `workspace/configuration` must answer one flat settings object per requested section (html server reads css/javascript/html/js-ts validation settings from it).
 					if (msg.method === 'workspace/configuration') {
 						const items = (msg.params as { items?: Array<{ section?: string }> } | undefined)?.items ?? [];
-						// Only css validate is needed for the embedded-style diagnostics; the other sections stay null (server defaults).
-						// (Returning non-null objects for html/javascript froze the html server's embedded validation — measured: 2 diagnostics with css-only reply, 0 otherwise.)
-						const result = items.map((it) => (String(it.section ?? '') === 'css' ? { validate: true } : null));
+						// AO-17 P2 batch 37: the css server asks one section per language (css / scss / less) and validates nothing until that section says validate:true — reply for all three. Other sections stay null (server defaults; html/javascript non-null froze the html server's embedded validation — measured).
+						const result = items.map((it) => { const sec = String(it.section ?? ''); return sec === 'css' || sec === 'scss' || sec === 'less' ? { validate: true } : null; });
 						send({ jsonrpc: '2.0', id: msg.id, result });
 						continue;
 					}
