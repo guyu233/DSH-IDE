@@ -1056,3 +1056,21 @@
 - profile 重装 exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
 - `node scripts/dsh-opt-gates.mjs ov-final-r` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-r/gates-summary.json`）。
 
+
+## 104. AO-17 P2 第二十六批：LSH 语言服务子进程登记进 Host 进程账（`onProcess` 钩子）（2026-12-24，第 105 轮）
+
+- **缺口**（`p2-gap-audit` 第 4 条，`p2-gap-recheck` 复核确认仍成立）：`dshLshClient` spawn 的 JSON/CSS/HTML/tsserver 子进程只在 IDE main 本地 `sessions`/`tsSessions` 里持有，从未经 W2 D1 通道（`POST /dsh-ide/ide/process`，`dshProcessReport.reportDshProcessSpawn/Exit`）登记到 Host 进程登记表——`snapshotProcesses()` 看不到它们，看门狗/强退/资源账都漏。方案 33 §7.5「S5 活跃允许 LSH 1 + 语言 server ≤ lsh.maxServers 的临时进程，全部在 Host 进程树内登记、看门狗可回收；S6 零残留」。
+- **实现**：
+  - `dshLshClient.ts`：`DshLshHostOptions` 增 `onProcess?: (event: { kind: 'spawn' | 'exit'; pid: number | undefined; label: string }) => void`。LSP `start()` 与 tsserver `startTs()` 在 `spawn(...)` 后立刻 `try { options.onProcess?.({ kind:'spawn', pid: child.pid, label: 'lsh:'+server.languageId }); } catch {}`；`onExit` 与 `dispose` 各自先 `onProcess({kind:'exit'})`（同一 pid 重复 exit 由 Host 登记表按 pid 幂等销账；dispose 先报 exit 再 kill，真实 exit 事件再来时不重复上报——测试已断言 exit 恰 1 次）。观察者抛错被吞，绝不影响 spawn/诊断。
+  - `dshMainService.ts`：`import { reportDshProcessExit, reportDshProcessSpawn } from './dshProcessReport.js'`；`createDshLshHost({ … onProcess: (event) => { if (event.kind === 'spawn') reportDshProcessSpawn('lsh', event.pid, event.label); else reportDshProcessExit(event.pid); } })`。
+- **探针** `packages/host/scripts/probe-dsh-lsh-host.test.mjs` 追加 batch26 段：JSON LSP 一次诊断 → 恰 1 个 spawn 事件（pid 正整数、label `lsh:json`）、存活期 0 exit；`dispose()` 后 exit 恰 1 次且 pid 一致，再等 120ms 真实子进程退出不重复上报；抛错 observer 下诊断仍 ok；tsserver 路径同样 spawn(label `lsh:typescript`)+dispose exit 1；静态断言 main import 与 `onProcess` 接线。
+- **验证**：materialize exit 0、verify exit 0；client tsc exit 0；`probe-dsh-lsh-host` / `probe-dsh-headless-core` / `probe-dsh-lsh` / `probe-dsh-lsh-e2e` / `probe-dsh-background-lifecycle` / `probe-process-registry` exit 0；`dsh:quality` 见下。
+- **`p2-gap-recheck` 复核结论（只读，2026-12-24）**：剩余 P2 缺口排序——①#4 LSH 进程账（本批已修）；②#6 设置仅冷启 env + 缺静默/缓存/CPU 看门狗（M）；③#5 缺 LSP 映射表（M）；④新发现：`dshLshClient` 诊断超时后不删 waiter 且仍返回 `ok:true` 空 items（假阴性，违 §12.3；S）；⑤#2 显式退出无持久态（S）。
+
+
+## 105. 整树收口门禁复跑十八：`ov-final-s` 20/20（recordedAt `2026-12-24T03:04:54.231Z`，P2 二十六批重建后）
+
+- 重建（P2 第二十六批）：gulp exit 0（1.17 min）→ stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,382,009 B / 2793 files / sha256 `ee71ca05…`**（二十六批前 41,381,884 B / `189503e3…`；+125 B 为 `onProcess` 钩子、两处 spawn/exit/dispose 上报与 main 的 `dshProcessReport` 接线）。
+- profile 重装 exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
+- `node scripts/dsh-opt-gates.mjs ov-final-s` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-s/gates-summary.json`）。
+

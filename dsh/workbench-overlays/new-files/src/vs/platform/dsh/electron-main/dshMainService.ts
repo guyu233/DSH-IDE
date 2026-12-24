@@ -16,6 +16,7 @@ import { execFile } from 'node:child_process';
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createDshLshHost } from './dshLshClient.js';
+import { reportDshProcessExit, reportDshProcessSpawn } from './dshProcessReport.js';
 
 /** AO-17 P2: read a positive finite number setting from the launcher env (undefined when absent/invalid). */
 function lshEnvNumber(name: string): number | undefined { const raw = process.env[name]; if (typeof raw !== 'string' || raw.trim() === '') return undefined; const n = Number(raw); return Number.isFinite(n) && n > 0 ? Math.floor(n) : undefined; }
@@ -142,6 +143,8 @@ export class DshMainService implements IDshMainService {
 			...(lshEnvNumber('DSH_IDE_LSH_IDLE_MS') !== undefined ? { idleMs: lshEnvNumber('DSH_IDE_LSH_IDLE_MS') } : {}),
 			...(lshEnvNumber('DSH_IDE_LSH_MAX_SERVERS') !== undefined ? { maxServers: lshEnvNumber('DSH_IDE_LSH_MAX_SERVERS') } : {}),
 			...(lshEnvNumber('DSH_IDE_LSH_STARTUP_TIMEOUT_MS') !== undefined ? { startupTimeoutMs: lshEnvNumber('DSH_IDE_LSH_STARTUP_TIMEOUT_MS') } : {}),
+			// AO-17 P2 batch 26: every language-server child (LSP or tsserver) is registered in the Host process registry (W2 D1 channel).
+			onProcess: (event) => { if (event.kind === 'spawn') reportDshProcessSpawn('lsh', event.pid, event.label); else reportDshProcessExit(event.pid); },
 		});
 		return this.lshHostInstance;
 	}

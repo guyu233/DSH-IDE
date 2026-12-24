@@ -30,6 +30,8 @@ export interface DshLshHostOptions {
 	maxServers?: number;
 	/** Language-server initialize timeout in ms (default 10000). */
 	startupTimeoutMs?: number;
+	/** AO-17 P2 batch 26: optional spawn/exit observer so the caller can register each language-server child in the Host process registry. */
+	onProcess?: (event: { readonly kind: 'spawn' | 'exit'; readonly pid: number | undefined; readonly label: string }) => void;
 }
 
 export interface DshLshHostPort {
@@ -96,6 +98,8 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 	function start(workspace: string, server: DshLshServerResolution): ActiveSession {
 		const env = options.env ?? { ...process.env, ELECTRON_RUN_AS_NODE: '1' };
 		const child = spawn(process.execPath, [server.script, ...(server.args ?? ['--stdio'])], { cwd: workspace, env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+		const procLabel = 'lsh:' + server.languageId;
+		try { options.onProcess?.({ kind: 'spawn', pid: child.pid, label: procLabel }); } catch { /* reporting must never break a spawn */ }
 		let buffer = Buffer.alloc(0);
 		let nextId = 1;
 		const pending = new Map<number, (m: { result?: unknown; error?: { message?: string } }) => void>();
@@ -138,9 +142,9 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 			}
 		};
 		child.stdout.on('data', onData);
-		const onExit = (): void => { if (session.alive && !session.failureNoted) { session.failureNoted = true; noteFailure(session.key); } session.alive = false; for (const [, fn] of pending) fn({ error: { message: 'language server exited' } }); pending.clear(); };
+		const onExit = (): void => { try { options.onProcess?.({ kind: 'exit', pid: child.pid, label: procLabel }); } catch { /* ignore */ } if (session.alive && !session.failureNoted) { session.failureNoted = true; noteFailure(session.key); } session.alive = false; for (const [, fn] of pending) fn({ error: { message: 'language server exited' } }); pending.clear(); };
 		child.on('exit', onExit);
-		const dispose = (): void => { session.alive = false; try { child.kill(); } catch { /* ignore */ } child.stdout.off('data', onData); child.off('exit', onExit); };
+		const dispose = (): void => { session.alive = false; try { options.onProcess?.({ kind: 'exit', pid: child.pid, label: procLabel }); } catch { /* ignore */ } try { child.kill(); } catch { /* ignore */ } child.stdout.off('data', onData); child.off('exit', onExit); };
 		const send = (message: unknown): void => { if (session.alive) child.stdin.write(frame(message)); };
 		const request = (method: string, params?: unknown): Promise<{ result?: unknown; error?: { message?: string } }> => new Promise((resolve) => { const id = nextId++; pending.set(id, resolve); send({ jsonrpc: '2.0', id, method, params }); });
 		const notify = (method: string, params?: unknown): void => send({ jsonrpc: '2.0', method, params });
@@ -181,6 +185,8 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 	function startTs(workspace: string, server: DshLshServerResolution): TsSession {
 		const env = options.env ?? { ...process.env, ELECTRON_RUN_AS_NODE: '1' };
 		const child = spawn(process.execPath, [server.script, ...(server.args ?? [])], { cwd: workspace, env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+		const procLabel = 'lsh:' + server.languageId;
+		try { options.onProcess?.({ kind: 'spawn', pid: child.pid, label: procLabel }); } catch { /* reporting must never break a spawn */ }
 		let buffer = Buffer.alloc(0);
 		let seq = 1;
 		let alive = true;
@@ -223,9 +229,9 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 			}
 		};
 		child.stdout.on('data', onData);
-		child.on('exit', () => { alive = false; for (const b of batches.values()) b.done([]); batches.clear(); for (const r of responses.values()) r({ success: false, message: 'tsserver exited' }); responses.clear(); });
+		child.on('exit', () => { try { options.onProcess?.({ kind: 'exit', pid: child.pid, label: procLabel }); } catch { /* ignore */ } alive = false; for (const b of batches.values()) b.done([]); batches.clear(); for (const r of responses.values()) r({ success: false, message: 'tsserver exited' }); responses.clear(); });
 		const write = (command: string, argsObj: unknown): void => { try { child.stdin.write(JSON.stringify({ seq: seq++, type: 'request', command, arguments: argsObj }) + '\n'); } catch { /* ignore */ } };
-		const dispose = (): void => { alive = false; write('exit', {}); try { child.kill(); } catch { /* ignore */ } child.stdout.off('data', onData); };
+		const dispose = (): void => { alive = false; try { options.onProcess?.({ kind: 'exit', pid: child.pid, label: procLabel }); } catch { /* ignore */ } write('exit', {}); try { child.kill(); } catch { /* ignore */ } child.stdout.off('data', onData); };
 		const diagnostics = (full: string, text: string, scriptKind: string, timeoutMs: number): Promise<{ ok: true; items: unknown[] } | { ok: false; error: string }> => new Promise((resolve) => {
 			if (!alive) { resolve({ ok: false, error: 'tsserver exited' }); return; }
 			write('open', { file: full, fileContent: text, scriptKindName: scriptKind });

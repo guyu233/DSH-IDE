@@ -158,3 +158,43 @@ try {
   assert.doesNotMatch(main, /^\s*lsh: this\.lshHost\(\),\s*$/m, 'must not capture a single host instance')
   console.log('OK ao17-p2 batch20 LSH dispose fence: disposed host answers typed "language service host is disposed" for diagnostics+format and never respawns; main service lsh port resolves this.lshHost() per call (no captured disposed instance)')
 }
+
+// --- P2 batch 26: every LSH child (LSP + tsserver) is reported to the Host process registry via onProcess ---
+{
+  const { createDshLshHost: createHost } = await import(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshLshClient.ts', import.meta.url).href)
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+  const events = []
+  const h = createHost({ resolveServer: (p) => (/\.json$/i.test(p) ? { script: server, languageId: 'json' } : undefined), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, onProcess: (e) => events.push(e) })
+  const d = await h.diagnostics(ws, 'reg.json', '{"a": 1}', 8000)
+  assert.equal(d.ok, true, 'diagnostics ok with observer')
+  const spawns = events.filter((e) => e.kind === 'spawn')
+  assert.equal(spawns.length, 1, 'exactly one spawn event per language-server child')
+  assert.ok(Number.isInteger(spawns[0].pid) && spawns[0].pid > 0, 'spawn carries the child pid')
+  assert.equal(spawns[0].label, 'lsh:json')
+  assert.equal(events.filter((e) => e.kind === 'exit').length, 0, 'no exit reported while the server is alive')
+  h.dispose()
+  let exits = events.filter((e) => e.kind === 'exit')
+  assert.equal(exits.length, 1, 'dispose reports exit exactly once'); assert.equal(exits[0].pid, spawns[0].pid)
+  await sleep(120)
+  exits = events.filter((e) => e.kind === 'exit')
+  assert.equal(exits.length, 1, 'the real child exit after dispose must not double-report')
+  // a throwing observer must never break a spawn or a diagnostics call
+  const hThrow = createHost({ resolveServer: (p) => (/\.json$/i.test(p) ? { script: server, languageId: 'json' } : undefined), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, onProcess: () => { throw new Error('observer boom') } })
+  const dThrow = await hThrow.diagnostics(ws, 'reg2.json', '{"a": 1}', 8000)
+  assert.equal(dThrow.ok, true, 'throwing onProcess observer is swallowed'); hThrow.dispose()
+  // tsserver path reports spawn/exit too
+  const tsPath = fileURLToPath(new URL('../app/extensions/node_modules/typescript/lib/tsserver.js', import.meta.url))
+  const tsEvents = []
+  const th = createHost({ resolveServer: (p) => (/\.(ts|tsx|js|jsx)$/i.test(p) ? { script: tsPath, languageId: 'typescript', args: ['--disableAutomaticTypingAcquisition'], protocol: 'tsserver' } : undefined), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, onProcess: (e) => tsEvents.push(e) })
+  const td = await th.diagnostics(ws, 'reg.ts', 'const x: number = 1;\n', 15000)
+  assert.equal(td.ok, true, 'tsserver diagnostics ok')
+  const tsSpawn = tsEvents.filter((e) => e.kind === 'spawn')
+  assert.equal(tsSpawn.length, 1); assert.equal(tsSpawn[0].label, 'lsh:typescript'); assert.ok(Number.isInteger(tsSpawn[0].pid) && tsSpawn[0].pid > 0)
+  th.dispose()
+  assert.equal(tsEvents.filter((e) => e.kind === 'exit').length, 1, 'tsserver dispose reports exit once')
+  // static wiring: main service imports the Host process report helpers and passes onProcess into createDshLshHost
+  const mainSrc = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshMainService.ts', import.meta.url), 'utf8')
+  assert.match(mainSrc, /import \{ reportDshProcessExit, reportDshProcessSpawn \} from '\.\/dshProcessReport\.js';/)
+  assert.match(mainSrc, /onProcess: \(event\) => \{ if \(event\.kind === 'spawn'\) reportDshProcessSpawn\('lsh', event\.pid, event\.label\); else reportDshProcessExit\(event\.pid\); \},/)
+  console.log('OK ao17-p2 batch26 LSH process accounting: onProcess reports spawn(pid,label lsh:json / lsh:typescript) on both LSP and tsserver paths, exit exactly once on dispose (no double-report), throwing observer swallowed, main service imports reportDshProcessSpawn/Exit and wires onProcess')
+}
