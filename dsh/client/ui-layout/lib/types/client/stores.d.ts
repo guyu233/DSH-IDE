@@ -45,7 +45,10 @@ type LayoutInfo = {
     rightbarTrack: boolean;
     /** Reported fullscreen presentation; hides the outer resize handle. */
     rightbarFullscreen: boolean;
-    /** Suppress transitions for a fullscreen exit until another geometry action. */
+    /**
+     * Suppress transitions until another geometry action, after a fullscreen exit
+     * or a report its occupant marked instant.
+     */
     rightbarInstant: boolean;
 };
 /**
@@ -59,8 +62,8 @@ type LayoutActions = {
     toggleSidebar: (draft: LayoutState) => void;
     setViewportWidth: (draft: LayoutState, width: number) => void;
     setRightbar: (draft: LayoutState, px: number) => void;
-    openRightbar: (draft: LayoutState, track: boolean, fullscreen: boolean) => void;
-    closeRightbar: (draft: LayoutState) => void;
+    openRightbar: (draft: LayoutState, track: boolean, fullscreen: boolean, instant?: boolean) => void;
+    closeRightbar: (draft: LayoutState, instant?: boolean) => void;
 };
 /**
  * Create the layout panel store handle. For the sidebar the preference IS the

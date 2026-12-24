@@ -16,6 +16,7 @@ export declare const zh: {
     'trigger.fallback': string;
     'trigger.loading': string;
     'trigger.selectAria': string;
+    'trigger.team': string;
     'trigger.aria': string;
     'trigger.ariaEffort': string;
     'menu.aria': string;
@@ -44,6 +45,7 @@ export declare const en: {
     'trigger.fallback': string;
     'trigger.loading': string;
     'trigger.selectAria': string;
+    'trigger.team': string;
     'trigger.aria': string;
     'trigger.ariaEffort': string;
     'menu.aria': string;
@@ -70,6 +72,7 @@ export declare const ja: {
     'trigger.fallback': string;
     'trigger.loading': string;
     'trigger.selectAria': string;
+    'trigger.team': string;
     'trigger.aria': string;
     'trigger.ariaEffort': string;
     'menu.aria': string;
@@ -96,6 +99,7 @@ export declare const es: {
     'trigger.fallback': string;
     'trigger.loading': string;
     'trigger.selectAria': string;
+    'trigger.team': string;
     'trigger.aria': string;
     'trigger.ariaEffort': string;
     'menu.aria': string;
@@ -122,6 +126,7 @@ export declare const fr: {
     'trigger.fallback': string;
     'trigger.loading': string;
     'trigger.selectAria': string;
+    'trigger.team': string;
     'trigger.aria': string;
     'trigger.ariaEffort': string;
     'menu.aria': string;
@@ -148,6 +153,7 @@ export declare const de: {
     'trigger.fallback': string;
     'trigger.loading': string;
     'trigger.selectAria': string;
+    'trigger.team': string;
     'trigger.aria': string;
     'trigger.ariaEffort': string;
     'menu.aria': string;
@@ -174,6 +180,7 @@ export declare const ru: {
     'trigger.fallback': string;
     'trigger.loading': string;
     'trigger.selectAria': string;
+    'trigger.team': string;
     'trigger.aria': string;
     'trigger.ariaEffort': string;
     'menu.aria': string;
@@ -200,6 +207,7 @@ export declare const pt: {
     'trigger.fallback': string;
     'trigger.loading': string;
     'trigger.selectAria': string;
+    'trigger.team': string;
     'trigger.aria': string;
     'trigger.ariaEffort': string;
     'menu.aria': string;

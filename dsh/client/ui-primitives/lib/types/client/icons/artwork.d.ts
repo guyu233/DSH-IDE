@@ -10,6 +10,10 @@ export declare const ICON_REGULAR_STROKE = 1;
 export declare const ICON_MEDIUM_STROKE = 1.3;
 /** Default artwork keyed by glyph name; symbol ids derive from these keys. */
 export declare const ICON_ARTWORK: {
+    'package-add-outline': {
+        size: number;
+        svg: (strokeWidth: number) => string;
+    };
     'mail-unread-outline': {
         size: number;
         svg: (strokeWidth: number) => string;
@@ -71,6 +75,10 @@ export declare const ICON_ARTWORK: {
         svg: (strokeWidth: number) => string;
     };
     'branch-outline': {
+        size: number;
+        svg: (strokeWidth: number) => string;
+    };
+    'git-branch-outline': {
         size: number;
         svg: (strokeWidth: number) => string;
     };
@@ -219,6 +227,18 @@ export declare const ICON_ARTWORK: {
         svg: (strokeWidth: number) => string;
     };
     'upload-outline': {
+        size: number;
+        svg: (strokeWidth: number) => string;
+    };
+    'arrow-big-up-outline': {
+        size: number;
+        svg: (strokeWidth: number) => string;
+    };
+    'enable-fill': {
+        size: number;
+        svg: () => string;
+    };
+    'disable-outline': {
         size: number;
         svg: (strokeWidth: number) => string;
     };
@@ -481,6 +501,10 @@ export declare const ICON_ARTWORK: {
         svg: (strokeWidth: number) => string;
     };
     'quote-outline': {
+        size: number;
+        svg: (strokeWidth: number) => string;
+    };
+    'cube-outline': {
         size: number;
         svg: (strokeWidth: number) => string;
     };

@@ -71,10 +71,11 @@ export function BrowseDirectoryFlow(props) {
  * @returns the dialog element (renders nothing while closed).
  */
 export function DirectoryBrowserDialog(props) {
-    const { createDirectory, t, ...input } = props;
+    const { createDirectory, title, t, ...input } = props;
+    const labels = labelsOf(t);
     return createElement(DirectoryBrowser, {
         ...input,
-        labels: labelsOf(t),
+        labels: title === undefined ? labels : { ...labels, title },
         ...(createDirectory === undefined ? {} : { create: createOf(createDirectory, t) }),
     });
 }

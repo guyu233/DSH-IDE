@@ -15,7 +15,6 @@ import { apply as registerHtml } from "./html/index.js";
 import { apply as registerImage } from "./image/index.js";
 import { apply as registerPdf } from "./pdf/index.js";
 import { apply as registerCode } from "./code/index.js";
-import { apply as registerSource } from "./source/index.js";
 import { apply as registerOffice } from "./office/index.js";
 import { apply as registerExcel } from "./excel/index.js";
 import { EXCEL_DEFAULTS, OFFICE_DEFAULTS } from "../defaults.js";
@@ -26,7 +25,7 @@ const NS = 'sidebarDocumentPreview';
  * Required browser services: the tab registry, the slot registry, copy, and the
  * workspace Remote for bytes and paged text reads.
  */
-export const inject = ['slots', 'locale', 'sidebarRightTabs', 'remote', 'remote.workspaceFiles', 'configForms', 'resources', 'fileDrag'];
+export const inject = ['slots', 'locale', 'sidebarRightTabs', 'remote', 'remote:workspaceFiles', 'configForms', 'resources', 'fileDrag'];
 /**
  * Client plugin body: register the type, its dictionaries, its body, and its chip title.
  * @param ctx - client root context carrying the registry, slots, copy, and file readers.
@@ -70,7 +69,6 @@ export function apply(ctx, config) {
         registerOffice(ctx, config.office.get() ?? OFFICE_DEFAULTS);
         registerExcel(ctx, config.excel.get() ?? EXCEL_DEFAULTS);
         registerCode(ctx);
-        registerSource(ctx, config.newFilePreview);
     }
     const summaryId = '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/compaction';
     const t = ctx.locale.bind('documentMarkdown');

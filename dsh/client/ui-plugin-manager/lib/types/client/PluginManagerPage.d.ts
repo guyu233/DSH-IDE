@@ -10,12 +10,12 @@
 import { type ReactNode } from 'react';
 import type { ClientEntryState } from '@deepseek-ai/dsh-client-modules/client';
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store';
-import type { InjectFace, PropsLocale, PropsRenderFactories, PropsRenderSlots, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/client';
+import type { InjectFace, PropsLocale, PropsRenderFactories, PropsRenderSlots, PropsRuntime, PropsStore, SlotFactoryMap } from '@deepseek-ai/dsh-client-ui-slots/client';
 import type { createNavigationStore } from './navigation-store.ts';
-import type { PluginHeaderLayoutFace } from './header-scroll.ts';
+import type { PluginSectionsFace } from './section-ledger.ts';
 import { type PluginManagerFace } from './manager-store.ts';
 /** Full component props assembled by the main slot renderer. */
-export type PluginManagerPageProps = PropsRuntime<'main'> & PropsLocale<'pluginManager'> & PropsRenderSlots<'plugins.item' | 'plugins.item.control' | 'plugins.bundle.config' | 'plugins.row.config' | 'plugins.bundle.activation' | 'plugins.add.actions' | 'plugins.tab' | 'plugins.detail.actions' | 'plugins.detail.badge' | 'plugins.detail.section'> & PropsRenderFactories & InjectFace<PluginManagerFace & PluginHeaderLayoutFace> & InjectFace<ClientSyncFace> & PropsStore<ReturnType<typeof createNavigationStore>>;
+export type PluginManagerPageProps = PropsRuntime<'main'> & PropsLocale<'pluginManager'> & PropsRenderSlots<'plugins.item' | 'plugins.item.preview' | 'plugins.item.control' | 'plugins.row.config' | 'plugins.bundle.config' | 'plugins.bundle.settings' | 'plugins.bundle.activation' | 'plugins.add.actions' | 'plugins.tab' | 'plugins.section.detail' | 'plugins.detail.actions' | 'plugins.detail.badge' | 'plugins.detail.section'> & PropsRenderFactories & InjectFace<PluginManagerFace & PluginSectionsFace> & InjectFace<ClientSyncFace> & PropsStore<ReturnType<typeof createNavigationStore>>;
 /** This page's client plugin synchronization, read from the page's module system. */
 export interface ClientSyncFace {
     readonly hooks: {
@@ -24,6 +24,11 @@ export interface ClientSyncFace {
     /** Retry the latest client graph without changing the Host composition. */
     readonly retryClient: () => void;
 }
-/** Render the plugin manager: the official plugins and installed bundles, their pages, the install dialog, and the confirmation. */
+/**
+ * @param props Plugin state, localized labels, and the profile update action.
+ * @returns The shared enable or disable button for plugin details.
+ */
+export declare function PluginEnableButton({ checked, disabled, label, onChange, primary, busy, title, t, }: SlotFactoryMap['plugins.detail.toggle']['props'] & PropsLocale<'pluginManager'>): ReactNode;
+/** Render the plugin manager: two-column My Plugins workspace, contributed tabs, install/update dialogs, and confirmations. */
 export declare function PluginManagerPage(props: PluginManagerPageProps): ReactNode;
 //# sourceMappingURL=PluginManagerPage.d.ts.map

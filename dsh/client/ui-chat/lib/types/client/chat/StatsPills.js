@@ -1,67 +1,17 @@
 import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
-// Composer statistics pills, each its own 'conversation.composer.dock' list
-// entry (activity, usage) so a plugin can replace or add one pill by id.
-// Compact keeps speed and cache hit as plain readings; Detailed adds counts,
-// token totals, and click-open dialogs. Settled-node identity prevents
-// stream-delta updates from rerendering the pills.
-import { memo, useMemo } from 'react';
+/** Composer activity and usage read independent whole-Session projections. */
+import { memo } from 'react';
 import { createPortal } from 'react-dom';
 import { getFloatingPortalRoot, IconDatabaseOutlineRegular, IconGaugeOutlineRegular, Tooltip, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { formatTokensPerSecond } from "./message-chrome.js";
-import { assistantStepReading } from "../contract/turn-metrics.js";
 import { formatCacheHitPercent, formatExactTokens, formatTokens } from "./token-format.js";
 import { useStatDialog } from "./stat-dialog.js";
 import css from './StatsPills.module.css';
 import dialogCss from './stat-dialog.module.css';
 /**
- * Fold assistant and tool-result nodes into window-scoped display totals —
- * the FALLBACK for assemblies without the `sessionStats` projection.
- *
- * Every displayed figure rides that durable whole-log projection (and token
- * accounting rides `tokenUsage`) because the window is paged and compaction
- * rewrites it; this fold answers "what is on screen" only when no projection
- * value is served. Its field names deliberately mirror the projection's so
- * the two swap wholesale.
- * @param nodes - snapshot nodes.
- * @returns fallback counts and summed wall times.
- */
-export function deriveStats(nodes) {
-    const turns = new Set();
-    let steps = 0;
-    let llmMs = 0;
-    let toolMs = 0;
-    let ttftMs = 0;
-    let ttftSteps = 0;
-    let decodeMs = 0;
-    let decodeTokens = 0;
-    for (const node of nodes) {
-        if (node.kind === 'tool-result') {
-            if (node.callTime !== null)
-                toolMs += Math.max(0, node.time - node.callTime);
-            continue;
-        }
-        if (node.kind !== 'assistant')
-            continue;
-        turns.add(node.turn);
-        steps += 1;
-        if (node.timing !== undefined && node.timing.stepStartTime !== null) {
-            llmMs += Math.max(0, node.timing.completedTime - node.timing.stepStartTime);
-        }
-        const reading = assistantStepReading(node);
-        if (reading.ttftMs !== null) {
-            ttftMs += reading.ttftMs;
-            ttftSteps += 1;
-        }
-        if (reading.decodeMs !== null && reading.outputTokens !== null) {
-            decodeMs += reading.decodeMs;
-            decodeTokens += reading.outputTokens;
-        }
-    }
-    return { turns: turns.size, steps, llmMs, toolMs, ttftMs, ttftSteps, decodeMs, decodeTokens };
-}
-/**
  * Compact duration: 45.2s under a minute, 2m42s from there on.
  * @param ms - duration in milliseconds.
+ * @param t - Composer translations for the active locale.
  * @returns display string.
  */
 export function formatDuration(ms, t) {
@@ -105,15 +55,6 @@ function reading(first, second) {
         text: `${first} · ${second}`,
     };
 }
-// Every figure rides the durable sessionStats projection, so paging and
-// compaction cannot change any of them; an assembly without the unit falls
-// back to the window-scoped fold wholesale (same field names), paid only
-// while no projection value is served.
-function useSessionStats(useChat, useProjection) {
-    const settledNodes = useChat(s => s.legacy.nodes);
-    const projected = useProjection('sessionStats');
-    return useMemo(() => projected ?? deriveStats(settledNodes), [projected, settledNodes]);
-}
 function decodeSpeed(stats, t) {
     return t('message.tokensPerSecond', {
         tps: formatTokensPerSecond(stats.decodeTokens / (stats.decodeMs / 1_000)),
@@ -138,19 +79,20 @@ function DialogPill({ stat, icon, label, text, title, titleValue, children }) {
  * Turn and step counts with whole-session speed, opening the time and speed
  * dialog; Compact keeps only the speed reading.
  */
-export const ActivityPill = memo(function ActivityPill({ useChat, useProjection, usePerformanceUsage, t }) {
+export const ActivityPill = memo(function ActivityPill({ useProjection, usePerformanceUsage, t }) {
     const mode = usePerformanceUsage(value => value);
-    const stats = useSessionStats(useChat, useProjection);
+    const stats = useProjection('sessionStats');
+    if (stats === undefined || stats.steps === 0)
+        return null;
     const speed = stats.decodeMs > 0 ? decodeSpeed(stats, t) : null;
     const icon = _jsx(IconGaugeOutlineRegular, {});
-    if (mode === 'compact')
-        return speed === null ? null : _jsx(PlainPill, { stat: "activity", icon: icon, ...reading(speed, null) });
-    if (stats.steps === 0)
-        return null;
+    if (mode === 'compact') {
+        if (speed === null)
+            return null;
+        return _jsx(PlainPill, { stat: "activity", icon: icon, ...reading(speed, null) });
+    }
     const counts = t('stats.counts', { turns: stats.turns, steps: stats.steps });
     const content = { stat: 'activity', icon, ...reading(counts, speed) };
-    // A window without one timed figure has no dialog rows to show, so the pill
-    // stays a plain reading instead of a button opening an empty dialog.
     if (stats.llmMs <= 0 && stats.toolMs <= 0 && stats.ttftSteps <= 0 && speed === null)
         return _jsx(PlainPill, { ...content });
     return (_jsx(DialogPill, { ...content, title: t('stats.dialog.title'), titleValue: counts, children: _jsxs("dl", { className: dialogCss.details, "data-session-stats-details": true, children: [stats.llmMs > 0 && (_jsxs(_Fragment, { children: [_jsx("dt", { children: t('stats.dialog.llmTime') }), _jsx("dd", { children: formatDuration(stats.llmMs, t) })] })), stats.toolMs > 0 && (_jsxs(_Fragment, { children: [_jsx("dt", { children: t('stats.dialog.toolTime') }), _jsx("dd", { children: formatDuration(stats.toolMs, t) })] })), stats.ttftSteps > 0 && (_jsxs(_Fragment, { children: [_jsx("dt", { children: t('stats.dialog.ttft') }), _jsx("dd", { children: formatDuration(stats.ttftMs / stats.ttftSteps, t) })] })), speed !== null && (_jsxs(_Fragment, { children: [_jsx("dt", { children: t('stats.dialog.speed') }), _jsx("dd", { children: speed })] }))] }) }));

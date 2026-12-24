@@ -8,8 +8,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
  * it is and opens the file where the right Sidebar places it by default
  * (`FileNavigator`).
  */
-import { selectSessionDirectory } from '@deepseek-ai/dsh-api-session-controller/client/directories';
-import { resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path';
+import { resolveWorkingDirectory, resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path';
 import { useCallback, useEffect } from 'react';
 import { IconPauseOutlineRegular, IconPlayOutlineRegular, IconRefreshOutlineRegular, IconSearchOutlineRegular, PathLabel, Tooltip, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import css from './FilesBody.module.css';
@@ -19,7 +18,7 @@ import css from './FilesBody.module.css';
  * @returns the header above the pane's navigator, or the workspace line.
  */
 export function FilesBody(props) {
-    const { useTabInfo, sessionId, useSessions, useStore, actions, refresh, focus, placeBeside, reveal, setAutoRefresh, renderSlot, renderFactorySlot, t, useContextMenu, } = props;
+    const { useTabInfo, sessionId, useSession, useProjection, useStore, actions, refresh, focus, placeBeside, reveal, setAutoRefresh, renderSlot, renderFactorySlot, t, useContextMenu, } = props;
     const { tab, panel } = useTabInfo();
     const { getTriggerProps } = useContextMenu();
     const onOpen = useCallback((address) => {
@@ -29,7 +28,7 @@ export function FilesBody(props) {
             tab.actions.openResource(address, { paneId: panel.id });
     }, [tab.actions, panel.id, panel.isFloating]);
     useEffect(() => tab.actions.bindCommands({ refresh: () => { refresh(panel.id); } }), [tab.actions, panel.id, refresh]);
-    const cwd = useSessions(sessions => selectSessionDirectory(sessions, sessionId));
+    const cwd = resolveWorkingDirectory(useProjection('workingDirectory'), useSession(s => s.cwd));
     // A directory link opens this page at that directory: the pane's tree expands
     // to it, marks its row, and scrolls it into view once, as a file tab's own
     // file is revealed once; another directory named later is revealed in turn.

@@ -8,7 +8,7 @@ import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
 /** Dictionary namespace owned by this plugin. */
 const NS = 'question';
 /** Required services: Agent scopes, Remote Events, Session UI, Slot registry, conversation nodes, and copy. */
-export const inject = ['sessions', 'remote', 'remote.userQuestions', 'uiSession', 'slots', 'locale', 'uiConversation'];
+export const inject = ['sessions', 'remote', 'remote:userQuestions', 'uiSession', 'slots', 'locale', 'uiConversation'];
 /**
  * Cards published to the Session pending-interaction registry, keyed by
  * `PendingQuestion.key`. A tool-call-keyed card is shared by the forwarded

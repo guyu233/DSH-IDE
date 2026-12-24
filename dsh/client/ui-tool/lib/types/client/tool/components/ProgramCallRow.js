@@ -2,7 +2,7 @@ import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-run
 /** Header row of a program call: what its sub-calls do, their count, and its description, above the rows it discloses. */
 import { useMemo } from 'react';
 import clsx from 'clsx';
-import { DisclosureRow, IconAgentsOutlineRegular, IconApiOutlineRegular, IconBranchOutlineRegular, IconBrowseOutlineRegular, IconChecklistOutlineRegular, IconClockOutlineRegular, IconCordisPluginOutlineRegular, IconCursorOutlineRegular, IconDeliverDocRegular, IconEditOutlineRegular, IconGlobeOutlineRegular, IconHubOutlineRegular, IconQuestionOutlineRegular, IconSearchOutlineRegular, IconSkillOutlineRegular, IconSparkleRegular, TextShimmer, } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import { DisclosureRow, IconAgentsOutlineRegular, IconApiOutlineRegular, IconBrowseOutlineRegular, IconChecklistOutlineRegular, IconClockOutlineRegular, IconCordisPluginOutlineRegular, IconCursorOutlineRegular, IconDeliverDocRegular, IconEditOutlineRegular, IconGlobeOutlineRegular, IconHubOutlineRegular, IconQuestionOutlineRegular, IconSearchOutlineRegular, IconSkillOutlineRegular, IconSparkleRegular, TextShimmer, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { localizeAutoReviewDenial } from "../models/auto-review-denial.js";
 import { sharedSubCallActivity } from "../models/sub-call-activity.js";
 import { toolRowModel } from "../models/tool-call-model.js";
@@ -34,7 +34,6 @@ const ACTIVITY_ICONS = {
     skills: _jsx(IconSkillOutlineRegular, { size: 14 }),
     deliverables: _jsx(IconDeliverDocRegular, { size: 14 }),
     plugins: _jsx(IconCordisPluginOutlineRegular, { size: 14 }),
-    workflows: _jsx(IconBranchOutlineRegular, { size: 14 }),
 };
 /**
  * Render the row that names a program call and discloses its nested rows.

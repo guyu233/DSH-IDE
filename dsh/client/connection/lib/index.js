@@ -134,17 +134,9 @@ function isLoopbackHostname(hostname) {
 //#endregion
 //#region lib/types/api-request-trust.js
 /**
-* Browser-trust fence for WebServer routes and direct Connection admission. Defends the two confused-deputy
-* paths a browser opens against a local HTTP API — DNS rebinding (Host names
-* the attacker's domain while the socket reaches this server) and cross-site
-* requests fired from a malicious page. The Host fence binds every request,
-* browser-looking or not: over plain HTTP a browser attaches neither Origin
-* nor Fetch-Metadata to reads (images and navigations — those headers go only
-* to trustworthy destinations), so an unmarked request may still be a rebound
-* browser read and Host is the one header rebinding cannot forge. Non-browser
-* and remote clients pass the same fence via loopback, the listener's bind IP
-* literal, or a declared `trustedHosts` authority. Binding policy belongs to
-* the webserver config; this fence never establishes identity.
+* Checks Host even without Origin or Fetch Metadata because plain HTTP browser reads can omit both. This
+* limits DNS rebinding and cross-site requests. Peer authentication remains separate.
+* @see [Browser authentication and request trust](../README.md#browser-authentication-and-request-trust)
 */
 function header(headers, name) {
 	if (headers instanceof Headers) return headers.get(name) ?? void 0;
@@ -375,7 +367,7 @@ var HostConnectionService = class extends Service {
 		super(ctx, "connection");
 		this.trustedHosts = trustedHosts;
 		this.owner = ctx;
-		this.authentication = ctx["connection.authentication"];
+		this.authentication = ctx["connection:authentication"];
 		this.browserPeer = new Peer(ctx, { principal: { kind: "owner" } });
 		ctx.effect(() => async () => {
 			this.disposed = true;
@@ -604,7 +596,7 @@ var ConnectionAuthentication = class extends Service {
 	disposed = false;
 	/** @param ctx - scope owning the credential registry and its lifetime. */
 	constructor(ctx) {
-		super(ctx, "connection.authentication");
+		super(ctx, "connection:authentication");
 		this.owner = ctx;
 		ctx.effect(() => () => {
 			this.disposed = true;
@@ -737,7 +729,7 @@ function apply(ctx, config) {
 	for (const entry of trustedHosts) assertTrustedAuthority(entry);
 	assertImageBodyCapacity(ctx, maxRequestBodyBytes);
 	new ConnectionAuthentication(ctx);
-	ctx.inject(["connection.authentication"], (connectionCtx) => {
+	ctx.inject(["connection:authentication"], (connectionCtx) => {
 		const connection = new HostConnectionService(connectionCtx, trustedHosts);
 		connectionCtx.inject(["webServer"], (webCtx) => {
 			assertImageBodyCapacity(webCtx, maxRequestBodyBytes);

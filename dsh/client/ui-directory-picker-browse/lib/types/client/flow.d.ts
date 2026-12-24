@@ -27,12 +27,18 @@ export declare function BrowseDirectoryFlow(props: BrowseDirectoryFlowProps): Re
 /**
  * Input props of the reusable `directory.browser.dialog` Factory: an owner with
  * its own directory source supplies the listing call, dialog state, and pick
- * callbacks. Copy is injected by the Factory; creation is offered only when
- * `createDirectory` is present.
+ * callbacks. Copy is injected by the Factory, except a `title` that names the
+ * owner's source; creation is offered only when `createDirectory` is present.
  */
 export interface DirectoryBrowserDialogProps {
     /** Dialog visibility. */
     readonly open: boolean;
+    /**
+     * Localized heading and accessible name of the dialog, for an owner whose
+     * directory source the dialog's own title does not describe, such as another
+     * machine. Omission uses the dialog's own title.
+     */
+    readonly title?: string;
     /** The owner's confirm is in flight: Open disables, the view freezes. */
     readonly busy: boolean;
     /** List one level of the owner's directory source; absent path means that source's home. */

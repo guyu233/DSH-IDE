@@ -21,7 +21,12 @@ export type SettingsWriteOutcome =
     readonly kind: 'conflict';
     readonly message: string;
 }
-/** Any other refusal, with the Host's own diagnostic. */
+/** The gateway did not confirm whether the Host committed the change. */
+ | {
+    readonly kind: 'unconfirmed';
+    readonly message: string;
+}
+/** The Host refused the mutation. */
  | {
     readonly kind: 'refused';
     readonly message: string;
@@ -72,8 +77,8 @@ export interface ModelsOperations {
 }
 /**
  * Bind the page's Host operations to the plugin's own Remote namespaces.
- * @param ctx - the page plugin's context, which declares `remote.credentials`,
- * `remote.llm`, and `remote.settings` in its own `inject`.
+ * @param ctx - the page plugin's context, which declares `remote:credentials`,
+ * `remote:llm`, and `remote:settings` in its own `inject`.
  * @returns the callbacks the section and its cards are injected with.
  */
 export declare function createModelsOperations(ctx: ClientContext): ModelsOperations;

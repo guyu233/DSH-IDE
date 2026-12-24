@@ -22,15 +22,8 @@ function isImageMediaType(value) {
     return IMAGE_MEDIA_TYPES.has(value);
 }
 /**
- * Narrow the persisted metadata, defensively. Every field arrives unvalidated on
- * replay (an obsolete or hand-edited log reaches here), so any mismatch declines
- * to the generic card rather than throwing. An absent `meta` (a nested call
- * persists none) leaves the path to the call's own `file_path` argument.
- *
- * The attachment id is checked for existence only: it is opaque and
- * provider-owned, and consumers must not parse that representation, so
- * pattern-matching the local content-address form would reject a legitimate id
- * minted by an alternative store.
+ * Reject malformed replay metadata without throwing. Nested calls can lack metadata and use the
+ * original file_path. Treat attachment IDs as opaque across providers.
  * @param meta - persisted presentation metadata of unknown shape.
  * @returns the narrowed path, or null when it does not match.
  */
@@ -43,18 +36,8 @@ function imageMeta(meta) {
     return { path };
 }
 /**
- * Narrow every attachment reference carried by the result's image blocks, in
- * order.
- *
- * The content is the single source of truth for the references: it is what the
- * tool actually returned and what a post-execute hook would replace together
- * with the rest of the content. Every field arrives unvalidated over the wire,
- * so any malformed image block declines to the generic card rather than
- * rendering a partial gallery.
- *
- * The attachment id is checked for existence only — it is opaque and
- * provider-owned, so pattern-matching the local content-address form would reject
- * a legitimate id minted by an alternative store.
+ * Read references from settled image blocks in order. A malformed block requires the generic fallback
+ * for the entire card. IDs are opaque across providers.
  * @param content - the settled result's content blocks.
  * @returns the narrowed references, or null when no valid image block is present.
  */

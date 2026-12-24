@@ -476,6 +476,13 @@ export class ConversationController extends Service {
             throw new Error(`conversation.updateQueue failed: ${result.error.code}: ${result.error.message}`);
         }
     }
+    /** Wake an idle Agent to consume already-pending queued messages in original order. */
+    async resumeQueue() {
+        const session = this.scopedSession('resumeQueue');
+        const result = await session.resumeQueue();
+        if (!result.ok)
+            throw result.error;
+    }
     /** Cancel the scoped session's in-flight turn while preserving Queue (failures land in promptError and reject, as in send). */
     async cancel() {
         const session = this.scopedSession('cancel');

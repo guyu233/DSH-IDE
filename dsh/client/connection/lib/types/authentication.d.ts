@@ -24,12 +24,12 @@ export declare class ConnectionAuthentication extends Service {
 declare module '@deepseek-ai/cordis' {
     interface Context {
         /** Credential verification shared by Host transports and authentication plugins. */
-        'connection.authentication': ConnectionAuthentication;
+        'connection:authentication': ConnectionAuthentication;
     }
 }
 declare module './rpc.ts' {
     interface HostConnectionHandle {
-        /** Credential verifier sub-service; consumers inject `connection.authentication`. */
+        /** Credential verifier sub-service; consumers inject `connection:authentication`. */
         readonly authentication: ConnectionAuthentication;
     }
 }

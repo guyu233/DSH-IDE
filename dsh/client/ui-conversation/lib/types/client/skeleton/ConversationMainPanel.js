@@ -40,15 +40,9 @@ export function ConversationMainPanel(props) {
         return () => window.removeEventListener('dsh-ide:workspace', sync);
     }, []);
     const awaitingIdeSession = sessionId === undefined && ideFolderOpen;
-    // While a session is still replaying (loading + blank) the hero/docked
-    // choice is unknowable — render the composer hidden instead of flashing
-    // the centered hero and snapping to the docked bar (or vice versa).
-    // Exemption: a session the list summary already proves blank can only
-    // land on the hero, so hiding would blank the column for the whole
-    // history round-trip (the startup auto-selection flash) for nothing.
-    // The exemption is deliberately open-state-wide, not loading-only: a
-    // summary-blank session is the hero before its open starts (`cold`) and
-    // after one fails (`error`) for the same reason — there is no history.
+    // Hide the composer while replay could still switch between hero and docked layouts. A summary that
+    // already establishes a blank Session can show the hero even before opening or after an open
+    // failure.
     const settling = awaitingIdeSession
         || (sessionId !== undefined && shellPhase === 'blank' && openState === 'loading' && summaryBlank !== true);
     const hero = !awaitingIdeSession && (sessionId === undefined

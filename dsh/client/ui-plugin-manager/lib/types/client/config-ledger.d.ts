@@ -27,6 +27,7 @@ export interface SettingsSectionItem {
  */
 export interface ConfigLedger {
     readonly items: readonly OfficialItem[];
+    readonly itemControls: ReadonlySet<string>;
     readonly bundles: ReadonlySet<string>;
     readonly rows: ReadonlySet<string>;
     readonly sections: readonly SettingsSectionItem[];

@@ -33,6 +33,11 @@ export interface UiWorkspace {
      */
     openWorkspace(workspaceId: WorkspaceId, beforeOpen?: (sessionId: SessionId) => void, options?: Pick<StartSessionOptions, 'agentPreset'>): Promise<void>;
     /**
+     * Open the Edit workspace dialog of one Workspace: its name and its folders.
+     * @param workspaceId - Workspace to edit; one the current Peer may not rename opens nothing.
+     */
+    editProject(workspaceId: WorkspaceId): void;
+    /**
      * Fork a Session without changing the current selection.
      * @param sessionId - source Session.
      * @param onCreated - observer before the optional child-title update.
@@ -143,6 +148,7 @@ declare class UiWorkspaceService extends Service implements UiWorkspace {
     private readonly sessions;
     private readonly view;
     private readonly notify;
+    private readonly openEditProject;
     /** The latest in-flight connection per Workspace; a request joins it only when both name the same preset. */
     private readonly connecting;
     private readonly lifetime;
@@ -159,14 +165,33 @@ declare class UiWorkspaceService extends Service implements UiWorkspace {
      * @param notify - show one notice through the Workspace notice channel.
      * @param recentViewLimit - Host-synced count of recently viewed Sessions needing no attention kept
      * besides the main-view Session; absent until a value arrives, and followed while it changes.
+     * @param openEditProject - ask the plugin's dialog entry for one Workspace's Edit workspace dialog.
      */
-    constructor(ctx: Context, directoryPicker: ClientRemote['directoryPicker'], workspaces: IWorkspaces, sessions: ISessions, view: Pick<WorkspaceViewStoreActions, 'pinSessionOrder' | 'placeForkOrder'>, notify: (toast: RowToast) => void, recentViewLimit: ObservableSnapshot<number | undefined>);
+    constructor(ctx: Context, directoryPicker: ClientRemote['directoryPicker'], workspaces: IWorkspaces, sessions: ISessions, view: Pick<WorkspaceViewStoreActions, 'pinSessionOrder' | 'placeForkOrder'>, notify: (toast: RowToast) => void, recentViewLimit: ObservableSnapshot<number | undefined>, openEditProject: (workspaceId: WorkspaceId) => void);
     connectWorkspace(workspaceId: WorkspaceId, options?: Pick<StartSessionOptions, 'agentPreset'>): Promise<SessionId>;
+    editProject(workspaceId: WorkspaceId): void;
+    /**
+     * Keep the New Session page in a Workspace's main folder after its folder list changed. A blank
+     * Session's directory is fixed when it is created, so while the main view shows a blank member of the
+     * Workspace that was created in another directory, the page opens the Workspace's blank Session for
+     * the main folder, under the preset listed for the Session it replaces.
+     * @param workspaceId - Workspace whose environment got another folder list.
+     */
+    realignBlank(workspaceId: WorkspaceId): void;
+    /**
+     * @returns the directory a new Session of the Workspace starts in: the main folder of its environment
+     * as the environment list holds it, which a folder change reaches before the Workspace row does, or
+     * the Workspace row's path while that list does not hold the environment.
+     */
+    private mainFolder;
     /**
      * @param reuse - preset for the reused or created blank.
      */
     private connectBlank;
-    /** Name the first reusable member blank; a requested preset also skips blanks listing another preset. */
+    /**
+     * Name the first reusable member blank created in the Workspace's main folder; a requested preset also
+     * skips blanks listing another preset.
+     */
     private createInWorkspace;
     /**
      * Create through the Host. A named blank the Host declined may still read as

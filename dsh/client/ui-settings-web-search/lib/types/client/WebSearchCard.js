@@ -8,7 +8,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
  * settings here shows no panel.
  */
 import { useCallback, useRef, useState } from 'react';
-import { Button, IconChevronDownOutlineRegular, Menu, SettingsForm, SettingsSecretField, SettingsValueField, Tag, } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import { IconChevronDownOutlineRegular, Menu, useRetryMenu, SettingsForm, SettingsSecretField, SettingsValueField, Tag, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { formLabels } from "./locales.js";
 import styles from './WebSearchCard.module.css';
 import { PROVIDER_IDS, } from "./web-search-card-controller.js";
@@ -57,7 +57,7 @@ export function WebSearchCard(props) {
     };
     // Automatic Search selection names no provider, so the page states which provider the Host runs.
     const searchAuto = search.auto && search.selected === AUTO_ID;
-    return (_jsxs(SettingsForm, { labels: formLabels(t), state: state, onSave: props.save, onDiscard: props.discard, children: [_jsxs("section", { className: styles.section, "aria-labelledby": "plugin-config-web-search-section", children: [_jsx("h4", { id: "plugin-config-web-search-section", className: styles.sectionTitle, children: t('searchSection') }), _jsx(ProviderSelect, { id: "plugin-config-web-search-provider", labelledBy: "plugin-config-web-search-section", t: t, section: search, disabled: menuDisabled, field: "searchProvider", onSelect: props.selectProvider, providersFailed: state.providersFailed, onRetry: props.retryProviders, description: searchAuto ? t('searchAutoHint') : describe(search), hint: search.kind === 'deepseek' || searchAuto
+    return (_jsxs(SettingsForm, { flushStart: true, labels: formLabels(t), state: state, onSave: props.save, onDiscard: props.discard, children: [_jsxs("section", { className: styles.section, "aria-labelledby": "plugin-config-web-search-section", children: [_jsx("h4", { id: "plugin-config-web-search-section", className: styles.sectionTitle, children: t('searchSection') }), _jsx(ProviderSelect, { id: "plugin-config-web-search-provider", labelledBy: "plugin-config-web-search-section", t: t, section: search, disabled: menuDisabled, field: "searchProvider", onSelect: props.selectProvider, providersFailed: state.providersFailed, providersRetrying: state.providersRetrying, onRetry: props.retryProviders, description: searchAuto ? t('searchAutoHint') : describe(search), hint: search.kind === 'deepseek' || searchAuto
                             ? _jsx("a", { className: styles.link, href: t('searchGuideUrl'), target: "_blank", rel: "noopener noreferrer", children: t('searchGuide') })
                             : search.kind === 'plugin' ? t('pluginProviderHint') : undefined }), search.kind === 'deepseek' && (_jsxs("div", { className: styles.panel, children: [_jsx(SettingsValueField, { id: "plugin-config-web-search-count", label: t('count'), hint: t('countHint'), numeric: true, overriddenLabel: t('overridden'), resetLabel: t('reset'), invalidLabel: t('invalidCount'), disabled: disabled, ...state.count, onEdit: editCount, onReset: resetCount }), state.searchBilling !== undefined && (_jsx(BillingField, { capability: "search", t: t, billing: state.searchBilling, disabled: disabled, onSelect: props.selectBilling, resolveText: props.resolveText }))] })), search.kind === 'legacy' && state.legacyKey !== undefined && (_jsxs("div", { className: styles.panel, children: [_jsx(SettingsSecretField, { id: "plugin-config-web-search-key", label: t('credential'), hint: t('legacyKeyHint', { ref: state.legacyKey.ref }), 
                                 // The credentials domain accepts a key even when the settings document
@@ -66,7 +66,7 @@ export function WebSearchCard(props) {
                                 // The key's own writability does (a key sourced from the process
                                 // environment cannot be written from here), and so does a save in
                                 // flight, which would discard an edit made before it settles.
-                                disabled: !state.legacyKey.writable || state.saving, text: state.legacyKey.text, configured: state.legacyKey.configured, stateLabel: state.legacyKey.configured ? t('apiKeySet') : t('apiKeyUnsetApi'), onEdit: editLegacyKey }), _jsx(SettingsValueField, { id: "plugin-config-web-search-endpoint", label: t('baseUrl'), hint: t('baseUrlHint', { path: '/messages' }), overriddenLabel: t('overridden'), resetLabel: t('reset'), invalidLabel: t('invalidNumber'), disabled: disabled, ...state.messagesBaseURL, onEdit: editMessagesBaseUrl, onReset: resetMessagesBaseUrl }), _jsx(SettingsValueField, { id: "plugin-config-web-search-max-uses", label: t('maxUses'), hint: t('maxUsesHint'), numeric: true, overriddenLabel: t('overridden'), resetLabel: t('reset'), invalidLabel: t('invalidMaxUses'), disabled: disabled, ...state.maxUses, onEdit: editMaxUses, onReset: resetMaxUses })] }))] }), _jsxs("section", { className: styles.section, "aria-labelledby": "plugin-config-web-fetch-section", children: [_jsx("h4", { id: "plugin-config-web-fetch-section", className: styles.sectionTitle, children: t('fetchSection') }), _jsx(ProviderSelect, { id: "plugin-config-web-fetch-provider", labelledBy: "plugin-config-web-fetch-section", t: t, section: fetch, disabled: menuDisabled, field: "fetchProvider", onSelect: props.selectProvider, providersFailed: state.providersFailed, onRetry: props.retryProviders, description: describe(fetch), hint: fetch.kind === 'plugin' ? t('pluginProviderHint') : undefined }), state.fetchBilling !== undefined && (_jsx("div", { className: styles.panel, children: _jsx(BillingField, { capability: "fetch", t: t, billing: state.fetchBilling, disabled: disabled, onSelect: props.selectBilling, resolveText: props.resolveText }) }))] })] }));
+                                disabled: !state.legacyKey.writable || state.saving, text: state.legacyKey.text, configured: state.legacyKey.configured, stateLabel: state.legacyKey.configured ? t('apiKeySet') : t('apiKeyUnsetApi'), onEdit: editLegacyKey }), _jsx(SettingsValueField, { id: "plugin-config-web-search-endpoint", label: t('baseUrl'), hint: t('baseUrlHint', { path: '/messages' }), overriddenLabel: t('overridden'), resetLabel: t('reset'), invalidLabel: t('invalidNumber'), disabled: disabled, ...state.messagesBaseURL, onEdit: editMessagesBaseUrl, onReset: resetMessagesBaseUrl }), _jsx(SettingsValueField, { id: "plugin-config-web-search-max-uses", label: t('maxUses'), hint: t('maxUsesHint'), numeric: true, overriddenLabel: t('overridden'), resetLabel: t('reset'), invalidLabel: t('invalidMaxUses'), disabled: disabled, ...state.maxUses, onEdit: editMaxUses, onReset: resetMaxUses })] }))] }), _jsxs("section", { className: styles.section, "aria-labelledby": "plugin-config-web-fetch-section", children: [_jsx("h4", { id: "plugin-config-web-fetch-section", className: styles.sectionTitle, children: t('fetchSection') }), _jsx(ProviderSelect, { id: "plugin-config-web-fetch-provider", labelledBy: "plugin-config-web-fetch-section", t: t, section: fetch, disabled: menuDisabled, field: "fetchProvider", onSelect: props.selectProvider, providersFailed: state.providersFailed, providersRetrying: state.providersRetrying, onRetry: props.retryProviders, description: describe(fetch), hint: fetch.kind === 'plugin' ? t('pluginProviderHint') : undefined }), state.fetchBilling !== undefined && (_jsx("div", { className: styles.panel, children: _jsx(BillingField, { capability: "fetch", t: t, billing: state.fetchBilling, disabled: disabled, onSelect: props.selectBilling, resolveText: props.resolveText }) }))] })] }));
 }
 /** Menu id of the automatic-selection entry, matching a selection that names no provider. */
 const AUTO_ID = '';
@@ -92,8 +92,9 @@ function Dropdown(props) {
         if (id !== selectedId)
             onSelect(id);
     }, [onSelect, selectedId]);
+    const menu = useRetryMenu(props.items, selectEntry, props.retry);
     const anchor = (_jsxs("button", { ref: trigger, id: props.id, type: "button", className: styles.selector, "aria-haspopup": "menu", "aria-expanded": shown, "aria-labelledby": `${props.labelledBy} ${valueId}`, disabled: props.disabled, onClick: () => { setOpen(value => !value); }, children: [_jsx("span", { id: valueId, className: styles.selectorLabel, children: props.valueLabel }), _jsx(IconChevronDownOutlineRegular, { className: styles.chevron })] }));
-    return (_jsx(Menu, { open: shown, onClose: closeMenu, items: props.items, selectedId: props.selectedId, onSelect: selectEntry, portal: true, autoFocus: true, minWidthFromAnchor: true, anchor: anchor }));
+    return (_jsx(Menu, { open: shown, onClose: closeMenu, ...menu, selectedId: props.selectedId, portal: true, autoFocus: true, minWidthFromAnchor: true, anchor: anchor }));
 }
 /** Dictionary names of each billing and its explanation, in menu order. */
 const BILLING_COPY = {
@@ -125,16 +126,8 @@ function BillingField(props) {
                 onSelect: selectBilling }), _jsx("p", { className: styles.hint, children: t(BILLING_COPY[billing.value].hintKey) })] }));
 }
 /**
- * A notice that a list could not be read, with a retry.
- * @param props - the notice copy, the retry label, and the retry callback.
- * @returns the status line.
- */
-function ReadFailure(props) {
-    return (_jsxs("div", { className: styles.notice, role: "status", children: [_jsx("span", { children: props.message }), _jsx(Button, { variant: "outline", size: "sm", onClick: props.onRetry, children: props.retry })] }));
-}
-/**
  * One section's provider menu, with the selected provider's description and
- * the page's own line about it below, and a notice with a retry while the provider list could not be read.
+ * the page's own line about it below, and a retry in the menu when the provider list could not be read.
  * @param props - the control id, the id of the section title naming it, the section state, the selection callback, and the list read state.
  * @returns the labelled menu.
  */
@@ -148,6 +141,9 @@ function ProviderSelect(props) {
     const selectProvider = useCallback((id) => {
         onSelect(field, id);
     }, [field, onSelect]);
-    return (_jsxs("div", { className: styles.field, children: [_jsx(Dropdown, { id: props.id, labelledBy: props.labelledBy, items: items, selectedId: section.selected, valueLabel: current === undefined ? t('providerAuto') : providerLabel(t, current), disabled: props.disabled, onSelect: selectProvider }), props.description !== undefined && _jsx("p", { className: styles.hint, children: props.description }), props.hint !== undefined && _jsx("p", { className: styles.hint, children: props.hint }), props.providersFailed && _jsx(ReadFailure, { message: t('providersFailed'), retry: t('retry'), onRetry: props.onRetry })] }));
+    return (_jsxs("div", { className: styles.field, children: [_jsx(Dropdown, { id: props.id, labelledBy: props.labelledBy, items: items, selectedId: section.selected, valueLabel: current === undefined ? t('providerAuto') : providerLabel(t, current), disabled: props.disabled, onSelect: selectProvider, retry: {
+                    failed: props.providersFailed, loading: props.providersRetrying, onRetry: props.onRetry,
+                    message: t('providersFailed'), retryLabel: t('retry'), loadingLabel: t('providersLoading'),
+                } }), props.description !== undefined && _jsx("p", { className: styles.hint, children: props.description }), props.hint !== undefined && _jsx("p", { className: styles.hint, children: props.hint })] }));
 }
 //# sourceMappingURL=WebSearchCard.js.map

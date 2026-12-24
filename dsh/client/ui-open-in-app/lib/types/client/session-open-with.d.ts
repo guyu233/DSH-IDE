@@ -1,4 +1,3 @@
-/** Application submenus for captured Sessions, shared by header and row menus. */
 import type { Context } from '@deepseek-ai/cordis';
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client';
 import type { OpenInAppController } from './controller.ts';

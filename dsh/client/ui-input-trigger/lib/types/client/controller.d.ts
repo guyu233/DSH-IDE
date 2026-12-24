@@ -62,12 +62,7 @@ export declare class InputTriggerController {
     readonly lexicon: SnapshotStore<ReadonlyMap<TriggerChar, readonly string[]>>;
     /** The authoritative hit: single truth for span CAS material (menu snapshot never carries it alone). */
     private hit;
-    /**
-     * Identity of the hit whose menu the user dismissed. A dismissal means "not
-     * this one, not now": the same token with the same query keeps its menu
-     * closed, so restoring the caret after a dismissal cannot reopen it. Typing
-     * (a new query) or moving to another token clears it.
-     */
+    /** Focus restoration alone must not reopen a dismissed menu. */
     private dismissed;
     /** Whether the open menu was reached by a drill pick; cleared with the menu. */
     private drilled;
@@ -77,7 +72,7 @@ export declare class InputTriggerController {
     private readonly lexiconOffs;
     constructor(deps: InputTriggerControllerDeps);
     /**
-     * Feed a draft/caret change through trigger detection and drive the menu.
+     * Track typed triggers without replacing a launcher menu on focus restoration.
      * @param draft - full draft text.
      * @param caret - caret offset into `draft`.
      * @param guard - availability tier derived from the input phase.

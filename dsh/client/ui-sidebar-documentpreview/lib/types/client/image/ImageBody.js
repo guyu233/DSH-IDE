@@ -77,10 +77,10 @@ export function ImageBody(props) {
         controls: t('zoomControls'), menu: t('zoomMenu'), out: t('zoomOut'), into: t('zoomIn'),
         fitWidth: t('zoomFitWidth'), value: percent => t('zoomValue', { percent }),
     };
-    return _jsx(LoadedImage, { fileDrag: props.fileDrag, contextMenuProps: getTriggerProps({ kind: 'image', value: { sessionId: props.sessionId, path, url: source.url, mediaType } }), resourceAddress: resourceAddress, url: source.url, name: name, file: source.file, preference: preference, onPreference: setPreference, labels: labels, signal: tab.signal, scrollportRef: props.scrollportRef, t: t }, source.url);
+    return _jsx(LoadedImage, { fileDrag: props.fileDrag, contextMenuProps: getTriggerProps({ kind: 'image', value: { sessionId: props.sessionId, path, url: source.url, mediaType } }), resourceAddress: resourceAddress, url: source.url, name: name, file: source.file, preference: preference, onPreference: setPreference, labels: labels, signal: tab.signal, t: t }, source.url);
 }
 /** SVG stays in the browser's static image mode because its bytes only reach an img Blob URL. */
-function LoadedImage({ url, name, file, resourceAddress, preference, onPreference, labels, signal, scrollportRef, t, fileDrag, contextMenuProps, }) {
+function LoadedImage({ url, name, file, resourceAddress, preference, onPreference, labels, signal, t, fileDrag, contextMenuProps, }) {
     const releasePan = useRef(undefined);
     const attachImage = useCallback((image) => {
         releasePan.current?.();
@@ -93,6 +93,6 @@ function LoadedImage({ url, name, file, resourceAddress, preference, onPreferenc
         setState('ready');
     }, []);
     const handleError = useCallback(() => { setState('failed'); }, []);
-    return _jsx(ZoomViewport, { preference: preference, intrinsicWidth: width, horizontalInset: 24, labels: labels, signal: signal, scrollportRef: scrollportRef, onPreference: onPreference, children: _jsxs("div", { className: css.frame, "data-image-preview": true, children: [state === 'loading' && _jsx(LoadingIndicator, { label: t('loading') }), state === 'failed' && _jsx("p", { className: css.status, role: "alert", children: t('failed') }), _jsx("div", { className: `${css.surface} ${zoomSurfaceClass}`, "data-document-zoom-surface": true, style: { '--document-zoom-width': `${width ?? 0}px` }, hidden: state !== 'ready', children: _jsx(DraggableImage, { fileDrag: fileDrag, ...contextMenuProps, resourceAddress: resourceAddress, ref: attachImage, className: css.image, src: url, alt: t('preview', { name }), decoding: "async", name: name, original: file, referrerPolicy: "no-referrer", onLoad: handleLoad, onError: handleError }) })] }) });
+    return _jsx(ZoomViewport, { preference: preference, intrinsicWidth: width, horizontalInset: 24, labels: labels, signal: signal, onPreference: onPreference, children: _jsxs("div", { className: css.frame, "data-image-preview": true, children: [state === 'loading' && _jsx(LoadingIndicator, { label: t('loading') }), state === 'failed' && _jsx("p", { className: css.status, role: "alert", children: t('failed') }), _jsx("div", { className: `${css.surface} ${zoomSurfaceClass}`, "data-document-zoom-surface": true, style: { '--document-zoom-width': `${width ?? 0}px` }, hidden: state !== 'ready', children: _jsx(DraggableImage, { fileDrag: fileDrag, ...contextMenuProps, resourceAddress: resourceAddress, ref: attachImage, className: css.image, src: url, alt: t('preview', { name }), decoding: "async", name: name, original: file, referrerPolicy: "no-referrer", onLoad: handleLoad, onError: handleError }) })] }) });
 }
 //# sourceMappingURL=ImageBody.js.map

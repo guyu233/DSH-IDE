@@ -1,6 +1,7 @@
 import type { Context as ClientContext } from '@deepseek-ai/cordis';
 import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots/client';
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client';
+import { type PluginSectionRegistry } from './section-ledger.ts';
 import { type PluginManagerLocaleKey } from './locales.ts';
 declare module '@deepseek-ai/cordis' {
     interface Context {
@@ -27,14 +28,23 @@ declare module '@deepseek-ai/cordis' {
             openItem(id: string): void;
             /** Open the Plugins main list without opening a dialog or changing the current Session. */
             openList(): void;
+            /**
+             * Open an entry contributed to the Installed sidebar.
+             * @param sectionId - registered section id.
+             * @param entryId - entry id within that section.
+             */
+            openSection(sectionId: string, entryId: string): void;
         };
+        /** Registry for workspace sections shown in the Installed Plugins sidebar before Experimental plugins. */
+        pluginSections: PluginSectionRegistry;
     }
 }
 export type { PluginManagerPageProps } from './PluginManagerPage.tsx';
 export type { ConfigLedger, OfficialItem, SettingsSectionItem } from './config-ledger.ts';
 export type { PluginManagerFace } from './manager-store.ts';
 export type { PluginManagerLocaleKey } from './locales.ts';
-export type { ConfigPageForm, PluginActivationOwnerProps, PluginAddActionsProps, PluginTabInstall, PluginTabProps, PluginTabUpdate, PluginConfigViewProps, PluginDetailProps, PluginPackageRef, PluginRowRef, PluginsSubject, } from './slot-contract.ts';
+export type { ContributedSection, PluginSectionRegistry, PluginSectionsFace } from './section-ledger.ts';
+export type { ConfigPageForm, PluginActivationOwnerProps, PluginAddActionsProps, PluginTabInstall, PluginTabProps, PluginTabUpdate, PluginConfigViewProps, PluginDetailProps, PluginDetailShellAction, PluginDetailShellFact, PluginDetailShellProps, PluginPackageRef, PluginRowRef, PluginsSubject, PluginSectionAction, PluginSectionDetailProps, PluginSectionEntry, PluginSectionRegistration, PluginSectionSnapshot, PluginSectionToggle, } from './slot-contract.ts';
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
     interface LocaleNamespaceMap {
         /** Plugin manager tab copy. */
@@ -45,7 +55,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 export declare const NS = "pluginManager";
 /** The id shared by the sidebar entry and the main panel it opens. */
 export declare const PANEL_ID: MainPanelId;
-/** Services required by the sidebar registration, the Remote methods, and access; the inventory says whether the Host manages a profile. */
+/** Services required by the sidebar registration, responsive queries, Remote methods, and access. */
 export declare const inject: string[];
 /**
  * Contribute the Plugins entry to the sidebar with the management page it

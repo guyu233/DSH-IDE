@@ -115,8 +115,8 @@ function VersionList({ list, checkedAt, t, busy, onUpdate }) {
                         : null] })] }));
 }
 /**
- * The Versions section of a registry bundle's page. It checks once when the page opens and folds the newer versions
- * behind a summary row.
+ * Version information heading and optional registry update panel. Registry bundles check once when the page opens
+ * and fold newer versions behind a summary row.
  */
 export function VersionSection({ pkg, check, t, busy, onEnsure, onCheck, onUpdate }) {
     const [open, setOpen] = useState(false);
@@ -124,8 +124,6 @@ export function VersionSection({ pkg, check, t, busy, onEnsure, onCheck, onUpdat
     const listsVersions = pkg.update === 'registry';
     useEffect(() => { if (listsVersions)
         onEnsure(name); }, [name, listsVersions, onEnsure]);
-    if (!listsVersions)
-        return null;
     const done = check?.phase === 'done' ? check : undefined;
     const summary = summaryOf(check, t);
     const refused = done?.list.status === 'refused' ? done.list : undefined;
@@ -133,11 +131,7 @@ export function VersionSection({ pkg, check, t, busy, onEnsure, onCheck, onUpdat
     const unfolds = summary.newer > 0 || (refused !== undefined && refused.attempts.length > 0);
     const expanded = open && unfolds;
     const text = (_jsxs("span", { className: css.versionSummaryText, children: [_jsx("span", { className: css.versionSummaryTitle, children: summary.title }), summary.sub === undefined ? null : _jsx("span", { className: css.versionSummarySub, children: summary.sub })] }));
-    return (_jsxs("section", { className: css.detailSection, "data-plugin-versions": true, children: [_jsxs("div", { className: css.sectionHead, children: [_jsx("h4", { className: css.sectionTitle, children: t('versionsTitle') }), _jsx("span", { className: css.versionSpacer }), refused === undefined ? (_jsx(Button, { variant: "ghost", size: "sm", icon: _jsx(IconRefreshOutlineRegular, { size: 13 }), disabled: check?.phase !== 'done', onClick: onCheck, children: t('versionsRecheck') })) : null] }), _jsxs("div", { className: css.versionPanel, children: [listed !== undefined && summary.newer > 0 ? (_jsxs("button", { type: "button", className: css.versionSummary, "aria-expanded": expanded, onClick: () => { setOpen(!open); }, children: [_jsx(Glyph, { tone: summary.tone, children: summary.glyph }), text, _jsxs("span", { className: css.versionSummaryEnd, children: [expanded ? t('versionsCollapse') : t('versionsNewerCount', { count: String(summary.newer) }), _jsx(IconChevronDownOutlineRegular, { className: css.detailsChevron, "aria-hidden": "true" })] })] })) : (_jsxs("div", { className: css.versionSummary, role: "status", children: [_jsx(Glyph, { tone: summary.tone, children: summary.glyph }), text, refused === undefined ? null : (_jsxs("span", { className: css.versionSummaryEnd, children: [unfolds ? (_jsxs("button", { type: "button", className: css.detailsToggle, "aria-expanded": expanded, onClick: () => { setOpen(!open); }, children: [t('versionsDetails'), _jsx(IconChevronDownOutlineRegular, { className: css.detailsChevron, "aria-hidden": "true" })] })) : null, _jsx(Button, { variant: "outline", size: "sm", onClick: onCheck, children: t('retry') })] }))] })), expanded && listed !== undefined && done !== undefined
-                        ? _jsx(VersionList, { list: listed, checkedAt: done.checkedAt, t: t, busy: busy, onUpdate: onUpdate })
-                        : null, expanded && refused !== undefined
-                        ? _jsx("div", { className: css.versionBody, children: _jsx(AttemptRows, { attempts: refused.attempts, t: t }) })
-                        : null] })] }));
+    return (_jsxs("div", { className: css.versionOverview, children: [_jsxs("div", { className: css.sectionHead, children: [_jsx("h4", { className: css.sectionTitle, children: t('versionsTitle') }), _jsx("span", { className: css.versionSpacer }), listsVersions && refused === undefined ? (_jsx(Button, { variant: "ghost", size: "sm", icon: _jsx(IconRefreshOutlineRegular, { size: 13 }), disabled: check?.phase !== 'done', onClick: onCheck, children: t('versionsRecheck') })) : null] }), listsVersions && (_jsxs("div", { className: css.versionPanel, children: [listed !== undefined && summary.newer > 0 ? (_jsxs("button", { type: "button", className: css.versionSummary, "aria-expanded": expanded, onClick: () => { setOpen(!open); }, children: [_jsx(Glyph, { tone: summary.tone, children: summary.glyph }), text, _jsxs("span", { className: css.versionSummaryEnd, children: [expanded && t('versionsCollapse'), !expanded && t('versionsNewerCount', { count: String(summary.newer) }), _jsx(IconChevronDownOutlineRegular, { className: css.detailsChevron, "aria-hidden": "true" })] })] })) : (_jsxs("div", { className: css.versionSummary, role: "status", children: [_jsx(Glyph, { tone: summary.tone, children: summary.glyph }), text, refused !== undefined && (_jsxs("span", { className: css.versionSummaryEnd, children: [unfolds && (_jsxs("button", { type: "button", className: css.detailsToggle, "aria-expanded": expanded, onClick: () => { setOpen(!open); }, children: [t('versionsDetails'), _jsx(IconChevronDownOutlineRegular, { className: css.detailsChevron, "aria-hidden": "true" })] })), _jsx(Button, { variant: "outline", size: "sm", onClick: onCheck, children: t('retry') })] }))] })), expanded && listed !== undefined && done !== undefined && (_jsx(VersionList, { list: listed, checkedAt: done.checkedAt, t: t, busy: busy, onUpdate: onUpdate })), expanded && refused !== undefined && (_jsx("div", { className: css.versionBody, children: _jsx(AttemptRows, { attempts: refused.attempts, t: t }) }))] }))] }));
 }
 /** The step labels of an update; the Host announces each step as it starts. */
 function stepLabel(step, update, t) {

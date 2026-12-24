@@ -4,7 +4,7 @@
  * no served HTML, so it executes the table directly. Rows execute strictly in
  * table order, so a global row lands before the scripts that read it.
  */
-import type { IndexInjection } from '@deepseek-ai/dsh-host-webserver';
+import type { IndexInjection } from '@deepseek-ai/dsh-host-webserver/types';
 /**
  * Execute every row in table order.
  * @param rows - Injection table from the boot payload.

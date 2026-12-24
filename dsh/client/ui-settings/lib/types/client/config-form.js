@@ -26,7 +26,7 @@ export class ConfigFormController {
      */
     pendingRevision;
     /**
-     * @param ctx - the providing plugin's context, whose `remote.settings`
+     * @param ctx - the providing plugin's context, whose `remote:settings`
      * namespace carries this form's writes (reads ride the mirror).
      * @param spec - namespace identity and optional narrowing decoder.
      * @param mirror - the shared describe mirror this form derives from.
@@ -200,7 +200,7 @@ export class ConfigForms extends Service {
     /**
      * The PROVIDING fiber, kept because a Service reads `ctx` as its *consumer's*
      * fiber: letting a shared form write through the caller's context would make
-     * every caller declare `remote.settings` in its own `inject`.
+     * every caller declare `remote:settings` in its own `inject`.
      */
     owner;
     /**

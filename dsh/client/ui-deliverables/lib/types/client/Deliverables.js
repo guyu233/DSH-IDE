@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 /** The changed-files card, shown only while the Host serves the turn's summary, and explicitly declared files for a closing turn. */
-import { selectSessionDirectory } from '@deepseek-ai/dsh-api-session-controller/client/directories';
+import { resolveWorkingDirectory } from '@deepseek-ai/dsh-util-workspace-path';
 import { useCallback, useEffect, useState } from 'react';
 import { Button, IconChevronDownOutlineRegular, IconChevronUpOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { ChangedFiles } from "./ChangedFiles.js";
@@ -48,11 +48,11 @@ export function DeliverablesTail(props) {
  * @param props - matched announcement and files, workspace opener, and localized copy.
  * @returns the closing turn's file rows.
  */
-export function Deliverables({ matched, openFile, useContextMenu, t, sessionId, useSessions, openPresented, openChangesReview, usePresentedOpen, usePresentedHost, useChangesDiff, loadChangesDiff, useChangesSummary, reloadPresentedHost, loadChangesSummary, useShowCodeDiff, renderSlot, }) {
+export function Deliverables({ matched, openFile, useContextMenu, t, sessionId, useSession, useProjection, openPresented, openChangesReview, usePresentedOpen, usePresentedHost, useChangesDiff, loadChangesDiff, useChangesSummary, reloadPresentedHost, loadChangesSummary, useShowCodeDiff, renderSlot, }) {
     const { getTriggerProps } = useContextMenu();
     const [expanded, setExpanded] = useState(false);
     const showCodeDiff = useShowCodeDiff(value => value);
-    const cwd = useSessions(state => selectSessionDirectory(state, sessionId));
+    const cwd = resolveWorkingDirectory(useProjection('workingDirectory'), useSession(s => s.cwd));
     const states = usePresentedOpen(value => value);
     const host = usePresentedHost(value => value);
     const announced = showCodeDiff ? matched.changes : null;

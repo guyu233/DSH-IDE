@@ -13,7 +13,7 @@ import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
 /** Dictionary namespace owned by this plugin. */
 export const NS = 'settings.webSearch';
 /** Required services (cordis fiber inject). */
-export const inject = ['slots', 'locale', 'remote', 'remote.credentials', 'remote.web', 'configForms'];
+export const inject = ['slots', 'locale', 'remote', 'remote:credentials', 'remote:web', 'configForms'];
 /**
  * Mount the web search and fetch settings page while the Host serves the `web` namespace.
  * @param ctx - the browser plugin context.

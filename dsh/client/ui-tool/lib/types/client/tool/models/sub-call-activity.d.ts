@@ -8,7 +8,7 @@ import type { ToolCallBlock } from '@deepseek-ai/dsh-client-ui-chat/client';
  * Every built-in tool that has no activity here leaves the program call untitled, which shows the
  * generic "Tool call" row instead.
  */
-export type SubCallActivity = 'read' | 'search' | 'edit' | 'commands' | 'web' | 'agents' | 'plan' | 'questions' | 'tasks' | 'sessions' | 'computer' | 'browser' | 'messages' | 'skills' | 'deliverables' | 'plugins' | 'workflows';
+export type SubCallActivity = 'read' | 'search' | 'edit' | 'commands' | 'web' | 'agents' | 'plan' | 'questions' | 'tasks' | 'sessions' | 'computer' | 'browser' | 'messages' | 'skills' | 'deliverables' | 'plugins';
 /**
  * Name the one activity every sub-call of a program call belongs to.
  * @param subCalls - The program call's direct sub-calls, in any stage.

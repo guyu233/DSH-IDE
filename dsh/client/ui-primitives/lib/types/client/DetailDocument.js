@@ -1,8 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useMemo } from 'react';
-import { Button } from "./Button.js";
+import { FailureNotice, useRetryNotice } from "./FailureNotice.js";
 import { MarkdownText } from "./markdown/MarkdownText.js";
-import { StateDot } from "./StateDot.js";
 import css from './DetailDocument.module.css';
 /**
  * The state {@link DetailDocument} shows for an owner's read: loading until it settles, then the document, none, or the
@@ -28,7 +27,7 @@ export function useDetailDocumentLabels(copy) {
 }
 /**
  * A section showing a long Markdown description, without a heading of its own: three skeleton lines while it loads, the
- * document once found, or the owner's failure message with a retry. Nothing renders for `none`. A document taller than
+ * document once found, or a neutral notice with a retry button. Nothing renders for `none`. A document taller than
  * the section's height limit scrolls inside it, and the scroll region, named by `labels.title`, takes keyboard focus.
  * Raw HTML is omitted, relative links stay text, and only images the owner's `images` resolver accepts, or absolute
  * HTTP(S) images, load.
@@ -39,19 +38,18 @@ export function useDetailDocumentLabels(copy) {
  * @returns the section, or null.
  */
 export function DetailDocument({ state, labels, images, onRetry }) {
+    const { message, ...feedback } = useRetryNotice(state.status === 'error' ? state.message : undefined, state.status === 'loading', onRetry);
     if (state.status === 'none')
         return null;
     let body;
-    switch (state.status) {
-        case 'found':
-            body = (_jsx("div", { className: css.document, role: "region", "aria-label": labels.title, tabIndex: 0, children: _jsx(MarkdownText, { text: state.markdown, labels: labels.markdown, pathImages: images, omitHtml: true }) }));
-            break;
-        case 'error':
-            body = (_jsxs("div", { className: css.failure, children: [_jsxs("p", { className: css.error, role: "alert", children: [_jsx(StateDot, { state: "error" }), state.message] }), _jsx(Button, { variant: "outline", size: "sm", onClick: onRetry, children: labels.retry })] }));
-            break;
-        case 'loading':
-            body = (_jsxs("div", { className: css.skeleton, role: "status", "aria-label": labels.loading, "aria-busy": "true", children: [_jsx("span", { className: `${css.bar} ${css.long}` }), _jsx("span", { className: `${css.bar} ${css.long}` }), _jsx("span", { className: `${css.bar} ${css.short}` })] }));
-            break;
+    if (message !== undefined) {
+        body = _jsx(FailureNotice, { message: message, retryLabel: labels.retry, ...feedback });
+    }
+    else if (state.status === 'found') {
+        body = (_jsx("div", { className: css.document, role: "region", "aria-label": labels.title, tabIndex: 0, children: _jsx(MarkdownText, { text: state.markdown, labels: labels.markdown, pathImages: images, omitHtml: true }) }));
+    }
+    else {
+        body = (_jsxs("div", { className: css.skeleton, role: "status", "aria-label": labels.loading, "aria-busy": "true", children: [_jsx("span", { className: `${css.bar} ${css.long}` }), _jsx("span", { className: `${css.bar} ${css.long}` }), _jsx("span", { className: `${css.bar} ${css.short}` })] }));
     }
     return (_jsx("section", { className: css.section, "data-detail-document": true, children: body }));
 }

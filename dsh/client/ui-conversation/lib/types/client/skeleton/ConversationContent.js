@@ -17,7 +17,7 @@ function NoConversationWidthControls() {
  * @returns the Conversation view, Composer, and optional width controls.
  */
 export function ConversationContent(props) {
-    const { sessionId, phase, hero, useSession, useSessions, useSessionStatus, useWorkspaces, useInput, useComposerBlock, renderSlot, renderSlotChain, moveDraft, t, useFactorySlot, } = props;
+    const { sessionId, phase, hero, useSession, useSessions, useSessionStatus, useWorkspaces, useInput, useComposerBlock, useWorkspaceMark, renderSlot, renderSlotChain, moveDraft, t, useFactorySlot, } = props;
     const session = useSession(snapshot => snapshot);
     const Views = useFactorySlot('views', ConversationSessionView);
     const WidthControls = useFactorySlot('widthControls', NoConversationWidthControls);
@@ -29,6 +29,7 @@ export function ConversationContent(props) {
     // A plugin this package cannot import (ui-model-selection) says this session cannot
     // send; its reason is already localized by whoever raised it.
     const composerBlock = useComposerBlock(block => block);
+    const marked = useWorkspaceMark(registered => registered);
     const [pickerOpen, setPickerOpen] = useState(false);
     const [pendingWorkspaceId, setPendingWorkspaceId] = useState();
     const pickerAnchor = useRef(null);
@@ -57,19 +58,9 @@ export function ConversationContent(props) {
         return () => window.removeEventListener('dsh-ide:workspace', sync);
     }, []);
     const ideWorkspaceLocked = isDshIdeShell() || ideWorkspacePath !== undefined;
-    // Publishes the two live measurements floating View chrome reads off the
-    // scroll body: the seat's height as --dsh-composer-height, so controls clear
-    // the composer as it grows, and the scrollport's own height as
-    // --dsh-conversation-viewport-height, so a control can sit in the band the
-    // seat leaves visible. Both are registered inheriting properties
-    // (ConversationRoot.module.css) written as computed pixels; readers keep
-    // their 100dvh/152px fallbacks. The transcript and the composer seat reset
-    // them, so only the floating chrome is restyled. The scrollport's width goes
-    // on the body as --dsh-conversation-viewport-width, where the end reserve's
-    // lengths derive from it for the scrollport and the width handles alike; the
-    // width counts the scrollport's padding, so the inset it sizes does not
-    // change it. Callback ref, not an effect; stable identity prevents observer
-    // churn while the first blank session fills the resident body outlet.
+    // Publish viewport and composer sizes for floating controls. Include scrollport padding so the
+    // derived inset cannot change its own input. Keep the ref stable across the first Session mount to
+    // avoid replacing observers.
     const seatObserver = useRef(null);
     const seatResizeRef = useCallback((seat) => {
         seatObserver.current?.disconnect();
@@ -122,16 +113,8 @@ export function ConversationContent(props) {
         }
     }, [pendingWorkspaceId, sessionWorkspace?.workspaceId, workspaces.phase, pendingWorkspace]);
     const zone = session === undefined || inputState === undefined ? undefined : { session, input: inputState };
-    // The chip is a selector; label resolution walks the flow top-down:
-    //   1. a just-picked workspace (pending) → its title;
-    //   2. cold start, no session yet → placeholder ("Choose workspace");
-    //   3. the blank session's workspace is in the list → its title;
-    //   4. list still loading → cwd folder name bridges so the title does not
-    //      flash on refresh (empty cwd → placeholder);
-    //   5. list ready but no owning workspace (deleted from the sidebar) →
-    //      placeholder, never the deleted folder's name via cwd.
-    // A title still automatic reads in the reader's language, matching the
-    // sidebar row the same Workspace has there.
+    // Prefer a pending choice. Use the directory name only while workspace data loads. Once loaded, show
+    // the placeholder for a missing workspace so a deleted name cannot reappear.
     const storedChipTitle = pendingWorkspace?.title
         ?? (sessionId === undefined
             ? undefined
@@ -149,7 +132,10 @@ export function ConversationContent(props) {
         setPickerOpen(open => !open);
     }, [ideWorkspaceLocked]);
     // DSH_IDE_SINGLE_WORKSPACE: IDE window = folders[0]; no Desktop workspace chip.
-    const heroWorkspaceRow = (_jsxs("div", { className: css.heroWorkspaceRow, children: [!isDshIdeShell() && (_jsx(WorkspaceChip, { buttonRef: pickerAnchor, label: chipTitle ?? (ideWorkspacePath !== undefined ? workspaceLabel(ideWorkspacePath) : undefined), menuOpen: pickerOpen, onClick: toggleWorkspacePicker, t: t })), !isDshIdeShell() && renderSlot('conversation.hero.workspace', {
+    const heroWorkspaceRow = (_jsxs("div", { className: css.heroWorkspaceRow, children: [!isDshIdeShell() && (_jsx(WorkspaceChip, { buttonRef: pickerAnchor, label: chipTitle ?? (ideWorkspacePath !== undefined ? workspaceLabel(ideWorkspacePath) : undefined), renderSlot: renderSlot, 
+                // A mark describes this Session, so it shows only while the control names this Session's workspace: not on
+                // the placeholder, and not while a picked workspace is waiting for its own Session.
+                marked: marked && sessionId !== undefined && chipTitle !== undefined && pendingWorkspace === undefined, menuOpen: pickerOpen, onClick: toggleWorkspacePicker, t: t })), !isDshIdeShell() && renderSlot('conversation.hero.workspace', {
                 open: pickerOpen && !ideWorkspaceLocked,
                 anchorRef: pickerAnchor,
                 selectedId: pendingWorkspaceId ?? sessionWorkspace?.workspaceId,
@@ -190,7 +176,7 @@ export function ConversationContent(props) {
                 ? { blocked: composerBlock, placeholder: composerBlock.reason }
                 : hero ? { placeholder: t('placeholder.hero') } : {}),
     });
-    const composerBar = (_jsxs("div", { className: clsx(css.composerStack, hero && css.composerHero), children: [hero && _jsx(HeroShell, { t: t, renderSlot: renderSlot, headline: props.headline }), hero && heroWorkspaceRow, zone !== undefined && renderSlot('conversation.input.dock', zone), inputBar] }));
+    const composerBar = (_jsxs("div", { className: clsx(css.composerStack, hero && css.composerHero), children: [hero && _jsx(HeroShell, { t: t, renderSlot: renderSlot, headline: props.headline, standalone: props.variant !== 'embedded' }), hero && heroWorkspaceRow, zone !== undefined && renderSlot('conversation.input.dock', zone), inputBar] }));
     const composer = renderSlotChain('conversation.composer', { sessionId, session, pendingInteraction }, { fallback: composerBar, fallbackOnly: sessionId === undefined, overlay: true });
     // Sticky wraps the whole chain output (fallback + elected overlay), not
     // only `.composerStack`: overlay:true renders those as siblings, and sticky

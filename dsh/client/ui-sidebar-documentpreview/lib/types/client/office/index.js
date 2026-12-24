@@ -5,6 +5,7 @@ import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
 import { OfficePreviewCache } from "./cache.js";
 import { pdfBodyRegistration } from "../pdf/index.js";
 import { LazyPdfBody } from "../pdf/LazyPdfBody.js";
+import { PdfPageNoticeAction } from "../pdf/PageNotice.js";
 import { OfficeBody } from "./OfficeBody.js";
 import { OfficeFontAction } from "./OfficeFontAction.js";
 import { officeFallback } from "./fallback.js";
@@ -35,6 +36,8 @@ export function apply(ctx, config) {
         name: 'sidebar.right.tab.document.action', key: id, locale: 'sidebarOffice', store,
         children: { 'sidebar.right.tab.document.office.native.action': {
                 kind: 'single', scope: 'session', inject: { hooks: { tabInfo: documentTabInfoFactory } },
+            }, 'sidebar.right.tab.document.office.pdf.action': {
+                kind: 'keyed', scope: 'session', inject: { hooks: { tabInfo: documentTabInfoFactory } },
             } },
     }, OfficeFontAction)));
     const retainTab = retainDocumentTabs(ctx);
@@ -62,7 +65,10 @@ export function apply(ctx, config) {
     ctx.effect(() => ctx.slots.inject('sidebar.right.tab.document.office.pdf', () => ctx.slots.register({
         name: 'sidebar.right.tab.document.office.pdf', key: id, locale: 'sidebarPdf', ...pdfPresentation,
     }, LazyPdfBody)));
-    ctx.inject(['remote', 'remote.officeKit', 'remote.workspaceFiles'], (scope) => {
+    ctx.effect(() => ctx.slots.inject('sidebar.right.tab.document.office.pdf.action', () => ctx.slots.register({
+        name: 'sidebar.right.tab.document.office.pdf.action', key: id, locale: 'sidebarPdf', store: pdfPresentation.store,
+    }, PdfPageNoticeAction)));
+    ctx.inject(['remote', 'remote:officeKit', 'remote:workspaceFiles'], (scope) => {
         const convert = async (file, signal, priority) => {
             signal.throwIfAborted();
             const result = await scope.remote.officeKit.render(file.sessionId, file.path, priority, signal);

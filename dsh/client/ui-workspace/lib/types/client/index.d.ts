@@ -7,7 +7,7 @@ import type { SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots/clie
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
 import { type WorkspaceKey } from './locales.ts';
 export type { StartSessionOptions, UiWorkspace } from './navigation.ts';
-export type { DirectoryFlowOwnerProps, DirectoryFlowSlotName, DirectoryPickingHooks, DirectoryPickingInjected, MenuOpenState, RowToast, SessionDragType, SessionRenameTarget, SessionRowOwnerProps, UseMenuOpenState, WorkspaceBrowserInjected, SessionRowScheduleOwnerProps, WorkspaceBrowserProps, WorkspacePickerInjected, WorkspacePickerInput, WorkspacePickerProps, } from './contract/slots.ts';
+export type { DirectoryFlowOwnerProps, DirectoryFlowSlotName, DirectoryPickingHooks, DirectoryPickingInjected, MenuOpenState, RowToast, SessionDragType, SessionRenameTarget, SessionRowOwnerProps, UseMenuOpenState, WorkspaceBrowserInjected, SessionRowScheduleOwnerProps, WorkspaceBrowserProps, WorkspaceHeaderActionOwnerProps, WorkspacePickerInjected, WorkspacePickerInput, WorkspacePickerProps, } from './contract/slots.ts';
 export type { WorkspaceKey } from './locales.ts';
 /** Localized follow-up text for the existing archive notice. */
 export interface ArchiveNotice {
@@ -72,7 +72,7 @@ declare module '@deepseek-ai/dsh-api-session-controller/client' {
  * (loading/prefetch metadata, never apply sequencing) and neither owner
  * provides a waitable service. apply therefore depends on each slot
  * declaration through `slots.inject()` instead of assuming order.
- * `uiSession.sessionStatus` provides the `useSessionStatus` hook the browser rows render with, so the plugin unloads
+ * `uiSession:sessionStatus` provides the `useSessionStatus` hook the browser rows render with, so the plugin unloads
  * and reloads with it.
  */
 export declare const inject: string[];

@@ -1,5 +1,4 @@
 import { notifySubscribers } from '@deepseek-ai/dsh-client-store';
-import { isRunningTool } from "../contract/chat-nodes.js";
 import { isVisibleChatNode } from "../contract/chat-visibility.js";
 import { isAtOrOutside } from "../contract/group-tree.js";
 import { locationCoordinates } from "./common.js";
@@ -744,227 +743,11 @@ export class SkillNameProjector {
         }
     }
 }
-const EMPTY_CONTRIBUTION = {
-    anchorSeq: 0,
-    nodes: EMPTY_LIST,
-    partial: null,
-    running: null,
-};
-function legacyContribution(raw) {
-    const node = raw;
-    // Content-free settled Assistants remain in the finalized compatibility
-    // stream so the composer stats pills keep their pre-assembly step counts;
-    // hidden running attempts have no final Node to contribute.
-    if (raw.visibility !== 'visible' && node.kind !== 'assistant-step')
-        return EMPTY_CONTRIBUTION;
-    switch (node.kind) {
-        case 'user':
-        case 'steering':
-        case 'context':
-        case 'command':
-        case 'turn-error':
-        case 'turn-max-tokens':
-        case 'unknown':
-            return { anchorSeq: node.anchorSeq, nodes: [node.data], partial: null, running: null };
-        case 'compaction':
-            return node.data.kind === 'compaction-progress' ? EMPTY_CONTRIBUTION
-                : { anchorSeq: node.anchorSeq, nodes: [node.data], partial: null, running: null };
-        case 'assistant-step': {
-            const data = node.data;
-            if (data.status === 'running') {
-                if (raw.visibility !== 'visible')
-                    return EMPTY_CONTRIBUTION;
-                return {
-                    anchorSeq: node.anchorSeq,
-                    nodes: EMPTY_LIST,
-                    partial: { turn: data.turn, step: data.step, blocks: data.blocks },
-                    running: null,
-                };
-            }
-            return {
-                anchorSeq: node.anchorSeq,
-                nodes: data.finalNode === undefined ? EMPTY_LIST : [data.finalNode],
-                partial: null,
-                running: null,
-            };
-        }
-        case 'tool-call': {
-            const root = node.data.root;
-            return isRunningTool(root)
-                ? { anchorSeq: node.anchorSeq, nodes: EMPTY_LIST, partial: null, running: root }
-                : { anchorSeq: node.anchorSeq, nodes: [root], partial: null, running: null };
-        }
-        case 'manual-compaction': {
-            const data = node.data;
-            return {
-                anchorSeq: node.anchorSeq,
-                nodes: data.compaction === null ? [data.command] : [data.command, data.compaction],
-                partial: null,
-                running: null,
-            };
-        }
-        case 'model-retry':
-            return {
-                anchorSeq: node.anchorSeq,
-                nodes: node.data.attempts,
-                partial: null,
-                running: null,
-            };
-        case 'turn-tail':
-        case 'system-prompt':
-            // These known Chat rows intentionally make no legacy timeline contribution.
-            return EMPTY_CONTRIBUTION;
-        default:
-            return EMPTY_CONTRIBUTION;
-    }
-}
-function sameContribution(left, right) {
-    return left !== undefined
-        && left.anchorSeq === right.anchorSeq
-        && left.partial?.blocks === right.partial?.blocks
-        && left.partial?.turn === right.partial?.turn
-        && left.partial?.step === right.partial?.step
-        && left.running === right.running
-        && sameReferences(left.nodes, right.nodes);
-}
-/** Incremental compatibility projection for the composer stats pills and legacy top-level snapshot fields. */
-class LegacySliceBuilder {
-    contributions = new Map();
-    finalizedContributions = new Map();
-    runningContributions = new Map();
-    partialContributions = new Map();
-    finalized = EMPTY_LIST;
-    runningCalls = EMPTY_LIST;
-    partial = null;
-    timeline;
-    turnTimings = new Map();
-    turnEnds = new Map();
-    replace(nodes, timeline) {
-        this.contributions.clear();
-        this.finalizedContributions.clear();
-        this.runningContributions.clear();
-        this.partialContributions.clear();
-        for (const node of nodes) {
-            const contribution = legacyContribution(node);
-            this.contributions.set(node.key, contribution);
-            this.indexContribution(node.key, contribution);
-        }
-        this.rebuildFinalized();
-        this.rebuildRunning();
-        this.rebuildPartial();
-        this.updateTimeline(timeline);
-        return this.snapshot();
-    }
-    apply(upserts, timeline) {
-        let finalizedChanged = false;
-        let runningChanged = false;
-        let partialChanged = false;
-        for (const node of upserts) {
-            const contribution = legacyContribution(node);
-            const previous = this.contributions.get(node.key);
-            if (sameContribution(previous, contribution))
-                continue;
-            finalizedChanged ||= finalizedContributionChanged(previous, contribution);
-            runningChanged ||= runningContributionChanged(previous, contribution);
-            partialChanged ||= partialContributionChanged(previous, contribution);
-            this.contributions.set(node.key, contribution);
-            this.indexContribution(node.key, contribution);
-        }
-        if (finalizedChanged)
-            this.rebuildFinalized();
-        if (runningChanged)
-            this.rebuildRunning();
-        if (partialChanged)
-            this.rebuildPartial();
-        this.updateTimeline(timeline);
-        return this.snapshot();
-    }
-    indexContribution(key, contribution) {
-        updateContributionIndex(this.finalizedContributions, key, contribution, contribution.nodes.length > 0);
-        updateContributionIndex(this.runningContributions, key, contribution, contribution.running !== null);
-        updateContributionIndex(this.partialContributions, key, contribution, contribution.partial !== null);
-    }
-    rebuildFinalized() {
-        const finalized = [...this.finalizedContributions.values()]
-            .flatMap(value => value.nodes)
-            .sort((left, right) => left.seq - right.seq);
-        if (!sameReferences(this.finalized, finalized))
-            this.finalized = finalized;
-    }
-    rebuildRunning() {
-        const runningCalls = [...this.runningContributions.values()]
-            .sort((left, right) => left.anchorSeq - right.anchorSeq)
-            .flatMap(value => value.running === null ? [] : [value.running]);
-        if (!sameReferences(this.runningCalls, runningCalls))
-            this.runningCalls = runningCalls;
-    }
-    rebuildPartial() {
-        const partial = [...this.partialContributions.values()]
-            .sort((left, right) => left.anchorSeq - right.anchorSeq)
-            .findLast(value => value.partial !== null)?.partial ?? null;
-        if (this.partial?.blocks !== partial?.blocks
-            || this.partial?.turn !== partial?.turn
-            || this.partial?.step !== partial?.step)
-            this.partial = partial;
-    }
-    updateTimeline(timeline) {
-        if (this.timeline === timeline)
-            return;
-        this.timeline = timeline;
-        const turnTimings = new Map();
-        const turnEnds = new Map();
-        for (const turn of timeline.turns.values()) {
-            if (turn.start !== undefined) {
-                turnTimings.set(turn.turn, {
-                    startTime: turn.start.time,
-                    ...turn.end === undefined ? {} : { endTime: turn.end.time },
-                });
-            }
-            if (turn.end !== undefined)
-                turnEnds.set(turn.turn, turn.end.seq);
-        }
-        this.turnTimings = turnTimings;
-        this.turnEnds = turnEnds;
-    }
-    snapshot() {
-        return {
-            nodes: this.finalized,
-            turnTimings: this.turnTimings,
-            turnEnds: this.turnEnds,
-            partial: this.partial,
-            runningCalls: this.runningCalls,
-        };
-    }
-}
-function updateContributionIndex(index, key, contribution, present) {
-    if (present)
-        index.set(key, contribution);
-    else
-        index.delete(key);
-}
-function finalizedContributionChanged(previous, next) {
-    const previousNodes = previous?.nodes ?? EMPTY_LIST;
-    return !sameReferences(previousNodes, next.nodes)
-        || ((previousNodes.length > 0 || next.nodes.length > 0) && previous?.anchorSeq !== next.anchorSeq);
-}
-function runningContributionChanged(previous, next) {
-    return previous?.running !== next.running
-        || ((previous.running !== null || next.running !== null)
-            && previous.anchorSeq !== next.anchorSeq);
-}
-function partialContributionChanged(previous, next) {
-    return previous?.partial?.blocks !== next.partial?.blocks
-        || previous?.partial?.turn !== next.partial?.turn
-        || previous?.partial?.step !== next.partial?.step
-        || (((previous?.partial ?? null) !== null || next.partial !== null)
-            && previous?.anchorSeq !== next.anchorSeq);
-}
 /** Incremental keyed Chat builder registered under the `chat` target. */
 export class ChatSnapshotBuilder {
     store = new MutableChatNodeStore();
     locations = new MutableChatLocationIndex();
     navigation = new MutableTurnNavigationIndex();
-    legacy = new LegacySliceBuilder();
     referenceLabels = new ReferenceLabelProjector();
     skillNames = new SkillNameProjector();
     order = EMPTY_KEYS;
@@ -1003,8 +786,7 @@ export class ChatSnapshotBuilder {
             readPosition: this.readGroupPosition,
             timeline: input.timeline,
         };
-        const snapshot = this.snapshot(input.timeline, this.legacy.replace(nodes, input.timeline));
-        return snapshot;
+        return this.snapshot(input.timeline);
     }
     apply(input) {
         const upserts = this.skillNames.apply(this.referenceLabels.apply(input.upserts, this.store), this.store);
@@ -1062,8 +844,7 @@ export class ChatSnapshotBuilder {
             changedTurns: input.changedTurns ?? EMPTY_TURNS,
             changedTurnOrders,
         };
-        const snapshot = this.snapshot(input.timeline, this.legacy.apply(upserts, input.timeline));
-        return snapshot;
+        return this.snapshot(input.timeline);
     }
     groupInput() {
         return this.latestGroupInput;
@@ -1071,14 +852,13 @@ export class ChatSnapshotBuilder {
     publish() {
         this.store.publish();
     }
-    snapshot(timeline, legacy = this.legacy.replace(EMPTY_LIST, timeline)) {
+    snapshot(timeline) {
         return {
             order: this.order,
             nodes: this.store,
             locations: this.locations,
             navigation: this.navigation,
             timeline,
-            legacy,
         };
     }
 }

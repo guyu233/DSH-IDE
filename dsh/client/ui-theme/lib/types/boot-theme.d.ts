@@ -5,7 +5,7 @@
  * execution; the body script installs the palette selector and font variables
  * that the client presenters adopt.
  */
-import type { IndexInjection } from '@deepseek-ai/dsh-host-webserver';
+import type { IndexInjection } from '@deepseek-ai/dsh-host-webserver/types';
 import { type FontFamilies, type FontSizes, type ThemePreference } from './theme-settings.ts';
 /**
  * Theme bootstrap rows: head CSS colors the document canvas before

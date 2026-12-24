@@ -1,5 +1,5 @@
 {
-	"generatedAt": "2026-12-23T05:26:13.087Z",
+	"generatedAt": "2026-12-24T14:02:31.962Z",
 	"method": "scripts/build-dsh-client.mjs",
 	"pipeline": [
 		"generate-typert",
@@ -13,9 +13,9 @@
 	"dshSource": "D:\\DSH-IDE\\.build\\dsh-source",
 	"note": "Build cache only (.build/dsh-source). Runtime backend is DSH via EditorPeer.",
 	"baseline": {
-		"dshTag": "dsh-v0.3.0-rc.4",
-		"dshCommit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
-		"dshVersion": "0.3.0-rc.4"
+		"dshTag": "dsh-v0.4.0-alpha.1",
+		"dshCommit": "e018ed8b99eca2bef24dcd5299146e4e9ab002c4",
+		"dshVersion": "0.4.0-alpha.1"
 	},
 	"packages": [
 		"connection",

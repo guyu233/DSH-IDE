@@ -89,6 +89,10 @@ function TerminalScreen({ state, model, visible, label, theme }) {
         colors.current = palette;
         const cursor = observeTerminalCursor(xterm, node, () => palette.cursor);
         xterm.textarea?.setAttribute('aria-label', label);
+        const selectAll = () => { xterm.selectAll(); };
+        const inputElement = xterm.textarea;
+        inputElement?.setAttribute('data-terminal-input', '');
+        inputElement?.addEventListener('dsh-terminal-select-all', selectAll);
         terminal.current = xterm;
         fit.current = addon;
         lastRevision.current = 0;
@@ -108,6 +112,7 @@ function TerminalScreen({ state, model, visible, label, theme }) {
         const observer = new ResizeObserver(measure);
         observer.observe(node);
         return () => {
+            inputElement?.removeEventListener('dsh-terminal-select-all', selectAll);
             ime.dispose();
             observer.disconnect();
             for (const type of INPUT_GESTURES)

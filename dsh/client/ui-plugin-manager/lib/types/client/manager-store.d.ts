@@ -331,12 +331,8 @@ export declare function failedChange(change: PluginUpdateResult['result']): bool
 export interface PluginManagerState {
     /** `unavailable` when the Host runs without a managed profile; `error` keeps the last packages. */
     readonly status: 'idle' | 'loading' | 'ready' | 'error' | 'unavailable';
-    /**
-     * Manual refresh feedback: `refreshing` until reads settle and the 400 ms minimum elapses;
-     * `failed` after a failed refresh without cached inventory; otherwise `idle`, including
-     * cached refresh failures reported by toast. Background reads do not start the spinner.
-     */
-    readonly refreshStatus: 'idle' | 'refreshing' | 'failed';
+    /** Manual refresh stays busy for at least 400 ms. Retrying an existing read error preserves its sidebar action on failure. */
+    readonly refreshStatus: 'idle' | 'refreshing' | 'retrying';
     /**
      * What a manual refresh is waiting for: its reads, then the version check of the `current`th of `total` registry
      * packages; `null` outside a manual refresh and once its reads and checks settled.
@@ -500,7 +496,7 @@ export declare class PluginManagerController {
     /** The registry last used from this browser, kept across dialogs and page loads; null until one was used. */
     private readonly registryMemory;
     /**
-     * @param ctx - the tab plugin's context, whose `remote.pluginManager` and `remote.pluginInventory` namespaces answer.
+     * @param ctx - the tab plugin's context, whose `remote:pluginManager` and `remote:pluginInventory` namespaces answer.
      */
     constructor(ctx: ClientContext);
     /**
@@ -550,7 +546,8 @@ export declare class PluginManagerController {
     /**
      * Hand the confirmed update, or a failed one retried with build approval, to the Host, keep its outcome, then read the
      * package and a registry package's versions again.
-     * @param approvedBuilds - the pending build scripts the person allowed on the failed outcome.
+     * @param approvedBuilds - the pending build scripts allowed on retry.
+     * @param expectedPhase - phase required before starting (default `'confirm'`).
      */
     private runUpdate;
     /**
@@ -565,6 +562,8 @@ export declare class PluginManagerController {
      */
     installProgress(progress: PluginInstallProgress): void;
     private currentRegistryRead;
+    /** Whether the install dialog has not yet dispatched a Host install request and may still adopt a Host registry choice. */
+    private canSelectRegistry;
     /** Read the registries the Host offers, for the dialog just opened; a refused read leaves pnpm's own and a typed one. */
     private readRegistries;
     /**
@@ -594,6 +593,8 @@ export declare class PluginManagerController {
     private abortInspect;
     /** Whether a settlement arrives too late to matter: the store is disposed, or the dialog moved on. */
     private gone;
+    /** Remove an existing dependency before installation; a startup-only running copy is replaced over its files. */
+    private prepareCatalogInstall;
     /** Reuse the install dialog with an exact catalog target and an explicit selection outcome. */
     private openCatalogInstall;
     /**

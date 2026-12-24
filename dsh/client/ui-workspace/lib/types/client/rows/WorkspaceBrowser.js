@@ -1,19 +1,8 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /**
- * The workspace/session browsing region filling the sidebar shell's
- * `sidebar.workspaces` hole: section header (title + view options + add
- * workspace), search, the grouped tree or flat list, and the workspace
- * dialogs. Wide state renders the full browser; rail state renders the two
- * region icons (search / add workspace) as 36px controls on the shell's shared
- * rail entry path, each requesting expansion through the owner share. Adding
- * is the header button's one action, so it raises the directory flow with no
- * menu in between; the flow and its error dialog live in WorkspacePicker
- * (same package — direct composition, no slot between them). A Session row's
- * "..." menu and hover buttons are the `sidebar.workspaces.session.menu.item`
- * and `sidebar.workspaces.session.row.action` lists rendered through this
- * entry's `renderSlot`; the actions in them, this package's own included,
- * are slot entries with their own behavior, so this component threads no
- * action callbacks and hosts no action surface.
+ * Renders workspace browsing and search in the sidebar. Rail actions request expansion from the shell. The
+ * shared picker owns the add flow and errors, and Session row actions come from registered contributions.
+ * @see [Header actions](../../../README.md#header-actions)
  */
 import { useCallback, useEffect, useMemo, useRef, useState, } from 'react';
 import clsx from 'clsx';
@@ -568,7 +557,7 @@ function SearchResults({ useSessions, useSessionStatus, open, onUnarchive, works
  * @param props - composed slot props (shell owner share + store + injected actions).
  * @returns the region element tree.
  */
-export function WorkspaceBrowser({ wide, usePanelInfo, expandSidebar, useSectionScroller, useSessions, useSessionStatus, useSessionAccess, useWorkspaceAccess, useWorkspaces, useStore, actions, startSession, open, requestSessionRename, notifyArchivedNotOpenable, renameWorkspace, useWorkspaceActionRequest, settleWorkspaceAction, deleteWorkspace, insertWorkspaceBefore, unarchiveSession, createWorkspace, searchSessions, searchResultLimit, useDirectoryFlow, useHostInfo, useShortcuts, useWorkspaceShortcuts, requestSearch, requestAddWorkspace, closeAddWorkspace, setDirectoryBusy, renderSlot, renderFactorySlot, useContextMenuOpener, useContextMenu, t, }) {
+export function WorkspaceBrowser({ wide, usePanelInfo, expandSidebar, useSectionScroller, useSessions, useSessionStatus, useSessionAccess, useWorkspaceAccess, useWorkspaces, useStore, actions, startSession, open, requestSessionRename, notifyArchivedNotOpenable, useWorkspaceActionRequest, settleWorkspaceAction, deleteWorkspace, insertWorkspaceBefore, unarchiveSession, createWorkspace, searchSessions, searchResultLimit, useDirectoryFlow, useHeaderActionCount, useHostInfo, useShortcuts, useWorkspaceShortcuts, requestSearch, requestAddWorkspace, closeAddWorkspace, setDirectoryBusy, renderSlot, renderFactorySlot, useContextMenuOpener, useContextMenu, t, }) {
     const home = useHostInfo(info => info.home);
     const shortcuts = useShortcuts(rows => rows);
     const searchShortcut = shortcuts.find(row => row.id === 'session.search');
@@ -632,6 +621,9 @@ export function WorkspaceBrowser({ wide, usePanelInfo, expandSidebar, useSection
     // flow reads): a composition without a picking affordance can add nothing.
     // IDE single-workspace mode hides "Add workspace" (change folder via IDE open).
     const directoryFlowAvailable = useDirectoryFlow(occupied => occupied) && ideWorkspacePath === undefined && !ideShell;
+    // Registered header actions. The rail's header is the add button alone, so only the wide header counts them.
+    const headerActionCount = useHeaderActionCount(count => count);
+    const headerActions = wide ? headerActionCount : 0;
     const storedGroupBy = useStore(s => s.groupBy);
     const groupBy = ideIdentityActive ? 'flat' : storedGroupBy;
     const orderBy = useStore(s => s.orderBy);
@@ -820,6 +812,10 @@ export function WorkspaceBrowser({ wide, usePanelInfo, expandSidebar, useSection
     // states; the menu anchors on this button).
     const wsPickerOpen = shortcutState.addRequested;
     const wsPlusRef = useRef(null);
+    const pickFlow = useRef(null);
+    // The flow below adopts a header action's directory as it adopts one of its own picks. An action that answers
+    // after this region is gone finds no flow and adds nothing.
+    const addWorkspace = useCallback(async (path) => await pickFlow.current?.adopt(path) ?? false, []);
     const workspaceActionRequest = useWorkspaceActionRequest(value => value);
     const openSearchResult = useCallback((sessionId) => {
         if (archivedSessionIds.includes(sessionId)) {
@@ -955,12 +951,12 @@ export function WorkspaceBrowser({ wide, usePanelInfo, expandSidebar, useSection
                                         changeSearchExpanded(false);
                                     }, children: _jsx(IconCloseFillRegular, {}) }))] }) })), _jsxs("div", { className: clsx(css.headerActions, wide && searchExpanded && css.headerActionsHidden), children: [wide && (_jsx(ViewOptionsMenu, { groupBy: groupBy, orderBy: orderBy, archivedFilter: archivedFilter, onGroupPick: actions.setGroupBy, onOrderPick: pickOrder, onArchivedFilterPick: actions.setArchivedFilter, t: t })), directoryFlowAvailable && (_jsx(Tooltip, { label: t('workspace.add'), shortcutKeys: addShortcut?.keys, side: "bottom", delayMs: 500, portal: true, children: _jsx("button", { ref: wsPlusRef, type: "button", className: css.iconButton, "aria-label": t('workspace.add'), "aria-keyshortcuts": addShortcut?.aria, onClick: () => {
                                         requestAddWorkspace();
-                                    }, children: _jsx(IconProjectAddOutlineRegular, { size: wide ? 16 : 18 }) }) }))] }), _jsx(WorkspacePickFlow, { t: t, open: wsPickerOpen, anchorRef: wsPlusRef, useWorkspaces: useWorkspaces, createWorkspace: createWorkspace, useDirectoryFlow: useDirectoryFlow, renderDirectoryFlow: renderDirectoryFlow, addOnly: true, onBusyChange: setDirectoryBusy, side: "right", onPick: pickWorkspace, onClose: closePicker })] }), !wide && _jsx("div", { className: css.search, children: _jsx(Tooltip, { label: t('search'), shortcutKeys: searchShortcut?.keys, portal: true, children: _jsx("button", { type: "button", className: css.searchButton, "aria-label": t('search.sessions.aria'), "aria-keyshortcuts": searchShortcut?.aria, onClick: () => {
+                                    }, children: _jsx(IconProjectAddOutlineRegular, { size: wide ? 16 : 18 }) }) }))] }), headerActions > 0 && (_jsx("div", { className: clsx(css.headerActions, css.headerActionList, searchExpanded && css.headerActionsHidden), style: { '--workspace-header-action-count': headerActions }, children: renderSlot('sidebar.workspaces.header.action', { busy: shortcutState.directoryBusy, addWorkspace }) })), _jsx(WorkspacePickFlow, { t: t, open: wsPickerOpen, anchorRef: wsPlusRef, useWorkspaces: useWorkspaces, createWorkspace: createWorkspace, useDirectoryFlow: useDirectoryFlow, renderDirectoryFlow: renderDirectoryFlow, addOnly: true, ref: pickFlow, onBusyChange: setDirectoryBusy, side: "right", onPick: pickWorkspace, onClose: closePicker })] }), !wide && _jsx("div", { className: css.search, children: _jsx(Tooltip, { label: t('search'), shortcutKeys: searchShortcut?.keys, portal: true, children: _jsx("button", { type: "button", className: css.searchButton, "aria-label": t('search.sessions.aria'), "aria-keyshortcuts": searchShortcut?.aria, onClick: () => {
                             requestSearch();
                         }, children: _jsx(IconSearchOutlineRegular, { size: 18 }) }) }) }), _jsx("div", { ref: wide ? bindScrollerRef : undefined, className: css.listArea, "data-sidebar-list-area": "", children: wide && (normalizedQuery !== ''
                     ? (_jsx(SearchResults, { usePanelInfo: usePanelInfo, useSessionAccess: useSessionAccess, useSessions: useSessions, useSessionStatus: useSessionStatus, open: openSearchResult, onUnarchive: onSessionUnarchive, workspaces: workspaces, archivedSessionIds: archivedSessionIds, archivedFilter: archivedFilter, query: normalizedQuery, remote: remoteSearch, resultLimit: searchResultLimit, t: t }))
                     : groupBy === 'flat'
                         ? (_jsx(FlatList, { useSessionAccess: useSessionAccess, usePanelInfo: usePanelInfo, list: browseList, sessionIds: orderedFlatSessionIds, rowState: rowState, onLeaveArchivedOnly: leaveArchivedOnly, workspaceReady: workspaceReady && !ideScopePending, animationResetKey: `${groupBy}/${orderBy}/${archivedFilter}`, useSessionStatus: useSessionStatus, open: guardedOpen, onSessionRenameRequest: requestSessionRename, renderSlot: renderSlot, renderFactorySlot: renderFactorySlot, useContextMenu: useContextMenu, useContextMenuOpener: useContextMenuOpener, setSessionOrder: saveSessionOrder, revealSessionId: revealSessionId, onSessionRevealed: acknowledgeSessionReveal, home: home, t: t }))
-                        : (_jsx(SessionTree, { useSessionAccess: useSessionAccess, useWorkspaceAccess: useWorkspaceAccess, usePanelInfo: usePanelInfo, list: browseList, shortcuts: shortcuts, useSessionStatus: useSessionStatus, onSessionRenameRequest: requestSessionRename, renderSlot: renderSlot, renderFactorySlot: renderFactorySlot, useContextMenu: useContextMenu, useContextMenuOpener: useContextMenuOpener, workspaces: orderedWorkspaces, ungroupedSessionIds: orderedUngroupedSessionIds, workspaceReady: workspaceReady && !ideScopePending, nestWorkspaces: groupBy === 'workspace-tree', animationResetKey: `${groupBy}/${orderBy}/${archivedFilter}`, groupExpansion: groupExpansion, setGroupExpanded: actions.setGroupExpanded, setSessionOrder: saveSessionOrder, rowState: rowState, onLeaveArchivedOnly: leaveArchivedOnly, startSession: startSession, open: guardedOpen, insertWorkspaceBefore: ideIdentityActive ? async () => { } : insertWorkspaceBefore, revealSessionId: revealSessionId, onSessionRevealed: acknowledgeSessionReveal, home: home, t: t }))) }), workspaceActionRequest !== null && _jsx(WorkspaceDialogs, { request: workspaceActionRequest, workspaces: workspaces, renameWorkspace: renameWorkspace, deleteWorkspace: deleteWorkspace, settleWorkspaceAction: settleWorkspaceAction, t: t }, `${workspaceActionRequest.action}/${workspaceActionRequest.workspaceId}`)] }));
+                        : (_jsx(SessionTree, { useSessionAccess: useSessionAccess, useWorkspaceAccess: useWorkspaceAccess, usePanelInfo: usePanelInfo, list: browseList, shortcuts: shortcuts, useSessionStatus: useSessionStatus, onSessionRenameRequest: requestSessionRename, renderSlot: renderSlot, renderFactorySlot: renderFactorySlot, useContextMenu: useContextMenu, useContextMenuOpener: useContextMenuOpener, workspaces: orderedWorkspaces, ungroupedSessionIds: orderedUngroupedSessionIds, workspaceReady: workspaceReady && !ideScopePending, nestWorkspaces: groupBy === 'workspace-tree', animationResetKey: `${groupBy}/${orderBy}/${archivedFilter}`, groupExpansion: groupExpansion, setGroupExpanded: actions.setGroupExpanded, setSessionOrder: saveSessionOrder, rowState: rowState, onLeaveArchivedOnly: leaveArchivedOnly, startSession: startSession, open: guardedOpen, insertWorkspaceBefore: ideIdentityActive ? async () => { } : insertWorkspaceBefore, revealSessionId: revealSessionId, onSessionRevealed: acknowledgeSessionReveal, home: home, t: t }))) }), workspaceActionRequest !== null && _jsx(WorkspaceDialogs, { request: workspaceActionRequest, workspaces: workspaces, deleteWorkspace: deleteWorkspace, settleWorkspaceAction: settleWorkspaceAction, t: t }, `${workspaceActionRequest.action}/${workspaceActionRequest.workspaceId}`)] }));
 }
 //# sourceMappingURL=WorkspaceBrowser.js.map

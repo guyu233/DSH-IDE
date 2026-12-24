@@ -3,7 +3,7 @@ import { Service } from '@deepseek-ai/cordis';
 import { notifySubscribers } from '@deepseek-ai/dsh-client-store';
 import { SessionReadModel } from "./model.js";
 /**
- * Session status table provided as the `uiSession.sessionStatus` service and read as `ctx.uiSession.sessionStatus`.
+ * Session status table provided as the `uiSession:sessionStatus` service and read as `ctx.uiSession.sessionStatus`.
  * Completion reminders come from the Host reading records shared by every Client of one Host; the
  * [package reference](../../README.md#use-this-package) states when each field is set and cleared.
  */
@@ -29,7 +29,7 @@ export class UiSessionStatus extends Service {
      * @param pendingInteractions - effective pending request by Session, published by ui-session.
      */
     constructor(ctx, sessions, pendingInteractions) {
-        super(ctx, 'uiSession.sessionStatus');
+        super(ctx, 'uiSession:sessionStatus');
         this.sessions = sessions;
         this.pendingInteractions = pendingInteractions;
         const reading = new SessionReadModel(ctx.remote.sessionStatus);

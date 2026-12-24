@@ -3,7 +3,7 @@ import { modelSelectable } from "./directory.js";
 import { ModelDirectoryResolver } from "./service.js";
 import { ModelSelect } from "./ModelSelect.js";
 import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
-import { orderModelProviders } from "./provider-order.js";
+import { pickerGroups } from "./provider-order.js";
 export { ModelDirectory } from "./directory.js";
 export { ModelDirectoryResolver } from "./service.js";
 /** One selectable row's id: an opaque row key (resolved by lookup, never parsed). */
@@ -13,13 +13,12 @@ function rowId(providerId, modelId) {
 /** Flatten the directory into popup rows; failure rows are listed for visibility but never selectable. */
 function optionsOf(directory, t) {
     const rows = [];
-    for (const group of orderModelProviders(directory.groups)) {
-        const name = group.id === 'deepseek-account' ? t('provider.account') : group.name;
+    for (const group of pickerGroups(directory.groups, t('provider.account'))) {
         for (const model of group.models) {
             rows.push({
                 id: rowId(group.id, model.id),
                 label: model.name,
-                group: { name: group.id, label: name },
+                group: { name: group.id, label: group.name },
                 ...(directory.current !== null
                     && directory.current.provider === group.id
                     && directory.current.model === model.id
@@ -67,7 +66,7 @@ const NS = 'model';
  * Required services: the contribution registry, the seat's slot registry, locale, the service's own faces, and the
  * `uiResponsive` owner of the seat's `useMobile` prop.
  */
-export const inject = ['commandUi', 'locale', 'sessions', 'slots', 'remote', 'remote.session', 'remote.models', 'remote.subagents', 'uiResponsive'];
+export const inject = ['commandUi', 'locale', 'sessions', 'slots', 'remote', 'remote:session', 'remote:models', 'remote:subagents', 'uiResponsive'];
 /**
  * Client plugin body: mount ModelDirectoryResolver, register the `model` dictionaries,
  * then register the /model popup contribution and the composer model seat
@@ -133,6 +132,7 @@ export function apply(ctx) {
             locale: NS,
             children: {
                 'conversation.input.model.label': { kind: 'single', scope: 'session', inline: true },
+                'conversation.input.model.teamIcon': { kind: 'single', scope: 'session', inline: true },
                 'conversation.input.model.options': { kind: 'list', scope: 'session' },
                 'conversation.input.model.pane': { kind: 'keyed', scope: 'session' },
             },

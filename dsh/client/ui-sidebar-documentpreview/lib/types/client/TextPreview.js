@@ -1,33 +1,18 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 /**
- * The text preview's body: a file's content, or the reason it is not showing.
- *
- * Two sources meet here. The standard `useResource` hook gives the file's
- * metadata — its version — and this type's
- * own store holds the content it read through its face. Metadata changes reload
- * the current preview while automatic refresh is enabled. A failed metadata frame — the file gone, its
- * workspace unknown — takes the same bar's place over the pages already loaded,
- * with the same reload. The type's controls, viewer choice, wrap and reload, sit at the end of
- * the path row; the Sidebar's strip carries none of them.
- *
- * A file address that names a directory is not a file at all: the tab hands
- * its place to the file browser, which shows that folder's contents.
- *
- * Every state renders inside `PreviewFrame`, which places the workspace
- * navigator and its header toggle from the files Factories, in docked and
- * floating panes. Both render empty when unregistered and stay mounted across
- * loading states. A document layer handling Escape calls `preventDefault()` to
- * keep the navigator from also closing.
+ * Renders stored pages against live file metadata. Keep loaded content on metadata failure and hand
+ * directories to the file browser. A document handling Escape must prevent the default so the navigator
+ * stays open.
+ * @see [How it reads](../../README.md#how-it-reads)
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { FileTypeIcon, IconNowrapFillRegular, IconPauseOutlineRegular, IconPlayOutlineRegular, IconRefreshOutlineRegular, IconWrapFillRegular, Menu, Tooltip, classifyFileType, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { pathPartsOf } from '@deepseek-ai/dsh-util-workspace-path';
+import { pathPartsOf, resolveWorkingDirectory } from '@deepseek-ai/dsh-util-workspace-path';
 import { revealableDirectory } from "./directory-handoff.js";
 import { emptyFailureRecourse, failureLine, namesDirectory } from "./failure-line.js";
 import { LoadingIndicator } from "./LoadingIndicator.js";
 import { PreviewFrame } from "./PreviewFrame.js";
-import { selectSessionDirectory } from '@deepseek-ai/dsh-api-session-controller/client/directories';
 import { hostFileOf } from "./rpc.js";
 import { binaryDocumentPath, matchingDocumentPreviews } from "./document/registry.js";
 import { unviewableBinaryPath } from "./document/unviewable.js";
@@ -40,7 +25,7 @@ export { linesOf, loadedPages, lastLineLoaded, scrollToLine } from "./text/lines
  * @param props - composed slot props.
  * @returns the content read so far with its controls, or a progress line.
  */
-export function TextPreview({ useTabInfo, useResource, useStore, actions, loadPage, reloadPages, loadAll, reloadAll, prepareRenderer, useDocumentPreviews, renderSlot, renderFactorySlot, t, addResource, setResources, useContextMenu, sessionId, useDirectoryPreviews, useSessions, }) {
+export function TextPreview({ useTabInfo, useResource, useStore, actions, loadPage, reloadPages, loadAll, reloadAll, prepareRenderer, useDocumentPreviews, renderSlot, renderFactorySlot, t, addResource, setResources, useContextMenu, sessionId, useDirectoryPreviews, useSession, useProjection, }) {
     const { tab, panel } = useTabInfo();
     const { getTriggerProps } = useContextMenu();
     const { navigation, signal } = tab;
@@ -74,6 +59,7 @@ export function TextPreview({ useTabInfo, useResource, useStore, actions, loadPa
     }, [set, selected?.id]);
     const bodyRef = useRef(null);
     const [scrollport, setScrollport] = useState(null);
+    const [scrollportRevision, setScrollportRevision] = useState(0);
     const navigationRef = useRef(undefined);
     const storedScrollTopRef = useRef(0);
     const [menuOpen, setMenuOpen] = useState(false);
@@ -97,6 +83,7 @@ export function TextPreview({ useTabInfo, useResource, useStore, actions, loadPa
     const bindScrollport = useCallback((scrollport, owned) => {
         const next = scrollport ?? bodyRef.current;
         setScrollport(next);
+        setScrollportRevision(revision => revision + 1);
         navigationRef.current = owned;
         if (owned !== undefined)
             owned.restoreScroll(storedScrollTopRef.current);
@@ -179,7 +166,7 @@ export function TextPreview({ useTabInfo, useResource, useStore, actions, loadPa
             actions.scrolled(tab.id, body.scrollTop);
     }, [
         navigation.revision, line, loadedThrough, current?.eof, current?.loading, current?.failure, started,
-        selected?.id, mode, file, canRead, meta.value?.version, scrollport,
+        selected?.id, mode, file, canRead, meta.value?.version, scrollport, scrollportRevision,
     ]);
     const rendererReload = useCallback(() => {
         if (canRead && selected !== undefined)
@@ -213,7 +200,7 @@ export function TextPreview({ useTabInfo, useResource, useStore, actions, loadPa
     // lies outside the tree, is the tree's root itself, or carries a `..`
     // segment) — keeps this tab and the failure that says what could not be read.
     const directory = namesDirectory(meta.failure) || namesDirectory(current?.failure);
-    const cwd = useSessions(sessions => selectSessionDirectory(sessions, sessionId));
+    const cwd = resolveWorkingDirectory(useProjection('workingDirectory'), useSession(s => s.cwd));
     const browsable = useDirectoryPreviews(registered => registered);
     const handOver = directory && browsable && revealableDirectory(file, sessionId, cwd);
     useEffect(() => {

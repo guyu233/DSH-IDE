@@ -2,6 +2,7 @@
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store';
 import type { InjectFace, PropsLocale, PropsRenderFactories, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client';
 import type { RemoteHostFacts } from '@deepseek-ai/dsh-api-remotes/client';
+import type { EnvironmentResource, EnvironmentView, WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
 import type { StateDotState } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import type { SessionPanelActivityItem, SessionPanelActivityItemStatus } from './activities.ts';
@@ -322,10 +323,31 @@ export interface SessionPanelInjected {
 }
 /** Business face of the project row. */
 export interface ProjectRowInjected {
-    /** Host facts from the connection's ready frame; the renderer binds them as `useHost`. */
     readonly hooks: {
+        /** Host facts from the connection's ready frame; the renderer binds them as `useHost`. */
         readonly host: ObservableSnapshot<RemoteHostFacts>;
+        /**
+         * Saved environments the Host delivered, bound as `useEnvironments`; empty while the composition has no
+         * Workspace Controller client. A Workspace's folders are the resources of the one its `defaultEnvironmentId` names.
+         */
+        readonly environments: ObservableSnapshot<readonly EnvironmentView[]>;
+        /**
+         * Paths of the folders the Host last reported unavailable, bound as `useUnavailableDirectories`; empty
+         * while the composition has no Workspace Controller client.
+         */
+        readonly unavailableDirectories: ObservableSnapshot<ReadonlySet<string>>;
     };
+    /**
+     * Ask the Host which of the given folders are unavailable now. The answer arrives through the
+     * `unavailableDirectories` hook; without a Workspace Controller client, or when the Host does not answer,
+     * nothing changes.
+     */
+    readonly checkFolders: (resources: readonly EnvironmentResource[]) => void;
+}
+/** Business face of the environment row. */
+export interface ProjectEnvironmentRowInjected {
+    /** Open the Edit workspace dialog of one Workspace. */
+    readonly editProject: (workspaceId: WorkspaceId) => void;
 }
 /** Full props of the header toggle. */
 export type SessionPanelToggleProps = PropsRuntime<'conversation.session.header.utilities'> & PropsRenderSlots<'conversation.session.panel.activity.icon'> & InjectFace<SessionPanelToggleInjected> & PropsLocale<typeof NS>;
@@ -333,6 +355,8 @@ export type SessionPanelToggleProps = PropsRuntime<'conversation.session.header.
 export type SessionPanelProps = PropsRuntime<'conversation.chat.aside'> & PropsRenderSlots<'conversation.session.panel.section' | 'conversation.session.panel.section.actions' | 'conversation.session.panel.activity.item.status' | 'conversation.session.panel.activity.item.details' | 'conversation.session.panel.activity.item.content' | 'conversation.session.panel.activity.item.actions'> & InjectFace<SessionPanelInjected> & PropsLocale<typeof NS>;
 /** Full props of the built-in Environment section. */
 export type EnvironmentSectionProps = PropsRuntime<'conversation.session.panel.section'> & PropsRenderSlots<'conversation.session.panel.environment.row'>;
+/** Full props of the environment row. */
+export type ProjectEnvironmentRowProps = PropsRuntime<'conversation.session.panel.environment.row'> & InjectFace<ProjectEnvironmentRowInjected> & PropsLocale<typeof NS>;
 /** Full props of the project row. */
 export type ProjectRowProps = PropsRuntime<'conversation.session.panel.environment.row'> & PropsRenderFactories & InjectFace<ProjectRowInjected> & PropsLocale<typeof NS>;
 //# sourceMappingURL=slots.d.ts.map

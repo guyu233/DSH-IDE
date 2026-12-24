@@ -15,8 +15,6 @@ export interface PdfBodyInjected {
     readonly retainTab: (tabId: TabId, signal: AbortSignal) => void;
     /** Main-bundle viewport reused by the lazy PDF body. */
     readonly ZoomViewport: ComponentType<ZoomViewportProps>;
-    /** Main-bundle class implementing fit-width and fixed-size surfaces. */
-    readonly zoomSurfaceClass: string;
 }
 /** Standard document props plus the PDF entry's locale, viewing store, and lifetime callback. */
 export type PdfBodyProps = DocumentPreviewProps & PropsLocale<'sidebarPdf'> & PropsStore<PdfStore> & PdfBodyInjected;

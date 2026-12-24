@@ -23,8 +23,10 @@ export declare class ModelCatalogDirectory {
     reasoningFor(selection: ModelSelection): ModelProviderGroup['models'][number]['reasoning'];
     private generation;
     private inflight;
+    /** Readers follow the latest request even if an invalidation supersedes their own. */
+    private pending;
     /**
-     * @param ctx - the providing plugin's context, whose `remote.models`
+     * @param ctx - the providing plugin's context, whose `remote:models`
      * namespace carries the Host-generation catalog.
      */
     constructor(ctx: ClientContext);
@@ -34,12 +36,20 @@ export declare class ModelCatalogDirectory {
      */
     load(): Promise<ModelCatalog>;
     /**
-     * Invalidate the loaded catalog; the next explicit menu read reloads it.
+     * Join the current read without retrying a failed catalog or invalidating a ready one.
+     * @returns The latest settled snapshot, including any discovery error.
+     */
+    read(): Promise<ModelCatalogState>;
+    /**
+     * Retire the old request before starting a replacement.
      * @param clear - whether values from the previous Host generation must be hidden.
      */
     private invalidate;
-    /** Invalidate and reload the catalog after a Host-side model input changes. */
-    refresh(): void;
+    /**
+     * Invalidate and reload the catalog after a Host-side model input changes.
+     * @returns Settlement after the latest read publishes its catalog or error.
+     */
+    refresh(): Promise<void>;
     /** Clear Host-specific values and load the replacement Host generation. */
     resetGeneration(): void;
 }

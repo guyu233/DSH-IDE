@@ -1,9 +1,9 @@
-/** Copy of the Select Workspace Directory dialog. */
+/** Copy of the Select folder dialog. */
 /** Dictionary namespace owned by this plugin. */
 export const NS = 'directory-browser';
 /** Simplified Chinese dictionary and key source of truth. */
 export const zh = {
-    'browser.title': '选择工作区目录',
+    'browser.title': '选择文件夹',
     'browser.home': '主目录',
     'browser.newFolder': '新建文件夹',
     'browser.folderName': '文件夹名称',
@@ -19,7 +19,7 @@ export const zh = {
 };
 /** English dictionary. */
 export const en = {
-    'browser.title': 'Select Workspace Directory',
+    'browser.title': 'Select folder',
     'browser.home': 'Home',
     'browser.newFolder': 'New folder',
     'browser.folderName': 'Folder name',
@@ -35,7 +35,7 @@ export const en = {
 };
 /** Japanese dictionary. */
 export const ja = {
-    'browser.title': 'ワークスペースディレクトリを選択',
+    'browser.title': 'フォルダーを選択',
     'browser.home': 'ホーム',
     'browser.newFolder': '新しいフォルダ',
     'browser.folderName': 'フォルダ名',
@@ -51,7 +51,7 @@ export const ja = {
 };
 /** Spanish dictionary. */
 export const es = {
-    'browser.title': 'Seleccionar carpeta de trabajo',
+    'browser.title': 'Seleccionar carpeta',
     'browser.home': 'Inicio',
     'browser.newFolder': 'Nueva carpeta',
     'browser.folderName': 'Nombre de la carpeta',
@@ -67,7 +67,7 @@ export const es = {
 };
 /** French dictionary. */
 export const fr = {
-    'browser.title': 'Choisir le dossier de travail',
+    'browser.title': 'Choisir un dossier',
     'browser.home': 'Dossier personnel',
     'browser.newFolder': 'Nouveau dossier',
     'browser.folderName': 'Nom du dossier',
@@ -83,7 +83,7 @@ export const fr = {
 };
 /** German dictionary. */
 export const de = {
-    'browser.title': 'Arbeitsverzeichnis auswählen',
+    'browser.title': 'Ordner auswählen',
     'browser.home': 'Persönlicher Ordner',
     'browser.newFolder': 'Neuer Ordner',
     'browser.folderName': 'Ordnername',
@@ -99,11 +99,11 @@ export const de = {
 };
 /** Russian dictionary. */
 export const ru = {
-    'browser.title': 'Выбрать рабочую папку',
+    'browser.title': 'Выбор папки',
     'browser.home': 'Домашняя папка',
     'browser.newFolder': 'Новая папка',
     'browser.folderName': 'Имя папки',
-    'browser.createIn': 'Новая папка в «{name}»',
+    'browser.createIn': 'Расположение новой папки: «{name}»',
     'browser.untitledFolder': 'Папка без названия',
     'browser.create': 'Создать',
     'browser.cancel': 'Отмена',
@@ -111,11 +111,11 @@ export const ru = {
     'browser.editPath': 'Изменить путь',
     'browser.loading': 'Загрузка…',
     'browser.truncated': 'Папок слишком много; показана только начальная часть списка.',
-    'browser.showHidden': 'Показать скрытые файлы',
+    'browser.showHidden': 'Показывать скрытые файлы',
 };
 /** Portuguese dictionary. */
 export const pt = {
-    'browser.title': 'Selecionar pasta de trabalho',
+    'browser.title': 'Selecionar pasta',
     'browser.home': 'Pasta pessoal',
     'browser.newFolder': 'Nova pasta',
     'browser.folderName': 'Nome da pasta',

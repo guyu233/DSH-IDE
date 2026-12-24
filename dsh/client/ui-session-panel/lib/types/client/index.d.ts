@@ -5,7 +5,8 @@
  * alongside live activity sections rendered uniformly from the
  * `sessionPanelActivities` service, lays out marked rows, offers the fold control
  * and row hover details Factories, and ships the Environment section with the
- * working folder row.
+ * Session's main folder row and, while the Workspace UI is loaded, the
+ * environment row whose button opens the Edit workspace dialog.
  */
 import type { Context as ClientContext } from '@deepseek-ai/cordis';
 import { type SessionPanelActivities } from './activities.ts';
@@ -32,7 +33,8 @@ export declare const inject: string[];
 /**
  * Client plugin body: register the dictionaries, provide `sessionPanelActivities`,
  * and register the fold control and row details Factories, the header toggle,
- * the panel, and the Environment section with its project row.
+ * the panel, and the Environment section with its main folder row and, once
+ * the `uiWorkspace` service is available, its environment row.
  * @param ctx - client root context.
  */
 export declare function apply(ctx: ClientContext): void;

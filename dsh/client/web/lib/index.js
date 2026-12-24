@@ -32,15 +32,8 @@ const STATE_LABELS = {
 //#endregion
 //#region lib/types/boot-client.js
 /**
-* Entry names whose presence defines a usable Web client.
-*
-* The list is global rather than page or profile metadata. A name absent from
-* the boot manifest does not affect startup; a listed entry that is present
-* must activate. The list covers the module system, Session control, the
-* renderer and application frame, the Session view with its sidebar, and the
-* Session status table those views read through `useSessionStatus`. It is
-* the minimum fatal set: an entry that a listed entry waits on leaves it
-* inactive, so that entry's failure also rejects startup.
+* A listed entry must activate if present in the manifest. Missing entries are allowed, but an
+* unsatisfied dependency of a present entry can block startup.
 */
 const requiredClientEntryNames = new Set([
 	"@deepseek-ai/dsh-client-modules",
@@ -318,19 +311,9 @@ function getStaticModules() {
 //#endregion
 //#region lib/types/window-drag/regions.js
 /**
-* The window drag-region contract for the macOS desktop shell: Electron hands
-* the page's `-webkit-app-region` boxes to the native window, which hit-tests
-* them by geometry in DOM order, ignoring stacking and overflow clipping.
-* The shipped Electron runtime inherits the property; base.css resets it on each
-* element so only explicit owners contribute boxes. Authored `none` computes to
-* `no-drag`, while `initial` computes to `none` and contributes no box. Blink
-* collects visible layout boxes with computed `drag` or `no-drag` values:
-* `drag` adds geometry and `no-drag` removes it.
-* A point is draggable when the last collected box containing it is `drag`.
-*
-* This module is the executable statement of that rule. Production CSS authors
-* the boxes; tests and the browser coverage scenario both decide points through
-* this module so a claim about coverage has one meaning.
+* Models macOS drag hit testing in DOM order, independent of stacking and overflow clipping. The last
+* matching box wins. Authored none removes drag coverage while initial contributes no box.
+* @see [Source map](../../README.md#source-map)
 */
 /**
 * The attribute a chrome row puts on the element that owns its window drag.
@@ -376,24 +359,10 @@ const RECALL_MARK = "data-window-drag-recall";
 //#endregion
 //#region lib/types/window-drag/recall.js
 /**
-* Window drag recollection for the macOS desktop shell. Electron rebuilds the
-* window's `-webkit-app-region` rects only when a style pass changes a computed
-* app-region value (electron#32341), and Blink skips hidden boxes when it collects
-* them, so a chrome row that appears, moves, or disappears without such a change
-* leaves the native window holding the previous geometry: a press inside the row
-* drags from where it used to be, and a row that slid under the pointer keeps its
-* controls unreachable or its blank runs undraggable. This module owns the one
-* watcher that closes that gap, so no chrome row has to know the trap.
-*
-* A row's viewport box is the measurement: every row in this composition shows and
-* hides by mounting, unmounting, or moving, so a changed box is the signal. The
-* watcher starts on a DOM change that touches a marked row — inside it, on it, on
-* an ancestor that holds one, on a container it lives in, or adding or removing one
-* — on a marked row's box resizing, or on a transition or animation starting on an
-* element that holds one, and then measures every marked row once per frame for as
-* long as any box keeps changing. Each frame that changed sets the recall mark, and
-* the frame that finds the same geometry clears it and stops once the short grace
-* window below has passed: that clear is the collection the steady state comes from.
+* Refreshes macOS drag regions when marked rows move. Electron recollects rectangles only after a computed
+* app-region change (electron/electron#32341). Clear the mark once geometry stabilizes to capture the
+* final layout.
+* @see [Source map](../../README.md#source-map)
 * @module @deepseek-ai/dsh-client-web/src/window-drag/recall
 */
 /** The selector of an element that owns a window drag region. */

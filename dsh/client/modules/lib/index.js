@@ -35,55 +35,25 @@ function packageAssetMediaType(assetPath) {
 //#endregion
 //#region lib/types/chunks.js
 /**
-* Package-local chunk file names shared by the client build preset, the Host
-* chunk route, the browser module system, the publication closure check, and
-* the WebWorker packer. The preset names split output files with this pattern,
-* the route serves only matching names, the module system accepts only
-* matching `chunk` registrations and `./client.<name>.js` requests, the closure
-* check accepts such a request when the entry file registers the chunk, and the
-* packer moves only matching requested chunks out of its base image, so all of
-* them read it from this one module.
+* Defines package-local chunk names shared by the build, Host routes, loader, publication checks and image
+* packer. All must accept the same filenames.
+* @see [What the browser loads](../README.md#what-the-browser-loads)
 * @module @deepseek-ai/dsh-client-modules/src/chunks
 */
 /** File name of one package-local chunk emitted beside a package's Client entry: `client.<name>.js`. */
 const CLIENT_CHUNK_FILE = /^client\.[A-Za-z0-9][A-Za-z0-9._-]*\.js$/;
 //#endregion
-//#region lib/types/client/manifest.js
+//#region lib/types/protocol.js
 /**
-* Client module system: the browser peer of Node's internal ESM loader, built
-* as a lazy CJS table. The vendored cordis Loader consumes this object
-* through its `internal` contract (the only call site is `EntryTree.import` →
-* `internal.import`), which keeps entry governance (fiber lifecycle, inject
-* waiting, update/refresh) entirely on the vendored side while this package
-* owns code arrival.
+* Web boot protocol of the client module system, shared by its Host and Client
+* halves: the `__DSH_BOOT__` wire types the Host half composes, the parsed
+* views and parser the Client half reads them through, and the `dsh.client`
+* declaration, isolation-mode, and module-specifier validators both halves and
+* the Client build preset apply.
 *
-* Lazy CJS model: executing a plugin bundle only REGISTERS its
-* factory and deferred metadata producer. JavaScript module body side effects
-* run at materialization, not registration; metadata remains opaque to the loader. Materialization
-* (factory(require) → exports) happens on first import/require and is
-* memoized in {@link ClientModuleLoader.loadCache}; a factory that requires
-* another registered-but-unmaterialized module materializes it recursively,
-* so load order needs no external sequencing.
-*
-* Resolution branch order (import): memoized
-* record → exports; graph row → register its dependency factories and own
-* factory; registered factory → materialize; module id that an entry
-* registration provides → materialize it with the providing package's
-* `require`, as a record of that package; anything else → throw (loud — the
-* runtime mirror of the build-time bundle purity gate).
-* The synchronous `require` handed to factories walks the same order minus
-* the load branch. Loading is async, so a requested dynamic package must have
-* registered its factory before a consumer materializes; likewise a
-* `./client.<name>.js` request answers only a registered chunk of the same
-* package, which the registration `deps` of its requester bring in first. A
-* provided id has no supplier that a consumer could name, so only an
-* `immediately` row, whose script runs before any bundle is imported, may
-* provide one.
-*
-* This file is the browser-safe contract face (zero node imports): the
-* `__DSH_BOOT__` wire types, the boot-manifest parser, and the boundaries around
-* {@link ClientModuleSystem}. The package root is the host-side service that
-* composes the wire.
+* The module imports no Node built-in, no DOM global, and no runtime code of
+* either half, so the Host and Client projects both compile it.
+* @module @deepseek-ai/dsh-client-modules/src/protocol
 */
 /** Isolation of modules supplied by the shell or registered without a graph row. */
 const NO_ISOLATION = Object.freeze({
@@ -436,31 +406,10 @@ var SyncedConfigPublisher = class {
 //#endregion
 //#region lib/types/index.js
 /**
-* Node half of the client module system (`dsh.client` dual-face package): scans
-* the host Loader's entries for packages declaring `dsh.client`, composes the
-* `window.__DSH_BOOT__` entry graph (wire single source: {@link WebBootEntry}
-* in `./client/manifest.ts`) in module-graph order, serves one-or-more-plugin
-* combo scripts plus their source maps, package-local chunks, and the
-* content-revisioned `./assets/*` exports of active client packages,
-* contributes the registration facade, application preloads, bootstrap scripts,
-* and graph to the webserver's index injection table, and provides the
-* `clientModules` service (the HMR node half's registration/notification
-* face).
-*
-* Package reconciliation is incremental by Loader entry name.
-* Every cordis `internal/plugin` emission (fiber construction/disposal) marks
-* the fiber's entry name dirty; a microtask flush reconciles each dirty name
-* against the Loader entries indexed at the start of that flush. Synchronous
-* package resolution must not add or remove Loader entries during reconciliation.
-* The activation pass seeds the same pending names and flushes synchronously,
-* so initial activation and steady state share one implementation. Each
-* reconciliation reads the package manifest and the bundle metadata again,
-* so an entry that restarts after its package was reinstalled or moved
-* publishes them as they are now; an unchanged result publishes nothing and
-* does not read the bundle. The manifest package name identifies the browser
-* module; distinct active Loader sources for that package are a composition
-* error. Bundle rebuilds outside
-* an entry restart reach the graph through {@link ClientModuleRegistry.rebuilt}.
+* Serves active client bundles and publishes their module graph. Reconcile dirty Loader names against a
+* fixed entry snapshot. Synchronous package resolution must leave that snapshot valid. Rebuilds outside
+* entry restarts arrive through {@link ClientModuleRegistry.rebuilt}.
+* @see [Incremental composition](../README.md#incremental-composition)
 * @module @deepseek-ai/dsh-client-modules
 */
 /** Recovery instruction shared by grouped startup and steady-state bundle diagnostics. */
@@ -903,7 +852,7 @@ var ClientModuleRegistry = class extends Service {
 	constructor(ctx) {
 		super(ctx, "clientModules");
 		const { version } = createRequire(import.meta.url)("../package.json");
-		const commit = "22a53e17f6b4c38096bfa655da76c46f2f9887b3";
+		const commit = "e018ed8b99eca2bef24dcd5299146e4e9ab002c4";
 		this.release = {
 			version,
 			commit

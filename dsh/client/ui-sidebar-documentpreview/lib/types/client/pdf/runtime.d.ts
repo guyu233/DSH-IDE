@@ -1,5 +1,16 @@
-import type { PdfSession } from './document.ts';
+/** One real module Worker and PDF.js loading task per mounted binary document. */
+import { type PDFDocumentProxy } from 'pdfjs-dist';
 import { PdfWorkerFailure } from './errors.ts';
+/** One in-flight PDF load and its complete cleanup operation. */
+export interface PdfSession {
+    readonly document: Promise<PDFDocumentProxy>;
+    /**
+     * Destroy the document and release its Worker after the viewer detaches.
+     * Library teardown failures are logged after native resources are released.
+     * @returns cleanup completion without rejection.
+     */
+    dispose(): Promise<void>;
+}
 /**
  * Open complete PDF bytes with an explicitly owned Worker. Startup failure
  * never falls back to main-thread PDF parsing. Disposal keeps the Worker alive

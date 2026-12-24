@@ -1,4 +1,4 @@
-/** Client Session status plugin: the `uiSession.sessionStatus` service, the `useSessionStatus` root hook, and reading. */
+/** Client Session status plugin: the `uiSession:sessionStatus` service, the `useSessionStatus` root hook, and reading. */
 import type { Context } from '@deepseek-ai/cordis';
 export type { SessionStatus, SessionStatusSnapshot, UiSessionStatus, UseSessionStatus } from './status.ts';
 /** Required Controller, Remote, generated reading namespace, access, renderer, and Session UI services. */

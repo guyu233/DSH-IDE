@@ -6,8 +6,8 @@
  */
 /**
  * Bind the page's Host operations to the plugin's own Remote namespaces.
- * @param ctx - the page plugin's context, which declares `remote.credentials`,
- * `remote.llm`, and `remote.settings` in its own `inject`.
+ * @param ctx - the page plugin's context, which declares `remote:credentials`,
+ * `remote:llm`, and `remote:settings` in its own `inject`.
  * @returns the callbacks the section and its cards are injected with.
  */
 export function createModelsOperations(ctx) {
@@ -25,7 +25,11 @@ export function createModelsOperations(ctx) {
             if (response.ok)
                 return { kind: 'written', view: response.value };
             const { code, message } = response.error;
-            return code === 'settings/conflict' ? { kind: 'conflict', message } : { kind: 'refused', message };
+            if (code === 'settings/conflict')
+                return { kind: 'conflict', message };
+            if (code === 'settings/rejected')
+                return { kind: 'refused', message };
+            return { kind: 'unconfirmed', message };
         },
         discoverModels: async (settingsNs, request) => {
             const response = await ctx.remote.llm.discoverModels(settingsNs, request);

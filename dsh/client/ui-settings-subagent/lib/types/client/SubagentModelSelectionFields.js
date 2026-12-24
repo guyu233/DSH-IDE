@@ -1,7 +1,7 @@
 import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
 /** User controls for the default subagent route and model-selectable delegation in every session. */
 import { useCallback, useId, useState } from 'react';
-import { IconChevronDownOutlineRegular, Menu, Switch } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import { IconChevronDownOutlineRegular, Menu, Switch, useRetryMenu } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import css from './SubagentModelSelectionFields.module.css';
 import fieldCss from './SubagentDefaultModelField.module.css';
 /** Candidates split into advertised provider groups and stored routes no adapter advertises. */
@@ -67,8 +67,6 @@ export function SubagentModelSelectionFields(props) {
                 : null] }, candidate.key));
     const catalogFeedback = (_jsxs(_Fragment, { children: [state.catalogStatus === 'loading'
                 ? _jsx("p", { className: css.notice, role: "status", children: t('subagentModelSelectionLoading') })
-                : null, state.catalogStatus === 'error'
-                ? (_jsxs("div", { className: css.catalogError, role: "alert", children: [_jsx("span", { children: t('subagentModelSelectionLoadFailed') }), _jsx("button", { type: "button", disabled: state.saving, onClick: props.retryCatalog, children: t('subagentModelSelectionRetry') })] }))
                 : null, state.catalogPartial
                 ? _jsx("p", { className: css.notice, children: t('subagentModelSelectionPartial') })
                 : null] }));
@@ -78,15 +76,14 @@ export function SubagentModelSelectionFields(props) {
         if (key !== defaultKey)
             selectDefault(key === '' ? undefined : key);
     }, [defaultKey, selectDefault]);
-    return (_jsxs(_Fragment, { children: [_jsxs("div", { className: css.toggleRow, children: [_jsxs("div", { className: css.permission, children: [_jsx("label", { id: `${defaultId}-label`, htmlFor: defaultId, children: t('subagentDefaultModel') }), _jsx("p", { className: css.hint, id: `${defaultId}-hint`, children: t('subagentDefaultModelHint') })] }), _jsx(Menu, { className: fieldCss.anchor, portal: true, align: "end", autoFocus: true, minWidthFromAnchor: true, open: open, onClose: closeMenu, items: items, selectedId: defaultKey, onSelect: selectDefaultRoute, anchor: (_jsxs("button", { type: "button", id: defaultId, className: fieldCss.select, disabled: disabled, "aria-haspopup": "menu", "aria-expanded": open, "aria-labelledby": `${defaultId}-label ${defaultId}-value`, "aria-describedby": `${defaultId}-hint`, onClick: () => { setOpen(!open); }, children: [_jsx("span", { id: `${defaultId}-value`, className: fieldCss.value, children: defaultLabel }), _jsx(IconChevronDownOutlineRegular, { size: 12, className: fieldCss.chevron })] })) })] }), !state.enabled && catalogFeedback, _jsxs("div", { className: css.permission, children: [_jsxs("div", { className: css.toggleRow, children: [_jsx("span", { className: css.toggleLabel, children: t('subagentModelSelectionToggle') }), _jsx(Switch, { checked: state.enabled, label: t('subagentModelSelectionToggle'), disabled: !state.writable || state.saving, onChange: props.toggleEnabled })] }), _jsx("p", { className: css.hint, children: t(state.enabled ? 'subagentModelSelectionChoose' : 'subagentModelSelectionOff') })] }), state.enabled
-                ? (_jsxs("div", { className: css.selection, children: [catalogFeedback, state.candidates.length > 0
-                            ? (_jsxs("fieldset", { className: css.models, children: [_jsx("legend", { children: t('subagentModelSelectionAllowed') }), [...availableGroups].map(([provider, group]) => (_jsxs("div", { className: css.modelGroup, children: [_jsx("div", { className: css.providerName, children: group.providerName }), group.candidates.map(renderCandidate)] }, provider))), unavailable.length > 0
-                                        ? (_jsxs("div", { className: css.modelGroup, children: [_jsx("div", { className: css.providerName, children: t('subagentModelSelectionUnavailableGroup') }), unavailable.map(renderCandidate)] }))
-                                        : null] }))
-                            : state.catalogStatus === 'ready'
-                                ? _jsx("p", { className: css.notice, children: t('subagentModelSelectionEmpty') })
-                                : null, state.invalid ? _jsx("p", { className: css.invalid, children: t('subagentModelSelectionRequired') }) : null] }))
-                : null, state.conflicted
+    const menu = useRetryMenu(items, selectDefaultRoute, {
+        failed: state.catalogStatus === 'error', loading: state.catalogStatus === 'loading',
+        message: t('subagentModelSelectionLoadFailed'), retryLabel: t('subagentModelSelectionRetry'),
+        loadingLabel: t('subagentModelSelectionLoading'), onRetry: props.retryCatalog,
+    });
+    return (_jsxs(_Fragment, { children: [_jsxs("div", { className: css.toggleRow, children: [_jsxs("div", { className: css.permission, children: [_jsx("label", { id: `${defaultId}-label`, htmlFor: defaultId, children: t('subagentDefaultModel') }), _jsx("p", { className: css.hint, id: `${defaultId}-hint`, children: t('subagentDefaultModelHint') })] }), _jsx(Menu, { className: fieldCss.anchor, portal: true, align: "end", autoFocus: true, minWidthFromAnchor: true, open: open, onClose: closeMenu, ...menu, selectedId: defaultKey, anchor: (_jsxs("button", { type: "button", id: defaultId, className: fieldCss.select, disabled: disabled, "aria-haspopup": "menu", "aria-expanded": open, "aria-labelledby": `${defaultId}-label ${defaultId}-value`, "aria-describedby": `${defaultId}-hint`, onClick: () => { setOpen(!open); }, children: [_jsx("span", { id: `${defaultId}-value`, className: fieldCss.value, children: defaultLabel }), _jsx(IconChevronDownOutlineRegular, { size: 12, className: fieldCss.chevron })] })) })] }), !state.enabled && state.catalogPartial && catalogFeedback, _jsxs("div", { className: css.permission, children: [_jsxs("div", { className: css.toggleRow, children: [_jsx("span", { className: css.toggleLabel, children: t('subagentModelSelectionToggle') }), _jsx(Switch, { checked: state.enabled, label: t('subagentModelSelectionToggle'), disabled: !state.writable || state.saving, onChange: props.toggleEnabled })] }), _jsx("p", { className: css.hint, children: t(state.enabled ? 'subagentModelSelectionChoose' : 'subagentModelSelectionOff') })] }), state.enabled && (_jsxs("div", { className: css.selection, children: [catalogFeedback, state.candidates.length > 0
+                        ? (_jsxs("fieldset", { className: css.models, children: [_jsx("legend", { children: t('subagentModelSelectionAllowed') }), [...availableGroups].map(([provider, group]) => (_jsxs("div", { className: css.modelGroup, children: [_jsx("div", { className: css.providerName, children: group.providerName }), group.candidates.map(renderCandidate)] }, provider))), unavailable.length > 0 && (_jsxs("div", { className: css.modelGroup, children: [_jsx("div", { className: css.providerName, children: t('subagentModelSelectionUnavailableGroup') }), unavailable.map(renderCandidate)] }))] }))
+                        : state.catalogStatus === 'ready' && _jsx("p", { className: css.notice, children: t('subagentModelSelectionEmpty') }), state.catalogStatus === 'ready' && state.invalid ? _jsx("p", { className: css.invalid, children: t('subagentModelSelectionRequired') }) : null] })), state.conflicted
                 ? _jsx("p", { className: css.conflict, role: "status", children: t('subagentModelSelectionConflict') })
                 : null] }));
 }

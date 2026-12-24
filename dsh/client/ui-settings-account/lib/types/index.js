@@ -1,18 +1,6 @@
-import { ContactConfigFields, CONTACT_CONFIG_GLOBAL } from "./contact-config.js";
-import z from '@deepseek-ai/schemastery';
-import { OnboardingSettingsFields } from "./onboarding-settings.js";
-/** Configuration projected through the account plugin's shared form. */
-export const Config = z.object({
-    contactFormUrl: ContactConfigFields.contactFormUrl,
-    contactSource: ContactConfigFields.contactSource,
-    version: OnboardingSettingsFields.version.volatile(),
-    step: OnboardingSettingsFields.step.volatile(),
-    purpose: OnboardingSettingsFields.purpose.volatile(),
-    process: OnboardingSettingsFields.process.volatile(),
-    completion: OnboardingSettingsFields.completion.volatile(),
-    usage: OnboardingSettingsFields.usage.volatile(),
-    developerTools: OnboardingSettingsFields.developerTools.volatile(),
-});
+import { CONTACT_CONFIG_GLOBAL } from "./contact-config.js";
+import { Config } from "./config.js";
+export { Config };
 /**
  * Publish public questionnaire options before browser plugins activate.
  * @param ctx - Host context collecting page initialization data.

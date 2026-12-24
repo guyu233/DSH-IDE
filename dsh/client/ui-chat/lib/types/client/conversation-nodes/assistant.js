@@ -1,5 +1,5 @@
 import { CHAT_SYNTHETIC_SEQ_OFFSETS, chatNode } from "./common.js";
-import { emptyAssistantBlock, isTokenDelta, toAssistantBlock, toAssistantBlocks, } from "./event-projection.js";
+import { emptyAssistantBlock, toAssistantBlock, toAssistantBlocks, } from "./event-projection.js";
 function initialState(turn, step) {
     return {
         turn,
@@ -9,7 +9,6 @@ function initialState(turn, step) {
         visibleBlocks: 0,
         firstVisibleSeq: undefined,
         firstVisibleTime: undefined,
-        firstTokenTime: undefined,
         final: undefined,
         usage: undefined,
     };
@@ -34,18 +33,11 @@ function hasInterruptionEvidence(blocks) {
         return true;
     });
 }
-function resetForRetry(state) {
-    return {
-        ...initialState(state.turn, state.step),
-        firstTokenTime: state.firstTokenTime,
-    };
-}
 function updateChunk(state, chunk, seq, time) {
     if (chunk.type === 'tool-call-delta') {
         const previous = state.blocks[chunk.index];
         if (previous?.kind === 'tool-call' && previous.callId !== ''
-            && (chunk.name === undefined || chunk.name === previous.name)
-            && (state.firstTokenTime !== undefined || !isTokenDelta(chunk)))
+            && (chunk.name === undefined || chunk.name === previous.name))
             return state;
     }
     const blocks = [...state.blocks];
@@ -108,7 +100,6 @@ function updateChunk(state, chunk, seq, time) {
         next[changedIndex] = nextVisible;
         visibleByIndex = next;
     }
-    const firstToken = isTokenDelta(chunk);
     return {
         ...state,
         blocks,
@@ -116,9 +107,6 @@ function updateChunk(state, chunk, seq, time) {
         visibleBlocks,
         ...visibleBlocks > 0 && state.firstVisibleSeq === undefined
             ? { firstVisibleSeq: seq, firstVisibleTime: time }
-            : {},
-        ...firstToken && state.firstTokenTime === undefined
-            ? { firstTokenTime: time }
             : {},
     };
 }
@@ -157,11 +145,6 @@ function finalNode(state, context) {
             step: state.step,
             blocks: toAssistantBlocks(event.data.message.content),
             usage: event.data.usage,
-            timing: {
-                stepStartTime: context.start?.event.time ?? null,
-                firstTokenTime: state.firstTokenTime ?? null,
-                completedTime: event.time,
-            },
             ...event.data.interrupted === true ? { interrupted: true } : {},
         };
     }
@@ -196,7 +179,7 @@ function fallbackState(context) {
             continue;
         }
         if (match.event.type === 'llm/retry' && state !== undefined) {
-            state = resetForRetry(state);
+            state = initialState(state.turn, state.step);
         }
     }
     return state;
@@ -206,27 +189,17 @@ function projectAssistant(context) {
     if (state === undefined)
         return undefined;
     const settled = finalNode(state, context);
-    const blocks = settled?.blocks ?? compactBlocks(state.blocks);
-    const visible = settled === undefined ? state.visibleBlocks > 0 : hasVisibleContent(blocks);
-    const status = settled?.interrupted === true
-        ? 'interrupted'
-        : settled === undefined ? 'running' : 'settled';
-    const anchorSeq = (settled?.interrupted === true ? settled.seq : state.firstVisibleSeq ?? settled?.seq)
-        ?? context.matches[0]?.event.seq ?? 0;
-    const time = settled?.time ?? state.firstVisibleTime ?? context.matches[0]?.event.time ?? 0;
+    let status = 'running';
+    if (settled !== undefined)
+        status = settled.interrupted === true ? 'interrupted' : 'settled';
     return {
-        anchorSeq,
-        visible,
-        settled,
-        data: {
-            status,
-            turn: state.turn,
-            step: state.step,
-            blocks,
-            time,
-            ...state.usage === undefined ? {} : { usage: state.usage },
-            ...settled === undefined ? {} : { finalNode: settled },
-        },
+        status,
+        turn: state.turn,
+        step: state.step,
+        blocks: settled?.blocks ?? compactBlocks(state.blocks),
+        time: settled?.time ?? state.firstVisibleTime ?? context.matches[0]?.event.time ?? 0,
+        ...state.usage === undefined ? {} : { usage: state.usage },
+        ...settled === undefined ? {} : { finalNode: settled },
     };
 }
 function publishedAssistantData(context) {
@@ -261,7 +234,7 @@ export const assistantDefinition = {
         if (match.event.type === 'assistant/message')
             return settleMessage(context.state, match, match.event);
         if (match.event.type === 'llm/retry') {
-            return resetForRetry(context.state);
+            return initialState(context.state.turn, context.state.step);
         }
         return context.state;
     },
@@ -281,10 +254,10 @@ export const assistantDefinition = {
             return null;
         return {
             kind: 'step',
-            turn: projected.data.turn,
-            step: projected.data.step,
+            turn: projected.turn,
+            step: projected.step,
             key: 'assistant-step',
-            value: projected.data,
+            value: projected,
         };
     },
     buildViewNode: (context) => {

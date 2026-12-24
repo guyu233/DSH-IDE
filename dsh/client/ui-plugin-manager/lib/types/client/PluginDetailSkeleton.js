@@ -1,0 +1,14 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import detail from './UnifiedPluginDetail.module.css';
+import page from './PluginManagerPage.module.css';
+import css from './PluginDetailSkeleton.module.css';
+/**
+ * Render non-interactive detail placeholders with one accessible status announcement.
+ * @param props.label - localized loading status label.
+ * @returns skeleton section matching detail hero, tabs, content, and side rail.
+ */
+export function PluginDetailSkeleton({ label }) {
+    const fill = page.skeletonFill;
+    return (_jsx("section", { className: `${detail.detail} ${css.skeleton}`, role: "status", "aria-label": label, "data-plugin-loading": true, children: _jsxs("div", { "aria-hidden": "true", children: [_jsx("div", { className: detail.hero, children: _jsxs("div", { className: detail.identity, children: [_jsx("span", { className: `${detail.icon} ${css.icon} ${fill}` }), _jsx("div", { className: detail.headingRow, children: _jsx("span", { className: `${css.title} ${fill}` }) }), _jsxs("div", { className: `${detail.description} ${css.description}`, children: [_jsx("span", { className: `${css.line} ${fill}` }), _jsx("span", { className: `${css.line} ${css.short} ${fill}` })] }), _jsxs("div", { className: detail.actions, children: [_jsx("span", { className: `${css.action} ${css.primaryAction} ${fill}` }), _jsx("span", { className: `${css.action} ${fill}` })] })] }) }), _jsx("div", { className: detail.sectionNavigation, children: _jsxs("div", { className: `${detail.tabs} ${css.tabs}`, children: [_jsx("span", { className: `${css.tab} ${fill}` }), _jsx("span", { className: `${css.tab} ${fill}` }), _jsx("span", { className: `${css.tab} ${css.informationTab} ${fill}` })] }) }), _jsxs("div", { className: `${detail.columns} ${css.columns}`, children: [_jsxs("div", { className: detail.main, children: [_jsx("span", { className: `${css.sectionTitle} ${fill}` }), _jsx("div", { className: css.paragraph, children: [0, 1, 2].map(index => _jsx("span", { className: `${css.line} ${fill}` }, index)) }), _jsx("span", { className: `${css.sectionTitle} ${fill}` }), _jsx("div", { className: css.paragraph, children: [0, 1].map(index => _jsx("span", { className: `${css.line} ${fill}` }, index)) })] }), _jsx("aside", { className: `${detail.rail} ${css.rail}`, children: _jsxs("div", { className: css.metadata, children: [_jsx("span", { className: `${css.metadataTitle} ${fill}` }), _jsx("div", { className: page.facts, children: [0, 1, 2].map(row => (_jsxs("div", { className: css.fact, children: [_jsx("span", { className: `${css.factLabel} ${fill}` }), _jsx("span", { className: `${css.factValue} ${fill}` })] }, row))) })] }) })] })] }) }));
+}
+//# sourceMappingURL=PluginDetailSkeleton.js.map

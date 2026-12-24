@@ -144,7 +144,7 @@ export declare class DiscoverController {
     /** Runs the listing read that failed last. */
     private failed;
     /**
-     * @param ctx - the plugin context whose `remote.pluginMarket` namespace answers.
+     * @param ctx - the plugin context whose `remote:pluginMarket` namespace answers.
      * @param base - the application base URL that Host routes resolve against.
      */
     constructor(ctx: ClientContext, base: () => string);

@@ -16,6 +16,26 @@ export interface BundleDetailSectionProps {
     readonly retry: (name: string, version: string | undefined, language: string, fromNpm: boolean) => void;
     readonly image: (name: string, document: string, destination: string, fromNpm: boolean) => string | undefined;
 }
+/** A single relative Markdown image lifted out of a bundle's detail document for the hero preview. */
+export interface BundleDocumentImage {
+    readonly src: string;
+    readonly alt: string;
+}
+/**
+ * Resolve a document consisting only of one relative Markdown image for the hero.
+ * @param props - the same Host-owned document and image resolver used by the overview.
+ * @returns the resolved image URL and alt text, or undefined for other document forms or unavailable reads.
+ */
+export declare function bundleDocumentImage(props: BundleDetailSectionProps): BundleDocumentImage | undefined;
+/**
+ * Whether the bundle has Overview content to show below the hero (a document with content or an error state to retry).
+ * A document consisting solely of one image is omitted when that image already appears in the hero preview.
+ * Other documents, including third-party bundle documents, remain in Overview.
+ * @param props - the bundle detail state and image resolver.
+ * @param hasHeroPreview - whether this detail page already displays a hero preview.
+ * @returns `true` when the Overview tab should be displayed.
+ */
+export declare function bundleDocumentHasOverview(props: BundleDetailSectionProps, hasHeroPreview: boolean): boolean;
 /**
  * Read and render a bundle's detail document in the active language; relative images load from the Host beside it.
  * @param props - the bundle, the language, the reads, and the page's callbacks.

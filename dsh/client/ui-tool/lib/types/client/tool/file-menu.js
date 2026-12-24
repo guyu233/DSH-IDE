@@ -1,5 +1,4 @@
-import { sessionDirectory } from '@deepseek-ai/dsh-api-session-controller/client/directories';
-import { resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path';
+import { listedWorkingDirectory, resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path';
 /**
  * Bind a toolview's path reader to its originating Session.
  * @param ctx - Tool plugin context.
@@ -7,7 +6,7 @@ import { resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path';
  */
 export function toolFileInject(ctx) {
     return sessionId => ({
-        resolveFilePath: path => resolveWorkspacePath(sessionDirectory(ctx.sessions, sessionId), path),
+        resolveFilePath: path => resolveWorkspacePath(listedWorkingDirectory(ctx.sessions.list.getSnapshot(), sessionId), path),
     });
 }
 //# sourceMappingURL=file-menu.js.map

@@ -54,7 +54,7 @@ export function apply(ctx, config) {
         assertTrustedAuthority(entry);
     assertImageBodyCapacity(ctx, maxRequestBodyBytes);
     new ConnectionAuthentication(ctx);
-    ctx.inject(['connection.authentication'], (connectionCtx) => {
+    ctx.inject(['connection:authentication'], (connectionCtx) => {
         const connection = new HostConnectionService(connectionCtx, trustedHosts);
         connectionCtx.inject(['webServer'], (webCtx) => {
             assertImageBodyCapacity(webCtx, maxRequestBodyBytes);

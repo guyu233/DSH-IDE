@@ -45,7 +45,7 @@ const OnboardingSettingsFields = {
 };
 z.object(OnboardingSettingsFields);
 //#endregion
-//#region lib/types/index.js
+//#region lib/types/config.js
 /** Configuration projected through the account plugin's shared form. */
 const Config = z.object({
 	contactFormUrl: ContactConfigFields.contactFormUrl,
@@ -58,6 +58,8 @@ const Config = z.object({
 	usage: OnboardingSettingsFields.usage.volatile(),
 	developerTools: OnboardingSettingsFields.developerTools.volatile()
 });
+//#endregion
+//#region lib/types/index.js
 /**
 * Publish public questionnaire options before browser plugins activate.
 * @param ctx - Host context collecting page initialization data.

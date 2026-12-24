@@ -7,7 +7,7 @@ export class ConnectionAuthentication extends Service {
     disposed = false;
     /** @param ctx - scope owning the credential registry and its lifetime. */
     constructor(ctx) {
-        super(ctx, 'connection.authentication');
+        super(ctx, 'connection:authentication');
         this.owner = ctx;
         ctx.effect(() => () => {
             this.disposed = true;

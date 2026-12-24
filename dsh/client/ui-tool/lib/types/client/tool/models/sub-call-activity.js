@@ -101,8 +101,6 @@ const TOOL_ACTIVITIES = {
     cordis_inspect_self: 'plugins',
     cordis_package_inspect: 'plugins',
     cordis_runtime_inspect: 'plugins',
-    workflow: 'workflows',
-    ralph: 'workflows',
 };
 function toolActivity(toolName) {
     if (Object.hasOwn(TOOL_ACTIVITIES, toolName))

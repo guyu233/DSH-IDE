@@ -1,7 +1,7 @@
 import type { Context } from '@deepseek-ai/cordis';
 import type { Entry } from '@deepseek-ai/cordis-plugin-loader';
 import type { Principal } from '@deepseek-ai/dsh-typert-protocol';
-import type { WebBootEntry, WebBootGraph } from './client/manifest.ts';
+import type { WebBootEntry, WebBootGraph } from './protocol.ts';
 /** Synced values per graph row, owned by the client module registry. */
 export declare class SyncedConfigPublisher {
     private readonly ctx;

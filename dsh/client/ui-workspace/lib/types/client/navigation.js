@@ -46,6 +46,7 @@ class UiWorkspaceService extends Service {
     sessions;
     view;
     notify;
+    openEditProject;
     /** The latest in-flight connection per Workspace; a request joins it only when both name the same preset. */
     connecting = new Map();
     lifetime = new AbortController();
@@ -62,14 +63,16 @@ class UiWorkspaceService extends Service {
      * @param notify - show one notice through the Workspace notice channel.
      * @param recentViewLimit - Host-synced count of recently viewed Sessions needing no attention kept
      * besides the main-view Session; absent until a value arrives, and followed while it changes.
+     * @param openEditProject - ask the plugin's dialog entry for one Workspace's Edit workspace dialog.
      */
-    constructor(ctx, directoryPicker, workspaces, sessions, view, notify, recentViewLimit) {
+    constructor(ctx, directoryPicker, workspaces, sessions, view, notify, recentViewLimit, openEditProject) {
         super(ctx, 'uiWorkspace');
         this.directoryPicker = directoryPicker;
         this.workspaces = workspaces;
         this.sessions = sessions;
         this.view = view;
         this.notify = notify;
+        this.openEditProject = openEditProject;
         this.recentViews = new RecentSessionViews(sessions, workspaces, ctx.uiSession.sessionStatus, recentViewLimit);
         ctx.effect(() => {
             const stop = this.watchNavigation();
@@ -86,6 +89,37 @@ class UiWorkspaceService extends Service {
     }
     connectWorkspace(workspaceId, options = {}) {
         return this.connectBlank(workspaceId, options);
+    }
+    editProject(workspaceId) {
+        this.openEditProject(workspaceId);
+    }
+    /**
+     * Keep the New Session page in a Workspace's main folder after its folder list changed. A blank
+     * Session's directory is fixed when it is created, so while the main view shows a blank member of the
+     * Workspace that was created in another directory, the page opens the Workspace's blank Session for
+     * the main folder, under the preset listed for the Session it replaces.
+     * @param workspaceId - Workspace whose environment got another folder list.
+     */
+    realignBlank(workspaceId) {
+        const current = this.mainReference?.sessionId;
+        const summary = current === undefined ? undefined : this.sessions.list.getSnapshot().byId[current];
+        const workspace = this.workspaces.list.getSnapshot().items.find(item => item.workspaceId === workspaceId);
+        if (summary === undefined || !summary.blank || workspace?.sessionIds.includes(summary.id) !== true)
+            return;
+        if (summary.cwd === this.mainFolder(workspace))
+            return;
+        const listed = summary.projectionValues?.agentPreset;
+        void this.openWorkspace(workspaceId, undefined, typeof listed === 'string' ? { agentPreset: listed } : {})
+            .catch((reason) => { console.warn('new session realignment failed:', reason); });
+    }
+    /**
+     * @returns the directory a new Session of the Workspace starts in: the main folder of its environment
+     * as the environment list holds it, which a folder change reaches before the Workspace row does, or
+     * the Workspace row's path while that list does not hold the environment.
+     */
+    mainFolder(workspace) {
+        const environment = this.workspaces.environments.getSnapshot().find(row => row.environmentId === workspace.defaultEnvironmentId);
+        return environment?.resources[0]?.path ?? workspace.path;
     }
     /**
      * @param reuse - preset for the reused or created blank.
@@ -106,14 +140,18 @@ class UiWorkspaceService extends Service {
         this.connecting.set(workspaceId, { agentPreset: reuse.agentPreset, attempt });
         return attempt;
     }
-    /** Name the first reusable member blank; a requested preset also skips blanks listing another preset. */
+    /**
+     * Name the first reusable member blank created in the Workspace's main folder; a requested preset also
+     * skips blanks listing another preset.
+     */
     createInWorkspace(workspace, options) {
         const archived = this.workspaces.list.getSnapshot().archivedSessionIds;
         const sessions = this.sessions.list.getSnapshot();
+        const start = this.mainFolder(workspace);
         const blank = sessions.ids.find((id) => {
             const summary = sessions.byId[id];
             const listed = summary?.projectionValues?.agentPreset;
-            return summary !== undefined && summary.blank && summary.cwd === workspace.path
+            return summary !== undefined && summary.blank && summary.cwd === start
                 && workspace.sessionIds.includes(id) && !archived.includes(id)
                 && (options.agentPreset === undefined || typeof listed !== 'string' || listed === options.agentPreset);
         });
@@ -480,7 +518,7 @@ class UiWorkspaceService extends Service {
         const navigation = AbortSignal.any([this.ctx.layout.beginNavigation(), this.lifetime.signal]);
         this.restorationNavigation = navigation;
         let sessionId;
-        if (summary !== undefined && workspace !== undefined && summary.cwd === workspace.path
+        if (summary !== undefined && workspace !== undefined && summary.cwd === this.mainFolder(workspace)
             && !workspaces.archivedSessionIds.includes(summary.id)) {
             sessionId = await this.restoreBlank(workspace.workspaceId, summary.id);
         }

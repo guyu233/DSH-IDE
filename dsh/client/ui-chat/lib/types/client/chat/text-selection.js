@@ -123,23 +123,26 @@ function projectedOffset(projection, container, offset) {
     return boundaries?.[offset] ?? null;
 }
 /**
- * End a range at its source when only whitespace text lies between the source end and the range end.
+ * Clamp a paragraph selection when it adds no visible text outside its source.
  * Paragraph (triple-click) selection of a source's last block ends at the next element.
  */
-function endInSource(range, source) {
+function endInSource(range, source, selection) {
     if (source.contains(range.endContainer))
         return range;
     const tail = range.cloneRange();
     tail.setStart(source, source.childNodes.length);
-    if (tail.toString().trim() !== '')
-        return null;
     const clamped = range.cloneRange();
     clamped.setEnd(source, source.childNodes.length);
-    return clamped.collapsed ? null : clamped;
+    if (clamped.collapsed)
+        return null;
+    // Compare visible text on both sides. Raw DOM text retains soft breaks and omits <br>.
+    if (tail.toString().trim() !== '' && selection.toString().trim() !== selectedText({ source, range: clamped }))
+        return null;
+    return clamped;
 }
 /**
  * Find a single noncollapsed selection inside one enabled source.
- * A range that ends after its source with only whitespace text beyond it ends at the source instead.
+ * A range that ends after its source with no additional visible text ends at the source instead.
  * @param root - mounted interaction area.
  * @param selection - browser selection in that area's document.
  * @returns the selected source and range, or null across sources and excluded content.
@@ -155,7 +158,7 @@ export function readTextSelection(root, selection) {
     if (source === null || !root.contains(source)
         || source.closest('[hidden], [inert], [data-text-interaction-exclude]') !== null)
         return null;
-    const range = endInSource(selected, source);
+    const range = endInSource(selected, source, selection);
     return range === null || sourceOf(range.endContainer) !== source ? null : { source, range };
 }
 /**

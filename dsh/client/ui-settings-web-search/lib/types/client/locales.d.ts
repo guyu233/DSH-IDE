@@ -1,7 +1,7 @@
 /** Locale bundles for the web-search provider's settings page. */
 import type { SettingsFormLabels } from '@deepseek-ai/dsh-client-ui-primitives/client';
 /** Locale keys the page renders. */
-export type WebSearchSettingsLocaleKey = 'title' | 'description' | 'searchSection' | 'fetchSection' | 'providerDeepSeek' | 'providerLocal' | 'providerDeepSeekFetch' | 'providerMissing' | 'providerAuto' | 'searchAutoHint' | 'providerLegacy' | 'legacyKeyHint' | 'maxUses' | 'maxUsesHint' | 'invalidMaxUses' | 'providersFailed' | 'retry' | 'pluginProviderHint' | 'searchGuide' | 'searchGuideUrl' | 'credential' | 'apiKeySet' | 'apiKeyUnsetApi' | 'baseUrl' | 'baseUrlHint' | 'count' | 'countHint' | 'overridden' | 'reset' | 'readOnly' | 'unavailable' | 'save' | 'saving' | 'saveFailed' | 'invalidNumber' | 'invalidCount' | 'billing' | 'billingAuto' | 'billingAutoHint' | 'billingAccount' | 'billingAccountHint' | 'billingApiKey' | 'billingApiKeyHint' | 'billingAdvancedOverride';
+export type WebSearchSettingsLocaleKey = 'title' | 'description' | 'searchSection' | 'fetchSection' | 'providerDeepSeek' | 'providerLocal' | 'providerDeepSeekFetch' | 'providerMissing' | 'providerAuto' | 'searchAutoHint' | 'providerLegacy' | 'legacyKeyHint' | 'maxUses' | 'maxUsesHint' | 'invalidMaxUses' | 'providersFailed' | 'providersLoading' | 'retry' | 'pluginProviderHint' | 'searchGuide' | 'searchGuideUrl' | 'credential' | 'apiKeySet' | 'apiKeyUnsetApi' | 'baseUrl' | 'baseUrlHint' | 'count' | 'countHint' | 'overridden' | 'reset' | 'readOnly' | 'unavailable' | 'save' | 'saving' | 'saveFailed' | 'invalidNumber' | 'invalidCount' | 'billing' | 'billingAuto' | 'billingAutoHint' | 'billingAccount' | 'billingAccountHint' | 'billingApiKey' | 'billingApiKeyHint' | 'billingAdvancedOverride';
 /** English copy. */
 export declare const en: Record<WebSearchSettingsLocaleKey, string>;
 /** Simplified Chinese copy. */
@@ -30,6 +30,7 @@ export declare const ja: {
     providerAuto: string;
     searchAutoHint: string;
     providersFailed: string;
+    providersLoading: string;
     retry: string;
     pluginProviderHint: string;
     credential: string;
@@ -77,6 +78,7 @@ export declare const es: {
     providerAuto: string;
     searchAutoHint: string;
     providersFailed: string;
+    providersLoading: string;
     retry: string;
     pluginProviderHint: string;
     credential: string;
@@ -124,6 +126,7 @@ export declare const fr: {
     providerAuto: string;
     searchAutoHint: string;
     providersFailed: string;
+    providersLoading: string;
     retry: string;
     pluginProviderHint: string;
     credential: string;
@@ -171,6 +174,7 @@ export declare const de: {
     providerAuto: string;
     searchAutoHint: string;
     providersFailed: string;
+    providersLoading: string;
     retry: string;
     pluginProviderHint: string;
     credential: string;
@@ -218,6 +222,7 @@ export declare const ru: {
     providerAuto: string;
     searchAutoHint: string;
     providersFailed: string;
+    providersLoading: string;
     retry: string;
     pluginProviderHint: string;
     credential: string;
@@ -265,6 +270,7 @@ export declare const pt: {
     providerAuto: string;
     searchAutoHint: string;
     providersFailed: string;
+    providersLoading: string;
     retry: string;
     pluginProviderHint: string;
     credential: string;

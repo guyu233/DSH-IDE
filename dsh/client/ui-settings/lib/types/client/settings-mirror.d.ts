@@ -1,12 +1,7 @@
 /**
- * Client mirror of the Host settings document: the one `settings.describe`
- * reader in the browser. Every settings consumer derives from this store —
- * shared entry forms through `ConfigForms.get`, cross-namespace
- * surfaces through the provider's shared describe face — so startup cost and
- * freshness are properties of this class, not of how many features own a
- * preference. The Host stays the fact source: the mirror re-reads on the
- * invalidations its owning plugin subscribes to and folds write answers in
- * through {@link SettingsDescribeMirror.acceptView}.
+ * Shares a single settings.describe reader across Client consumers. Refresh on Host invalidation and
+ * incorporate confirmed write responses through {@link SettingsDescribeMirror.acceptView}.
+ * @see [The describe mirror](../../README.md#the-describe-mirror)
  */
 import type { Context as ClientContext } from '@deepseek-ai/cordis';
 import type { SettingsNamespaceView } from '@deepseek-ai/dsh-api-remotes/client';
@@ -33,9 +28,9 @@ export interface SettingsMirrorSnapshot {
     error: string | null;
 }
 /**
- * The mirror as cross-namespace surfaces consume it: current answer,
- * subscription, first-use read, and the write-answer fold. `load` stays off
- * this face — invalidation refreshes belong to the mirror's owning plugin.
+ * The owning plugin refreshes on Host invalidation. Consumers can also
+ * revalidate after a conflict or an unconfirmed write and incorporate
+ * confirmed write responses without issuing their own describe requests.
  */
 export interface SettingsDescribeFace {
     /** @returns the current sync snapshot (stable reference until the next change). */
@@ -47,11 +42,13 @@ export interface SettingsDescribeFace {
      */
     subscribe(listener: () => void): () => void;
     /**
-     * Resolve once an answer is held, reading only from `idle`. A settled mirror
-     * holds either a view or the read's error.
-     * @returns settlement of the current or newly started read, if any.
+     * Wait for any active read or the first answer. A failed refresh retains the last view and sets `error`.
+     * @param options - Set `refresh` to revalidate a held view after a conflict or an uncertain write.
+     * @returns Settlement of all reads needed for the requested freshness.
      */
-    ensure(): Promise<void>;
+    ensure(options?: {
+        refresh?: boolean;
+    }): Promise<void>;
     /**
      * Fold one write answer's namespace view into the held view without a wire
      * read, invalidating any older read still in flight.
@@ -71,7 +68,7 @@ export declare class SettingsDescribeMirror implements SettingsDescribeFace {
     private rerun;
     private generation;
     /**
-     * @param ctx - the providing plugin's context, whose `remote.settings`
+     * @param ctx - the providing plugin's context, whose `remote:settings`
      * namespace answers the describe read.
      */
     constructor(ctx: ClientContext);
@@ -90,10 +87,13 @@ export declare class SettingsDescribeMirror implements SettingsDescribeFace {
      */
     load(): Promise<void>;
     /**
-     * Resolve once an answer is held, reading only from `idle`.
-     * @returns settlement of the current or newly started read, if any.
+     * Wait for a shared read, optionally requesting a fresh Host answer.
+     * @param options - A refresh joins any queued rerun or schedules one if a read is already on the wire.
+     * @returns Settlement of the requested read.
      */
-    ensure(): Promise<void>;
+    ensure(options?: {
+        refresh?: boolean;
+    }): Promise<void>;
     /**
      * Fold one write answer's namespace view into the held view without a wire
      * read, and invalidate any read still in flight. With no held document, the

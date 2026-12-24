@@ -12,7 +12,7 @@ import styles from './ModelsSection.module.css';
  * request that names no effort. A model that always reasons rejects it.
  */
 const INITIAL_LEVELS = ['low', 'medium', 'high'];
-/** The wire value a level sends unless its row says otherwise; `null` is the Off entry, which names no value. */
+/** The wire value a level sends unless its row says otherwise; `null` is Off without a value of its own. */
 function defaultValue(level) {
     return level === 'off' ? null : level;
 }
@@ -132,7 +132,7 @@ export function ModelReasoningEfforts(props) {
     };
     const leaveValue = (current, index, level, wire) => {
         setTyping(undefined);
-        // Leaving a field whose stored value the adapter refuses repairs it with the level name.
+        // Leaving a field whose stored value the adapter refuses repairs it with the level's default value.
         if (!acceptedValue(level, wire))
             write(replaceAt(current, index, [level, defaultValue(level)]));
     };
@@ -146,17 +146,18 @@ export function ModelReasoningEfforts(props) {
     const refused = entries?.some(([level, wire]) => !acceptedValue(level, wire)) === true;
     const missingLevel = entries !== undefined && !used.some(level => level !== 'off');
     const outside = levelsOnly && entries?.some(([level, wire]) => outsideLevels(levels, level, wire)) === true;
-    return (_jsxs("div", { className: styles['modelReasoning'], role: "group", "aria-label": label, children: [_jsxs("div", { className: styles['modelReasoningHead'], children: [_jsxs("span", { className: `${styles['modelFieldLabel']} ${styles['modelReasoningLabel']}`, children: [t('modelReasoning'), _jsx(Tooltip, { label: t('modelReasoningHelpText'), side: "right", delayMs: 0, focusDelayMs: 0, portal: true, openOnClick: true, children: _jsx("button", { type: "button", className: styles['helpButton'], "aria-label": t('modelReasoningHelp'), children: "?" }) })] }), _jsx(Switch, { checked: entries !== undefined, label: label, disabled: disabled, onChange: onReasoningChange })] }), entries === undefined
-                ? null
-                : (_jsxs(_Fragment, { children: [entries.length > 0
-                            ? (_jsxs("div", { className: styles['modelReasoningRow'], "aria-hidden": "true", children: [_jsx("span", { className: styles['modelFieldLabel'], children: t('modelReasoningLevel') }), _jsx("span", { className: styles['modelFieldLabel'], children: t('modelReasoningValue') })] }))
-                            : null, entries.map(([level, wire], index) => (_jsxs("div", { className: styles['modelReasoningRow'], children: [_jsx("select", { className: `${styles['input']} ${styles['selectInput']}`, value: level, "aria-label": `${t('modelReasoningLevel')} ${String(index + 1)}`, disabled: disabled, onChange: (event) => { changeLevel(entries, index, level, wire, event.target.value); }, children: choicesFor(level).map(choice => (_jsx("option", { value: choice, children: choice }, choice))) }), _jsx("input", { className: `${styles['input']} ${styles['modelReasoningValueInput']}`, type: "text", value: typing?.level === level ? typing.text : typeof wire === 'string' ? wire : '', placeholder: level === 'off' ? t('modelReasoningOffValuePlaceholder') : level, "aria-label": `${level} ${t('modelReasoningValue')}`, "aria-invalid": !acceptedValue(level, wire), 
-                                    // Off only turns reasoning off; a value stored in cordis.patch.yml is shown and kept.
-                                    // A protocol accepting only its offered levels sends each under its own name.
-                                    disabled: disabled || level === 'off' || levelsOnly, onChange: (event) => { editValue(entries, index, level, event.target.value); }, onBlur: () => { leaveValue(entries, index, level, wire); } }), _jsx("button", { type: "button", className: `${styles['iconButton']} ${styles['iconButtonDanger']}`, "aria-label": `${t('modelReasoningRemove')} ${level}`, title: t('modelReasoningRemove'), disabled: disabled, onClick: () => { write(entries.filter((_entry, at) => at !== index)); }, children: _jsx(IconTrashOutlineRegular, { size: 14 }) })] }, index))), outside
-                            ? _jsx("p", { className: styles['error'], children: t('modelReasoningLevelsOnly') })
-                            : refused
-                                ? _jsx("p", { className: styles['error'], children: t('modelReasoningValueRequired') })
-                                : missingLevel ? _jsx("p", { className: styles['error'], children: t('modelReasoningNeedsLevel') }) : null, _jsxs("button", { type: "button", className: styles['addModelButton'], disabled: disabled || levels.every(level => used.includes(level)), onClick: () => { addLevel(entries); }, children: [_jsx(IconPlusOutlineRegular, { size: 14 }), t('modelReasoningAdd')] })] }))] }));
+    let levelRows = null;
+    if (entries !== undefined) {
+        levelRows = (_jsxs(_Fragment, { children: [entries.length > 0
+                    ? (_jsxs("div", { className: styles['modelReasoningRow'], "aria-hidden": "true", children: [_jsx("span", { className: styles['modelFieldLabel'], children: t('modelReasoningLevel') }), _jsx("span", { className: styles['modelFieldLabel'], children: t('modelReasoningValue') })] }))
+                    : null, entries.map(([level, wire], index) => (_jsxs("div", { className: styles['modelReasoningRow'], children: [_jsx("select", { className: `${styles['input']} ${styles['selectInput']}`, value: level, "aria-label": `${t('modelReasoningLevel')} ${String(index + 1)}`, disabled: disabled, onChange: (event) => { changeLevel(entries, index, level, wire, event.target.value); }, children: choicesFor(level).map(choice => (_jsx("option", { value: choice, children: choice }, choice))) }), _jsx("input", { className: `${styles['input']} ${styles['modelReasoningValueInput']}`, type: "text", value: typing?.level === level ? typing.text : typeof wire === 'string' ? wire : '', placeholder: level === 'off' ? t('modelReasoningOffValuePlaceholder') : level, "aria-label": `${level} ${t('modelReasoningValue')}`, "aria-invalid": !acceptedValue(level, wire), 
+                            // A protocol accepting only its offered levels sends each under its own name.
+                            disabled: disabled || levelsOnly, onChange: (event) => { editValue(entries, index, level, event.target.value); }, onBlur: () => { leaveValue(entries, index, level, wire); } }), _jsx("button", { type: "button", className: `${styles['iconButton']} ${styles['iconButtonDanger']}`, "aria-label": `${t('modelReasoningRemove')} ${level}`, title: t('modelReasoningRemove'), disabled: disabled, onClick: () => { write(entries.filter((_entry, at) => at !== index)); }, children: _jsx(IconTrashOutlineRegular, { size: 14 }) })] }, index))), outside
+                    ? _jsx("p", { className: styles['error'], children: t('modelReasoningLevelsOnly') })
+                    : refused
+                        ? _jsx("p", { className: styles['error'], children: t('modelReasoningValueRequired') })
+                        : missingLevel ? _jsx("p", { className: styles['error'], children: t('modelReasoningNeedsLevel') }) : null, _jsxs("button", { type: "button", className: styles['addModelButton'], disabled: disabled || levels.every(level => used.includes(level)), onClick: () => { addLevel(entries); }, children: [_jsx(IconPlusOutlineRegular, { size: 14 }), t('modelReasoningAdd')] })] }));
+    }
+    return (_jsxs("div", { className: styles['modelReasoning'], role: "group", "aria-label": label, children: [_jsxs("div", { className: styles['modelReasoningHead'], children: [_jsxs("span", { className: `${styles['modelFieldLabel']} ${styles['modelReasoningLabel']}`, children: [t('modelReasoning'), _jsx(Tooltip, { label: t('modelReasoningHelpText'), side: "right", delayMs: 0, focusDelayMs: 0, portal: true, openOnClick: true, children: _jsx("button", { type: "button", className: styles['helpButton'], "aria-label": t('modelReasoningHelp'), children: "?" }) })] }), _jsx(Switch, { checked: entries !== undefined, label: label, disabled: disabled, onChange: onReasoningChange })] }), levelRows] }));
 }
 //# sourceMappingURL=ModelReasoningEfforts.js.map

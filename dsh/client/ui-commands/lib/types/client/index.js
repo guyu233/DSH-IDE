@@ -7,7 +7,7 @@ export { filterOptions, PopupSelectController } from "./popup.js";
 /** Dictionary namespace owned by this plugin. */
 const NS = 'command';
 /** Required services: the '/' source registry, session scopes, commands Remote, and locale registry. */
-export const inject = ['inputTriggers', 'sessions', 'remote', 'remote.commands', 'locale'];
+export const inject = ['inputTriggers', 'sessions', 'remote', 'remote:commands', 'locale'];
 /**
  * Mount the command service and its per-session popupSelect overlay.
  * @param ctx - client root context.

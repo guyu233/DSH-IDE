@@ -1,17 +1,17 @@
-import { sessionDirectory } from '@deepseek-ai/dsh-api-session-controller/client/directories';
-import { isDshIdeShell, openIdeFile, relativeTime } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import { relativeTime } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { FileReference, FolderReference, } from "./FileReference.js";
 import { createPathPresence } from "./path-presence.js";
 import { fileReferenceRule, folderReferenceRule, lineRangeFromChipLabel, lineRangeFromMention, mentionPath, } from "./user-text-rules.js";
 import { formatFileMention } from '@deepseek-ai/dsh-file-reference/grammar';
-import { abbreviateHomePath, fileAddressFor, resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path';
+import { abbreviateHomePath, fileAddressFor, listedWorkingDirectory, resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path';
+import { isDshIdeShell, openIdeFile } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { en, ja, es, fr, de, ru, pt, NS, zh } from "./locales.js";
 import { registerReferenceMenu } from "./context-menu.js";
 import { registerSessionDrop } from "./session-drop.js";
 /** Required services: the trigger registry, the Remote namespaces, and the copy. */
 export const inject = [
-    'inputTriggers', 'locale', 'sessions', 'remote', 'remote.fileReferences',
-    'remote.sessionReferenceResolver', 'remote.workspaceFiles', 'sidebarRight', 'slots', 'uiConversation',
+    'inputTriggers', 'locale', 'sessions', 'remote', 'remote:fileReferences',
+    'remote:sessionReferenceResolver', 'remote:workspaceFiles', 'sidebarRight', 'slots', 'uiConversation',
 ];
 /**
  * Register the combined `@file` / `@session` source and independent file/folder text providers.
@@ -23,6 +23,7 @@ export function apply(ctx) {
     ctx.inject(['contextMenus', 'conversation'], (menuCtx) => { registerReferenceMenu(menuCtx, t); });
     ctx.inject(['conversation'], (dropCtx) => { registerSessionDrop(dropCtx, t); });
     const sessions = ctx.get('sessions');
+    const localDirectory = (id) => listedWorkingDirectory(sessions.list.getSnapshot(), id);
     const presence = createPathPresence((sessionId, path, signal) => ctx.remote.workspaceFiles.stat(sessionId, path, signal));
     ctx.effect(() => () => { presence.dispose(); }, 'ui-reference: mention path stats');
     const presenceFor = (sessionId) => ({
@@ -35,9 +36,9 @@ export function apply(ctx) {
             name: 'conversation.user.text.node', key: 'file', priority: 100, locale: NS,
             inject: (sessionId) => ({
                 ...presenceFor(sessionId),
-                resolveFilePath: path => resolveWorkspacePath(sessionDirectory(sessions, sessionId), path),
+                resolveFilePath: path => resolveWorkspacePath(localDirectory(sessionId), path),
                 openFile: (path, options) => {
-                    const directory = sessionDirectory(sessions, sessionId);
+                    const directory = localDirectory(sessionId);
                     if (isDshIdeShell()) {
                         void openIdeFile(resolveWorkspacePath(directory, path), options?.line !== undefined
                             ? {
@@ -112,7 +113,9 @@ export function apply(ctx) {
                 if (value.fileKind === 'directory' && action === 'drill') {
                     return { text: value.mention, continue: true };
                 }
-                const mention = absoluteMention(value.mention, sessionDirectory(sessions, session.sessionId));
+                const directory = sessions.binding(session.sessionId)?.session.executionWorkingDirectory()
+                    ?? localDirectory(session.sessionId);
+                const mention = absoluteMention(value.mention, directory);
                 // The Host has just listed this path, so its sent echo renders as a chip without a stat.
                 presence.confirm(session.sessionId, mentionPath(mention));
                 return {
@@ -145,7 +148,8 @@ export function apply(ctx) {
             if (appearance !== 'file')
                 return false;
             const path = mentionPath(ref);
-            const directory = sessionDirectory(sessions, session.sessionId);
+            const directory = sessions.binding(session.sessionId)?.session.executionWorkingDirectory()
+                ?? localDirectory(session.sessionId);
             // Prefer `#L` in the mention grammar; label `(L)` / `(L-L)` is the fallback.
             const range = lineRangeFromMention(ref) ?? lineRangeFromChipLabel(label);
             if (isDshIdeShell()) {

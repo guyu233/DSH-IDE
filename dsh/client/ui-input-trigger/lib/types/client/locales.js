@@ -83,9 +83,9 @@ export const ru = {
     'loading': 'Загрузка…',
     'drill.aria': 'Просмотреть папку',
     'drill.hint': 'Просмотреть папку',
-    'drill.key': 'Вкладка',
+    'drill.key': 'Tab',
     'crumbs.aria': 'Навигация по папкам',
-    'suggestions.aria': 'Триггерные предложения',
+    'suggestions.aria': 'Варианты автодополнения',
 };
 /** Portuguese dictionary, checked against the English keys. */
 export const pt = {

@@ -29,12 +29,12 @@ import { createViewPins } from "./view-pins.js";
 import { en, ja, es, fr, de, ru, pt, NS, zh } from "./locales.js";
 import { CONVERSATION_SETTINGS_NAMESPACE } from "../submission-settings.js";
 /**
- * Services required by the Conversation plugin. `uiSession.sessionStatus` provides the `useSessionStatus` hook the
+ * Services required by the Conversation plugin. `uiSession:sessionStatus` provides the `useSessionStatus` hook the
  * Conversation shell renders with, and `uiResponsive` provides the input bar's `useMobile`, so the plugin unloads and
  * reloads with them.
  */
 export const inject = [
-    'slots', 'sessions', 'fileUpload', 'uiSession', 'uiSession.sessionStatus', 'uiWorkspace', 'locale', 'configForms',
+    'slots', 'sessions', 'fileUpload', 'uiSession', 'uiSession:sessionStatus', 'uiWorkspace', 'locale', 'configForms',
     'uiResponsive',
 ];
 // Stable no-session sources keep the renderer's observable-hook cache and
@@ -269,6 +269,12 @@ export function apply(ctx, config) {
             'conversation.header': { kind: 'single', scope: 'session-maybe' },
         },
     }, ConversationRoot);
+    // One source for every occurrence: the workspace control renders the mark list only while it holds an entry, so
+    // a composition without one keeps the control's markup.
+    const workspaceMark = {
+        getSnapshot: () => slots.entries('conversation.hero.workspace.mark').length > 0,
+        subscribe: listener => slots.subscribe('conversation.hero.workspace.mark', listener),
+    };
     const registerConversationContent = () => slots.registerFactory({
         name: 'conversation.content',
         scope: 'session-maybe',
@@ -280,7 +286,9 @@ export function apply(ctx, config) {
             'conversation.input.dock': { kind: 'list', scope: 'session' },
             'conversation.hero.frame': { kind: 'hoc', scope: 'root' },
             'conversation.hero.brand.mark': { kind: 'single', scope: 'root' },
+            'conversation.hero.headline': { kind: 'hoc', scope: 'root', inline: true },
             'conversation.hero.workspace': { kind: 'single', scope: 'root' },
+            'conversation.hero.workspace.mark': { kind: 'list', scope: 'session', inline: true },
             'conversation.hero.agentPreset': { kind: 'single', scope: 'session-maybe' },
             'conversation.hero.options': { kind: 'list', scope: 'session' },
         },
@@ -291,6 +299,7 @@ export function apply(ctx, config) {
         inject: (sessionId) => ({
             hooks: {
                 composerBlock: sessionId === undefined ? ABSENT_BLOCK : composerBlocks.storeFor(sessionId),
+                workspaceMark,
             },
             moveDraft: (nextId) => {
                 if (sessionId !== undefined && nextId !== sessionId) {
@@ -414,6 +423,7 @@ export function apply(ctx, config) {
                     toggleCommandMenu: undefined,
                     stop: undefined,
                     retry: undefined,
+                    resumeQueue: undefined,
                     hooks: {
                         stopShortcut,
                         busyEnter: submissionPolicy.busyEnter,
@@ -502,6 +512,7 @@ export function apply(ctx, config) {
                     },
                 stop: () => { stop(sessionId); },
                 retry: (failureSeq) => { inputHub.retry(sessionId, failureSeq); },
+                resumeQueue: () => scopedConversation(sessions, sessionId).resumeQueue(),
                 hooks: {
                     stopShortcut,
                     busyEnter: submissionPolicy.busyEnter,

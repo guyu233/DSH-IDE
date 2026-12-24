@@ -16,7 +16,7 @@ import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots/client';
 export function rowConfigKey(bundle, rowId) {
     return `${bundle}#${rowId}`;
 }
-const SLOTS = ['plugins.item', 'plugins.bundle.config', 'plugins.row.config', 'settings.section'];
+const SLOTS = ['plugins.item', 'plugins.item.control', 'plugins.bundle.config', 'plugins.row.config', 'settings.section'];
 /**
  * Project the configuration ledgers as one observable the page binds.
  * @param ctx - the page plugin's context, whose slot registry and locale the projection follows.
@@ -25,7 +25,7 @@ const SLOTS = ['plugins.item', 'plugins.bundle.config', 'plugins.row.config', 's
 export function configLedgerSource(ctx) {
     let versions = [];
     let revision = -1;
-    let ledger = { items: [], bundles: new Set(), rows: new Set(), sections: [] };
+    let ledger = { items: [], itemControls: new Set(), bundles: new Set(), rows: new Set(), sections: [] };
     const keysOf = (name) => new Set(ctx.slots.entries(name).flatMap(entry => entry.options.key === undefined ? [] : [entry.options.key]));
     return {
         getSnapshot: () => {
@@ -40,6 +40,7 @@ export function configLedgerSource(ctx) {
                         id: entry.options.id ?? '',
                         label: resolveSlotLabel(entry.options.label) ?? '',
                     })),
+                    itemControls: keysOf('plugins.item.control'),
                     bundles: keysOf('plugins.bundle.config'),
                     rows: keysOf('plugins.row.config'),
                     sections: ctx.slots.entries('settings.section').map((entry) => {

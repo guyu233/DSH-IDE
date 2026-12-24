@@ -59,7 +59,7 @@ export interface DetailDocumentLabels {
 }
 /**
  * A section showing a long Markdown description, without a heading of its own: three skeleton lines while it loads, the
- * document once found, or the owner's failure message with a retry. Nothing renders for `none`. A document taller than
+ * document once found, or a neutral notice with a retry button. Nothing renders for `none`. A document taller than
  * the section's height limit scrolls inside it, and the scroll region, named by `labels.title`, takes keyboard focus.
  * Raw HTML is omitted, relative links stay text, and only images the owner's `images` resolver accepts, or absolute
  * HTTP(S) images, load.

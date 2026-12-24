@@ -39,6 +39,10 @@ export declare const IconPanelLeftOutlineMedium: (props: IconProps) => React.JSX
 export declare const IconEllipsisOutlineRegular: (props: IconProps) => React.JSX.Element;
 /** Medium IconEllipsisOutline artwork; it matches Regular because the geometry is fill-only. */
 export declare const IconEllipsisOutlineMedium: (props: IconProps) => React.JSX.Element;
+/** Package with an add mark, using the regular product stroke. */
+export declare const IconPackageAddOutlineRegular: (props: IconProps) => React.JSX.Element;
+/** Package with an add mark, using the medium product stroke. */
+export declare const IconPackageAddOutlineMedium: (props: IconProps) => React.JSX.Element;
 /** Regular one-pixel IconPlusOutline artwork. */
 export declare const IconPlusOutlineRegular: (props: IconProps) => React.JSX.Element;
 /** Medium IconPlusOutline artwork with a 1.3px stroke. */
@@ -59,6 +63,10 @@ export declare const IconMailReadOutlineMedium: (props: IconProps) => React.JSX.
 export declare const IconBranchOutlineRegular: (props: IconProps) => React.JSX.Element;
 /** Medium IconBranchOutline artwork with a 1.3px stroke. */
 export declare const IconBranchOutlineMedium: (props: IconProps) => React.JSX.Element;
+/** Git branch in one-pixel strokes: a trunk between two nodes, and a second line that curves from its own node down to the trunk. */
+export declare const IconGitBranchOutlineRegular: (props: IconProps) => React.JSX.Element;
+/** Git branch in 1.3px strokes. */
+export declare const IconGitBranchOutlineMedium: (props: IconProps) => React.JSX.Element;
 /** Regular one-pixel IconChevronDownOutline artwork. */
 export declare const IconChevronDownOutlineRegular: (props: IconProps) => React.JSX.Element;
 /** Medium IconChevronDownOutline artwork with a 1.3px stroke. */
@@ -207,6 +215,18 @@ export declare const IconDownloadOutlineMedium: (props: IconProps) => React.JSX.
 export declare const IconUploadOutlineRegular: (props: IconProps) => React.JSX.Element;
 /** Medium IconUploadOutline artwork with a 1.3px stroke. */
 export declare const IconUploadOutlineMedium: (props: IconProps) => React.JSX.Element;
+/** Regular one-pixel IconArrowBigUpOutline artwork. */
+export declare const IconArrowBigUpOutlineRegular: (props: IconProps) => React.JSX.Element;
+/** Medium IconArrowBigUpOutline artwork with a 1.3px stroke. */
+export declare const IconArrowBigUpOutlineMedium: (props: IconProps) => React.JSX.Element;
+/** Regular IconEnableFill artwork; its filled spring contours have a weight-independent 0.8-unit rim. */
+export declare const IconEnableFillRegular: (props: IconProps) => React.JSX.Element;
+/** Medium IconEnableFill artwork; it shares Regular's filled contours and rim. */
+export declare const IconEnableFillMedium: (props: IconProps) => React.JSX.Element;
+/** Regular one-pixel IconDisableOutline artwork. */
+export declare const IconDisableOutlineRegular: (props: IconProps) => React.JSX.Element;
+/** Medium IconDisableOutline artwork with a 1.3px stroke. */
+export declare const IconDisableOutlineMedium: (props: IconProps) => React.JSX.Element;
 /** Regular one-pixel IconPlayOutline artwork. */
 export declare const IconPlayOutlineRegular: (props: IconProps) => React.JSX.Element;
 /** Medium IconPlayOutline artwork with a 1.3px stroke. */
@@ -459,6 +479,10 @@ export declare const IconAgentsOutlineMedium: (props: IconProps) => React.JSX.El
 export declare const IconQuoteOutlineRegular: (props: IconProps) => React.JSX.Element;
 /** Opening double quotation mark beside two short text lines above two full-width text lines in 1.3px strokes. */
 export declare const IconQuoteOutlineMedium: (props: IconProps) => React.JSX.Element;
+/** Isometric cube in one-pixel strokes, the mark of a Workspace's environment. */
+export declare const IconCubeOutlineRegular: (props: IconProps) => React.JSX.Element;
+/** Isometric cube in 1.3px strokes. */
+export declare const IconCubeOutlineMedium: (props: IconProps) => React.JSX.Element;
 /** Regular floppy-disk save action. */
 export declare const IconSaveOutlineRegular: (props: IconProps) => React.JSX.Element;
 /** Medium floppy-disk save action. */

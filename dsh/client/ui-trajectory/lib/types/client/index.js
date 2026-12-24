@@ -10,7 +10,7 @@ import { EMPTY_TRAJECTORY_SNAPSHOT, registerTrajectoryConversationView, } from "
 import { registerTrajectoryToolDefinition } from "./trajectory-tool-definition.js";
 import { TrajectoryView } from "./TrajectoryView.js";
 /** Required services: the conversation slot, registries, ordinary Session paging, and the locale service. */
-export const inject = ['slots', 'sessions', 'uiSession', 'uiConversation', 'locale', 'remote', 'remote.toolResults'];
+export const inject = ['slots', 'sessions', 'uiSession', 'uiConversation', 'locale', 'remote', 'remote:toolResults'];
 /**
  * Client plugin body: register the trajectory view tab. The registration
  * rides the slot service's effect wrapper, so plugin unload removes the tab.

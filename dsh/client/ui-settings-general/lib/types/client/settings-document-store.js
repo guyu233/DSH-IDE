@@ -10,7 +10,7 @@ export class SettingsDocumentStore {
     });
     following;
     /**
-     * @param ctx - the plugin's context, whose loopback `remote.settings`
+     * @param ctx - the plugin's context, whose loopback `remote:settings`
      * namespace opens the provider document.
      * @param describeFace - the shared mirror's describe face (`hasDocument` source).
      */

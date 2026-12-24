@@ -1,9 +1,9 @@
 import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
 import { FontNotice } from "./FontNotice.js";
 /**
- * Show native actions and font details for the currently loaded Office revision.
+ * Show native actions, font details, and forwarded PDF page notices for the loaded Office revision.
  * @param props - toolbar revision, tab reader, Office store, document portal, and localized copy.
- * @returns native header controls and any settled conversion font warning.
+ * @returns native header controls, any settled conversion font warning, and forwarded PDF warnings.
  */
 export function OfficeFontAction({ content, useTabInfo, useStore, useDocumentPortal, t, renderSlot }) {
     const { tab } = useTabInfo();
@@ -12,6 +12,8 @@ export function OfficeFontAction({ content, useTabInfo, useStore, useDocumentPor
     return _jsxs(_Fragment, { children: [renderSlot('sidebar.right.tab.document.office.native.action', { content }, {
                 hookContext: useTabInfo,
             }), content.kind === 'renderer' && held?.revision === content.revision && held.file !== undefined && 'missingFonts' in held.file
-                && _jsx(FontNotice, { fonts: held.file.missingFonts, t: t, Portal: Portal }, content.revision)] });
+                && _jsx(FontNotice, { fonts: held.file.missingFonts, t: t, Portal: Portal }, content.revision), renderSlot('sidebar.right.tab.document.office.pdf.action', { content }, {
+                entryKey: '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/office', hookContext: useTabInfo,
+            })] });
 }
 //# sourceMappingURL=OfficeFontAction.js.map

@@ -54,8 +54,12 @@ export function apply(ctx) {
     }, 'ui-sidebar-right: retained Session views');
     const layout = ctx.layout;
     const ide = isDshIdeShell();
-    const { controller, adopt, forget, show, measure } = createSidebarRightController(tabs, (address, signal) => { ctx.resources.pin(address, signal); }, {
-        autoFullscreen: () => false,
+    // The automatic fullscreen rule as the right column last rendered it: the
+    // frame hands the column its width as an owner prop at every width, with or
+    // without a Session. It reads false until the column's first render.
+    let autoFullscreen = false;
+    const { controller, adopt, forget, show, measure, recorded } = createSidebarRightController(tabs, (address, signal) => { ctx.resources.pin(address, signal); }, {
+        autoFullscreen: () => autoFullscreen,
         openWithFocus: (sessionId, open) => { openWithPaneFocus(document, sessionId, open); },
         closeWithFocus: (sessionId, paneId, close) => { closeWithPaneFocus(document, sessionId, paneId, close); },
     });
@@ -88,14 +92,22 @@ export function apply(ctx) {
         children: { 'sidebar.right.tab.menu.item': { kind: 'list', scope: 'session' } },
         inject: () => ({ hooks: { views: views.source } }),
     }, TabMenuContent)), 'sidebar: menu extensions');
-    // The Session on screen: the selected one while the Conversation fills the
-    // main column. Both sources notify before React renders their change, so the
-    // service names the arriving Session before any component of that commit
-    // reads it, and its seat mints the Session's store in the same render.
+    // Publish the selected Session's panel state before React restores its reading position. Install the
+    // new column widths without animation. Report no panel if its registration has retired.
     ctx.effect(() => {
+        const drawn = (name) => ctx.slots.entries(name).length === 0 || ctx.slots.entriesOfSlot(name).length > 0;
+        const present = (sessionId) => {
+            if (!show(sessionId))
+                return;
+            const arriving = sessionId !== undefined && drawn('rightbar') && drawn('rightbar.session') ? recorded(sessionId) : undefined;
+            if (arriving?.expanded === true)
+                layout.openRightbar(!autoFullscreen, autoFullscreen || arriving.mode === 'fullscreen', true);
+            else
+                layout.closeRightbar(true);
+        };
         const sync = () => {
             const selected = views.source.getSnapshot().find(view => view.selected);
-            show(layout.panelInfo.getSnapshot().activePanelId === null ? selected?.sessionId : undefined);
+            present(layout.panelInfo.getSnapshot().activePanelId === null ? selected?.sessionId : undefined);
         };
         const unsubscribeViews = views.source.subscribe(sync);
         const unsubscribePanel = layout.panelInfo.subscribe(sync);
@@ -103,7 +115,7 @@ export function apply(ctx) {
         return () => {
             unsubscribeViews();
             unsubscribePanel();
-            show(undefined);
+            present(undefined);
         };
     }, 'ui-sidebar-right: on-screen Session');
     const disposeRegistry = ctx.reflect.provide('sidebarRightTabs', tabs);
@@ -155,7 +167,19 @@ export function apply(ctx) {
                     storeListeners = undefined; }; },
             } });
         const injected = {
+            // Only the on-screen Session's seat reports to the frame. A seat that leaves with its Session
+            // reports after the registration has presented the next one, and that report is dropped.
+            syncPresentation(sessionId, { shown, track, fullscreen }) {
+                if (controller.mounted.getSnapshot() !== sessionId)
+                    return;
+                if (shown)
+                    layout.openRightbar(track, fullscreen);
+                else
+                    layout.closeRightbar();
+            },
             splitPane: (paneId) => { controller.split(paneId); },
+            toggleFullscreen: () => { const target = controller.commandTarget(); if (target !== undefined)
+                controller.toggleFullscreen(target); },
             openTab: (kind, options) => { controller.openTab(kind, options); },
         };
         const tabTypes = { subscribe: (listener) => tabs.subscribe(listener), getSnapshot: () => tabs.entries() };
@@ -167,6 +191,7 @@ export function apply(ctx) {
                 inject: () => ({
                     hooks: { views: views.source },
                     mountView: reference => views.mount(reference),
+                    reportAutoFullscreen: (value) => { autoFullscreen = value; },
                 }),
             }, RightbarRoot);
             yield ctx.slots.register({

@@ -31,51 +31,6 @@ function cordisDetails(name, args, value, t) {
     }
     return null;
 }
-function workflowDetails(name, args, text, t) {
-    if (name === 'workflow') {
-        const match = /^workflow "([\s\S]*?)" completed \((\d+) agents?\)\.\nReturn value:\n([\s\S]*)$/u.exec(text);
-        if (match === null || match[1] === undefined || match[2] === undefined || match[3] === undefined)
-            return null;
-        const value = detailJson(match[3]);
-        if (value === undefined)
-            return null;
-        const header = {
-            title: match[1], badge: { label: t('detail.status.completed'), tone: 'success' },
-            fields: [{ label: t('detail.field.agents'), value: match[2] }],
-            ...(typeof args.code === 'string' ? { groups: [{ label: t('detail.workflow.script'), items: [{ fields: [], code: { text: args.code, language: 'javascript' } }] }] } : {}),
-        };
-        return detailList([header, ...inspectionItems(value, t)], match[1], t);
-    }
-    const separator = '\nFinal report:\n';
-    const split = text.indexOf(separator);
-    if (split < 0)
-        return null;
-    const header = text.slice(0, split);
-    const rounds = /\b(\d+) rounds?\b/u.exec(header)?.[1];
-    const report = detailJson(text.slice(split + separator.length));
-    if (!detailRecord(report) || typeof report.summary !== 'string' || !Array.isArray(report.evidence)
-        || !report.evidence.every(value => typeof value === 'string') || !Array.isArray(report.nextSteps)
-        || !report.nextSteps.every(value => typeof value === 'string') || typeof report.blocker !== 'string')
-        return null;
-    const badge = header.startsWith('Ralph worker reported completion ')
-        ? { label: t('detail.ralph.reportedComplete'), tone: 'success' }
-        : header.startsWith('Ralph worker reported a blocker ')
-            ? { label: t('detail.ralph.reportedBlocker'), tone: 'warning' }
-            : header.startsWith('Ralph reached its ')
-                ? { label: t('detail.ralph.limit'), tone: 'warning' } : undefined;
-    if (badge === undefined)
-        return null;
-    const groups = [];
-    if (report.nextSteps.length > 0)
-        groups.push({ label: t('detail.report.nextSteps'), items: [{ fields: [], lines: report.nextSteps }] });
-    if (typeof args.objective === 'string')
-        groups.push({ label: t('detail.field.task'), items: [{ fields: [], description: args.objective }] });
-    const fields = rounds === undefined ? [] : [{ label: t('detail.goal.rounds'), value: rounds }];
-    if (report.blocker !== '')
-        fields.push({ label: t('detail.goal.reason'), value: report.blocker });
-    const item = { title: report.summary, badge, fields, ...(report.evidence.length === 0 ? {} : { lines: report.evidence }), groups };
-    return detailList([item], report.summary, t);
-}
 const TRACE_FIELDS = {
     Created: 'detail.field.time', Availability: 'detail.field.availability', Parent: 'detail.field.parent',
     'Best match': 'detail.field.bestMatch', Target: 'detail.field.target',
@@ -164,7 +119,7 @@ function traceDetails(name, text, t, locale) {
     return detailList(items, match[2], t);
 }
 /**
- * Present successful inspection, query, and workflow text as named records.
+ * Present successful inspection and query text as named records.
  * @param name - Wire tool name.
  * @param args - Recorded argument object.
  * @param text - Recorded result text.
@@ -181,8 +136,6 @@ export function inspectionDetails(name, args, text, json, t, locale) {
         case 'cordis_inspect_list':
         case 'cordis_inspect_query':
         case 'cordis_inspect_self': return cordisDetails(name, args, json, t);
-        case 'workflow':
-        case 'ralph': return workflowDetails(name, args, text, t);
         case 'session_search':
         case 'session_event_search': return searchDetails(name, text, t, locale);
         case 'session_event_read': return eventReadDetails(text, t, locale);

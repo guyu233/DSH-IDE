@@ -4,7 +4,7 @@ import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
 import { PluginCardBody } from "./Card.js";
 import { de, en, es, fr, ja, pt, ru, zh } from "./locales.js";
 /** Services the body needs; the shared card plugin provides `actionCards`. */
-export const inject = ['locale', 'remote', 'remote.pluginRecommendations', 'actionCards'];
+export const inject = ['locale', 'remote', 'remote:pluginRecommendations', 'actionCards'];
 /** Register the copy for the plugin lifetime, and the card body while the Plugins page can open.
  * @param ctx - Client plugin context.
  */

@@ -20,7 +20,7 @@ export function SubagentCard(props) {
     if (props.view === 'summary')
         return t('subagentDescription');
     const state = subagentCardShell(limits, models);
-    return (_jsxs(SettingsForm, { labels: formLabels(t), state: state, onSave: props.save, onDiscard: props.discard, children: [limits.available
+    return (_jsxs(SettingsForm, { flushStart: true, labels: formLabels(t), state: state, onSave: props.save, onDiscard: props.discard, children: [limits.available
                 ? (_jsxs("section", { className: css.section, "aria-labelledby": `${headingId}-limits`, children: [_jsx("h3", { className: css.heading, id: `${headingId}-limits`, children: t('subagentLimitsTitle') }), _jsx(SubagentLimitsFields, { t: t, state: { ...limits, saving: state.saving }, edit: props.editLimit, resetField: props.resetLimit })] }))
                 : null, models.available
                 ? (_jsxs("section", { className: css.section, "aria-labelledby": `${headingId}-models`, children: [_jsx("h3", { className: css.heading, id: `${headingId}-models`, children: t('subagentModelSelectionTitle') }), _jsx(SubagentModelSelectionFields, { t: t, state: { ...models, saving: state.saving }, toggleEnabled: props.toggleEnabled, toggleModel: props.toggleModel, retryCatalog: props.retryCatalog, selectDefault: props.selectDefault })] }))

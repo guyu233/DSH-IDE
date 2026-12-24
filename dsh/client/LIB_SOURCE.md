@@ -5,8 +5,8 @@
 - **Not a product harness.** Runtime is EditorPeer → DSH.
 - Pipeline: Typert → host `tsc` → host `tsdown` → desktop bundle → client `tsc` → client `tsdown` → copy `lib/`
 - `ui-layout`: built from its own src (R-16); it is the only `root` registrar
-- Generated: 2026-12-22T03:05:00.000Z
-- Packages: 23
+- Generated: 2026-12-24T14:02:31.962Z
+- Packages: 24
 
 Editable source: `dsh/client/*/src`. Rebuild:
 

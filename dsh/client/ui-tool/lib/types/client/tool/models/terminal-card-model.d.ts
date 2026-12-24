@@ -79,18 +79,21 @@ export declare function isBackgroundShellCall(block: ToolCallBlock): boolean;
  */
 export declare function isSettledPersistentShellCall(block: ToolCallBlock): boolean;
 /**
- * Identify a settled foreground shell preview whose spill footer can hide the exit marker.
+ * Identify a settled foreground shell result whose text cannot establish an exit status: a preview
+ * whose spill footer can hide the exit marker, or the output so far of a command that continues as
+ * a background job after its timeout.
  * @param block - running or settled Tool block.
  * @returns whether the shell output must remain generic without an inferred exit status.
  */
-export declare function isSpilledShellCall(block: ToolCallBlock): boolean;
+export declare function isStatuslessShellCall(block: ToolCallBlock): boolean;
 /**
  * Derive terminal props for supported shell and terminal-send calls, including
  * nested PTC dispatch calls. Standard shell results parse their final status
  * marker. Successful background shell launches retain only their command after
- * settlement; persistent shell results, spill previews, background terminal sends,
- * errors, and malformed input use the generic path. {@link isSettledPersistentShellCall} lets that generic
- * persistent result remain expandable without inventing one process status.
+ * settlement; persistent shell results, spill previews, commands moved to a background job after
+ * their timeout, background terminal sends, errors, and malformed input use the generic path.
+ * {@link isSettledPersistentShellCall} lets that generic persistent result remain expandable
+ * without inventing one process status.
  * @param block - running or settled Tool block.
  * @param sessionCwd - original workspace root used only for old results without recorded cwd.
  * @returns locale-neutral terminal-card data, or null for the generic path.

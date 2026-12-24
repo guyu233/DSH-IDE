@@ -1,4 +1,4 @@
-/** The three window listeners one gesture installs. */
+/** Handlers for one pointer gesture. */
 export interface PointerFollowers {
     readonly move: (event: PointerEvent) => void;
     readonly up: (event: PointerEvent) => void;
@@ -11,7 +11,7 @@ export interface PointerFollowers {
  */
 export declare function capturePointer(element: HTMLElement, pointerId: number): void;
 /**
- * Capture the pointer, then follow it on the window until release or cancel.
+ * Capture the pointer and shield embedded pages until release, cancellation or window blur.
  * Only that pointer's events count: a second finger or a pen beside the mouse
  * neither moves nor ends the gesture. The listeners remove themselves before
  * `up` or `cancel` runs; the returned callback ends the gesture early, for an
@@ -19,7 +19,7 @@ export declare function capturePointer(element: HTMLElement, pointerId: number):
  * @param element - the element the gesture started on.
  * @param pointerId - the pointer to capture and follow.
  * @param followers - listeners for move, release, and cancel.
- * @returns detach callback removing the three listeners.
+ * @returns detach callback removing the shield and listeners.
  */
 export declare function followPointer(element: HTMLElement, pointerId: number, followers: PointerFollowers): () => void;
 /** What one gesture does while it lasts and when it settles. */

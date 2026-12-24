@@ -19,16 +19,17 @@ export declare function registryText(registry: Registry, t: Translate, resolved:
 };
 /**
  * What a management error reads as: the code's sentence; for an incompatibility, one sentence per
- * package it names, then the remedy for an install or for an installed plugin; for a platform refusal, the supported
+ * package it names, then an installation remedy or removal advice when removal is available; for a platform refusal, the supported
  * platforms it names; or, for an operation error, the Host's diagnostic as it is.
  * @param error - the Host's error.
  * @param t - the manager's translate seat.
+ * @param canUninstall - whether removal advice is applicable to an installed package.
  * @returns the sentence.
  */
 export declare function managementText(error: ManagementError & {
     /** Set when the refused package is being installed rather than already installed; selects the incompatibility remedy. */
     readonly installing?: true;
-}, t: Translate): string;
+}, t: Translate, canUninstall?: boolean): string;
 /**
  * Compact a package name to what a person calls it.
  * @param name - the package name.

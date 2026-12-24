@@ -94,8 +94,10 @@ export function createLayoutStore(saved) {
                 d.layoutInfo.rightbarInstant = false;
                 d.layoutInfo.rightbar = clampWidth(px, RIGHTBAR_MIN, Math.max(RIGHTBAR_MIN, d.layoutInfo.viewportWidth * RIGHTBAR_MAX_RATIO));
             },
-            openRightbar: (d, track, fullscreen) => {
-                if (!d.layoutInfo.rightbarShown || d.layoutInfo.rightbarTrack !== track || d.layoutInfo.rightbarFullscreen !== fullscreen) {
+            openRightbar: (d, track, fullscreen, instant) => {
+                if (instant === true)
+                    d.layoutInfo.rightbarInstant = true;
+                else if (!d.layoutInfo.rightbarShown || d.layoutInfo.rightbarTrack !== track || d.layoutInfo.rightbarFullscreen !== fullscreen) {
                     d.layoutInfo.rightbarInstant = d.layoutInfo.rightbarFullscreen && !fullscreen;
                 }
                 if (!d.layoutInfo.rightbarShown && d.layoutInfo.viewportWidth < SIDEBAR_AUTO_COLLAPSE)
@@ -105,8 +107,10 @@ export function createLayoutStore(saved) {
                 d.layoutInfo.rightbarTrack = track;
                 d.layoutInfo.rightbarFullscreen = fullscreen;
             },
-            closeRightbar: (d) => {
-                if (d.layoutInfo.rightbarShown)
+            closeRightbar: (d, instant) => {
+                if (instant === true)
+                    d.layoutInfo.rightbarInstant = true;
+                else if (d.layoutInfo.rightbarShown)
                     d.layoutInfo.rightbarInstant = d.layoutInfo.rightbarFullscreen;
                 d.layoutInfo.rightbarShown = false;
                 d.layoutInfo.rightbarTrack = false;

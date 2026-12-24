@@ -2,8 +2,7 @@ import { jsx as _jsx } from "react/jsx-runtime";
 /** Native path and URL menu contributions, independent of their trigger components. */
 import { useState } from 'react';
 import { IconRightUpOutlineRegular, isDshIdeShell, openIdeBrowser, openIdeFile, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { selectSessionDirectory } from '@deepseek-ai/dsh-api-session-controller/client/directories';
-import { fileAddressFor, resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path';
+import { fileAddressFor, listedWorkingDirectory, resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path';
 /**
  * How long a file menu waits for the first association answer of its file type before opening with the
  * unnamed default-application row; most first answers arrive sooner, so the row rarely changes after opening.
@@ -69,7 +68,7 @@ export function registerContextMenus(ctx, paths, t, directories, report) {
         id: 'open-in-app.directory', target: 'directory', order: 100,
         resolve: async ({ sessionId, path }, signal) => {
             await paths.load();
-            const cwd = selectSessionDirectory(ctx.sessions.list.getSnapshot(), sessionId);
+            const cwd = listedWorkingDirectory(ctx.sessions.list.getSnapshot(), sessionId);
             const absolutePath = resolveWorkspacePath(cwd, path);
             signal.throwIfAborted();
             return [
@@ -91,14 +90,14 @@ export function registerContextMenus(ctx, paths, t, directories, report) {
                 : apps === undefined ? () => open(absolutePath, 'open') : undefined;
         // The menu names a host, not the pane it was raised in: a floating pane is never a docked landing place.
         const openIn = (destination) => () => {
-            const cwd = selectSessionDirectory(ctx.sessions.list.getSnapshot(), sessionId);
+            const cwd = listedWorkingDirectory(ctx.sessions.list.getSnapshot(), sessionId);
             ctx.sidebarRight.openResourceIn(sessionId, fileAddressFor(sessionId, cwd, path), {
                 destination, ...(line === undefined ? {} : { params: { line } }),
             });
         };
         if (isDshIdeShell()) {
             const ideOpen = () => {
-                const cwd = selectSessionDirectory(ctx.sessions.list.getSnapshot(), sessionId);
+                const cwd = listedWorkingDirectory(ctx.sessions.list.getSnapshot(), sessionId);
                 void openIdeFile(resolveWorkspacePath(cwd, path), line === undefined ? undefined : { line });
             };
             return [
@@ -114,7 +113,7 @@ export function registerContextMenus(ctx, paths, t, directories, report) {
                 icon: { key: 'open-in-app.application', ...application?.icon ? { src: application.icon } : {} },
                 disabled: openApplication === undefined, ...openApplication === undefined ? {} : { run: openApplication } },
             { id: 'copyPath', icon: { key: 'open-in-app.copy' }, label: t('menu.copyPath'),
-                run: () => copy(absolutePath ?? resolveWorkspacePath(selectSessionDirectory(ctx.sessions.list.getSnapshot(), sessionId), path)) },
+                run: () => copy(absolutePath ?? resolveWorkspacePath(listedWorkingDirectory(ctx.sessions.list.getSnapshot(), sessionId), path)) },
         ];
     };
     // The Host path from each file target's latest successful stat and the answer its menu showed, shared by menus open

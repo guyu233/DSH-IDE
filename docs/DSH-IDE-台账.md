@@ -3,7 +3,7 @@
 > **本文件由 `node scripts/gen-ledgers.mjs` 生成，请勿手改。**
 > JSON 真相在 `.build/ledgers/*.json`；本文件只是渲染视图。
 >
-> 生成时间：2026-12-24T12:26:50.536Z
+> 生成时间：2026-12-24T14:16:03.299Z
 
 ## 1. UI 包
 
@@ -11,88 +11,88 @@
 
 | 包 | 版本 | 来源 | 链接 | src | lib |
 |---|---|
-| `config` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `connection` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
-| `file-upload` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `hmr` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
-| `locale` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `modules` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
-| `product-analytics` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
-| `remote-connection` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
-| `resources` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `script-realm` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
-| `script-realm-iframe` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
-| `shortcuts` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `store` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-account-notifications` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
-| `ui-action-cards` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
-| `ui-agent-preset` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
-| `ui-agent-team` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
-| `ui-approval` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-attachment` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-brand-official` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-chat` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
-| `ui-commands` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-connector-account` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
-| `ui-context-menu` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-conversation` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
-| `ui-creation-recommendations` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
-| `ui-deliverables` | 0.3.0-rc.4 | in-tree | real | ✓ | ✓ |
-| `ui-device-info` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
-| `ui-directory-picker-browse` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-directory-picker-native` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-dockkit` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
-| `ui-entry-customization` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
-| `ui-file-actions` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
-| `ui-file-drag` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
-| `ui-goal` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
-| `ui-input-trigger` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-jobs` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
-| `ui-layout` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
-| `ui-message-feedback` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-model-selection` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-open-in-app` | 0.3.0-rc.4 | in-tree | real | ✓ | ✓ |
-| `ui-permission-presets` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
-| `ui-plan` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
-| `ui-plugin-manager` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
-| `ui-plugin-market` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-plugin-recommendations` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-primitives` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
-| `ui-react` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
-| `ui-reference` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
-| `ui-renderer` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
-| `ui-responsive` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-schedule` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
-| `ui-secret-mask` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-session` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-session-panel` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-session-status` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-settings` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-settings-account` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
-| `ui-settings-agent-loop` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-settings-general` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
-| `ui-settings-models` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
-| `ui-settings-session-log` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-settings-shell` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-settings-subagent` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-settings-web-search` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-shortcuts` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
-| `ui-sidebar` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
-| `ui-sidebar-browser` | 0.3.0-rc.4 | in-tree | real | ✓ | ✓ |
-| `ui-sidebar-documentpreview` | 0.3.0-rc.4 | in-tree | real | ✓ | ✓ |
-| `ui-sidebar-files` | 0.3.0-rc.4 | in-tree | real | ✓ | ✓ |
-| `ui-sidebar-right` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
-| `ui-sidebar-terminal` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
-| `ui-skill` | 0.3.0-rc.4 | in-tree | real | ✓ | ✓ |
-| `ui-slots` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-subagent` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
-| `ui-theme` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
-| `ui-tool` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-trajectory` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-user-questions` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
-| `ui-workflow-run` | 0.3.0-rc.4 | unknown | real | ✓ | ✓ |
-| `ui-workspace` | 0.3.0-alpha.1 | in-tree | real | ✓ | ✓ |
-| `web` | 0.3.0-alpha.1 | host | real | ✓ | ✓ |
+| `config` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `connection` | 0.4.0-alpha.1 | in-tree | real | ✓ | ✓ |
+| `file-upload` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `hmr` | 0.4.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `locale` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `modules` | 0.4.0-alpha.1 | in-tree | real | ✓ | ✓ |
+| `product-analytics` | 0.4.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `remote-connection` | 0.4.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `resources` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `script-realm` | 0.4.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `script-realm-iframe` | 0.4.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `shortcuts` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `store` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-account-notifications` | 0.4.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-action-cards` | 0.4.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-agent-preset` | 0.4.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-agent-team` | 0.4.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-approval` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-attachment` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-brand-official` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-chat` | 0.4.0-alpha.1 | in-tree | real | ✓ | ✓ |
+| `ui-code-viewer` | 0.4.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-commands` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-connector-account` | 0.4.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-context-menu` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-conversation` | 0.4.0-alpha.1 | in-tree | real | ✓ | ✓ |
+| `ui-creation-recommendations` | 0.4.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-deliverables` | 0.4.0-alpha.1 | in-tree | real | ✓ | ✓ |
+| `ui-device-info` | 0.4.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-directory-picker-browse` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-directory-picker-native` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-dockkit` | 0.4.0-alpha.1 | in-tree | real | ✓ | ✓ |
+| `ui-entry-customization` | 0.4.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-file-actions` | 0.4.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-file-drag` | 0.4.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-goal` | 0.4.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-input-trigger` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-jobs` | 0.4.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-layout` | 0.4.0-alpha.1 | in-tree | real | ✓ | ✓ |
+| `ui-message-feedback` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-model-selection` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-open-in-app` | 0.4.0-alpha.1 | in-tree | real | ✓ | ✓ |
+| `ui-permission-presets` | 0.4.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-plan` | 0.4.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-plugin-manager` | 0.4.0-alpha.1 | in-tree | real | ✓ | ✓ |
+| `ui-plugin-market` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-plugin-recommendations` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-primitives` | 0.4.0-alpha.1 | in-tree | real | ✓ | ✓ |
+| `ui-react` | 0.4.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-reference` | 0.4.0-alpha.1 | in-tree | real | ✓ | ✓ |
+| `ui-renderer` | 0.4.0-alpha.1 | in-tree | real | ✓ | ✓ |
+| `ui-responsive` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-schedule` | 0.4.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-secret-mask` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-session` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-session-panel` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-session-status` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-settings` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-settings-account` | 0.4.0-alpha.1 | in-tree | real | ✓ | ✓ |
+| `ui-settings-agent-loop` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-settings-general` | 0.4.0-alpha.1 | in-tree | real | ✓ | ✓ |
+| `ui-settings-models` | 0.4.0-alpha.1 | in-tree | real | ✓ | ✓ |
+| `ui-settings-session-log` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-settings-shell` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-settings-subagent` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-settings-web-search` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-shortcuts` | 0.4.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-sidebar` | 0.4.0-alpha.1 | in-tree | real | ✓ | ✓ |
+| `ui-sidebar-browser` | 0.4.0-alpha.1 | in-tree | real | ✓ | ✓ |
+| `ui-sidebar-documentpreview` | 0.4.0-alpha.1 | in-tree | real | ✓ | ✓ |
+| `ui-sidebar-files` | 0.4.0-alpha.1 | in-tree | real | ✓ | ✓ |
+| `ui-sidebar-right` | 0.4.0-alpha.1 | in-tree | real | ✓ | ✓ |
+| `ui-sidebar-terminal` | 0.4.0-alpha.1 | in-tree | real | ✓ | ✓ |
+| `ui-skill` | 0.4.0-alpha.1 | in-tree | real | ✓ | ✓ |
+| `ui-slots` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-subagent` | 0.4.0-alpha.1 | unknown | real | ✓ | ✓ |
+| `ui-theme` | 0.4.0-alpha.1 | in-tree | real | ✓ | ✓ |
+| `ui-tool` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-trajectory` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-user-questions` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
+| `ui-workspace` | 0.4.0-alpha.1 | in-tree | real | ✓ | ✓ |
+| `web` | 0.4.0-alpha.1 | host | real | ✓ | ✓ |
 
 ## 2. 骨架神经包（Host inject）
 
@@ -193,9 +193,9 @@
 
 来源：`dist tgz + client baseline + lib stamp` · 总数 **—**
 
-- tgz：`packages/host/dist/dsh-ide-1.0.0-dev.2.tgz` · **41125950** B · `3dd5994dc2fc6872…`
-- baseline sha：`5a0cf465bfe9b2cd…`
-- lib-stamp sha：`a8b89562668436a4…`
+- tgz：`packages/host/dist/dsh-ide-1.0.0-dev.2.tgz` · **45544586** B · `37a44e5cd197933b…`
+- baseline sha：`0880ba981162e138…`
+- lib-stamp sha：`7fcf29cd6006306a…`
 
 ## 7. 协议真源
 
@@ -428,7 +428,7 @@
 |---|---|
 | `scripts/probe-dsh-host-release.test.mjs` | `fa8ecf9c3d8d…` |
 | `scripts/probe-workbench-boundary.test.mjs` | `6c33e48ee756…` |
-| `scripts/probe-workbench-packaging-gates.test.mjs` | `73605fa1d4cc…` |
+| `scripts/probe-workbench-packaging-gates.test.mjs` | `b89c4d5309ae…` |
 | `scripts/probe-workbench-runtime-regressions.test.mjs` | `44991d8ba876…` |
 | `scripts/probe-workbench-surface-assembly.test.mjs` | `c0e0661c5d5f…` |
 | `scripts/probe-workbench-surface-manifest.test.mjs` | `c865ea82f36a…` |

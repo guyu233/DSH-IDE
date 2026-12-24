@@ -59,7 +59,7 @@ export class DiscoverController {
     /** Runs the listing read that failed last. */
     failed = () => { };
     /**
-     * @param ctx - the plugin context whose `remote.pluginMarket` namespace answers.
+     * @param ctx - the plugin context whose `remote:pluginMarket` namespace answers.
      * @param base - the application base URL that Host routes resolve against.
      */
     constructor(ctx, base) {
@@ -180,7 +180,7 @@ export class DiscoverController {
     }
     async loadIndexes() {
         const read = ++this.indexRead;
-        if (this.state().status === 'idle')
+        if (this.state().status !== 'ready')
             this.patch({ status: 'loading' });
         const answer = await this.ctx.remote.pluginMarket.listIndexes();
         if (this.disposed || read !== this.indexRead)

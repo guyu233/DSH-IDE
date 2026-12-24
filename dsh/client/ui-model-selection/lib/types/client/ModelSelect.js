@@ -1,32 +1,9 @@
 import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
 /**
- * ModelSelect: the composer's named model seat (`conversation.input.model`).
- * Two-level selection per figma 496:26454's MenuDropdown: the root menu is
- * the Model / Effort row pair (label + current value + a right chevron),
- * each drilling into its own list — the provider-grouped model list over
- * the shared directory, and the effort levels. The trigger (313:14108's
- * ToggleButton) shows both: model name + effort in the caption tone.
- * Model catalogs above four entries show search, which retains focus while
- * ↑/↓ cycle the highlighted result; Enter and Tab accept it. Smaller model
- * catalogs, root panes, and effort panes move focus between rows. Escape and Shift+Tab leave a drilled pane first and otherwise close
- * back to the trigger. A drilled pane focuses the current effort or model
- * search field. Provider headings paint their background only while pinned
- * by scrolling. Clearing a query restores the full list and search focus.
- * Selecting restores trigger focus without a ring until the trigger loses focus
- * or the menu reopens. Mobile devices restore button focus when opening or
- * drilling; model search takes focus only after explicit user input.
- * Model names match a case-insensitive ordered subsequence
- * within each provider group, ranked by
- * prefix, alignment score, then catalog order. Returning to the root pane
- * hands focus back to the cell that opened it. Data and submission ride the
- * same per-session ModelDirectory as the /model popup; exact-model reasoning
- * metadata and the selected effort come from the Host rather than a
- * client-owned vocabulary. A rejected selection announces through the shared
- * transient Toast anchored to the composer card; the in-menu strip with
- * Retry remains the catalog-load surface. While the directory's pending
- * selection is unsettled, the trigger shows a spinner in place of its
- * chevron, and each row whose value that selection carries shows one in place
- * of its check mark.
+ * Shares the Session's model directory with /model (Figma 496:26454). Search keeps keyboard focus while
+ * arrows move the highlight. On mobile, focus search only after explicit input. Report failed selections
+ * in a toast and offer catalog retries inside the menu.
+ * @see [Model and effort](../../README.md#model-and-effort)
  */
 import { MenuGroup, MenuSurface, observeStickyMenuGroups } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, } from 'react';
@@ -34,7 +11,7 @@ import clsx from 'clsx';
 import { IconCheckOutlineRegular, IconChevronDownOutlineRegular, IconChevronRightOutlineRegular, IconCloseFillRegular, IconDataOutlineRegular, IconWarningOutlineRegular, Input, StateDot, Tag, Toast, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import css from './ModelSelect.module.css';
 import { TextSearchIndex } from '@deepseek-ai/dsh-util-text-search';
-import { orderModelProviders } from "./provider-order.js";
+import { pickerGroups } from "./provider-order.js";
 const ROOT_PANE = { kind: 'root' };
 const MODEL_PANE = { kind: 'model' };
 const EFFORT_PANE = { kind: 'effort' };
@@ -43,12 +20,12 @@ const EFFORT_PANE = { kind: 'effort' };
 const OFF_HIDDEN_PROVIDERS = new Set(['deepseek-account', 'deepseek-official']);
 /**
  * Render the composer model seat.
- * @param props - owner share (locked) + injected face (shared directory
- * store/verbs) + the standard locale seat.
+ * @param props - Composer lock, Session hooks, model directory, menu slots and locale.
  * @returns the trigger and, while open, the two-level menu.
  */
-export function ModelSelect({ locked, available, directory, load, select, resolveText, t, renderSlot, useMobile, useDocumentPortal }) {
+export function ModelSelect({ locked, available, directory, load, select, resolveText, t, renderSlot, useProjection, useMobile, useDocumentPortal }) {
     const state = useSyncExternalStore(fn => directory.subscribe(fn), () => directory.getSnapshot());
+    const teamEnabled = useProjection('agentTeam', team => team?.enabled === true);
     const mobile = useMobile();
     const Portal = useDocumentPortal();
     const [open, setOpen] = useState(false);
@@ -74,24 +51,10 @@ export function ModelSelect({ locked, available, directory, load, select, resolv
         '--dsh-model-anchor': `--dsh-model-${id.replace(/[^\w-]/g, '')}`,
     };
     const accountProviderName = t('provider.account');
-    const groups = useMemo(() => orderModelProviders(state.groups).map(group => ({
-        ...group,
-        provider: {
-            id: group.id,
-            name: group.id === 'deepseek-account' ? accountProviderName : group.name,
-        },
+    const groups = useMemo(() => pickerGroups(state.groups, accountProviderName).map(group => ({
+        ...group, provider: { id: group.id, name: group.name },
     })), [state.groups, accountProviderName]);
-    const choices = useMemo(() => groups.flatMap(group => group.models.map(model => ({
-        group,
-        model,
-        selection: {
-            provider: group.id,
-            model: model.id,
-            ...model.reasoning?.defaultEffort === undefined
-                ? {}
-                : { reasoningEffort: model.reasoning.defaultEffort },
-        },
-    }))), [groups]);
+    const choices = useMemo(() => groups.flatMap(group => group.models.map(model => ({ group, model }))), [groups]);
     const showSearch = choices.length > 4;
     const groupIndexes = useMemo(() => groups.map(group => ({
         group, index: new TextSearchIndex(group.models, model => ({ fuzzy: [model.name, model.id], substring: [model.description] })),
@@ -106,7 +69,7 @@ export function ModelSelect({ locked, available, directory, load, select, resolv
     const activeModelIndex = Math.min(highlightedIndex ?? Math.max(0, currentVisibleIndex), visibleModels.length - 1);
     const selectedIndex = state.current === null
         ? -1
-        : choices.findIndex(c => c.selection.provider === state.current?.provider && c.selection.model === state.current.model);
+        : choices.findIndex(c => c.group.id === state.current?.provider && c.model.id === state.current.model);
     const currentChoice = choices[selectedIndex];
     const reasoning = currentChoice?.model.reasoning;
     const effectiveEffort = state.current?.reasoningEffort ?? reasoning?.defaultEffort;
@@ -117,7 +80,7 @@ export function ModelSelect({ locked, available, directory, load, select, resolv
             : effectiveEffort === undefined
                 ? t('effort.providerDefault')
                 : reasoning.efforts.find(level => level.id === effectiveEffort)?.name ?? effectiveEffort;
-    const hidesOff = currentChoice !== undefined && OFF_HIDDEN_PROVIDERS.has(currentChoice.selection.provider);
+    const hidesOff = currentChoice !== undefined && OFF_HIDDEN_PROVIDERS.has(currentChoice.group.id);
     const effortChoices = useMemo(() => {
         if (reasoning === undefined)
             return [];
@@ -415,14 +378,19 @@ export function ModelSelect({ locked, available, directory, load, select, resolv
         ? t('trigger.loading')
         : currentChoice?.model.name
             ?? t('trigger.fallback');
+    const showTeam = teamEnabled && !waiting;
+    const modelsIcon = _jsx(IconDataOutlineRegular, { size: 16 });
     const triggerLabel = effortLabel === undefined ? modelLabel : `${modelLabel} · ${effortLabel}`;
-    const triggerAria = waiting
-        ? t('trigger.loading')
-        : currentChoice === undefined
-            ? t('trigger.selectAria')
-            : effortLabel === undefined
-                ? t('trigger.aria', { model: modelLabel })
-                : t('trigger.ariaEffort', { model: modelLabel, effort: effortLabel });
+    const triggerDescription = showTeam ? `${triggerLabel} · ${t('trigger.team')}` : triggerLabel;
+    let triggerAria;
+    if (waiting)
+        triggerAria = modelLabel;
+    else if (currentChoice === undefined)
+        triggerAria = showTeam ? triggerDescription : t('trigger.selectAria');
+    else if (showTeam || effortLabel === undefined)
+        triggerAria = t('trigger.aria', { model: triggerDescription });
+    else
+        triggerAria = t('trigger.ariaEffort', { model: modelLabel, effort: effortLabel });
     const renderModelLabel = (provider, model, placement, selected) => (_jsx("span", { "data-provider-id": provider.id, "data-model-id": model.id, children: renderSlot('conversation.input.model.label', {
             provider, model, placement, selected,
         }, {
@@ -447,14 +415,16 @@ export function ModelSelect({ locked, available, directory, load, select, resolv
                 || (pane.kind !== 'detail' && menuRef.current?.contains(event.target) === true
                     && target.closest?.('a[href], input, select, textarea, [role="button"], [contenteditable], [tabindex]') === null))
                 event.preventDefault();
-        }, children: [_jsxs("button", { ref: triggerRef, type: "button", className: css.trigger, style: anchorStyle, "aria-label": triggerAria, "aria-haspopup": "menu", "aria-expanded": open, "aria-controls": open ? `${id}-menu` : undefined, title: triggerLabel, "aria-busy": busy, "data-selection-focus": selectionFocus ? '' : undefined, onBlur: () => { setSelectionFocus(false); }, disabled: locked, onClick: () => {
+        }, children: [_jsxs("button", { ref: triggerRef, type: "button", className: clsx(css.trigger, showTeam && css.teamMode), style: anchorStyle, "aria-label": triggerAria, "aria-haspopup": "menu", "aria-expanded": open, "aria-controls": open ? `${id}-menu` : undefined, title: triggerDescription, "aria-busy": busy, "data-selection-focus": selectionFocus ? '' : undefined, onBlur: () => { setSelectionFocus(false); }, disabled: locked, onClick: () => {
                     if (open) {
                         close(true);
                     }
                     else {
                         show();
                     }
-                }, children: [_jsx(IconDataOutlineRegular, { className: css.triggerIcon, size: 16 }), _jsx("span", { className: css.triggerLabel, children: currentChoice === undefined ? modelLabel : renderModelLabel(currentChoice.group.provider, currentChoice.model, 'trigger', true) }), effortLabel !== undefined && _jsx("span", { className: css.triggerEffort, children: effortLabel }), busy
+                }, children: [_jsx("span", { className: css.triggerIcon, children: showTeam
+                            ? renderSlot('conversation.input.model.teamIcon', { size: 16 }, { fallback: modelsIcon })
+                            : modelsIcon }), _jsx("span", { className: css.triggerLabel, children: currentChoice === undefined ? modelLabel : renderModelLabel(currentChoice.group.provider, currentChoice.model, 'trigger', true) }), showTeam && _jsx("span", { className: css.teamIcon, children: renderSlot('conversation.input.model.teamIcon', { size: 14 }) }), effortLabel !== undefined && _jsx("span", { className: css.triggerCaption, children: effortLabel }), busy
                         ? _jsx(StateDot, { state: "ongoing" })
                         : _jsx(IconChevronDownOutlineRegular, { className: clsx(css.chevron, open && css.chevronOpen) })] }), open && _jsx(Portal, { children: _jsxs(MenuSurface, { ref: menuRef, "data-model-menu": "", tabIndex: pane.kind === 'detail' ? -1 : undefined, id: `${id}-menu`, className: clsx(css.menu, (pane.kind === 'root' || pane.kind === 'detail') && css.settingsMenu), style: anchorStyle, 
                     // A detail pane holds plugin controls and prose, not menu items.

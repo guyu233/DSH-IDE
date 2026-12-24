@@ -15,6 +15,6 @@ export function AgentLoopCard(props) {
     const resetMaxParallel = useCallback(() => { resetField('maxParallelToolCalls'); }, [resetField]);
     if (props.view === 'summary')
         return t('description');
-    return (_jsx(SettingsForm, { labels: formLabels(t), state: state, onSave: props.save, onDiscard: props.discard, children: _jsx(SettingsValueField, { id: "plugin-config-agent-loop-parallel", label: t('maxParallel'), hint: t('maxParallelHint'), overriddenLabel: t('overridden'), resetLabel: t('reset'), invalidLabel: t('invalidNumber'), numeric: true, disabled: !state.writable, ...state.maxParallelToolCalls, onEdit: editMaxParallel, onReset: resetMaxParallel }) }));
+    return (_jsx(SettingsForm, { flushStart: true, labels: formLabels(t), state: state, onSave: props.save, onDiscard: props.discard, children: _jsx(SettingsValueField, { id: "plugin-config-agent-loop-parallel", label: t('maxParallel'), hint: t('maxParallelHint'), overriddenLabel: t('overridden'), resetLabel: t('reset'), invalidLabel: t('invalidNumber'), numeric: true, disabled: !state.writable, ...state.maxParallelToolCalls, onEdit: editMaxParallel, onReset: resetMaxParallel }) }));
 }
 //# sourceMappingURL=AgentLoopCard.js.map

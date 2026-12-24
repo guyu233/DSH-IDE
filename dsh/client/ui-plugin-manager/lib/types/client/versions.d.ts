@@ -8,8 +8,8 @@ import { type ReactNode } from 'react';
 import { type PackageView, type UpdateState, type VersionCheck } from './manager-store.ts';
 import { type Translate } from './presentation.ts';
 /**
- * The Versions section of a registry bundle's page. It checks once when the page opens and folds the newer versions
- * behind a summary row.
+ * Version information heading and optional registry update panel. Registry bundles check once when the page opens
+ * and fold newer versions behind a summary row.
  */
 export declare function VersionSection({ pkg, check, t, busy, onEnsure, onCheck, onUpdate }: {
     readonly pkg: PackageView;

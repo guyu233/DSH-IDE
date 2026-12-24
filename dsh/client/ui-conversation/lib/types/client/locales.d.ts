@@ -151,8 +151,6 @@ export declare const zh: {
     'tool.title.inspectProviders': string;
     'tool.title.queryRuntime': string;
     'tool.title.inspectPlugins': string;
-    'tool.title.workflow': string;
-    'tool.title.ralph': string;
     'tool.title.readEvent': string;
     'tool.title.searchEvents': string;
     'tool.title.traceEvent': string;
@@ -239,7 +237,6 @@ export declare const zh: {
     'detail.field.turn': string;
     'detail.field.step': string;
     'detail.field.callId': string;
-    'detail.field.agents': string;
     'detail.field.result': string;
     'detail.field.parent': string;
     'detail.field.exitCode': string;
@@ -280,11 +277,6 @@ export declare const zh: {
     'detail.output.truncated': string;
     'detail.providers.count': string;
     'detail.plugins.count': string;
-    'detail.workflow.script': string;
-    'detail.ralph.reportedComplete': string;
-    'detail.ralph.reportedBlocker': string;
-    'detail.ralph.limit': string;
-    'detail.report.nextSteps': string;
     'detail.trace.replacedBy': string;
     'detail.trace.replacementChain': string;
     'detail.trace.replaces': string;
@@ -362,7 +354,6 @@ export declare const zh: {
     'tool.activity.skills': string;
     'tool.activity.deliverables': string;
     'tool.activity.plugins': string;
-    'tool.activity.workflows': string;
     'tool.webFetch.failure.dns': string;
     'tool.webFetch.failure.refused': string;
     'tool.webFetch.failure.connectionTimeout': string;
@@ -404,10 +395,12 @@ export declare const zh: {
     'queue.remove': string;
     'queue.steer': string;
     'queue.steer.unavailable': string;
+    'queue.resume': string;
     'error.sessionInUse': string;
     'queue.editFailed': string;
     'queue.removeFailed': string;
     'queue.steerFailed': string;
+    'queue.resumeFailed': string;
     'terminal.signal': string;
     'terminal.exitCode': string;
     'terminal.noExitCode': string;
@@ -574,8 +567,6 @@ export declare const en: {
     'tool.title.inspectProviders': string;
     'tool.title.queryRuntime': string;
     'tool.title.inspectPlugins': string;
-    'tool.title.workflow': string;
-    'tool.title.ralph': string;
     'tool.title.readEvent': string;
     'tool.title.searchEvents': string;
     'tool.title.traceEvent': string;
@@ -662,7 +653,6 @@ export declare const en: {
     'detail.field.turn': string;
     'detail.field.step': string;
     'detail.field.callId': string;
-    'detail.field.agents': string;
     'detail.field.result': string;
     'detail.field.parent': string;
     'detail.field.exitCode': string;
@@ -703,11 +693,6 @@ export declare const en: {
     'detail.output.truncated': string;
     'detail.providers.count': string;
     'detail.plugins.count': string;
-    'detail.workflow.script': string;
-    'detail.ralph.reportedComplete': string;
-    'detail.ralph.reportedBlocker': string;
-    'detail.ralph.limit': string;
-    'detail.report.nextSteps': string;
     'detail.trace.replacedBy': string;
     'detail.trace.replacementChain': string;
     'detail.trace.replaces': string;
@@ -785,7 +770,6 @@ export declare const en: {
     'tool.activity.skills': string;
     'tool.activity.deliverables': string;
     'tool.activity.plugins': string;
-    'tool.activity.workflows': string;
     'tool.webFetch.failure.dns': string;
     'tool.webFetch.failure.refused': string;
     'tool.webFetch.failure.connectionTimeout': string;
@@ -827,10 +811,12 @@ export declare const en: {
     'queue.remove': string;
     'queue.steer': string;
     'queue.steer.unavailable': string;
+    'queue.resume': string;
     'error.sessionInUse': string;
     'queue.editFailed': string;
     'queue.removeFailed': string;
     'queue.steerFailed': string;
+    'queue.resumeFailed': string;
     'terminal.signal': string;
     'terminal.exitCode': string;
     'terminal.noExitCode': string;
@@ -995,8 +981,6 @@ export declare const ja: {
     'tool.title.inspectProviders': string;
     'tool.title.queryRuntime': string;
     'tool.title.inspectPlugins': string;
-    'tool.title.workflow': string;
-    'tool.title.ralph': string;
     'tool.title.readEvent': string;
     'tool.title.searchEvents': string;
     'tool.title.traceEvent': string;
@@ -1083,7 +1067,6 @@ export declare const ja: {
     'detail.field.turn': string;
     'detail.field.step': string;
     'detail.field.callId': string;
-    'detail.field.agents': string;
     'detail.field.result': string;
     'detail.field.parent': string;
     'detail.field.exitCode': string;
@@ -1124,11 +1107,6 @@ export declare const ja: {
     'detail.output.truncated': string;
     'detail.providers.count': string;
     'detail.plugins.count': string;
-    'detail.workflow.script': string;
-    'detail.ralph.reportedComplete': string;
-    'detail.ralph.reportedBlocker': string;
-    'detail.ralph.limit': string;
-    'detail.report.nextSteps': string;
     'detail.trace.replacedBy': string;
     'detail.trace.replacementChain': string;
     'detail.trace.replaces': string;
@@ -1206,7 +1184,6 @@ export declare const ja: {
     'tool.activity.skills': string;
     'tool.activity.deliverables': string;
     'tool.activity.plugins': string;
-    'tool.activity.workflows': string;
     'tool.webFetch.failure.dns': string;
     'tool.webFetch.failure.refused': string;
     'tool.webFetch.failure.connectionTimeout': string;
@@ -1248,10 +1225,12 @@ export declare const ja: {
     'queue.remove': string;
     'queue.steer': string;
     'queue.steer.unavailable': string;
+    'queue.resume': string;
     'error.sessionInUse': string;
     'queue.editFailed': string;
     'queue.removeFailed': string;
     'queue.steerFailed': string;
+    'queue.resumeFailed': string;
     'terminal.signal': string;
     'terminal.exitCode': string;
     'terminal.noExitCode': string;
@@ -1411,8 +1390,6 @@ export declare const es: {
     'tool.title.inspectProviders': string;
     'tool.title.queryRuntime': string;
     'tool.title.inspectPlugins': string;
-    'tool.title.workflow': string;
-    'tool.title.ralph': string;
     'tool.title.readEvent': string;
     'tool.title.searchEvents': string;
     'tool.title.traceEvent': string;
@@ -1499,7 +1476,6 @@ export declare const es: {
     'detail.field.turn': string;
     'detail.field.step': string;
     'detail.field.callId': string;
-    'detail.field.agents': string;
     'detail.field.result': string;
     'detail.field.parent': string;
     'detail.field.exitCode': string;
@@ -1540,11 +1516,6 @@ export declare const es: {
     'detail.output.truncated': string;
     'detail.providers.count': string;
     'detail.plugins.count': string;
-    'detail.workflow.script': string;
-    'detail.ralph.reportedComplete': string;
-    'detail.ralph.reportedBlocker': string;
-    'detail.ralph.limit': string;
-    'detail.report.nextSteps': string;
     'detail.trace.replacedBy': string;
     'detail.trace.replacementChain': string;
     'detail.trace.replaces': string;
@@ -1622,7 +1593,6 @@ export declare const es: {
     'tool.activity.skills': string;
     'tool.activity.deliverables': string;
     'tool.activity.plugins': string;
-    'tool.activity.workflows': string;
     'tool.webFetch.failure.dns': string;
     'tool.webFetch.failure.refused': string;
     'tool.webFetch.failure.connectionTimeout': string;
@@ -1664,10 +1634,12 @@ export declare const es: {
     'queue.remove': string;
     'queue.steer': string;
     'queue.steer.unavailable': string;
+    'queue.resume': string;
     'error.sessionInUse': string;
     'queue.editFailed': string;
     'queue.removeFailed': string;
     'queue.steerFailed': string;
+    'queue.resumeFailed': string;
     'terminal.signal': string;
     'terminal.exitCode': string;
     'terminal.noExitCode': string;
@@ -1832,8 +1804,6 @@ export declare const fr: {
     'tool.title.inspectProviders': string;
     'tool.title.queryRuntime': string;
     'tool.title.inspectPlugins': string;
-    'tool.title.workflow': string;
-    'tool.title.ralph': string;
     'tool.title.readEvent': string;
     'tool.title.searchEvents': string;
     'tool.title.traceEvent': string;
@@ -1920,7 +1890,6 @@ export declare const fr: {
     'detail.field.turn': string;
     'detail.field.step': string;
     'detail.field.callId': string;
-    'detail.field.agents': string;
     'detail.field.result': string;
     'detail.field.parent': string;
     'detail.field.exitCode': string;
@@ -1961,11 +1930,6 @@ export declare const fr: {
     'detail.output.truncated': string;
     'detail.providers.count': string;
     'detail.plugins.count': string;
-    'detail.workflow.script': string;
-    'detail.ralph.reportedComplete': string;
-    'detail.ralph.reportedBlocker': string;
-    'detail.ralph.limit': string;
-    'detail.report.nextSteps': string;
     'detail.trace.replacedBy': string;
     'detail.trace.replacementChain': string;
     'detail.trace.replaces': string;
@@ -2043,7 +2007,6 @@ export declare const fr: {
     'tool.activity.skills': string;
     'tool.activity.deliverables': string;
     'tool.activity.plugins': string;
-    'tool.activity.workflows': string;
     'tool.webFetch.failure.dns': string;
     'tool.webFetch.failure.refused': string;
     'tool.webFetch.failure.connectionTimeout': string;
@@ -2085,10 +2048,12 @@ export declare const fr: {
     'queue.remove': string;
     'queue.steer': string;
     'queue.steer.unavailable': string;
+    'queue.resume': string;
     'error.sessionInUse': string;
     'queue.editFailed': string;
     'queue.removeFailed': string;
     'queue.steerFailed': string;
+    'queue.resumeFailed': string;
     'terminal.signal': string;
     'terminal.exitCode': string;
     'terminal.noExitCode': string;
@@ -2253,8 +2218,6 @@ export declare const de: {
     'tool.title.inspectProviders': string;
     'tool.title.queryRuntime': string;
     'tool.title.inspectPlugins': string;
-    'tool.title.workflow': string;
-    'tool.title.ralph': string;
     'tool.title.readEvent': string;
     'tool.title.searchEvents': string;
     'tool.title.traceEvent': string;
@@ -2341,7 +2304,6 @@ export declare const de: {
     'detail.field.turn': string;
     'detail.field.step': string;
     'detail.field.callId': string;
-    'detail.field.agents': string;
     'detail.field.result': string;
     'detail.field.parent': string;
     'detail.field.exitCode': string;
@@ -2382,11 +2344,6 @@ export declare const de: {
     'detail.output.truncated': string;
     'detail.providers.count': string;
     'detail.plugins.count': string;
-    'detail.workflow.script': string;
-    'detail.ralph.reportedComplete': string;
-    'detail.ralph.reportedBlocker': string;
-    'detail.ralph.limit': string;
-    'detail.report.nextSteps': string;
     'detail.trace.replacedBy': string;
     'detail.trace.replacementChain': string;
     'detail.trace.replaces': string;
@@ -2464,7 +2421,6 @@ export declare const de: {
     'tool.activity.skills': string;
     'tool.activity.deliverables': string;
     'tool.activity.plugins': string;
-    'tool.activity.workflows': string;
     'tool.webFetch.failure.dns': string;
     'tool.webFetch.failure.refused': string;
     'tool.webFetch.failure.connectionTimeout': string;
@@ -2506,10 +2462,12 @@ export declare const de: {
     'queue.remove': string;
     'queue.steer': string;
     'queue.steer.unavailable': string;
+    'queue.resume': string;
     'error.sessionInUse': string;
     'queue.editFailed': string;
     'queue.removeFailed': string;
     'queue.steerFailed': string;
+    'queue.resumeFailed': string;
     'terminal.signal': string;
     'terminal.exitCode': string;
     'terminal.noExitCode': string;
@@ -2674,8 +2632,6 @@ export declare const ru: {
     'tool.title.inspectProviders': string;
     'tool.title.queryRuntime': string;
     'tool.title.inspectPlugins': string;
-    'tool.title.workflow': string;
-    'tool.title.ralph': string;
     'tool.title.readEvent': string;
     'tool.title.searchEvents': string;
     'tool.title.traceEvent': string;
@@ -2762,7 +2718,6 @@ export declare const ru: {
     'detail.field.turn': string;
     'detail.field.step': string;
     'detail.field.callId': string;
-    'detail.field.agents': string;
     'detail.field.result': string;
     'detail.field.parent': string;
     'detail.field.exitCode': string;
@@ -2803,11 +2758,6 @@ export declare const ru: {
     'detail.output.truncated': string;
     'detail.providers.count': string;
     'detail.plugins.count': string;
-    'detail.workflow.script': string;
-    'detail.ralph.reportedComplete': string;
-    'detail.ralph.reportedBlocker': string;
-    'detail.ralph.limit': string;
-    'detail.report.nextSteps': string;
     'detail.trace.replacedBy': string;
     'detail.trace.replacementChain': string;
     'detail.trace.replaces': string;
@@ -2885,7 +2835,6 @@ export declare const ru: {
     'tool.activity.skills': string;
     'tool.activity.deliverables': string;
     'tool.activity.plugins': string;
-    'tool.activity.workflows': string;
     'tool.webFetch.failure.dns': string;
     'tool.webFetch.failure.refused': string;
     'tool.webFetch.failure.connectionTimeout': string;
@@ -2927,10 +2876,12 @@ export declare const ru: {
     'queue.remove': string;
     'queue.steer': string;
     'queue.steer.unavailable': string;
+    'queue.resume': string;
     'error.sessionInUse': string;
     'queue.editFailed': string;
     'queue.removeFailed': string;
     'queue.steerFailed': string;
+    'queue.resumeFailed': string;
     'terminal.signal': string;
     'terminal.exitCode': string;
     'terminal.noExitCode': string;
@@ -3095,8 +3046,6 @@ export declare const pt: {
     'tool.title.inspectProviders': string;
     'tool.title.queryRuntime': string;
     'tool.title.inspectPlugins': string;
-    'tool.title.workflow': string;
-    'tool.title.ralph': string;
     'tool.title.readEvent': string;
     'tool.title.searchEvents': string;
     'tool.title.traceEvent': string;
@@ -3183,7 +3132,6 @@ export declare const pt: {
     'detail.field.turn': string;
     'detail.field.step': string;
     'detail.field.callId': string;
-    'detail.field.agents': string;
     'detail.field.result': string;
     'detail.field.parent': string;
     'detail.field.exitCode': string;
@@ -3224,11 +3172,6 @@ export declare const pt: {
     'detail.output.truncated': string;
     'detail.providers.count': string;
     'detail.plugins.count': string;
-    'detail.workflow.script': string;
-    'detail.ralph.reportedComplete': string;
-    'detail.ralph.reportedBlocker': string;
-    'detail.ralph.limit': string;
-    'detail.report.nextSteps': string;
     'detail.trace.replacedBy': string;
     'detail.trace.replacementChain': string;
     'detail.trace.replaces': string;
@@ -3306,7 +3249,6 @@ export declare const pt: {
     'tool.activity.skills': string;
     'tool.activity.deliverables': string;
     'tool.activity.plugins': string;
-    'tool.activity.workflows': string;
     'tool.webFetch.failure.dns': string;
     'tool.webFetch.failure.refused': string;
     'tool.webFetch.failure.connectionTimeout': string;
@@ -3348,10 +3290,12 @@ export declare const pt: {
     'queue.remove': string;
     'queue.steer': string;
     'queue.steer.unavailable': string;
+    'queue.resume': string;
     'error.sessionInUse': string;
     'queue.editFailed': string;
     'queue.removeFailed': string;
     'queue.steerFailed': string;
+    'queue.resumeFailed': string;
     'terminal.signal': string;
     'terminal.exitCode': string;
     'terminal.noExitCode': string;

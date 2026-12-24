@@ -7,6 +7,18 @@ import css from './ZoomViewport.module.css';
 const PINCH_SETTLE_DELAY_MS = 120;
 const CONTROLS_HIDE_DELAY_MS = 420;
 const CONTROLS_REVEAL_HEIGHT_PX = 72;
+/** Matches PDF.js `PDFViewer.updateScale` lower clamp so gesture scaling stays in sync with rendered scale. */
+const MIN_GESTURE_SCALE = 0.1;
+function wheelDeltaUnit(deltaMode, viewportHeight) {
+    if (deltaMode === WheelEvent.DOM_DELTA_LINE)
+        return 16;
+    if (deltaMode === WheelEvent.DOM_DELTA_PAGE)
+        return viewportHeight;
+    return 1;
+}
+function minimumZoom(current, rendererGesture) {
+    return rendererGesture ? Math.min(DOCUMENT_ZOOM.minimum, Math.max(MIN_GESTURE_SCALE, current)) : DOCUMENT_ZOOM.minimum;
+}
 function pointerAnchor(clientX, clientY) {
     const lookup = Reflect.get(document, 'elementFromPoint');
     if (typeof lookup !== 'function')
@@ -30,8 +42,10 @@ export function fitWidthZoom(viewportWidth, intrinsicWidth, horizontalInset = 0)
  * @returns the owned scrollport and floating zoom controls.
  */
 export function ZoomViewport(props) {
+    const { applyZoom } = props;
     const [viewportWidth, setViewportWidth] = useState(0);
     const [controlsVisible, setControlsVisible] = useState(false);
+    const [pinching, setPinching] = useState(false);
     const fitZoom = fitWidthZoom(viewportWidth, props.intrinsicWidth, props.horizontalInset);
     const zoom = props.preference.kind === 'fit-width' ? fitZoom : props.preference.scale;
     const zoomRef = useRef(zoom);
@@ -39,6 +53,7 @@ export function ZoomViewport(props) {
     const frame = useRef(null);
     const scrollport = useRef(null);
     const controls = useRef(null);
+    const pinchZoomRef = useRef(undefined);
     const pinchTimer = useRef(undefined);
     const controlsHideTimer = useRef(undefined);
     const pointerInRevealZone = useRef(false);
@@ -80,32 +95,40 @@ export function ZoomViewport(props) {
         pointerInRevealZone.current = false;
         scheduleControlsHide();
     }, [scheduleControlsHide]);
-    const attachFrame = useCallback((node) => {
-        frame.current = node;
-        node?.style.setProperty('--document-zoom', String(zoomRef.current));
-    }, []);
-    const attachScrollport = useCallback((node) => {
-        scrollport.current = node;
-        props.scrollportRef(node);
-    }, [props.scrollportRef]);
-    const showZoom = useCallback((next, clientX, clientY) => {
+    const display = useCallback((next, mode, origin) => {
+        zoomRef.current = next;
+        modeRef.current = mode;
+        frame.current?.setAttribute('data-document-zoom-mode', mode);
+        controls.current?.showZoom(next);
+        if (applyZoom === undefined)
+            frame.current?.style.setProperty('--document-zoom', String(next));
+        else if (origin === undefined)
+            applyZoom(next, { autoFit: mode === 'fit-width' });
+        else
+            applyZoom(next, { origin });
+    }, [applyZoom]);
+    const showZoom = useCallback((next, origin) => {
         const node = scrollport.current;
         const previous = zoomRef.current;
-        next = Math.min(DOCUMENT_ZOOM.maximum, Math.max(DOCUMENT_ZOOM.minimum, next));
+        const minimum = minimumZoom(previous, applyZoom !== undefined && origin !== undefined);
+        next = Math.min(DOCUMENT_ZOOM.maximum, Math.max(minimum, next));
+        // The viewer rounds gesture scales to whole percentages. Keep the next step and saved zoom in sync.
+        if (applyZoom !== undefined && origin !== undefined)
+            next = Math.round(next * 100) / 100;
         if (next === previous)
             return previous;
+        if (applyZoom !== undefined) {
+            display(next, 'fixed', origin);
+            return next;
+        }
         const bounds = node.getBoundingClientRect();
-        const x = clientX === undefined ? node.clientWidth / 2 : clientX - bounds.left;
-        const y = clientY === undefined ? node.clientHeight / 2 : clientY - bounds.top;
+        const x = origin === undefined ? node.clientWidth / 2 : origin.clientX - bounds.left;
+        const y = origin === undefined ? node.clientHeight / 2 : origin.clientY - bounds.top;
         const anchor = pointerAnchor(bounds.left + x, bounds.top + y);
         const previousScrollLeft = node.scrollLeft;
         const previousScrollTop = node.scrollTop;
         const ratio = next / previous;
-        zoomRef.current = next;
-        modeRef.current = 'fixed';
-        frame.current?.setAttribute('data-document-zoom-mode', 'fixed');
-        frame.current?.style.setProperty('--document-zoom', String(next));
-        controls.current?.showZoom(next);
+        display(next, 'fixed');
         if (anchor === undefined) {
             node.scrollLeft = (previousScrollLeft + x) * ratio - x;
             node.scrollTop = (previousScrollTop + y) * ratio - y;
@@ -116,23 +139,25 @@ export function ZoomViewport(props) {
             node.scrollTop += nextBounds.top + anchor.y * ratio - anchor.clientY;
         }
         return next;
-    }, []);
+    }, [applyZoom, display]);
     const setZoom = useCallback((next) => {
         clearTimeout(pinchTimer.current);
         pinchTimer.current = undefined;
+        pinchZoomRef.current = undefined;
+        setPinching(false);
         props.onPreference({ kind: 'fixed', scale: showZoom(next) });
     }, [props.onPreference, showZoom]);
     const fitWidth = useCallback(() => {
-        clearTimeout(pinchTimer.current);
-        pinchTimer.current = undefined;
-        const node = frame.current;
-        zoomRef.current = fitZoom;
-        modeRef.current = 'fit-width';
-        node?.setAttribute('data-document-zoom-mode', 'fit-width');
-        node?.style.setProperty('--document-zoom', String(fitZoom));
-        controls.current?.showZoom(fitZoom);
+        // The owner decides what fits. An unsettled pinch first returns to the committed scale.
+        if (pinchTimer.current !== undefined) {
+            clearTimeout(pinchTimer.current);
+            pinchTimer.current = undefined;
+            pinchZoomRef.current = undefined;
+            setPinching(false);
+            display(zoom, props.preference.kind);
+        }
         props.onPreference(FIT_WIDTH);
-    }, [fitZoom, props.onPreference]);
+    }, [display, props.onPreference, props.preference.kind, zoom]);
     useLayoutEffect(() => {
         const node = scrollport.current;
         const measure = () => { setViewportWidth(node.clientWidth); };
@@ -143,49 +168,65 @@ export function ZoomViewport(props) {
         observer.observe(node);
         return () => { observer.disconnect(); };
     }, []);
+    const measurable = applyZoom === undefined || viewportWidth > 0;
     useEffect(() => {
-        if (pinchTimer.current !== undefined)
-            return;
-        zoomRef.current = zoom;
-        modeRef.current = props.preference.kind;
-        frame.current?.setAttribute('data-document-zoom-mode', props.preference.kind);
-        frame.current?.style.setProperty('--document-zoom', String(zoom));
-        controls.current?.showZoom(zoom);
-        props.onRenderZoom?.(zoom);
-    }, [props.onRenderZoom, props.preference.kind, zoom]);
+        if (pinchTimer.current === undefined && measurable)
+            display(zoom, props.preference.kind);
+    }, [display, measurable, props.preference.kind, zoom]);
     useEffect(() => {
         const node = scrollport.current;
         const clearPendingPinch = () => {
             clearTimeout(pinchTimer.current);
             pinchTimer.current = undefined;
+            pinchZoomRef.current = undefined;
             clearControlsHide();
+        };
+        const abortPinch = () => {
+            clearPendingPinch();
+            setPinching(false);
         };
         const wheel = (event) => {
             if (!event.ctrlKey || props.signal.aborted)
                 return;
             event.preventDefault();
             showControls();
-            const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16
-                : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? node.clientHeight : 1;
+            const unit = wheelDeltaUnit(event.deltaMode, node.clientHeight);
             const delta = Math.max(-40, Math.min(40, event.deltaY * unit));
-            showZoom(zoomRef.current * Math.exp(-delta * 0.01), event.clientX, event.clientY);
+            const base = pinchZoomRef.current ?? zoomRef.current;
+            // When an ultra-wide PDF page is fitted below 25%, pinching out must not jump up to 25%.
+            if (applyZoom !== undefined && delta > 0 && base <= DOCUMENT_ZOOM.minimum) {
+                scheduleControlsHide();
+                return;
+            }
+            const minScale = minimumZoom(zoomRef.current, applyZoom !== undefined);
+            // Accumulate the unrounded target across consecutive gesture events so small deltas at low
+            // zoom still cross percentage boundaries instead of rounding back to the same step.
+            const target = Math.min(DOCUMENT_ZOOM.maximum, Math.max(minScale, base * Math.exp(-delta * 0.01)));
+            pinchZoomRef.current = target;
+            showZoom(target, { clientX: event.clientX, clientY: event.clientY });
+            setPinching(true);
             clearTimeout(pinchTimer.current);
             pinchTimer.current = setTimeout(() => {
                 pinchTimer.current = undefined;
+                pinchZoomRef.current = undefined;
+                setPinching(false);
                 props.onPreference({ kind: 'fixed', scale: zoomRef.current });
                 scheduleControlsHide();
             }, PINCH_SETTLE_DELAY_MS);
         };
         node.addEventListener('wheel', wheel, { passive: false });
-        props.signal.addEventListener('abort', clearPendingPinch, { once: true });
+        props.signal.addEventListener('abort', abortPinch, { once: true });
         return () => {
             node.removeEventListener('wheel', wheel);
-            props.signal.removeEventListener('abort', clearPendingPinch);
+            props.signal.removeEventListener('abort', abortPinch);
             clearPendingPinch();
         };
-    }, [clearControlsHide, props.onPreference, props.signal, scheduleControlsHide, showControls, showZoom]);
-    return _jsxs("section", { ref: attachFrame, className: css.frame, "data-document-zoom-frame": true, "data-document-zoom-mode": modeRef.current, style: { '--document-zoom': zoomRef.current,
-            '--document-zoom-reveal-height': `${String(CONTROLS_REVEAL_HEIGHT_PX)}px` }, onPointerMove: handlePointerMove, onPointerLeave: handlePointerLeave, children: [_jsx("div", { ref: attachScrollport, className: css.scrollport, "data-document-zoom-scrollport": true, children: props.children }), _jsx("div", { className: css.revealZone, "data-document-zoom-reveal-zone": true, "aria-hidden": "true" }), props.intrinsicWidth !== undefined && _jsx(ZoomControls, { ref: controls, zoom: zoomRef.current, fit: { label: props.labels.fitWidth, selected: modeRef.current === 'fit-width', onSelect: fitWidth }, labels: props.labels, visible: controlsVisible, onZoom: setZoom, onActiveChange: handleControlsActive })] });
+    }, [applyZoom, clearControlsHide, props.onPreference, props.signal, scheduleControlsHide, showControls, showZoom]);
+    return _jsxs("section", { ref: frame, className: css.frame, "data-document-zoom-frame": true, "data-document-zoom-mode": modeRef.current, style: { '--document-zoom': applyZoom === undefined ? zoomRef.current : undefined,
+            '--document-zoom-reveal-height': `${String(CONTROLS_REVEAL_HEIGHT_PX)}px` }, onPointerMove: handlePointerMove, onPointerLeave: handlePointerLeave, children: [_jsx("div", { ref: scrollport, className: css.scrollport, "data-document-zoom-scrollport": true, children: props.children }), _jsx("div", { className: css.revealZone, "data-document-zoom-reveal-zone": true, "aria-hidden": "true" }), props.intrinsicWidth !== undefined && _jsx(ZoomControls, { ref: controls, zoom: zoomRef.current, 
+                // An unsettled pinch has left Fit width; otherwise the committed preference decides.
+                fit: { label: props.labels.fitWidth, onSelect: fitWidth,
+                    selected: !pinching && props.preference.kind === 'fit-width' }, labels: props.labels, visible: controlsVisible, onZoom: setZoom, onActiveChange: handleControlsActive })] });
 }
 /** Shared surface class for actual-size and fit-width layout. */
 export const zoomSurfaceClass = css.surface;

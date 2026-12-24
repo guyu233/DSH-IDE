@@ -8,9 +8,10 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
  * them; a plugin's configuration renders on its own page through the slots
  * the page declares.
  */
-import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, } from 'react';
-import { Button, IconCheckCircleFillRegular, IconChevronDownOutlineRegular, IconChevronLeftOutlineMedium, IconChevronRightOutlineRegular, IconCloseOutlineMedium, IconDownloadOutlineRegular, IconInfoOutlineRegular, IconPlusOutlineRegular, IconRefreshOutlineRegular, IconTrashOutlineRegular, IconWarningOutlineRegular, Input, Menu, MenuItemButton, Modal, pointerModality, PluginArtworkDefault, PluginArtworkLoop, PluginArtworkSearch, PluginArtworkSubagent, PluginArtworkTerminal, SegmentedTabs, StateDot, Switch, Tag, TerminalBlock, Toast, Tooltip, useDismissOnOutsidePointer, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { DESKTOP_ONLY_BUNDLES, EXTENSION_BUNDLES, HIDDEN_BUNDLES, MORE_BUNDLES } from '@deepseek-ai/dsh-official-bundles';
+import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Button, FailureNotice, focusWithoutRing, IconArrowBigUpOutlineRegular, IconCheckCircleFillRegular, IconChevronDownOutlineRegular, IconChevronLeftOutlineMedium, IconChevronRightOutlineRegular, IconCloseOutlineMedium, IconDisableOutlineRegular, IconDownloadOutlineRegular, IconEnableFillMedium, IconEllipsisOutlineRegular, IconPackageAddOutlineRegular, IconPlusOutlineRegular, IconRefreshOutlineRegular, IconTrashOutlineRegular, IconWarningOutlineRegular, Input, Menu, MenuItemButton, Modal, pointerModality, useClipboardCopy, PluginArtworkDefault, PluginArtworkLoop, PluginArtworkSearch, PluginArtworkSubagent, PluginArtworkTerminal, SegmentedTabs, StateDot, Switch, Tag, TerminalBlock, Toast, Tooltip, useDismissOnOutsidePointer, } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import { CONNECTOR_BUNDLES, EXTENSION_BUNDLES, MORE_BUNDLES } from '@deepseek-ai/dsh-official-bundles';
+import { listedInPlugins } from '@deepseek-ai/dsh-plugin-manager/catalog';
 import { localizedValues, TextSearchIndex } from '@deepseek-ai/dsh-util-text-search';
 import { rowConfigKey } from "./config-ledger.js";
 import { INSTALL_GIT_EXAMPLE, INSTALL_PATH_EXAMPLE } from "./locales.js";
@@ -18,23 +19,34 @@ import { bundleBusy, asksMirror, githubRecoveryRegistry, isInstallPending, offer
 import { managementText, noticeText, packageText, registryText, restartText, rowText } from "./presentation.js";
 import { UpdateDialog, VersionSection } from "./versions.js";
 import { BuildApproval } from "./BuildApproval.js";
-import { BundleDetailSection } from "./BundleDetailSection.js";
+import { BundleDetailSection, bundleDocumentHasOverview, bundleDocumentImage, } from "./BundleDetailSection.js";
+import { bundleDetailKey } from "./detail-store.js";
+import { OFFICIAL_PREVIEW_DOCUMENT, officialPreviewFile } from "./official-previews.js";
 import { ClientSyncNotice } from "./ClientSyncNotice.js";
-import { FailureNotice } from "./FailureNotice.js";
+import { PackageErrorNotice } from "./PackageErrorNotice.js";
+import { MyPluginsWorkspace } from "./MyPluginsWorkspace.js";
+import { CARD_ARTWORK_SIZE, PackageArtwork, PluginDetailHero } from "./PluginDetailShell.js";
+import { PluginDetailSkeleton } from "./PluginDetailSkeleton.js";
+import { useDetailInformation } from "./use-detail-information.js";
+import my from './MyPluginsWorkspace.module.css';
+import unified from './UnifiedPluginDetail.module.css';
 import css from './PluginManagerPage.module.css';
+function WorkspaceEmptyState({ title, hint, colorScheme }) {
+    return (_jsxs("div", { className: my.empty, children: [_jsx("span", { className: my.emptyArtwork, "data-plugin-empty-artwork": true, "data-color-scheme": colorScheme, "aria-hidden": "true" }), _jsx("h2", { children: title }), _jsx("p", { children: hint })] }));
+}
 /** The primary action installs; the adjacent menu offers every add-plugin path. */
 function AddPluginMenu({ t, disabled, openInstall, renderSlot }) {
     const [open, setOpen] = useState(false);
     const onDismiss = useCallback(() => { setOpen(false); }, []);
-    const addPlugin = useCallback(() => { onDismiss(); openInstall(); }, [onDismiss, openInstall]);
-    const toggleMenu = useCallback(() => { setOpen(value => !value); }, []);
-    const openMenuOnArrowDown = useCallback((event) => {
+    const onOpenInstall = useCallback(() => { setOpen(false); openInstall(); }, [openInstall]);
+    const onToggleMenu = useCallback(() => { setOpen(value => !value); }, []);
+    const onAnchorKeyDown = useCallback((event) => {
         if (!open && event.key === 'ArrowDown') {
             event.preventDefault();
             setOpen(true);
         }
     }, [open]);
-    return (_jsxs("span", { className: css.addGroup, role: "group", "aria-label": t('addPlugin'), children: [_jsx(Tooltip, { label: t('addPlugin'), side: "bottom", delayMs: 500, focusDelayMs: 500, portal: true, disabled: disabled, children: _jsx(Button, { variant: "primary", size: "sm", className: css.addPrimary, icon: _jsx(IconPlusOutlineRegular, { size: 13 }), "aria-label": t('addPlugin'), disabled: disabled, onClick: addPlugin, children: _jsx("span", { className: css.toolbarLabel, children: t('addPlugin') }) }) }), _jsxs(Menu, { open: open, onClose: onDismiss, align: "end", portal: true, autoFocus: true, listClassName: css.addMenu, anchor: (_jsx(Button, { variant: "primary", size: "sm", className: css.addMore, disabled: disabled, "aria-label": t('chooseAddMethod'), "aria-haspopup": "menu", "aria-expanded": open, onClick: toggleMenu, onKeyDown: openMenuOnArrowDown, children: _jsx(IconChevronDownOutlineRegular, { size: 12, "aria-hidden": "true" }) })), children: [_jsx(MenuItemButton, { icon: _jsx(IconDownloadOutlineRegular, { size: 14 }), onSelect: addPlugin, children: _jsxs("span", { className: css.addMenuItem, children: [_jsx("span", { children: t('installExisting') }), _jsx("span", { className: css.addMenuDescription, children: t('installExistingDescription') })] }) }), renderSlot('plugins.add.actions', { onDismiss })] })] }));
+    return (_jsxs("span", { className: css.addGroup, role: "group", "aria-label": t('addPlugin'), children: [_jsx(Tooltip, { label: t('addPlugin'), side: "bottom", delayMs: 500, focusDelayMs: 500, portal: true, disabled: disabled, children: _jsx(Button, { variant: "primary", size: "sm", className: css.addPrimary, icon: _jsx(IconPlusOutlineRegular, { size: 13 }), "aria-label": t('addPlugin'), disabled: disabled, onClick: onOpenInstall, children: _jsx("span", { className: css.toolbarLabel, children: t('addPlugin') }) }) }), _jsxs(Menu, { open: open, onClose: onDismiss, align: "end", portal: true, autoFocus: true, listClassName: css.addMenu, anchor: (_jsx(Button, { variant: "primary", size: "sm", className: css.addMore, disabled: disabled, "aria-label": t('chooseAddMethod'), "aria-haspopup": "menu", "aria-expanded": open, onClick: onToggleMenu, onKeyDown: onAnchorKeyDown, children: _jsx(IconChevronDownOutlineRegular, { size: 12, "aria-hidden": "true" }) })), children: [_jsx(MenuItemButton, { icon: _jsx(IconDownloadOutlineRegular, { size: 14 }), onSelect: onOpenInstall, children: _jsxs("span", { className: css.addMenuItem, children: [_jsx("span", { children: t('installExisting') }), _jsx("span", { className: css.addMenuDescription, children: t('installExistingDescription') })] }) }), renderSlot('plugins.add.actions', { onDismiss })] })] }));
 }
 /** How long the list marks a package an install just enabled. */
 const HIGHLIGHT_MS = 2_400;
@@ -98,24 +110,12 @@ const PHASE_STATES = {
     failed: 'error',
     unloading: 'ongoing',
 };
-/** The count line over a pack's components: the total, then only the states that occur. */
+/** Total count above the component list. */
 function partsSummary(rows, t) {
-    const failed = rows.filter(row => row.phase === 'failed').length;
-    const off = rows.filter(row => !row.enabled).length;
-    const running = rows.filter(row => row.enabled && row.phase === 'active').length;
-    return [
-        t('partsCountTotal', { count: String(rows.length) }),
-        ...running > 0 ? [t('partsCountRunning', { count: String(running) })] : [],
-        ...off > 0 ? [t('partsCountOff', { count: String(off) })] : [],
-        ...failed > 0 ? [t('partsCountFailed', { count: String(failed) })] : [],
-    ].join(' · ');
+    return t('partsCountTotal', { count: String(rows.length) });
 }
 /** Rows beyond this count get a filter box above the list. */
 const ROW_FILTER_THRESHOLD = 10;
-/** The size the 36-viewBox plugin artwork renders at inside a card's 48px frame. */
-const CARD_ARTWORK_SIZE = 36;
-/** The size the artwork renders at inside a row's 40px frame. */
-const ROW_ARTWORK_SIZE = 30;
 /** The artwork of the official plugins that registered their configuration, by registration id. */
 const ITEM_ARTWORK = new Map([
     ['shell', PluginArtworkTerminal],
@@ -130,19 +130,11 @@ function itemArtwork(id, icon) {
     const Artwork = ITEM_ARTWORK.get(id) ?? PluginArtworkDefault;
     return _jsx(Artwork, { size: CARD_ARTWORK_SIZE });
 }
-/** Manifest images remain isolated from the page DOM; a failed decode keeps the position's default artwork. */
-function PackageArtwork({ src, row = false, size = row ? ROW_ARTWORK_SIZE : CARD_ARTWORK_SIZE }) {
-    const [failedSource, setFailedSource] = useState();
-    const Fallback = row ? PluginArtworkSubagent : PluginArtworkDefault;
-    return src === undefined || src === failedSource
-        ? _jsx(Fallback, { size: size })
-        : _jsx("img", { className: css.packageImage, src: src, width: size, height: size, alt: "", onError: () => { setFailedSource(src); } });
-}
 /** A row's switch: locked, saying why, when the Host refuses to address the row through the profile patch. */
 function RowSwitch({ row, title, t, busy, onSetEnabled }) {
     const locked = row.readOnlyReason !== undefined || row.entryId === undefined;
-    const change = useCallback((enabled) => { onSetEnabled(row, enabled); }, [onSetEnabled, row]);
-    return (_jsx(Switch, { checked: row.enabled, label: t('partToggle', { name: title }), disabled: busy || locked, ...row.readOnlyReason === undefined ? {} : { title: managementText({ code: row.readOnlyReason }, t) }, onChange: change }));
+    const onChange = useCallback((enabled) => { onSetEnabled(row, enabled); }, [onSetEnabled, row]);
+    return (_jsx(Switch, { checked: row.enabled, label: t('partToggle', { name: title }), disabled: busy || locked, ...row.readOnlyReason === undefined ? {} : { title: managementText({ code: row.readOnlyReason }, t) }, onChange: onChange }));
 }
 /** What a row's state line says: off, or the phase its fiber is in. */
 function rowStateText(row, t) {
@@ -161,8 +153,8 @@ function MetadataError({ error, t }) {
     return error === undefined ? null : _jsx("p", { className: css.reason, role: "status", "data-package-meta-error": true, children: t('metadataError', { error }) });
 }
 /** A failed component keeps its current Host diagnostic beside its controls. */
-function RuntimeError({ error, t }) {
-    return error === undefined ? null : _jsxs("p", { className: css.reason, role: "status", "data-plugin-runtime-error": true, children: [t('reasonLabel'), ": ", error] });
+function RuntimeError({ error }) {
+    return error === undefined ? null : _jsx("p", { className: css.reason, role: "status", "data-plugin-runtime-error": true, children: error });
 }
 /**
  * A pack's rows as a list in the order the pack declares them: a state dot,
@@ -172,39 +164,43 @@ function RuntimeError({ error, t }) {
  */
 function RowsSection({ rows, t, resolveText, toggle, configure }) {
     const [filter, setFilter] = useState('');
+    const onFilterChange = useCallback((event) => { setFilter(event.target.value); }, []);
     // Rows display one language; matching covers every language a value carries.
     const rowIndex = useMemo(() => new TextSearchIndex(rows, row => ({
         fuzzy: [row.rowId, row.moduleName, ...localizedValues(row.meta?.title)],
         substring: localizedValues(row.meta?.description),
     })), [rows]);
     const shown = rowIndex.search(filter).map(row => ({ row, ...rowText(row, resolveText) }));
-    const editFilter = useCallback((event) => { setFilter(event.target.value); }, []);
     return (_jsxs("section", { className: css.detailSection, "data-plugin-rows": true, children: [_jsxs("div", { className: css.sectionHead, children: [_jsx("h4", { className: css.sectionTitle, children: t('partsLabel') }), rows.length === 0 ? null : _jsx("span", { className: css.sectionCount, children: partsSummary(rows, t) })] }), rows.length === 0 ? _jsx("p", { className: css.status, children: t('partsEmpty') }) : null, rows.length > ROW_FILTER_THRESHOLD
-                ? (_jsx(Input, { type: "search", className: css.partsFilter, placeholder: t('partsFilter'), "aria-label": t('partsFilter'), value: filter, onChange: editFilter }))
+                ? (_jsx(Input, { type: "search", className: css.partsFilter, placeholder: t('partsFilter'), "aria-label": t('partsFilter'), value: filter, onChange: onFilterChange }))
                 : null, rows.length > 0 && shown.length === 0 ? _jsx("p", { className: css.status, children: t('partsFilterEmpty') }) : null, shown.length === 0
                 ? null
                 : (_jsx("ul", { className: css.rows, children: shown.map(({ row, title, description }) => (_jsxs("li", { className: css.row, "data-plugin-row": row.entryId ?? row.rowId, ...row.phase === 'failed' ? { 'data-state': 'failed' } : row.enabled ? {} : { 'data-state': 'off' }, children: [_jsxs("div", { className: css.rowLine, children: [_jsx("span", { className: css.rowIcon, "aria-hidden": "true", children: _jsx(PackageArtwork, { src: row.meta?.icon, row: true }, row.meta?.icon) }), _jsxs("div", { className: css.rowMain, children: [configure?.has(row) === true
                                                 ? (_jsxs("button", { type: "button", className: css.rowOpen, "aria-label": t('configureRow', { name: title }), onClick: () => { configure.open(row); }, children: [_jsx("span", { className: css.rowId, children: title }), _jsx(IconChevronRightOutlineRegular, { className: css.rowOpenIcon, "aria-hidden": "true" })] }))
                                                 : _jsx("span", { className: css.rowId, children: title }), description === undefined ? null : _jsx("span", { className: css.rowModule, children: description }), title === row.rowId ? null : _jsx("code", { className: css.rowModule, children: row.rowId }), title === row.moduleName ? null : _jsx("code", { className: css.rowModule, children: row.moduleName })] }), _jsxs("span", { className: css.rowState, children: [_jsx(StateDot, { state: rowDotState(row) }), rowStateText(row, t)] }), toggle === undefined
                                         ? null
-                                        : _jsx(RowSwitch, { row: row, title: title, t: t, busy: toggle.busy(row), onSetEnabled: toggle.onSetEnabled })] }), _jsx(MetadataError, { error: row.meta?.error, t: t }), _jsx(RuntimeError, { error: row.diagnostic, t: t })] }, row.rowId))) }))] }));
+                                        : _jsx(RowSwitch, { row: row, title: title, t: t, busy: toggle.busy(row), onSetEnabled: toggle.onSetEnabled })] }), _jsx(MetadataError, { error: row.meta?.error, t: t }), _jsx(RuntimeError, { error: row.diagnostic })] }, row.rowId))) }))] }));
 }
-/** Declared install source and versions; unavailable files retain their recorded dependency spec. */
-function SourceSection({ pkg, t }) {
-    if (pkg.source === undefined && !pkg.installed && pkg.availability === 'installation' && !pkg.optional)
-        return null;
-    return (_jsxs("section", { className: css.detailSection, "data-plugin-source": true, children: [_jsx("h4", { className: css.sectionTitle, children: t('sourceTitle') }), _jsxs("dl", { className: css.facts, children: [_jsxs("div", { children: [_jsx("dt", { children: t('sourceSpec') }), _jsx("dd", { children: pkg.source !== undefined ? _jsx("code", { children: pkg.source }) : pkg.availability === 'missing'
-                                    ? t(pkg.installed ? 'statusMissingFiles' : 'sourceNotInstalled') : t('sourceBuiltIn') })] }), pkg.version === undefined
-                        ? null
-                        : (_jsxs("div", { children: [_jsx("dt", { children: t('sourceVersion') }), _jsx("dd", { children: pkg.version })] })), pkg.installTarget === undefined ? null : (_jsxs(_Fragment, { children: [_jsxs("div", { children: [_jsx("dt", { children: t('sourceTargetSpec') }), _jsx("dd", { children: _jsx("code", { children: pkg.installTarget.spec }) })] }), _jsxs("div", { children: [_jsx("dt", { children: t('sourceTargetVersion') }), _jsx("dd", { children: pkg.installTarget.version })] })] }))] })] }));
+/** Center a highlighted sidebar entry inside its scroll rail without disturbing the detail pane. */
+function scrollHighlightedEntry(rail, entry) {
+    if (rail.hasAttribute('data-mobile')) {
+        if (typeof entry.scrollIntoView === 'function')
+            entry.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        return;
+    }
+    const entryRect = entry.getBoundingClientRect();
+    const railRect = rail.getBoundingClientRect();
+    const target = Math.max(0, rail.scrollTop + entryRect.top - railRect.top - (rail.clientHeight - entryRect.height) / 2);
+    if (typeof rail.scrollTo === 'function')
+        rail.scrollTo({ top: target, behavior: 'smooth' });
+    else
+        rail.scrollTop = target;
 }
-/**
- * A bundle's enable switch on its card and its page: locked, saying why, for
- * one the Host protects; off and locked for one it cannot read.
- */
-function EnableSwitch({ pkg, title, t, busy, onSetEnabled }) {
-    return (_jsxs("span", { className: css.bundleToggle, children: [_jsxs("span", { className: css.toggleProgress, role: "status", children: [_jsx("span", { className: css.progressAnnouncement, children: busy ? t('applyingChange', { name: title }) : '' }), busy ? _jsx(StateDot, { state: "ongoing" }) : null] }), _jsx(Switch, { checked: pkg.enabled, label: t('enableToggle', { name: title }), disabled: busy || pkg.readOnlyReason !== undefined || (!pkg.enabled && pkg.error !== undefined
-                    && (pkg.error.code === 'unsupported-platform' || !(pkg.availability === 'missing' && pkg.installTarget !== undefined))), ...pkg.readOnlyReason === undefined ? {} : { title: managementText({ code: pkg.readOnlyReason }, t) }, onChange: onSetEnabled })] }));
+/** Version and package facts; unavailable files retain their recorded dependency spec. */
+function PackageFacts({ pkg, t }) {
+    return (_jsxs("dl", { className: css.facts, "data-plugin-source": true, children: [pkg.version === undefined ? null : (_jsxs("div", { children: [_jsx("dt", { children: t('sourceVersion') }), _jsx("dd", { children: pkg.version })] })), _jsxs("div", { children: [_jsx("dt", { children: t('sourceSpec') }), _jsx("dd", { children: pkg.source !== undefined ? _jsx("code", { children: pkg.source }) : pkg.availability === 'missing'
+                            ? t(pkg.installed ? 'statusMissingFiles' : 'sourceNotInstalled') : t('sourceBuiltIn') })] }), _jsxs("div", { children: [_jsx("dt", { children: t('sourcePackageName') }), _jsx("dd", { children: _jsx("code", { "data-plugin-name": true, children: pkg.name }) })] }), pkg.installTarget === undefined || pkg.name === '@deepseek-ai/dsh-subagent-codex'
+                || pkg.name === '@deepseek-ai/dsh-subagent-claude-code' ? null : (_jsxs(_Fragment, { children: [_jsxs("div", { children: [_jsx("dt", { children: t('sourceTargetSpec') }), _jsx("dd", { children: _jsx("code", { children: pkg.installTarget.spec }) })] }), _jsxs("div", { children: [_jsx("dt", { children: t('sourceTargetVersion') }), _jsx("dd", { children: pkg.installTarget.version })] })] }))] }));
 }
 /** The tag each status shows beside the title on a card and on its page; running and off show none. */
 const STATUS_TAG_KEYS = {
@@ -226,21 +222,11 @@ function StatusTag({ status, t }) {
     const key = STATUS_TAG_KEYS[status];
     return key === undefined ? null : _jsx(Tag, { className: css.statusTag, tone: "danger", children: t(key) });
 }
-/** The head every card shares: the artwork, the name that opens the page beside its tags, its one-liner, and what sits at the end. */
-function CardHead({ title, t, onOpen, icon, tags, description, end }) {
-    const descriptionId = useId();
-    return (_jsxs("div", { className: css.cardHead, children: [_jsx("span", { className: css.cardIcon, "aria-hidden": "true", children: icon }), _jsxs("div", { className: css.cardMain, children: [_jsxs("div", { className: css.titleRow, children: [_jsx("button", { type: "button", className: `${css.cardTitle} ${css.cardOpen}`, "aria-label": t('openDetail', { name: title }), "aria-describedby": description === undefined ? undefined : descriptionId, onClick: onOpen, children: title }), tags] }), description === undefined ? null : _jsx("span", { className: css.cardDesc, id: descriptionId, children: description })] }), _jsx("div", { className: css.cardEnd, children: end })] }));
-}
-/** First-read placeholders share the core configuration group's card and text-line layout. */
-function ListSkeleton({ label }) {
-    return (_jsxs("section", { className: css.group, role: "status", "aria-label": label, "data-plugin-loading": true, children: [_jsx("div", { className: css.groupHead, "aria-hidden": "true", children: _jsx("span", { className: `${css.groupTitle} ${css.skeletonText} ${css.skeletonHeading}`, children: _jsx("span", { className: `${css.skeletonFill} ${css.skeletonBar}` }) }) }), _jsx("ul", { className: css.cards, "aria-hidden": "true", children: [0, 1, 2, 3].map(index => (_jsx("li", { className: css.card, children: _jsxs("div", { className: css.cardHead, children: [_jsx("span", { className: `${css.cardIcon} ${css.skeletonFill} ${css.skeletonIcon}` }), _jsxs("div", { className: css.cardMain, children: [_jsx("div", { className: css.titleRow, children: _jsx("span", { className: `${css.cardTitle} ${css.skeletonText} ${css.skeletonTitle}`, children: _jsx("span", { className: `${css.skeletonFill} ${css.skeletonBar}` }) }) }), _jsx("span", { className: `${css.cardDesc} ${css.skeletonText} ${css.skeletonDescription}`, children: _jsx("span", { className: `${css.skeletonFill} ${css.skeletonBar}` }) })] }), _jsx("div", { className: `${css.cardEnd} ${css.skeletonActions}` })] }) }, index))) })] }));
-}
 /**
- * The top every page shares: the crumb that leads back, then the icon with the page's actions at its right. A page
- * without an icon, as a contributed tab's own page is, has the crumb alone.
+ * The top bar a detail subpage shares: the crumb leading back, optional icon, and trailing actions.
  */
-function DetailTop({ crumbLabel, crumbText, onBack, icon, actions }) {
-    return (_jsxs("div", { className: css.detailTop, "data-window-drag": true, children: [_jsxs("button", { type: "button", className: css.crumb, "aria-label": crumbLabel, onClick: onBack, children: [_jsx(IconChevronDownOutlineRegular, { className: css.crumbIcon, "aria-hidden": "true" }), _jsx("span", { children: crumbText })] }), icon === undefined
+function DetailTop({ crumbLabel, crumbText, onBack, icon, actions, drag = true }) {
+    return (_jsxs("div", { className: css.detailTop, "data-window-drag": drag ? '' : undefined, children: [_jsxs("button", { type: "button", className: css.crumb, "aria-label": crumbLabel, onClick: onBack, children: [_jsx(IconChevronDownOutlineRegular, { className: css.crumbIcon, "aria-hidden": "true" }), _jsx("span", { children: crumbText })] }), icon === undefined
                 ? null
                 : (_jsxs("div", { className: css.detailHead, children: [_jsx("span", { className: css.cardIcon, "aria-hidden": "true", children: icon }), actions] }))] }));
 }
@@ -248,25 +234,16 @@ function DetailTop({ crumbLabel, crumbText, onBack, icon, actions }) {
 function versionUpdate(check) {
     return check?.phase === 'done' ? updateCandidate(check.list)?.version : undefined;
 }
-/**
- * The list toolbar's sentence: the last update check of every registry package. During a manual refresh it names
- * what the refresh waits for to screen readers only, since the Refresh button shows the count.
- */
-function updatesNote(packages, state, t) {
-    const { versions, refreshProgress: progress } = state;
+/** Screen-reader announcement during a manual refresh; the Refresh button itself shows the check count. */
+function refreshAnnouncement(progress, t) {
     if (progress?.phase === 'loading')
-        return { text: t('loading'), hidden: true };
+        return t('loading');
     if (progress?.phase === 'checking')
-        return { text: t('refreshChecking', { current: String(progress.current), total: String(progress.total) }), hidden: true };
-    const checks = packages.filter(pkg => pkg.update === 'registry').map(pkg => versions[pkg.name]);
-    if (checks.length === 0 || checks.some(check => check === undefined || check.phase === 'checking'))
-        return undefined;
-    const available = checks.filter(check => versionUpdate(check) !== undefined).length;
-    if (available > 0)
-        return { text: t('updatesAvailable', { count: String(available) }), tone: 'info' };
-    if (checks.some(check => check?.phase === 'done' && check.list.status === 'refused'))
-        return { text: t('updatesFailed'), tone: 'error' };
-    return { text: t('updatesNone') };
+        return t('refreshChecking', { current: String(progress.current), total: String(progress.total) });
+    return undefined;
+}
+function needsInstallation(pkg) {
+    return !pkg.installed && pkg.availability === 'missing';
 }
 function updateAvailable(pkg) {
     const target = pkg.installTarget;
@@ -275,28 +252,6 @@ function updateAvailable(pkg) {
         return false;
     return pkg.version !== target.version
         || ((target.spec.startsWith('link:') || pkg.source?.startsWith('link:') === true) && pkg.source !== target.spec);
-}
-/**
- * One package as a card that opens its page: its name, its one-liner, its tags, its bundle switch, and why the Host
- * skipped it or does not support its platform.
- */
-function PackageCard({ pkg, t, resolveText, busy, highlighted, newer, onOpen, onSetEnabled }) {
-    const { title, description, beta } = packageText(pkg, resolveText);
-    const status = packageStatus(pkg);
-    const open = useCallback(() => { onOpen(pkg); }, [onOpen, pkg]);
-    const setEnabled = useCallback((enabled) => { onSetEnabled(pkg, enabled); }, [onSetEnabled, pkg]);
-    return (_jsxs("li", { className: `${css.card} ${css.cardLink}`, "data-plugin-package": pkg.name, "data-plugin-status": status, ...highlighted ? { 'data-plugin-highlight': '' } : {}, children: [_jsx(CardHead, { title: title, t: t, onOpen: open, icon: _jsx(PackageArtwork, { src: pkg.meta?.icon }, pkg.meta?.icon), tags: (_jsxs(_Fragment, { children: [beta ? _jsx(Tag, { className: css.statusTag, tone: "info", children: t('statusBeta') }) : null, _jsx(StatusTag, { status: status, t: t }), pkg.availability === 'missing' ? _jsx(Tag, { className: css.statusTag, children: t(pkg.installed ? 'statusMissingFiles' : 'statusNotInstalled') }) : null, updateAvailable(pkg) || newer !== undefined ? _jsx(Tag, { className: css.statusTag, tone: "info", children: t('statusUpdateAvailable') }) : null] })), description: description, end: _jsx(EnableSwitch, { pkg: pkg, title: title, t: t, busy: busy, onSetEnabled: setEnabled }) }), _jsx(MetadataError, { error: pkg.meta?.error, t: t }), pkg.error !== undefined && (status === 'not-running' || pkg.error.code === 'unsupported-platform')
-                ? _jsx("p", { className: css.reason, role: "status", children: managementText({ ...pkg.error, incompatible: [] }, t) })
-                : null] }));
-}
-/**
- * One official plugin as a card that opens its page: its icon, its title from
- * the registration, and the one-liner the entry renders in its summary view.
- */
-function ItemCard({ item, icon, t, onOpen, renderSlot }) {
-    const { id } = item;
-    const open = useCallback(() => { onOpen(id); }, [id, onOpen]);
-    return (_jsx("li", { className: `${css.card} ${css.cardLink}`, "data-plugin-item": item.id, children: _jsx(CardHead, { title: item.label, t: t, onOpen: open, icon: itemArtwork(item.id, icon), end: renderSlot('plugins.item.control', {}, { entryKey: item.id }), description: renderSlot('plugins.item', { view: 'summary' }, { only: item.id }) }) }));
 }
 /** One row as the detail slots see it. */
 function rowRef(row) {
@@ -315,13 +270,24 @@ function packageRef(pkg) {
     };
 }
 /**
- * An official plugin's page: the crumb back to the cards, its icon with the
- * contributed actions, its title with the contributed badges over its
- * one-liner, the form the entry renders, and the contributed sections.
+ * @param props Plugin state, localized labels, and the profile update action.
+ * @returns The shared enable or disable button for plugin details.
  */
-function ItemDetail({ item, icon, t, onBack, renderSlot, form }) {
+export function PluginEnableButton({ checked, disabled, label, onChange, primary, busy, title, t, }) {
+    const toggle = useCallback(() => { onChange(!checked); }, [onChange, checked]);
+    let icon = _jsx(IconEnableFillMedium, { size: 13 });
+    if (busy)
+        icon = _jsx(StateDot, { state: "ongoing" });
+    else if (checked)
+        icon = _jsx(IconDisableOutlineRegular, { size: 13 });
+    return (_jsx(Button, { variant: !checked && primary ? 'primary' : 'outline', size: "md", className: unified.actionControl, role: "switch", "aria-checked": checked, "aria-label": label, title: title, "aria-busy": busy || undefined, disabled: busy || disabled, onClick: toggle, icon: icon, children: t(checked ? 'unifiedDisablePlugin' : 'unifiedEnablePlugin') }));
+}
+/**
+ * A built-in official plugin's detail & configuration pane inside the workspace.
+ */
+function ItemDetail({ item, icon, renderSlot, form }) {
     const subject = { kind: 'item', id: item.id };
-    return (_jsxs("div", { className: css.detail, "data-plugin-item-detail": item.id, children: [_jsx(DetailTop, { crumbLabel: t('backToList'), crumbText: t('crumbRoot'), onBack: onBack, icon: itemArtwork(item.id, icon), actions: _jsxs("div", { className: css.detailActions, children: [renderSlot('plugins.item.control', {}, { entryKey: item.id }), renderSlot('plugins.detail.actions', { subject })] }) }), _jsxs("div", { className: css.detailMain, children: [_jsxs("div", { className: css.titleRow, children: [_jsx("h3", { className: css.detailTitle, children: item.label }), renderSlot('plugins.detail.badge', { subject })] }), _jsx("p", { className: css.detailDesc, children: renderSlot('plugins.item', { view: 'summary' }, { only: item.id }) })] }), _jsxs("div", { className: css.detailSections, children: [_jsx("section", { className: css.detailSection, "data-plugin-config": true, children: renderSlot('plugins.item', { view: 'page', form }, { only: item.id }) }), renderSlot('plugins.detail.section', { subject })] })] }));
+    return (_jsxs("div", { className: unified.detail, "data-plugin-item-detail": item.id, children: [_jsxs("div", { className: unified.hero, children: [_jsxs("div", { className: unified.identity, children: [_jsx("span", { className: unified.icon, "aria-hidden": "true", children: itemArtwork(item.id, icon) }), _jsxs("div", { className: unified.headingRow, children: [_jsx("h3", { children: item.label }), renderSlot('plugins.detail.badge', { subject })] }), _jsx("p", { className: unified.description, children: renderSlot('plugins.item', { view: 'summary' }, { only: item.id }) }), _jsxs("div", { className: unified.actions, children: [renderSlot('plugins.item.control', { view: 'detail' }, { entryKey: item.id }), renderSlot('plugins.detail.actions', { subject })] })] }), renderSlot('plugins.item.preview', {}, { entryKey: item.id })] }), _jsx("div", { className: unified.columns, "data-compact": "true", children: _jsxs("div", { className: unified.main, children: [_jsx("section", { className: unified.section, "data-plugin-config": true, children: renderSlot('plugins.item', { view: 'page', form }, { only: item.id }) }), renderSlot('plugins.detail.section', { subject })] }) })] }));
 }
 /**
  * A row's configuration page keeps its technical identity beside local package
@@ -332,37 +298,76 @@ function RowDetail({ pkg, row, t, resolveText, onBack, renderSlot, renderFactory
     const { title: rowTitle, description } = rowText(row, resolveText);
     const key = rowConfigKey(pkg.name, row.rowId);
     const subject = { kind: 'row', pkg: packageRef(pkg), row: rowRef(row) };
-    const back = useCallback(() => { onBack(pkg); }, [onBack, pkg]);
-    return (_jsxs("div", { className: css.detail, "data-plugin-row-detail": key, children: [_jsx(DetailTop, { crumbLabel: t('backToPackage', { name: title }), crumbText: title, onBack: back, icon: _jsx(PackageArtwork, { src: row.meta?.icon, row: true, size: CARD_ARTWORK_SIZE }, row.meta?.icon), actions: _jsx("div", { className: css.detailActions, children: renderSlot('plugins.detail.actions', { subject }) }) }), _jsxs("div", { className: css.detailMain, children: [_jsxs("div", { className: css.titleRow, children: [_jsx("h3", { className: css.detailTitle, children: rowTitle }), renderSlot('plugins.detail.badge', { subject })] }), rowTitle === row.rowId ? null : _jsx("p", { className: css.detailName, children: _jsx("code", { children: row.rowId }) }), _jsx("p", { className: css.detailName, children: _jsx("code", { children: row.moduleName }) }), _jsx("p", { className: css.detailDesc, children: description ?? renderSlot('plugins.row.config', { view: 'summary' }, { entryKey: key }) })] }), _jsx(MetadataError, { error: row.meta?.error, t: t }), _jsx(RuntimeError, { error: row.diagnostic, t: t }), _jsxs("div", { className: css.detailSections, "data-plugin-config": true, children: [renderSlot('plugins.row.config', { view: 'page', form }, { entryKey: key }), sections.map(section => _jsx(Fragment, { children: renderFactory('settings.section.view', { id: section.id, close: back }) }, section.id)), renderSlot('plugins.detail.section', { subject })] })] }));
+    return (_jsxs("div", { className: css.detail, "data-plugin-row-detail": key, children: [_jsx(DetailTop, { drag: false, crumbLabel: t('backToPackage', { name: title }), crumbText: title, onBack: onBack, icon: _jsx(PackageArtwork, { src: row.meta?.icon, row: true, size: CARD_ARTWORK_SIZE }, row.meta?.icon), actions: _jsx("div", { className: css.detailActions, children: renderSlot('plugins.detail.actions', { subject }) }) }), _jsxs("div", { className: css.detailMain, children: [_jsxs("div", { className: css.titleRow, children: [_jsx("h3", { className: css.detailTitle, children: rowTitle }), renderSlot('plugins.detail.badge', { subject })] }), rowTitle === row.rowId ? null : _jsx("p", { className: css.detailName, children: _jsx("code", { children: row.rowId }) }), _jsx("p", { className: css.detailName, children: _jsx("code", { children: row.moduleName }) }), _jsx("p", { className: css.detailDesc, children: description ?? renderSlot('plugins.row.config', { view: 'summary' }, { entryKey: key }) })] }), _jsx(MetadataError, { error: row.meta?.error, t: t }), _jsx(RuntimeError, { error: row.diagnostic }), _jsxs("div", { className: css.detailSections, "data-plugin-config": true, children: [renderSlot('plugins.row.config', { view: 'page', form }, { entryKey: key }), sections.map(section => _jsx(Fragment, { children: renderFactory('settings.section.view', { id: section.id, close: onBack }) }, section.id)), renderSlot('plugins.detail.section', { subject })] })] }));
 }
-/** The package page's primary action for one newer registry version; its own component keeps the click handler stable. */
-function UpdateVersionButton({ version, t, busy, onUpdate }) {
-    const update = useCallback(() => { onUpdate(version); }, [onUpdate, version]);
-    return (_jsx(Button, { variant: "primary", size: "sm", icon: _jsx(IconRefreshOutlineRegular, { size: 13 }), disabled: busy, "aria-label": t('versionsUpdateLabel', { version }), onClick: update, children: t('versionsUpdateLabel', { version }) }));
+/** Secondary package actions, with destructive operations behind the shared menu. */
+function PackageMoreMenu({ t, busy, onUninstall }) {
+    const [open, setOpen] = useState(false);
+    const close = useCallback(() => { setOpen(false); }, []);
+    const toggle = useCallback(() => { setOpen(value => !value); }, []);
+    const uninstall = useCallback(() => { setOpen(false); onUninstall(); }, [onUninstall]);
+    const onKeyDown = useCallback((event) => {
+        if (!open && event.key === 'ArrowDown') {
+            event.preventDefault();
+            setOpen(true);
+        }
+    }, [open]);
+    return (_jsx(Menu, { open: open, onClose: close, align: "end", portal: true, autoFocus: true, anchor: (_jsx(Button, { variant: "outline", size: "md", className: `${unified.actionControl} ${unified.moreAction}`, "aria-label": t('moreAction'), "aria-haspopup": "menu", "aria-expanded": open, disabled: busy, onClick: toggle, onKeyDown: onKeyDown, children: _jsx(IconEllipsisOutlineRegular, { size: 16, "aria-hidden": "true" }) })), children: _jsx(MenuItemButton, { danger: true, disabled: busy, icon: _jsx(IconTrashOutlineRegular, { size: 16 }), onSelect: uninstall, children: t('uninstall') }) }));
 }
 /**
- * One package's page: the crumb back to the list; its icon with its switch
- * and, for a package the profile installed or a selection the Host can remove, uninstall; its title beside its
- * version tag, its beta tag, and its problem or not-running tag; the package name the title
- * stands for; its one-liner; the Host's problem when it reports one; the
- * configuration the bundle registered for itself; its rows with their switches
- * and configure controls, unless the Host reports an error and no rows; and where it comes from.
+ * One package's unified workspace detail pane: hero header with actions, segmented Settings/Overview tabs,
+ * and responsive Version/Source rail (or Information tab at narrow widths). Configuration stays mounted across tab switches.
  */
-function PackageDetail({ pkg, t, resolveText, busy, rowBusy, configured, configure, sections, renderSlot, renderFactory, inMore, versions, detail, onBack, onSetEnabled, onUninstall, onUpdate, onSetRowEnabled, onEnsureVersions, onCheckVersions, onUpdateVersion, }) {
+function PackageDetail({ pkg, t, resolveText, busy, rowBusy, configured, configure, sections, renderSlot, renderFactory, versions, document, section, onSection, returnCrumb, onBack, onSetEnabled, onUninstall, onUpdate, onSetRowEnabled, onEnsureVersions, onCheckVersions, onUpdateVersion, }) {
     const { title, description, beta } = packageText(pkg, resolveText);
     const newer = versionUpdate(versions);
     const status = packageStatus(pkg);
     const subject = { kind: 'bundle', pkg: packageRef(pkg) };
-    const setEnabled = useCallback((enabled) => { onSetEnabled(pkg, enabled); }, [onSetEnabled, pkg]);
-    const uninstall = useCallback(() => { onUninstall(pkg); }, [onUninstall, pkg]);
-    const update = useCallback(() => { onUpdate(pkg); }, [onUpdate, pkg]);
-    const checkVersions = useCallback(() => { onCheckVersions(pkg); }, [onCheckVersions, pkg]);
-    const updateVersion = useCallback((version) => { onUpdateVersion(pkg, version); }, [onUpdateVersion, pkg]);
-    return (_jsxs("div", { className: css.detail, "data-plugin-detail": pkg.name, children: [_jsx(DetailTop, { crumbLabel: inMore ? t('backToPackage', { name: t('moreTitle') }) : t('backToList'), crumbText: t(inMore ? 'moreTitle' : 'crumbRoot'), onBack: onBack, icon: _jsx(PackageArtwork, { src: pkg.meta?.icon }, pkg.meta?.icon), actions: (_jsxs("div", { className: css.detailActions, children: [renderSlot('plugins.detail.actions', { subject }), updateAvailable(pkg) ? (_jsx(Button, { variant: "outline", size: "sm", icon: _jsx(IconRefreshOutlineRegular, { size: 13 }), disabled: busy, "aria-label": t('updateLabel', { name: title }), onClick: update, children: t('update') })) : null, newer === undefined ? null : (_jsx(UpdateVersionButton, { version: newer, t: t, busy: busy, onUpdate: updateVersion })), pkg.installed || pkg.removable
-                            ? (_jsx(Button, { variant: "outline", size: "sm", className: css.danger, icon: _jsx(IconTrashOutlineRegular, { size: 13 }), "aria-label": t('uninstallLabel', { name: title }), disabled: busy || !pkg.removable || pkg.readOnlyReason !== undefined, onClick: uninstall, children: t('uninstall') }))
-                            : null, _jsx(EnableSwitch, { pkg: pkg, title: title, t: t, busy: busy, onSetEnabled: setEnabled })] })) }), _jsxs("div", { className: css.detailMain, children: [_jsxs("div", { className: css.titleRow, children: [_jsx("h3", { className: css.detailTitle, children: title }), pkg.version === undefined ? null : _jsx(Tag, { className: css.versionTag, tone: "neutral", children: t('versionTag', { version: pkg.version }) }), beta ? _jsx(Tag, { className: css.statusTag, tone: "info", children: t('statusBeta') }) : null, _jsx(StatusTag, { status: status, t: t }), pkg.availability === 'missing' ? _jsx(Tag, { className: css.statusTag, children: t(pkg.installed ? 'statusMissingFiles' : 'statusNotInstalled') }) : null, updateAvailable(pkg) || newer !== undefined ? _jsx(Tag, { className: css.statusTag, tone: "info", children: t('statusUpdateAvailable') }) : null, renderSlot('plugins.detail.badge', { subject })] }), _jsx("p", { className: css.detailName, children: _jsx("code", { "data-plugin-name": true, children: pkg.name }) }), description === undefined ? null : _jsx("p", { className: css.detailDesc, children: description })] }), _jsx(MetadataError, { error: pkg.meta?.error, t: t }), pkg.error === undefined ? null : _jsxs("p", { className: css.reason, role: "status", children: [t('reasonLabel'), ": ", managementText(pkg.error, t)] }), pkg.readOnlyReason === undefined ? null : _jsx("p", { className: css.reason, role: "status", children: managementText({ code: pkg.readOnlyReason }, t) }), _jsxs("div", { className: css.detailSections, children: [detail, configured
-                        ? (_jsx("section", { className: css.detailSection, "data-plugin-config": true, children: renderSlot('plugins.bundle.config', { view: 'page' }, { entryKey: pkg.name }) }))
-                        : null, sections.map(section => (_jsx("section", { className: css.detailSection, "data-plugin-config": true, children: renderFactory('settings.section.view', { id: section.id, close: onBack }) }, section.id))), pkg.availability === 'missing' || (pkg.error !== undefined && pkg.rows.length === 0) ? null : (_jsx(RowsSection, { rows: pkg.rows, t: t, resolveText: resolveText, toggle: pkg.enabled ? { busy: row => busy || rowBusy(row), onSetEnabled: onSetRowEnabled } : undefined, configure: configure })), _jsx(VersionSection, { pkg: pkg, check: versions, t: t, busy: busy, onEnsure: onEnsureVersions, onCheck: checkVersions, onUpdate: updateVersion }), _jsx(SourceSection, { pkg: pkg, t: t }), renderSlot('plugins.detail.section', { subject })] })] }));
+    const tabsId = useId();
+    const documentKey = bundleDetailKey(document.name, document.version, document.language);
+    useEffect(() => {
+        document.load(document.name, document.version, document.language, document.fromNpm);
+    }, [documentKey, document.details]);
+    const canUseOfficialPreview = pkg.official || CONNECTOR_BUNDLES.some(bundle => bundle === pkg.name);
+    const officialPreview = canUseOfficialPreview ? officialPreviewFile(pkg.name, document.language) : undefined;
+    const officialPreviewSrc = officialPreview === undefined
+        ? undefined
+        : document.image(pkg.name, OFFICIAL_PREVIEW_DOCUMENT, officialPreview, document.fromNpm);
+    const docImage = canUseOfficialPreview ? bundleDocumentImage(document) : undefined;
+    const preview = officialPreviewSrc === undefined
+        ? undefined
+        : { src: officialPreviewSrc, alt: docImage?.alt ?? '' };
+    const hasOverview = bundleDocumentHasOverview(document, preview !== undefined);
+    const hasFiles = pkg.availability !== 'missing';
+    const hasMain = hasFiles || hasOverview;
+    const visibleSection = hasOverview && (section === 'overview' || !hasFiles) ? 'overview' : 'settings';
+    const information = useDetailInformation(visibleSection, onSection);
+    const compactInfo = hasMain && information.compact;
+    const needsInstall = needsInstallation(pkg);
+    const hasUpdate = updateAvailable(pkg);
+    let primaryAction = 'enable';
+    if (needsInstall)
+        primaryAction = 'install';
+    else if (newer !== undefined)
+        primaryAction = 'upgrade';
+    else if (hasUpdate)
+        primaryAction = 'update';
+    const enableDisabled = busy || pkg.readOnlyReason !== undefined || (!pkg.enabled && pkg.error !== undefined
+        && (pkg.error.code === 'unsupported-platform' || !(pkg.availability === 'missing' && pkg.installTarget !== undefined)));
+    const canUninstall = pkg.removable && pkg.readOnlyReason === undefined;
+    const directUninstall = pkg.error !== undefined && pkg.installed && canUninstall && !pkg.official
+        && pkg.availability !== 'installation' && pkg.installTarget === undefined;
+    const skippedRows = pkg.availability === 'missing' || (pkg.error !== undefined && pkg.rows.length === 0);
+    const sectionTab = (value, label) => ({ value, label: _jsx("span", { className: css.tabLabel, "data-text": label, children: label }), id: `${tabsId}-${value}`, panelId: `${tabsId}-${value}-panel` });
+    const tabItems = [
+        ...(hasFiles ? [sectionTab('settings', t('unifiedSettings'))] : []),
+        ...(hasOverview ? [sectionTab('overview', t('unifiedOverview'))] : []),
+        ...(compactInfo ? [sectionTab('information', t('versionsTitle'))] : []),
+    ];
+    const [firstTab, ...restTabs] = tabItems;
+    const showTabs = firstTab !== undefined;
+    const onUpgrade = useCallback(() => { onUpdateVersion(newer); }, [onUpdateVersion, newer]);
+    return (_jsxs("div", { className: unified.detail, "data-plugin-detail": pkg.name, children: [returnCrumb ? (_jsx("div", { className: my.detailBackBar, children: _jsxs("button", { type: "button", className: css.crumb, "aria-label": t('backToList'), onClick: onBack, children: [_jsx(IconChevronDownOutlineRegular, { className: css.crumbIcon, "aria-hidden": "true" }), _jsx("span", { children: t('crumbRoot') })] }) })) : null, _jsx(PluginDetailHero, { iconSrc: pkg.meta?.icon, title: title, badges: (_jsxs(_Fragment, { children: [pkg.version === undefined ? null : _jsx(Tag, { className: css.versionTag, tone: "neutral", children: t('versionTag', { version: pkg.version }) }), beta ? _jsx(Tag, { className: css.statusTag, tone: "info", children: t('statusBeta') }) : null, _jsx(StatusTag, { status: status, t: t }), pkg.availability === 'missing' ? _jsx(Tag, { className: css.statusTag, children: t(pkg.installed ? 'statusMissingFiles' : 'statusNotInstalled') }) : null, renderSlot('plugins.detail.badge', { subject })] })), description: description, actions: (_jsxs(_Fragment, { children: [pkg.error === undefined ? null : _jsx(PackageErrorNotice, { error: pkg.error, t: t, canUninstall: canUninstall }, pkg.name), hasUpdate && (_jsx(Button, { variant: primaryAction === 'update' ? 'primary' : 'outline', size: "md", className: unified.actionControl, icon: _jsx(IconArrowBigUpOutlineRegular, { size: 13 }), disabled: busy, "aria-label": t('updateLabel', { name: title }), onClick: onUpdate, children: t('update') })), newer === undefined ? null : (_jsx(Button, { variant: "primary", size: "md", className: unified.actionControl, icon: _jsx(IconArrowBigUpOutlineRegular, { size: 13 }), disabled: busy, "aria-label": t('versionsUpdateLabel', { version: newer }), onClick: onUpgrade, children: t('versionsUpdateLabel', { version: newer }) })), needsInstall ? (_jsx(Button, { variant: "primary", size: "md", className: unified.actionControl, icon: _jsx(IconPackageAddOutlineRegular, { size: 16 }), "aria-label": t('installActionLabel', { name: title }), disabled: enableDisabled || pkg.installTarget === undefined, onClick: onUpdate, children: t('unifiedInstallPlugin') })) : null, (!needsInstall || pkg.enabled) && (!directUninstall || pkg.enabled) && (_jsxs(_Fragment, { children: [_jsxs("span", { className: css.progressAnnouncement, role: "status", children: [busy ? _jsx(StateDot, { state: "ongoing" }) : null, busy ? t('applyingChange', { name: title }) : ''] }), _jsx(PluginEnableButton, { t: t, checked: pkg.enabled, primary: primaryAction === 'enable', label: t('enableToggle', { name: title }), busy: busy, disabled: enableDisabled, onChange: onSetEnabled, title: pkg.readOnlyReason === undefined ? undefined : managementText({ code: pkg.readOnlyReason }, t) }, pkg.name)] })), directUninstall && (_jsx(Button, { variant: "outline", size: "md", className: `${css.danger} ${unified.actionControl}`, icon: busy ? _jsx(StateDot, { state: "ongoing" }) : _jsx(IconTrashOutlineRegular, { size: 13 }), "aria-label": t('uninstallLabel', { name: title }), "aria-busy": busy || undefined, disabled: busy, onClick: onUninstall, children: t('uninstall') })), !directUninstall && canUninstall && (_jsx("span", { className: unified.secondaryActions, children: _jsx(PackageMoreMenu, { t: t, busy: busy, onUninstall: onUninstall }, pkg.name) })), _jsx("div", { className: unified.slotActions, children: renderSlot('plugins.detail.actions', { subject }) })] })), preview: preview, previewKey: pkg.name, t: t }), _jsx(MetadataError, { error: pkg.meta?.error, t: t }), pkg.readOnlyReason === undefined || pkg.readOnlyReason === 'management-required' ? null : _jsx("p", { className: css.reason, role: "status", children: managementText({ code: pkg.readOnlyReason }, t) }), _jsx("div", { ref: information.navigationRef, className: unified.sectionNavigation, "data-tabs": showTabs ? 'visible' : 'hidden', children: showTabs ? (_jsx(SegmentedTabs, { className: unified.tabs, label: title, value: information.value, onChange: information.select, items: [firstTab, ...restTabs] })) : null }), _jsxs("div", { className: unified.columns, "data-compact": information.compact, children: [_jsxs("div", { className: unified.main, hidden: !hasMain || (compactInfo && information.value === 'information'), children: [hasFiles && (_jsxs("div", { className: unified.panel, hidden: visibleSection !== 'settings', role: "tabpanel", id: `${tabsId}-settings-panel`, "aria-labelledby": `${tabsId}-settings`, children: [configured && (_jsx("section", { className: unified.section, "data-plugin-config": true, children: renderSlot('plugins.bundle.config', { view: 'page' }, { entryKey: pkg.name }) })), sections.map(entry => (_jsx("section", { className: unified.section, "data-plugin-config": true, children: renderFactory('settings.section.view', { id: entry.id, close: onBack }) }, entry.id))), !skippedRows && renderSlot('plugins.bundle.settings', { subject }), !skippedRows && (_jsx("div", { className: unified.components, children: _jsx(RowsSection, { rows: pkg.rows, t: t, resolveText: resolveText, toggle: pkg.enabled ? { busy: row => busy || rowBusy(row), onSetEnabled: onSetRowEnabled } : undefined, configure: configure }) })), !configured && sections.length === 0 && skippedRows && (_jsx("p", { className: unified.noSettings, children: t('unifiedNoSettings') }))] })), hasOverview ? (_jsx("div", { className: unified.panel, hidden: visibleSection !== 'overview', role: "tabpanel", id: `${tabsId}-overview-panel`, "aria-labelledby": `${tabsId}-overview`, children: _jsx("div", { className: unified.document, children: _jsx(BundleDetailSection, { ...document }) }) })) : null] }), _jsx("aside", { className: unified.rail, "data-package-info": true, hidden: compactInfo && information.value !== 'information', role: compactInfo ? 'tabpanel' : 'complementary', id: `${tabsId}-information-panel`, "aria-labelledby": compactInfo ? `${tabsId}-information` : undefined, children: _jsxs("section", { className: `${css.detailSection} ${css.versionInformation}`, "data-plugin-versions": true, children: [_jsx(VersionSection, { pkg: pkg, check: versions, t: t, busy: busy, onEnsure: onEnsureVersions, onCheck: onCheckVersions, onUpdate: onUpdateVersion }), _jsx(PackageFacts, { pkg: pkg, t: t })] }) })] }), renderSlot('plugins.detail.section', { subject })] }));
 }
 /** Output lines an install run's terminal shows before its middle folds: the first and last six of a long pnpm log. */
 const INSTALL_TERMINAL_LINES = 12;
@@ -401,11 +406,6 @@ const INPUT_PROBLEM_KEYS = {
 const GUIDE_EXAMPLES = [
     { key: 'id', titleKey: 'installGuideIdTitle', exampleKey: 'installGuideIdExample', hintKey: 'installGuideIdHint' },
 ];
-/** One guide row: a spec form's title and hint, its example, and the button that drops the example into the field. */
-function GuideExampleRow({ title, hint, example, disabled, t, onFill }) {
-    const fill = useCallback(() => { onFill(example); }, [example, onFill]);
-    return (_jsxs("li", { className: css.guideItem, children: [_jsxs("div", { className: css.guideMain, children: [_jsx("span", { className: css.guideTitle, children: title }), _jsx("span", { className: css.guideHint, children: hint }), _jsxs("span", { className: css.guideExample, children: [_jsx("span", { className: css.guideExampleLabel, children: t('installGuideExampleLabel') }), _jsx("code", { children: example })] })] }), _jsx(Button, { variant: "outline", size: "sm", "aria-label": t('installGuideFillAria', { example }), disabled: disabled, onClick: fill, children: t('installGuideFill') })] }));
-}
 /** The one-line reading of a classified pnpm failure. */
 const FAILURE_KIND_KEYS = {
     'pnpm-missing': 'installFailurePnpmMissing',
@@ -513,6 +513,10 @@ function useInstallComposition(active) {
             || composition.current.active || Date.now() < composition.current.until,
     };
 }
+function GuideExampleFillButton({ example, label, ariaLabel, disabled, onEditSpec }) {
+    const onClick = useCallback(() => { onEditSpec(example); }, [onEditSpec, example]);
+    return (_jsx(Button, { variant: "outline", size: "sm", "aria-label": ariaLabel, disabled: disabled, onClick: onClick, children: label }));
+}
 /**
  * The install dialog: the spec and its check, then the installing, installed,
  * and failed screens over the same subject card. A failed run that left
@@ -549,15 +553,15 @@ function InstallDialog({ install, t, onClose, onEditSpec, onRun, onCancel, onRec
         event.stopPropagation();
         onToggleRegistry();
     }, [onToggleRegistry]);
-    const anotherWay = githubRecoveryRegistry(install) !== undefined && asksMirror(install);
-    const switchToMirror = useCallback(() => {
+    const anotherWay = asksMirror(install);
+    const onGithubRecovery = useCallback(() => {
         // The mirror is already asked, so the form opens with the package-name guide.
         if (anotherWay)
             setGuideOpen(true);
         onUseGithubMirror();
     }, [anotherWay, onUseGithubMirror]);
     if (githubRecoveryRegistry(install) !== undefined) {
-        return (_jsx(Modal, { open: install.open, onClose: onClose, title: t(install.failure?.kind === 'timeout' ? 'installGithubTimeoutTitle' : 'installGithubFailedTitle'), closeLabel: t('close'), description: t('installGithubFailedDescription'), footer: (_jsxs(_Fragment, { children: [_jsx(Button, { variant: "outline", onClick: onClose, children: t('cancel') }), _jsx(Button, { variant: "primary", autoFocus: true, onClick: switchToMirror, children: t(anotherWay ? 'installTryAnotherWay' : 'installUseGithubMirror') })] })) }));
+        return (_jsx(Modal, { open: install.open, onClose: onClose, title: t(install.failure?.kind === 'timeout' ? 'installGithubTimeoutTitle' : 'installGithubFailedTitle'), closeLabel: t('close'), description: t('installGithubFailedDescription'), footer: (_jsxs(_Fragment, { children: [_jsx(Button, { variant: "outline", onClick: onClose, children: t('cancel') }), _jsx(Button, { variant: "primary", autoFocus: true, onClick: onGithubRecovery, children: t(anotherWay ? 'installTryAnotherWay' : 'installUseGithubMirror') })] })) }));
     }
     if ((phase === 'idle' || phase === 'checking') && install.confirmed !== undefined) {
         // A confirmed spec has no form to return to: the dialog names the plugin and version above the spec, with its
@@ -590,7 +594,7 @@ function InstallDialog({ install, t, onClose, onEditSpec, onRun, onCancel, onRec
                         : _jsx("p", { id: errorId, className: css.inputError, role: "alert", children: inputSentence }), inputSentence === null && templateHint !== null
                         ? _jsx("p", { id: templateHintId, className: css.templateHint, role: "status", children: templateHint })
                         : null, _jsxs("div", { className: css.optionsRow, children: [_jsxs("button", { type: "button", className: css.guideToggle, "aria-expanded": guideOpen, "aria-controls": guideId, onClick: () => { setGuideOpen(open => !open); }, children: [_jsx(IconChevronDownOutlineRegular, { className: css.guideChevron, "aria-hidden": "true" }), _jsx("span", { children: t(guideOpen ? 'installGuideHide' : 'installGuideToggle') })] }), _jsxs("button", { ref: registryToggleRef, style: { anchorName: registryAnchorName }, type: "button", className: css.registryToggle, "aria-expanded": install.registryOpen, "aria-controls": registryId, "aria-haspopup": "dialog", disabled: checking, onClick: onToggleRegistry, children: [_jsx("span", { children: t('registryToggle') }), ' ', _jsx("span", { className: css.registryChosen, children: chosenTitle }), _jsx(IconChevronDownOutlineRegular, { className: css.guideChevron, "aria-hidden": "true" })] })] }), guideOpen
-                        ? (_jsx("div", { id: guideId, className: css.guide, "data-install-guide": true, children: _jsx("ol", { className: css.guideList, children: GUIDE_EXAMPLES.map(({ key, titleKey, exampleKey, hintKey }) => (_jsx(GuideExampleRow, { t: t, title: t(titleKey), hint: t(hintKey), example: t(exampleKey), disabled: checking, onFill: onEditSpec }, key))) }) }))
+                        ? (_jsx("div", { id: guideId, className: css.guide, "data-install-guide": true, children: _jsx("ol", { className: css.guideList, children: GUIDE_EXAMPLES.map(({ key, titleKey, exampleKey, hintKey }) => (_jsxs("li", { className: css.guideItem, children: [_jsxs("div", { className: css.guideMain, children: [_jsx("span", { className: css.guideTitle, children: t(titleKey) }), _jsx("span", { className: css.guideHint, children: t(hintKey) }), _jsxs("span", { className: css.guideExample, children: [_jsx("span", { className: css.guideExampleLabel, children: t('installGuideExampleLabel') }), _jsx("code", { children: t(exampleKey) })] })] }), _jsx(GuideExampleFillButton, { example: t(exampleKey), label: t('installGuideFill'), ariaLabel: t('installGuideFillAria', { example: t(exampleKey) }), disabled: checking, onEditSpec: onEditSpec })] }, key))) }) }))
                         : null, registryShown && _jsx(Portal, { onKeyDownCapture: onRegistryKeyDown, children: _jsxs("fieldset", { ref: registryPanelRef, id: registryId, className: css.registry, style: { positionAnchor: registryAnchorName }, "data-install-registry": true, "aria-label": t('registryLegend'), onKeyDown: (event) => {
                                 if (event.key !== 'Tab' || event.ctrlKey || event.altKey || event.metaKey || event.nativeEvent.isComposing)
                                     return;
@@ -708,17 +712,19 @@ function InstallDialog({ install, t, onClose, onEditSpec, onRun, onCancel, onRec
                                     }), install.logPath === null
                                         ? null
                                         : _jsx("p", { className: css.installLocation, children: t('installLogPath', { path: install.logPath }) })] }))
-                            : null] }), phase !== 'done'
-                    ? null
-                    : install.installed !== null && install.subject?.selection === undefined
-                        ? _jsx(Button, { variant: "primary", className: css.wide, disabled: install.enabling, "aria-busy": install.enabling, onClick: onEnableNow, children: t('installEnableNow') })
-                        : _jsx(Button, { variant: "primary", className: css.wide, onClick: onClose, children: t('installClose') })] }) }));
+                            : null] }), phase === 'done' && (install.installed !== null && install.subject?.selection !== true
+                    ? _jsx(Button, { variant: "primary", className: css.wide, disabled: install.enabling, "aria-busy": install.enabling, onClick: onEnableNow, children: t('installEnableNow') })
+                    : _jsx(Button, { variant: "primary", className: css.wide, onClick: onClose, children: t('installClose') }))] }) }));
 }
 /** The confirmation an uninstall waits on. */
 function ConfirmDialog({ name, t, onConfirm, onCancel }) {
     return (_jsx(Modal, { open: true, onClose: onCancel, title: t('confirmUninstallTitle', { name }), closeLabel: t('close'), description: t('confirmUninstallDescription'), footer: (_jsxs(_Fragment, { children: [_jsx(Button, { variant: "outline", onClick: onCancel, children: t('cancel') }), _jsx(Button, { variant: "primary", className: css.dangerButton, onClick: onConfirm, children: t('confirmUninstall') })] })) }));
 }
-/** Render the plugin manager: the official plugins and installed bundles, their pages, the install dialog, and the confirmation. */
+function ActionFailureDialog({ title, target, detail, t, onClose }) {
+    const { copied, onCopy } = useClipboardCopy(detail);
+    return (_jsxs(Modal, { open: true, title: title, closeLabel: t('close'), onClose: onClose, footer: (_jsxs(_Fragment, { children: [_jsx(Button, { variant: "outline", onClick: onCopy, children: t(copied ? 'terminalCopied' : 'terminalCopy') }), _jsx(Button, { variant: "primary", onClick: onClose, children: t('close') })] })), children: [target && _jsx("div", { className: css.failureTarget, children: target }), _jsx("div", { className: css.actionDiagnostic, children: detail })] }));
+}
+/** Render the plugin manager: two-column My Plugins workspace, contributed tabs, install/update dialogs, and confirmations. */
 export function PluginManagerPage(props) {
     const { t, ensure, renderSlot, resolveText } = props;
     const Portal = props.useDocumentPortal();
@@ -729,185 +735,455 @@ export function PluginManagerPage(props) {
         const form = props.configForm(id);
         return { state: form.getSnapshot(), mutate: (ops, revision) => form.mutate(ops, revision) };
     };
+    const rememberedView = props.useStore(storeState => storeState.view), { setView, setTab } = props.actions;
+    const mineCompact = props.useMediaQuery('(max-width: 767px)');
+    const [mineMobileDetail, setMineMobileDetail] = useState(() => rememberedView.kind !== 'list' && rememberedView.kind !== 'empty');
+    const mineWorkspace = useRef(null);
+    const mineBack = useRef(null);
+    const mineListScroll = useRef(0);
+    const mineFocus = useRef(null);
+    const pageBody = useRef(null);
     const state = props.usePluginManager(snapshot => snapshot);
     const ledger = props.useConfigLedger(snapshot => snapshot);
-    // What is open; a package that leaves the list (uninstalled) drops back to the cards.
-    const view = props.useStore(state => state.view), { setView, setTab } = props.actions;
+    const detailTabs = props.useStore(storeState => storeState.detailTabs);
+    const expandedGroupIds = props.useStore(storeState => storeState.expandedGroups);
+    const expandedGroups = useMemo(() => new Set(expandedGroupIds), [expandedGroupIds]);
+    const navScrollTop = props.useStore(storeState => storeState.navScrollTop);
+    const detailScrollTop = props.useStore(storeState => storeState.detailScrollTop);
+    const sidebarWidth = props.useStore(storeState => storeState.sidebarWidth);
+    const detailScrollRef = useRef(detailScrollTop);
+    const detailScrollRestored = useRef(false);
     const tabs = props.usePluginTabs(snapshot => snapshot);
+    const sections = props.useSections(snapshot => snapshot);
     const bundleDetails = props.useBundleDetails(snapshot => snapshot);
     const language = props.useLocale(snapshot => snapshot.active);
-    const selectedTab = props.useStore(state => state.tab);
+    const colorScheme = props.useTheme(snapshot => snapshot.active.colorScheme);
+    const selectedTab = props.useStore(storeState => storeState.tab);
     // A contributed tab that left the ledger falls back to Installed, and stays there when it returns.
     const tab = tabs.some(item => item.id === selectedTab) ? selectedTab : INSTALLED_TAB;
     useEffect(() => { if (tab !== selectedTab)
         setTab(tab); }, [tab, selectedTab, setTab]);
     const tabsId = useId();
     const [activation, setActivation] = useState(null);
-    const [headerRef] = useState(props.createHeaderRef);
     useEffect(() => { ensure(); }, [ensure]);
-    // Installation highlights visible cards without changing the user's current page.
+    const previousMineView = useRef(rememberedView);
+    useLayoutEffect(() => {
+        const changed = previousMineView.current !== rememberedView;
+        previousMineView.current = rememberedView;
+        if (!changed)
+            return;
+        if (!mineCompact) {
+            detailScrollRef.current = 0;
+            pageBody.current.scrollTop = 0;
+        }
+        if (rememberedView.kind === 'list' || rememberedView.kind === 'empty') {
+            setMineMobileDetail(false);
+            return;
+        }
+        if (mineCompact)
+            mineFocus.current = 'detail';
+        setMineMobileDetail(true);
+    }, [rememberedView, mineCompact]);
+    useLayoutEffect(() => {
+        const workspace = mineWorkspace.current;
+        const intent = mineFocus.current;
+        mineFocus.current = null;
+        if (workspace === null || pageBody.current === null)
+            return;
+        const active = document.activeElement;
+        const hiddenFocus = active instanceof HTMLElement && active.closest('[hidden]') !== null && workspace.contains(active);
+        if (intent === null && !hiddenFocus)
+            return;
+        if (mineCompact && intent !== null) {
+            pageBody.current.scrollTop = intent === 'list' ? mineListScroll.current : 0;
+        }
+        const target = mineCompact && mineMobileDetail
+            ? mineBack.current
+            : workspace.querySelector('nav [aria-current="page"]') ?? workspace.querySelector('nav button');
+        if (target !== null)
+            focusWithoutRing(target, { preventScroll: true });
+    }, [mineCompact, mineMobileDetail]);
+    // Installation highlights visible sidebar entries without changing the user's current tab or detail scroll.
     const { highlight, clearHighlight } = { highlight: state.highlight, clearHighlight: props.clearHighlight };
     useEffect(() => {
         if (highlight === null)
             return;
-        const card = document.querySelector(`[data-plugin-package="${highlight}"]`);
-        if (card !== null && typeof card.scrollIntoView === 'function')
-            card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        const navigation = mineWorkspace.current?.querySelector('nav') ?? null;
+        if (navigation !== null && !navigation.hidden) {
+            const rail = navigation.hasAttribute('data-mobile')
+                ? navigation
+                : navigation.querySelector('[data-plugin-scroll-list]');
+            const entry = rail?.querySelector(`[data-plugin-package="${highlight}"]`) ?? null;
+            if (rail !== null && entry !== null)
+                scrollHighlightedEntry(rail, entry);
+        }
         const timer = setTimeout(clearHighlight, HIGHLIGHT_MS);
         return () => { clearTimeout(timer); };
     }, [highlight, clearHighlight]);
+    const closeFailure = useCallback(() => { setFailureDialog(null); }, []);
+    const [failureDialog, setFailureDialog] = useState(null);
+    const failure = state.notice?.kind === 'failed' ? state.notice : undefined;
+    const error = failure?.error;
+    const detail = error?.code === 'operation-error' ? error.diagnostic?.trim() || undefined : undefined;
     const noticeLine = state.notice === null || state.notice.kind === 'refresh-failed' ? null : noticeText(state.notice, t);
     const desktop = 'dshDesktop' in globalThis;
-    const listed = state.packages.filter(pkg => !HIDDEN_BUNDLES.has(pkg.name)
-        && (desktop || !DESKTOP_ONLY_BUNDLES.has(pkg.name))
-        && (pkg.listedByDefault !== false || pkg.enabled || pkg.installed || rowsRunning(pkg))
-        && (pkg.installed || pkg.official || pkg.error !== undefined));
-    const mine = listed.filter(pkg => !pkg.official);
-    const official = listed.filter(pkg => pkg.official);
-    // Both lists read one order over the eligible bundles: the main list holds the always-held ones plus the held-back
-    // ones the profile enabled, and the More list holds the eligible ones, so enabling a bundle from the More list pins it
-    // to the main list without moving it among its neighbours there.
-    const ordered = orderOptionalBundles(official);
-    const pinned = new Set(official.filter(pinnedToMainList).map(pkg => pkg.name));
-    const extensions = ordered.filter(pkg => pinned.has(pkg.name));
-    const more = ordered;
-    const loaded = state.status === 'ready' || state.status === 'error';
-    const refreshing = state.refreshStatus === 'refreshing';
-    const openPkg = view.kind === 'package' || view.kind === 'row'
-        ? listed.find(pkg => pkg.name === view.name)
-        : undefined;
-    const openItem = view.kind === 'item' ? ledger.items.find(item => item.id === view.id) : undefined;
-    // A plugin's settings page also shows on the listed row whose module registered it, or else on the bundle whose
-    // package registered it, when that row or bundle registers no configuration of its own; Settings shows it either way.
-    const rowModules = new Set(listed.flatMap(pkg => pkg.rows.map(row => row.moduleName)));
+    const listed = useMemo(() => state.packages.filter(pkg => listedInPlugins({ ...pkg, enabled: pkg.enabled || rowsRunning(pkg) }, desktop)), [state.packages, desktop]);
+    const listedByName = useMemo(() => new Map(listed.map(pkg => [pkg.name, pkg])), [listed]);
+    const ownedBySections = useMemo(() => new Set(sections.flatMap(section => section.snapshot.ownedPackages ?? [])), [sections]);
+    const mine = useMemo(() => listed.filter(pkg => !pkg.official), [listed]);
+    const installedMine = useMemo(() => mine.filter(pkg => !ownedBySections.has(pkg.name)), [mine, ownedBySections]);
+    const official = useMemo(() => listed.filter(pkg => pkg.official), [listed]);
+    // Official extensions stay ordered consistently between folded and expanded sidebar states.
+    const ordered = useMemo(() => orderOptionalBundles(official), [official]);
+    const rowModules = useMemo(() => new Set(listed.flatMap(pkg => pkg.rows.map(row => row.moduleName))), [listed]);
     const sectionsOf = (pkg, row) => ledger.rows.has(rowConfigKey(pkg.name, row.rowId)) ? [] : ledger.sections.filter(section => section.module === row.moduleName);
     const bundleSections = (pkg) => ledger.bundles.has(pkg.name) || rowModules.has(pkg.name)
         ? []
         : ledger.sections.filter(section => section.module === pkg.name);
-    const openRow = view.kind === 'row' && openPkg !== undefined ? openPkg.rows.find(row => row.rowId === view.rowId) : undefined;
+    const loaded = state.status === 'ready' || state.status === 'error';
+    const refreshing = state.refreshStatus !== 'idle';
+    const retrying = state.refreshStatus === 'retrying';
     const onInstalled = tab === INSTALLED_TAB;
-    const showsCards = !onInstalled || (openPkg === undefined && openItem === undefined);
-    const detailFromMore = (view.kind === 'package' || view.kind === 'row')
-        && (view.from === 'more' || (openPkg !== undefined && MORE_BUNDLES.includes(view.name) && !pinned.has(view.name)));
-    const showsMoreList = onInstalled && showsCards && (view.kind === 'more' || detailFromMore);
-    // The selected contributed tab. Its own page shows only on the tab that opened it, under a crumb that names the tab.
+    useLayoutEffect(() => {
+        if (!onInstalled || mineCompact) {
+            detailScrollRestored.current = false;
+            return;
+        }
+        if (!loaded || detailScrollRestored.current)
+            return;
+        detailScrollRestored.current = true;
+        detailScrollRef.current = detailScrollTop;
+        const body = pageBody.current;
+        body.scrollTop = detailScrollTop;
+    }, [onInstalled, mineCompact, loaded, detailScrollTop]);
+    useLayoutEffect(() => {
+        if (!onInstalled || mineCompact)
+            return;
+        return () => { props.actions.setDetailScrollTop(detailScrollRef.current); };
+    }, [onInstalled, mineCompact, props.actions]);
+    const view = rememberedView;
+    const showPendingLanding = (state.status === 'idle' || state.status === 'loading')
+        && (view.kind === 'list' || view.kind === 'empty');
+    const activeSection = view.kind === 'section' ? sections.find(section => section.id === view.sectionId) : undefined;
+    const activeSectionEntry = view.kind === 'section'
+        ? activeSection?.snapshot.entries.find(entry => entry.id === view.entryId)
+        : undefined;
+    const activeSectionPkg = activeSectionEntry?.packageName === undefined
+        ? undefined
+        : listedByName.get(activeSectionEntry.packageName);
+    const openPkg = view.kind === 'package' || view.kind === 'row'
+        ? listedByName.get(view.name)
+        : activeSectionPkg;
+    const openItem = view.kind === 'item' ? ledger.items.find(item => item.id === view.id) : undefined;
+    const openRow = view.kind === 'row' && openPkg !== undefined ? openPkg.rows.find(row => row.rowId === view.rowId) : undefined;
+    const openSection = view.kind === 'section' && activeSection !== undefined && activeSectionPkg === undefined
+        ? { sectionId: activeSection.id, entryId: view.entryId }
+        : undefined;
+    // Trigger initial version checks for unselected installed registry plugins so pending-update dots appear promptly.
+    useEffect(() => {
+        if (!loaded || state.status !== 'ready' || state.install.open)
+            return;
+        for (const pkg of mine) {
+            if (pkg.name !== openPkg?.name && pkg.installed && pkg.update === 'registry' && state.versions[pkg.name] === undefined) {
+                props.ensureVersions(pkg.name);
+            }
+        }
+    }, [loaded, state.status, state.install.open, state.versions, mine, openPkg?.name, props.ensureVersions]);
     const contributedTab = onInstalled ? undefined : tabs.find(item => item.id === tab);
     const tabPage = view.kind === 'tabPage' && view.tab === tab ? view.page : undefined;
-    const showsMainList = showsCards && !showsMoreList && tabPage === undefined;
-    const installedCards = onInstalled && showsCards;
-    const openPkgInMore = openPkg !== undefined && openPkg.official && detailFromMore;
-    const returnTab = view.kind === 'package' || view.kind === 'row' ? view.returnTab : undefined;
-    const backToMore = openPkgInMore && returnTab === undefined;
-    const pkgOrigin = returnTab !== undefined ? { returnTab } : backToMore ? { from: 'more' } : {};
-    // The Installed tab's panel, whatever it currently shows; the More list is not a tab panel.
-    const installedPanel = tabs.length === 0 || showsMoreList
+    const returnTab = (view.kind === 'package' || view.kind === 'row') && 'returnTab' in view ? view.returnTab : undefined;
+    const validReturnTab = returnTab !== undefined && tabs.some(item => item.id === returnTab) ? returnTab : undefined;
+    const installedPanel = tabs.length === 0
         ? {}
         : { role: 'tabpanel', id: `${tabsId}-${INSTALLED_TAB}-panel`, 'aria-labelledby': `${tabsId}-${INSTALLED_TAB}` };
-    // A contributed tab's panel; its own page shows without the tabs, so it is not a tab panel then.
     const tabPanel = tabPage === undefined
         ? { role: 'tabpanel', id: `${tabsId}-${tab}-panel`, 'aria-labelledby': `${tabsId}-${tab}` }
         : {};
+    const activationJump = useRef(null);
     const activated = listed.find(pkg => pkg.name === activation && pkg.enabled && !state.busy.includes(pkg.name));
+    useEffect(() => {
+        if (activation === null) {
+            activationJump.current = null;
+            return;
+        }
+        if (!activated || state.install.open || !onInstalled || activationJump.current === activated.name)
+            return;
+        activationJump.current = activated.name;
+        props.actions.setDetailTab(activated.name, 'settings');
+        setView({ kind: 'package', name: activated.name });
+        pageBody.current.scrollTop = 0;
+    }, [activation, activated, state.install.open, onInstalled, props.actions, setView]);
     const setBundleEnabled = useCallback((name, enabled) => {
         setActivation(enabled ? name : null);
         props.setEnabled(name, enabled);
-    }, [props]);
+    }, [props.setEnabled]);
     const setRowEnabled = useCallback((row, enabled) => {
         /* v8 ignore next -- a row without a live entry has its switch disabled */
         if (row.entryId !== undefined)
             props.setRowEnabled(row.entryId, enabled);
-    }, [props]);
-    const backToList = useCallback(() => { setView({ kind: 'list' }); }, [setView]);
-    const backFromPackage = useCallback(() => {
-        if (returnTab !== undefined)
-            setTab(returnTab);
-        setView({ kind: backToMore ? 'more' : 'list' });
-    }, [backToMore, returnTab, setTab, setView]);
-    const rowInFlight = useCallback((row) => row.entryId !== undefined && state.busy.includes(rowKey(row.entryId)), [state.busy]);
-    const enableInstalledNow = useCallback(() => {
-        setActivation(state.install.installed);
-        props.enableInstalled();
-    }, [props, state.install.installed]);
-    const openPackage = useCallback((pkg) => {
-        setActivation(null);
-        setView({ kind: 'package', name: pkg.name, ...showsMoreList ? { from: 'more' } : {} });
-    }, [setView, showsMoreList]);
-    const openItemCard = useCallback((id) => { setView({ kind: 'item', id }); }, [setView]);
-    const openMoreList = useCallback(() => { setView({ kind: 'more' }); }, [setView]);
-    const backToPackage = useCallback((pkg) => {
-        setView({ kind: 'package', name: pkg.name, ...pkgOrigin });
-    }, [pkgOrigin, setView]);
-    const setPackageEnabled = useCallback((pkg, enabled) => {
-        setBundleEnabled(pkg.name, enabled);
-    }, [setBundleEnabled]);
-    const uninstallPackage = useCallback((pkg) => { props.uninstall(pkg.name); }, [props]);
-    const updatePackage = useCallback((pkg) => { props.update(pkg.name); }, [props]);
-    const checkPackageVersions = useCallback((pkg) => { props.checkVersions(pkg.name); }, [props]);
-    const updatePackageVersion = useCallback((pkg, version) => {
-        props.openUpdate(pkg.name, version);
-    }, [props]);
+    }, [props.setRowEnabled]);
     const configure = (pkg) => ({
         has: row => ledger.rows.has(rowConfigKey(pkg.name, row.rowId)) || sectionsOf(pkg, row).length > 0,
-        open: (row) => { setView({ kind: 'row', name: pkg.name, rowId: row.rowId, ...pkgOrigin }); },
+        open: (row) => {
+            // Cancel any pending activation jump so opening a row configuration is not overwritten when enable settles.
+            activationJump.current = pkg.name;
+            setTab(INSTALLED_TAB);
+            setView({ kind: 'row', name: pkg.name, rowId: row.rowId, ...returnTab === undefined ? {} : { returnTab } });
+        },
     });
-    const updates = updatesNote(mine, state, t);
+    const announcement = refreshAnnouncement(state.refreshProgress, t);
     const updatePkg = state.update === null ? undefined : state.packages.find(pkg => pkg.name === state.update?.packageName);
     const packageBusy = (pkg) => bundleBusy(state, pkg.name);
-    const packageCard = (pkg) => (_jsx(PackageCard, { pkg: pkg, t: t, resolveText: resolveText, busy: packageBusy(pkg), highlighted: state.highlight === pkg.name, newer: versionUpdate(state.versions[pkg.name]), onOpen: openPackage, onSetEnabled: setPackageEnabled }, pkg.name));
-    const rowIcons = new Map(state.packages.flatMap(pkg => pkg.rows.flatMap(row => row.meta?.icon ? [[row.rowId, row.meta.icon]] : [])));
-    const basicCards = ledger.items.map(item => (_jsx(ItemCard, { icon: rowIcons.get(item.id), item: item, t: t, renderSlot: renderSlot, onOpen: openItemCard }, `item:${item.id}`)));
-    const renderGroup = (id, heading, cards) => {
-        const offersMore = id === 'extensions' && more.length > 0;
-        if (cards.length === 0 && !offersMore)
-            return null;
-        return (_jsxs("section", { className: css.group, "data-plugin-scope": "global", "data-plugin-group": id, children: [_jsxs("div", { className: css.groupHead, children: [_jsx("h3", { className: css.groupTitle, children: heading }), offersMore ? (_jsxs(Button, { size: "sm", className: css.groupMore, onClick: openMoreList, children: [t('moreAction'), _jsx(IconChevronRightOutlineRegular, { size: 14, "aria-hidden": "true" })] })) : null] }), cards.length > 0 ? _jsx("ul", { className: css.cards, children: cards }) : null] }));
+    const selectSectionEntry = useCallback((sectionId, entryId) => {
+        if (mineCompact) {
+            mineListScroll.current = pageBody.current.scrollTop;
+            mineFocus.current = 'detail';
+        }
+        setMineMobileDetail(true);
+        setActivation(null);
+        setTab(INSTALLED_TAB);
+        setView({ kind: 'section', sectionId, entryId });
+    }, [mineCompact, setTab, setView]);
+    const rowIcons = useMemo(() => new Map(state.packages.flatMap(pkg => pkg.rows.flatMap(row => row.meta?.icon ? [[row.rowId, row.meta.icon]] : []))), [state.packages]);
+    const packageEntry = (pkg, prefix, overrides) => {
+        const { title } = packageText(pkg, resolveText);
+        return {
+            id: `${prefix}:${pkg.name}`,
+            label: overrides?.label ?? title,
+            packageName: pkg.name,
+            searchTitles: localizedValues(pkg.meta?.title),
+            enabled: pkg.enabled,
+            needsInstall: needsInstallation(pkg),
+            status: packageStatus(pkg),
+            iconSrc: pkg.meta?.icon ?? overrides?.iconSrc,
+            highlighted: state.highlight === pkg.name,
+            hasUpdate: updateAvailable(pkg) || versionUpdate(state.versions[pkg.name]) !== undefined,
+        };
     };
-    return (_jsxs("section", { className: css.page, "data-plugin-panel": true, "aria-busy": state.status === 'loading' || refreshing, children: [showsMoreList ? (_jsxs("header", { className: css.moreHead, "data-window-drag": true, children: [_jsx(Button, { size: "sm", className: css.moreBack, "aria-label": t('backToList'), onClick: backToList, children: _jsx(IconChevronLeftOutlineMedium, { size: 20, "aria-hidden": "true" }) }), _jsx("h1", { className: css.pageTitle, children: t('moreTitle') })] })) : null, _jsxs("div", { className: css.pageBody, "data-plugin-body": true, children: [showsMainList
-                        && (_jsx("div", { className: `${css.pageBar}${tabs.length > 0 ? ` ${css.pageBarWithTabs}` : ''}`, "data-plugin-bar": true, ref: headerRef, children: _jsxs("header", { className: css.pageHead, "data-window-drag": true, children: [_jsxs("div", { className: css.pageHeading, children: [_jsx("h1", { className: css.pageTitle, "data-plugin-header-part": "title", children: t('title') }), _jsxs("div", { className: css.pageIntro, "data-plugin-header-part": "intro", children: [_jsx("span", { children: t('intro') }), _jsx(Tooltip, { label: t('infoDescription'), side: "bottom", delayMs: 300, maxWidth: 300, portal: true, openOnClick: true, children: _jsx(Button, { variant: "ghost", size: "sm", className: css.infoButton, "aria-label": t('infoLabel'), children: _jsx(IconInfoOutlineRegular, { size: 11, "aria-hidden": "true" }) }) })] })] }), _jsxs("div", { className: css.toolbar, "data-plugin-toolbar": true, "data-plugin-header-part": "toolbar", hidden: !onInstalled, children: [updates === undefined ? null : _jsx("span", { role: "status", className: updates.hidden ? css.progressAnnouncement : css.updatesNote, "data-tone": updates.tone, children: updates.text }), _jsx(Tooltip, { label: t('refresh'), delayMs: 500, focusDelayMs: 500, side: "bottom", portal: true, disabled: !loaded || refreshing, children: _jsx(Button, { variant: "outline", size: "sm", className: css.addButton, "aria-label": t('refresh'), "aria-busy": refreshing, disabled: !loaded || refreshing, onClick: props.refresh, icon: refreshing ? _jsx(StateDot, { state: "ongoing", size: 13 }) : _jsx(IconRefreshOutlineRegular, { size: 13 }), children: state.refreshProgress?.phase === 'checking'
-                                                        ? _jsx("span", { className: `${css.toolbarLabel} ${css.refreshCount}`, children: t('refreshCount', { current: String(state.refreshProgress.current), total: String(state.refreshProgress.total) }) })
-                                                        : _jsx("span", { className: css.toolbarLabel, children: t('refresh') }) }) }), state.install.requestId === undefined
-                                                ? _jsx(AddPluginMenu, { t: t, disabled: !loaded, openInstall: props.openInstall, renderSlot: renderSlot })
-                                                : (_jsx(Tooltip, { label: t('installViewTask'), side: "bottom", delayMs: 500, focusDelayMs: 500, portal: true, disabled: !loaded, children: _jsx(Button, { variant: "primary", size: "sm", className: css.addButton, icon: _jsx(IconPlusOutlineRegular, { size: 13 }), "aria-label": t('installViewTask'), disabled: !loaded, onClick: props.openInstall, children: _jsx("span", { className: css.toolbarLabel, children: t('installViewTask') }) }) }))] }), tabs.length > 0
-                                        ? (_jsx("div", { className: css.pageTabs, "data-plugin-header-part": "tabs", children: _jsx(SegmentedTabs, { size: "sm", className: css.pageTabList, label: t('tabsLabel'), value: tab, onChange: setTab, items: [
-                                                    { value: INSTALLED_TAB, label: t('installedTab'), id: `${tabsId}-${INSTALLED_TAB}`, panelId: `${tabsId}-${INSTALLED_TAB}-panel` },
-                                                    ...tabs.map(item => ({ value: item.id, label: item.label, id: `${tabsId}-${item.id}`, panelId: `${tabsId}-${item.id}-panel` })),
-                                                ] }) }))
-                                        : null] }) })), _jsx(ClientSyncNotice, { sync: props.useClientSync(snapshot => snapshot), t: t, retry: props.retryClient }), contributedTab !== undefined
-                        && (_jsxs("div", { className: tabPage === undefined ? css.tabPanel : css.tabPage, ...tabPanel, children: [tabPage === undefined
-                                    ? null
-                                    : (_jsx(DetailTop, { crumbLabel: t('backToPackage', { name: contributedTab.label }), crumbText: contributedTab.label, onBack: backToList })), renderSlot('plugins.tab', {
-                                    install: props.installFrom,
-                                    update: props.openGitUpdate,
-                                    openPackage: (name) => { setTab(INSTALLED_TAB); setView({ kind: 'package', name, returnTab: tab }); },
-                                    page: tabPage,
-                                    openPage: (page) => { setView({ kind: 'tabPage', tab, page }); },
-                                    closePage: () => { setView({ kind: 'list' }); },
-                                }, { only: tab })] })), installedCards && !loaded ? (_jsxs("div", { className: css.installedPanel, ...installedPanel, children: [state.status === 'loading' ? _jsx(ListSkeleton, { label: t('loading') }) : null, state.status === 'unavailable' ? (_jsxs("p", { className: `${css.status} ${css.statusWithDot}`, role: "status", children: [_jsx(StateDot, { state: "idle" }), t('unavailable')] })) : null] })) : null, state.notice === null || noticeLine === null
-                        ? null
-                        : (_jsx(Toast, { text: noticeLine, icon: _jsx(IconWarningOutlineRegular, {}), holdMs: toastHoldMs(noticeLine), onDone: props.dismissNotice }, state.notice.seq)), !showsCards && state.status === 'error' && !refreshing
-                        ? (_jsx(FailureNotice, { message: t(state.refreshStatus === 'failed' ? 'refreshError' : 'error'), retryLabel: t('retry'), onRetry: props.refresh }))
-                        : null, onInstalled && loaded && openPkg !== undefined && openRow !== undefined
-                        ? (_jsx(RowDetail, { pkg: openPkg, row: openRow, form: formFor(openRow.rowId), sections: sectionsOf(openPkg, openRow), renderFactory: props.renderFactorySlot, t: t, resolveText: resolveText, renderSlot: renderSlot, onBack: backToPackage }))
-                        : null, onInstalled && loaded && openPkg !== undefined && openRow === undefined
-                        ? (_jsx(PackageDetail, { pkg: openPkg, t: t, resolveText: resolveText, busy: packageBusy(openPkg), rowBusy: rowInFlight, configured: ledger.bundles.has(openPkg.name), configure: configure(openPkg), sections: bundleSections(openPkg), renderFactory: props.renderFactorySlot, renderSlot: renderSlot, inMore: backToMore, detail: (_jsx(BundleDetailSection, { name: openPkg.name, version: openPkg.version, fromNpm: openPkg.availability === 'missing', language: language, details: bundleDetails, t: t, load: props.loadDetail, retry: props.retryDetail, image: props.detailImage })), onBack: backFromPackage, onSetEnabled: setPackageEnabled, onUninstall: uninstallPackage, onUpdate: updatePackage, onSetRowEnabled: setRowEnabled, versions: state.versions[openPkg.name], onEnsureVersions: props.ensureVersions, onCheckVersions: checkPackageVersions, onUpdateVersion: updatePackageVersion }))
-                        : null, onInstalled && loaded && openItem !== undefined
-                        ? _jsx(ItemDetail, { icon: rowIcons.get(openItem.id), form: formFor(openItem.id), item: openItem, t: t, renderSlot: renderSlot, onBack: backToList })
-                        : null, loaded && installedCards
-                        ? basicCards.length === 0 && official.length === 0 && mine.length === 0 && state.status !== 'error'
-                            ? _jsx("div", { className: css.installedPanel, ...installedPanel, children: _jsx("p", { className: css.empty, children: t('empty') }) })
-                            : (_jsxs("div", { className: css.installedPanel, ...installedPanel, children: [showsMoreList ? (_jsx("section", { className: css.group, "data-plugin-scope": "global", "data-plugin-group": "more", children: _jsx("ul", { className: css.cards, children: more.map(packageCard) }) })) : (_jsxs(_Fragment, { children: [renderGroup('basic', t('basicTitle'), basicCards), renderGroup('extensions', t('extensionsTitle'), extensions.map(packageCard)), renderGroup('bundles', t('bundlesTitle'), mine.map(packageCard))] })), state.status === 'error' && !refreshing
-                                        ? (_jsx(FailureNotice, { message: t(state.refreshStatus === 'failed' ? 'refreshError' : 'error'), retryLabel: t('retry'), onRetry: props.refresh }))
-                                        : null] }))
-                        : null, onInstalled && activated !== undefined && !state.install.open
-                        ? renderSlot('plugins.bundle.activation', {
-                            packageName: activated.name,
-                            onDismiss: () => { setActivation(null); },
-                            onOpenDetails: () => {
-                                setActivation(null);
-                                setView({ kind: 'package', name: activated.name, ...showsMoreList ? { from: 'more' } : {} });
-                            },
-                        }, { entryKey: activated.name }) : null] }), state.update === null ? null : (_jsx(UpdateDialog, { update: state.update, title: updatePkg === undefined ? state.update.packageName : packageText(updatePkg, resolveText).title, t: t, onRun: props.runUpdate, onClose: props.closeUpdate, onToggleOutput: props.toggleUpdateOutput, onApproveBuilds: props.approveUpdateBuildsAndRetry })), _jsx(InstallDialog, { install: state.install, t: t, Portal: Portal, onClose: props.closeInstall, onEditSpec: props.editInstallSpec, onRun: props.runInstall, onCancel: props.cancelInstall, onReconcile: props.reconcileInstall, onToggleDetails: props.toggleInstallDetails, onEnableNow: enableInstalledNow, onApproveBuilds: props.approveBuildsAndRetry, onToggleRegistry: props.toggleRegistryOptions, onChooseRegistry: props.chooseRegistry, onChangeRegistry: props.changeRegistry, onUseGithubMirror: props.useGithubMirror }), state.confirm === null
-                ? null
-                : (_jsx(ConfirmDialog, { name: packageText(state.packages.find(pkg => pkg.name === state.confirm?.packageName) ?? { name: state.confirm.packageName }, resolveText).title, t: t, onConfirm: props.confirm, onCancel: props.cancelConfirm }))] }));
+    const mineGroups = [
+        {
+            id: 'installed',
+            label: t('bundlesTitle'),
+            initiallyVisibleCount: 10,
+            entries: installedMine.map(pkg => packageEntry(pkg, 'package')),
+        },
+        {
+            id: 'builtin',
+            label: t('basicTitle'),
+            entries: ledger.items.map(item => ({
+                id: `item:${item.id}`,
+                label: item.label,
+                itemId: item.id,
+                iconSrc: rowIcons.get(item.id),
+                iconKind: item.id,
+            })),
+        },
+        ...sections.map((section) => {
+            const { action, initiallyVisibleCount } = section.snapshot;
+            let headerAction;
+            if (action !== undefined) {
+                headerAction = action.items === undefined
+                    ? {
+                        label: action.label,
+                        active: openSection?.sectionId === section.id && openSection.entryId === action.entryId,
+                        onClick: () => { selectSectionEntry(section.id, action.entryId); },
+                    }
+                    : {
+                        label: action.label,
+                        items: action.items,
+                    };
+            }
+            return {
+                id: section.id,
+                label: section.snapshot.label,
+                keepWhenEmpty: action !== undefined,
+                ...(initiallyVisibleCount === undefined ? {} : { initiallyVisibleCount, pinEnabled: true }),
+                ...(headerAction === undefined ? {} : { headerAction }),
+                entries: section.snapshot.entries.map((entry) => {
+                    const pkg = entry.packageName === undefined ? undefined : listedByName.get(entry.packageName);
+                    if (pkg !== undefined)
+                        return packageEntry(pkg, 'package', { label: entry.label, iconSrc: entry.iconSrc });
+                    return {
+                        id: `section:${section.id}:${entry.id}`,
+                        label: entry.label,
+                        ...(entry.packageName === undefined ? {} : { packageName: entry.packageName }),
+                        ...(entry.enabled === undefined ? {} : { enabled: entry.enabled }),
+                        iconSrc: entry.iconSrc,
+                        customToggle: entry.toggle,
+                    };
+                }),
+            };
+        }),
+        {
+            id: 'experimental',
+            label: t('extensionsTitle'),
+            initiallyVisibleIds: ordered.filter(pinnedToMainList).map(pkg => `experimental:${pkg.name}`),
+            entries: ordered.map(pkg => packageEntry(pkg, 'experimental')),
+        },
+    ];
+    let mineSelected;
+    if (openPkg !== undefined)
+        mineSelected = `${openPkg.official ? 'experimental' : 'package'}:${openPkg.name}`;
+    else if (openItem !== undefined)
+        mineSelected = `item:${openItem.id}`;
+    else if (openSection !== undefined)
+        mineSelected = `section:${openSection.sectionId}:${openSection.entryId}`;
+    const selectMine = useCallback((id, section = 'settings') => {
+        if (id.startsWith('section:')) {
+            const rest = id.slice(8);
+            const separator = rest.indexOf(':');
+            selectSectionEntry(rest.slice(0, separator), rest.slice(separator + 1));
+            return;
+        }
+        if (mineCompact) {
+            mineListScroll.current = pageBody.current.scrollTop;
+            mineFocus.current = 'detail';
+        }
+        setMineMobileDetail(true);
+        setActivation(null);
+        if (id.startsWith('item:')) {
+            setTab(INSTALLED_TAB);
+            setView({ kind: 'item', id: id.slice(5) });
+            return;
+        }
+        const separator = id.indexOf(':');
+        const name = id.slice(separator + 1);
+        props.actions.setDetailTab(name, section);
+        setTab(INSTALLED_TAB);
+        setView({ kind: 'package', name });
+    }, [selectSectionEntry, mineCompact, props.actions, setTab, setView]);
+    const hasAnyEntries = installedMine.length > 0
+        || ledger.items.length > 0
+        || ordered.length > 0
+        || sections.some(section => section.snapshot.entries.length > 0 || section.snapshot.action !== undefined);
+    const sync = props.useClientSync(snapshot => snapshot);
+    const showEmptyNotice = loaded && !hasAnyEntries && state.status !== 'error' && sync.failures.length === 0;
+    const leaveDetail = useCallback(() => {
+        if (returnTab !== undefined) {
+            setTab(validReturnTab ?? INSTALLED_TAB);
+            setView({ kind: 'list' });
+            return;
+        }
+        if (mineCompact) {
+            mineFocus.current = 'list';
+            setMineMobileDetail(false);
+        }
+    }, [returnTab, validReturnTab, mineCompact, setTab, setView]);
+    const onTabChange = useCallback((next) => {
+        if (next === INSTALLED_TAB)
+            setMineMobileDetail(false);
+        setTab(next);
+    }, [setTab]);
+    const onCloseTabPage = useCallback(() => { setView({ kind: 'list' }); }, [setView]);
+    const openPkgName = openPkg?.name ?? '';
+    const onBackFromRow = useCallback(() => {
+        setView({ kind: 'package', name: openPkgName, ...returnTab === undefined ? {} : { returnTab } });
+    }, [openPkgName, returnTab, setView]);
+    const isRowBusy = useCallback((row) => row.entryId !== undefined && state.busy.includes(rowKey(row.entryId)), [state.busy]);
+    const onOpenPkgSection = useCallback((nextSection) => { props.actions.setDetailTab(openPkgName, nextSection); }, [props.actions, openPkgName]);
+    const onOpenPkgSetEnabled = useCallback((enabled) => { setBundleEnabled(openPkgName, enabled); }, [setBundleEnabled, openPkgName]);
+    const onOpenPkgUninstall = useCallback(() => { props.uninstall(openPkgName); }, [props.uninstall, openPkgName]);
+    const onOpenPkgUpdate = useCallback(() => { props.update(openPkgName); }, [props.update, openPkgName]);
+    const onOpenPkgCheckVersions = useCallback(() => { props.checkVersions(openPkgName); }, [props.checkVersions, openPkgName]);
+    const onOpenPkgUpdateVersion = useCallback((version) => { props.openUpdate(openPkgName, version); }, [props.openUpdate, openPkgName]);
+    const onEnableInstalled = useCallback(() => {
+        setActivation(state.install.installed);
+        props.enableInstalled();
+    }, [state.install.installed, props.enableInstalled]);
+    let workspaceDetail = null;
+    if (showPendingLanding) {
+        workspaceDetail = _jsx(WorkspaceEmptyState, { title: t('mineSelectTitle'), hint: t('mineSelectHint'), colorScheme: colorScheme });
+    }
+    else if (!loaded) {
+        if (state.status === 'loading') {
+            workspaceDetail = _jsx(PluginDetailSkeleton, { label: t('loading') });
+        }
+        else if (state.status === 'unavailable') {
+            workspaceDetail = (_jsxs("p", { className: `${css.status} ${css.statusWithDot}`, role: "status", children: [_jsx(StateDot, { state: "idle" }), t('unavailable')] }));
+        }
+    }
+    else if (openPkg !== undefined && openRow !== undefined) {
+        workspaceDetail = (_jsx(RowDetail, { pkg: openPkg, row: openRow, form: formFor(openRow.rowId), sections: sectionsOf(openPkg, openRow), renderFactory: props.renderFactorySlot, t: t, resolveText: resolveText, renderSlot: renderSlot, onBack: onBackFromRow }));
+    }
+    else if (openPkg !== undefined) {
+        workspaceDetail = (_jsx(PackageDetail, { pkg: openPkg, t: t, resolveText: resolveText, busy: packageBusy(openPkg), rowBusy: isRowBusy, configured: ledger.bundles.has(openPkg.name), configure: configure(openPkg), sections: bundleSections(openPkg), renderFactory: props.renderFactorySlot, renderSlot: renderSlot, section: detailTabs[openPkg.name] ?? 'settings', onSection: onOpenPkgSection, returnCrumb: returnTab !== undefined, document: {
+                name: openPkg.name,
+                version: openPkg.version,
+                fromNpm: openPkg.availability === 'missing',
+                language,
+                details: bundleDetails,
+                t,
+                load: props.loadDetail,
+                retry: props.retryDetail,
+                image: props.detailImage,
+            }, onBack: leaveDetail, onSetEnabled: onOpenPkgSetEnabled, onUninstall: onOpenPkgUninstall, onUpdate: onOpenPkgUpdate, onSetRowEnabled: setRowEnabled, versions: state.versions[openPkg.name], onEnsureVersions: props.ensureVersions, onCheckVersions: onOpenPkgCheckVersions, onUpdateVersion: onOpenPkgUpdateVersion }, openPkg.name));
+    }
+    else if (openItem !== undefined) {
+        workspaceDetail = _jsx(ItemDetail, { icon: rowIcons.get(openItem.id), form: formFor(openItem.id), item: openItem, renderSlot: renderSlot });
+    }
+    else if (openSection !== undefined) {
+        workspaceDetail = (_jsx("div", { "data-plugin-section-detail": openSection.sectionId, children: renderSlot('plugins.section.detail', {
+                entryId: openSection.entryId,
+                install: props.installFrom,
+                openPackage: (name) => {
+                    props.actions.setDetailTab(name, 'settings');
+                    setTab(INSTALLED_TAB);
+                    setView({ kind: 'package', name });
+                },
+                selectEntry: (entryId) => { selectSectionEntry(openSection.sectionId, entryId); },
+                clearSelection: () => { setView({ kind: 'empty' }); },
+            }, { entryKey: openSection.sectionId }) }));
+    }
+    else if (showEmptyNotice) {
+        workspaceDetail = _jsx("p", { className: css.empty, children: t('empty') });
+    }
+    else {
+        workspaceDetail = (_jsx(WorkspaceEmptyState, { title: t(hasAnyEntries ? 'mineSelectTitle' : 'mineEmptyTitle'), hint: t(hasAnyEntries ? 'mineSelectHint' : 'mineEmptyHint'), colorScheme: colorScheme }));
+    }
+    return (_jsxs("section", { className: css.page, "data-plugin-panel": true, "aria-busy": state.status === 'loading' || refreshing, children: [_jsxs("div", { className: css.pageBody, ref: pageBody, "data-plugin-body": true, onScroll: (event) => {
+                    if (onInstalled && !mineCompact)
+                        detailScrollRef.current = event.currentTarget.scrollTop;
+                }, children: [tabPage === undefined && (_jsx("div", { className: `${css.pageBar} ${css.pageBarWorkspace}${tabs.length > 0 ? ` ${css.pageBarWithTabs}` : ''}`, "data-plugin-bar": true, children: _jsxs("header", { className: css.pageHead, "data-window-drag": true, children: [_jsx("div", { className: css.pageHeading, children: _jsx("h1", { className: css.pageTitle, "data-plugin-header-part": "title", children: t('title') }) }), _jsxs("div", { className: css.toolbar, "data-plugin-toolbar": true, "data-plugin-header-part": "toolbar", hidden: !onInstalled, children: [announcement === undefined ? null : _jsx("span", { role: "status", className: css.progressAnnouncement, children: announcement }), _jsx(Tooltip, { label: t('refresh'), delayMs: 500, focusDelayMs: 500, side: "bottom", portal: true, disabled: !loaded || refreshing, children: _jsx(Button, { variant: "outline", size: "sm", className: css.addButton, "aria-label": t('refresh'), "aria-busy": refreshing, disabled: !loaded || refreshing, onClick: props.refresh, icon: refreshing ? _jsx(StateDot, { state: "ongoing", size: 13 }) : _jsx(IconRefreshOutlineRegular, { size: 13 }), children: state.refreshProgress?.phase === 'checking'
+                                                    ? _jsx("span", { className: `${css.toolbarLabel} ${css.refreshCount}`, children: t('refreshCount', { current: String(state.refreshProgress.current), total: String(state.refreshProgress.total) }) })
+                                                    : _jsx("span", { className: css.toolbarLabel, children: t('refresh') }) }) }), state.install.requestId === undefined
+                                            ? _jsx(AddPluginMenu, { t: t, disabled: !loaded, openInstall: props.openInstall, renderSlot: renderSlot })
+                                            : (_jsx(Tooltip, { label: t('installViewTask'), side: "bottom", delayMs: 500, focusDelayMs: 500, portal: true, disabled: !loaded, children: _jsx(Button, { variant: "primary", size: "sm", className: css.addButton, icon: _jsx(IconPlusOutlineRegular, { size: 13 }), "aria-label": t('installViewTask'), disabled: !loaded, onClick: props.openInstall, children: _jsx("span", { className: css.toolbarLabel, children: t('installViewTask') }) }) }))] }), tabs.length > 0 && (_jsx("div", { className: css.pageTabs, "data-plugin-header-part": "tabs", children: _jsx(SegmentedTabs, { className: css.pageTabList, label: t('tabsLabel'), value: tab, onChange: onTabChange, items: [
+                                            { value: INSTALLED_TAB, label: _jsx("span", { className: css.tabLabel, "data-text": t('installedTab'), children: t('installedTab') }), id: `${tabsId}-${INSTALLED_TAB}`, panelId: `${tabsId}-${INSTALLED_TAB}-panel` },
+                                            ...tabs.map(item => ({ value: item.id, label: _jsx("span", { className: css.tabLabel, "data-text": item.label, children: item.label }), id: `${tabsId}-${item.id}`, panelId: `${tabsId}-${item.id}-panel` })),
+                                        ] }) }))] }) })), contributedTab !== undefined && (_jsxs("div", { className: tabPage === undefined ? css.tabPanel : css.tabPage, ...tabPanel, children: [tabPage !== undefined && (_jsx(DetailTop, { crumbLabel: t('backToPackage', { name: contributedTab.label }), crumbText: contributedTab.label, onBack: onCloseTabPage })), renderSlot('plugins.tab', {
+                                install: props.installFrom,
+                                update: props.openGitUpdate,
+                                openPackage: (name) => {
+                                    props.actions.setDetailTab(name, 'settings');
+                                    setTab(INSTALLED_TAB);
+                                    setView({ kind: 'package', name, returnTab: tab });
+                                },
+                                page: tabPage,
+                                openPage: (page) => { setView({ kind: 'tabPage', tab, page }); },
+                                closePage: () => { setView({ kind: 'list' }); },
+                            }, { only: tab })] })), onInstalled && (_jsxs("div", { ref: mineWorkspace, className: `${my.workspace} ${css.myWorkspace}`, "data-compact": mineCompact || undefined, style: !mineCompact && sidebarWidth !== null
+                            ? { '--mine-sidebar-width': `${String(sidebarWidth)}px` }
+                            : undefined, ...installedPanel, children: [!showEmptyNotice && (_jsx(MyPluginsWorkspace, { loading: state.status === 'loading' && state.packages.length === 0, notices: (_jsxs(_Fragment, { children: [(retrying || (state.status === 'error' && !refreshing)) && (_jsx(FailureNotice, { className: css.readError, message: t('error'), retryLabel: t('retry'), retryBusy: retrying, onRetry: props.refresh })), _jsx(ClientSyncNotice, { sync: sync, t: t, retry: props.retryClient })] })), announceLoading: mineCompact || showPendingLanding, compact: mineCompact, hidden: mineCompact && mineMobileDetail, groups: mineGroups, selected: mineSelected, onSelect: selectMine, expandedGroups: expandedGroups, onToggleGroup: props.actions.toggleGroup, initialScrollTop: navScrollTop, onScrollTopChange: props.actions.setNavScrollTop, sidebarWidth: sidebarWidth, onResizeSidebar: props.actions.setSidebarWidth, t: t })), _jsxs("div", { className: my.detailPane, hidden: mineCompact && !mineMobileDetail, children: [mineCompact && (_jsx("div", { className: my.mobileBar, children: _jsxs("button", { ref: mineBack, type: "button", className: my.back, onClick: () => {
+                                                mineFocus.current = 'list';
+                                                setMineMobileDetail(false);
+                                            }, children: [_jsx(IconChevronLeftOutlineMedium, { size: 18, "aria-hidden": "true" }), _jsx("span", { children: t('mineBackToList') })] }) })), _jsxs("div", { className: my.content, "data-empty": showPendingLanding || (loaded && openPkg === undefined && openItem === undefined
+                                            && openSection === undefined && !showEmptyNotice) || undefined, children: [workspaceDetail, activated !== undefined && !state.install.open && (renderSlot('plugins.bundle.activation', {
+                                                packageName: activated.name,
+                                                onDismiss: () => { setActivation(null); },
+                                                onOpenDetails: () => {
+                                                    setActivation(null);
+                                                    props.actions.setDetailTab(activated.name, 'settings');
+                                                    setView({ kind: 'package', name: activated.name });
+                                                },
+                                            }, { entryKey: activated.name }))] })] })] })), state.notice !== null && noticeLine !== null && (_jsx(Toast, { text: noticeLine, icon: _jsx(IconWarningOutlineRegular, {}), ...detail === undefined ? {} : {
+                            actions: [{
+                                    prefix: t('failureDetailsPrefix'),
+                                    label: t('packageErrorShow'),
+                                    onClick: () => {
+                                        setFailureDialog({ title: noticeLine, target: failure?.packageName, detail });
+                                        props.dismissNotice();
+                                    },
+                                }],
+                        }, holdMs: toastHoldMs(noticeLine), onDone: props.dismissNotice }, state.notice.seq))] }), failureDialog && _jsx(ActionFailureDialog, { ...failureDialog, t: t, onClose: closeFailure }), state.update === null ? null : (_jsx(UpdateDialog, { update: state.update, title: updatePkg === undefined ? state.update.packageName : packageText(updatePkg, resolveText).title, t: t, onRun: props.runUpdate, onClose: props.closeUpdate, onToggleOutput: props.toggleUpdateOutput, onApproveBuilds: props.approveUpdateBuildsAndRetry })), _jsx(InstallDialog, { install: state.install, t: t, Portal: Portal, onClose: props.closeInstall, onEditSpec: props.editInstallSpec, onRun: props.runInstall, onCancel: props.cancelInstall, onReconcile: props.reconcileInstall, onToggleDetails: props.toggleInstallDetails, onEnableNow: onEnableInstalled, onApproveBuilds: props.approveBuildsAndRetry, onToggleRegistry: props.toggleRegistryOptions, onChooseRegistry: props.chooseRegistry, onChangeRegistry: props.changeRegistry, onUseGithubMirror: props.useGithubMirror }), state.confirm === null ? null : (_jsx(ConfirmDialog, { name: packageText(state.packages.find(pkg => pkg.name === state.confirm?.packageName) ?? { name: state.confirm.packageName }, resolveText).title, t: t, onConfirm: props.confirm, onCancel: props.cancelConfirm }))] }));
 }
 //# sourceMappingURL=PluginManagerPage.js.map

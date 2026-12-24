@@ -20,8 +20,10 @@ export class ModelCatalogDirectory {
     }
     generation = 0;
     inflight;
+    /** Readers follow the latest request even if an invalidation supersedes their own. */
+    pending;
     /**
-     * @param ctx - the providing plugin's context, whose `remote.models`
+     * @param ctx - the providing plugin's context, whose `remote:models`
      * namespace carries the Host-generation catalog.
      */
     constructor(ctx) {
@@ -38,10 +40,6 @@ export class ModelCatalogDirectory {
         if (this.inflight !== undefined)
             return this.inflight;
         const generation = this.generation;
-        this.store.update((draft) => {
-            draft.status = 'loading';
-            draft.error = null;
-        });
         const operation = this.ctx.remote.models.catalog().then((response) => {
             if (!response.ok) {
                 throw new Error(`${response.error.code}: ${response.error.message}`);
@@ -64,14 +62,33 @@ export class ModelCatalogDirectory {
             }
             throw error;
         }).finally(() => {
-            if (generation === this.generation && this.inflight === operation)
-                this.inflight = undefined;
+            if (generation !== this.generation || this.inflight !== operation)
+                return;
+            this.inflight = undefined;
+            this.pending?.resolve(this.store.getSnapshot());
+            this.pending = undefined;
         });
+        // A subscriber can open a selector synchronously when loading starts.
         this.inflight = operation;
+        this.pending ??= Promise.withResolvers();
+        this.store.update((draft) => {
+            draft.status = 'loading';
+            draft.error = null;
+        });
         return operation;
     }
     /**
-     * Invalidate the loaded catalog; the next explicit menu read reloads it.
+     * Join the current read without retrying a failed catalog or invalidating a ready one.
+     * @returns The latest settled snapshot, including any discovery error.
+     */
+    read() {
+        if (this.store.getSnapshot().status === 'idle') {
+            void this.load().catch(() => { });
+        }
+        return this.pending?.promise ?? Promise.resolve(this.store.getSnapshot());
+    }
+    /**
+     * Retire the old request before starting a replacement.
      * @param clear - whether values from the previous Host generation must be hidden.
      */
     invalidate(clear = false) {
@@ -80,16 +97,19 @@ export class ModelCatalogDirectory {
         const value = clear ? null : this.store.getSnapshot().value;
         this.store.set({ value, status: 'idle', error: null });
     }
-    /** Invalidate and reload the catalog after a Host-side model input changes. */
-    refresh() {
+    /**
+     * Invalidate and reload the catalog after a Host-side model input changes.
+     * @returns Settlement after the latest read publishes its catalog or error.
+     */
+    async refresh() {
         this.invalidate();
-        void this.load().catch(() => { });
+        await this.read();
     }
     /** Clear Host-specific values and load the replacement Host generation. */
     resetGeneration() {
         this.reasoning.clear();
         this.invalidate(true);
-        void this.load().catch(() => { });
+        void this.read();
     }
 }
 //# sourceMappingURL=catalog.js.map

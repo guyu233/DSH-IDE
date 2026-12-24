@@ -48,7 +48,6 @@ export declare const zh: {
     'desktop.update.installNetworkFailed': string;
     'desktop.update.fullscreenTimeout': string;
     'desktop.update.stopFailed': string;
-    'desktop.update.tasksChanged': string;
     'desktop.update.tasksUnavailable': string;
     title: string;
     close: string;
@@ -129,7 +128,6 @@ export declare const en: {
     'desktop.update.installNetworkFailed': string;
     'desktop.update.fullscreenTimeout': string;
     'desktop.update.stopFailed': string;
-    'desktop.update.tasksChanged': string;
     'desktop.update.tasksUnavailable': string;
     title: string;
     close: string;
@@ -208,7 +206,6 @@ export declare const ja: {
     'desktop.update.installNetworkFailed': string;
     'desktop.update.fullscreenTimeout': string;
     'desktop.update.stopFailed': string;
-    'desktop.update.tasksChanged': string;
     'desktop.update.tasksUnavailable': string;
     title: string;
     close: string;
@@ -287,7 +284,6 @@ export declare const es: {
     'desktop.update.installNetworkFailed': string;
     'desktop.update.fullscreenTimeout': string;
     'desktop.update.stopFailed': string;
-    'desktop.update.tasksChanged': string;
     'desktop.update.tasksUnavailable': string;
     title: string;
     close: string;
@@ -366,7 +362,6 @@ export declare const fr: {
     'desktop.update.installNetworkFailed': string;
     'desktop.update.fullscreenTimeout': string;
     'desktop.update.stopFailed': string;
-    'desktop.update.tasksChanged': string;
     'desktop.update.tasksUnavailable': string;
     title: string;
     close: string;
@@ -445,7 +440,6 @@ export declare const de: {
     'desktop.update.installNetworkFailed': string;
     'desktop.update.fullscreenTimeout': string;
     'desktop.update.stopFailed': string;
-    'desktop.update.tasksChanged': string;
     'desktop.update.tasksUnavailable': string;
     title: string;
     close: string;
@@ -524,7 +518,6 @@ export declare const ru: {
     'desktop.update.installNetworkFailed': string;
     'desktop.update.fullscreenTimeout': string;
     'desktop.update.stopFailed': string;
-    'desktop.update.tasksChanged': string;
     'desktop.update.tasksUnavailable': string;
     title: string;
     close: string;
@@ -603,7 +596,6 @@ export declare const pt: {
     'desktop.update.installNetworkFailed': string;
     'desktop.update.fullscreenTimeout': string;
     'desktop.update.stopFailed': string;
-    'desktop.update.tasksChanged': string;
     'desktop.update.tasksUnavailable': string;
     title: string;
     close: string;

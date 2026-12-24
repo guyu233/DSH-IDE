@@ -24,5 +24,5 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
  * @param props - the tab, the pane records, the face's registration, and copy.
  * @returns the toggle, or nothing without a workspace.
  */
-export declare function NavigatorToggle({ useTabInfo, sessionId, useSessions, useStore, actions, toggleDrawn, t }: FactoryComponentPropsOf<'sidebar.files.navigator.toggle'>): ReactNode;
+export declare function NavigatorToggle({ useTabInfo, useSession, useProjection, useStore, actions, toggleDrawn, t }: FactoryComponentPropsOf<'sidebar.files.navigator.toggle'>): ReactNode;
 //# sourceMappingURL=NavigatorToggle.d.ts.map

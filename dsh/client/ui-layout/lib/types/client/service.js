@@ -39,12 +39,12 @@ export class LayoutController {
         this.panels.toggleSidebar();
     }
     /** Report the right panel's track and fullscreen presentation. */
-    openRightbar(track, fullscreen) {
-        this.panels.openRightbar(track, fullscreen);
+    openRightbar(track, fullscreen, instant) {
+        this.panels.openRightbar(track, fullscreen, instant);
     }
     /** Report the right panel as hidden: no track, no handle. */
-    closeRightbar() {
-        this.panels.closeRightbar();
+    closeRightbar(instant) {
+        this.panels.closeRightbar(instant);
     }
 }
 //# sourceMappingURL=service.js.map

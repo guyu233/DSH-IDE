@@ -33,5 +33,5 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
  * @param props - the tab it is drawn for, the pane's store records, the tree's face, and copy.
  * @returns the navigator, or nothing while hidden or without a workspace.
  */
-export declare function FileNavigator({ useTabInfo, page, onOpen, sessionId, useSessions, useStore, actions, useRowWidth, useCanOpen, useSearchPreferences, attach, placeBeside, hold, toggle, scrolled, bodyDrawn, currentDrawn, navigatorDrawn, setQuery, toggleSearch, retrySearch, setSearchPreferences, searchDrawn, t, renderFactorySlot, useContextMenu, }: FactoryComponentPropsOf<'sidebar.files.navigator'>): ReactNode;
+export declare function FileNavigator({ useTabInfo, page, onOpen, sessionId, useSession, useProjection, useStore, actions, useRowWidth, useCanOpen, useSearchPreferences, attach, placeBeside, hold, toggle, scrolled, bodyDrawn, currentDrawn, navigatorDrawn, setQuery, toggleSearch, retrySearch, setSearchPreferences, searchDrawn, t, renderFactorySlot, useContextMenu, }: FactoryComponentPropsOf<'sidebar.files.navigator'>): ReactNode;
 //# sourceMappingURL=FileNavigator.d.ts.map

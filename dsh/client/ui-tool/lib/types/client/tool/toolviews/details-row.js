@@ -1,7 +1,7 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 /** Keyed recorded-result rows sharing the compact detail body. */
 import { useMemo } from 'react';
-import { IconAgentPresetOutlineRegular, IconAgentsOutlineRegular, IconBranchOutlineRegular, IconChecklistOutlineRegular, IconClockOutlineRegular, IconCodeOutlineRegular, IconCordisPluginOutlineRegular, IconGoalOutlineRegular, IconSearchOutlineRegular, IconTerminalOutlineRegular, } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import { IconAgentPresetOutlineRegular, IconAgentsOutlineRegular, IconChecklistOutlineRegular, IconClockOutlineRegular, IconCodeOutlineRegular, IconCordisPluginOutlineRegular, IconGoalOutlineRegular, IconSearchOutlineRegular, IconTerminalOutlineRegular, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { CONVERSATION_NS as NS } from "../../locale.js";
 import { ToolRow } from "../components/ToolRow.js";
 import { detailsCardModel } from "../models/details-card-model.js";
@@ -32,8 +32,6 @@ function detailIcon(toolName) {
         return _jsx(IconTerminalOutlineRegular, { size: 14 });
     if (toolName.startsWith('team_task_'))
         return _jsx(IconChecklistOutlineRegular, {});
-    if (toolName === 'workflow' || toolName === 'ralph')
-        return _jsx(IconBranchOutlineRegular, { size: 14 });
     return _jsx(IconAgentPresetOutlineRegular, { size: 14 });
 }
 /** Read the streamed description directly; old complete calls may use their prompt instead. */
@@ -88,8 +86,6 @@ export const detailsToolview = {
             yield ctx.slots.register({ name: 'tool.call.toolview', key: 'cordis_inspect_list', locale: NS }, DetailsRow);
             yield ctx.slots.register({ name: 'tool.call.toolview', key: 'cordis_inspect_query', locale: NS }, DetailsRow);
             yield ctx.slots.register({ name: 'tool.call.toolview', key: 'cordis_inspect_self', locale: NS }, DetailsRow);
-            yield ctx.slots.register({ name: 'tool.call.toolview', key: 'workflow', locale: NS }, DetailsRow);
-            yield ctx.slots.register({ name: 'tool.call.toolview', key: 'ralph', locale: NS }, DetailsRow);
             yield ctx.slots.register({ name: 'tool.call.toolview', key: 'session_event_read', locale: NS }, DetailsRow);
             yield ctx.slots.register({ name: 'tool.call.toolview', key: 'session_event_search', locale: NS }, DetailsRow);
             yield ctx.slots.register({ name: 'tool.call.toolview', key: 'session_event_trace', locale: NS }, DetailsRow);

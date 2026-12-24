@@ -1,4 +1,5 @@
-import { selectSessionDirectory } from '@deepseek-ai/dsh-api-session-controller/client/directories';
+/** Application submenus for captured Sessions, shared by header and row menus. */
+import { listedWorkingDirectory } from '@deepseek-ai/dsh-util-workspace-path';
 import { OPEN_IN_APP_ICON_PREFIX_ROUTE } from '@deepseek-ai/dsh-host-open-in-app/shared';
 import { APP_LABEL_KEY } from "./applications.js";
 /**
@@ -11,7 +12,7 @@ import { APP_LABEL_KEY } from "./applications.js";
 export function registerSessionOpenWith(ctx, controller, t, report) {
     const resolve = ({ sessionId }) => {
         // The Session menu opens the checkout the Session works in, not the directory it was created in.
-        const directory = selectSessionDirectory(ctx.sessions.list.getSnapshot(), sessionId);
+        const directory = listedWorkingDirectory(ctx.sessions.list.getSnapshot(), sessionId);
         const applications = (controller.apps.getSnapshot() ?? []).flatMap((id) => {
             const key = APP_LABEL_KEY[id];
             return key === undefined ? [] : [{ id, name: t(key) }];

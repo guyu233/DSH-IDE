@@ -6,7 +6,7 @@ import { SkillReference } from "./SkillReference.js";
 import { skillReferenceRule } from "./user-text-rules.js";
 import { en, ja, es, fr, de, ru, pt, NS, zh } from "./locales.js";
 /** Required services: reference source faces plus the tool-row and locale registries. */
-export const inject = ['inputTriggers', 'sessions', 'slots', 'locale', 'remote', 'remote.skills', 'sidebarRight', 'uiConversation'];
+export const inject = ['inputTriggers', 'sessions', 'slots', 'locale', 'remote', 'remote:skills', 'sidebarRight', 'uiConversation'];
 /**
  * Client plugin body: register the '/' source, dictionaries, and keyed tool row.
  * @param ctx - client root context.

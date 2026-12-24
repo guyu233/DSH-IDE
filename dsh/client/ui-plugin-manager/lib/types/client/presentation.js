@@ -68,7 +68,7 @@ const CODE_KEYS = {
     'unexpected-package': 'reasonUnexpectedPackage',
     'operation-error': 'reasonOperationError',
 };
-/** The sentence a failed action opens with, by what was being done. */
+/** Short failure messages for plugin actions. */
 const FAILED_KEYS = {
     enable: 'failedEnable',
     disable: 'failedDisable',
@@ -78,13 +78,14 @@ const FAILED_KEYS = {
 };
 /**
  * What a management error reads as: the code's sentence; for an incompatibility, one sentence per
- * package it names, then the remedy for an install or for an installed plugin; for a platform refusal, the supported
+ * package it names, then an installation remedy or removal advice when removal is available; for a platform refusal, the supported
  * platforms it names; or, for an operation error, the Host's diagnostic as it is.
  * @param error - the Host's error.
  * @param t - the manager's translate seat.
+ * @param canUninstall - whether removal advice is applicable to an installed package.
  * @returns the sentence.
  */
-export function managementText(error, t) {
+export function managementText(error, t, canUninstall = true) {
     if (error.code === 'incompatible-version') {
         const named = error.incompatible ?? [];
         const sentences = named.length === 0
@@ -93,7 +94,11 @@ export function managementText(error, t) {
                 plugin: `${plugin.name}@${plugin.version}`, runtime: plugin.runtimeVersion,
                 requirements: Object.entries(plugin.requirements).map(([name, range]) => `${name} ${range}`).join(', '),
             }));
-        return [...sentences, t(error.installing ? 'reasonIncompatibleInstall' : 'reasonIncompatibleInstalled')].join(t('sentenceSeparator'));
+        if (error.installing)
+            sentences.push(t('reasonIncompatibleInstall'));
+        else if (canUninstall)
+            sentences.push(t('reasonIncompatibleInstalled'));
+        return sentences.join(t('sentenceSeparator'));
     }
     if (error.code === 'unsupported-platform') {
         const platforms = error.platforms ?? [];
@@ -175,8 +180,14 @@ export function noticeText(notice, t) {
             unconfirmed: 'installBackgroundUnconfirmed', applying: 'installBackgroundApplying', unknown: 'installBackgroundUnknown',
         }[notice.outcome]);
         case 'failed': {
-            const reason = notice.error === undefined ? notice.reason : managementText(notice.error, t);
-            return t(FAILED_KEYS[notice.action], { reason: reason === '' ? t('reasonOperationError') : reason });
+            const action = t(FAILED_KEYS[notice.action]);
+            if (notice.error?.code === 'unsupported-platform' && notice.error.platforms?.length) {
+                const reason = t('toastSupportedPlatforms', { platforms: platformList(notice.error.platforms, t) });
+                return t('failedWithReason', { action, reason });
+            }
+            return notice.error === undefined || notice.error.code === 'operation-error'
+                ? action
+                : t('failedWithReason', { action, reason: managementText(notice.error, t) });
         }
     }
 }

@@ -1,12 +1,8 @@
 /**
- * The Sidebar's seat in the frame, and the panel it draws.
- *
- * Docked content stays mounted while collapsed, translated off the frame's right
- * edge. The panel has no header controls: the IDE owns the editor-tab chrome,
- * and the nested dockkit strip is hidden in the IDE shell. The way back in while
- * collapsed is a conversation header button for the main sidebar, not a rightbar
- * control. Tab bodies dispatch through the keyed `sidebar.right.pane.tab` seat;
- * the Tab domain follows each session's store commits, including off screen.
+ * Keeps the docked tab tree mounted across collapse and fullscreen. The frame owns column width. Avoid
+ * transformed ancestors so fixed floating panels can cross the column edge. Automatic fullscreen must
+ * preserve the user's manual choice.
+ * @see [Presentations](../../../README.md#presentations)
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, RefObject, ReactNode } from 'react'
@@ -39,8 +35,42 @@ type Store = PropsStore<ReturnType<typeof createSidebarRightStore>>
 /** The child seats this component renders. */
 type Children = PropsRenderSlots<'sidebar.right.pane.tab' | 'sidebar.right.pane.tab.title'>
 
+/**
+ * Whether a frame of this width presents an expanded panel fullscreen automatically.
+ *
+ * The threshold is the frame's drawer breakpoint, `SIDEBAR_DRAWER_BREAKPOINT` in
+ * ui-layout: below it the left sidebar overlays the content instead of taking a
+ * column. The value is repeated here because client feature plugins share no
+ * runtime values; a unit test keeps the two equal.
+ * @param viewportWidth - the frame's measured width in px.
+ * @returns `true` below 768px.
+ */
+export function isAutoFullscreen(viewportWidth: number): boolean {
+  return viewportWidth < 768
+}
+
+/** What the panel reports to the frame: drawn or not, and whether it wants a track. */
+export interface SidebarRightPresentation {
+  /** Whether the panel is drawn at all. */
+  readonly shown: boolean
+  /** Whether the drawn panel wants the conversation to make room for it. */
+  readonly track: boolean
+  /** Whether the panel fills the viewport, independently of its retained track. */
+  readonly fullscreen: boolean
+}
+
 /** What this package needs from its host beyond the framework shares. */
 export interface SidebarRightInjected {
+  /**
+   * Report this seat's panel presentation to the frame.
+   *
+   * The frame sizes the track and places the resize handle; this only tells it
+   * the composition of the facts this package owns, and is called whenever that
+   * composition changes and when the seat leaves the screen.
+   * @param sessionId - the reporting seat's Session; the report reaches the frame only while that Session is the one on screen.
+   * @param presentation - what the seat draws.
+   */
+  readonly syncPresentation: (sessionId: SessionId, presentation: SidebarRightPresentation) => void
   /**
    * Record this seat's room rule for `ctx.sidebarRight`'s splits, replacing its previous one.
    *
@@ -58,6 +88,8 @@ export interface SidebarRightInjected {
   readonly closeTab: (tabId: TabId) => void
   /** Split through the same controller as keyboard commands. */
   readonly splitPane: (paneId: PaneId) => void
+  /** Toggle the dock panel using its current display mode. */
+  readonly toggleFullscreen: () => void
   readonly hooks: {
     readonly contextMenuTarget: HostObservable<ContextMenuTarget | null>
     readonly shortcuts: HostObservable<readonly ShortcutCatalogEntry[]>
@@ -92,12 +124,15 @@ interface PanelProps {
   readonly getTabTriggerProps: NonNullable<DockSurfaceProps['getTabTriggerProps']>
   readonly tabMenuOpen: boolean
   readonly splitPane: SidebarRightInjected['splitPane']
+  readonly toggleFullscreen: SidebarRightInjected['toggleFullscreen']
   readonly shortcuts: readonly ShortcutCatalogEntry[]
   readonly useTabTypes: RightbarSeatProps['useTabTypes']
   readonly useTabNavigation: RightbarSeatProps['useTabNavigation']
   readonly useStore: Store['useStore']
   readonly useFlash: RightbarSeatProps['useFlash']
   readonly occurrence: SidebarRightInjected['occurrence']
+  readonly fullscreen: boolean
+  readonly autoFullscreen: boolean
   readonly active: boolean
   readonly retainTab: RightbarSeatProps['retainTab']
   /** Receives the kit's room-rule readings for the service's `split`. */
@@ -276,13 +311,17 @@ function SidebarPanel(panel: PanelProps & { width: number; panelRef: RefObject<H
 
 /**
  * The right column's occupant: stable tab containers, docked or floating.
- * The IDE shell owns its editor-tab presentation; the desktop shell still
- * receives presentation reports through `syncPresentation`.
+ * While it is on screen it is also where the frame learns the panel's
+ * presentation, because this is the seat that knows it. When it leaves with
+ * its Session, the registration has reported the next on-screen Session's
+ * presentation, or none, before React renders the change. `ctx.sidebarRight`
+ * names the on-screen Session itself; this seat reports only what it renders
+ * with: the room its kit measured.
  */
 export function RightbarSeat({
-  sessionId, width, canShow, useStore, actions, t, renderSlot, measureRoom,
+  sessionId, width, viewportWidth, canShow, useStore, actions, t, renderSlot, syncPresentation, measureRoom,
   openTab, closeTab, useContextMenu, useContextMenuTarget, useTabTypes, useTabNavigation, occurrence, retainTab,
-  active, useShortcuts, splitPane, useFlash,
+  active, useShortcuts, splitPane, toggleFullscreen, useFlash,
 }: RightbarSeatProps): ReactNode {
   const { getTriggerProps } = useContextMenu()
   const getTabTriggerProps: PanelProps['getTabTriggerProps'] = (tab, paneId, handlers) =>
@@ -292,7 +331,10 @@ export function RightbarSeat({
   const shortcuts = useShortcuts(entries => entries)
   const surface = useStore(state => state.bySession[sessionId])
   const shown = active && surface !== undefined && surface.layout.expanded
+  const autoFullscreen = isAutoFullscreen(viewportWidth)
+  const fullscreen = autoFullscreen || surface?.layout.mode === 'fullscreen'
   const panelRef = useRef<HTMLDivElement | null>(null)
+  const track = shown && !autoFullscreen
   // A reading never re-renders anything: the service applies it when it splits.
   const reportRoom = useCallback((fits: ReadonlyMap<PaneId, HalvesFit>): void => {
     measureRoom(paneId => fits.get(paneId)?.row !== false)
@@ -303,9 +345,43 @@ export function RightbarSeat({
   }, [actions, sessionId, surface, active])
 
   useLayoutEffect(() => {
-    if (shown && !canShow) actions.setExpanded(sessionId, false)
-  }, [actions, sessionId, shown, canShow])
+    if (shown && !fullscreen && !canShow) actions.setExpanded(sessionId, false)
+  }, [actions, sessionId, shown, fullscreen, canShow])
 
+  // The open/close slide needs no pulse of its own: the shell's window drag
+  // watcher (ui-web) measures the marked rows every frame the surface moves and
+  // sets the recall mark itself (electron#32341).
+
+  // Fullscreen leaves the previous column report in force until its own slide
+  // completes. Normal presentation and zero-duration transitions report before paint.
+  useLayoutEffect(() => {
+    if (!active) return
+    let disposed = false
+    const reportWhenCovered = (): void => {
+      if (disposed) return
+      // A shown panel renders unconditionally and attaches its ref before this effect.
+      const entering = shown && fullscreen
+        ? (panelRef.current as HTMLDivElement).getAnimations({ subtree: true }).filter(animation =>
+          'transitionProperty' in animation && animation.transitionProperty === 'transform'
+          && animation.playState !== 'finished' && animation.playState !== 'idle')
+        : []
+      if (entering.length === 0) {
+        syncPresentation(sessionId, { shown, track, fullscreen })
+        return
+      }
+      // Cancellation can replace the transition or remove it for reduced motion.
+      void Promise.allSettled(entering.map(animation => animation.finished)).then(reportWhenCovered)
+    }
+    reportWhenCovered()
+    return () => { disposed = true }
+  }, [sessionId, shown, track, fullscreen, syncPresentation, active])
+  // A seat that unmounts while its Session stays on screen, as when it crashes,
+  // hands the track back rather than leave one sized for a surface nobody draws.
+  // When it leaves with its Session, the registration has already reported the
+  // next presentation and drops this report.
+  useLayoutEffect(() => active
+    ? () => { syncPresentation(sessionId, { shown: false, track: false, fullscreen: false }) }
+    : undefined, [syncPresentation, sessionId, active])
 
   // The Tab domain is not synced here: the controller adopted this session's
   // store as the runtime minted it and reconciles on the store's own commits,
@@ -315,7 +391,7 @@ export function RightbarSeat({
   const panel: PanelProps = {
     sessionId, actions, t, renderSlot, surface, openTab, closeTab, getTabTriggerProps, tabMenuOpen, useTabTypes, useTabNavigation,
     useStore, useFlash, occurrence,
-    reportRoom, active, retainTab, shortcuts, splitPane,
+    fullscreen, autoFullscreen, reportRoom, active, retainTab, shortcuts, splitPane, toggleFullscreen,
   }
   return <SidebarPanel {...panel} width={width} panelRef={panelRef} />
 }

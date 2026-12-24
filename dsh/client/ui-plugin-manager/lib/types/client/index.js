@@ -1,19 +1,25 @@
+import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
 import { installPluginReference } from "./plugin-reference.js";
-import { PluginManagerPage } from "./PluginManagerPage.js";
-import { createPluginHeaderRef } from "./header-scroll.js";
+import { BundleFeaturePreview, PluginDetailShell } from "./PluginDetailShell.js";
+import { PluginEnableButton, PluginManagerPage } from "./PluginManagerPage.js";
 import { PluginRefreshToast } from "./PluginRefreshToast.js";
 import { PluginsPanelIcon } from "./PluginsPanelIcon.js";
 import { configLedgerSource } from "./config-ledger.js";
 import { tabLedgerSource } from "./tab-ledger.js";
+import { createSectionLedger } from "./section-ledger.js";
 import { PluginManagerController } from "./manager-store.js";
 import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
-import { createNavigationStore } from "./navigation-store.js";
+import { createNavigationStore, MINE_SIDEBAR_WIDTH_STORAGE_KEY } from "./navigation-store.js";
+import { followCompletedUpgrades, followRemovedPackages } from "./removed-package-selection.js";
 /** Dictionary namespace owned by this plugin. */
 export const NS = 'pluginManager';
 /** The id shared by the sidebar entry and the main panel it opens. */
 export const PANEL_ID = 'plugins';
-/** Services required by the sidebar registration, the Remote methods, and access; the inventory says whether the Host manages a profile. */
-export const inject = ['slots', 'locale', 'remote', 'remote.pluginManager', 'remote.pluginInventory', 'remote.pluginRegistryProbe', 'configForms', 'layout', 'remoteAccess', 'modules'];
+/** Services required by the sidebar registration, responsive queries, Remote methods, and access. */
+export const inject = [
+    'slots', 'locale', 'theme', 'remote', 'remote:pluginManager', 'remote:pluginInventory',
+    'remote:pluginRegistryProbe', 'configForms', 'layout', 'remoteAccess', 'modules', 'uiResponsive',
+];
 /**
  * Contribute the Plugins entry to the sidebar with the management page it
  * opens, and keep it current on the Host's change events, while the current
@@ -22,11 +28,22 @@ export const inject = ['slots', 'locale', 'remote', 'remote.pluginManager', 'rem
  */
 export function apply(ctx) {
     ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-plugin-manager: dictionaries');
+    ctx.effect(() => ctx.slots.registerFactory({
+        name: 'plugins.detail.shell', scope: 'root', locale: NS,
+    }, PluginDetailShell), 'ui-plugin-manager: detail shell factory');
+    ctx.effect(() => ctx.slots.registerFactory({
+        name: 'plugins.detail.toggle', scope: 'root', locale: NS,
+    }, PluginEnableButton), 'ui-plugin-manager: detail enable button');
+    ctx.effect(() => ctx.slots.registerFactory({
+        name: 'plugins.detail.preview', scope: 'root', locale: NS,
+    }, BundleFeaturePreview), 'ui-plugin-manager: detail preview');
     const t = ctx.locale.bind(NS);
     installPluginReference(ctx, t);
     const controller = new PluginManagerController(ctx);
     ctx.effect(() => () => { controller.dispose(); }, 'ui-plugin-manager: controller');
     ctx.provide('pluginChanges', { bundle: packageName => controller.observeChanges(packageName) });
+    const sectionLedger = createSectionLedger();
+    ctx.provide('pluginSections', sectionLedger.registry);
     // The page is a global panel: it belongs to the profile, not to a Session,
     // and the sidebar's entry selects it. What is installed and switched on is
     // the page's own; a plugin's configuration arrives through the slots the
@@ -58,8 +75,21 @@ export function apply(ctx) {
             }),
         }, PluginRefreshToast));
         yield ctx.slots.inject('main', function* () {
-            const handle = createNavigationStore(), instance = handle.create();
+            const sidebarWidthMemory = createSnapshotStore(null, { persist: { name: MINE_SIDEBAR_WIDTH_STORAGE_KEY } });
+            const savedWidth = sidebarWidthMemory.getSnapshot();
+            const handle = createNavigationStore(typeof savedWidth === 'number' && Number.isFinite(savedWidth) ? savedWidth : null);
+            const instance = handle.create();
             const store = { ...handle, create: () => instance };
+            let lastWidth = instance.getSnapshot().sidebarWidth;
+            yield instance.subscribe(() => {
+                const width = instance.getSnapshot().sidebarWidth;
+                if (width === lastWidth)
+                    return;
+                lastWidth = width;
+                sidebarWidthMemory.set(width);
+            });
+            yield followRemovedPackages(face.hooks.pluginManager, instance.actions.forgetRemovedPackages);
+            yield followCompletedUpgrades(face.hooks.pluginManager, instance.actions.openUpgradedPackage);
             yield ctx.slots.register({
                 name: 'main',
                 key: PANEL_ID,
@@ -67,17 +97,19 @@ export function apply(ctx) {
                 store,
                 inject: () => ({
                     ...face,
-                    createHeaderRef: createPluginHeaderRef,
-                    hooks: { ...face.hooks, clientSync: ctx.modules.entries.state },
+                    hooks: { ...face.hooks, sections: sectionLedger.source, clientSync: ctx.modules.entries.state },
                     retryClient: () => { void ctx.modules.entries.retry().catch((error) => { ctx.logger.error(error); }); },
                 }),
                 children: {
                     'plugins.add.actions': { kind: 'list', scope: 'root' },
                     'plugins.tab': { kind: 'list', scope: 'root' },
+                    'plugins.section.detail': { kind: 'keyed', scope: 'root' },
                     'plugins.item': { kind: 'list', scope: 'root' },
+                    'plugins.item.preview': { kind: 'keyed', scope: 'root' },
                     'plugins.item.control': { kind: 'keyed', scope: 'root' },
                     'plugins.bundle.activation': { kind: 'keyed', scope: 'root' },
                     'plugins.bundle.config': { kind: 'keyed', scope: 'root' },
+                    'plugins.bundle.settings': { kind: 'list', scope: 'root' },
                     'plugins.row.config': { kind: 'keyed', scope: 'root' },
                     'plugins.detail.actions': { kind: 'list', scope: 'root' },
                     'plugins.detail.badge': { kind: 'list', scope: 'root' },
@@ -85,8 +117,9 @@ export function apply(ctx) {
                 },
             }, PluginManagerPage);
             yield ctx.layout.panelInfo.subscribe(() => {
-                if (ctx.layout.panelInfo.getSnapshot().activePanelId !== PANEL_ID)
+                if (ctx.layout.panelInfo.getSnapshot().activePanelId !== PANEL_ID && instance.getSnapshot().view.kind === 'tabPage') {
                     instance.actions.setView({ kind: 'list' });
+                }
             });
             const openList = () => {
                 ctx.layout.selectPanel(PANEL_ID);
@@ -99,8 +132,14 @@ export function apply(ctx) {
                     openList();
                     instance.actions.setView({ kind: 'item', id });
                 },
+                openSection: (sectionId, entryId) => {
+                    ctx.layout.selectPanel(PANEL_ID);
+                    instance.actions.setTab('installed');
+                    instance.actions.setView({ kind: 'section', sectionId, entryId });
+                },
                 openBundle: (packageName) => {
                     ctx.layout.selectPanel(PANEL_ID);
+                    instance.actions.setDetailTab(packageName, 'settings');
                     instance.actions.setTab('installed');
                     instance.actions.setView({ kind: 'package', name: packageName });
                 },

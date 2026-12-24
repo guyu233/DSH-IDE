@@ -5,7 +5,7 @@ import { SettingsDescribeMirror } from "./settings-mirror.js";
  * Required services: the Remote namespace the mirror reads through and the
  * forwarded settings invalidation it refreshes on.
  */
-export const inject = ['remote', 'remote.settings'];
+export const inject = ['remote', 'remote:settings'];
 /** Provide shared forms and refresh them on document changes and reconnects.
  * @param ctx Client provider context.
  */

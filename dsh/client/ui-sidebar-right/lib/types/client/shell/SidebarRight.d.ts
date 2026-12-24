@@ -14,8 +14,38 @@ import type { SidebarRightTabNavigation } from '../contract/slots.ts';
 type Store = PropsStore<ReturnType<typeof createSidebarRightStore>>;
 /** The child seats this component renders. */
 type Children = PropsRenderSlots<'sidebar.right.pane.tab' | 'sidebar.right.pane.tab.title'>;
+/**
+ * Whether a frame of this width presents an expanded panel fullscreen automatically.
+ *
+ * The threshold is the frame's drawer breakpoint, `SIDEBAR_DRAWER_BREAKPOINT` in
+ * ui-layout: below it the left sidebar overlays the content instead of taking a
+ * column. The value is repeated here because client feature plugins share no
+ * runtime values; a unit test keeps the two equal.
+ * @param viewportWidth - the frame's measured width in px.
+ * @returns `true` below 768px.
+ */
+export declare function isAutoFullscreen(viewportWidth: number): boolean;
+/** What the panel reports to the frame: drawn or not, and whether it wants a track. */
+export interface SidebarRightPresentation {
+    /** Whether the panel is drawn at all. */
+    readonly shown: boolean;
+    /** Whether the drawn panel wants the conversation to make room for it. */
+    readonly track: boolean;
+    /** Whether the panel fills the viewport, independently of its retained track. */
+    readonly fullscreen: boolean;
+}
 /** What this package needs from its host beyond the framework shares. */
 export interface SidebarRightInjected {
+    /**
+     * Report this seat's panel presentation to the frame.
+     *
+     * The frame sizes the track and places the resize handle; this only tells it
+     * the composition of the facts this package owns, and is called whenever that
+     * composition changes and when the seat leaves the screen.
+     * @param sessionId - the reporting seat's Session; the report reaches the frame only while that Session is the one on screen.
+     * @param presentation - what the seat draws.
+     */
+    readonly syncPresentation: (sessionId: SessionId, presentation: SidebarRightPresentation) => void;
     /**
      * Record this seat's room rule for `ctx.sidebarRight`'s splits, replacing its previous one.
      *
@@ -33,6 +63,8 @@ export interface SidebarRightInjected {
     readonly closeTab: (tabId: TabId) => void;
     /** Split through the same controller as keyboard commands. */
     readonly splitPane: (paneId: PaneId) => void;
+    /** Toggle the dock panel using its current display mode. */
+    readonly toggleFullscreen: () => void;
     readonly hooks: {
         readonly contextMenuTarget: HostObservable<ContextMenuTarget | null>;
         readonly shortcuts: HostObservable<readonly ShortcutCatalogEntry[]>;
@@ -60,12 +92,15 @@ interface PanelProps {
     readonly getTabTriggerProps: NonNullable<DockSurfaceProps['getTabTriggerProps']>;
     readonly tabMenuOpen: boolean;
     readonly splitPane: SidebarRightInjected['splitPane'];
+    readonly toggleFullscreen: SidebarRightInjected['toggleFullscreen'];
     readonly shortcuts: readonly ShortcutCatalogEntry[];
     readonly useTabTypes: RightbarSeatProps['useTabTypes'];
     readonly useTabNavigation: RightbarSeatProps['useTabNavigation'];
     readonly useStore: Store['useStore'];
     readonly useFlash: RightbarSeatProps['useFlash'];
     readonly occurrence: SidebarRightInjected['occurrence'];
+    readonly fullscreen: boolean;
+    readonly autoFullscreen: boolean;
     readonly active: boolean;
     readonly retainTab: RightbarSeatProps['retainTab'];
     /** Receives the kit's room-rule readings for the service's `split`. */
@@ -81,9 +116,13 @@ interface PanelProps {
 export declare function intentsFor(sessionId: SessionId, actions: Store['actions'], openTab: PanelProps['openTab'], closeTab?: PanelProps['closeTab'], splitPane?: PanelProps['splitPane']): DockIntents;
 /**
  * The right column's occupant: stable tab containers, docked or floating.
- * The IDE shell owns its editor-tab presentation; the desktop shell still
- * receives presentation reports through `syncPresentation`.
+ * While it is on screen it is also where the frame learns the panel's
+ * presentation, because this is the seat that knows it. When it leaves with
+ * its Session, the registration has reported the next on-screen Session's
+ * presentation, or none, before React renders the change. `ctx.sidebarRight`
+ * names the on-screen Session itself; this seat reports only what it renders
+ * with: the room its kit measured.
  */
-export declare function RightbarSeat({ sessionId, width, canShow, useStore, actions, t, renderSlot, measureRoom, openTab, closeTab, useContextMenu, useContextMenuTarget, useTabTypes, useTabNavigation, occurrence, retainTab, active, useShortcuts, splitPane, useFlash, }: RightbarSeatProps): ReactNode;
+export declare function RightbarSeat({ sessionId, width, viewportWidth, canShow, useStore, actions, t, renderSlot, syncPresentation, measureRoom, openTab, closeTab, useContextMenu, useContextMenuTarget, useTabTypes, useTabNavigation, occurrence, retainTab, active, useShortcuts, splitPane, toggleFullscreen, useFlash, }: RightbarSeatProps): ReactNode;
 export {};
 //# sourceMappingURL=SidebarRight.d.ts.map

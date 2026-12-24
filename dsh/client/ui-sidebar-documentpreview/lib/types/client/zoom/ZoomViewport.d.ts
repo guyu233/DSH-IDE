@@ -1,6 +1,18 @@
 /** Shared zoom viewport, gesture handling, anchoring, and fit-width measurement. */
-import { type ReactNode, type RefCallback } from 'react';
+import { type ReactNode } from 'react';
 import { type ZoomLabels, type ZoomPreference } from './types.ts';
+/** Gesture anchor in viewport client coordinates. */
+export interface ZoomOrigin {
+    readonly clientX: number;
+    readonly clientY: number;
+}
+/** Scale application metadata passed from the zoom viewport to a renderer-owned viewer. */
+export interface ZoomApplyOptions {
+    /** Gesture anchor in client coordinates; absent for presets and automatic fit-width updates. */
+    readonly origin?: ZoomOrigin | undefined;
+    /** True when the scale comes from automatic fit-width remeasurement rather than an explicit reader action. */
+    readonly autoFit?: boolean | undefined;
+}
 /** @returns an actual-size scale that only shrinks content wider than the viewport. */
 export declare function fitWidthZoom(viewportWidth: number, intrinsicWidth: number | undefined, horizontalInset?: number): number;
 /** Shared viewport inputs for renderer-owned content and tab state. */
@@ -10,10 +22,10 @@ export interface ZoomViewportProps {
     readonly horizontalInset?: number;
     readonly labels: ZoomLabels;
     readonly signal: AbortSignal;
-    readonly scrollportRef: RefCallback<HTMLElement>;
+    /** Reports the reader's choice. The viewport shows the preference its owner then passes back. */
     readonly onPreference: (preference: ZoomPreference) => void;
-    /** Resolved scale after a gesture settles or fit-width measurement changes. */
-    readonly onRenderZoom?: (zoom: number) => void;
+    /** The renderer scales and anchors its own content; otherwise the viewport scales a CSS surface. */
+    readonly applyZoom?: (zoom: number, options?: ZoomApplyOptions) => void;
     readonly children: ReactNode;
 }
 /**

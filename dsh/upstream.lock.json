@@ -13,8 +13,8 @@
     "electronTarget": "44.11.5"
   },
   "dshClient": {
-    "tag": "dsh-v0.3.0-rc.4",
-    "commit": "22a53e17ba5e384a45801db95e0f0b9d59a1429a"
+    "tag": "dsh-v0.4.0-alpha.1",
+    "commit": "e018ed8b99eca2bef24dcd5299146e4e9ab002c4"
   },
   "overlay": "dsh/workbench-overlays"
 }

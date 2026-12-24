@@ -7,6 +7,7 @@ export type BundleDetailFailure = 'too-large' | 'network' | 'denied' | 'git-unav
 /** One bundle detail read. */
 export type BundleDetailState = {
     readonly status: 'loading';
+    readonly retrying?: boolean;
 } | {
     readonly status: 'ready';
     readonly detail: BundleDetail;
@@ -37,7 +38,7 @@ export declare class BundleDetailController {
     private npmFileSources;
     private disposed;
     /**
-     * @param ctx - the page plugin's context, whose `remote.pluginManager` namespace answers.
+     * @param ctx - the page plugin's context, whose `remote:pluginManager` namespace answers.
      * @param base - the application base URL that Host routes resolve against.
      */
     constructor(ctx: ClientContext, base: () => string);

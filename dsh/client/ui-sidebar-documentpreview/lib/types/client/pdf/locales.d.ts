@@ -2,8 +2,13 @@
 export declare const zh: {
     title: string;
     pageImage: string;
+    pageFailed: string;
+    viewFailedPages: string;
+    failedPagesTitle: string;
+    failedPagesDescription: string;
+    failedPagesCount: string;
+    closeDetails: string;
     loading: string;
-    rendering: string;
     failed: string;
     password: string;
     workerFailed: string;
@@ -22,8 +27,13 @@ export type PdfLocaleKey = keyof typeof zh;
 export declare const en: {
     title: string;
     pageImage: string;
+    pageFailed: string;
+    viewFailedPages: string;
+    failedPagesTitle: string;
+    failedPagesDescription: string;
+    failedPagesCount: string;
+    closeDetails: string;
     loading: string;
-    rendering: string;
     failed: string;
     password: string;
     workerFailed: string;
@@ -46,8 +56,13 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 export declare const ja: {
     title: string;
     pageImage: string;
+    pageFailed: string;
+    viewFailedPages: string;
+    failedPagesTitle: string;
+    failedPagesDescription: string;
+    failedPagesCount: string;
+    closeDetails: string;
     loading: string;
-    rendering: string;
     failed: string;
     password: string;
     workerFailed: string;
@@ -64,8 +79,13 @@ export declare const ja: {
 export declare const es: {
     title: string;
     pageImage: string;
+    pageFailed: string;
+    viewFailedPages: string;
+    failedPagesTitle: string;
+    failedPagesDescription: string;
+    failedPagesCount: string;
+    closeDetails: string;
     loading: string;
-    rendering: string;
     failed: string;
     password: string;
     workerFailed: string;
@@ -82,8 +102,13 @@ export declare const es: {
 export declare const fr: {
     title: string;
     pageImage: string;
+    pageFailed: string;
+    viewFailedPages: string;
+    failedPagesTitle: string;
+    failedPagesDescription: string;
+    failedPagesCount: string;
+    closeDetails: string;
     loading: string;
-    rendering: string;
     failed: string;
     password: string;
     workerFailed: string;
@@ -100,8 +125,13 @@ export declare const fr: {
 export declare const de: {
     title: string;
     pageImage: string;
+    pageFailed: string;
+    viewFailedPages: string;
+    failedPagesTitle: string;
+    failedPagesDescription: string;
+    failedPagesCount: string;
+    closeDetails: string;
     loading: string;
-    rendering: string;
     failed: string;
     password: string;
     workerFailed: string;
@@ -118,8 +148,13 @@ export declare const de: {
 export declare const ru: {
     title: string;
     pageImage: string;
+    pageFailed: string;
+    viewFailedPages: string;
+    failedPagesTitle: string;
+    failedPagesDescription: string;
+    failedPagesCount: string;
+    closeDetails: string;
     loading: string;
-    rendering: string;
     failed: string;
     password: string;
     workerFailed: string;
@@ -136,8 +171,13 @@ export declare const ru: {
 export declare const pt: {
     title: string;
     pageImage: string;
+    pageFailed: string;
+    viewFailedPages: string;
+    failedPagesTitle: string;
+    failedPagesDescription: string;
+    failedPagesCount: string;
+    closeDetails: string;
     loading: string;
-    rendering: string;
     failed: string;
     password: string;
     workerFailed: string;

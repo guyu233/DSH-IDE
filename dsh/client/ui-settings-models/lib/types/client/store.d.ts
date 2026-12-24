@@ -8,6 +8,7 @@
  */
 import type { Context as ClientContext } from '@deepseek-ai/cordis';
 import type { CredentialInfo, LlmConfigurableProvider, LlmNativeAuth, LlmProviderInfo, SettingsNamespaceView } from '@deepseek-ai/dsh-api-remotes/client';
+import type { ModelCatalog } from '@deepseek-ai/dsh-api-settings-controller/types';
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store';
 import type { SettingsDescribeFace } from '@deepseek-ai/dsh-client-ui-settings/client';
 import type { SettingsSchemaOperations } from './schema-operations.ts';
@@ -78,6 +79,15 @@ export interface ProviderRow {
     /** Redacted checks for named or native references; absent when their read failed. */
     credentialChecks?: Readonly<Record<string, CredentialInfo>>;
 }
+/** Shared preference namespace used on both the Models and Plugins pages. */
+export declare const AUXILIARY_NS = "auxiliary-model";
+/** The latest confirmed preferences and available models, or the catalog failure. */
+export type AuxiliarySettings = {
+    catalog: ModelCatalog;
+    namespace: SettingsNamespaceView;
+} | {
+    error: string;
+};
 /** Page snapshot. */
 export interface ModelsSettingsState {
     status: 'idle' | 'loading' | 'ready' | 'error';
@@ -89,6 +99,8 @@ export interface ModelsSettingsState {
     writable: boolean;
     /** Every configurable provider joined with its configured/credential state. */
     rows: readonly ProviderRow[];
+    /** Configurable only in profiles serving auxiliary models. */
+    auxiliary?: AuxiliarySettings;
     /** Namespace views by ns, for the editor's schema/layers/secrets. */
     namespaces: ReadonlyMap<string, SettingsNamespaceView>;
 }
@@ -125,7 +137,7 @@ export declare function reasoningLevelChoices(namespace: SettingsNamespaceView |
 /** The models settings page controller (one per settings surface). */
 export declare class ModelsSettingsStore {
     private readonly ctx;
-    private readonly schema;
+    readonly schema: SettingsSchemaOperations;
     private readonly describeFace;
     /** The snapshot the section renders from (uSES-safe store). */
     readonly store: SnapshotStore<ModelsSettingsState>;
@@ -134,12 +146,40 @@ export declare class ModelsSettingsStore {
     /** Callers follow the current refresh's outcome, including callers whose read was superseded. */
     private readonly pendingLoads;
     /**
-     * @param ctx - the page plugin's context, whose `remote.llm` and
-     * `remote.credentials` namespaces carry the directory and credential reads.
+     * @param ctx - the page plugin's context, whose `remote:llm` and
+     * `remote:credentials` namespaces carry the directory and credential reads.
      * @param schema - settings-owned schema and immutable path operations.
      * @param describeFace - the shared mirror's describe face (namespace views and writability).
      */
     constructor(ctx: ClientContext, schema: SettingsSchemaOperations, describeFace: SettingsDescribeFace);
+    /**
+     * Apply the installed chat picker’s ordering and localized provider names.
+     * @param groups - Catalog groups from the current snapshot.
+     * @returns Shared picker choices, or the Host groups in profiles without the picker plugin.
+     */
+    pickerGroups(groups: ModelCatalog['groups']): ModelCatalog['groups'];
+    /**
+     * Resolve a plugin's label in the current UI language.
+     * @param label - Localized name from the declaration.
+     * @returns Name for the current locale.
+     */
+    slotLabel(label: NonNullable<ModelCatalog['auxiliarySlots']>[number]['label']): string;
+    /**
+     * Fold a confirmed change only while the mirrored namespace still has the edited revision.
+     * @param previous - Snapshot used for the revision check.
+     * @param saved - Host response to the write.
+     */
+    acceptWrite(previous: SettingsNamespaceView, saved: SettingsNamespaceView): void;
+    /**
+     * Revalidate settings and model discovery together for both settings pages.
+     * @returns The refresh failure, or null after both reads succeed.
+     */
+    reloadAuxiliary(): Promise<string | null>;
+    private readCatalog;
+    /** Keep the provider join intact when only the auxiliary preferences change. */
+    private updateAuxiliary;
+    /** A write may have advanced the mirror while the page was waiting for credentials. */
+    private publishNamespaces;
     /**
      * Refresh the whole page snapshot: the provider directory and the mirror's
      * settings answer in parallel, then one batched credential describe over

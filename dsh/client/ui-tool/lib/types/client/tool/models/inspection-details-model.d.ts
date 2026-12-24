@@ -1,8 +1,8 @@
-/** Runtime inspection, session queries, and workflow reports from recorded text. */
+/** Runtime inspection and session queries from recorded text. */
 import type { ToolDetailsModel } from '../components/ToolDetails.tsx';
 import { type DetailTranslate } from './detail-model-shared.ts';
 /**
- * Present successful inspection, query, and workflow text as named records.
+ * Present successful inspection and query text as named records.
  * @param name - Wire tool name.
  * @param args - Recorded argument object.
  * @param text - Recorded result text.

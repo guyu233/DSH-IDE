@@ -29,16 +29,13 @@ export function lastLineLoaded(pages) {
     return last === undefined ? 0 : last.offset + last.lines - 1;
 }
 /**
- * Reveal a plain-text or highlighted source line.
- * @param body - scrolling document body or code-content viewport.
+ * Reveal a source line rendered as a DOM row.
+ * @param body - scrolling document body.
  * @param line - 1-based source line to reveal.
  * @returns The revealed line element, or undefined when the current renderer does not expose that line.
  */
 export function scrollToLine(body, line) {
-    const innerCode = body.hasAttribute('data-code-block-content');
-    const plain = body.querySelector(`[data-textpreview-line="${line}"]`);
-    const code = innerCode ? body.querySelectorAll('pre .line').item(line - 1) : null;
-    const row = (plain ?? code);
+    const row = body.querySelector(`[data-textpreview-line="${line}"]`);
     if (row === null)
         return undefined;
     body.scrollTop = Math.max(0, row.offsetTop);

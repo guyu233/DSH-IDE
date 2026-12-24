@@ -17,7 +17,8 @@ assert.equal(pkg.private, true)
 assert.equal(pkg.dsh?.bundle?.patch, './cordis.patch.yml')
 assert.equal(pkg.dsh?.client?.platform, 'web')
 assert.equal(pkg.dsh?.client?.immediately, true, 'client half must load at boot to register menus')
-	assert.match(pkg.engines?.dsh ?? '', /^\^0\.3\.0-rc\.4$/)
+	// DSH 0.4.0-alpha.1 upgrade (2026-12-24): the plugin pin follows the Desktop DSH runtime (0.4.x line).
+	assert.match(pkg.engines?.dsh ?? '', /^\^0\.4\.0-alpha\.1$/) // dsh 0.4.0-alpha.1 pin
 
 	// Peer ranges must accept the versions the live Desktop actually ships.
 	// `>=3.19.0 <4` silently excluded the prerelease `3.20.0-alpha.3`, making

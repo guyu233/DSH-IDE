@@ -1,9 +1,9 @@
-/** Copy of the Select Workspace Directory dialog. */
+/** Copy of the Select folder dialog. */
 /** Dictionary namespace owned by this plugin. */
 export declare const NS = "directory-browser";
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
     interface LocaleNamespaceMap {
-        /** Select Workspace Directory dialog copy. */
+        /** Select folder dialog copy. */
         'directory-browser': DirectoryBrowserLocaleKey;
     }
 }

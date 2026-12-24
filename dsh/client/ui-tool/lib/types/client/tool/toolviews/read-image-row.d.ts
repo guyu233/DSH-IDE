@@ -1,3 +1,9 @@
+/**
+ * Registering read_image replaces the generic fallback for every outcome. Show only the summary while
+ * running and handle refusals and cancellations without image metadata. Pass durable references and the
+ * authorized loader to the attachment renderer.
+ * @see [Rendering contract](../../../../README.md#rendering-contract)
+ */
 import type { Context } from '@deepseek-ai/cordis';
 import { type ReadImageRowProps } from './read-family-row.tsx';
 /**

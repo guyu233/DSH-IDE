@@ -1,7 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 /** Discover: search one plugin market index, read an entry's page, and install or update a version. */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, IconChevronDownOutlineRegular, IconPlusOutlineRegular, IconRefreshOutlineRegular, IconSearchOutlineRegular, IconSlidersTwoOutlineRegular, IconTrashOutlineRegular, IconWarningOutlineRegular, Input, Menu, Modal, Pill, PluginArtworkDefault, StateDot, Tag, Tooltip, } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import { Button, FailureNotice, useRetryNotice, IconChevronDownOutlineRegular, IconPlusOutlineRegular, IconRefreshOutlineRegular, IconSearchOutlineRegular, IconSlidersTwoOutlineRegular, IconTrashOutlineRegular, IconWarningOutlineRegular, Input, Menu, Modal, Pill, PluginArtworkDefault, StateDot, Tag, Tooltip, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { isGitMarketIndexSourceAddress } from '@deepseek-ai/dsh-plugin-market-index/source';
 import { displayDeclarations, indexLabel, indexMenuItems, presentedVersion, sourceFacts, withText, } from "./presentation.js";
 import { PluginDetailSection } from "./PluginDetailSection.js";
@@ -163,8 +163,6 @@ function NoResults({ listing, value, t }) {
         // Results are published together with the query they answer.
         return _jsx("p", { className: css.muted, children: t(unfiltered(listing.answered) ? 'emptyIndex' : 'noMatches') });
     }
-    if (listing.status !== 'loading')
-        return null;
     return _jsx(ListSkeleton, { label: t('loading') });
 }
 function ResultCards({ value, busy, ready, t, face, language, labels, onOpen, onInstall, onUpdate, openPackage }) {
@@ -198,6 +196,7 @@ function Browser({ state, listing, t, face, hooks, language, onInstall, onUpdate
     const { query, value } = listing;
     const [text, setText] = useState(query.text);
     const [menu, setMenu] = useState(null);
+    const { message, ...feedback } = useRetryNotice(listing.failure === null ? undefined : t(FAILURE_KEYS[listing.failure]), listing.status === 'loading' || listing.status === 'more', face.retry);
     const [opened, setOpened] = useState(null);
     useEffect(() => {
         if (text === query.text)
@@ -277,7 +276,7 @@ function Browser({ state, listing, t, face, hooks, language, onInstall, onUpdate
     const busy = listing.status === 'loading' && value !== null;
     return (_jsxs(_Fragment, { children: [_jsxs("div", { className: css.toolbar, "data-discover-toolbar": true, children: [_jsx(Menu, { open: menu === 'market', onClose: closeMenu, portal: true, autoFocus: true, selectedId: listing.url, items: indexItems.map(({ id, label }) => ({ id, label: _jsx("span", { className: css.indexMenuName, children: label }) })), footer: [{ id: 'manage', label: t('manageSources'), icon: _jsx(IconSlidersTwoOutlineRegular, { size: 14 }) }], onSelect: chooseIndex, anchor: (_jsxs(Button, { variant: "ghost", size: "sm", className: css.marketButton, "aria-haspopup": "menu", "aria-expanded": menu === 'market', "aria-label": t('marketMenu', { market }), title: market, onClick: openMarketMenu, children: [_jsx("span", { className: css.marketName, children: market }), _jsx(IconChevronDownOutlineRegular, { size: 12, "aria-hidden": "true" })] })) }), _jsx(Input, { className: css.search, type: "search", icon: _jsx(IconSearchOutlineRegular, { size: 14 }), value: text, placeholder: t('search'), "aria-label": t('search'), onChange: editText }), declarations.labels.length === 0 ? null : (_jsx(Menu, { open: menu === 'filter', onClose: closeMenu, portal: true, autoFocus: true, align: "end", selectedIds: query.labels, items: declarations.labels.map(item => ({ id: item.id, label: item.title })), onSelect: chooseLabel, anchor: (_jsx(Button, { variant: "ghost", size: "sm", "aria-haspopup": "menu", "aria-expanded": menu === 'filter', icon: _jsx(IconSlidersTwoOutlineRegular, { size: 13 }), onClick: openFilterMenu, children: filterLabel(query.labels.length, t) })) })), _jsx(Menu, { open: menu === 'sort', onClose: closeMenu, portal: true, autoFocus: true, align: "end", selectedId: sortMenuId(sort), items: sortOptions, ...directed
                             ? { footer: [{ id: 'direction', label: t(sort.direction === 'asc' ? 'switchToDescending' : 'switchToAscending') }] }
-                            : {}, onSelect: chooseSort, anchor: (_jsxs(Button, { variant: "ghost", size: "sm", "aria-haspopup": "menu", "aria-expanded": menu === 'sort', onClick: openSortMenu, children: [t('sortBy', { sort: sortName }), _jsx(IconChevronDownOutlineRegular, { size: 12, "aria-hidden": "true" })] })) }), _jsx(Tooltip, { label: t('refresh'), side: "bottom", portal: true, delayMs: 500, focusDelayMs: 500, children: _jsx(Button, { variant: "ghost", size: "sm", "aria-label": t('refresh'), disabled: listing.status === 'loading', onClick: face.refresh, icon: busy ? _jsx(StateDot, { state: "ongoing" }) : _jsx(IconRefreshOutlineRegular, { size: 14 }) }) })] }), declarations.categories.length === 0 ? null : (_jsxs("div", { className: css.categories, role: "group", "aria-label": t('categoriesLabel'), children: [_jsx(Pill, { active: query.category === null, "aria-pressed": query.category === null, onClick: searchAllCategories, children: t('allCategories') }), declarations.categories.map(item => (_jsx(CategoryPill, { id: item.id, title: item.title, active: query.category === item.id, onSelect: chooseCategory }, item.id)))] })), listing.failure === null ? null : (_jsxs("div", { className: css.failure, children: [_jsxs("p", { className: css.error, role: "alert", children: [_jsx(StateDot, { state: "error" }), t(FAILURE_KEYS[listing.failure])] }), _jsx(Button, { variant: "outline", size: "sm", onClick: face.retry, children: t('retry') })] })), value !== null && value.total > 0 ? (_jsx(ResultCards, { value: value, busy: busy, ready: listing.status === 'ready', t: t, face: face, language: language, labels: declarations.labels, onOpen: setOpened, onInstall: onInstall, onUpdate: onUpdate, openPackage: openPackage })) : (_jsx(NoResults, { listing: listing, value: value, t: t }))] }));
+                            : {}, onSelect: chooseSort, anchor: (_jsxs(Button, { variant: "ghost", size: "sm", "aria-haspopup": "menu", "aria-expanded": menu === 'sort', onClick: openSortMenu, children: [t('sortBy', { sort: sortName }), _jsx(IconChevronDownOutlineRegular, { size: 12, "aria-hidden": "true" })] })) }), _jsx(Tooltip, { label: t('refresh'), side: "bottom", portal: true, delayMs: 500, focusDelayMs: 500, children: _jsx(Button, { variant: "ghost", size: "sm", "aria-label": t('refresh'), disabled: listing.status === 'loading', onClick: face.refresh, icon: busy ? _jsx(StateDot, { state: "ongoing" }) : _jsx(IconRefreshOutlineRegular, { size: 14 }) }) })] }), declarations.categories.length === 0 ? null : (_jsxs("div", { className: css.categories, role: "group", "aria-label": t('categoriesLabel'), children: [_jsx(Pill, { active: query.category === null, "aria-pressed": query.category === null, onClick: searchAllCategories, children: t('allCategories') }), declarations.categories.map(item => (_jsx(CategoryPill, { id: item.id, title: item.title, active: query.category === item.id, onSelect: chooseCategory }, item.id)))] })), message === undefined ? null : (_jsx(FailureNotice, { message: message, retryLabel: t('retry'), ...feedback })), value !== null && value.total > 0 ? (_jsx(ResultCards, { value: value, busy: busy, ready: listing.status === 'ready', t: t, face: face, language: language, labels: declarations.labels, onOpen: setOpened, onInstall: onInstall, onUpdate: onUpdate, openPackage: openPackage })) : (message === undefined && _jsx(NoResults, { listing: listing, value: value, t: t }))] }));
 }
 /** Render the Discover tab of the Plugins page. */
 export function DiscoverSection(props) {
@@ -298,11 +297,12 @@ export function DiscoverSection(props) {
         install({ ...version.install, title: entryTitle(entry, face), version: version.version });
     }, [face, install]);
     let body;
-    if (state.status === 'idle' || state.status === 'loading') {
-        body = _jsx(ListSkeleton, { label: t('loading') });
+    const { message, ...feedback } = useRetryNotice(state.status === 'error' ? t('sourcesFailed') : undefined, state.status === 'loading', props.reload);
+    if (message !== undefined) {
+        body = _jsx(FailureNotice, { message: message, retryLabel: t('retry'), ...feedback });
     }
-    else if (state.status === 'error') {
-        body = (_jsxs("div", { className: css.failure, children: [_jsxs("p", { className: css.error, role: "alert", children: [_jsx(StateDot, { state: "error" }), t('sourcesFailed')] }), _jsx(Button, { variant: "outline", size: "sm", onClick: props.reload, children: t('retry') })] }));
+    else if (state.status === 'idle' || state.status === 'loading') {
+        body = _jsx(ListSkeleton, { label: t('loading') });
     }
     else if (state.listing === null) {
         body = (_jsxs("div", { className: css.empty, children: [_jsx(PluginArtworkDefault, { size: 48 }), _jsx("p", { className: css.emptyTitle, children: t('emptyTitle') }), _jsx("p", { className: css.muted, children: t('emptyDescription') }), _jsx(Button, { variant: "primary", size: "sm", icon: _jsx(IconPlusOutlineRegular, { size: 13 }), onClick: props.toggleSources, children: t('addFirstSource') })] }));

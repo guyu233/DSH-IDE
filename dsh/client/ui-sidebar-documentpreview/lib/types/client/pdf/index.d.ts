@@ -1,4 +1,4 @@
-/** Builtin PDF registration through document metadata and the keyed body slot. */
+/** Builtin PDF registration through document metadata, keyed body, and toolbar warning slot. */
 import type { Context } from '@deepseek-ai/cordis';
 import type { DocumentPreviewDefinition } from '../document/registry.ts';
 import type { PdfBodyInjected } from './pdf.tsx';
@@ -13,7 +13,10 @@ export declare const PDF_BODY_ID = "@deepseek-ai/dsh-client-ui-sidebar-documentp
  * @returns the complete-file PDF registration.
  */
 export declare function pdfBodyDefinition(title: () => string): DocumentPreviewDefinition;
-/** @param ctx - context carrying the locale, document registry, and slot registry. */
+/**
+ * Register the builtin PDF renderer, its locale catalog, body slot, and failed-page toolbar action.
+ * @param ctx - context carrying the locale, document registry, and slot registry.
+ */
 export declare function apply(ctx: Context): void;
 /**
  * Retain PDF viewing state for a document entry's tab lifetime.

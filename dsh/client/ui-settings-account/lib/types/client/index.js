@@ -12,6 +12,7 @@ import { AccountSection } from "./AccountSection.js";
 import { accountClientMetadata } from "./client-metadata.js";
 import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
 import { AccountQuotaNotice } from "./AccountQuotaNotice.js";
+import { HeroGreeting } from "./HeroGreeting.js";
 import { DESKTOP_ONBOARDING_NAMESPACE } from "../onboarding-settings.js";
 import { DesktopOnboardingController } from "./onboarding-state.js";
 import { DesktopOnboardingEntry } from "./DesktopOnboardingEntry.js";
@@ -20,7 +21,7 @@ import { refreshAfterReturn } from "./account-refresh.js";
 import { AccountAvatarLoader } from "./account-avatar.js";
 /** Services required by account settings; `uiResponsive` owns the desktop introduction's `useMediaQuery` prop. */
 export const inject = [
-    'slots', 'locale', 'remote', 'remote.account', 'remote.models', 'theme', 'configForms', 'remoteAccess', 'uiResponsive',
+    'slots', 'locale', 'remote', 'remote:account', 'remote:models', 'theme', 'configForms', 'remoteAccess', 'uiResponsive',
 ];
 /** Register account UI in Desktop and plain Web clients. @param ctx - client plugin context. */
 export function apply(ctx) {
@@ -300,6 +301,10 @@ export function apply(ctx) {
             ...nativePlatform === undefined ? {} : { openPlatformPage: platformPageOpener(refreshAccount) },
         }),
     }, AccountQuotaNotice)));
+    ctx.remoteAccess.whenAccess('account/watch', () => ctx.slots.inject('conversation.hero.headline', () => ctx.slots.register({
+        name: 'conversation.hero.headline', id: 'account-greeting', locale: 'settings.account',
+        inject: () => ({ hooks: { account: operations.hooks.account } }),
+    }, HeroGreeting)));
     if (nativePlatform !== undefined) {
         ctx.slots.inject('shell.overlay', () => ctx.slots.register({
             name: 'shell.overlay', id: 'account.platform-page', locale: 'settings.account',

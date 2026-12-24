@@ -26,5 +26,5 @@ export type ReviewTabProps = PropsRuntime<'sidebar.right.pane.tab'> & PropsStore
  * @param props - composed slot props.
  * @returns the selected file's comparison behind the file selector, or the state that stands in for it.
  */
-export declare function ReviewTab({ useTabInfo, sessionId, useSessions, useStore, actions, useChangesSummary, useChangesDiff, usePresentedOpen, usePresentedHost, loadChangesSummary, loadChangesDiff, reloadPresentedHost, openChanged, t, renderSlot, }: ReviewTabProps): ReactNode;
+export declare function ReviewTab({ useTabInfo, sessionId, useSession, useProjection, useStore, actions, useChangesSummary, useChangesDiff, usePresentedOpen, usePresentedHost, loadChangesSummary, loadChangesDiff, reloadPresentedHost, openChanged, t, renderSlot, }: ReviewTabProps): ReactNode;
 //# sourceMappingURL=ReviewTab.d.ts.map

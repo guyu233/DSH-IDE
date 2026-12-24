@@ -1,9 +1,12 @@
-/** Incrementally highlighted source; the document owner supplies the accumulated text and wrap preference. */
 import type { ReactNode } from 'react';
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client';
+import type { PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots/client';
 import type { DocumentPreviewProps } from '../document/contract.ts';
-/** Document owner props and this renderer's localized controls. */
-export type CodeBodyProps = DocumentPreviewProps & PropsLocale<'sidebarCodePreview'>;
-/** @param props - accumulated document contents and framework props. @returns one stable CodeBlock, or no body for byte contents. */
-export declare function CodeBody({ resourceAddress, content, wrap, scrollportRef, t }: CodeBodyProps): ReactNode;
+/** Document owner props and Factory renderer used to delegate code presentation. */
+export type CodeBodyProps = DocumentPreviewProps & PropsRenderFactories;
+/**
+ * Render accumulated text pages through the `code.viewer` Factory, falling back to plain text on absence or failure.
+ * @param props - accumulated file contents and framework props.
+ * @returns code viewer occurrence, plain-text fallback, or nothing for non-text contents.
+ */
+export declare function CodeBody(props: CodeBodyProps): ReactNode;
 //# sourceMappingURL=CodeBody.d.ts.map

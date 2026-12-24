@@ -1,9 +1,10 @@
 import type { Context as ClientContext } from '@deepseek-ai/cordis';
 import { type ModelKey } from './locales.ts';
 export { ModelDirectory } from './directory.ts';
+export type { ModelCatalogState } from './catalog.ts';
 export type { ModelDirectoryState } from './directory.ts';
 export { ModelDirectoryResolver } from './service.ts';
-export type { ModelLabelOwner, ModelSelectInjected } from './slots.ts';
+export type { ModelLabelOwner, ModelSelectInjected, ModelTeamIconOwner } from './slots.ts';
 export type { ModelKey } from './locales.ts';
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
     interface LocaleNamespaceMap {

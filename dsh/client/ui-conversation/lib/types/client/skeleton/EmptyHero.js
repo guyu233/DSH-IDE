@@ -1,7 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 // The composer remains in ConversationRoot so switching out of the blank-draft
 // phase does not remount its textarea.
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { FISH_LOGO_PATH, FISH_LOGO_VIEWBOX, IconChevronDownOutlineRegular, IconFolderCloseRegular, IconFolderOpenRegular, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { workspaceTitleOf } from '@deepseek-ai/dsh-util-workspace-path';
 import css from './HeroShell.module.css';
@@ -20,14 +20,20 @@ export function workspaceLabel(cwd) {
  * the first message the workspace stays switchable — picking another one
  * moves the New Session flow to that workspace's blank session. Without a
  * label the chip renders its placeholder state: closed folder + the
- * "Choose workspace" call to action.
+ * "Choose workspace" call to action. Marks sit before the folder, inside the
+ * same button, and their text starts the button's accessible name; without
+ * marks the button is the same element it is without them.
  * @param props.label - chip label (see {@link workspaceLabel}); omitted → placeholder.
+ * @param props.renderSlot - authorized renderer, which renders the marks inside the button.
+ * @param props.marked - true while a mark is registered, which the caller derives; the button renders the list then.
  * @param props.menuOpen - menu expansion echo.
  * @param props.onClick - menu toggle.
  * @returns the chip button element.
  */
-export function WorkspaceChip({ buttonRef, label, menuOpen = false, onClick, t }) {
-    return (_jsxs("button", { ref: buttonRef, type: "button", className: css.workspace, "aria-label": t('hero.chooseWorkspace'), "aria-haspopup": "menu", "aria-expanded": menuOpen, onClick: onClick, children: [label === undefined
+export function WorkspaceChip({ buttonRef, label, renderSlot, marked = false, menuOpen = false, onClick, t }) {
+    const id = useId();
+    const markId = `${id}-mark`;
+    return (_jsxs("button", { ref: buttonRef, type: "button", className: css.workspace, "aria-label": t('hero.chooseWorkspace'), ...marked ? { id, 'aria-labelledby': `${markId} ${id}` } : {}, "aria-haspopup": "menu", "aria-expanded": menuOpen, onClick: onClick, children: [marked && _jsx("span", { id: markId, className: css.workspaceMarks, children: renderSlot('conversation.hero.workspace.mark', {}) }), label === undefined
                 ? _jsx(IconFolderCloseRegular, { className: css.folder, size: 16 })
                 : _jsx(IconFolderOpenRegular, { className: css.folder, size: 16 }), _jsx("span", { className: css.workspaceLabel, children: label ?? t('hero.chooseWorkspace') }), _jsx(IconChevronDownOutlineRegular, { className: css.chevron, size: 12 })] }));
 }
@@ -62,8 +68,17 @@ function HeroFish({ hovering }) {
  * @param props - see {@link HeroShellProps}.
  * @returns the centered hero element tree.
  */
-export function HeroShell({ t, renderSlot, headline, children }) {
+export function HeroShell({ t, renderSlot, headline, standalone = false, children }) {
     const [hovering, setHovering] = useState(false);
+    let title;
+    if (headline !== undefined) {
+        title = _jsx("span", { children: headline });
+    }
+    else {
+        // Own element: keeps the headline text addressable apart from the badge.
+        const defaultHeadline = _jsx("span", { children: t('hero.headline') });
+        title = standalone ? renderSlot('conversation.hero.headline', {}, { children: defaultHeadline }) : defaultHeadline;
+    }
     return (_jsxs("div", { className: css.root, children: [_jsxs("div", { className: css.stack, children: [_jsxs("div", { className: css.headline, children: [_jsx("span", { className: css.fishHitbox, onPointerEnter: (event) => {
                                     if (event.pointerType !== 'touch'
                                         && window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
@@ -71,6 +86,6 @@ export function HeroShell({ t, renderSlot, headline, children }) {
                                     }
                                 }, onPointerLeave: () => { setHovering(false); }, children: renderSlot('conversation.hero.brand.mark', { size: 34 }, {
                                     fallback: _jsx(HeroFish, { hovering: hovering }),
-                                }) }), _jsxs("span", { className: css.titleGroup, children: [_jsx("span", { children: headline ?? t('hero.headline') }), headline === undefined && _jsx("span", { className: css.previewBadge, children: t('hero.preview') })] })] }), _jsx("div", { className: css.body })] }), children] }));
+                                }) }), _jsxs("span", { className: css.titleGroup, children: [title, headline === undefined && _jsx("span", { className: css.previewBadge, children: t('hero.preview') })] })] }), _jsx("div", { className: css.body })] }), children] }));
 }
 //# sourceMappingURL=EmptyHero.js.map

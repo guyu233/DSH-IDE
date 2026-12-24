@@ -2,7 +2,7 @@ import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-run
 import { memo, useMemo } from 'react';
 import clsx from 'clsx';
 import { CommandText, DisclosureRow, IconApiOutlineRegular, InspectButton, TerminalBlock, TextShimmer, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { isBackgroundShellCall, isSettledPersistentShellCall, isSpilledShellCall, localizeTerminalCardModel, terminalBlockLabels, terminalCardModel, terminalFailed, terminalExitLabel, } from "../models/terminal-card-model.js";
+import { isBackgroundShellCall, isSettledPersistentShellCall, isStatuslessShellCall, localizeTerminalCardModel, terminalBlockLabels, terminalCardModel, terminalFailed, terminalExitLabel, } from "../models/terminal-card-model.js";
 import { formatToolBody, toolRowModel } from "../models/tool-call-model.js";
 import { CONVERSATION_NS as NS } from "../../locale.js";
 import { ExitCodeBadge } from "../components/ExitCodeBadge.js";
@@ -39,10 +39,10 @@ export const BashRow = memo(function BashRow({ toolName, block, sessionId, useSe
     const status = stateStatus(state, t);
     const { expanded, toggle: toggleExpand } = useDisclosure();
     const background = isBackgroundShellCall(block);
-    // Failed or interrupted background launches retain raw input/output, as do
-    // other execution failures, persistent results, and spill previews.
+    // Failed or interrupted background launches retain raw input/output, as do other execution
+    // failures, persistent results, spill previews, and commands moved to a background job.
     const genericBody = terminal === null
-        && (model.state === 'error' || isSettledPersistentShellCall(block) || isSpilledShellCall(block) || background)
+        && (model.state === 'error' || isSettledPersistentShellCall(block) || isStatuslessShellCall(block) || background)
         && (model.bodyRaw !== null || model.output !== null);
     const expandable = terminal !== null || genericBody;
     const open = expanded && expandable;

@@ -1,6 +1,6 @@
+import { listedWorkingDirectory } from '@deepseek-ai/dsh-util-workspace-path';
 import { IconFolderOpenOutlineRegular, IconCopyOutlineRegular, IconPanelLeftOutlineRegular, IconRightUpOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { ContextMenuApplicationIcon, registerContextMenus } from "./context-menus.js";
-import { selectSessionDirectory } from '@deepseek-ai/dsh-api-session-controller/client/directories';
 import { OPEN_IN_APP_ICON_PREFIX_ROUTE } from '@deepseek-ai/dsh-host-open-in-app/shared';
 import { OpenInAppController } from "./controller.js";
 import { registerSessionOpenWith } from "./session-open-with.js";
@@ -12,7 +12,7 @@ import { OpenPathEmptyAction } from "./OpenPathEmptyAction.js";
 import { en, ja, es, fr, de, ru, pt, NS, zh } from "./locales.js";
 import { createOpenInAppToastSource, OpenInAppToast } from "./open-toast.js";
 /** Required services: sessions, layout selection, the slot registry, copy, Remote calls, and shortcuts. */
-export const inject = ['contextMenus', 'sidebarRight', 'sidebarRightTabs', 'sessions', 'slots', 'locale', 'remote', 'remote.desktopFiles', 'remote.workspaceFiles', 'shortcuts', 'layout'];
+export const inject = ['contextMenus', 'sidebarRight', 'sidebarRightTabs', 'sessions', 'slots', 'locale', 'remote', 'remote:desktopFiles', 'remote:workspaceFiles', 'shortcuts', 'layout'];
 /**
  * Client plugin body: register dictionaries, workspace directory controls, and
  * document preview path controls.
@@ -46,7 +46,7 @@ export function apply(ctx) {
             return undefined;
         const list = ctx.sessions.list.getSnapshot();
         const session = Object.values(list.byId).find(row => (row.retainedBy.mainView ?? 0) > 0);
-        const root = session === undefined ? undefined : selectSessionDirectory(list, session.id);
+        const root = session === undefined ? undefined : listedWorkingDirectory(list, session.id);
         const appId = controller.currentApp();
         return root && appId !== undefined ? { appId, path: root } : undefined;
     };

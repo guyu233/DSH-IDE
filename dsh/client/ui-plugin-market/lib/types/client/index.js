@@ -4,7 +4,7 @@ import { DiscoverController } from "./market-store.js";
 /** Dictionary namespace owned by this plugin. */
 const NS = 'pluginMarket';
 /** Services the section reads. */
-export const inject = ['slots', 'locale', 'remote', 'remote.pluginMarket', 'remote.pluginRegistryProbe'];
+export const inject = ['slots', 'locale', 'remote', 'remote:pluginMarket', 'remote:pluginRegistryProbe'];
 /**
  * Contribute Discover to the Plugins page and keep it current on Host changes.
  * @param ctx - the browser plugin context.

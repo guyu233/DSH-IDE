@@ -35,12 +35,5 @@ export const EMPTY_CHAT_SNAPSHOT = {
         items: () => EMPTY_LIST,
     },
     timeline: EMPTY_TIMELINE,
-    legacy: {
-        nodes: EMPTY_LIST,
-        turnTimings: new Map(),
-        turnEnds: new Map(),
-        partial: null,
-        runningCalls: EMPTY_LIST,
-    },
 };
 //# sourceMappingURL=snapshot.js.map

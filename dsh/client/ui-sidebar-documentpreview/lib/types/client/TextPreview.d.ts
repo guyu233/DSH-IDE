@@ -22,5 +22,5 @@ export type TextPreviewProps = PropsRuntime<'sidebar.right.pane.tab'> & PropsRen
  * @param props - composed slot props.
  * @returns the content read so far with its controls, or a progress line.
  */
-export declare function TextPreview({ useTabInfo, useResource, useStore, actions, loadPage, reloadPages, loadAll, reloadAll, prepareRenderer, useDocumentPreviews, renderSlot, renderFactorySlot, t, addResource, setResources, useContextMenu, sessionId, useDirectoryPreviews, useSessions, }: TextPreviewProps): ReactNode;
+export declare function TextPreview({ useTabInfo, useResource, useStore, actions, loadPage, reloadPages, loadAll, reloadAll, prepareRenderer, useDocumentPreviews, renderSlot, renderFactorySlot, t, addResource, setResources, useContextMenu, sessionId, useDirectoryPreviews, useSession, useProjection, }: TextPreviewProps): ReactNode;
 //# sourceMappingURL=TextPreview.d.ts.map

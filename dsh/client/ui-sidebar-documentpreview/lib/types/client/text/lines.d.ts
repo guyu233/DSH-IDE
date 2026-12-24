@@ -21,8 +21,8 @@ export declare function loadedPages(pages: Readonly<Record<number, TextPage>>): 
  */
 export declare function lastLineLoaded(pages: readonly LoadedPage[]): number;
 /**
- * Reveal a plain-text or highlighted source line.
- * @param body - scrolling document body or code-content viewport.
+ * Reveal a source line rendered as a DOM row.
+ * @param body - scrolling document body.
  * @param line - 1-based source line to reveal.
  * @returns The revealed line element, or undefined when the current renderer does not expose that line.
  */

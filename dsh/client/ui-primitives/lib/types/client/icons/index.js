@@ -51,6 +51,10 @@ export const IconPanelLeftOutlineMedium = productIcon('panel-left-outline', 'med
 export const IconEllipsisOutlineRegular = productIcon('ellipsis-outline', 'regular');
 /** Medium IconEllipsisOutline artwork; it matches Regular because the geometry is fill-only. */
 export const IconEllipsisOutlineMedium = productIcon('ellipsis-outline', 'medium');
+/** Package with an add mark, using the regular product stroke. */
+export const IconPackageAddOutlineRegular = productIcon('package-add-outline', 'regular');
+/** Package with an add mark, using the medium product stroke. */
+export const IconPackageAddOutlineMedium = productIcon('package-add-outline', 'medium');
 /** Regular one-pixel IconPlusOutline artwork. */
 export const IconPlusOutlineRegular = productIcon('plus-outline', 'regular');
 /** Medium IconPlusOutline artwork with a 1.3px stroke. */
@@ -71,6 +75,10 @@ export const IconMailReadOutlineMedium = productIcon('mail-read-outline', 'mediu
 export const IconBranchOutlineRegular = productIcon('branch-outline', 'regular');
 /** Medium IconBranchOutline artwork with a 1.3px stroke. */
 export const IconBranchOutlineMedium = productIcon('branch-outline', 'medium');
+/** Git branch in one-pixel strokes: a trunk between two nodes, and a second line that curves from its own node down to the trunk. */
+export const IconGitBranchOutlineRegular = productIcon('git-branch-outline', 'regular');
+/** Git branch in 1.3px strokes. */
+export const IconGitBranchOutlineMedium = productIcon('git-branch-outline', 'medium');
 /** Regular one-pixel IconChevronDownOutline artwork. */
 export const IconChevronDownOutlineRegular = productIcon('chevron-down-outline', 'regular');
 /** Medium IconChevronDownOutline artwork with a 1.3px stroke. */
@@ -219,6 +227,18 @@ export const IconDownloadOutlineMedium = productIcon('download-outline', 'medium
 export const IconUploadOutlineRegular = productIcon('upload-outline', 'regular');
 /** Medium IconUploadOutline artwork with a 1.3px stroke. */
 export const IconUploadOutlineMedium = productIcon('upload-outline', 'medium');
+/** Regular one-pixel IconArrowBigUpOutline artwork. */
+export const IconArrowBigUpOutlineRegular = productIcon('arrow-big-up-outline', 'regular');
+/** Medium IconArrowBigUpOutline artwork with a 1.3px stroke. */
+export const IconArrowBigUpOutlineMedium = productIcon('arrow-big-up-outline', 'medium');
+/** Regular IconEnableFill artwork; its filled spring contours have a weight-independent 0.8-unit rim. */
+export const IconEnableFillRegular = productIcon('enable-fill', 'regular');
+/** Medium IconEnableFill artwork; it shares Regular's filled contours and rim. */
+export const IconEnableFillMedium = productIcon('enable-fill', 'medium');
+/** Regular one-pixel IconDisableOutline artwork. */
+export const IconDisableOutlineRegular = productIcon('disable-outline', 'regular');
+/** Medium IconDisableOutline artwork with a 1.3px stroke. */
+export const IconDisableOutlineMedium = productIcon('disable-outline', 'medium');
 /** Regular one-pixel IconPlayOutline artwork. */
 export const IconPlayOutlineRegular = productIcon('play-outline', 'regular');
 /** Medium IconPlayOutline artwork with a 1.3px stroke. */
@@ -472,6 +492,10 @@ export const IconAgentsOutlineMedium = productIcon('agents-outline', 'medium');
 export const IconQuoteOutlineRegular = productIcon('quote-outline', 'regular');
 /** Opening double quotation mark beside two short text lines above two full-width text lines in 1.3px strokes. */
 export const IconQuoteOutlineMedium = productIcon('quote-outline', 'medium');
+/** Isometric cube in one-pixel strokes, the mark of a Workspace's environment. */
+export const IconCubeOutlineRegular = productIcon('cube-outline', 'regular');
+/** Isometric cube in 1.3px strokes. */
+export const IconCubeOutlineMedium = productIcon('cube-outline', 'medium');
 /** Regular floppy-disk save action. */
 export const IconSaveOutlineRegular = productIcon('save-outline', 'regular');
 /** Medium floppy-disk save action. */

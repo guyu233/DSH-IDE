@@ -8,11 +8,10 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
  * follows `PUSH_FROM`, `FILL_BELOW`, and `FULLSCREEN_QUERY`; the package
  * README describes its behavior, search included.
  */
-import { selectSessionDirectory } from '@deepseek-ai/dsh-api-session-controller/client/directories';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { Button, IconCloseOutlineRegular, IconEyeOffOutlineRegular, IconEyeOutlineRegular, IconInfoOutlineRegular, IconSearchOutlineRegular, StateDot, Tooltip, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { fileAddressFor, relativeDirectoryUnder, resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path';
+import { fileAddressFor, relativeDirectoryUnder, resolveWorkingDirectory, resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path';
 import { SearchSettings } from "./SearchSettings.js";
 import { defaultSearchPreferences } from "./search-rules.js";
 import { DEFAULT_NAVIGATOR_WIDTH, PUSH_FROM, locateFile, navigatorGeometry, relativeFileOf, } from "./store.js";
@@ -146,12 +145,12 @@ function markedPathOf(tree, page, address, revealPath, sessionId) {
  * @param props - the tab it is drawn for, the pane's store records, the tree's face, and copy.
  * @returns the navigator, or nothing while hidden or without a workspace.
  */
-export function FileNavigator({ useTabInfo, page, onOpen, sessionId, useSessions, useStore, actions, useRowWidth, useCanOpen, useSearchPreferences, attach, placeBeside, hold, toggle, scrolled, bodyDrawn, currentDrawn, navigatorDrawn, setQuery, toggleSearch, retrySearch, setSearchPreferences, searchDrawn, t, renderFactorySlot, useContextMenu, }) {
+export function FileNavigator({ useTabInfo, page, onOpen, sessionId, useSession, useProjection, useStore, actions, useRowWidth, useCanOpen, useSearchPreferences, attach, placeBeside, hold, toggle, scrolled, bodyDrawn, currentDrawn, navigatorDrawn, setQuery, toggleSearch, retrySearch, setSearchPreferences, searchDrawn, t, renderFactorySlot, useContextMenu, }) {
     const { tab, panel } = useTabInfo();
     const { getTriggerProps } = useContextMenu();
     const paneId = panel.id;
     // The tree is rooted at the directory the Session works in; the face searches again when it changes.
-    const cwd = useSessions(sessions => selectSessionDirectory(sessions, sessionId));
+    const cwd = resolveWorkingDirectory(useProjection('workingDirectory'), useSession(s => s.cwd));
     const state = useStore(store => store.byPane[paneId]);
     const rowWidth = useRowWidth(paneId);
     const canOpen = useCanOpen(check => check);

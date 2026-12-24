@@ -72,6 +72,8 @@ export function joinProviderDirectory(registered, directory) {
     return rows.toSorted((left, right) => (left.provider === 'deepseek-account' ? 0 : left.provider === 'deepseek-official' ? 1 : 2)
         - (right.provider === 'deepseek-account' ? 0 : right.provider === 'deepseek-official' ? 1 : 2));
 }
+/** Shared preference namespace used on both the Models and Plugins pages. */
+export const AUXILIARY_NS = 'auxiliary-model';
 /**
  * Derive the conventional credential reference for a provider route: the v1
  * page never asks for an environment-variable name, so a typed key stores
@@ -144,8 +146,8 @@ export class ModelsSettingsStore {
     /** Callers follow the current refresh's outcome, including callers whose read was superseded. */
     pendingLoads = new Set();
     /**
-     * @param ctx - the page plugin's context, whose `remote.llm` and
-     * `remote.credentials` namespaces carry the directory and credential reads.
+     * @param ctx - the page plugin's context, whose `remote:llm` and
+     * `remote:credentials` namespaces carry the directory and credential reads.
      * @param schema - settings-owned schema and immutable path operations.
      * @param describeFace - the shared mirror's describe face (namespace views and writability).
      */
@@ -153,6 +155,91 @@ export class ModelsSettingsStore {
         this.ctx = ctx;
         this.schema = schema;
         this.describeFace = describeFace;
+    }
+    /**
+     * Apply the installed chat picker’s ordering and localized provider names.
+     * @param groups - Catalog groups from the current snapshot.
+     * @returns Shared picker choices, or the Host groups in profiles without the picker plugin.
+     */
+    pickerGroups(groups) {
+        return this.ctx.get('modelDirectories')?.pickerGroups(groups) ?? groups;
+    }
+    /**
+     * Resolve a plugin's label in the current UI language.
+     * @param label - Localized name from the declaration.
+     * @returns Name for the current locale.
+     */
+    slotLabel(label) {
+        return this.ctx.locale.resolveText(label);
+    }
+    /**
+     * Fold a confirmed change only while the mirrored namespace still has the edited revision.
+     * @param previous - Snapshot used for the revision check.
+     * @param saved - Host response to the write.
+     */
+    acceptWrite(previous, saved) {
+        const current = this.describeFace.getSnapshot().view?.namespaces.find(row => row.ns === previous.ns);
+        if (current?.revision === previous.revision)
+            this.describeFace.acceptView(saved);
+        if (previous.ns === AUXILIARY_NS)
+            this.updateAuxiliary(this.store.getSnapshot().auxiliary);
+    }
+    /**
+     * Revalidate settings and model discovery together for both settings pages.
+     * @returns The refresh failure, or null after both reads succeed.
+     */
+    async reloadAuxiliary() {
+        const [, result] = await Promise.all([this.describeFace.ensure({ refresh: true }), this.readCatalog(true)]);
+        if (this.describeFace.getSnapshot().error !== null) {
+            const error = this.ctx.locale.bind('settings.models')('auxiliarySettingsFailed');
+            this.store.update((s) => { if (s.auxiliary)
+                s.auxiliary = { error }; });
+            return error;
+        }
+        this.updateAuxiliary(result);
+        return 'error' in result ? result.error : null;
+    }
+    async readCatalog(refresh = false) {
+        const directory = this.ctx.get('modelDirectories');
+        if (directory) {
+            if (refresh)
+                await directory.refreshCatalog();
+            const snapshot = await directory.readCatalog();
+            if (snapshot.status === 'ready' && snapshot.value !== null)
+                return { catalog: snapshot.value };
+            return { error: this.ctx.locale.bind('settings.models')('loadFailed') };
+        }
+        const response = await this.ctx.remote.models.catalog();
+        if (!response.ok)
+            return { error: response.error.message };
+        return { catalog: response.value };
+    }
+    /** Keep the provider join intact when only the auxiliary preferences change. */
+    updateAuxiliary(result) {
+        const state = this.store.getSnapshot();
+        if (state.status === 'idle')
+            return;
+        this.store.update((s) => { this.publishNamespaces(s, new Map(state.namespaces), result); });
+    }
+    /** A write may have advanced the mirror while the page was waiting for credentials. */
+    publishNamespaces(state, namespaces, result) {
+        const { view } = this.describeFace.getSnapshot();
+        const namespace = view?.namespaces.find(row => row.ns === AUXILIARY_NS);
+        if (view)
+            state.writable = view.writable;
+        if (namespace)
+            namespaces.set(AUXILIARY_NS, namespace);
+        else
+            namespaces.delete(AUXILIARY_NS);
+        state.namespaces = namespaces;
+        if (!namespace || !result)
+            delete state.auxiliary;
+        else if ('error' in result)
+            state.auxiliary = result;
+        else if (result.catalog.auxiliarySlots === undefined)
+            delete state.auxiliary;
+        else
+            state.auxiliary = { namespace, catalog: result.catalog };
     }
     /**
      * Refresh the whole page snapshot: the provider directory and the mirror's
@@ -198,7 +285,6 @@ export class ModelsSettingsStore {
             return;
         }
         const providers = joinProviderDirectory(registered.value, declared.value);
-        const writable = mirrored.view.writable;
         const views = mirrored.view.namespaces;
         const namespaces = new Map(views.map(view => [view.ns, view]));
         const rows = providers.map((entry) => {
@@ -218,14 +304,6 @@ export class ModelsSettingsStore {
                 credential: undefined,
             };
         });
-        if (rows.some(row => row.entry.provider === 'deepseek-account')) {
-            const catalog = await this.ctx.remote.models.catalog();
-            for (const row of rows) {
-                if (row.entry.provider === 'deepseek-account')
-                    row.accountAvailable = catalog.ok
-                        && catalog.value.groups.some(group => group.id === 'deepseek-account' && group.models.length > 0);
-            }
-        }
         const refs = [...new Set(rows.filter(row => row.entry.provider !== 'deepseek-account').flatMap(row => row.apiKeyEnv === undefined ? [deriveKeyRef(row.entry.provider), ...row.entry.nativeAuth?.env ?? []] : [row.apiKeyEnv]))];
         const credentials = {};
         let credentialError = null;
@@ -244,11 +322,21 @@ export class ModelsSettingsStore {
         }
         if (generation !== this.generation)
             return;
+        let result;
+        if (namespaces.has(AUXILIARY_NS) || rows.some(row => row.entry.provider === 'deepseek-account')) {
+            result = await this.readCatalog();
+            if (generation !== this.generation)
+                return;
+            for (const row of rows) {
+                if (row.entry.provider === 'deepseek-account')
+                    row.accountAvailable = 'catalog' in result
+                        && result.catalog.groups.some(group => group.id === 'deepseek-account' && group.models.length > 0);
+            }
+        }
         this.store.update((s) => {
             s.status = 'ready';
             s.error = null;
             s.credentialError = credentialError;
-            s.writable = writable;
             s.rows = rows.filter(row => row.entry.provider !== 'deepseek-account' || row.accountAvailable === true).map((row) => {
                 if (row.entry.provider === 'deepseek-account')
                     return row;
@@ -265,7 +353,7 @@ export class ModelsSettingsStore {
                         })) } : {},
                 };
             });
-            s.namespaces = namespaces;
+            this.publishNamespaces(s, namespaces, result);
         });
     }
     /** Settle callers only while this read still owns the current refresh. */

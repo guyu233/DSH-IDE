@@ -53,11 +53,9 @@ export declare const zh: {
     'picker.loading': string;
     'picker.search': string;
     'picker.noResults': string;
-    'conflict.named': string;
     'folderError.title': string;
     'folderError.retry': string;
     rename: string;
-    'rename.workspace.title': string;
     'rename.session.title': string;
     'field.workspaceName': string;
     'field.sessionName': string;
@@ -142,6 +140,20 @@ export declare const zh: {
     'time.months': string;
     'time.years': string;
     'time.ago': string;
+    'project.edit': string;
+    'project.edit.title': string;
+    'project.field.folders': string;
+    'project.field.foldersHint': string;
+    'project.folder.main': string;
+    'project.folder.makeMain': string;
+    'project.folder.remove': string;
+    'project.folder.add': string;
+    'project.folder.unavailable': string;
+    'project.folder.unavailableReason': string;
+    'project.error.foldersUnavailable': string;
+    'project.error.foldersInvalid': string;
+    'project.error.gone': string;
+    'project.error.saveFailed': string;
 };
 /** The workspace namespace key union. */
 export type WorkspaceKey = keyof typeof zh;
@@ -195,11 +207,9 @@ export declare const en: {
     'picker.loading': string;
     'picker.search': string;
     'picker.noResults': string;
-    'conflict.named': string;
     'folderError.title': string;
     'folderError.retry': string;
     rename: string;
-    'rename.workspace.title': string;
     'rename.session.title': string;
     'field.workspaceName': string;
     'field.sessionName': string;
@@ -284,6 +294,20 @@ export declare const en: {
     'time.months': string;
     'time.years': string;
     'time.ago': string;
+    'project.edit': string;
+    'project.edit.title': string;
+    'project.field.folders': string;
+    'project.field.foldersHint': string;
+    'project.folder.main': string;
+    'project.folder.makeMain': string;
+    'project.folder.remove': string;
+    'project.folder.add': string;
+    'project.folder.unavailable': string;
+    'project.folder.unavailableReason': string;
+    'project.error.foldersUnavailable': string;
+    'project.error.foldersInvalid': string;
+    'project.error.gone': string;
+    'project.error.saveFailed': string;
 };
 /** Japanese copy, checked against the English keys. */
 export declare const ja: {
@@ -335,11 +359,9 @@ export declare const ja: {
     'picker.loading': string;
     'picker.search': string;
     'picker.noResults': string;
-    'conflict.named': string;
     'folderError.title': string;
     'folderError.retry': string;
     rename: string;
-    'rename.workspace.title': string;
     'rename.session.title': string;
     'field.workspaceName': string;
     'field.sessionName': string;
@@ -424,6 +446,20 @@ export declare const ja: {
     'time.months': string;
     'time.years': string;
     'time.ago': string;
+    'project.edit': string;
+    'project.edit.title': string;
+    'project.field.folders': string;
+    'project.field.foldersHint': string;
+    'project.folder.main': string;
+    'project.folder.makeMain': string;
+    'project.folder.remove': string;
+    'project.folder.add': string;
+    'project.folder.unavailable': string;
+    'project.folder.unavailableReason': string;
+    'project.error.foldersUnavailable': string;
+    'project.error.foldersInvalid': string;
+    'project.error.gone': string;
+    'project.error.saveFailed': string;
 };
 /** Spanish dictionary, checked against the English keys. */
 export declare const es: {
@@ -475,11 +511,9 @@ export declare const es: {
     'picker.loading': string;
     'picker.search': string;
     'picker.noResults': string;
-    'conflict.named': string;
     'folderError.title': string;
     'folderError.retry': string;
     rename: string;
-    'rename.workspace.title': string;
     'rename.session.title': string;
     'field.workspaceName': string;
     'field.sessionName': string;
@@ -564,6 +598,20 @@ export declare const es: {
     'time.months': string;
     'time.years': string;
     'time.ago': string;
+    'project.edit': string;
+    'project.edit.title': string;
+    'project.field.folders': string;
+    'project.field.foldersHint': string;
+    'project.folder.main': string;
+    'project.folder.makeMain': string;
+    'project.folder.remove': string;
+    'project.folder.add': string;
+    'project.folder.unavailable': string;
+    'project.folder.unavailableReason': string;
+    'project.error.foldersUnavailable': string;
+    'project.error.foldersInvalid': string;
+    'project.error.gone': string;
+    'project.error.saveFailed': string;
 };
 /** French dictionary, checked against the English keys. */
 export declare const fr: {
@@ -615,11 +663,9 @@ export declare const fr: {
     'picker.loading': string;
     'picker.search': string;
     'picker.noResults': string;
-    'conflict.named': string;
     'folderError.title': string;
     'folderError.retry': string;
     rename: string;
-    'rename.workspace.title': string;
     'rename.session.title': string;
     'field.workspaceName': string;
     'field.sessionName': string;
@@ -704,6 +750,20 @@ export declare const fr: {
     'time.months': string;
     'time.years': string;
     'time.ago': string;
+    'project.edit': string;
+    'project.edit.title': string;
+    'project.field.folders': string;
+    'project.field.foldersHint': string;
+    'project.folder.main': string;
+    'project.folder.makeMain': string;
+    'project.folder.remove': string;
+    'project.folder.add': string;
+    'project.folder.unavailable': string;
+    'project.folder.unavailableReason': string;
+    'project.error.foldersUnavailable': string;
+    'project.error.foldersInvalid': string;
+    'project.error.gone': string;
+    'project.error.saveFailed': string;
 };
 /** German dictionary, checked against the English keys. */
 export declare const de: {
@@ -755,11 +815,9 @@ export declare const de: {
     'picker.loading': string;
     'picker.search': string;
     'picker.noResults': string;
-    'conflict.named': string;
     'folderError.title': string;
     'folderError.retry': string;
     rename: string;
-    'rename.workspace.title': string;
     'rename.session.title': string;
     'field.workspaceName': string;
     'field.sessionName': string;
@@ -844,6 +902,20 @@ export declare const de: {
     'time.months': string;
     'time.years': string;
     'time.ago': string;
+    'project.edit': string;
+    'project.edit.title': string;
+    'project.field.folders': string;
+    'project.field.foldersHint': string;
+    'project.folder.main': string;
+    'project.folder.makeMain': string;
+    'project.folder.remove': string;
+    'project.folder.add': string;
+    'project.folder.unavailable': string;
+    'project.folder.unavailableReason': string;
+    'project.error.foldersUnavailable': string;
+    'project.error.foldersInvalid': string;
+    'project.error.gone': string;
+    'project.error.saveFailed': string;
 };
 /** Russian dictionary, checked against the English keys. */
 export declare const ru: {
@@ -895,11 +967,9 @@ export declare const ru: {
     'picker.loading': string;
     'picker.search': string;
     'picker.noResults': string;
-    'conflict.named': string;
     'folderError.title': string;
     'folderError.retry': string;
     rename: string;
-    'rename.workspace.title': string;
     'rename.session.title': string;
     'field.workspaceName': string;
     'field.sessionName': string;
@@ -984,6 +1054,20 @@ export declare const ru: {
     'time.months': string;
     'time.years': string;
     'time.ago': string;
+    'project.edit': string;
+    'project.edit.title': string;
+    'project.field.folders': string;
+    'project.field.foldersHint': string;
+    'project.folder.main': string;
+    'project.folder.makeMain': string;
+    'project.folder.remove': string;
+    'project.folder.add': string;
+    'project.folder.unavailable': string;
+    'project.folder.unavailableReason': string;
+    'project.error.foldersUnavailable': string;
+    'project.error.foldersInvalid': string;
+    'project.error.gone': string;
+    'project.error.saveFailed': string;
 };
 /** Portuguese dictionary, checked against the English keys. */
 export declare const pt: {
@@ -1035,11 +1119,9 @@ export declare const pt: {
     'picker.loading': string;
     'picker.search': string;
     'picker.noResults': string;
-    'conflict.named': string;
     'folderError.title': string;
     'folderError.retry': string;
     rename: string;
-    'rename.workspace.title': string;
     'rename.session.title': string;
     'field.workspaceName': string;
     'field.sessionName': string;
@@ -1124,5 +1206,19 @@ export declare const pt: {
     'time.months': string;
     'time.years': string;
     'time.ago': string;
+    'project.edit': string;
+    'project.edit.title': string;
+    'project.field.folders': string;
+    'project.field.foldersHint': string;
+    'project.folder.main': string;
+    'project.folder.makeMain': string;
+    'project.folder.remove': string;
+    'project.folder.add': string;
+    'project.folder.unavailable': string;
+    'project.folder.unavailableReason': string;
+    'project.error.foldersUnavailable': string;
+    'project.error.foldersInvalid': string;
+    'project.error.gone': string;
+    'project.error.saveFailed': string;
 };
 //# sourceMappingURL=locales.d.ts.map

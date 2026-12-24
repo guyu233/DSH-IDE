@@ -1,13 +1,7 @@
 /**
- * One plugin's settings form as its page on the Plugins page shows it: the
- * read-only notice when the deployment stores settings read-only, the
- * plugin's controls, and the save that writes every staged edit. The page
- * draws the plugin's title and one-liner itself.
- *
- * Only a save writes. Leaving the page drops every staged edit, so the form
- * discards on unmount and offers no discard control. A form whose namespace
- * the Host stopped serving says so in place of its controls rather than
- * showing fields nothing would accept.
+ * Save staged plugin edits only on explicit submission. Unmount discards them. Hide controls when the Host
+ * stops serving the namespace.
+ * @see [Component catalog](../../../README.md#component-catalog)
  */
 import { type ReactNode } from 'react';
 import type { SettingsFormShell } from './form-model.ts';
@@ -34,12 +28,14 @@ export interface SettingsFormProps {
     onSave: () => void;
     /** Drop every staged edit; the form calls it when it leaves the page. */
     onDiscard: () => void;
+    /** Remove the first direct child's top padding when the surrounding page owns the leading gap. */
+    flushStart?: boolean;
     /** The plugin's controls. */
     children: ReactNode;
 }
 /**
  * Render one plugin's settings form.
- * @param props - the form's copy and state, its controls, and the save and discard actions.
+ * @param props - the form's copy, state, controls, optional leading-inset normalization, and save and discard actions.
  * @returns the form, or the unavailable line while the namespace is not served.
  */
 export declare function SettingsForm(props: SettingsFormProps): import("react").JSX.Element;

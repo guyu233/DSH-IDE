@@ -1,5 +1,5 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Button, IconFolderCloseRegular, IconPlusOutlineRegular, Menu, Modal, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace';
 import { TextSearchIndex } from '@deepseek-ai/dsh-util-text-search';
@@ -12,7 +12,7 @@ const VISIBLE_WORKSPACE_ROWS = 6;
  * @param props - owner-controlled flow props.
  * @returns menu + dialog elements.
  */
-export function WorkspacePickFlow({ t, open, anchorRef, useWorkspaces, createWorkspace, useDirectoryFlow, renderDirectoryFlow, onPick, onClose, addOnly = false, onBusyChange, side = 'bottom', selectedId, }) {
+export function WorkspacePickFlow({ t, open, anchorRef, useWorkspaces, createWorkspace, useDirectoryFlow, renderDirectoryFlow, onPick, onClose, addOnly = false, onBusyChange, side = 'bottom', selectedId, ref, }) {
     // Without an owner-provided anchor, the menu remains hidden.
     const absentAnchor = useRef(null);
     const workspaceSnapshot = useWorkspaces(state => state);
@@ -23,6 +23,8 @@ export function WorkspacePickFlow({ t, open, anchorRef, useWorkspaces, createWor
         setQuery('');
     const [errorOpen, setErrorOpen] = useState(false);
     const [modalError, setModalError] = useState(null);
+    // "Choose again" reopens the directory flow, so only a failure of that flow offers it.
+    const [errorRetryable, setErrorRetryable] = useState(true);
     const [flowOpen, setFlowOpen] = useState(false);
     const [pickingFolder, setPickingFolder] = useState(false);
     // One picking interaction at a time: while the flow is open (native chooser
@@ -31,6 +33,8 @@ export function WorkspacePickFlow({ t, open, anchorRef, useWorkspaces, createWor
     // selection or adoption.
     const flowBusy = flowOpen || pickingFolder;
     useEffect(() => { onBusyChange?.(flowBusy); }, [flowBusy, onBusyChange]);
+    // Set with the request itself: a second request can arrive before the render that shows the first as busy.
+    const adopting = useRef(false);
     // The occupied hole gates the picking affordance: with no composed flow the
     // entry simply is not there (the seam's documented no-flow default). The
     // framework-bound hook keeps occupancy live: flow plugins activate (and
@@ -89,29 +93,39 @@ export function WorkspacePickFlow({ t, open, anchorRef, useWorkspaces, createWor
         setErrorOpen(false);
         setModalError(null);
     }, []);
-    /** Adopt a picked directory; failures land in the folder-error dialog (Choose again reopens the flow). */
-    const adoptDirectory = (path) => createWorkspace({ path }).then((workspace) => {
-        setFlowOpen(false);
-        onPick(workspace.workspaceId);
-    }).catch((reason) => {
-        setModalError(reason instanceof Error ? reason.message : String(reason));
-        setFlowOpen(false);
-        setErrorOpen(true);
-    });
+    /**
+     * Adopt a directory, busy until the Host answers; a failure lands in the folder-error dialog, where Choose again
+     * reopens the flow when the flow picked the directory.
+     */
+    const adoptDirectory = (path, pickedInFlow) => {
+        adopting.current = true;
+        setPickingFolder(true);
+        return createWorkspace({ path }).then((workspace) => {
+            setFlowOpen(false);
+            onPick(workspace.workspaceId);
+            return true;
+        }).catch((reason) => {
+            setModalError(reason instanceof Error ? reason.message : String(reason));
+            setErrorRetryable(pickedInFlow);
+            setFlowOpen(false);
+            setErrorOpen(true);
+            return false;
+        }).finally(() => {
+            adopting.current = false;
+            setPickingFolder(false);
+        });
+    };
+    useImperativeHandle(ref, () => ({
+        adopt: path => flowOpen || adopting.current ? Promise.resolve(false) : adoptDirectory(path, false),
+    }));
     const openDirectoryFlow = useCallback(() => {
         onClose();
         setErrorOpen(false);
         setModalError(null);
         setFlowOpen(true);
     }, [onClose]);
-    // A menu exists to disambiguate between targets. With no workspaces listed
-    // and the add action the only entry left, the anchor gesture IS that action:
-    // a one-row popover would cost a click and offer nothing to choose between.
-    // The owner's open request is consumed the same way selecting the entry
-    // would consume it (close the popover, raise the flow). An empty list is
-    // only final once the baseline lands — until then the menu stays up with its
-    // loading status instead of jumping into a flow the arriving list would have
-    // made unnecessary; the add-only surface lists nothing and never waits.
+    // Only skip the menu when adding is the sole option. Wait for the first list result before treating
+    // an empty workspace list as final, except on an add-only surface.
     const listSettled = addOnly || workspaceSnapshot.phase === 'ready';
     const addIsTheOnlyEntry = !pinAdd && listSettled && addEntries.length === 1;
     // `flowBusy` gates this exactly as it disables the equivalent menu entry: a
@@ -124,14 +138,12 @@ export function WorkspacePickFlow({ t, open, anchorRef, useWorkspaces, createWor
     const flowOwner = {
         open: flowOpen,
         busy: pickingFolder,
-        onPicked: (path) => {
-            setPickingFolder(true);
-            void adoptDirectory(path).finally(() => { setPickingFolder(false); });
-        },
+        onPicked: (path) => { void adoptDirectory(path, true); },
         onCancel: () => { setFlowOpen(false); },
         onError: (message) => {
             setFlowOpen(false);
             setModalError(message);
+            setErrorRetryable(true);
             setErrorOpen(true);
         },
     };
@@ -148,7 +160,7 @@ export function WorkspacePickFlow({ t, open, anchorRef, useWorkspaces, createWor
                     onChange: setQuery,
                     emptyMessage: t('picker.noResults'),
                     skipAutoFocusOnTouch: true,
-                } : undefined, maxVisibleRows: pinAdd ? VISIBLE_WORKSPACE_ROWS : undefined, selectedId: selectedId, onSelect: handleSelect, onClose: onClose, side: side, portal: true, anchorRef: anchorRef ?? absentAnchor }), open && !addIsTheOnlyEntry && !menuIsEmpty && workspaceSnapshot.phase === 'pending' && _jsx("div", { className: css.menuStatus, role: "status", children: t('picker.loading') }), renderDirectoryFlow(flowOwner), _jsx(Modal, { open: errorOpen, onClose: closeModal, closeLabel: t('close'), title: t('folderError.title'), footer: (_jsxs(_Fragment, { children: [_jsx(Button, { variant: "outline", className: css.modalAction, onClick: closeModal, children: t('cancel') }), _jsx(Button, { variant: "primary", className: css.modalAction, disabled: !flowAvailable, onClick: openDirectoryFlow, children: t('folderError.retry') })] })), children: _jsx("div", { className: css.modalError, role: "alert", children: modalError }) })] }));
+                } : undefined, maxVisibleRows: pinAdd ? VISIBLE_WORKSPACE_ROWS : undefined, selectedId: selectedId, onSelect: handleSelect, onClose: onClose, side: side, portal: true, anchorRef: anchorRef ?? absentAnchor }), open && !addIsTheOnlyEntry && !menuIsEmpty && workspaceSnapshot.phase === 'pending' && _jsx("div", { className: css.menuStatus, role: "status", children: t('picker.loading') }), renderDirectoryFlow(flowOwner), _jsx(Modal, { open: errorOpen, onClose: closeModal, closeLabel: t('close'), title: t('folderError.title'), footer: (_jsxs(_Fragment, { children: [_jsx(Button, { variant: "outline", className: css.modalAction, onClick: closeModal, children: t('cancel') }), errorRetryable && (_jsx(Button, { variant: "primary", className: css.modalAction, disabled: !flowAvailable, onClick: openDirectoryFlow, children: t('folderError.retry') }))] })), children: _jsx("div", { className: css.modalError, role: "alert", children: modalError }) })] }));
 }
 function surfaceFlow({ t, open, anchorRef, useWorkspaces, createWorkspace, useDirectoryFlow, selectedId, onPick, onClose }, renderDirectoryFlow) {
     return (_jsx(WorkspacePickFlow, { t: t, open: open, anchorRef: anchorRef, useWorkspaces: useWorkspaces, createWorkspace: createWorkspace, useDirectoryFlow: useDirectoryFlow, renderDirectoryFlow: renderDirectoryFlow, selectedId: selectedId, onPick: onPick, onClose: onClose }));
