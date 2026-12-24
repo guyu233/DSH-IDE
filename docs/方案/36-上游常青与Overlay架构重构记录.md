@@ -1205,3 +1205,21 @@
 - profile 重装 exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
 - `node scripts/dsh-opt-gates.mjs ov-final-z` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-z/gates-summary.json`）。
 - 注：首跑（recordedAt `2026-12-24T07:23:50.464Z`）仅 typecheck-client exit 0，其余 19 个 gate 以 `0xC0000142`（STATUS_DLL_INIT_FAILED，Windows 进程创建失败，非代码失败）瞬时退出；同时 profile 的 `node_modules/dsh-ide` 残缺（只有 `app/`，`package.json` 缺失、freshness 报 SKIP）。处理：profile 用 desktop 自带 pnpm `add file:D:/DSH-IDE/packages/host/dist/dsh-ide-1.0.0-dev.2.tgz --force` 重装 → freshness OK（`profile "desktop" v1.0.0-dev.2 matches repo bytes`）→ 复跑 `ov-final-z` 20/20。
+
+## 120. AO-17 P2 第三十四批：LSH 文档同步（didOpen 一次 → didChange → 有界 didClose）+ 诊断 180 ms 静默期（plan 33 §7.3/§12.3）（2026-12-24，第 113 轮）
+
+- **缺口**（`p2-gap-audit-b31` 候选 #2；方案 33 §7.3「文档同步：… `textDocument/didOpen` / `didChange`（如已打开）→ 请求 → 结束后按需 `didClose`（或缓存 idle 文档）」与 §12.3「诊断等待静默与超时符合 180 ms / 2.5 s 语义」）：`dshLshClient.ts` 的 LSP 路径每次 `diagnostics`/`format` 都重发一次 `textDocument/didOpen`（version 递增），从不发 `didChange`/`didClose`，也无 180 ms 静默期（publish 一到就返回）。
+- **实现**：
+  - `dshLshClient.ts`：`awaitDiagnosticsPublish(waiters, uri, timeoutMs, quietMs = 0)` 增静默期语义——首个 publish 后不再立即结算，而是等 `quietMs`；期间同 URI 的再次 publish 重置静默窗；总体 deadline 仍为首个截止（不因 quiet 延长）；timeout / closed / settle 均清理 waiter 与两个计时器。`DSH_LSH_DIAG_QUIET_MS = 180`、`DSH_LSH_OPEN_DOC_LIMIT = 32`。
+  - 新增纯函数 `nextDshLshDocumentAction(prev, text)` → `'open' | 'change' | 'none'`（无记录→open；同文本→none；不同→change）与导出类型 `DshLshDocumentAction`。
+  - `ActiveSession` 增 `docs: Map<string, { version, text }>`；`start()` 建 docs 并在 exit/dispose 清空。新增 `syncDocument(session, uri, languageId, text, force=false)`：open → `didOpen`（version 递增）并在 `docs.size > 32` 时对最早文档 `didClose`；change → `didChange`（全文 `contentChanges:[{text}]`）；none → 不发；`force` 时把 none 转 change。
+  - `diagnostics`：先 `syncDocument`；同文本且缓存有诊断 → 直接返回缓存（不发任何通知）；同文本但无缓存 → force didChange 再等；随后删旧诊断并 `awaitDiagnosticsPublish(..., DSH_LSH_DIAG_QUIET_MS)`。`format` 亦改用 `syncDocument`（不再每次 didOpen）。
+  - `dshLshClient.ts` 的 publish 处理：不再删除 waiter 列表（保留给静默窗内的后续 publish）；仅当列表为空时才删除 key。
+- **探针**：`packages/host/scripts/probe-dsh-lsh-host.test.mjs` 更新旧静态断言（`awaitDiagnosticsPublish(session.waiters, uri, timeoutMs, DSH_LSH_DIAG_QUIET_MS)`），并追加 batch34 段（encode 纯函数三态、quiet 窗重置与总 deadline 兜底、记录型 fake LSP server：首次 didOpen v1 / 同文本 no-op / 改文本 didChange v2 全文 / format 同步 didChange、第 33 个文档 didClose 最早 evict-1.json、静态断言）。
+- **验证**：client tsc exit 0；materialize/verify exit 0（patches 530 / compared 8115 / newFiles 549）；`probe-dsh-lsh-host` exit 0（含 batch34 OK 行）；`probe-dsh-lsh` / `probe-dsh-lsh-e2e` / `probe-lsh-runtime-settings` / `probe-dsh-headless-core` / `probe-dsh-background-lifecycle` / `probe-dsh-crash-wire` / `probe-dsh-capability-dispatcher` 全 exit 0；`gen-ledgers --check` OK；`dsh:quality` exit 0。
+
+## 121. 整树收口门禁复跑二十六：`ov-final-aa` 20/20（recordedAt `2026-12-24T08:00:32.910Z`，P2 三十四批重建后）
+
+- 重建（P2 第三十四批）：gulp exit 0（~1.9 min）→ stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,387,619 B / 2794 files / sha256 `f5c5e310…`**（三十四批前 41,387,298 B / 2794 files / `12290152…`；+321 B 为 LSH 文档同步 `docs` Map / `syncDocument` / `nextDshLshDocumentAction` 与 180 ms 静默期）。
+- profile 重装（删 `node_modules/dsh-ide` 后 `pnpm add file:…tgz --force`）exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
+- `node scripts/dsh-opt-gates.mjs ov-final-aa` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-aa/gates-summary.json`）。

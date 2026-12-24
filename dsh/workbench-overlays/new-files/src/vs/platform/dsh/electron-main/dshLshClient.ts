@@ -158,7 +158,7 @@ export interface DshLshHostPort {
 	stats(): { sessions: number; tsSessions: number; idleMs: number; maxServers: number; startupTimeoutMs: number; watchdogMs: number; reapedStuck: number };
 }
 
-interface ActiveSession { readonly key: string; lastUsedAt: number; docVersion: number; failureNoted: boolean; readonly child: ChildProcessWithoutNullStreams; readonly request: (method: string, params?: unknown) => Promise<{ result?: unknown; error?: { message?: string } }>; readonly notify: (method: string, params?: unknown) => void; readonly diag: Map<string, unknown[]>; readonly waiters: Map<string, ((published: boolean) => void)[]>; readonly dispose: () => void; alive: boolean; busy?: number; busySince?: number }
+interface ActiveSession { readonly key: string; lastUsedAt: number; docVersion: number; failureNoted: boolean; readonly child: ChildProcessWithoutNullStreams; readonly request: (method: string, params?: unknown) => Promise<{ result?: unknown; error?: { message?: string } }>; readonly notify: (method: string, params?: unknown) => void; readonly diag: Map<string, unknown[]>; readonly waiters: Map<string, ((published: boolean) => void)[]>; readonly docs: Map<string, { version: number; text: string }>; readonly dispose: () => void; alive: boolean; busy?: number; busySince?: number }
 
 function frame(message: unknown): Buffer {
 	const body = Buffer.from(JSON.stringify(message), 'utf8');
@@ -181,24 +181,49 @@ export function awaitDiagnosticsPublish(
 	waiters: Map<string, ((published: boolean) => void)[]>,
 	uri: string,
 	timeoutMs: number,
+	quietMs = 0,
 ): Promise<'published' | 'timeout' | 'closed'> {
 	return new Promise((resolve) => {
 		let done = false;
 		let timer: ReturnType<typeof setTimeout> | undefined;
+		let quietTimer: ReturnType<typeof setTimeout> | undefined;
 		const settle = (outcome: 'published' | 'timeout' | 'closed'): void => {
 			if (done) return;
 			done = true;
 			if (timer !== undefined) clearTimeout(timer);
+			if (quietTimer !== undefined) clearTimeout(quietTimer);
 			const list = waiters.get(uri);
 			if (list !== undefined) { const at = list.indexOf(onPublish); if (at >= 0) list.splice(at, 1); if (list.length === 0) waiters.delete(uri); }
 			resolve(outcome);
 		};
-		const onPublish = (published: boolean): void => { settle(published ? 'published' : 'closed'); };
+		const onPublish = (published: boolean): void => {
+			if (!published) { settle('closed'); return; }
+			if (!(quietMs > 0)) { settle('published'); return; }
+			// AO-17 P2 batch 34: quiet period — another publish for the same URI restarts the quiet window; the overall deadline still bounds the wait.
+			if (quietTimer !== undefined) clearTimeout(quietTimer);
+			quietTimer = setTimeout(() => settle('published'), quietMs);
+		};
 		const list = waiters.get(uri) ?? [];
 		list.push(onPublish);
 		waiters.set(uri, list);
 		timer = setTimeout(() => settle('timeout'), Math.max(200, Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : 200));
 	});
+}
+
+/** AO-17 P2 batch 34: quiet period after the first publishDiagnostics for a URI (plan 33 §7.3: 180 ms) and the max open documents cached per server. */
+export const DSH_LSH_DIAG_QUIET_MS = 180;
+export const DSH_LSH_OPEN_DOC_LIMIT = 32;
+
+export type DshLshDocumentAction = 'open' | 'change' | 'none';
+
+/**
+ * AO-17 P2 batch 34: pure document-sync decision for one request (plan 33 §7.3).
+ * The first request for a URI opens the document; a later request with different text sends a full-text
+ * didChange; identical text sends nothing. `didClose` is sent by the session when a document is evicted.
+ */
+export function nextDshLshDocumentAction(prev: { readonly text: string } | undefined, text: string): DshLshDocumentAction {
+	if (prev === undefined) return 'open';
+	return prev.text === text ? 'none' : 'change';
 }
 
 
@@ -271,6 +296,28 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 		try { return await fn(); } finally { session.busy = Math.max(0, (session.busy ?? 1) - 1); if (session.busy === 0) session.busySince = undefined; }
 	};
 
+	/** AO-17 P2 batch 34: sync one document before a request (didOpen once, didChange on edits, bounded open-document set with didClose). */
+	const syncDocument = (session: ActiveSession, uri: string, languageId: string, text: string, force = false): DshLshDocumentAction => {
+		const prev = session.docs.get(uri);
+		let action = nextDshLshDocumentAction(prev, text);
+		if (action === 'none' && force) action = 'change';
+		if (action === 'none') return action;
+		const version = ++session.docVersion;
+		session.docs.set(uri, { version, text });
+		if (action === 'open') {
+			session.notify('textDocument/didOpen', { textDocument: { uri, languageId, version, text } });
+			while (session.docs.size > DSH_LSH_OPEN_DOC_LIMIT) {
+				const oldest = session.docs.keys().next().value as string | undefined;
+				if (oldest === undefined || oldest === uri) break;
+				session.docs.delete(oldest);
+				session.notify('textDocument/didClose', { textDocument: { uri: oldest } });
+			}
+			return action;
+		}
+		session.notify('textDocument/didChange', { textDocument: { uri, version }, contentChanges: [{ text }] });
+		return action;
+	};
+
 	function start(workspace: string, server: DshLshServerResolution): ActiveSession {
 		const env = options.env ?? { ...process.env, ELECTRON_RUN_AS_NODE: '1' };
 		const child = spawn(process.execPath, [server.script, ...(server.args ?? ['--stdio'])], { cwd: workspace, env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
@@ -281,6 +328,7 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 		const pending = new Map<number, (m: { result?: unknown; error?: { message?: string } }) => void>();
 		const diag = new Map<string, unknown[]>();
 		const waiters = new Map<string, ((published: boolean) => void)[]>();
+		const docs = new Map<string, { version: number; text: string }>();
 		const onData = (chunk: Buffer): void => {
 			buffer = Buffer.concat([buffer, chunk]);
 			for (;;) {
@@ -313,18 +361,18 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 					const items = (msg.params?.diagnostics ?? []).map((d) => ({ severity: (d.severity ?? 1) === 1 ? 'error' : (d.severity === 2 ? 'warning' : 'info'), message: d.message ?? '', startLine: (d.range?.start?.line ?? 0) + 1, startColumn: (d.range?.start?.character ?? 0) + 1, endLine: (d.range?.start?.line ?? 0) + 1, endColumn: (d.range?.start?.character ?? 0) + 2, source: server.languageId, code: null }));
 					diag.set(uri, items);
 					const ws = waiters.get(uri);
-					if (ws !== undefined) { waiters.delete(uri); for (const w of [...ws]) w(true); }
+					if (ws !== undefined) { for (const w of [...ws]) w(true); if ((waiters.get(uri) ?? []).length === 0) waiters.delete(uri); }
 				}
 			}
 		};
 		child.stdout.on('data', onData);
-		const onExit = (): void => { try { options.onProcess?.({ kind: 'exit', pid: child.pid, label: procLabel }); } catch { /* ignore */ } if (session.alive && !session.failureNoted) { session.failureNoted = true; noteFailure(session.key); } session.alive = false; for (const [, fn] of pending) fn({ error: { message: 'language server exited' } }); pending.clear(); for (const list of [...waiters.values()]) for (const w of [...list]) w(false); waiters.clear(); };
+		const onExit = (): void => { try { options.onProcess?.({ kind: 'exit', pid: child.pid, label: procLabel }); } catch { /* ignore */ } if (session.alive && !session.failureNoted) { session.failureNoted = true; noteFailure(session.key); } session.alive = false; for (const [, fn] of pending) fn({ error: { message: 'language server exited' } }); pending.clear(); for (const list of [...waiters.values()]) for (const w of [...list]) w(false); waiters.clear(); docs.clear(); };
 		child.on('exit', onExit);
-		const dispose = (): void => { session.alive = false; try { options.onProcess?.({ kind: 'exit', pid: child.pid, label: procLabel }); } catch { /* ignore */ } try { child.kill(); } catch { /* ignore */ } for (const list of [...waiters.values()]) for (const w of [...list]) w(false); waiters.clear(); child.stdout.off('data', onData); child.off('exit', onExit); };
+		const dispose = (): void => { session.alive = false; try { options.onProcess?.({ kind: 'exit', pid: child.pid, label: procLabel }); } catch { /* ignore */ } try { child.kill(); } catch { /* ignore */ } for (const list of [...waiters.values()]) for (const w of [...list]) w(false); waiters.clear(); docs.clear(); child.stdout.off('data', onData); child.off('exit', onExit); };
 		const send = (message: unknown): void => { if (session.alive) child.stdin.write(frame(message)); };
 		const request = (method: string, params?: unknown): Promise<{ result?: unknown; error?: { message?: string } }> => new Promise((resolve) => { const id = nextId++; pending.set(id, resolve); send({ jsonrpc: '2.0', id, method, params }); });
 		const notify = (method: string, params?: unknown): void => send({ jsonrpc: '2.0', method, params });
-		const session: ActiveSession = { key: workspace + '|' + server.languageId, lastUsedAt: Date.now(), docVersion: 0, failureNoted: false, child, request, notify, diag, waiters, dispose, alive: true, busy: 0 };
+		const session: ActiveSession = { key: workspace + '|' + server.languageId, lastUsedAt: Date.now(), docVersion: 0, failureNoted: false, child, request, notify, diag, waiters, docs, dispose, alive: true, busy: 0 };
 		return session;
 	}
 
@@ -462,11 +510,13 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 				session.lastUsedAt = Date.now();
 				return await withBusy(session, async () => {
 				const uri = fileUri(workspace, path);
+				// AO-17 P2 batch 34: document sync per plan 33 §7.3 — didOpen once, didChange for later edits (full text).
+				let docAction = syncDocument(session, uri, server.languageId, text);
+				if (docAction === 'none' && session.diag.has(uri)) return { ok: true, items: session.diag.get(uri) ?? [] };
+				if (docAction === 'none') docAction = syncDocument(session, uri, server.languageId, text, true);
 				// AO-17 P2 batch 27: drop the previous version's diagnostics so a stale publish can never masquerade as the new result.
 				session.diag.delete(uri);
-				// version increments per open so a repeated didOpen for the same URI is accepted as a newer document.
-				session.notify('textDocument/didOpen', { textDocument: { uri, languageId: server.languageId, version: ++session.docVersion, text } });
-				const waited = await awaitDiagnosticsPublish(session.waiters, uri, timeoutMs);
+				const waited = await awaitDiagnosticsPublish(session.waiters, uri, timeoutMs, DSH_LSH_DIAG_QUIET_MS);
 				if (waited === 'timeout') return { ok: false, error: `language server timed out after ${Math.max(200, timeoutMs)}ms waiting for diagnostics of ${path}` };
 				if (waited === 'closed') return { ok: false, error: 'language server exited before publishing diagnostics' };
 				return { ok: true, items: session.diag.get(uri) ?? [] };
@@ -485,7 +535,7 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 				session.lastUsedAt = Date.now();
 				return await withBusy(session, async () => {
 				const uri = fileUri(workspace, path);
-				session.notify('textDocument/didOpen', { textDocument: { uri, languageId: server.languageId, version: ++session.docVersion, text } });
+				syncDocument(session, uri, server.languageId, text);
 				const res: { result?: unknown; error?: { message?: string } } = await Promise.race([session.request('textDocument/formatting', { textDocument: { uri }, options: { tabSize: 2, insertSpaces: true } }), new Promise<{ result?: unknown; error?: { message?: string } }>((r) => setTimeout(() => r({ error: { message: 'formatting timeout' } }), timeoutMs))]);
 				if (res.error !== undefined) return { ok: false, error: `language server format failed: ${res.error.message ?? 'unknown'}` };
 				const edits = (res.result as Array<{ range: { start: { line: number; character: number }; end: { line: number; character: number } }; newText: string }> | null | undefined) ?? null;

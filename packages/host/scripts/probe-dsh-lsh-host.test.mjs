@@ -249,7 +249,7 @@ try {
   // (e) static: diagnostics awaits the bounded waiter and returns typed errors; no Promise.race wait without cleanup
   const src = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshLshClient.ts', import.meta.url), 'utf8')
   assert.match(src, /export function awaitDiagnosticsPublish\(/)
-  assert.match(src, /const waited = await awaitDiagnosticsPublish\(session\.waiters, uri, timeoutMs\)/)
+  assert.match(src, /const waited = await awaitDiagnosticsPublish\(session\.waiters, uri, timeoutMs, DSH_LSH_DIAG_QUIET_MS\)/)
   assert.match(src, /if \(waited === 'timeout'\) return \{ ok: false, error: `language server timed out after/)
   assert.match(src, /if \(waited === 'closed'\) return \{ ok: false, error: 'language server exited before publishing diagnostics' \}/)
   assert.doesNotMatch(src, /await Promise\.race\(\[new Promise<void>\(\(r\) => \{ const l = session\.waiters/, 'the unbounded, non-cleaning waiter must be gone')
@@ -351,4 +351,99 @@ try {
   assert.match(main30, /reconfigureLsh\(patch: \{ idleMs\?: number(?: \| null)?; maxServers\?: number(?: \| null)?; startupTimeoutMs\?: number(?: \| null)?; watchdogMs\?: number(?: \| null)? \}\)/)
   assert.match(main30, /lshStats\(\): ReturnType<ReturnType<typeof createDshLshHost>\['stats'\]> \| null/)
   console.log('OK ao17-p2 batch30 LSH pool runtime control: stats defaults + typed reconfigure refusals, shortened idleMs reaps the live pool at runtime, stuck-call watchdog reaps a silent server before the caller timeout (reapedStuck=1), main service reads DSH_IDE_LSH_WATCHDOG_MS and exposes reconfigureLsh/lshStats')
+}
+
+// --- P2 batch 34: LSH document sync (didOpen once -> didChange -> didClose) + diagnostics quiet window (plan 33 §7.3/§12.3) ---
+{
+  const mod34 = await import(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshLshClient.ts', import.meta.url).href)
+  const { createDshLshHost: createHost34, awaitDiagnosticsPublish: await34, nextDshLshDocumentAction, DSH_LSH_DIAG_QUIET_MS, DSH_LSH_OPEN_DOC_LIMIT } = mod34
+  const sleep34 = (ms) => new Promise((r) => setTimeout(r, ms))
+  assert.equal(nextDshLshDocumentAction(undefined, 'x'), 'open')
+  assert.equal(nextDshLshDocumentAction({ text: 'x' }, 'x'), 'none')
+  assert.equal(nextDshLshDocumentAction({ text: 'x' }, 'y'), 'change')
+  assert.equal(DSH_LSH_DIAG_QUIET_MS, 180)
+  assert.equal(DSH_LSH_OPEN_DOC_LIMIT, 32)
+  {
+    const w = new Map()
+    const t0 = Date.now()
+    const p = await34(w, 'file:///quiet', 60000, 80)
+    w.get('file:///quiet')[0](true)
+    await sleep34(30)
+    w.get('file:///quiet')[0](true)
+    assert.equal(await p, 'published')
+    const elapsed = Date.now() - t0
+    assert.ok(elapsed >= 100, 'quiet window restarted from the second publish: ' + elapsed)
+    assert.equal(w.size, 0)
+    const w2 = new Map()
+    const t1 = Date.now()
+    const p2 = await34(w2, 'file:///deadline', 200, 100000)
+    w2.get('file:///deadline')[0](true)
+    assert.equal(await p2, 'timeout', 'the overall deadline still bounds a never-quiet stream')
+    assert.ok(Date.now() - t1 < 1000)
+    assert.equal(w2.size, 0)
+  }
+  const fakeLog = path.join(ws, 'lsh-batch34-log.txt')
+  const fake = path.join(ws, 'lsh-batch34-server.mjs')
+  const fakeLines = [
+    "import fs from 'node:fs'",
+    'const log = process.env.DSH_B34_LOG',
+    "const push = (o) => fs.appendFileSync(log, JSON.stringify(o) + '\\n')",
+    'let buf = Buffer.alloc(0)',
+    "const send = (o) => { const b = Buffer.from(JSON.stringify(o), 'utf8'); process.stdout.write('Content-Length: ' + b.length + '\\r\\n\\r\\n'); process.stdout.write(b) }",
+    "const publish = (uri) => send({ jsonrpc: '2.0', method: 'textDocument/publishDiagnostics', params: { uri: uri, diagnostics: [{ severity: 1, message: 'batch34 diagnostic', range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } } }] } })",
+    'const handle = (msg) => {',
+    "  if (msg.method === 'initialize') { send({ jsonrpc: '2.0', id: msg.id, result: { capabilities: { textDocumentSync: 1, documentFormattingProvider: true } } }); return }",
+    "  if (msg.method === 'textDocument/didOpen') { push({ m: 'didOpen', uri: msg.params.textDocument.uri, version: msg.params.textDocument.version, text: msg.params.textDocument.text }); publish(msg.params.textDocument.uri); return }",
+    "  if (msg.method === 'textDocument/didChange') { push({ m: 'didChange', uri: msg.params.textDocument.uri, version: msg.params.textDocument.version, text: msg.params.contentChanges[0].text }); publish(msg.params.textDocument.uri); return }",
+    "  if (msg.method === 'textDocument/didClose') { push({ m: 'didClose', uri: msg.params.textDocument.uri }); return }",
+    "  if (msg.method === 'textDocument/formatting') { send({ jsonrpc: '2.0', id: msg.id, result: [] }); return }",
+    '}',
+    "process.stdin.on('data', (c) => { buf = Buffer.concat([buf, c]); for (;;) { const i = buf.indexOf('\\r\\n\\r\\n'); if (i < 0) return; const m = /content-length:\\s*(\\d+)/i.exec(buf.subarray(0, i).toString('ascii')); if (!m) { buf = buf.subarray(i + 4); continue } const s = i + 4, n = Number(m[1]); if (buf.length < s + n) return; const msg = JSON.parse(buf.subarray(s, s + n).toString('utf8')); buf = buf.subarray(s + n); handle(msg) } })",
+  ]
+  fs.writeFileSync(fake, fakeLines.join('\n'))
+  const readLog34 = (lp) => fs.existsSync(lp) ? fs.readFileSync(lp, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []
+  const h34 = createHost34({ resolveServer: (p) => (/\.json$/i.test(p) ? { script: fake, languageId: 'json' } : undefined), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', DSH_B34_LOG: fakeLog }, idleMs: 60000 })
+  const d1 = await h34.diagnostics(ws, 'sync-a.json', '{"a":1}', 5000)
+  assert.equal(d1.ok, true, 'fake server diagnostics ok: ' + JSON.stringify(d1))
+  let lg = readLog34(fakeLog)
+  assert.equal(lg.filter((m) => m.m === 'didOpen').length, 1, 'first diagnostics sends exactly one didOpen')
+  assert.equal(lg.filter((m) => m.m === 'didChange').length, 0)
+  assert.equal(lg.find((m) => m.m === 'didOpen').version, 1)
+  const d2 = await h34.diagnostics(ws, 'sync-a.json', '{"a":1}', 5000)
+  assert.equal(d2.ok, true)
+  lg = readLog34(fakeLog)
+  assert.equal(lg.filter((m) => m.m === 'didOpen').length, 1, 'same text does not re-open the document')
+  assert.equal(lg.filter((m) => m.m === 'didChange').length, 0, 'same text does not send didChange')
+  const tq = Date.now()
+  const d3 = await h34.diagnostics(ws, 'sync-a.json', '{"a":2}', 5000)
+  assert.equal(d3.ok, true)
+  lg = readLog34(fakeLog)
+  const ch = lg.filter((m) => m.m === 'didChange')
+  assert.equal(ch.length, 1, 'changed text sends didChange instead of didOpen')
+  assert.equal(ch[0].version, 2); assert.equal(ch[0].text, '{"a":2}')
+  assert.equal(lg.filter((m) => m.m === 'didOpen').length, 1)
+  assert.ok(Date.now() - tq >= 150, 'a real publish waits the 180 ms quiet period before answering')
+  const f1 = await h34.format(ws, 'sync-a.json', '{"a":3}', 5000)
+  assert.equal(f1.ok, true)
+  lg = readLog34(fakeLog)
+  assert.equal(lg.filter((m) => m.m === 'didOpen').length, 1)
+  assert.equal(lg.filter((m) => m.m === 'didChange').length, 2, 'format after an edit syncs the document with didChange')
+  h34.dispose()
+  const fakeLog2 = path.join(ws, 'lsh-batch34-log2.txt')
+  const h34b = createHost34({ resolveServer: (p) => (/\.json$/i.test(p) ? { script: fake, languageId: 'json' } : undefined), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', DSH_B34_LOG: fakeLog2 }, idleMs: 60000 })
+  for (let i = 1; i <= 32; i++) { const r = await h34b.format(ws, 'evict-' + i + '.json', '{"i":' + i + '}', 5000); assert.equal(r.ok, true) }
+  let lg2 = readLog34(fakeLog2)
+  assert.equal(lg2.filter((m) => m.m === 'didClose').length, 0)
+  const fe = await h34b.format(ws, 'evict-33.json', '{}', 5000)
+  assert.equal(fe.ok, true)
+  lg2 = readLog34(fakeLog2)
+  assert.equal(lg2.filter((m) => m.m === 'didClose').length, 1, 'the 33rd distinct document evicts the oldest with didClose')
+  assert.ok(lg2.find((m) => m.m === 'didClose').uri.includes('evict-1.json'))
+  h34b.dispose()
+  const src34 = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshLshClient.ts', import.meta.url), 'utf8')
+  assert.match(src34, /export function nextDshLshDocumentAction\(/)
+  assert.match(src34, /textDocument\/didChange/)
+  assert.match(src34, /textDocument\/didClose/)
+  assert.match(src34, /DSH_LSH_DIAG_QUIET_MS = 180/)
+  console.log('OK ao17-p2 batch34 LSH document sync: didOpen once -> didChange full text -> didClose on the 33rd document; same text answers from cache; 180 ms quiet window restarts on each publish and the overall deadline still bounds the wait')
 }
