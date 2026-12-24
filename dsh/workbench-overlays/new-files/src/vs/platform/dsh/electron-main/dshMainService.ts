@@ -220,7 +220,12 @@ export class DshMainService implements IDshMainService {
 					});
 				}, (error) => resolve({ stdout: '', stderr: error instanceof Error ? error.message : String(error), code: 1 }));
 			}),
-			lsh: this.lshHost(),
+			// AO-17 P2 batch 20: a live port — the windowless language-service host is disposed when a window returns (disposeLsh)
+			// and is lazily re-created after the last window closes again; a captured instance would stay disposed forever.
+			lsh: {
+				diagnostics: (workspace, path, text, timeoutMs) => this.lshHost().diagnostics(workspace, path, text, timeoutMs),
+				format: (workspace, path, text, timeoutMs) => this.lshHost().format(workspace, path, text, timeoutMs),
+			},
 			files: {
 				read: async (absolutePath) => { try { return await readFile(absolutePath, 'utf8'); } catch { return null; } },
 				write: async (absolutePath, text) => { try { await writeFile(absolutePath, text, 'utf8'); return { ok: true }; } catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; } },

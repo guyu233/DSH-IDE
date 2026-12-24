@@ -974,3 +974,20 @@
 - `node scripts/dsh-opt-gates.mjs ov-final-m` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-m/gates-summary.json`）。
 - 备注：`dsh:quality` 首跑在 `probe-import-timing.test.mjs` 失败（内联 schemastery 桩缺 `boolean`），补桩后重跑 exit 0；重建后的整树门禁 20/20 为此修复后的结果。
 
+
+## 94. AO-17 P2 第二十批：已销毁 LSH host 封禁 + IDE main 的 lsh 端口改为活端口（2026-12-24，第 102 轮）
+
+- **缺口**（`p2-gap-audit` 只读审计第 1 条）：`dshLshClient.ts` 的 `dispose()` 不封实例——`disposeLsh()`（窗口重开 / 显式退出后）只丢弃引用，任何仍持有旧实例的调用方仍可让它重新 spawn；且 `dshMainService.ts:223` 在 `startCapabilityDispatch` 时把 `this.lshHost()` 的结果一次性捕获进 headlessExecutor 的 `lsh` 端口，窗口重开后该实例已被 dispose 而端口仍指向它。
+- **实现**：
+  - `dshLshClient.ts`：新增 `let disposed = false`；`diagnostics`/`format` 开头 `if (disposed) return { ok: false, error: 'language service host is disposed' }`；`dispose()` 首先 `disposed = true`（重复 dispose 幂等，已清理的 Map 为空）。
+  - `dshMainService.ts`：`lsh: this.lshHost()` 改为按调用取当前实例的活端口 `lsh: { diagnostics: (ws, path, text, timeoutMs) => this.lshHost().diagnostics(...), format: (...) => this.lshHost().format(...) }`——窗口重开时 `disposeLsh()` 丢弃实例，下次无窗调用再懒创建新实例。
+- **探针** `packages/host/scripts/probe-dsh-lsh-host.test.mjs` 追加 batch20 段：dispose 后 `diagnostics`/`format` 返回 typed `disposed` 错误；用会写 marker 文件的假 server 证明 dispose 后调用绝不会重新 spawn（marker 不存在）；重复 dispose 幂等；静态断言 main 的 lsh 端口按调用解析 `this.lshHost()` 且不再捕获单实例。
+- **验证**：materialize exit 0、verify exit 0；client tsc exit 0；`probe-dsh-lsh-host` / `probe-dsh-lsh` / `probe-dsh-lsh-e2e` / `probe-dsh-headless-core` / `probe-dsh-background-lifecycle` 全 exit 0；`dsh:quality` 见下。
+
+
+## 95. 整树收口门禁复跑十三：`ov-final-n` 20/20（recordedAt `2026-12-24T01:48:29.444Z`，P2 二十批重建后）
+
+- 重建（P2 第二十批）：gulp exit 0（1.15 min）→ stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,381,061 B / 2793 files / sha256 `d0737dff…`**（二十批前 41,381,075 B / `8eb04e9a…`；−14 B 为 dispose 守卫与活端口改动的压缩差）。
+- profile 重装 exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
+- `node scripts/dsh-opt-gates.mjs ov-final-n` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-n/gates-summary.json`）。
+

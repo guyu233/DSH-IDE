@@ -128,3 +128,33 @@ try {
   th.dispose()
   console.log('OK ao17-p2 TS/JS via LSH: bundled tsserver line-JSON adapter → 1 diagnostic (2322, line 1 col 7); format-full → spaced const/fn normalized (const x = 1; / function f() { return 1 }) + TSX attr spacing + JS function normalized')
 }
+
+// --- P2 batch 20: a disposed LSH host is fenced (no respawn on later calls) + main service uses a live port ---
+{
+  const { createDshLshHost: createHost } = await import(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshLshClient.ts', import.meta.url).href)
+  // a tiny fake server that would write a marker file each time it is spawned; calling diagnostics after dispose must NOT spawn it
+  const marker = path.join(ws, 'lsh-batch20-spawned.txt')
+  const fake = path.join(ws, 'lsh-batch20-fake-server.mjs')
+  fs.writeFileSync(fake, [
+    "import fs from 'node:fs'",
+    `fs.appendFileSync(${JSON.stringify(marker)}, 'spawned\\n')`,
+    "process.stdin.on('data', () => {});",
+    "setTimeout(() => {}, 30000);",
+  ].join('\n'))
+  const h = createHost({ resolveServer: (p) => (/\.json$/i.test(p) ? { script: fake, languageId: 'json' } : undefined), idleMs: 60000, maxServers: 1, startupTimeoutMs: 300 })
+  h.dispose()
+  const d = await h.diagnostics(ws, 'x.json', '{}', 300)
+  assert.equal(d.ok, false); assert.match(d.error, /disposed/)
+  const f = await h.format(ws, 'x.json', '{}', 300)
+  assert.equal(f.ok, false); assert.match(f.error, /disposed/)
+  await new Promise((r) => setTimeout(r, 150))
+  assert.equal(fs.existsSync(marker), false, 'a disposed host must never respawn a language server')
+  // dispose is idempotent
+  h.dispose(); h.dispose()
+  // the main service must not capture a single host instance: the lsh port resolves this.lshHost() per call
+  const main = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshMainService.ts', import.meta.url), 'utf8')
+  assert.match(main, /diagnostics: \(workspace, path, text, timeoutMs\) => this\.lshHost\(\)\.diagnostics\(/, 'lsh diagnostics resolves the live host per call')
+  assert.match(main, /format: \(workspace, path, text, timeoutMs\) => this\.lshHost\(\)\.format\(/, 'lsh format resolves the live host per call')
+  assert.doesNotMatch(main, /^\s*lsh: this\.lshHost\(\),\s*$/m, 'must not capture a single host instance')
+  console.log('OK ao17-p2 batch20 LSH dispose fence: disposed host answers typed "language service host is disposed" for diagnostics+format and never respawns; main service lsh port resolves this.lshHost() per call (no captured disposed instance)')
+}

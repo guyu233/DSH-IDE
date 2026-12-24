@@ -77,6 +77,7 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 	const failures = new Map<string, { attempts: number; until: number }>();
 	const backoffMs = (attempts: number): number => Math.min(30_000, 1000 * 2 ** Math.max(0, attempts - 1));
 	const noteFailure = (key: string): void => { const prev = failures.get(key); const attempts = (prev?.attempts ?? 0) + 1; failures.set(key, { attempts, until: Date.now() + backoffMs(attempts) }); };
+	let disposed = false; // AO-17 P2 batch 20: a disposed host never spawns again; every later call answers with a typed error.
 	let idleTimer: ReturnType<typeof setTimeout> | undefined;
 	const clearIdle = (): void => { if (idleTimer !== undefined) { clearTimeout(idleTimer); idleTimer = undefined; } };
 	const armIdle = (): void => {
@@ -268,6 +269,7 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 
 	return {
 		async diagnostics(workspace: string, path: string, text: string, timeoutMs: number) {
+			if (disposed) return { ok: false, error: 'language service host is disposed' };
 			try {
 				const server = options.resolveServer(path);
 				if (server === undefined) return { ok: false, error: `no-language-service: no language server for ${path}` };
@@ -284,6 +286,7 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 			} catch (error) { return { ok: false, error: `language server failed: ${error instanceof Error ? error.message : String(error)}` }; }
 		},
 		async format(workspace: string, path: string, text: string, timeoutMs: number) {
+			if (disposed) return { ok: false, error: 'language service host is disposed' };
 			try {
 				const server = options.resolveServer(path);
 				if (server === undefined) return { ok: false, error: `no-language-service: no language server for ${path}` };
@@ -307,6 +310,6 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 				return { ok: true, text: out };
 			} catch (error) { return { ok: false, error: `language server failed: ${error instanceof Error ? error.message : String(error)}` }; }
 		},
-		dispose(): void { clearIdle(); for (const s of sessions.values()) s.dispose(); sessions.clear(); for (const s of tsSessions.values()) s.dispose(); tsSessions.clear(); },
+		dispose(): void { disposed = true; clearIdle(); for (const s of sessions.values()) s.dispose(); sessions.clear(); for (const s of tsSessions.values()) s.dispose(); tsSessions.clear(); },
 	};
 }
