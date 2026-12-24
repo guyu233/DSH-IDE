@@ -35,7 +35,9 @@ for (const entry of PROCESS_MANIFEST) {
 	assert.ok(entry.kind.length > 0, 'kind name non-empty')
 	assert.ok(['eager', 'ondemand', 'extension-triggered'].includes(entry.condition), 'condition is one of three')
 	assert.ok(['registry', 'os-only'].includes(entry.observable), 'observable is registry or os-only')
-	assert.equal(typeof entry.expected, 'number', 'expected is numeric (floor only)')
+	// AO-17 P2 batch 40: the manifest type is `number | null` (null = open-ended, e.g. the LSH pool bounded at runtime by lsh.maxServers). Only non-eager kinds may be open-ended so the eager floor stays numeric.
+	assert.ok(entry.expected === null || typeof entry.expected === 'number', 'expected is numeric or null (open-ended)')
+	if (entry.expected === null) assert.notEqual(entry.condition, 'eager', 'only non-eager kinds may be open-ended: ' + entry.kind)
 	assert.equal(typeof entry.allowIdle, 'boolean')
 }
 const seen = new Set()
@@ -101,3 +103,29 @@ assert.equal(RESOURCE_LEDGER_WATERMARKS.hardRssBytes, null, 'RSS hard watermark 
 assert.equal(typeof RESOURCE_LEDGER_WATERMARKS.note, 'string')
 
 console.log('OK resource gates: manifest↔live reconcilable, manifest-external=0, post-close leak=0, kind list complete')
+
+// ── 6. AO-17 P2 batch 40: LSH child processes declared (kind 'lsh') ─────
+assert.ok(kinds.has('lsh'), 'the LSH kind reported by dshMainService onProcess is declared in the manifest')
+const lshEntry = PROCESS_MANIFEST.find((e) => e.kind === 'lsh')
+assert.equal(lshEntry.condition, 'ondemand', 'LSH servers are on-demand (spawned by a windowless request)')
+assert.equal(lshEntry.expected, null, 'open-ended: the live count is bounded at runtime by lsh.maxServers, not a fixed floor')
+assert.equal(lshEntry.allowIdle, true, 'an idle pooled server may live until the idle reap')
+assert.equal(lshEntry.observable, 'registry', 'reported through /dsh-ide/ide/process into the fiber registry')
+const baseRows = [
+	{ id: 'a', kind: 'ide-main', pid: 1, label: '', parentPid: null, source: 'probe', state: 'live', registeredAt: 1, exitedAt: null },
+	{ id: 'b', kind: 'utility:extensionHost', pid: 2, label: '', parentPid: null, source: 'probe', state: 'live', registeredAt: 1, exitedAt: null },
+	{ id: 'c', kind: 'utility:fileWatcher', pid: 3, label: '', parentPid: null, source: 'probe', state: 'live', registeredAt: 1, exitedAt: null },
+]
+const lshRow = (pid) => ({ id: 'l' + pid, kind: 'lsh', pid, label: 'lsh:json', parentPid: 1, source: 'probe', state: 'live', registeredAt: 1, exitedAt: null })
+const zeroLsh = diffProcessLedger(baseRows)
+assert.equal(zeroLsh.ok, true, 'steady state without LSH rows stays clean')
+assert.equal(zeroLsh.byKind.lsh.live, 0)
+const twoLsh = diffProcessLedger([...baseRows, lshRow(21), lshRow(22)])
+assert.equal(twoLsh.ok, true, 'two active LSH servers (default lsh.maxServers=2) are a declared, non-anomalous state: ' + JSON.stringify(twoLsh.anomalies))
+assert.equal(twoLsh.anomalies.filter((a) => a.code === 'manifest-external').length, 0, 'no manifest-external for the lsh kind')
+assert.equal(twoLsh.anomalies.filter((a) => a.code === 'over-expected').length, 0, 'expected null → open-ended, no over-expected anomaly')
+assert.equal(twoLsh.byKind.lsh.live, 2)
+const leakedLsh = diffProcessLedger([...baseRows, lshRow(23)], { shutdownDone: true })
+assert.ok(leakedLsh.anomalies.some((a) => a.code === 'leak' && a.kind === 'lsh'), 'a live LSH row after shutdown is still a leak')
+console.log('OK ao17-p2 batch40 manifest: lsh kind declared (ondemand, expected null open-ended, allowIdle true, registry); 2 live LSH rows reconcile clean; leak after shutdown still detected')
+

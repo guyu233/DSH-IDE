@@ -1310,3 +1310,20 @@
 - 重建（P2 第三十九批）：gulp exit 0 → stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,388,093 B / 2794 files / sha256 `529a9d32…`**（三十九批前 41,388,079 B / 2794 files / `bfecd2a2…`；+14 B 为 `scripts/dsh-opt-env.mjs` 的 S1–S6 状态采样入口，未改 IDE 包内代码）。
 - profile 重装（删 `node_modules/dsh-ide` 后 `pnpm add file:…tgz --force`）exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
 - `node scripts/dsh-opt-gates.mjs ov-final-af` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-af/gates-summary.json`）。
+
+## 132. AO-17 P2 第四十批：LSH 子进程 kind `lsh` 在 `PROCESS_MANIFEST` 声明（plan 33 §7.5/§12.3）（2026-12-24，第 119 轮）
+
+- **缺口**（方案 33 §7.5「进程数：… 全部在 Host 进程树内登记、看门狗可回收」/ §12.3「LSH 进程/语言 server 全进进程登记」）：P2 batch 26 起 `dshMainService.ts:170` 的 `onProcess` 以 `reportDshProcessSpawn('lsh', event.pid, event.label)` 把每个 LSH 子进程（JSON/CSS/HTML LSP server 与 tsserver）登记进 Host fiber registry（kind 字面量 `'lsh'`）；但 `packages/host/src/kernel/process/manifest.ts` 的 `PROCESS_MANIFEST` 没有 `lsh` 条目 → `diffProcessLedger`（`kernel/process/ledger.ts:63-66`）对每条 live 的 `lsh` 行产出 `manifest-external`「live process kind is not declared in the manifest」，且 `getResourceLedger()`（`controller.ts:603`）/ `snapshotResourceLedger`（`process-sampler.ts:86`）在 LSH 活跃时 `ok:false`。`probe-dsh-lsh-s5.mjs` 也未入离线门禁基线。
+- **实现**（`packages/host/src/kernel/process/manifest.ts`，只增一条）：在 `PROCESS_MANIFEST` 的 `debug-adapter` 之后追加
+  - `{ kind: 'lsh', role: 'Windowless language-service host child (LSH: JSON/CSS/HTML LSP server or tsserver)', parent: 'ide-main (dshMainService lshHost onProcess → reportDshProcessSpawn)', condition: 'ondemand', owner: 'dshLshClient pool (idle reap / LRU evict / dispose) → exit report; dshMainService.disposeLsh on window return', allowIdle: true, expected: null, observable: 'registry', note: '…' }`。
+  - **`expected: null`（open-ended）而不是拍一个常数**：活跃 LSH 子进程数由运行时设置 `lsh.maxServers`（`config.ts` z.number().min(1).max(16)，默认 2）与空闲回收（`lsh.idleMinutes` 默认 10）决定，不是固定稳态地板 —— 不写猜测常数（`RESOURCE_LEDGER_WATERMARKS` 同为「未实测不写」。`ondemand` + `expected:null` → ledger 的 over-expected（需 `expected !== null`）与 missing-eager（需 `condition==='eager'`）均不触发，`manifest-external` 消除；shutdown 后 live 行仍被判 `leak`。
+- **探针**（`packages/host/scripts/probe-resource-gates.test.mjs`）：
+  - 原第 1 段 `typeof entry.expected === 'number'` 的断言改为「numeric **or null**」并加约束「只有非 eager kind 才可 open-ended」（manifest 类型本就是 `number | null`）。
+  - 追加第 6 段（batch40）：`kinds.has('lsh')`；条目 `condition==='ondemand'`、`expected===null`、`allowIdle===true`、`observable==='registry'`；`diffProcessLedger(base)` byKind.lsh.live=0；加两个 `lsh` live 行（默认 `lsh.maxServers` 2）→ `ok:true`、无 `manifest-external`、无 `over-expected`、byKind.lsh.live=2；`shutdownDone:true` 下仍检出 `leak`（kind `lsh`）。
+- **验证**：host tsc exit 0；`probe-resource-gates.test.mjs` exit 0（含 batch40 OK 行）、`probe-process-ledger.test.mjs` exit 0、`probe-dsh-lsh-s5.mjs` exit 0、`probe-process-registry.test.mjs` exit 0、`probe-dsh-lsh-host.test.mjs` exit 0；`gen-ledgers --check` OK；`dsh:quality` exit 0。
+
+## 133. 整树收口门禁复跑三十二：`ov-final-ag` 20/20（recordedAt `2026-12-24T10:34:12.060Z`，P2 四十批重建后）
+
+- 重建（P2 第四十批）：gulp exit 0 → stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,388,015 B / 2794 files / sha256 `d94284d8…`**（四十批前 41,388,093 B / 2794 files / `529a9d32…`；−78 B：本批改动为 `packages/host/src/kernel/process/manifest.ts` 增一条 `lsh` 声明与 `probe-resource-gates.test.mjs` 断言，tgz 内为压缩后净差异，未进一步归因）。
+- profile 重装（删 `node_modules/dsh-ide` 后 `pnpm add file:…tgz --force`）exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
+- `node scripts/dsh-opt-gates.mjs ov-final-ag` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-ag/gates-summary.json`）。
