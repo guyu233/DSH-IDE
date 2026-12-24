@@ -39,13 +39,13 @@ const ALLOW = new Map([
 	['src/kernel/capability/inbox.ts:142', 'one-shot promise timeout; settles once, handle is local'],
 	['src/kernel/capability/inbox.ts:239', 'one-shot promise timeout; settles once, handle is local'],
 	// Polling wait that resolves on the next tick; nothing to clear.
-	['src/adapters/runtime/launch.ts:86', 'single-shot poll delay inside a promise'],
+	['src/adapters/runtime/launch.ts:87', 'single-shot poll delay inside a promise'],
 	// ChildProcess listeners during a single launch attempt: `settle()` makes them
 	// no-ops after the first event, and the child is unref'd, so the process can
 	// exit without them. They live shorter than the plugin fiber by construction.
-	['src/adapters/runtime/launch.ts:106', 'ChildProcess error listener; guarded by `settle()`, child is unref\'d'],
-	['src/adapters/runtime/launch.ts:109', 'ChildProcess exit listener; guarded by `settle()`, child is unref\'d'],
-	['src/adapters/runtime/launch.ts:116', 'ChildProcess spawn listener; fires once, then `settle()`'],
+	['src/adapters/runtime/launch.ts:107', 'ChildProcess error listener; guarded by `settle()`, child is unref\'d'],
+	['src/adapters/runtime/launch.ts:110', 'ChildProcess exit listener; guarded by `settle()`, child is unref\'d'],
+	['src/adapters/runtime/launch.ts:117', 'ChildProcess spawn listener; fires once, then `settle()`'],
 ])
 
 const SOURCE_EXT = /\.(mjs|js|ts)$/

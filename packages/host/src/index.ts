@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url'
 import { createRuntimeAdapter } from './adapters/runtime/runtime-adapter.ts'
 import { resolveIdeLocale, seedLanguagePacks } from './adapters/runtime/locale-mirror.ts'
 import { userDataDir } from './adapters/runtime/borrow/paths.ts'
+import { writeRuntimeSettings, type RuntimeLshValues } from './adapters/runtime/runtime-settings.ts'
 import { createKernel } from './kernel/create.ts'
 import { createBridgeAdapter } from './adapters/bridge/command-bus.ts'
 import { createDshChannelAdapter } from './adapters/dsh-channel/dsh-channel-adapter.ts'
@@ -34,7 +35,7 @@ export const name = 'dsh-ide'
 export const inject = ['webServer', 'connection', 'connection.authentication']
 export { Config } from './config.ts'
 
-export function apply(ctx, config: { appDir?: string; lshIdleMinutes?: number; lshMaxServers?: number; lshStartupTimeoutMs?: number; lshLanguages?: string; backgroundIdleMinutes?: number; backgroundAutoOpenWindow?: boolean } = {}) {
+export function apply(ctx, config: { appDir?: string; lshIdleMinutes?: number; lshMaxServers?: number; lshStartupTimeoutMs?: number; lshWatchdogMs?: number; lshLanguages?: string; backgroundIdleMinutes?: number; backgroundAutoOpenWindow?: boolean } = {}) {
 	const settings = config ?? {}
 	const osLanguages = (() => {
 		const tags = []
@@ -67,7 +68,7 @@ export function apply(ctx, config: { appDir?: string; lshIdleMinutes?: number; l
 		configuredAppDir: settings.appDir,
 		locale: { read: () => resolveIdeLocale(lastPreference, osLanguages) },
 		// AO-17 P2: optional LSH settings (config keys are validated by the schema; pass only finite numbers).
-		lsh: { idleMs: typeof settings.lshIdleMinutes === 'number' && Number.isFinite(settings.lshIdleMinutes) ? settings.lshIdleMinutes * 60000 : undefined, maxServers: typeof settings.lshMaxServers === 'number' && Number.isFinite(settings.lshMaxServers) ? settings.lshMaxServers : undefined, startupTimeoutMs: typeof (settings as { lshStartupTimeoutMs?: number }).lshStartupTimeoutMs === 'number' && Number.isFinite((settings as { lshStartupTimeoutMs?: number }).lshStartupTimeoutMs) ? (settings as { lshStartupTimeoutMs?: number }).lshStartupTimeoutMs : undefined, languages: typeof settings.lshLanguages === 'string' && settings.lshLanguages.trim() !== '' ? settings.lshLanguages : undefined },
+		lsh: { idleMs: typeof settings.lshIdleMinutes === 'number' && Number.isFinite(settings.lshIdleMinutes) ? settings.lshIdleMinutes * 60000 : undefined, maxServers: typeof settings.lshMaxServers === 'number' && Number.isFinite(settings.lshMaxServers) ? settings.lshMaxServers : undefined, startupTimeoutMs: typeof (settings as { lshStartupTimeoutMs?: number }).lshStartupTimeoutMs === 'number' && Number.isFinite((settings as { lshStartupTimeoutMs?: number }).lshStartupTimeoutMs) ? (settings as { lshStartupTimeoutMs?: number }).lshStartupTimeoutMs : undefined, watchdogMs: typeof settings.lshWatchdogMs === 'number' && Number.isFinite(settings.lshWatchdogMs) ? settings.lshWatchdogMs : undefined, languages: typeof settings.lshLanguages === 'string' && settings.lshLanguages.trim() !== '' ? settings.lshLanguages : undefined },
 		// AO-17 P1 batch 17: optional background core idle window (minutes → ms); invalid omitted, IDE defaults to 30 min.
 		background: { idleMs: typeof settings.backgroundIdleMinutes === 'number' && Number.isFinite(settings.backgroundIdleMinutes) && settings.backgroundIdleMinutes > 0 ? settings.backgroundIdleMinutes * 60000 : undefined, autoOpenWindow: typeof settings.backgroundAutoOpenWindow === 'boolean' ? settings.backgroundAutoOpenWindow : undefined },
 	})
@@ -136,6 +137,37 @@ export function apply(ctx, config: { appDir?: string; lshIdleMinutes?: number; l
 			stop?.()
 		}
 	}, 'dsh-ide: locale mirror')
+	// AO-17 P2 batch 31: publish `lsh.*` so a *running* IDE applies them without a relaunch (plan 33 §7.3).
+	// The document is rewritten only when its text changes; a settings change or a write failure is traced only.
+	const readLshValues = (): RuntimeLshValues => {
+		try {
+			// Plugin row id is `dsh-ide` (cordis.patch.yml); match by row id first, then by presence of an lsh* key.
+			const rows = (ctx.get('settings')?.describe?.() ?? []) as Array<{ ns?: string; value?: Record<string, unknown> }>
+			const row = rows.find((entry) => entry?.ns === 'dsh-ide' && entry?.value !== null && entry?.value !== undefined)
+				?? rows.find((entry) => entry?.value !== null && entry?.value !== undefined
+					&& ('lshIdleMinutes' in entry.value || 'lshMaxServers' in entry.value || 'lshStartupTimeoutMs' in entry.value || 'lshWatchdogMs' in entry.value || 'lshLanguages' in entry.value))
+			const value: Record<string, unknown> = row?.value ?? (settings as unknown as Record<string, unknown>)
+			const num = (k: string): number | undefined => (typeof value[k] === 'number' ? value[k] as number : undefined)
+			return { lshIdleMinutes: num('lshIdleMinutes'), lshMaxServers: num('lshMaxServers'), lshStartupTimeoutMs: num('lshStartupTimeoutMs'), lshWatchdogMs: num('lshWatchdogMs'), lshLanguages: typeof value.lshLanguages === 'string' ? value.lshLanguages : undefined }
+		} catch (error) {
+			trace(`runtime lsh settings read failed: ${String(error)}`)
+			return {}
+		}
+	}
+
+	let lastRuntimeSettingsText: string | undefined
+	const publishRuntimeSettings = (): void => {
+		const written = writeRuntimeSettings(userDataDir(), readLshValues())
+		if ('error' in written) { trace(`runtime lsh settings write failed: ${written.error}`); return }
+		if (written.text === lastRuntimeSettingsText) return
+		lastRuntimeSettingsText = written.text
+		trace(`runtime lsh settings published path=${written.path} text=${written.text.trim()}`)
+	}
+	publishRuntimeSettings()
+	ctx.effect(() => {
+		const stop = ctx.on('settings/document-updated', () => { publishRuntimeSettings() })
+		return () => { stop?.() }
+	}, 'dsh-ide: runtime lsh settings')
 
 	ctx.effect(() => {
 		let disposed = false

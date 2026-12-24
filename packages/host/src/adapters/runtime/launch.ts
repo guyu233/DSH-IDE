@@ -14,6 +14,7 @@ import { join, resolve } from 'node:path'
 import { isPackagedAppDir } from './app-dir.ts'
 import { readBorrowManifest } from './borrow/manifest.ts'
 import { EXE_NAME, extensionsDir, userDataDir } from './borrow/paths.ts'
+import { runtimeSettingsPath } from './runtime-settings.ts'
 import { isProcessAlive } from './process-control.ts'
 import { ideLaunchEnv, loadScrubbedParentEnv } from './scrub-env.ts'
 import { spawnWindowsIde } from './spawn-windows.ts'
@@ -124,12 +125,13 @@ function spawnDetached(exe: string, args: string[], { cwd, env, windowsHide = fa
 }
 
 /** AO-17 P2: optional LSH settings (lshIdleMinutes / lshMaxServers) as IDE-main env; invalid values are omitted (IDE falls back to its defaults). */
-export function lshLaunchEnv(lsh?: { idleMs?: number; maxServers?: number; startupTimeoutMs?: number; languages?: string }): Record<string, string> {
+export function lshLaunchEnv(lsh?: { idleMs?: number; maxServers?: number; startupTimeoutMs?: number; watchdogMs?: number; languages?: string }): Record<string, string> {
 	const out: Record<string, string> = {}
 	if (typeof lsh?.idleMs === 'number' && Number.isFinite(lsh.idleMs) && lsh.idleMs > 0) out.DSH_IDE_LSH_IDLE_MS = String(Math.floor(lsh.idleMs))
 	if (typeof lsh?.maxServers === 'number' && Number.isFinite(lsh.maxServers) && lsh.maxServers > 0) out.DSH_IDE_LSH_MAX_SERVERS = String(Math.floor(lsh.maxServers))
 	if (typeof lsh?.startupTimeoutMs === 'number' && Number.isFinite(lsh.startupTimeoutMs) && lsh.startupTimeoutMs > 0) out.DSH_IDE_LSH_STARTUP_TIMEOUT_MS = String(Math.floor(lsh.startupTimeoutMs))
 	// AO-17 P2 batch 29: configurable LSP table (JSON text) → IDE main env; empty text omitted (built-in table only).
+	if (typeof lsh?.watchdogMs === 'number' && Number.isFinite(lsh.watchdogMs) && lsh.watchdogMs > 0) out.DSH_IDE_LSH_WATCHDOG_MS = String(Math.floor(lsh.watchdogMs))
 	if (typeof lsh?.languages === 'string' && lsh.languages.trim() !== '') out.DSH_IDE_LSH_LANGUAGES = lsh.languages.trim()
 	return out
 }
@@ -263,6 +265,8 @@ export async function launch({
 	]
 	const env = await buildLaunchEnv(parent, borrowEnv, appDir, editorCredential)
 	Object.assign(env, lshLaunchEnv(lsh))
+	// AO-17 P2 batch 31: the Host rewrites this document when `lsh.*` changes; IDE main polls it and applies in place (plan 33 §7.3).
+	env.DSH_IDE_RUNTIME_SETTINGS = runtimeSettingsPath(dataDir)
 	// AO-17 P1 batch 17: windowless background core idle window → IDE main env (invalid/absent omitted; IDE default 30 min).
 	if (typeof background?.idleMs === 'number' && Number.isFinite(background.idleMs) && background.idleMs > 0) env.DSH_IDE_BACKGROUND_IDLE_MS = String(Math.floor(background.idleMs))
 	// AO-17 P1 batch 18: auto-open policy setting → IDE main env ('0' disables; absent means the default on).

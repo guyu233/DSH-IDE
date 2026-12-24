@@ -293,9 +293,9 @@ try {
 
   // (d) static wiring: main service reads DSH_IDE_LSH_LANGUAGES, checks the custom table before the built-in one
   const mainSrc29 = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshMainService.ts', import.meta.url), 'utf8')
-  assert.match(mainSrc29, /import \{ createDshLshHost, parseDshLshLanguages, resolveDshLshTable \} from '\.\/dshLshClient\.js';/)
-  assert.match(mainSrc29, /const customTable = parseDshLshLanguages\(process\.env\.DSH_IDE_LSH_LANGUAGES\);/)
-  assert.match(mainSrc29, /const custom = resolveDshLshTable\(customTable, path, appRoot\);\r?\n\t\t\t\tif \(custom !== undefined\) return custom;/)
+  assert.match(mainSrc29, /import \{[^}]*parseDshLshLanguages[^}]*parseRuntimeLshSettings[^}]*\} from '\.\/dshLshClient\.js';/)
+  assert.match(mainSrc29, /lshCustomTable: DshLshLanguageEntry\[\] = parseDshLshLanguages\(process\.env\.DSH_IDE_LSH_LANGUAGES\);/)
+  assert.match(mainSrc29, /const custom = resolveDshLshTable\(this\.lshCustomTable, path, appRoot\);\r?\n\t\t\t\tif \(custom !== undefined\) return custom;/)
   console.log('OK ao17-p2 batch29 configurable LSP table: parseDshLshLanguages validates/normalises JSON entries (drops invalid), resolveDshLshTable matches extension + resolves relative script against appRoot, .foo→bundled JSON server diagnostics work, unmapped → no-language-service, main reads DSH_IDE_LSH_LANGUAGES before built-ins')
 }
 
@@ -348,7 +348,7 @@ try {
   // (e) static wiring: IDE main reads DSH_IDE_LSH_WATCHDOG_MS and exposes reconfigureLsh/lshStats
   const main30 = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshMainService.ts', import.meta.url), 'utf8')
   assert.match(main30, /\{ watchdogMs: lshEnvNumber\('DSH_IDE_LSH_WATCHDOG_MS'\) \}/)
-  assert.match(main30, /reconfigureLsh\(patch: \{ idleMs\?: number; maxServers\?: number; startupTimeoutMs\?: number; watchdogMs\?: number \}\)/)
+  assert.match(main30, /reconfigureLsh\(patch: \{ idleMs\?: number(?: \| null)?; maxServers\?: number(?: \| null)?; startupTimeoutMs\?: number(?: \| null)?; watchdogMs\?: number(?: \| null)? \}\)/)
   assert.match(main30, /lshStats\(\): ReturnType<ReturnType<typeof createDshLshHost>\['stats'\]> \| null/)
   console.log('OK ao17-p2 batch30 LSH pool runtime control: stats defaults + typed reconfigure refusals, shortened idleMs reaps the live pool at runtime, stuck-call watchdog reaps a silent server before the caller timeout (reapedStuck=1), main service reads DSH_IDE_LSH_WATCHDOG_MS and exposes reconfigureLsh/lshStats')
 }

@@ -13,9 +13,10 @@ import { createDshHeadlessExecutor, mergeDshBuffersSnapshot, normalizeDshBuffers
 import { createDshBackgroundLifecycle, createDshQuitNotifier, decideAutoOpenWindow } from './dshBackgroundLifecycle.js';
 import { app, ipcMain } from 'electron';
 import { execFile } from 'node:child_process';
+import { readFileSync, unwatchFile, watchFile } from 'node:fs';
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { createDshLshHost, parseDshLshLanguages, resolveDshLshTable } from './dshLshClient.js';
+import { createDshLshHost, parseDshLshLanguages, parseRuntimeLshSettings, resolveDshLshTable, type DshLshLanguageEntry } from './dshLshClient.js';
 import { reportDshProcessExit, reportDshProcessSpawn } from './dshProcessReport.js';
 
 /** AO-17 P2: read a positive finite number setting from the launcher env (undefined when absent/invalid). */
@@ -36,6 +37,8 @@ export class DshMainService implements IDshMainService {
 	/** AO-17 P1 batch 18: `backgroundAutoOpenWindow` setting (default on; DSH_IDE_BACKGROUND_AUTO_OPEN_WINDOW=0 disables). */
 	private readonly backgroundAutoOpenWindow: boolean = process.env.DSH_IDE_BACKGROUND_AUTO_OPEN_WINDOW !== '0';
 	private lshHostInstance: ReturnType<typeof createDshLshHost> | undefined;
+	/** AO-17 P2 batch 31: the live LSP table; a Host-published runtime settings file may replace it (plan 33 §7.2). */
+	private lshCustomTable: DshLshLanguageEntry[] = parseDshLshLanguages(process.env.DSH_IDE_LSH_LANGUAGES);
 	/** AO-17 P1 batch 24: editor-buffer snapshots persisted before the last window closes, one bucket per workspace (plan 33 ide.buffers). */
 	private buffersSnapshots: Record<string, unknown[]> | null = null;
 	private static readonly BUFFERS_SNAPSHOT_FILE = 'dsh-ide-buffers-snapshot.json';
@@ -118,6 +121,8 @@ export class DshMainService implements IDshMainService {
 			// AO-17 P1 (plan 33 ide.buffers): the renderer hands over its open dirty-buffer list before its window shuts down;
 			// the windowless ide.buffers handler reads that persisted snapshot (stale:true).
 			ipcMain.on(DSH_BUFFERS_SNAPSHOT_CHANNEL, (_event, payload: unknown) => { void this.saveBuffersSnapshot(payload); });
+			// AO-17 P2 batch 31: `lsh.*` settings hot-apply — the Host rewrites DSH_IDE_RUNTIME_SETTINGS on change (plan 33 §7.3).
+			this.watchRuntimeLshSettings();
 		}
 	}
 
@@ -127,10 +132,10 @@ export class DshMainService implements IDshMainService {
 		if (this.lshHostInstance !== undefined) return this.lshHostInstance;
 		const appRoot = (() => { try { return app.getAppPath(); } catch { return undefined; } })() as string | undefined;
 		// AO-17 P2 batch 29: operator-configured LSP table (plan 33 §7.2) from the Host `lshLanguages` setting; checked before the built-in table.
-		const customTable = parseDshLshLanguages(process.env.DSH_IDE_LSH_LANGUAGES);
+		// AO-17 P2 batch 31: read through this.lshCustomTable so a runtime settings document can replace it in place.
 		this.lshHostInstance = createDshLshHost({
 			resolveServer: (path: string) => {
-				const custom = resolveDshLshTable(customTable, path, appRoot);
+				const custom = resolveDshLshTable(this.lshCustomTable, path, appRoot);
 				if (custom !== undefined) return custom;
 				if (appRoot === undefined) return undefined;
 				if (/\.json$/i.test(path)) return { script: `${appRoot}/extensions/json-language-features/server/dist/node/jsonServerMain.js`, languageId: 'json' };
@@ -161,13 +166,60 @@ export class DshMainService implements IDshMainService {
 	 * No host created yet → nothing to update (the next lazy create reads the stamped env). Invalid values are refused
 	 * with a typed error and leave the pool unchanged.
 	 */
-	reconfigureLsh(patch: { idleMs?: number; maxServers?: number; startupTimeoutMs?: number; watchdogMs?: number }): { ok: boolean; error?: string } {
+	reconfigureLsh(patch: { idleMs?: number | null; maxServers?: number | null; startupTimeoutMs?: number | null; watchdogMs?: number | null }): { ok: boolean; error?: string } {
 		if (this.lshHostInstance === undefined) return { ok: true };
 		return this.lshHostInstance.reconfigure(patch);
 	}
 	/** AO-17 P2 batch 30: pool observability (sizes, limits, reaped-stuck count); null before the first lazy host. */
 	lshStats(): ReturnType<ReturnType<typeof createDshLshHost>['stats']> | null {
 		return this.lshHostInstance?.stats() ?? null;
+	}
+	/**
+	 * AO-17 P2 batch 31: apply one Host-published runtime settings document to the live pool (plan 33 §7.3).
+	 * A malformed document is refused with a typed error and changes nothing; the LSP table and the pool limits
+	 * are updated in place, so a settings change no longer needs an IDE relaunch.
+	 */
+	applyRuntimeLshSettings(raw: string | undefined): { ok: boolean; error?: string } {
+		const parsed = parseRuntimeLshSettings(raw);
+		if (!parsed.ok) {
+			this.logService.trace(`[dsh] runtime lsh settings ignored: ${parsed.error}`);
+			return { ok: false, error: parsed.error };
+		}
+		if (parsed.languages !== undefined) this.lshCustomTable = parsed.languages;
+		const limits: Record<string, number | null> = { ...parsed.patch };
+		for (const key of parsed.clear) limits[key] = null;
+		const hasLimits = Object.keys(limits).length > 0;
+		if (hasLimits && this.lshHostInstance !== undefined) {
+			const applied = this.lshHostInstance.reconfigure(limits);
+			if (!applied.ok) {
+				this.logService.trace(`[dsh] runtime lsh settings refused: ${applied.error ?? 'unknown'}`);
+				return applied;
+			}
+		}
+		this.logService.trace(`[dsh] runtime lsh settings applied limits=${hasLimits ? JSON.stringify(limits) : '(none)'} languages=${parsed.languages === undefined ? '(unchanged)' : parsed.languages.length}`);
+		return { ok: true };
+	}
+	/**
+	 * AO-17 P2 batch 31: watch the Host-published runtime settings file (`DSH_IDE_RUNTIME_SETTINGS`).
+	 * Read once at startup (a change made while the IDE was closed still applies) and then on every rewrite.
+	 * `fs.watchFile` polling is used because the Host writes atomically via rename, which does not reliably
+	 * emit `fs.watch` events on every platform.
+	 */
+	private watchRuntimeLshSettings(): void {
+		const stamped = process.env.DSH_IDE_RUNTIME_SETTINGS;
+		if (typeof stamped !== 'string' || stamped.trim() === '') return;
+		const file = stamped.trim();
+		const apply = (): void => {
+			try { this.applyRuntimeLshSettings(readFileSync(file, 'utf8')); }
+			catch (error) { this.logService.trace(`[dsh] runtime lsh settings read failed: ${error instanceof Error ? error.message : String(error)}`); }
+		};
+		apply();
+		try {
+			watchFile(file, { interval: 500 }, () => apply());
+			app.once('will-quit', () => { try { unwatchFile(file); } catch { /* ignore */ } });
+		} catch (error) {
+			this.logService.trace(`[dsh] runtime lsh settings watch failed: ${error instanceof Error ? error.message : String(error)}`);
+		}
 	}
 	/** Report one BrowserWindow lifecycle event to the Host registry; never throws. */
 	private reportWindow(window: ICodeWindow, type: string, extra: Record<string, unknown> = {}): void {

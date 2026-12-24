@@ -84,6 +84,53 @@ export function resolveDshLshTable(table: readonly DshLshLanguageEntry[], path: 
 	return undefined;
 }
 
+/** AO-17 P2 batch 31: pool limits a Host-published runtime settings payload may change in place. */
+export interface DshLshRuntimePatch { idleMs?: number; maxServers?: number; startupTimeoutMs?: number; watchdogMs?: number }
+
+/**
+ * AO-17 P2 batch 31: parse one Host-published runtime settings document (never throws).
+ *
+ * Shape: `{ "lsh": { idleMs?, maxServers?, startupTimeoutMs?, watchdogMs?, languages? } }` (plan 33 §7.3 —
+ * the Host rewrites this file when the plugin settings change and IDE main applies it to the live pool).
+ * `languages` accepts either JSON text or an array; it is normalised through {@link parseDshLshLanguages}.
+ * An empty / absent document is a typed refusal, not an empty patch, so a truncated write cannot silently
+ * reset the pool limits. Unknown keys are ignored (forward compatible).
+ */
+export function parseRuntimeLshSettings(raw: string | undefined | null):
+	{ ok: true; patch: DshLshRuntimePatch; clear: Array<keyof DshLshRuntimePatch>; languages?: DshLshLanguageEntry[] } | { ok: false; error: string } {
+	if (typeof raw !== 'string' || raw.trim() === '') return { ok: false, error: 'runtime settings document is empty' };
+	let parsed: unknown;
+	try { parsed = JSON.parse(raw); } catch { return { ok: false, error: 'runtime settings document is not valid JSON' }; }
+	if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return { ok: false, error: 'runtime settings document must be a JSON object' };
+	const block = (parsed as { lsh?: unknown }).lsh;
+	if (block === undefined || block === null) return { ok: true, patch: {}, clear: [] };
+	if (typeof block !== 'object' || Array.isArray(block)) return { ok: false, error: 'runtime settings lsh block must be an object' };
+	const src = block as Record<string, unknown>;
+	const patch: DshLshRuntimePatch = {};
+	const clear: Array<keyof DshLshRuntimePatch> = [];
+	// Plugin-row keys map to pool limits; `idleMs` is also accepted so hand-written files can specify ms directly.
+	const fields: Array<[string, string, keyof DshLshRuntimePatch, number]> = [
+		['idleMinutes', 'idleMs', 'idleMs', 60000],
+		['maxServers', 'maxServers', 'maxServers', 1],
+		['startupTimeoutMs', 'startupTimeoutMs', 'startupTimeoutMs', 1],
+		['watchdogMs', 'watchdogMs', 'watchdogMs', 1],
+	];
+	for (const [rowKey, msKey, target, factor] of fields) {
+		const rawValue = src[rowKey] !== undefined ? src[rowKey] : src[msKey]; const unit = src[rowKey] !== undefined ? factor : 1;
+		if (rawValue === undefined) { clear.push(target); continue; }
+		if (typeof rawValue !== 'number' || !Number.isFinite(rawValue) || rawValue <= 0) return { ok: false, error: `runtime settings ${rowKey} must be a positive finite number` };
+		patch[target] = Math.floor(rawValue * unit);
+	}
+	const rawLanguages = src.languages;
+	if (rawLanguages === undefined) return { ok: true, patch, clear };
+	if (rawLanguages !== null && typeof rawLanguages !== 'string' && !Array.isArray(rawLanguages)) return { ok: false, error: 'runtime settings languages must be JSON text or an array' };
+	const asText = typeof rawLanguages === 'string' ? rawLanguages : JSON.stringify(rawLanguages);
+	const languages = parseDshLshLanguages(asText);
+	const wantsLanguages = typeof rawLanguages === 'string' ? rawLanguages.trim() !== '' : Array.isArray(rawLanguages) ? rawLanguages.length > 0 : false;
+	if (languages.length === 0 && wantsLanguages) return { ok: false, error: 'runtime settings languages has no valid entry' };
+	return { ok: true, patch, clear, ...(rawLanguages !== undefined ? { languages } : {}) };
+}
+
 export interface DshLshHostOptions {
 	/** Resolve the language server for a workspace-relative file path; undefined → no-language-service. */
 	resolveServer: (path: string) => DshLshServerResolution | undefined;
@@ -106,7 +153,7 @@ export interface DshLshHostPort {
 	format(workspace: string, path: string, text: string, timeoutMs: number): Promise<{ ok: true; text: string | null } | { ok: false; error: string }>;
 	dispose(): void;
 	/** AO-17 P2 batch 30: runtime reconfiguration (idleMs/maxServers/startupTimeoutMs/watchdogMs); invalid values are refused with a typed error and nothing changes. */
-	reconfigure(patch: { idleMs?: number; maxServers?: number; startupTimeoutMs?: number; watchdogMs?: number }): { ok: boolean; error?: string };
+	reconfigure(patch: { idleMs?: number | null; maxServers?: number | null; startupTimeoutMs?: number | null; watchdogMs?: number | null }): { ok: boolean; error?: string };
 	/** AO-17 P2 batch 30: observability snapshot of the pool (sizes, limits, reaped-stuck count). */
 	stats(): { sessions: number; tsSessions: number; idleMs: number; maxServers: number; startupTimeoutMs: number; watchdogMs: number; reapedStuck: number };
 }
@@ -460,6 +507,7 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 				for (const key of ['idleMs', 'maxServers', 'startupTimeoutMs', 'watchdogMs'] as const) {
 					const v = p[key];
 					if (v === undefined) continue;
+				if (v === null) { next[key] = key === 'idleMs' ? 10 * 60 * 1000 : key === 'maxServers' ? 2 : key === 'startupTimeoutMs' ? 10000 : 60000; continue; }
 					if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) return { ok: false, error: `${key} must be a positive finite number` };
 					next[key] = Math.floor(v);
 				}
