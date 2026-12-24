@@ -538,3 +538,55 @@ try {
   assert.ok(main37.includes("/\\.less$/i.test(path)) return { script: `${appRoot}/extensions/css-language-features/server/dist/node/cssServerMain.js`, languageId: 'less' }"), 'less mapped to css server')
   console.log('OK ao17-p2 batch37 JSONC/SCSS/LESS coverage: jsonc comment silent + trailing comma warning (plain json error); scss/less diagnostics via css server (validate:true reply per section), scss/less format applied; static mapping in main service')
 }
+
+// --- P2 batch 38: LSP $/cancelRequest on request timeout (plan 33 §7.3 超时/取消) ---
+{
+  const mod38 = await import(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshLshClient.ts', import.meta.url).href)
+  const log38 = path.join(ws, 'b38-cancel-log.jsonl')
+  const srv38 = path.join(ws, 'b38-cancel-server.mjs')
+  const srv38Lines = [
+    "import fs from 'node:fs'",
+    'const log = process.env.DSH_B38_LOG',
+    "const rec = (o) => fs.appendFileSync(log, JSON.stringify(o) + '\\n')",
+    'let buf = Buffer.alloc(0)',
+    "const send = (o) => { const b = Buffer.from(JSON.stringify(o), 'utf8'); process.stdout.write('Content-Length: ' + b.length + '\\r\\n\\r\\n'); process.stdout.write(b) }",
+    'const handle = (msg) => {',
+    "  if (msg.method === 'initialize') { rec({ m: 'initialize', id: msg.id }); send({ jsonrpc: '2.0', id: msg.id, result: { capabilities: { textDocumentSync: 1, documentFormattingProvider: true } } }); return }",
+    "  if (msg.method === 'textDocument/didOpen') { send({ jsonrpc: '2.0', method: 'textDocument/publishDiagnostics', params: { uri: msg.params.textDocument.uri, diagnostics: [] } }); return }",
+    "  if (msg.method === 'textDocument/formatting') { rec({ m: 'formatting', id: msg.id }); return }",
+    "  if (msg.method === '$/cancelRequest') { rec({ m: 'cancel', id: msg.params ? msg.params.id : null }); return }",
+    '}',
+    "process.stdin.on('data', (c) => { buf = Buffer.concat([buf, c]); for (;;) { const i = buf.indexOf('\\r\\n\\r\\n'); if (i < 0) return; const m = /content-length:\\s*(\\d+)/i.exec(buf.subarray(0, i).toString('ascii')); if (!m) { buf = buf.subarray(i + 4); continue } const s = i + 4, n = Number(m[1]); if (buf.length < s + n) return; const msg = JSON.parse(buf.subarray(s, s + n).toString('utf8')); buf = buf.subarray(s + n); handle(msg) } })",
+  ]
+  fs.writeFileSync(srv38, srv38Lines.join('\n'))
+  const readLog38 = (lp) => fs.existsSync(lp) ? fs.readFileSync(lp, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []
+  const h38 = mod38.createDshLshHost({ resolveServer: (p) => (/\.json$/i.test(p) ? { script: srv38, languageId: 'json' } : undefined), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', DSH_B38_LOG: log38 }, idleMs: 60000 })
+  const t38 = Date.now()
+  const f38 = await h38.format(ws, 'slow.json', '{"a":1}', 300)
+  assert.equal(f38.ok, false, 'format on a never-answering server fails: ' + JSON.stringify(f38))
+  assert.match(f38.error, /language server format failed: request cancelled after 300ms/, 'typed cancel error: ' + f38.error)
+  assert.ok(Date.now() - t38 < 3000, 'bounded by cancelAfterMs')
+  await new Promise((r) => setTimeout(r, 250)) // let the child flush its log after handling $/cancelRequest
+  const lg38 = readLog38(log38)
+  const fm38 = lg38.find((m) => m.m === 'formatting')
+  const cn38 = lg38.find((m) => m.m === 'cancel')
+  assert.ok(fm38 !== undefined, 'formatting request reached the server'); assert.ok(cn38 !== undefined, 'timeout sent $/cancelRequest to the server')
+  assert.equal(cn38.id, fm38.id, 'cancel id matches the pending formatting request id')
+  assert.ok(lg38.indexOf(cn38) > lg38.indexOf(fm38), 'cancel arrives after the formatting request')
+  // a late real answer after cancellation must not resolve the already-settled request; a follow-up format still works once the server answers
+  h38.dispose()
+  // initialize timeout is cancelled the same way (typed initialize failure mentioning the cancel)
+  const srv38b = path.join(ws, 'b38-cancel-init-server.mjs')
+  fs.writeFileSync(srv38b, ["let buf = Buffer.alloc(0)", "process.stdin.on('data', (c) => { buf = Buffer.concat([buf, c]) })", 'setTimeout(() => {}, 30000)'].join('\n'))
+  const h38b = mod38.createDshLshHost({ resolveServer: (p) => (/\.json$/i.test(p) ? { script: srv38b, languageId: 'json' } : undefined), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, startupTimeoutMs: 250 })
+  const f38b = await h38b.format(ws, 'slow2.json', '{"a":1}', 3000)
+  assert.equal(f38b.ok, false); assert.match(f38b.error, /language server initialize failed: request cancelled after 250ms/)
+  h38b.dispose()
+  // static wiring
+  const src38 = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshLshClient.ts', import.meta.url), 'utf8')
+  assert.ok(src38.includes("notify('$/cancelRequest', { id })"), 'client notifies $/cancelRequest with the pending id')
+  assert.ok(src38.includes('cancelAfterMs?: number'), 'request helper accepts cancelAfterMs')
+  assert.ok(src38.includes("session.request('textDocument/formatting', { textDocument: { uri }, options: { tabSize: 2, insertSpaces: true } }, timeoutMs)"), 'format passes timeoutMs as cancelAfterMs')
+  assert.ok(src38.includes("fresh.request('initialize',") && src38.includes('startupTimeoutMs); // AO-17 P2 batch 38'), 'initialize passes startupTimeoutMs as cancelAfterMs')
+  console.log('OK ao17-p2 batch38 LSP cancellation: format timeout sends $/cancelRequest with the matching request id and returns typed "request cancelled after 300ms"; initialize timeout cancelled the same way; static wiring')
+}

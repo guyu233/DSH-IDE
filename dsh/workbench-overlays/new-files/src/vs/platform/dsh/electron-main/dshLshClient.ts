@@ -166,7 +166,7 @@ export interface DshLshHostPort {
 	cachedDiagnostics(workspace: string): { ok: true; items: unknown[] } | { ok: false; error: string };
 }
 
-interface ActiveSession { readonly key: string; lastUsedAt: number; docVersion: number; failureNoted: boolean; readonly child: ChildProcessWithoutNullStreams; readonly request: (method: string, params?: unknown) => Promise<{ result?: unknown; error?: { message?: string } }>; readonly notify: (method: string, params?: unknown) => void; readonly diag: Map<string, unknown[]>; readonly waiters: Map<string, ((published: boolean) => void)[]>; readonly docs: Map<string, { version: number; text: string }>; readonly dispose: () => void; alive: boolean; busy?: number; busySince?: number }
+interface ActiveSession { readonly key: string; lastUsedAt: number; docVersion: number; failureNoted: boolean; readonly child: ChildProcessWithoutNullStreams; readonly request: (method: string, params?: unknown, cancelAfterMs?: number) => Promise<{ result?: unknown; error?: { message?: string } }>; readonly notify: (method: string, params?: unknown) => void; readonly diag: Map<string, unknown[]>; readonly waiters: Map<string, ((published: boolean) => void)[]>; readonly docs: Map<string, { version: number; text: string }>; readonly dispose: () => void; alive: boolean; busy?: number; busySince?: number }
 
 function frame(message: unknown): Buffer {
 	const body = Buffer.from(JSON.stringify(message), 'utf8');
@@ -379,7 +379,19 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 		child.on('exit', onExit);
 		const dispose = (): void => { session.alive = false; try { options.onProcess?.({ kind: 'exit', pid: child.pid, label: procLabel }); } catch { /* ignore */ } try { child.kill(); } catch { /* ignore */ } for (const list of [...waiters.values()]) for (const w of [...list]) w(false); waiters.clear(); docs.clear(); child.stdout.off('data', onData); child.off('exit', onExit); };
 		const send = (message: unknown): void => { if (session.alive) child.stdin.write(frame(message)); };
-		const request = (method: string, params?: unknown): Promise<{ result?: unknown; error?: { message?: string } }> => new Promise((resolve) => { const id = nextId++; pending.set(id, resolve); send({ jsonrpc: '2.0', id, method, params }); });
+		const request = (method: string, params?: unknown, cancelAfterMs?: number): Promise<{ result?: unknown; error?: { message?: string } }> => new Promise((resolve) => {
+			const id = nextId++;
+			// AO-17 P2 batch 38 (plan 33 §7.3 超时/取消): a request that outlives cancelAfterMs is cancelled with LSP `$/cancelRequest` and its pending slot released, so a late reply cannot settle it.
+			if (typeof cancelAfterMs === 'number' && cancelAfterMs > 0) {
+				const timer = setTimeout(() => {
+					if (!pending.delete(id)) return;
+					notify('$/cancelRequest', { id });
+					resolve({ error: { message: `request cancelled after ${cancelAfterMs}ms` } });
+				}, cancelAfterMs);
+				pending.set(id, (msg) => { clearTimeout(timer); resolve(msg); });
+			} else pending.set(id, resolve);
+			send({ jsonrpc: '2.0', id, method, params });
+		});
 		const notify = (method: string, params?: unknown): void => send({ jsonrpc: '2.0', method, params });
 		const session: ActiveSession = { key: workspace + '|' + server.languageId, lastUsedAt: Date.now(), docVersion: 0, failureNoted: false, child, request, notify, diag, waiters, docs, dispose, alive: true, busy: 0 };
 		return session;
@@ -405,7 +417,7 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 		if (backoff !== undefined && Date.now() < backoff.until) return { ok: false, error: `language server for ${server.languageId} is backing off after ${backoff.attempts} failure(s); retry in ${backoff.until - Date.now()}ms` };
 		const fresh = start(workspace, server);
 		sessions.set(key, fresh);
-		const init = await Promise.race([fresh.request('initialize', { processId: process.pid, rootUri: 'file:///' + workspace.replace(/\\/g, '/').replace(/^\/+/, ''), capabilities: { workspace: { configuration: true }, textDocument: { publishDiagnostics: {}, formatting: {} } } }), new Promise<{ error?: { message?: string } }>((r) => setTimeout(() => r({ error: { message: 'initialize timeout' } }), startupTimeoutMs))]);
+		const init: { result?: unknown; error?: { message?: string } } = await fresh.request('initialize', { processId: process.pid, rootUri: 'file:///' + workspace.replace(/\\/g, '/').replace(/^\/+/, ''), capabilities: { workspace: { configuration: true }, textDocument: { publishDiagnostics: {}, formatting: {} } } }, startupTimeoutMs); // AO-17 P2 batch 38: timeout cancels with $/cancelRequest
 		if (init.error !== undefined) { sessions.delete(key); fresh.dispose(); if (!fresh.failureNoted) { fresh.failureNoted = true; noteFailure(key); } return { ok: false, error: `language server initialize failed: ${init.error.message ?? 'unknown'}` }; }
 		failures.delete(key);
 		fresh.notify('initialized', {});
@@ -545,7 +557,8 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 				return await withBusy(session, async () => {
 				const uri = fileUri(workspace, path);
 				syncDocument(session, uri, server.languageId, text);
-				const res: { result?: unknown; error?: { message?: string } } = await Promise.race([session.request('textDocument/formatting', { textDocument: { uri }, options: { tabSize: 2, insertSpaces: true } }), new Promise<{ result?: unknown; error?: { message?: string } }>((r) => setTimeout(() => r({ error: { message: 'formatting timeout' } }), timeoutMs))]);
+				// AO-17 P2 batch 38: a formatting request that outlives timeoutMs is cancelled with LSP $/cancelRequest (plan 33 §7.3) before the typed error is returned.
+				const res: { result?: unknown; error?: { message?: string } } = await session.request('textDocument/formatting', { textDocument: { uri }, options: { tabSize: 2, insertSpaces: true } }, timeoutMs);
 				if (res.error !== undefined) return { ok: false, error: `language server format failed: ${res.error.message ?? 'unknown'}` };
 				const edits = (res.result as Array<{ range: { start: { line: number; character: number }; end: { line: number; character: number } }; newText: string }> | null | undefined) ?? null;
 				if (edits === null || edits.length === 0) return { ok: true, text: null };

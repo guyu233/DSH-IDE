@@ -1273,3 +1273,19 @@
 - 重建（P2 第三十七批）：gulp exit 0 → stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,388,037 B / 2794 files / sha256 `6e5005da…`**（三十七批前 41,388,162 B / 2794 files / `1e8040fc…`；−125 B 为 JSONC/SCSS/LESS 映射 + configuration 回复 `css|scss|less` 三段）。
 - profile 重装（删 `node_modules/dsh-ide` 后 `pnpm add file:…tgz --force`）exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
 - `node scripts/dsh-opt-gates.mjs ov-final-ad` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-ad/gates-summary.json`）。
+
+## 128. AO-17 P2 第三十八批：LSP `$/cancelRequest` 取消语义（plan 33 §7.3 超时/取消）（2026-12-24，第 117 轮）
+
+- **缺口**（`p2-gap-audit-b31` 候选 #2 的取消一半；方案 33 §7.3「超时/取消：每请求可取消（CancellationToken 映射到 LSP `$/cancelRequest`）；初始化 10 s 超时；server 无响应按 typed 错误返回（不挂死）」）：`dshLshClient.ts` 的 LSP `request(method, params)` 只有 2 个参数，timeout 靠外层 `Promise.race` 返回错误；超时后既不发 `$/cancelRequest`，也不清理 `pending`（迟到回复仍会调用已 settle 的 resolve，pending 槽泄漏到 server 退出）。
+- **实现**（`dshLshClient.ts`）：
+  - `ActiveSession.request` 签名增可选第三参 `cancelAfterMs?: number`；实现内 `request(method, params?, cancelAfterMs?)`：当 `cancelAfterMs > 0` 时设 timer，到点时若 `pending.delete(id)` 成功则 `notify('$/cancelRequest', { id })` 并 `resolve({ error: { message: `request cancelled after ${cancelAfterMs}ms` } })`；正常回复路径 `clearTimeout(timer)`；无 cancelAfterMs 时行为不变。
+  - `format`：`session.request('textDocument/formatting', {…}, timeoutMs)`（去掉外层 `Promise.race` + `formatting timeout`）；超时错误文案变为 `language server format failed: request cancelled after Nms`。
+  - `initialize`：`fresh.request('initialize', {…}, startupTimeoutMs)`（去掉外层 `Promise.race` + `initialize timeout`）；启动超时 → `language server initialize failed: request cancelled after Nms`。
+- **探针**：`probe-dsh-lsh-host.test.mjs` 追加 batch38 段——记录型 fake LSP server（记录 initialize/formatting/`$/cancelRequest`）：不回复 formatting 的 server 在 300 ms 被取消，format 返回 typed `language server format failed: request cancelled after 300ms`；cancel 日志与 formatting 的 id 相同且在其后到达；不回复 initialize 的 server 在 250 ms 被取消 → `language server initialize failed: request cancelled after 250ms`；静态断言 `notify('$/cancelRequest', { id })`、`cancelAfterMs?: number`、format 与 initialize 传 cancelAfterMs。
+- **验证**：materialize/verify exit 0（patches 530 / compared 8115 / newFiles 549）；client tsc exit 0；`probe-dsh-lsh-host` exit 0（含 batch38 OK 行）；`probe-dsh-lsh-e2e` / `probe-dsh-lsh` / `probe-lsh-runtime-settings` / `probe-dsh-headless-core` / `probe-dsh-background-lifecycle` / `probe-dsh-crash-wire` 全 exit 0；`gen-ledgers --check` OK；`dsh:quality` exit 0。
+
+## 129. 整树收口门禁复跑三十：`ov-final-ae` 20/20（recordedAt `2026-12-24T09:48:04.789Z`，P2 三十八批重建后）
+
+- 重建（P2 第三十八批）：gulp exit 0 → stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,388,079 B / 2794 files / sha256 `bfecd2a2…`**（三十八批前 41,388,037 B / 2794 files / `6e5005da…`；+42 B 为 `$/cancelRequest` 取消语义：request 第三参 cancelAfterMs + format/initialize 取消）。
+- profile 重装（删 `node_modules/dsh-ide` 后 `pnpm add file:…tgz --force`）exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
+- `node scripts/dsh-opt-gates.mjs ov-final-ae` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-ae/gates-summary.json`）。
