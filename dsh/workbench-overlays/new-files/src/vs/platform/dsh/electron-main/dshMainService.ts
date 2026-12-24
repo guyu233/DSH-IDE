@@ -332,6 +332,7 @@ export class DshMainService implements IDshMainService {
 			lsh: {
 				diagnostics: (workspace, path, text, timeoutMs) => this.lshHost().diagnostics(workspace, path, text, timeoutMs),
 				format: (workspace, path, text, timeoutMs) => this.lshHost().format(workspace, path, text, timeoutMs),
+				cachedDiagnostics: (workspace) => this.lshHost().cachedDiagnostics(workspace),
 			},
 			files: {
 				read: async (absolutePath) => { try { return await readFile(absolutePath, 'utf8'); } catch { return null; } },

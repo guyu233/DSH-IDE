@@ -1223,3 +1223,19 @@
 - 重建（P2 第三十四批）：gulp exit 0（~1.9 min）→ stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,387,619 B / 2794 files / sha256 `f5c5e310…`**（三十四批前 41,387,298 B / 2794 files / `12290152…`；+321 B 为 LSH 文档同步 `docs` Map / `syncDocument` / `nextDshLshDocumentAction` 与 180 ms 静默期）。
 - profile 重装（删 `node_modules/dsh-ide` 后 `pnpm add file:…tgz --force`）exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
 - `node scripts/dsh-opt-gates.mjs ov-final-aa` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-aa/gates-summary.json`）。
+
+## 122. AO-17 P2 第三十五批：`ide.diagnostics` 的 `scope: 'workspace'` — 返回 LSH 已缓存诊断（plan 33 §7.3，不做全盘扫描）（2026-12-24，第 114 轮）
+
+- **缺口**（`p2-gap-audit-b31` 候选 #2 的 workspace 范围一半；方案 33 §7.3「workspace 范围 → 返回 LSH 已缓存诊断（来自被分析过的文件），不做全盘扫描（文档标明语义，不夸大）」）：headless `lshDiagnostics` 只接受 `{ path }` 的文件级诊断，`scope:'workspace'` 会被忽略（`args.scope` 未读）；渲染器路径已有 workspace 范围（读 `IMarkerService` 全部），无窗口路径没有。
+- **实现**：
+  - `dshLshClient.ts`：`DshLshHostPort` 增 `cachedDiagnostics(workspace): { ok: true; items: unknown[] } | { ok: false; error: string }`；实现遍历 `sessions` 的 `diag` Map（uri→items），只保留 `file:///` 开头、路径在 workspace 前缀内的条目，把 `file:///` URI 转成 workspace 相对 `path` 并附在 item 上；disposed → typed `language service host is disposed`。纯缓存读，不 spawn、不扫描。
+  - `dshHeadlessCore.ts`：`DshHeadlessPorts.lsh` 增可选 `cachedDiagnostics?`；`lshDiagnostics` 在 `cwd` 解析后加 `if (args.scope === 'workspace')` 分支：缺 cache 端口 → typed `no-language-service: LSH diagnostics cache is not available`；否则读 cache、过滤 `severity === error|warning`、对带 `path` 的条目走 `dshIgnored(cwd, path)` 过滤、返回 `{ count, truncated: count>50, items: slice(0,50), source: 'lsh', scope: 'workspace', cached: true }`。
+  - `dshMainService.ts`：`lsh` 端口加 `cachedDiagnostics: (workspace) => this.lshHost().cachedDiagnostics(workspace)`。
+- **探针**：`probe-dsh-headless-core.test.mjs` 更新旧 dshIgnored 计数断言 3→4（workspace 分支也调用它），追加 batch35 段（cache 只被 workspace 分支调用 1 次；只返回 error/warning 且 .dshignore 过滤后 count 1；scope/cached/source 字段；无 cache 端口 typed error；file 范围不受影响；静态断言）。`probe-dsh-lsh-host.test.mjs` 追加 batch35 段（空缓存、diagnostics 后 cache 有带相对 path 的 items、其他 workspace 空、dispose 后 typed error）。
+- **验证**：client tsc exit 0；materialize/verify exit 0（patches 530 / compared 8115 / newFiles 549）；`probe-dsh-lsh-host`、`probe-dsh-headless-core` exit 0（含 batch35 OK 行）；`probe-dsh-lsh` / `probe-dsh-lsh-e2e` / `probe-lsh-runtime-settings` / `probe-dsh-background-lifecycle` / `probe-dsh-crash-wire` / `probe-inbox` / dispatcher 全 exit 0；`gen-ledgers --check` OK；`dsh:quality` exit 0。
+
+## 123. 整树收口门禁复跑二十七：`ov-final-ab` 20/20（recordedAt `2026-12-24T08:28:55.265Z`，P2 三十五批重建后）
+
+- 重建（P2 第三十五批）：gulp exit 0 → stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,387,787 B / 2794 files / sha256 `d8827309…`**（三十五批前 41,387,619 B / 2794 files / `f5c5e310…`；+168 B 为 `cachedDiagnostics` + workspace 范围诊断分支）。
+- profile 重装（删 `node_modules/dsh-ide` 后 `pnpm add file:…tgz --force`）exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
+- `node scripts/dsh-opt-gates.mjs ov-final-ab` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-ab/gates-summary.json`）。

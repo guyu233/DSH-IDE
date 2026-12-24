@@ -447,3 +447,21 @@ try {
   assert.match(src34, /DSH_LSH_DIAG_QUIET_MS = 180/)
   console.log('OK ao17-p2 batch34 LSH document sync: didOpen once -> didChange full text -> didClose on the 33rd document; same text answers from cache; 180 ms quiet window restarts on each publish and the overall deadline still bounds the wait')
 }
+
+// --- P2 batch 35: cachedDiagnostics(workspace) returns the LSH-published diagnostics only (plan 33 §7.3 workspace scope) ---
+{
+  const mod35 = await import(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshLshClient.ts', import.meta.url).href)
+  const h35 = mod35.createDshLshHost({ resolveServer: (p) => (/\.json$/i.test(p) ? { script: server, languageId: 'json' } : undefined), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, idleMs: 60000 })
+  assert.deepEqual(h35.cachedDiagnostics(ws), { ok: true, items: [] }, 'empty cache before any diagnostics')
+  const d35 = await h35.diagnostics(ws, 'cache-a.json', '{"a": 1, "b" 2}\n', 8000)
+  assert.equal(d35.ok, true, JSON.stringify(d35).slice(0, 200))
+  const c35 = h35.cachedDiagnostics(ws)
+  assert.equal(c35.ok, true); assert.ok(c35.items.length > 0, 'cache has the published diagnostics')
+  assert.equal(c35.items[0].path, 'cache-a.json', 'cached items carry a workspace-relative path')
+  assert.match(c35.items[0].message, /Colon expected/)
+  assert.deepEqual(h35.cachedDiagnostics(path.join(ws, 'other-ws')), { ok: true, items: [] }, 'cache is scoped to the requested workspace')
+  h35.dispose()
+  const c35b = h35.cachedDiagnostics(ws)
+  assert.equal(c35b.ok, false); assert.match(c35b.error, /language service host is disposed/)
+  console.log('OK ao17-p2 batch35 cachedDiagnostics: empty before diagnostics; after a diagnostics call returns workspace-relative path items from the LSH cache; other workspace empty; disposed → typed error')
+}

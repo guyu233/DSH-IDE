@@ -156,6 +156,8 @@ export interface DshLshHostPort {
 	reconfigure(patch: { idleMs?: number | null; maxServers?: number | null; startupTimeoutMs?: number | null; watchdogMs?: number | null }): { ok: boolean; error?: string };
 	/** AO-17 P2 batch 30: observability snapshot of the pool (sizes, limits, reaped-stuck count). */
 	stats(): { sessions: number; tsSessions: number; idleMs: number; maxServers: number; startupTimeoutMs: number; watchdogMs: number; reapedStuck: number };
+	/** AO-17 P2 batch 35: diagnostics already published for documents of this workspace (plan 33 §7.3 workspace scope — no scan, only the cache). Items carry a workspace-relative `path`. */
+	cachedDiagnostics(workspace: string): { ok: true; items: unknown[] } | { ok: false; error: string };
 }
 
 interface ActiveSession { readonly key: string; lastUsedAt: number; docVersion: number; failureNoted: boolean; readonly child: ChildProcessWithoutNullStreams; readonly request: (method: string, params?: unknown) => Promise<{ result?: unknown; error?: { message?: string } }>; readonly notify: (method: string, params?: unknown) => void; readonly diag: Map<string, unknown[]>; readonly waiters: Map<string, ((published: boolean) => void)[]>; readonly docs: Map<string, { version: number; text: string }>; readonly dispose: () => void; alive: boolean; busy?: number; busySince?: number }
@@ -567,6 +569,21 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 				if (next.watchdogMs !== undefined) { watchdogMs = next.watchdogMs; clearWatchdog(); armWatchdog(); }
 				return { ok: true };
 			} catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; }
+		},
+		cachedDiagnostics(workspace: string) {
+			if (disposed) return { ok: false, error: 'language service host is disposed' };
+			const ws = workspace.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+			const out: unknown[] = [];
+			for (const session of sessions.values()) {
+				for (const [uri, items] of session.diag) {
+					if (!uri.startsWith('file:///')) continue;
+					const full = uri.slice('file:///'.length);
+					if (!full.toLowerCase().startsWith(ws + '/')) continue;
+					const rel = full.slice(ws.length + 1);
+					for (const it of items as Array<Record<string, unknown>>) out.push({ path: rel, ...it });
+				}
+			}
+			return { ok: true, items: out };
 		},
 		stats() { return { sessions: sessions.size, tsSessions: tsSessions.size, idleMs, maxServers, startupTimeoutMs, watchdogMs, reapedStuck }; },
 		dispose(): void { disposed = true; clearIdle(); clearWatchdog(); for (const s of sessions.values()) s.dispose(); sessions.clear(); for (const s of tsSessions.values()) s.dispose(); tsSessions.clear(); },

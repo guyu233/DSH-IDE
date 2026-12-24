@@ -280,7 +280,7 @@ console.log('OK ao17-p1 zero-window headless fallback: scmStatus/buffers/searchV
   assert.equal(nr.ok, true); assert.equal(diagCalls3, 1)
   // static: the shared helper is used by diagnostics, format and statPath
   const src = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshHeadlessCore.ts', import.meta.url), 'utf8')
-  assert.equal((src.match(/await dshIgnored\(cwd, /g) || []).length, 3, 'LSH diagnostics+format+statPath all call dshIgnored')
+  assert.equal((src.match(/await dshIgnored\(cwd, /g) || []).length, 4, 'LSH diagnostics+format+statPath all call dshIgnored; batch35 workspace scope filters cached items through it too')
   assert.equal((src.match(/async function dshIgnored\(/g) || []).length, 1)
   console.log('OK ao17-p2 batch21 LSH .dshignore: diagnostics/format refuse ignored paths (secret/build/*.json) without spawning LSH or writing; negated keep.json and a.ts allowed; no files.read → normal path; shared dshIgnored helper used by diagnostics, format and statPath')
 }
@@ -357,4 +357,39 @@ console.log('OK ao17-p1 zero-window headless fallback: scmStatus/buffers/searchV
   const contribSrc = fs.readFileSync(new URL('../../../packages/workbench/src/vs/workbench/contrib/dsh/browser/capabilities/dshCapabilities.contribution.ts', import.meta.url), 'utf8')
   assert.match(contribSrc, /DSH_BUFFERS_SNAPSHOT_CHANNEL, \{ buffers: this\.collectBuffersSnapshot\(\), workspace: this\.workspace\.getWorkspace\(\)\.folders\[0\]\?\.uri\.fsPath \}/)
   console.log('OK ao17-p1 batch24 buffers snapshot per workspace: normalised keys, merge/pick isolation (namespaces + legacy "" bucket), executor passes job workspace, main port signature + renderer workspace tag')
+}
+
+// --- P2 batch 35: ide.diagnostics scope=workspace returns LSH cached diagnostics (plan 33 §7.3: no full scan) ---
+{
+  const sleep35 = (ms) => new Promise((r) => setTimeout(r, ms))
+  let cacheCalls = 0
+  const cachedItems = [
+    { path: 'a.json', severity: 'error', message: 'Colon expected', startLine: 1, startColumn: 1, endLine: 1, endColumn: 2, source: 'json', code: null },
+    { path: 'secret/keep.json', severity: 'warning', message: 'hidden', startLine: 1, startColumn: 1, endLine: 1, endColumn: 2, source: 'json', code: null },
+    { path: 'b.json', severity: 'info', message: 'note', startLine: 1, startColumn: 1, endLine: 1, endColumn: 2, source: 'json', code: null },
+  ]
+  const files35 = { read: async (p) => (p.endsWith('/.dshignore') ? 'secret/' : p.endsWith('a.json') ? '{"a":1}' : null), write: async () => ({ ok: true }) }
+  const ex35 = createDshHeadlessExecutor({ runGit: git, files: files35, lsh: {
+    diagnostics: async () => ({ ok: true, items: [] }), format: async () => ({ ok: true, text: null }),
+    cachedDiagnostics: (ws) => { cacheCalls++; return { ok: true, items: cachedItems } },
+  } })
+  const w35 = await ex35.execute({ id: 'w35', capability: 'ide.diagnostics', args: { scope: 'workspace' }, target: { workspace: 'C:/work/a' } })
+  assert.equal(w35.ok, true, JSON.stringify(w35)); assert.equal(cacheCalls, 1, 'workspace scope asks the cache, not the language server')
+  assert.equal(w35.value.scope, 'workspace'); assert.equal(w35.value.cached, true); assert.equal(w35.value.source, 'lsh')
+  assert.equal(w35.value.count, 1, 'only error/warning and non-.dshignore items are counted: ' + JSON.stringify(w35.value))
+  assert.equal(w35.value.items[0].path, 'a.json'); assert.equal(w35.value.items[0].message, 'Colon expected')
+  // no cache port → typed no-language-service (never pretend success)
+  const ex35b = createDshHeadlessExecutor({ runGit: git, files: files35, lsh: { diagnostics: async () => ({ ok: true, items: [] }), format: async () => ({ ok: true, text: null }) } })
+  const w35b = await ex35b.execute({ id: 'w35b', capability: 'ide.diagnostics', args: { scope: 'workspace' }, target: { workspace: 'C:/work/a' } })
+  assert.equal(w35b.ok, false); assert.match(w35b.error, /no-language-service: LSH diagnostics cache is not available/)
+  // file scope still works and does not call the cache
+  const f35 = await ex35.execute({ id: 'f35', capability: 'ide.diagnostics', args: { path: 'a.json' }, target: { workspace: 'C:/work/a' } })
+  assert.equal(f35.ok, true); assert.equal(cacheCalls, 1, 'file scope does not touch the cache')
+  // static: port + main wiring + workspace branch present
+  const src35 = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshHeadlessCore.ts', import.meta.url), 'utf8')
+  assert.match(src35, /if \(args\.scope === 'workspace'\) \{/)
+  assert.match(src35, /cachedDiagnostics\?: \(workspace: string\) =>/)
+  const main35 = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshMainService.ts', import.meta.url), 'utf8')
+  assert.match(main35, /cachedDiagnostics: \(workspace\) => this\.lshHost\(\)\.cachedDiagnostics\(workspace\)/)
+  console.log('OK ao17-p2 batch35 diagnostics workspace scope: returns only the LSH cached diagnostics for that workspace (error/warning, .dshignore filtered, count/truncated/items/source lsh + scope workspace + cached true), no scan, missing cache port → typed no-language-service, file scope untouched')
 }

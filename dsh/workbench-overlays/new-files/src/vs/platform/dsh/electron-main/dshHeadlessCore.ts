@@ -37,6 +37,8 @@ export interface DshHeadlessPorts {
 		diagnostics: (workspace: string, path: string, text: string, timeoutMs: number) => Promise<{ ok: true; items: unknown[] } | { ok: false; error: string }>;
 		/** Format one workspace-relative path with the language server; returns the formatted text (null = no edits). */
 		format: (workspace: string, path: string, text: string, timeoutMs: number) => Promise<{ ok: true; text: string | null } | { ok: false; error: string }>;
+		/** AO-17 P2 batch 35: diagnostics already published for this workspace (plan 33 §7.3 workspace scope — cache only, no scan). */
+		cachedDiagnostics?: (workspace: string) => { ok: true; items: unknown[] } | { ok: false; error: string };
 	};
 	/** AO-17 P2: file access for LSH-routed capabilities (read for diagnostics/format; write for format). */
 	files?: {
@@ -291,6 +293,17 @@ export function createDshHeadlessExecutor(ports: DshHeadlessPorts) {
 		const rawPath = typeof args.path === 'string' ? args.path : '';
 		const cwd = workspaceOf(job);
 		if (cwd === undefined) return { ok: false, error: 'headless ide.diagnostics needs a workspace in target.workspace' };
+		// AO-17 P2 batch 35: workspace scope returns the diagnostics the LSH already published for this workspace (plan 33 §7.3: no full scan).
+		if (args.scope === 'workspace') {
+			if (typeof ports.lsh.cachedDiagnostics !== 'function') return { ok: false, error: 'no-language-service: LSH diagnostics cache is not available' };
+			const cached = ports.lsh.cachedDiagnostics(cwd);
+			if (!cached.ok) return { ok: false, error: cached.error };
+			const all = cached.items as Array<{ severity?: string; path?: string }>;
+			const relevant = all.filter((i) => i.severity === 'error' || i.severity === 'warning');
+			const kept: Array<{ severity?: string; path?: string }> = [];
+			for (const i of relevant) { if (typeof i.path === 'string' && await dshIgnored(cwd, i.path)) continue; kept.push(i); }
+			return { ok: true, value: { count: kept.length, truncated: kept.length > 50, items: kept.slice(0, 50), source: 'lsh', scope: 'workspace', cached: true } };
+		}
 		const full = insideWorkspace(cwd, rawPath);
 		if (full === null) return { ok: false, error: `path ${rawPath} is outside the workspace` };
 		// AO-17 P2 batch 21: windowless LSH reads obey `.dshignore` like statPath and the renderer.
