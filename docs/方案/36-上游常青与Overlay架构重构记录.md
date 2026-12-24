@@ -1097,3 +1097,20 @@
 - profile 重装 exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
 - `node scripts/dsh-opt-gates.mjs ov-final-t` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-t/gates-summary.json`）。
 
+
+## 108. AO-17 P2 第二十八批：显式退出持久态——`noteExpectedExit` 立即写 `lastSurface: desktop`（2026-12-24，第 107 轮）
+
+- **缺口**（`p2-gap-recheck` 第 5 条/#2，S 级；方案 33 §6.2「显式退出：立即停止无窗口核心与 LSH，标记 `explicitQuit=true`…不自动起」）：`controller.ts` 的 `noteExpectedExit()` 只把 `expectedExit=true`、`expectedExitAt` 写入内存，`lastSurface: desktop` 要等 watcher 下一个 tick（最多 `IDE_EXIT_POLL_MS` = 2 s）或 `teardown()` 才落盘。若 Host 在这 2 s 窗口内重启/重载（升级、HMR、崩溃），`teardown()` 的 `ideOpenAtExit = typeof liveIde === 'number' && liveIde > 0 && !ideSurfaceClosed` 仍为真（pid 还被 track、`ideSurfaceClosed` 未置位）→ 把 `lastSurface` 写成 `ide`；下次 `startupWindow: last` 又把用户刚显式退出的 IDE 启回来。
+- **实现**（`packages/host/src/kernel/lifecycle/controller.ts`）：
+  - `noteExpectedExit()`：置内存标志后立刻 `const outcome = runtime.state.writeStartupState({ lastSurface: SURFACE_DESKTOP })`（仿 `noteCrashRecoveryStopped` :155），trace 改为 `` `ide expected exit noted; lastSurface=${outcome.lastSurface} ok=${outcome.ok}` ``。
+  - `teardown()`：新增 `const expectedPending = expectedExit && expectedExitAt > 0 && clock.now() - expectedExitAt < CRASH_WINDOW_MS`，`ideOpenAtExit = … && !expectedPending` —— 刚收到显式退出通知的窗口期卸载保持 `desktop`，不因 pid 仍被 track 而覆盖回 `ide`；过期标志（退出被取消、IDE 仍活着）不在此列。
+  - watcher alive 分支：陈旧 `expectedExit` 标志过期时恢复 `lastSurface: ide`（`writeStartupState({ lastSurface: SURFACE_IDE })`，trace 带恢复结果）——退出被取消后「最后使用的界面」回到 IDE，随后真实崩溃仍可恢复。
+- **探针**（`packages/host/scripts/probe-dsh-crash-wire.test.mjs`）：G 段 `stateWrite` 断言 1→2（`noteExpectedExit` 立即 1 次 + 取消分支 1 次）；新增 H 段：`noteExpectedExit()` 后 `state.lastSurface==='desktop'` 且 `stateWrite===1`、trace 含 `lastSurface=desktop ok=true`；2 s 窗口内 `teardown()` 后仍为 `desktop`、launch 仍 1。新增 I 段：`noteExpectedExit()` + `state.target='last'` → `getStartup().launchIde===false`、`lastSurface==='desktop'`；时钟 +61 s 过期 → trace `lastSurface=ide ok=true`、`state.lastSurface==='ide'`、恰多 1 次写；随后 `kill()` 真实崩溃 → launch 1→2 仍恢复。
+- **验证**：host tsc exit 0；`probe-dsh-crash-wire` exit 0（A–I 共 15 条 OK，约 2 分钟）；`probe-kernel-fake-adapters` / `probe-kernel-port-contracts` / `probe-lifecycle-phase-state-machine` / `probe-lifecycle-regressions` / `probe-locale-restart` / `probe-shutdown-sequence` / `probe-startup-window` / `probe-dsh-background-lifecycle` / `probe-dsh-headless-core` / `probe-process-registry` 全 exit 0；`dsh:quality` 见下。
+
+## 109. 整树收口门禁复跑二十：`ov-final-u` 20/20（recordedAt `2026-12-24T03:45:03.422Z`，P2 二十八批重建后）
+
+- 重建（P2 第二十八批）：gulp exit 0（1.33 min）→ stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,382,518 B / 2793 files / sha256 `c0aea46c…`**（二十八批前 41,382,400 B / `523379a1…`；+118 B 为 `noteExpectedExit` 立即 `writeStartupState({lastSurface: desktop})`、teardown `expectedPending` 守卫、过期恢复 `ide` 与注释）。
+- profile 重装 exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
+- `node scripts/dsh-opt-gates.mjs ov-final-u` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-u/gates-summary.json`）。
+

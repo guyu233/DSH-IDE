@@ -174,7 +174,55 @@ const trace = () => {}
 	assert.equal(counts.launch, 1, 'expected exit noted during backoff → no relaunch')
 	assert.ok(lines.some((l) => l.includes('ide crash recovery cancelled: expected exit noted during backoff')), 'cancellation is traced')
 	assert.equal(state.lastSurface, 'desktop', 'cancelled recovery records the Desktop surface')
-	assert.equal(counts.stateWrite, 1, 'one state write on cancellation')
+	assert.equal(counts.stateWrite, 2, 'two state writes: the immediate persist on noteExpectedExit (batch 28) and the cancellation record')
 	await kernel.teardown('probe')
 	console.log('OK ao17-p1 batch15: expected exit during backoff cancels recovery (no relaunch, lastSurface=desktop)')
+}
+
+// ---- H (batch 28): noteExpectedExit persists lastSurface=desktop immediately; a Host unload inside the watcher window must not flip it back to ide; startupWindow:last then does not relaunch the IDE
+{
+	const lines = []
+	const { runtime, counts, state } = makeRuntime()
+	const kernel = createKernel({ runtime, clock: { now: () => Date.now() }, trace: (m) => lines.push(String(m)) })
+	await kernel.install('probe'); await kernel.start('probe')
+	assert.equal(counts.stateWrite, 0, 'no state write before any exit note')
+	// explicit quit arrives while the pid is still tracked and the watcher has not ticked yet
+	kernel.noteExpectedExit?.()
+	assert.equal(state.lastSurface, 'desktop', 'noteExpectedExit persists lastSurface=desktop immediately (no tick wait)')
+	assert.equal(counts.stateWrite, 1, 'exactly one state write from noteExpectedExit')
+	assert.ok(lines.some((l) => l.includes('ide expected exit noted; lastSurface=desktop ok=true')), 'persist outcome is traced')
+	// Host unload inside the 2 s watcher window: teardown must keep desktop (not overwrite with ide because the pid is tracked)
+	await kernel.teardown('probe')
+	assert.equal(state.lastSurface, 'desktop', 'teardown after an expected-exit note keeps lastSurface=desktop')
+	const launchBefore = counts.launch
+	assert.equal(launchBefore, 1, 'no relaunch after the explicit exit')
+	console.log('OK ao17-p2 batch28 explicit-exit persistence: noteExpectedExit writes lastSurface=desktop at once (1 write, traced); teardown in the same window keeps desktop')
+}
+
+// ---- I (batch 28): the persisted record is what startupWindow:last reads — desktop does not relaunch, and a stale flag expiry restores ide
+{
+	const lines = []
+	const offset = { ms: 0 }
+	const { runtime, counts, state, kill } = makeRuntime()
+	const kernel = createKernel({ runtime, clock: { now: () => Date.now() + offset.ms }, trace: (m) => lines.push(String(m)) })
+	// startupWindow:last policy view after an explicit exit → launchIde false, so onPeerReady launches nothing
+	await kernel.install('probe'); await kernel.start('probe')
+	kernel.noteExpectedExit?.()
+	state.target = 'last'
+	const startup = kernel.getStartup()
+	assert.equal(startup.launchIde, false, 'startupWindow:last after an explicit exit does not ask for the IDE: ' + JSON.stringify(startup))
+	assert.equal(startup.lastSurface, 'desktop')
+	// a real crash is still possible after a cancelled quit: the flag expires while the process is alive and ide is restored
+	const writesBefore = counts.stateWrite
+	offset.ms += 61_000
+	await sleep(2300)
+	assert.ok(lines.some((l) => l.includes('ide expected exit flag expired (process still alive); lastSurface=ide ok=true')), 'stale flag expiry restores lastSurface=ide')
+	assert.equal(state.lastSurface, 'ide', 'after the implicit quit was cancelled the last surface is ide again')
+	assert.equal(counts.stateWrite, writesBefore + 1, 'one restoring write on expiry')
+	assert.equal(counts.launch, 1, 'no relaunch while the IDE is alive')
+	kill()
+	await sleep(2500 + 3400)
+	assert.equal(counts.launch, 2, 'a real crash after expiry is recovered again (launch 1→2)')
+	await kernel.teardown('probe')
+	console.log('OK ao17-p2 batch28 explicit-exit persistence: startupWindow:last after explicit exit → launchIde false; stale flag expiry restores ide and a later real crash is still recovered')
 }

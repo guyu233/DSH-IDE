@@ -195,7 +195,7 @@ export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock
 				// Batch 13: only a process that stayed alive for the quiet window clears the crash loop.
 				if (crashLoop.crashes > 0 && crashSince > 0 && clock.now() - crashSince >= CRASH_WINDOW_MS) { crashLoop = dshCrashLoopReset(); crashSince = 0 }
 				// A stale expected-exit note (cancelled quit) must not mask a later real crash.
-				if (expectedExit && expectedExitAt > 0 && clock.now() - expectedExitAt >= CRASH_WINDOW_MS) { expectedExit = false; expectedExitAt = 0; trace('ide expected exit flag expired (process still alive)') }
+				if (expectedExit && expectedExitAt > 0 && clock.now() - expectedExitAt >= CRASH_WINDOW_MS) { expectedExit = false; expectedExitAt = 0; const restored = runtime.state.writeStartupState({ lastSurface: SURFACE_IDE }); trace(`ide expected exit flag expired (process still alive); lastSurface=${restored.lastSurface} ok=${restored.ok}`) }
 				return
 			}
 			if (!expectedExit && !ideSurfaceClosed) {
@@ -298,7 +298,10 @@ export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock
 		// when Harness exited. An editor still open at quit comes back; an editor
 		// closed earlier in the session leaves the Harness window.
 		const liveIde = lifecycle.getIdePid()
-		const ideOpenAtExit = typeof liveIde === 'number' && liveIde > 0 && !ideSurfaceClosed
+		// AO-17 P2 batch 28: an expected-exit note already persisted `lastSurface: desktop`; a Host unload inside the
+		// watcher window must not overwrite it with 'ide' just because the pid is still tracked.
+		const expectedPending = expectedExit && expectedExitAt > 0 && clock.now() - expectedExitAt < CRASH_WINDOW_MS
+		const ideOpenAtExit = typeof liveIde === 'number' && liveIde > 0 && !ideSurfaceClosed && !expectedPending
 		const surface = ideOpenAtExit ? SURFACE_IDE : SURFACE_DESKTOP
 		const recorded = runtime.state.writeStartupState({ lastSurface: surface })
 		trace(`teardown lastSurface=${surface} ideOpenAtExit=${ideOpenAtExit} ok=${recorded.ok}`)
@@ -547,7 +550,12 @@ export function createLifecycleKernel(deps: { runtime: RuntimePort; clock: Clock
 	function noteExpectedExit() {
 		expectedExit = true
 		expectedExitAt = clock.now()
-		trace('ide expected exit noted')
+		// AO-17 P2 batch 28: persist the explicit-quit fact right away (mirrors noteCrashRecoveryStopped). Before, only
+		// the in-memory flag was set and `lastSurface: desktop` waited for the next watcher tick (up to IDE_EXIT_POLL_MS)
+		// or teardown — a Host restart/reload in that window left `lastSurface: ide` on disk, so `startupWindow: last`
+		// relaunched the IDE the user had just explicitly quit.
+		const outcome = runtime.state.writeStartupState({ lastSurface: SURFACE_DESKTOP })
+		trace(`ide expected exit noted; lastSurface=${outcome.lastSurface} ok=${outcome.ok}`)
 	}
 
 	function noteIdeSurfaceClosed() {
