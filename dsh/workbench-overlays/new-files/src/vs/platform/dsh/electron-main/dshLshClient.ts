@@ -40,7 +40,7 @@ export interface DshLshHostPort {
 	dispose(): void;
 }
 
-interface ActiveSession { readonly key: string; lastUsedAt: number; docVersion: number; failureNoted: boolean; readonly child: ChildProcessWithoutNullStreams; readonly request: (method: string, params?: unknown) => Promise<{ result?: unknown; error?: { message?: string } }>; readonly notify: (method: string, params?: unknown) => void; readonly diag: Map<string, unknown[]>; readonly waiters: Map<string, (() => void)[]>; readonly dispose: () => void; alive: boolean }
+interface ActiveSession { readonly key: string; lastUsedAt: number; docVersion: number; failureNoted: boolean; readonly child: ChildProcessWithoutNullStreams; readonly request: (method: string, params?: unknown) => Promise<{ result?: unknown; error?: { message?: string } }>; readonly notify: (method: string, params?: unknown) => void; readonly diag: Map<string, unknown[]>; readonly waiters: Map<string, ((published: boolean) => void)[]>; readonly dispose: () => void; alive: boolean }
 
 function frame(message: unknown): Buffer {
 	const body = Buffer.from(JSON.stringify(message), 'utf8');
@@ -50,6 +50,37 @@ function frame(message: unknown): Buffer {
 function fileUri(workspace: string, path: string): string {
 	const full = (workspace.replace(/\\/g, '/').replace(/\/+$/, '') + '/' + path.replace(/\\/g, '/').replace(/^\.\//, '')).replace(/^\/+/, '');
 	return 'file:///' + full;
+}
+
+/**
+ * AO-17 P2 batch 27: wait for a `textDocument/publishDiagnostics` notification for one URI, bounded by `timeoutMs`.
+ *
+ * The waiter always removes itself from the map (on publish, timeout, server exit or dispose), so a silent
+ * server cannot leak closures across calls. The caller must turn `timeout` / `closed` into a typed error
+ * instead of reporting `ok: true, items: []` (plan 33 §12.3: a server that does not answer is a typed error).
+ */
+export function awaitDiagnosticsPublish(
+	waiters: Map<string, ((published: boolean) => void)[]>,
+	uri: string,
+	timeoutMs: number,
+): Promise<'published' | 'timeout' | 'closed'> {
+	return new Promise((resolve) => {
+		let done = false;
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const settle = (outcome: 'published' | 'timeout' | 'closed'): void => {
+			if (done) return;
+			done = true;
+			if (timer !== undefined) clearTimeout(timer);
+			const list = waiters.get(uri);
+			if (list !== undefined) { const at = list.indexOf(onPublish); if (at >= 0) list.splice(at, 1); if (list.length === 0) waiters.delete(uri); }
+			resolve(outcome);
+		};
+		const onPublish = (published: boolean): void => { settle(published ? 'published' : 'closed'); };
+		const list = waiters.get(uri) ?? [];
+		list.push(onPublish);
+		waiters.set(uri, list);
+		timer = setTimeout(() => settle('timeout'), Math.max(200, Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : 200));
+	});
 }
 
 
@@ -104,7 +135,7 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 		let nextId = 1;
 		const pending = new Map<number, (m: { result?: unknown; error?: { message?: string } }) => void>();
 		const diag = new Map<string, unknown[]>();
-		const waiters = new Map<string, (() => void)[]>();
+		const waiters = new Map<string, ((published: boolean) => void)[]>();
 		const onData = (chunk: Buffer): void => {
 			buffer = Buffer.concat([buffer, chunk]);
 			for (;;) {
@@ -136,15 +167,15 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 					const uri = msg.params?.uri ?? '';
 					const items = (msg.params?.diagnostics ?? []).map((d) => ({ severity: (d.severity ?? 1) === 1 ? 'error' : (d.severity === 2 ? 'warning' : 'info'), message: d.message ?? '', startLine: (d.range?.start?.line ?? 0) + 1, startColumn: (d.range?.start?.character ?? 0) + 1, endLine: (d.range?.start?.line ?? 0) + 1, endColumn: (d.range?.start?.character ?? 0) + 2, source: server.languageId, code: null }));
 					diag.set(uri, items);
-					for (const w of waiters.get(uri) ?? []) w();
-					waiters.delete(uri);
+					const ws = waiters.get(uri);
+					if (ws !== undefined) { waiters.delete(uri); for (const w of [...ws]) w(true); }
 				}
 			}
 		};
 		child.stdout.on('data', onData);
-		const onExit = (): void => { try { options.onProcess?.({ kind: 'exit', pid: child.pid, label: procLabel }); } catch { /* ignore */ } if (session.alive && !session.failureNoted) { session.failureNoted = true; noteFailure(session.key); } session.alive = false; for (const [, fn] of pending) fn({ error: { message: 'language server exited' } }); pending.clear(); };
+		const onExit = (): void => { try { options.onProcess?.({ kind: 'exit', pid: child.pid, label: procLabel }); } catch { /* ignore */ } if (session.alive && !session.failureNoted) { session.failureNoted = true; noteFailure(session.key); } session.alive = false; for (const [, fn] of pending) fn({ error: { message: 'language server exited' } }); pending.clear(); for (const list of [...waiters.values()]) for (const w of [...list]) w(false); waiters.clear(); };
 		child.on('exit', onExit);
-		const dispose = (): void => { session.alive = false; try { options.onProcess?.({ kind: 'exit', pid: child.pid, label: procLabel }); } catch { /* ignore */ } try { child.kill(); } catch { /* ignore */ } child.stdout.off('data', onData); child.off('exit', onExit); };
+		const dispose = (): void => { session.alive = false; try { options.onProcess?.({ kind: 'exit', pid: child.pid, label: procLabel }); } catch { /* ignore */ } try { child.kill(); } catch { /* ignore */ } for (const list of [...waiters.values()]) for (const w of [...list]) w(false); waiters.clear(); child.stdout.off('data', onData); child.off('exit', onExit); };
 		const send = (message: unknown): void => { if (session.alive) child.stdin.write(frame(message)); };
 		const request = (method: string, params?: unknown): Promise<{ result?: unknown; error?: { message?: string } }> => new Promise((resolve) => { const id = nextId++; pending.set(id, resolve); send({ jsonrpc: '2.0', id, method, params }); });
 		const notify = (method: string, params?: unknown): void => send({ jsonrpc: '2.0', method, params });
@@ -190,7 +221,7 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 		let buffer = Buffer.alloc(0);
 		let seq = 1;
 		let alive = true;
-		const batches = new Map<number, { key: string; items: unknown[]; done: (items: unknown[]) => void }>();
+		const batches = new Map<number, { key: string; items: unknown[]; done: (items: unknown[]) => void; fail: (error: string) => void }>();
 		/** AO-17 P2: tsserver request responses (e.g. format-full) keyed by request seq. */
 		const responses = new Map<number, (msg: { success?: boolean; message?: string; body?: unknown }) => void>();
 		const onData = (chunk: Buffer): void => {
@@ -229,7 +260,7 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 			}
 		};
 		child.stdout.on('data', onData);
-		child.on('exit', () => { try { options.onProcess?.({ kind: 'exit', pid: child.pid, label: procLabel }); } catch { /* ignore */ } alive = false; for (const b of batches.values()) b.done([]); batches.clear(); for (const r of responses.values()) r({ success: false, message: 'tsserver exited' }); responses.clear(); });
+		child.on('exit', () => { try { options.onProcess?.({ kind: 'exit', pid: child.pid, label: procLabel }); } catch { /* ignore */ } alive = false; for (const b of batches.values()) b.fail('tsserver exited'); batches.clear(); for (const r of responses.values()) r({ success: false, message: 'tsserver exited' }); responses.clear(); });
 		const write = (command: string, argsObj: unknown): void => { try { child.stdin.write(JSON.stringify({ seq: seq++, type: 'request', command, arguments: argsObj }) + '\n'); } catch { /* ignore */ } };
 		const dispose = (): void => { alive = false; try { options.onProcess?.({ kind: 'exit', pid: child.pid, label: procLabel }); } catch { /* ignore */ } write('exit', {}); try { child.kill(); } catch { /* ignore */ } child.stdout.off('data', onData); };
 		const diagnostics = (full: string, text: string, scriptKind: string, timeoutMs: number): Promise<{ ok: true; items: unknown[] } | { ok: false; error: string }> => new Promise((resolve) => {
@@ -237,7 +268,7 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 			write('open', { file: full, fileContent: text, scriptKindName: scriptKind });
 			const gseq = seq++;
 			const timer = setTimeout(() => { if (batches.delete(gseq)) resolve({ ok: false, error: `tsserver timed out after ${timeoutMs}ms` }); }, Math.max(500, timeoutMs));
-			batches.set(gseq, { key: full.toLowerCase(), items: [], done: (items) => { clearTimeout(timer); resolve({ ok: true, items }); } });
+			batches.set(gseq, { key: full.toLowerCase(), items: [], done: (items) => { clearTimeout(timer); resolve({ ok: true, items }); }, fail: (error) => { clearTimeout(timer); resolve({ ok: false, error }); } });
 			try { child.stdin.write(JSON.stringify({ seq: gseq, type: 'request', command: 'geterr', arguments: { delay: 0, files: [full] } }) + '\n'); } catch (e) { if (batches.delete(gseq)) { clearTimeout(timer); resolve({ ok: false, error: `tsserver failed: ${e instanceof Error ? e.message : String(e)}` }); } }
 		});
 		const format = (full: string, text: string, scriptKind: string, timeoutMs: number): Promise<{ ok: true; text: string } | { ok: false; error: string }> => new Promise((resolve) => {
@@ -285,9 +316,13 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 				const session = ensured.session;
 				session.lastUsedAt = Date.now();
 				const uri = fileUri(workspace, path);
+				// AO-17 P2 batch 27: drop the previous version's diagnostics so a stale publish can never masquerade as the new result.
+				session.diag.delete(uri);
 				// version increments per open so a repeated didOpen for the same URI is accepted as a newer document.
 				session.notify('textDocument/didOpen', { textDocument: { uri, languageId: server.languageId, version: ++session.docVersion, text } });
-				await Promise.race([new Promise<void>((r) => { const l = session.waiters.get(uri) ?? []; l.push(r); session.waiters.set(uri, l); }), new Promise<void>((r) => setTimeout(r, Math.max(200, timeoutMs)))]);
+				const waited = await awaitDiagnosticsPublish(session.waiters, uri, timeoutMs);
+				if (waited === 'timeout') return { ok: false, error: `language server timed out after ${Math.max(200, timeoutMs)}ms waiting for diagnostics of ${path}` };
+				if (waited === 'closed') return { ok: false, error: 'language server exited before publishing diagnostics' };
 				return { ok: true, items: session.diag.get(uri) ?? [] };
 			} catch (error) { return { ok: false, error: `language server failed: ${error instanceof Error ? error.message : String(error)}` }; }
 		},

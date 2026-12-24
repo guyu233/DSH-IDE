@@ -1074,3 +1074,26 @@
 - profile 重装 exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
 - `node scripts/dsh-opt-gates.mjs ov-final-s` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-s/gates-summary.json`）。
 
+
+## 106. AO-17 P2 第二十七批：LSH 诊断超时假阴性修复（typed 错误 + waiter 清理）（2026-12-24，第 106 轮）
+
+- **缺口**（`p2-gap-recheck` 新发现，违方案 33 §12.3「超时/取消：server 无响应按 typed 错误返回（不挂死）」）：`dshLshClient.ts` 的 `diagnostics()` 用 `Promise.race([new Promise<void>((r) => { const l = session.waiters.get(uri) ?? []; l.push(r); session.waiters.set(uri, l); }), setTimeout(...)])` 等待 `textDocument/publishDiagnostics`——超时后 **waiter 从不从 `session.waiters` 删除**（每次超时泄漏一个闭包），且 `race` 正常 resolve 后 **仍返回 `{ ok: true, items: session.diag.get(uri) ?? [] }`**：对不响应的语言 server 返回「0 条诊断」的假阴性，上层 `lshDiagnostics` 会报 `count: 0` 成功。同类问题：tsserver 会话中途退出时 `batches.values()` 的 `done([])` 也把「已退出」报告成 `ok:true, items: []`。
+- **实现**：
+  - `dshLshClient.ts` 新增导出纯函数 `awaitDiagnosticsPublish(waiters, uri, timeoutMs): Promise<'published' | 'timeout' | 'closed'>`：`settle(outcome)` 幂等（`done` 标志 + `clearTimeout`）并从 `waiters.get(uri)` 中 `splice` 掉自身、空列表即 `delete(uri)`；onPublish 包装 `onPublish = (published: boolean) => settle(published ? 'published' : 'closed')`，定时器在 `Math.max(200, timeoutMs)` 后 `settle('timeout')`。`ActiveSession.waiters` 与 `start()` 内局部 `waiters` 类型改为 `Map<string, ((published: boolean) => void)[]>`。
+  - `start()`：`publishDiagnostics` 时先 `waiters.delete(uri)` 再对快照逐个 `w(true)`；`onExit` 与 `dispose` 先对全部 waiter 调 `w(false)`、清空 waiters（server 退出/被回收时不再挂死到超时）。
+  - `diagnostics()`：发 `didOpen` 前 `session.diag.delete(uri)`（旧版诊断不会冒充新结果）；随后 `const waited = await awaitDiagnosticsPublish(session.waiters, uri, timeoutMs)`；`'timeout'` → `{ ok: false, error: 'language server timed out after Nms waiting for diagnostics of <path>' }`；`'closed'` → `{ ok: false, error: 'language server exited before publishing diagnostics' }`；只有 `'published'` 才返回 `{ ok: true, items: session.diag.get(uri) ?? [] }`。
+  - `startTs()`：`batches` 值类型增 `fail: (error: string) => void`（清定时器并 `resolve({ ok: false, error })`）；`child.on('exit')` 改为 `b.fail('tsserver exited')` 而不再 `done([])` 假成功；`diagnostics()` 内 `batches.set(...)` 补 `fail` 回调。
+- **探针** `packages/host/scripts/probe-dsh-lsh-host.test.mjs` 追加 batch27 段：
+  - 纯 helper `awaitDiagnosticsPublish`：publish → `'published'` 且 map 清空；40ms 超时 → `'timeout'`、耗时 ≥30ms 有界、map 清空（无泄漏）；close → `'closed'` 且清空。
+  - 不响应 server（应答 `initialize` 后对 `didOpen` 静默）：`diagnostics(…, 300)` → `ok:false` 且 error 匹配 `/language server timed out after \d+ms waiting for diagnostics of silent\.json/`；第二次调用仍干净超时。
+  - tsserver 进程收到首个请求后 30ms 退出：`diagnostics` → `ok:false` + `/tsserver exited/`（不再空成功）。
+  - 真实 JSON server 回归：`ok:true` 且仍有 `Colon expected` 诊断。
+  - 静态断言：导出 helper、`const waited = await awaitDiagnosticsPublish(session.waiters, uri, timeoutMs)`、`'timeout'`/`'closed'` 两个 typed 分支、旧的 `await Promise.race([new Promise<void>((r) => { const l = session.waiters` 不再存在、`b.fail('tsserver exited')`。
+- **验证**：`dsh-upstream-materialize` exit 0 → `dsh-upstream-verify` exit 0（compared 8115）→ client tsc 首跑 exit 2（局部 `waiters` 仍为旧签名 + `settle` 直接作 waiter 元素），修正为 `((published: boolean) => void)[]` + `onPublish` 包装后 exit 0 → `probe-dsh-lsh-host` exit 0（batch27 段 OK）；`probe-dsh-headless-core` / `probe-dsh-lsh` / `probe-dsh-lsh-e2e` / `probe-dsh-background-lifecycle` / `probe-process-registry` 全 exit 0；`dsh:quality` 见下。
+
+## 107. 整树收口门禁复跑十九：`ov-final-t` 20/20（recordedAt `2026-12-24T03:23:52.230Z`，P2 二十七批重建后）
+
+- 重建（P2 第二十七批）：gulp exit 0（1.17 min）→ stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,382,400 B / 2793 files / sha256 `523379a1…`**（二十七批前 41,382,009 B / `ee71ca05…`；+391 B 为 `awaitDiagnosticsPublish` helper、waiter 类型/清理、`diag.delete(uri)`、tsserver `fail` 回调）。
+- profile 重装 exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
+- `node scripts/dsh-opt-gates.mjs ov-final-t` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-t/gates-summary.json`）。
+

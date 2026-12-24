@@ -198,3 +198,61 @@ try {
   assert.match(mainSrc, /onProcess: \(event\) => \{ if \(event\.kind === 'spawn'\) reportDshProcessSpawn\('lsh', event\.pid, event\.label\); else reportDshProcessExit\(event\.pid\); \},/)
   console.log('OK ao17-p2 batch26 LSH process accounting: onProcess reports spawn(pid,label lsh:json / lsh:typescript) on both LSP and tsserver paths, exit exactly once on dispose (no double-report), throwing observer swallowed, main service imports reportDshProcessSpawn/Exit and wires onProcess')
 }
+
+// --- P2 batch 27: LSH diagnostics timeouts are typed errors (never a false-negative ok:true empty list) and waiters are always cleaned up ---
+{
+  const { createDshLshHost: createHost, awaitDiagnosticsPublish } = await import(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshLshClient.ts', import.meta.url).href)
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+  // (a) the pure waiter helper: publish / timeout / closed always remove the waiter entry
+  {
+    const w = new Map()
+    const p1 = awaitDiagnosticsPublish(w, 'file:///a', 50)
+    assert.equal(w.get('file:///a').length, 1, 'waiter registered')
+    w.get('file:///a')[0](true)
+    assert.equal(await p1, 'published'); assert.equal(w.size, 0, 'publish removes the waiter')
+    const t0 = Date.now(); const p2 = awaitDiagnosticsPublish(w, 'file:///b', 40)
+    assert.equal(w.get('file:///b').length, 1)
+    assert.equal(await p2, 'timeout'); assert.ok(Date.now() - t0 >= 30, 'timeout is bounded'); assert.equal(w.size, 0, 'timeout removes the waiter (no leak)')
+    const p3 = awaitDiagnosticsPublish(w, 'file:///c', 5000)
+    for (const fn of [...w.get('file:///c')]) fn(false)
+    assert.equal(await p3, 'closed'); assert.equal(w.size, 0, 'server close removes the waiter')
+  }
+  // (b) a silent LSP server answers initialize but never publishes diagnostics → typed error, not ok:true []
+  const silent = path.join(ws, 'lsh-batch27-silent-server.mjs')
+  fs.writeFileSync(silent, [
+    "let buf = Buffer.alloc(0)",
+    "process.stdin.on('data', (c) => { buf = Buffer.concat([buf, c]); for (;;) { const i = buf.indexOf('\\r\\n\\r\\n'); if (i < 0) return; const m = /content-length:\\s*(\\d+)/i.exec(buf.subarray(0, i).toString('ascii')); if (!m) { buf = buf.subarray(i + 4); continue } const s = i + 4, n = Number(m[1]); if (buf.length < s + n) return; const msg = JSON.parse(buf.subarray(s, s + n).toString('utf8')); buf = buf.subarray(s + n); if (msg.method === 'initialize') { const body = Buffer.from(JSON.stringify({ jsonrpc: '2.0', id: msg.id, result: { capabilities: {} } }), 'utf8'); process.stdout.write(Buffer.concat([Buffer.from('Content-Length: ' + body.length + '\\r\\n\\r\\n', 'ascii'), body])); } } });",
+    "setTimeout(() => {}, 30000);",
+  ].join('\n'))
+  const hs = createHost({ resolveServer: (p) => (/\.json$/i.test(p) ? { script: silent, languageId: 'json' } : undefined), idleMs: 60000 })
+  const sd = await hs.diagnostics(ws, 'silent.json', '{"a": 1}', 300)
+  assert.equal(sd.ok, false, 'silent server must not be reported as ok with zero diagnostics: ' + JSON.stringify(sd))
+  assert.match(sd.error, /language server timed out after \d+ms waiting for diagnostics of silent\.json/)
+  // a second call after the timeout still times out cleanly (the first waiter did not linger or block the next)
+  const sd2 = await hs.diagnostics(ws, 'silent.json', '{"a": 1}', 300)
+  assert.equal(sd2.ok, false); assert.match(sd2.error, /timed out after \d+ms waiting for diagnostics/)
+  hs.dispose()
+  await sleep(120)
+  // (c) tsserver that exits mid-request → typed error (before batch 27: ok:true with empty items)
+  const dyingTs = path.join(ws, 'lsh-batch27-dying-tsserver.mjs')
+  fs.writeFileSync(dyingTs, "process.stdin.once('data', () => { setTimeout(() => process.exit(0), 30); }); setTimeout(() => process.exit(0), 2000);\n")
+  const hts = createHost({ resolveServer: (p) => (/\.ts$/i.test(p) ? { script: dyingTs, languageId: 'typescript', protocol: 'tsserver' } : undefined), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, idleMs: 60000 })
+  const td = await hts.diagnostics(ws, 'die.ts', 'const x = 1;\n', 1500)
+  assert.equal(td.ok, false, 'tsserver exiting mid-request must not be reported as ok with zero diagnostics: ' + JSON.stringify(td))
+  assert.match(td.error, /tsserver exited/)
+  hts.dispose()
+  // (d) real servers still answer normally (no regression from the waiter cleanup)
+  const hr = createHost({ resolveServer: (p) => (/\.json$/i.test(p) ? { script: server, languageId: 'json' } : undefined), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, idleMs: 60000 })
+  const rd = await hr.diagnostics(ws, 'ok.json', '{"a": 1, "b" 2}\n', 8000)
+  assert.equal(rd.ok, true, 'real JSON server still answers after batch 27: ' + JSON.stringify(rd).slice(0, 200)); assert.ok(rd.items.length > 0); assert.match(rd.items[0].message, /Colon expected/)
+  hr.dispose()
+  // (e) static: diagnostics awaits the bounded waiter and returns typed errors; no Promise.race wait without cleanup
+  const src = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshLshClient.ts', import.meta.url), 'utf8')
+  assert.match(src, /export function awaitDiagnosticsPublish\(/)
+  assert.match(src, /const waited = await awaitDiagnosticsPublish\(session\.waiters, uri, timeoutMs\)/)
+  assert.match(src, /if \(waited === 'timeout'\) return \{ ok: false, error: `language server timed out after/)
+  assert.match(src, /if \(waited === 'closed'\) return \{ ok: false, error: 'language server exited before publishing diagnostics' \}/)
+  assert.doesNotMatch(src, /await Promise\.race\(\[new Promise<void>\(\(r\) => \{ const l = session\.waiters/, 'the unbounded, non-cleaning waiter must be gone')
+  assert.match(src, /for \(const b of batches\.values\(\)\) b\.fail\('tsserver exited'\)/)
+  console.log('OK ao17-p2 batch27 LSH diagnostics timeout: silent server → typed "timed out after Nms" (not ok:true []), repeated call still times out cleanly, tsserver exit mid-request → "tsserver exited", waiters cleaned on publish/timeout/close, real JSON server unaffected')
+}
