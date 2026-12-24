@@ -147,3 +147,46 @@ export function decideAutoOpenWindow(input: DshAutoOpenInput): DshAutoOpenResult
 	const ws = typeof input.workspace === 'string' && input.workspace.trim().length > 0 ? input.workspace.trim() : undefined;
 	return { open: true, workspace: ws, focus: false, reason: ws === undefined ? 'auto-open-any' : 'auto-open-workspace' };
 }
+
+/** AO-17 P1 batch 25: bounded flush of the `expected.exit` Host notify during Electron `before-quit`. Pure, injectable ports. */
+export interface DshQuitNotifierPorts {
+	/** Post the expected-exit notify (IDE main → Host). May reject; must not throw synchronously. */
+	readonly notify: () => Promise<void>;
+	/** Called once the notify settled, timed out, or threw — performs the real `app.quit()`. */
+	readonly quit: () => void;
+	/** Max ms to wait for the notify before quitting anyway (default 500). */
+	readonly timeoutMs?: number;
+	readonly onError?: (error: unknown) => void;
+}
+export interface DshQuitNotifier {
+	/** Electron `before-quit` handler: true → the caller must `event.preventDefault()` (quit deferred). */
+	beforeQuit: () => boolean;
+	/** True while a deferred quit is flushing the notify. */
+	pending: () => boolean;
+}
+export function createDshQuitNotifier(ports: DshQuitNotifierPorts): DshQuitNotifier {
+	const timeoutMs = typeof ports.timeoutMs === 'number' && Number.isFinite(ports.timeoutMs) && ports.timeoutMs > 0 ? Math.floor(ports.timeoutMs) : 500;
+	let phase: 'idle' | 'waiting' | 'requit' = 'idle';
+	return {
+		beforeQuit(): boolean {
+			if (phase === 'requit') { phase = 'idle'; return false; } // the real quit we scheduled: let it proceed
+			if (phase === 'waiting') return true; // another quit request while flushing: still deferred
+			phase = 'waiting';
+			let settled = false;
+			let timer: ReturnType<typeof setTimeout> | undefined;
+			const finish = (): void => {
+				if (settled) return;
+				settled = true;
+				if (timer !== undefined) clearTimeout(timer);
+				phase = 'requit';
+				try { ports.quit(); } catch (error) { phase = 'idle'; ports.onError?.(error); }
+			};
+			timer = setTimeout(finish, timeoutMs);
+			let pending: Promise<void>;
+			try { pending = ports.notify(); } catch (error) { ports.onError?.(error); finish(); return true; }
+			Promise.resolve(pending).then(finish, (error: unknown) => { ports.onError?.(error); finish(); });
+			return true;
+		},
+		pending: () => phase === 'waiting',
+	};
+}

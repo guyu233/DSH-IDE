@@ -1039,3 +1039,20 @@
 - profile 重装 exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
 - `node scripts/dsh-opt-gates.mjs ov-final-q` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-q/gates-summary.json`）。
 
+
+## 102. AO-17 P1 第二十五批：`before-quit` 有界等待 `expected.exit` 通知（修 fire-and-forget 丢通知）（2026-12-24，第 104 轮）
+
+- **缺口**（`p1-gap-audit` 遗留 + 记录 §86 第十五批 noted）：`dshMainService.ts` 的 `app.on('before-quit', …)` 里 `void dshLink.notifyIde({ kind: DSH_IDE_NOTIFY_EXPECTED_EXIT }).catch(…)` 是 fire-and-forget——Electron 不 await `before-quit` 监听器，fetch 与退出竞速，`expected.exit` 常到不了 Host，crash recovery 把显式退出误判为崩溃。
+- **实现**：
+  - `dshBackgroundLifecycle.ts` 末尾新增 `createDshQuitNotifier(ports: { notify, quit, timeoutMs?, onError? })`：`beforeQuit()` 首次调用置 `waiting`、`setTimeout(finish, timeoutMs||500)` 并启动 `notify()`；`finish` 幂等 → 清定时器 → 置 `requit` → 调 `quit()`；等待中再次 `beforeQuit()` 仍返回 true（不重复 notify）；`requit` 状态下 `beforeQuit()` 返回 false 并复位 `idle`（放行真正的 `app.quit()`）；`notify` 同步 throw 或 reject → `onError` 后仍 `finish`（绝不挂死）；`pending()` 报告 waiting。
+  - `dshMainService.ts`：`import` 增 `createDshQuitNotifier`；`app.on('before-quit', (event) => { …; if (quitNotifier.beforeQuit()) event.preventDefault(); })`，`quitNotifier = createDshQuitNotifier({ notify: () => dshLink.notifyIde({ kind: DSH_IDE_NOTIFY_EXPECTED_EXIT }), quit: () => app.quit(), onError: trace })`；`disposeLsh()` / `onQuitRequested()` 保持同步先行（幂等）。
+- **探针** `packages/host/scripts/probe-dsh-background-lifecycle.test.mjs` 追加 batch25 段：notify 15ms 解析 → 首次 `beforeQuit()` 返回 true（preventDefault）、期间二次调用仍 true 且 notify 只 1 次 → settle 后 `quit` 恰 1 次、顺序 `notify:start → notify:end → quit`；随后放行 pass 返回 false（不 preventDefault），再下一次真实退出再次延迟一次；reject 仍 quit 且 `onError` 收到；never-settle 被 `timeoutMs:40` 有界后在 ~120ms 内 quit；同步 throw 仍 quit 且上报；默认 500ms 界（60ms 时未 quit、700ms 后已 quit）；静态断言 main 引用 `createDshQuitNotifier({`、`if (quitNotifier.beforeQuit()) event.preventDefault();`、`notify: () => dshLink.notifyIde({ kind: DSH_IDE_NOTIFY_EXPECTED_EXIT })` 且不再有 `void dshLink.notifyIde(...).catch(`。原有 batch6/17/18 段仍绿。
+- **验证**：materialize exit 0、verify exit 0；client tsc exit 0；`probe-dsh-background-lifecycle` / `probe-dsh-headless-core` / `probe-dsh-lsh-host` / `probe-dsh-background-window` / `probe-window-dispatcher` / `probe-config-schema` exit 0；`dsh:quality` 见下。
+
+
+## 103. 整树收口门禁复跑十七：`ov-final-r` 20/20（recordedAt `2026-12-24T02:48:08.660Z`，P1 二十五批重建后）
+
+- 重建（P1 第二十五批）：gulp exit 0（1.22 min）→ stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,381,884 B / 2793 files / sha256 `189503e3…`**（二十五批前 41,381,675 B / `9fda4b00…`；+209 B 为 `createDshQuitNotifier` 与 `before-quit` 延迟退出接线）。
+- profile 重装 exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
+- `node scripts/dsh-opt-gates.mjs ov-final-r` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-r/gates-summary.json`）。
+

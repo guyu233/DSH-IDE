@@ -120,3 +120,47 @@ console.log('OK ao17-p1 windowless background lifecycle: last-window keepalive, 
   assert.match(idx, /backgroundAutoOpenWindow\?: boolean/, 'apply accepts backgroundAutoOpenWindow')
   console.log('OK ao17-p1 batch18 auto-open policy: no-window+windowless+enabled → open focus:false (workspace trimmed / any); disabled-by-setting; explicitly-quit; not-windowless; typed-error filter; main wiring + config key')
 }
+
+// --- P1 batch 25: before-quit flushes expected.exit notify before quitting (bounded wait, deferred quit) ---
+{
+  const bg = await import(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshBackgroundLifecycle.ts', import.meta.url).href)
+  assert.equal(typeof bg.createDshQuitNotifier, 'function')
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms))
+  // 1) notify resolves quickly → first beforeQuit defers (returns true), quit is called exactly once after the notify settles
+  let notifies = 0, quits = 0, order = []
+  let qn = bg.createDshQuitNotifier({ notify: async () => { notifies++; order.push('notify:start'); await sleep(15); order.push('notify:end') }, quit: () => { quits++; order.push('quit') } })
+  assert.equal(qn.pending(), false)
+  assert.equal(qn.beforeQuit(), true, 'first before-quit must preventDefault'); assert.equal(qn.pending(), true)
+  // a second quit request during the flush is still deferred and does not start a second notify
+  assert.equal(qn.beforeQuit(), true); assert.equal(notifies, 1)
+  await sleep(60)
+  assert.equal(notifies, 1); assert.equal(quits, 1); assert.deepEqual(order, ['notify:start', 'notify:end', 'quit'])
+  assert.equal(qn.pending(), false)
+  // re-quit pass is let through (returns false, no further preventDefault)
+  assert.equal(qn.beforeQuit(), false); assert.equal(quits, 1)
+  assert.equal(qn.beforeQuit(), true, 'a later real quit again defers once'); await sleep(80); assert.equal(quits, 2)
+  // 2) notify rejects → onError called, quit still happens after it settles (never hangs)
+  let errs = [], q2 = 0
+  qn = bg.createDshQuitNotifier({ notify: async () => { await sleep(5); throw new Error('host gone') }, quit: () => { q2++ }, onError: (e) => errs.push(String(e && e.message)) })
+  assert.equal(qn.beforeQuit(), true); await sleep(40); assert.equal(q2, 1); assert.equal(errs.length, 1); assert.match(errs[0], /host gone/)
+  // 3) notify never resolves → bounded by timeoutMs, then quit anyway
+  let q3 = 0; const t0 = Date.now()
+  qn = bg.createDshQuitNotifier({ notify: () => new Promise(() => {}), quit: () => { q3++ }, timeoutMs: 40 })
+  assert.equal(qn.beforeQuit(), true)
+  await sleep(120); assert.equal(q3, 1, 'quit must not wait forever for a hung notify'); assert.ok(Date.now() - t0 < 1000)
+  // 4) notify throws synchronously → quit still called, onError reported
+  let q4 = 0, e4 = 0
+  qn = bg.createDshQuitNotifier({ notify: () => { throw new Error('sync boom') }, quit: () => { q4++ }, onError: () => { e4++ } })
+  assert.equal(qn.beforeQuit(), true); assert.equal(q4, 1); assert.equal(e4, 1)
+  // 5) default timeout 500ms: a never-settling notify quits after ~500ms (allow generous slack)
+  let q5 = 0; const t5 = Date.now()
+  qn = bg.createDshQuitNotifier({ notify: () => new Promise(() => {}), quit: () => { q5++ } }); qn.beforeQuit()
+  await sleep(60); assert.equal(q5, 0, 'still waiting inside the bound'); await sleep(700); assert.equal(q5, 1); assert.ok(Date.now() - t5 >= 450)
+  // static wiring: main service defers before-quit via the notifier and no longer fire-and-forgets not expected.exit
+  const mainSrc = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshMainService.ts', import.meta.url), 'utf8')
+  assert.match(mainSrc, /createDshQuitNotifier\(\{/)
+  assert.match(mainSrc, /if \(quitNotifier\.beforeQuit\(\)\) event\.preventDefault\(\);/)
+  assert.match(mainSrc, /notify: \(\) => dshLink\.notifyIde\(\{ kind: DSH_IDE_NOTIFY_EXPECTED_EXIT \}\)/)
+  assert.doesNotMatch(mainSrc, /void dshLink\.notifyIde\(\{ kind: DSH_IDE_NOTIFY_EXPECTED_EXIT \}\)\.catch/)
+  console.log('OK ao17-p1 batch25 expected.exit flush: beforeQuit defers once → notify settles → quit exactly once (re-quit pass let through); reject/timeout/sync-throw still quit with onError; default 500ms bound; main service wired (preventDefault + no fire-and-forget)')
+}

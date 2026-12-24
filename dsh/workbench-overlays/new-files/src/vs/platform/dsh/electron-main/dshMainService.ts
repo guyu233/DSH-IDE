@@ -10,7 +10,7 @@ import { ICodeWindow } from '../../window/electron-main/window.js';
 import { DSH_BUFFERS_SNAPSHOT_CHANNEL, DSH_CAPABILITY_DISPATCH_CHANNEL, DSH_IDE_NOTIFY_EXPECTED_EXIT, DSH_IDE_NOTIFY_SURFACE_CLOSED, IDshIdeCapabilityJob, IDshIdeCapabilityResult, IDshIdeNotifyEvent, IDshLaunchResult, IDshMainService, IDshStatus } from '../common/dshProtocol.js';
 import { DshDispatchWindow, DshDispatchedJob, createDshCapabilityDispatcher } from './dshCapabilityDispatcher.js';
 import { createDshHeadlessExecutor, mergeDshBuffersSnapshot, normalizeDshBuffersSnapshot, pickDshBuffersSnapshot, type DshBuffersSnapshot } from './dshHeadlessCore.js';
-import { createDshBackgroundLifecycle, decideAutoOpenWindow } from './dshBackgroundLifecycle.js';
+import { createDshBackgroundLifecycle, createDshQuitNotifier, decideAutoOpenWindow } from './dshBackgroundLifecycle.js';
 import { app, ipcMain } from 'electron';
 import { execFile } from 'node:child_process';
 import { readFile, stat, writeFile } from 'node:fs/promises';
@@ -103,7 +103,17 @@ export class DshMainService implements IDshMainService {
 			});
 			// AO-17 P1: an explicit app.quit() (menu / tray / Host) fires before-quit — clear keep-alive
 			// and stop the idle timer so the quit is never vetoed by the windowless core.
-			app.on('before-quit', () => { this.disposeLsh(); this.backgroundLifecycle?.onQuitRequested(); /* AO-17 P1: tell Host this exit is intentional so crash recovery does not restart. */ void dshLink.notifyIde({ kind: DSH_IDE_NOTIFY_EXPECTED_EXIT }).catch(() => { /* Host may already be gone */ }); });
+			// AO-17 P1 batch 25: the Host notify is async — Electron does not await `before-quit` listeners, so fire-and-forget
+			// lost the expected.exit note (quit raced the fetch). Defer the quit once (preventDefault), await the notify up to a bound, then re-quit.
+			const quitNotifier = createDshQuitNotifier({
+				notify: () => dshLink.notifyIde({ kind: DSH_IDE_NOTIFY_EXPECTED_EXIT }),
+				quit: () => app.quit(),
+				onError: (error) => this.logService.trace(`[dsh] expected-exit notify failed: ${error instanceof Error ? error.message : String(error)}`),
+			});
+			app.on('before-quit', (event) => {
+				this.disposeLsh(); this.backgroundLifecycle?.onQuitRequested();
+				if (quitNotifier.beforeQuit()) event.preventDefault(); // deferred: notify → then app.quit() again (let through on the second pass)
+			});
 			// AO-17 P1 (plan 33 ide.buffers): the renderer hands over its open dirty-buffer list before its window shuts down;
 			// the windowless ide.buffers handler reads that persisted snapshot (stale:true).
 			ipcMain.on(DSH_BUFFERS_SNAPSHOT_CHANNEL, (_event, payload: unknown) => { void this.saveBuffersSnapshot(payload); });
