@@ -97,15 +97,21 @@ export interface DshLshHostOptions {
 	startupTimeoutMs?: number;
 	/** AO-17 P2 batch 26: optional spawn/exit observer so the caller can register each language-server child in the Host process registry. */
 	onProcess?: (event: { readonly kind: 'spawn' | 'exit'; readonly pid: number | undefined; readonly label: string }) => void;
+	/** AO-17 P2 batch 30: watchdog ms for a call left in-flight on a stuck server (default 60000); the pool reaps it and answers a typed error. */
+	watchdogMs?: number;
 }
 
 export interface DshLshHostPort {
 	diagnostics(workspace: string, path: string, text: string, timeoutMs: number): Promise<{ ok: true; items: unknown[] } | { ok: false; error: string }>;
 	format(workspace: string, path: string, text: string, timeoutMs: number): Promise<{ ok: true; text: string | null } | { ok: false; error: string }>;
 	dispose(): void;
+	/** AO-17 P2 batch 30: runtime reconfiguration (idleMs/maxServers/startupTimeoutMs/watchdogMs); invalid values are refused with a typed error and nothing changes. */
+	reconfigure(patch: { idleMs?: number; maxServers?: number; startupTimeoutMs?: number; watchdogMs?: number }): { ok: boolean; error?: string };
+	/** AO-17 P2 batch 30: observability snapshot of the pool (sizes, limits, reaped-stuck count). */
+	stats(): { sessions: number; tsSessions: number; idleMs: number; maxServers: number; startupTimeoutMs: number; watchdogMs: number; reapedStuck: number };
 }
 
-interface ActiveSession { readonly key: string; lastUsedAt: number; docVersion: number; failureNoted: boolean; readonly child: ChildProcessWithoutNullStreams; readonly request: (method: string, params?: unknown) => Promise<{ result?: unknown; error?: { message?: string } }>; readonly notify: (method: string, params?: unknown) => void; readonly diag: Map<string, unknown[]>; readonly waiters: Map<string, ((published: boolean) => void)[]>; readonly dispose: () => void; alive: boolean }
+interface ActiveSession { readonly key: string; lastUsedAt: number; docVersion: number; failureNoted: boolean; readonly child: ChildProcessWithoutNullStreams; readonly request: (method: string, params?: unknown) => Promise<{ result?: unknown; error?: { message?: string } }>; readonly notify: (method: string, params?: unknown) => void; readonly diag: Map<string, unknown[]>; readonly waiters: Map<string, ((published: boolean) => void)[]>; readonly dispose: () => void; alive: boolean; busy?: number; busySince?: number }
 
 function frame(message: unknown): Buffer {
 	const body = Buffer.from(JSON.stringify(message), 'utf8');
@@ -156,7 +162,7 @@ export function awaitDiagnosticsPublish(
  * 1-based {line,offset} positions. This helper spawns one server for a single diagnostics call and exits it afterwards.
  */
 
-interface TsSession { readonly key: string; lastUsedAt: number; readonly alive: boolean; readonly dispose: () => void; readonly diagnostics: (full: string, text: string, scriptKind: string, timeoutMs: number) => Promise<{ ok: true; items: unknown[] } | { ok: false; error: string }>; readonly format: (full: string, text: string, scriptKind: string, timeoutMs: number) => Promise<{ ok: true; text: string } | { ok: false; error: string }>; }
+interface TsSession { readonly key: string; lastUsedAt: number; readonly alive: boolean; busy?: number; busySince?: number; readonly dispose: () => void; readonly diagnostics: (full: string, text: string, scriptKind: string, timeoutMs: number) => Promise<{ ok: true; items: unknown[] } | { ok: false; error: string }>; readonly format: (full: string, text: string, scriptKind: string, timeoutMs: number) => Promise<{ ok: true; text: string } | { ok: false; error: string }>; }
 
 function categorySeverity(c: unknown): string { return c === 'error' ? 'error' : c === 'warning' ? 'warning' : 'info'; }
 function scriptKindOf(path: string): string { return /\.tsx$/i.test(path) ? 'TSX' : /\.jsx$/i.test(path) ? 'JSX' : /\.js$/i.test(path) ? 'JS' : 'TS'; }
@@ -165,9 +171,12 @@ function tsFullPath(workspace: string, path: string): string { return workspace.
 
 
 export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
-	const idleMs = typeof options.idleMs === 'number' && options.idleMs > 0 ? options.idleMs : 10 * 60 * 1000;
-	const maxServers = typeof options.maxServers === 'number' && options.maxServers > 0 ? Math.floor(options.maxServers) : 2;
-	const startupTimeoutMs = typeof options.startupTimeoutMs === 'number' && options.startupTimeoutMs > 0 ? Math.floor(options.startupTimeoutMs) : 10000;
+	let idleMs = typeof options.idleMs === 'number' && options.idleMs > 0 ? options.idleMs : 10 * 60 * 1000;
+	let maxServers = typeof options.maxServers === 'number' && options.maxServers > 0 ? Math.floor(options.maxServers) : 2;
+	let startupTimeoutMs = typeof options.startupTimeoutMs === 'number' && options.startupTimeoutMs > 0 ? Math.floor(options.startupTimeoutMs) : 10000;
+	let watchdogMs = typeof options.watchdogMs === 'number' && options.watchdogMs > 0 ? Math.floor(options.watchdogMs) : 60000;
+	let reapedStuck = 0;
+	let watchdogTimer: ReturnType<typeof setTimeout> | undefined;
 	const sessions = new Map<string, ActiveSession>();
 	/** AO-17 P2 TS/JS: pooled tsserver sessions (line-JSON request protocol; same LRU/idle policy as LSP sessions). */
 	const tsSessions = new Map<string, TsSession>();
@@ -189,6 +198,30 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 			if (sessions.size > 0 || tsSessions.size > 0) armIdle();
 		}, idleMs);
 		(idleTimer as unknown as { unref?: () => void }).unref?.();
+	};
+	const clearWatchdog = (): void => { if (watchdogTimer !== undefined) { clearTimeout(watchdogTimer); watchdogTimer = undefined; } };
+	const armWatchdog = (): void => {
+		if (disposed || watchdogTimer !== undefined) return;
+		let soonest: number | undefined;
+		for (const s of [...sessions.values(), ...tsSessions.values()] as Array<{ busy?: number; busySince?: number }>) {
+			if ((s.busy ?? 0) > 0 && typeof s.busySince === 'number') { const due = s.busySince + watchdogMs; if (soonest === undefined || due < soonest) soonest = due; }
+		}
+		if (soonest === undefined) return;
+		watchdogTimer = setTimeout(() => {
+			watchdogTimer = undefined;
+			const now = Date.now();
+			for (const [key, s] of [...sessions]) { if ((s.busy ?? 0) > 0 && typeof s.busySince === 'number' && now - s.busySince >= watchdogMs) { sessions.delete(key); s.dispose(); reapedStuck++; noteFailure(key); } }
+			for (const [key, s] of [...tsSessions]) { const ts = s as unknown as { busy?: number; busySince?: number }; if ((ts.busy ?? 0) > 0 && typeof ts.busySince === 'number' && now - ts.busySince >= watchdogMs) { tsSessions.delete(key); s.dispose(); reapedStuck++; noteFailure(key); } }
+			armWatchdog();
+		}, Math.max(1, soonest - Date.now()));
+		(watchdogTimer as unknown as { unref?: () => void }).unref?.();
+	};
+	/** AO-17 P2 batch 30: wrap one pool call so the watchdog can see a server left busy past watchdogMs. */
+	const withBusy = async <T extends { busy?: number; busySince?: number }, R>(session: T, fn: () => Promise<R>): Promise<R> => {
+		session.busy = (session.busy ?? 0) + 1;
+		if (typeof session.busySince !== 'number') session.busySince = Date.now();
+		armWatchdog();
+		try { return await fn(); } finally { session.busy = Math.max(0, (session.busy ?? 1) - 1); if (session.busy === 0) session.busySince = undefined; }
 	};
 
 	function start(workspace: string, server: DshLshServerResolution): ActiveSession {
@@ -244,7 +277,7 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 		const send = (message: unknown): void => { if (session.alive) child.stdin.write(frame(message)); };
 		const request = (method: string, params?: unknown): Promise<{ result?: unknown; error?: { message?: string } }> => new Promise((resolve) => { const id = nextId++; pending.set(id, resolve); send({ jsonrpc: '2.0', id, method, params }); });
 		const notify = (method: string, params?: unknown): void => send({ jsonrpc: '2.0', method, params });
-		const session: ActiveSession = { key: workspace + '|' + server.languageId, lastUsedAt: Date.now(), docVersion: 0, failureNoted: false, child, request, notify, diag, waiters, dispose, alive: true };
+		const session: ActiveSession = { key: workspace + '|' + server.languageId, lastUsedAt: Date.now(), docVersion: 0, failureNoted: false, child, request, notify, diag, waiters, dispose, alive: true, busy: 0 };
 		return session;
 	}
 
@@ -351,7 +384,7 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 			});
 			try { child.stdin.write(JSON.stringify({ seq: rseq, type: 'request', command: 'format-full', arguments: { file: full } }) + String.fromCharCode(10)); } catch (e) { if (responses.delete(rseq)) { clearTimeout(timer); resolve({ ok: false, error: 'tsserver failed: ' + (e instanceof Error ? e.message : String(e)) }); } }
 		});
-		return { key: workspace + '|' + server.languageId, lastUsedAt: Date.now(), get alive() { return alive; }, dispose, diagnostics, format };
+		return { key: workspace + '|' + server.languageId, lastUsedAt: Date.now(), get alive() { return alive; }, busy: 0, dispose, diagnostics, format };
 	}
 
 	async function ensureTsSession(workspace: string, server: DshLshServerResolution): Promise<{ ok: true; session: TsSession } | { ok: false; error: string }> {
@@ -375,11 +408,12 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 			try {
 				const server = options.resolveServer(path);
 				if (server === undefined) return { ok: false, error: `no-language-service: no language server for ${path}` };
-				if (server.protocol === 'tsserver') { const ensuredTs = await ensureTsSession(workspace, server); if (!ensuredTs.ok) return ensuredTs; ensuredTs.session.lastUsedAt = Date.now(); return ensuredTs.session.diagnostics(tsFullPath(workspace, path), text, scriptKindOf(path), timeoutMs); }
+				if (server.protocol === 'tsserver') { const ensuredTs = await ensureTsSession(workspace, server); if (!ensuredTs.ok) return ensuredTs; ensuredTs.session.lastUsedAt = Date.now(); return await withBusy(ensuredTs.session, () => ensuredTs.session.diagnostics(tsFullPath(workspace, path), text, scriptKindOf(path), timeoutMs)); }
 				const ensured = await ensureSession(workspace, server);
 				if (!ensured.ok) return ensured;
 				const session = ensured.session;
 				session.lastUsedAt = Date.now();
+				return await withBusy(session, async () => {
 				const uri = fileUri(workspace, path);
 				// AO-17 P2 batch 27: drop the previous version's diagnostics so a stale publish can never masquerade as the new result.
 				session.diag.delete(uri);
@@ -389,6 +423,7 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 				if (waited === 'timeout') return { ok: false, error: `language server timed out after ${Math.max(200, timeoutMs)}ms waiting for diagnostics of ${path}` };
 				if (waited === 'closed') return { ok: false, error: 'language server exited before publishing diagnostics' };
 				return { ok: true, items: session.diag.get(uri) ?? [] };
+				});
 			} catch (error) { return { ok: false, error: `language server failed: ${error instanceof Error ? error.message : String(error)}` }; }
 		},
 		async format(workspace: string, path: string, text: string, timeoutMs: number) {
@@ -396,11 +431,12 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 			try {
 				const server = options.resolveServer(path);
 				if (server === undefined) return { ok: false, error: `no-language-service: no language server for ${path}` };
-				if (server.protocol === 'tsserver') { const ensuredTs = await ensureTsSession(workspace, server); if (!ensuredTs.ok) return ensuredTs; ensuredTs.session.lastUsedAt = Date.now(); return ensuredTs.session.format(tsFullPath(workspace, path), text, scriptKindOf(path), timeoutMs); }
+				if (server.protocol === 'tsserver') { const ensuredTs = await ensureTsSession(workspace, server); if (!ensuredTs.ok) return ensuredTs; ensuredTs.session.lastUsedAt = Date.now(); return await withBusy(ensuredTs.session, () => ensuredTs.session.format(tsFullPath(workspace, path), text, scriptKindOf(path), timeoutMs)); }
 				const ensured = await ensureSession(workspace, server);
 				if (!ensured.ok) return ensured;
 				const session = ensured.session;
 				session.lastUsedAt = Date.now();
+				return await withBusy(session, async () => {
 				const uri = fileUri(workspace, path);
 				session.notify('textDocument/didOpen', { textDocument: { uri, languageId: server.languageId, version: ++session.docVersion, text } });
 				const res: { result?: unknown; error?: { message?: string } } = await Promise.race([session.request('textDocument/formatting', { textDocument: { uri }, options: { tabSize: 2, insertSpaces: true } }), new Promise<{ result?: unknown; error?: { message?: string } }>((r) => setTimeout(() => r({ error: { message: 'formatting timeout' } }), timeoutMs))]);
@@ -414,8 +450,27 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 					out = out.slice(0, off(e.range.start.line, e.range.start.character)) + e.newText + out.slice(off(e.range.end.line, e.range.end.character));
 				}
 				return { ok: true, text: out };
+				});
 			} catch (error) { return { ok: false, error: `language server failed: ${error instanceof Error ? error.message : String(error)}` }; }
 		},
-		dispose(): void { disposed = true; clearIdle(); for (const s of sessions.values()) s.dispose(); sessions.clear(); for (const s of tsSessions.values()) s.dispose(); tsSessions.clear(); },
+		reconfigure(patch: { idleMs?: number; maxServers?: number; startupTimeoutMs?: number; watchdogMs?: number }): { ok: boolean; error?: string } {
+			try {
+				const p = (patch ?? {}) as Record<string, unknown>;
+				const next: Record<string, number> = {};
+				for (const key of ['idleMs', 'maxServers', 'startupTimeoutMs', 'watchdogMs'] as const) {
+					const v = p[key];
+					if (v === undefined) continue;
+					if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) return { ok: false, error: `${key} must be a positive finite number` };
+					next[key] = Math.floor(v);
+				}
+				if (next.idleMs !== undefined) { idleMs = next.idleMs; armIdle(); }
+				if (next.maxServers !== undefined) { maxServers = next.maxServers; evictLru(); }
+				if (next.startupTimeoutMs !== undefined) startupTimeoutMs = next.startupTimeoutMs;
+				if (next.watchdogMs !== undefined) { watchdogMs = next.watchdogMs; clearWatchdog(); armWatchdog(); }
+				return { ok: true };
+			} catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; }
+		},
+		stats() { return { sessions: sessions.size, tsSessions: tsSessions.size, idleMs, maxServers, startupTimeoutMs, watchdogMs, reapedStuck }; },
+		dispose(): void { disposed = true; clearIdle(); clearWatchdog(); for (const s of sessions.values()) s.dispose(); sessions.clear(); for (const s of tsSessions.values()) s.dispose(); tsSessions.clear(); },
 	};
 }

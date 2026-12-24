@@ -147,6 +147,8 @@ export class DshMainService implements IDshMainService {
 			...(lshEnvNumber('DSH_IDE_LSH_IDLE_MS') !== undefined ? { idleMs: lshEnvNumber('DSH_IDE_LSH_IDLE_MS') } : {}),
 			...(lshEnvNumber('DSH_IDE_LSH_MAX_SERVERS') !== undefined ? { maxServers: lshEnvNumber('DSH_IDE_LSH_MAX_SERVERS') } : {}),
 			...(lshEnvNumber('DSH_IDE_LSH_STARTUP_TIMEOUT_MS') !== undefined ? { startupTimeoutMs: lshEnvNumber('DSH_IDE_LSH_STARTUP_TIMEOUT_MS') } : {}),
+			// AO-17 P2 batch 30: stuck-call watchdog (ms) for the pool; invalid/absent falls back to the 60 s default.
+			...(lshEnvNumber('DSH_IDE_LSH_WATCHDOG_MS') !== undefined ? { watchdogMs: lshEnvNumber('DSH_IDE_LSH_WATCHDOG_MS') } : {}),
 			// AO-17 P2 batch 26: every language-server child (LSP or tsserver) is registered in the Host process registry (W2 D1 channel).
 			onProcess: (event) => { if (event.kind === 'spawn') reportDshProcessSpawn('lsh', event.pid, event.label); else reportDshProcessExit(event.pid); },
 		});
@@ -154,6 +156,19 @@ export class DshMainService implements IDshMainService {
 	}
 	/** AO-17 P2: stop the windowless language server (called on explicit quit / window restore). */
 	private disposeLsh(): void { this.lshHostInstance?.dispose(); this.lshHostInstance = undefined; }
+	/**
+	 * AO-17 P2 batch 30: apply runtime `lsh.*` setting changes to the live pool without a relaunch (plan 33 §7.3).
+	 * No host created yet → nothing to update (the next lazy create reads the stamped env). Invalid values are refused
+	 * with a typed error and leave the pool unchanged.
+	 */
+	reconfigureLsh(patch: { idleMs?: number; maxServers?: number; startupTimeoutMs?: number; watchdogMs?: number }): { ok: boolean; error?: string } {
+		if (this.lshHostInstance === undefined) return { ok: true };
+		return this.lshHostInstance.reconfigure(patch);
+	}
+	/** AO-17 P2 batch 30: pool observability (sizes, limits, reaped-stuck count); null before the first lazy host. */
+	lshStats(): ReturnType<ReturnType<typeof createDshLshHost>['stats']> | null {
+		return this.lshHostInstance?.stats() ?? null;
+	}
 	/** Report one BrowserWindow lifecycle event to the Host registry; never throws. */
 	private reportWindow(window: ICodeWindow, type: string, extra: Record<string, unknown> = {}): void {
 		try {

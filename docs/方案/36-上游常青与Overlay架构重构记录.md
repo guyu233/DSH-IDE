@@ -1131,3 +1131,20 @@
 - profile 重装 exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
 - `node scripts/dsh-opt-gates.mjs ov-final-v` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-v/gates-summary.json`）。
 
+
+## 112. AO-17 P2 第三十批：LSH 池运行期控制（`reconfigure`/`stats`）+ 挂死调用看门狗（2026-12-24，第 109 轮）
+
+- **缺口**（`p2-gap-recheck` #6 之一）：`dshLshClient` 的 `idleMs`/`maxServers`/`startupTimeoutMs` 在 `createDshLshHost()` 时以 `const` 固化，pool 创建后无法调整；且没有「调用挂死」看门狗——语言 server 若应答 `initialize` 后不再响应，诊断调用会一直占着会话直到调用方超时，期间该会话仍在池中。方案 33 §7.3「状态懒清理…CPU 看门狗超阈值强制回收」。
+- **实现**：
+  - `dshLshClient.ts`：`idleMs`/`maxServers`/`startupTimeoutMs` 改为 `let`，新增 `let watchdogMs`（默认 60000，可由 `DshLshHostOptions.watchdogMs` 配置）与 `reapedStuck` 计数；`ActiveSession`/`TsSession` 增可选 `busy?`/`busySince?`；新增 `withBusy(session, fn)` 包装（进入 +1/首次记时，退出 -1/清零）；新增 `armWatchdog()`/`clearWatchdog()`：对最早 busy 会话按 `watchdogMs` 设一次定时器，到点把 `now - busySince >= watchdogMs` 的会话从池删除、`dispose()`、`noteFailure()` 并 `reapedStuck++`，无 busy 即不排定时器（unref）。`DshLshHostPort` 增 `reconfigure({ idleMs?, maxServers?, startupTimeoutMs?, watchdogMs? })`（正有限数校验，非法 → `{ ok:false, error: '<key> must be a positive finite number' }` 且不改任何值；合法 → 更新、`armIdle()`/`evictLru()`/重排看门狗）与 `stats()`（sessions/tsSessions/idleMs/maxServers/startupTimeoutMs/watchdogMs/reapedStuck）。`diagnostics()`/`format()` 的 LSP 与 tsserver 两条路径都用 `withBusy` 包住；`dispose()` 清看门狗。
+  - `dshMainService.ts`：`lshHost()` 读取 `DSH_IDE_LSH_WATCHDOG_MS`（`lshEnvNumber`）→ `watchdogMs`；新增 `reconfigureLsh(patch)`（无 live host 时 `{ ok:true }`，有则转发到池的 `reconfigure`）与 `lshStats()`（无 host → null）。
+- **探针**（`probe-dsh-lsh-host.test.mjs` batch30 段）：(a) `stats()` 默认值（sessions 0 / idleMs 60000 / maxServers 2 / startupTimeoutMs 10000 / watchdogMs 60000）与 `reconfigure({maxServers:0})`、`reconfigure({idleMs:'soon'})` 的类型化拒绝（错误文案、限制不变）；(b) 运行期把 `idleMs` 从 60000 改成 80 后，已池化的真实 JSON server 会话在 ~400ms 内被回收（`stats().sessions===0`、`onProcess` exit 恰 1 次）；(c) 挂死看门狗：应答 `initialize` 后静默的 fake server，`watchdogMs=120`、调用方 `timeoutMs=5000` → 调用在 4s 内以 typed 错误返回（`exited before publishing diagnostics`），`stats().reapedStuck===1`、`sessions===0`；(e) 静态断言 main 读取 `DSH_IDE_LSH_WATCHDOG_MS` 并暴露 `reconfigureLsh`/`lshStats`。
+- **验证**：host tsc exit 0；materialize/verify exit 0（patches 530 / compared 8115）；client tsc exit 0；`probe-dsh-lsh-host` exit 0（batch30 段 OK）；`probe-dsh-lsh`、`probe-dsh-lsh-e2e`、`probe-dsh-headless-core`、`probe-dsh-background-lifecycle`、`probe-process-registry`、`probe-scrub-env`、`probe-config-schema` 全 exit 0；`dsh:quality` 见下。
+- **仍余（#6 另一半）**：Host `settings/document-updated` → IDE main 的运行期下发通道（写运行期设置文件 + IDE main `watchFile` 转发到 `reconfigureLsh`），下一批。
+
+## 113. 整树收口门禁复跑二十二：`ov-final-w` 20/20（recordedAt `2026-12-24T05:26:17.545Z`，P2 三十批重建后）
+
+- 重建（P2 第三十批）：gulp exit 0（8.43 min）→ stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,384,997 B / 2793 files / sha256 `be8b716b…`**（三十批前 41,383,988 B / `c840dc21…`；+1,009 B 为 `reconfigure`/`stats`/`withBusy`/看门狗、main 的 `DSH_IDE_LSH_WATCHDOG_MS` 与 `reconfigureLsh`/`lshStats`、batch30 探针）。
+- profile 重装 exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
+- `node scripts/dsh-opt-gates.mjs ov-final-w` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-w/gates-summary.json`）。
+

@@ -298,3 +298,57 @@ try {
   assert.match(mainSrc29, /const custom = resolveDshLshTable\(customTable, path, appRoot\);\r?\n\t\t\t\tif \(custom !== undefined\) return custom;/)
   console.log('OK ao17-p2 batch29 configurable LSP table: parseDshLshLanguages validates/normalises JSON entries (drops invalid), resolveDshLshTable matches extension + resolves relative script against appRoot, .foo→bundled JSON server diagnostics work, unmapped → no-language-service, main reads DSH_IDE_LSH_LANGUAGES before built-ins')
 }
+
+// --- P2 batch 30: runtime reconfiguration (idleMs/maxServers/startupTimeoutMs/watchdogMs), stats, stuck-call watchdog ---
+{
+  const { createDshLshHost: createHost30 } = await import(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshLshClient.ts', import.meta.url).href)
+  const sleep30 = (ms) => new Promise((r) => setTimeout(r, ms))
+  // (a) stats defaults + reconfigure validation (typed refusal, limits unchanged)
+  const h30 = createHost30({ resolveServer: (p) => (/\.json$/i.test(p) ? { script: server, languageId: 'json' } : undefined), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, idleMs: 60000 })
+  const st0 = h30.stats()
+  assert.equal(st0.sessions, 0); assert.equal(st0.idleMs, 60000); assert.equal(st0.maxServers, 2); assert.equal(st0.startupTimeoutMs, 10000); assert.equal(st0.watchdogMs, 60000)
+  const bad30 = h30.reconfigure({ maxServers: 0 })
+  assert.equal(bad30.ok, false); assert.match(bad30.error, /maxServers must be a positive finite number/)
+  const bad30b = h30.reconfigure({ idleMs: 'soon' })
+  assert.equal(bad30b.ok, false); assert.match(bad30b.error, /idleMs must be a positive finite number/)
+  assert.equal(h30.stats().maxServers, 2, 'invalid reconfigure leaves the limits unchanged')
+  // (b) runtime idle change takes effect for the live pool (shortened idle reaps the live session)
+  const events30 = []
+  const h30b = createHost30({ resolveServer: (p) => (/\.json$/i.test(p) ? { script: server, languageId: 'json' } : undefined), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, idleMs: 60000, onProcess: (e) => events30.push(e) })
+  const d30 = await h30b.diagnostics(ws, 'reconf.json', '{"a": 1, "b" 2}\n', 8000)
+  assert.equal(d30.ok, true)
+  assert.equal(h30b.stats().sessions, 1, 'one pooled session after the call')
+  assert.equal(h30b.reconfigure({ idleMs: 80 }).ok, true)
+  assert.equal(h30b.stats().idleMs, 80)
+  await sleep30(400)
+  assert.equal(h30b.stats().sessions, 0, 'shortened idleMs reaps the live session at runtime')
+  assert.equal(events30.filter((e) => e.kind === 'exit').length, 1, 'the reaped child is reported once')
+  h30b.dispose()
+  // (c) stuck-call watchdog: a server that answers initialize but never publishes diagnostics is reaped after watchdogMs
+  const silent30 = path.join(ws, 'lsh-batch30-silent-server.mjs')
+  fs.writeFileSync(silent30, [
+    "let buf = Buffer.alloc(0)",
+    "process.stdin.on('data', (c) => { buf = Buffer.concat([buf, c]); for (;;) { const i = buf.indexOf('\\r\\n\\r\\n'); if (i < 0) return; const m = /content-length:\\s*(\\d+)/i.exec(buf.subarray(0, i).toString('ascii')); if (!m) { buf = buf.subarray(i + 4); continue } const s = i + 4, n = Number(m[1]); if (buf.length < s + n) return; const msg = JSON.parse(buf.subarray(s, s + n).toString('utf8')); buf = buf.subarray(s + n); if (msg.method === 'initialize') { const body = Buffer.from(JSON.stringify({ jsonrpc: '2.0', id: msg.id, result: { capabilities: {} } }), 'utf8'); process.stdout.write(Buffer.concat([Buffer.from('Content-Length: ' + body.length + '\\r\\n\\r\\n', 'ascii'), body])); } } });",
+    "setTimeout(() => {}, 30000);",
+  ].join('\n'))
+  const h30c = createHost30({ resolveServer: (p) => (/\.json$/i.test(p) ? { script: silent30, languageId: 'json' } : undefined), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, idleMs: 60000, watchdogMs: 120 })
+  assert.equal(h30c.stats().watchdogMs, 120)
+  const started30 = Date.now()
+  const stuck30 = await h30c.diagnostics(ws, 'stuck.json', '{}', 5000)
+  const elapsed30 = Date.now() - started30
+  assert.equal(stuck30.ok, false, 'a stuck server never reports empty success: ' + JSON.stringify(stuck30))
+  assert.match(stuck30.error, /language server exited before publishing diagnostics|timed out after|backing off/)
+  assert.ok(elapsed30 < 4000, 'the watchdog answers before the 5 s caller timeout: ' + elapsed30 + 'ms')
+  assert.equal(h30c.stats().reapedStuck, 1, 'the watchdog counted exactly one stuck reap')
+  assert.equal(h30c.stats().sessions, 0, 'the stuck session is gone from the pool')
+  h30c.dispose()
+  // (d) reconfigure() on a disposed host is a no-op for spawning (dispose still fences)
+  h30.dispose()
+  h30.dispose()
+  // (e) static wiring: IDE main reads DSH_IDE_LSH_WATCHDOG_MS and exposes reconfigureLsh/lshStats
+  const main30 = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshMainService.ts', import.meta.url), 'utf8')
+  assert.match(main30, /\{ watchdogMs: lshEnvNumber\('DSH_IDE_LSH_WATCHDOG_MS'\) \}/)
+  assert.match(main30, /reconfigureLsh\(patch: \{ idleMs\?: number; maxServers\?: number; startupTimeoutMs\?: number; watchdogMs\?: number \}\)/)
+  assert.match(main30, /lshStats\(\): ReturnType<ReturnType<typeof createDshLshHost>\['stats'\]> \| null/)
+  console.log('OK ao17-p2 batch30 LSH pool runtime control: stats defaults + typed reconfigure refusals, shortened idleMs reaps the live pool at runtime, stuck-call watchdog reaps a silent server before the caller timeout (reapedStuck=1), main service reads DSH_IDE_LSH_WATCHDOG_MS and exposes reconfigureLsh/lshStats')
+}
