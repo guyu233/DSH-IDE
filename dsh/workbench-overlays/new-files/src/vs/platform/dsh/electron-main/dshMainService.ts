@@ -172,8 +172,15 @@ export class DshMainService implements IDshMainService {
 		});
 		return this.lshHostInstance;
 	}
-	/** AO-17 P2: stop the windowless language server (called on explicit quit / window restore). */
-	private disposeLsh(): void { this.lshHostInstance?.dispose(); this.lshHostInstance = undefined; }
+	/**
+	 * AO-17 P2: stop the windowless language server (called on explicit quit / window restore).
+	 * AO-17 P2 batch 44 (plan 33 §8.3 `lsh/shutdown()` / §7.4 window-reopen reclaim): use the graceful pool shutdown
+	 * (LSP `shutdown` request + `exit` notification, bounded by grace) instead of the synchronous kill-only dispose().
+	 * The instance is detached first so a concurrent lshHost() call starts a fresh pool; shutdown() flips its own
+	 * disposed flag synchronously, so no late call can respawn into the retired pool. Before-quit already defers the
+	 * quit (createDshQuitNotifier, 500 ms bound) which gives the grace window time to complete.
+	 */
+	private disposeLsh(): void { const host = this.lshHostInstance; this.lshHostInstance = undefined; if (host === undefined) return; try { void host.shutdown?.(500)?.catch?.(() => undefined); } catch { /* shutting down must never throw */ } }
 	/**
 	 * AO-17 P2 batch 30: apply runtime `lsh.*` setting changes to the live pool without a relaunch (plan 33 §7.3).
 	 * No host created yet → nothing to update (the next lazy create reads the stamped env). Invalid values are refused

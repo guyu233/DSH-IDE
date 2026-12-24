@@ -267,7 +267,7 @@ export function nextDshLshDocumentAction(prev: { readonly text: string } | undef
  * 1-based {line,offset} positions. This helper spawns one server for a single diagnostics call and exits it afterwards.
  */
 
-interface TsSession { readonly key: string; readonly pid?: number; starting?: boolean; lastUsedAt: number; readonly alive: boolean; busy?: number; busySince?: number; readonly dispose: () => void; readonly diagnostics: (full: string, text: string, scriptKind: string, timeoutMs: number) => Promise<{ ok: true; items: unknown[] } | { ok: false; error: string }>; readonly format: (full: string, text: string, scriptKind: string, timeoutMs: number) => Promise<{ ok: true; text: string } | { ok: false; error: string }>; }
+interface TsSession { readonly key: string; readonly pid?: number; starting?: boolean; lastUsedAt: number; readonly alive: boolean; busy?: number; busySince?: number; /** AO-17 P2 batch 44 (plan 33 §7.3 workspace scope): same published-diagnostics cache as an LSP session so cachedDiagnostics(workspace) also covers TS/JS. */ readonly diag: Map<string, unknown[]>; readonly dispose: () => void; readonly diagnostics: (full: string, text: string, scriptKind: string, timeoutMs: number) => Promise<{ ok: true; items: unknown[] } | { ok: false; error: string }>; readonly format: (full: string, text: string, scriptKind: string, timeoutMs: number) => Promise<{ ok: true; text: string } | { ok: false; error: string }>; }
 
 function categorySeverity(c: unknown): string { return c === 'error' ? 'error' : c === 'warning' ? 'warning' : 'info'; }
 function scriptKindOf(path: string): string { return /\.tsx$/i.test(path) ? 'TSX' : /\.jsx$/i.test(path) ? 'JSX' : /\.js$/i.test(path) ? 'JS' : 'TS'; }
@@ -503,6 +503,7 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 		child.on('exit', () => { try { options.onProcess?.({ kind: 'exit', pid: child.pid, label: procLabel }); } catch { /* ignore */ } alive = false; for (const b of batches.values()) b.fail('tsserver exited'); batches.clear(); for (const r of responses.values()) r({ success: false, message: 'tsserver exited' }); responses.clear(); });
 		const write = (command: string, argsObj: unknown): void => { try { child.stdin.write(JSON.stringify({ seq: seq++, type: 'request', command, arguments: argsObj }) + '\n'); } catch { /* ignore */ } };
 		const dispose = (): void => { alive = false; try { options.onProcess?.({ kind: 'exit', pid: child.pid, label: procLabel }); } catch { /* ignore */ } write('exit', {}); try { child.kill(); } catch { /* ignore */ } child.stdout.off('data', onData); };
+		const diag = new Map<string, unknown[]>();
 		const diagnostics = (full: string, text: string, scriptKind: string, timeoutMs: number): Promise<{ ok: true; items: unknown[] } | { ok: false; error: string }> => new Promise((resolve) => {
 			if (!alive) { resolve({ ok: false, error: 'tsserver exited' }); return; }
 			write('open', { file: full, fileContent: text, scriptKindName: scriptKind });
@@ -526,7 +527,7 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 			});
 			try { child.stdin.write(JSON.stringify({ seq: rseq, type: 'request', command: 'format-full', arguments: { file: full } }) + String.fromCharCode(10)); } catch (e) { if (responses.delete(rseq)) { clearTimeout(timer); resolve({ ok: false, error: 'tsserver failed: ' + (e instanceof Error ? e.message : String(e)) }); } }
 		});
-		return { key: workspace + '|' + server.languageId, lastUsedAt: Date.now(), get alive() { return alive; }, busy: 0, pid: child.pid, starting: false, dispose, diagnostics, format };
+		return { key: workspace + '|' + server.languageId, lastUsedAt: Date.now(), get alive() { return alive; }, busy: 0, pid: child.pid, starting: false, diag, dispose, diagnostics, format };
 	}
 
 	async function ensureTsSession(workspace: string, server: DshLshServerResolution): Promise<{ ok: true; session: TsSession } | { ok: false; error: string }> {
@@ -550,7 +551,19 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 			try {
 				const server = options.resolveServer(path, workspace);
 				if (server === undefined) return { ok: false, error: `no-language-service: no language server for ${path}` };
-				if (server.protocol === 'tsserver') { const ensuredTs = await ensureTsSession(workspace, server); if (!ensuredTs.ok) return ensuredTs; ensuredTs.session.lastUsedAt = Date.now(); return await withBusy(ensuredTs.session, () => ensuredTs.session.diagnostics(tsFullPath(workspace, path), text, scriptKindOf(path), timeoutMs)); }
+				if (server.protocol === 'tsserver') {
+					const ensuredTs = await ensureTsSession(workspace, server);
+					if (!ensuredTs.ok) return ensuredTs;
+					ensuredTs.session.lastUsedAt = Date.now();
+					return await withBusy(ensuredTs.session, async () => {
+						// AO-17 P2 batch 44 (plan 33 §7.3 workspace scope): tsserver sessions keep the same diagnostics cache as LSP sessions, so cachedDiagnostics(workspace) also covers TS/JS.
+						const tsUri = fileUri(workspace, path);
+						ensuredTs.session.diag.delete(tsUri);
+						const res = await ensuredTs.session.diagnostics(tsFullPath(workspace, path), text, scriptKindOf(path), timeoutMs);
+						if (res.ok) ensuredTs.session.diag.set(tsUri, res.items);
+						return res;
+					});
+				}
 				const ensured = await ensureSession(workspace, server);
 				if (!ensured.ok) return ensured;
 				const session = ensured.session;
@@ -622,7 +635,8 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 			if (disposed) return { ok: false, error: 'language service host is disposed' };
 			const ws = workspace.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
 			const out: unknown[] = [];
-			for (const session of sessions.values()) {
+			// AO-17 P2 batch 44: TS/JS tsserver sessions keep the same per-URI cache, so the workspace scope covers them too.
+			for (const session of [...sessions.values(), ...tsSessions.values()]) {
 				for (const [uri, items] of session.diag) {
 					if (!uri.startsWith('file:///')) continue;
 					const full = uri.slice('file:///'.length);
@@ -642,6 +656,12 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 				if (key !== ws || !session.alive) continue;
 				session.notify('workspace/didChangeWatchedFiles', { changes });
 				notified++;
+				for (const c of changes) if (c.type !== 1) session.diag.delete(c.uri);
+			}
+			// AO-17 P2 batch 44: tsserver has no watched-files notification, but its diagnostics cache is dropped the same way for changed/deleted files.
+			for (const session of tsSessions.values()) {
+				const sep = session.key.lastIndexOf('|'); const key = (sep >= 0 ? session.key.slice(0, sep) : session.key).replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+				if (key !== ws) continue;
 				for (const c of changes) if (c.type !== 1) session.diag.delete(c.uri);
 			}
 			return notified;

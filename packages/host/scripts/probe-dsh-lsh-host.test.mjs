@@ -742,3 +742,34 @@ try {
   assert.match(main43, /resolveDshLshTable\(this\.lshCustomTable, path, appRoot, workspace !== undefined \? \{ workspaceRoot: workspace \} : undefined\)/, 'main passes workspaceRoot to resolveDshLshTable')
   console.log('OK ao17-p2 batch43 rootMarkers: parse trims/dedupes + drops unsafe markers; gated entry needs a marker under workspaceRoot (fake + real fs tsconfig.json); ungated entries unaffected; main passes workspaceRoot')
 }
+
+// --- P2 batch 44: TS/JS tsserver diagnostics join the workspace cache + main disposeLsh uses graceful shutdown (plan 33 §7.3/§8.3/§7.4) ---
+{
+  const tsServer44 = fileURLToPath(new URL('../app/extensions/node_modules/typescript/lib/tsserver.js', import.meta.url))
+  const h44 = createDshLshHost({ resolveServer: (p) => (/\.(ts|tsx|js|jsx)$/i.test(p) ? { script: tsServer44, languageId: 'typescript', args: ['--disableAutomaticTypingAcquisition'], protocol: 'tsserver' } : undefined), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, idleMs: 60000 })
+  assert.deepEqual(h44.cachedDiagnostics(ws), { ok: true, items: [] }, 'empty TS cache before diagnostics')
+  const d44 = await h44.diagnostics(ws, 'ts-cache.ts', 'const x: number = "a";\n', 15000)
+  assert.equal(d44.ok, true, JSON.stringify(d44).slice(0, 200)); assert.equal(d44.items.length, 1)
+  const c44 = h44.cachedDiagnostics(ws)
+  assert.equal(c44.ok, true)
+  assert.equal(c44.items.length, 1, 'tsserver-published diagnostics are now visible to the workspace scope cache: ' + JSON.stringify(c44).slice(0, 200))
+  assert.equal(c44.items[0].path, 'ts-cache.ts', 'TS cached items carry a workspace-relative path')
+  assert.match(c44.items[0].message, /not assignable to type 'number'/)
+  assert.deepEqual(h44.cachedDiagnostics(path.join(ws, 'other-ws')), { ok: true, items: [] }, 'TS cache is scoped to the requested workspace')
+  const uri44 = 'file:///' + (ws + '/ts-cache.ts').replace(/\\/g, '/').replace(/^\/+/, '')
+  const n44 = h44.notifyWatchedFiles(ws, [{ uri: uri44, type: 2 }])
+  assert.equal(n44, 0, 'tsserver has no watched-files notification (returns count of LSP sessions only)')
+  assert.deepEqual(h44.cachedDiagnostics(ws), { ok: true, items: [] }, 'type 2 change drops the tsserver cache entry for that uri')
+  await h44.shutdown(500)
+  const c44d = h44.cachedDiagnostics(ws)
+  assert.equal(c44d.ok, false); assert.match(c44d.error, /disposed/)
+  // static wiring: TsSession carries diag, cachedDiagnostics scans both pools, tsserver diagnostics fills it, main uses graceful shutdown
+  const src44 = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshLshClient.ts', import.meta.url), 'utf8')
+  assert.match(src44, /interface TsSession \{[^}]*readonly diag: Map<string, unknown\[\]>;/, 'TsSession has a diag cache map')
+  assert.match(src44, /for \(const session of \[\.\.\.sessions\.values\(\), \.\.\.tsSessions\.values\(\)\]\) \{\r?\n\t\t\t\tfor \(const \[uri, items\] of session\.diag\)/, 'cachedDiagnostics scans LSP + tsserver sessions')
+  assert.match(src44, /if \(res\.ok\) ensuredTs\.session\.diag\.set\(tsUri, res\.items\)/, 'tsserver diagnostics results land in the cache')
+  const main44 = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshMainService.ts', import.meta.url), 'utf8')
+  assert.match(main44, /private disposeLsh\(\): void \{ const host = this\.lshHostInstance; this\.lshHostInstance = undefined; if \(host === undefined\) return; try \{ void host\.shutdown\?\.\(500\)/, 'disposeLsh uses graceful bounded shutdown(500), not kill-only dispose()')
+  assert.doesNotMatch(main44, /private disposeLsh\(\): void \{ this\.lshHostInstance\?\.dispose\(\)/, 'old synchronous disposeLsh is gone')
+  console.log('OK ao17-p2 batch44 TS cache + graceful dispose: tsserver diagnostics cached for cachedDiagnostics(workspace) with relative path, scoped to workspace, dropped on type 2; notifyWatchedFiles returns 0 for tsserver; main disposeLsh → shutdown(500)')
+}

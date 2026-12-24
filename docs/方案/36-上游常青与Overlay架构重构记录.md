@@ -1385,3 +1385,23 @@
 - 重建（P2 第四十三批）：gulp exit 0 → stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,388,225 B / 2794 files / sha256 `5d33ca0f…`**（四十三批前 41,388,106 B / 2794 files / `0e802d85…`；+119 B：`rootMarkers` 门控字段/解析/探测 + config 描述 + 探针段）。
 - profile 重装（删 `node_modules/dsh-ide` 后 `pnpm add file:…tgz --force`）exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
 - `node scripts/dsh-opt-gates.mjs ov-final-aj` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-aj/gates-summary.json`）。
+
+## 140. AO-17 P2 第四十四批：TS/JS tsserver 诊断进入 workspace 缓存 + `disposeLsh` 改走优雅 `shutdown(500)`（plan 33 §7.3/§8.3/§7.4）（2026-12-24，第 123 轮）
+
+- **缺口**（plan 33 §7.3「workspace→已缓存诊断」/§12.3 TS/JS 范围；§8.3 `lsh/shutdown()`；§7.4 窗口重开回收）：
+  - `cachedDiagnostics(workspace)` 只遍历 LSP `sessions` 的 `diag` Map，而 `TsSession`（tsserver 池）没有 `diag` → TS/JS 的 workspace scope 诊断恒为空（tsserver 的 `semanticDiag`/`syntaxDiag` 只填请求内的 `batches`，不落缓存）。
+  - `DshLshHostPort.shutdown()` 在 batch 42 已实现，但 `dshMainService.disposeLsh()`（窗口重开 / before-quit 调用）仍直接 `this.lshHostInstance?.dispose()`（同步 kill-only），LSP 收不到 `shutdown`/`exit`。
+- **实现**（`dshLshClient.ts`、`dshMainService.ts`）：
+  - `TsSession` 增 `readonly diag: Map<string, unknown[]>`；`startTs()` 建 `const diag = new Map()` 并在返回对象里带上。
+  - `diagnostics()` 的 tsserver 分支改为 `withBusy(async () => { const tsUri = fileUri(workspace, path); session.diag.delete(tsUri); const res = await session.diagnostics(...); if (res.ok) session.diag.set(tsUri, res.items); return res; })` —— 与 LSP 同键（`file:///…`）、同失效语义。
+  - `cachedDiagnostics(workspace)` 改为 `for (const session of [...sessions.values(), ...tsSessions.values()])`。
+  - `notifyWatchedFiles(workspace, changes)`：除 LSP 会话（发通知）外，另对 `tsSessions` 里同 workspace 的会话执行 `if (c.type !== 1) session.diag.delete(c.uri)`（tsserver 无 watched-files 通知，只丢缓存）；返回值仍只计 LSP 通知数。
+  - `dshMainService.disposeLsh()`：`const host = this.lshHostInstance; this.lshHostInstance = undefined; if (host === undefined) return; void host.shutdown?.(500)?.catch?.(() => undefined);` —— 先摘实例再优雅关闭（`shutdown` 同步置 `disposed`，迟到调用不会重生）；before-quit 的 `createDshQuitNotifier` 500 ms 有界延迟给 grace 留出时间。
+- **探针**（`probe-dsh-lsh-host.test.mjs` 追加 batch44 段）：真 tsserver 诊断后 `cachedDiagnostics(ws)` 有 1 条、`path='ts-cache.ts'`、message 为 2322；别的 workspace 为空；type 2 变更后缓存清空（`notifyWatchedFiles` 返回 0）；`shutdown(500)` 后 disposed；静态断言（`TsSession` diag、双池扫描、`diag.set(tsUri, res.items)`、main `shutdown(500)`、旧 `dispose()` 形态不在）。
+- **验证**：materialize/verify exit 0（530/8115/549）；client tsc exit 0；`probe-dsh-lsh-host` exit 0（含 batch44 OK 行）；见 §141 的其它探针与门禁结果。
+
+## 141. 整树收口门禁复跑三十六：`ov-final-ak` 20/20（recordedAt `2026-12-24T12:08:28.876Z`，P2 四十四批重建后）
+
+- 重建（P2 第四十四批）：gulp exit 0 → stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,388,458 B / 2794 files / sha256 `5b486c41…`**（四十四批前 41,388,225 B / 2794 files / `5d33ca0f…`；+233 B）。
+- profile 重装（删 `node_modules/dsh-ide` 后 `pnpm add file:…tgz --force`）exit 0、freshness OK、mainImpl.js hash 一致；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
+- `node scripts/dsh-opt-gates.mjs ov-final-ak` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-ak/gates-summary.json`）。
