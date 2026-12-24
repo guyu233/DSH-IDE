@@ -15,7 +15,7 @@ import { app, ipcMain } from 'electron';
 import { execFile } from 'node:child_process';
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { createDshLshHost } from './dshLshClient.js';
+import { createDshLshHost, parseDshLshLanguages, resolveDshLshTable } from './dshLshClient.js';
 import { reportDshProcessExit, reportDshProcessSpawn } from './dshProcessReport.js';
 
 /** AO-17 P2: read a positive finite number setting from the launcher env (undefined when absent/invalid). */
@@ -126,8 +126,12 @@ export class DshMainService implements IDshMainService {
 	private lshHost(): ReturnType<typeof createDshLshHost> {
 		if (this.lshHostInstance !== undefined) return this.lshHostInstance;
 		const appRoot = (() => { try { return app.getAppPath(); } catch { return undefined; } })() as string | undefined;
+		// AO-17 P2 batch 29: operator-configured LSP table (plan 33 §7.2) from the Host `lshLanguages` setting; checked before the built-in table.
+		const customTable = parseDshLshLanguages(process.env.DSH_IDE_LSH_LANGUAGES);
 		this.lshHostInstance = createDshLshHost({
 			resolveServer: (path: string) => {
+				const custom = resolveDshLshTable(customTable, path, appRoot);
+				if (custom !== undefined) return custom;
 				if (appRoot === undefined) return undefined;
 				if (/\.json$/i.test(path)) return { script: `${appRoot}/extensions/json-language-features/server/dist/node/jsonServerMain.js`, languageId: 'json' };
 				// CSS: verified against the bundled cssServerMain (property value expected). HTML server answered 0 diagnostics without initializationOptions — not mapped until that is verified.

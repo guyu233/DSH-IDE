@@ -32,3 +32,8 @@ assert.match(patchYml, /id: dsh-ide/, 'inserted row id must match the bundle nam
 assert.doesNotMatch(patchYml, /delete:|replace:|update:/m, 'patch must not mutate sibling rows')
 
 console.log('OK config schema + insert-only patch contract')
+
+// AO-17 P2 batch29: configurable LSP table declared as a JSON-text string (validated by parseDshLshLanguages in dshLshClient).
+assert.match(config, /lshLanguages: z\.string\(\)/, 'lshLanguages is a declared string option')
+assert.match(index, /lshLanguages\?: string/, 'apply config type carries lshLanguages')
+console.log('OK ao17-p2 batch29 config schema: lshLanguages (z.string JSON table) declared and typed in apply')

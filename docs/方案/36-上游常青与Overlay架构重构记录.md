@@ -1114,3 +1114,20 @@
 - profile 重装 exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
 - `node scripts/dsh-opt-gates.mjs ov-final-u` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-u/gates-summary.json`）。
 
+
+## 110. AO-17 P2 第二十九批：可配置 LSP 语言映射表（`lshLanguages` 配置 + 纯 helper `parseDshLshLanguages`/`resolveDshLshTable`）（2026-12-24，第 108 轮）
+
+- **缺口**（`p2-gap-recheck` #5；方案 33 §7.2「其他语言：可配置 LSP 表：命令 + args + 扩展名…」）：`dshMainService.lshHost()` 的 `resolveServer` 是硬编码的 4 类（json/css/html/ts），用户无法配置其他语言的 LSP（pyright / gopls / rust-analyzer 等），未知扩展永远 `no-language-service`。
+- **实现**：
+  - `dshLshClient.ts` 新增导出 `DshLshLanguageEntry`、`parseDshLshLanguages(raw)`（把 `lshLanguages` JSON 文本解析为校验过的表：languageId/script 非空、extensions 数组非空；扩展名小写并补前导点、去重；args 仅字符串；protocol 仅 `'tsserver'` 否则 `'lsp'`；无效条目丢弃、永不 throw；非字符串/空串/非数组 → `[]`）、`resolveDshLshTable(table, path, appRoot)`（按扩展名首个匹配；绝对路径原样用，相对 script 相对 appRoot 解析，剥离 `./` 与前导 `/`；`appRoot` undefined 时原样用 script；返回 `DshLshServerResolution`）。
+  - `dshMainService.ts`：`import { createDshLshHost, parseDshLshLanguages, resolveDshLshTable } from './dshLshClient.js'`；`lshHost()` 里 `const customTable = parseDshLshLanguages(process.env.DSH_IDE_LSH_LANGUAGES)`，`resolveServer` 首行 `const custom = resolveDshLshTable(customTable, path, appRoot); if (custom !== undefined) return custom;`（自定义表优先，内置表兜底）。
+  - Host 配置链：`config.ts` 增 `lshLanguages: z.string().description(...)`（JSON 文本，沿用 z.string 以兼容 `probe-import-timing` 的 schemastery 桩）；`index.ts` apply config 类型增 `lshLanguages?: string`，`lsh` 对象字面量加 `languages: typeof settings.lshLanguages === 'string' && settings.lshLanguages.trim() !== '' ? settings.lshLanguages : undefined`；`runtime-adapter.ts` 与 `launch.ts` 的 lsh 参数类型增 `languages?: string`；`lshLaunchEnv` 增 `if (typeof lsh?.languages === 'string' && lsh.languages.trim() !== '') out.DSH_IDE_LSH_LANGUAGES = lsh.languages.trim()`。
+- **探针**：`probe-dsh-lsh-host.test.mjs` 追加 batch29 段（parse：合法 2 条存活/无效 4 条丢弃、扩展名 `.FOO`→`.foo` 去重、args/protocol；resolve：相对路径 → `/app/extensions/...`、绝对 `C:\tools\pyright-langserver.js` 原样、未知扩展 undefined；集成：自定义表 `.foo` → 真实 bundled JSON server 诊断 `Colon expected`、未映射 → `no-language-service`；静态：main import/parse/先查自定义表）。`probe-scrub-env.test.mjs` 追加 batch29（`lshLaunchEnv({languages})` → `DSH_IDE_LSH_LANGUAGES`，空白/undefined 省略，与 idleMs 共存）。`probe-config-schema.test.mjs` 追加 batch29（`lshLanguages: z.string()` 与 apply 类型 `lshLanguages?: string`）。
+- **验证**：host tsc exit 0；materialize/verify exit 0；client tsc 首跑 exit 2（`resolveDshLshTable` 的 `replace(/^\\.?\\/+/, '')` 正则写法致 TS1109/TS1161 语法错），改为 `while (rel.startsWith('./')) rel = rel.slice(2); while (rel.startsWith('/')) rel = rel.slice(1);` 后 exit 0；`probe-dsh-lsh-host` exit 0（batch29 段 OK；中间两次探针数据/正则修正：extensions 数组、静态正则 `\r?\n` 容错 CRLF）；`probe-scrub-env` / `probe-config-schema` / `probe-config-exec`（SKIP）/ `probe-import-timing` / `probe-config-cold-start` / `probe-dsh-lsh` / `probe-dsh-lsh-e2e` / `probe-dsh-headless-core` / `probe-dsh-background-lifecycle` / `probe-process-registry` 全 exit 0；`dsh:quality` 见下。
+
+## 111. 整树收口门禁复跑二十一：`ov-final-v` 20/20（recordedAt `2026-12-24T04:06:17.409Z`，P2 二十九批重建后）
+
+- 重建（P2 第二十九批）：gulp exit 0（1.15 min）→ stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,383,988 B / 2793 files / sha256 `c840dc21…`**（二十九批前 41,382,518 B / `c0aea46c…`；+1,470 B 为 `parseDshLshLanguages`/`resolveDshLshTable` helper、`lshLanguages` config 字段 + index/runtime-adapter/launch 传参、`DSH_IDE_LSH_LANGUAGES` env、main `resolveServer` 自定义表优先与探针）。
+- profile 重装 exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
+- `node scripts/dsh-opt-gates.mjs ov-final-v` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-v/gates-summary.json`）。
+

@@ -19,6 +19,71 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 
 export interface DshLshServerResolution { readonly script: string; readonly languageId: string; readonly args?: readonly string[]; /** AO-17 P2 TS/JS: the bundled TypeScript tsserver uses its own line-JSON request / framed-event protocol instead of LSP. */ readonly protocol?: 'lsp' | 'tsserver' }
 
+/**
+ * AO-17 P2 batch 29: configurable LSP table (plan 33 §7.2「其他语言：可配置 LSP 表：命令 + args + 扩展名」).
+ * The Host `lshLanguages` config is a JSON string: an array of entries
+ * `{ languageId: string; extensions: string[]; script: string; args?: string[]; protocol?: 'lsp' | 'tsserver' }`.
+ * Absolute paths are used as-is (an operator-installed server such as pyright / gopls); a relative path is
+ * resolved against the staged app root so the bundled default table and operator servers share one shape.
+ * Invalid entries are dropped (never throw): an unknown language or unconfigured extension must keep answering
+ * `no-language-service` rather than pretend to work.
+ */
+export interface DshLshLanguageEntry { readonly languageId: string; readonly extensions: readonly string[]; readonly script: string; readonly args?: readonly string[]; readonly protocol?: 'lsp' | 'tsserver' }
+
+function normalizeDshLshExtension(ext: string): string | undefined {
+	const e = ext.trim().toLowerCase();
+	if (e === '') return undefined;
+	return e.startsWith('.') ? e : '.' + e;
+}
+
+/** Parse the `lshLanguages` JSON text into a validated table (returns [] for absent/invalid input). */
+export function parseDshLshLanguages(raw: string | undefined | null): DshLshLanguageEntry[] {
+	if (typeof raw !== 'string' || raw.trim() === '') return [];
+	let parsed: unknown;
+	try { parsed = JSON.parse(raw); } catch { return []; }
+	if (!Array.isArray(parsed)) return [];
+	const out: DshLshLanguageEntry[] = [];
+	for (const item of parsed) {
+		if (item === null || typeof item !== 'object' || Array.isArray(item)) continue;
+		const it = item as Record<string, unknown>;
+		const languageId = typeof it.languageId === 'string' ? it.languageId.trim() : '';
+		const script = typeof it.script === 'string' ? it.script.trim() : '';
+		const rawExt = it.extensions;
+		const exts: string[] = [];
+		if (Array.isArray(rawExt)) { for (const e of rawExt) if (typeof e === 'string') { const n = normalizeDshLshExtension(e); if (n !== undefined && !exts.includes(n)) exts.push(n); } }
+		if (languageId === '' || script === '' || exts.length === 0) continue;
+		const rawArgs = it.args;
+		const args: string[] = [];
+		if (Array.isArray(rawArgs)) { for (const a of rawArgs) if (typeof a === 'string') args.push(a); }
+		const protocol = it.protocol === 'tsserver' ? 'tsserver' as const : 'lsp' as const;
+		out.push({ languageId, extensions: exts, script, ...(args.length > 0 ? { args } : {}), protocol });
+	}
+	return out;
+}
+
+function dshLshExtensionOf(path: string): string {
+	const clean = path.replace(/\\/g, '/');
+	const base = clean.slice(clean.lastIndexOf('/') + 1);
+	const dot = base.lastIndexOf('.');
+	return dot > 0 ? base.slice(dot).toLowerCase() : '';
+}
+
+/** Resolve one path against a table of configured languages (first matching extension wins). */
+export function resolveDshLshTable(table: readonly DshLshLanguageEntry[], path: string, appRoot?: string): DshLshServerResolution | undefined {
+	const ext = dshLshExtensionOf(path);
+	if (ext === '') return undefined;
+	for (const entry of table) {
+		if (!entry.extensions.includes(ext)) continue;
+		const isAbsolute = /^[A-Za-z]:[\\/]/.test(entry.script) || entry.script.startsWith('/') || entry.script.startsWith('\\\\');
+		let rel = entry.script.replace(/\\/g, '/');
+		while (rel.startsWith('./')) rel = rel.slice(2);
+		while (rel.startsWith('/')) rel = rel.slice(1);
+		const script = isAbsolute || appRoot === undefined ? entry.script : appRoot.replace(/\\/g, '/').replace(/\/+$/, '') + '/' + rel;
+		return { script, languageId: entry.languageId, ...(entry.args !== undefined ? { args: entry.args } : {}), protocol: entry.protocol ?? 'lsp' };
+	}
+	return undefined;
+}
+
 export interface DshLshHostOptions {
 	/** Resolve the language server for a workspace-relative file path; undefined → no-language-service. */
 	resolveServer: (path: string) => DshLshServerResolution | undefined;

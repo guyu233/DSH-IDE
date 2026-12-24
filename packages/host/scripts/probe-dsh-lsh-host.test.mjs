@@ -256,3 +256,45 @@ try {
   assert.match(src, /for \(const b of batches\.values\(\)\) b\.fail\('tsserver exited'\)/)
   console.log('OK ao17-p2 batch27 LSH diagnostics timeout: silent server → typed "timed out after Nms" (not ok:true []), repeated call still times out cleanly, tsserver exit mid-request → "tsserver exited", waiters cleaned on publish/timeout/close, real JSON server unaffected')
 }
+
+// --- P2 batch 29: configurable LSP table (lshLanguages): pure parse/resolve + custom-table host integration ---
+{
+  const { createDshLshHost: createHost29, parseDshLshLanguages, resolveDshLshTable } = await import(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshLshClient.ts', import.meta.url).href)
+  // (a) parser: valid entries normalised (extensions get a leading dot, lower-cased, deduped); invalid entries dropped, never throws
+  const table = parseDshLshLanguages(JSON.stringify([
+    { languageId: 'json', extensions: ['foo', '.FOO', '.bar'], script: 'extensions/json-language-features/server/dist/node/jsonServerMain.js', args: ['--stdio'] },
+    { languageId: '', extensions: ['.x'], script: 'a.js' },
+    { languageId: 'nope', extensions: [], script: 'b.js' },
+    { languageId: 'noext', extensions: ['.y'], script: '' },
+    null, 42, 'str',
+    { languageId: 'ts', extensions: ['.ts'], script: 'x.js', protocol: 'tsserver' },
+  ]))
+  assert.equal(table.length, 2, 'valid entries survive, invalid ones are dropped: ' + JSON.stringify(table))
+  assert.deepEqual(table[0].extensions, ['.foo', '.bar'], 'extensions are dot-normalised, lower-cased and deduped')
+  assert.equal(table[0].languageId, 'json'); assert.equal(table[0].protocol, 'lsp'); assert.deepEqual(table[0].args, ['--stdio'])
+  assert.equal(table[1].languageId, 'ts'); assert.equal(table[1].protocol, 'tsserver')
+  assert.deepEqual(parseDshLshLanguages(undefined), []); assert.deepEqual(parseDshLshLanguages(''), []); assert.deepEqual(parseDshLshLanguages('not json'), []); assert.deepEqual(parseDshLshLanguages('{}'), [])
+  // (b) resolver: extension match; relative script resolved against appRoot; absolute path kept; unknown ext → undefined
+  const hit = resolveDshLshTable(table, 'D:\\ws\\a.FOO', '/app')
+  assert.ok(hit !== undefined); assert.equal(hit.script, '/app/extensions/json-language-features/server/dist/node/jsonServerMain.js'); assert.equal(hit.languageId, 'json'); assert.deepEqual(hit.args, ['--stdio'])
+  const abs = resolveDshLshTable([{ languageId: 'py', extensions: ['.py'], script: 'C:\\tools\\pyright-langserver.js' }], 'x/y.py', '/app')
+  assert.equal(abs.script, 'C:\\tools\\pyright-langserver.js', 'absolute operator-installed server path is used as-is')
+  assert.equal(resolveDshLshTable(table, 'a.unknown', '/app'), undefined, 'unconfigured extension stays no-language-service')
+  assert.equal(resolveDshLshTable(table, 'noext', '/app'), undefined)
+  // (c) integration: a custom-table entry with extension .foo routed to the real bundled JSON server drives diagnostics end-to-end
+  const appRoot29 = fileURLToPath(new URL('../app', import.meta.url))
+  const h29b = createHost29({ resolveServer: (p) => resolveDshLshTable(table, p, appRoot29), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, idleMs: 60000 })
+  const d29 = await h29b.diagnostics(ws, 'custom.foo', '{"a": 1, "b" 2}\n', 8000)
+  assert.equal(d29.ok, true, 'custom-table .foo entry reaches the bundled JSON server: ' + JSON.stringify(d29).slice(0, 200))
+  assert.ok(d29.items.length > 0 && /Colon expected/.test(d29.items[0].message), 'diagnostics come back through the configured table')
+  const n29 = await h29b.diagnostics(ws, 'x.unmapped', '{}', 1000)
+  assert.equal(n29.ok, false); assert.match(n29.error, /no-language-service/)
+  h29b.dispose()
+
+  // (d) static wiring: main service reads DSH_IDE_LSH_LANGUAGES, checks the custom table before the built-in one
+  const mainSrc29 = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshMainService.ts', import.meta.url), 'utf8')
+  assert.match(mainSrc29, /import \{ createDshLshHost, parseDshLshLanguages, resolveDshLshTable \} from '\.\/dshLshClient\.js';/)
+  assert.match(mainSrc29, /const customTable = parseDshLshLanguages\(process\.env\.DSH_IDE_LSH_LANGUAGES\);/)
+  assert.match(mainSrc29, /const custom = resolveDshLshTable\(customTable, path, appRoot\);\r?\n\t\t\t\tif \(custom !== undefined\) return custom;/)
+  console.log('OK ao17-p2 batch29 configurable LSP table: parseDshLshLanguages validates/normalises JSON entries (drops invalid), resolveDshLshTable matches extension + resolves relative script against appRoot, .foo→bundled JSON server diagnostics work, unmapped → no-language-service, main reads DSH_IDE_LSH_LANGUAGES before built-ins')
+}

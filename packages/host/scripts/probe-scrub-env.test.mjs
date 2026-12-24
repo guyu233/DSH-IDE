@@ -57,3 +57,9 @@ assert.deepEqual(lshLaunchEnv(undefined), {})
 const stamped = Object.assign(Object.assign({}, env), lshLaunchEnv({ idleMs: 120000, maxServers: 3 }))
 assert.equal(stamped.DSH_IDE_LSH_IDLE_MS, '120000'); assert.equal(stamped.DSH_IDE_LSH_MAX_SERVERS, '3')
 console.log('OK lsh settings env: lshLaunchEnv maps idleMs/maxServers → DSH_IDE_LSH_IDLE_MS / DSH_IDE_LSH_MAX_SERVERS; invalid or missing omitted')
+
+// AO-17 P2 batch29 lshLanguages: JSON text → DSH_IDE_LSH_LANGUAGES (trimmed); empty/whitespace/non-string omitted.
+assert.deepEqual(lshLaunchEnv({ languages: '[{\"languageId\":\"json\",\"extensions\":[\".foo\"],\"script\":\"x.js\"}]' }), { DSH_IDE_LSH_LANGUAGES: '[{\"languageId\":\"json\",\"extensions\":[\".foo\"],\"script\":\"x.js\"}]' })
+assert.deepEqual(lshLaunchEnv({ languages: '   ' }), {}); assert.deepEqual(lshLaunchEnv({ languages: undefined }), {})
+assert.deepEqual(lshLaunchEnv({ idleMs: 60000, languages: '[]' }), { DSH_IDE_LSH_IDLE_MS: '60000', DSH_IDE_LSH_LANGUAGES: '[]' })
+console.log('OK ao17-p2 batch29 lshLanguages env: lshLaunchEnv maps languages JSON text → DSH_IDE_LSH_LANGUAGES; blank omitted')

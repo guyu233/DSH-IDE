@@ -21,6 +21,8 @@ export const Config = z.object({
 	lshIdleMinutes: z.number().min(1).max(240).description('LSH: idle minutes before a windowless language server is reaped (1-240).'),
 	lshMaxServers: z.number().min(1).max(16).description('LSH: maximum concurrent windowless language servers (1-16).'),
 	lshStartupTimeoutMs: z.number().min(500).max(60000).description('LSH: language-server initialize timeout in ms (500-60000).'),
+	// AO-17 P2 batch 29: configurable LSP table (plan 33 §7.2) — JSON text (array of {languageId, extensions, script, args?, protocol?}); relative script paths resolve against the staged app root.
+	lshLanguages: z.string().description('LSH: configurable LSP table as JSON text: [{languageId, extensions:[".ext"], script, args?, protocol?: "lsp"|"tsserver"}]. Empty/invalid entries are ignored.'),
 	// AO-17 P1 batch 17: optional windowless background core idle window (no default so Config({}) stays {}).
 	backgroundIdleMinutes: z.number().min(1).max(240).description('Windowless background core: idle minutes before it reaps itself after the last window closes (1-240; default 30).'),
 	backgroundAutoOpenWindow: z.boolean().description('Windowless background core: auto-open the target workspace window (without focus) when a UI action arrives while no window is open. Default true; explicit quit never reopens.'),
