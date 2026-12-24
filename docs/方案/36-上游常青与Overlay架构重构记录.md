@@ -1452,3 +1452,10 @@
 - **DSH 0.4 实机验证**：隔离 host peer（无 compatibility.json 豁免）加载升级后的 dsh-ide → trace `apply start` + `endpoint written port=53002`、stderr 无 `skipping profile bundle` → **0.4.0-alpha.1 兼容性检查通过**。desktop profile 已重装（freshness OK）。
 - **提交**：`2b98a5cb feat(dsh): upgrade DSH client baseline rc.4 -> 0.4.0-alpha.1 (e018ed8b99)` → 已推送（1199 files changed, +31565/−18940）。
 - **待续**：六文档回写（AGENTS/docs 仍写 `engines.dsh ^0.3.0-rc.4`、`dsh-v0.3.0-rc.4` 等）；整树门禁（下一个 label `ov-final-am`）；长期基线（`ov-bc1-b` 已很旧）；tgz 45.54MB 已比 41.13MB 涨 4.4MB（0.4 客户端代码增大）。
+
+## 145. 整树收口门禁复跑三十八：`ov-final-am` 20/20（recordedAt `2026-12-24T14:34:16.506Z`，DSH 0.4.0-alpha.1 升级后）
+
+- 对象：DSH client 基线 **rc.4 → 0.4.0-alpha.1** 升级（`2b98a5cb`，记录 36 §144/§144.1/§144.2）+ 本次门禁复跑。
+- `node scripts/dsh-opt-gates.mjs ov-final-am` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-am/gates-summary.json`）。
+- 复跑前状态：`gen-ledgers --check` OK、`dsh-client-delta --check` OK（24 forked / 68 modified + 7 added + 4 deleted，baseline dsh-v0.4.0-alpha.1 e018ed8b99）、desktop profile 重装 freshness OK、`dsh:quality` exit 0。
+- tgz（升级后重建）：**45,544,586 B / 2806 files / sha256 `37a44e5c…`**（0.4 客户端代码增大；升级前 41,125,950 B / 2792 files / `3dd5994d…`）。
