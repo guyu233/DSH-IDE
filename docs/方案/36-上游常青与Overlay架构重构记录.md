@@ -991,3 +991,18 @@
 - profile 重装 exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
 - `node scripts/dsh-opt-gates.mjs ov-final-n` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-n/gates-summary.json`）。
 
+
+## 96. AO-17 P2 第二十一批：无窗口 LSH 的 `ide.diagnostics` / `ide.format` 复核 `.dshignore`（2026-12-24，第 102 轮）
+
+- **缺口**（`p2-gap-audit` 只读审计第 3 条）：`dshHeadlessCore.ts` 的 `lshDiagnostics`（~236）与 `lshFormat`（~255）只做 `insideWorkspace` 越界检查，没有像 `statPath` 那样读 `.dshignore` 复核——被忽略路径仍会被读取并送去诊断/格式化（format 还会写回）。方案 33 §7.4「`.dshignore`、workspace 边界…在 Host 与 LSH 双侧复核」、§7.3/§9。
+- **实现**：在 `dshHeadlessCore.ts` 内新增共享 `async function dshIgnored(cwd, label)`：无 `files.read` 时返回 false；读 `<ws>/.dshignore`（读失败为 null）后 `isDshIgnoredByRules(parseDshIgnore(text), label)`。`lshDiagnostics` 与 `lshFormat` 在 `insideWorkspace` 之后、读取文件之前加 `if (await dshIgnored(cwd, relLabel(cwd, full))) return { ok:false, error: `path ${label} is ignored by .dshignore` }`；`statPath` 改为复用同一 helper（去重）。
+- **探针** `packages/host/scripts/probe-dsh-headless-core.test.mjs` 追加 batch21 段：`.dshignore` 含 `secret.txt`、`build/`、`*.json`、`!keep.json`；`ide.diagnostics`/`ide.format` 对 `secret.txt`、`build/out.ts`、`data.json` 均 `ok:false` 且 error 匹配 `.dshignore`，期间 LSH 调用 0 次、写入 0 次；否定规则 `keep.json` 与普通 `a.ts` 放行并正常走 LSH/写入；无 `.dshignore` 文件的工作区正常放行；静态断言 `await dshIgnored(cwd, ` 出现 3 次（diagnostics、format、statPath）、`async function dshIgnored(` 1 次。
+- **验证**：materialize exit 0、verify exit 0；client tsc exit 0；`probe-dsh-headless-core` / `probe-dsh-lsh-host` / `probe-dsh-lsh` / `probe-dsh-lsh-e2e` / `probe-dsh-background-lifecycle` exit 0；`dsh:quality` 见下。
+
+
+## 97. 整树收口门禁复跑十四：`ov-final-o` 20/20（recordedAt `2026-12-24T02:01:24.603Z`，P2 二十一批重建后）
+
+- 重建（P2 第二十一批）：gulp exit 0（1.18 min）→ stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,381,133 B / 2793 files / sha256 `3fea4063…`**（二十一批前 41,381,061 B / `d0737dff…`；+72 B 为 `dshIgnored` 共享 helper 与 LSH 两处 `.dshignore` 门）。
+- profile 重装 exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
+- `node scripts/dsh-opt-gates.mjs ov-final-o` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-o/gates-summary.json`）。
+

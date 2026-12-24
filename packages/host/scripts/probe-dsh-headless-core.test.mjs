@@ -247,3 +247,40 @@ console.log('OK ao17-p1 zero-window headless fallback: scmStatus/buffers/searchV
   assert.equal(decideKernel({ capability: 'ide.statPath', required: 'headless' }, []).kind, 'headless')
   console.log('OK ao17-p1 batch16 ide.statPath: headless file/folder/missing shapes; empty args → missing; workspace escape & .dshignore refused; absolute inside accepted; dispatcher routes to headless')
 }
+
+// --- P2 batch 21: windowless LSH diagnostics/format obey .dshignore (same rule dialect as statPath / renderer) ---
+{
+  let lshDiagCalls = 0, lshFormatCalls = 0, writes = 0
+  const ignoreText = 'secret.txt\nbuild/\n*.json\n!keep.json\n'
+  const files = {
+    read: async (p) => (p.endsWith('/.dshignore') ? ignoreText : (p.endsWith('keep.json') ? '{"a":1}' : '{"b":2}')),
+    write: async () => { writes++; return { ok: true } },
+  }
+  const lsh = {
+    diagnostics: async (ws, p, text, ms) => { lshDiagCalls++; return { ok: true, items: [{ severity: 'error', message: 'x' }] } },
+    format: async (ws, p, text, ms) => { lshFormatCalls++; return { ok: true, text: '{\n  "a": 1\n}' } },
+  }
+  const ix = createDshHeadlessExecutor({ runGit: git, lsh, files })
+  const ixRun = (capability, path) => ix.execute({ id: 'ig', capability, args: { path }, target: { workspace: 'C:/work/a' } })
+  const ig1 = await ixRun('ide.diagnostics', 'secret.txt'); assert.equal(ig1.ok, false); assert.match(ig1.error, /\.dshignore/)
+  const ig2 = await ixRun('ide.diagnostics', 'build/out.ts'); assert.equal(ig2.ok, false); assert.match(ig2.error, /\.dshignore/)
+  const ig3 = await ixRun('ide.format', 'secret.txt'); assert.equal(ig3.ok, false); assert.match(ig3.error, /\.dshignore/)
+  const ig4 = await ixRun('ide.format', 'build/out.ts'); assert.equal(ig4.ok, false); assert.match(ig4.error, /\.dshignore/)
+  assert.equal(lshDiagCalls, 0, 'ignored paths must not start a language server'); assert.equal(lshFormatCalls, 0); assert.equal(writes, 0, 'ignored paths must never be rewritten')
+  // allowed: negated rule keep.json, and plain a.ts
+  const ok1 = await ixRun('ide.diagnostics', 'keep.json'); assert.equal(ok1.ok, true); assert.equal(ok1.value.source, 'lsh')
+  const ok2 = await ixRun('ide.format', 'a.ts'); assert.equal(ok2.ok, true); assert.equal(ok2.value.formatted, true); assert.equal(writes, 1)
+  assert.equal(lshDiagCalls, 1); assert.equal(lshFormatCalls, 1)
+  // wildcard *.json ignored except the negated keep.json
+  const ig5 = await ixRun('ide.diagnostics', 'data.json'); assert.equal(ig5.ok, false); assert.match(ig5.error, /\.dshignore/)
+  // workspace without a .dshignore file: read returns null for the rules → no refusal, normal LSH diagnostics
+  let diagCalls3 = 0
+  const noIgnore = createDshHeadlessExecutor({ runGit: git, files: { read: async (p) => (p.endsWith('/.dshignore') ? null : '{"a":1}'), write: async () => ({ ok: true }) }, lsh: { diagnostics: async () => { diagCalls3++; return { ok: true, items: [] } }, format: async () => ({ ok: true, text: null }) } })
+  const nr = await noIgnore.execute({ id: 'nr', capability: 'ide.diagnostics', args: { path: 'a.ts' }, target: { workspace: 'C:/work/a' } })
+  assert.equal(nr.ok, true); assert.equal(diagCalls3, 1)
+  // static: the shared helper is used by diagnostics, format and statPath
+  const src = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshHeadlessCore.ts', import.meta.url), 'utf8')
+  assert.equal((src.match(/await dshIgnored\(cwd, /g) || []).length, 3, 'LSH diagnostics+format+statPath all call dshIgnored')
+  assert.equal((src.match(/async function dshIgnored\(/g) || []).length, 1)
+  console.log('OK ao17-p2 batch21 LSH .dshignore: diagnostics/format refuse ignored paths (secret/build/*.json) without spawning LSH or writing; negated keep.json and a.ts allowed; no files.read → normal path; shared dshIgnored helper used by diagnostics, format and statPath')
+}

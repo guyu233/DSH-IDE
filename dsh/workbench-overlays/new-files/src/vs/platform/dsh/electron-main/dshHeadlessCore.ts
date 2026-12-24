@@ -226,6 +226,13 @@ export function createDshHeadlessExecutor(ports: DshHeadlessPorts) {
 	function relLabel(workspace: string, absolute: string): string {
 		return absolute.replace(/\\/g, '/').slice(workspace.replace(/\\/g, '/').replace(/\/+$/, '').length + 1);
 	}
+	/** AO-17 P2 batch 21: `.dshignore` check shared by windowless LSH diagnostics/format and statPath (same rule dialect as the renderer DshIgnoreMatcher). */
+	async function dshIgnored(cwd: string, label: string): Promise<boolean> {
+		if (ports.files === undefined || typeof ports.files.read !== 'function') return false;
+		let ignoreText: string | null = null;
+		try { ignoreText = await ports.files.read(`${cwd.replace(/\\/g, '/').replace(/\/+$/, '')}/.dshignore`); } catch { ignoreText = null; }
+		return ignoreText !== null && isDshIgnoredByRules(parseDshIgnore(ignoreText), label);
+	}
 	async function lshDiagnostics(job: DshHeadlessJob): Promise<DshHeadlessOutcome> {
 		if (ports.lsh === undefined) return { ok: false, error: 'no-language-service: LSH is not configured' };
 		if (ports.files === undefined) return { ok: false, error: 'no-language-service: LSH file port is not configured' };
@@ -235,6 +242,8 @@ export function createDshHeadlessExecutor(ports: DshHeadlessPorts) {
 		if (cwd === undefined) return { ok: false, error: 'headless ide.diagnostics needs a workspace in target.workspace' };
 		const full = insideWorkspace(cwd, rawPath);
 		if (full === null) return { ok: false, error: `path ${rawPath} is outside the workspace` };
+		// AO-17 P2 batch 21: windowless LSH reads obey `.dshignore` like statPath and the renderer.
+		if (await dshIgnored(cwd, relLabel(cwd, full))) return { ok: false, error: `path ${relLabel(cwd, full)} is ignored by .dshignore` };
 		const text = await ports.files.read(full);
 		if (text === null) return { ok: false, error: `file not readable: ${rawPath}` };
 		const res = await ports.lsh.diagnostics(cwd, relLabel(cwd, full), text, 2500);
@@ -252,6 +261,8 @@ export function createDshHeadlessExecutor(ports: DshHeadlessPorts) {
 		if (cwd === undefined) return { ok: false, error: 'headless ide.format needs a workspace in target.workspace' };
 		const full = insideWorkspace(cwd, rawPath);
 		if (full === null) return { ok: false, error: `path ${rawPath} is outside the workspace` };
+		// AO-17 P2 batch 21: windowless LSH format must not read or rewrite a `.dshignore`d file.
+		if (await dshIgnored(cwd, relLabel(cwd, full))) return { ok: false, error: `path ${relLabel(cwd, full)} is ignored by .dshignore` };
 		const text = await ports.files.read(full);
 		if (text === null) return { ok: false, error: `file not readable: ${rawPath}` };
 		const res = await ports.lsh.format(cwd, relLabel(cwd, full), text, 10000);
@@ -275,11 +286,7 @@ export function createDshHeadlessExecutor(ports: DshHeadlessPorts) {
 		if (ports.files === undefined || typeof ports.files.stat !== 'function') return { ok: false, error: 'headless ide.statPath needs a files.stat port' };
 		const label = relLabel(cwd, full);
 		// `.dshignore`: the renderer refuses Agent/@/ide.* reads of ignored paths (dshIgnore.ts); windowless reads obey the same rules.
-		if (typeof ports.files.read === 'function') {
-			let ignoreText: string | null = null;
-			try { ignoreText = await ports.files.read(`${cwd.replace(/\\/g, '/').replace(/\/+$/, '')}/.dshignore`); } catch { ignoreText = null; }
-			if (ignoreText !== null && isDshIgnoredByRules(parseDshIgnore(ignoreText), label)) return { ok: false, error: `path ${label} is ignored by .dshignore` };
-		}
+		if (await dshIgnored(cwd, label)) return { ok: false, error: `path ${label} is ignored by .dshignore` };
 		let kind: 'file' | 'folder' | 'missing';
 		try { kind = await ports.files.stat(full); } catch (error) {
 			return { ok: false, error: `headless ide.statPath: stat failed: ${error instanceof Error ? error.message : String(error)}` };
