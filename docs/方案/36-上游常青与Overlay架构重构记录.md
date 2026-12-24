@@ -1366,3 +1366,22 @@
 - 重建（P2 第四十二批）：gulp exit 0 → stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,388,106 B / 2794 files / sha256 `0e802d85…`**（四十二批前 41,388,154 B / 2794 files / `21d5d9de…`；−48 B：dshLshClient 增 status()/shutdown() 与 pid/starting 字段，tgz 压缩后净变化）。
 - profile 重装（删 `node_modules/dsh-ide` 后 `pnpm add file:…tgz --force`）exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
 - `node scripts/dsh-opt-gates.mjs ov-final-ai` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-ai/gates-summary.json`）。
+
+## 138. AO-17 P2 第四十三批：可配置 LSP 表 `rootMarkers` workspace 根标记门控（plan 33 §7.2）（2026-12-24，第 122 轮）
+
+- **缺口**（方案 33 §7.2「其他语言｜可配置 LSP 表：命令 + args + 扩展名 + **workspace 根标记**」、§3.1「命令 + args + 扩展名 + 根标记」）：`DshLshLanguageEntry`（`dshLshClient.ts:31`）只有 languageId/extensions/script/args?/protocol?；`parseDshLshLanguages` 解析时丢弃未知键；`resolveDshLshTable(table, path, appRoot)` 只按扩展名匹配（first match 返回）。没有根标记概念：一条自定义 LSP 条目（如 tsserver）在任何带该扩展名的 workspace 都会命中，无法用 `tsconfig.json` / `package.json` 等 marker 限定「只在有这个 marker 的项目里启用」。
+- **实现**（`dshLshClient.ts` + `dshMainService.ts`，只增可选字段/参数，向后兼容）：
+  - `DshLshLanguageEntry` 增 `readonly rootMarkers?: readonly string[]`（marker 是相对 workspace 根的文件/目录名）。
+  - `parseDshLshLanguages`：对 `rootMarkers` 数组逐项 `trim`、`\`→`/`、去重；丢弃空串、含 `..`、以 `/` 开头、含 `:`（盘符）的条目；过滤后为空 → 字段不出现（无门控）。非数组 → 忽略。
+  - `resolveDshLshTable(table, path, appRoot?, opts?)`：新增第 4 可选参数 `opts?: { workspaceRoot?: string; hasMarker?: (workspaceRoot, marker) => boolean }`。对带非空 `rootMarkers` 的条目：需要 `opts.workspaceRoot` 为非空字符串（否则跳过该条目），且 `opts.hasMarker ?? 默认 existsSync(workspaceRoot + '/' + marker)` 对任一 marker 为真；否则跳过该条目继续试后续条目。无 `rootMarkers`（或空数组）的条目行为不变。**不改 workspace 根**（LSH 仍按 (workspace, languageId) 起 server，rootUri 不变）。
+  - `DshLshHostOptions.resolveServer` 签名 `(path: string, workspace?: string)`；`diagnostics`/`format` 两处调用改 `options.resolveServer(path, workspace)`。
+  - `dshMainService.ts` `resolveServer: (path, workspace?) => { const custom = resolveDshLshTable(this.lshCustomTable, path, appRoot, workspace !== undefined ? { workspaceRoot: workspace } : undefined); ... }`；其余内置映射不变。
+  - `packages/host/src/config.ts` `lshLanguages` 描述补 `rootMarkers?: ["tsconfig.json"]` 说明。
+- **探针**：`probe-dsh-lsh-host.test.mjs` 更新 batch29 的静态断言（`resolveDshLshTable(this.lshCustomTable, path, appRoot, workspace !== undefined ? { workspaceRoot: workspace } : undefined)`）并追加 batch43 段：parse 对 `rootMarkers` 的 trim/去重/`..`、`/abs`、`C:\x` 剔除与空数组/非数组→字段缺失；`hasMarker` 假探测命中（tsconfig.json / package.json）与未命中→undefined；无 `workspaceRoot` → gated 条目跳过；无 `rootMarkers` 条目不受门控；**真实 fs**：临时 workspace 放 `tsconfig.json` → `.ts` 命中 languageId ts，无 marker 的目录→undefined；3 参旧调用对 ungated 条目仍工作；静态断言（options.resolveServer 签名、两调用点 `options.resolveServer(path, workspace)`、entry.rootMarkers 类型、main 的 resolveServer 签名与 resolveDshLshTable 调用）。
+- **验证**：materialize exit 0、verify exit 0（patches 530 / compared 8115 / newFiles 549）；client tsc exit 0；`probe-dsh-lsh-host` exit 0（含 batch43 OK 行）；`probe-dsh-headless-core`/`probe-dsh-lsh-e2e`/`probe-dsh-lsh`/`probe-lsh-runtime-settings`/`probe-dsh-background-lifecycle`/`probe-dsh-crash-wire`/`probe-dsh-opt-state`/`probe-config-schema` 全 exit 0；`gen-ledgers --check` OK；`dsh:quality` exit 0。
+
+## 139. 整树收口门禁复跑三十五：`ov-final-aj` 20/20（recordedAt `2026-12-24T11:40:08.172Z`，P2 四十三批重建后）
+
+- 重建（P2 第四十三批）：gulp exit 0 → stage exit 0 → build-host exit 0 → build-plugin exit 0：tgz **41,388,225 B / 2794 files / sha256 `5d33ca0f…`**（四十三批前 41,388,106 B / 2794 files / `0e802d85…`；+119 B：`rootMarkers` 门控字段/解析/探测 + config 描述 + 探针段）。
+- profile 重装（删 `node_modules/dsh-ide` 后 `pnpm add file:…tgz --force`）exit 0、freshness OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
+- `node scripts/dsh-opt-gates.mjs ov-final-aj` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-aj/gates-summary.json`）。

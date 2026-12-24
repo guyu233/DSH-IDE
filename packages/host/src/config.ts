@@ -26,7 +26,7 @@ export const Config = z.object({
 	// AO-17 P2 batch 36: diagnostics budget (plan 33 §6 lsh.diagnosticQuietMs / lsh.diagnosticMaxMs).
 	lshDiagnosticQuietMs: z.number().min(1).max(5000).description('LSH: quiet period after the first diagnostics publish in ms (1-5000; default 180).'),
 	lshDiagnosticMaxMs: z.number().min(200).max(60000).description('LSH: overall windowless diagnostics wait cap in ms (200-60000; default 2500).'),
-	lshLanguages: z.string().description('LSH: configurable LSP table as JSON text: [{languageId, extensions:[".ext"], script, args?, protocol?: "lsp"|"tsserver"}]. Empty/invalid entries are ignored.'),
+	lshLanguages: z.string().description('LSH: configurable LSP table as JSON text: [{languageId, extensions:[".ext"], script, args?, protocol?: "lsp"|"tsserver", rootMarkers?: ["tsconfig.json"]}]. rootMarkers gates the entry on a marker existing under the workspace root. Empty/invalid entries are ignored.'),
 	// AO-17 P1 batch 17: optional windowless background core idle window (no default so Config({}) stays {}).
 	backgroundIdleMinutes: z.number().min(1).max(240).description('Windowless background core: idle minutes before it reaps itself after the last window closes (1-240; default 30).'),
 	backgroundAutoOpenWindow: z.boolean().description('Windowless background core: auto-open the target workspace window (without focus) when a UI action arrives while no window is open. Default true; explicit quit never reopens.'),

@@ -16,6 +16,7 @@
  */
 
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { existsSync } from 'node:fs';
 
 export interface DshLshServerResolution { readonly script: string; readonly languageId: string; readonly args?: readonly string[]; /** AO-17 P2 TS/JS: the bundled TypeScript tsserver uses its own line-JSON request / framed-event protocol instead of LSP. */ readonly protocol?: 'lsp' | 'tsserver' }
 
@@ -28,7 +29,7 @@ export interface DshLshServerResolution { readonly script: string; readonly lang
  * Invalid entries are dropped (never throw): an unknown language or unconfigured extension must keep answering
  * `no-language-service` rather than pretend to work.
  */
-export interface DshLshLanguageEntry { readonly languageId: string; readonly extensions: readonly string[]; readonly script: string; readonly args?: readonly string[]; readonly protocol?: 'lsp' | 'tsserver' }
+export interface DshLshLanguageEntry { readonly languageId: string; readonly extensions: readonly string[]; readonly script: string; readonly args?: readonly string[]; readonly protocol?: 'lsp' | 'tsserver'; /** AO-17 P2 batch 43 (plan 33 §7.2 可配置 LSP 表「命令 + args + 扩展名 + workspace 根标记」): marker names (files or directories, relative to the workspace root) that must exist for this entry to apply. Absent/empty → no gating. */ readonly rootMarkers?: readonly string[] }
 
 function normalizeDshLshExtension(ext: string): string | undefined {
 	const e = ext.trim().toLowerCase();
@@ -56,7 +57,11 @@ export function parseDshLshLanguages(raw: string | undefined | null): DshLshLang
 		const args: string[] = [];
 		if (Array.isArray(rawArgs)) { for (const a of rawArgs) if (typeof a === 'string') args.push(a); }
 		const protocol = it.protocol === 'tsserver' ? 'tsserver' as const : 'lsp' as const;
-		out.push({ languageId, extensions: exts, script, ...(args.length > 0 ? { args } : {}), protocol });
+		// AO-17 P2 batch 43: optional workspace root markers (plan 33 §7.2). Non-string/blank/unsafe entries are dropped; an empty result means no gating.
+		const rawMarkers = it.rootMarkers;
+		const markers: string[] = [];
+		if (Array.isArray(rawMarkers)) { for (const m of rawMarkers) { if (typeof m !== 'string') continue; const t = m.trim().replace(/\\/g, '/'); if (t === '' || t.includes('..') || t.startsWith('/') || t.includes(':')) continue; if (!markers.includes(t)) markers.push(t); } }
+		out.push({ languageId, extensions: exts, script, ...(args.length > 0 ? { args } : {}), protocol, ...(markers.length > 0 ? { rootMarkers: markers } : {}) });
 	}
 	return out;
 }
@@ -69,11 +74,25 @@ function dshLshExtensionOf(path: string): string {
 }
 
 /** Resolve one path against a table of configured languages (first matching extension wins). */
-export function resolveDshLshTable(table: readonly DshLshLanguageEntry[], path: string, appRoot?: string): DshLshServerResolution | undefined {
+export function resolveDshLshTable(
+	table: readonly DshLshLanguageEntry[],
+	path: string,
+	appRoot?: string,
+	opts?: { readonly workspaceRoot?: string; readonly hasMarker?: (workspaceRoot: string, marker: string) => boolean },
+): DshLshServerResolution | undefined {
 	const ext = dshLshExtensionOf(path);
 	if (ext === '') return undefined;
 	for (const entry of table) {
 		if (!entry.extensions.includes(ext)) continue;
+		// AO-17 P2 batch 43 (plan 33 §7.2 workspace 根标记): an entry with rootMarkers only applies when the workspace root contains at least one of its markers.
+		if (entry.rootMarkers !== undefined && entry.rootMarkers.length > 0) {
+			const root = opts?.workspaceRoot;
+			if (typeof root !== 'string' || root.trim() === '') continue;
+			const probe = opts?.hasMarker ?? ((ws: string, marker: string): boolean => { try { return existsSync(ws.replace(/\\/g, '/').replace(/\/+$/, '') + '/' + marker); } catch { return false; } });
+			let present = false;
+			for (const marker of entry.rootMarkers) { if (probe(root, marker)) { present = true; break; } }
+			if (!present) continue;
+		}
 		const isAbsolute = /^[A-Za-z]:[\\/]/.test(entry.script) || entry.script.startsWith('/') || entry.script.startsWith('\\\\');
 		let rel = entry.script.replace(/\\/g, '/');
 		while (rel.startsWith('./')) rel = rel.slice(2);
@@ -135,7 +154,7 @@ export function parseRuntimeLshSettings(raw: string | undefined | null):
 
 export interface DshLshHostOptions {
 	/** Resolve the language server for a workspace-relative file path; undefined → no-language-service. */
-	resolveServer: (path: string) => DshLshServerResolution | undefined;
+	resolveServer: (path: string, workspace?: string) => DshLshServerResolution | undefined;
 	/** Spawn environment (defaults to process.env plus ELECTRON_RUN_AS_NODE). */
 	env?: NodeJS.ProcessEnv;
 	/** Idle time before a server is reaped (default 10 min). */
@@ -529,7 +548,7 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 		async diagnostics(workspace: string, path: string, text: string, timeoutMs: number) {
 			if (disposed) return { ok: false, error: 'language service host is disposed' };
 			try {
-				const server = options.resolveServer(path);
+				const server = options.resolveServer(path, workspace);
 				if (server === undefined) return { ok: false, error: `no-language-service: no language server for ${path}` };
 				if (server.protocol === 'tsserver') { const ensuredTs = await ensureTsSession(workspace, server); if (!ensuredTs.ok) return ensuredTs; ensuredTs.session.lastUsedAt = Date.now(); return await withBusy(ensuredTs.session, () => ensuredTs.session.diagnostics(tsFullPath(workspace, path), text, scriptKindOf(path), timeoutMs)); }
 				const ensured = await ensureSession(workspace, server);
@@ -554,7 +573,7 @@ export function createDshLshHost(options: DshLshHostOptions): DshLshHostPort {
 		async format(workspace: string, path: string, text: string, timeoutMs: number) {
 			if (disposed) return { ok: false, error: 'language service host is disposed' };
 			try {
-				const server = options.resolveServer(path);
+				const server = options.resolveServer(path, workspace);
 				if (server === undefined) return { ok: false, error: `no-language-service: no language server for ${path}` };
 				if (server.protocol === 'tsserver') { const ensuredTs = await ensureTsSession(workspace, server); if (!ensuredTs.ok) return ensuredTs; ensuredTs.session.lastUsedAt = Date.now(); return await withBusy(ensuredTs.session, () => ensuredTs.session.format(tsFullPath(workspace, path), text, scriptKindOf(path), timeoutMs)); }
 				const ensured = await ensureSession(workspace, server);

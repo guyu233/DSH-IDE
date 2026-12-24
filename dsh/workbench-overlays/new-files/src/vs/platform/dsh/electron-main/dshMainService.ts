@@ -138,8 +138,9 @@ export class DshMainService implements IDshMainService {
 		// AO-17 P2 batch 29: operator-configured LSP table (plan 33 §7.2) from the Host `lshLanguages` setting; checked before the built-in table.
 		// AO-17 P2 batch 31: read through this.lshCustomTable so a runtime settings document can replace it in place.
 		this.lshHostInstance = createDshLshHost({
-			resolveServer: (path: string) => {
-				const custom = resolveDshLshTable(this.lshCustomTable, path, appRoot);
+			// AO-17 P2 batch 43 (plan 33 §7.2「可配置 LSP 表：… + workspace 根标记」): pass the job workspace so table entries with rootMarkers are gated on a marker existing under that root.
+			resolveServer: (path: string, workspace?: string) => {
+				const custom = resolveDshLshTable(this.lshCustomTable, path, appRoot, workspace !== undefined ? { workspaceRoot: workspace } : undefined);
 				if (custom !== undefined) return custom;
 				if (appRoot === undefined) return undefined;
 				if (/\.json$/i.test(path)) return { script: `${appRoot}/extensions/json-language-features/server/dist/node/jsonServerMain.js`, languageId: 'json' };

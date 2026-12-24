@@ -295,7 +295,8 @@ try {
   const mainSrc29 = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshMainService.ts', import.meta.url), 'utf8')
   assert.match(mainSrc29, /import \{[^}]*parseDshLshLanguages[^}]*parseRuntimeLshSettings[^}]*\} from '\.\/dshLshClient\.js';/)
   assert.match(mainSrc29, /lshCustomTable: DshLshLanguageEntry\[\] = parseDshLshLanguages\(process\.env\.DSH_IDE_LSH_LANGUAGES\);/)
-  assert.match(mainSrc29, /const custom = resolveDshLshTable\(this\.lshCustomTable, path, appRoot\);\r?\n\t\t\t\tif \(custom !== undefined\) return custom;/)
+  // AO-17 P2 batch 43: the custom-table lookup now passes the job workspace for rootMarkers gating
+  assert.match(mainSrc29, /const custom = resolveDshLshTable\(this\.lshCustomTable, path, appRoot, workspace !== undefined \? \{ workspaceRoot: workspace \} : undefined\);\r?\n\t\t\t\tif \(custom !== undefined\) return custom;/)
   console.log('OK ao17-p2 batch29 configurable LSP table: parseDshLshLanguages validates/normalises JSON entries (drops invalid), resolveDshLshTable matches extension + resolves relative script against appRoot, .foo→bundled JSON server diagnostics work, unmapped → no-language-service, main reads DSH_IDE_LSH_LANGUAGES before built-ins')
 }
 
@@ -695,4 +696,49 @@ try {
   assert.ok(src42.includes('pid: child.pid, starting: true'), 'LSP session carries pid + starting')
   assert.ok(src42.includes('pid: child.pid, starting: false'), 'TsSession carries pid')
   console.log('OK ao17-p2 batch42 status/shutdown: empty pool; live JSON session status row (workspaceRoot/languageId/pid/state idle/lastUsedAt) + lru; graceful shutdown sends shutdown then exit, clears pool and does not respawn; static wiring')
+}
+
+// --- P2 batch 43: configurable LSP table workspace root markers (plan 33 §7.2「命令 + args + 扩展名 + workspace 根标记」) ---
+{
+  const m43 = await import(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshLshClient.ts', import.meta.url).href)
+  // parse: valid markers are trimmed, slash-normalised, deduped; invalid ones dropped; empty → field absent
+  const t43 = m43.parseDshLshLanguages(JSON.stringify([
+    { languageId: 'ts', extensions: ['.ts'], script: 'ts.js', rootMarkers: [' tsconfig.json ', 'package.json', 'tsconfig.json', '', '  ', '../evil', '/abs', 'a/b', 'C:\\x'] },
+    { languageId: 'py', extensions: ['.py'], script: 'py.js', rootMarkers: [] },
+    { languageId: 'go', extensions: ['.go'], script: 'go.js', rootMarkers: 'not-an-array' },
+    { languageId: 'rs', extensions: ['.rs'], script: 'rs.js' },
+  ]))
+  assert.equal(t43.length, 4)
+  assert.deepEqual(t43[0].rootMarkers, ['tsconfig.json', 'package.json', 'a/b'], 'markers trimmed/deduped; .., leading / and drive/colon entries dropped')
+  assert.equal(t43[1].rootMarkers, undefined, 'empty marker array → no gating (field absent)')
+  assert.equal(t43[2].rootMarkers, undefined, 'non-array rootMarkers ignored')
+  assert.equal(t43[3].rootMarkers, undefined, 'absent rootMarkers → no gating')
+  // gating: (fake hasMarker) marker present → hit; missing → undefined; entry without markers always hits
+  const has = (markers) => (ws, marker) => markers.includes(marker)
+  const root = '/ws/proj'
+  assert.ok(m43.resolveDshLshTable(t43, 'src/a.ts', '/app', { workspaceRoot: root, hasMarker: has(['tsconfig.json']) }) !== undefined, 'marker present → entry applies')
+  assert.ok(m43.resolveDshLshTable(t43, 'src/a.ts', '/app', { workspaceRoot: root, hasMarker: has(['package.json']) }) !== undefined, 'any one marker from the list (package.json) → entry applies')
+  assert.equal(m43.resolveDshLshTable(t43, 'src/a.ts', '/app', { workspaceRoot: root, hasMarker: has(['other.txt']) }), undefined, 'none of the markers present → entry skipped')
+  assert.equal(m43.resolveDshLshTable(t43, 'src/a.ts', '/app', { hasMarker: has(['tsconfig.json']) }), undefined, 'no workspaceRoot → gated entry skipped')
+  assert.ok(m43.resolveDshLshTable(t43, 'src/a.rs', '/app', { workspaceRoot: root, hasMarker: has([]) }) !== undefined, 'entry without rootMarkers is not gated')
+  assert.ok(m43.resolveDshLshTable(t43, 'src/a.go', '/app', { workspaceRoot: root, hasMarker: has([]) }) !== undefined, 'non-array rootMarkers → not gated')
+  // real fs probe: a temp workspace with tsconfig.json → .ts resolves; a dir without it → undefined
+  const wsMarker = path.join(ws, 'b43-marker-ws'); fs.mkdirSync(wsMarker, { recursive: true }); fs.writeFileSync(path.join(wsMarker, 'tsconfig.json'), '{}')
+  const realHit = m43.resolveDshLshTable(t43, 'src/a.ts', '/app', { workspaceRoot: wsMarker })
+  assert.ok(realHit !== undefined, 'real fs: tsconfig.json under the workspace root enables the gated entry')
+  assert.equal(realHit.languageId, 'ts')
+  const wsNo = path.join(ws, 'b43-no-marker-ws'); fs.mkdirSync(wsNo, { recursive: true })
+  assert.equal(m43.resolveDshLshTable(t43, 'src/a.ts', '/app', { workspaceRoot: wsNo }), undefined, 'real fs: workspace without any marker → no-language-service')
+  // back-compat: 3-arg call on an ungated entry keeps working
+  const t43b = m43.parseDshLshLanguages(JSON.stringify([{ languageId: 'json', extensions: ['.json'], script: 'j.js' }]))
+  assert.ok(m43.resolveDshLshTable(t43b, 'a.json', '/app') !== undefined, '3-arg call still matches entries without markers')
+  // static wiring: options.resolveServer takes workspace; both host call sites pass it; main passes workspaceRoot to the table resolver
+  const src43 = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshLshClient.ts', import.meta.url), 'utf8')
+  assert.match(src43, /resolveServer: \(path: string, workspace\?: string\) => DshLshServerResolution \| undefined;/, 'host options.resolveServer accepts workspace')
+  assert.equal((src43.match(/options\.resolveServer\(path, workspace\)/g) || []).length, 2, 'diagnostics and format pass workspace to resolveServer')
+  assert.match(src43, /rootMarkers\?: readonly string\[\]/, 'entry carries rootMarkers')
+  const main43 = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshMainService.ts', import.meta.url), 'utf8')
+  assert.match(main43, /resolveServer: \(path: string, workspace\?: string\) => \{/, 'main resolveServer receives workspace')
+  assert.match(main43, /resolveDshLshTable\(this\.lshCustomTable, path, appRoot, workspace !== undefined \? \{ workspaceRoot: workspace \} : undefined\)/, 'main passes workspaceRoot to resolveDshLshTable')
+  console.log('OK ao17-p2 batch43 rootMarkers: parse trims/dedupes + drops unsafe markers; gated entry needs a marker under workspaceRoot (fake + real fs tsconfig.json); ungated entries unaffected; main passes workspaceRoot')
 }
