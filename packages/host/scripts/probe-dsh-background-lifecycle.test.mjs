@@ -86,3 +86,37 @@ console.log('OK ao17-p1 windowless background lifecycle: last-window keepalive, 
   assert.match(config, /backgroundIdleMinutes: z\.number\(\)/)
   console.log('OK ao17-p1 batch17 background in-flight work: beginWork pins the windowless core (no reap while work>0); endWork re-arms; concurrent jobs counted; stopped core ignores; idleMs 0 unchanged; backgroundIdleMinutes config key present')
 }
+
+// --- P1 batch 18: windowless UI job auto-open policy (plan 33 §5.4/§6.2), pure decideAutoOpenWindow ---
+{
+  const { decideAutoOpenWindow } = await import(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshBackgroundLifecycle.ts', import.meta.url).href)
+  const base = { decisionKind: 'error', errorCode: 'no-window', capability: 'ide.openFile', workspace: 'D:/proj', backgroundState: 'windowless', autoOpenEnabled: true }
+  const yes = decideAutoOpenWindow(base)
+  assert.equal(yes.open, true, 'windowless UI job auto-opens when the setting is on'); assert.equal(yes.focus, false, 'auto-open never steals focus'); assert.equal(yes.workspace, 'D:/proj'); assert.equal(yes.reason, 'auto-open-workspace')
+  // trimmed/blank workspace: whitespace-only behaves like no workspace
+  assert.equal(decideAutoOpenWindow({ ...base, workspace: '  D:/proj  ' }).workspace, 'D:/proj')
+  const any = decideAutoOpenWindow({ ...base, workspace: undefined }); assert.equal(any.open, true); assert.equal(any.workspace, undefined); assert.equal(any.reason, 'auto-open-any')
+  assert.equal(decideAutoOpenWindow({ ...base, workspace: '   ' }).reason, 'auto-open-any')
+  // setting off → disabled-by-setting, still no focus
+  const off = decideAutoOpenWindow({ ...base, autoOpenEnabled: false }); assert.equal(off.open, false); assert.equal(off.focus, false); assert.equal(off.reason, 'disabled-by-setting')
+  // explicit quit (stopped) is never reopened; ready/reaping are not windowless
+  const stopped = decideAutoOpenWindow({ ...base, backgroundState: 'stopped' }); assert.equal(stopped.open, false); assert.equal(stopped.reason, 'explicitly-quit')
+  for (const st of ['ready', 'reaping']) { const r = decideAutoOpenWindow({ ...base, backgroundState: st }); assert.equal(r.open, false); assert.equal(r.reason, 'not-windowless') }
+  // only a typed no-window error from a window-routed UI job qualifies
+  assert.equal(decideAutoOpenWindow({ ...base, decisionKind: 'window' }).reason, 'not-a-windowless-ui-job')
+  assert.equal(decideAutoOpenWindow({ ...base, decisionKind: 'headless' }).reason, 'not-a-windowless-ui-job')
+  assert.equal(decideAutoOpenWindow({ ...base, errorCode: 'no-window-for-capability' }).reason, 'not-a-windowless-ui-job')
+  assert.equal(decideAutoOpenWindow({ ...base, errorCode: undefined }).reason, 'not-a-windowless-ui-job')
+  // wiring: main service calls the pure policy and reads the env knob; config + launch carry the setting
+  const main = fs.readFileSync(new URL('../../../packages/workbench/src/vs/platform/dsh/electron-main/dshMainService.ts', import.meta.url), 'utf8')
+  assert.match(main, /decideAutoOpenWindow\(\{/, 'dispatch loop must use decideAutoOpenWindow')
+  assert.match(main, /DSH_IDE_BACKGROUND_AUTO_OPEN_WINDOW/, 'env knob read in main service')
+  assert.match(main, /dshLink\.launch\(autoOpen\.workspace, \{ focus: false \}\)/, 'auto-open launches with focus:false')
+  const cfg = fs.readFileSync(new URL('../src/config.ts', import.meta.url), 'utf8')
+  assert.match(cfg, /backgroundAutoOpenWindow: z\.boolean\(\)/)
+  const launchSrc = fs.readFileSync(new URL('../src/adapters/runtime/launch.ts', import.meta.url), 'utf8')
+  assert.match(launchSrc, /DSH_IDE_BACKGROUND_AUTO_OPEN_WINDOW = background\.autoOpenWindow \? '1' : '0'/, 'launch stamps auto-open setting as 1/0')
+  const idx = fs.readFileSync(new URL('../src/index.ts', import.meta.url), 'utf8')
+  assert.match(idx, /backgroundAutoOpenWindow\?: boolean/, 'apply accepts backgroundAutoOpenWindow')
+  console.log('OK ao17-p1 batch18 auto-open policy: no-window+windowless+enabled → open focus:false (workspace trimmed / any); disabled-by-setting; explicitly-quit; not-windowless; typed-error filter; main wiring + config key')
+}

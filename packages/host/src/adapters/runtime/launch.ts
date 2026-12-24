@@ -184,7 +184,7 @@ async function startIdeProcess(exe: string, cliJs: string, sharedArgs: string[],
  *   editorCredential?: string,
  *   locale?: string,
  *   lsh?: { idleMs?: number; maxServers?: number; startupTimeoutMs?: number },
- *   background?: { idleMs?: number },
+ *   background?: { idleMs?: number; autoOpenWindow?: boolean },
  *   trackIde?: (pid: number | null) => void,
  * }} options
  */
@@ -263,6 +263,8 @@ export async function launch({
 	Object.assign(env, lshLaunchEnv(lsh))
 	// AO-17 P1 batch 17: windowless background core idle window → IDE main env (invalid/absent omitted; IDE default 30 min).
 	if (typeof background?.idleMs === 'number' && Number.isFinite(background.idleMs) && background.idleMs > 0) env.DSH_IDE_BACKGROUND_IDLE_MS = String(Math.floor(background.idleMs))
+	// AO-17 P1 batch 18: auto-open policy setting → IDE main env ('0' disables; absent means the default on).
+	if (typeof background?.autoOpenWindow === 'boolean') env.DSH_IDE_BACKGROUND_AUTO_OPEN_WINDOW = background.autoOpenWindow ? '1' : '0'
 	if (env.VSCODE_DEV !== '1' && env.VSCODE_DEV !== undefined) {
 		trace(`launch warning: unexpected VSCODE_DEV=${JSON.stringify(env.VSCODE_DEV)}`)
 	} else {

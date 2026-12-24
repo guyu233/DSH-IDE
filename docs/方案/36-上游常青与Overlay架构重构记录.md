@@ -954,3 +954,23 @@
 - 重建：gulp vscode-win32-x64-min exit 0（3.67 min）→ stage exit 0（staged slim app 141.0 MB）→ build-host exit 0 → build-plugin exit 0：tgz **41,380,911 B / 2793 files / sha256 `e51d4521…`**（十七批前 41,380,815 B / `fd463b8e…`）。
 - profile 重装 exit 0、`probe-installed-plugin-freshness` OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`（tgz 41380911 / e51d4521…）。
 - `node scripts/dsh-opt-gates.mjs ov-final-l` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-l/gates-summary.json`）。
+
+## 92. AO-17 P1 第十八批：无窗口 UI 动作自动开窗策略纯决策函数 + `backgroundAutoOpenWindow` 可配置（2026-12-24，第 101 轮）
+
+- **缺口**（`p1-gap-audit` 审计）：`dshMainService` 的自动开窗逻辑是内联条件（`decision.kind==='error' && decision.code==='no-window' && backgroundLifecycle.state()==='windowless'`），无设置可关、无离线探针覆盖；方案 33 §6.2 要求「无窗口时自动打开工作区窗口」默认开、可关闭、显式退出后不再自动起。
+- **实现**：
+  - `dshBackgroundLifecycle.ts`（overlay new-files）末尾追加纯函数：`DshAutoOpenInput { decisionKind:'window'|'headless'|'error'; errorCode?; capability; workspace?; backgroundState; autoOpenEnabled }`、`DshAutoOpenResult { open; workspace?; focus:false; reason }`、`decideAutoOpenWindow(input)`。仅当 `decisionKind==='error' && errorCode==='no-window' && autoOpenEnabled && backgroundState==='windowless'` 才 `open:true`（`workspace` trim 后非空才带，reason `auto-open-workspace` / `auto-open-any`）；否则 `open:false`，reason 依次为 `not-a-windowless-ui-job` / `disabled-by-setting` / `explicitly-quit`（stopped）/ `not-windowless`（ready、reaping）。
+  - `dshMainService.ts`：import 增 `decideAutoOpenWindow`；新增字段 `private readonly backgroundAutoOpenWindow = process.env.DSH_IDE_BACKGROUND_AUTO_OPEN_WINDOW !== '0'`；dispatch 循环原内联自动开窗块改为调用 `decideAutoOpenWindow({ decisionKind: decision.kind, errorCode: decision.kind==='error' ? decision.code : undefined, capability: job.capability, workspace: job.target?.workspace, backgroundState: this.backgroundLifecycle?.state() ?? 'ready', autoOpenEnabled: this.backgroundAutoOpenWindow })`，仅 `autoOpen.open` 时 `dshLink.launch(autoOpen.workspace, { focus:false })`（失败只 trace）。
+  - 配置链路：`config.ts` 增 `backgroundAutoOpenWindow: z.boolean()`（可选无默认，`Config({})` 仍 `{}`）；`index.ts` apply 签名与 `background: { idleMs, autoOpenWindow }` 透传（仅 boolean）；`runtime-adapter.ts` options/透传 `autoOpenWindow?: boolean`；`launch.ts` JSDoc 增字段并写 env `DSH_IDE_BACKGROUND_AUTO_OPEN_WINDOW` 为 `'1'`/`'0'`（仅 boolean 时）；默认（env 缺失）为开。
+- **探针** `packages/host/scripts/probe-dsh-background-lifecycle.test.mjs` 追加 batch18 段：no-window+windowless+enabled → `open:true`、`focus:false`、workspace trim（含空白→auto-open-any）；`autoOpenEnabled:false` → `disabled-by-setting`；`stopped` → `explicitly-quit`；`ready`/`reaping` → `not-windowless`；`decisionKind` 为 window/headless 或 errorCode 非 no-window/undefined → `not-a-windowless-ui-job`；静态断言 `dshMainService` 引用 `decideAutoOpenWindow({`、`DSH_IDE_BACKGROUND_AUTO_OPEN_WINDOW`、`dshLink.launch(autoOpen.workspace, { focus: false })`，`config.ts` 含 `backgroundAutoOpenWindow: z.boolean()`、`index.ts` apply 签名含该键、`launch.ts` 写 `'1'`/`'0'`。
+- **顺带修复**：`probe-import-timing.test.mjs` 内联的 schemastery 桩只有 `object/string/number`，新增 `z.boolean()` 后 `dsh:quality` 首跑失败（`TypeError: z.boolean is not a function`）；桩补 `const boolean = () => chain` 并加入 `z`，探针恢复 exit 0（cold import 78.3 ms）。
+- **验证**：materialize exit 0（530 patches / compared 8115）、verify exit 0；host tsc exit 0、client tsc exit 0；`probe-config-schema`/`probe-config-cold-start`/`probe-config-exec`/`probe-scrub-env`/`probe-dsh-background-window`/`probe-dsh-headless-core`/`probe-window-dispatcher`/`probe-dsh-background-lifecycle`/`probe-import-timing` 全 exit 0；`dsh:quality` 见下。
+
+
+## 93. 整树收口门禁复跑十二：`ov-final-m` 20/20（recordedAt `2026-12-24T01:34:02.493Z`，P1 十八批重建后）
+
+- 重建：gulp vscode-win32-x64-min exit 0（3.17 min）→ stage exit 0（staged slim app 141.0 MB）→ build-host exit 0 → build-plugin exit 0：tgz **41,381,075 B / 2793 files / sha256 `8eb04e9a…`**（十八批前 41,380,911 B / `e51d4521…`；+164 B 为 `backgroundAutoOpenWindow` 配置键与 `decideAutoOpenWindow` 纯函数）。
+- profile 重装 exit 0、`probe-installed-plugin-freshness` OK；`gen-ledgers` 更新 `docs/DSH-IDE-台账.md`。
+- `node scripts/dsh-opt-gates.mjs ov-final-m` → **20/20 gates green**（全部 exit 0，`.build/opt/gates/ov-final-m/gates-summary.json`）。
+- 备注：`dsh:quality` 首跑在 `probe-import-timing.test.mjs` 失败（内联 schemastery 桩缺 `boolean`），补桩后重跑 exit 0；重建后的整树门禁 20/20 为此修复后的结果。
+

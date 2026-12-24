@@ -116,3 +116,34 @@ export function createDshBackgroundLifecycle(ports: DshBackgroundLifecyclePorts)
 		},
 	};
 }
+
+/** AO-17 P1 batch 18: windowless UI job auto-open policy (plan 33 §5.4/§6.2). Pure. */
+export interface DshAutoOpenInput {
+	readonly decisionKind: 'window' | 'headless' | 'error';
+	readonly errorCode?: string;
+	readonly capability: string;
+	readonly workspace?: string;
+	/** Background lifecycle state at the time the job was dispatched. */
+	readonly backgroundState: DshBackgroundState;
+	/** `backgroundAutoOpenWindow` setting (plan 33 §6.2: default on). */
+	readonly autoOpenEnabled: boolean;
+}
+export interface DshAutoOpenResult {
+	readonly open: boolean;
+	readonly workspace?: string;
+	readonly focus: false;
+	readonly reason: string;
+}
+/**
+ * Decide whether a dispatched job that ended in a typed `no-window` error should auto-open a window in the background.
+ * Only windowless UI jobs do (plan 33 §5.4): after the last window closed (`windowless`), the setting is on, and the
+ * core was not explicitly quit (`stopped` never reopens). The window always launches with `focus:false`.
+ */
+export function decideAutoOpenWindow(input: DshAutoOpenInput): DshAutoOpenResult {
+	const no = (reason: string): DshAutoOpenResult => ({ open: false, focus: false, reason });
+	if (input.decisionKind !== 'error' || input.errorCode !== 'no-window') return no('not-a-windowless-ui-job');
+	if (!input.autoOpenEnabled) return no('disabled-by-setting');
+	if (input.backgroundState !== 'windowless') return no(input.backgroundState === 'stopped' ? 'explicitly-quit' : 'not-windowless');
+	const ws = typeof input.workspace === 'string' && input.workspace.trim().length > 0 ? input.workspace.trim() : undefined;
+	return { open: true, workspace: ws, focus: false, reason: ws === undefined ? 'auto-open-any' : 'auto-open-workspace' };
+}

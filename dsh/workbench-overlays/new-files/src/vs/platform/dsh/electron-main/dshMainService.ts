@@ -10,7 +10,7 @@ import { ICodeWindow } from '../../window/electron-main/window.js';
 import { DSH_BUFFERS_SNAPSHOT_CHANNEL, DSH_CAPABILITY_DISPATCH_CHANNEL, DSH_IDE_NOTIFY_EXPECTED_EXIT, DSH_IDE_NOTIFY_SURFACE_CLOSED, IDshIdeCapabilityJob, IDshIdeCapabilityResult, IDshIdeNotifyEvent, IDshLaunchResult, IDshMainService, IDshStatus } from '../common/dshProtocol.js';
 import { DshDispatchWindow, DshDispatchedJob, createDshCapabilityDispatcher } from './dshCapabilityDispatcher.js';
 import { createDshHeadlessExecutor } from './dshHeadlessCore.js';
-import { createDshBackgroundLifecycle } from './dshBackgroundLifecycle.js';
+import { createDshBackgroundLifecycle, decideAutoOpenWindow } from './dshBackgroundLifecycle.js';
 import { app, ipcMain } from 'electron';
 import { execFile } from 'node:child_process';
 import { readFile, stat, writeFile } from 'node:fs/promises';
@@ -32,6 +32,8 @@ export class DshMainService implements IDshMainService {
 	private dispatchLoopGeneration = 0;
 	private readonly workerReady = new Set<string>();
 	private backgroundLifecycle: ReturnType<typeof createDshBackgroundLifecycle> | undefined;
+	/** AO-17 P1 batch 18: `backgroundAutoOpenWindow` setting (default on; DSH_IDE_BACKGROUND_AUTO_OPEN_WINDOW=0 disables). */
+	private readonly backgroundAutoOpenWindow: boolean = process.env.DSH_IDE_BACKGROUND_AUTO_OPEN_WINDOW !== '0';
 	private lshHostInstance: ReturnType<typeof createDshLshHost> | undefined;
 	/** AO-17 P1: editor-buffer snapshot persisted before the last window closes (plan 33 ide.buffers). */
 	private buffersSnapshot: unknown[] | null = null;
@@ -256,10 +258,18 @@ export class DshMainService implements IDshMainService {
 					if (generation !== this.dispatchLoopGeneration) return;
 					if (job === null) continue;
 					const decision = dispatcher.dispatch(job as DshDispatchedJob);
-					// AO-17 P1 (plan 33 §5.4): a windowless UI job (openFile/showDiff/newTerminal/…) auto-opens the target workspace window in the background (focus:false). Explicit quit (state stopped) never reopens; a generation with live windowless core only.
-					if (decision.kind === 'error' && decision.code === 'no-window' && this.backgroundLifecycle !== undefined && this.backgroundLifecycle.state() === 'windowless') {
-						const workspace = job.target?.workspace;
-						void dshLink.launch(typeof workspace === 'string' && workspace.length > 0 ? workspace : undefined, { focus: false }).then((r) => {
+					// AO-17 P1 batch 18: windowless UI job → auto-open the target workspace window in the background (plan 33 §5.4/§6.2).
+					// Policy is the pure decideAutoOpenWindow(): only a typed `no-window`, windowless state (never after explicit quit) and the setting on.
+					const autoOpen = decideAutoOpenWindow({
+						decisionKind: decision.kind,
+						errorCode: decision.kind === 'error' ? decision.code : undefined,
+						capability: job.capability,
+						workspace: job.target?.workspace,
+						backgroundState: this.backgroundLifecycle?.state() ?? 'ready',
+						autoOpenEnabled: this.backgroundAutoOpenWindow,
+					});
+					if (autoOpen.open) {
+						void dshLink.launch(autoOpen.workspace, { focus: false }).then((r) => {
 							if (!r.ok) this.logService.trace(`[dsh] auto-open for ${job.capability} failed: ${r.error ?? 'unknown'}`);
 						}, (error: unknown) => this.logService.trace(`[dsh] auto-open for ${job.capability} failed: ${error instanceof Error ? error.message : String(error)}`));
 					}

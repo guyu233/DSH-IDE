@@ -23,4 +23,5 @@ export const Config = z.object({
 	lshStartupTimeoutMs: z.number().min(500).max(60000).description('LSH: language-server initialize timeout in ms (500-60000).'),
 	// AO-17 P1 batch 17: optional windowless background core idle window (no default so Config({}) stays {}).
 	backgroundIdleMinutes: z.number().min(1).max(240).description('Windowless background core: idle minutes before it reaps itself after the last window closes (1-240; default 30).'),
+	backgroundAutoOpenWindow: z.boolean().description('Windowless background core: auto-open the target workspace window (without focus) when a UI action arrives while no window is open. Default true; explicit quit never reopens.'),
 })

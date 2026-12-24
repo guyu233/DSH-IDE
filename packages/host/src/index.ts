@@ -34,7 +34,7 @@ export const name = 'dsh-ide'
 export const inject = ['webServer', 'connection', 'connection.authentication']
 export { Config } from './config.ts'
 
-export function apply(ctx, config: { appDir?: string; lshIdleMinutes?: number; lshMaxServers?: number; lshStartupTimeoutMs?: number; backgroundIdleMinutes?: number } = {}) {
+export function apply(ctx, config: { appDir?: string; lshIdleMinutes?: number; lshMaxServers?: number; lshStartupTimeoutMs?: number; backgroundIdleMinutes?: number; backgroundAutoOpenWindow?: boolean } = {}) {
 	const settings = config ?? {}
 	const osLanguages = (() => {
 		const tags = []
@@ -69,7 +69,7 @@ export function apply(ctx, config: { appDir?: string; lshIdleMinutes?: number; l
 		// AO-17 P2: optional LSH settings (config keys are validated by the schema; pass only finite numbers).
 		lsh: { idleMs: typeof settings.lshIdleMinutes === 'number' && Number.isFinite(settings.lshIdleMinutes) ? settings.lshIdleMinutes * 60000 : undefined, maxServers: typeof settings.lshMaxServers === 'number' && Number.isFinite(settings.lshMaxServers) ? settings.lshMaxServers : undefined, startupTimeoutMs: typeof (settings as { lshStartupTimeoutMs?: number }).lshStartupTimeoutMs === 'number' && Number.isFinite((settings as { lshStartupTimeoutMs?: number }).lshStartupTimeoutMs) ? (settings as { lshStartupTimeoutMs?: number }).lshStartupTimeoutMs : undefined },
 		// AO-17 P1 batch 17: optional background core idle window (minutes → ms); invalid omitted, IDE defaults to 30 min.
-		background: { idleMs: typeof settings.backgroundIdleMinutes === 'number' && Number.isFinite(settings.backgroundIdleMinutes) && settings.backgroundIdleMinutes > 0 ? settings.backgroundIdleMinutes * 60000 : undefined },
+		background: { idleMs: typeof settings.backgroundIdleMinutes === 'number' && Number.isFinite(settings.backgroundIdleMinutes) && settings.backgroundIdleMinutes > 0 ? settings.backgroundIdleMinutes * 60000 : undefined, autoOpenWindow: typeof settings.backgroundAutoOpenWindow === 'boolean' ? settings.backgroundAutoOpenWindow : undefined },
 	})
 	const kernel = createKernel({ runtime, clock: { now: () => Date.now() }, trace })
 	const broker = kernel.broker
