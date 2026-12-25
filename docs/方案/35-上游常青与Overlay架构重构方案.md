@@ -271,10 +271,10 @@ docs/
 | R-C4 工程脚本 | boundary-scan median **5122.5 ms**（2 样本 5274.8 / 5122.5，exit 0） | dev-only，不先做 | 维持 **B-低**；不立项 |
 | R-C5 dshShell transport rewrite | 20,000 次 22.28 ms ⇒ **1.114 µs/次**（92 个典型 URL） | 已判 C | **降 C / 不做**（1 µs 级微优化，JS 已足够） |
 | R-C6 LSH sidecar | 本轮未测（AO-17 P2 已落地为 Node/TS 实现；LSH 在 S1 空闲态不常驻） | BC-3 测量闸：未测不立项 | 维持 **B**，观察；待 LSH 在真实 S4/S5 测得客户端占比后再判 |
-| R-C7 overlay 工具链 | 未测（Node 脚本足够；`upstream-sync-selfcheck` 单次 ~546 s 属一次性 CI 门禁非热路径） | 观察项 | **观察**，不立项 |
+| R-C7 overlay 工具链 | 未测（Node 脚本足够；`upstream-sync-selfcheck` 整树门禁实测 ~35 s 属 CI 门禁非热路径） | 观察项 | **观察**，不立项 |
 
 - **A 级 = 0**（如实写 0）；B 级：R-C1/R-C2（中）、R-C3/R-C4/R-C6（低）；C 级：R-C5。**Phase 3.5 验收结论：无非达标项 → 不立项 Rust 施工；Rust 不阻塞换轨与 1.151.1 升级。**
-- 备注（2026-12-26）：`upstream-sync-selfcheck` 在整树门禁里的实测为 ~35 s（不是 546 s，后者是本轮早期一次较慢的样本）；仍属 CI 门禁、非热路径，不改变 R-C7 观察结论。
+- 备注（2026-12-26）：`upstream-sync-selfcheck` 整树门禁多次实测 ~35 s（换轨首轮一次 546 s 慢样本已由后续多次 35 s 取代）；仍属 CI 门禁、非热路径，不改变 R-C7 观察结论。
 
 
 ### 10.4 施工阶段中的位置
