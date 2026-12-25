@@ -1613,3 +1613,10 @@
 - **三轮完整复跑（15:35:46Z）**：**`DONE ok=true errors=[]`**，`run-2026-12-25T15-35-46-736Z`，7 项审计 exit 全 0（adaptive / rightbar / startdoors / settings / browser / docpreview / perf-resize）。
 - **结论**：重建后的 staged app 七审计**通过**；首跑失败记为已知启动时序抖动（非本轮代码回归，不代签真机验收）。后续若 CI/夜间复跑再遇，可考虑在 orchestrator 对首轮窗口注册加退避重试（本轮未改代码，留待观察）。
 
+
+## 161. 长期基线刷新 `ov-final-ap2` + CDP 七审计确认 + connected 采样（2026-12-25，第 129 轮）
+
+- **CDP 七审计**（重建后）：首跑 ok=false（启动时序抖动，记录 §160）→ 完整复跑 **ok=true**，run `run-2026-12-25T15-35-46-736Z`，7 项全 exit 0。
+- **connected 采样**（`ELECTRON_RUN_AS_NODE=1 DeepSeek Harness.exe scripts/dsh-opt-connected.mjs --runs 3 --idle-seconds 5 --settle-seconds 8 --drift-seconds 120 --drift-runs 1 --multi-window`）：exit 0、`ok:true`、errors []。medians：windowReadyMs **877** / dshUsableMs **3145** / IDE 7 进程 1.19 GB / Host 4 进程 0.62 GB / IDE idle CPU 1.44% / host idle 0.57%。desktopApp 组（18 进程 / 2.63 GB / CPU 100.95%）仍被用户运行中的 Desktop 污染 → 不作验收基线；whole 组 29 进程 / 4.44 GB 含 desktopApp，同样仅记录。
+- **长期基线**：`node scripts/dsh-opt-baseline.mjs --label ov-final-ap2 --record` → `scripts/dsh-opt-baseline.recorded.json` 更新为 **`ov-final-ap2`**，`.build/opt/baseline/ov-final-ap2.json` 落盘。SIZE：tgz **41,919,746 B / 2704 files** / unpacked 143,894,590 B / staged app 142,631,241 B / in-tree lib 35,967,703 B / 24 in-tree packages；QUALITY：**20/20 green**, offlineProbes 135, workbenchProbes 28；TOKEN：defaultNoDocument 36 chars / typical 388 chars / widestLegal 720 chars；BUILD（本次实测）：gulp 72.8 s、stage 8.8 s、build-plugin 25.6 s、dsh:quality 29.8 s（均 exit 0）。
+- **比较**：上一基线 `ov-final-an`：tgz 42,000,735 B / 2807 files → 现 41,919,746 B / 2704 files（−80,989 B / −103 files）；质量从 20/20 保持 20/20；CDP 从 ok=true 保持 ok=true。
