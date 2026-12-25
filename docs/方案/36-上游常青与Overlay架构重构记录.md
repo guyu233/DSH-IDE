@@ -1595,3 +1595,12 @@
 - **首次门禁 `ov-final-ap` 18/20**：失败 = `dsh-quality` 与 `gen-ledgers-check`，根因同一个——重建后 tgz 数字变化导致 `build-snapshot` 账本漂移（dsh-quality 内的 ledgers 步骤失败）。`node scripts/gen-ledgers.mjs` 重生成后 `--check` OK，`dsh-quality` 单跑 exit 0。
 - **复跑 `ov-final-ap2` 20/20 全绿**（failed: none；`.build/opt/gates/ov-final-ap2/`）：typecheck-client 34.7 s、dsh-quality 127.3 s、boundary-scan 5.0 s、gen-ledgers-check、materialize-check、upstream-sync-selfcheck 34.7 s、overlay-tooling、coexistence-probes 等 20 项全部 exit=0。
 - **说明**：`ov-final-ap` 的 18/20 属流程顺序问题（重建→必须先 gen-ledgers 再跑门禁），非代码回归；`ov-final-ap2` 为重建后的有效门禁结果。
+
+## 159. Phase 5 · Overlay 登记生成式文档 + 脚本别名（2026-12-25，第 129 轮）
+
+- **新增 `scripts/gen-overlay-registry.mjs`**（支持 `--check`；**无时间戳**，输出字节稳定）：读 `dsh/upstream.lock.json` + `dsh/workbench-overlays/manifest.json` + `prune.globs` + `new-files/`，生成 **`docs/上游Overlay登记.md`** —— §1 上游锁（workbench 1.151.1 / distro / cache / dshClient dsh-v0.4.0-alpha.1 / overlay 根 / electronTarget 44.11.5）；§2 规模与预算表（patches 443 vs ≤40 未达、chat 203 vs 0 未达、forks 8、new-files 550、transforms 10 条 / 78 targets、prune 2096 行）；§3 transform 表；§4 443 条 patch 逐项（id / target / owner / tests / reason / lastVerifiedTag，按 id 排序）；§5 forks；§6 复现命令（fetch → materialize → verify → verify --budget → doctor → registry --check）。
+- **package.json**：新增 `dsh:overlay:registry`、`dsh:overlay:registry:check`；并把 registry check 链进已有 `dsh:overlay:check`（gen-client-overlays + sync-client-overlays + client-delta + gen-overlay-registry 四段）。
+- **docs/README.md**：索引表加 `上游Overlay登记.md` 行（紧随 `前端分叉登记.md`）。
+- **验证**：`gen-overlay-registry` 首次生成后 `--check` OK；`gen-client-overlays --check` OK（24 包 / 79 文件）；`dsh-overlay-sync --check` OK；package.json JSON 解析通过。
+- **说明**：曾尝试把第 11 类账本塞进 `gen-ledgers.mjs`（10 类 + 1），模板字符串转义失败且会扩大既有生成器；改为独立生成器，`gen-ledgers` 保持 10 类不变。
+
