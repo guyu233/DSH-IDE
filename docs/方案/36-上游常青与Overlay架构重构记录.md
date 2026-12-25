@@ -1620,3 +1620,11 @@
 - **connected 采样**（`ELECTRON_RUN_AS_NODE=1 DeepSeek Harness.exe scripts/dsh-opt-connected.mjs --runs 3 --idle-seconds 5 --settle-seconds 8 --drift-seconds 120 --drift-runs 1 --multi-window`）：exit 0、`ok:true`、errors []。medians：windowReadyMs **877** / dshUsableMs **3145** / IDE 7 进程 1.19 GB / Host 4 进程 0.62 GB / IDE idle CPU 1.44% / host idle 0.57%。desktopApp 组（18 进程 / 2.63 GB / CPU 100.95%）仍被用户运行中的 Desktop 污染 → 不作验收基线；whole 组 29 进程 / 4.44 GB 含 desktopApp，同样仅记录。
 - **长期基线**：`node scripts/dsh-opt-baseline.mjs --label ov-final-ap2 --record` → `scripts/dsh-opt-baseline.recorded.json` 更新为 **`ov-final-ap2`**，`.build/opt/baseline/ov-final-ap2.json` 落盘。SIZE：tgz **41,919,746 B / 2704 files** / unpacked 143,894,590 B / staged app 142,631,241 B / in-tree lib 35,967,703 B / 24 in-tree packages；QUALITY：**20/20 green**, offlineProbes 135, workbenchProbes 28；TOKEN：defaultNoDocument 36 chars / typical 388 chars / widestLegal 720 chars；BUILD（本次实测）：gulp 72.8 s、stage 8.8 s、build-plugin 25.6 s、dsh:quality 29.8 s（均 exit 0）。
 - **比较**：上一基线 `ov-final-an`：tgz 42,000,735 B / 2807 files → 现 41,919,746 B / 2704 files（−80,989 B / −103 files）；质量从 20/20 保持 20/20；CDP 从 ok=true 保持 ok=true。
+
+## 162. desktop profile 与新 tgz 对齐（2026-12-25，第 129 轮）
+
+- **现状核对**：`%USERPROFILE%\.dsh\profiles\desktop\node_modules\dsh-ide` 安装树 **2807** 文件，新 tgz 条目 **2704** —— 多出 **103** 个文件全部是旧包遗留的 stock chatPet PNG 资产（`app/out/vs/workbench/contrib/chat/browser/widget/media/chatPet/**`），即本轮 prune 从生成树移除后旧 tgz 残留的过期文件；缺失 0。
+- **对齐方式（避免 pnpm 网络挂起与 junction 陷阱）**：`node .build/reconcile-installed-profile.mjs --apply` —— 仅按 tgz 清单 lstat 后 unlink 安装树内的过期**常规文件**，拒绝在存在缺失文件时执行。结果：删除 103、安装树 **2704 = tgz 条目数**；`probe-installed-plugin-freshness` **OK**（`profile "desktop" v1.0.0-dev.2 matches repo bytes`）。
+- **profile 依赖**：`package.json` 的 `dependencies["dsh-ide"]` 已是 `file:D:/DSH-IDE/packages/host/dist/dsh-ide-1.0.0-dev.2.tgz`（`write-profile-dependency` 提示已指向该路径，不重复写）。
+- **真机手动验收**仍由用户本人做（不代签）；用户方便时重启 DSH Desktop 让新 profile 插件生效。
+
