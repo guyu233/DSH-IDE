@@ -1679,3 +1679,11 @@
 - **整树门禁 `ov-final-ar` 20/20 全绿**（failed: none；`.build/opt/gates/ov-final-ar/`）：typecheck-client 35.2 s、dsh-quality 127.3 s、boundary-scan 5.3 s、upstream-sync-selfcheck 35.9 s、gen-ledgers-check、materialize-check、overlay-tooling、coexistence-probes 等全部 exit 0。
 - **账**：patches **531 → 437**（−94）；chat 257 → 203；非 chat 274 → **234**；transforms 10 条 / 78 targets；prune 2102 行。
 
+
+## 168. batch24 后 CDP 七审计 ok=true + 长期基线刷新 `ov-final-ar`（2026-12-26 00:58 本地）
+
+- **CDP 七审计**（对 batch24 新构建）：**首跑 `DONE ok=true errors=[]`**（wrapper exit 0，IDE/host 均 closed=true）。
+- **profile**：`sync-installed-profile` 复制 15 个变动文件后 `changed:0 / missing:0 / stale:0`（2704/2704）；`probe-installed-plugin-freshness` OK。
+- **长期基线**：`node scripts/dsh-opt-baseline.mjs --label ov-final-ar --record` → `scripts/dsh-opt-baseline.recorded.json` 更新为 **`ov-final-ar`**（recordedAt `2026-12-25T16:58:43.157Z`）；`.build/opt/baseline/ov-final-ar.json` 落盘。质量组 20/20、CDP ok=true。tgz **41,919,983 B / 2704 files**。
+- **本轮（第 131 轮）小结**：batch23「恢复上游原样」试验（105 候选 → 100 条 tsc 错误 → 固定点不收敛 → 回滚，§166）；batch24 prune 1 个真孤儿 `agentHostFileSystemService.ts`（patch 810 下账，438→437）+ 重建 + `ov-final-ar` 20/20 + CDP ok；文档数字同步（AGENTS / docs README / plan 35 → 437）。
+
