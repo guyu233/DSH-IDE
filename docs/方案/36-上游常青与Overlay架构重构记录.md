@@ -1523,3 +1523,12 @@
 - **中途缺陷（已修）**：`sourcemap-ignore.mjs` 头部块注释里写了含 `*/` 的 glob，提前结束注释 → `node --check` SyntaxError；改注释措辞后通过。
 - **验证**：materialize exit 0（patches **505** / transforms **67 targets** / failures 0）；verify **ok:true**（compared 8104 / chat 257）；client tsc **exit 0**；`probe-workbench-boundary` exit 0；`gen-ledgers --check` OK。
 - **账**：本轮起点 531 → 505（−26）；chat 257 未动；transforms 46 → 67 targets（7 个 transform 条目）；非 chat 272 → 248。
+
+## 152. Phase 2 批次 19（2026-12-25，第 129 轮）：剥离 5 个 chat-only 消费者 → chat 补丁 257 → 203
+
+- **策略依据**：可达性模拟（`.build/simulate-peel*.mjs`）——workbench 两个 main + 扩展宿主两个入口的可达图中，`debug/markers/search/testing` 四个普通贡献里的 5 个 chat 上下文贡献文件（`debugChatIntegration.ts`、`markersChatContext.ts`、`searchChatContext.ts`、`testingChatIntegration.ts`、`testingChatAgentTool.ts`）是 stock chat 目录的主要入口；剥离它们可让 **249** 个 chat 文件不可达（扣掉 `new-files` 里 16 个产品自有文件后实际 prune **232** 个）。
+- **动作**：① 5 个消费者 + 232 个 chat 死文件写入 `prune.globs`；② **54 个 chat patch 下账**（296–300、334、346、347、349、360、375、384、495、498、582、853–895 中 53 个 + `898`）；③ 新增 transform `stock-chat-peel-registrations.mjs`（4 个贡献文件：移除 chat 上下文 import + 注册行，并按「使用计数」清理因此变为未使用的 import 说明符——`search.contribution.ts` 的 `registerWorkbenchContribution2/WorkbenchPhase` 正属此类）。
+- **中途缺陷（已修）**：① 首跑 materialize 后 `898.patch` 目标已被 prune 仍留在 manifest → verify 报 `collision: patch target also pruned`，下账 898 后恢复；② 首版 transform 只删行不清理未使用 import → tsc 报 1 条 `TS6192: All imports in import declaration are unused`；改为按文件剩余文本做标识符出现计数，`kept.length === 0` 时整行删除。
+- **验证**：materialize exit 0（upstream 7256 / pruned 14695 / patches **450** / deletedStale 237 / failures 0）；verify **ok:true**（compared 7867 / chatPatches **203**）；client tsc **exit 0**；`probe-workbench-boundary` exit 0；`probe-overlay-tooling` exit 0；`gen-ledgers` 重生成后 `--check` **OK**（10 个账本；`stock-changes` 169 条、`workbench-boundary` 7 条）。
+- **账**：本轮起点 531 → **450**（−81）；chat 257 → **203**（−54）；prune globs 1847 → 2096；transforms 7 → 8 条（71 targets）。
+- **续工**：chat 余 203 个补丁集中在 `browser/widget`(106)、`browser/agentSessions`(15)、`browser/attachments`(13)、`common/promptSyntax`(11) —— 下一批继续 peel（notebook chat 目录、terminal/voice/dictation、scm/debug 的 chat 上下文消费点），并把 new-files 下 22 个产品自有 chat 文件迁到产品层路径。

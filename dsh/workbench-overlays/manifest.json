@@ -150,6 +150,21 @@
       "tests": [
         "probe-workbench-boundary"
       ]
+    },
+    {
+      "id": "stock-chat-peel-registrations",
+      "file": "stock-chat-peel-registrations.mjs",
+      "targets": [
+        "src/vs/workbench/contrib/debug/browser/debug.contribution.ts",
+        "src/vs/workbench/contrib/markers/browser/markers.contribution.ts",
+        "src/vs/workbench/contrib/search/browser/search.contribution.ts",
+        "src/vs/workbench/contrib/testing/browser/testing.contribution.ts"
+      ],
+      "reason": "stock chat product entry points are peeled (W1-CUT): remove dead stock-chat context provider registrations/imports from 4 non-chat contributions (their implementation files are pruned by batch19)",
+      "owner": "dsh-ide",
+      "tests": [
+        "probe-workbench-boundary"
+      ]
     }
   ],
   "patches": [
@@ -1450,46 +1465,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "296",
-      "target": "src/vs/workbench/contrib/chat/browser/aiCustomization/media/aiCustomizationDiscovery.css",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "297",
-      "target": "src/vs/workbench/contrib/chat/browser/aiCustomization/media/aiCustomizationManagement.css",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "298",
-      "target": "src/vs/workbench/contrib/chat/browser/aiCustomization/media/customizationMarketplaceSourceWarnings.css",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "299",
-      "target": "src/vs/workbench/contrib/chat/browser/aiCustomization/media/customizationMarketplaceWelcome.css",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "300",
-      "target": "src/vs/workbench/contrib/chat/browser/aiCustomization/media/customizationMigrationDashboard.css",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "301",
       "target": "src/vs/workbench/contrib/chat/browser/attachments/chatAttachmentResolveService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -1626,14 +1601,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "334",
-      "target": "src/vs/workbench/contrib/chat/browser/chatEditing/media/chatEditingEditorOverlay.css",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "335",
       "target": "src/vs/workbench/contrib/chat/browser/chatImageCarouselService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -1682,30 +1649,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "346",
-      "target": "src/vs/workbench/contrib/chat/browser/chatSessions/chatSessionCommit.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "347",
-      "target": "src/vs/workbench/contrib/chat/browser/chatSessions/chatSessions.contribution.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "349",
-      "target": "src/vs/workbench/contrib/chat/browser/chatStatus/chatStatusItemService.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "350",
       "target": "src/vs/workbench/contrib/chat/browser/chatSubmitRequestHandlerService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -1746,14 +1689,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "360",
-      "target": "src/vs/workbench/contrib/chat/browser/media/chatPetAchievements.css",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "361",
       "target": "src/vs/workbench/contrib/chat/browser/planReviewFeedback/planReviewFeedbackService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -1786,14 +1721,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "375",
-      "target": "src/vs/workbench/contrib/chat/browser/promptTimeline/media/promptTimeline.css",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "381",
       "target": "src/vs/workbench/contrib/chat/browser/speechToText/chatSpeechToTextService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -1812,14 +1739,6 @@
     {
       "id": "383",
       "target": "src/vs/workbench/contrib/chat/browser/speechToText/dictationSession.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "384",
-      "target": "src/vs/workbench/contrib/chat/browser/speechToText/media/dictationMicGlow.css",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -2610,14 +2529,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "495",
-      "target": "src/vs/workbench/contrib/chat/browser/widget/media/chatPet.css",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "496",
       "target": "src/vs/workbench/contrib/chat/browser/widget/media/chatReadOnlyBanner.css",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -2628,14 +2539,6 @@
     {
       "id": "497",
       "target": "src/vs/workbench/contrib/chat/browser/widget/media/chatViewWelcome.css",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "498",
-      "target": "src/vs/workbench/contrib/chat/browser/widgetHosts/viewPane/media/chatViewTitleControl.css",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -3092,14 +2995,6 @@
     {
       "id": "578",
       "target": "src/vs/workbench/contrib/chat/common/widget/chatColors.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "582",
-      "target": "src/vs/workbench/contrib/chat/electron-browser/media/tunnelHost.css",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -3762,14 +3657,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "853",
-      "target": "src/vs/workbench/contrib/chat/browser/activeChatSessionService.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "854",
       "target": "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostCheckoutBranchPicker.ts",
       "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
@@ -3778,296 +3665,8 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "855",
-      "target": "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostClientCustomizationsService.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "856",
-      "target": "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostConnectionModelSourceRegistrar.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "857",
-      "target": "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostCustomizationHarness.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "858",
-      "target": "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostModelCatalogErrorNotification.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "859",
-      "target": "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostModelRouterRegistrar.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "860",
-      "target": "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostModelSourceRegistrar.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "861",
-      "target": "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostNextActionPrediction.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "862",
-      "target": "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostSandboxRepairService.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "863",
-      "target": "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/copilotAgentSlashSubmitHandler.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "864",
-      "target": "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/mcpCustomizationSource.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "865",
-      "target": "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/sandboxDesktopPill.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "866",
-      "target": "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/terminalAgentHostSandboxRepairService.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "867",
-      "target": "src/vs/workbench/contrib/chat/browser/agentSessions/copilotChatPrompt.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "868",
-      "target": "src/vs/workbench/contrib/chat/browser/aiCustomization/copilotConnectorTools.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "869",
-      "target": "src/vs/workbench/contrib/chat/browser/aiCustomization/customizationHarnessPlugins.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "870",
-      "target": "src/vs/workbench/contrib/chat/browser/aiCustomization/localCustomizationHarness.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "871",
-      "target": "src/vs/workbench/contrib/chat/browser/aiCustomization/pluginMarketplacesWidget.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "872",
-      "target": "src/vs/workbench/contrib/chat/browser/aiCustomization/pluginUpdatesService.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "873",
-      "target": "src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingCustomTextEditorIntegration.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "874",
-      "target": "src/vs/workbench/contrib/chat/browser/chatManagement/modelRouterDecisionActions.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "875",
-      "target": "src/vs/workbench/contrib/chat/browser/chatManagement/modelRouterForm.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "876",
-      "target": "src/vs/workbench/contrib/chat/browser/chatManagement/modelRouterLanguageFeatures.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "877",
-      "target": "src/vs/workbench/contrib/chat/browser/chatManagement/modelRouters.contribution.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "878",
-      "target": "src/vs/workbench/contrib/chat/browser/chatManagement/modelRoutersEditorInput.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "879",
-      "target": "src/vs/workbench/contrib/chat/browser/chatManagement/modelRoutersViewModel.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "880",
-      "target": "src/vs/workbench/contrib/chat/browser/chatManagement/modelRoutersWidget.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "881",
-      "target": "src/vs/workbench/contrib/chat/browser/levelUp/levelUpEditor.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "882",
-      "target": "src/vs/workbench/contrib/chat/browser/planAwareness/chatPlanAwarenessService.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "883",
-      "target": "src/vs/workbench/contrib/chat/browser/planAwareness/chatPlanWelcome.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "884",
-      "target": "src/vs/workbench/contrib/chat/browser/sessionObserver/chatInputSuggestionService.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "885",
-      "target": "src/vs/workbench/contrib/chat/browser/sessionObserver/chatSessionAttentionService.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "886",
-      "target": "src/vs/workbench/contrib/chat/browser/sessionObserver/sessionObserver.contribution.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "887",
       "target": "src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatModelRouterDecisionContentPart.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "888",
-      "target": "src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatWorkPresentation.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "889",
-      "target": "src/vs/workbench/contrib/chat/browser/widget/chatContentParts/toolInvocationParts/chatConnectorSuggestionConfirmationSubPart.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "890",
-      "target": "src/vs/workbench/contrib/chat/browser/widget/chatContentParts/workPresentation/chatWorkPresentationMedia.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "891",
-      "target": "src/vs/workbench/contrib/chat/browser/widget/chatContentParts/workPresentation/chatWorkPresentationPart.ts",
       "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
       "owner": "dsh-ide",
       "tests": [],
@@ -4090,32 +3689,8 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "894",
-      "target": "src/vs/workbench/contrib/chat/common/levelUp/levelUpTopics.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "895",
-      "target": "src/vs/workbench/contrib/chat/electron-browser/gitHubEnvironmentDevTunnel.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "897",
       "target": "src/vs/workbench/contrib/mcp/common/mcpTelemetry.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "898",
-      "target": "src/vs/workbench/contrib/testing/browser/testingChatIntegration.ts",
       "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
       "owner": "dsh-ide",
       "tests": [],
