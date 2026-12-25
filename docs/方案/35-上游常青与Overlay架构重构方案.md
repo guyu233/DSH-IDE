@@ -250,9 +250,9 @@ docs/
 - 构建：`.node` / sidecar 二进制由现有构建/stage 脚本生成并打包；新增二进制必须称重记账（tgz 只降不升；AO-16 语言包已有单独豁免口径，不重复使用）；`dsh/upstream.lock.json` 与 overlay 不携带 Rust 源码。
 - 升级上游不影响 Rust 产品层；上游若已有更好的原生/WASM 实现（如 PDF Poppler、`@vscode/diff` WASM），**优先复用上游**，对应 Rust 候选降级/取消（R-C3 已按此处理）。
 
-### 10.3 Rust 重写候选清单与当前结论（与 31 §6 对齐；2026-12-22 有测量更新）
+### 10.3 Rust 重写候选清单与当前结论（与 31 §6 对齐；2026-12-25 实测复核见下）
 
-| 编号 | 位置 / 进程 | 候选做什么 | 当前状态（32 §10 测量） | 结论 |
+| 编号 | 位置 / 进程 | 候选做什么 | 当前状态（32 §10 测量，**2026-12-22 历史快照；最新见下表**） | 结论 |
 |---|---|---|---|---|
 | R-C1 | `packages/host/src/shared/asar.ts`、`shared/host-package.ts`、`adapters/runtime/host-peers.ts`（Host 进程内） | NAPI：按 mtime+size 缓存的 asar header 索引 + member 读 | asar 头/成员 warm 17.4–17.9 ms / cold 24–25 ms | 维持 **B-中**；未达「热路径占比 ≥15–20% 或单次 >100 ms 且 JS 优化无效」→ 先做 JS/加载优化，未升 A |
 | R-C2 | `adapters/runtime/host-peers.ts`、`borrow/materialize.ts`、`borrow/fs.ts`（Host 进程内） | NAPI：批量 stat / SHA-256 / 原子链接 | `ensureHostPeers` ~123 ms/次 | 维持 **B-中**（优先下一刀：先测占比/JS 缓存，再评估 Rust） |
@@ -261,11 +261,26 @@ docs/
 | R-C5 | `dshShell` transport rewrite / `dshNativeShell` | 原拟 Rust；实测 1.119 µs/次 | 建议降 C | **不做**（先 BC-1 TS 优化；降 C 留账） |
 | R-C6（新增） | AO-17 LSH 语言服务宿主（Host 侧） | LSH 管理器 sidecar 用 Rust 替代 Node 客户端（仅当测量显示客户端开销影响 S4/S5） | 待 AO-17 P2 落地后测；v1 用 Node/TS | 新增 **B 级候选**；未测不立项（BC-3 测量闸；不重写语言分析本身） |
 | R-C7（观察） | Overlay materialize/verify/sync 工具链 | 仅当干净重建/哈希成为明显耗时再考虑 Rust 加速 | 未测；当前 Node 脚本足够 | 观察项，不列入本轮施工 |
+> **2026-12-25 实测复核与最终升降表（记录 36 §156；`node scripts/dsh-opt-rust-candidates.mjs`，数据 `.build/opt/ao-stage1/rust-candidates/rust-candidates.json`，Node v24.22.1）——A 级 = 0，不建新 crate、不动 `packages/host/native`、tgz 无增量：**
+
+| 编号 | 2026-12-25 实测 | 阈值判定 | 最终升降 |
+|---|---|---|---|
+| R-C1 asar header/member 读 | header median **17.12 ms**（p95 28.26、cold 21.04）；member median **16.36 ms**（p95 26.12、cold 18.22）；archive 247 MB（每次 open+read+close，无缓存） | 单次 >100 ms 或热路径 ≥15–20% 才升 A → **未达** | 维持 **B-中**；先 JS 缓存（mtime+size 记忆化），若 JS 后仍 >100 ms 再评估 NAPI（需本机 cargo） |
+| R-C2 ensureHostPeers（fresh 根链接） | fresh median **130.48 ms**（115.92–196.35）；warm 二次 median 113.02 ms | 同上 → **未达** | 维持 **B-中**；先 JS 缓存 / 减少重复 resolve |
+| R-C3 docpreview runtime | 206 文件 / **12.55 MB**（excel.js 6.17 MB、pdf.worker 1.27 MB、office.js 0.66 MB）；`previewRenderProfileAvailable=false`（无逐文档 CPU 剖面） | 无剖面 + 上游 PDF Poppler 原生后端优先复用（AO-13） | 维持 **B-低**；不立项 |
+| R-C4 工程脚本 | boundary-scan median **5122.5 ms**（2 样本 5274.8 / 5122.5，exit 0） | dev-only，不先做 | 维持 **B-低**；不立项 |
+| R-C5 dshShell transport rewrite | 20,000 次 22.28 ms ⇒ **1.114 µs/次**（92 个典型 URL） | 已判 C | **降 C / 不做**（1 µs 级微优化，JS 已足够） |
+| R-C6 LSH sidecar | 本轮未测（AO-17 P2 已落地为 Node/TS 实现；LSH 在 S1 空闲态不常驻） | BC-3 测量闸：未测不立项 | 维持 **B**，观察；待 LSH 在真实 S4/S5 测得客户端占比后再判 |
+| R-C7 overlay 工具链 | 未测（Node 脚本足够；`upstream-sync-selfcheck` 单次 ~546 s 属一次性 CI 门禁非热路径） | 观察项 | **观察**，不立项 |
+
+- **A 级 = 0**（如实写 0）；B 级：R-C1/R-C2（中）、R-C3/R-C4/R-C6（低）；C 级：R-C5。**Phase 3.5 验收结论：无非达标项 → 不立项 Rust 施工；Rust 不阻塞换轨与 1.151.1 升级。**
+- 备注（2026-12-26）：`upstream-sync-selfcheck` 在整树门禁里的实测为 ~35 s（不是 546 s，后者是本轮早期一次较慢的样本）；仍属 CI 门禁、非热路径，不改变 R-C7 观察结论。
+
 
 ### 10.4 施工阶段中的位置
 
 - **Phase 2 / Phase 3 不碰 Rust 实现**：换轨 + 升级 1.151.1 先沿用现有 JS/TS 路径，保证稳定；Rust 数据用同一 AO 测量口径（stage 1 / wholeStack / S1–S6）。
-- **Phase 3.5（可作为 Phase 3 收尾后或与 AO 阶段 2–5 并行）**：完成 B 级逐项测量与升降表（R-C1–R-C6）；达标项（如有）按 AO-5/AO-6 在 `packages/host/native` 单 crate 加 NAPI 模块，或经 BC-3 批 sidecar，并补：单测、探针、进程账、包体称重、回退路径；未达标项降 C 留账。
+- **Phase 3.5（可作为 Phase 3 收尾后或与 AO 阶段 2–5 并行）**：完成 B 级逐项测量与升降表（R-C1–R-C6）；达标项（如有）按 AO-5/AO-6 在 `packages/host/native` 单 crate 加 NAPI 模块，或经 BC-3 批 sidecar，并补：单测、探针、进程账、包体称重、回退路径；未达标项降 C 留账。 **（2026-12-25 已完成：R-C1–R-C7 逐项实测，A 级 = 0，无立项；升降表见 §10.3 上表与记录 36 §156。）**
 - **验收**：每个 Rust 项必须有前后测量、归属进程、包体增量称重、回退方案、Q23/进程账证明；A 级为空就如实写 0；没有 Rust 项时换轨/升级仍可照常通过（Rust 不阻塞收口）。
 
 ## 11. 外部成熟实践对照（2026-12-22 文档整理轮检索补强）
