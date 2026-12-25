@@ -1587,3 +1587,11 @@
 - **CI 步骤改序**：Setup → **Fetch VS Code upstream cache** → **Materialize workbench from overlay** → Install → **Verify overlay** → DSH quality gate。顺序依据：workspace 成员 + postinstall 需要生成树先落地，verify 放 install 之后可同时校验依赖安装未改动生成树。
 - **顺带修过期步骤**：原 `Build compose-shell` 调 `node scripts/build-compose-shell.mjs`——该脚本已在 `12212263`（AppFrame 整文件 fork 接管壳，删除 compose-shell）删除，留 CI 里会让 job 必挂；已移除该步并在 YAML 注释保留原因。
 - **验证**：`node --check scripts/fetch-vscode-upstream.mjs` exit 0；本机 `node scripts/fetch-vscode-upstream.mjs` exit 0（幂等复用缓存）；`package.json` JSON 解析通过、`dsh:upstream:fetch` 存在；YAML 无 tab、9 个步骤名完整；`gen-ledgers --check` OK。**CI 远端实跑未执行**（本轮无 GitHub Actions 运行权限/未触发 workflow；这是静态修复 + 本机脚本实测，远端首跑结果留待用户/CI）。
+
+## 158. 重建 + 整树门禁 `ov-final-ap2` 20/20（2026-12-25，第 129 轮，Phase 2 减账后首次全链重建）
+
+- **重建链**（按提示词 §3 顺序）：`gulp vscode-win32-x64-min` exit 0（4.07 min）→ `dsh-stage-slim-app.mjs` exit 0（staged slim app 142.6 MB，docpreview 剔除 3 个不可达 chunk ~12.6 MB）→ `build-host.mjs` exit 0（78 ESM）→ `build-plugin.mjs --no-probes` exit 0。
+- **新 tgz**：**41,919,746 B / 2704 files / sha256 `4fd8e993d473e574…`**（重建前 42,000,735 B / 2807 files / `94bccc7e…`）→ **−80,989 B / −103 files**（Phase 2 减账的 232 个 chat 文件 + 12 个 API/测试文件从生成树消失的直接结果；距预算 31,739,511 B 仍差 ~10.2 MB，属待拍板）。
+- **首次门禁 `ov-final-ap` 18/20**：失败 = `dsh-quality` 与 `gen-ledgers-check`，根因同一个——重建后 tgz 数字变化导致 `build-snapshot` 账本漂移（dsh-quality 内的 ledgers 步骤失败）。`node scripts/gen-ledgers.mjs` 重生成后 `--check` OK，`dsh-quality` 单跑 exit 0。
+- **复跑 `ov-final-ap2` 20/20 全绿**（failed: none；`.build/opt/gates/ov-final-ap2/`）：typecheck-client 34.7 s、dsh-quality 127.3 s、boundary-scan 5.0 s、gen-ledgers-check、materialize-check、upstream-sync-selfcheck 34.7 s、overlay-tooling、coexistence-probes 等 20 项全部 exit=0。
+- **说明**：`ov-final-ap` 的 18/20 属流程顺序问题（重建→必须先 gen-ledgers 再跑门禁），非代码回归；`ov-final-ap2` 为重建后的有效门禁结果。
