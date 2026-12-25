@@ -1604,3 +1604,12 @@
 - **验证**：`gen-overlay-registry` 首次生成后 `--check` OK；`gen-client-overlays --check` OK（24 包 / 79 文件）；`dsh-overlay-sync --check` OK；package.json JSON 解析通过。
 - **说明**：曾尝试把第 11 类账本塞进 `gen-ledgers.mjs`（10 类 + 1），模板字符串转义失败且会扩大既有生成器；改为独立生成器，`gen-ledgers` 保持 10 类不变。
 
+
+## 160. 重建后 CDP 七审计：首跑 ok=false（启动时序抖动）→ 完整复跑 ok=true（2026-12-25，第 129 轮）
+
+- **首跑（15:13Z，wrapper exit 1）**：`ok=false`，`errors=["settings editor did not open"]`，audits：adaptive 0 / rightbar 0 / startdoors 1（terminal door、browser door FAIL）/ browser 1（7 failures，`browser.open command` 报 `no ready window can serve ide.bus (required=any)`）/ docpreview 1（8 failures）/ perf-resize 0。首跑 `window ready 964ms`、`DSH usable 3821ms`，usable `slots=25`。
+- **排查（对照上一轮成功 run-2026-12-24T17-00-09-894Z）**：renderer 日志中的 stock-AI 相关报错（`extensionLockService` UNKNOWN、`Missing IExtensionHostProxy!`、`Unknown actor MainThreadChatSkills`、`aiToolUsageService` UNKNOWN）**两轮完全相同**，不是本轮引入（该 `extensionLockService` import 的删除源自 Phase 3 `77f79273`）。preload IPC 白名单（`capability-dispatch/result/worker-ready/buffers-snapshot`）在 staged app 中完整。Host trace 新旧对比唯一实质差异：旧成功轮有 `utility:ptyHost` 注册与退出，新轮无（因 terminal 未打开所致）。`dsh.openSettings` 的 CDP 求值返回 undefined、`ide.bus` 在 15:13:43.729 报无 ready window（窗口 `ready` 记录在 43.892）——判断为**首启窗口注册略晚于首批总线派发的时序抖动**。
+- **h二轮窄跑 `AUDIT_ONLY=settings`（15:35:05Z）**：settings 全部通过（`all core settings sections clean`），但窄跑不构成 ok=true（by design）。
+- **三轮完整复跑（15:35:46Z）**：**`DONE ok=true errors=[]`**，`run-2026-12-25T15-35-46-736Z`，7 项审计 exit 全 0（adaptive / rightbar / startdoors / settings / browser / docpreview / perf-resize）。
+- **结论**：重建后的 staged app 七审计**通过**；首跑失败记为已知启动时序抖动（非本轮代码回归，不代签真机验收）。后续若 CI/夜间复跑再遇，可考虑在 orchestrator 对首轮窗口注册加退避重试（本轮未改代码，留待观察）。
+
