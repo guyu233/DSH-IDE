@@ -263,14 +263,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "045",
-      "target": "build/lib/electronVersion.test.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "046",
       "target": "build/lib/electronVersion.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -353,22 +345,6 @@
     {
       "id": "061",
       "target": "build/lib/stylelint/validateHasSelectors.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "082",
-      "target": "build/lib/testAgentHostE2EStartup.test.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "083",
-      "target": "build/lib/tsb/transpiler.test.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],

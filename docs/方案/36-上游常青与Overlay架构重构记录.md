@@ -1499,3 +1499,11 @@
 - **结论**：整目录 prune 不可直接落地，但比历史试验（试验 A 368 错）小得多——因为本批先前的 prune/transforms 已经削掉了大部分。清零路径 = peel 70 个文件：① api/common（extHost.protocol.ts 12、extHostTypeConverters.ts 26、extHost.api.impl.ts 1、extHostChatAgents2.ts 15、extHostCodeMapper.ts 9、extHostChatSessions.ts 5、extHostLanguageModelTools.ts 4、extHostLanguageModels.ts 3）——先切断扩展宿主 chat/lm 命名空间；② contrib 消费者（notebook 23、scm 11、debug 10、terminal 10+9、search 9、testing 8、codeEditor 8、tasks 6、accessibility 4、markers 3、mcp 3）逐个 peel 或 prune；③ new-files 下 22 个产品自有 chat 文件迁出 `contrib/chat/` 到产品层路径（如 `src/vs/dsh/…`）。
 - **已回滚**：`node .build/batch15-chat-prune-all.mjs --restore` → materialize → verify **ok:true**（patches 529 / chat 257 / compared 8107），`git status` 干净。
 - **下一批入口**：非 chat 侧继续按五桶减账（当前 272 个非 chat patch）；chat 侧按 peel 顺序从 api/common 开始（先 `extHost.protocol.ts` 与 `extHostTypeConverters.ts` 的 chat 类型引用）。
+
+## 149. Phase 2 批次 16（2026-12-25，第 129 轮）：3 个 build 上游测试文件 prune
+
+- **依据**：非 chat 272 个补丁中，3 个目标是上游 build 测试文件（`build/lib/electronVersion.test.ts`、`build/lib/testAgentHostE2EStartup.test.ts`、`build/lib/tsb/transpiler.test.ts`），均不在既有 prune 范围（既有 prune 只裁 `build/lib/test/*.test.ts` 等 37 个），且全树无任何引用；其补丁内容只是为适配本地裁剪做的路径/导入调整。
+- **动作**：3 个文件追加进 `prune.globs`（追加，保持原顺序）；**patch 045 / 082 / 083 下账**（`patches 529 → 526`，chat 仍 257）；audit 副本 `.build/pruned-build-test-patches/batch16/`。
+- **验证**：materialize exit 0（upstream 7493 / pruned 14458 / patches 526 / deletedStale 3 / failures 0）；verify **ok:true**（compared 8104 / chatPatches 257）；client tsc **exit 0**；build tsc 147 条错误全部为既有（pruned 测试目录与未跟踪依赖导致，**无一条**指向本批 3 个文件）。
+- **观察（不修）**：`packages/workbench/build/tsconfig.json` 的 `tsc --noEmit` 在换轨后从未纳入门禁，当前 147 条既有错误（含 `build/lib/test/*.test.ts` 引用已 prune 的 `azure-pipelines/**`、`build/next/index.ts` 未使用变量等）——属历史欠账，非本批引入，记此备查。
+- **续工**：非 chat 侧 526-257=269 个补丁待归类；下一步把 build 侧「根深度 + packages/workbench 前缀」类改写并入 `build-repo-root-depth` transform（候选 040 / 055 / 046 / 043 / 050 / 102 / 104 等），再逐类清点 `src/` 下纯 peel / 纯注释补丁。

@@ -1854,3 +1854,6 @@ src/vs/workbench/api/browser/mainThreadLanguageModels.ts
 src/vs/workbench/api/browser/mainThreadLanguageModelTools.ts
 src/vs/workbench/api/browser/mainThreadChatSessions.ts
 src/vs/workbench/api/browser/mainThreadChatStatus.ts
+build/lib/electronVersion.test.ts
+build/lib/testAgentHostE2EStartup.test.ts
+build/lib/tsb/transpiler.test.ts
