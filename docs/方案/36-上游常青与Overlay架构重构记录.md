@@ -1771,3 +1771,17 @@
 - 开工提示词：标题与状态行轮次改第 136 轮；CDP run id 改 `run-2026-12-25T18-35-38-315Z`（batch26 构建）；长期基线改 `ov-final-av` / recordedAt `2026-12-25T18:38:35Z`；记录指针改 §174（§147–§170=129–132，§171–§174=133–136）；L30「当前 435 / chat 203」→ 433；门禁 label「最新 ov-final-av 21/21，下一个 ov-final-aw」。
 
 **验证**：`gen-ledgers --check` OK（10 类账本）；`gen-overlay-registry --check` OK（patches 433, chat 203, transforms 11, new-files 550）；残留 `435` 仅存于历史句（Round-132 / 第 132 轮），plan 35 与本提示词已无 435。本轮**纯文档**，未动生成树/tgz/门禁结果（沿用 `ov-final-av` 21/21、CDP ok、基线 `ov-final-av`）。
+
+## 176. Phase 2 批次 27（2026-12-26 凌晨，第 137 轮）：12 个「整行删除」补丁并入新 transform `stock-peel-deletions`（patches 433 → 421，chat 203 → 197）
+
+- **发现**：对 433 个补丁按「增删行形状」重新分类（pureDelete 46 / pureAdd 23 / oneLineReplace 17 / multiReplace 51 / other 296）。**pureDelete 46 个里有 12 个可以逐字节复现**：把补丁删除的行（整行、逐字匹配）从上游文件里删掉，其余文本不动，生成结果与当前 `packages/workbench` 完全一致；且每条被删行在其上游文件中**只出现一次**，与 fork / prune / 其它 transform target 均无冲突。另 2 个（184、427）因删除行重复出现而**未纳入**（保守）。
+- **做法**：新增 transform **`stock-peel-deletions`**（`dsh/workbench-overlays/transforms/stock-peel-deletions.mjs`），以「整行集合过滤」实现：`text.split('\n').filter(line => !drop.has(line)).join('\n')`。属 Phase 2 既有的「固定锚点剥离」家族（同 `stock-ai-entry-peel` / `stock-chat-peel-registrations` 的语义），只是这批以固定行删除表达。12 个 target（**非 chat 6 / chat 6**）：
+  - **非 chat 6**：113 `build/ripple/vscode.jsonc`（Dev Tunnels web 打包输入 3 行）、249 `extHost.common.services.ts`（4 行）、255 `extHost.node.services.ts`（6 行）（MCP + browser tunnel proxy 的 eager 注册与 import）、785 `terminal.contribution.ts`（TerminalNativeContribution + InstallShellScriptWithCopilot 注册 9 行）、787 `terminalContribExports.ts`（terminal chat/chatAgentTools 再导出 21 行）、789 `terminalProfileConfigurationTelemetry.ts`（chat profile 遥测 4 行）
+  - **chat 6**：342 `chatPetAchievements.ts`（2）、428 `chatPlanReview.css`（1）、456 `chatInputNotificationService.ts`（3）、539 `modelSelection.ts`（1）、545 `pluginInstallService.ts`（2）、575 `terminalToolIds.ts`（1）——均为 stock-chat 残留字段 / CSS 行
+  - 合计删除 57 行；每条在上游唯一。
+- **动作**：新增 transform + manifest targets 12 个（transforms 11 条 → **12 条**，targets 84 → **96**）；**下账 12 个 patch 文件**（归档 `.build/folded-transform-patches/batch27/`）；棘轮上限同步降到 **421/197**。
+- **验证（重建前）**：materialize exit 0（patches **421** / transforms **96** / `transformNoop: []` / failures 0）；verify **ok:true**（patchedFiles 421、chatPatches 197、compared 7861）；`verify --budget` exit 0；client tsc **exit 0**；`probe-overlay-tooling` exit 0（含「transform targets must all hit」段）；`dsh:quality` exit 0（`.build/quality-batch27.log`）；`gen-ledgers --check` OK；`gen-overlay-registry --check` OK（421 / 197 / 12 / 550）。
+- **重建**（gulp → stage → build-host → build-plugin 全 exit 0）：新 tgz **41,919,881 B / 2704 files / sha256 `df2c6fa36679bc7e36c2b76a295cfeb5582569449676a4db595f14bec5db5b4e`**（batch26 为 41,920,027 B / `4fd40bc8…`）。
+- **整树门禁 `ov-final-aw` 21/21 全绿**（failed: none；`.build/opt/gates/ov-final-aw/`）：含 `upstream-patch-budget` 46.6 s、`upstream-sync-selfcheck` 35.4 s 等。
+- **profile**：`sync-installed-profile --apply` 复制 15 个变动常规文件，复查 changed 0 / 2704 文件，`probe-installed-plugin-freshness` OK。
+- **账**：patches **531 → 421**（−110）；chat **257 → 197**；非 chat 274 → **224**；transforms 12 条 / 96 targets；prune 2102 不变。

@@ -17,11 +17,11 @@
 
 | 桶 | 当前 | 预算 | 达标 |
 |---|---|---|---|
-| patches（上游文件） | **433** | 棘轮 ≤ 433（只降不升）；出口 ≤ 40 | 棘轮 OK / 出口未达 |
-| chat 目录直接 patch | **203** | 棘轮 ≤ 203（只降不升）；出口 = 0 | 棘轮 OK / 出口未达 |
+| patches（上游文件） | **421** | 棘轮 ≤ 421（只降不升）；出口 ≤ 40 | 棘轮 OK / 出口未达 |
+| chat 目录直接 patch | **197** | 棘轮 ≤ 197（只降不升）；出口 = 0 | 棘轮 OK / 出口未达 |
 | forks（整文件替换） | 8 | 极少（不得藏大量改动） | — |
 | new-files（产品自有） | 550 | 上游不得同名 | — |
-| transforms | 11 条 / 84 targets | — | — |
+| transforms | 12 条 / 96 targets | — | — |
 | prune.globs 行 | 2102 | 无泄漏 | — |
 
 ## 3. transforms
@@ -39,8 +39,9 @@
 | `stock-ai-entry-peel` | 5 | stock Chat/AI product entries removed (WB-Q14/W1-CUT): copilot lint plugin, dictation, terminal chat contributions, agent-plugin search key, |
 | `product-brand-lines` | 3 | product-surface copy: two pinned user-facing lines say VS Code → DSH-IDE (files mention VS Code elsewhere and keep upstream wording there) |
 | `theme-setting-keep-registered` | 1 | color theme setting stays registered for DSH dshThemeSync writes (two explanation comments inserted at a fixed anchor; product UI commands/m |
+| `stock-peel-deletions` | 12 | phase 2 peel: fixed whole-line deletions of stock Chat/AI/MCP entry points, dead contribution registrations and stock-chat-only remnants (WB |
 
-## 4. patches（433 条；按 id 排序）
+## 4. patches（421 条；按 id 排序）
 
 | id | target | owner | tests | reason | verified |
 |---|---|---|---|---|---|
@@ -80,7 +81,6 @@
 | 110 | `build/oxlint.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 111 | `build/package.json` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 112 | `build/pnpm-lock.yaml` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 113 | `build/ripple/vscode.jsonc` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 114 | `build/stylelint.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 115 | `build/vite/vite.config.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 116 | `build/win32/code.iss` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
@@ -167,11 +167,9 @@
 | 244 | `src/vs/workbench/api/browser/mainThreadAuthentication.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 247 | `src/vs/workbench/api/browser/mainThreadEditorTabs.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 248 | `src/vs/workbench/api/common/extHost.api.impl.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 249 | `src/vs/workbench/api/common/extHost.common.services.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 250 | `src/vs/workbench/api/common/extHost.protocol.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 253 | `src/vs/workbench/api/common/extHostLocalizationService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 254 | `src/vs/workbench/api/common/extHostTypeConverters.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 255 | `src/vs/workbench/api/node/extHost.node.services.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 259 | `src/vs/workbench/browser/actions/helpActions.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 261 | `src/vs/workbench/browser/actions/quickAccessActions.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 262 | `src/vs/workbench/browser/layout.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
@@ -223,7 +221,6 @@
 | 336 | `src/vs/workbench/contrib/chat/browser/chatImageUtils.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 339 | `src/vs/workbench/contrib/chat/browser/chatOutline.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 340 | `src/vs/workbench/contrib/chat/browser/chatOutputItemRenderer.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 342 | `src/vs/workbench/contrib/chat/browser/chatPetAchievements.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 345 | `src/vs/workbench/contrib/chat/browser/chatRequestText.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 350 | `src/vs/workbench/contrib/chat/browser/chatSubmitRequestHandlerService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 351 | `src/vs/workbench/contrib/chat/browser/chatTipCatalog.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
@@ -275,7 +272,6 @@
 | 425 | `src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatAgentMergeContent.css` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 426 | `src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatConfirmationWidget.css` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 427 | `src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatImageGenerationBatchPart.css` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 428 | `src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatPlanReview.css` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 429 | `src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatQuestionCarousel.css` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 430 | `src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatSubagentOpenChat.css` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 431 | `src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatSystemNotificationContentPart.css` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
@@ -301,7 +297,6 @@
 | 452 | `src/vs/workbench/contrib/chat/browser/widget/chatWidget.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 454 | `src/vs/workbench/contrib/chat/browser/widget/input/chatInputModelSelectionController.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 455 | `src/vs/workbench/contrib/chat/browser/widget/input/chatInputModelUtils.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 456 | `src/vs/workbench/contrib/chat/browser/widget/input/chatInputNotificationService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 457 | `src/vs/workbench/contrib/chat/browser/widget/input/chatInputNotificationWidget.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 458 | `src/vs/workbench/contrib/chat/browser/widget/input/chatInputOnboardingHosts.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 459 | `src/vs/workbench/contrib/chat/browser/widget/input/chatInputPart.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
@@ -367,11 +362,9 @@
 | 535 | `src/vs/workbench/contrib/chat/common/model/chatProgressTypes/chatQuestionCarouselData.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 536 | `src/vs/workbench/contrib/chat/common/model/chatProgressTypes/chatToolInvocation.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 538 | `src/vs/workbench/contrib/chat/common/model/chatViewModel.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 539 | `src/vs/workbench/contrib/chat/common/modelSelection.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 541 | `src/vs/workbench/contrib/chat/common/plugins/agentPluginEnablement.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 542 | `src/vs/workbench/contrib/chat/common/plugins/agentPluginService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 544 | `src/vs/workbench/contrib/chat/common/plugins/marketplaceReference.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 545 | `src/vs/workbench/contrib/chat/common/plugins/pluginInstallService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 546 | `src/vs/workbench/contrib/chat/common/plugins/pluginMarketplaceService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 547 | `src/vs/workbench/contrib/chat/common/promptSyntax/hookCompatibility.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 548 | `src/vs/workbench/contrib/chat/common/promptSyntax/hookSchema.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
@@ -390,7 +383,6 @@
 | 572 | `src/vs/workbench/contrib/chat/common/tools/builtinTools/tools.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 573 | `src/vs/workbench/contrib/chat/common/tools/languageModelToolsConfirmationService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 574 | `src/vs/workbench/contrib/chat/common/tools/languageModelToolsService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 575 | `src/vs/workbench/contrib/chat/common/tools/terminalToolIds.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 576 | `src/vs/workbench/contrib/chat/common/tools/toolInvocationSummary.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 577 | `src/vs/workbench/contrib/chat/common/widget/annotations.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 578 | `src/vs/workbench/contrib/chat/common/widget/chatColors.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
@@ -428,9 +420,6 @@
 | 782 | `src/vs/workbench/contrib/terminal/browser/terminalTabbedView.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 783 | `src/vs/workbench/contrib/terminal/common/terminalContextKey.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 784 | `src/vs/workbench/contrib/terminal/electron-browser/localTerminalBackend.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 785 | `src/vs/workbench/contrib/terminal/electron-browser/terminal.contribution.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 787 | `src/vs/workbench/contrib/terminal/terminalContribExports.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 789 | `src/vs/workbench/contrib/terminalContrib/telemetry/browser/terminalProfileConfigurationTelemetry.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 791 | `src/vs/workbench/contrib/themes/browser/themes.contribution.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 793 | `src/vs/workbench/contrib/userDataProfile/browser/userDataProfilesEditorModel.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 795 | `src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.contribution.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |

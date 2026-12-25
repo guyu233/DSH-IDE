@@ -211,6 +211,29 @@
       "tests": [
         "probe-workbench-boundary"
       ]
+    },
+    {
+      "id": "stock-peel-deletions",
+      "file": "stock-peel-deletions.mjs",
+      "targets": [
+        "build/ripple/vscode.jsonc",
+        "src/vs/workbench/api/common/extHost.common.services.ts",
+        "src/vs/workbench/api/node/extHost.node.services.ts",
+        "src/vs/workbench/contrib/chat/browser/chatPetAchievements.ts",
+        "src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatPlanReview.css",
+        "src/vs/workbench/contrib/chat/browser/widget/input/chatInputNotificationService.ts",
+        "src/vs/workbench/contrib/chat/common/modelSelection.ts",
+        "src/vs/workbench/contrib/chat/common/plugins/pluginInstallService.ts",
+        "src/vs/workbench/contrib/chat/common/tools/terminalToolIds.ts",
+        "src/vs/workbench/contrib/terminal/electron-browser/terminal.contribution.ts",
+        "src/vs/workbench/contrib/terminal/terminalContribExports.ts",
+        "src/vs/workbench/contrib/terminalContrib/telemetry/browser/terminalProfileConfigurationTelemetry.ts"
+      ],
+      "reason": "phase 2 peel: fixed whole-line deletions of stock Chat/AI/MCP entry points, dead contribution registrations and stock-chat-only remnants (WB-Q14 / W1-CUT); absorbs 12 single-purpose deletion patches",
+      "owner": "dsh-ide",
+      "tests": [
+        "probe-workbench-boundary"
+      ]
     }
   ],
   "patches": [
@@ -489,14 +512,6 @@
     {
       "id": "112",
       "target": "build/pnpm-lock.yaml",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "113",
-      "target": "build/ripple/vscode.jsonc",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -1183,14 +1198,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "249",
-      "target": "src/vs/workbench/api/common/extHost.common.services.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "250",
       "target": "src/vs/workbench/api/common/extHost.protocol.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -1209,14 +1216,6 @@
     {
       "id": "254",
       "target": "src/vs/workbench/api/common/extHostTypeConverters.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "255",
-      "target": "src/vs/workbench/api/node/extHost.node.services.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -1631,14 +1630,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "342",
-      "target": "src/vs/workbench/contrib/chat/browser/chatPetAchievements.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "345",
       "target": "src/vs/workbench/contrib/chat/browser/chatRequestText.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -2047,14 +2038,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "428",
-      "target": "src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatPlanReview.css",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "429",
       "target": "src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatQuestionCarousel.css",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -2249,14 +2232,6 @@
     {
       "id": "455",
       "target": "src/vs/workbench/contrib/chat/browser/widget/input/chatInputModelUtils.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "456",
-      "target": "src/vs/workbench/contrib/chat/browser/widget/input/chatInputNotificationService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -2783,14 +2758,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "539",
-      "target": "src/vs/workbench/contrib/chat/common/modelSelection.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "541",
       "target": "src/vs/workbench/contrib/chat/common/plugins/agentPluginEnablement.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -2809,14 +2776,6 @@
     {
       "id": "544",
       "target": "src/vs/workbench/contrib/chat/common/plugins/marketplaceReference.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "545",
-      "target": "src/vs/workbench/contrib/chat/common/plugins/pluginInstallService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -2961,14 +2920,6 @@
     {
       "id": "574",
       "target": "src/vs/workbench/contrib/chat/common/tools/languageModelToolsService.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "575",
-      "target": "src/vs/workbench/contrib/chat/common/tools/terminalToolIds.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -3265,30 +3216,6 @@
     {
       "id": "784",
       "target": "src/vs/workbench/contrib/terminal/electron-browser/localTerminalBackend.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "785",
-      "target": "src/vs/workbench/contrib/terminal/electron-browser/terminal.contribution.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "787",
-      "target": "src/vs/workbench/contrib/terminal/terminalContribExports.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "789",
-      "target": "src/vs/workbench/contrib/terminalContrib/telemetry/browser/terminalProfileConfigurationTelemetry.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -3751,8 +3678,8 @@
   "lastVerifiedTag": "1.148.0",
   "budget": {
     "mode": "ratchet",
-    "maxPatchedFiles": 433,
-    "maxChatPatches": 203,
+    "maxPatchedFiles": 421,
+    "maxChatPatches": 197,
     "exitTarget": {
       "maxPatchedFiles": 40,
       "maxChatPatches": 0
