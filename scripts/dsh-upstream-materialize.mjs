@@ -71,7 +71,10 @@ export async function materialize({ out, tag } = {}) {
   const keepFile = path.join(overlay, 'keep.globs')
   const keep = new Set(fs.existsSync(keepFile) ? fs.readFileSync(keepFile, 'utf8').split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#')) : [])
   const isPruned = (rel) => !keep.has(rel) && prune.isPruned(rel)
-  const stats = { upstream: 0, pruned: 0, patches: 0, patchFailures: [], newFiles: 0, skipped: 0 }
+  const stats = { upstream: 0, pruned: 0, patches: 0, patchFailures: [], newFiles: 0, skipped: 0, deletedStale: 0 }
+  // Every file the overlay declares, so the cleanup pass can remove stale files left
+  // by an earlier materialization (prune additions, dropped patches, renames).
+  const produced = new Set()
 
   fs.mkdirSync(out, { recursive: true })
   // 1. copy upstream dirs minus prune and minus patched targets (patched targets get overwritten)
@@ -91,6 +94,7 @@ export async function materialize({ out, tag } = {}) {
         fs.writeFileSync(dst, bytes)
       }
       stats.upstream++
+      produced.add(rel)
     }
   }
   // 2. overlay new-files (byte copy)
@@ -101,6 +105,7 @@ export async function materialize({ out, tag } = {}) {
       fs.mkdirSync(path.dirname(dst), { recursive: true })
       fs.copyFileSync(path.join(nfRoot, rel), dst)
       stats.newFiles++
+      produced.add(rel)
     }
   }
   // 2b. whole-file forks (binary assets and any file replaced entirely)
@@ -111,6 +116,7 @@ export async function materialize({ out, tag } = {}) {
       fs.mkdirSync(path.dirname(dst), { recursive: true })
       fs.copyFileSync(path.join(forkRoot, rel), dst)
       stats.forks = (stats.forks || 0) + 1
+      produced.add(rel)
     }
   }
   // 2c. deterministic build-time transforms (manifest.transforms: { id, file, targets[], reason, owner })  
@@ -207,6 +213,28 @@ export async function materialize({ out, tag } = {}) {
     }
   }
   } finally { if (gitDir) { try { fs.rmSync(gitDir, { recursive: true, force: true }) } catch {} } }
+
+  // 4. stale cleanup: the generated tree is exactly the overlay output. Anything else
+  //    inside the materialized roots is left over from a previous overlay revision and
+  //    would make `verify --check` report "extra files". Local install/build artifacts
+  //    (node_modules, dist, tsbuildinfo, build-generated files) are preserved.
+  const localOnly = new Set([
+    'src/vs/base/browser/ui/codicons/codicon/codicon.ttf',
+    'extensions/vscode-colorize-tests/test/colorize-fixtures/test.log',
+    'test/mcp/package-lock.json',
+  ])
+  const isLocalArtifact = (rel) => localOnly.has(rel) || rel.split('/').some((seg) => seg === 'node_modules' || seg === '.bin' || seg === '.pnpm' || seg === 'dist') || rel.endsWith('.tsbuildinfo')
+  for (const dir of DIRS) {
+    for (const rel of listFiles(out, dir)) {
+      if (produced.has(rel) || isLocalArtifact(rel)) continue
+      try {
+        fs.rmSync(path.join(out, rel), { force: true })
+        stats.deletedStale++
+      } catch (error) {
+        stats.patchFailures.push({ id: 'stale-cleanup', target: rel, error: String(error.message).slice(0, 200) })
+      }
+    }
+  }
   return stats
 
 }

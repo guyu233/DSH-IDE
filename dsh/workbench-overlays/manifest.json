@@ -1247,22 +1247,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "245",
-      "target": "src/vs/workbench/api/browser/mainThreadChatAgents2.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "246",
-      "target": "src/vs/workbench/api/browser/mainThreadChatSessions.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "247",
       "target": "src/vs/workbench/api/browser/mainThreadEditorTabs.ts",
       "reason": "local workbench customization (fat-fork migration seed)",

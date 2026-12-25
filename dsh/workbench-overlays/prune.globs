@@ -1845,3 +1845,12 @@ extensions/vscode-api-tests/**
 extensions/vscode-colorize-perf-tests/**
 extensions/vscode-colorize-tests/**
 extensions/vscode-test-resolver/**
+src/vs/workbench/api/browser/mainThreadChatAgents2.ts
+src/vs/workbench/api/browser/mainThreadChatCodeMapper.ts
+src/vs/workbench/api/browser/mainThreadChatContext.ts
+src/vs/workbench/api/browser/mainThreadChatDebug.ts
+src/vs/workbench/api/browser/mainThreadChatInputNotification.ts
+src/vs/workbench/api/browser/mainThreadLanguageModels.ts
+src/vs/workbench/api/browser/mainThreadLanguageModelTools.ts
+src/vs/workbench/api/browser/mainThreadChatSessions.ts
+src/vs/workbench/api/browser/mainThreadChatStatus.ts
