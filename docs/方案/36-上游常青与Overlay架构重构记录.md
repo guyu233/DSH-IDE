@@ -1561,3 +1561,21 @@
 - **结果**：**20/20 全绿，failed: none**（`.build/opt/gates/ov-final-ao/`）。逐项 exit=0：typecheck-client 50.2s、dsh-quality 128.3s、boundary-scan 5.4s、client-delta、lib-freshness、audit-borrow、surface-validate、gen-ledgers-check、probe-groups-check、gen-client-overlays-check、sync-client-overlays-check、verify-client-overlays、overlay-tooling 3.1s、**upstream-sync-selfcheck 546.2s（--to current 完整重放：patches 443 / failures 0）**、materialize-check 40.6s、gen-sync-package-list-check、scan-packaged-artifacts、gen-peer-paths-check、catalog-client-check、coexistence-probes 2.8s。
 - **意义**：这是「换轨机制 + 本轮瘦身」在同一次运行中的联合验证——upstream-sync 自检证明 443 个补丁全部能在当前 lock（1.151.1）上干净重放，materialize-check 证明生成树与 overlay 逐字节一致，typecheck/dsh-quality/共存探针证明产品行为未回退。
 - **与 35 §6 Phase 2 出口的偏差（如实记账）**：出口要求 `patched upstream files ≤ 40`、chat 目录 0 patch。本轮把总补丁从 531 压到 443（−16.6%）、chat 从 257 压到 203，但**距 ≤40 仍远**；chat 清零经实测（记录 §152.1）需重做一次 stock-AI 剥离量级的专项（整目录 prune 实测 239 条 tsc 错误 / 70 文件），不属于本轮可完成范围。该项与「tgz 42.0 MB vs 31,739,511 B 预算」同列**待用户拍板**。
+
+## 156. Phase 3.5 Rust 候选测量与升降表（2026-12-25，第 129 轮，A 级 = 0）
+
+**口径**：`node scripts/dsh-opt-rust-candidates.mjs` 本机实测（数据 `.build/opt/ao-stage1/rust-candidates/rust-candidates.json`，Node v24.22.1）。阈值按方案 35 §10.3 / 31 §6：只有「热路径占比 ≥15–20% 或单次 >100 ms 且 JS 优化无效」才升 A / 立项 NAPI；未达标维持 B 或降 C 留账。**本轮无任何项升 A → 不建新 crate、不动 `packages/host/native`、tgz 无增量。**
+
+| 编号 | 本轮实测 | 对照阈值 | 结论 |
+|---|---|---|---|
+| R-C1 asar header/member 读 | header median **17.12 ms**（p95 28.26，cold 21.04）；member median **16.36 ms**（p95 26.12，cold 18.22）；archive 247 MB；每次 open+read+close（无缓存） | 单次 >100 ms 或热路径 ≥15–20% 才升 A | 维持 **B-中**；不升 A。先做 JS 侧缓存（mtime+size 记忆化）比 NAPI 更划算 |
+| R-C2 ensureHostPeers（fresh 根链接） | fresh median **130.48 ms**（range 115.92–196.35）；warm 二次 median 113.02 ms | 同上 | 维持 **B-中**；不升 A（先 JS 缓存/减少重复 resolve） |
+| R-C3 docpreview runtime（xlsx/pdf 抽取） | 206 文件 / **12.55 MB**；excel.js 6.17 MB、pdf.worker 1.27 MB、office.js 0.66 MB；`previewRenderProfileAvailable=false`（只有尺寸清单，无逐文档 CPU 剖面）；上游已有 PDF Poppler 原生后端证据 | 无剖面 + 上游原生件优先复用（AO-13） | 维持 **B-低**；不立项。先复用上游 Poppler/OfficeKit，不做 Rust→WASM |
+| R-C4 工程脚本（boundary-scan 等） | boundary-scan median **5122.5 ms**（2 样本 5274.8 / 5122.5，exit 0）；dsh-client-delta 等另计 | dev-only，不先做 | 维持 **B-低**；不立项 |
+| R-C5 dshShell transport rewrite | 20,000 次调用 22.28 ms ⇒ **1.114 µs/次**（92 个典型 URL） | 降 C（已有结论） | **降 C / 不做**（1 µs 级微优化，JS 已足够） |
+| R-C6 LSH sidecar | 本轮未测（AO-17 P2 已落地为 Node/TS 实现；LSH 在 S1 空闲态不常驻） | BC-3 测量闸：未测不立项 | 维持 **B**，**观察**；本轮无实测数据不升 A |
+| R-C7 overlay 工具链 | 未测（Node 脚本足够；`upstream-sync-selfcheck` 单次 ~546 s 属一次性 CI 门禁非热路径） | 观察项 | **观察**，不立项 |
+
+- **A 级条目：0**（如实写 0）。B 级：R-C1/R-C2（中）、R-C3/R-C4/R-C6（低）。C 级：R-C5（降 C）。
+- **本轮未做 Rust 施工**的依据：全部 B 项实测都没过「单次 >100 ms 且 JS 优化无效」的闸；R-C1/R-C2 在 17–130 ms 区间且已有明显 JS 优化空间（缓存/去重 resolve）；R-C3 缺剖面且上游已有原生后端；R-C5 已判 C。
+- **续工建议**：JS 侧先做 asar header 记忆化 + ensureHostPeers 结果缓存，再复测；若 JS 后仍 >100 ms 再评估单 crate NAPI（`packages/host/native`，需本机 cargo，当前机器没有）。R-C6 待 LSH 在真实 S4/S5 会话测得客户端占比后再判。
