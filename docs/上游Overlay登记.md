@@ -17,7 +17,7 @@
 
 | 桶 | 当前 | 预算 | 达标 |
 |---|---|---|---|
-| patches（上游文件） | **413** | 棘轮 ≤ 413（只降不升）；出口 ≤ 40 | 棘轮 OK / 出口未达 |
+| patches（上游文件） | **411** | 棘轮 ≤ 411（只降不升）；出口 ≤ 40 | 棘轮 OK / 出口未达 |
 | chat 目录直接 patch | **196** | 棘轮 ≤ 196（只降不升）；出口 = 0 | 棘轮 OK / 出口未达 |
 | forks（整文件替换） | 8 | 极少（不得藏大量改动） | — |
 | new-files（产品自有） | 550 | 上游不得同名 | — |
@@ -41,7 +41,7 @@
 | `theme-setting-keep-registered` | 1 | color theme setting stays registered for DSH dshThemeSync writes (two explanation comments inserted at a fixed anchor; product UI commands/m |
 | `stock-peel-deletions` | 12 | phase 2 peel: fixed whole-line deletions of stock Chat/AI/MCP entry points, dead contribution registrations and stock-chat-only remnants (WB |
 
-## 4. patches（413 条；按 id 排序）
+## 4. patches（411 条；按 id 排序）
 
 | id | target | owner | tests | reason | verified |
 |---|---|---|---|---|---|
@@ -54,7 +54,7 @@
 | 029 | `build/gulpfile.hygiene.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 031 | `build/gulpfile.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 032 | `build/gulpfile.vscode.linux.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 033 | `build/gulpfile.vscode.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
+| 033 | `build/gulpfile.vscode.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) + node-pty 1.2 prebuilds layout: unpack win3 | 1.151.1 |
 | 034 | `build/gulpfile.vscode.win32.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 035 | `build/hygiene.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 039 | `build/lib/changedFiles.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
@@ -158,7 +158,6 @@
 | 236 | `src/vs/platform/userDataSync/common/userDataSyncResourceProvider.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 237 | `src/vs/platform/userDataSync/common/userDataSyncService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 238 | `src/vs/platform/utilityProcess/electron-main/utilityProcess.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 239 | `src/vs/platform/windows/electron-main/windowImpl.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 240 | `src/vs/platform/windows/electron-main/windows.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 241 | `src/vs/platform/windows/electron-main/windowsMainService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 242 | `src/vs/platform/workspaces/electron-main/workspacesHistoryMainService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
@@ -457,7 +456,6 @@
 | 902 | `src/vs/workbench/contrib/localization/common/localizationsActions.ts` | dsh-ide | — | AO-16: workbench.action.configureLocale is gated in the DSH-IDE shell — language is owned by DSH loc | 1.151.1 |
 | 903 | `src/vs/platform/lifecycle/electron-main/lifecycleMainService.ts` | dsh-ide | — | AO-17 P1 (model B): window-all-closed keeps the IDE main alive windowless while the background core  | 1.151.1 |
 | 904 | `src/vs/platform/windows/electron-main/windowImpl.ts` | dsh-ide | — | AO-17 P1: renderer crash auto-rebuild when globalThis.__DSH_IDE_RENDERER_RECOVERY__ is set (skip sto | 1.151.1 |
-| 905 | `build/gulpfile.vscode.ts` | dsh-ide | — | node-pty 1.2 prebuilds layout: unpack win32-x64 prebuilds (.node/.dll/.exe) out of node_modules.asar | 1.151.1 |
 
 ## 5. forks
 

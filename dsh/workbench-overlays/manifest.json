@@ -321,7 +321,7 @@
     {
       "id": "033",
       "target": "build/gulpfile.vscode.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
+      "reason": "local workbench customization (fat-fork migration seed) + node-pty 1.2 prebuilds layout: unpack win32-x64 prebuilds (.node/.dll/.exe) out of node_modules.asar (conpty.node LoadLibrary); paired with 000 narrowing .moduleignore so prebuilds/win32-x64 survives",
       "owner": "dsh-ide",
       "tests": [],
       "lastVerifiedTag": "1.151.1"
@@ -1129,14 +1129,6 @@
     {
       "id": "238",
       "target": "src/vs/platform/utilityProcess/electron-main/utilityProcess.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "239",
-      "target": "src/vs/platform/windows/electron-main/windowImpl.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -3537,15 +3529,7 @@
     {
       "id": "904",
       "target": "src/vs/platform/windows/electron-main/windowImpl.ts",
-      "reason": "AO-17 P1: renderer crash auto-rebuild when globalThis.__DSH_IDE_RENDERER_RECOVERY__ is set (skip stock dialog, reopen same workspace after 500ms/1500ms/3000ms backoff, max 3 in 60s then stock dialog)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "905",
-      "target": "build/gulpfile.vscode.ts",
-      "reason": "node-pty 1.2 prebuilds layout: unpack win32-x64 prebuilds (.node/.dll/.exe) out of node_modules.asar (conpty.node LoadLibrary); paired with 000 narrowing .moduleignore so prebuilds/win32-x64 survives",
+      "reason": "AO-17 P1: renderer crash auto-rebuild when globalThis.__DSH_IDE_RENDERER_RECOVERY__ is set (skip stock dialog, reopen same workspace after 500ms/1500ms/3000ms backoff, max 3 in 60s then stock dialog) + local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
       "lastVerifiedTag": "1.151.1"
@@ -3623,7 +3607,7 @@
   "lastVerifiedTag": "1.148.0",
   "budget": {
     "mode": "ratchet",
-    "maxPatchedFiles": 413,
+    "maxPatchedFiles": 411,
     "maxChatPatches": 196,
     "exitTarget": {
       "maxPatchedFiles": 40,

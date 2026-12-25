@@ -1,5 +1,5 @@
 diff --git a/build/gulpfile.vscode.ts b/build/gulpfile.vscode.ts
-index e4426991..4aff7748 100644
+index e442699..46d85fd 100644
 --- a/build/gulpfile.vscode.ts
 +++ b/build/gulpfile.vscode.ts
 @@ -25,12 +25,11 @@ import { getProductionDependencies, toPackagedLayout } from './lib/dependencies.
@@ -139,7 +139,7 @@ index e4426991..4aff7748 100644
  			.pipe(filter(getRipgrepExcludeFilter(platform, arch), { dot: true }))
  			.pipe(filter(getFoundryLocalExcludeFilter(), { dot: true }))
  			.pipe(filter(getOSProxyResolverExcludeFilter(platform, arch), { dot: true }))
-@@ -269,8 +237,6 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+@@ -269,13 +237,16 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
  			.pipe(createAsar(path.join(process.cwd(), 'node_modules'), [
  				'**/*.node',
  				'**/@vscode/ripgrep-universal/bin/**',
@@ -148,7 +148,17 @@ index e4426991..4aff7748 100644
  				// The Dev Container CLI is spawned as an external Node process,
  				// so its bundled entrypoint must be available outside the ASAR.
  				'**/@devcontainers/cli/**',
-@@ -314,44 +280,44 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+ 				'**/node-pty/build/Release/*',
+ 				'**/node-pty/build/Release/conpty/*',
++				// node-pty 1.2 prebuilds layout (DSH 0.4 / VS Code 1.151): native binaries live under
++				// prebuilds/win32-x64, not build/Release; keep the .node/.dll/.exe outside the asar so
++				// conpty.node can LoadLibrary(conpty.dll) from a real filesystem path.
++				'**/node-pty/prebuilds/win32-x64/*.node',
++				'**/node-pty/prebuilds/win32-x64/conpty/*',
+ 				'**/node-pty/lib/worker/conoutSocketWorker.js',
+ 				'**/node-pty/lib/shared/conout.js',
+ 				// node-pty spawns `conoutSocketWorker.js` as a Worker from the unpacked
+@@ -314,44 +285,44 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
  
  		if (platform === 'win32') {
  			all = merge(all, gulp.src([
@@ -226,7 +236,7 @@ index e4426991..4aff7748 100644
  				.pipe(replace('@@APPNAME@@', product.applicationName))
  				.pipe(replace('@@NAME@@', product.nameShort))
  				.pipe(rename('bin/code'));
-@@ -381,25 +347,25 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+@@ -381,25 +352,25 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
  			], { dot: true }));
  
  		if (platform === 'linux') {
@@ -257,7 +267,7 @@ index e4426991..4aff7748 100644
  					.pipe(replace('@@NAME@@', product.nameShort))
  					.pipe(replace('@@PRODNAME@@', product.nameLong))
  					.pipe(replace('@@VERSION@@', version))
-@@ -410,11 +376,11 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+@@ -410,11 +381,11 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
  					.pipe(replace('@@QUALITY@@', quality!))
  					.pipe(rename(function (f) { f.basename = product.applicationName; f.extname = ''; })));
  			} else {
@@ -271,7 +281,7 @@ index e4426991..4aff7748 100644
  					.pipe(replace('@@NAME@@', product.nameShort))
  					.pipe(replace('@@PRODNAME@@', product.nameLong))
  					.pipe(replace('@@VERSION@@', version))
-@@ -425,24 +391,10 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+@@ -425,24 +396,10 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
  					.pipe(rename(function (f) { f.basename = product.applicationName; f.extname = ''; })));
  			}
  
@@ -297,7 +307,7 @@ index e4426991..4aff7748 100644
  			result = merge(result, gulp.src('.build/policies/win32/**', { base: '.build/policies/win32' })
  				.pipe(rename(f => f.dirname = `policies/${f.dirname}`)));
  
-@@ -450,7 +402,7 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+@@ -450,7 +407,7 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
  				result = merge(result, gulp.src('.build/win32/appx/**', { base: '.build/win32' }));
  				const rawVersion = version.replace(/-\w+$/, '').split('.');
  				const appxVersion = `${rawVersion[0]}.0.${rawVersion[1]}.${rawVersion[2]}`;
@@ -306,7 +316,7 @@ index e4426991..4aff7748 100644
  					.pipe(replace('@@AppxPackageName@@', product.win32AppUserModelId))
  					.pipe(replace('@@AppxPackageVersion@@', appxVersion))
  					.pipe(replace('@@AppxPackageDisplayName@@', product.nameLong))
-@@ -463,7 +415,7 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+@@ -463,7 +420,7 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
  					.pipe(rename(f => f.dirname = `appx/manifest`)));
  			}
  		} else if (platform === 'linux') {
@@ -315,7 +325,7 @@ index e4426991..4aff7748 100644
  				.pipe(replace('@@PRODNAME@@', product.nameLong))
  				.pipe(replace('@@APPNAME@@', product.applicationName))
  				.pipe(rename('bin/' + product.applicationName)));
-@@ -519,11 +471,9 @@ function patchWin32DependenciesTask(destinationFolderName: string) {
+@@ -519,11 +476,9 @@ function patchWin32DependenciesTask(destinationFolderName: string) {
  	return async () => {
  		const versionedResourcesFolder = util.getVersionedResourcesFolder('win32', commit!);
  		const deps = (await Promise.all([
@@ -328,7 +338,7 @@ index e4426991..4aff7748 100644
  			glob('**/MicrosoftAuthClientCore.dll', { cwd }),
  		])).flatMap(o => o);
  		const packageJson = JSON.parse(await fs.promises.readFile(path.join(cwd, versionedResourcesFolder, 'resources', 'app', 'package.json'), 'utf8'));
-@@ -616,7 +566,6 @@ BUILD_TARGETS.forEach(buildTarget => {
+@@ -616,7 +571,6 @@ BUILD_TARGETS.forEach(buildTarget => {
  			copyCodiconsTask,
  			cleanExtensionsBuildTask,
  			compileNonNativeExtensionsBuildTask,

@@ -68,6 +68,11 @@ if (transformTargets.size !== [...transformTargets].length) errors.push('duplica
 const patchFiles = manifest.patches.map((p) => p.target)
 const chatPatches = patchFiles.filter((t) => t.includes('/contrib/chat/'))
 const budget = manifest.budget || { maxPatchedFiles: 40, maxChatPatches: 0 }
+// One target must carry at most one patch record: two records on the same file silently
+// inflate the count the ratchet depends on (found 033/905 and 239/904, merged in batch29).
+const patchCounts = new Map()
+for (const t of patchFiles) patchCounts.set(t, (patchCounts.get(t) || 0) + 1)
+for (const [t, n] of patchCounts) if (n > 1) errors.push('duplicate patch target (' + n + ' records): ' + t)
 if (budgetMode) {
   if (patchFiles.length > budget.maxPatchedFiles) errors.push('patch budget exceeded: ' + patchFiles.length + ' > ' + budget.maxPatchedFiles)
   if (chatPatches.length > budget.maxChatPatches) errors.push('chat direct patches: ' + chatPatches.length + ' > ' + budget.maxChatPatches)

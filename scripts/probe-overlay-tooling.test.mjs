@@ -43,6 +43,10 @@ const script = (name) => path.join(repoRoot, 'scripts', name)
   const transforms = manifest.transforms || []
   assert.ok(transforms.length > 0, 'at least one transform must be registered')
   const patched = new Set(manifest.patches.map((p) => p.target))
+  // One target = one patch record: duplicate records would inflate the ratchet count
+  // (found and merged 033/905 + 239/904 in batch29).
+  const patchTargets = manifest.patches.map((p) => p.target)
+  assert.equal(new Set(patchTargets).size, patchTargets.length, 'manifest patches must have unique targets (no duplicate patch records)')
   const forked = new Set((manifest.forks || []).map((f) => f.target))
   for (const t of transforms) {
     const modPath = path.join(repoRoot, 'dsh', 'workbench-overlays', 'transforms', t.file)

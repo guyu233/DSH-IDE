@@ -1801,3 +1801,16 @@
 - **整树门禁 `ov-final-ax` 21/21 全绿**（failed: none；`.build/opt/gates/ov-final-ax/`）：含 `upstream-patch-budget` 45.1 s、`upstream-sync-selfcheck` 33.8 s 等。
 - **profile**：`sync-installed-profile --apply` 复制 15 个变动常规文件，复查 changed 0 / 2704 文件，`probe-installed-plugin-freshness` OK。
 - **账**：patches 421 → **413**（chat 197 → **196**，非 chat 224 → **217**）；transforms 12 条 / **105 targets**；prune 2102 不变。
+
+## 178. Phase 2 批次 29（2026-12-26 凌晨，第 139 轮）：两对「同目标重复补丁」合并 + verify/probe 增「一目标一条记录」不变量（patches 413 → 411，唯一目标 411）
+
+- **发现（账本真问题）**：`manifest.patches` 413 条记录只覆盖 **411 个唯一目标**——`build/gulpfile.vscode.ts` 同时挂了 **033（大改，17 hunks）与 905（node-pty prebuilds，1 hunk）**；`src/vs/platform/windows/electron-main/windowImpl.ts` 同时挂了 **239（AO-17 P0 background，4 hunks）与 904（AO-17 P1 renderer crash auto-rebuild，1 hunk）**。manifest 顺序里 033 在前、905 在后（先应用 033 再 905），239 在前、904 在后。同目标两条记录会让棘轮（按 `patches.length` 计）虚高，并且 `patchedFiles` 报的是记录数而非唯一文件数。
+- **做法（batch29）**：在临时 git 仓里按同一上游基座顺序 `git apply` 两条补丁后 `git diff` 生成合并补丁；验证合并后文件与 `packages/workbench` 逐字节相同（033+905 → 20740 B，239+904 → 4506 B，均 `=== generated tree` true）。
+  - **保留 033**（并 905），**保留 904**（并 239）。**为什么保留 904 而不是 239**：`packages/host/scripts/probe-dsh-renderer-recovery.test.mjs` 第 15–16 行固定断言「manifest 有 patch 904 for windowImpl」且 `904.patch` 存在（还有 17–22 行的 windowImpl 内容断言）。第一次按「保留 239」合并后 `dsh:quality` exit 1，日志 `.build/quality-batch29.log` 显示 `probe-dsh-renderer-recovery.test.mjs failed with exit 1`（`AssertionError: manifest has patch 904 for windowImpl`）；已 `git checkout` 回滚并按保留 904 重做（`.build/batch29-merge-duplicates-v2.mjs`），quality exit 0。
+  - 合并后两条补丁的 `reason` 拼接保留双方说明；被并掉的 `905.patch` / `239.patch` 归档到 `.build/folded-duplicate-patches/batch29/` 并从 `patches/` 删除（manifest 条目同时移除）。
+- **硬化（防再犯）**：`scripts/dsh-upstream-verify.mjs` 在预算段前新增不变量：同一 target 出现 >1 条记录即 `errors.push('duplicate patch target (N records): <t>')`（不依赖 `--budget`）；`scripts/probe-overlay-tooling.test.mjs` 增断言 `manifest patches must have unique targets (no duplicate patch records)`。**反向验证**：临时往 manifest 追加一条 033 的复制记录（id 999）→ verify 报 `duplicate patch target (2 records): build/gulpfile.vscode.ts`（同时 `missing patch file for 999`、`patchFailures 1`）；用 `.build/manifest-backup-b29.json` 还原后 verify `--budget` exit 0。
+- **验证**：materialize exit 0（patches **411** / transforms **105** / `transformNoop: []` / failures 0）；verify **ok:true**（patchedFiles 411、chatPatches 196、compared 7861）；`verify --budget` exit 0；client tsc exit 0；`probe-overlay-tooling` exit 0；`probe-dsh-renderer-recovery` exit 0（patch 904 仍在）；`dsh:quality` exit 0（`.build/quality-batch29b.log`）；`gen-ledgers --check`、`gen-overlay-registry --check` OK（411 / 196 / 12 / 550）。
+- **重建**（gulp → stage → build-host → build-plugin 全 exit 0）：tgz **41,919,970 B / 2704 files / sha256 `d3a9d31a1ce9881d355c843a908e8fb11c077311b4f7cc58b3f51d7497f2096e`**（batch28 为 41,919,958 B / `97671b68…`）。
+- **整树门禁 `ov-final-ay` 21/21 全绿**（failed: none；`.build/opt/gates/ov-final-ay/`）：含 `upstream-patch-budget` 45.4 s、`upstream-sync-selfcheck` 34.5 s 等。
+- **profile**：`sync-installed-profile --apply` 复制 15 个变动常规文件，复查 changed 0 / 2704 文件，`probe-installed-plugin-freshness` OK。
+- **账**：patches 413 → **411**（chat 196 不变；非 chat 217 → **215**）；**唯一目标 411 = 记录数 411**；transforms 12 条 / 105 targets；forks 8；new-files 550；prune 2102。
