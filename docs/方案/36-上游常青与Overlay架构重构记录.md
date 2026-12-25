@@ -1554,3 +1554,10 @@
 - **验证**：materialize exit 0（patches **443** / transforms **78 targets** / failures 0）；verify **ok:true**（compared 7867 / chat 203）；client tsc **exit 0**；`gen-ledgers` 重生成 OK。
 - **全量质量门禁（批次 20 后复跑）**：`node scripts/dsh-quality.mjs` **exit 0** —— 10 类账本、verify-typed-errors、probe-groups、orphan-audit、11 个 workbench 契约探针（boundary/surface-manifest/surface-assembly/packaging-gates/host-release/runtime-regressions/wave3-migration/rightbar-tabs/tool-surface-compass+browser+docpreview）、28 个 workbench 探针、shell-assets、shell-contract 六槽位、shell-regression 5/5 全通过（日志 `.build/batch20-quality.log`）。
 - **本轮累计（第 129 轮）**：patches 531 → **443**（−88）；其中 chat 257 → 203（−54，批次 19 peel）、非 chat 274 → **240**（−34：9 死 API + 3 build 测试 prune、12 路径进 transform、9 lazy/sourcemap、5 stock-AI 入口、2 品牌行）；transforms 5 → **10 条 / 78 targets**；prune globs 1847 → 2096；materialize 新增 stale cleanup（根因修复）。
+
+## 155. 整树收口门禁 `ov-final-ao` 20/20（2026-12-25，第 129 轮）
+
+- **触发**：本轮 Phase 2 减账（patches 531 → 443，transforms 5 → 10 条 / 78 targets，prune 1847 → 2096，materialize 根因修复）完成后，跑整树 20 道门禁确认没有破坏产品级契约。
+- **结果**：**20/20 全绿，failed: none**（`.build/opt/gates/ov-final-ao/`）。逐项 exit=0：typecheck-client 50.2s、dsh-quality 128.3s、boundary-scan 5.4s、client-delta、lib-freshness、audit-borrow、surface-validate、gen-ledgers-check、probe-groups-check、gen-client-overlays-check、sync-client-overlays-check、verify-client-overlays、overlay-tooling 3.1s、**upstream-sync-selfcheck 546.2s（--to current 完整重放：patches 443 / failures 0）**、materialize-check 40.6s、gen-sync-package-list-check、scan-packaged-artifacts、gen-peer-paths-check、catalog-client-check、coexistence-probes 2.8s。
+- **意义**：这是「换轨机制 + 本轮瘦身」在同一次运行中的联合验证——upstream-sync 自检证明 443 个补丁全部能在当前 lock（1.151.1）上干净重放，materialize-check 证明生成树与 overlay 逐字节一致，typecheck/dsh-quality/共存探针证明产品行为未回退。
+- **与 35 §6 Phase 2 出口的偏差（如实记账）**：出口要求 `patched upstream files ≤ 40`、chat 目录 0 patch。本轮把总补丁从 531 压到 443（−16.6%）、chat 从 257 压到 203，但**距 ≤40 仍远**；chat 清零经实测（记录 §152.1）需重做一次 stock-AI 剥离量级的专项（整目录 prune 实测 239 条 tsc 错误 / 70 文件），不属于本轮可完成范围。该项与「tgz 42.0 MB vs 31,739,511 B 预算」同列**待用户拍板**。
