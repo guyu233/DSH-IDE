@@ -85,7 +85,9 @@
         "src/vs/workbench/contrib/notebook/browser/viewModel/baseCellViewModel.ts",
         "src/vs/workbench/contrib/notebook/browser/viewModel/codeCellViewModel.ts",
         "src/vs/workbench/contrib/notebook/browser/viewModel/markupCellViewModel.ts",
-        "src/vs/workbench/contrib/replNotebook/browser/repl.contribution.ts"
+        "src/vs/workbench/contrib/replNotebook/browser/repl.contribution.ts",
+        "src/vs/workbench/contrib/notebook/browser/controller/chat/cellChatActions.ts",
+        "src/vs/workbench/contrib/notebook/browser/controller/editActions.ts"
       ],
       "reason": "stock inlineChat modules peeled; contract imports alias to dsh/browser/stubs/dshInlineChatContract.js (relative path computed per importing file; pure deterministic rewrite)",
       "owner": "dsh-ide",
@@ -3055,22 +3057,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "761",
-      "target": "src/vs/workbench/contrib/notebook/browser/controller/chat/cellChatActions.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "762",
-      "target": "src/vs/workbench/contrib/notebook/browser/controller/editActions.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "767",
       "target": "src/vs/workbench/contrib/onboarding/browser/onboardingTryoutService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -3607,7 +3593,7 @@
   "lastVerifiedTag": "1.148.0",
   "budget": {
     "mode": "ratchet",
-    "maxPatchedFiles": 411,
+    "maxPatchedFiles": 409,
     "maxChatPatches": 196,
     "exitTarget": {
       "maxPatchedFiles": 40,

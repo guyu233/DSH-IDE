@@ -1814,3 +1814,18 @@
 - **整树门禁 `ov-final-ay` 21/21 全绿**（failed: none；`.build/opt/gates/ov-final-ay/`）：含 `upstream-patch-budget` 45.4 s、`upstream-sync-selfcheck` 34.5 s 等。
 - **profile**：`sync-installed-profile --apply` 复制 15 个变动常规文件，复查 changed 0 / 2704 文件，`probe-installed-plugin-freshness` OK。
 - **账**：patches 413 → **411**（chat 196 不变；非 chat 217 → **215**）；**唯一目标 411 = 记录数 411**；transforms 12 条 / 105 targets；forks 8；new-files 550；prune 2102。
+
+## 179. Phase 2 批次 30（2026-12-26，第 140 轮）：补丁 761/762 的 `toNegated()` → `negate()` 残留并入 `inlinechat-import-alias`（patches 411 → 409）
+
+- **发现**：batch29 之后重新对 409 个 small-residual 候选排序，`inlinechat-import-alias` 家族里还剩 **761 `src/vs/workbench/contrib/notebook/browser/controller/chat/cellChatActions.ts`** 与 **762 `src/vs/workbench/contrib/notebook/browser/controller/editActions.ts`**：这两条 patch 的 import 别名改写其实已被该 transform 覆盖（RE 匹配 `inlineChat/common/inlineChat.js` / `inlineChat/browser/inlineChatController.js`），**唯一残差**是 DSH stub 的 `ContextKeyExpr` 没有 `.toNegated()`、只有 `.negate()`：
+  - 761：`CTX_INLINE_CHAT_REQUEST_IN_PROGRESS.toNegated()` → `.negate()`（1 处；同文件另一处 `.toNegated()` 是 stock `ContextKeyExpr` 调用，保持不动）
+  - 762：`CTX_INLINE_CHAT_FOCUSED.toNegated()` → `.negate()`（1 处；同文件其余 8 处 `.toNegated()` 保持不动）
+  - 两处都是"改 1 行、其它同形行保持"⇒ 不能整文件替换，用固定调用点（相当于 pinned line）规则。
+- **做法**：`dsh/workbench-overlays/transforms/inlinechat-import-alias.mjs` 增 `PINNED` 表（每个文件 1 条 `CTX_* .toNegated()` → `.negate()`）与 `apply()` 的第二段替换；`inlinechat-import-alias` targets 10 → **12**（新增两文件）；**下账 761、762 两条 patch**（归档 `.build/folded-transform-patches/batch30/`）；棘轮上限降到 **409/196**。
+  - 验证扩展后 transform：既有 10 个 target 全部仍 `=== cur`，新增 2 个 `=== cur`（`.build/verify-inlinechat-ext.mjs`，12/12 OK）。
+  - 无探针 pin 住这两个补丁号（grep `packages/host/scripts` 与 `scripts` 无 761/762/toNegated 的断言）。
+- **验证（重建前）**：materialize exit 0（patches **409** / transforms **107** / `transformNoop: []` / failures 0）；verify **ok:true**（patchedFiles 409、chatPatches 196、compared 7861）；`verify --budget` exit 0；client tsc exit 0；`probe-overlay-tooling` exit 0；`dsh:quality` exit 0（`.build/quality-batch30.log`）；`gen-ledgers --check` OK；`gen-overlay-registry --check` OK（409 / 196 / 12 / 550）。
+- **重建**（gulp → stage → build-host → build-plugin 全 exit 0）：tgz **41,920,006 B / 2704 files / sha256 `952d86d7dc6ac852f20643226dda2d8bd0c3e1abbcc606fde0fa396821837fa0`**（batch29 为 41,919,970 B / `d3a9d31a…`）。
+- **整树门禁 `ov-final-az` 21/21 全绿**（failed: none；`.build/opt/gates/ov-final-az/`）：含 `upstream-patch-budget` 46.0 s、`upstream-sync-selfcheck` 34.6 s 等。
+- **profile**：`sync-installed-profile --apply` 复制 15 个变动常规文件，复查 changed 0 / 2704 文件，`probe-installed-plugin-freshness` OK。
+- **账**：patches 411 → **409**（chat 196 不变；非 chat 215 → **213**）；唯一目标 409 = 记录数 409；transforms 12 条 / **107 targets**；forks 8；new-files 550；prune 2102。

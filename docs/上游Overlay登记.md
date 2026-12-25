@@ -17,11 +17,11 @@
 
 | 桶 | 当前 | 预算 | 达标 |
 |---|---|---|---|
-| patches（上游文件） | **411** | 棘轮 ≤ 411（只降不升）；出口 ≤ 40 | 棘轮 OK / 出口未达 |
+| patches（上游文件） | **409** | 棘轮 ≤ 409（只降不升）；出口 ≤ 40 | 棘轮 OK / 出口未达 |
 | chat 目录直接 patch | **196** | 棘轮 ≤ 196（只降不升）；出口 = 0 | 棘轮 OK / 出口未达 |
 | forks（整文件替换） | 8 | 极少（不得藏大量改动） | — |
 | new-files（产品自有） | 550 | 上游不得同名 | — |
-| transforms | 12 条 / 105 targets | — | — |
+| transforms | 12 条 / 107 targets | — | — |
 | prune.globs 行 | 2102 | 无泄漏 | — |
 
 ## 3. transforms
@@ -30,7 +30,7 @@
 |---|---|---|
 | `chatcontracts-agenthost-path` | 17 | agentHost → chatContracts platform path alias (DSH-owned chatContracts replaces upstream agentHost); pure deterministic path rewrite |
 | `build-repo-root-depth` | 26 | workbench moved under packages/workbench/ — build scripts derive repo root two levels deeper + repo-root-relative literals gain the packages |
-| `inlinechat-import-alias` | 10 | stock inlineChat modules peeled; contract imports alias to dsh/browser/stubs/dshInlineChatContract.js (relative path computed per importing  |
+| `inlinechat-import-alias` | 12 | stock inlineChat modules peeled; contract imports alias to dsh/browser/stubs/dshInlineChatContract.js (relative path computed per importing  |
 | `product-brand-string` | 8 | product surface names itself DSH-IDE; upstream user-facing copy says "VS Code" (pure deterministic string rename on these files only) |
 | `eslint-directive-rename` | 3 | repo lints with plain no-restricted-syntax; upstream eslint-js/-prefixed disable comments renamed (pure deterministic text change) |
 | `lazy-singleton-registration` | 7 | W2.5 Q51 startup optimization: 6 upstream Delayed singletons registered Lazy (pure single-line rewrite with reason comment) |
@@ -41,7 +41,7 @@
 | `theme-setting-keep-registered` | 1 | color theme setting stays registered for DSH dshThemeSync writes (two explanation comments inserted at a fixed anchor; product UI commands/m |
 | `stock-peel-deletions` | 12 | phase 2 peel: fixed whole-line deletions of stock Chat/AI/MCP entry points, dead contribution registrations and stock-chat-only remnants (WB |
 
-## 4. patches（411 条；按 id 排序）
+## 4. patches（409 条；按 id 排序）
 
 | id | target | owner | tests | reason | verified |
 |---|---|---|---|---|---|
@@ -398,8 +398,6 @@
 | 755 | `src/vs/workbench/contrib/mcp/common/mcpTypes.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 756 | `src/vs/workbench/contrib/modernUI/browser/media/editorBorder.css` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 757 | `src/vs/workbench/contrib/modernUI/browser/modernUI.contribution.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 761 | `src/vs/workbench/contrib/notebook/browser/controller/chat/cellChatActions.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 762 | `src/vs/workbench/contrib/notebook/browser/controller/editActions.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 767 | `src/vs/workbench/contrib/onboarding/browser/onboardingTryoutService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 769 | `src/vs/workbench/contrib/preferences/browser/preferencesRenderers.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 771 | `src/vs/workbench/contrib/preferences/browser/settingsLayout.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
