@@ -1644,3 +1644,10 @@
 - **账**：本轮（第 129–130 轮合计）patches **531 → 438**（−93）；chat 257 → 203（−54）；非 chat 274 → **235**（−39）；transforms 5 → 10 条 / 78 targets；prune globs 1847 → 2101；tgz 42,000,735 → **41,919,900 B**（−80,835 B）；2704 files（−103）。
 - **续工**：非 chat 235 仍远高于 ≤40 预算——剩余多为真实产品缝（stock-AI 剥离的 23 个纯删 + 193 个语义改动 + 24 个产品灌注 add-only），逐个转 transform 边际收益低、风险高。**chat 203 与 ≤40 出口的差距如实留账，列入待用户拍板**（见记录 §152.1）。
 
+
+## 164. desktop profile 同步到 batch22 新构建（2026-12-26 凌晨，第 130 轮）
+
+- **发现**：freshness 探针只校验 `dist/**` 与 `catalog/client.js`（`runtimeFiles`），**不覆盖 `app/`**；本轮重建后 `app/out/vs/workbench/workbench.desktop.main.js` 与已安装副本字节不同（15,037,376 vs 15,085,180），另有 langpack 元数据等共 **33** 个文件不同（文件清单一致 2704/2704，无过期、无缺失）。
+- **做法**：`.build/sync-installed-profile.mjs` —— `tar -xf` 新 tgz 到临时目录，逐文件字节比较，只覆盖安装树内字节不同的**常规文件**（不改权限/链接，缺失则拒绝）。`--apply` 复制 33 个文件；复检 **changed:0 / missing:0 / stale:0**；`probe-installed-plugin-freshness` 仍 OK。
+- **说明**：profile 的 `dependencies["dsh-ide"]` 已指向 `file:D:/DSH-IDE/packages/host/dist/dsh-ide-1.0.0-dev.2.tgz`（同路径新内容），无需改 package.json。真机验收仍由用户本人做；用户方便时重启 DSH Desktop 使新构建生效。
+
