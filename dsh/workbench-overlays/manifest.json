@@ -119,6 +119,37 @@
       "tests": [
         "probe-workbench-boundary"
       ]
+    },
+    {
+      "id": "lazy-singleton-registration",
+      "file": "lazy-singleton-registration.mjs",
+      "targets": [
+        "src/vs/platform/extensionResourceLoader/common/extensionResourceLoaderService.ts",
+        "src/vs/workbench/services/extensionManagement/electron-browser/extensionManagementServerService.ts",
+        "src/vs/workbench/services/extensionManagement/electron-browser/extensionTipsService.ts",
+        "src/vs/workbench/services/integrity/electron-browser/integrityService.ts",
+        "src/vs/workbench/services/tunnel/electron-browser/tunnelService.ts",
+        "src/vs/workbench/services/userDataSync/electron-browser/userDataAutoSyncService.ts"
+      ],
+      "reason": "W2.5 Q51 startup optimization: 6 upstream Delayed singletons registered Lazy (pure single-line rewrite with reason comment)",
+      "owner": "dsh-ide",
+      "tests": [
+        "probe-workbench-boundary"
+      ]
+    },
+    {
+      "id": "sourcemap-ignore",
+      "file": "sourcemap-ignore.mjs",
+      "targets": [
+        "extensions/html-language-features/.vscodeignore",
+        "extensions/json-language-features/.vscodeignore",
+        "extensions/markdown-language-features/.vscodeignore"
+      ],
+      "reason": "language-feature VSIX must not ship source maps: append **/*.js.map + **/*.css.map (pure insertion after **/*.tsbuildinfo)",
+      "owner": "dsh-ide",
+      "tests": [
+        "probe-workbench-boundary"
+      ]
     }
   ],
   "patches": [
@@ -469,30 +500,6 @@
     {
       "id": "120",
       "target": "extensions/github-authentication/src/extension.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "121",
-      "target": "extensions/html-language-features/.vscodeignore",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "122",
-      "target": "extensions/json-language-features/.vscodeignore",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "123",
-      "target": "extensions/markdown-language-features/.vscodeignore",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -853,14 +860,6 @@
     {
       "id": "200",
       "target": "src/vs/platform/extensionResourceLoader/common/extensionResourceLoader.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "201",
-      "target": "src/vs/platform/extensionResourceLoader/common/extensionResourceLoaderService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -3611,22 +3610,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "823",
-      "target": "src/vs/workbench/services/extensionManagement/electron-browser/extensionManagementServerService.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "824",
-      "target": "src/vs/workbench/services/extensionManagement/electron-browser/extensionTipsService.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "825",
       "target": "src/vs/workbench/services/extensions/common/abstractExtensionService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -3653,14 +3636,6 @@
     {
       "id": "828",
       "target": "src/vs/workbench/services/extensions/electron-browser/localProcessExtensionHost.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "829",
-      "target": "src/vs/workbench/services/integrity/electron-browser/integrityService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -3707,24 +3682,8 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "836",
-      "target": "src/vs/workbench/services/tunnel/electron-browser/tunnelService.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "837",
       "target": "src/vs/workbench/services/userDataSync/browser/userDataSyncWorkbenchService.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "838",
-      "target": "src/vs/workbench/services/userDataSync/electron-browser/userDataAutoSyncService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],

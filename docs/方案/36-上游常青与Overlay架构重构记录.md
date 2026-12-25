@@ -1515,3 +1515,11 @@
 - **动作**：`transforms/build-repo-root-depth.mjs` 重写（`depth()` + 逐文件字面量表 `LITERALS`）；manifest transform targets **13 → 25**；**下账 12 个 patch**（040 chromiumSource / 055 monaco-api / 046 electronVersion / 043 dependencies / 050 extractExtensionPoints / 102 cloudSandboxSetup / 104 electronTypes / 025 dictation-runtime common / 048 extensionTarget / 036 apiProposalNames / 091 nls-plugin / 109 update-all-grammars）；audit 副本 `.build/folded-transform-patches/batch17/`。
 - **验证**：materialize exit 0（patches **514** / transforms **58** / newFiles 550 / forks 8 / failures 0）；verify **ok:true**（compared 8104 / chatPatches 257）；client tsc **exit 0**；`probe-workbench-boundary` exit 0（13 self-test）；`gen-ledgers --check` OK。
 - **账**：patches 531（本轮起点）→ 514（−17）；chat 257 未动；transforms 46 → 58；非 chat 272 → 257。
+
+## 151. Phase 2 批次 18（2026-12-25，第 129 轮）：新增 2 个 transform 吸收 9 个补丁
+
+- **新 transform 1 `lazy-singleton-registration.mjs`**（6 targets）：W2.5 Q51 启动优化——上游用 `InstantiationType.Delayed` 注册的 6 个单例改为 `InstantiationType.Lazy` 并附原因注释（`extensionResourceLoaderService` / `extensionManagementServerService` / `extensionTipsService` / `integrityService` / `tunnelService` / `userDataAutoSyncService`）。下账 patch 201 / 823 / 824 / 829 / 836 / 838。
+- **新 transform 2 `sourcemap-ignore.mjs`**（3 targets）：html/json/markdown-language-features 的 `.vscodeignore` 在 `**/*.tsbuildinfo` 后插入 `**/*.js.map`、`**/*.css.map`（VSIX 不带 source map）。下账 patch 121 / 122 / 123。
+- **中途缺陷（已修）**：`sourcemap-ignore.mjs` 头部块注释里写了含 `*/` 的 glob，提前结束注释 → `node --check` SyntaxError；改注释措辞后通过。
+- **验证**：materialize exit 0（patches **505** / transforms **67 targets** / failures 0）；verify **ok:true**（compared 8104 / chat 257）；client tsc **exit 0**；`probe-workbench-boundary` exit 0；`gen-ledgers --check` OK。
+- **账**：本轮起点 531 → 505（−26）；chat 257 未动；transforms 46 → 67 targets（7 个 transform 条目）；非 chat 272 → 248。
