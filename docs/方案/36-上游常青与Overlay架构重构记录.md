@@ -1628,3 +1628,19 @@
 - **profile 依赖**：`package.json` 的 `dependencies["dsh-ide"]` 已是 `file:D:/DSH-IDE/packages/host/dist/dsh-ide-1.0.0-dev.2.tgz`（`write-profile-dependency` 提示已指向该路径，不重复写）。
 - **真机手动验收**仍由用户本人做（不代签）；用户方便时重启 DSH Desktop 让新 profile 插件生效。
 
+
+## 163. Phase 2 批次 22（2026-12-25 夜→12-26 凌晨，第 130 轮）：prune 5 个零引用 MCP/agentHost 孤儿文件 + 全链重建（`ov-final-aq` 20/20）
+
+- **发现**：非 chat 侧 240 个补丁中，5 个目标文件在生成树中**零引用**（静态引用 + import 路径双重扫描 + 名称级 grep 复核均 0 命中；它们在上游的 importers 全部来自已被 prune 的 chat/mcp/server 模块）：
+  - `src/vs/platform/customizationMarketplace/common/mcpGalleryMarketplaceProvider.ts`（patch 185）
+  - `src/vs/platform/mcp/common/allowedMcpServersService.ts`（patch 212）
+  - `src/vs/platform/mcp/common/modelContextProtocolApps.ts`（patch 218）
+  - `src/vs/workbench/contrib/mcp/common/mcpTelemetry.ts`（patch 897）
+  - `src/vs/workbench/services/agentHost/common/agentHostSandboxSource.ts`（patch 900）
+- **动作**：5 个文件写入 `prune.globs`；**下账 5 个 patch**（patches **443 → 438**，chat 203 未动）；audit 副本 `.build/pruned-orphan-patches/batch22/`。脚本内置安全校验：若任一目标在树中被他文件引用则拒绝。
+- **验证（重建前）**：materialize exit 0（patches 438 / deletedStale 5 / failures 0）；verify **ok:true**（compared 7862 / chat 203）；client tsc **exit 0**；`gen-overlay-registry` 重生成（438）；`gen-ledgers` OK；`probe-workbench-boundary` exit 0；`dsh:quality` exit 0（日志 `.build/quality-batch22.log`）。
+- **重建链**（gulp 2.22 min → stage → build-host → build-plugin 全 exit 0）：新 tgz **41,919,900 B / 2704 files / sha256 `f5606a9e0b458f948dc93d384eba513161d98ede80821fc5ffdaeac0144193e7`**（batch22 前 41,919,746 B / `4fd8e993…`；同文件数，体积 +154 B 属 minifier 输出漂移）。
+- **整树门禁 `ov-final-aq` 20/20 全绿**（failed: none；`.build/opt/gates/ov-final-aq/`）：typecheck-client 32.9 s、dsh-quality 127.1 s、boundary-scan 5.1 s、upstream-sync-selfcheck 35.5 s、gen-ledgers-check、materialize-check、overlay-tooling、coexistence-probes 等全部 exit 0。
+- **账**：本轮（第 129–130 轮合计）patches **531 → 438**（−93）；chat 257 → 203（−54）；非 chat 274 → **235**（−39）；transforms 5 → 10 条 / 78 targets；prune globs 1847 → 2101；tgz 42,000,735 → **41,919,900 B**（−80,835 B）；2704 files（−103）。
+- **续工**：非 chat 235 仍远高于 ≤40 预算——剩余多为真实产品缝（stock-AI 剥离的 23 个纯删 + 193 个语义改动 + 24 个产品灌注 add-only），逐个转 transform 边际收益低、风险高。**chat 203 与 ≤40 出口的差距如实留账，列入待用户拍板**（见记录 §152.1）。
+

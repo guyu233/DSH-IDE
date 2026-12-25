@@ -798,14 +798,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "185",
-      "target": "src/vs/platform/customizationMarketplace/common/mcpGalleryMarketplaceProvider.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "186",
       "target": "src/vs/platform/customizationMarketplace/electron-browser/customizationMarketplaceService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -982,14 +974,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "212",
-      "target": "src/vs/platform/mcp/common/allowedMcpServersService.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "213",
       "target": "src/vs/platform/mcp/common/mcpGalleryService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -1024,14 +1008,6 @@
     {
       "id": "217",
       "target": "src/vs/platform/mcp/common/mcpResourceScannerService.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "218",
-      "target": "src/vs/platform/mcp/common/modelContextProtocolApps.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -3662,24 +3638,8 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "897",
-      "target": "src/vs/workbench/contrib/mcp/common/mcpTelemetry.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "899",
       "target": "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStartedService.ts",
-      "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "900",
-      "target": "src/vs/workbench/services/agentHost/common/agentHostSandboxSource.ts",
       "reason": "1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatContracts path, local structural stubs)",
       "owner": "dsh-ide",
       "tests": [],

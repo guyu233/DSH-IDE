@@ -17,12 +17,12 @@
 
 | 桶 | 当前 | 预算 | 达标 |
 |---|---|---|---|
-| patches（上游文件） | **443** | ≤ 40 | 否 |
+| patches（上游文件） | **438** | ≤ 40 | 否 |
 | chat 目录直接 patch | **203** | = 0 | 否 |
 | forks（整文件替换） | 8 | 极少（不得藏大量改动） | — |
 | new-files（产品自有） | 550 | 上游不得同名 | — |
 | transforms | 10 条 / 78 targets | — | — |
-| prune.globs 行 | 2096 | 无泄漏 | — |
+| prune.globs 行 | 2101 | 无泄漏 | — |
 
 ## 3. transforms
 
@@ -39,7 +39,7 @@
 | `stock-ai-entry-peel` | 5 | stock Chat/AI product entries removed (WB-Q14/W1-CUT): copilot lint plugin, dictation, terminal chat contributions, agent-plugin search key, |
 | `product-brand-lines` | 2 | product-surface copy: two pinned user-facing lines say VS Code → DSH-IDE (files mention VS Code elsewhere and keep upstream wording there) |
 
-## 4. patches（443 条；按 id 排序）
+## 4. patches（438 条；按 id 排序）
 
 | id | target | owner | tests | reason | verified |
 |---|---|---|---|---|---|
@@ -120,7 +120,6 @@
 | 182 | `src/vs/platform/chat/common/chatSessionHistory.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 183 | `src/vs/platform/chat/common/chatSettings.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 184 | `src/vs/platform/customizationMarketplace/common/customizationMarketplaceSources.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 185 | `src/vs/platform/customizationMarketplace/common/mcpGalleryMarketplaceProvider.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 186 | `src/vs/platform/customizationMarketplace/electron-browser/customizationMarketplaceService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 190 | `src/vs/platform/dialogs/electron-browser/dialog.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 191 | `src/vs/platform/dnd/browser/dnd.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
@@ -143,13 +142,11 @@
 | 209 | `src/vs/platform/launch/electron-main/launchMainService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 210 | `src/vs/platform/localTranscription/node/localTranscriptionService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 211 | `src/vs/platform/mcp/common/allowedMcpServers.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 212 | `src/vs/platform/mcp/common/allowedMcpServersService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 213 | `src/vs/platform/mcp/common/mcpGalleryService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 214 | `src/vs/platform/mcp/common/mcpManagement.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 215 | `src/vs/platform/mcp/common/mcpManagementService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 216 | `src/vs/platform/mcp/common/mcpPlatformTypes.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 217 | `src/vs/platform/mcp/common/mcpResourceScannerService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 218 | `src/vs/platform/mcp/common/modelContextProtocolApps.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 224 | `src/vs/platform/native/electron-main/auth.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 225 | `src/vs/platform/native/electron-main/nativeHostMainService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 226 | `src/vs/platform/onboarding/electron-main/onboardingTryoutHandoff.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
@@ -478,9 +475,7 @@
 | 887 | `src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatModelRouterDecisionContentPart.ts` | dsh-ide | — | 1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatC | 1.151.1 |
 | 892 | `src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelProviderIcons.ts` | dsh-ide | — | 1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatC | 1.151.1 |
 | 893 | `src/vs/workbench/contrib/chat/common/customizationHarness/customizationPluginOperations.ts` | dsh-ide | — | 1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatC | 1.151.1 |
-| 897 | `src/vs/workbench/contrib/mcp/common/mcpTelemetry.ts` | dsh-ide | — | 1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatC | 1.151.1 |
 | 899 | `src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStartedService.ts` | dsh-ide | — | 1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatC | 1.151.1 |
-| 900 | `src/vs/workbench/services/agentHost/common/agentHostSandboxSource.ts` | dsh-ide | — | 1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatC | 1.151.1 |
 | 901 | `src/vs/workbench/services/agentsMode/browser/agentsModeService.ts` | dsh-ide | — | 1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatC | 1.151.1 |
 | 902 | `src/vs/workbench/contrib/localization/common/localizationsActions.ts` | dsh-ide | — | AO-16: workbench.action.configureLocale is gated in the DSH-IDE shell — language is owned by DSH loc | 1.151.1 |
 | 903 | `src/vs/platform/lifecycle/electron-main/lifecycleMainService.ts` | dsh-ide | — | AO-17 P1 (model B): window-all-closed keeps the IDE main alive windowless while the background core  | 1.151.1 |
