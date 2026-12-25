@@ -1,8 +1,8 @@
-# 开工提示词 · 上游常青与 Overlay 架构重构（全项目换轨）· 续工版（2026-12-27 第 137 轮核对 git）
+# 开工提示词 · 上游常青与 Overlay 架构重构（全项目换轨）· 续工版（2026-12-27 第 138 轮核对 git）
 
 > 说明：本文件是 **35 号方案的全量施工入口**，覆盖用户 2026-12-22 拍板「整个项目都重来，改成这种更好的机制」；覆盖 VS Code Workbench + DSH client 两条上游的常青维护机制。AO-17 专项子提示词另有 [`开工提示词-多窗口与无窗口IDE能力.md`](./开工提示词-多窗口与无窗口IDE能力.md)（其代码必须按本提示词的 overlay 规则落）。
 > 方案真源：[`35-上游常青与Overlay架构重构方案.md`](./35-上游常青与Overlay架构重构方案.md)；决策真源：[`../笔记/重写决策台账.md`](../笔记/重写决策台账.md) **§15 AO-18（已修订为全项目 Overlay 化）**、§14 OV-1–OV-7；背景：[`31-整体架构优化方案.md`](./31-整体架构优化方案.md) §16/§17、[`32-整体架构优化记录.md`](./32-整体架构优化记录.md) §9–§11；并行方案：[`33-多窗口与无窗口IDE能力方案.md`](./33-多窗口与无窗口IDE能力方案.md)、[`29-Overlay机制优化方案.md`](./29-Overlay机制优化方案.md)；**进度真源**：[`36-上游常青与Overlay架构重构记录.md`](./36-上游常青与Overlay架构重构记录.md)（最新 §174）。
-> 状态（2026-12-27 第 137 轮收口后）：**换轨主体已落地，Phase 2 瘦身出口未达**——分支 `overlay-migration`；VS Code 基座 **1.151.1**（overlay：`patches 421 / chat 197 / forks 8 / new-files 550 / transforms 12 条 96 targets`，verify `compared 7861`，`applied3way 0`）；DSH client 基线 **dsh-v0.4.0-alpha.1**（`e018ed8b99`，24 包 / 79 文件 = 68 patch + 7 fork + 4 delete）；tgz **41,919,881 B / 2704 files / sha256 `df2c6fa3…`**；最近整树门禁 **`ov-final-aw` 21/21**（含第 21 道 `upstream-patch-budget` 棘轮门禁，上限 421/197，出口目标 40/0）；CDP 七审计 `ok=true`（`run-2026-12-25T19-07-19-521Z`，对 batch27 构建）；长期基线 **`ov-final-aw`**（`scripts/dsh-opt-baseline.recorded.json`，recordedAt `2026-12-25T19:10:16Z`）；desktop profile 已同步、freshness OK。**进度真源已写至记录 36 §176**（§147–§170 = 第 129–132 轮，§171–§174 = 第 133–136 轮，§175–§176 = 第 136–137 轮）。下一次门禁 label 用 `ov-final-ax`。不要重新讨论已定稿决策。
+> 状态（2026-12-27 第 138 轮收口后）：**换轨主体已落地，Phase 2 瘦身出口未达**——分支 `overlay-migration`；VS Code 基座 **1.151.1**（overlay：`patches 413 / chat 196 / forks 8 / new-files 550 / transforms 12 条 105 targets`，verify `compared 7861`，`applied3way 0`）；DSH client 基线 **dsh-v0.4.0-alpha.1**（`e018ed8b99`，24 包 / 79 文件 = 68 patch + 7 fork + 4 delete）；tgz **41,919,958 B / 2704 files / sha256 `97671b68…`**；最近整树门禁 **`ov-final-ax` 21/21**（含第 21 道 `upstream-patch-budget` 棘轮门禁，上限 413/196，出口目标 40/0）；CDP 七审计 `ok=true`（`run-2026-12-25T19-34-40-796Z`，对 batch28 构建）；长期基线 **`ov-final-ax`**（`scripts/dsh-opt-baseline.recorded.json`，recordedAt `2026-12-25T19:37:38Z`）；desktop profile 已同步、freshness OK。**进度真源已写至记录 36 §177**（§147–§170 = 第 129–132 轮，§171–§174 = 第 133–136 轮，§175–§177 = 第 136–138 轮）。下一次门禁 label 用 `ov-final-ay`。不要重新讨论已定稿决策。
 
 ---
 
@@ -12,10 +12,10 @@
 
 1. `docs/方案/35-上游常青与Overlay架构重构方案.md`（全文，唯一方案真源）
 2. `docs/笔记/重写决策台账.md` §15 **AO-18**（含 2026-12-22 修订：全项目 Overlay 化）与 AO-1–AO-17、§14 OV-1–OV-7；Q23/Q4/Q8/Q59 等底线
-3. `docs/方案/36-上游常青与Overlay架构重构记录.md` **§147–§176**（第 129–137 轮：materialize stale-cleanup、批次 13–27 瘦身 531→421、Rust A=0、CI fetch→materialize→verify、patch budget 棘轮门禁第 21 道、CDP ok、长期基线 `ov-final-aw`）——**续工入口以该记录尾部为准**
+3. `docs/方案/36-上游常青与Overlay架构重构记录.md` **§147–§177**（第 129–138 轮：materialize stale-cleanup、批次 13–28 瘦身 531→413、Rust A=0、CI fetch→materialize→verify、patch budget 棘轮门禁第 21 道、CDP ok、长期基线 `ov-final-ax`）——**续工入口以该记录尾部为准**
 4. `docs/方案/31-整体架构优化方案.md` §16/§17、`docs/方案/32-整体架构优化记录.md` §9–§11、`docs/方案/33-多窗口与无窗口IDE能力方案.md`、`docs/方案/29-Overlay机制优化方案.md`（DSH client OV-1–OV-5 规格真源；独立提示词已归档 `docs/archive/overlay-optimization/`，只作追溯）
 5. `AGENTS.md`（§0.0 底线、门禁命令、产品事实）；`docs/architecture/03-骨架与触点.md`、`04-Workbench契约基线.md`；`docs/方案/03-补丁台账.md`；`docs/README.md` / `docs/方案/README.md`
-6. 现有工具/数据：`scripts/dsh-upstream-materialize.mjs` / `dsh-upstream-verify.mjs` / `dsh-upstream-sync.mjs` / `dsh-upstream-doctor.mjs`、`dsh/upstream.lock.json`、`dsh/workbench-overlays/**`（`manifest.json` 421 条 patch / chat 197、`prune.globs`、`patches/`、`fork/`、`new-files/`、`transforms/` 12 条 96 targets）、`scripts/dsh-overlay-sync.mjs`、`scripts/dsh-client-upgrade.mjs`、`scripts/dsh-client-patch.mjs`、`scripts/gen-client-overlays.mjs` / `sync-client-overlays.mjs` / `verify-client-overlays.mjs` / `materialize-dsh-client.mjs`、`scripts/dsh-opt-*.mjs`、`scripts/dsh-opt-gates.mjs`、`scripts/gen-ledgers.mjs`、`scripts/dsh-browser-audit.mjs`（自带本地 LAN 内容服务器）、`.build/ov-dsh04-run-cdp.mjs`（Electron-as-node 的 CDP 审计包装器）、`packages/workbench`（materialize 生成物，**不是源码真源**）、`packages/host`、`dsh/client`、`dsh/ide-overlays`
+6. 现有工具/数据：`scripts/dsh-upstream-materialize.mjs` / `dsh-upstream-verify.mjs` / `dsh-upstream-sync.mjs` / `dsh-upstream-doctor.mjs`、`dsh/upstream.lock.json`、`dsh/workbench-overlays/**`（`manifest.json` 413 条 patch / chat 196、`prune.globs`、`patches/`、`fork/`、`new-files/`、`transforms/` 12 条 105 targets）、`scripts/dsh-overlay-sync.mjs`、`scripts/dsh-client-upgrade.mjs`、`scripts/dsh-client-patch.mjs`、`scripts/gen-client-overlays.mjs` / `sync-client-overlays.mjs` / `verify-client-overlays.mjs` / `materialize-dsh-client.mjs`、`scripts/dsh-opt-*.mjs`、`scripts/dsh-opt-gates.mjs`、`scripts/gen-ledgers.mjs`、`scripts/dsh-browser-audit.mjs`（自带本地 LAN 内容服务器）、`.build/ov-dsh04-run-cdp.mjs`（Electron-as-node 的 CDP 审计包装器）、`packages/workbench`（materialize 生成物，**不是源码真源**）、`packages/host`、`dsh/client`、`dsh/ide-overlays`
 
 > **工作树保护（第一件事）**：先 `git status` 与 `git log -3` 核对现场；若存在并发/未提交改动（另一会话或用户正在改），**不得回退、覆盖、丢弃**，先提交/协调。`packages/workbench` 手改会被 `dsh-upstream-verify` 拒绝——凡是 workbench 改动一律改 `dsh/workbench-overlays/**` 后 materialize。`docs/DSH-IDE-台账.md` 由 `gen-ledgers` 生成，勿手改。
 
@@ -27,7 +27,7 @@
 - **上游只读**：VS Code 上游缓存（`.build/vscode-upstream/<tag>`）与 DSH 上游源树只读；不手改、不提交上游原文件；`packages/workbench` 是 **materialize 生成目录**（在 `.gitignore` 内）。
 - **Overlay 是唯一真源**（VS Code）：`dsh/upstream.lock.json` + `dsh/workbench-overlays/**`（`manifest.json`、`prune.globs`、`patches/`、`fork/`、`new-files/`、`transforms/`）。
   - `prune.globs`：目录/文件级声明裁剪；上游在 prune 内的变化自动忽略。
-  - `patches/`：**仅上游 seam 文件**的最小 unified diff + manifest 元数据（id/target/reason/owner/tests/lastVerifiedTag）；目标 ≤ ~40 个上游文件、chat 目录直接 patch = 0（**当前 421 / chat 197，未达；棘轮门禁上限即当前值，只降不升**）。
+  - `patches/`：**仅上游 seam 文件**的最小 unified diff + manifest 元数据（id/target/reason/owner/tests/lastVerifiedTag）；目标 ≤ ~40 个上游文件、chat 目录直接 patch = 0（**当前 413 / chat 196，未达；棘轮门禁上限即当前值，只降不升**）。
   - `fork/`：极少量整文件替换（优先 patch；确需才用）。`new-files/`：产品自有代码（含探针与 DSH 产品层），目标路径上游不得同名；同名碰撞 fail。`transforms/`：构建期确定性机械变换；同一上游文件只能属于 prune/patches/fork/transforms 之一。
 - **DSH client**：沿用 `dsh/ide-overlays` 注册表 + 混合借用（24 包 / 79 文件 = 68 patch + 7 fork + 4 delete，含 AO-14 `ui-settings-account`）；OV-1–OV-5 工具已落（`dsh-overlay-sync`、materialize 防丢 guard、`gen-client-overlays` 生成 `docs/前端分叉登记.md` 受控块 + `--check`、`dsh-client-upgrade` 冲突报告、`dsh-client-patch` 视图）；升级走 dry-run → 修 overlay → verify → 重建 lib/staged app → 门禁；overlay 包数只减不增；OV-6 单源化可后续。
 - **进度不后退**：base bump 先 dry-run，失败不推进 `upstream.lock.json`；不冻结版本（lock 只是当前快照指针）；不丢现有功能/决策；不碰 DSH 本体/第三方插件源码；无隐藏窗口、无模型 C、无 detached daemon、无云 agent；B1/B2/B3 + P1–P4 + Q23 不破。
@@ -40,12 +40,12 @@
 
 **Phase 1 · Overlay 工具链与等效验证（已完成）**：`dsh/upstream.lock.json` + materialize/verify/sync/doctor 四工具；`packages/workbench` 移出 git 成为生成物；快照等效 11264/11264。
 
-**Phase 2 · Workbench 瘦身（进行中：patches 421 / forks 8 / new-files 550 / transforms 12 条 96 targets，chatPatches 197；棘轮预算上限 421/197，出口 ≤ ~40、chat=0）**
+**Phase 2 · Workbench 瘦身（进行中：patches 413 / forks 8 / new-files 550 / transforms 12 条 105 targets，chatPatches 196；棘轮预算上限 413/196，出口 ≤ ~40、chat=0）**
 - 五桶拆分：prune / transforms / new-files / patches / 恢复上游原样；每批提交、每批门禁绿：
   1. `prune.globs` 已是目录级（142 条）声明裁剪；
   2. 本地新增文件在 `new-files/`；
   3. 机械修改下沉 transforms（现 46 条）；
-  4. 剩余 seam 改最小 patches 并登记元数据；**逐类归类**：本地 semantic 改动仍以 patch 形式存在（421 条，其中非 chat 224 个），需继续归入 prune / transforms / new-files 或恢复上游原样；**先做 `dsh-upstream-doctor` / `dsh-workbench-upgrade` 报告盘点再动手**；
+  4. 剩余 seam 改最小 patches 并登记元数据；**逐类归类**：本地 semantic 改动仍以 patch 形式存在（413 条，其中非 chat 217 个），需继续归入 prune / transforms / new-files 或恢复上游原样；**先做 `dsh-upstream-doctor` / `dsh-workbench-upgrade` 报告盘点再动手**；
   5. 验证等效 + 全量门禁。
 - **出口标准**：patched upstream files ≤ ~40（不得把大量改动藏进 fork）、chat 目录直接上游 patch 数 = 0、prune 无泄漏、`verify --check` 绿、`patch budget` 门禁启用；`packages/workbench` 可干净 materialize 重建。
 
@@ -70,9 +70,9 @@
 - **Rust 纪律**：无测量不立项；NAPI 单 crate 优先；sidecar 过测量闸（BC-3）。
 - **体积纪律**：tgz 只降不升（AO-16 语言包增量单列豁免/记账）；DSH overlay 只减不增。
 - **门禁顺序**（按经验排序，耗时在括号里）：
-  1. `node scripts/dsh-upstream-materialize.mjs`（~3–4 min）→ `node scripts/dsh-upstream-verify.mjs`（expect `patches 421 / newFiles 550 / compared 7861` 一类数字）；
+  1. `node scripts/dsh-upstream-materialize.mjs`（~3–4 min）→ `node scripts/dsh-upstream-verify.mjs`（expect `patches 413 / newFiles 550 / compared 7861` 一类数字）；
   2. 重建 app（**不要用 `pnpm run gulp`**）：`$env:PATH="C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64;$env:PATH"; node --experimental-strip-types --max-old-space-size=8192 ./node_modules/gulp/bin/gulp.js vscode-win32-x64-min`（~2.25 min，输出 `D:\VSCode-win32-x64\resources\app`，**signtool 在 PATH 里否则 `spawn signtool.exe ENOENT`**）→ `node scripts/dsh-stage-slim-app.mjs` → `node packages/host/scripts/build-host.mjs` → `node packages/host/scripts/build-plugin.mjs`（135 offline probes；产出 tgz 并打印 bytes/files/sha256）；
-  3. `node scripts/dsh-quality.mjs`（~2.5 min；失败先看 `.build/quality*.log` 末尾是哪个探针）→ `node scripts/gen-ledgers.mjs --check` → `node scripts/dsh-opt-gates.mjs ov-final-<next>`（~10 min，含 `upstream-sync-selfcheck` 与第 21 道 `upstream-patch-budget`；**最新 label `ov-final-aw` 21/21，下一个用 `ov-final-ax`**）；
+  3. `node scripts/dsh-quality.mjs`（~2.5 min；失败先看 `.build/quality*.log` 末尾是哪个探针）→ `node scripts/gen-ledgers.mjs --check` → `node scripts/dsh-opt-gates.mjs ov-final-<next>`（~10 min，含 `upstream-sync-selfcheck` 与第 21 道 `upstream-patch-budget`；**最新 label `ov-final-ax` 21/21，下一个用 `ov-final-ay`**）；
   4. CDP 七审计：**必须用 Electron-as-node 包装器** `node .build\ov-dsh04-run-cdp.mjs`（内部 `DeepSeek Harness.exe` + `ELECTRON_RUN_AS_NODE=1` spawn `scripts/dsh-opt-cdp-audits.mjs`，日志 `.build/ov-cdp-dsh04.log` 末尾看 `DONE ok=true`；可用 `AUDIT_ONLY="settings,browser"` 窄跑；裸 `node` 跑会因 asar 的 ESM import 失败）；
   5. connected 采样（长期基线）：`$env:ELECTRON_RUN_AS_NODE='1'; & "C:\Users\xiaow\AppData\Local\Programs\DeepSeek Harness\DeepSeek Harness.exe" scripts/dsh-opt-connected.mjs --runs 3 --idle-seconds 5 --settle-seconds 8 --drift-seconds 120 --drift-runs 1 --multi-window --out .build/opt/connected/report.json`（~4 min）→ `node scripts/dsh-opt-baseline.mjs --label <label> --record`（写 `scripts/dsh-opt-baseline.recorded.json` + `.build/opt/baseline/<label>.json`）；
   6. desktop profile 重装：`%USERPROFILE%\.dsh\profiles\desktop` 下删 `node_modules\dsh-ide` → `pnpm add "file:D:/DSH-IDE/packages/host/dist/dsh-ide-1.0.0-dev.2.tgz" --force`（**可能在外网依赖解析上挂起**：若 CPU 长时间不动则终止 pnpm，核对安装树文件数= tgz 条目数、`app/out/**/preload.js` 含 `capability-dispatch`、`node-pty/prebuilds/win32-x64/conpty.node` 在位）→ `node packages/host/scripts/probe-installed-plugin-freshness.test.mjs`（expect `OK installed-plugin freshness ... matches repo bytes`）；
