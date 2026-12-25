@@ -1651,3 +1651,11 @@
 - **做法**：`.build/sync-installed-profile.mjs` —— `tar -xf` 新 tgz 到临时目录，逐文件字节比较，只覆盖安装树内字节不同的**常规文件**（不改权限/链接，缺失则拒绝）。`--apply` 复制 33 个文件；复检 **changed:0 / missing:0 / stale:0**；`probe-installed-plugin-freshness` 仍 OK。
 - **说明**：profile 的 `dependencies["dsh-ide"]` 已指向 `file:D:/DSH-IDE/packages/host/dist/dsh-ide-1.0.0-dev.2.tgz`（同路径新内容），无需改 package.json。真机验收仍由用户本人做；用户方便时重启 DSH Desktop 使新构建生效。
 
+
+## 165. batch22 重建后 CDP 七审计首跑 ok=true + 基线刷新 `ov-final-aq`（2026-12-26 00:16–00:19 本地）
+
+- **CDP 七审计**（对 batch22 新构建，run `run-2026-12-25T16-16-02-848Z`）：**首跑即 `DONE ok=true errors=[]`**，adaptive / rightbar / startdoors / settings / browser / docpreview / perf-resize 全 exit 0；`windowReadyMs 132`、`dshUsableMs 3002`（前一次 ov-final-ap2 的同一口径：877 / 3145）。说明第 129 轮首跑失败确为一次性启动抖动（§160）。
+- **长期基线**：`node scripts/dsh-opt-baseline.mjs --label ov-final-aq --record` → `scripts/dsh-opt-baseline.recorded.json` 更新为 **`ov-final-aq`**（tgz **41,919,900 B / 2704 files**、sha `f5606a9e0b458f…`；quality 20/20；cdp ok=true；connected 沿用最近采样）。`.build/opt/baseline/ov-final-aq.json` 落盘。
+- **profile**：已与新 tgz 字节一致（§164）。
+- **本轮收尾状态**：patches **438**（chat 203 / 非 chat 235）、transforms 10 条 / 78 targets、prune 2101 行、forks 8、new-files 550；整树门禁 **`ov-final-aq` 20/20**；CDP ok=true；`dsh:quality` exit 0；client tsc exit 0；`gen-ledgers --check` 与 `gen-overlay-registry --check` 均 OK。
+
