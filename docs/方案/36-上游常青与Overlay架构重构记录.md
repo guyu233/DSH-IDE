@@ -1659,3 +1659,12 @@
 - **profile**：已与新 tgz 字节一致（§164）。
 - **本轮收尾状态**：patches **438**（chat 203 / 非 chat 235）、transforms 10 条 / 78 targets、prune 2101 行、forks 8、new-files 550；整树门禁 **`ov-final-aq` 20/20**；CDP ok=true；`dsh:quality` exit 0；client tsc exit 0；`gen-ledgers --check` 与 `gen-overlay-registry --check` 均 OK。
 
+
+## 166. Phase 2 第四类「恢复上游原样」可行性测量（2026-12-26，第 131 轮，结论：不收敛，保留 patch）
+
+- **动机**：chat 203 个补丁中 186 个是 `.ts`；逐一比对「把文件恢复成上游字节」后本地相对 import 是否仍有落点，得到 **105 个** 无缺失依赖的候选（其余 81 个引用已被 prune 的模块，不能恢复）。
+- **试验（batch23，可回滚）**：备份 overlay → 从 manifest 摘掉这 105 个 patch（patches 438→333，chat 203→98）→ materialize（333 patch / failures 0）→ verify ok（compared 7862）→ `tsc --noEmit`：**100 条错误 / 36 文件**（TS2339×53、TS2305×16、TS2554×8、TS2353×6、TS2724×4…）。
+- **两轮固定点迭代仍不收敛**：① 保留 77 个「自身无错且无非还原错误 importer」的候选、恢复 28 个 → tsc 降到 **14 条 / 10 文件**；② 把 14 条错误文件所 import 的 27 个已还原依赖重新装回补丁 → 又升到 **18 条**（出现新的导出缺失：`chatPlanReviewData` 的导出、`chatModes` 的 `getChatModeSourceLabel`、`hookTypes` 的 `isLocalFormatHookEventName` 等）。
+- **结论**：chat 目录的补丁不是「各自独立的本地适配」，而是围绕 **stock-AI 剥离后的公共类型/契约层** 互相咬合的一整套；「恢复上游」会来回拉扯（A 还原→B 报错→B 还原→C 报错），**不是可以逐文件摘除的**。这从另一面印证 §152.1 的判断：chat 清零/大幅还原只能作为一次专门的 stock-AI 剥离专项来做。
+- **已回滚**：`node .build/batch23-revert-chat.mjs --restore` → `git status` 干净，manifest/prune/patch 文件与试验前一致（patches 438 / chat 203）。
+
