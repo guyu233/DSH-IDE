@@ -15,6 +15,11 @@ const RULES = {
   'src/vs/workbench/contrib/webview/browser/pre/index.html': [
     ["throw new Error('An instance of the VS Code API has already been acquired');", "throw new Error('An instance of the DSH-IDE API has already been acquired');"],
   ],
+  // policyDiagnosticsMarkdown: the report heading names the product; two localize() strings in the same
+  // file deliberately keep upstream "VS Code" wording (checked in upstream), so only this line is pinned.
+  'src/vs/workbench/browser/actions/policyDiagnosticsMarkdown.ts': [
+    ["return '# VS Code Policy Diagnostics\\n\\n' +", "return '# DSH-IDE Policy Diagnostics\\n\\n' +"],
+  ],
 }
 
 export function apply(rel, text) {

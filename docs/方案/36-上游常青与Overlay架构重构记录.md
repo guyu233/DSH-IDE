@@ -1747,3 +1747,15 @@
 - **验证**：`probe-overlay-tooling` exit 0；`dsh:quality` exit 0（`.build/quality-batch26.log`）；**整树门禁 `ov-final-au` 21/21 全绿**（含 `upstream-patch-budget` 46.7 s 与 `upstream-sync-selfcheck` 35.4 s）。
 - **账**：patches 435 / chat 203 / transforms 11 条 80 targets / prune 2102 不变；tgz 与基线沿用 `ov-final-at`（本轮未改生成树）。
 
+
+## 174. Phase 2 批次 26（2026-12-26 凌晨，第 136 轮）：2 个「别名+品牌」混合补丁并入既有 transforms（patches 435 → 433）
+
+- **发现**：对 435 个补丁重新分类（alias-only / workbench-prefix-only / comments-only / string-literal-only）。`alias-only` 与 `workbench-prefix-only` 均已归零；**115 个含 `chatContracts` 改动的补丁中**，有 2 个可以「先别名 transform、再品牌 transform」完全复现生成树：
+  - **patch 258** `src/vs/workbench/browser/actions/developerActions.ts`：`/agentHost/ → /chatContracts/` + 7 处 `VS Code → DSH-IDE`（整文件品牌）。验证：`chatcontracts.apply` 后再 `product-brand-string.apply` 与上游 → **=== 当前生成树字节**。做法：加入 `chatcontracts-agenthost-path`（执行序 0）与 `product-brand-string`（执行序 3）两 transform 的 targets（顺序天然满足别名先于品牌）。
+  - **patch 260** `src/vs/workbench/browser/actions/policyDiagnosticsMarkdown.ts`：别名 + **仅 1 行**品牌（`return '# VS Code Policy Diagnostics\n\n' +` → DSH-IDE）；同文件另 2 处 `localize(... "VS Code policies ...")` 须保留上游文案 → 不能整文件 replaceAll。做法：加入 `chatcontracts-agenthost-path`，并在 `product-brand-lines.mjs` 加固定行规则（该文件原不在其 targets）。
+- **动作**：`product-brand-lines.mjs` 增 1 条 pinned 规则；manifest 两 transform targets 各 +1（`chatcontracts` 14→16、`product-brand-string` 6→7、`product-brand-lines` 2→3）；**下账 patch 258 / 260**（patches **435 → 433**，chat 203 未动）；棘轮上限同步下调至 **433**；audit `.build/folded-transform-patches/batch26/`。
+- **验证（重建前）**：materialize exit 0（patches **433** / transforms **84 targets** / `transformNoop: []` / failures 0）；verify **ok:true**（compared 7861）；`verify --budget` exit 0；client tsc **exit 0**；`dsh:quality` exit 0（`.build/quality-batch26b.log`）；`probe-overlay-tooling` exit 0（含 must-hit 断言，84/84 命中）。
+- **重建**（gulp 1.3 min → stage → build-host → build-plugin 全 exit 0）：新 tgz **41,920,027 B / 2704 files / sha256 `4fd40bc8a15ea739…`**（前 41,919,914 B / `340bb3cd…`）。
+- **整树门禁 `ov-final-av` 21/21 全绿**（failed: none；`.build/opt/gates/ov-final-av/`）：含 `upstream-patch-budget` 47.0 s、`upstream-sync-selfcheck` 35.3 s 等。
+- **账**：patches **531 → 433**（−98）；chat 203；非 chat 274 → **230**；transforms 11 条 / **84 targets**；prune 2102。
+

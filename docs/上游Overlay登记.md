@@ -17,30 +17,30 @@
 
 | 桶 | 当前 | 预算 | 达标 |
 |---|---|---|---|
-| patches（上游文件） | **435** | 棘轮 ≤ 435（只降不升）；出口 ≤ 40 | 棘轮 OK / 出口未达 |
+| patches（上游文件） | **433** | 棘轮 ≤ 433（只降不升）；出口 ≤ 40 | 棘轮 OK / 出口未达 |
 | chat 目录直接 patch | **203** | 棘轮 ≤ 203（只降不升）；出口 = 0 | 棘轮 OK / 出口未达 |
 | forks（整文件替换） | 8 | 极少（不得藏大量改动） | — |
 | new-files（产品自有） | 550 | 上游不得同名 | — |
-| transforms | 11 条 / 80 targets | — | — |
+| transforms | 11 条 / 84 targets | — | — |
 | prune.globs 行 | 2102 | 无泄漏 | — |
 
 ## 3. transforms
 
 | id | targets | reason |
 |---|---|---|
-| `chatcontracts-agenthost-path` | 14 | agentHost → chatContracts platform path alias (DSH-owned chatContracts replaces upstream agentHost); pure deterministic path rewrite |
+| `chatcontracts-agenthost-path` | 16 | agentHost → chatContracts platform path alias (DSH-owned chatContracts replaces upstream agentHost); pure deterministic path rewrite |
 | `build-repo-root-depth` | 25 | workbench moved under packages/workbench/ — build scripts derive repo root two levels deeper + repo-root-relative literals gain the packages |
 | `inlinechat-import-alias` | 10 | stock inlineChat modules peeled; contract imports alias to dsh/browser/stubs/dshInlineChatContract.js (relative path computed per importing  |
-| `product-brand-string` | 6 | product surface names itself DSH-IDE; upstream user-facing copy says "VS Code" (pure deterministic string rename on these files only) |
+| `product-brand-string` | 7 | product surface names itself DSH-IDE; upstream user-facing copy says "VS Code" (pure deterministic string rename on these files only) |
 | `eslint-directive-rename` | 3 | repo lints with plain no-restricted-syntax; upstream eslint-js/-prefixed disable comments renamed (pure deterministic text change) |
 | `lazy-singleton-registration` | 7 | W2.5 Q51 startup optimization: 6 upstream Delayed singletons registered Lazy (pure single-line rewrite with reason comment) |
 | `sourcemap-ignore` | 3 | language-feature VSIX must not ship source maps: append **/*.js.map + **/*.css.map (pure insertion after **/*.tsbuildinfo) |
 | `stock-chat-peel-registrations` | 4 | stock chat product entry points are peeled (W1-CUT): remove dead stock-chat context provider registrations/imports from 4 non-chat contribut |
 | `stock-ai-entry-peel` | 5 | stock Chat/AI product entries removed (WB-Q14/W1-CUT): copilot lint plugin, dictation, terminal chat contributions, agent-plugin search key, |
-| `product-brand-lines` | 2 | product-surface copy: two pinned user-facing lines say VS Code → DSH-IDE (files mention VS Code elsewhere and keep upstream wording there) |
+| `product-brand-lines` | 3 | product-surface copy: two pinned user-facing lines say VS Code → DSH-IDE (files mention VS Code elsewhere and keep upstream wording there) |
 | `theme-setting-keep-registered` | 1 | color theme setting stays registered for DSH dshThemeSync writes (two explanation comments inserted at a fixed anchor; product UI commands/m |
 
-## 4. patches（435 条；按 id 排序）
+## 4. patches（433 条；按 id 排序）
 
 | id | target | owner | tests | reason | verified |
 |---|---|---|---|---|---|
@@ -172,9 +172,7 @@
 | 253 | `src/vs/workbench/api/common/extHostLocalizationService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 254 | `src/vs/workbench/api/common/extHostTypeConverters.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 255 | `src/vs/workbench/api/node/extHost.node.services.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 258 | `src/vs/workbench/browser/actions/developerActions.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 259 | `src/vs/workbench/browser/actions/helpActions.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 260 | `src/vs/workbench/browser/actions/policyDiagnosticsMarkdown.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 261 | `src/vs/workbench/browser/actions/quickAccessActions.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 262 | `src/vs/workbench/browser/layout.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 263 | `src/vs/workbench/browser/media/floatingPanels.css` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
