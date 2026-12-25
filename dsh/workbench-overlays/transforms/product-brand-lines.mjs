@@ -1,12 +1,13 @@
 /**
  * product-brand-lines — Phase 2 transform (35 §6/§4.1).
  *
- * Two upstream lines name the product "VS Code" in copy the product surface rewrites
- * to DSH-IDE. Unlike product-brand-string (whole-file replaceAll on files that have
- * no other VS Code mentions), these two files mention "VS Code" elsewhere and must
- * keep upstream wording there, so the rewrite is pinned to the exact lines.
+ * Pinned product-surface copy: the product names itself DSH-IDE and has no
+ * "Agents window" surface, but a few upstream files mention the old brand or window
+ * wording next to other mentions that must keep the upstream text. Unlike
+ * product-brand-string (whole-file replaceAll on files with no other mentions),
+ * these lines are pinned to the exact text.
  *
- * Absorbs 2 patches: 742, 794.
+ * Absorbs 5 patches: 742, 794, 743, 424, 770.
  */
 const RULES = {
   'src/vs/workbench/contrib/extensions/common/extensionsFileTemplate.ts': [
@@ -19,6 +20,21 @@ const RULES = {
   // file deliberately keep upstream "VS Code" wording (checked in upstream), so only this line is pinned.
   'src/vs/workbench/browser/actions/policyDiagnosticsMarkdown.ts': [
     ["return '# VS Code Policy Diagnostics\\n\\n' +", "return '# DSH-IDE Policy Diagnostics\\n\\n' +"],
+  ],
+  // searchExtensionsTool: only the model description's product name is rewritten; the
+  // userDescription localize string keeps upstream "VS Code extensions" wording.
+  'src/vs/workbench/contrib/extensions/common/searchExtensionsTool.ts': [
+    ['browsing Visual Studio Code Extensions Marketplace', 'browsing the DSH-IDE Extensions Marketplace'],
+  ],
+  // fusionPhasePillActionViewItem: the phase title names the DSH-IDE fusion surface.
+  'src/vs/workbench/contrib/chat/browser/widget/chatContentParts/fusionPhasePillActionViewItem.ts': [
+    ['"Copilot Fusion phase: {0}"', '"HydraFusion phase: {0}"'],
+  ],
+  // settingsEditorSettingIndicators: DSH-IDE has no Agents window; pinned to the three
+  // user-facing strings that name it (other "window" wording stays upstream).
+  'src/vs/workbench/contrib/preferences/browser/settingsEditorSettingIndicators.ts': [
+    ['"Cannot be changed in Agents window"', '"Cannot be changed in this window"'],
+    ['"This setting cannot be changed in the Agents window."', '"This setting cannot be changed in the current window."'],
   ],
 }
 

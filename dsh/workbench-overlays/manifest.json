@@ -26,7 +26,8 @@
         "src/vs/workbench/services/agentHost/common/localModelService.ts",
         "src/vs/workbench/contrib/policyExport/electron-browser/policyExport.contribution.ts",
         "src/vs/workbench/browser/actions/developerActions.ts",
-        "src/vs/workbench/browser/actions/policyDiagnosticsMarkdown.ts"
+        "src/vs/workbench/browser/actions/policyDiagnosticsMarkdown.ts",
+        "src/vs/workbench/contrib/chat/browser/widget/chatContentParts/fusionPhasePillActionViewItem.ts"
       ],
       "reason": "agentHost → chatContracts platform path alias (DSH-owned chatContracts replaces upstream agentHost); pure deterministic path rewrite",
       "owner": "dsh-ide",
@@ -62,7 +63,8 @@
         "build/lib/extensionTarget.ts",
         "build/lib/apiProposalNames.ts",
         "build/next/nls-plugin.ts",
-        "build/npm/update-all-grammars.ts"
+        "build/npm/update-all-grammars.ts",
+        "src/tsconfig.base.json"
       ],
       "reason": "workbench moved under packages/workbench/ — build scripts derive repo root two levels deeper + repo-root-relative literals gain the packages/workbench/ prefix (pure deterministic rewrite; absorbs 12 path-prefix patches in batch17)",
       "owner": "dsh-ide",
@@ -101,7 +103,8 @@
         "src/vs/workbench/api/common/extHostCommands.ts",
         "src/vs/workbench/contrib/extensions/electron-browser/extensionsSlowActions.ts",
         "src/vs/workbench/contrib/url/browser/trustedDomainsFileSystemProvider.ts",
-        "src/vs/workbench/browser/actions/developerActions.ts"
+        "src/vs/workbench/browser/actions/developerActions.ts",
+        "src/vs/workbench/contrib/welcomeWalkthrough/browser/editor/vs_code_editor_walkthrough.ts"
       ],
       "reason": "product surface names itself DSH-IDE; upstream user-facing copy says \"VS Code\" (pure deterministic string rename on these files only)",
       "owner": "dsh-ide",
@@ -178,7 +181,10 @@
         "src/vs/workbench/contrib/codeEditor/browser/codeEditor.contribution.ts",
         "src/vs/workbench/contrib/terminal/terminal.all.ts",
         "src/vs/workbench/contrib/extensions/common/extensions.ts",
-        "src/vs/workbench/services/extensions/common/extensionPoints.json"
+        "src/vs/workbench/services/extensions/common/extensionPoints.json",
+        "src/vs/workbench/contrib/extensions/browser/extensionsViews.ts",
+        "src/vs/workbench/contrib/extensions/common/extensionQuery.ts",
+        "src/vs/workbench/contrib/issue/browser/issueFormService.ts"
       ],
       "reason": "stock Chat/AI product entries removed (WB-Q14/W1-CUT): copilot lint plugin, dictation, terminal chat contributions, agent-plugin search key, 4 chat-only extension points",
       "owner": "dsh-ide",
@@ -192,7 +198,10 @@
       "targets": [
         "src/vs/workbench/contrib/extensions/common/extensionsFileTemplate.ts",
         "src/vs/workbench/contrib/webview/browser/pre/index.html",
-        "src/vs/workbench/browser/actions/policyDiagnosticsMarkdown.ts"
+        "src/vs/workbench/browser/actions/policyDiagnosticsMarkdown.ts",
+        "src/vs/workbench/contrib/extensions/common/searchExtensionsTool.ts",
+        "src/vs/workbench/contrib/chat/browser/widget/chatContentParts/fusionPhasePillActionViewItem.ts",
+        "src/vs/workbench/contrib/preferences/browser/settingsEditorSettingIndicators.ts"
       ],
       "reason": "product-surface copy: two pinned user-facing lines say VS Code → DSH-IDE (files mention VS Code elsewhere and keep upstream wording there)",
       "owner": "dsh-ide",
@@ -632,14 +641,6 @@
     {
       "id": "157",
       "target": "src/mainImpl.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "158",
-      "target": "src/tsconfig.base.json",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -2006,14 +2007,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "424",
-      "target": "src/vs/workbench/contrib/chat/browser/widget/chatContentParts/fusionPhasePillActionViewItem.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "425",
       "target": "src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatAgentMergeContent.css",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -2998,32 +2991,8 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "738",
-      "target": "src/vs/workbench/contrib/extensions/browser/extensionsViews.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "739",
       "target": "src/vs/workbench/contrib/extensions/browser/extensionsWorkbenchService.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "740",
-      "target": "src/vs/workbench/contrib/extensions/common/extensionQuery.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "743",
-      "target": "src/vs/workbench/contrib/extensions/common/searchExtensionsTool.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -3040,14 +3009,6 @@
     {
       "id": "748",
       "target": "src/vs/workbench/contrib/inlineCompletions/browser/inlineCompletions.contribution.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "751",
-      "target": "src/vs/workbench/contrib/issue/browser/issueFormService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -3128,14 +3089,6 @@
     {
       "id": "769",
       "target": "src/vs/workbench/contrib/preferences/browser/preferencesRenderers.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "770",
-      "target": "src/vs/workbench/contrib/preferences/browser/settingsEditorSettingIndicators.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -3272,14 +3225,6 @@
     {
       "id": "799",
       "target": "src/vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "800",
-      "target": "src/vs/workbench/contrib/welcomeWalkthrough/browser/editor/vs_code_editor_walkthrough.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -3678,8 +3623,8 @@
   "lastVerifiedTag": "1.148.0",
   "budget": {
     "mode": "ratchet",
-    "maxPatchedFiles": 421,
-    "maxChatPatches": 197,
+    "maxPatchedFiles": 413,
+    "maxChatPatches": 196,
     "exitTarget": {
       "maxPatchedFiles": 40,
       "maxChatPatches": 0

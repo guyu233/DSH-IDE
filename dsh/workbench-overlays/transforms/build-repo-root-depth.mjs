@@ -13,8 +13,11 @@
  *    (product.json, src/vscode-dts, extensions/<id>, build/checksums, comment examples).
  *
  * Together these replace 25 single-purpose patches (13 + 12 measured 2026-12-25).
+ * 2026-12-27 (batch28): the tsconfig base typings path joins the literal table
+ * (src/tsconfig.base.json: ../.build -> ../../../.build).
  */
 const LITERALS = {
+  'src/tsconfig.base.json': [['"../.build/typings/electron.d.ts"', '"../../../.build/typings/electron.d.ts"']],
   'build/lib/chromiumSource.ts': [["from '../../cgmanifest.json'", "from '../../../../cgmanifest.json'"]],
   'build/lib/monaco-api.ts': [["from '../../tsfmt.json'", "from '../../../../tsfmt.json'"]],
   'build/lib/electronVersion.ts': [["path.join(repoRoot, 'product.json')", "path.join(repoRoot, 'packages/workbench/product.json')"]],

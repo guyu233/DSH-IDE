@@ -6,7 +6,10 @@
  * the agent-plugin search context key and four extension points that only stock chat
  * consumes. Each is a fixed line deletion at a stable upstream anchor.
  *
- * Absorbs 5 patches: 056, 727, 741, 786, 826.
+ * 2026-12-27 (batch28): the @agentPlugins extension-query filter, the agentPlugins
+ * search command and the IssueSource.AgentsWindow reporter branch are peeled too.
+ *
+ * Absorbs 8 patches: 056, 727, 741, 786, 826, 738, 740, 751.
  */
 const RULES = {
   'build/lib/oxlintConfig.ts': [
@@ -26,6 +29,17 @@ const RULES = {
     ['\t"chatResources",\n', ''],
     ['\t"chatViewsWelcome",\n', ''],
     ['\t"mcpServerDefinitionProviders",\n', ''],
+  ],
+  // @agentPlugins is an agent-plugin marketplace filter; the query parser drops it.
+  'src/vs/workbench/contrib/extensions/browser/extensionsViews.ts': [
+    [' && !/@agentPlugins/i.test(query)', ''],
+  ],
+  'src/vs/workbench/contrib/extensions/common/extensionQuery.ts': [
+    ["'agentPlugins', ", ''],
+  ],
+  // The internal issue reporter branch for the Agents window is gone in DSH-IDE.
+  'src/vs/workbench/contrib/issue/browser/issueFormService.ts': [
+    [' || issueSource === IssueSource.AgentsWindow', ''],
   ],
 }
 

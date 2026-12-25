@@ -17,31 +17,31 @@
 
 | 桶 | 当前 | 预算 | 达标 |
 |---|---|---|---|
-| patches（上游文件） | **421** | 棘轮 ≤ 421（只降不升）；出口 ≤ 40 | 棘轮 OK / 出口未达 |
-| chat 目录直接 patch | **197** | 棘轮 ≤ 197（只降不升）；出口 = 0 | 棘轮 OK / 出口未达 |
+| patches（上游文件） | **413** | 棘轮 ≤ 413（只降不升）；出口 ≤ 40 | 棘轮 OK / 出口未达 |
+| chat 目录直接 patch | **196** | 棘轮 ≤ 196（只降不升）；出口 = 0 | 棘轮 OK / 出口未达 |
 | forks（整文件替换） | 8 | 极少（不得藏大量改动） | — |
 | new-files（产品自有） | 550 | 上游不得同名 | — |
-| transforms | 12 条 / 96 targets | — | — |
+| transforms | 12 条 / 105 targets | — | — |
 | prune.globs 行 | 2102 | 无泄漏 | — |
 
 ## 3. transforms
 
 | id | targets | reason |
 |---|---|---|
-| `chatcontracts-agenthost-path` | 16 | agentHost → chatContracts platform path alias (DSH-owned chatContracts replaces upstream agentHost); pure deterministic path rewrite |
-| `build-repo-root-depth` | 25 | workbench moved under packages/workbench/ — build scripts derive repo root two levels deeper + repo-root-relative literals gain the packages |
+| `chatcontracts-agenthost-path` | 17 | agentHost → chatContracts platform path alias (DSH-owned chatContracts replaces upstream agentHost); pure deterministic path rewrite |
+| `build-repo-root-depth` | 26 | workbench moved under packages/workbench/ — build scripts derive repo root two levels deeper + repo-root-relative literals gain the packages |
 | `inlinechat-import-alias` | 10 | stock inlineChat modules peeled; contract imports alias to dsh/browser/stubs/dshInlineChatContract.js (relative path computed per importing  |
-| `product-brand-string` | 7 | product surface names itself DSH-IDE; upstream user-facing copy says "VS Code" (pure deterministic string rename on these files only) |
+| `product-brand-string` | 8 | product surface names itself DSH-IDE; upstream user-facing copy says "VS Code" (pure deterministic string rename on these files only) |
 | `eslint-directive-rename` | 3 | repo lints with plain no-restricted-syntax; upstream eslint-js/-prefixed disable comments renamed (pure deterministic text change) |
 | `lazy-singleton-registration` | 7 | W2.5 Q51 startup optimization: 6 upstream Delayed singletons registered Lazy (pure single-line rewrite with reason comment) |
 | `sourcemap-ignore` | 3 | language-feature VSIX must not ship source maps: append **/*.js.map + **/*.css.map (pure insertion after **/*.tsbuildinfo) |
 | `stock-chat-peel-registrations` | 4 | stock chat product entry points are peeled (W1-CUT): remove dead stock-chat context provider registrations/imports from 4 non-chat contribut |
-| `stock-ai-entry-peel` | 5 | stock Chat/AI product entries removed (WB-Q14/W1-CUT): copilot lint plugin, dictation, terminal chat contributions, agent-plugin search key, |
-| `product-brand-lines` | 3 | product-surface copy: two pinned user-facing lines say VS Code → DSH-IDE (files mention VS Code elsewhere and keep upstream wording there) |
+| `stock-ai-entry-peel` | 8 | stock Chat/AI product entries removed (WB-Q14/W1-CUT): copilot lint plugin, dictation, terminal chat contributions, agent-plugin search key, |
+| `product-brand-lines` | 6 | product-surface copy: two pinned user-facing lines say VS Code → DSH-IDE (files mention VS Code elsewhere and keep upstream wording there) |
 | `theme-setting-keep-registered` | 1 | color theme setting stays registered for DSH dshThemeSync writes (two explanation comments inserted at a fixed anchor; product UI commands/m |
 | `stock-peel-deletions` | 12 | phase 2 peel: fixed whole-line deletions of stock Chat/AI/MCP entry points, dead contribution registrations and stock-chat-only remnants (WB |
 
-## 4. patches（421 条；按 id 排序）
+## 4. patches（413 条；按 id 排序）
 
 | id | target | owner | tests | reason | verified |
 |---|---|---|---|---|---|
@@ -97,7 +97,6 @@
 | 155 | `src/bootstrap-esm.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 156 | `src/bootstrap-fork.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 157 | `src/mainImpl.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 158 | `src/tsconfig.base.json` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 159 | `src/tsconfig.json` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 160 | `src/tsec.exemptions.json` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 161 | `src/vs/amdX.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
@@ -268,7 +267,6 @@
 | 421 | `src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatToolGroupSummary.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 422 | `src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatToolInputOutputContentPart.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 423 | `src/vs/workbench/contrib/chat/browser/widget/chatContentParts/chatTurnPillsPart.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 424 | `src/vs/workbench/contrib/chat/browser/widget/chatContentParts/fusionPhasePillActionViewItem.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 425 | `src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatAgentMergeContent.css` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 426 | `src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatConfirmationWidget.css` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 427 | `src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatImageGenerationBatchPart.css` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
@@ -392,13 +390,9 @@
 | 735 | `src/vs/workbench/contrib/extensions/browser/extensionRecommendationsService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 736 | `src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 737 | `src/vs/workbench/contrib/extensions/browser/extensionsViewlet.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 738 | `src/vs/workbench/contrib/extensions/browser/extensionsViews.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 739 | `src/vs/workbench/contrib/extensions/browser/extensionsWorkbenchService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 740 | `src/vs/workbench/contrib/extensions/common/extensionQuery.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 743 | `src/vs/workbench/contrib/extensions/common/searchExtensionsTool.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 746 | `src/vs/workbench/contrib/files/browser/views/explorerViewer.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 748 | `src/vs/workbench/contrib/inlineCompletions/browser/inlineCompletions.contribution.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 751 | `src/vs/workbench/contrib/issue/browser/issueFormService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 752 | `src/vs/workbench/contrib/issue/browser/issueReporterOverlay.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 753 | `src/vs/workbench/contrib/mcp/common/mcpRegistryTypes.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 754 | `src/vs/workbench/contrib/mcp/common/mcpServerRequestHandler.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
@@ -409,7 +403,6 @@
 | 762 | `src/vs/workbench/contrib/notebook/browser/controller/editActions.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 767 | `src/vs/workbench/contrib/onboarding/browser/onboardingTryoutService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 769 | `src/vs/workbench/contrib/preferences/browser/preferencesRenderers.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 770 | `src/vs/workbench/contrib/preferences/browser/settingsEditorSettingIndicators.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 771 | `src/vs/workbench/contrib/preferences/browser/settingsLayout.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 772 | `src/vs/workbench/contrib/quickaccess/browser/commandsQuickAccess.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 774 | `src/vs/workbench/contrib/scm/browser/scm.contribution.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
@@ -427,7 +420,6 @@
 | 797 | `src/vs/workbench/contrib/welcomeGettingStarted/browser/media/gettingStarted.css` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 798 | `src/vs/workbench/contrib/welcomeGettingStarted/browser/startupPage.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 799 | `src/vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 800 | `src/vs/workbench/contrib/welcomeWalkthrough/browser/editor/vs_code_editor_walkthrough.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 803 | `src/vs/workbench/electron-browser/desktop.contribution.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 804 | `src/vs/workbench/electron-browser/desktop.main.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 805 | `src/vs/workbench/electron-browser/window.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |

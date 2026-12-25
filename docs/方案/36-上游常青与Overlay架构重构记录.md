@@ -1785,3 +1785,19 @@
 - **整树门禁 `ov-final-aw` 21/21 全绿**（failed: none；`.build/opt/gates/ov-final-aw/`）：含 `upstream-patch-budget` 46.6 s、`upstream-sync-selfcheck` 35.4 s 等。
 - **profile**：`sync-installed-profile --apply` 复制 15 个变动常规文件，复查 changed 0 / 2704 文件，`probe-installed-plugin-freshness` OK。
 - **账**：patches **531 → 421**（−110）；chat **257 → 197**；非 chat 274 → **224**；transforms 12 条 / 96 targets；prune 2102 不变。
+
+## 177. Phase 2 批次 28（2026-12-26 凌晨，第 138 轮）：8 个「品牌 / 措辞 / 路径深度」补丁并入 5 条既有 transform（patches 421 → 413，chat 197 → 196）
+
+- **发现**：batch27 的整行删除家族把 pureDelete 可吸收项清空后，重新扫描 small-residual 候选（对上游应用全部 transform 后与生成树的差），找到 8 个单点补丁，每一个都在上游文本上做纯文本改写即可逐字节复现生成树（逐一 `=== cur` 验证）：
+  - **800** `src/vs/workbench/contrib/welcomeWalkthrough/browser/editor/vs_code_editor_walkthrough.ts`：整文件品牌替换 **Visual Studio Code**（2）+ **VS Code**（5）→ DSH-IDE ⇒ 并入 `product-brand-string`（规则扩展为「先长短语后短短语」，既有 7 target 回归全 true）。
+  - **743** `src/vs/workbench/contrib/extensions/common/searchExtensionsTool.ts`：固定行 `browsing Visual Studio Code Extensions Marketplace` → `browsing the DSH-IDE Extensions Marketplace`（同文件 `userDescription` 保留上游 `VS Code extensions` 措辞 ⇒ 必须固定行）⇒ 并入 `product-brand-lines`。
+  - **424** `src/vs/workbench/contrib/chat/browser/widget/chatContentParts/fusionPhasePillActionViewItem.ts`：`/agentHost/ → /chatContracts/`（1 处）+ 固定行 `"Copilot Fusion phase: {0}"` → `"HydraFusion phase: {0}"` ⇒ 同时加入 `chatcontracts-agenthost-path` 与 `product-brand-lines`（执行序：别名 index 0 → brand-lines index 9，天然满足）。
+  - **770** `src/vs/workbench/contrib/preferences/browser/settingsEditorSettingIndicators.ts`：3 条 Agents window 文案 → this window / the current window ⇒ 并入 `product-brand-lines`（另 3 处 `Agents window` 注释级提及不动）。
+  - **158** `src/tsconfig.base.json`：`../.build/typings/electron.d.ts`（2 处）→ `../../../.build/typings/electron.d.ts` ⇒ 并入 `build-repo-root-depth` 的 LITERALS 表（仓库根相对路径深度家族）。
+  - **738** `src/vs/workbench/contrib/extensions/browser/extensionsViews.ts`（2 处 `&& !/@agentPlugins/i.test(query)` 删除）、**740** `.../common/extensionQuery.ts`（`'agentPlugins', ` 删除）、**751** `.../issue/browser/issueFormService.ts`（` || issueSource === IssueSource.AgentsWindow` 删除）⇒ 并入 `stock-ai-entry-peel`（stock Chat/AI 入口剥离家族，共 +3 条固定替换规则）。
+- **动作**：修改 4 个 transform 源文件（`product-brand-string.mjs` 增加长短语替换；`product-brand-lines.mjs` +3 文件 5 条规则；`build-repo-root-depth.mjs` LITERALS +1 文件；`stock-ai-entry-peel.mjs` +3 文件 4 条规则）；manifest：`product-brand-string` targets 7→8、`product-brand-lines` 3→6、`chatcontracts-agenthost-path` 16→17、`build-repo-root-depth` 25→26、`stock-ai-entry-peel` 5→8（**新增 9 个 target 归属**，其中 424 挂两条 transform）；**下账 8 个 patch 文件**（归档 `.build/folded-transform-patches/batch28/`）；棘轮上限降到 **413/196**；transforms 12 条 / targets 96 → **105**。
+- **验证（重建前）**：materialize exit 0（patches **413** / transforms **105** / `transformNoop: []` / failures 0）；verify **ok:true**（patchedFiles 413、chatPatches 196、compared 7861）；`verify --budget` exit 0；client tsc **exit 0**；`probe-overlay-tooling` exit 0；`dsh:quality` exit 0（`.build/quality-batch28.log`）；`gen-ledgers --check` OK；`gen-overlay-registry --check` OK（413 / 196 / 12 / 550）。
+- **重建**（gulp → stage → build-host → build-plugin 全 exit 0）：新 tgz **41,919,958 B / 2704 files / sha256 `97671b68b7677670497a20507dd55691b9ca0152a658ca2758ba2cbb8b79aa94`**（batch27 为 41,919,881 B / `df2c6fa3…`）。
+- **整树门禁 `ov-final-ax` 21/21 全绿**（failed: none；`.build/opt/gates/ov-final-ax/`）：含 `upstream-patch-budget` 45.1 s、`upstream-sync-selfcheck` 33.8 s 等。
+- **profile**：`sync-installed-profile --apply` 复制 15 个变动常规文件，复查 changed 0 / 2704 文件，`probe-installed-plugin-freshness` OK。
+- **账**：patches 421 → **413**（chat 197 → **196**，非 chat 224 → **217**）；transforms 12 条 / **105 targets**；prune 2102 不变。
