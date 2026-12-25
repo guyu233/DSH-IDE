@@ -1710,3 +1710,13 @@
 - **整树门禁 `ov-final-at` 21/21 全绿**（failed: none；`.build/opt/gates/ov-final-at/`）：含新道 `upstream-patch-budget` exit 0（47.0 s）、typecheck-client 33.5 s、dsh-quality 126.8 s、upstream-sync-selfcheck 35.2 s 等。
 - **账**：patches **531 → 435**（−96）；chat 257 → 203；非 chat 274 → **232**；transforms 10 → **11 条 / 80 targets**；prune globs 2102。
 
+
+## 171. 第 133 轮：入口提示词 / plan 35 状态行对齐 round-132 事实（文档收口）
+
+- **入口提示词页首**（`docs/方案/开工提示词-上游常青与Overlay架构重构.md`）原停留在 12-24 第 128 轮：`patches 531 / transforms 46 / tgz 42,000,735 B / ov-final-an 20/20 / 下次 label ov-final-ao`。更新为当前：标题「第 132 轮核对 git」；状态行 `patches 435 / chat 203 / forks 8 / new-files 550 / transforms 11 条 80 targets`、verify compared 7861、tgz **41,919,914 B / 2704 files / sha `340bb3cd…`**、最近整树门禁 **`ov-final-at` 21/21**（含第 21 道 `upstream-patch-budget` 棘轮）、CDP run `run-2026-12-25T17-51-11-981Z` ok=true、长期基线 `ov-final-at`、desktop profile 已同步 freshness OK、进度真源至记录 §170；**下次门禁 label 用 `ov-final-au`**。
+- **入口提示词正文**同步 6 处：§0 必读第 3 条由 §144–§146 → **§147–§170**；`patches/` 目标行「当前 435 / chat 203，未达；棘轮门禁上限即当前值，只降不升」；Phase 2 标题行 `patches 435 / transforms 11 条 80 targets，chatPatches 203`；§0 现有工具 `manifest.json` 435 条（chat 203）/ transforms 11 条；Phase 2 第 4 步「435 条，其中非 chat 232 个」；§3 门禁命令说明「最新 label `ov-final-at` 21/21，下一个用 `ov-final-au`」。
+- **plan 35 状态行**：区间 → 第 129–132 轮 / §147–§170；`prune.globs` 2096 → 2102；门禁句「batch24 后」→「batch25 后」。
+- **验证**：`gen-ledgers --check` OK（10 类）、`gen-overlay-registry --check` OK（435 / 203 / 11 / 550）；grep 确认入口提示词无残留旧数字 `531 / 257 / transforms 46 / ov-final-an`（历史叙述里的 531→435 除外）。
+- **未改代码/未改生成树**：本轮纯文档；tgz 与门禁结果沿用第 132 轮 `ov-final-at`（21/21）、CDP ok、基线 `ov-final-at`。
+- **续工**：非 chat 232 个补丁已进入「单行/机械可提取」尾段（剩余 12 个单行补丁多为 IPC 白名单、MCP peel、空值守卫等产品语义）；Phase 2 出口（≤40 / chat 0）与 tgz 预算差异仍需独立专项 / 用户拍板。
+
