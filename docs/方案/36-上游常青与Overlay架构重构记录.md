@@ -1507,3 +1507,11 @@
 - **验证**：materialize exit 0（upstream 7493 / pruned 14458 / patches 526 / deletedStale 3 / failures 0）；verify **ok:true**（compared 8104 / chatPatches 257）；client tsc **exit 0**；build tsc 147 条错误全部为既有（pruned 测试目录与未跟踪依赖导致，**无一条**指向本批 3 个文件）。
 - **观察（不修）**：`packages/workbench/build/tsconfig.json` 的 `tsc --noEmit` 在换轨后从未纳入门禁，当前 147 条既有错误（含 `build/lib/test/*.test.ts` 引用已 prune 的 `azure-pipelines/**`、`build/next/index.ts` 未使用变量等）——属历史欠账，非本批引入，记此备查。
 - **续工**：非 chat 侧 526-257=269 个补丁待归类；下一步把 build 侧「根深度 + packages/workbench 前缀」类改写并入 `build-repo-root-depth` transform（候选 040 / 055 / 046 / 043 / 050 / 102 / 104 等），再逐类清点 `src/` 下纯 peel / 纯注释补丁。
+
+## 150. Phase 2 批次 17（2026-12-25，第 129 轮）：12 个 build 路径补丁并入 `build-repo-root-depth` transform
+
+- **依据**：非 chat 侧 build/ 下 12 个补丁目标只做两类确定性改写——① `import.meta.dirname` 深度链（含 `fs.realpathSync.native(path.dirname(...))` 包裹形式）；② 仓库根相对字面量加 `packages/workbench/` 前缀（`product.json`、`src/vscode-dts`、`src/vs/...` 注释、`build/checksums/electron.txt`、`extensions/${extension}`、`../../cgmanifest.json`、`../../tsfmt.json`、`rootDir/src`、`['package.json','remote/package.json']`）。
+- **根因修复**：原 `build-repo-root-depth` transform 的深度正则在 `path.dirname(` 与紧跟的 `)` 数量不匹配时会少一个右括号（`fs.realpathSync(path.dirname(path.dirname(...))))` → 少 `)`）。改为**平衡重写**：统计 `path.dirname(` 个数 n，在其后补 n+2 个 `)` 再保留原多余右括号 `close.slice(n)`。先用脚本验证：12 个候选精确匹配当前生成树、既有 13 个 target 结果不变（13/13）。
+- **动作**：`transforms/build-repo-root-depth.mjs` 重写（`depth()` + 逐文件字面量表 `LITERALS`）；manifest transform targets **13 → 25**；**下账 12 个 patch**（040 chromiumSource / 055 monaco-api / 046 electronVersion / 043 dependencies / 050 extractExtensionPoints / 102 cloudSandboxSetup / 104 electronTypes / 025 dictation-runtime common / 048 extensionTarget / 036 apiProposalNames / 091 nls-plugin / 109 update-all-grammars）；audit 副本 `.build/folded-transform-patches/batch17/`。
+- **验证**：materialize exit 0（patches **514** / transforms **58** / newFiles 550 / forks 8 / failures 0）；verify **ok:true**（compared 8104 / chatPatches 257）；client tsc **exit 0**；`probe-workbench-boundary` exit 0（13 self-test）；`gen-ledgers --check` OK。
+- **账**：patches 531（本轮起点）→ 514（−17）；chat 257 未动；transforms 46 → 58；非 chat 272 → 257。

@@ -48,9 +48,21 @@
         "build/lib/tsgo.ts",
         "build/next/agentHostCrypto.ts",
         "build/npm/cloudSandbox.ts",
-        "build/npm/installWithoutSaving.ts"
+        "build/npm/installWithoutSaving.ts",
+        "build/lib/chromiumSource.ts",
+        "build/lib/monaco-api.ts",
+        "build/lib/electronVersion.ts",
+        "build/lib/dependencies.ts",
+        "build/lib/extractExtensionPoints.ts",
+        "build/npm/cloudSandboxSetup.ts",
+        "build/npm/electronTypes.ts",
+        "build/dictation-runtime/common.ts",
+        "build/lib/extensionTarget.ts",
+        "build/lib/apiProposalNames.ts",
+        "build/next/nls-plugin.ts",
+        "build/npm/update-all-grammars.ts"
       ],
-      "reason": "workbench moved under packages/workbench/ — build scripts derive repo root two levels deeper (pure depth rewrite)",
+      "reason": "workbench moved under packages/workbench/ — build scripts derive repo root two levels deeper + repo-root-relative literals gain the packages/workbench/ prefix (pure deterministic rewrite; absorbs 12 path-prefix patches in batch17)",
       "owner": "dsh-ide",
       "tests": [
         "probe-workbench-boundary"
@@ -135,14 +147,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "025",
-      "target": "build/dictation-runtime/common.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "026",
       "target": "build/filters.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -215,24 +219,8 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "036",
-      "target": "build/lib/apiProposalNames.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "039",
       "target": "build/lib/changedFiles.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "040",
-      "target": "build/lib/chromiumSource.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -247,24 +235,8 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "043",
-      "target": "build/lib/dependencies.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "044",
       "target": "build/lib/electron.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "046",
-      "target": "build/lib/electronVersion.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -279,24 +251,8 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "048",
-      "target": "build/lib/extensionTarget.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "049",
       "target": "build/lib/extensions.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "050",
-      "target": "build/lib/extractExtensionPoints.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -321,14 +277,6 @@
     {
       "id": "054",
       "target": "build/lib/i18n.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "055",
-      "target": "build/lib/monaco-api.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -383,14 +331,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "091",
-      "target": "build/next/nls-plugin.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "092",
       "target": "build/next/resources.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -415,24 +355,8 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "102",
-      "target": "build/npm/cloudSandboxSetup.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "103",
       "target": "build/npm/dirs.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "104",
-      "target": "build/npm/electronTypes.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -457,14 +381,6 @@
     {
       "id": "108",
       "target": "build/npm/preinstall.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "109",
-      "target": "build/npm/update-all-grammars.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
