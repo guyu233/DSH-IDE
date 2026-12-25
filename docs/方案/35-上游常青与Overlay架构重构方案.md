@@ -170,7 +170,7 @@ docs/
 4. **patches**：把剩余 seam 修改改为最小 patch 并登记元数据；逐项 review 519 个 keep-local + 190 conflict + 164 merged-clean，能下沉 transforms/new-files/prune/恢复原样的全部下沉；**Phase 2 出口标准：`patched upstream files ≤ 40`（目标；以迁移后实际清单为准），chat 目录 0 patch，`verify --check` 通过。**
 5. **验证等效**：关键行为+门禁全绿；生成树不再手改；`patch budget` 门禁启用。
 
-> **2026-12-25 第 129 轮状态（记录 36 §147–§156）**：`patches 531 → 443`（chat 257 → 203、非 chat 274 → 240）；`transforms` 5 条 46 targets → **10 条 78 targets**（`build-repo-root-depth` 扩展 + `lazy-singleton-registration` / `sourcemap-ignore` / `stock-chat-peel-registrations` / `stock-ai-entry-peel` / `product-brand-lines`）；`prune.globs` 1847 → 2096；materialize 增加 stale-file cleanup（根因：删过的补丁/剪掉的文件会留在生成树）。**出口未达**：patches 443 仍远高于 ≤40，chat 203 未清零——§152.1 实测单点 peel 收益仅 ~25 文件 / ~9 补丁，整目录 prune 需修 239 条 tsc 错误（70 文件），属独立 stock-AI 剥离专项，记入待用户拍板。整树门禁 `ov-final-ao` 20/20 绿。
+> **2026-12-26 第 129–131 轮状态（记录 36 §147–§166）**：`patches 531 → 438`（chat 257 → 203、非 chat 274 → 235）；`transforms` 5 条 46 targets → **10 条 78 targets**（`build-repo-root-depth` 扩展 + `lazy-singleton-registration` / `sourcemap-ignore` / `stock-chat-peel-registrations` / `stock-ai-entry-peel` / `product-brand-lines`）；`prune.globs` 1847 → 2096；materialize 增加 stale-file cleanup（根因：删过的补丁/剪掉的文件会留在生成树）。**出口未达**：patches 438 仍远高于 ≤40，chat 203 未清零——§152.1 实测单点 peel 收益仅 ~25 文件 / ~9 补丁，整目录 prune 需修 239 条 tsc 错误（70 文件），属独立 stock-AI 剥离专项，记入待用户拍板。整树门禁 `ov-final-ao` → **`ov-final-aq` 20/20** 绿（batch22 重建后，tgz 41,919,900 B / 2704 files，CDP 七审计 ok=true）；§166 另记一次「恢复上游原样」试验（105 候选 → 100 条 tsc 错误、两轮固定点不收敛，已回滚），与 §152.1 共同支持「chat 清零需独立专项」。
 
 ### Phase 3：AO-18 升级到 1.151.1（走新机制）
 
