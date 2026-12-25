@@ -1759,3 +1759,15 @@
 - **整树门禁 `ov-final-av` 21/21 全绿**（failed: none；`.build/opt/gates/ov-final-av/`）：含 `upstream-patch-budget` 47.0 s、`upstream-sync-selfcheck` 35.3 s 等。
 - **账**：patches **531 → 433**（−98）；chat 203；非 chat 274 → **230**；transforms 11 条 / **84 targets**；prune 2102。
 
+## 175. 第 136 轮文档同步收口（433 / 84 targets / tgz 41,920,027 / 基线 ov-final-av）与全局替换纠错
+
+**做了什么**：batch26 折入 2 补丁（435→433）后的文档数字同步：`AGENTS.md`、`docs/README.md`、`docs/方案/README.md`、`docs/方案/35-上游常青与Overlay架构重构方案.md`、`docs/方案/开工提示词-上游常青与Overlay架构重构.md`，并把长期基线 `scripts/dsh-opt-baseline.recorded.json` 更新为 `ov-final-av`（recordedAt `2026-12-25T18:38:35.066Z`）。
+
+**纠错（全局 replaceAll 误伤历史叙述）**：
+- AGENTS Round-131 句 `ceiling 433/203` → 恢复历史真值 **437/203**（第 131 轮末 patches 437；438→437）。
+- AGENTS Round-132 句恢复为 **435** / `ov-final-at` / tgz 41,919,914 B / sha `340bb3cd…`；追加 Round-133–136 段（433 / 84 targets / rebuild / `ov-final-av` 21/21 / CDP ok / baseline `ov-final-av` / tgz 41,920,027 B / sha `4fd40bc8…`）；进度行改为「Round-129–136 Phase 2 batches 13–26」。
+- `docs/README.md` L58 与 `docs/方案/README.md` L25：第 132 轮恢复 435，追加「第 136 轮 433 / 84 targets，ov-final-av 21/21」。
+- plan 35 L173 状态块：轮次范围改「第 129–136 轮（记录 36 §147–§174）」、非 chat 改 230、transforms 80→84 的分段写清（batch13–25=80，batch26=+4）；门禁链改为 `ov-final-at`（batch25）→ `ov-final-av`（batch26，tgz 41,920,027 / sha 4fd40bc8 / baseline ov-final-av）。
+- 开工提示词：标题与状态行轮次改第 136 轮；CDP run id 改 `run-2026-12-25T18-35-38-315Z`（batch26 构建）；长期基线改 `ov-final-av` / recordedAt `2026-12-25T18:38:35Z`；记录指针改 §174（§147–§170=129–132，§171–§174=133–136）；L30「当前 435 / chat 203」→ 433；门禁 label「最新 ov-final-av 21/21，下一个 ov-final-aw」。
+
+**验证**：`gen-ledgers --check` OK（10 类账本）；`gen-overlay-registry --check` OK（patches 433, chat 203, transforms 11, new-files 550）；残留 `435` 仅存于历史句（Round-132 / 第 132 轮），plan 35 与本提示词已无 435。本轮**纯文档**，未动生成树/tgz/门禁结果（沿用 `ov-final-av` 21/21、CDP ok、基线 `ov-final-av`）。
