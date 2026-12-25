@@ -1687,3 +1687,14 @@
 - **长期基线**：`node scripts/dsh-opt-baseline.mjs --label ov-final-ar --record` → `scripts/dsh-opt-baseline.recorded.json` 更新为 **`ov-final-ar`**（recordedAt `2026-12-25T16:58:43.157Z`）；`.build/opt/baseline/ov-final-ar.json` 落盘。质量组 20/20、CDP ok=true。tgz **41,919,983 B / 2704 files**。
 - **本轮（第 131 轮）小结**：batch23「恢复上游原样」试验（105 候选 → 100 条 tsc 错误 → 固定点不收敛 → 回滚，§166）；batch24 prune 1 个真孤儿 `agentHostFileSystemService.ts`（patch 810 下账，438→437）+ 重建 + `ov-final-ar` 20/20 + CDP ok；文档数字同步（AGENTS / docs README / plan 35 → 437）。
 
+
+## 169. Phase 5 · patch budget 门禁真正启用（棘轮预算）+ 03-补丁台账基线更新（2026-12-26，第 131 轮）
+
+- **缺口（提示词 Phase 5 未完成项）**：`scripts/dsh-upstream-verify.mjs --budget` 早已实现（`manifest.budget` 默认 40 / 0 超限即 exit 1），但① **20 道整树门禁里没有任何一道调用它**（只有 `upstream-sync-selfcheck` 与 `materialize-check`），② manifest 根本没有 `budget` 字段，③ 直接启用 40/0 会让门禁永远红（当前 437/203）。
+- **做法（棘轮预算，只降不升）**：`manifest.budget = { mode: 'ratchet', maxPatchedFiles: 437, maxChatPatches: 203, exitTarget: { maxPatchedFiles: 40, maxChatPatches: 0 }, note: '…Current count is the ceiling; any increase fails the upstream-patch-budget gate. Lower the ceiling in the same commit whenever a batch reduces it.' }`。语义：当前数量即上限，**任何增加都让门禁红**；每批减账时在同一提交里下调上限。出口目标 40/0 保留为 `exitTarget` 供展示与追踪，不伪装达标。
+- **接入**：`scripts/dsh-opt-gates.mjs` 新增第 21 道 `['upstream-patch-budget', 'node', ['scripts/dsh-upstream-verify.mjs', '--budget'], 'upstream-patch-budget.log']`（在 `materialize-check` 之前）。`verify --budget` 实测 **exit 0**（ok:true，437/203 在棘轮上限内）。
+- **生成器/诊断语义同步**：`gen-overlay-registry.mjs` 预算表改为「棘轮上限 + 出口目标」双列（`棘轮 OK / 出口未达`）；`dsh-upstream-doctor.mjs` 输出新增 `exitTarget`、`withinBudget`（棘轮）与 `atExitTarget`（出口，当前 false）。
+- **03-补丁台账基线更新**（提示词 Phase 5）：`docs/方案/03-补丁台账.md` 基线表从重写期冻结的 1.148.0 / distro `9dc951d8…` / pnpm 12.16.0 → 现 **1.151.1** / distro `12a6f19e3171a5cc47967c67f3dd07ab0c70523b` / pnpm 12.26.0 / Electron 44.11.5 / Node 24.22.1；并在「基线冻结」下加 2026-12-26 更新注（真源 `dsh/upstream.lock.json` + `dsh/workbench-overlays/**`，逐项登记见 `docs/上游Overlay登记.md`）。（该文件为 CRLF，首版锚点含 LF 不匹配，改为逐行替换。）
+- **验证**：`gen-overlay-registry` 重生成后 `--check` OK；`gen-ledgers` 重生成后 `--check` OK；`dsh-upstream-verify --budget` exit 0；**整树门禁 `ov-final-as` 21/21 全绿**（`.build/opt/gates/ov-final-as/`；新道 `upstream-patch-budget` exit 0，47.3 s；其余 20 道同前）。
+- **说明**：本轮未改生成树与 tgz（仅 manifest 的 budget 字段 + 两个脚本 + 文档 + 台账），故不触发重建；tgz 保持 41,919,983 B / 2704 files / sha `095b2ba0…`（`ov-final-ar`），长期基线 `scripts/dsh-opt-baseline.recorded.json` 仍为 `ov-final-ar`。
+

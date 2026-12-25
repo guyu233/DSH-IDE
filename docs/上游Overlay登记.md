@@ -17,8 +17,8 @@
 
 | 桶 | 当前 | 预算 | 达标 |
 |---|---|---|---|
-| patches（上游文件） | **437** | ≤ 40 | 否 |
-| chat 目录直接 patch | **203** | = 0 | 否 |
+| patches（上游文件） | **437** | 棘轮 ≤ 437（只降不升）；出口 ≤ 40 | 棘轮 OK / 出口未达 |
+| chat 目录直接 patch | **203** | 棘轮 ≤ 203（只降不升）；出口 = 0 | 棘轮 OK / 出口未达 |
 | forks（整文件替换） | 8 | 极少（不得藏大量改动） | — |
 | new-files（产品自有） | 550 | 上游不得同名 | — |
 | transforms | 10 条 / 78 targets | — | — |
@@ -498,7 +498,7 @@
 node scripts/fetch-vscode-upstream.mjs              # 上游缓存（tag 取自 lock）
 node scripts/dsh-upstream-materialize.mjs           # 生成 packages/workbench
 node scripts/dsh-upstream-verify.mjs                # 生成树逐字节对账 + 碰撞检查
-node scripts/dsh-upstream-verify.mjs --budget       # 加 patch budget 判定（超限 exit 1）
+node scripts/dsh-upstream-verify.mjs --budget       # patch budget 棘轮判定（超上限 exit 1；整树门禁第 21 道 upstream-patch-budget）
 node scripts/dsh-upstream-doctor.mjs                # 账本汇总
 node scripts/gen-overlay-registry.mjs --check       # 本文件是否最新
 ```

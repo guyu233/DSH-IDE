@@ -43,6 +43,8 @@ const patches = [...manifest.patches].sort((a, b) => String(a.id).localeCompare(
 const chatPatches = patches.filter((p) => p.target.includes('/contrib/chat/'))
 const transforms = manifest.transforms || []
 const budget = manifest.budget || { maxPatchedFiles: 40, maxChatPatches: 0 }
+const exitTarget = budget.exitTarget || { maxPatchedFiles: 40, maxChatPatches: 0 }
+const ratchet = budget.mode === 'ratchet'
 const brush = (s, n) => String(s ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' ').slice(0, n)
 
 const lines = []
@@ -58,8 +60,8 @@ lines.push('| overlay 根 | `' + (lock.overlay || 'dsh/workbench-overlays') + '`
 lines.push('| electronTarget | `' + (lock.workbench.electronTarget || '—') + '`（沿用 DSH Desktop 借用） |', '')
 lines.push('## 2. 规模与预算', '')
 lines.push('| 桶 | 当前 | 预算 | 达标 |', '|---|---|---|---|')
-lines.push('| patches（上游文件） | **' + patches.length + '** | ≤ ' + budget.maxPatchedFiles + ' | ' + (patches.length <= budget.maxPatchedFiles ? '是' : '否') + ' |')
-lines.push('| chat 目录直接 patch | **' + chatPatches.length + '** | = ' + budget.maxChatPatches + ' | ' + (chatPatches.length <= budget.maxChatPatches ? '是' : '否') + ' |')
+lines.push('| patches（上游文件） | **' + patches.length + '** | ' + (ratchet ? '棘轮 ≤ ' + budget.maxPatchedFiles + '（只降不升）；出口 ≤ ' + exitTarget.maxPatchedFiles : '≤ ' + budget.maxPatchedFiles) + ' | ' + (patches.length <= budget.maxPatchedFiles ? '棘轮 OK' : '超限') + (patches.length <= exitTarget.maxPatchedFiles ? ' / 出口达标' : ' / 出口未达') + ' |')
+lines.push('| chat 目录直接 patch | **' + chatPatches.length + '** | ' + (ratchet ? '棘轮 ≤ ' + budget.maxChatPatches + '（只降不升）；出口 = ' + exitTarget.maxChatPatches : '= ' + budget.maxChatPatches) + ' | ' + (chatPatches.length <= budget.maxChatPatches ? '棘轮 OK' : '超限') + (chatPatches.length <= exitTarget.maxChatPatches ? ' / 出口达标' : ' / 出口未达') + ' |')
 lines.push('| forks（整文件替换） | ' + (manifest.forks || []).length + ' | 极少（不得藏大量改动） | — |')
 lines.push('| new-files（产品自有） | ' + newFiles.length + ' | 上游不得同名 | — |')
 lines.push('| transforms | ' + transforms.length + ' 条 / ' + transforms.reduce((n, t) => n + (t.targets || []).length, 0) + ' targets | — | — |')
@@ -80,7 +82,7 @@ lines.push('```powershell')
 lines.push('node scripts/fetch-vscode-upstream.mjs              # 上游缓存（tag 取自 lock）')
 lines.push('node scripts/dsh-upstream-materialize.mjs           # 生成 packages/workbench')
 lines.push('node scripts/dsh-upstream-verify.mjs                # 生成树逐字节对账 + 碰撞检查')
-lines.push('node scripts/dsh-upstream-verify.mjs --budget       # 加 patch budget 判定（超限 exit 1）')
+lines.push('node scripts/dsh-upstream-verify.mjs --budget       # patch budget 棘轮判定（超上限 exit 1；整树门禁第 21 道 upstream-patch-budget）')
 lines.push('node scripts/dsh-upstream-doctor.mjs                # 账本汇总')
 lines.push('node scripts/gen-overlay-registry.mjs --check       # 本文件是否最新')
 lines.push('```', '')

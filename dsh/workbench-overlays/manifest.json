@@ -3763,5 +3763,15 @@
   "newFiles": {
     "count": 541
   },
-  "lastVerifiedTag": "1.148.0"
+  "lastVerifiedTag": "1.148.0",
+  "budget": {
+    "mode": "ratchet",
+    "maxPatchedFiles": 437,
+    "maxChatPatches": 203,
+    "exitTarget": {
+      "maxPatchedFiles": 40,
+      "maxChatPatches": 0
+    },
+    "note": "Ratchet budget (plan 35 Phase 2 exit target: <=40 patched upstream files, 0 chat patches). Current count is the ceiling; any increase fails the `upstream-patch-budget` gate. Lower the ceiling in the same commit whenever a batch reduces it."
+  }
 }

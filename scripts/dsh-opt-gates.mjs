@@ -26,6 +26,7 @@ const gates = [
 	['verify-client-overlays', 'node', ['scripts/verify-client-overlays.mjs'], 'verify-client-overlays.log'],
 	['overlay-tooling', 'node', ['scripts/probe-overlay-tooling.test.mjs'], 'overlay-tooling.log'],
 	['upstream-sync-selfcheck', 'node', ['scripts/dsh-upstream-sync.mjs', '--to', 'current', '--dry-run'], 'upstream-sync-selfcheck.log'],
+	['upstream-patch-budget', 'node', ['scripts/dsh-upstream-verify.mjs', '--budget'], 'upstream-patch-budget.log'],
 	['materialize-check', 'node', ['scripts/materialize-dsh-client.mjs', '--check'], 'materialize-check.log'],
 	['gen-sync-package-list-check', 'node', ['scripts/gen-sync-package-list.mjs', '--check'], 'gen-sync-package-list-check.log'],
 	['scan-packaged-artifacts', 'node', ['scripts/dsh-scan-packaged-artifacts.mjs'], 'scan-packaged-artifacts.log'],
