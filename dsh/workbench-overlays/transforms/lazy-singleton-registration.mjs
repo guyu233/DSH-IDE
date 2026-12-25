@@ -6,7 +6,7 @@
  * instantiates them at startup. Pure single-line rewrite per target; the trailing comment
  * records the reason and is part of the rewritten line.
  *
- * Absorbs 6 patches: 201, 823, 824, 829, 836, 838.
+ * Absorbs 7 patches: 201, 823, 824, 829, 836, 837, 838.
  */
 const REWRITES = {
   'src/vs/platform/extensionResourceLoader/common/extensionResourceLoaderService.ts': {
@@ -28,6 +28,10 @@ const REWRITES = {
   'src/vs/workbench/services/tunnel/electron-browser/tunnelService.ts': {
     from: 'registerSingleton(ITunnelService, TunnelService, InstantiationType.Delayed);',
     to: 'registerSingleton(ITunnelService, TunnelService, InstantiationType.Lazy); // W2.5 Q51: lazy — no startup instantiation',
+  },
+  'src/vs/workbench/services/userDataSync/browser/userDataSyncWorkbenchService.ts': {
+    from: 'registerSingleton(IUserDataSyncWorkbenchService, UserDataSyncWorkbenchService, InstantiationType.Eager /* Eager because it initializes settings sync accounts */);',
+    to: 'registerSingleton(IUserDataSyncWorkbenchService, UserDataSyncWorkbenchService, InstantiationType.Lazy); // W2.5 Q51: lazy — settings sync is out of scope (Q15/Q45); no startup init',
   },
   'src/vs/workbench/services/userDataSync/electron-browser/userDataAutoSyncService.ts': {
     from: 'registerSingleton(IUserDataAutoSyncService, UserDataAutoSyncService, InstantiationType.Delayed);',

@@ -1698,3 +1698,15 @@
 - **验证**：`gen-overlay-registry` 重生成后 `--check` OK；`gen-ledgers` 重生成后 `--check` OK；`dsh-upstream-verify --budget` exit 0；**整树门禁 `ov-final-as` 21/21 全绿**（`.build/opt/gates/ov-final-as/`；新道 `upstream-patch-budget` exit 0，47.3 s；其余 20 道同前）。
 - **说明**：本轮未改生成树与 tgz（仅 manifest 的 budget 字段 + 两个脚本 + 文档 + 台账），故不触发重建；tgz 保持 41,919,983 B / 2704 files / sha `095b2ba0…`（`ov-final-ar`），长期基线 `scripts/dsh-opt-baseline.recorded.json` 仍为 `ov-final-ar`。
 
+
+## 170. Phase 2 批次 25（2026-12-26 凌晨，第 132 轮）：2 个机械补丁并入 transforms（patches 437 → 435）
+
+- **补丁 837**（`userDataSyncWorkbenchService.ts`）是一条单行 `InstantiationType.Eager → Lazy` 改写，与既有 `lazy-singleton-registration` transform 同构（该 transform 原吸收 6 个 Delayed→Lazy 补丁）。把这条 Eager→Lazy 规则并入 `lazy-singleton-registration.mjs`（transform 内新增该文件中 `from/to` 条目，注释改「Absorbs 7 patches」），transform targets +1。
+- **补丁 834**（`themeConfiguration.ts`）在 `colorThemeSettingSchema` 的 `errorMessage` 之后、闭合 `};` 之前插入两行说明注释（「keep registered for dshThemeSync writes；Do NOT set included:false」）。因该文件行尾为 CRLF，之前直接 diff 显得 393 处差异，规范换行后是确定的 2 行插入。新建 transform `theme-setting-keep-registered.mjs`（1 target，锚点 `errorMessage … \n};\nconst preferredDarkThemeSettingSchema`）。
+- **先验证后落盘**：两条规则先以脚本复现当前生成树字节（`834 anchor found in upstream: true | transform yields current: true`、`837` 同）再改 manifest。
+- **同提交下调棘轮预算**：manifest.budget.maxPatchedFiles 437 → **435**（maxChatPatches 保持 203）；`dsh-upstream-verify --budget` exit 0。
+- **验证（重建前）**：materialize exit 0（patches **435** / transforms **80 targets** / failures 0）；verify **ok:true**（compared 7861 / chat 203）；client tsc **exit 0**；`dsh:quality` **exit 0**（`.build/quality-batch25.log`）。
+- **重建**（gulp 3.82 min → stage → build-host → build-plugin 全 exit 0）：新 tgz **41,919,914 B / 2704 files / sha256 `340bb3cd2934ed98…`**（前 41,919,983 B / `095b2ba0…`；同文件数，−69 B 属 minifier 输出漂移）。
+- **整树门禁 `ov-final-at` 21/21 全绿**（failed: none；`.build/opt/gates/ov-final-at/`）：含新道 `upstream-patch-budget` exit 0（47.0 s）、typecheck-client 33.5 s、dsh-quality 126.8 s、upstream-sync-selfcheck 35.2 s 等。
+- **账**：patches **531 → 435**（−96）；chat 257 → 203；非 chat 274 → **232**；transforms 10 → **11 条 / 80 targets**；prune globs 2102。
+

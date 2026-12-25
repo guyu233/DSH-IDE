@@ -17,11 +17,11 @@
 
 | 桶 | 当前 | 预算 | 达标 |
 |---|---|---|---|
-| patches（上游文件） | **437** | 棘轮 ≤ 437（只降不升）；出口 ≤ 40 | 棘轮 OK / 出口未达 |
+| patches（上游文件） | **435** | 棘轮 ≤ 435（只降不升）；出口 ≤ 40 | 棘轮 OK / 出口未达 |
 | chat 目录直接 patch | **203** | 棘轮 ≤ 203（只降不升）；出口 = 0 | 棘轮 OK / 出口未达 |
 | forks（整文件替换） | 8 | 极少（不得藏大量改动） | — |
 | new-files（产品自有） | 550 | 上游不得同名 | — |
-| transforms | 10 条 / 78 targets | — | — |
+| transforms | 11 条 / 80 targets | — | — |
 | prune.globs 行 | 2102 | 无泄漏 | — |
 
 ## 3. transforms
@@ -33,13 +33,14 @@
 | `inlinechat-import-alias` | 10 | stock inlineChat modules peeled; contract imports alias to dsh/browser/stubs/dshInlineChatContract.js (relative path computed per importing  |
 | `product-brand-string` | 6 | product surface names itself DSH-IDE; upstream user-facing copy says "VS Code" (pure deterministic string rename on these files only) |
 | `eslint-directive-rename` | 3 | repo lints with plain no-restricted-syntax; upstream eslint-js/-prefixed disable comments renamed (pure deterministic text change) |
-| `lazy-singleton-registration` | 6 | W2.5 Q51 startup optimization: 6 upstream Delayed singletons registered Lazy (pure single-line rewrite with reason comment) |
+| `lazy-singleton-registration` | 7 | W2.5 Q51 startup optimization: 6 upstream Delayed singletons registered Lazy (pure single-line rewrite with reason comment) |
 | `sourcemap-ignore` | 3 | language-feature VSIX must not ship source maps: append **/*.js.map + **/*.css.map (pure insertion after **/*.tsbuildinfo) |
 | `stock-chat-peel-registrations` | 4 | stock chat product entry points are peeled (W1-CUT): remove dead stock-chat context provider registrations/imports from 4 non-chat contribut |
 | `stock-ai-entry-peel` | 5 | stock Chat/AI product entries removed (WB-Q14/W1-CUT): copilot lint plugin, dictation, terminal chat contributions, agent-plugin search key, |
 | `product-brand-lines` | 2 | product-surface copy: two pinned user-facing lines say VS Code → DSH-IDE (files mention VS Code elsewhere and keep upstream wording there) |
+| `theme-setting-keep-registered` | 1 | color theme setting stays registered for DSH dshThemeSync writes (two explanation comments inserted at a fixed anchor; product UI commands/m |
 
-## 4. patches（437 条；按 id 排序）
+## 4. patches（435 条；按 id 排序）
 
 | id | target | owner | tests | reason | verified |
 |---|---|---|---|---|---|
@@ -458,9 +459,7 @@
 | 830 | `src/vs/workbench/services/keybinding/browser/keybindingService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 831 | `src/vs/workbench/services/mcp/common/mcpWorkbenchManagementService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 833 | `src/vs/workbench/services/sharedProcess/electron-browser/sharedProcessService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 834 | `src/vs/workbench/services/themes/common/themeConfiguration.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 835 | `src/vs/workbench/services/themes/common/themeExtensionPoints.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 837 | `src/vs/workbench/services/userDataSync/browser/userDataSyncWorkbenchService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 844 | `src/vs/workbench/workbench.common.main.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 845 | `src/vs/workbench/workbench.desktop.main.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 846 | `src/vscode-dts/vscode.proposed.chatHooks.d.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
