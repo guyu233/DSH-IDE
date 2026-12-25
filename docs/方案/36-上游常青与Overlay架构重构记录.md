@@ -1532,3 +1532,11 @@
 - **验证**：materialize exit 0（upstream 7256 / pruned 14695 / patches **450** / deletedStale 237 / failures 0）；verify **ok:true**（compared 7867 / chatPatches **203**）；client tsc **exit 0**；`probe-workbench-boundary` exit 0；`probe-overlay-tooling` exit 0；`gen-ledgers` 重生成后 `--check` **OK**（10 个账本；`stock-changes` 169 条、`workbench-boundary` 7 条）。
 - **账**：本轮起点 531 → **450**（−81）；chat 257 → **203**（−54）；prune globs 1847 → 2096；transforms 7 → 8 条（71 targets）。
 - **续工**：chat 余 203 个补丁集中在 `browser/widget`(106)、`browser/agentSessions`(15)、`browser/attachments`(13)、`common/promptSyntax`(11) —— 下一批继续 peel（notebook chat 目录、terminal/voice/dictation、scm/debug 的 chat 上下文消费点），并把 new-files 下 22 个产品自有 chat 文件迁到产品层路径。
+
+### 152.1 chat 清零路径的可行性测量（2026-12-25，第 129 轮，结论：成本不可接受，改走非 chat 减账）
+
+- **测量方法**：以 workbench 两个 main + 扩展宿主两个入口做静态可达图，把「非 chat 文件对 chat 的 import 边」逐条做成单点剥离模拟（`.build/simulate-fullpeel.mjs`），统计剥离后额外变为不可达的 chat 文件数与该文件承载的 chat 补丁数。
+- **结果**：基线（当前 450 patch 状态）下不可达 chat 仅 **16** 个、承载 **0** 个补丁。单点剥离收益最高的两项也只有 +8 文件（`extHostLanguageModelTools.ts` 1 个补丁、`terminal/browser/xterm/decorationAddon.ts` 5 个补丁）；全部单点剥离叠加（去重叠）总共 **25** 个额外 chat 文件、约 **9** 个补丁。剥 10 个 extHost chat 演员组也仅 +8 文件 / +1 补丁。
+- **结论**：chat 目录的 203 个补丁不是靠「再 peel 几个消费者」能消掉的——chat 已作为**类型/工具契约**被 API 层、notebook/terminal/tasks/extensions/dsh 产品层广泛引用（`extHost.protocol.ts` 与 `extHostTypeConverters.ts` 是 RPC 契约中心，剥离等于重写扩展宿主协议）。整目录 prune 实测 239 条 tsc 错误 / 70 文件，改造面等于重做一次 stock AI 剥离波（历史波 1 量级）。
+- **决策（本轮）**：**不把 chat 清零作为本轮可达目标**；Phase 2 出口的 patch budget 以「非 chat 侧压到 ≤40」为主攻方向，chat 侧保留现状并如实记账（记录 36 与 35 §6 Phase 2 出口偏差）。该偏差与「tgz 42 MB vs 31.7 MB 预算」一并列入待用户拍板项（都是需要独立专项的大改，不应在收口轮硬做）。
+- **续工**：非 chat 248 → 目标 ≤40；已完成的机械吸收路径（根深度、lazy 单例、sourcemap 忽略）还可继续复制到 `src/` 侧同类补丁；纯 peel/纯注释/纯删除类逐批清点。
