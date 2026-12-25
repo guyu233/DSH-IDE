@@ -1579,3 +1579,11 @@
 - **A 级条目：0**（如实写 0）。B 级：R-C1/R-C2（中）、R-C3/R-C4/R-C6（低）。C 级：R-C5（降 C）。
 - **本轮未做 Rust 施工**的依据：全部 B 项实测都没过「单次 >100 ms 且 JS 优化无效」的闸；R-C1/R-C2 在 17–130 ms 区间且已有明显 JS 优化空间（缓存/去重 resolve）；R-C3 缺剖面且上游已有原生后端；R-C5 已判 C。
 - **续工建议**：JS 侧先做 asar header 记忆化 + ensureHostPeers 结果缓存，再复测；若 JS 后仍 >100 ms 再评估单 crate NAPI（`packages/host/native`，需本机 cargo，当前机器没有）。R-C6 待 LSH 在真实 S4/S5 会话测得客户端占比后再判。
+
+## 157. Phase 5 · CI 固化（2026-12-25，第 129 轮）：`dsh-product.yml` 补 fetch → materialize → verify；删除过期 compose-shell 步骤
+
+- **缺口（提示词 Phase 5 未完成项）**：`.github/workflows/dsh-product.yml` 的 `dsh-quality` job 只跑 `pnpm install` → `pnpm run dsh:quality`，而 `packages/workbench` 是 gitignored 的 materialize 生成树——干净 checkout 没有任何 workbench 文件，`dsh:quality` 必然失败；且 `packages/workbench` 是 pnpm workspace 成员、根 `postinstall` 指向 `packages/workbench/build/npm/postinstall.ts`，安装本身也依赖生成树先存在。
+- **新增 `scripts/fetch-vscode-upstream.mjs`**：按 `dsh/upstream.lock.json` 的 `workbench.tag` sparse+blob-filtered (`--filter=blob:none --no-checkout --depth 1 --branch <tag>`) 克隆 `microsoft/vscode` 到 `.build/vscode-upstream/<tag>/`，`sparse-checkout set src build extensions resources test`，checkout `FETCH_HEAD`；已有缓存幂等（本机实跑：HEAD `5333c1dd6782` (1.151.1)，exit 0）。`package.json` 加 `dsh:upstream:fetch`（只加 1 行，保持 CRLF 最小 diff）。
+- **CI 步骤改序**：Setup → **Fetch VS Code upstream cache** → **Materialize workbench from overlay** → Install → **Verify overlay** → DSH quality gate。顺序依据：workspace 成员 + postinstall 需要生成树先落地，verify 放 install 之后可同时校验依赖安装未改动生成树。
+- **顺带修过期步骤**：原 `Build compose-shell` 调 `node scripts/build-compose-shell.mjs`——该脚本已在 `12212263`（AppFrame 整文件 fork 接管壳，删除 compose-shell）删除，留 CI 里会让 job 必挂；已移除该步并在 YAML 注释保留原因。
+- **验证**：`node --check scripts/fetch-vscode-upstream.mjs` exit 0；本机 `node scripts/fetch-vscode-upstream.mjs` exit 0（幂等复用缓存）；`package.json` JSON 解析通过、`dsh:upstream:fetch` 存在；YAML 无 tab、9 个步骤名完整；`gen-ledgers --check` OK。**CI 远端实跑未执行**（本轮无 GitHub Actions 运行权限/未触发 workflow；这是静态修复 + 本机脚本实测，远端首跑结果留待用户/CI）。
