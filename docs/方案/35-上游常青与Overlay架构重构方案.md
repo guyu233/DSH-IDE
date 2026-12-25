@@ -170,6 +170,8 @@ docs/
 4. **patches**：把剩余 seam 修改改为最小 patch 并登记元数据；逐项 review 519 个 keep-local + 190 conflict + 164 merged-clean，能下沉 transforms/new-files/prune/恢复原样的全部下沉；**Phase 2 出口标准：`patched upstream files ≤ 40`（目标；以迁移后实际清单为准），chat 目录 0 patch，`verify --check` 通过。**
 5. **验证等效**：关键行为+门禁全绿；生成树不再手改；`patch budget` 门禁启用。
 
+> **2026-12-25 第 129 轮状态（记录 36 §147–§156）**：`patches 531 → 443`（chat 257 → 203、非 chat 274 → 240）；`transforms` 5 条 46 targets → **10 条 78 targets**（`build-repo-root-depth` 扩展 + `lazy-singleton-registration` / `sourcemap-ignore` / `stock-chat-peel-registrations` / `stock-ai-entry-peel` / `product-brand-lines`）；`prune.globs` 1847 → 2096；materialize 增加 stale-file cleanup（根因：删过的补丁/剪掉的文件会留在生成树）。**出口未达**：patches 443 仍远高于 ≤40，chat 203 未清零——§152.1 实测单点 peel 收益仅 ~25 文件 / ~9 补丁，整目录 prune 需修 239 条 tsc 错误（70 文件），属独立 stock-AI 剥离专项，记入待用户拍板。整树门禁 `ov-final-ao` 20/20 绿。
+
 ### Phase 3：AO-18 升级到 1.151.1（走新机制）
 
 - `dsh-upstream-sync --to 1.151.1 --dry-run` → 仅 seam patch 冲突 → 在 overlay 修复 → materialize → 更新版本点（`version 1.151.1`、`distro`、pnpm/lockfile、Electron 决策）→ 语言包按 AO-16 取 1.151.1（7 非英文包 + en，单列记账）→ 全量门禁 + CDP + 真机手动验收清单。
