@@ -165,6 +165,22 @@
       "tests": [
         "probe-workbench-boundary"
       ]
+    },
+    {
+      "id": "stock-ai-entry-peel",
+      "file": "stock-ai-entry-peel.mjs",
+      "targets": [
+        "build/lib/oxlintConfig.ts",
+        "src/vs/workbench/contrib/codeEditor/browser/codeEditor.contribution.ts",
+        "src/vs/workbench/contrib/terminal/terminal.all.ts",
+        "src/vs/workbench/contrib/extensions/common/extensions.ts",
+        "src/vs/workbench/services/extensions/common/extensionPoints.json"
+      ],
+      "reason": "stock Chat/AI product entries removed (WB-Q14/W1-CUT): copilot lint plugin, dictation, terminal chat contributions, agent-plugin search key, 4 chat-only extension points",
+      "owner": "dsh-ide",
+      "tests": [
+        "probe-workbench-boundary"
+      ]
     }
   ],
   "patches": [
@@ -323,14 +339,6 @@
     {
       "id": "054",
       "target": "build/lib/i18n.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "056",
-      "target": "build/lib/oxlintConfig.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -3001,14 +3009,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "727",
-      "target": "src/vs/workbench/contrib/codeEditor/browser/codeEditor.contribution.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "728",
       "target": "src/vs/workbench/contrib/codeEditor/browser/emptyTextEditorHint/emptyEditorHintActions.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -3075,14 +3075,6 @@
     {
       "id": "740",
       "target": "src/vs/workbench/contrib/extensions/common/extensionQuery.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "741",
-      "target": "src/vs/workbench/contrib/extensions/common/extensions.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -3305,14 +3297,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "786",
-      "target": "src/vs/workbench/contrib/terminal/terminal.all.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "787",
       "target": "src/vs/workbench/contrib/terminal/terminalContribExports.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -3507,14 +3491,6 @@
     {
       "id": "825",
       "target": "src/vs/workbench/services/extensions/common/abstractExtensionService.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "826",
-      "target": "src/vs/workbench/services/extensions/common/extensionPoints.json",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],

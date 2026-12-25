@@ -1540,3 +1540,10 @@
 - **结论**：chat 目录的 203 个补丁不是靠「再 peel 几个消费者」能消掉的——chat 已作为**类型/工具契约**被 API 层、notebook/terminal/tasks/extensions/dsh 产品层广泛引用（`extHost.protocol.ts` 与 `extHostTypeConverters.ts` 是 RPC 契约中心，剥离等于重写扩展宿主协议）。整目录 prune 实测 239 条 tsc 错误 / 70 文件，改造面等于重做一次 stock AI 剥离波（历史波 1 量级）。
 - **决策（本轮）**：**不把 chat 清零作为本轮可达目标**；Phase 2 出口的 patch budget 以「非 chat 侧压到 ≤40」为主攻方向，chat 侧保留现状并如实记账（记录 36 与 35 §6 Phase 2 出口偏差）。该偏差与「tgz 42 MB vs 31.7 MB 预算」一并列入待用户拍板项（都是需要独立专项的大改，不应在收口轮硬做）。
 - **续工**：非 chat 248 → 目标 ≤40；已完成的机械吸收路径（根深度、lazy 单例、sourcemap 忽略）还可继续复制到 `src/` 侧同类补丁；纯 peel/纯注释/纯删除类逐批清点。
+
+## 153. Phase 2 批次 20（2026-12-25，第 129 轮）：`stock-ai-entry-peel` transform 吸收 5 个纯删除补丁
+
+- **依据**：非 chat 247 个补丁中 28 个为纯删除、24 个纯新增、1 个纯注释。纯删除类经逐条核对，5 个是「stock Chat/AI 入口剥离」的固定行删除（上游锚点稳定、可确定性复现）。
+- **新 transform `stock-ai-entry-peel.mjs`**（5 targets）：`build/lib/oxlintConfig.ts` 删 `copilot-local` lint 插件条目；`codeEditor.contribution.ts` 删 dictation 入口；`terminal.all.ts` 删 `terminal.chatAgentTools` + `terminal.chat` 两条贡献入口；`extensions.ts` 删 `SearchAgentPluginsContext`；`extensionPoints.json` 删 `chatResources` / `chatViewsWelcome` / `mcpServerDefinitionProviders`。下账 patch **056 / 727 / 741 / 786 / 826**。
+- **验证**：先脚本验证 5/5 精确复现当前生成树；materialize exit 0（patches **445** / transforms **76 targets** / failures 0）；verify **ok:true**（compared 7867 / chat 203）；client tsc **exit 0**；`gen-ledgers` 重生成并 `--check` OK。
+- **账**：本轮起点 531 → **445**（−86）；chat 257 → 203；非 chat 274 → **242**。
