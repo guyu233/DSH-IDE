@@ -1668,3 +1668,14 @@
 - **结论**：chat 目录的补丁不是「各自独立的本地适配」，而是围绕 **stock-AI 剥离后的公共类型/契约层** 互相咬合的一整套；「恢复上游」会来回拉扯（A 还原→B 报错→B 还原→C 报错），**不是可以逐文件摘除的**。这从另一面印证 §152.1 的判断：chat 清零/大幅还原只能作为一次专门的 stock-AI 剥离专项来做。
 - **已回滚**：`node .build/batch23-revert-chat.mjs --restore` → `git status` 干净，manifest/prune/patch 文件与试验前一致（patches 438 / chat 203）。
 
+
+## 167. Phase 2 批次 24（2026-12-26 凌晨，第 131 轮）：prune 1 个孤儿 agentHost 服务文件 + 重建（`ov-final-ar` 20/20）
+
+- **发现**：非 chat 侧再查孤儿——`src/vs/workbench/services/agentHost/common/agentHostFileSystemService.ts` 在全树（src/build/extensions/test + new-files）**无任何路径 import**（仅 `platform/chatContracts/common/agentHostFileSystemService.ts` 同名 new-file 是产品自有模块，二者互不引用）；该文件带 patch **810**。
+- **安全校验教训**：首版脚本按 basename 文本出现判定，误命中 chatContracts 里同名文件的自身导出名（`createDecorator(... 'agentHostFileSystemService')`）→ 拒绝执行。改为按「模块路径 import」判定（`vs/workbench/services/agentHost/common/agentHostFileSystemService` 的 `.js`/引号形式）后通过——同名但不同模块的契约文件不算引用。
+- **动作**：该文件写入 `prune.globs`；**下账 patch 810**（patches **438 → 437**，chat 203 未动）；audit `.build/pruned-orphan-patches/batch24/`。
+- **验证（重建前）**：materialize exit 0（437 / deletedStale 1）；verify **ok:true**（compared 7861 / chat 203）；client tsc **exit 0**；`gen-overlay-registry` 重生成（437）；`gen-ledgers` 重生成后 `--check` OK；`dsh:quality` **exit 0**（`.build/quality-batch24.log`）。
+- **重建链**（gulp 1.95 min → stage → build-host → build-plugin 全 exit 0）：新 tgz **41,919,983 B / 2704 files / sha256 `095b2ba03168c345…`**（前 41,919,900 B / `f5606a9e…`；同文件数，+83 B minifier 漂移）。
+- **整树门禁 `ov-final-ar` 20/20 全绿**（failed: none；`.build/opt/gates/ov-final-ar/`）：typecheck-client 35.2 s、dsh-quality 127.3 s、boundary-scan 5.3 s、upstream-sync-selfcheck 35.9 s、gen-ledgers-check、materialize-check、overlay-tooling、coexistence-probes 等全部 exit 0。
+- **账**：patches **531 → 437**（−94）；chat 257 → 203；非 chat 274 → **234**；transforms 10 条 / 78 targets；prune 2102 行。
+

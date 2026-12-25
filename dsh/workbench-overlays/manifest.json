@@ -3398,14 +3398,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "810",
-      "target": "src/vs/workbench/services/agentHost/common/agentHostFileSystemService.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "813",
       "target": "src/vs/workbench/services/authentication/browser/authenticationQueryService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",

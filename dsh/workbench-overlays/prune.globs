@@ -2099,3 +2099,4 @@ src/vs/platform/mcp/common/allowedMcpServersService.ts
 src/vs/platform/mcp/common/modelContextProtocolApps.ts
 src/vs/workbench/contrib/mcp/common/mcpTelemetry.ts
 src/vs/workbench/services/agentHost/common/agentHostSandboxSource.ts
+src/vs/workbench/services/agentHost/common/agentHostFileSystemService.ts

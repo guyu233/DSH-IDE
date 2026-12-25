@@ -17,12 +17,12 @@
 
 | 桶 | 当前 | 预算 | 达标 |
 |---|---|---|---|
-| patches（上游文件） | **438** | ≤ 40 | 否 |
+| patches（上游文件） | **437** | ≤ 40 | 否 |
 | chat 目录直接 patch | **203** | = 0 | 否 |
 | forks（整文件替换） | 8 | 极少（不得藏大量改动） | — |
 | new-files（产品自有） | 550 | 上游不得同名 | — |
 | transforms | 10 条 / 78 targets | — | — |
-| prune.globs 行 | 2101 | 无泄漏 | — |
+| prune.globs 行 | 2102 | 无泄漏 | — |
 
 ## 3. transforms
 
@@ -39,7 +39,7 @@
 | `stock-ai-entry-peel` | 5 | stock Chat/AI product entries removed (WB-Q14/W1-CUT): copilot lint plugin, dictation, terminal chat contributions, agent-plugin search key, |
 | `product-brand-lines` | 2 | product-surface copy: two pinned user-facing lines say VS Code → DSH-IDE (files mention VS Code elsewhere and keep upstream wording there) |
 
-## 4. patches（438 条；按 id 排序）
+## 4. patches（437 条；按 id 排序）
 
 | id | target | owner | tests | reason | verified |
 |---|---|---|---|---|---|
@@ -445,7 +445,6 @@
 | 805 | `src/vs/workbench/electron-browser/window.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 806 | `src/vs/workbench/services/accounts/browser/defaultAccount.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 807 | `src/vs/workbench/services/accounts/browser/managedSettings.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 810 | `src/vs/workbench/services/agentHost/common/agentHostFileSystemService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 813 | `src/vs/workbench/services/authentication/browser/authenticationQueryService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 814 | `src/vs/workbench/services/authentication/common/authenticationQuery.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 817 | `src/vs/workbench/services/chat/common/chatEntitlementService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
