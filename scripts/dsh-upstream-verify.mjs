@@ -78,6 +78,7 @@ const tmp = path.join(repoRoot, '.build', 'verify-mat-' + Date.now())
 let stats
 try {
   stats = await materialize({ out: tmp })
+  if (stats.transformNoop && stats.transformNoop.length) errors.push('transform noop (anchor drifted): ' + stats.transformNoop.slice(0, 5).map((x) => x.id + ':' + x.target).join(', '))
   const isLocalArtifact = (rel) => rel.split('/').some((seg) => seg === 'node_modules' || seg === '.bin' || seg === '.pnpm') || rel.endsWith('.tsbuildinfo')
   const walk = (root) => { const a = []; const go = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) go(p); else { const rel = path.relative(root, p).replace(/\\/g, '/'); if (!isLocalArtifact(rel)) a.push(rel); } } }; go(root); return a }
   const norm = (p) => { const b = fs.readFileSync(p); if (b.includes(0)) return b; let s = b.toString('utf8'); if (s.charCodeAt(0) === 0xFEFF) s = s.slice(1); return Buffer.from(s.replace(/\r\n/g, '\n'), 'utf8') }

@@ -1735,3 +1735,15 @@
 
 **验证**：`gen-ledgers --check` OK（10 类）、`gen-overlay-registry --check` OK（435 / 203 / 11 / 550）；plan 35 现在旧表（历史快照）+ 新表（最终升降）并存不矛盾；本轮**纯文档**，未动生成树/tgz/门禁结果（沿用 `ov-final-at` 21/21、CDP ok、基线 `ov-final-at`）。
 
+
+## 173. 第 135 轮：transform 锚点漂移「必须命中」硬化（materialize / verify 严格化 + 探针 + 反向验证，`ov-final-au` 21/21）
+
+- **问题（真实脆弱点）**：Phase 2 的 11 条 transforms（80 targets）是「上游 → 照抄锚点替换」；若上游升级导致某个锚点失配，`apply()` 返回原文 ⇒ **静默 no-op**，生成树悄悄缺了那条改写（例如 Lazy 未生效、注释未插入），`verify --check` 也看不出来（它只对比 materialize 输出自身）。
+- **改动（3 文件，纯工具/探针，无产品代码/无补丁变更）**：
+  1. `scripts/dsh-upstream-materialize.mjs`：新增 `stats.transformNoop = []`，每个 target 若 `apply()` 后文本不变则记 `{id,target}`；收尾时若 noop 非空 → push `patchFailures[{id:'transform-noop',...}]` ⇒ `materialize` exit 1（可用 `DSH_ALLOW_TRANSFORM_NOOP=1` 显式放宽用于实验）。`stats.transforms` 仍计「实际改写数」（本机 80/80）。
+  2. `scripts/dsh-upstream-verify.mjs`：materialize 后若 `stats.transformNoop.length` 非空 → `errors.push('transform noop (anchor drifted): …')` ⇒ verify 亦红。
+  3. `scripts/probe-overlay-tooling.test.mjs`：新增「transform targets must all hit」段——对 lock 缓存的每个 transform target 跑 `apply()`，要求输出 ≠ 输入（无缓存时跳过），断言无 noop。
+- **反向验证（真实故障注入）**：把 `theme-setting-keep-registered.mjs` 的 `colorThemeError` 改成 `colorThemeErrorXX`（锚点漂移）→ `materialize` **exit 1**，输出 `transformNoop:[{id:'theme-setting-keep-registered', target:'...themeConfiguration.ts'}]`，`transforms: 79`；还原后 `materialize` exit 0、`transformNoop: []`、`transforms: 80`、`verify ok:true`（compared 7861）。
+- **验证**：`probe-overlay-tooling` exit 0；`dsh:quality` exit 0（`.build/quality-batch26.log`）；**整树门禁 `ov-final-au` 21/21 全绿**（含 `upstream-patch-budget` 46.7 s 与 `upstream-sync-selfcheck` 35.4 s）。
+- **账**：patches 435 / chat 203 / transforms 11 条 80 targets / prune 2102 不变；tgz 与基线沿用 `ov-final-at`（本轮未改生成树）。
+

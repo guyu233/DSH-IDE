@@ -63,6 +63,32 @@ const script = (name) => path.join(repoRoot, 'scripts', name)
     }
   }
 }
+
+// --- Phase 2 transform hit check: with the pinned upstream cache present, every transform target
+// must actually change the upstream text. A transform whose anchor drifted is a silent no-op and
+// would let the built tree quietly diverge from the overlay's intent.
+{
+  const lock = JSON.parse(fs.readFileSync(path.join(repoRoot, 'dsh', 'upstream.lock.json'), 'utf8'))
+  const cache = path.join(repoRoot, lock.workbench.cache)
+  if (fs.existsSync(cache)) {
+    const manifest = JSON.parse(fs.readFileSync(path.join(repoRoot, 'dsh', 'workbench-overlays', 'manifest.json'), 'utf8'))
+    const missed = []
+    for (const t of manifest.transforms || []) {
+      const mod = await import(pathToFileURL(path.join(repoRoot, 'dsh', 'workbench-overlays', 'transforms', t.file || (t.id + '.mjs'))).href)
+      const apply = typeof mod.apply === 'function' ? mod.apply : mod.default?.apply
+      for (const rel of t.targets || []) {
+        const src = path.join(cache, rel)
+        if (!fs.existsSync(src)) continue
+        const before = fs.readFileSync(src, 'utf8').replace(/\r\n/g, '\n')
+        let after = before
+        try { after = apply(rel, before) } catch (e) { missed.push(t.id + ':' + rel + ' (threw ' + e.message + ')'); continue }
+        if (after === before) missed.push(t.id + ':' + rel)
+      }
+    }
+    assert.deepEqual(missed, [], 'transform targets must all hit (no silent no-op anchors)')
+  }
+}
+
 function pruneTextFile(m) { return m.pruneFile || 'prune.globs' }
 
 // --- OV-4 upgrade classifier: read-only report on the current pristine upstream

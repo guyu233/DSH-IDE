@@ -122,6 +122,7 @@ export async function materialize({ out, tag } = {}) {
   // 2c. deterministic build-time transforms (manifest.transforms: { id, file, targets[], reason, owner })  
   const transformDir = path.join(overlay, 'transforms')
   stats.transforms = 0
+  stats.transformNoop = []
   for (const t of (manifest.transforms || [])) {
     const tf = path.join(transformDir, t.file || (t.id + '.mjs'))
     if (!fs.existsSync(tf)) throw new Error('transform missing: ' + tf)
@@ -136,6 +137,7 @@ export async function materialize({ out, tag } = {}) {
       const before = buf.toString('utf8')
       const after = apply(rel, before)
       if (typeof after === 'string' && after !== before) { fs.writeFileSync(dst, after, 'utf8'); stats.transforms++ }
+      else stats.transformNoop.push({ id: t.id, target: rel })
     }
   }
 
@@ -234,6 +236,11 @@ export async function materialize({ out, tag } = {}) {
         stats.patchFailures.push({ id: 'stale-cleanup', target: rel, error: String(error.message).slice(0, 200) })
       }
     }
+  }
+  // A transform whose anchor no longer matches upstream is a silent no-op — exactly the drift
+  // case the transform table exists to catch. Treat it as a build failure unless explicitly relaxed.
+  if (stats.transformNoop.length && process.env.DSH_ALLOW_TRANSFORM_NOOP !== '1') {
+    stats.patchFailures.push({ id: 'transform-noop', target: stats.transformNoop.map((x) => x.id + ':' + x.target).slice(0, 5).join(', '), error: 'transform target produced no change (anchor drifted): ' + stats.transformNoop.length + ' target(s)' })
   }
   return stats
 
