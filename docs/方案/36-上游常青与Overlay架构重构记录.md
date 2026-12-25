@@ -1547,3 +1547,10 @@
 - **新 transform `stock-ai-entry-peel.mjs`**（5 targets）：`build/lib/oxlintConfig.ts` 删 `copilot-local` lint 插件条目；`codeEditor.contribution.ts` 删 dictation 入口；`terminal.all.ts` 删 `terminal.chatAgentTools` + `terminal.chat` 两条贡献入口；`extensions.ts` 删 `SearchAgentPluginsContext`；`extensionPoints.json` 删 `chatResources` / `chatViewsWelcome` / `mcpServerDefinitionProviders`。下账 patch **056 / 727 / 741 / 786 / 826**。
 - **验证**：先脚本验证 5/5 精确复现当前生成树；materialize exit 0（patches **445** / transforms **76 targets** / failures 0）；verify **ok:true**（compared 7867 / chat 203）；client tsc **exit 0**；`gen-ledgers` 重生成并 `--check` OK。
 - **账**：本轮起点 531 → **445**（−86）；chat 257 → 203；非 chat 274 → **242**。
+
+## 154. Phase 2 批次 21（2026-12-25，第 129 轮）：`product-brand-lines` transform + 全量质量门禁复跑
+
+- **新 transform `product-brand-lines.mjs`（2 targets）**：两行上游产品文案的固定行改名——`extensionsFileTemplate.ts` 的 unwantedRecommendations 注释、`webview/browser/pre/index.html` 的 API 重复获取错误文案（这两文件别处仍有 "VS Code" 且须保留上游原词，故不用整文件 replaceAll）。下账 patch **742 / 794**。
+- **验证**：materialize exit 0（patches **443** / transforms **78 targets** / failures 0）；verify **ok:true**（compared 7867 / chat 203）；client tsc **exit 0**；`gen-ledgers` 重生成 OK。
+- **全量质量门禁（批次 20 后复跑）**：`node scripts/dsh-quality.mjs` **exit 0** —— 10 类账本、verify-typed-errors、probe-groups、orphan-audit、11 个 workbench 契约探针（boundary/surface-manifest/surface-assembly/packaging-gates/host-release/runtime-regressions/wave3-migration/rightbar-tabs/tool-surface-compass+browser+docpreview）、28 个 workbench 探针、shell-assets、shell-contract 六槽位、shell-regression 5/5 全通过（日志 `.build/batch20-quality.log`）。
+- **本轮累计（第 129 轮）**：patches 531 → **443**（−88）；其中 chat 257 → 203（−54，批次 19 peel）、非 chat 274 → **240**（−34：9 死 API + 3 build 测试 prune、12 路径进 transform、9 lazy/sourcemap、5 stock-AI 入口、2 品牌行）；transforms 5 → **10 条 / 78 targets**；prune globs 1847 → 2096；materialize 新增 stale cleanup（根因修复）。

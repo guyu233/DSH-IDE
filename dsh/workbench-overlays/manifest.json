@@ -181,6 +181,19 @@
       "tests": [
         "probe-workbench-boundary"
       ]
+    },
+    {
+      "id": "product-brand-lines",
+      "file": "product-brand-lines.mjs",
+      "targets": [
+        "src/vs/workbench/contrib/extensions/common/extensionsFileTemplate.ts",
+        "src/vs/workbench/contrib/webview/browser/pre/index.html"
+      ],
+      "reason": "product-surface copy: two pinned user-facing lines say VS Code → DSH-IDE (files mention VS Code elsewhere and keep upstream wording there)",
+      "owner": "dsh-ide",
+      "tests": [
+        "probe-workbench-boundary"
+      ]
     }
   ],
   "patches": [
@@ -3081,14 +3094,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "742",
-      "target": "src/vs/workbench/contrib/extensions/common/extensionsFileTemplate.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "743",
       "target": "src/vs/workbench/contrib/extensions/common/searchExtensionsTool.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -3323,14 +3328,6 @@
     {
       "id": "793",
       "target": "src/vs/workbench/contrib/userDataProfile/browser/userDataProfilesEditorModel.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "794",
-      "target": "src/vs/workbench/contrib/webview/browser/pre/index.html",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
