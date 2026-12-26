@@ -3449,14 +3449,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "147",
-      "target": "resources/linux/rpm/code.xpm",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "902",
       "target": "src/vs/workbench/contrib/localization/common/localizationsActions.ts",
       "reason": "AO-16: workbench.action.configureLocale is gated in the DSH-IDE shell — language is owned by DSH locale.preference, so the VS Code language-pack picker is replaced by a notification pointing at DSH settings",
@@ -3577,6 +3569,14 @@
       "owner": "dsh-ide",
       "tests": [],
       "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "fork-147",
+      "target": "resources/linux/rpm/code.xpm",
+      "reason": "Linux RPM XPM application icon replaced entirely by the DSH-IDE artwork (1,054,033 B; 0 of 1,116 lines shared with upstream) — whole-file replacement, moved from patch 147 to fork/",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
     }
   ],
   "newFiles": {
@@ -3585,13 +3585,13 @@
   "lastVerifiedTag": "1.148.0",
   "budget": {
     "mode": "ratchet",
-    "maxPatchedFiles": 404,
+    "maxPatchedFiles": 403,
     "maxChatPatches": 196,
     "exitTarget": {
       "maxPatchedFiles": 40,
       "maxChatPatches": 0
     },
     "note": "Ratchet budget (plan 35 Phase 2 exit target: <=40 patched upstream files, 0 chat patches). Current count is the ceiling (patches and forks both); any increase fails the `upstream-patch-budget` gate. Lower the ceiling in the same commit whenever a batch reduces it.",
-    "maxForkedFiles": 12
+    "maxForkedFiles": 13
   }
 }

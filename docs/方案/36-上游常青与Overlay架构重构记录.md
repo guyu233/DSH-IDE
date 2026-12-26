@@ -1857,3 +1857,16 @@
 - **profile**：`sync-installed-profile --apply` 复制 15 个变动常规文件，复查 changed 0 / 2704、`probe-installed-plugin-freshness` OK。
 - **CDP 七审计**：首跑即通过 —— `run-2026-12-26T02-12-08-624Z`，7 项审计 exit 全 0、`DONE ok=true errors=[]`（batch31 的三跑抖动未复现）。长期基线刷新为 **`ov-final-bc`**（recordedAt `2026-12-26T02:15:01.689Z`）。
 - **账**：patches 405 → **404**（chat 196 不变；非 chat 209 → **208**）；forks 12；prune.globs 2102 → **2103**；transforms 12 条 / 107 targets；new-files 550。
+
+## 182. Phase 2 批次 33（2026-12-26，第 143 轮）：`resources/linux/rpm/code.xpm` 整文件替换补丁 147 改归 `fork/`（patches 404 → 403，forks 12 → 13）
+
+- **发现**：按「改动行数」排序 404 个补丁后，最大的一条是 **147 `resources/linux/rpm/code.xpm`**（add 1087 / del 1012 / 2 hunks / 1,054,033 B）。核对上游与生成树：上游 1,041 行与生成树 1,116 行**没有任何一行相同**（XPM 调色板 `"1024 1024 13 1"` → `"1024 1024 87 1"`，整张图换成 DSH-IDE 图标）——这是 100% 整文件替换，与 batch31 的 letterpress SVG 同类。方案 35 §4.1 的 `fork/` 定义正是「极少量完整替换的上游文件（优先用 patch；确需整文件才用）」。
+- **前置核实**：`probe-compliance.test.mjs` 第 135/148 行以 sha256 断言该文件的「旧上游」与「当前 DSH 图标」两个哈希（第 162–163 行还断言长度 64 与 `/* XPM */` 头）；实测当前生成树 sha256 = `21b8f712…`，与第 148 行期待值**完全一致**；该文件不在 transforms / prune / keep.globs 中，`fork/` 为整文件字节复制 ⇒ 改归后字节不变、probe 不会红。
+- **做法**：把生成树字节复制到 `dsh/workbench-overlays/fork/resources/linux/rpm/code.xpm`；manifest 增 `fork-147`（reason 写明「1,054,033 B；1,116 行中与上游共享 0 行」）；下账 patch 147（归档 `.build/folded-fork-patches/batch33/147.patch`）；棘轮 `maxPatchedFiles` 404→**403**，**`maxForkedFiles` 12→13**（fork 增加必须显式上调，不得绕过）。
+- **如实说明**：与 batch31 相同，这**不是真正减量**——`patches + forks` 合计仍是 **416**（404+12 → 403+13）。真正减量的批次是 batch32（prune 零引用孤儿）。
+- **验证**：materialize exit 0（patches **403** / forks **13** / transforms 107 targets / `transformNoop: []`）；verify **ok:true**（patchedFiles 403、chatPatches 196、compared **7860** 不变）；`verify --budget` exit 0；client tsc exit 0；`probe-overlay-tooling` exit 0；**`probe-compliance` exit 0**（xpm 两个 sha256 断言仍通过）；`dsh:quality` exit 0（`.build/quality-batch33.log`）；`gen-ledgers --check` OK；`gen-overlay-registry --check` OK（403 / 196 / 12 / 550）。
+- **重建**（gulp → stage → build-host → build-plugin 全 exit 0）：tgz **41,919,781 B / 2704 files / sha256 `2e2cf20617f6c7d84bf3fdfdab329320559b2c60be50c0b95bfe8d774be20bb9`**（batch32 为 41,919,975 B / `861043db…`）。
+- **整树门禁 `ov-final-bd` 21/21 全绿**（failed: none；`.build/opt/gates/ov-final-bd/`）：含 `upstream-patch-budget` 37.5 s、`upstream-sync-selfcheck` 23.1 s 等。
+- **profile**：`sync-installed-profile --apply` 复制 15 个变动常规文件，复查 changed 0 / 2704、`probe-installed-plugin-freshness` OK。
+- **CDP 七审计**：首跑即通过 —— `run-2026-12-26T02-54-16-268Z`，7 项审计 exit 全 0、`DONE ok=true errors=[]`。长期基线刷新为 **`ov-final-bd`**（recordedAt `2026-12-26T02:57:16.648Z`）。
+- **账**：patches 404 → **403**（chat 196 不变；非 chat 208 → **207**）；forks 12 → **13**（`maxForkedFiles` 13）；patches+forks **416**（不变）；prune 2103；transforms 12 条 / 107 targets；new-files 550。
