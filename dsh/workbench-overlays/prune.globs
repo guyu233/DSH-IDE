@@ -92,12 +92,16 @@ extensions/simple-browser/src/uuid.ts
 extensions/simple-browser/tsconfig.browser.json
 resources/linux/copilot-link.sh
 resources/win32/bin/copilot.sh
+src/bootstrap-server.ts
 src/server-cli.ts
 src/server-main.ts
 src/typings/copilot-api.d.ts
 src/vs/base/browser/ui/button/copyButton.ts
 src/vs/base/browser/ui/button/copyFeedback.ts
 src/vs/base/browser/ui/tree/indexTree.ts
+src/vs/base/common/envfile.ts
+src/vs/base/common/qrCode.ts
+src/vs/base/common/sseParser.ts
 src/vs/base/node/libc.ts
 src/vs/base/parts/ipc/browser/**
 src/vs/base/parts/ipc/test/**
@@ -114,6 +118,7 @@ src/vs/base/test/node/libc.test.ts
 src/vs/code/browser/**
 src/vs/code/test/**
 src/vs/editor/browser/controller/editContext/native/debugEditContext.ts
+src/vs/editor/common/core/edits/arrayEdit.ts
 src/vs/editor/contrib/bracketMatching/test/**
 src/vs/editor/contrib/caretOperations/test/**
 src/vs/editor/contrib/codeAction/test/**
@@ -161,6 +166,7 @@ src/vs/platform/assignment/test/**
 src/vs/platform/backup/test/**
 src/vs/platform/browserView/**
 src/vs/platform/chat/browser/**
+src/vs/platform/chat/common/aiAgentEnv.ts
 src/vs/platform/chat/test/**
 src/vs/platform/chat/test/browser/**
 src/vs/platform/checksum/test/**
@@ -193,6 +199,7 @@ src/vs/platform/github/test/common/pullRequestFeedback.test.ts
 src/vs/platform/globalKeybindings/test/**
 src/vs/platform/gpu/test/**
 src/vs/platform/hover/test/**
+src/vs/platform/instantiation/common/strictServiceCollection.ts
 src/vs/platform/instantiation/test/**
 src/vs/platform/keybinding/test/**
 src/vs/platform/languagePacks/browser/**
@@ -200,7 +207,9 @@ src/vs/platform/localTranscription/test/**
 src/vs/platform/log/common/fileLog.ts
 src/vs/platform/log/test/**
 src/vs/platform/markers/test/**
+src/vs/platform/mcp/common/envVarResolution.ts
 src/vs/platform/mcp/common/mcpGalleryService.ts
+src/vs/platform/mcp/node/nativeMcpDiscoveryHelperChannel.ts
 src/vs/platform/mcp/test/**
 src/vs/platform/mcp/test/common/allowedMcpServers.test.ts
 src/vs/platform/mcp/test/common/allowedMcpServersService.test.ts
@@ -232,6 +241,7 @@ src/vs/platform/request/test/**
 src/vs/platform/request/test/common/**
 src/vs/platform/request/test/node/certificates.test.ts
 src/vs/platform/sandbox/browser/**
+src/vs/platform/sandbox/common/sandboxHelperIpc.ts
 src/vs/platform/sandbox/common/terminalSandbox.ts
 src/vs/platform/sandbox/test/**
 src/vs/platform/secrets/test/**
@@ -239,6 +249,7 @@ src/vs/platform/sign/browser/**
 src/vs/platform/state/test/**
 src/vs/platform/storage/test/**
 src/vs/platform/telemetry/browser/1dsAppender.ts
+src/vs/platform/telemetry/common/languageModelToolTelemetry.ts
 src/vs/platform/telemetry/common/remoteTelemetryChannel.ts
 src/vs/platform/telemetry/common/serverTelemetryService.ts
 src/vs/platform/telemetry/electron-browser/**
@@ -247,6 +258,12 @@ src/vs/platform/telemetry/test/**
 src/vs/platform/telemetry/test/browser/1dsAppender.test.ts
 src/vs/platform/telemetry/test/common/serverTelemetryService.test.ts
 src/vs/platform/terminal/common/autoApprove/autoApproveEntryToRegex.ts
+src/vs/platform/terminal/common/autoApprove/autoApproveParseSafety.ts
+src/vs/platform/terminal/common/autoApprove/autoApproveRuleKeyForm.ts
+src/vs/platform/terminal/common/autoApprove/cmdDelayedExpansion.ts
+src/vs/platform/terminal/common/autoApprove/defaultAutoApproveRules.ts
+src/vs/platform/terminal/common/autoApprove/sedFileWriteParser.ts
+src/vs/platform/terminal/common/autoApprove/suggestAutoApproveRules.ts
 src/vs/platform/terminal/node/nodePtyHostStarter.ts
 src/vs/platform/terminal/test/**
 src/vs/platform/test/**
@@ -303,6 +320,7 @@ src/vs/workbench/api/test/browser/mainThreadRemoteAgentHosts.test.ts
 src/vs/workbench/api/test/common/extHostMcp.test.ts
 src/vs/workbench/api/test/common/extHostRemoteAgentHosts.test.ts
 src/vs/workbench/api/test/node/extHostMcpNode.test.ts
+src/vs/workbench/browser/chatChangesPill.ts
 src/vs/workbench/browser/feedbackInputWidget.ts
 src/vs/workbench/browser/parts/activitybar/menuActivityBar.ts
 src/vs/workbench/browser/parts/chat/**
@@ -2099,6 +2117,16 @@ src/vs/workbench/contrib/chat/electron-browser/media/tunnelHost.css
 src/vs/platform/customizationMarketplace/common/mcpGalleryMarketplaceProvider.ts
 src/vs/platform/mcp/common/allowedMcpServersService.ts
 src/vs/platform/mcp/common/modelContextProtocolApps.ts
+src/vs/workbench/contrib/github/browser/githubCommitResolver.ts
 src/vs/workbench/contrib/mcp/common/mcpTelemetry.ts
+src/vs/workbench/contrib/notebook/browser/diff/inlineDiff/notebookModifiedCellDecorator.ts
+src/vs/workbench/contrib/terminal/browser/chatTerminalCommandMirror.ts
+src/vs/workbench/services/agentEditorComments/browser/agentEditorCommentsOverlayWidget.ts
 src/vs/workbench/services/agentHost/common/agentHostSandboxSource.ts
 src/vs/workbench/services/agentHost/common/agentHostFileSystemService.ts
+
+src/vs/workbench/services/agentsMode/browser/browserAgentsModeService.ts
+src/vs/workbench/services/configuration/browser/agents/agentsConfigurationService.ts
+src/vs/workbench/services/keybinding/browser/keyboardLayouts/sv.darwin.ts
+src/vs/workbench/services/textfile/browser/browserTextFileService.ts
+src/vs/workbench/services/workspaces/common/workspaceUtils.ts
