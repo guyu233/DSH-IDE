@@ -1281,38 +1281,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "268",
-      "target": "src/vs/workbench/browser/parts/editor/media/letterpress-dark.svg",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "269",
-      "target": "src/vs/workbench/browser/parts/editor/media/letterpress-hcDark.svg",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "270",
-      "target": "src/vs/workbench/browser/parts/editor/media/letterpress-hcLight.svg",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "271",
-      "target": "src/vs/workbench/browser/parts/editor/media/letterpress-light.svg",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "272",
       "target": "src/vs/workbench/browser/parts/globalCompositeBar.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -3585,6 +3553,38 @@
       "owner": "dsh-ide",
       "tests": [],
       "lastVerifiedTag": "1.148.0"
+    },
+    {
+      "id": "fork-268",
+      "target": "src/vs/workbench/browser/parts/editor/media/letterpress-dark.svg",
+      "reason": "brand artwork replaced entirely by the DSH-IDE whale letterpress SVG (was a whole-file patch; moved to fork because the file is fully replaced)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "fork-269",
+      "target": "src/vs/workbench/browser/parts/editor/media/letterpress-hcDark.svg",
+      "reason": "brand artwork replaced entirely by the DSH-IDE whale letterpress SVG (was a whole-file patch; moved to fork because the file is fully replaced)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "fork-270",
+      "target": "src/vs/workbench/browser/parts/editor/media/letterpress-hcLight.svg",
+      "reason": "brand artwork replaced entirely by the DSH-IDE whale letterpress SVG (was a whole-file patch; moved to fork because the file is fully replaced)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
+    },
+    {
+      "id": "fork-271",
+      "target": "src/vs/workbench/browser/parts/editor/media/letterpress-light.svg",
+      "reason": "brand artwork replaced entirely by the DSH-IDE whale letterpress SVG (was a whole-file patch; moved to fork because the file is fully replaced)",
+      "owner": "dsh-ide",
+      "tests": [],
+      "lastVerifiedTag": "1.151.1"
     }
   ],
   "newFiles": {
@@ -3593,12 +3593,13 @@
   "lastVerifiedTag": "1.148.0",
   "budget": {
     "mode": "ratchet",
-    "maxPatchedFiles": 409,
+    "maxPatchedFiles": 405,
     "maxChatPatches": 196,
     "exitTarget": {
       "maxPatchedFiles": 40,
       "maxChatPatches": 0
     },
-    "note": "Ratchet budget (plan 35 Phase 2 exit target: <=40 patched upstream files, 0 chat patches). Current count is the ceiling; any increase fails the `upstream-patch-budget` gate. Lower the ceiling in the same commit whenever a batch reduces it."
+    "note": "Ratchet budget (plan 35 Phase 2 exit target: <=40 patched upstream files, 0 chat patches). Current count is the ceiling (patches and forks both); any increase fails the `upstream-patch-budget` gate. Lower the ceiling in the same commit whenever a batch reduces it.",
+    "maxForkedFiles": 12
   }
 }

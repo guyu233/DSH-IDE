@@ -17,9 +17,9 @@
 
 | 桶 | 当前 | 预算 | 达标 |
 |---|---|---|---|
-| patches（上游文件） | **409** | 棘轮 ≤ 409（只降不升）；出口 ≤ 40 | 棘轮 OK / 出口未达 |
+| patches（上游文件） | **405** | 棘轮 ≤ 405（只降不升）；出口 ≤ 40 | 棘轮 OK / 出口未达 |
 | chat 目录直接 patch | **196** | 棘轮 ≤ 196（只降不升）；出口 = 0 | 棘轮 OK / 出口未达 |
-| forks（整文件替换） | 8 | 极少（不得藏大量改动） | — |
+| forks（整文件替换） | 12 | 极少（不得藏大量改动） | — |
 | new-files（产品自有） | 550 | 上游不得同名 | — |
 | transforms | 12 条 / 107 targets | — | — |
 | prune.globs 行 | 2102 | 无泄漏 | — |
@@ -41,7 +41,7 @@
 | `theme-setting-keep-registered` | 1 | color theme setting stays registered for DSH dshThemeSync writes (two explanation comments inserted at a fixed anchor; product UI commands/m |
 | `stock-peel-deletions` | 12 | phase 2 peel: fixed whole-line deletions of stock Chat/AI/MCP entry points, dead contribution registrations and stock-chat-only remnants (WB |
 
-## 4. patches（409 条；按 id 排序）
+## 4. patches（405 条；按 id 排序）
 
 | id | target | owner | tests | reason | verified |
 |---|---|---|---|---|---|
@@ -176,10 +176,6 @@
 | 265 | `src/vs/workbench/browser/parts/editor/editorGroupWatermark.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 266 | `src/vs/workbench/browser/parts/editor/editorPart.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 267 | `src/vs/workbench/browser/parts/editor/media/editorgroupview.css` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 268 | `src/vs/workbench/browser/parts/editor/media/letterpress-dark.svg` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 269 | `src/vs/workbench/browser/parts/editor/media/letterpress-hcDark.svg` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 270 | `src/vs/workbench/browser/parts/editor/media/letterpress-hcLight.svg` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 271 | `src/vs/workbench/browser/parts/editor/media/letterpress-light.svg` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 272 | `src/vs/workbench/browser/parts/globalCompositeBar.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 273 | `src/vs/workbench/browser/parts/media/globalCompositeBar.css` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 274 | `src/vs/workbench/browser/parts/titlebar/commandCenterControl.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
@@ -465,6 +461,10 @@
 - `resources/win32/code_150x150.png`
 - `resources/win32/code_70x70.png`
 - `resources/win32/code.ico`
+- `src/vs/workbench/browser/parts/editor/media/letterpress-dark.svg`
+- `src/vs/workbench/browser/parts/editor/media/letterpress-hcDark.svg`
+- `src/vs/workbench/browser/parts/editor/media/letterpress-hcLight.svg`
+- `src/vs/workbench/browser/parts/editor/media/letterpress-light.svg`
 
 ## 6. 复现命令
 

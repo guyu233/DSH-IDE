@@ -76,6 +76,10 @@ for (const [t, n] of patchCounts) if (n > 1) errors.push('duplicate patch target
 if (budgetMode) {
   if (patchFiles.length > budget.maxPatchedFiles) errors.push('patch budget exceeded: ' + patchFiles.length + ' > ' + budget.maxPatchedFiles)
   if (chatPatches.length > budget.maxChatPatches) errors.push('chat direct patches: ' + chatPatches.length + ' > ' + budget.maxChatPatches)
+  // forks are whole-file replacements: moving a patch into fork/ must not evade the ratchet.
+  if (typeof budget.maxForkedFiles === 'number' && (manifest.forks || []).length > budget.maxForkedFiles) {
+    errors.push('fork budget exceeded: ' + (manifest.forks || []).length + ' > ' + budget.maxForkedFiles)
+  }
 }
 
 // 3. fresh materialize into temp and compare with target (normalized EOL; worktree may be CRLF)

@@ -1829,3 +1829,19 @@
 - **整树门禁 `ov-final-az` 21/21 全绿**（failed: none；`.build/opt/gates/ov-final-az/`）：含 `upstream-patch-budget` 46.0 s、`upstream-sync-selfcheck` 34.6 s 等。
 - **profile**：`sync-installed-profile --apply` 复制 15 个变动常规文件，复查 changed 0 / 2704 文件，`probe-installed-plugin-freshness` OK。
 - **账**：patches 411 → **409**（chat 196 不变；非 chat 215 → **213**）；唯一目标 409 = 记录数 409；transforms 12 条 / **107 targets**；forks 8；new-files 550；prune 2102。
+
+## 180. Phase 2 批次 31（2026-12-26，第 141 轮）：4 个 letterpress SVG 整文件替换补丁 268–271 改归 `fork/` + 新增 fork 棘轮（patches 409 → 405，forks 8 → 12，合计 417 不变）
+
+- **发现**：剩余 small-residual 候选里，`src/vs/workbench/browser/parts/editor/media/letterpress-{dark,hcDark,hcLight,light}.svg` 4 条补丁（268–271）的上游文件只有 4 行，与生成树只有 1 行相同——**整个文件被换成 DSH-IDE 的鲸鱼插画**，不是行级缝。方案 35 §4.1 对 `fork/` 的定义正是「极少量完整替换的上游文件（优先用 patch；确需整文件才用）」。4 个目标与 transforms / prune 无冲突、无探针 pin 住这些 patch 号（`packages/host/scripts` 只有 build-plugin 文件清单、`scripts/dsh-stage-slim-app.mjs` 有 letterpress 文件名，均不引用 patch id）。
+- **做法**：把 4 个文件从 `packages/workbench` 复制到 `dsh/workbench-overlays/fork/src/vs/workbench/browser/parts/editor/media/`，manifest 增 4 条 fork 记录（`fork-268`…`fork-271`，id 沿用 patch 号便于追溯），删除 4 个 patch 文件（归档 `.build/folded-fork-patches/batch31/`）与 manifest patches 条目；棘轮 `maxPatchedFiles` 409→**405**。
+- **如实说明（重要）**：这**不是真正的瘦身**——改动量没少，只是从 `patches` 桶挪到 `fork/` 桶。`patches + forks` 的合计仍是 **417**（409+8 → 405+12）。为防止以后用「挪进 fork」来绕过 patch 棘轮，本轮同时加了 **fork 棘轮**：
+  - `manifest.budget.maxForkedFiles = 12`，`note` 补充「patches and forks both」。
+  - `scripts/dsh-upstream-verify.mjs`：`--budget` 时若 `(manifest.forks||[]).length > budget.maxForkedFiles` → `errors.push('fork budget exceeded: N > M')` 并 exit 1。
+  - `scripts/probe-overlay-tooling.test.mjs`：增断言 `forks within budget.maxForkedFiles`。
+  - **反向验证**：临时注入一条 `fork-999` → `verify --budget` **exit 1**，输出含 `fork budget exceeded: 13 > 12`（同时 `missing fork file: src/fake.svg`）；用备份还原后 `--budget` exit 0。
+- **验证**：materialize exit 0（patches **405** / forks **12** / transforms **107 targets** / `transformNoop: []` / failures 0）；verify **ok:true**（patchedFiles 405、chatPatches 196、forks 12、compared 7861）；`verify --budget` exit 0；client tsc exit 0；`probe-overlay-tooling` exit 0；`dsh:quality` exit 0（`.build/quality-batch31.log`、`.build/quality-batch31b.log`）；`gen-ledgers --check` OK；`gen-overlay-registry --check` OK（405 / 196 / 12 / 550）。
+- **重建**（gulp → stage → build-host → build-plugin 全 exit 0）：tgz **41,919,954 B / 2704 files / sha256 `4e011d453086e9dd41a30d4bfd6995aa066483d404cb2a481fcd9ec41d9c18fd`**（batch30 为 41,920,006 B / `952d86d7…`；树字节未变，差值属打包时间戳噪声）。
+- **整树门禁**：先在加 fork 棘轮之前跑 **`ov-final-ba` 21/21**；加上 fork 棘轮与 probe 断言、重跑 quality 后再跑 **`ov-final-bb` 21/21 全绿**（failed: none；`.build/opt/gates/ov-final-bb/`，recordedAt `2026-12-26T01:18:21.184Z`）：含 `upstream-patch-budget` 37.6 s、`upstream-sync-selfcheck` 23.6 s 等。
+- **profile**：`sync-installed-profile --apply` 复制 15 个变动常规文件；会话重启后复查 changed 0 / 2704、`probe-installed-plugin-freshness` OK。
+- **CDP 七审计**：首跑（`run-2026-12-26T01-24-06-627Z`）与二跑（`run-2026-12-26T01-33-16-599Z`）均 `ok=false errors=["settings editor did not open"]`（`ide.bus` 报 `no ready window can serve ide.bus`；startdoors terminal/browser door FAIL、browser 7、docpreview 8；首跑日志 `.build/ov-cdp-dsh04-fail-b31.log`、二跑 `.build/ov-cdp-dsh04-fail-b31b.log`）。对照上一轮成功 run 的 host trace 与 renderer.log（除 pid 外逐行相同，无新增报错）、无渲染器崩溃或 dmp、无残留进程，判为**启动时序抖动**（窗口 ready 721 ms 后 `ide.bus` 派发早于窗口注册）。**第三跑（`run-2026-12-26T01-45-03-633Z`）7 项审计 exit 全 0、`DONE ok=true errors=[]`**。长期基线刷新为 **`ov-final-bb`**（recordedAt `2026-12-26T01:48:00.390Z`）。
+- **账**：patches 409 → **405**；chat 196 不变；非 chat 213 → **209**；forks 8 → **12**（`budget.maxForkedFiles = 12`）；patches+forks 合计 **417**（不变）；transforms 12 条 / 107 targets；new-files 550；prune 2102。

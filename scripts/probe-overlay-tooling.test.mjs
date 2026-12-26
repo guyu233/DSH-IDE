@@ -48,6 +48,11 @@ const script = (name) => path.join(repoRoot, 'scripts', name)
   const patchTargets = manifest.patches.map((p) => p.target)
   assert.equal(new Set(patchTargets).size, patchTargets.length, 'manifest patches must have unique targets (no duplicate patch records)')
   const forked = new Set((manifest.forks || []).map((f) => f.target))
+  // forks are whole-file replacements; the fork budget (batch31) keeps a patch moved into fork/
+  // from silently evading the patch ratchet.
+  if (typeof manifest.budget?.maxForkedFiles === 'number') {
+    assert.ok((manifest.forks || []).length <= manifest.budget.maxForkedFiles, 'forks within budget.maxForkedFiles (' + (manifest.forks || []).length + ' <= ' + manifest.budget.maxForkedFiles + ')')
+  }
   for (const t of transforms) {
     const modPath = path.join(repoRoot, 'dsh', 'workbench-overlays', 'transforms', t.file)
     assert.ok(fs.existsSync(modPath), 'transform file exists: ' + t.file)
