@@ -262,7 +262,10 @@ src/vs/platform/terminal/common/autoApprove/autoApproveParseSafety.ts
 src/vs/platform/terminal/common/autoApprove/autoApproveRuleKeyForm.ts
 src/vs/platform/terminal/common/autoApprove/cmdDelayedExpansion.ts
 src/vs/platform/terminal/common/autoApprove/defaultAutoApproveRules.ts
+src/vs/platform/terminal/common/autoApprove/gitAutoApproveRules.ts
+src/vs/platform/terminal/common/autoApprove/powershellAutoApproveRules.ts
 src/vs/platform/terminal/common/autoApprove/sedFileWriteParser.ts
+src/vs/platform/terminal/common/autoApprove/sortAutoApproveRules.ts
 src/vs/platform/terminal/common/autoApprove/suggestAutoApproveRules.ts
 src/vs/platform/terminal/node/nodePtyHostStarter.ts
 src/vs/platform/terminal/test/**
@@ -320,6 +323,8 @@ src/vs/workbench/api/test/browser/mainThreadRemoteAgentHosts.test.ts
 src/vs/workbench/api/test/common/extHostMcp.test.ts
 src/vs/workbench/api/test/common/extHostRemoteAgentHosts.test.ts
 src/vs/workbench/api/test/node/extHostMcpNode.test.ts
+src/vs/workbench/browser/animatedCounterWidget.ts
+src/vs/workbench/browser/changesStatsWidget.ts
 src/vs/workbench/browser/chatChangesPill.ts
 src/vs/workbench/browser/feedbackInputWidget.ts
 src/vs/workbench/browser/parts/activitybar/menuActivityBar.ts
@@ -2127,6 +2132,7 @@ src/vs/workbench/services/agentHost/common/agentHostFileSystemService.ts
 
 src/vs/workbench/services/agentsMode/browser/browserAgentsModeService.ts
 src/vs/workbench/services/configuration/browser/agents/agentsConfigurationService.ts
+src/vs/workbench/services/configuration/browser/agents/agentsWorkspaceContextService.ts
 src/vs/workbench/services/keybinding/browser/keyboardLayouts/sv.darwin.ts
 src/vs/workbench/services/textfile/browser/browserTextFileService.ts
 src/vs/workbench/services/workspaces/common/workspaceUtils.ts

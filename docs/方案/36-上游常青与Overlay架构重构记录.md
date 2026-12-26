@@ -1900,3 +1900,15 @@
 - **profile**：`sync-installed-profile --apply` 复制 15 个变动常规文件，复查 changed 0 / 2704、`probe-installed-plugin-freshness` OK。
 - **CDP 七审计**：首跑即通过 —— `run-2026-12-26T04-33-31-565Z`，7 项审计 exit 全 0、`DONE ok=true errors=[]`。长期基线刷新为 **`ov-final-bf`**（recordedAt `2026-12-26T04:36:44.482Z`）。
 - **账**：**patches 396 不变**（chat 196 / 非 chat 200）；forks 13；transforms 15 条 / 114 targets；**prune.globs 2132**；new-files 550；compared 7832；`pruned` 14730。**注**：本轮是「清死代码 / 缩源树」，不是补丁减量——Phase 2 的补丁出口（≤40）不受本轮影响，如实记。
+
+## 185. Phase 2 批次 36（2026-12-26，第 146 轮）：batch35 的级联孤儿 prune（6 个文件，29,407 B）——prune.globs 2132 → 2138，compared 7832 → 7826
+
+- **怎么找到的**：batch35 prune 27 个零引用孤儿后**重跑同一套扫描**（`.build/scan-unimported-generated.mjs` → `filter-orphans-repo-wide.mjs` → `check-orphan-importers-b35.mjs`），发现新的零提及候选 31 个 → 上游有、且引用者全部已不在生成树中的 **5 个**（`agentsWorkspaceContextService.ts` 17,565 B、`changesStatsWidget.ts` 2,236 B、`gitAutoApproveRules.ts` 2,009 B、`sortAutoApproveRules.ts` 1,250 B、`powershellAutoApproveRules.ts` 1,151 B）。它们都是 batch35 删除的文件的**唯一下游**：`agentsConfigurationService.ts`（batch35 删）→ `agentsWorkspaceContextService.ts`；`changesStatsWidget.ts` 的上游引用者 `chatChangesPill.ts`/`sessionChanges/*` 早已 prune；`defaultAutoApproveRules.ts`（batch35 删）→ 三个 autoApprove 规则文件。
+- **追加一轮**：把这 5 个加入 `prune.globs`（2132 → 2137）并 materialize 后**再扫一次**，又出现 1 个级联孤儿 **`animatedCounterWidget.ts`（5,196 B）**——它唯一的引用者正是刚删的 `changesStatsWidget.ts`。把它也加入（2137 → **2138**）后再扫：**新孤儿 0**（级联收敛）。
+- **核实**：6 个文件全部上游存在（upstream === generated 字节一致，未被 patch 改过）、**无 patch / 无 fork / 无 transform target / 不在 new-files / 不在 keep.globs**；上游引用者全部已不在生成树；无动态 import 引用；6 个文件的 import 目标在树中**全部存在**（无缺失依赖）。
+- **验证**：materialize exit 0（`pruned` 14730 → **14736**（+6：第一批 +5，补 `animatedCounterWidget` 再 +1）、`deletedStale: 5` 然后 `deletedStale: 1`、patches **396**、transforms 114 targets、`transformNoop: []`）；verify **ok:true**（patchedFiles 396、chatPatches 196、forks 13、**compared 7827 → 7826**）；`verify --budget` exit 0；client tsc **exit 0**；`probe-overlay-tooling` exit 0；`dsh:quality` exit 0（`.build/quality-batch36.log`）；`gen-ledgers --check` OK；`gen-overlay-registry --check` OK（396 / 196 / 15 / 550）。
+- **重建**（gulp → stage → build-host → build-plugin 全 exit 0）：tgz **41,919,942 B / 2704 files / sha256 `78f0585101d080764ad19a3efc63ba2d559e63411cdcfbfaf2ef79a97d46bdb5`**（batch35 为 41,919,897 B / `b666f728…`）。
+- **整树门禁 `ov-final-bg` 21/21 全绿**（failed: none；`.build/opt/gates/ov-final-bg/`）：含 `upstream-patch-budget` 37.2 s、`upstream-sync-selfcheck` 22.9 s 等。
+- **profile**：`sync-installed-profile --apply` 复制 15 个变动常规文件，复查 changed 0 / 2704、`probe-installed-plugin-freshness` OK。
+- **CDP 七审计**：首跑即通过 —— `run-2026-12-26T05-04-29-028Z`，7 项审计 exit 全 0、`DONE ok=true errors=[]`。长期基线刷新为 **`ov-final-bg`**（recordedAt `2026-12-26T05:07:34.740Z`）。
+- **账**：**patches 396 不变**（chat 196 / 非 chat 200）；forks 13；transforms 15 条 / 114 targets；**prune.globs 2138**；compared **7826**；pruned **14736**。同 batch35：本轮是清死代码（级联清理），不是补丁减量。

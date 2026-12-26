@@ -22,7 +22,7 @@
 | forks（整文件替换） | 13 | 极少（不得藏大量改动） | — |
 | new-files（产品自有） | 550 | 上游不得同名 | — |
 | transforms | 15 条 / 114 targets | — | — |
-| prune.globs 行 | 2131 | 无泄漏 | — |
+| prune.globs 行 | 2137 | 无泄漏 | — |
 
 ## 3. transforms
 
