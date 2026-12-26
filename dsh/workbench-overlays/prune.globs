@@ -267,6 +267,7 @@ src/vs/platform/url/test/common/urlApprovalPatterns.test.ts
 src/vs/platform/userData/test/**
 src/vs/platform/userDataProfile/browser/**
 src/vs/platform/userDataProfile/test/**
+src/vs/platform/userDataSync/common/mcpSync.ts
 src/vs/platform/userDataSync/test/**
 src/vs/platform/webContentExtractor/test/**
 src/vs/platform/webview/test/**

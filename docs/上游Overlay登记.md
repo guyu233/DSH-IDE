@@ -17,12 +17,12 @@
 
 | 桶 | 当前 | 预算 | 达标 |
 |---|---|---|---|
-| patches（上游文件） | **403** | 棘轮 ≤ 403（只降不升）；出口 ≤ 40 | 棘轮 OK / 出口未达 |
+| patches（上游文件） | **396** | 棘轮 ≤ 396（只降不升）；出口 ≤ 40 | 棘轮 OK / 出口未达 |
 | chat 目录直接 patch | **196** | 棘轮 ≤ 196（只降不升）；出口 = 0 | 棘轮 OK / 出口未达 |
 | forks（整文件替换） | 13 | 极少（不得藏大量改动） | — |
 | new-files（产品自有） | 550 | 上游不得同名 | — |
-| transforms | 12 条 / 107 targets | — | — |
-| prune.globs 行 | 2103 | 无泄漏 | — |
+| transforms | 15 条 / 114 targets | — | — |
+| prune.globs 行 | 2104 | 无泄漏 | — |
 
 ## 3. transforms
 
@@ -33,15 +33,18 @@
 | `inlinechat-import-alias` | 12 | stock inlineChat modules peeled; contract imports alias to dsh/browser/stubs/dshInlineChatContract.js (relative path computed per importing  |
 | `product-brand-string` | 8 | product surface names itself DSH-IDE; upstream user-facing copy says "VS Code" (pure deterministic string rename on these files only) |
 | `eslint-directive-rename` | 3 | repo lints with plain no-restricted-syntax; upstream eslint-js/-prefixed disable comments renamed (pure deterministic text change) |
-| `lazy-singleton-registration` | 7 | W2.5 Q51 startup optimization: 6 upstream Delayed singletons registered Lazy (pure single-line rewrite with reason comment) |
+| `lazy-singleton-registration` | 8 | W2.5 Q51 startup optimization: 6 upstream Delayed singletons registered Lazy (pure single-line rewrite with reason comment) |
 | `sourcemap-ignore` | 3 | language-feature VSIX must not ship source maps: append **/*.js.map + **/*.css.map (pure insertion after **/*.tsbuildinfo) |
 | `stock-chat-peel-registrations` | 4 | stock chat product entry points are peeled (W1-CUT): remove dead stock-chat context provider registrations/imports from 4 non-chat contribut |
 | `stock-ai-entry-peel` | 8 | stock Chat/AI product entries removed (WB-Q14/W1-CUT): copilot lint plugin, dictation, terminal chat contributions, agent-plugin search key, |
 | `product-brand-lines` | 6 | product-surface copy: two pinned user-facing lines say VS Code → DSH-IDE (files mention VS Code elsewhere and keep upstream wording there) |
 | `theme-setting-keep-registered` | 1 | color theme setting stays registered for DSH dshThemeSync writes (two explanation comments inserted at a fixed anchor; product UI commands/m |
 | `stock-peel-deletions` | 12 | phase 2 peel: fixed whole-line deletions of stock Chat/AI/MCP entry points, dead contribution registrations and stock-chat-only remnants (WB |
+| `dsh-ipc-channel-whitelist` | 2 | upstream's Electron IPC guards reject non-`vscode:` channels; DSH-IDE adds its own fixed channel whitelist (boot/launch/endpoint, browser gu |
+| `stock-mcp-sync-peel` | 2 | DSH owns MCP registration; the stock settings-sync MCP resource is peeled (SyncResource list loses Mcp, the factory stops importing/instanti |
+| `terminal-chat-context-peel` | 2 | stock terminal-chat contribution is peeled, so ChatHasHiddenTerminals never becomes true; the two terminal gates are replaced with ContextKe |
 
-## 4. patches（403 条；按 id 排序）
+## 4. patches（396 条；按 id 排序）
 
 | id | target | owner | tests | reason | verified |
 |---|---|---|---|---|---|
@@ -104,8 +107,6 @@
 | 164 | `src/vs/base/browser/ui/splitview/splitview.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 165 | `src/vs/base/common/product.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 166 | `src/vs/base/node/id.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 167 | `src/vs/base/parts/ipc/electron-main/ipcMain.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 168 | `src/vs/base/parts/sandbox/electron-browser/preload-aux.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 169 | `src/vs/base/parts/sandbox/electron-browser/preload.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 172 | `src/vs/code/electron-browser/workbench/workbench-dev.html` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 173 | `src/vs/code/electron-browser/workbench/workbench.html` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
@@ -137,7 +138,6 @@
 | 205 | `src/vs/platform/instantiation/common/descriptors.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 206 | `src/vs/platform/instantiation/common/extensions.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 207 | `src/vs/platform/instantiation/common/instantiationService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 208 | `src/vs/platform/ipc/electron-browser/services.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 209 | `src/vs/platform/launch/electron-main/launchMainService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 210 | `src/vs/platform/localTranscription/node/localTranscriptionService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 211 | `src/vs/platform/mcp/common/allowedMcpServers.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
@@ -152,9 +152,7 @@
 | 229 | `src/vs/platform/product/common/product.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 230 | `src/vs/platform/protocol/electron-main/protocolMainService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 234 | `src/vs/platform/terminal/electron-main/electronPtyHostStarter.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 235 | `src/vs/platform/userDataSync/common/userDataSync.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 236 | `src/vs/platform/userDataSync/common/userDataSyncResourceProvider.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 237 | `src/vs/platform/userDataSync/common/userDataSyncService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 238 | `src/vs/platform/utilityProcess/electron-main/utilityProcess.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 240 | `src/vs/platform/windows/electron-main/windows.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 241 | `src/vs/platform/windows/electron-main/windowsMainService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
@@ -400,9 +398,7 @@
 | 775 | `src/vs/workbench/contrib/scm/browser/scmInput.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 776 | `src/vs/workbench/contrib/search/browser/anythingQuickAccess.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 777 | `src/vs/workbench/contrib/telemetry/browser/telemetry.contribution.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 781 | `src/vs/workbench/contrib/terminal/browser/terminalMenus.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 782 | `src/vs/workbench/contrib/terminal/browser/terminalTabbedView.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 783 | `src/vs/workbench/contrib/terminal/common/terminalContextKey.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 784 | `src/vs/workbench/contrib/terminal/electron-browser/localTerminalBackend.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 791 | `src/vs/workbench/contrib/themes/browser/themes.contribution.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 793 | `src/vs/workbench/contrib/userDataProfile/browser/userDataProfilesEditorModel.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |

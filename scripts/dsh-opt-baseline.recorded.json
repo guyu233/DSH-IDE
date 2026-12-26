@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "kind": "dsh-opt-baseline",
-  "label": "ov-final-bd",
-  "recordedAt": "2026-12-26T02:57:16.648Z",
+  "label": "ov-final-be",
+  "recordedAt": "2026-12-26T03:59:31.073Z",
   "machine": {
     "os": "Windows_NT 10.0.26300",
     "arch": "x64",
@@ -12,22 +12,22 @@
     "node": "v24.22.1"
   },
   "repo": {
-    "head": "d3478855a4de6f010002fbc01e1a80888a3101b0",
+    "head": "ce8507cd10afe208a365d805cd37c90a0ddfceff",
     "branch": "overlay-migration",
     "dirty": true
   },
   "commands": {
     "connected": "$env:ELECTRON_RUN_AS_NODE='1'; & \"<Desktop>\\DeepSeek Harness.exe\" scripts/dsh-opt-connected.mjs --runs 3 --idle-seconds 5 --settle-seconds 8 --drift-seconds 120 --drift-runs 1 --multi-window --out .build/opt/connected/report.json",
     "cdp": "$env:ELECTRON_RUN_AS_NODE='1'; & \"<Desktop>\\DeepSeek Harness.exe\" scripts/dsh-opt-cdp-audits.mjs",
-    "gates": "node scripts/dsh-opt-gates.mjs ov-final-bd",
-    "build": "node scripts/dsh-opt-baseline.mjs --build --record --label ov-final-bd",
-    "baseline": "node scripts/dsh-opt-baseline.mjs --record --label ov-final-bd"
+    "gates": "node scripts/dsh-opt-gates.mjs ov-final-be",
+    "build": "node scripts/dsh-opt-baseline.mjs --build --record --label ov-final-be",
+    "baseline": "node scripts/dsh-opt-baseline.mjs --record --label ov-final-be"
   },
   "groups": {
     "size": {
       "tgz": {
         "name": "dsh-ide-1.0.0-dev.2.tgz",
-        "bytes": 41919781,
+        "bytes": 41919819,
         "files": 2704,
         "unpackedBytes": 143895354
       },
@@ -104,8 +104,8 @@
             "exit": 0
           }
         ],
-        "windowReadyMs": 371,
-        "dshUsableMs": 2569
+        "windowReadyMs": 148,
+        "dshUsableMs": 3033
       }
     },
     "resource": {
@@ -184,42 +184,42 @@
       }
     },
     "quality": {
-      "label": "ov-final-bd",
+      "label": "ov-final-be",
       "total": 21,
       "green": 21,
-      "totalMs": 225160,
+      "totalMs": 224147,
       "offlineProbes": 135,
       "workbenchProbes": 28,
       "gates": [
         {
           "name": "typecheck-client",
           "exit": 0,
-          "ms": 32388
+          "ms": 32222
         },
         {
           "name": "dsh-quality",
           "exit": 0,
-          "ms": 124779
+          "ms": 124760
         },
         {
           "name": "boundary-scan",
           "exit": 0,
-          "ms": 4604
+          "ms": 4606
         },
         {
           "name": "client-delta",
           "exit": 0,
-          "ms": 151
+          "ms": 150
         },
         {
           "name": "lib-freshness",
           "exit": 0,
-          "ms": 96
+          "ms": 95
         },
         {
           "name": "audit-borrow",
           "exit": 0,
-          "ms": 87
+          "ms": 89
         },
         {
           "name": "surface-validate",
@@ -229,52 +229,52 @@
         {
           "name": "gen-ledgers-check",
           "exit": 0,
-          "ms": 292
+          "ms": 291
         },
         {
           "name": "probe-groups-check",
           "exit": 0,
-          "ms": 50
+          "ms": 55
         },
         {
           "name": "gen-client-overlays-check",
           "exit": 0,
-          "ms": 143
+          "ms": 146
         },
         {
           "name": "sync-client-overlays-check",
           "exit": 0,
-          "ms": 55
+          "ms": 57
         },
         {
           "name": "verify-client-overlays",
           "exit": 0,
-          "ms": 80
+          "ms": 78
         },
         {
           "name": "overlay-tooling",
           "exit": 0,
-          "ms": 901
+          "ms": 874
         },
         {
           "name": "upstream-sync-selfcheck",
           "exit": 0,
-          "ms": 23111
+          "ms": 22998
         },
         {
           "name": "upstream-patch-budget",
           "exit": 0,
-          "ms": 37458
+          "ms": 36759
         },
         {
           "name": "materialize-check",
           "exit": 0,
-          "ms": 207
+          "ms": 210
         },
         {
           "name": "gen-sync-package-list-check",
           "exit": 0,
-          "ms": 38
+          "ms": 36
         },
         {
           "name": "scan-packaged-artifacts",
@@ -284,17 +284,17 @@
         {
           "name": "gen-peer-paths-check",
           "exit": 0,
-          "ms": 51
+          "ms": 36
         },
         {
           "name": "catalog-client-check",
           "exit": 0,
-          "ms": 64
+          "ms": 71
         },
         {
           "name": "coexistence-probes",
           "exit": 0,
-          "ms": 466
+          "ms": 475
         }
       ]
     },

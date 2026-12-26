@@ -138,7 +138,8 @@
         "src/vs/workbench/services/integrity/electron-browser/integrityService.ts",
         "src/vs/workbench/services/tunnel/electron-browser/tunnelService.ts",
         "src/vs/workbench/services/userDataSync/electron-browser/userDataAutoSyncService.ts",
-        "src/vs/workbench/services/userDataSync/browser/userDataSyncWorkbenchService.ts"
+        "src/vs/workbench/services/userDataSync/browser/userDataSyncWorkbenchService.ts",
+        "src/vs/platform/ipc/electron-browser/services.ts"
       ],
       "reason": "W2.5 Q51 startup optimization: 6 upstream Delayed singletons registered Lazy (pure single-line rewrite with reason comment)",
       "owner": "dsh-ide",
@@ -241,6 +242,45 @@
         "src/vs/workbench/contrib/terminalContrib/telemetry/browser/terminalProfileConfigurationTelemetry.ts"
       ],
       "reason": "phase 2 peel: fixed whole-line deletions of stock Chat/AI/MCP entry points, dead contribution registrations and stock-chat-only remnants (WB-Q14 / W1-CUT); absorbs 12 single-purpose deletion patches",
+      "owner": "dsh-ide",
+      "tests": [
+        "probe-workbench-boundary"
+      ]
+    },
+    {
+      "id": "dsh-ipc-channel-whitelist",
+      "file": "dsh-ipc-channel-whitelist.mjs",
+      "targets": [
+        "src/vs/base/parts/ipc/electron-main/ipcMain.ts",
+        "src/vs/base/parts/sandbox/electron-browser/preload-aux.ts"
+      ],
+      "reason": "upstream's Electron IPC guards reject non-`vscode:` channels; DSH-IDE adds its own fixed channel whitelist (boot/launch/endpoint, browser guest lease, capability dispatcher, buffers snapshot) — pure single-line rewrite, absorbs patches 167/168",
+      "owner": "dsh-ide",
+      "tests": [
+        "probe-workbench-boundary"
+      ]
+    },
+    {
+      "id": "stock-mcp-sync-peel",
+      "file": "stock-mcp-sync-peel.mjs",
+      "targets": [
+        "src/vs/platform/userDataSync/common/userDataSync.ts",
+        "src/vs/platform/userDataSync/common/userDataSyncService.ts"
+      ],
+      "reason": "DSH owns MCP registration; the stock settings-sync MCP resource is peeled (SyncResource list loses Mcp, the factory stops importing/instantiating McpSynchroniser) — absorbs patches 235/237",
+      "owner": "dsh-ide",
+      "tests": [
+        "probe-workbench-boundary"
+      ]
+    },
+    {
+      "id": "terminal-chat-context-peel",
+      "file": "terminal-chat-context-peel.mjs",
+      "targets": [
+        "src/vs/workbench/contrib/terminal/browser/terminalMenus.ts",
+        "src/vs/workbench/contrib/terminal/common/terminalContextKey.ts"
+      ],
+      "reason": "stock terminal-chat contribution is peeled, so ChatHasHiddenTerminals never becomes true; the two terminal gates are replaced with ContextKeyExpr.true() and the peeled re-export import is dropped — absorbs patches 781/783",
       "owner": "dsh-ide",
       "tests": [
         "probe-workbench-boundary"
@@ -713,22 +753,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "167",
-      "target": "src/vs/base/parts/ipc/electron-main/ipcMain.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "168",
-      "target": "src/vs/base/parts/sandbox/electron-browser/preload-aux.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "169",
       "target": "src/vs/base/parts/sandbox/electron-browser/preload.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -977,14 +1001,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "208",
-      "target": "src/vs/platform/ipc/electron-browser/services.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "209",
       "target": "src/vs/platform/launch/electron-main/launchMainService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -1097,24 +1113,8 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "235",
-      "target": "src/vs/platform/userDataSync/common/userDataSync.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "236",
       "target": "src/vs/platform/userDataSync/common/userDataSyncResourceProvider.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "237",
-      "target": "src/vs/platform/userDataSync/common/userDataSyncService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -3081,24 +3081,8 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "781",
-      "target": "src/vs/workbench/contrib/terminal/browser/terminalMenus.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "782",
       "target": "src/vs/workbench/contrib/terminal/browser/terminalTabbedView.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "783",
-      "target": "src/vs/workbench/contrib/terminal/common/terminalContextKey.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -3585,7 +3569,7 @@
   "lastVerifiedTag": "1.148.0",
   "budget": {
     "mode": "ratchet",
-    "maxPatchedFiles": 403,
+    "maxPatchedFiles": 396,
     "maxChatPatches": 196,
     "exitTarget": {
       "maxPatchedFiles": 40,

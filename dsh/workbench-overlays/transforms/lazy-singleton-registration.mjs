@@ -6,7 +6,7 @@
  * instantiates them at startup. Pure single-line rewrite per target; the trailing comment
  * records the reason and is part of the rewritten line.
  *
- * Absorbs 7 patches: 201, 823, 824, 829, 836, 837, 838.
+ * Absorbs 8 patches: 201, 208, 823, 824, 829, 836, 837, 838.
  */
 const REWRITES = {
   'src/vs/platform/extensionResourceLoader/common/extensionResourceLoaderService.ts': {
@@ -32,6 +32,10 @@ const REWRITES = {
   'src/vs/workbench/services/userDataSync/browser/userDataSyncWorkbenchService.ts': {
     from: 'registerSingleton(IUserDataSyncWorkbenchService, UserDataSyncWorkbenchService, InstantiationType.Eager /* Eager because it initializes settings sync accounts */);',
     to: 'registerSingleton(IUserDataSyncWorkbenchService, UserDataSyncWorkbenchService, InstantiationType.Lazy); // W2.5 Q51: lazy — settings sync is out of scope (Q15/Q45); no startup init',
+  },
+  'src/vs/platform/ipc/electron-browser/services.ts': {
+    from: 'registerSingleton(id, new SyncDescriptor(SharedProcessRemoteServiceStub, [channelName, options], true));',
+    to: "// W2.5 Q51: lazy — a shared-process remote stub must not be constructed in idle time\n\tregisterSingleton(id, new SyncDescriptor(SharedProcessRemoteServiceStub, [channelName, options], false, true));",
   },
   'src/vs/workbench/services/userDataSync/electron-browser/userDataAutoSyncService.ts': {
     from: 'registerSingleton(IUserDataAutoSyncService, UserDataAutoSyncService, InstantiationType.Delayed);',
