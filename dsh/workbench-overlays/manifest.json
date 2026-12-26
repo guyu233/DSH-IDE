@@ -1009,14 +1009,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "213",
-      "target": "src/vs/platform/mcp/common/mcpGalleryService.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "214",
       "target": "src/vs/platform/mcp/common/mcpManagement.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -3593,7 +3585,7 @@
   "lastVerifiedTag": "1.148.0",
   "budget": {
     "mode": "ratchet",
-    "maxPatchedFiles": 405,
+    "maxPatchedFiles": 404,
     "maxChatPatches": 196,
     "exitTarget": {
       "maxPatchedFiles": 40,

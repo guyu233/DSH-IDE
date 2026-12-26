@@ -17,12 +17,12 @@
 
 | 桶 | 当前 | 预算 | 达标 |
 |---|---|---|---|
-| patches（上游文件） | **405** | 棘轮 ≤ 405（只降不升）；出口 ≤ 40 | 棘轮 OK / 出口未达 |
+| patches（上游文件） | **404** | 棘轮 ≤ 404（只降不升）；出口 ≤ 40 | 棘轮 OK / 出口未达 |
 | chat 目录直接 patch | **196** | 棘轮 ≤ 196（只降不升）；出口 = 0 | 棘轮 OK / 出口未达 |
 | forks（整文件替换） | 12 | 极少（不得藏大量改动） | — |
 | new-files（产品自有） | 550 | 上游不得同名 | — |
 | transforms | 12 条 / 107 targets | — | — |
-| prune.globs 行 | 2102 | 无泄漏 | — |
+| prune.globs 行 | 2103 | 无泄漏 | — |
 
 ## 3. transforms
 
@@ -41,7 +41,7 @@
 | `theme-setting-keep-registered` | 1 | color theme setting stays registered for DSH dshThemeSync writes (two explanation comments inserted at a fixed anchor; product UI commands/m |
 | `stock-peel-deletions` | 12 | phase 2 peel: fixed whole-line deletions of stock Chat/AI/MCP entry points, dead contribution registrations and stock-chat-only remnants (WB |
 
-## 4. patches（405 条；按 id 排序）
+## 4. patches（404 条；按 id 排序）
 
 | id | target | owner | tests | reason | verified |
 |---|---|---|---|---|---|
@@ -142,7 +142,6 @@
 | 209 | `src/vs/platform/launch/electron-main/launchMainService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 210 | `src/vs/platform/localTranscription/node/localTranscriptionService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 211 | `src/vs/platform/mcp/common/allowedMcpServers.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 213 | `src/vs/platform/mcp/common/mcpGalleryService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 214 | `src/vs/platform/mcp/common/mcpManagement.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 215 | `src/vs/platform/mcp/common/mcpManagementService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 216 | `src/vs/platform/mcp/common/mcpPlatformTypes.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |

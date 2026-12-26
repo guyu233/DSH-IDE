@@ -200,6 +200,7 @@ src/vs/platform/localTranscription/test/**
 src/vs/platform/log/common/fileLog.ts
 src/vs/platform/log/test/**
 src/vs/platform/markers/test/**
+src/vs/platform/mcp/common/mcpGalleryService.ts
 src/vs/platform/mcp/test/**
 src/vs/platform/mcp/test/common/allowedMcpServers.test.ts
 src/vs/platform/mcp/test/common/allowedMcpServersService.test.ts
