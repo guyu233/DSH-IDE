@@ -17,11 +17,11 @@
 
 | 桶 | 当前 | 预算 | 达标 |
 |---|---|---|---|
-| patches（上游文件） | **396** | 棘轮 ≤ 396（只降不升）；出口 ≤ 40 | 棘轮 OK / 出口未达 |
+| patches（上游文件） | **374** | 棘轮 ≤ 374（只降不升）；出口 ≤ 40 | 棘轮 OK / 出口未达 |
 | chat 目录直接 patch | **196** | 棘轮 ≤ 196（只降不升）；出口 = 0 | 棘轮 OK / 出口未达 |
 | forks（整文件替换） | 13 | 极少（不得藏大量改动） | — |
 | new-files（产品自有） | 550 | 上游不得同名 | — |
-| transforms | 15 条 / 114 targets | — | — |
+| transforms | 21 条 / 136 targets | — | — |
 | prune.globs 行 | 2137 | 无泄漏 | — |
 
 ## 3. transforms
@@ -43,8 +43,14 @@
 | `dsh-ipc-channel-whitelist` | 2 | upstream's Electron IPC guards reject non-`vscode:` channels; DSH-IDE adds its own fixed channel whitelist (boot/launch/endpoint, browser gu |
 | `stock-mcp-sync-peel` | 2 | DSH owns MCP registration; the stock settings-sync MCP resource is peeled (SyncResource list loses Mcp, the factory stops importing/instanti |
 | `terminal-chat-context-peel` | 2 | stock terminal-chat contribution is peeled, so ChatHasHiddenTerminals never becomes true; the two terminal gates are replaced with ContextKe |
+| `localization-rebrand` | 3 | product surface names itself DSH-IDE: core NLS formatter, extension-NLS translator and extension-host localization service pass the message  |
+| `parent-pid-lifecycle` | 7 | W2 D1/D3/D4 parent-PID watchdog for every spawned child (extension host, pty host, utility process, debug adapter; 1s poll; DSH_PARENT_PID m |
+| `dsh-argv-flags` | 3 | DSH launcher argv flags (--dsh-parent-pid / --dsh-open-settings / --dsh-background / --dsh-restore-windows) and dev-mode argv never strips t |
+| `color-theme-policy` | 6 | DSH Appearance owns chrome colors: refuse theme-contributing extensions at install/canInstall, only the DSH allow-list enters the color them |
+| `lazy-instantiation-support` | 2 | W2.5 Q51 startup optimization: SyncDescriptor carries supportsLazyInstantiation and InstantiationService threads it (true lazy: cancel idle- |
+| `locale-setting-gate` | 1 | AO-16: in the DSH-IDE shell the UI language is DSH locale.preference — the stock VS Code language-pack switch is gated off with a notice poi |
 
-## 4. patches（396 条；按 id 排序）
+## 4. patches（374 条；按 id 排序）
 
 | id | target | owner | tests | reason | verified |
 |---|---|---|---|---|---|
@@ -97,7 +103,6 @@
 | 129 | `extensions/simple-browser/src/extension.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 132 | `extensions/theme-defaults/package.json` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 155 | `src/bootstrap-esm.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 156 | `src/bootstrap-fork.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 157 | `src/mainImpl.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 159 | `src/tsconfig.json` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 160 | `src/tsec.exemptions.json` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
@@ -114,7 +119,6 @@
 | 175 | `src/vs/code/electron-utility/sharedProcess/sharedProcessMain.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 176 | `src/vs/code/node/cliProcessMain.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 177 | `src/vs/editor/common/diff/externalLinesDiffComputer.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 178 | `src/vs/nls.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 179 | `src/vs/platform/agentPlugins/common/pluginParsers.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 181 | `src/vs/platform/chat/common/agentsWindowInvitation.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 182 | `src/vs/platform/chat/common/chatSessionHistory.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
@@ -123,21 +127,11 @@
 | 186 | `src/vs/platform/customizationMarketplace/electron-browser/customizationMarketplaceService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 190 | `src/vs/platform/dialogs/electron-browser/dialog.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 191 | `src/vs/platform/dnd/browser/dnd.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 192 | `src/vs/platform/environment/common/argv.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 193 | `src/vs/platform/environment/node/argv.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 194 | `src/vs/platform/environment/node/argvHelper.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 195 | `src/vs/platform/extensionManagement/common/abstractExtensionManagementService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 196 | `src/vs/platform/extensionManagement/common/extensionGalleryService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 197 | `src/vs/platform/extensionManagement/common/extensionNls.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 198 | `src/vs/platform/extensionManagement/common/extensionsScannerService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 199 | `src/vs/platform/extensionManagement/node/extensionManagementService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 200 | `src/vs/platform/extensionResourceLoader/common/extensionResourceLoader.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 202 | `src/vs/platform/extensions/common/extensions.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 203 | `src/vs/platform/extensions/common/extensionsApiProposals.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 204 | `src/vs/platform/extensions/electron-main/extensionHostStarter.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 205 | `src/vs/platform/instantiation/common/descriptors.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 206 | `src/vs/platform/instantiation/common/extensions.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 207 | `src/vs/platform/instantiation/common/instantiationService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 209 | `src/vs/platform/launch/electron-main/launchMainService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 210 | `src/vs/platform/localTranscription/node/localTranscriptionService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 211 | `src/vs/platform/mcp/common/allowedMcpServers.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
@@ -151,9 +145,7 @@
 | 228 | `src/vs/platform/policy/node/nativePolicyService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 229 | `src/vs/platform/product/common/product.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 230 | `src/vs/platform/protocol/electron-main/protocolMainService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 234 | `src/vs/platform/terminal/electron-main/electronPtyHostStarter.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 236 | `src/vs/platform/userDataSync/common/userDataSyncResourceProvider.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 238 | `src/vs/platform/utilityProcess/electron-main/utilityProcess.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 240 | `src/vs/platform/windows/electron-main/windows.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 241 | `src/vs/platform/windows/electron-main/windowsMainService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 242 | `src/vs/platform/workspaces/electron-main/workspacesHistoryMainService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
@@ -162,7 +154,6 @@
 | 247 | `src/vs/workbench/api/browser/mainThreadEditorTabs.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 248 | `src/vs/workbench/api/common/extHost.api.impl.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 250 | `src/vs/workbench/api/common/extHost.protocol.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 253 | `src/vs/workbench/api/common/extHostLocalizationService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 254 | `src/vs/workbench/api/common/extHostTypeConverters.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 259 | `src/vs/workbench/browser/actions/helpActions.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 261 | `src/vs/workbench/browser/actions/quickAccessActions.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
@@ -377,7 +368,6 @@
 | 578 | `src/vs/workbench/contrib/chat/common/widget/chatColors.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 728 | `src/vs/workbench/contrib/codeEditor/browser/emptyTextEditorHint/emptyEditorHintActions.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 729 | `src/vs/workbench/contrib/codeEditor/browser/emptyTextEditorHint/emptyTextEditorHintController.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 731 | `src/vs/workbench/contrib/debug/node/debugAdapter.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 735 | `src/vs/workbench/contrib/extensions/browser/extensionRecommendationsService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 736 | `src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 737 | `src/vs/workbench/contrib/extensions/browser/extensionsViewlet.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
@@ -400,7 +390,6 @@
 | 777 | `src/vs/workbench/contrib/telemetry/browser/telemetry.contribution.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 782 | `src/vs/workbench/contrib/terminal/browser/terminalTabbedView.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 784 | `src/vs/workbench/contrib/terminal/electron-browser/localTerminalBackend.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 791 | `src/vs/workbench/contrib/themes/browser/themes.contribution.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 793 | `src/vs/workbench/contrib/userDataProfile/browser/userDataProfilesEditorModel.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 795 | `src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.contribution.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 796 | `src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
@@ -417,15 +406,12 @@
 | 817 | `src/vs/workbench/services/chat/common/chatEntitlementService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 818 | `src/vs/workbench/services/configuration/browser/configurationService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 820 | `src/vs/workbench/services/extensionManagement/browser/extensionEnablementService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 821 | `src/vs/workbench/services/extensionManagement/common/extensionManagementService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 822 | `src/vs/workbench/services/extensionManagement/electron-browser/extensionGalleryManifestService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 825 | `src/vs/workbench/services/extensions/common/abstractExtensionService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 827 | `src/vs/workbench/services/extensions/common/extensionsRegistry.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 828 | `src/vs/workbench/services/extensions/electron-browser/localProcessExtensionHost.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 830 | `src/vs/workbench/services/keybinding/browser/keybindingService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 831 | `src/vs/workbench/services/mcp/common/mcpWorkbenchManagementService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 833 | `src/vs/workbench/services/sharedProcess/electron-browser/sharedProcessService.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
-| 835 | `src/vs/workbench/services/themes/common/themeExtensionPoints.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 844 | `src/vs/workbench/workbench.common.main.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 845 | `src/vs/workbench/workbench.desktop.main.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
 | 846 | `src/vscode-dts/vscode.proposed.chatHooks.d.ts` | dsh-ide | — | local workbench customization (fat-fork migration seed) | 1.151.1 |
@@ -441,8 +427,6 @@
 | 893 | `src/vs/workbench/contrib/chat/common/customizationHarness/customizationPluginOperations.ts` | dsh-ide | — | 1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatC | 1.151.1 |
 | 899 | `src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStartedService.ts` | dsh-ide | — | 1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatC | 1.151.1 |
 | 901 | `src/vs/workbench/services/agentsMode/browser/agentsModeService.ts` | dsh-ide | — | 1.151.1 upstream API/interface delta fixed for DSH-IDE product shape (stock AI peel: agentHost→chatC | 1.151.1 |
-| 902 | `src/vs/workbench/contrib/localization/common/localizationsActions.ts` | dsh-ide | — | AO-16: workbench.action.configureLocale is gated in the DSH-IDE shell — language is owned by DSH loc | 1.151.1 |
-| 903 | `src/vs/platform/lifecycle/electron-main/lifecycleMainService.ts` | dsh-ide | — | AO-17 P1 (model B): window-all-closed keeps the IDE main alive windowless while the background core  | 1.151.1 |
 | 904 | `src/vs/platform/windows/electron-main/windowImpl.ts` | dsh-ide | — | AO-17 P1: renderer crash auto-rebuild when globalThis.__DSH_IDE_RENDERER_RECOVERY__ is set (skip sto | 1.151.1 |
 
 ## 5. forks

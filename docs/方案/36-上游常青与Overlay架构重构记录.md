@@ -1912,3 +1912,21 @@
 - **profile**：`sync-installed-profile --apply` 复制 15 个变动常规文件，复查 changed 0 / 2704、`probe-installed-plugin-freshness` OK。
 - **CDP 七审计**：首跑即通过 —— `run-2026-12-26T05-04-29-028Z`，7 项审计 exit 全 0、`DONE ok=true errors=[]`。长期基线刷新为 **`ov-final-bg`**（recordedAt `2026-12-26T05:07:34.740Z`）。
 - **账**：**patches 396 不变**（chat 196 / 非 chat 200）；forks 13；transforms 15 条 / 114 targets；**prune.globs 2138**；compared **7826**；pruned **14736**。同 batch35：本轮是清死代码（级联清理），不是补丁减量。
+
+## 186. Phase 2 批次 37（2026-12-26，第 147 轮）：6 条新 transform 吸收 22 条补丁（patches 396 → 374，transforms 15 → 21 条 / 136 targets）
+
+- **发现**：batch36 后重新按「改动行数」与「主题」排序 396 条补丁，识别出若干**语义明确的固定规则族**，都已用「上游原文件 + 固定文本替换/插入 = 生成树」逐字节验证（无一条依赖上下文行号，且所有 target 与 patches/forks/prune 无冲突、没有探针 pin 住这些补丁号）：
+  - **localization-rebrand（178/197/253）**：核心 NLS 格式化器、扩展 NLS 翻译器与扩展宿主本地化服务把消息模板经 `rebrandProductName` 改写，参数（文件名/工作区名/URL）保持不变。
+  - **parent-pid-lifecycle（156/204/234/238/731/828/903）**：W2 D1/D3/D4 的父子进程看门狗（bootstrap-fork 1s 轮询；扩展宿主/pty host/utility process/debug adapter 的 parentLifecycleBound；`DSH_PARENT_PID` → `VSCODE_PARENT_PID`；子进程上报）＋ AO-17 P1 model B 无窗口保活。
+  - **dsh-argv-flags（192/193/194）**：launcher argv 标志（`--dsh-parent-pid` / `--dsh-open-settings` / `--dsh-background` / `--dsh-restore-windows`）与「DSH 启动永不在 dev 模式剥离文件夹位置参数」。
+  - **color-theme-policy（195/199/202/791/821/835）**：DSH Appearance 拥有 chrome 颜色——安装/canInstall 时拒绝主题贡献型扩展、只允许 DSH 白名单进入颜色主题注册表、stock Color Theme 命令/菜单在 `DSH_STOCK_COLOR_THEME_DISABLED` 下剥离。
+  - **lazy-instantiation-support（205/207）**：W2.5 Q51 启动优化——`SyncDescriptor` 增加 `supportsLazyInstantiation` 标志并由 `InstantiationService` 贯通（真懒：取消 idle 期实例化、首次使用时实例化）。
+  - **locale-setting-gate（902）**：AO-16——IDE 壳内 UI 语言由 DSH `locale.preference` 统一管理，stock VS Code 语言包切换命令被关闭并提示前往 DSH 设置。
+- **做法**：新增 6 个 transform 模块（`dsh/workbench-overlays/transforms/{localization-rebrand,parent-pid-lifecycle,dsh-argv-flags,color-theme-policy,lazy-instantiation-support,locale-setting-gate}.mjs`），manifest 增 6 条 transform 记录（共 21 条 / 136 targets）；**下账 22 条补丁**（归档 `.build/folded-transform-patches/batch37/`）：156, 178, 192, 193, 194, 195, 197, 199, 202, 204, 205, 207, 234, 238, 253, 731, 791, 821, 828, 835, 902, 903；棘轮 `maxPatchedFiles` 396→**374**（`maxChatPatches` 196 不变，`maxForkedFiles` 13 不变）。
+- **验证**：materialize exit 0（patches **374** / transforms **136 targets** / `transformNoop: []` / `patchFailures: []` / `compared` 7826 不变）；verify **ok:true**（patchedFiles 374、chatPatches 196、forks 13、compared 7826）；`verify --budget` exit 0；client tsc exit 0；`probe-overlay-tooling` OK；`gen-ledgers --check` OK；`gen-overlay-registry --check` OK（374 / 196 / 21 / 550）；`dsh:quality` exit 0（`.build/quality-batch37.log`）。
+- **重建**（gulp → stage → build-host → build-plugin 全 exit 0）：tgz **41,919,941 B / 2704 files / sha256 `382a82c2101745e403871bf533e929ed4a25664f2b53ff580657702608e4488a`**（batch36 为 41,919,942 B / 2704 files / `78f05851…`；22 个目标文件内容逐字节不变 ⇒ 差值 1 B 属打包时间戳噪声）。
+  - 注：首跑 gulp 一度失败（`spawn signtool.exe ENOENT`），因 Windows SDK 路径猜错；实测 signtool 位于 `C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64`，加入 PATH 后重跑 exit 0 —— 非代码问题。
+- **整树门禁**：先跑 `ov-final-bh` 得 19/21（`gen-ledgers-check` 与 `dsh-quality` 同因失败：重建后 `build-snapshot` ledger 过期）；重跑 `gen-ledgers` 后 **`ov-final-bi` 21/21 全绿**（failed: none；`.build/opt/gates/ov-final-bi/`，含 `upstream-patch-budget` 34.8 s、`upstream-sync-selfcheck` 21.9 s 等）。
+- **profile**：`sync-installed-profile --apply` 复制 15 个变动常规文件，复查 changed 0 / 2704；`probe-installed-plugin-freshness` OK。
+- **CDP 七审计**：首跑即通过 —— `run-2026-12-26T06-52-59-539Z`（`DONE ok=true errors=[]`，adaptive/rightbar/startdoors/settings/browser/docpreview/perf-resize 全 exit 0）。长期基线刷新为 **`ov-final-bi`**（`--record`；tgz 41,919,941 B / 2704 files，gates 21/21，CDP ok=true）。
+- **账**：patches 396 → **374**（chat 196 不变；非 chat 200 → **178**）；forks 13；transforms 15 条 / 114 targets → **21 条 / 136 targets**；new-files 550；prune.globs 2138 不变；compared 7826 不变。

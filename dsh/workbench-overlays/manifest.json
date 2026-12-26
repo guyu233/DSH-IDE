@@ -285,6 +285,94 @@
       "tests": [
         "probe-workbench-boundary"
       ]
+    },
+    {
+      "id": "localization-rebrand",
+      "file": "localization-rebrand.mjs",
+      "targets": [
+        "src/vs/nls.ts",
+        "src/vs/platform/extensionManagement/common/extensionNls.ts",
+        "src/vs/workbench/api/common/extHostLocalizationService.ts"
+      ],
+      "reason": "product surface names itself DSH-IDE: core NLS formatter, extension-NLS translator and extension-host localization service pass the message template through rebrandProductName (arguments stay untouched) — absorbs patches 178/197/253",
+      "owner": "dsh-ide",
+      "tests": [
+        "probe-workbench-boundary"
+      ]
+    },
+    {
+      "id": "parent-pid-lifecycle",
+      "file": "parent-pid-lifecycle.mjs",
+      "targets": [
+        "src/bootstrap-fork.ts",
+        "src/vs/platform/extensions/electron-main/extensionHostStarter.ts",
+        "src/vs/platform/terminal/electron-main/electronPtyHostStarter.ts",
+        "src/vs/platform/utilityProcess/electron-main/utilityProcess.ts",
+        "src/vs/workbench/contrib/debug/node/debugAdapter.ts",
+        "src/vs/workbench/services/extensions/electron-browser/localProcessExtensionHost.ts",
+        "src/vs/platform/lifecycle/electron-main/lifecycleMainService.ts"
+      ],
+      "reason": "W2 D1/D3/D4 parent-PID watchdog for every spawned child (extension host, pty host, utility process, debug adapter; 1s poll; DSH_PARENT_PID mapped to VSCODE_PARENT_PID; child process reporting) + AO-17 P1 model B windowless keep-alive — absorbs patches 156/204/234/238/731/828/903",
+      "owner": "dsh-ide",
+      "tests": [
+        "probe-workbench-boundary"
+      ]
+    },
+    {
+      "id": "dsh-argv-flags",
+      "file": "dsh-argv-flags.mjs",
+      "targets": [
+        "src/vs/platform/environment/common/argv.ts",
+        "src/vs/platform/environment/node/argv.ts",
+        "src/vs/platform/environment/node/argvHelper.ts"
+      ],
+      "reason": "DSH launcher argv flags (--dsh-parent-pid / --dsh-open-settings / --dsh-background / --dsh-restore-windows) and dev-mode argv never strips the folder positional for a DSH launch — absorbs patches 192/193/194",
+      "owner": "dsh-ide",
+      "tests": [
+        "probe-workbench-boundary"
+      ]
+    },
+    {
+      "id": "color-theme-policy",
+      "file": "color-theme-policy.mjs",
+      "targets": [
+        "src/vs/platform/extensions/common/extensions.ts",
+        "src/vs/platform/extensionManagement/node/extensionManagementService.ts",
+        "src/vs/workbench/services/themes/common/themeExtensionPoints.ts",
+        "src/vs/workbench/contrib/themes/browser/themes.contribution.ts",
+        "src/vs/workbench/services/extensionManagement/common/extensionManagementService.ts",
+        "src/vs/platform/extensionManagement/common/abstractExtensionManagementService.ts"
+      ],
+      "reason": "DSH Appearance owns chrome colors: refuse theme-contributing extensions at install/canInstall, only the DSH allow-list enters the color theme registry, stock Color Theme picker commands peeled behind DSH_STOCK_COLOR_THEME_DISABLED — absorbs patches 195/199/202/791/821/835",
+      "owner": "dsh-ide",
+      "tests": [
+        "probe-workbench-boundary"
+      ]
+    },
+    {
+      "id": "lazy-instantiation-support",
+      "file": "lazy-instantiation-support.mjs",
+      "targets": [
+        "src/vs/platform/instantiation/common/descriptors.ts",
+        "src/vs/platform/instantiation/common/instantiationService.ts"
+      ],
+      "reason": "W2.5 Q51 startup optimization: SyncDescriptor carries supportsLazyInstantiation and InstantiationService threads it (true lazy: cancel idle-time instantiation, instantiate on first use) — absorbs patches 205/207",
+      "owner": "dsh-ide",
+      "tests": [
+        "probe-workbench-boundary"
+      ]
+    },
+    {
+      "id": "locale-setting-gate",
+      "file": "locale-setting-gate.mjs",
+      "targets": [
+        "src/vs/workbench/contrib/localization/common/localizationsActions.ts"
+      ],
+      "reason": "AO-16: in the DSH-IDE shell the UI language is DSH locale.preference — the stock VS Code language-pack switch is gated off with a notice pointing at the DSH setting — absorbs patch 902",
+      "owner": "dsh-ide",
+      "tests": [
+        "probe-workbench-boundary"
+      ]
     }
   ],
   "patches": [
@@ -673,14 +761,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "156",
-      "target": "src/bootstrap-fork.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "157",
       "target": "src/mainImpl.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -809,14 +889,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "178",
-      "target": "src/vs/nls.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "179",
       "target": "src/vs/platform/agentPlugins/common/pluginParsers.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -881,48 +953,8 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "192",
-      "target": "src/vs/platform/environment/common/argv.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "193",
-      "target": "src/vs/platform/environment/node/argv.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "194",
-      "target": "src/vs/platform/environment/node/argvHelper.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "195",
-      "target": "src/vs/platform/extensionManagement/common/abstractExtensionManagementService.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "196",
       "target": "src/vs/platform/extensionManagement/common/extensionGalleryService.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "197",
-      "target": "src/vs/platform/extensionManagement/common/extensionNls.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -937,24 +969,8 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "199",
-      "target": "src/vs/platform/extensionManagement/node/extensionManagementService.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "200",
       "target": "src/vs/platform/extensionResourceLoader/common/extensionResourceLoader.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "202",
-      "target": "src/vs/platform/extensions/common/extensions.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -969,32 +985,8 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "204",
-      "target": "src/vs/platform/extensions/electron-main/extensionHostStarter.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "205",
-      "target": "src/vs/platform/instantiation/common/descriptors.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "206",
       "target": "src/vs/platform/instantiation/common/extensions.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "207",
-      "target": "src/vs/platform/instantiation/common/instantiationService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -1105,24 +1097,8 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "234",
-      "target": "src/vs/platform/terminal/electron-main/electronPtyHostStarter.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "236",
       "target": "src/vs/platform/userDataSync/common/userDataSyncResourceProvider.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "238",
-      "target": "src/vs/platform/utilityProcess/electron-main/utilityProcess.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -1187,14 +1163,6 @@
     {
       "id": "250",
       "target": "src/vs/workbench/api/common/extHost.protocol.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "253",
-      "target": "src/vs/workbench/api/common/extHostLocalizationService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -2913,14 +2881,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "731",
-      "target": "src/vs/workbench/contrib/debug/node/debugAdapter.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "735",
       "target": "src/vs/workbench/contrib/extensions/browser/extensionRecommendationsService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -3097,14 +3057,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "791",
-      "target": "src/vs/workbench/contrib/themes/browser/themes.contribution.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "793",
       "target": "src/vs/workbench/contrib/userDataProfile/browser/userDataProfilesEditorModel.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -3233,14 +3185,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "821",
-      "target": "src/vs/workbench/services/extensionManagement/common/extensionManagementService.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "822",
       "target": "src/vs/workbench/services/extensionManagement/electron-browser/extensionGalleryManifestService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -3265,14 +3209,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "828",
-      "target": "src/vs/workbench/services/extensions/electron-browser/localProcessExtensionHost.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "830",
       "target": "src/vs/workbench/services/keybinding/browser/keybindingService.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
@@ -3291,14 +3227,6 @@
     {
       "id": "833",
       "target": "src/vs/workbench/services/sharedProcess/electron-browser/sharedProcessService.ts",
-      "reason": "local workbench customization (fat-fork migration seed)",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "835",
-      "target": "src/vs/workbench/services/themes/common/themeExtensionPoints.ts",
       "reason": "local workbench customization (fat-fork migration seed)",
       "owner": "dsh-ide",
       "tests": [],
@@ -3433,22 +3361,6 @@
       "lastVerifiedTag": "1.151.1"
     },
     {
-      "id": "902",
-      "target": "src/vs/workbench/contrib/localization/common/localizationsActions.ts",
-      "reason": "AO-16: workbench.action.configureLocale is gated in the DSH-IDE shell — language is owned by DSH locale.preference, so the VS Code language-pack picker is replaced by a notification pointing at DSH settings",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
-      "id": "903",
-      "target": "src/vs/platform/lifecycle/electron-main/lifecycleMainService.ts",
-      "reason": "AO-17 P1 (model B): window-all-closed keeps the IDE main alive windowless while the background core is enabled (globalThis.__DSH_IDE_KEEP_BACKGROUND__ set by dshBackgroundLifecycle); explicit quit still quits",
-      "owner": "dsh-ide",
-      "tests": [],
-      "lastVerifiedTag": "1.151.1"
-    },
-    {
       "id": "904",
       "target": "src/vs/platform/windows/electron-main/windowImpl.ts",
       "reason": "AO-17 P1: renderer crash auto-rebuild when globalThis.__DSH_IDE_RENDERER_RECOVERY__ is set (skip stock dialog, reopen same workspace after 500ms/1500ms/3000ms backoff, max 3 in 60s then stock dialog) + local workbench customization (fat-fork migration seed)",
@@ -3569,7 +3481,7 @@
   "lastVerifiedTag": "1.148.0",
   "budget": {
     "mode": "ratchet",
-    "maxPatchedFiles": 396,
+    "maxPatchedFiles": 374,
     "maxChatPatches": 196,
     "exitTarget": {
       "maxPatchedFiles": 40,
