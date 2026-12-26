@@ -1,5 +1,5 @@
 import { sessionFileAddress } from '@deepseek-ai/dsh-util-workspace-path';
-import { hostFileOf } from "../rpc.js";
+import { hostFileOf } from '../rpc.js';
 /**
  * Bind a package reader to the original HTML file's address.
  * @param readRelated - workspace reader using the Session in the root HTML address.
@@ -22,11 +22,11 @@ export function createReadHtmlRelative(readRelated, address, lifetime, addResour
         combined.throwIfAborted();
         if (!result.ok) {
             if ('path' in result.error.details && typeof result.error.details.path === 'string') {
-                addResource(sessionFileAddress(file.sessionId, result.error.details.path));
+                addResource(sessionFileAddress(file.sessionId, result.error.details.path, file.hostId));
             }
             throw new Error(result.error.message);
         }
-        addResource(sessionFileAddress(file.sessionId, result.value.absolutePath));
+        addResource(sessionFileAddress(file.sessionId, result.value.absolutePath, file.hostId));
         return result.value;
     };
 }

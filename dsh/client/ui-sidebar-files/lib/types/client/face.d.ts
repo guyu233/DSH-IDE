@@ -10,17 +10,18 @@ import type { SidebarRightTabNavigation } from '@deepseek-ai/dsh-client-ui-sideb
 import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots/client';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
 import { type DirLevel, type FilesStoreInstance } from './store.ts';
+import type { WorkspaceLocation } from '@deepseek-ai/dsh-api-workspace-files/types';
 import type { WorkspaceSearchPreferenceBook } from './search-preferences.ts';
 import { type WorkspaceSearchPreferences } from './search-rules.ts';
 import type { SearchWorkspace } from './search-workspace.ts';
 /**
  * Observe one directory without recursively watching its descendants.
- * @param sessionId - Session owning the directory tree.
- * @param path - absolute directory path.
+ * @param sessionId - Session authorizing the directory watch.
+ * @param location - target host and absolute directory path.
  * @param signal - node lifetime.
  * @returns readiness and invalidation notifications.
  */
-export type WatchWorkspaceDirectory = (sessionId: SessionId, path: string, signal: AbortSignal) => AsyncIterable<'ready' | 'change'>;
+export type WatchWorkspaceDirectory = (sessionId: SessionId, location: WorkspaceLocation, signal: AbortSignal) => AsyncIterable<'ready' | 'change'>;
 /**
  * Bind directory observation to the Remote stream supervisor.
  * @param remote - Client Remote with workspace file streams.
@@ -29,12 +30,9 @@ export type WatchWorkspaceDirectory = (sessionId: SessionId, path: string, signa
 export declare function createWatch(remote: ClientRemote): WatchWorkspaceDirectory;
 /**
  * One directory listing, bound to a Remote face.
- *
- * The session travels with the call because the endpoint resolves the workspace
- * root from it: the same path means different directories in different sessions.
  * A Remote call does not reject — the result carries the failure.
  */
-export type ListWorkspaceDirectory = (sessionId: SessionId, path: string, signal: AbortSignal) => Promise<RemoteResult<DirLevel>>;
+export type ListWorkspaceDirectory = (sessionId: SessionId, location: WorkspaceLocation, signal: AbortSignal) => Promise<RemoteResult<DirLevel>>;
 /**
  * The slice of the Client Remote face this package calls: the `workspaceFiles`
  * namespace's `list`, exactly as the Host's generated client declares it.
@@ -82,9 +80,10 @@ export interface FilesInjected {
      * keeps the listing open and lists nothing.
      * @param paneId - the pane being drawn.
      * @param root - absolute path of the workspace root.
+     * @param hostId - non-local execution host of `root`; omitted for the local filesystem.
      * @returns the release; the listing closes once no hold remains when the current task ends.
      */
-    readonly hold: (paneId: PaneId, root: string) => () => void;
+    readonly hold: (paneId: PaneId, root: string, hostId?: string) => () => void;
     /**
      * Refresh the open directory tree, and run the pane's search again when it
      * has a query, since its results are a snapshot of one search.
@@ -132,8 +131,9 @@ export interface FilesInjected {
      * @param cwd - the Session's working directory, which the search and its result tree are rooted at; a
      *   `hold` with another directory searches the held text again there.
      * @param query - the text as typed.
+     * @param hostId - non-local execution host of `cwd`; omitted for the local filesystem.
      */
-    readonly setQuery: (paneId: PaneId, cwd: string, query: string) => void;
+    readonly setQuery: (paneId: PaneId, cwd: string, query: string, hostId?: string) => void;
     /**
      * Open or collapse one directory of a pane's search results, leaving the tree's own expansion alone.
      * @param paneId - the pane being drawn.

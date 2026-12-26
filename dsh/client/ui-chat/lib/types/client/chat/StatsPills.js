@@ -1,11 +1,11 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Composer activity and usage read independent whole-Session projections. */
 import { memo } from 'react';
 import { createPortal } from 'react-dom';
 import { getFloatingPortalRoot, IconDatabaseOutlineRegular, IconGaugeOutlineRegular, Tooltip, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { formatTokensPerSecond } from "./message-chrome.js";
-import { formatCacheHitPercent, formatExactTokens, formatTokens } from "./token-format.js";
-import { useStatDialog } from "./stat-dialog.js";
+import { formatTokensPerSecond } from './message-chrome.js';
+import { formatCacheHitPercent, formatExactTokens, formatTokens } from './token-format.js';
+import { useStatDialog } from './stat-dialog.js';
 import css from './StatsPills.module.css';
 import dialogCss from './stat-dialog.module.css';
 /**

@@ -5,7 +5,7 @@
  * W3 bridge bus: one request envelope in, one serverResponseSchema envelope out
  * (result = {ok:true,value} | {ok:false,error:{code,message,details}}).
  */
-import { getFloatingPortalRoot } from "./floatingPortalRoot.js";
+import { getFloatingPortalRoot } from './floatingPortalRoot.js';
 /** Human-UI: open a file in the IDE editor. */
 export const DSH_IDE_OPEN_FILE = 'dsh.ide.openFile';
 /** Human-UI: open a diff in the IDE DiffEditor. */

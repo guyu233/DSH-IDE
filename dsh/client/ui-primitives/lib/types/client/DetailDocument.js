@@ -1,7 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useMemo } from 'react';
-import { FailureNotice, useRetryNotice } from "./FailureNotice.js";
-import { MarkdownText } from "./markdown/MarkdownText.js";
+import { FailureNotice, useRetryNotice } from './FailureNotice.js';
+import { MarkdownText } from './markdown/MarkdownText.js';
 import css from './DetailDocument.module.css';
 /**
  * The state {@link DetailDocument} shows for an owner's read: loading until it settles, then the document, none, or the

@@ -6,11 +6,11 @@
  * @module @deepseek-ai/dsh-client-web/src/boot
  */
 import { Context } from '@deepseek-ai/cordis';
-import { bootClient } from "./boot-client.js";
-import { BootPage } from "./boot-page.js";
-import { mountClient } from "./mount.js";
-import { getStaticModules } from "./seed.js";
-import { installWindowDragRecall } from "./window-drag/recall.js";
+import { bootClient } from './boot-client.js';
+import { BootPage } from './boot-page.js';
+import { mountClient } from './mount.js';
+import { getStaticModules } from './seed.js';
+import { installWindowDragRecall } from './window-drag/recall.js';
 import './base.css';
 /** Browser boot entry consumed by `apps/web`. */
 export class AppWebEntry {

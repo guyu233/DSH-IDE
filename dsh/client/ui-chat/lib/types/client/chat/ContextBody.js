@@ -1,4 +1,4 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 // Expanded bodies for the context disclosure, one per durable context form.
 // The producer declares the form; this module only chooses a presentation for
 // it. Every form falls back to OpaqueBody, which is the documented default for

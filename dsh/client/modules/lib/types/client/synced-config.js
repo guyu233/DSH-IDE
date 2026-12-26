@@ -1,4 +1,4 @@
-import { notifySubscribers } from "./notify.js";
+import { notifySubscribers } from './notify.js';
 /** The page's implementation of one {@link SyncedConfigRef}; only the activation that created it writes, through its port. */
 class SyncedConfigReference {
     #value;

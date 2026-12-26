@@ -1,8 +1,8 @@
 /** Composes viewport operations, reading policy, and history navigation for Chat. */
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useChatNavigation } from "./use-chat-navigation.js";
-import { useChatReading } from "./use-chat-reading.js";
-import { useChatViewport } from "./use-chat-viewport.js";
+import { useChatNavigation } from './use-chat-navigation.js';
+import { useChatReading } from './use-chat-reading.js';
+import { useChatViewport } from './use-chat-viewport.js';
 /**
  * Coordinate scroll policy after Chat content commits. Initial history must be available
  * before automatic scroll or resize handling can initialize reading state and fold motion.
@@ -15,6 +15,19 @@ export function useChatScroll(input) {
     const { viewport, listRef, columnRef } = useChatViewport();
     const [historyInputHeld, setHistoryInputHeld] = useState(false);
     const { reading, state } = useChatReading(viewport, chatScroll, loadedTurns.at(-1)?.turn ?? null);
+    // A Conversation scrollport reads these marks on itself; Chat's own list has its own rules.
+    useLayoutEffect(() => {
+        const { scroller } = viewport;
+        scroller?.setAttribute('data-conversation-overscroll', 'none');
+        return () => { scroller?.removeAttribute('data-conversation-overscroll'); };
+    }, [viewport]);
+    useLayoutEffect(() => {
+        if (!state.followingTail)
+            return;
+        const { scroller } = viewport;
+        scroller?.setAttribute('data-conversation-scroll-anchor', 'none');
+        return () => { scroller?.removeAttribute('data-conversation-scroll-anchor'); };
+    }, [viewport, state.followingTail]);
     const navigationInput = useMemo(() => ({
         firstSeq, loadingOlder, hasMore, historyLoadStatus, isOpen, loadOlder, consumeOlder, loadThrough,
     }), [firstSeq, loadingOlder, hasMore, historyLoadStatus, isOpen, loadOlder, consumeOlder, loadThrough]);

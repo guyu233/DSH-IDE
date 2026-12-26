@@ -7,8 +7,8 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
  */
 import { Fragment } from 'react';
 import clsx from 'clsx';
-import { getNode } from "../engine/tree.js";
-import { TabPanel } from "./TabPanel.js";
+import { getNode } from '../engine/tree.js';
+import { TabPanel } from './TabPanel.js';
 import css from './dockkit.module.css';
 /** Render a split or pane node and everything under it. */
 export function PaneTree({ state, nodeId, callbacks, preview }) {

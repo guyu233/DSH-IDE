@@ -1,4 +1,4 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /**
  * Shared unified detail hero and reusable `plugins.detail.shell` Component Factory.
  * Both `PackageDetail` (in `PluginManagerPage.tsx`) and external `plugins.section.detail` contributors

@@ -1,4 +1,4 @@
-import { ConversationDefinitionRegistry } from "./definition-registry.js";
+import { ConversationDefinitionRegistry } from './definition-registry.js';
 /** Runtime registry of independently owned Conversation business Definitions. */
 export class ConversationEventRegistry extends ConversationDefinitionRegistry {
     fallback;

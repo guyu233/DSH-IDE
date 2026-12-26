@@ -1,4 +1,4 @@
-import { chatNode } from "./common.js";
+import { chatNode } from './common.js';
 /** Place a request's system prompt at the start of its visible message series. */
 function requestPromptAnchor(match, previous, isInitial) {
     if (match.location.kind !== 'step')

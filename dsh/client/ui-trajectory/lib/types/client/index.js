@@ -1,14 +1,14 @@
-import { createToolResultWatcher } from "./watch-tool-result.js";
-import { createTrajectoryDurationStore } from "./duration-store.js";
-import { createTrajectoryStringWrappingStore } from "./string-wrapping-store.js";
-import { en, ja, es, fr, de, ru, pt, NS, zh } from "./locales.js";
-import { registerTrajectoryAssistantDefinition } from "./trajectory-assistant-definition.js";
-import { registerTrajectoryCompactionDefinitions } from "./trajectory-compaction-definition.js";
-import { registerTrajectoryMessageDefinitions } from "./trajectory-message-definitions.js";
-import { registerTrajectoryRequestHeaderDefinition } from "./trajectory-request-header-definition.js";
-import { EMPTY_TRAJECTORY_SNAPSHOT, registerTrajectoryConversationView, } from "./trajectory-snapshot-builder.js";
-import { registerTrajectoryToolDefinition } from "./trajectory-tool-definition.js";
-import { TrajectoryView } from "./TrajectoryView.js";
+import { createToolResultWatcher } from './watch-tool-result.js';
+import { createTrajectoryDurationStore } from './duration-store.js';
+import { createTrajectoryStringWrappingStore } from './string-wrapping-store.js';
+import { en, ja, es, fr, de, ru, pt, NS, zh } from './locales.js';
+import { registerTrajectoryAssistantDefinition } from './trajectory-assistant-definition.js';
+import { registerTrajectoryCompactionDefinitions } from './trajectory-compaction-definition.js';
+import { registerTrajectoryMessageDefinitions } from './trajectory-message-definitions.js';
+import { registerTrajectoryRequestHeaderDefinition } from './trajectory-request-header-definition.js';
+import { EMPTY_TRAJECTORY_SNAPSHOT, registerTrajectoryConversationView, } from './trajectory-snapshot-builder.js';
+import { registerTrajectoryToolDefinition } from './trajectory-tool-definition.js';
+import { TrajectoryView } from './TrajectoryView.js';
 /** Required services: the conversation slot, registries, ordinary Session paging, and the locale service. */
 export const inject = ['slots', 'sessions', 'uiSession', 'uiConversation', 'locale', 'remote', 'remote:toolResults'];
 /**

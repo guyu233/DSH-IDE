@@ -1,6 +1,6 @@
-import { jsxs as _jsxs, jsx as _jsx, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 // Legacy standalone trajectory cell retained for direct consumers and specs.
-import { formatElapsedSeconds, } from "./trajectory-record.js";
+import { formatElapsedSeconds, } from './trajectory-record.js';
 import css from './TrajectoryCell.module.css';
 export { formatElapsedSeconds };
 /** Display label per kind (matches the design tags). */

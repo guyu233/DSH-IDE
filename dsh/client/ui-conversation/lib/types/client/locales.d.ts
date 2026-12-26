@@ -250,9 +250,12 @@ export declare const zh: {
     'detail.field.processGroup': string;
     'detail.field.availability': string;
     'detail.field.bestMatch': string;
+    'detail.field.match': string;
     'detail.field.target': string;
     'detail.field.surface': string;
     'detail.agents.count': string;
+    'detail.subagents.count.one': string;
+    'detail.subagents.count.other': string;
     'detail.jobs.count': string;
     'detail.terminals.count': string;
     'detail.tasks.count': string;
@@ -286,6 +289,7 @@ export declare const zh: {
     'detail.trace.descendants': string;
     'detail.matches.count': string;
     'detail.matches.capped': string;
+    'detail.matches.incomplete': string;
     'detail.event.neighbors': string;
     'todo.completed': string;
     'command.attachmentsUnsupported': string;
@@ -666,9 +670,12 @@ export declare const en: {
     'detail.field.processGroup': string;
     'detail.field.availability': string;
     'detail.field.bestMatch': string;
+    'detail.field.match': string;
     'detail.field.target': string;
     'detail.field.surface': string;
     'detail.agents.count': string;
+    'detail.subagents.count.one': string;
+    'detail.subagents.count.other': string;
     'detail.jobs.count': string;
     'detail.terminals.count': string;
     'detail.tasks.count': string;
@@ -702,6 +709,7 @@ export declare const en: {
     'detail.trace.descendants': string;
     'detail.matches.count': string;
     'detail.matches.capped': string;
+    'detail.matches.incomplete': string;
     'detail.event.neighbors': string;
     'todo.completed': string;
     'command.attachmentsUnsupported': string;
@@ -1080,9 +1088,12 @@ export declare const ja: {
     'detail.field.processGroup': string;
     'detail.field.availability': string;
     'detail.field.bestMatch': string;
+    'detail.field.match': string;
     'detail.field.target': string;
     'detail.field.surface': string;
     'detail.agents.count': string;
+    'detail.subagents.count.one': string;
+    'detail.subagents.count.other': string;
     'detail.jobs.count': string;
     'detail.terminals.count': string;
     'detail.tasks.count': string;
@@ -1116,6 +1127,7 @@ export declare const ja: {
     'detail.trace.descendants': string;
     'detail.matches.count': string;
     'detail.matches.capped': string;
+    'detail.matches.incomplete': string;
     'detail.event.neighbors': string;
     'todo.completed': string;
     'command.attachmentsUnsupported': string;
@@ -1489,9 +1501,12 @@ export declare const es: {
     'detail.field.processGroup': string;
     'detail.field.availability': string;
     'detail.field.bestMatch': string;
+    'detail.field.match': string;
     'detail.field.target': string;
     'detail.field.surface': string;
     'detail.agents.count': string;
+    'detail.subagents.count.one': string;
+    'detail.subagents.count.other': string;
     'detail.jobs.count': string;
     'detail.terminals.count': string;
     'detail.tasks.count': string;
@@ -1525,6 +1540,7 @@ export declare const es: {
     'detail.trace.descendants': string;
     'detail.matches.count': string;
     'detail.matches.capped': string;
+    'detail.matches.incomplete': string;
     'detail.event.neighbors': string;
     'todo.completed': string;
     'command.attachmentsUnsupported': string;
@@ -1903,9 +1919,12 @@ export declare const fr: {
     'detail.field.processGroup': string;
     'detail.field.availability': string;
     'detail.field.bestMatch': string;
+    'detail.field.match': string;
     'detail.field.target': string;
     'detail.field.surface': string;
     'detail.agents.count': string;
+    'detail.subagents.count.one': string;
+    'detail.subagents.count.other': string;
     'detail.jobs.count': string;
     'detail.terminals.count': string;
     'detail.tasks.count': string;
@@ -1939,6 +1958,7 @@ export declare const fr: {
     'detail.trace.descendants': string;
     'detail.matches.count': string;
     'detail.matches.capped': string;
+    'detail.matches.incomplete': string;
     'detail.event.neighbors': string;
     'todo.completed': string;
     'command.attachmentsUnsupported': string;
@@ -2317,9 +2337,12 @@ export declare const de: {
     'detail.field.processGroup': string;
     'detail.field.availability': string;
     'detail.field.bestMatch': string;
+    'detail.field.match': string;
     'detail.field.target': string;
     'detail.field.surface': string;
     'detail.agents.count': string;
+    'detail.subagents.count.one': string;
+    'detail.subagents.count.other': string;
     'detail.jobs.count': string;
     'detail.terminals.count': string;
     'detail.tasks.count': string;
@@ -2353,6 +2376,7 @@ export declare const de: {
     'detail.trace.descendants': string;
     'detail.matches.count': string;
     'detail.matches.capped': string;
+    'detail.matches.incomplete': string;
     'detail.event.neighbors': string;
     'todo.completed': string;
     'command.attachmentsUnsupported': string;
@@ -2731,9 +2755,12 @@ export declare const ru: {
     'detail.field.processGroup': string;
     'detail.field.availability': string;
     'detail.field.bestMatch': string;
+    'detail.field.match': string;
     'detail.field.target': string;
     'detail.field.surface': string;
     'detail.agents.count': string;
+    'detail.subagents.count.one': string;
+    'detail.subagents.count.other': string;
     'detail.jobs.count': string;
     'detail.terminals.count': string;
     'detail.tasks.count': string;
@@ -2767,6 +2794,7 @@ export declare const ru: {
     'detail.trace.descendants': string;
     'detail.matches.count': string;
     'detail.matches.capped': string;
+    'detail.matches.incomplete': string;
     'detail.event.neighbors': string;
     'todo.completed': string;
     'command.attachmentsUnsupported': string;
@@ -3145,9 +3173,12 @@ export declare const pt: {
     'detail.field.processGroup': string;
     'detail.field.availability': string;
     'detail.field.bestMatch': string;
+    'detail.field.match': string;
     'detail.field.target': string;
     'detail.field.surface': string;
     'detail.agents.count': string;
+    'detail.subagents.count.one': string;
+    'detail.subagents.count.other': string;
     'detail.jobs.count': string;
     'detail.terminals.count': string;
     'detail.tasks.count': string;
@@ -3181,6 +3212,7 @@ export declare const pt: {
     'detail.trace.descendants': string;
     'detail.matches.count': string;
     'detail.matches.capped': string;
+    'detail.matches.incomplete': string;
     'detail.event.neighbors': string;
     'todo.completed': string;
     'command.attachmentsUnsupported': string;

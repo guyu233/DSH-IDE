@@ -2,7 +2,7 @@
 // across midnight, so the IconActions clock needs a local day seat that
 // re-fires at the next local midnight without reaching for framework hooks.
 import { useEffect, useState } from 'react';
-import { msUntilNextLocalMidnight, startOfLocalDay } from "./message-chrome.js";
+import { msUntilNextLocalMidnight, startOfLocalDay } from './message-chrome.js';
 /**
  * Local calendar-day epoch that advances at each local midnight.
  * @returns Midnight ms for the current local day; updates after the boundary.

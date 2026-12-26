@@ -1,4 +1,4 @@
-import { GUIDE_KIND } from "../../contract/seed.js";
+import { GUIDE_KIND } from '../../contract/seed.js';
 /** The shipped guide implementation's identity: the key its body registers under. */
 export const GUIDE_ID = '@deepseek-ai/dsh-client-ui-sidebar-right/guide';
 /**

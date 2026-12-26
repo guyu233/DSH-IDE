@@ -1,6 +1,6 @@
 /** Serialized preference transactions; storage owners publish only accepted writes or read diagnostics. */
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto';
-import { editShortcutDocument, effectiveShortcuts, parseShortcutDocument } from "./configuration.js";
+import { editShortcutDocument, effectiveShortcuts, parseShortcutDocument } from './configuration.js';
 /**
  * Create a disabled initial snapshot for asynchronous adapter startup.
  * @returns a fresh configuration with no accepted persisted state.

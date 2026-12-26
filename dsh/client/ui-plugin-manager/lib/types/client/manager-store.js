@@ -1,9 +1,9 @@
-import { sanitizeInstallInput } from "./sanitize-install-input.js";
+import { sanitizeInstallInput } from './sanitize-install-input.js';
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto';
 import { normalizeRegistry, NPMMIRROR_REGISTRY, OFFICIAL_NPM_REGISTRY, REGISTRY_URL } from '@deepseek-ai/dsh-plugin-manager/registry';
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
-import { shortName } from "./presentation.js";
-import { BundleDetailController } from "./detail-store.js";
+import { shortName } from './presentation.js';
+import { BundleDetailController } from './detail-store.js';
 /**
  * Read whether a bundle has a pending management action.
  * @param state Current manager snapshot.

@@ -1,8 +1,8 @@
 import { $createRangeSelectionFromDom, $getAdjacentNode, $getSelection, $isElementNode, $isLineBreakNode, $isRangeSelection, $isTextNode, KEY_DOWN_COMMAND, MOVE_TO_END, COMMAND_PRIORITY_CRITICAL, KEY_ARROW_DOWN_COMMAND, KEY_ARROW_UP_COMMAND, KEY_ENTER_COMMAND, KEY_ESCAPE_COMMAND, KEY_SPACE_COMMAND, KEY_TAB_COMMAND, PASTE_COMMAND, } from 'lexical';
 import { mergeRegister } from '@lexical/utils';
-import { clipboardFiles } from "../file-intake.js";
-import { $composerLayout, $detectOffsetOfPoint } from "./projection.js";
-import { $isQuoteNode } from "./QuoteNode.js";
+import { clipboardFiles } from '../file-intake.js';
+import { $composerLayout, $detectOffsetOfPoint } from './projection.js';
+import { $isQuoteNode } from './QuoteNode.js';
 /** Composition state a keydown can trust (see the module doc's Safari note). */
 function isComposingEvent(event, recentlyComposing) {
     // keyCode 229 is the legacy IME-composition signal engines emit without isComposing.

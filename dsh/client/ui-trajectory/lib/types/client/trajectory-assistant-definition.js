@@ -1,6 +1,6 @@
 import { assistantStreamFirstTokenTime } from '@deepseek-ai/dsh-llm/assistant-stream';
-import { trajectoryNode } from "./trajectory-definition-common.js";
-import { displayFailure, emptyAssistantBlock, isTokenDelta, toAssistantBlock, toAssistantBlocks, } from "./trajectory-event-projection.js";
+import { trajectoryNode } from './trajectory-definition-common.js';
+import { displayFailure, emptyAssistantBlock, isTokenDelta, toAssistantBlock, toAssistantBlocks, } from './trajectory-event-projection.js';
 function initialState(turn, step, startSeq, startTime, started) {
     return {
         turn,

@@ -1,11 +1,12 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { Fragment, useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import clsx from 'clsx';
-import { writeClipboard } from "../clipboard.js";
-import { CodeToolbar } from "../CodeToolbar.js";
-import { diffFenceTokens, isDiffContent, isDiffFenceLanguage, parseDiffFence, } from "./diff-fence.js";
-import { StreamingHighlightSession, grammarLoadCount, highlightToHtml, subscribeGrammarLoaded, } from "./highlight.js";
-import { useViewportHighlighting } from "./useViewportHighlighting.js";
+import { writeClipboard } from '../clipboard.js';
+import { CodeToolbar } from '../CodeToolbar.js';
+import { diffFenceTokens, isDiffContent, isDiffFenceLanguage, parseDiffFence, } from './diff-fence.js';
+import { StreamingHighlightSession, grammarLoadCount, highlightToHtml, subscribeGrammarLoaded, } from './highlight.js';
+import { useViewportHighlighting } from './useViewportHighlighting.js';
+import { useFenceSource, useMarkdownNodeRef } from './range-to-markdown.js';
 import css from './CodeBlock.module.css';
 /**
  * The `pre` attributes shiki's HTML arm emits for the css-variables theme,
@@ -48,7 +49,19 @@ export function CodeBlock({ code, lang, diff, streaming, className, contentRef, 
     const trimmed = code.endsWith('\n') ? code.slice(0, -1) : code;
     const diffRows = useMemo(() => ((diff ?? isDiffFenceLanguage(lang)) ? parseDiffFence(trimmed) : undefined), [trimmed, lang, diff]);
     const sourceLines = lineNumbers ? trimmed.split('\n') : undefined;
+    const fenceSource = useFenceSource();
     const rootRef = useRef(null);
+    const fenceMeta = useMemo(() => ({
+        kind: 'fence',
+        lang: fenceSource === null ? lang : fenceSource.lang,
+        meta: fenceSource?.meta,
+        code: fenceSource === null ? trimmed : fenceSource.code,
+    }), [fenceSource, lang, trimmed]);
+    const registerRoot = useMarkdownNodeRef(fenceMeta);
+    const setRootElement = useCallback((element) => {
+        rootRef.current = element;
+        registerRoot(element);
+    }, [registerRoot]);
     // Diff rows join the same viewport gate as grammar-highlighted fences, so an
     // off-screen fence paints its row colors without tokenizing the body.
     const highlighting = useViewportHighlighting(rootRef, diffRows === undefined ? lang : 'diff');
@@ -153,7 +166,7 @@ export function CodeBlock({ code, lang, diff, streaming, className, contentRef, 
             : html === undefined
                 ? (_jsx("pre", { className: css.plain, children: _jsx("code", { children: sourceLines === undefined ? trimmed : sourceLines.map((line, index) => (_jsxs(Fragment, { children: [index > 0 && '\n', _jsx("span", { className: "line", children: line })] }, index))) }) }))
                 : (_jsx("div", { dangerouslySetInnerHTML: { __html: html } }));
-    return (_jsxs("div", { ref: rootRef, className: clsx(css.block, 'md-code-block', lineNumbers && css.numbered, diffRows !== undefined && !lineNumbers && css.diffFence, toolbarLabels !== undefined && css.card, className), "data-line-numbers": lineNumbers || undefined, "data-code-wrap": toolbarLabels === undefined ? undefined : wrapped, style: sourceLines === undefined ? undefined : {
+    return (_jsxs("div", { ref: setRootElement, className: clsx(css.block, 'md-code-block', lineNumbers && css.numbered, diffRows !== undefined && !lineNumbers && css.diffFence, toolbarLabels !== undefined && css.card, className), "data-line-numbers": lineNumbers || undefined, "data-code-wrap": toolbarLabels === undefined ? undefined : wrapped, style: sourceLines === undefined ? undefined : {
             '--dsl-code-block-line-number-width': `${Math.max(2, String(sourceLines.length).length)}ch`,
         }, children: [showHeader && _jsx("div", { className: css.bannerWrap, children: toolbarLabels !== undefined ? _jsx(CodeToolbar, { lang: lang, labels: toolbarLabels, copyLabel: copyLabel, copiedLabel: copiedLabel, copied: copied, wrapped: wrapped, onCopy: onCopy, onWrap: wrapToggle }) : _jsx(CodeBanner, { lang: lang, copied: copied, copyLabel: copyLabel, copiedLabel: copiedLabel, onCopy: onCopy }) }), _jsx("div", { ref: contentRef, className: css.content, "data-code-block-content": true, children: body })] }));
 }

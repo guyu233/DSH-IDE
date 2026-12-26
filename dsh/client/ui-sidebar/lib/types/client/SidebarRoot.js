@@ -25,8 +25,8 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { FishLogo, IconAppsAddOutlineRegular, IconNewChatOutlineMedium, IconNewChatOutlineRegular, IconPinFillRegular, focusWithoutRing, isBehindModal, isDarwinDesktop, Menu, ShortcutKeys, Toast, Tooltip, useModalLayer, writeClipboard, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { FIXED_PANEL_ID } from "./panel-pins.js";
-import { createScrollHandoff } from "./scroll-handoff.js";
+import { FIXED_PANEL_ID } from './panel-pins.js';
+import { createScrollHandoff } from './scroll-handoff.js';
 import css from './SidebarRoot.module.css';
 /** Wide-content unmount delay; matches the 150ms wide-content fade-out. */
 const COLLAPSE_SETTLE_MS = 150;
@@ -209,6 +209,7 @@ export function SidebarRoot({ collapsed, width, drawer, animating, startSession,
                 }) })), _jsxs("div", { className: css.scrollRegion, children: [_jsxs("div", { ref: scrollHandoff.bindViewportRef, className: css.scrollArea, "data-sidebar-scrollport": wide ? '' : undefined, children: [panels.length > 0 && (_jsxs("nav", { className: css.panelList, "aria-label": t('panels.label'), children: [panels.filter(({ id }) => id === FIXED_PANEL_ID || !hasEntryActions || !unpinned.includes(id)).map(({ id, label }) => (_jsx(PanelRow, { id: id, label: label, wide: wide, unpinLabel: t('panels.unpin', { name: label }), unpinTooltip: t('panels.unpinTooltip'), canUnpin: hasEntryActions && id !== FIXED_PANEL_ID, setPinned: setPinned, usePanelInfo: usePanelInfo, selectPanel: selectPanel, trackEntryClick: trackEntryClick, renderFactorySlot: renderFactorySlot }, id))), hasEntryActions && (_jsx(PanelMoreMenu, { wide: wide, label: t('panels.more'), entries: panels.filter(({ id }) => id !== FIXED_PANEL_ID)
                                             .map(({ id, label }) => ({ id, label, pinned: !unpinned.includes(id), active: id === activePanelId })), onOpen: openPanel, onPinnedChange: setPinned, trackEntryClick: trackEntryClick, renderSlot: renderSlot }))] })), _jsx("div", { className: css.regionArea, children: renderSlot('sidebar.workspaces', {
                                     wide,
+                                    collapsed,
                                     expandSidebar: () => { if (collapsed)
                                         toggleSidebar(); },
                                 }, { hookContext: sectionHookContext }) })] }), _jsx("span", { className: css.scrollFade, "aria-hidden": "true" })] }), copiedToast !== null && (_jsx(Toast, { tone: "success", text: t('version.copied'), onDone: clearCopiedToast }, copiedToast)), _jsxs("div", { className: css.footArea, children: [_jsx("div", { className: css.footerActions, children: renderSlot('sidebar.footer.action', { wide }) }), _jsx("div", { className: css.settingsArea, children: renderSlot('sidebar.settings', { wide }) })] })] }));

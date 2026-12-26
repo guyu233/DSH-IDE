@@ -3,14 +3,14 @@ import type { PropsLocale, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/c
 import type { DocumentPreviewProps } from '../document/contract.ts';
 import { type ZoomInjected, type ZoomStore } from '../zoom/store.ts';
 declare const IMAGE_MEDIA_TYPES: {
-    readonly png: "image/png";
-    readonly jpg: "image/jpeg";
-    readonly jpeg: "image/jpeg";
-    readonly gif: "image/gif";
-    readonly webp: "image/webp";
-    readonly bmp: "image/bmp";
-    readonly ico: "image/x-icon";
-    readonly svg: "image/svg+xml";
+    readonly png: 'image/png';
+    readonly jpg: 'image/jpeg';
+    readonly jpeg: 'image/jpeg';
+    readonly gif: 'image/gif';
+    readonly webp: 'image/webp';
+    readonly bmp: 'image/bmp';
+    readonly ico: 'image/x-icon';
+    readonly svg: 'image/svg+xml';
 };
 type ImageMediaType = typeof IMAGE_MEDIA_TYPES[keyof typeof IMAGE_MEDIA_TYPES];
 /** Image-only operations injected alongside the shared zoom lifecycle. */

@@ -2,10 +2,10 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Sidebar account launcher and locally authoritative sign-out action. */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Toast, Menu, IconEllipsisOutlineMedium, IconPaperPlaneOutlineRegular, IconSettingsOutlineRegular, IconUserOutlineRegular, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { SignOutDialog } from "./SignOutDialog.js";
-import { SignInDialog } from "./SignInDialog.js";
-import { LogoutIcon } from "./LogoutIcon.js";
-import { AccountAvatar } from "./AccountAvatar.js";
+import { SignOutDialog } from './SignOutDialog.js';
+import { SignInDialog } from './SignInDialog.js';
+import { LogoutIcon } from './LogoutIcon.js';
+import { AccountAvatar } from './AccountAvatar.js';
 import css from './AccountMenu.module.css';
 /** The signed-in label stays empty while the profile loads.
  * @param props - sidebar geometry, settings navigation and account operations.

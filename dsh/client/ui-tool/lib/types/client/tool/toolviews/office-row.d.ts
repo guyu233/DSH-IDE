@@ -7,7 +7,7 @@ export type OfficeRowProps = ReadFamilyRowProps;
  * @param props - tool call, file actions, and locale seat.
  * @returns the Office result row.
  */
-export declare function OfficeRow({ toolName, block, cwd, home, openFile, resolveFilePath, sessionId, inspect, useDisclosure, useContextMenu, t, }: OfficeRowProps): import("react").JSX.Element;
+export declare function OfficeRow({ toolName, block, cwd, home, openFile, resolveFilePath, resolveFileHost, sessionId, inspect, useDisclosure, useContextMenu, t, }: OfficeRowProps): import("react").JSX.Element;
 /** Registers the Office toolviews under the current and earlier tool names. */
 export declare const officeToolview: {
     name: string;

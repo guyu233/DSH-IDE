@@ -1,6 +1,6 @@
 import { parsePatch, PatchParseError } from '@deepseek-ai/dsh-fs-patch';
 import { abbreviateHomePath, isAbsoluteWorkspacePath, relativizeToCwd } from '@deepseek-ai/dsh-util-workspace-path';
-import { recordedAbsolutePath } from "./recorded-path.js";
+import { recordedAbsolutePath } from './recorded-path.js';
 /** Locale key per generic row variant. */
 export const VARIANT_TITLE_KEYS = {
     search: 'tool.title.search', read: 'tool.title.read', bash: 'tool.title.bash',

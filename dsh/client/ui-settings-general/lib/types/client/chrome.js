@@ -1,4 +1,4 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /**
  * Shell chrome content registered into the shell's trigger/header seats: the
  * trigger row icon + label (figma sidebar foot) and the panel title text.

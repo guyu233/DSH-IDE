@@ -1,6 +1,6 @@
-import { DiscoverSection } from "./DiscoverSection.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
-import { DiscoverController } from "./market-store.js";
+import { DiscoverSection } from './DiscoverSection.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
+import { DiscoverController } from './market-store.js';
 /** Dictionary namespace owned by this plugin. */
 const NS = 'pluginMarket';
 /** Services the section reads. */

@@ -2,9 +2,9 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Package-internal row presentation shared by component, data, and child menu entries. */
 import { useId } from 'react';
 import clsx from 'clsx';
-import { IconCheckOutlineRegular, IconChevronRightOutlineRegular } from "./icons/index.js";
-import { ShortcutKeys } from "./ShortcutKeys.js";
-import { Tooltip } from "./Tooltip.js";
+import { IconCheckOutlineRegular, IconChevronRightOutlineRegular } from './icons/index.js';
+import { ShortcutKeys } from './ShortcutKeys.js';
+import { Tooltip } from './Tooltip.js';
 import css from './Menu.module.css';
 /** Render a focus-stable row with optional selection, shortcut, and disabled explanation.
  * @param props - row content, native button events, and optional pointer wrapper events.

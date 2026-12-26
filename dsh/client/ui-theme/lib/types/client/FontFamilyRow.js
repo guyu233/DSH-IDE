@@ -9,7 +9,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback } from 'react';
 import clsx from 'clsx';
 import { Input } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { normalizeFontFamily } from "../theme-settings.js";
+import { normalizeFontFamily } from '../theme-settings.js';
 import rowCss from './FontSizeRow.module.css';
 import css from './FontFamilyRow.module.css';
 /**

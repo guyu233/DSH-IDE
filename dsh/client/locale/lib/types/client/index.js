@@ -1,9 +1,9 @@
-import { parseLocaleBootstrap } from "./bootstrap.js";
-import { LOCALE_ID_PATTERN, LOCALE_IDS, LOCALE_PREFERENCE_FIELD, LOCALE_SETTINGS_NAMESPACE, } from "../locale-settings.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "../locales/index.js";
-import { en as settingsEn, ja as settingsJa, es as settingsEs, fr as settingsFr, de as settingsDe, ru as settingsRu, pt as settingsPt, zh as settingsZh, } from "../locales/settings.js";
-import { LanguageRow } from "./LanguageRow.js";
-import { createLanguageRowStore } from "./settings-store.js";
+import { parseLocaleBootstrap } from './bootstrap.js';
+import { LOCALE_ID_PATTERN, LOCALE_IDS, LOCALE_PREFERENCE_FIELD, LOCALE_SETTINGS_NAMESPACE, } from '../locale-settings.js';
+import { en, ja, es, fr, de, ru, pt, zh } from '../locales/index.js';
+import { en as settingsEn, ja as settingsJa, es as settingsEs, fr as settingsFr, de as settingsDe, ru as settingsRu, pt as settingsPt, zh as settingsZh, } from '../locales/settings.js';
+import { LanguageRow } from './LanguageRow.js';
+import { createLanguageRowStore } from './settings-store.js';
 /**
  * English is both the locale the UI opens in when the browser names no registered
  * language (and for non-browser runs), and the dictionary consulted after the

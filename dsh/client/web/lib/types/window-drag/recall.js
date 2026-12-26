@@ -5,7 +5,7 @@
  * @see [Source map](../../README.md#source-map)
  * @module @deepseek-ai/dsh-client-web/src/window-drag/recall
  */
-import { DRAG_MARK, RECALL_MARK } from "./regions.js";
+import { DRAG_MARK, RECALL_MARK } from './regions.js';
 /** The selector of an element that owns a window drag region. */
 const ROW_SELECTOR = `[${DRAG_MARK}]`;
 /**

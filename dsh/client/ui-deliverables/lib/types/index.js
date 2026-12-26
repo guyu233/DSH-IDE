@@ -3,9 +3,9 @@
  * half ships via exports["./client"], discovered through the package.json
  * dsh.client declaration.
  */
-import { registerPresentOpen } from "./present-open.js";
+import { registerPresentOpen } from './present-open.js';
 /** Services required for change summaries and authenticated native opens. */
-export const inject = ['connection', 'sessionQuery', 'desktopFiles', 'workspaceFiles', 'fs', 'sandboxPolicy', 'workspaceChanges'];
+export const inject = ['connection', 'sessionQuery', 'desktopFiles', 'workspaceFiles', 'fs', 'workspaceChanges'];
 /**
  * Register native opens for declared files.
  * @param ctx - host context carrying file and connection services.

@@ -1,4 +1,4 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /**
  * Renders flat paths as a tree. Callers own expansion, listing state and click behavior. Reorder a level
  * only when its names or directory kinds change.
@@ -7,7 +7,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { memo, useMemo } from 'react';
 import clsx from 'clsx';
 import { FileTypeIcon, classifyFileType, IconFolderCloseRegular, IconFolderOpenRegular } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { matchRanges } from "./search-tree.js";
+import { matchRanges } from './search-tree.js';
 import css from './FileTree.module.css';
 /** No row accessory unless the caller selects a local Component. */
 function EmptyAccessory() {

@@ -3,13 +3,13 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Stable process container; display policy changes visibility, never member parents. */
 import { memo, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { IconAgentsOutlineRegular, IconApiOutlineRegular, IconBrowseOutlineRegular, IconChevronDownOutlineRegular, IconChevronUpOutlineRegular, IconCodeOutlineRegular, IconContextInjectionOutlineRegular, IconEditOutlineRegular, IconGlobeOutlineRegular, IconPlanOutlineRegular, IconQuestionOutlineRegular, IconSearchOutlineRegular, IconSparkleRegular, IconThinkOutlineRegular, TextShimmer, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { turnProcessOpen } from "../stores.js";
-import { ChatNodeSeat } from "./ChatNodeSeat.js";
-import { hiddenOrCollapsing } from "./flow-motion.js";
-import { chatRenderKey } from "./render-entry.js";
-import { processTitle, stepRunsGrouped, thinkingTitle } from "./step-process.js";
-import { useDisclosure } from "./use-disclosure.js";
-import { useProcessScroll } from "./use-process-scroll.js";
+import { turnProcessOpen } from '../stores.js';
+import { ChatNodeSeat } from './ChatNodeSeat.js';
+import { hiddenOrCollapsing } from './flow-motion.js';
+import { chatRenderKey } from './render-entry.js';
+import { processTitle, stepRunsGrouped, thinkingTitle } from './step-process.js';
+import { useDisclosure } from './use-disclosure.js';
+import { useProcessScroll } from './use-process-scroll.js';
 import css from './ChatGroupSeat.module.css';
 const PROCESS_TITLE_MINIMUM_MS = 150;
 const PROCESS_ICONS = {

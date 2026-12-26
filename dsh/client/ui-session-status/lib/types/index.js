@@ -35,7 +35,7 @@ var __esDecorate = (this && this.__esDecorate) || function (ctor, descriptorIn, 
 /** Host-authoritative Session reading records, kept in memory, and their Remote service. */
 import { Service } from '@deepseek-ai/cordis';
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol';
-import { SessionReadFollower } from "./feed.js";
+import { SessionReadFollower } from './feed.js';
 const emptyRecord = {
     completedTurn: 0, failed: false, readTurn: 0, manualUnread: false,
 };

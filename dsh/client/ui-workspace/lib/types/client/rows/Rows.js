@@ -1,4 +1,4 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /**
  * Renders Session and workspace rows (Figma 14:3080). Use the same captured actions for menu buttons and
  * right-click. Suppress hover cards while the corresponding menu is open.
@@ -6,7 +6,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
  */
 import { useCallback, useEffect, useId, useRef } from 'react';
 import clsx from 'clsx';
-import { HoverCard, IconArchiveOutlineRegular, MarqueeText, IconFolderCloseRegular, IconFolderOpenRegular, IconNewChatOutlineRegular, IconPinFillRegular, IconTriangleRightFillRegular, IconUnarchiveOutlineRegular, relativeTime, StateDot, Tooltip, useHoverMarquee, useRowDragPreview, } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import { HoverCard, IconArchiveOutlineRegular, MarqueeText, IconFolderCloseRegular, IconFolderOpenRegular, IconNewChatOutlineRegular, IconPinFillRegular, IconTriangleRightFillRegular, relativeTime, StateDot, Tooltip, useHoverMarquee, useRowDragPreview, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { abbreviateHomePath } from '@deepseek-ai/dsh-util-workspace-path';
 import css from './Rows.module.css';
 /** Sidebar-owned layout values needed by row copies mounted outside the sidebar. */
@@ -132,7 +132,7 @@ function assertNever(value) {
  * Session status presentation; pending interaction is primary and live activity
  * outranks completion reminders.
  */
-function sessionStatuses(node, t) {
+export function sessionStatuses(node, t) {
     const subagents = node.runningSubagentCount === 0
         ? undefined
         : {
@@ -185,7 +185,7 @@ function sessionStatuses(node, t) {
     return [{ state: 'idle', label: t('status.idle') }];
 }
 /** Primary status dot plus every status's screen-reader label, shared by the search and session rows. */
-function SessionStatusDots({ statuses }) {
+export function SessionStatusDots({ statuses }) {
     return (_jsxs(_Fragment, { children: [_jsx(StateDot, { state: statuses[0].state }), statuses.map(status => (_jsx("span", { className: css.visuallyHidden, children: status.label }, status.label)))] }));
 }
 /** Non-interactive pinned-row marker; the enclosing row remains the only action. */
@@ -198,32 +198,11 @@ function PinnedIndicator({ t }) {
  * section, and every relevant live status. The task section sits above the
  * status lines so they stay the card's trailing status line.
  */
-function SessionHoverContent({ node, cwd, now, renderSlot, t }) {
+export function SessionHoverContent({ node, cwd, now, renderSlot, t }) {
     // Archived rows show live activity but suppress idle and unread reminders.
     const statuses = sessionStatuses(node.archived ? { ...node, completed: false } : node, t)
         .filter(status => !(node.archived && status.state === 'idle'));
     return (_jsxs("div", { className: css.hoverContent, children: [_jsx("div", { className: css.hoverTitle, children: displayTitle(node, t) }), cwd !== undefined && _jsx("div", { className: css.hoverPath, children: cwd }), !node.blank && _jsx("div", { className: css.hoverTime, children: hoverTimeLabel(node.updatedAt, now, t) }), renderSlot('sidebar.session.row.hover', { sessionId: node.id }), statuses.map(status => (_jsxs("div", { className: css.hoverStatus, children: [_jsx(StateDot, { state: status.state }), _jsx("span", { children: status.label })] }, status.label))), node.archived && (_jsxs("div", { className: clsx(css.hoverStatus, css.hoverArchived), children: [_jsx(IconArchiveOutlineRegular, { size: 14 }), _jsx("span", { children: t('row.archived') })] }))] }));
-}
-/**
- * One flat search result: title, Workspace context, and optional content
- * excerpt. Search navigation opens the session only; it does not address an
- * event inside the conversation. Archived rows carry a hover unarchive
- * button, because search is where the filter surfaces them for recovery.
- * @param props.result - merged local/content search row.
- * @param props.currentId - selected session id.
- * @param props.onOpen - open the selected session.
- * @param props.onUnarchive - unarchive an archived result row.
- * @param props.useSessionAccess - the browser root's Session access Hook; the restore control
- * appears only while the snapshot allows `workspace/unarchiveSession` for that Session.
- * @param props.t - Workspace-browser translation seat.
- * @returns the result row.
- */
-export function SearchResultItem({ result, currentId, onOpen, onUnarchive, useSessionAccess, t, }) {
-    const selected = result.id === currentId;
-    const canUnarchive = useSessionAccess(result.id, 'workspace/unarchiveSession');
-    const statuses = sessionStatuses(result, t);
-    const primaryStatus = statuses[0];
-    return (_jsxs("div", { className: clsx(css.searchResultRow, selected && css.selected, result.archived && css.archived), role: "treeitem", "aria-selected": selected, "aria-description": result.archived ? t('toast.archivedNotOpenable') : undefined, onClick: () => { onOpen(result.id); }, children: [_jsxs("span", { className: css.searchResultHeading, children: [_jsx("span", { className: css.slot, children: !result.archived && primaryStatus.state !== 'idle' && (_jsx(SessionStatusDots, { statuses: statuses })) }), _jsx("span", { className: css.searchResultTitle, children: result.title || t('session.untitled') }), result.archived && canUnarchive && (_jsx("span", { className: css.rowActions, children: _jsx(Tooltip, { label: t('actions.unarchive'), side: "bottom", align: "end", delayMs: 500, portal: true, children: _jsx("button", { type: "button", className: css.iconButton, "aria-label": t('menu.unarchiveSession'), onClick: (e) => { e.stopPropagation(); onUnarchive(result.id); }, children: _jsx(IconUnarchiveOutlineRegular, { size: 14 }) }) }) }))] }), _jsxs("span", { className: css.searchResultMeta, children: [_jsx("span", { className: css.searchResultWorkspace, children: result.workspace || t('group.ungrouped') }), result.snippet !== undefined && (_jsx("span", { className: css.searchResultSnippet, children: result.snippet }))] })] }));
 }
 /**
  * One top-level 32px session row: leading 16px cell (status dot, or the

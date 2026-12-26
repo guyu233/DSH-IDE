@@ -1,7 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Resident conversation navigation and Session-specific header content. */
 import clsx from 'clsx';
-import { conversationPhase } from "../contract/snapshot.js";
+import { conversationPhase } from '../contract/snapshot.js';
 import css from './ConversationRoot.module.css';
 /**
  * Keeps global navigation available before a Session exists.

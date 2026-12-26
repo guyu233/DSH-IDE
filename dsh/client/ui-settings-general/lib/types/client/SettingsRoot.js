@@ -1,4 +1,4 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /**
  * Renders the Settings trigger and modal around registered sections. Mount only the active onboarding step
  * and leave its dialog to the step so pending decisions show no empty panel.
@@ -9,7 +9,7 @@ import { createPortal } from 'react-dom';
 import clsx from 'clsx';
 import { ConnectionIndicator, Tooltip, useModalLayer, IconAgentPresetOutlineMedium, IconArchiveOutlineMedium, IconCloseOutlineRegular, IconDataOutlineMedium, IconPersonalizationOutlineMedium, IconRemoteConnectionOutlineMedium, IconSettingsOutlineMedium, IconUserOutlineMedium, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import css from './SettingsRoot.module.css';
-import { DesktopUpdateIndicator } from "./DesktopUpdateIndicator.js";
+import { DesktopUpdateIndicator } from './DesktopUpdateIndicator.js';
 const RECOVERY_CONFIRMATION_MS = 2_000;
 /** Minimum visible time for the connecting pill; shorter attempts read as flicker. */
 const CONNECTING_MIN_VISIBLE_MS = 800;

@@ -1,16 +1,16 @@
 import { listedWorkingDirectory } from '@deepseek-ai/dsh-util-workspace-path';
 import { IconFolderOpenOutlineRegular, IconCopyOutlineRegular, IconPanelLeftOutlineRegular, IconRightUpOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { ContextMenuApplicationIcon, registerContextMenus } from "./context-menus.js";
+import { ContextMenuApplicationIcon, registerContextMenus } from './context-menus.js';
 import { OPEN_IN_APP_ICON_PREFIX_ROUTE } from '@deepseek-ai/dsh-host-open-in-app/shared';
-import { OpenInAppController } from "./controller.js";
-import { registerSessionOpenWith } from "./session-open-with.js";
-import { OpenInAppAction } from "./OpenInAppAction.js";
-import { OpenInAppPathController } from "./open-path.js";
-import { OpenPathAction } from "./OpenPathAction.js";
-import { FileRouteAction } from "./FileRouteAction.js";
-import { OpenPathEmptyAction } from "./OpenPathEmptyAction.js";
-import { en, ja, es, fr, de, ru, pt, NS, zh } from "./locales.js";
-import { createOpenInAppToastSource, OpenInAppToast } from "./open-toast.js";
+import { OpenInAppController } from './controller.js';
+import { registerSessionOpenWith } from './session-open-with.js';
+import { OpenInAppAction } from './OpenInAppAction.js';
+import { OpenInAppPathController } from './open-path.js';
+import { OpenPathAction } from './OpenPathAction.js';
+import { FileRouteAction } from './FileRouteAction.js';
+import { OpenPathEmptyAction } from './OpenPathEmptyAction.js';
+import { en, ja, es, fr, de, ru, pt, NS, zh } from './locales.js';
+import { createOpenInAppToastSource, OpenInAppToast } from './open-toast.js';
 /** Required services: sessions, layout selection, the slot registry, copy, Remote calls, and shortcuts. */
 export const inject = ['contextMenus', 'sidebarRight', 'sidebarRightTabs', 'sessions', 'slots', 'locale', 'remote', 'remote:desktopFiles', 'remote:workspaceFiles', 'shortcuts', 'layout'];
 /**

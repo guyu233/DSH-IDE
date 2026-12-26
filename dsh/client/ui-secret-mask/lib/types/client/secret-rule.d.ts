@@ -3,8 +3,8 @@
  * alone: provider key and token prefixes, JSON Web Tokens, private key blocks,
  * and the password of an address that carries credentials. Free-form passwords
  * and `name=value` assignments have no such format and stay plain. The formats
- * live in [credential-formats.ts](./credential-formats.ts); scanning lives in
- * [credential-scanner.ts](./credential-scanner.ts).
+ * and the scanner come from `@deepseek-ai/dsh-util-text-secrets`; the display
+ * forms live in [credential-masks.ts](./credential-masks.ts).
  */
 import type { UserTextRule } from '@deepseek-ai/dsh-client-ui-conversation/client';
 declare module '@deepseek-ai/dsh-client-ui-conversation/client' {
@@ -18,7 +18,8 @@ declare module '@deepseek-ai/dsh-client-ui-conversation/client' {
 }
 /**
  * Create the credential matcher. Each instance owns a scanner whose memo holds
- * the last queried text until a query for another text.
+ * the last queried text until a query for another text, and allocates nothing
+ * before it returns a node.
  * @returns the `secret` rule; it reads no Facts, so Facts changes never invalidate its queries.
  */
 export declare function createSecretRule(): UserTextRule<'secret'>;

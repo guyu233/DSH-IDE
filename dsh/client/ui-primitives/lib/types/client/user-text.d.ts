@@ -15,6 +15,11 @@ export declare function UserTextRun({ text }: UserTextRunProps): ReactNode;
 /** Presentation selected by a reference renderer, independent of its matching grammar. */
 export interface ReferenceChipProps {
     readonly appearance: ReferenceIconKind | 'skill' | 'command';
+    /** Decorative icon supplied by the reference owner, in the surrounding text's size. */
+    readonly renderIcon?: (props: {
+        size: number;
+        className: string | undefined;
+    }) => ReactNode;
     /** Explicit object-menu gesture bindings; absent for display-only references. */
     readonly contextMenuProps?: Pick<HTMLAttributes<HTMLElement>, 'onContextMenu' | 'onKeyDown' | 'tabIndex'>;
     readonly label: string;
@@ -28,5 +33,5 @@ export interface ReferenceChipProps {
  * @param props - resolved visual fields and optional action from the owning renderer.
  * @returns an inline label, or a keyboard-accessible button when activation is supplied.
  */
-export declare function ReferenceChip({ appearance, label, title, onActivate, contextMenuProps, }: ReferenceChipProps): ReactNode;
+export declare function ReferenceChip({ appearance, label, title, onActivate, contextMenuProps, renderIcon, }: ReferenceChipProps): ReactNode;
 //# sourceMappingURL=user-text.d.ts.map

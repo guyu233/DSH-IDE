@@ -6,16 +6,16 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
  * @see [Adding and deleting providers](../../README.md#adding-and-deleting-providers)
  */
 import { useCallback, useEffect, useState } from 'react';
-import { apiKeyFailure } from "./apiKey.js";
-import { ApiKeyInput } from "./ApiKeyInput.js";
-import { EditorFooter } from "./EditorFooter.js";
-import { validateDeepSeekModels } from "./DeepSeekModelsEditor.js";
-import { ModelListEditor } from "./ModelListEditor.js";
-import { validateReasoningEfforts } from "./ModelReasoningEfforts.js";
-import { deriveKeyRef } from "./store.js";
-import { useInvalidFocus } from "./useInvalidFocus.js";
-import { protocolLabel } from "./protocol-label.js";
-import { protocolNeedsKey, protocolReasoningLevels } from "./protocol-rules.js";
+import { apiKeyFailure } from './apiKey.js';
+import { ApiKeyInput } from './ApiKeyInput.js';
+import { EditorFooter } from './EditorFooter.js';
+import { validateDeepSeekModels } from './DeepSeekModelsEditor.js';
+import { ModelListEditor } from './ModelListEditor.js';
+import { validateReasoningEfforts } from './ModelReasoningEfforts.js';
+import { deriveKeyRef } from './store.js';
+import { useInvalidFocus } from './useInvalidFocus.js';
+import { protocolLabel } from './protocol-label.js';
+import { protocolNeedsKey, protocolReasoningLevels } from './protocol-rules.js';
 import styles from './ModelsSection.module.css';
 /** The settings namespace a hand-declared provider is written into. */
 const NS = 'llm-pi-ai';

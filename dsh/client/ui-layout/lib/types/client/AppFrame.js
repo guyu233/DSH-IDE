@@ -1,4 +1,4 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /**
  * Two-column shell frame, registered into the built-in 'root' slot (the web
  * shell renders only 'root'). Owns the grid tracks (centre | sidebar), the
@@ -18,7 +18,7 @@ import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-run
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { computeColumns, resolveSidebarCollapsed, RIGHTBAR_DEFAULT_RATIO, RIGHTBAR_MIN, SIDEBAR_COLLAPSED, SIDEBAR_DEFAULT, SIDEBAR_DRAWER_BREAKPOINT } from "./columns.js";
+import { computeColumns, resolveSidebarCollapsed, RIGHTBAR_DEFAULT_RATIO, RIGHTBAR_MIN, SIDEBAR_COLLAPSED, SIDEBAR_DEFAULT, SIDEBAR_DRAWER_BREAKPOINT } from './columns.js';
 import css from './AppFrame.module.css';
 function getCanvasBridge() {
     const value = globalThis.__DSH_IDE_CANVAS__;

@@ -1,9 +1,9 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import { IconBrowseOutlineRegular, IconGlobeOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { webCardModel, webFetchHref } from "../models/web-card-model.js";
-import { toolRowModel } from "../models/tool-call-model.js";
-import { ToolRow } from "../components/ToolRow.js";
-import { CONVERSATION_NS as NS } from "../../locale.js";
+import { webCardModel, webFetchHref } from '../models/web-card-model.js';
+import { toolRowModel } from '../models/tool-call-model.js';
+import { ToolRow } from '../components/ToolRow.js';
+import { CONVERSATION_NS as NS } from '../../locale.js';
 const WEB_TITLE_KEYS = {
     web_search: 'tool.title.webSearch',
     web_fetch: 'tool.title.webFetch',

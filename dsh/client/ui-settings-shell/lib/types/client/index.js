@@ -5,9 +5,9 @@
  * while the Host serves that namespace, so a deployment without a local shell
  * executor shows no trace of it.
  */
-import { ShellCard } from "./ShellCard.js";
-import { BASH_NS, PWSH_NS, ShellCardController } from "./shell-card-controller.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
+import { ShellCard } from './ShellCard.js';
+import { BASH_NS, PWSH_NS, ShellCardController } from './shell-card-controller.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
 /** Dictionary namespace owned by this plugin. */
 export const NS = 'settings.shell';
 /** Required services (cordis fiber inject). */

@@ -7,13 +7,13 @@
  * begin a math construct (a `$$` block is a paragraph while streaming and a
  * math block once settled, by design).
  */
-import { recoverLocalImages } from "./local-image-syntax.js";
+import { recoverLocalImages } from './local-image-syntax.js';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { gfmFromMarkdown } from 'mdast-util-gfm';
 import { gfm } from 'micromark-extension-gfm';
-import { cjkFriendlyStrong } from "./cjkFriendlyStrong.js";
-import { math, mathFromMarkdown } from "./math.js";
-import { windowsPathDestinations } from "./windows-path-destinations.js";
+import { cjkFriendlyStrong } from './cjkFriendlyStrong.js';
+import { math, mathFromMarkdown } from './math.js';
+import { windowsPathDestinations } from './windows-path-destinations.js';
 /** GFM strikethrough requires `~~`; a single `~` stays literal, as in ranges such as `10~20`. */
 const gfmOptions = { singleTilde: false };
 /**

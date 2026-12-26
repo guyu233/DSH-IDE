@@ -1,7 +1,7 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useState } from 'react';
-import { IconCheckOutlineRegular, IconRefreshOutlineRegular } from "./icons/index.js";
-import { StateDot } from "./StateDot.js";
+import { IconCheckOutlineRegular, IconRefreshOutlineRegular } from './icons/index.js';
+import { StateDot } from './StateDot.js';
 import css from './ConnectionIndicator.module.css';
 /** Exit-transition length; keep equal to the `.leaving` transition duration in the stylesheet. */
 const EXIT_MS = 150;

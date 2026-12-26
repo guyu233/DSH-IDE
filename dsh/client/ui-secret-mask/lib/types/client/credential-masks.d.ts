@@ -1,3 +1,8 @@
+/**
+ * Display forms of credential ranges. Every mark comes from a slice of a shared
+ * string, so a one-line mask is one slice and a multi-line mask one slice per line.
+ */
+import type { CredentialKind } from '@deepseek-ai/dsh-util-text-secrets';
 /** Character that replaces each hidden credential character in `masked`. */
 export declare const MASK = "*";
 /** Builds masks; owns the shared mark strings and its sticky run pattern. */
@@ -10,13 +15,13 @@ export declare class CredentialMasks {
     /**
      * The display form of `text[start, end)`, whose earliest candidate has `kind`.
      * @param text - the queried text.
-     * @param kind - the literal kind of the range's earliest candidate.
+     * @param kind - the format of the range's earliest candidate.
      * @param plain - the range holds only prefixed-format characters: ASCII without line breaks.
      * @param start - first offset of the range.
      * @param end - offset after the range.
      * @returns the mask; line breaks stay in place, one mark per code point.
      */
-    masked(text: string, kind: number, plain: boolean, start: number, end: number): string;
+    masked(text: string, kind: CredentialKind, plain: boolean, start: number, end: number): string;
     /** `count` marks: up to the shared string's length, one slice of it. */
     private marks;
     /** `count` marks and then the line break `code`, 10 or 13: one slice where `marks` would be one. */

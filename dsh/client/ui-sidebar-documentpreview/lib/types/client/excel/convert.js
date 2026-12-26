@@ -1,7 +1,7 @@
-import { ExcelPreviewError } from "./error.js";
-import { convertXlsx } from "./xlsx.js";
-import { convertXls } from "./xls.js";
-import { convertDelimited } from "./delimited.js";
+import { ExcelPreviewError } from './error.js';
+import { convertXlsx } from './xlsx.js';
+import { convertXls } from './xls.js';
+import { convertDelimited } from './delimited.js';
 /**
  * Decode spreadsheet bytes without recalculating saved formulas.
  * @param bytes - Borrowed complete file bytes.

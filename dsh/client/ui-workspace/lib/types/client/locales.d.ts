@@ -48,7 +48,8 @@ export declare const zh: {
     'search.results.aria': string;
     'search.pending': string;
     'search.noMatches': string;
-    'search.hasMore': string;
+    'search.more': string;
+    'search.metadataOnly': string;
     'menu.addWorkspace': string;
     'picker.loading': string;
     'picker.search': string;
@@ -202,7 +203,8 @@ export declare const en: {
     'search.results.aria': string;
     'search.pending': string;
     'search.noMatches': string;
-    'search.hasMore': string;
+    'search.more': string;
+    'search.metadataOnly': string;
     'menu.addWorkspace': string;
     'picker.loading': string;
     'picker.search': string;
@@ -354,7 +356,8 @@ export declare const ja: {
     'search.results.aria': string;
     'search.pending': string;
     'search.noMatches': string;
-    'search.hasMore': string;
+    'search.more': string;
+    'search.metadataOnly': string;
     'menu.addWorkspace': string;
     'picker.loading': string;
     'picker.search': string;
@@ -506,7 +509,8 @@ export declare const es: {
     'search.results.aria': string;
     'search.pending': string;
     'search.noMatches': string;
-    'search.hasMore': string;
+    'search.more': string;
+    'search.metadataOnly': string;
     'menu.addWorkspace': string;
     'picker.loading': string;
     'picker.search': string;
@@ -658,7 +662,8 @@ export declare const fr: {
     'search.results.aria': string;
     'search.pending': string;
     'search.noMatches': string;
-    'search.hasMore': string;
+    'search.more': string;
+    'search.metadataOnly': string;
     'menu.addWorkspace': string;
     'picker.loading': string;
     'picker.search': string;
@@ -810,7 +815,8 @@ export declare const de: {
     'search.results.aria': string;
     'search.pending': string;
     'search.noMatches': string;
-    'search.hasMore': string;
+    'search.more': string;
+    'search.metadataOnly': string;
     'menu.addWorkspace': string;
     'picker.loading': string;
     'picker.search': string;
@@ -962,7 +968,8 @@ export declare const ru: {
     'search.results.aria': string;
     'search.pending': string;
     'search.noMatches': string;
-    'search.hasMore': string;
+    'search.more': string;
+    'search.metadataOnly': string;
     'menu.addWorkspace': string;
     'picker.loading': string;
     'picker.search': string;
@@ -1114,7 +1121,8 @@ export declare const pt: {
     'search.results.aria': string;
     'search.pending': string;
     'search.noMatches': string;
-    'search.hasMore': string;
+    'search.more': string;
+    'search.metadataOnly': string;
     'menu.addWorkspace': string;
     'picker.loading': string;
     'picker.search': string;

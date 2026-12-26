@@ -2,8 +2,8 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { Fragment, memo, useCallback, useMemo } from 'react';
 import { fileMediaUrl } from '@deepseek-ai/dsh-util-workspace-path';
 import { JsonBlock, MarkdownText } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { markdownLabels } from "../markdown-labels.js";
-import { ReasoningRow } from "./ReasoningRow.js";
+import { markdownLabels } from '../markdown-labels.js';
+import { ReasoningRow } from './ReasoningRow.js';
 import css from './AssistantMarkdown.module.css';
 /**
  * Standalone fallback for image destinations (query/fragment suffixes are ignored).

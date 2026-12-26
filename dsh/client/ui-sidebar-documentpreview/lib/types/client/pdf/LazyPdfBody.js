@@ -1,8 +1,8 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 /** Load the PDF renderer only after a PDF body is mounted. */
 import { lazy, Suspense } from 'react';
-import { LoadingIndicator } from "../LoadingIndicator.js";
-const LoadedPdfBody = lazy(async () => ({ default: (await import("./pdf.js")).PdfBody }));
+import { LoadingIndicator } from '../LoadingIndicator.js';
+const LoadedPdfBody = lazy(async () => ({ default: (await import('./pdf.js')).PdfBody }));
 /**
  * Suspend while the package-local PDF chunk arrives.
  * @param props - PDF body props supplied by the document slot.

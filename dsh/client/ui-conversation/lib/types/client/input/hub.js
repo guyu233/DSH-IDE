@@ -1,6 +1,6 @@
-import { SessionInputShell } from "./facade.js";
-import { reportMessageSubmission } from "./submission-analytics.js";
-import { readConversationDraft } from "../stores.js";
+import { SessionInputShell } from './facade.js';
+import { reportMessageSubmission } from './submission-analytics.js';
+import { readConversationDraft } from '../stores.js';
 /** Whether a draft must keep its Session: it holds browser-owned attachments that nothing can restore. */
 function draftNeedsHold(input, session) {
     return input.attachmentIds.length > 0 && !session.removed;
@@ -331,8 +331,7 @@ export class InputHub {
     popup(actx) {
         if (this.sessions().sessionOf(actx) === undefined)
             return undefined;
-        const command = this.rootCtx.get('commandUi');
-        return command?.popupFor(actx);
+        return this.rootCtx.get('commandUi')?.popupFor(actx);
     }
     sessions() {
         const sessions = this.rootCtx.get('sessions');

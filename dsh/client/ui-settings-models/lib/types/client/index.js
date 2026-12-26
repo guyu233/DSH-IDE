@@ -1,11 +1,11 @@
-import { auxiliaryActions } from "./AuxiliaryModels.js";
-import { registerPluginModels } from "./PluginModels.js";
-import { ModelsSection } from "./ModelsSection.js";
-import { DeepSeekOnboardingDialog } from "./DeepSeekOnboardingDialog.js";
-import { ModelsSettingsStore } from "./store.js";
-import { createModelsOperations } from "./operations.js";
-import { createSettingsSchemaOperations } from "./schema-operations.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
+import { auxiliaryActions } from './AuxiliaryModels.js';
+import { registerPluginModels } from './PluginModels.js';
+import { ModelsSection } from './ModelsSection.js';
+import { DeepSeekOnboardingDialog } from './DeepSeekOnboardingDialog.js';
+import { ModelsSettingsStore } from './store.js';
+import { createModelsOperations } from './operations.js';
+import { createSettingsSchemaOperations } from './schema-operations.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
 /** Dictionary namespace owned by this plugin. */
 const NS = 'settings.models';
 /** Credential-onboarding choice while the Host sends none; the Host schema default. */

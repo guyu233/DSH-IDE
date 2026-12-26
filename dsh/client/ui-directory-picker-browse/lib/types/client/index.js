@@ -1,5 +1,5 @@
-import { BrowseDirectoryFlow, DirectoryBrowserDialog } from "./flow.js";
-import { de, en, es, fr, ja, NS, pt, ru, zh } from "./locales.js";
+import { BrowseDirectoryFlow, DirectoryBrowserDialog } from './flow.js';
+import { de, en, es, fr, ja, NS, pt, ru, zh } from './locales.js';
 /** Required services (cordis fiber inject): the slot registry, workspace UI service, and locale. */
 export const inject = ['slots', 'uiWorkspace', 'locale'];
 /**

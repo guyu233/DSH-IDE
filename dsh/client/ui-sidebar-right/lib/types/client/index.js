@@ -1,25 +1,25 @@
 import { IconCloseOutlineRegular, isDshIdeShell } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { IconFolderOpenRegular, IconTerminalOutlineRegular, IconGlobeOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { TabMenuContent } from "./shell/TabMenuContent.js";
-import { observeSidebarFocus } from "./focus.js";
-import { registerSidebarShortcuts } from "./shortcuts.js";
-import { GuideBody } from "./tabs/guide/GuideBody.js";
-import { GuideTitle } from "./tabs/guide/GuideTitle.js";
-import { ExpandButton } from "./shell/ExpandButton.js";
-import { RightbarSeat } from "./shell/SidebarRight.js";
-import { closeWithPaneFocus, openWithPaneFocus } from "./shell/close-focus.js";
-import { RightbarRoot } from "./shell/RightbarRoot.js";
-import { StartLauncherButton } from "./shell/StartLauncherButton.js";
-import { installIdeRightbarBridge } from "./shell/ide-rightbar-bridge.js";
-import { SidebarSessionViews } from "./session-views.js";
-import { createSidebarRightController } from "./service.js";
-import { SidebarRightTabRegistry } from "./tab-registry.js";
-import { createSidebarRightStore } from "./stores.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
-import { GUIDE_ID, guideDefinition } from "./tabs/guide/definition.js";
-import { createGuidePins } from "./tabs/guide/guide-pins.js";
-import { guideTabInfoFactory, tabInfoFactory } from "./tab-info.js";
-import { defaultSeed } from "./contract/seed.js";
+import { TabMenuContent } from './shell/TabMenuContent.js';
+import { observeSidebarFocus } from './focus.js';
+import { registerSidebarShortcuts } from './shortcuts.js';
+import { GuideBody } from './tabs/guide/GuideBody.js';
+import { GuideTitle } from './tabs/guide/GuideTitle.js';
+import { ExpandButton } from './shell/ExpandButton.js';
+import { RightbarSeat } from './shell/SidebarRight.js';
+import { closeWithPaneFocus, openWithPaneFocus } from './shell/close-focus.js';
+import { RightbarRoot } from './shell/RightbarRoot.js';
+import { StartLauncherButton } from './shell/StartLauncherButton.js';
+import { installIdeRightbarBridge } from './shell/ide-rightbar-bridge.js';
+import { SidebarSessionViews } from './session-views.js';
+import { createSidebarRightController } from './service.js';
+import { SidebarRightTabRegistry } from './tab-registry.js';
+import { createSidebarRightStore } from './stores.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
+import { GUIDE_ID, guideDefinition } from './tabs/guide/definition.js';
+import { createGuidePins } from './tabs/guide/guide-pins.js';
+import { guideTabInfoFactory, tabInfoFactory } from './tab-info.js';
+import { defaultSeed } from './contract/seed.js';
 /** This package's copy namespace. */
 const NS = 'sidebarRight';
 /**
@@ -62,7 +62,7 @@ export function apply(ctx) {
         autoFullscreen: () => autoFullscreen,
         openWithFocus: (sessionId, open) => { openWithPaneFocus(document, sessionId, open); },
         closeWithFocus: (sessionId, paneId, close) => { closeWithPaneFocus(document, sessionId, paneId, close); },
-    });
+    }, (sessionId, untilMount) => views.retain(sessionId, untilMount));
     ctx.effect(() => ctx.slots.inject('contextMenu.icon', () => ctx.slots.register({
         name: 'contextMenu.icon', key: 'sidebar.close',
     }, IconCloseOutlineRegular)), 'sidebar: menu icon');
@@ -204,6 +204,7 @@ export function apply(ctx) {
                 store,
                 inject: (sessionId) => ({
                     ...injected,
+                    dropOutside: (tabId, x, y) => ctx.bail('sidebar-right/drop-outside', sessionId, tabId, x, y) === true,
                     hooks: {
                         contextMenuTarget: ctx.contextMenus.active, shortcuts: ctx.shortcuts.catalog, tabTypes, flash: controller.flashOf(sessionId),
                     },

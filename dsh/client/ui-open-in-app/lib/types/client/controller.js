@@ -1,7 +1,7 @@
 /** Shared directory application catalog, preference, and launch carrier for controls and menus. */
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
 import { OPEN_IN_APP_APPS_ROUTE, OPEN_IN_APP_OPEN_ROUTE, } from '@deepseek-ai/dsh-host-open-in-app/shared';
-import { APP_LABEL_KEY } from "./applications.js";
+import { APP_LABEL_KEY } from './applications.js';
 /**
  * Owns the once-per-page availability read, the persisted last choice, and
  * the launch POST. Availability and choice publish through uSES-safe sources

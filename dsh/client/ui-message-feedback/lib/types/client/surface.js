@@ -5,8 +5,8 @@
  * through the `sessionFeedback` Remote.
  * @module @deepseek-ai/dsh-client-ui-message-feedback/client/surface
  */
-import { MessageFeedbackController, describe } from "./controller.js";
-import { FeedbackDialogController } from "./dialog.js";
+import { MessageFeedbackController, describe } from './controller.js';
+import { FeedbackDialogController } from './dialog.js';
 /** The per-session pair behind every entry of one Session. */
 export class FeedbackSurface {
     ctx;

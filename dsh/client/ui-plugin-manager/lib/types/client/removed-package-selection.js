@@ -1,4 +1,4 @@
-import { failedChange, isInstallPending } from "./manager-store.js";
+import { failedChange, isInstallPending } from './manager-store.js';
 /**
  * Observe installed-package removals without treating refresh failures or upgrade intermediates as removal.
  * @param source - Host inventory snapshots.

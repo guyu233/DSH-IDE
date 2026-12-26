@@ -1,11 +1,11 @@
 import { IconDataOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { modelSelectable } from "./directory.js";
-import { ModelDirectoryResolver } from "./service.js";
-import { ModelSelect } from "./ModelSelect.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
-import { pickerGroups } from "./provider-order.js";
-export { ModelDirectory } from "./directory.js";
-export { ModelDirectoryResolver } from "./service.js";
+import { modelSelectable } from './directory.js';
+import { ModelDirectoryResolver } from './service.js';
+import { ModelSelect } from './ModelSelect.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
+import { pickerGroups } from './provider-order.js';
+export { ModelDirectory } from './directory.js';
+export { ModelDirectoryResolver } from './service.js';
 /** One selectable row's id: an opaque row key (resolved by lookup, never parsed). */
 function rowId(providerId, modelId) {
     return `${providerId}/${modelId}`;
@@ -81,7 +81,7 @@ export function apply(ctx) {
     ctx.plugin(ModelDirectoryResolver);
     // Entry 1: the /model popupSelect over the shared directory.
     ctx.inject(['commandUi', 'modelDirectories'], (scope) => {
-        const command = scope.get('commandUi');
+        const command = scope.commandUi;
         const models = scope.modelDirectories;
         const sessions = scope.sessions;
         const available = (sessionId) => modelSelectable(sessions.subagentAddress(sessionId));

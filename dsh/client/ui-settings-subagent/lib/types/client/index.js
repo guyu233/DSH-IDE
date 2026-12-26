@@ -5,11 +5,11 @@
  * registers into the Plugins page's `plugins.item` slot while the Host serves
  * either namespace and shows the sections it serves.
  */
-import { SubagentCard } from "./SubagentCard.js";
-import { subagentCardFace } from "./subagent-card-controller.js";
-import { SubagentLimitsCardController } from "./subagent-limits-card-controller.js";
-import { SUBAGENT_MODEL_SELECTION_NS, SubagentModelSelectionCardController, } from "./subagent-model-selection-card-controller.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
+import { SubagentCard } from './SubagentCard.js';
+import { subagentCardFace } from './subagent-card-controller.js';
+import { SubagentLimitsCardController } from './subagent-limits-card-controller.js';
+import { SUBAGENT_MODEL_SELECTION_NS, SubagentModelSelectionCardController, } from './subagent-model-selection-card-controller.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
 /** Dictionary namespace owned by this plugin. */
 export const NS = 'settings.subagent';
 /**

@@ -14,11 +14,11 @@ import { Readable } from 'node:stream';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { Service } from '@deepseek-ai/cordis';
-import { PACKAGE_ASSET_SEGMENT, packageAssetMediaType } from "./assets.js";
-import { CLIENT_CHUNK_FILE } from "./chunks.js";
-import { exactPackageSpecifier, parseClientIsolation, parseDshClient, stripClientSuffix } from "./protocol.js";
-import { SyncedConfigPublisher } from "./config-sync.js";
-export { stripClientSuffix } from "./protocol.js";
+import { PACKAGE_ASSET_SEGMENT, packageAssetMediaType } from './assets.js';
+import { CLIENT_CHUNK_FILE } from './chunks.js';
+import { exactPackageSpecifier, parseClientIsolation, parseDshClient, stripClientSuffix } from './protocol.js';
+import { SyncedConfigPublisher } from './config-sync.js';
+export { stripClientSuffix } from './protocol.js';
 /** Recovery instruction shared by grouped startup and steady-state bundle diagnostics. */
 const CLIENT_BUNDLE_BUILD_INSTRUCTION = 'run `pnpm run build` before launch';
 /** Missing built client export, retained as structured data for activation-error grouping. */

@@ -1,5 +1,5 @@
 import { jsx as _jsx } from "react/jsx-runtime";
-import { WarningNotice } from "../WarningNotice.js";
+import { WarningNotice } from '../WarningNotice.js';
 /**
  * Show a warning while fonts are unavailable for the current preview.
  * @param props - missing font families, localized copy, and the document portal for the details.

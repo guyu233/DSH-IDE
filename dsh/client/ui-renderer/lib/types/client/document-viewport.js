@@ -1,4 +1,4 @@
-import { bindSnapshotSelector } from "./bind.js";
+import { bindSnapshotSelector } from './bind.js';
 const wholeViewport = (viewport) => viewport;
 /**
  * Bind the complete viewport snapshot to the mount's zero-argument standard prop.

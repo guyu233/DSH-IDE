@@ -1,5 +1,5 @@
-import { CONTACT_CONFIG_GLOBAL } from "./contact-config.js";
-import { Config } from "./config.js";
+import { CONTACT_CONFIG_GLOBAL } from './contact-config.js';
+import { Config } from './config.js';
 export { Config };
 /**
  * Publish public questionnaire options before browser plugins activate.

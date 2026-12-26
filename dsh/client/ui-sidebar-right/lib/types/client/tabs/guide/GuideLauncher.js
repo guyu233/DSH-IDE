@@ -6,9 +6,9 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useState } from 'react';
 import clsx from 'clsx';
 import { Menu, ShortcutKeys, isDshIdeShell, openIdeTerminal } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { CompassGlyph, CubeGlyph } from "./GuideTitle.js";
-import { GuideMoreIcon } from "./GuideMoreIcon.js";
-import { FIXED_GUIDE_KIND, guideEntryId } from "./guide-pins.js";
+import { CompassGlyph, CubeGlyph } from './GuideTitle.js';
+import { GuideMoreIcon } from './GuideMoreIcon.js';
+import { FIXED_GUIDE_KIND, guideEntryId } from './guide-pins.js';
 import css from './GuideBody.module.css';
 /** Entry count past which descriptions drop to stay light. */
 export const MAX_DESCRIBED_GUIDE_ENTRIES = 4;

@@ -1,5 +1,5 @@
-import { jsxs as _jsxs, jsx as _jsx } from "react/jsx-runtime";
-import { linesOf } from "./lines.js";
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { linesOf } from './lines.js';
 import css from '../TextPreview.module.css';
 /** @param props - document contents and standard tab information. @returns source lines with navigation targets. */
 export function TextBody({ content, useTabInfo }) {

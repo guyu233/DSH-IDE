@@ -1,11 +1,11 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import { useCallback } from 'react';
 import { IconQuestionOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { singleResultText } from "../models/raw-tool-call.js";
-import { toolRowModel } from "../models/tool-call-model.js";
-import { ToolRow } from "../components/ToolRow.js";
-import { QuestionToolRow } from "../components/QuestionToolRow.js";
-import { CONVERSATION_NS as NS } from "../../locale.js";
+import { singleResultText } from '../models/raw-tool-call.js';
+import { toolRowModel } from '../models/tool-call-model.js';
+import { ToolRow } from '../components/ToolRow.js';
+import { QuestionToolRow } from '../components/QuestionToolRow.js';
+import { CONVERSATION_NS as NS } from '../../locale.js';
 function isRecord(value) {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

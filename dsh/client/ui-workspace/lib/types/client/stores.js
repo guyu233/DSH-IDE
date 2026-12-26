@@ -6,7 +6,7 @@
  * share from the return type.
  */
 import { defineStore } from '@deepseek-ai/dsh-client-store';
-import { reconcileManualOrder } from "./tree.js";
+import { reconcileManualOrder } from './tree.js';
 /** Browser-local order account for the hierarchy-free flat Session list. */
 export const FLAT_SESSION_ORDER_KEY = '__flat_session_order__';
 /** Copy read-only projections into the persisted mutable store representation. */

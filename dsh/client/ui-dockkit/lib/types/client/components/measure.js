@@ -1,4 +1,4 @@
-import { halvesFit, SPLIT_MINIMUMS } from "../engine/geometry.js";
+import { halvesFit, SPLIT_MINIMUMS } from '../engine/geometry.js';
 const NO_RECT = { x: 0, y: 0, width: 0, height: 0 };
 /** What an unmeasured pane is taken to be: fitting, until a reading says otherwise. */
 const UNMEASURED = { row: true, column: true };

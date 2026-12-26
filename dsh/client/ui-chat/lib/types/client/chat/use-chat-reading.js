@@ -1,6 +1,6 @@
 /** Follow-tail ownership, saved-position restoration, and sampled reader movement. */
 import { useLayoutEffect, useState } from 'react';
-import { useScrollFollow } from "./use-scroll-follow.js";
+import { useScrollFollow } from './use-scroll-follow.js';
 const FOLLOW_THRESHOLD = 24;
 const SCROLL_SAMPLE_INTERVAL_MS = 500;
 /** Owns reading policy and its cancellable sampling work, without DOM access. */

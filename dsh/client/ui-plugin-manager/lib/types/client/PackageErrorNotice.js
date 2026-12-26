@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { IconChevronDownOutlineRegular, IconWarningOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { managementText } from "./presentation.js";
+import { managementText } from './presentation.js';
 import css from './PluginManagerPage.module.css';
 const SUMMARY_KEYS = new Map([
     ['incompatible-version', 'packageErrorVersion'],

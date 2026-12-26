@@ -1,8 +1,8 @@
 /** Electron navigation and guest lifetime, independent from DOM placement. */
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
-import { emptyBrowserFrame } from "../browser/BrowserFrame.js";
-import { browserAddressCheckpoint, currentBrowserTarget } from "../browser/BrowserPersistence.js";
-import { parseBrowserAddress } from "../browser/url.js";
+import { emptyBrowserFrame } from '../browser/BrowserFrame.js';
+import { browserAddressCheckpoint, currentBrowserTarget } from '../browser/BrowserPersistence.js';
+import { parseBrowserAddress } from '../browser/url.js';
 /** Owns native history and translates Electron observations into common frame state. */
 export class ElectronWebViewImpl {
     options;

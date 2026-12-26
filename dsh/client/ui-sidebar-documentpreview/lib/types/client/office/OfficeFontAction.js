@@ -1,5 +1,5 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
-import { FontNotice } from "./FontNotice.js";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { FontNotice } from './FontNotice.js';
 /**
  * Show native actions, font details, and forwarded PDF page notices for the loaded Office revision.
  * @param props - toolbar revision, tab reader, Office store, document portal, and localized copy.

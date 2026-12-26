@@ -4,12 +4,12 @@
  * documented on the public interfaces in `./manifest.ts`; this file owns the
  * state tables and the load/materialize machinery.
  */
-import { CLIENT_CHUNK_FILE } from "../chunks.js";
-import { NO_ISOLATION, stripClientSuffix } from "./manifest.js";
-import { ClientEntries } from "./entries.js";
-import { PackageRealms } from "./isolated-realms.js";
-import { MainScriptRealm } from "./main-realm.js";
-import { notifySubscribers } from "./notify.js";
+import { CLIENT_CHUNK_FILE } from '../chunks.js';
+import { NO_ISOLATION, stripClientSuffix } from './manifest.js';
+import { ClientEntries } from './entries.js';
+import { PackageRealms } from './isolated-realms.js';
+import { MainScriptRealm } from './main-realm.js';
+import { notifySubscribers } from './notify.js';
 /** Replace the rev query while preserving absolute, protocol-relative, or path-relative form. */
 function atRevision(url, rev) {
     if (!/[?&]rev=[^&#]*/.test(url)) {

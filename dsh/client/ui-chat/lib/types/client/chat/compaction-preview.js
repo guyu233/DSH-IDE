@@ -1,5 +1,5 @@
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
-import { NS } from "../locale.js";
+import { NS } from '../locale.js';
 /** Bind summary reads to the requesting row and the document viewer lifetime.
  * @param ctx - Chat plugin context.
  * @returns the preview action and availability hook for a Session.

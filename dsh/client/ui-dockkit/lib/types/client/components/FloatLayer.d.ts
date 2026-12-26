@@ -38,7 +38,7 @@ export declare function useFloatGestures(state: LayoutState, intents: DockIntent
         rect: FloatRect;
     } | undefined;
     raise: (paneId: PaneId) => void;
-    drag: (mode: "move" | "resize", paneId: PaneId, event: ReactPointerEvent<HTMLElement>) => void;
+    drag: (mode: 'move' | 'resize', paneId: PaneId, event: ReactPointerEvent<HTMLElement>) => void;
     rectOf: (paneId: PaneId, stored: FloatRect) => FloatRect;
 };
 /**

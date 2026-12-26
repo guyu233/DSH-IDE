@@ -1,4 +1,4 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /**
  * Discovers models using the current draft, including unsaved credentials. Preserve configured rows absent
  * from discovery and reject an empty picker confirmation because an empty list restores the built-in
@@ -8,11 +8,11 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatedRows, Button, IconPlusOutlineRegular, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { TextSearchIndex } from '@deepseek-ai/dsh-util-text-search';
-import { formatCapacity, modelRowFailures, parseCapacity } from "./DeepSeekModelsEditor.js";
-import { FoldSection } from "./FoldSection.js";
-import { ModelRow } from "./ModelRow.js";
-import { validateReasoningEfforts } from "./ModelReasoningEfforts.js";
-import { shownFailures, useModelRows } from "./useModelRows.js";
+import { formatCapacity, modelRowFailures, parseCapacity } from './DeepSeekModelsEditor.js';
+import { FoldSection } from './FoldSection.js';
+import { ModelRow } from './ModelRow.js';
+import { validateReasoningEfforts } from './ModelReasoningEfforts.js';
+import { shownFailures, useModelRows } from './useModelRows.js';
 import styles from './ModelsSection.module.css';
 /** A row's text field, or the empty string when unset or not a string. */
 function textOf(model, key) {

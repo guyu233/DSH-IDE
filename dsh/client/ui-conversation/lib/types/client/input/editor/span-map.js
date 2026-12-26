@@ -1,5 +1,5 @@
 import { $createRangeSelection, $getRoot, $setSelection } from 'lexical';
-import { $composerLayout } from "./projection.js";
+import { $composerLayout } from './projection.js';
 /**
  * Resolve one detect offset to a selection point. Ownership rule: the first
  * segment whose half-open [start, end) contains the offset resolves it; the

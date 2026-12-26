@@ -2,20 +2,29 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Stable tab siblings in one horizontal Grid, including viewport-positioned floats. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { findTabPane, floatRect, getNode, getPane } from "../engine/tree.js";
-import { FloatHeader, floatStyle, useFloatGestures } from "./FloatLayer.js";
-import { TabBody } from "./TabBody.js";
-import { PaneDropHints, TabPanel, TabStrip } from "./TabPanel.js";
+import { findTabPane, floatRect, getNode, getPane } from '../engine/tree.js';
+import { FloatHeader, floatStyle, useFloatGestures } from './FloatLayer.js';
+import { TabBody } from './TabBody.js';
+import { PaneDropHints, TabPanel, TabStrip } from './TabPanel.js';
 import css from './dockkit.module.css';
+function useNoTabNavigation() {
+    return undefined;
+}
 /** A tab's ancestors stay identical across selection, pane moves and floating. */
-function TabHost({ state, callbacks, intents, tab, pane, column, floats, focusRequest, offsets, keepMounted, active = true }) {
+function TabHost({ state, callbacks, intents, tab, pane, column, floats, focusRequest, offsets, keepMounted, useTabNavigation = useNoTabNavigation, active = true }) {
     const floating = pane.host === 'float';
     const selected = floating || pane.activeTabId === tab.id;
     const visible = active && selected && (floating || state.expanded);
     const retained = keepMounted?.(tab) ?? false;
-    const [visited, setVisited] = useState(visible);
-    if (visible && !visited)
-        setVisited(true);
+    const navigation = useTabNavigation(tab.id);
+    const [shownRevision, setShownRevision] = useState();
+    const eager = navigation?.openMode === 'background-eager' && navigation.revision !== shownRevision;
+    if (visible && eager)
+        setShownRevision(navigation.revision);
+    const [initialized, setInitialized] = useState(visible || eager);
+    if (!initialized && (visible || eager))
+        setInitialized(true);
+    const mounted = eager || (initialized && (retained || (active && selected)));
     const host = useRef(null);
     const body = useRef(null);
     useLayoutEffect(() => {
@@ -58,7 +67,7 @@ function TabHost({ state, callbacks, intents, tab, pane, column, floats, focusRe
                 floats.raise(pane.id); }, onClick: () => { if (!floating && state.activePaneId !== pane.id)
                 callbacks.onFocusPane(pane.id); }, children: [_jsx("div", { className: css.tabHostHeader, children: selected && (floating
                         ? _jsx(FloatHeader, { paneId: pane.id, tab: tab, labels: callbacks.labels, intents: intents, renderTabTitle: callbacks.renderTabTitle, canCloseTab: callbacks.canCloseTab, drag: floats.drag })
-                        : !callbacks.hideStrip && _jsx(TabStrip, { state: state, pane: pane, callbacks: callbacks, offsets: offsets })) }), _jsxs("div", { ref: body, className: clsx(css.tabHostBody, floating ? css.floatBody : css.paneBody), "data-dockkit-pane-body": floating ? undefined : '', children: [visited && (retained || (active && selected)) ? _jsx(TabBody, { tab: tab, renderTab: callbacks.renderTab }) : null, !floating && _jsx(PaneDropHints, { pane: pane, callbacks: callbacks })] }), floating && _jsx("div", { className: css.floatResize, "data-dockkit-float-resize": pane.id, onPointerDown: (event) => { floats.drag('resize', pane.id, event); } })] }) }));
+                        : !callbacks.hideStrip && _jsx(TabStrip, { state: state, pane: pane, callbacks: callbacks, offsets: offsets })) }), _jsxs("div", { ref: body, className: clsx(css.tabHostBody, floating ? css.floatBody : css.paneBody), "data-dockkit-pane-body": floating ? undefined : '', children: [mounted ? _jsx(TabBody, { tab: tab, renderTab: callbacks.renderTab }) : null, !floating && _jsx(PaneDropHints, { pane: pane, callbacks: callbacks })] }), floating && _jsx("div", { className: css.floatResize, "data-dockkit-float-resize": pane.id, onPointerDown: (event) => { floats.drag('resize', pane.id, event); } })] }) }));
 }
 /**
  * One or two horizontal panes; CSS resolves content sizes from track fractions.

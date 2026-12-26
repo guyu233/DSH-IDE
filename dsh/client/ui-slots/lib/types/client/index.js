@@ -1,5 +1,5 @@
-export * from "./store.js";
-export * from "./renderer.js";
+export * from './store.js';
+export * from './renderer.js';
 /**
  * Resolve a possibly-thunked list label at read time (thunks follow the
  * active locale; owners projecting ledger rows call this instead of reading

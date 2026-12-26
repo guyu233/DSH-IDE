@@ -2,17 +2,17 @@
 
 - Upstream: https://github.com/deepseek-ai/deepseek-harness
 - Path: packages/client/<name>
-- Commit: e018ed8b99eca2bef24dcd5299146e4e9ab002c4
-- Tag: dsh-v0.4.0-alpha.1
-- Copied: 2026-12-24 (DSH 0.4.0-alpha.1 upgrade from rc.4; delivered with Desktop 0.4.0-alpha.1)
-- Method: materialize flow (fetch-dsh-upstream pristine 0.4.0-alpha.1 + overlay replay + materialize-dsh-client); tag verified locally against D:\deepseek-harness tag `dsh-v0.4.0-alpha.1` → `e018ed8b99eca2bef24dcd5299146e4e9ab002c4` (Merge PR #11071 worktree-release-vendor-0.4.0-alpha.1).
+- Commit: 22f5e5ba5fe4990824a6d5101e75d752763d9ac0
+- Tag: dsh-v0.4.0-alpha.2
+- Copied: 2026-12-26 (DSH 0.4.0-alpha.2 upgrade from alpha.1; delivered with Desktop 0.4.0-alpha.2)
+- Method: materialize flow (fetch-dsh-upstream pristine 0.4.0-alpha.2 + overlay replay + materialize-dsh-client); tag verified locally against D:\deepseek-harness tag `dsh-v0.4.0-alpha.2` → `22f5e5ba5fe4990824a6d5101e75d752763d9ac0` (Merge PR #11215 worktree-release-vendor-0.4.0-alpha.2).
 
-**版本声明以 commit 为准**：`e018ed8b99eca2bef24dcd5299146e4e9ab002c4`。tag 只是这个 commit 的别名；
-任何「追平到 0.4.0-alpha.1」的验收都按 commit 比对，不按 tag 字符串——tag 可以重新指向，commit 不会。
+**版本声明以 commit 为准**：`22f5e5ba5fe4990824a6d5101e75d752763d9ac0`。tag 只是这个 commit 的别名；
+任何「追平到 0.4.0-alpha.2」的验收都按 commit 比对，不按 tag 字符串——tag 可以重新指向，commit 不会。
 
 Do not invent packages from the IDE tree. Re-sync from GitHub when upgrading.
 
-**Local divergence (registered):** the authoritative list is [`docs/前端分叉登记.md`](../../docs/前端分叉登记.md), machine-readable in `dsh/ide-overlays/client-overlays.json` — measured against tag `dsh-v0.4.0-alpha.1` / commit `e018ed8b…` (24 packages / 79 files after the 2026-12-22 overlay registration; see registry for exact M/A/D counts). Re-measure with
+**Local divergence (registered):** the authoritative list is [`docs/前端分叉登记.md`](../../docs/前端分叉登记.md), machine-readable in `dsh/ide-overlays/client-overlays.json` — measured against tag `dsh-v0.4.0-alpha.2` / commit `22f5e5ba…` (24 packages / 79 files after the 2026-12-22 overlay registration; see registry for exact M/A/D counts). Re-measure with
 `node scripts/fetch-dsh-upstream.mjs && node scripts/seal-client-baseline.mjs --diff`. Do not enumerate forks here: the registry is the single truth. **WB-Q3/WB-Q20/WB-Q21** keep the overlay hybrid-borrow route: modified packages stay in-tree, untouched packages borrow Host, and the change detector/baseline stays out of packaging.
 
 **Release build identifiers (WB-Q21 D1, 2026-12-18):** official rc.4 release builds publish a build identifier (not an upstream git commit) in the Host `release.commit` field — for 0.3.0-rc.4 this is `63fc956`. It is NOT resolvable in upstream git history and is NOT the source baseline; the source baseline above is the upstream tag commit. Verified release build identifiers and their evidence (channel, artifact sha512/sha1, source sha256 comparison, verification date) live in [`RELEASE-PROVENANCE.json`](./RELEASE-PROVENANCE.json); the stage script copies the version-matched identifiers into `lib-manifest.json` `baseline.acceptedReleaseBuildIds` for the runtime WB-Q21 gate. The whitelist only prevents official release builds from being misjudged as a version mismatch; it does not prove artifact integrity and adds no signature verification.

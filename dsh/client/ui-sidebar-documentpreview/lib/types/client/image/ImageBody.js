@@ -1,12 +1,12 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DraggableImage } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { bindImagePan } from "./pan.js";
+import { bindImagePan } from './pan.js';
 import { pathPartsOf } from '@deepseek-ai/dsh-util-workspace-path';
-import { LoadingIndicator } from "../LoadingIndicator.js";
-import { hostFileOf } from "../rpc.js";
-import { ZoomViewport, zoomSurfaceClass } from "../zoom/ZoomViewport.js";
-import { DEFAULT_ZOOM } from "../zoom/store.js";
+import { LoadingIndicator } from '../LoadingIndicator.js';
+import { hostFileOf } from '../rpc.js';
+import { ZoomViewport, zoomSurfaceClass } from '../zoom/ZoomViewport.js';
+import { DEFAULT_ZOOM } from '../zoom/store.js';
 import css from './ImageBody.module.css';
 const IMAGE_MEDIA_TYPES = {
     png: 'image/png',
@@ -39,7 +39,8 @@ export function ImageBody(props) {
     const { content, resourceAddress, t } = props;
     const { tab } = props.useTabInfo();
     const preference = props.useStore(state => state.byTab[tab.id] ?? DEFAULT_ZOOM);
-    const path = useMemo(() => hostFileOf(resourceAddress).path, [resourceAddress]);
+    const file = useMemo(() => hostFileOf(resourceAddress), [resourceAddress]);
+    const { path } = file;
     const mediaType = imageMediaType(path);
     const data = content.kind === 'bytes' ? content.data : undefined;
     const [source, setSource] = useState();
@@ -77,7 +78,7 @@ export function ImageBody(props) {
         controls: t('zoomControls'), menu: t('zoomMenu'), out: t('zoomOut'), into: t('zoomIn'),
         fitWidth: t('zoomFitWidth'), value: percent => t('zoomValue', { percent }),
     };
-    return _jsx(LoadedImage, { fileDrag: props.fileDrag, contextMenuProps: getTriggerProps({ kind: 'image', value: { sessionId: props.sessionId, path, url: source.url, mediaType } }), resourceAddress: resourceAddress, url: source.url, name: name, file: source.file, preference: preference, onPreference: setPreference, labels: labels, signal: tab.signal, t: t }, source.url);
+    return _jsx(LoadedImage, { fileDrag: props.fileDrag, contextMenuProps: getTriggerProps({ kind: 'image', value: { ...file, url: source.url, mediaType } }), resourceAddress: resourceAddress, url: source.url, name: name, file: source.file, preference: preference, onPreference: setPreference, labels: labels, signal: tab.signal, t: t }, source.url);
 }
 /** SVG stays in the browser's static image mode because its bytes only reach an img Blob URL. */
 function LoadedImage({ url, name, file, resourceAddress, preference, onPreference, labels, signal, t, fileDrag, contextMenuProps, }) {

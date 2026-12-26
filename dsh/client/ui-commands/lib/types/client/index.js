@@ -1,9 +1,9 @@
-import { CommandUiRuntime } from "./service.js";
-import { PopupSelectView } from "./PopupSelectView.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
-export { CommandUiRuntime } from "./service.js";
-export { CommandDirectory } from "./directory.js";
-export { filterOptions, PopupSelectController } from "./popup.js";
+import { CommandUiRuntime } from './service.js';
+import { PopupSelectView } from './PopupSelectView.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
+export { CommandUiRuntime } from './service.js';
+export { CommandDirectory } from './directory.js';
+export { filterOptions, PopupSelectController } from './popup.js';
 /** Dictionary namespace owned by this plugin. */
 const NS = 'command';
 /** Required services: the '/' source registry, session scopes, commands Remote, and locale registry. */
@@ -14,10 +14,9 @@ export const inject = ['inputTriggers', 'sessions', 'remote', 'remote:commands',
  */
 export function apply(ctx) {
     ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-commands: dictionaries');
-    ctx.plugin(CommandUiRuntime);
-    ctx.inject(['slots', 'commandUi', 'sessions'], (scope) => {
-        const command = scope.commandUi;
-        const sessions = scope.get('sessions');
+    const command = new CommandUiRuntime(ctx);
+    ctx.inject(['slots'], (scope) => {
+        const sessions = scope.sessions;
         scope.slots.inject('conversation.input.overlay', () => scope.slots.register({
             name: 'conversation.input.overlay',
             id: 'command-popup',

@@ -1,4 +1,4 @@
-import { parseChangesReviewAddress } from "../changes.js";
+import { parseChangesReviewAddress } from '../changes.js';
 /** The tab kind this package owns. */
 export const CHANGES_REVIEW_KIND = 'changes-review';
 /** This implementation's identity in the tab system, and the key its body registers under. */

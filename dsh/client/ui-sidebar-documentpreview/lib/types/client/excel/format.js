@@ -1,5 +1,5 @@
 /** Filename-to-parser selection kept outside the heavy spreadsheet chunk. */
-import { ExcelPreviewError } from "./error.js";
+import { ExcelPreviewError } from './error.js';
 /**
  * Resolve a registered filename to its parser.
  * @param path - Decoded file path.

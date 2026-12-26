@@ -1,24 +1,24 @@
 import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots/client';
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
 import { closeTopModal } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { compareGroupOrder } from "./group-order.js";
-import { createSettingsShellStore } from "./shell-store.js";
-import { SettingsRoot } from "./SettingsRoot.js";
-import { DesktopUpdateBadge } from "./DesktopUpdateIndicator.js";
-import { DesktopChannelSource } from "./desktop-channel-source.js";
-import { DesktopChannelRow, DesktopChannelToast } from "./DesktopChannelRow.js";
-import { DesktopUpdateSource } from "./desktop-update-source.js";
-import { CloseLabel, HeaderContent, TriggerContent } from "./chrome.js";
-import { GeneralSection } from "./GeneralSection.js";
-import { SettingsSectionView } from "./SettingsSectionView.js";
-import { GeneralGroup, DisplayGroup, InteractionGroup, NotificationsGroup, DataGroup, UpdatesGroup } from "./GeneralGroup.js";
-import { CurrentVersionRow } from "./CurrentVersionRow.js";
-import { DeveloperToolsRow } from "./DeveloperToolsRow.js";
-import { SettingsDocumentAction } from "./SettingsDocumentAction.js";
-import { SettingsDocumentStore } from "./settings-document-store.js";
-import { HostReleasePrompt } from "./HostReleasePrompt.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
-export { SettingsDocumentStore } from "./settings-document-store.js";
+import { compareGroupOrder } from './group-order.js';
+import { createSettingsShellStore } from './shell-store.js';
+import { SettingsRoot } from './SettingsRoot.js';
+import { DesktopUpdateBadge } from './DesktopUpdateIndicator.js';
+import { DesktopChannelSource } from './desktop-channel-source.js';
+import { DesktopChannelRow, DesktopChannelToast } from './DesktopChannelRow.js';
+import { DesktopUpdateSource } from './desktop-update-source.js';
+import { CloseLabel, HeaderContent, TriggerContent } from './chrome.js';
+import { GeneralSection } from './GeneralSection.js';
+import { SettingsSectionView } from './SettingsSectionView.js';
+import { GeneralGroup, DisplayGroup, InteractionGroup, NotificationsGroup, DataGroup, UpdatesGroup } from './GeneralGroup.js';
+import { CurrentVersionRow } from './CurrentVersionRow.js';
+import { DeveloperToolsRow } from './DeveloperToolsRow.js';
+import { SettingsDocumentAction } from './SettingsDocumentAction.js';
+import { SettingsDocumentStore } from './settings-document-store.js';
+import { HostReleasePrompt } from './HostReleasePrompt.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
+export { SettingsDocumentStore } from './settings-document-store.js';
 /** Dictionary namespace owned by this plugin (shell chrome + General copy). */
 const NS = 'settings';
 /**
@@ -222,6 +222,9 @@ export function apply(ctx) {
                     } };
             },
         });
+        const disposeNavigation = ctx.reflect.provide('settingsNavigation', {
+            open: (target) => { shellInstance.actions.openSection(target.section); },
+        });
         const disposeSlot = ctx.slots.register({
             name: 'sidebar.settings',
             locale: NS,
@@ -238,7 +241,7 @@ export function apply(ctx) {
             },
             inject: shellInjected,
         }, SettingsRoot);
-        return () => { disposeCommand(); disposeSlot(); };
+        return () => { disposeCommand(); void disposeNavigation(); disposeSlot(); };
     }));
     ctx.slots.inject('settings.trigger', () => ctx.slots.register({ name: 'settings.trigger', locale: NS }, TriggerContent));
     ctx.slots.inject('settings.header', () => ctx.slots.register({ name: 'settings.header', locale: NS }, HeaderContent));

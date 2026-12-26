@@ -1,11 +1,11 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Account settings renders safe Host state and explicit login actions. */
 import { Big } from 'big.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, IconRightUpOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { formatBalance } from "./formatBalance.js";
-import { AccountAvatar } from "./AccountAvatar.js";
-import { authorizeUrlWithTheme } from "./authorize-url.js";
+import { formatBalance } from './formatBalance.js';
+import { AccountAvatar } from './AccountAvatar.js';
+import { authorizeUrlWithTheme } from './authorize-url.js';
 import css from './AccountSection.module.css';
 /** The running sign-in attempt's actions: the authorization link and its Cancel. */
 function AttemptActions({ attempt, busy, colorScheme, t, run, cancel }) {

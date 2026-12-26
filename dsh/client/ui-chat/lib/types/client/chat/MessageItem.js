@@ -1,10 +1,10 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { DisclosureRow, IconBranchOutlineRegular, IconWarningOutlineRegular, IconWifiOffOutlineRegular, IconWifiOutlineRegular, InspectButton, JsonBlock, StateDot, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { CommandStatusRow } from "./CommandStatusRow.js";
-import { CompactionItem } from "./CompactionItem.js";
-import { ContextInjectionRow } from "./ContextInjectionRow.js";
-import { MessageIconActions } from "./MessageIconActions.js";
+import { CommandStatusRow } from './CommandStatusRow.js';
+import { CompactionItem } from './CompactionItem.js';
+import { ContextInjectionRow } from './ContextInjectionRow.js';
+import { MessageIconActions } from './MessageIconActions.js';
 import a11yCss from './accessibility.module.css';
 import css from './MessageItem.module.css';
 const EMPTY_TEXT_FACTS = {};
@@ -109,7 +109,7 @@ const UNDECORATED_ROW = { kind: 'user', data: { source: null } };
 /** Occupant used by rows that do not own the message-source seat. */
 const NO_MESSAGE_SOURCE = () => null;
 /** Right-aligned bubble shared by user and steering rows. */
-function UserStyleBubble({ node, renderSlotChain, content, loadImage, renderFactorySlot, actions, pending = false, echo = false, batchStart = false, referenceLabels, skillNames, previewAttachments, facts: inputFacts = EMPTY_TEXT_FACTS, interactive = false, }) {
+function UserStyleBubble({ node, renderSlotChain, content, loadImage, renderFactorySlot, actions, pending = false, echo = false, referenceLabels, skillNames, previewAttachments, facts: inputFacts = EMPTY_TEXT_FACTS, interactive = false, }) {
     const parts = useMemo(() => contentParts(content), [content]);
     const prepared = useMemo(() => ({
         text: parts.text,
@@ -122,7 +122,7 @@ function UserStyleBubble({ node, renderSlotChain, content, loadImage, renderFact
         ...(referenceLabels === undefined ? {} : { sessionLabels: referenceLabels }),
         ...(skillNames === undefined ? {} : { skillNames }),
     }), [inputFacts, referenceLabels, skillNames]);
-    return (_jsxs("div", { className: css.userRow, "data-pending-steering": pending || undefined, "data-submission-echo": echo || undefined, "data-chat-steering-batch": batchStart ? 'start' : undefined, children: [renderSlotChain('conversation.chat.user.before', { source: node.data.source, kind: node.kind }, { fallback: null }), renderFactorySlot('conversation.chat.user.content', {
+    return (_jsxs("div", { className: css.userRow, "data-pending-steering": pending || undefined, "data-submission-echo": echo || undefined, children: [renderSlotChain('conversation.chat.user.before', { source: node.data.source, kind: node.kind }, { fallback: null }), renderFactorySlot('conversation.chat.user.content', {
                 content: prepared,
                 loadImage,
                 facts,
@@ -179,7 +179,7 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({ node, ren
         ? renderSlot('conversation.chat.user-actions', { messageId: data.messageId })
         : null;
     const renderActions = useCallback((text) => (_jsx(MessageIconActions, { text: text, time: data.time, clock: "start", className: css.actions, extraActions: userActions, t: t })), [data.time, t, userActions]);
-    return (_jsx(UserStyleBubble, { node: node, renderSlotChain: renderSlotChain, content: data.content, interactive: true, renderFactorySlot: renderFactorySlot, loadImage: loadImage, batchStart: node.kind === 'steering' && node.data.batchStart === true, ...data.referenceLabels === undefined ? {} : { referenceLabels: data.referenceLabels }, ...data.skillNames === undefined ? {} : { skillNames: data.skillNames }, actions: renderActions }));
+    return (_jsx(UserStyleBubble, { node: node, renderSlotChain: renderSlotChain, content: data.content, interactive: true, renderFactorySlot: renderFactorySlot, loadImage: loadImage, ...data.referenceLabels === undefined ? {} : { referenceLabels: data.referenceLabels }, ...data.skillNames === undefined ? {} : { skillNames: data.skillNames }, actions: renderActions }));
 });
 /** Injected-context keyed Chat renderer. */
 export const ContextMessageNodeView = memo(function ContextMessageNodeView({ node, t }) {

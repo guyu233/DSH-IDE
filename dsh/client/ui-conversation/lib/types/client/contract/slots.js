@@ -13,6 +13,7 @@ const baseComposerChildren = {
 /** Child slots owned by the built-in input bar. */
 export const inputBarChildren = {
     ...baseComposerChildren,
+    'conversation.input.reference.icon': { kind: 'keyed', scope: 'session', inline: true },
     'conversation.input.placeholder': { kind: 'chain', scope: 'session', inline: true },
 };
 //# sourceMappingURL=slots.js.map

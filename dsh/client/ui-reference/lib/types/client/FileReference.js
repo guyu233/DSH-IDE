@@ -1,8 +1,8 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** File navigation feedback belongs to the individual inline reference that requested it. */
 import { useCallback, useState } from 'react';
 import { Button, Modal, ReferenceChip, UserTextRun } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { lineRangeFromChipLabel, lineRangeFromMention } from "./user-text-rules.js";
+import { lineRangeFromChipLabel, lineRangeFromMention } from './user-text-rules.js';
 /**
  * Render a file chip once the Host confirms its path exists, and contain synchronous navigation failures without hiding the reference.
  * @param props - JSON node, interaction policy, Session-authorized navigation and presence, and locale seat.

@@ -1,8 +1,8 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import { useEffect } from 'react';
-import { conversationPhase } from "../contract/snapshot.js";
-import { resolveActiveView } from "../view-selection.js";
-import { restoredViewRequest } from "../stores.js";
+import { conversationPhase } from '../contract/snapshot.js';
+import { resolveActiveView } from '../view-selection.js';
+import { restoredViewRequest } from '../stores.js';
 import css from './ConversationRoot.module.css';
 /**
  * Renders the active Session view inside the resident scrollport and keeps

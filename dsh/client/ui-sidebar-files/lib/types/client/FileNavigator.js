@@ -1,4 +1,4 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /**
  * One pane's workspace navigator: the search bar, the tree, and the edge that
  * resizes it. The `files` page draws it below its header; beside a preview the
@@ -11,12 +11,12 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { Button, IconCloseOutlineRegular, IconEyeOffOutlineRegular, IconEyeOutlineRegular, IconInfoOutlineRegular, IconSearchOutlineRegular, StateDot, Tooltip, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { fileAddressFor, relativeDirectoryUnder, resolveWorkingDirectory, resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path';
-import { SearchSettings } from "./SearchSettings.js";
-import { defaultSearchPreferences } from "./search-rules.js";
-import { DEFAULT_NAVIGATOR_WIDTH, PUSH_FROM, locateFile, navigatorGeometry, relativeFileOf, } from "./store.js";
-import { failureLine, parentOf, searchDirectories, treeRootOf, workspaceDirectories, workspaceEntries } from "./workspace-tree.js";
-import { FILL_BELOW } from "./navigator-layout.js";
+import { fileAddressFor, relativeDirectoryUnder, resolveWorkingDirectory, resolveWorkspacePath, } from '@deepseek-ai/dsh-util-workspace-path';
+import { SearchSettings } from './SearchSettings.js';
+import { defaultSearchPreferences } from './search-rules.js';
+import { DEFAULT_NAVIGATOR_WIDTH, PUSH_FROM, locateFile, navigatorGeometry, relativeFileOf, } from './store.js';
+import { failureLine, parentOf, searchDirectories, treeRootOf, workspaceDirectories, workspaceEntries } from './workspace-tree.js';
+import { FILL_BELOW } from './navigator-layout.js';
 import css from './FilesBody.module.css';
 /** One keyboard resize step. */
 const RESIZE_STEP = 20;
@@ -138,7 +138,7 @@ function markedPathOf(tree, page, address, revealPath, sessionId) {
         return undefined;
     if (page)
         return relativeDirectoryUnder(tree.root, revealPath);
-    return relativeFileOf(address, sessionId, tree.root);
+    return relativeFileOf(address, sessionId, tree.root, tree.hostId);
 }
 /**
  * The navigator Factory's component.
@@ -149,15 +149,19 @@ export function FileNavigator({ useTabInfo, page, onOpen, sessionId, useSession,
     const { tab, panel } = useTabInfo();
     const { getTriggerProps } = useContextMenu();
     const paneId = panel.id;
-    // The tree is rooted at the directory the Session works in; the face searches again when it changes.
-    const cwd = resolveWorkingDirectory(useProjection('workingDirectory'), useSession(s => s.cwd));
+    // The tree is rooted at the active execution host's directory, or the local working directory.
+    const execHost = useProjection('workingDirectoryHost') ?? undefined;
+    const projectedCwd = useProjection('workingDirectory');
+    const sessionCwd = useSession(s => s.cwd);
+    const hostId = execHost?.id;
+    const cwd = execHost?.cwd ?? resolveWorkingDirectory(projectedCwd, sessionCwd);
     const state = useStore(store => store.byPane[paneId]);
     const rowWidth = useRowWidth(paneId);
     const canOpen = useCanOpen(check => check);
     const open = page || state?.open === true;
     // Measured by the face; the viewport rule is CSS's, read again when a file opens.
     const mode = navigatorMode(rowWidth);
-    const tree = state?.tree?.root === cwd ? state?.tree : undefined;
+    const tree = state?.tree?.root === cwd && state?.tree?.hostId === hostId ? state?.tree : undefined;
     // The face resolves every key to a source, so the renderer never reports one unavailable.
     /* v8 ignore next -- the fallback only satisfies the keyed hook's optional snapshot type. */
     const preferences = useSearchPreferences(cwd ?? '') ?? defaultSearchPreferences();
@@ -191,7 +195,7 @@ export function FileNavigator({ useTabInfo, page, onOpen, sessionId, useSession,
     useEffect(() => attach(paneId, tab.id, tab.signal), [attach, paneId, tab.id, tab.signal]);
     // Only a navigator that can draw a tree keeps the workspace command on its tab.
     useEffect(() => page || cwd === undefined ? undefined : placeBeside(tab.id), [page, cwd, placeBeside, tab.id]);
-    useEffect(() => cwd === undefined || !open ? undefined : hold(paneId, cwd), [cwd, open, paneId, hold]);
+    useEffect(() => cwd === undefined || !open ? undefined : hold(paneId, cwd, hostId), [cwd, hostId, open, paneId, hold]);
     // A file tab marks the file it shows; the page marks the directory its own
     // navigation names, so a link to a folder lands on that folder's row. A
     // preview beside it reads no such parameters and never inherits the mark.
@@ -222,15 +226,16 @@ export function FileNavigator({ useTabInfo, page, onOpen, sessionId, useSession,
     const view = useMemo(() => {
         if (tree === undefined)
             return undefined;
+        const hostField = tree.hostId === undefined ? {} : { hostId: tree.hostId };
         return {
             root: treeRootOf(tree.root),
             expanded: tree.expanded,
             onToggle: (entry) => { toggle(paneId, parentOf(tree, entry.path), entry.path, tree.expanded); },
-            onOpen: (entry) => { onOpen(fileAddressFor(sessionId, tree.root, entry.path)); },
-            canOpen: (entry) => canOpen(fileAddressFor(sessionId, tree.root, entry.path)),
+            onOpen: (entry) => { onOpen(fileAddressFor(sessionId, tree.root, entry.path, tree.hostId)); },
+            canOpen: (entry) => canOpen(fileAddressFor(sessionId, tree.root, entry.path, tree.hostId)),
             rowTriggerProps: (entry, kind) => getTriggerProps(kind === 'directory'
-                ? { kind, value: { sessionId, path: entry.path } }
-                : { kind, value: { sessionId, path: entry.path, paneId } }),
+                ? { kind, value: { sessionId, path: entry.path, ...hostField } }
+                : { kind, value: { sessionId, path: entry.path, paneId, ...hostField } }),
         };
     }, [tree, paneId, sessionId, toggle, canOpen, onOpen, getTriggerProps]);
     // The results keep their own expansion; every other gesture acts as on the tree.
@@ -254,7 +259,7 @@ export function FileNavigator({ useTabInfo, page, onOpen, sessionId, useSession,
     const shown = page ? undefined : mode;
     const clamp = (next) => Math.min(Math.max(next, geometry.minimum), geometry.maximum);
     const clear = () => {
-        setQuery(paneId, cwd, '');
+        setQuery(paneId, cwd, '', hostId);
         input.current?.focus();
     };
     return (_jsxs("aside", { ref: navigatorRef, className: clsx(css.navigator, shown === undefined ? css.wholePage : css[shown], dragging && css.dragging), style: page ? undefined : { '--files-navigator-width': `${geometry.width}px` }, "aria-label": t('guide.title'), "data-files-navigator": paneId, "data-files-navigator-mode": shown, "data-files-state": "tree", "data-files-root": cwd, onKeyDown: (event) => {
@@ -303,7 +308,7 @@ export function FileNavigator({ useTabInfo, page, onOpen, sessionId, useSession,
                                         setDraft(preferences.rules);
                                     else
                                         closeSettings(draft, true);
-                                }, children: _jsx(IconSearchOutlineRegular, {}) }) }), _jsx("input", { ref: inputRef, className: css.searchInput, type: "search", value: query, placeholder: t('search.placeholder'), "aria-label": t('search.placeholder'), autoComplete: "off", spellCheck: false, "data-files-search": true, onChange: (event) => { setQuery(paneId, cwd, event.target.value); } }), _jsx(Tooltip, { label: t('search.showHidden'), side: "bottom", portal: true, children: _jsx("button", { type: "button", className: clsx(css.tool, css.searchTool), "aria-pressed": preferences.showHidden, "aria-label": t('search.showHidden'), "data-files-show-hidden": true, onClick: () => { setSearchPreferences(cwd, { showHidden: !preferences.showHidden }); }, children: preferences.showHidden ? _jsx(IconEyeOutlineRegular, {}) : _jsx(IconEyeOffOutlineRegular, {}) }) }), query !== '' && (_jsx(Tooltip, { label: t('search.clear'), side: "bottom", portal: true, children: _jsx("button", { type: "button", className: clsx(css.tool, css.searchTool), "aria-label": t('search.clear'), "data-files-search-clear": true, onClick: clear, children: _jsx(IconCloseOutlineRegular, {}) }) }))] }) }), _jsxs("p", { className: clsx(css.searchStatus, search === undefined && css.searchStatusIdle), "aria-live": "polite", "data-files-search-status": true, children: [found !== undefined && _jsx("span", { className: css.searchStatusLine, children: t('search.results', { count: String(found.count) }) }), pending && _jsx(StateDot, { state: "ongoing", size: 12, className: css.searchSpinner })] }), _jsx("div", { ref: bodyRef, className: css.body, tabIndex: -1, "data-files-body": true, "data-files-view": resultsShown ? 'search' : 'tree', "aria-busy": pending, onScroll: (event) => { scrolled(paneId, event.currentTarget.scrollTop); }, children: view === undefined || entries === undefined || directories === undefined
+                                }, children: _jsx(IconSearchOutlineRegular, {}) }) }), _jsx("input", { ref: inputRef, className: css.searchInput, type: "search", value: query, placeholder: t('search.placeholder'), "aria-label": t('search.placeholder'), autoComplete: "off", spellCheck: false, "data-files-search": true, onChange: (event) => { setQuery(paneId, cwd, event.target.value, hostId); } }), _jsx(Tooltip, { label: t('search.showHidden'), side: "bottom", portal: true, children: _jsx("button", { type: "button", className: clsx(css.tool, css.searchTool), "aria-pressed": preferences.showHidden, "aria-label": t('search.showHidden'), "data-files-show-hidden": true, onClick: () => { setSearchPreferences(cwd, { showHidden: !preferences.showHidden }); }, children: preferences.showHidden ? _jsx(IconEyeOutlineRegular, {}) : _jsx(IconEyeOffOutlineRegular, {}) }) }), query !== '' && (_jsx(Tooltip, { label: t('search.clear'), side: "bottom", portal: true, children: _jsx("button", { type: "button", className: clsx(css.tool, css.searchTool), "aria-label": t('search.clear'), "data-files-search-clear": true, onClick: clear, children: _jsx(IconCloseOutlineRegular, {}) }) }))] }) }), _jsxs("p", { className: clsx(css.searchStatus, search === undefined && css.searchStatusIdle), "aria-live": "polite", "data-files-search-status": true, children: [found !== undefined && _jsx("span", { className: css.searchStatusLine, children: t('search.results', { count: String(found.count) }) }), pending && _jsx(StateDot, { state: "ongoing", size: 12, className: css.searchSpinner })] }), _jsx("div", { ref: bodyRef, className: css.body, tabIndex: -1, "data-files-body": true, "data-files-view": resultsShown ? 'search' : 'tree', "aria-busy": pending, onScroll: (event) => { scrolled(paneId, event.currentTarget.scrollTop); }, children: view === undefined || entries === undefined || directories === undefined
                     ? _jsx("p", { className: css.note, "data-files-row": "loading", children: t('loading') })
                     : _jsx(NavigatorBody, { tree: view, entries: entries, directories: directories, current: location?.current, search: search, result: result, found: found, resultView: resultView, resultEntries: resultEntries, resultDirectories: resultDirectories, resultCurrent: resultCurrent, currentRef: currentRef, onRetry: retryFailedSearch, renderFactorySlot: renderFactorySlot, t: t }) }), searchBarOpen && draft !== undefined && (_jsx(SearchSettingsPanel, { rules: draft, trigger: trigger, setDraft: setDraft, respectGitignore: preferences.respectGitignore, cwd: cwd, setSearchPreferences: setSearchPreferences, closeSettings: closeSettings, t: t }))] }));
 }

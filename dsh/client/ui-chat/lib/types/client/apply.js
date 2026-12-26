@@ -1,29 +1,29 @@
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
 import { isDshIdeShell, openIdeBrowser, openIdeFile } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { fileAddressFor, resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path';
-import { EMPTY_CHAT_SNAPSHOT } from "./contract/snapshot.js";
-import { ApprovalCommand } from "./chat/ApprovalCommand.js";
-import { sessionFilePath } from "./file-path.js";
-import { ChatView } from "./chat/ChatView.js";
-import { ChatFlow } from "./chat/ChatFlow.js";
-import { registerChatNodeRenderers } from "./chat/register-node-renderers.js";
-import { UserContent } from "./chat/UserContent.js";
-import { ActivityPill, UsagePill } from "./chat/StatsPills.js";
-import { registerConversationNodes } from "./conversation-nodes/register.js";
-import { registerFenceLayers } from "./fence/register.js";
-import { QuotaNoticeHost } from "./chat/QuotaNoticeHost.js";
-import { en, ja, es, fr, de, ru, pt, NS, zh } from "./locale.js";
-import { TranscriptViewRow } from "./settings/TranscriptViewRow.js";
-import { createChatStore } from "./stores.js";
-import { TranscriptViewPolicy } from "./transcript-view.js";
-import { derivePresentationPolicy } from "./presentation-policy.js";
-import { CHAT_SETTINGS_NAMESPACE, DEFAULT_LINK_OPENING, DEFAULT_TRANSCRIPT_VIEW_MODE } from "../chat-settings.js";
-import { LinkOpeningRow } from "./settings/LinkOpeningRow.js";
-import { PerformanceUsageRow } from "./settings/PerformanceUsageRow.js";
-import { PerformanceUsagePolicy } from "./performance-usage.js";
-import { useTurnDataValue } from "./chat/use-turn-data.js";
-import { bindDisclosure } from "./chat/use-disclosure.js";
-import { useFlowHidden, useMotionHidden } from "./chat/flow-motion.js";
+import { EMPTY_CHAT_SNAPSHOT } from './contract/snapshot.js';
+import { ApprovalCommand } from './chat/ApprovalCommand.js';
+import { sessionExecutionHost, sessionFilePath } from './file-path.js';
+import { ChatView } from './chat/ChatView.js';
+import { ChatFlow } from './chat/ChatFlow.js';
+import { registerChatNodeRenderers } from './chat/register-node-renderers.js';
+import { UserContent } from './chat/UserContent.js';
+import { ActivityPill, UsagePill } from './chat/StatsPills.js';
+import { registerConversationNodes } from './conversation-nodes/register.js';
+import { registerFenceLayers } from './fence/register.js';
+import { QuotaNoticeHost } from './chat/QuotaNoticeHost.js';
+import { en, ja, es, fr, de, ru, pt, NS, zh } from './locale.js';
+import { TranscriptViewRow } from './settings/TranscriptViewRow.js';
+import { createChatStore } from './stores.js';
+import { TranscriptViewPolicy } from './transcript-view.js';
+import { derivePresentationPolicy } from './presentation-policy.js';
+import { CHAT_SETTINGS_NAMESPACE, DEFAULT_LINK_OPENING, DEFAULT_TRANSCRIPT_VIEW_MODE } from '../chat-settings.js';
+import { LinkOpeningRow } from './settings/LinkOpeningRow.js';
+import { PerformanceUsageRow } from './settings/PerformanceUsageRow.js';
+import { PerformanceUsagePolicy } from './performance-usage.js';
+import { useTurnDataValue } from './chat/use-turn-data.js';
+import { bindDisclosure } from './chat/use-disclosure.js';
+import { useFlowHidden, useMotionHidden } from './chat/flow-motion.js';
 /** Bind group and header visibility to the viewport of one flow render. */
 export const CHAT_FLOW_INJECT = {
     hooks: {
@@ -249,7 +249,8 @@ export function apply(ctx) {
                     // keeps the tab stable after directory changes. Pass line numbers separately so navigation
                     // reuses the tab.
                     openFile: async (path, options) => {
-                        const directory = session.workingDirectory();
+                        const host = sessionExecutionHost(ctx, sessionId);
+                        const directory = host?.cwd ?? session.workingDirectory();
                         // DSH-IDE: Explorer/editor own files — never open Rightbar document preview.
                         if (isDshIdeShell()) {
                             // W3: openIdeFile is a Promise (bridge bus); the open path awaits it.
@@ -258,7 +259,7 @@ export function apply(ctx) {
                             });
                             return;
                         }
-                        const url = fileAddressFor(sessionId, directory, path);
+                        const url = fileAddressFor(sessionId, directory, path, host?.id);
                         if (options?.line === undefined)
                             ctx.sidebarRight.openResource(url);
                         else

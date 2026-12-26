@@ -1,8 +1,8 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { memo } from 'react';
 import clsx from 'clsx';
-import { IconChevronDownOutlineRegular, IconChevronUpOutlineRegular } from "./icons/index.js";
-import { TextShimmer } from "./TextShimmer.js";
+import { IconChevronDownOutlineRegular, IconChevronUpOutlineRegular } from './icons/index.js';
+import { TextShimmer } from './TextShimmer.js';
 import css from './DisclosureRow.module.css';
 /**
  * Render one disclosure header and its controlled expanded content.
@@ -17,6 +17,12 @@ export const DisclosureRow = memo(function DisclosureRow({ icon, title, open, ex
         event.stopPropagation();
         onToggle();
     };
+    const toggleFromRow = (event) => {
+        const selection = event.currentTarget.ownerDocument.getSelection();
+        if (event.detail > 0 && selection?.isCollapsed === false && event.currentTarget.contains(selection.anchorNode))
+            return;
+        onToggle();
+    };
     const toggleFromKeyboard = (event) => {
         if (!rowExpands || (event.key !== 'Enter' && event.key !== ' '))
             return;
@@ -29,6 +35,6 @@ export const DisclosureRow = memo(function DisclosureRow({ icon, title, open, ex
     const leading = open && expandable
         ? _jsx(IconChevronUpOutlineRegular, { className: chevronClassName })
         : collapsedLeading;
-    return (_jsxs("div", { className: clsx(css.root, className), "data-open": open || undefined, children: [_jsxs("div", { className: css.header, "data-disclosure-header": true, "data-has-accessory": !!headerAccessory || undefined, children: [_jsxs("div", { className: clsx(css.row, rowClassName), "data-disclosure-row": true, "data-expandable": rowExpands || undefined, role: rowExpands ? 'button' : undefined, tabIndex: rowExpands ? 0 : undefined, "aria-expanded": rowExpands ? open : undefined, onClick: rowExpands ? onToggle : undefined, onKeyDown: rowExpands ? toggleFromKeyboard : undefined, children: [expandable && !rowExpands ? (_jsx("button", { type: "button", className: clsx(css.leading, leadingClassName), "aria-label": title, "aria-expanded": open, onClick: toggleFromLeading, children: leading })) : (_jsx("span", { className: clsx(css.leading, leadingClassName), children: leading })), _jsxs(TextShimmer, { active: running, className: contentClassName, contentClassName: contentLayoutClassName, children: [_jsx(TextShimmer, { className: clsx(css.title, titleClassName), children: title }), (keepContentWhenOpen || !open) && collapsedContent] })] }), headerAccessory] }), open && children] }));
+    return (_jsxs("div", { className: clsx(css.root, className), "data-open": open || undefined, children: [_jsxs("div", { className: css.header, "data-disclosure-header": true, "data-has-accessory": !!headerAccessory || undefined, children: [_jsxs("div", { className: clsx(css.row, rowClassName), "data-disclosure-row": true, "data-expandable": rowExpands || undefined, role: rowExpands ? 'button' : undefined, tabIndex: rowExpands ? 0 : undefined, "aria-expanded": rowExpands ? open : undefined, onClick: rowExpands ? toggleFromRow : undefined, onKeyDown: rowExpands ? toggleFromKeyboard : undefined, children: [expandable && !rowExpands ? (_jsx("button", { type: "button", className: clsx(css.leading, leadingClassName), "aria-label": title, "aria-expanded": open, onClick: toggleFromLeading, children: leading })) : (_jsx("span", { className: clsx(css.leading, leadingClassName), children: leading })), _jsxs(TextShimmer, { active: running, className: contentClassName, contentClassName: contentLayoutClassName, children: [_jsx(TextShimmer, { className: clsx(css.title, titleClassName), children: title }), (keepContentWhenOpen || !open) && collapsedContent] })] }), headerAccessory] }), open && children] }));
 });
 //# sourceMappingURL=DisclosureRow.js.map

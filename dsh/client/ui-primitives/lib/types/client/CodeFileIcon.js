@@ -1,6 +1,6 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import { useId } from 'react';
-import { CODE_FILE_ARTWORK, CODE_FILE_ICON_ID_TOKEN } from "./code-file-icon-artwork.js";
+import { CODE_FILE_ARTWORK, CODE_FILE_ICON_ID_TOKEN } from './code-file-icon-artwork.js';
 /**
  * Render one full-color square code-file glyph from the embedded icon set.
  * @param props - Detailed code type, optional size, and optional CSS class.

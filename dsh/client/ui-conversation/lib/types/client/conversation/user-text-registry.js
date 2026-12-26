@@ -1,5 +1,5 @@
-import { ConversationDefinitionRegistry } from "./definition-registry.js";
-import { UserTextDocument } from "./user-text-document.js";
+import { ConversationDefinitionRegistry } from './definition-registry.js';
+import { UserTextDocument } from './user-text-document.js';
 /** Observable rule revision with no retained documents or document subscriptions. */
 export class UserTextRegistry extends ConversationDefinitionRegistry {
     rules = [];

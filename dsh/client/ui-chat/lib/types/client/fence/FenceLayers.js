@@ -2,7 +2,7 @@ import { jsx as _jsx } from "react/jsx-runtime";
 /** Chat's language layers for Markdown fences: display math and unified-diff rows. */
 import { useMemo } from 'react';
 import { FenceCodeBlock, FenceMathBlock } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { markdownLabels } from "../markdown-labels.js";
+import { markdownLabels } from '../markdown-labels.js';
 /**
  * Show a `math` fence as display TeX once its document settles; while it
  * streams, the inner code block shows the source so a partial formula never

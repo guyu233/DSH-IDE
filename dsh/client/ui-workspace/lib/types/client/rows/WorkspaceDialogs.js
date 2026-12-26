@@ -1,4 +1,4 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Workspace removal dialog, keyed by its captured request. */
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client';

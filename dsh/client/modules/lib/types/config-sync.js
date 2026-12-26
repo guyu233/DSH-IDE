@@ -3,7 +3,7 @@
  * of its Loader entry's plugin, and a change of those values republishes the graph.
  */
 import { isDeepStrictEqual } from 'node:util';
-import { hasSyncedFields, syncedValues } from "./config-projection.js";
+import { hasSyncedFields, syncedValues } from './config-projection.js';
 /** Synced values per graph row, owned by the client module registry. */
 export class SyncedConfigPublisher {
     ctx;

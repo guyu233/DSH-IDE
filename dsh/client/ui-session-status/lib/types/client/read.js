@@ -1,5 +1,5 @@
 import { RemoteSnapshotStream } from '@deepseek-ai/dsh-api-gateway/client';
-import { installReadingAcknowledgements } from "./acknowledge.js";
+import { installReadingAcknowledgements } from './acknowledge.js';
 const CARRIER_LOST = 'gateway/carrier-lost';
 /**
  * Follow Host reading records into the status table's reading model and acknowledge reading in the visible main view.

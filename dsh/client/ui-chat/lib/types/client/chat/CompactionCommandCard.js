@@ -1,6 +1,6 @@
 import { jsx as _jsx } from "react/jsx-runtime";
-import { CompactionItem } from "./CompactionItem.js";
-import { GenericCommandCard } from "./GenericCommandCard.js";
+import { CompactionItem } from './CompactionItem.js';
+import { GenericCommandCard } from './GenericCommandCard.js';
 /** Render one manual compaction lifecycle without duplicating its checkpoint marker. */
 export function CompactionCommandCard({ node, compaction, openCompaction, t }) {
     if (compaction !== undefined) {

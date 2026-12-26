@@ -1,17 +1,17 @@
 import z from '@deepseek-ai/schemastery';
-import { API_PATH } from "./api-path.js";
-import { bridge, DEFAULT_MAX_REQUEST_BODY_BYTES } from "./http-bridge.js";
-import { assertTrustedAuthority } from "./api-request-trust.js";
-import { HostConnectionService } from "./rpc-host.js";
-import { ConnectionAuthentication } from "./authentication.js";
-import { ConnectionRecoveryConfigSchema, resolveConnectionConfig } from "./recovery-config.js";
-export { RpcId, transportError } from "./rpc.js";
-export { Peer } from "./peer.js";
-export { CONNECT_PATH } from "./connect-protocol.js";
-export { clientRequestSchema, rpcErrorSchema, rpcIdSchema, rpcMessageSchema, rpcResultSchema, serverResponseSchema, } from "./rpc-schema.js";
-export { HostConnectionService } from "./rpc-host.js";
-export { ConnectionAuthentication } from "./authentication.js";
-export { API_PATH } from "./api-path.js";
+import { API_PATH } from './api-path.js';
+import { bridge, DEFAULT_MAX_REQUEST_BODY_BYTES } from './http-bridge.js';
+import { assertTrustedAuthority } from './api-request-trust.js';
+import { HostConnectionService } from './rpc-host.js';
+import { ConnectionAuthentication } from './authentication.js';
+import { ConnectionRecoveryConfigSchema, resolveConnectionConfig } from './recovery-config.js';
+export { RpcId, transportError } from './rpc.js';
+export { Peer } from './peer.js';
+export { CONNECT_PATH } from './connect-protocol.js';
+export { clientRequestSchema, rpcErrorSchema, rpcIdSchema, rpcMessageSchema, rpcResultSchema, serverResponseSchema, } from './rpc-schema.js';
+export { HostConnectionService } from './rpc-host.js';
+export { ConnectionAuthentication } from './authentication.js';
+export { API_PATH } from './api-path.js';
 /** Stable Cordis plugin name. */
 export const name = 'client-connection';
 /** Headroom for RPC JSON fields around aggregate base64 image payloads. */

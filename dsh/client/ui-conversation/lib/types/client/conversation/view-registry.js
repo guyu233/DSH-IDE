@@ -1,4 +1,4 @@
-import { ConversationDefinitionRegistry } from "./definition-registry.js";
+import { ConversationDefinitionRegistry } from './definition-registry.js';
 /** Runtime registry of per-target Conversation snapshot builders. */
 export class ConversationViewRegistry extends ConversationDefinitionRegistry {
     /**

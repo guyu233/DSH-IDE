@@ -1,6 +1,8 @@
 import type { Context as ClientContext } from '@deepseek-ai/cordis';
+import type { SessionId } from '@deepseek-ai/dsh-session/types';
 import { type SidebarRightController } from './service.ts';
 import { SidebarRightTabRegistry } from './tab-registry.ts';
+import type { TabId } from '@deepseek-ai/dsh-client-ui-dockkit/client';
 export type { SidebarRightTarget } from './focus.ts';
 export type { RightbarSeatProps, SidebarRightInjected } from './shell/SidebarRight.tsx';
 export type { GuideBodyProps, GuideInjected } from './tabs/guide/GuideBody.tsx';
@@ -10,7 +12,7 @@ export type { ISidebarRight, SidebarRightOpenContentOptions, SidebarRightOpenRes
 export type { SidebarRightGuideBox, SidebarRightGuideEntry, SidebarRightTabClaim, SidebarRightTabDefinition, SidebarRightTabPriority, } from './tab-registry.ts';
 export type { SidebarRightTabInfo, SidebarRightTabInjected, UseSidebarRightTabInfo, SidebarRightTabActions, SidebarRightTabMenuOwnerProps, SidebarRightTabNavigation, SidebarRightTabPlacement, SidebarRightGuideEntryOwnerProps, SidebarRightGuideActionEntry, SidebarRightGuideActionsOwnerProps, } from './contract/slots.ts';
 export type { SidebarRightNavigationParams, SidebarRightResourceParams, SidebarRightResourceParamsMap, SidebarRightTabParams, SidebarRightTabParamsFor, SidebarRightTabParamsMap, } from './contract/params.ts';
-export type { FloatRect, PaneId, TabId, TabRecord } from '@deepseek-ai/dsh-client-ui-dockkit/client';
+export type { FloatRect, PaneId, TabId, TabOpenMode, TabRecord } from '@deepseek-ai/dsh-client-ui-dockkit/client';
 export type { PinResource, SidebarRightNavigator, TabOccurrence, SidebarRightOccurrenceId } from './tab-domain.ts';
 export type { SidebarRightKey } from './locales.ts';
 export type { OpenContentIntent } from './stores.ts';
@@ -21,6 +23,17 @@ export type { SidebarRightOpenTab } from './tab-inventory.ts';
  */
 export declare const inject: string[];
 declare module '@deepseek-ai/cordis' {
+    interface Events {
+        /**
+         * A tab released outside the Sidebar. Acceptance keeps the tab in place.
+         * @mode bail
+         * @param sessionId - Session owning the tab.
+         * @param tabId - Dragged tab.
+         * @param x - Horizontal viewport coordinate.
+         * @param y - Vertical viewport coordinate.
+         */
+        'sidebar-right/drop-outside'(sessionId: SessionId, tabId: TabId, x: number, y: number): true | undefined;
+    }
     interface Context {
         /** Right-Sidebar navigation and presentation face. */
         sidebarRight: SidebarRightController;

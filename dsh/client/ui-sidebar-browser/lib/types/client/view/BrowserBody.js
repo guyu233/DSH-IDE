@@ -2,8 +2,8 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Common browser chrome; a presentation adapter attaches the page inside its content container. */
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Button, IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular, IconLinkOutlineRegular, IconRefreshOutlineRegular, Tooltip, IconRightUpOutlineRegular, SHIELD_OUTLINE_PATH, ICON_REGULAR_STROKE, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { emptyBrowserFrame } from "../browser/BrowserFrame.js";
-import { currentBrowserTarget } from "../browser/BrowserPersistence.js";
+import { emptyBrowserFrame } from '../browser/BrowserFrame.js';
+import { currentBrowserTarget } from '../browser/BrowserPersistence.js';
 import css from './Browser.module.css';
 const EMPTY_FRAME = emptyBrowserFrame();
 function SandboxPolicyIcon({ sandboxed }) {

@@ -2,7 +2,7 @@
 export declare class XlsxPreviewArchive {
     private readonly bytes;
     /** Detected workbook content that the preview does not display. */
-    readonly unsupportedFeatures: Set<"charts" | "images" | "shapes" | "conditionalFormatting">;
+    readonly unsupportedFeatures: Set<"charts" | "conditionalFormatting" | "images" | "shapes">;
     private readonly files;
     private readonly parts;
     /**

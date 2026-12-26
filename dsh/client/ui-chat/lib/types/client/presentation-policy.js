@@ -1,6 +1,6 @@
 /** Chat presentation derived from Host-backed detail, collapse timing, and folded replies. */
-import { DEFAULT_FOLDED_REPLIES } from "../chat-settings.js";
-export { COLLAPSE_TIMINGS, FOLDED_REPLIES } from "../chat-settings.js";
+import { DEFAULT_FOLDED_REPLIES } from '../chat-settings.js';
+export { COLLAPSE_TIMINGS, FOLDED_REPLIES } from '../chat-settings.js';
 const POLICIES = {
     compact: {
         mode: 'compact',

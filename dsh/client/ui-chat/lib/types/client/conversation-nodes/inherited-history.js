@@ -1,4 +1,4 @@
-import { chatNode } from "./common.js";
+import { chatNode } from './common.js';
 /**
  * One divider at the latest inherited `session/end-seed` marker in the loaded
  * window. Ordered Context matches supply its position, including after older

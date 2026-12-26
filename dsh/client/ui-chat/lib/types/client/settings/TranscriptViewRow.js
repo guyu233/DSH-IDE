@@ -1,9 +1,9 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** General Settings row for work-details presentation. */
 import { useCallback } from 'react';
-import { TRANSCRIPT_VIEW_MODES } from "../../chat-settings.js";
-import { COLLAPSE_TIMINGS, FOLDED_REPLIES } from "../presentation-policy.js";
-import { PreferenceRow } from "./PreferenceRow.js";
+import { TRANSCRIPT_VIEW_MODES } from '../../chat-settings.js';
+import { COLLAPSE_TIMINGS, FOLDED_REPLIES } from '../presentation-policy.js';
+import { PreferenceRow } from './PreferenceRow.js';
 const LABELS = {
     compact: 'settings.transcript.compact',
     standard: 'settings.transcript.standard',

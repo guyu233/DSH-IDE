@@ -1,7 +1,7 @@
 /** Theme preferences stored in the Host user-settings document. */
 import z from '@deepseek-ai/schemastery';
 /** Built-in preferences accepted at the registry and settings boundaries. */
-export declare const THEME_PREFERENCES: readonly ["light", "dark", "system"];
+export declare const THEME_PREFERENCES: readonly ['light', 'dark', 'system'];
 /** Settings namespace owned by the theme plugin. */
 export declare const THEME_SETTINGS_NAMESPACE = "ui-theme";
 /** Field carrying the selected built-in theme preference. */
@@ -19,7 +19,7 @@ export declare const FONT_SIZE_MAX = 22;
 /** Content font size when the user-settings document has no override (px). */
 export declare const DEFAULT_FONT_SIZE = 14;
 /** Independently configurable font roles. */
-export declare const FONT_ROLES: readonly ["text", "code", "terminal"];
+export declare const FONT_ROLES: readonly ['text', 'code', 'terminal'];
 /** One configurable font role: interface text, code, or the sidebar terminal. */
 export type FontRole = typeof FONT_ROLES[number];
 /** Settings field, body variable, and accepted integer px range of one role's font size. */
@@ -43,21 +43,21 @@ export interface FontSizeSpec {
 export declare const FONT_SIZE_SPECS: {
     readonly text: {
         readonly field: "fontSize";
-        readonly variable: "--dsh-content-font-size";
+        readonly variable: '--dsh-content-font-size';
         readonly min: 10;
         readonly max: 22;
         readonly default: 14;
     };
     readonly code: {
-        readonly field: "codeFontSize";
-        readonly variable: "--dsh-code-font-size";
+        readonly field: 'codeFontSize';
+        readonly variable: '--dsh-code-font-size';
         readonly min: 10;
         readonly max: 16;
         readonly default: 11;
     };
     readonly terminal: {
-        readonly field: "terminalFontSize";
-        readonly variable: "--dsh-terminal-font-size";
+        readonly field: 'terminalFontSize';
+        readonly variable: '--dsh-terminal-font-size';
         readonly min: 10;
         readonly max: 20;
         readonly default: 13;
@@ -69,9 +69,9 @@ export type FontSizes = Readonly<Record<FontRole, number>>;
 export declare const DEFAULT_FONT_SIZES: FontSizes;
 /** Settings field carrying each role's font-family list. */
 export declare const FONT_FAMILY_FIELDS: {
-    readonly text: "textFontFamily";
-    readonly code: "codeFontFamily";
-    readonly terminal: "terminalFontFamily";
+    readonly text: 'textFontFamily';
+    readonly code: 'codeFontFamily';
+    readonly terminal: 'terminalFontFamily';
 };
 /**
  * Body variable carrying one role's normalized font list; the token sheet

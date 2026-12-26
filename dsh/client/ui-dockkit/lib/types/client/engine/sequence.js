@@ -1,4 +1,4 @@
-import { applyOp } from "./operations.js";
+import { applyOp } from './operations.js';
 /** A sequence that has recorded nothing. */
 export const EMPTY_HISTORY = { entries: [], cursor: 0 };
 /** Operation kinds that only move focus. */

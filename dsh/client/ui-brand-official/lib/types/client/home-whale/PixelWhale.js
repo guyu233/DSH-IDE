@@ -2,8 +2,8 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Home frame layer: a decorative canvas below the Conversation content, played by clicks on blank home space. */
 import { useCallback, useEffect, useRef } from 'react';
 import atlasUrl from '../assets/breach-atlas.webp';
-import { WHALE_ARTWORK } from "./artwork.js";
-import { attachPixelWhale } from "./renderer.js";
+import { WHALE_ARTWORK } from './artwork.js';
+import { attachPixelWhale } from './renderer.js';
 import css from './PixelWhale.module.css';
 /** Interactive descendants whose clicks belong to the control, not to blank home space. */
 const CONTROLS = 'button, a, input, textarea, select, label, [contenteditable], [role="button"], [role="dialog"], [role="menu"], [role="listbox"], [data-composer-card]';

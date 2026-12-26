@@ -1,16 +1,16 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { Fragment, memo, useCallback, useMemo } from 'react';
 import clsx from 'clsx';
 import { CodeBlock, DiffBlock, DisclosureRow, InspectButton, ReadBlock, SearchBlock, TerminalBlock, TextShimmer, WebBlock, diffTotals, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { CHAT_DIFF_MAX_LINES } from "../models/diff-card-model.js";
-import { CHAT_READ_MAX_LINES } from "../models/read-card-model.js";
-import { CHAT_SEARCH_MAX_LINES } from "../models/search-card-model.js";
-import { localizeTerminalCardModel, terminalBlockLabels, terminalExitLabel, } from "../models/terminal-card-model.js";
-import { codeToolbarLabels, diffBlockLabels, readBlockLabels, searchBlockLabels, webBlockLabels, } from "../models/primitive-labels.js";
-import { FILE_TARGET_MOVE, FILE_TARGET_SEPARATOR, formatToolBody, } from "../models/tool-call-model.js";
-import { AskQuestionCard } from "./AskQuestionCard.js";
-import { ToolDetails } from "./ToolDetails.js";
-import { ExitCodeBadge } from "./ExitCodeBadge.js";
+import { CHAT_DIFF_MAX_LINES } from '../models/diff-card-model.js';
+import { CHAT_READ_MAX_LINES } from '../models/read-card-model.js';
+import { CHAT_SEARCH_MAX_LINES } from '../models/search-card-model.js';
+import { localizeTerminalCardModel, terminalBlockLabels, terminalExitLabel, } from '../models/terminal-card-model.js';
+import { codeToolbarLabels, diffBlockLabels, readBlockLabels, searchBlockLabels, webBlockLabels, } from '../models/primitive-labels.js';
+import { FILE_TARGET_MOVE, FILE_TARGET_SEPARATOR, formatToolBody, } from '../models/tool-call-model.js';
+import { AskQuestionCard } from './AskQuestionCard.js';
+import { ToolDetails } from './ToolDetails.js';
+import { ExitCodeBadge } from './ExitCodeBadge.js';
 import css from './ToolRow.module.css';
 /** Keep a summary link click from toggling the row; the browser still follows the link. */
 function stopLinkClick(event) {

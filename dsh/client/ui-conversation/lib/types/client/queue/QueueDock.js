@@ -1,8 +1,8 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { extractTextContent } from '@deepseek-ai/dsh-llm/message';
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { IconCheckOutlineRegular, IconChevronDownOutlineRegular, IconChevronUpOutlineRegular, IconCloseOutlineRegular, FileTypeIcon, fileSizeText, IconEditOutlineRegular, InlineEditor, IconQueueOutlineRegular, IconSendOutlineRegular, IconTrashOutlineRegular, Tooltip, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { NS } from "../locales.js";
+import { NS } from '../locales.js';
 import css from './QueueDock.module.css';
 const EMPTY_QUEUE = [];
 const QUEUE_TEXT_FACTS = {

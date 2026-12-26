@@ -1,6 +1,6 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import { memo } from 'react';
-import { CommandStatusRow } from "./CommandStatusRow.js";
+import { CommandStatusRow } from './CommandStatusRow.js';
 /**
  * Render a command summary and its lazily mounted multiline output.
  * @param props - command, locale, and optional running label.

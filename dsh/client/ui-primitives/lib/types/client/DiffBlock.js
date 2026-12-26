@@ -2,10 +2,10 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { structuredPatch } from 'diff';
-import { FoldToggle } from "./FoldToggle.js";
-import { writeClipboard } from "./clipboard.js";
-import { CodeToolbar } from "./CodeToolbar.js";
-import { languageForPath } from "./code-highlighting.js";
+import { FoldToggle } from './FoldToggle.js';
+import { writeClipboard } from './clipboard.js';
+import { CodeToolbar } from './CodeToolbar.js';
+import { languageForPath } from './code-highlighting.js';
 import cardCss from './CodeCard.module.css';
 import css from './DiffBlock.module.css';
 /** Output lines shown before the height cap collapses the middle. */

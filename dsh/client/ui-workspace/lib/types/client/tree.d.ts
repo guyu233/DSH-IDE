@@ -3,7 +3,7 @@
  * Session order. Unassigned Sessions trail under Ungrouped; only the selected
  * blank Session remains visible.
  */
-import { type SessionListState, type SessionSearchResultItem, type SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client';
+import { type SessionListState, type SessionSearchItem, type SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client';
 import type { WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client';
 import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
@@ -71,23 +71,15 @@ export interface GroupNode {
     /** Visible session rows (empty while the group is folded). */
     sessions: readonly SessionNode[];
 }
-/** One flat search row combining list metadata with an optional content match. */
-export interface SearchResultNode {
-    id: SessionId;
-    title: string;
+/** One flat search row: the Session's list row facts, its Workspace label, and an optional content match. */
+export interface SearchResultNode extends SessionNode {
     workspace: string;
-    /** A Session-scoped UI consumer is awaiting this user. */
-    pendingInteraction?: SessionPendingInteractionStatus;
-    running: boolean;
-    /** Running direct children in the loaded subagent catalog. */
-    runningSubagentCount: number;
-    /** Host-confirmed unread completion or explicit unread mark. */
-    completed: boolean;
-    /** Latest unread completion ended with an execution error. */
-    failed: boolean;
-    /** In the registry-global archive set: shown grayed and not openable. */
-    archived: boolean;
+    /** Session text the Host content match is in; a `title` match marks the title instead of showing an excerpt. */
+    field?: SessionSearchItem['field'];
+    /** Host content-search excerpt for this Session. */
     snippet?: string;
+    /** Matched UTF-16 `[start, end)` intervals of `snippet`, ascending. */
+    highlights?: SessionSearchItem['highlights'];
 }
 /** Bounded merged search projection plus the refine-query hint bit. */
 export interface SearchResultSet {
@@ -187,6 +179,13 @@ export declare function visibleSessionIds(list: SessionListState, archivedSessio
  * @returns flat rows in sectioned order with current status indicators.
  */
 export declare function deriveFlat(list: SessionListState, sessionIds: readonly SessionId[], rowState: SessionRowState, statuses: SessionStatuses): SessionNode[];
+interface SidebarIndex {
+    readonly list: SessionListState;
+    readonly text: TextSearchIndex<SessionSummary>;
+    readonly labelOf: (summary: SessionSummary) => string;
+    readonly visible: ReadonlySet<SessionId>;
+    readonly archived: ReadonlySet<SessionId>;
+}
 /**
  * Search index over the Sessions sidebar search can show, newest first: title
  * and Workspace match fuzzily, the Session id as a substring. Blank placeholders
@@ -196,29 +195,40 @@ export declare function deriveFlat(list: SessionListState, sessionIds: readonly 
  * @param archivedSessionIds - registry-global archive set (members match per the archived filter).
  * @param archivedFilter - archived-row visibility choice; search follows it.
  * @param previous - the index of an earlier list; its prepared titles, labels, and ids are reused.
- * @returns the index {@link deriveSearchResults} searches.
+ * @returns the index and Workspace labels {@link deriveSearchResults} searches.
  */
-export declare function sessionSearchIndex(list: SessionListState, workspaces: readonly WorkspaceView[], archivedSessionIds: readonly SessionId[], archivedFilter: ArchivedFilter, previous?: TextSearchIndex<SessionSummary>): TextSearchIndex<SessionSummary>;
+export declare function sessionSearchIndex(list: SessionListState, workspaces: readonly WorkspaceView[], archivedSessionIds: readonly SessionId[], archivedFilter: ArchivedFilter, previous?: SidebarIndex): SidebarIndex;
+interface MetadataMatches {
+    readonly index: SidebarIndex;
+    /** Literal matches whose several terms form an in-order phrase, then those whose terms are all whole words; they lead the list. */
+    readonly literal: readonly SessionSummary[];
+    /** Literal matches with some term only inside a longer word; they follow the Host hits. */
+    readonly partial: readonly SessionSummary[];
+    readonly fuzzy: readonly SessionSummary[];
+}
+/** Non-word characters allowed between two adjacent phrase terms, as in the Host's ranking. */
+export declare const PHRASE_GAP = 3;
 /**
- * Merge immediate title/Workspace/Session id fuzzy matches with ranked Host content
- * matches. Local rows lead best match first, newest first among equal matches;
- * content-only rows retain backend order, and duplicate sessions receive the
- * backend snippet in place.
- * @param list - session metadata authority.
- * @param workspaces - Workspace membership and display labels.
- * @param query - caller text; surrounding whitespace is ignored.
- * @param archivedSessionIds - registry-global archive set (members match per the archived filter).
- * @param archivedFilter - archived-row visibility choice; search follows it.
- * @param statuses - unified UI status by Session.
- * @param content - ranked Host content-search page.
- * @param limit - protocol-owned maximum merged row count.
- * @param index - {@link sessionSearchIndex} of the same list, Workspaces, and archive choice.
- * @returns bounded deduplicated flat rows and a refine-query hint bit.
+ * Rank metadata once per query and index, independent of stream frames and status changes.
+ * @param index - current visible Sessions.
+ * @param query - sidebar search text.
+ * @returns local hits in the tiers surrounding the Host results.
  */
-export declare function deriveSearchResults(list: SessionListState, workspaces: readonly WorkspaceView[], query: string, archivedSessionIds: readonly SessionId[], archivedFilter: ArchivedFilter, statuses: SessionStatuses, content: {
-    items: readonly SessionSearchResultItem[];
+export declare function matchSessionMetadata(index: SidebarIndex, query: string): MetadataMatches | undefined;
+/**
+ * Merge literal metadata, Host hits, partial-word metadata and fuzzy-only rows, stopping at the first extra result.
+ * A title that holds the query only inside longer words, such as `missingDescription` for `missing script`,
+ * follows the Host hits, so a Session that contains the query as a phrase ranks above it.
+ * @param local - cached local matches for this query and list snapshot.
+ * @param statuses - current Session status indicators.
+ * @param content - ranked hits delivered so far.
+ * @param limit - number of rows to show.
+ * @returns unique visible rows and whether another page exists.
+ */
+export declare function deriveSearchResults(local: MetadataMatches | undefined, statuses: SessionStatuses, content: {
+    items: readonly SessionSearchItem[];
     hasMore: boolean;
-}, limit: number, index: TextSearchIndex<SessionSummary>): SearchResultSet;
+}, limit: number): SearchResultSet;
 /**
  * Find the nearest registered ancestor, excluding the Workspace directory itself.
  * Paths use Host spelling; matching is case-sensitive, like Workspace identity.

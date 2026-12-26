@@ -14,6 +14,6 @@ type HeroGreetingProps = PropsLocale<'settings.account'> & InjectFace<HeroGreeti
  * @param props - the account state, the account copy, and the default headline.
  * @returns the greeting, or the default headline unchanged.
  */
-export declare function HeroGreeting({ children, t, useAccount }: HeroGreetingProps): string | number | bigint | boolean | import("react").JSX.Element | Iterable<import("react").ReactNode> | Promise<string | number | bigint | boolean | import("react").ReactPortal | import("react").ReactElement<unknown, string | import("react").JSXElementConstructor<any>> | Iterable<import("react").ReactNode> | null | undefined> | null | undefined;
+export declare function HeroGreeting({ children, t, useAccount }: HeroGreetingProps): string | number | bigint | boolean | import("react").JSX.Element | Iterable<import("react").ReactNode> | Promise<string | number | bigint | boolean | Iterable<import("react").ReactNode> | import("react").ReactElement<unknown, string | import("react").JSXElementConstructor<any>> | import("react").ReactPortal | null | undefined> | null | undefined;
 export {};
 //# sourceMappingURL=HeroGreeting.d.ts.map

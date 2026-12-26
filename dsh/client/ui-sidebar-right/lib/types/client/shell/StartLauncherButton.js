@@ -2,7 +2,7 @@ import { jsx as _jsx } from "react/jsx-runtime";
 /** IDE conversation-header compass: opens the Start/rightbar guide editor tab. */
 import { useCallback } from 'react';
 import { Button, Tooltip, isDshIdeShell } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { CompassGlyph } from "../tabs/guide/GuideTitle.js";
+import { CompassGlyph } from '../tabs/guide/GuideTitle.js';
 import css from './StartLauncherButton.module.css';
 /** Directly open/reveal the Start tab in the IDE shell; no launcher card. */
 export function StartLauncherButton({ openTab, t }) {

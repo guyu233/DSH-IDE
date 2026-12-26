@@ -7,8 +7,8 @@
  */
 import { isAbsoluteWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path';
 import { isAppendSurfaceEvent } from '@deepseek-ai/dsh-session/types';
-import { isChangesEvent } from "../changes.js";
-import { basename, isPresentedData, isPresentedFile } from "../presented.js";
+import { isChangesEvent } from '../changes.js';
+import { basename, isPresentedData, isPresentedFile } from '../presented.js';
 /**
  * Extract the path from a supported first-party mutation call. Session
  * `tool/call` events are root calls; PTC dispatch children do not enter this
@@ -229,7 +229,7 @@ export function presentedForClosing(owner) {
         files.set(file.path, file);
     return [...files.values()];
 }
-export { basename } from "../presented.js";
+export { basename } from '../presented.js';
 /**
  * Resolves inline-code references against one turn's produced or delivered
  * paths and explicit mutation arguments. A reference resolves only when every

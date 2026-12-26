@@ -1,10 +1,10 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 /** Load the spreadsheet renderer only when a supported workbook is opened. */
 import { lazy, Suspense } from 'react';
-import { excelFormat } from "./format.js";
-import { hostFileOf } from "../rpc.js";
-import { LoadingIndicator } from "../LoadingIndicator.js";
-const LoadedExcelBody = lazy(async () => ({ default: (await import("./excel.js")).ExcelBody }));
+import { excelFormat } from './format.js';
+import { hostFileOf } from '../rpc.js';
+import { LoadingIndicator } from '../LoadingIndicator.js';
+const LoadedExcelBody = lazy(async () => ({ default: (await import('./excel.js')).ExcelBody }));
 /**
  * Load the browser spreadsheet renderer for every registered format.
  * @param props - Complete file bytes and standard document seats.

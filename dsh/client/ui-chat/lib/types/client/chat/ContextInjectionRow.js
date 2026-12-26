@@ -1,7 +1,7 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useState } from 'react';
 import { DisclosureRow, IconBrowseOutlineRegular, IconContextInjectionOutlineRegular, ReferenceIconRegular } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { contextBody } from "./ContextBody.js";
+import { contextBody } from './ContextBody.js';
 import css from './ContextInjectionRow.module.css';
 /**
  * Render logged context with the Tool calls disclosure chrome from Figma.

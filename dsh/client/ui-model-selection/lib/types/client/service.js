@@ -1,8 +1,8 @@
 import { Service } from '@deepseek-ai/cordis';
 import { WeakMapWithValues } from '@deepseek-ai/dsh-util-values';
-import { ModelCatalogDirectory } from "./catalog.js";
-import { ModelDirectory } from "./directory.js";
-import { pickerGroups } from "./provider-order.js";
+import { ModelCatalogDirectory } from './catalog.js';
+import { ModelDirectory } from './directory.js';
+import { pickerGroups } from './provider-order.js';
 /** The `ctx.modelDirectories` session model-selection service. */
 export class ModelDirectoryResolver extends Service {
     static inject = ['locale', 'sessions', 'remote', 'remote:session', 'remote:models', 'remote:subagents'];

@@ -1,5 +1,5 @@
-import { MarkdownBody } from "./MarkdownBody.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
+import { MarkdownBody } from './MarkdownBody.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
 /** Implementation identity shared by metadata and the document slot. */
 export const MARKDOWN_BODY_ID = '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/markdown';
 /**

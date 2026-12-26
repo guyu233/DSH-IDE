@@ -1,4 +1,4 @@
-import { parsedToolCall } from "./raw-tool-call.js";
+import { parsedToolCall } from './raw-tool-call.js';
 /**
  * Whether a wire value is a usable pixel or byte measure.
  * @param value - unvalidated wire value.

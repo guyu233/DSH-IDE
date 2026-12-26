@@ -206,7 +206,7 @@ export declare class ConversationController extends Service implements IConversa
     private encodeImage;
 }
 /** Raster image MIME types accepted by draft image intake. */
-export declare const IMAGE_MEDIA_TYPES: readonly ["image/png", "image/jpeg", "image/webp", "image/gif"];
+export declare const IMAGE_MEDIA_TYPES: readonly ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 /**
  * Whether a browser-declared MIME selects the image draft path (all other files upload verbatim).
  * @param value - the browser's declared MIME type.

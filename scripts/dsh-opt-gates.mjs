@@ -27,6 +27,9 @@ const gates = [
 	['overlay-tooling', 'node', ['scripts/probe-overlay-tooling.test.mjs'], 'overlay-tooling.log'],
 	['upstream-sync-selfcheck', 'node', ['scripts/dsh-upstream-sync.mjs', '--to', 'current', '--dry-run'], 'upstream-sync-selfcheck.log'],
 	['upstream-patch-budget', 'node', ['scripts/dsh-upstream-verify.mjs', '--budget'], 'upstream-patch-budget.log'],
+	// Method spec G6 / G8: upstream API baseline and the generated upstream registry.
+	['upstream-api-baseline', 'node', ['scripts/gen-upstream-api-baseline.mjs', '--check'], 'upstream-api-baseline.log'],
+	['upstream-registry-check', 'node', ['scripts/gen-upstream-registry.mjs', '--check'], 'upstream-registry-check.log'],
 	['materialize-check', 'node', ['scripts/materialize-dsh-client.mjs', '--check'], 'materialize-check.log'],
 	['gen-sync-package-list-check', 'node', ['scripts/gen-sync-package-list.mjs', '--check'], 'gen-sync-package-list-check.log'],
 	['scan-packaged-artifacts', 'node', ['scripts/dsh-scan-packaged-artifacts.mjs'], 'scan-packaged-artifacts.log'],

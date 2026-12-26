@@ -1,4 +1,4 @@
-import { COMPACTION_INTERRUPTED_ERROR } from "./copy-codes.js";
+import { COMPACTION_INTERRUPTED_ERROR } from './copy-codes.js';
 const EMPTY_LIST = [];
 /** Stable empty target used until a Session has assembled Trajectory records. */
 export const EMPTY_TRAJECTORY_SNAPSHOT = {

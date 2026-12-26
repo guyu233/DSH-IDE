@@ -20,13 +20,13 @@ export interface AutoReviewDenial {
 type ToolTitleKey = Extract<LocaleKeysOf<'conversation'>, `tool.title.${string}` | 'ask.rowTitle' | 'todo.rowTitle'>;
 /** Locale key per generic row variant. */
 export declare const VARIANT_TITLE_KEYS: {
-    readonly search: "tool.title.search";
-    readonly read: "tool.title.read";
-    readonly bash: "tool.title.bash";
-    readonly write: "tool.title.write";
-    readonly edit: "tool.title.edit";
-    readonly code: "tool.title.code";
-    readonly others: "tool.title.generic";
+    readonly search: 'tool.title.search';
+    readonly read: 'tool.title.read';
+    readonly bash: 'tool.title.bash';
+    readonly write: 'tool.title.write';
+    readonly edit: 'tool.title.edit';
+    readonly code: 'tool.title.code';
+    readonly others: 'tool.title.generic';
 };
 /**
  * Classify a tool name into its row variant.

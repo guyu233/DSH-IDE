@@ -3,7 +3,7 @@ import type { ScriptRealm } from '@deepseek-ai/dsh-client-script-realm/client';
 /** Owns execution requests without assuming the carrier has a browser document. */
 export declare class MainScriptRealm implements Pick<ScriptRealm, 'id' | 'execute' | 'dispose'> {
     private readonly loadBundle;
-    readonly id: ScriptRealm["id"];
+    readonly id: ScriptRealm['id'];
     private readonly pending;
     private closed;
     private disposal;

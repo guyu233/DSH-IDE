@@ -1,7 +1,7 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import { shallowEqual } from '@deepseek-ai/dsh-client-store';
-import { AuxiliaryModels } from "./AuxiliaryModels.js";
-import { AUXILIARY_NS } from "./store.js";
+import { AuxiliaryModels } from './AuxiliaryModels.js';
+import { AUXILIARY_NS } from './store.js';
 function isBuiltin(task) {
     return task.rowId === undefined;
 }

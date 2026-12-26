@@ -2,7 +2,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** The shell executor's settings page: the limits every command the agent runs is bound by. */
 import { useCallback } from 'react';
 import { SettingsForm, SettingsValueField } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { formLabels } from "./locales.js";
+import { formLabels } from './locales.js';
 /**
  * Render the shell executor's one-liner or its settings form, as the Plugins page asks.
  * @param props - the view asked for, locale copy, the form snapshot, and its actions.

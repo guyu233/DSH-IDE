@@ -1,16 +1,17 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { Fragment, createElement, useCallback, useState } from 'react';
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment, createElement, useCallback, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { normalizeUri } from 'micromark-util-sanitize-uri';
-import { FenceCodeBlock, FenceMathBlock } from "./FenceBlocks.js";
-import { isExplicitFilePath, parseFileLink } from "./file-link.js";
-import { renderTexToReact } from "./katex.js";
-import { LinkIconMedium, classifyLinkPath } from "../LinkIcon.js";
-import { useMarkdownDelegate } from "./MarkdownDelegate.js";
-import { HoverCard } from "../HoverCard.js";
-import { DraggableImage } from "../DraggableImage.js";
-import { ImageLightbox } from "../ImageLightbox.js";
-import { ImagePreview } from "../ImagePreview.js";
+import { FenceCodeBlock, FenceMathBlock } from './FenceBlocks.js';
+import { isExplicitFilePath, parseFileLink } from './file-link.js';
+import { renderTexToReact } from './katex.js';
+import { LinkIconMedium, classifyLinkPath } from '../LinkIcon.js';
+import { useMarkdownDelegate } from './MarkdownDelegate.js';
+import { HoverCard } from '../HoverCard.js';
+import { DraggableImage } from '../DraggableImage.js';
+import { ImageLightbox } from '../ImageLightbox.js';
+import { ImagePreview } from '../ImagePreview.js';
+import { FenceSourceContext, useMarkdownNodeRef, } from './range-to-markdown.js';
 import css from './MarkdownText.module.css';
 function sanitizeUrl(url) {
     if (isExplicitFilePath(url))
@@ -214,14 +215,15 @@ function renderNode(node, key, context) {
             // authored text, not a parsed destination, so no normalizeUri: port,
             // path, and query render unchanged.
             const href = inlineCodeHttpUrl(value);
-            if (href !== undefined)
-                return _jsx("code", { children: renderSafeLink(href, [value], 'link') }, key);
+            if (href !== undefined) {
+                return _jsx("code", { children: renderSafeLink(href, [value], 'link', true, href, context.textInteractionSource === true) }, key);
+            }
             // A token the owner's file-mention vocabulary recognizes opens that
             // file; the resolver, not this renderer, decides what names a file.
             // Inside an anchor the token stays inert — a button cannot nest there.
             const mention = context.inLink === true ? undefined : context.fileMentions?.resolve(value);
             if (mention !== undefined) {
-                return (_jsx("code", { children: _jsxs("button", { type: "button", className: css.fileMention, title: mention.title, "aria-label": mention.label, onClick: mention.open, ...mention.contextMenuProps, children: [_jsx(LinkIconMedium, { kind: classifyLinkPath(value), className: css.linkIcon }), value] }) }, key));
+                return (_jsx("code", { children: _jsx(InlineCodeFileMention, { value: value, mention: mention }) }, key));
             }
             return _jsx("code", { children: value }, key);
         }
@@ -242,7 +244,7 @@ function renderNode(node, key, context) {
         case 'table':
             return renderTable(node, key, context);
         case 'link':
-            return renderAnchor(node.url, renderChildren(node.children, { ...context, inLink: true }), key, !anchorWrapsOnlyImages(node.children), context.streaming);
+            return renderAnchor(node.url, renderChildren(node.children, { ...context, inLink: true }), key, !anchorWrapsOnlyImages(node.children), context.streaming, context.textInteractionSource === true);
         case 'linkReference':
             return renderLinkReference(node, key, context);
         case 'image':
@@ -263,11 +265,17 @@ function renderNode(node, key, context) {
             return null;
     }
 }
+function EmptyFencePre({ authoredLang, meta }) {
+    const nodeMeta = useMemo(() => ({ kind: 'fence', lang: authoredLang, meta, code: '' }), [authoredLang, meta]);
+    const preRef = useMarkdownNodeRef(nodeMeta);
+    return (_jsx("pre", { ref: preRef, children: _jsx("code", { className: authoredLang === undefined ? undefined : `language-${authoredLang}` }) }));
+}
 function renderCode(node, key, context) {
     const language = node.lang ?? undefined;
+    const meta = node.meta ?? undefined;
     if (node.value === '') {
         // Parity: the replaced pipeline kept the stock <pre> for an empty fence.
-        return (_jsx("pre", { children: _jsx("code", { className: language === undefined ? undefined : `language-${language}` }) }, key));
+        return _jsx(EmptyFencePre, { authoredLang: language, meta: meta }, key);
     }
     // The replaced pipeline recovered the grammar id from the hast class with
     // /language-([\w-]+)/, which truncates at the first non-word character.
@@ -277,9 +285,9 @@ function renderCode(node, key, context) {
     // chunk. A fence whose info string is still mid-chunk has no content yet and
     // took the empty-fence arm above, so `lang` here is final.
     if (lang === undefined) {
-        return _jsx(FenceCodeBlock, { code: node.value, streaming: context.streaming, labels: context.labels.code }, key);
+        return (_jsx(FenceSourceContext.Provider, { value: { lang: language, meta, code: node.value }, children: _jsx(FenceCodeBlock, { code: node.value, streaming: context.streaming, labels: context.labels.code }) }, key));
     }
-    return (_jsx(MarkdownFenceSeat, { lang: lang, meta: node.meta ?? undefined, code: node.value, streaming: context.streaming, labels: context.labels.code }, key));
+    return (_jsx(MarkdownFenceSeat, { lang: lang, authoredLang: language, meta: meta, code: node.value, streaming: context.streaming, labels: context.labels.code }, key));
 }
 /**
  * One fence whose language is final: the delegate's renderer when the owner
@@ -287,16 +295,19 @@ function renderCode(node, key, context) {
  * delegate in this Component rather than in the render pass lets cached
  * streaming elements follow a provider change.
  */
-function MarkdownFenceSeat({ lang, meta, code, streaming, labels }) {
+function MarkdownFenceSeat({ lang, authoredLang, meta, code, streaming, labels }) {
     const { renderCode } = useMarkdownDelegate();
+    const sourceMeta = useMemo(() => ({ lang: authoredLang, meta, code }), [authoredLang, meta, code]);
+    const fenceNodeMeta = useMemo(() => ({ kind: 'fence', lang: authoredLang, meta, code }), [authoredLang, meta, code]);
+    const fenceRef = useMarkdownNodeRef(fenceNodeMeta);
     if (renderCode !== undefined) {
         // The seat box spaces the fence among its siblings, so the delegate's blocks carry no margins of their own.
-        return _jsx("div", { className: css.fenceSeat, children: renderCode({ lang: lang.toLowerCase(), code, streaming, meta }) });
+        return (_jsx(FenceSourceContext.Provider, { value: sourceMeta, children: _jsx("div", { ref: fenceRef, className: css.fenceSeat, children: renderCode({ lang: lang.toLowerCase(), code, streaming, meta }) }) }));
     }
     // ```math fences render as display TeX once settled; while streaming they stay literal.
     if (!streaming && lang === 'math')
         return _jsx(FenceMathBlock, { code: code });
-    return _jsx(FenceCodeBlock, { lang: lang, code: code, streaming: streaming, labels: labels });
+    return (_jsx(FenceSourceContext.Provider, { value: sourceMeta, children: _jsx(FenceCodeBlock, { lang: lang, code: code, streaming: streaming, labels: labels }) }));
 }
 /** A list is loose when it or any of its items is spread; every item then keeps its paragraphs. */
 function listLoose(list) {
@@ -381,44 +392,90 @@ function renderTableRow(row, cellTag, align, key, context) {
 function anchorWrapsOnlyImages(children) {
     return children.length > 0 && children.every(child => child.type === 'image' || child.type === 'imageReference');
 }
+function useSelectionClickGuard() {
+    const originRef = useRef(null);
+    const onPointerDown = useCallback((event) => {
+        originRef.current = event.button === 0 ? { x: event.clientX, y: event.clientY } : null;
+    }, []);
+    const shouldSuppressClick = useCallback((element, event) => {
+        const origin = originRef.current;
+        originRef.current = null;
+        if (event.detail > 1)
+            return true;
+        if (event.detail === 0)
+            return false;
+        if (origin !== null && Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 4)
+            return true;
+        return element.ownerDocument.getSelection()?.isCollapsed === false;
+    }, []);
+    return { onPointerDown, shouldSuppressClick };
+}
+function InlineCodeFileMention({ value, mention }) {
+    const { onPointerDown, shouldSuppressClick } = useSelectionClickGuard();
+    return (_jsxs("button", { type: "button", className: css.fileMention, title: mention.title, "aria-label": mention.label, onPointerDown: onPointerDown, onClick: (event) => {
+            if (shouldSuppressClick(event.currentTarget, event))
+                return;
+            mention.open();
+        }, ...mention.contextMenuProps, children: [_jsx(LinkIconMedium, { kind: classifyLinkPath(value), className: css.linkIcon }), value] }));
+}
 /** Anchor over a safe absolute href, with optional owner navigation for HTTP(S). */
-function renderSafeLink(href, children, key, glyph = true) {
+function renderSafeLink(href, children, key, glyph, authoredUrl, textInteractionSource) {
     const safeHref = sanitizeUrl(href);
     if (safeHref === '')
         return _jsx(Fragment, { children: children }, key);
-    return _jsx(MarkdownAnchor, { href: safeHref, glyph: glyph, children: children }, key);
+    return (_jsx(MarkdownAnchor, { href: safeHref, authoredUrl: authoredUrl, glyph: glyph, textInteractionSource: textInteractionSource, children: children }, key));
 }
-function MarkdownAnchor({ href, glyph, children }) {
+function MarkdownAnchor({ href, authoredUrl, glyph, textInteractionSource, children }) {
     const { openExternalLink, getTriggerProps } = useMarkdownDelegate();
     const external = ['http:', 'https:'].includes(new URL(href).protocol);
     const open = external ? openExternalLink : undefined;
-    return (_jsxs("a", { href: href, ...external ? getTriggerProps?.({ kind: 'url', url: href }) : {}, ...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {}), onClick: open === undefined ? undefined : (event) => {
-            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+    const linkMeta = useMemo(() => ({ kind: 'link', url: authoredUrl }), [authoredUrl]);
+    const anchorRef = useMarkdownNodeRef(linkMeta);
+    const preventLinkDrag = textInteractionSource && glyph;
+    const { onPointerDown, shouldSuppressClick } = useSelectionClickGuard();
+    return (_jsxs("a", { ref: anchorRef, href: href, draggable: preventLinkDrag ? false : undefined, ...external ? getTriggerProps?.({ kind: 'url', url: href }) : {}, ...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {}), onPointerDown: onPointerDown, onDragStart: (event) => {
+            if (event.target instanceof HTMLImageElement)
+                return;
+            event.preventDefault();
+        }, onClick: (event) => {
+            if (shouldSuppressClick(event.currentTarget, event)) {
+                event.preventDefault();
+                return;
+            }
+            if (open === undefined || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
                 return;
             event.preventDefault();
             open(href);
         }, children: [glyph && _jsx(LinkIconMedium, { kind: "url", href: href, className: css.linkIcon }), children] }));
 }
 /** Local destinations use the scoped file delegate after settlement. */
-function renderAnchor(url, children, key, glyph = true, streaming = false) {
+function renderAnchor(url, children, key, glyph = true, streaming = false, textInteractionSource = false) {
     const file = parseFileLink(url);
     if (file !== undefined) {
         if (streaming)
             return _jsx(Fragment, { children: children }, key);
-        return _jsx(MarkdownFileLink, { file: file, glyph: glyph, children: children }, key);
+        return (_jsx(MarkdownFileLink, { file: file, destination: url, glyph: glyph, textInteractionSource: textInteractionSource, children: children }, key));
     }
-    return renderSafeLink(normalizeUri(url), children, key, glyph);
+    return renderSafeLink(normalizeUri(url), children, key, glyph, url, textInteractionSource);
 }
-function MarkdownFileLink({ file, glyph, children }) {
+function MarkdownFileLink({ file, destination, glyph, textInteractionSource, children }) {
     const { openFile, fileImages, getTriggerProps } = useMarkdownDelegate();
     const [load] = useState(nextImageLoad);
-    if (openFile === undefined)
-        return _jsx(_Fragment, { children: children });
+    const linkMeta = useMemo(() => ({ kind: 'link', url: destination }), [destination]);
+    const linkRef = useMarkdownNodeRef(linkMeta);
+    const { onPointerDown, shouldSuppressClick } = useSelectionClickGuard();
+    if (openFile === undefined) {
+        return textInteractionSource ? _jsx("span", { ref: linkRef, children: children }) : _jsx(_Fragment, { children: children });
+    }
     // Pure-image anchors already contain their preview and keep one navigation target.
     const preview = glyph && classifyLinkPath(file.path) === 'image' ? fileImages : undefined;
     const resolved = preview?.resolve(file.path);
     const src = resolved === undefined ? undefined : freshImageUrl(resolved, load);
-    const anchor = (_jsxs("button", { type: "button", className: clsx(css.fileMention, css.fileLink), title: src === undefined ? file.path : undefined, ...getTriggerProps?.({ kind: 'file', ...file }), onClick: () => { openFile(file.path, file.line === undefined ? undefined : { line: file.line }); }, children: [glyph && _jsx(LinkIconMedium, { kind: classifyLinkPath(file.path), className: css.linkIcon }), children] }));
+    const anchor = (_jsxs("button", { ref: linkRef, type: "button", className: clsx(css.fileMention, css.fileLink), title: src === undefined ? file.path : undefined, ...getTriggerProps?.({ kind: 'file', ...file }), onPointerDown: onPointerDown, onClick: (event) => {
+            if (shouldSuppressClick(event.currentTarget, event))
+                return;
+            openFile(file.path, file.line === undefined ? undefined : { line: file.line });
+        }, children: [glyph && _jsx(LinkIconMedium, { kind: classifyLinkPath(file.path), className: css.linkIcon }), children] }));
     if (src === undefined || preview === undefined)
         return anchor;
     return _jsx(HoverCard, { inline: true, anchor: anchor, content: _jsxs(_Fragment, { children: [_jsx(ImagePreview, { src: src, alt: file.path, loadingLabel: preview.labels.loading, failedLabel: preview.labels.failed }), _jsx("span", { className: css.previewName, children: file.path.split(/[\\/]/u).pop() })] }) });
@@ -445,11 +502,13 @@ function renderImage(url, alt, key, context) {
 function MarkdownImage({ destination, alt, pathImages, streaming, inLink }) {
     const { fileImages } = useMarkdownDelegate();
     const [load] = useState(nextImageLoad);
+    const imageMeta = useMemo(() => ({ kind: 'image', alt, url: destination }), [alt, destination]);
+    const fallbackRef = useMarkdownNodeRef(imageMeta);
     const file = streaming ? undefined : parseFileLink(destination);
     const resolved = file === undefined ? undefined : fileImages?.resolve(file.path);
     const src = resolved === undefined ? imageSource(destination, pathImages, load) : freshImageUrl(resolved, load);
     if (src === undefined)
-        return _jsx("span", { className: css.imageAlt, children: alt });
+        return _jsx("span", { ref: fallbackRef, className: css.imageAlt, children: alt });
     return _jsx(LoadedMarkdownImage, { src: src, alt: alt, destination: destination, preview: inLink ? undefined : fileImages }, src);
 }
 function LoadedMarkdownImage({ src, alt, destination, preview }) {
@@ -457,19 +516,21 @@ function LoadedMarkdownImage({ src, alt, destination, preview }) {
     const [failed, setFailed] = useState(false);
     const [open, setOpen] = useState(false);
     const close = useCallback(() => { setOpen(false); }, []);
+    const imageMeta = useMemo(() => ({ kind: 'image', alt, url: destination }), [alt, destination]);
+    const imageRef = useMarkdownNodeRef(imageMeta);
     if (failed)
-        return _jsxs("span", { className: css.imageAlt, children: [preview === undefined ? '' : `${preview.labels.failed} · `, alt || destination] });
+        return _jsxs("span", { ref: imageRef, className: css.imageAlt, children: [preview === undefined ? '' : `${preview.labels.failed} · `, alt || destination] });
     const file = parseFileLink(destination);
     const contextMenuProps = getTriggerProps?.({ kind: 'image', url: src, ...(file === undefined ? {} : { path: file.path }) });
     const imageProps = { className: css.image, src, alt, onError: () => { setFailed(true); },
         loading: 'lazy', decoding: 'async', referrerPolicy: 'no-referrer' };
     if (preview === undefined)
-        return _jsx("img", { ...imageProps, ...contextMenuProps });
+        return _jsx("img", { ref: imageRef, ...imageProps, ...contextMenuProps });
     const localFileName = file?.path.split(/[\\/]/u).at(-1);
     const urlFileName = destination.split('/').at(-1)?.split(/[?#]/u)[0];
     const exportName = localFileName || urlFileName || 'image';
     const img = _jsx(DraggableImage, { fileDrag: preview.fileDrag, ...imageProps, resourceAddress: file === undefined ? undefined : preview.resourceAddress?.(file.path), name: exportName });
-    return _jsxs(_Fragment, { children: [_jsx("button", { type: "button", className: css.imageButton, title: preview.labels.open, ...contextMenuProps, "aria-label": alt ? `${preview.labels.open}: ${alt}` : preview.labels.open, onClick: () => { setOpen(true); }, children: img }), open && _jsx(ImageLightbox, { src: src, alt: alt, labels: preview.labels, onClose: close, contextMenuProps: contextMenuProps })] });
+    return _jsxs(_Fragment, { children: [_jsx("button", { ref: imageRef, type: "button", className: css.imageButton, title: preview.labels.open, ...contextMenuProps, "aria-label": alt ? `${preview.labels.open}: ${alt}` : preview.labels.open, onClick: () => { setOpen(true); }, children: img }), open && _jsx(ImageLightbox, { src: src, alt: alt, labels: preview.labels, onClose: close, contextMenuProps: contextMenuProps })] });
 }
 /** The bracketed source text a reference reverts to when its definition is missing. */
 function referenceSuffix(node) {
@@ -489,7 +550,7 @@ function renderLinkReference(node, key, context) {
         return _jsxs(Fragment, { children: ['[', renderChildren(node.children, context), referenceSuffix(node)] }, key);
     }
     const rendered = renderChildren(node.children, { ...context, inLink: true });
-    return renderAnchor(definition.url, rendered, key, !anchorWrapsOnlyImages(node.children), context.streaming);
+    return renderAnchor(definition.url, rendered, key, !anchorWrapsOnlyImages(node.children), context.streaming, context.textInteractionSource === true);
 }
 function renderImageReference(node, key, context) {
     const definition = context.targets.definitions.get(node.identifier.toUpperCase());

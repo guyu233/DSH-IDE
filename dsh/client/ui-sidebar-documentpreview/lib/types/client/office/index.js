@@ -1,16 +1,17 @@
-import { retainDocumentTabs } from "../document/tab-lifetime.js";
-import { failureLine } from "../failure-line.js";
-import { documentTabInfoFactory } from "../document/contract.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
-import { OfficePreviewCache } from "./cache.js";
-import { pdfBodyRegistration } from "../pdf/index.js";
-import { LazyPdfBody } from "../pdf/LazyPdfBody.js";
-import { PdfPageNoticeAction } from "../pdf/PageNotice.js";
-import { OfficeBody } from "./OfficeBody.js";
-import { OfficeFontAction } from "./OfficeFontAction.js";
-import { officeFallback } from "./fallback.js";
-import { officeFace } from "./face.js";
-import { createOfficeStore } from "./store.js";
+import { retainDocumentTabs } from '../document/tab-lifetime.js';
+import { locationOf } from '../rpc.js';
+import { failureLine } from '../failure-line.js';
+import { documentTabInfoFactory } from '../document/contract.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
+import { OfficePreviewCache } from './cache.js';
+import { pdfBodyRegistration } from '../pdf/index.js';
+import { LazyPdfBody } from '../pdf/LazyPdfBody.js';
+import { PdfPageNoticeAction } from '../pdf/PageNotice.js';
+import { OfficeBody } from './OfficeBody.js';
+import { OfficeFontAction } from './OfficeFontAction.js';
+import { officeFallback } from './fallback.js';
+import { officeFace } from './face.js';
+import { createOfficeStore } from './store.js';
 /**
  * Register Office previews with versioned PDF reuse and missing-font notices.
  * @param ctx - Client renderer registry, localized copy, and optional Host Remotes.
@@ -45,7 +46,7 @@ export function apply(ctx, config) {
     const face = officeFace(async (file, signal) => {
         if (officeFallback(file.path) === 'pdf')
             return read(file, signal);
-        return ctx.remote.workspaceFiles.readBytes(file.sessionId, file.path, {}, signal);
+        return ctx.remote.workspaceFiles.readBytes(file.sessionId, locationOf(file), {}, signal);
     }, failure => 'code' in failure ? failureLine(documentT, failure) : documentT('error.unavailable', { message: failure.message }));
     ctx.effect(() => ctx.slots.inject('sidebar.right.tab.document', () => ctx.slots.register({
         name: 'sidebar.right.tab.document', key: id, locale: 'sidebarOffice', store,
@@ -79,11 +80,12 @@ export function apply(ctx, config) {
             return result;
         };
         const createCache = () => new OfficePreviewCache(async (file, signal) => {
-            const authorized = await scope.remote.workspaceFiles.readBytes(file.sessionId, file.path, { range: { offset: 0, length: 1 } }, signal);
+            const location = locationOf(file);
+            const authorized = await scope.remote.workspaceFiles.readBytes(file.sessionId, location, { range: { offset: 0, length: 1 } }, signal);
             signal.throwIfAborted();
             if (!authorized.ok)
                 return authorized;
-            const metadata = await scope.remote.workspaceFiles.stat(file.sessionId, file.path, signal);
+            const metadata = await scope.remote.workspaceFiles.stat(file.sessionId, location, signal);
             if (metadata.ok && (authorized.value.absolutePath !== metadata.value.absolutePath
                 || authorized.value.version !== metadata.value.version)) {
                 throw new Error(t('changed'));
@@ -99,6 +101,9 @@ export function apply(ctx, config) {
         let cache = createCache();
         const retired = new Set();
         read = async (file, signal) => {
+            // Conversion is local only, and cache keys omit the host, so a remote target must not reach the cache.
+            if (file.hostId !== undefined)
+                return unavailable(file, signal);
             const result = await cache.read(file, signal);
             if (!result.ok && (result.error.code === 'gateway/invocation-unavailable' || result.error.code === 'gateway/service-unavailable')) {
                 throw new Error(t('unavailable'), { cause: result.error });

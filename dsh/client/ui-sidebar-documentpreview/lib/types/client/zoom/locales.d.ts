@@ -1,11 +1,11 @@
 /** Shared zoom copy embedded into renderer-owned dictionaries. */
 export declare const zoomZh: {
-    readonly zoomControls: "缩放控件";
-    readonly zoomMenu: "选择缩放比例";
-    readonly zoomOut: "缩小";
-    readonly zoomIn: "放大";
-    readonly zoomFitWidth: "适应宽度";
-    readonly zoomValue: "{percent}%";
+    readonly zoomControls: '缩放控件';
+    readonly zoomMenu: '选择缩放比例';
+    readonly zoomOut: '缩小';
+    readonly zoomIn: '放大';
+    readonly zoomFitWidth: '适应宽度';
+    readonly zoomValue: '{percent}%';
 };
 /** Shared English zoom copy. */
 export declare const zoomEn: {

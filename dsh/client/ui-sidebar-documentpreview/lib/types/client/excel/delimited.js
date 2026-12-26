@@ -1,7 +1,7 @@
 /** CSV and TSV parsing preserves every field as literal text. */
 import Papa from 'papaparse';
-import { ExcelPreviewError } from "./error.js";
-import { formatCell, initialSelection } from "./model.js";
+import { ExcelPreviewError } from './error.js';
+import { formatCell, initialSelection } from './model.js';
 /**
  * Parse delimited UTF-8 or BOM-marked UTF-16 without type inference.
  * @param bytes - Borrowed complete file bytes.

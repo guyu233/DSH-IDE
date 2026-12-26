@@ -1,7 +1,7 @@
-import { hasAssistantReplyContent } from "../contract/assistant-content.js";
-import { isSubagentDelegationTool, sameTurnProcessSpec, } from "../contract/turn-process.js";
-import { CHAT_SYNTHETIC_SEQ_OFFSETS, chatNode } from "./common.js";
-import { toAssistantBlocks } from "./event-projection.js";
+import { hasAssistantReplyContent } from '../contract/assistant-content.js';
+import { isSubagentDelegationTool, sameTurnProcessSpec, } from '../contract/turn-process.js';
+import { CHAT_SYNTHETIC_SEQ_OFFSETS, chatNode } from './common.js';
+import { toAssistantBlocks } from './event-projection.js';
 function eventTurn(event) {
     const data = event.data;
     return typeof data.turn === 'number' ? data.turn : undefined;

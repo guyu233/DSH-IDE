@@ -1,5 +1,5 @@
 /** Operation-sequence and recorded-time projections for the trajectory overview. */
-import { formatDurationMillis } from "./trajectory-record.js";
+import { formatDurationMillis } from './trajectory-record.js';
 /**
  * Format a timeline duration as an integer-millisecond label.
  * @param milliseconds - Non-negative duration in milliseconds.

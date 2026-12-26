@@ -4,10 +4,10 @@
  * authorized loader to the attachment renderer.
  * @see [Rendering contract](../../../../README.md#rendering-contract)
  */
-import { toolFileInject } from "../file-menu.js";
-import { imageCardModel } from "../models/image-card-model.js";
-import { readFamilyRow } from "./read-family-row.js";
-import { CONVERSATION_NS as NS } from "../../locale.js";
+import { toolFileInject } from '../file-menu.js';
+import { imageCardModel } from '../models/image-card-model.js';
+import { readFamilyRow } from './read-family-row.js';
+import { CONVERSATION_NS as NS } from '../../locale.js';
 /**
  * read_image row: the read-family chrome with the durably committed image as the
  * row's collapsed-by-default card body, rendered through the `tool.call.images`

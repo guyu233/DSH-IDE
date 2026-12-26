@@ -1,8 +1,8 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 /** Framework-hook projection into the desktop introduction's pure view. */
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { OnboardingSurface } from "./OnboardingSurface.js";
-import { DesktopOnboarding } from "./DesktopOnboarding.js";
+import { OnboardingSurface } from './OnboardingSurface.js';
+import { DesktopOnboarding } from './DesktopOnboarding.js';
 /**
  * Read shared state through framework hooks; sessions do not control activation.
  * @param props - shell overlay bindings and account-owned actions.

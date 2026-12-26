@@ -1,8 +1,8 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Assistant reasoning disclosure, independent of Tool-call presentation. */
 import { memo, useMemo } from 'react';
 import { DisclosureRow, IconThinkOutlineRegular, TextShimmer } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { reasoningText } from "../reasoning-text.js";
+import { reasoningText } from '../reasoning-text.js';
 import a11yCss from './accessibility.module.css';
 import css from './ReasoningRow.module.css';
 const THINK_ICON = _jsx(IconThinkOutlineRegular, { size: 14 });

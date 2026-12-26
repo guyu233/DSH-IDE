@@ -2,15 +2,15 @@
 import { Service } from '@deepseek-ai/cordis';
 import { WeakMapWithValues } from '@deepseek-ai/dsh-util-values';
 import { createSnapshotStore, } from '@deepseek-ai/dsh-client-store';
-import { inspectRequestPrompt } from "../contract/request-inspection.js";
-import { inspectSystemPrompt } from "../contract/system-prompt.js";
-import { ConversationNodeAssembler, ConversationUpdateError } from "./assembler.js";
-import { ConversationEventRegistry } from "./event-registry.js";
-import { HistoricalImageCache } from "./historical-images.js";
-import { ConversationViewRegistry } from "./view-registry.js";
-import { ConversationGroupRegistry } from "./group-registry.js";
-import { ConversationInteractionRegistry } from "./interaction-registry.js";
-import { UserTextRegistry } from "./user-text-registry.js";
+import { inspectRequestPrompt } from '../contract/request-inspection.js';
+import { inspectSystemPrompt } from '../contract/system-prompt.js';
+import { ConversationNodeAssembler, ConversationUpdateError } from './assembler.js';
+import { ConversationEventRegistry } from './event-registry.js';
+import { HistoricalImageCache } from './historical-images.js';
+import { ConversationViewRegistry } from './view-registry.js';
+import { ConversationGroupRegistry } from './group-registry.js';
+import { ConversationInteractionRegistry } from './interaction-registry.js';
+import { UserTextRegistry } from './user-text-registry.js';
 class BoundConversation {
     feed;
     assembler;

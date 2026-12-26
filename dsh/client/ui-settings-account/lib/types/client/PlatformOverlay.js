@@ -1,9 +1,9 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Desktop Platform viewport; the native child owns remote content and credentials. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button, IconChevronLeftOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import css from './PlatformOverlay.module.css';
-import { acquireOverlayInert } from "./overlay-inert.js";
+import { acquireOverlayInert } from './overlay-inert.js';
 /**
  * @param props - native commands, localized copy, return action, and the owner's application document portal.
  * @returns full-window Platform container in the application document's body.

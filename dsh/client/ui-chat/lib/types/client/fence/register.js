@@ -1,5 +1,5 @@
-import { NS } from "../locale.js";
-import { DiffFenceLayer, MathFenceLayer } from "./FenceLayers.js";
+import { NS } from '../locale.js';
+import { DiffFenceLayer, MathFenceLayer } from './FenceLayers.js';
 /**
  * Register Chat's fence layers into the flow's language-keyed fence Slot;
  * they follow its declaration and the plugin's lifetime. Ids stay literal so

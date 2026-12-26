@@ -1,13 +1,13 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import { IconApiOutlineRegular, IconBrowseOutlineRegular, IconCodeOutlineRegular, IconEditOutlineRegular, IconSearchOutlineRegular, IconSparkleRegular, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { readCardModel } from "../models/read-card-model.js";
-import { diffCardModel } from "../models/diff-card-model.js";
-import { searchCardModel } from "../models/search-card-model.js";
-import { terminalCardModel, terminalFailed } from "../models/terminal-card-model.js";
-import { webCardModel } from "../models/web-card-model.js";
-import { formatResultImage, toolRowModel } from "../models/tool-call-model.js";
-import { localizeAutoReviewDenial } from "../models/auto-review-denial.js";
-import { ToolRow } from "../components/ToolRow.js";
+import { readCardModel } from '../models/read-card-model.js';
+import { diffCardModel } from '../models/diff-card-model.js';
+import { searchCardModel } from '../models/search-card-model.js';
+import { terminalCardModel, terminalFailed } from '../models/terminal-card-model.js';
+import { webCardModel } from '../models/web-card-model.js';
+import { formatResultImage, toolRowModel } from '../models/tool-call-model.js';
+import { localizeAutoReviewDenial } from '../models/auto-review-denial.js';
+import { ToolRow } from '../components/ToolRow.js';
 /** Variant leading icons (figma table); all glyphs render at 14 inside the 16px leading box. */
 const VARIANT_ICONS = {
     search: _jsx(IconSearchOutlineRegular, { size: 14 }),

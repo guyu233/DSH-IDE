@@ -1,4 +1,4 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /**
  * Shows confirmed credential state and opens provider editors in place. Keep visited add panels mounted so
  * switching preserves drafts. Prevent switching during a write or endpoint check so the initiating panel
@@ -7,11 +7,11 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
  */
 import { useCallback, useId, useMemo, useState } from 'react';
 import { Button, IconPlusOutlineRegular, Modal, SegmentedControl } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { AuxiliaryModels, auxiliaryActions } from "./AuxiliaryModels.js";
-import { CustomProviderCard } from "./CustomProviderCard.js";
-import { deriveKeyRef, PI_AI_ADAPTER_NS, PI_AI_PROFILE_PATH, protocolChoices, providerUsable, reasoningLevelChoices } from "./store.js";
-import { ProviderEditor } from "./ProviderEditor.js";
-import { ModelsGuideLink } from "./ModelsGuideLink.js";
+import { AuxiliaryModels, auxiliaryActions } from './AuxiliaryModels.js';
+import { CustomProviderCard } from './CustomProviderCard.js';
+import { deriveKeyRef, PI_AI_ADAPTER_NS, PI_AI_PROFILE_PATH, protocolChoices, providerUsable, reasoningLevelChoices } from './store.js';
+import { ProviderEditor } from './ProviderEditor.js';
+import { ModelsGuideLink } from './ModelsGuideLink.js';
 import styles from './ModelsSection.module.css';
 /** Whether a settings layer holds no field: an absent layer, or one without a key. */
 function emptyLayer(layer) {

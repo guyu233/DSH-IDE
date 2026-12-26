@@ -1,10 +1,10 @@
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
 import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots/client';
-import { createPanelPins } from "./panel-pins.js";
-import { HeaderLeadingControls } from "./HeaderLeadingControls.js";
-import { SidebarRoot } from "./SidebarRoot.js";
-import { PanelIcon, PanelTrailing } from "./PanelIcon.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
+import { createPanelPins } from './panel-pins.js';
+import { HeaderLeadingControls } from './HeaderLeadingControls.js';
+import { SidebarRoot } from './SidebarRoot.js';
+import { PanelIcon, PanelTrailing } from './PanelIcon.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
 /** The section occupant receives the scroller hook from each render's hookContext. */
 const SIDEBAR_SECTION_INJECT = {
     hooks: { sectionScroller: (_standard, { useSectionScroller }) => useSectionScroller },

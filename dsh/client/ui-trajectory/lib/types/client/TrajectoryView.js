@@ -1,13 +1,13 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Trajectory view: compact summary over a turn-aware event ledger. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { TrajectoryTable, } from "./TrajectoryTable.js";
-import { TrajectoryToolbar } from "./TrajectoryToolbar.js";
-import { TrajectoryTimeline } from "./TrajectoryTimeline.js";
-import { appendTrajectoryPartialLayout, deriveTrajectoryLayout, } from "./layout.js";
-import { trajectoryTimelineFocusIndexes, } from "./timeline.js";
-import { trajectoryRecordId } from "./trajectory-record.js";
-import { TrajectorySearchIndex } from "./trajectory-search-index.js";
+import { TrajectoryTable, } from './TrajectoryTable.js';
+import { TrajectoryToolbar } from './TrajectoryToolbar.js';
+import { TrajectoryTimeline } from './TrajectoryTimeline.js';
+import { appendTrajectoryPartialLayout, deriveTrajectoryLayout, } from './layout.js';
+import { trajectoryTimelineFocusIndexes, } from './timeline.js';
+import { trajectoryRecordId } from './trajectory-record.js';
+import { TrajectorySearchIndex } from './trajectory-search-index.js';
 import css from './views.module.css';
 const EMPTY_TURN_IDS = new Set();
 const EMPTY_RECORD_IDS = new Set();
@@ -485,7 +485,7 @@ export function TrajectoryView({ useSession, useTrajectory, useDuration, watchTo
         setHistoryNodeLimit(limit => limit + HISTORY_PAGE_NODES);
         return true;
     }, [hasResidentOlderHistory, loadOlder]);
-    return (_jsxs("div", { className: css.root, "data-conversation-composer-overlay": "", children: [_jsx(TrajectoryToolbar, { actualDuration: actualDuration, onActualDurationChange: handleActualDurationChange, actualTime: actualTime, onActualTimeChange: handleActualTimeChange, allTurnsCollapsed: allTurnsCollapsed, onToggleAllTurns: toggleAllTurns, allAssistantsCollapsed: allAssistantsCollapsed, onToggleAllAssistants: toggleAllAssistants, allSubCallsCollapsed: allSubCallsCollapsed, onToggleAllSubCalls: toggleAllSubCalls, searchQuery: searchQuery, onSearchQueryChange: setSearchQuery, t: t }), _jsx(TrajectoryTimeline, { t: t, turns: timelineTurns, mode: timelineMode, range: timelineRange, hasEarlierRecords: hasOlderHistory, onLoadEarlier: loadEarlierHistory, selectedIndex: selectedTimelineIndex, searchMatchIndexes: searchMatchIndexes, onRangeChange: handleTimelineRangeChange, onRecordSelect: handleTimelineRecordSelect, onRecordFocus: handleTimelineRecordFocus }), _jsx("div", { className: css.ledger, children: _jsx(TrajectoryTable, { t: t, watchToolResult: watchToolResult, stringWrapping: jsonStringWrapping === undefined ? undefined : {
+    return (_jsxs("div", { className: css.root, children: [_jsx(TrajectoryToolbar, { actualDuration: actualDuration, onActualDurationChange: handleActualDurationChange, actualTime: actualTime, onActualTimeChange: handleActualTimeChange, allTurnsCollapsed: allTurnsCollapsed, onToggleAllTurns: toggleAllTurns, allAssistantsCollapsed: allAssistantsCollapsed, onToggleAllAssistants: toggleAllAssistants, allSubCallsCollapsed: allSubCallsCollapsed, onToggleAllSubCalls: toggleAllSubCalls, searchQuery: searchQuery, onSearchQueryChange: setSearchQuery, t: t }), _jsx(TrajectoryTimeline, { t: t, turns: timelineTurns, mode: timelineMode, range: timelineRange, hasEarlierRecords: hasOlderHistory, onLoadEarlier: loadEarlierHistory, selectedIndex: selectedTimelineIndex, searchMatchIndexes: searchMatchIndexes, onRangeChange: handleTimelineRangeChange, onRecordSelect: handleTimelineRecordSelect, onRecordFocus: handleTimelineRecordFocus }), _jsx("div", { className: css.ledger, children: _jsx(TrajectoryTable, { t: t, watchToolResult: watchToolResult, stringWrapping: jsonStringWrapping === undefined ? undefined : {
                         ...jsonStringWrapping,
                         label: t('record.wrapLines'),
                     }, renderSlot: renderSlot, loadImage: loadImage, requestNumbers: requestNumbers, turns: timelineTurns, streamingCells: streamingCells, timelineFocusIndexes: timelineFocusIndexes, searchMatchIndexes: searchMatchIndexes, onSelectedIndexChange: setSelectedTimelineIndex, onRecordSelect: handleRecordSelect, recordSelection: timelineRecordSelection, recordFocus: timelineRecordFocus, historyLoading: historyLoading, olderHistoryLoading: olderHistoryLoading, historyStartSeq: historyBaseSeq, hasOlderRecords: hasOlderHistory, onLoadOlder: loadEarlierHistory, onClearSelection: clearTimelineSelection, collapsedTurns: collapsedTurns, onToggleTurn: toggleTurn, collapsedAssistants: collapsedAssistants, onToggleAssistant: toggleAssistant, collapsedTools: collapsedTools, onToggleTool: toggleTool, inspectCallId: inspectCallId, inspectRequest: inspectRequestFocus, onInspectApplied: completeViewRequest }) })] }));

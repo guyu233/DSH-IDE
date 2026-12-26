@@ -1,5 +1,5 @@
-import { trajectoryNode } from "./trajectory-definition-common.js";
-import { contextForm, contextProducer } from "./trajectory-event-projection.js";
+import { trajectoryNode } from './trajectory-definition-common.js';
+import { contextForm, contextProducer } from './trajectory-event-projection.js';
 const EMPTY_PENDING = { kind: 'snapshot', ids: [] };
 const EMPTY_CURRENT_CLAIMED = new Set();
 function materializePending(state) {

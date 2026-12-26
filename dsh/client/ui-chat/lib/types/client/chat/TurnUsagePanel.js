@@ -1,9 +1,9 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Completed-Turn token usage action and its accounting details dialog. */
 import { createPortal } from 'react-dom';
 import { getFloatingPortalRoot, IconDatabaseOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { formatCacheHitPercent, formatExactTokens, formatTokens } from "./token-format.js";
-import { useStatDialog } from "./stat-dialog.js";
+import { formatCacheHitPercent, formatExactTokens, formatTokens } from './token-format.js';
+import { useStatDialog } from './stat-dialog.js';
 import css from './TurnUsagePanel.module.css';
 import dialogCss from './stat-dialog.module.css';
 function formatCompactCount(value, t) {

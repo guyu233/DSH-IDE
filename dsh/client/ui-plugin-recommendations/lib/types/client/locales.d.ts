@@ -1,22 +1,19 @@
 /** Typed product copy for recommendation cards. */
 export declare const zh: {
-    heading: string;
     official: string;
+    dismiss: string;
     detailsFor: string;
     'version-error': string;
     'management-error': string;
     enable: string;
-    dismiss: string;
     working: string;
-    scope: string;
-    enabled: string;
-    'already-enabled': string;
-    dismissed: string;
     'restart-required': string;
+    enableFailedToast: string;
+    installFailedToast: string;
+    dismissFailedToast: string;
     failed: string;
     retry: string;
     unconfirmed: string;
-    'lookup-failed': string;
     retryLookup: string;
     unavailable: string;
     unknown: string;
@@ -35,23 +32,20 @@ export declare const zh: {
 export type RecommendationKey = keyof typeof zh;
 /** English card copy. */
 export declare const en: {
-    heading: string;
     official: string;
+    dismiss: string;
     detailsFor: string;
     'version-error': string;
     'management-error': string;
     enable: string;
-    dismiss: string;
     working: string;
-    scope: string;
-    enabled: string;
-    'already-enabled': string;
-    dismissed: string;
     'restart-required': string;
+    enableFailedToast: string;
+    installFailedToast: string;
+    dismissFailedToast: string;
     failed: string;
     retry: string;
     unconfirmed: string;
-    'lookup-failed': string;
     retryLookup: string;
     unavailable: string;
     unknown: string;
@@ -68,23 +62,20 @@ export declare const en: {
 };
 /** Japanese card copy. */
 export declare const ja: {
-    heading: string;
     official: string;
+    dismiss: string;
     detailsFor: string;
     'version-error': string;
     'management-error': string;
     enable: string;
-    dismiss: string;
     working: string;
-    scope: string;
-    enabled: string;
-    'already-enabled': string;
-    dismissed: string;
     'restart-required': string;
+    enableFailedToast: string;
+    installFailedToast: string;
+    dismissFailedToast: string;
     failed: string;
     retry: string;
     unconfirmed: string;
-    'lookup-failed': string;
     retryLookup: string;
     unavailable: string;
     unknown: string;
@@ -101,23 +92,20 @@ export declare const ja: {
 };
 /** Spanish card copy. */
 export declare const es: {
-    heading: string;
     official: string;
+    dismiss: string;
     detailsFor: string;
     'version-error': string;
     'management-error': string;
     enable: string;
-    dismiss: string;
     working: string;
-    scope: string;
-    enabled: string;
-    'already-enabled': string;
-    dismissed: string;
     'restart-required': string;
+    enableFailedToast: string;
+    installFailedToast: string;
+    dismissFailedToast: string;
     failed: string;
     retry: string;
     unconfirmed: string;
-    'lookup-failed': string;
     retryLookup: string;
     unavailable: string;
     unknown: string;
@@ -134,23 +122,20 @@ export declare const es: {
 };
 /** French card copy. */
 export declare const fr: {
-    heading: string;
     official: string;
+    dismiss: string;
     detailsFor: string;
     'version-error': string;
     'management-error': string;
     enable: string;
-    dismiss: string;
     working: string;
-    scope: string;
-    enabled: string;
-    'already-enabled': string;
-    dismissed: string;
     'restart-required': string;
+    enableFailedToast: string;
+    installFailedToast: string;
+    dismissFailedToast: string;
     failed: string;
     retry: string;
     unconfirmed: string;
-    'lookup-failed': string;
     retryLookup: string;
     unavailable: string;
     unknown: string;
@@ -167,23 +152,20 @@ export declare const fr: {
 };
 /** German card copy. */
 export declare const de: {
-    heading: string;
     official: string;
+    dismiss: string;
     detailsFor: string;
     'version-error': string;
     'management-error': string;
     enable: string;
-    dismiss: string;
     working: string;
-    scope: string;
-    enabled: string;
-    'already-enabled': string;
-    dismissed: string;
     'restart-required': string;
+    enableFailedToast: string;
+    installFailedToast: string;
+    dismissFailedToast: string;
     failed: string;
     retry: string;
     unconfirmed: string;
-    'lookup-failed': string;
     retryLookup: string;
     unavailable: string;
     unknown: string;
@@ -200,23 +182,20 @@ export declare const de: {
 };
 /** Russian card copy. */
 export declare const ru: {
-    heading: string;
     official: string;
+    dismiss: string;
     detailsFor: string;
     'version-error': string;
     'management-error': string;
     enable: string;
-    dismiss: string;
     working: string;
-    scope: string;
-    enabled: string;
-    'already-enabled': string;
-    dismissed: string;
     'restart-required': string;
+    enableFailedToast: string;
+    installFailedToast: string;
+    dismissFailedToast: string;
     failed: string;
     retry: string;
     unconfirmed: string;
-    'lookup-failed': string;
     retryLookup: string;
     unavailable: string;
     unknown: string;
@@ -233,23 +212,20 @@ export declare const ru: {
 };
 /** Portuguese card copy. */
 export declare const pt: {
-    heading: string;
     official: string;
+    dismiss: string;
     detailsFor: string;
     'version-error': string;
     'management-error': string;
     enable: string;
-    dismiss: string;
     working: string;
-    scope: string;
-    enabled: string;
-    'already-enabled': string;
-    dismissed: string;
     'restart-required': string;
+    enableFailedToast: string;
+    installFailedToast: string;
+    dismissFailedToast: string;
     failed: string;
     retry: string;
     unconfirmed: string;
-    'lookup-failed': string;
     retryLookup: string;
     unavailable: string;
     unknown: string;

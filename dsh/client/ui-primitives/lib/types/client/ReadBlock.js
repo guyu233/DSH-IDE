@@ -1,12 +1,12 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import clsx from 'clsx';
-import { FoldToggle } from "./FoldToggle.js";
-import { writeClipboard } from "./clipboard.js";
-import { CodeToolbar } from "./CodeToolbar.js";
+import { FoldToggle } from './FoldToggle.js';
+import { writeClipboard } from './clipboard.js';
+import { CodeToolbar } from './CodeToolbar.js';
 import cardCss from './CodeCard.module.css';
-import { grammarLoadCount, highlightLines, subscribeGrammarLoaded, } from "./markdown/highlight.js";
-import { useViewportHighlighting } from "./markdown/useViewportHighlighting.js";
+import { grammarLoadCount, highlightLines, subscribeGrammarLoaded, } from './markdown/highlight.js';
+import { useViewportHighlighting } from './markdown/useViewportHighlighting.js';
 import css from './ReadBlock.module.css';
 /**
  * Content lines shown before the height cap collapses the middle. Matches

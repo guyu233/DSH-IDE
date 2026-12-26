@@ -1,7 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback } from 'react';
 import clsx from 'clsx';
-import { Pill } from "./Pill.js";
+import { Pill } from './Pill.js';
 import css from './SegmentedTabs.module.css';
 /** One tab button; its own component keeps the click and key handlers stable. */
 function SegmentedTabButton({ item, index, value, onSelect, onKeyDown }) {

@@ -1,6 +1,6 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { IconGlobeOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { currentBrowserTarget } from "../browser/BrowserPersistence.js";
+import { currentBrowserTarget } from '../browser/BrowserPersistence.js';
 import css from './Browser.module.css';
 /** Browser icon and current host name. */
 export function BrowserTitle({ useTabInfo, useStore }) {

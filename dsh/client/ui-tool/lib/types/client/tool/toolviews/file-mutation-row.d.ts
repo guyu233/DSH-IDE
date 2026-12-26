@@ -7,7 +7,7 @@ type FileMutationRowProps = ToolCallViewProps & ToolFileInjected & PropsLocale<'
  * Shows the path and decoded input size through preparation, execution, and
  * settlement, with the applied diff available once the call settles.
  */
-export declare function FileMutationRow({ toolName, block, cwd, home, openFile, useContextMenu, sessionId, resolveFilePath, inspect, useDisclosure, t, }: FileMutationRowProps): import("react").JSX.Element;
+export declare function FileMutationRow({ toolName, block, cwd, home, openFile, useContextMenu, sessionId, resolveFilePath, resolveFileHost, inspect, useDisclosure, t, }: FileMutationRowProps): import("react").JSX.Element;
 /** Registers file-mutation conversation rows. */
 export declare const fileMutationToolview: {
     name: string;

@@ -1,5 +1,5 @@
-import { installReading } from "./read.js";
-import { UiSessionStatus } from "./status.js";
+import { installReading } from './read.js';
+import { UiSessionStatus } from './status.js';
 /** Required Controller, Remote, generated reading namespace, access, renderer, and Session UI services. */
 export const inject = ['remote', 'remote:sessionStatus', 'remoteAccess', 'sessions', 'slots', 'uiSession'];
 /**

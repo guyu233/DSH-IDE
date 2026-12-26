@@ -1,4 +1,4 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /**
  * Global plugin management: grouped cards for official configuration and
  * optional bundles, the Installed group's cards for the profile's bundles,
@@ -13,21 +13,21 @@ import { Button, FailureNotice, focusWithoutRing, IconArrowBigUpOutlineRegular, 
 import { CONNECTOR_BUNDLES, EXTENSION_BUNDLES, MORE_BUNDLES } from '@deepseek-ai/dsh-official-bundles';
 import { listedInPlugins } from '@deepseek-ai/dsh-plugin-manager/catalog';
 import { localizedValues, TextSearchIndex } from '@deepseek-ai/dsh-util-text-search';
-import { rowConfigKey } from "./config-ledger.js";
-import { INSTALL_GIT_EXAMPLE, INSTALL_PATH_EXAMPLE } from "./locales.js";
-import { bundleBusy, asksMirror, githubRecoveryRegistry, isInstallPending, offeredRegistries, rowKey, updateCandidate, } from "./manager-store.js";
-import { managementText, noticeText, packageText, registryText, restartText, rowText } from "./presentation.js";
-import { UpdateDialog, VersionSection } from "./versions.js";
-import { BuildApproval } from "./BuildApproval.js";
-import { BundleDetailSection, bundleDocumentHasOverview, bundleDocumentImage, } from "./BundleDetailSection.js";
-import { bundleDetailKey } from "./detail-store.js";
-import { OFFICIAL_PREVIEW_DOCUMENT, officialPreviewFile } from "./official-previews.js";
-import { ClientSyncNotice } from "./ClientSyncNotice.js";
-import { PackageErrorNotice } from "./PackageErrorNotice.js";
-import { MyPluginsWorkspace } from "./MyPluginsWorkspace.js";
-import { CARD_ARTWORK_SIZE, PackageArtwork, PluginDetailHero } from "./PluginDetailShell.js";
-import { PluginDetailSkeleton } from "./PluginDetailSkeleton.js";
-import { useDetailInformation } from "./use-detail-information.js";
+import { rowConfigKey } from './config-ledger.js';
+import { INSTALL_GIT_EXAMPLE, INSTALL_PATH_EXAMPLE } from './locales.js';
+import { bundleBusy, asksMirror, githubRecoveryRegistry, isInstallPending, offeredRegistries, rowKey, updateCandidate, } from './manager-store.js';
+import { managementText, noticeText, packageText, registryText, restartText, rowText } from './presentation.js';
+import { UpdateDialog, VersionSection } from './versions.js';
+import { BuildApproval } from './BuildApproval.js';
+import { BundleDetailSection, bundleDocumentHasOverview, bundleDocumentImage, } from './BundleDetailSection.js';
+import { bundleDetailKey } from './detail-store.js';
+import { OFFICIAL_PREVIEW_DOCUMENT, officialPreviewFile } from './official-previews.js';
+import { ClientSyncNotice } from './ClientSyncNotice.js';
+import { PackageErrorNotice } from './PackageErrorNotice.js';
+import { MyPluginsWorkspace } from './MyPluginsWorkspace.js';
+import { CARD_ARTWORK_SIZE, PackageArtwork, PluginDetailHero } from './PluginDetailShell.js';
+import { PluginDetailSkeleton } from './PluginDetailSkeleton.js';
+import { useDetailInformation } from './use-detail-information.js';
 import my from './MyPluginsWorkspace.module.css';
 import unified from './UnifiedPluginDetail.module.css';
 import css from './PluginManagerPage.module.css';

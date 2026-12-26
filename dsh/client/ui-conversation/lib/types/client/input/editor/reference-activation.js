@@ -1,7 +1,7 @@
 /** Route composer clicks through the live reference owner without editing the draft. */
 import { $getNearestNodeFromDOMNode, $getSelection, $isRangeSelection, CLICK_COMMAND, COMMAND_PRIORITY_LOW, } from 'lexical';
-import { $isReferenceChipNode } from "./chip-node.js";
-import { TextRefNode } from "./text-ref.js";
+import { $isReferenceChipNode } from './chip-node.js';
+import { TextRefNode } from './text-ref.js';
 /**
  * Install preview activation for atomic chips and editable reference tokens.
  * @param editor - composer editor.

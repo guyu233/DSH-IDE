@@ -1,10 +1,10 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Discover: search one plugin market index, read an entry's page, and install or update a version. */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button, FailureNotice, useRetryNotice, IconChevronDownOutlineRegular, IconPlusOutlineRegular, IconRefreshOutlineRegular, IconSearchOutlineRegular, IconSlidersTwoOutlineRegular, IconTrashOutlineRegular, IconWarningOutlineRegular, Input, Menu, Modal, Pill, PluginArtworkDefault, StateDot, Tag, Tooltip, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { isGitMarketIndexSourceAddress } from '@deepseek-ai/dsh-plugin-market-index/source';
-import { displayDeclarations, indexLabel, indexMenuItems, presentedVersion, sourceFacts, withText, } from "./presentation.js";
-import { PluginDetailSection } from "./PluginDetailSection.js";
+import { displayDeclarations, indexLabel, indexMenuItems, presentedVersion, sourceFacts, withText, } from './presentation.js';
+import { PluginDetailSection } from './PluginDetailSection.js';
 import css from './DiscoverSection.module.css';
 /** Typing pause before the query text is sent. */
 const TEXT_DELAY_MS = 250;

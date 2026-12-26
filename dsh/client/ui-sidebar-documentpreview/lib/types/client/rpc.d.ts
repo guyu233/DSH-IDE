@@ -9,36 +9,41 @@
 import type { ClientRemote } from '@deepseek-ai/dsh-api-gateway/client';
 import type { RemoteResult } from '@deepseek-ai/dsh-api-remotes/client';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
-import type { WorkspaceFileBytes, WorkspaceFileText } from '@deepseek-ai/dsh-api-workspace-files/types';
+import type { WorkspaceFileBytes, WorkspaceFileText, WorkspaceLocation } from '@deepseek-ai/dsh-api-workspace-files/types';
 /** The slice of the Client Remote this package calls: the generated `workspaceFiles.read`, one page of lines per call. */
 export interface WorkspaceFilesReadRemote {
     readonly workspaceFiles: Pick<ClientRemote['workspaceFiles'], 'read'>;
 }
 /**
  * The read one page performs, injected so the face stays host-free.
- *
- * The session travels with the call because the endpoint resolves the workspace
- * root from it: the same path means different files in different sessions. A
- * Remote call does not reject: the result carries the failure.
+ * A Remote call does not reject: the result carries the failure.
  */
-export type ReadWorkspaceFilePage = (sessionId: SessionId, path: string, offset: number, signal: AbortSignal) => Promise<RemoteResult<WorkspaceFileText>>;
-/** The file one tab reads: the session the read runs under and the path handed to the Host. */
+export type ReadWorkspaceFilePage = (sessionId: SessionId, location: WorkspaceLocation, offset: number, signal: AbortSignal) => Promise<RemoteResult<WorkspaceFileText>>;
+/** The file one tab reads: the session, optional execution host, and path handed to the Host. */
 export interface SessionFile {
-    /** The Session whose workspace resolves relative paths. */
+    /** The Session authorizing the read. */
     readonly sessionId: SessionId;
-    /** The path the Host receives, absolute or relative to the addressed Session's workspace. */
+    /** Non-local execution host identifier; absent for the local filesystem. */
+    readonly hostId?: string;
+    /** Absolute path the Host receives on the addressed host. */
     readonly path: string;
 }
 /**
- * The session and path one `dsh-resource://file/…` address names.
+ * Build the wire `WorkspaceLocation` for one addressed Session file.
+ * @param file - path and optional host identity.
+ * @returns wire location carrying `path` and optional `hostId`.
+ */
+export declare function locationOf(file: Pick<SessionFile, 'hostId' | 'path'>): WorkspaceLocation;
+/**
+ * The session, optional host, and path one `dsh-resource://file/…` address names.
  *
- * A `session` address names its own session and a relative or absolute path, so
- * a tab addressed into another session reads from that session. An `absolute`
+ * A `session` address names its own session, optional host, and path, so
+ * a tab addressed into another session or host reads from that target. An `absolute`
  * address carries no session and cannot be read here. The registry routes only
  * session-scoped `file` addresses to this type, so an address `parseFileAddress`
  * rejects or that carries no session is a programming error and throws.
  * @param address - a tab's `dsh-resource://file/…` address.
- * @returns the session and the path to hand the endpoint.
+ * @returns the session, optional host, and path to hand the endpoint.
  */
 export declare function hostFileOf(address: string): SessionFile;
 /**

@@ -1,13 +1,13 @@
 import { relativeTime } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { FileReference, FolderReference, } from "./FileReference.js";
-import { createPathPresence } from "./path-presence.js";
-import { fileReferenceRule, folderReferenceRule, lineRangeFromChipLabel, lineRangeFromMention, mentionPath, } from "./user-text-rules.js";
+import { FileReference, FolderReference, } from './FileReference.js';
+import { createPathPresence } from './path-presence.js';
+import { fileReferenceRule, folderReferenceRule, lineRangeFromChipLabel, lineRangeFromMention, mentionPath, } from './user-text-rules.js';
 import { formatFileMention } from '@deepseek-ai/dsh-file-reference/grammar';
-import { abbreviateHomePath, fileAddressFor, listedWorkingDirectory, resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path';
+import { abbreviateHomePath, fileAddressFor, listedWorkingDirectory, resolveWorkspacePath, } from '@deepseek-ai/dsh-util-workspace-path';
 import { isDshIdeShell, openIdeFile } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { en, ja, es, fr, de, ru, pt, NS, zh } from "./locales.js";
-import { registerReferenceMenu } from "./context-menu.js";
-import { registerSessionDrop } from "./session-drop.js";
+import { en, ja, es, fr, de, ru, pt, NS, zh } from './locales.js';
+import { registerReferenceMenu } from './context-menu.js';
+import { registerSessionDrop } from './session-drop.js';
 /** Required services: the trigger registry, the Remote namespaces, and the copy. */
 export const inject = [
     'inputTriggers', 'locale', 'sessions', 'remote', 'remote:fileReferences',
@@ -24,7 +24,14 @@ export function apply(ctx) {
     ctx.inject(['conversation'], (dropCtx) => { registerSessionDrop(dropCtx, t); });
     const sessions = ctx.get('sessions');
     const localDirectory = (id) => listedWorkingDirectory(sessions.list.getSnapshot(), id);
-    const presence = createPathPresence((sessionId, path, signal) => ctx.remote.workspaceFiles.stat(sessionId, path, signal));
+    const presence = createPathPresence((sessionId, path, signal) => {
+        const binding = sessions.binding(sessionId);
+        const execHost = binding?.session.projections.faceOf('workingDirectoryHost').getSnapshot() ?? undefined;
+        const cwd = binding?.session.executionWorkingDirectory() ?? localDirectory(sessionId);
+        const resolvedPath = resolveWorkspacePath(cwd, path);
+        const location = execHost === undefined ? { path: resolvedPath } : { hostId: execHost.id, path: resolvedPath };
+        return ctx.remote.workspaceFiles.stat(sessionId, location, signal);
+    });
     ctx.effect(() => () => { presence.dispose(); }, 'ui-reference: mention path stats');
     const presenceFor = (sessionId) => ({
         keyedHooks: { pathPresence: path => presence.source(sessionId, path) },

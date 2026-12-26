@@ -6,7 +6,7 @@
 import type { BoundActions } from '@deepseek-ai/dsh-client-store';
 import type { TabId } from '@deepseek-ai/dsh-client-ui-dockkit/client';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
-import type { ReadDocumentBytes, ReadWorkspaceFilePage, SessionFile } from './rpc.ts';
+import { type ReadDocumentBytes, type ReadWorkspaceFilePage, type SessionFile } from './rpc.ts';
 import type { TextStore } from './store.ts';
 import type { Resources } from '@deepseek-ai/dsh-client-resources/client';
 /** The preview's injected business face, as the body receives it. */

@@ -1,4 +1,3 @@
-/** Serve change summaries and comparisons, and open declared or changed workspace files verified by the viewed Session's filesystem. */
 import type { Context } from '@deepseek-ai/cordis';
 /**
  * Register the deliverables routes inside Connection's authentication fence:

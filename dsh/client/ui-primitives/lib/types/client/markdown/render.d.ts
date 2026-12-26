@@ -95,6 +95,8 @@ export interface MarkdownRenderContext {
     readonly pathImages: MarkdownPathImages | undefined;
     /** Raw HTML renders nothing instead of literal text. */
     readonly omitHtml: boolean;
+    /** Settled root opted into text selection interactions, retaining off-DOM local-link metadata even without openFile. */
+    readonly textInteractionSource?: boolean;
     /** Inside an anchor's children: interactive mentions must not nest there. */
     readonly inLink?: boolean;
     /** Reference targets visible to this pass. */

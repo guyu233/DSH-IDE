@@ -10,7 +10,7 @@ export interface ExcelLimits {
     timeoutMs: number;
 }
 /** Content categories reported in stable order when XLSX preview omits them. */
-export declare const EXCEL_UNSUPPORTED_FEATURES: readonly ["charts", "images", "shapes", "conditionalFormatting"];
+export declare const EXCEL_UNSUPPORTED_FEATURES: readonly ['charts', 'images', 'shapes', 'conditionalFormatting'];
 /** A detected workbook feature that the spreadsheet preview does not display. */
 export type ExcelUnsupportedFeature = typeof EXCEL_UNSUPPORTED_FEATURES[number];
 /** Preview data, missing formula results, and detected content that is not displayed. */

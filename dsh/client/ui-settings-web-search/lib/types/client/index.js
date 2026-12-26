@@ -7,9 +7,9 @@
  * `web`; a provider's own controls appear only while the Host serves its
  * namespace.
  */
-import { WebSearchCard } from "./WebSearchCard.js";
-import { WEB_API_NS, WEB_NS, WEB_SEARCH_NS, WebSearchCardController } from "./web-search-card-controller.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
+import { WebSearchCard } from './WebSearchCard.js';
+import { WEB_API_NS, WEB_NS, WEB_SEARCH_NS, WebSearchCardController } from './web-search-card-controller.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
 /** Dictionary namespace owned by this plugin. */
 export const NS = 'settings.webSearch';
 /** Required services (cordis fiber inject). */

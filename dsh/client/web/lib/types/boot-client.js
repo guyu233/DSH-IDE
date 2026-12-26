@@ -1,5 +1,5 @@
 import Loader from '@deepseek-ai/cordis-plugin-loader';
-import { STATE_LABELS } from "./loader-status.js";
+import { STATE_LABELS } from './loader-status.js';
 /**
  * A listed entry must activate if present in the manifest. Missing entries are allowed, but an
  * unsatisfied dependency of a present entry can block startup.

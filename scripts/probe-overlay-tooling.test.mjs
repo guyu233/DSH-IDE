@@ -165,4 +165,41 @@ function pruneTextFile(m) { return m.pruneFile || 'prune.globs' }
   } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
 }
 
+
+// ── G10 gate-self-test: reverse injection ───────────────────────────────────────
+// A gate that never fails is not a gate. Inject one violation per budget axis into the
+// real manifest, run the shipped verifier, and assert it turns red — then restore the
+// manifest and prove the bytes came back. The verifier derives its root from its own
+// module URL (not cwd), so a temp-copy fixture would silently test nothing.
+{
+  const manifestPath = path.join(repoRoot, 'dsh', 'workbench-overlays', 'manifest.json')
+  const original = fs.readFileSync(manifestPath)
+  const originalHash = createHash('sha256').update(original).digest('hex')
+  let injected = false
+  try {
+    const m = JSON.parse(original.toString('utf8'))
+    m.budget.maxPatchedFiles = 0            // every real patch is now over budget
+    m.budget.maxPatchLines = 0
+    m.budget.maxForkedFiles = 0
+    m.budget.maxHotPathPatches = 0
+    fs.writeFileSync(manifestPath, JSON.stringify(m, null, 2) + '\n')
+    injected = true
+    const r = spawnSync(process.execPath, [path.join(repoRoot, 'scripts', 'dsh-upstream-verify.mjs'), '--budget'], {
+      cwd: repoRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
+    })
+    const out = (r.stdout ?? '') + (r.stderr ?? '')
+    assert.notEqual(r.status, 0, 'G10: verifier must fail when every budget axis is exceeded')
+    assert.match(out, /patch budget exceeded/, 'G10: patched-file ratchet must report')
+    assert.match(out, /patch line budget exceeded/, 'G10: patch-line ratchet must report')
+    assert.match(out, /fork budget exceeded/, 'G10: fork ratchet must report')
+    assert.match(out, /hot-path patch budget exceeded/, 'G10: hot-path ratchet must report')
+  } finally {
+    if (injected) {
+      fs.writeFileSync(manifestPath, original)
+      const restored = createHash('sha256').update(fs.readFileSync(manifestPath)).digest('hex')
+      assert.equal(restored, originalHash, 'G10: manifest must be restored byte-for-byte after the self-test')
+    }
+  }
+}
+
 console.log('OK overlay tooling: OV-1 sync entry, OV-4 upgrade classifier (fixture), OV-5 patch renderer')

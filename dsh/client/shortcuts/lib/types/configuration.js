@@ -1,6 +1,6 @@
 /** Validated preference documents and deterministic conflict resolution, without browser dependencies. */
 import { assertNever } from '@deepseek-ai/dsh-util-values';
-import { bindingKey, isWebBindingAllowed, normalizeBinding } from "./binding.js";
+import { bindingKey, isWebBindingAllowed, normalizeBinding } from './binding.js';
 const record = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 const commandPattern = /^[a-z][a-zA-Z0-9-]*(?:\.[a-zA-Z][a-zA-Z0-9-]*)+$/u;
 /**

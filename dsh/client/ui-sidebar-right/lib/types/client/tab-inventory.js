@@ -1,6 +1,6 @@
 /** Metadata inventory of saved and adopted layouts without mounting their content. */
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
-import { readSidebarLayout, sidebarPersistence } from "./persistence.js";
+import { readSidebarLayout, sidebarPersistence } from './persistence.js';
 /** Derived membership only; layout stores remain the persisted authority. */
 export class SidebarTabInventory {
     sessions = new Map();

@@ -8,7 +8,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
  * click echo.
  */
 import { IconChevronDownOutlineRegular, IconChevronUpOutlineRegular, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { FONT_SIZE_SPECS } from "../theme-settings.js";
+import { FONT_SIZE_SPECS } from '../theme-settings.js';
 import css from './FontSizeRow.module.css';
 /**
  * Render the font-size row.

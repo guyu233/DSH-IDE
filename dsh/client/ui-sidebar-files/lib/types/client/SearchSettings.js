@@ -7,7 +7,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useId, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { IconCloseOutlineRegular, IconPlusOutlineRegular, IconRefreshOutlineRegular, IconTrashOutlineRegular, Tooltip, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { addRule, defaultRules, isDefaultRules, removeRule, setRuleEnabled, } from "./search-rules.js";
+import { addRule, defaultRules, isDefaultRules, removeRule, setRuleEnabled, } from './search-rules.js';
 import css from './FilesBody.module.css';
 /**
  * The settings panel.

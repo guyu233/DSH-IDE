@@ -1,4 +1,4 @@
-import { isVisibleChatNode } from "../contract/chat-visibility.js";
+import { isVisibleChatNode } from '../contract/chat-visibility.js';
 /**
  * Preview budgets, sized to the rail card's clamps (one prompt line, up to
  * three response lines) and mirrored by the turnOutline projection so a turn

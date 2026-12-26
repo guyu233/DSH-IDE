@@ -1,10 +1,10 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, } from 'react';
 import clsx from 'clsx';
 import { Button, IconCheckOutlineRegular, IconChevronDownOutlineRegular, IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular, IconChevronUpOutlineRegular, IconCloseOutlineRegular, IconEditOutlineRegular, MarkdownText, Tooltip, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { planReviewOf } from "./contract/slots.js";
-import { PlanReviewPanel } from "./PlanReviewPanel.js";
-import { answerBlockText } from "./question-reply.js";
+import { planReviewOf } from './contract/slots.js';
+import { PlanReviewPanel } from './PlanReviewPanel.js';
+import { answerBlockText } from './question-reply.js';
 import css from './QuestionComposer.module.css';
 /** A removed card can remain mounted until the composer seat updates. */
 const REMOVED_CARD = {

@@ -1,4 +1,4 @@
-import { ResourceRegistry } from "./resources.js";
+import { ResourceRegistry } from './resources.js';
 /** Required browser services. */
 export const inject = ['slots'];
 /**

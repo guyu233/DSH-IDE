@@ -2,7 +2,7 @@ import { jsx as _jsx } from "react/jsx-runtime";
 /** The agent loop's settings page: how many tool calls one step may run at once. */
 import { useCallback } from 'react';
 import { SettingsForm, SettingsValueField } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { formLabels } from "./locales.js";
+import { formLabels } from './locales.js';
 /**
  * Render the agent loop's one-liner or its settings form, as the Plugins page asks.
  * @param props - the view asked for, locale copy, the form snapshot, and its actions.

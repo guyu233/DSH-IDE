@@ -1,9 +1,9 @@
 /** Chat-owned segmentation and incremental summaries over materialized Node inputs. */
 import { brandString } from '@deepseek-ai/dsh-brand';
-import { hasAssistantReplyContent } from "../contract/assistant-content.js";
-import { isVisibleChatNode } from "../contract/chat-visibility.js";
-import { isAtOrOutside } from "../contract/group-tree.js";
-import { processActivity } from "./process-activity.js";
+import { hasAssistantReplyContent } from '../contract/assistant-content.js';
+import { isVisibleChatNode } from '../contract/chat-visibility.js';
+import { isAtOrOutside } from '../contract/group-tree.js';
+import { processActivity } from './process-activity.js';
 function turnOf(node) {
     const location = node.location;
     return location.kind === 'turn' || location.kind === 'step' ? location.turn.turn : undefined;

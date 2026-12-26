@@ -1,4 +1,4 @@
-import type { InputTriggerCandidate } from '@deepseek-ai/dsh-client-ui-input-trigger/client';
+import type { InputTriggerCandidate } from '@deepseek-ai/dsh-client-input-trigger/client';
 import type { TranslateNS } from '@deepseek-ai/dsh-client-locale/client';
 import type { CommandDescriptor } from '@deepseek-ai/dsh-commands/types';
 /** The menu's two sections. */

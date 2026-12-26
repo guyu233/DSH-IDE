@@ -9,7 +9,7 @@
  * provides React, React DOM, and TanStack Virtual from its own bundle; and each other workspace package in the list
  * is a dynamic Client package with `immediately: true` that registers through its own Client row.
  */
-export declare const PLATFORM_MODULES: readonly ["react", "react/jsx-runtime", "react-dom", "react-dom/client", "@deepseek-ai/cordis", "zod", "@tanstack/react-virtual", "@deepseek-ai/dsh-client-store", "@deepseek-ai/dsh-client-ui-slots", "@deepseek-ai/dsh-client-ui-primitives", "@deepseek-ai/dsh-client-ui-dockkit"];
+export declare const PLATFORM_MODULES: readonly ['react', 'react/jsx-runtime', 'react-dom', 'react-dom/client', '@deepseek-ai/cordis', 'zod', '@tanstack/react-virtual', '@deepseek-ai/dsh-client-store', '@deepseek-ai/dsh-client-ui-slots', '@deepseek-ai/dsh-client-ui-primitives', '@deepseek-ai/dsh-client-ui-dockkit'];
 /**
  * Named export carrying the module manifest of a `staticLinked` library. The library keeps its ordinary
  * exports; the manifest's factory returns those exports, without this one, and its `meta` describes the

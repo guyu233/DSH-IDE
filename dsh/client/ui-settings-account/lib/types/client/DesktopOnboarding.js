@@ -1,13 +1,13 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { hasOnboardingCredit } from "./onboarding-balance.js";
-import { OnboardingSurface } from "./OnboardingSurface.js";
-import { OnboardingWelcomeStep } from "./OnboardingWelcomeStep.js";
-import { OnboardingCreditStep } from "./OnboardingCreditStep.js";
-import { OnboardingPurposeStep } from "./OnboardingPurposeStep.js";
-import { OnboardingProcessStep } from "./OnboardingProcessStep.js";
-import { OnboardingConfirmation } from "./OnboardingConfirmation.js";
+import { hasOnboardingCredit } from './onboarding-balance.js';
+import { OnboardingSurface } from './OnboardingSurface.js';
+import { OnboardingWelcomeStep } from './OnboardingWelcomeStep.js';
+import { OnboardingCreditStep } from './OnboardingCreditStep.js';
+import { OnboardingPurposeStep } from './OnboardingPurposeStep.js';
+import { OnboardingProcessStep } from './OnboardingProcessStep.js';
+import { OnboardingConfirmation } from './OnboardingConfirmation.js';
 import backIcon from './assets/onboarding-back.svg';
 import css from './DesktopOnboarding.module.css';
 const onboardingPages = {

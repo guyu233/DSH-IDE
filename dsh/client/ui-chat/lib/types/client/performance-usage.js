@@ -1,6 +1,6 @@
 /** Performance detail preference, live immediately and reconciled with accepted Host settings. */
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
-import { DEFAULT_PERFORMANCE_USAGE } from "../chat-settings.js";
+import { DEFAULT_PERFORMANCE_USAGE } from '../chat-settings.js';
 /** Shared live preference for the settings row and chat statistics. */
 export class PerformanceUsagePolicy {
     host;

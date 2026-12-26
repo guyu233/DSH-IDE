@@ -2,7 +2,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Shared zoom viewport, gesture handling, anchoring, and fit-width measurement. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DOCUMENT_ZOOM, ZoomControls } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { FIT_WIDTH } from "./types.js";
+import { FIT_WIDTH } from './types.js';
 import css from './ZoomViewport.module.css';
 const PINCH_SETTLE_DELAY_MS = 120;
 const CONTROLS_HIDE_DELAY_MS = 420;

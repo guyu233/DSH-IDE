@@ -1,5 +1,5 @@
 /** Explicit browser and Desktop preference adapters; Desktop never falls back to browser storage. */
-import { ShortcutPersistence } from "../protocol.js";
+import { ShortcutPersistence } from '../protocol.js';
 /** Browser-profile and origin-local preference key. */
 export const SHORTCUT_STORAGE_KEY = 'dsh.keybindings.v1';
 /**

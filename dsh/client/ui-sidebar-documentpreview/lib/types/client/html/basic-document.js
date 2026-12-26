@@ -1,5 +1,5 @@
 /** Static HTML preview with no scripts, network resources, forms or nested frames. */
-import { decodeText } from "./bytes.js";
+import { decodeText } from './bytes.js';
 import DOMPurify from 'dompurify';
 /**
  * Prepare static content before the browser can load any document resources.

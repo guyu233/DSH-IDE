@@ -1,11 +1,11 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Strict per-session header/body content inserted into the resident conversation layout. */
 import { useCallback, useEffect, useMemo, useRef, useState, startTransition } from 'react';
 import clsx from 'clsx';
 import { Button, IconEllipsisOutlineRegular, Menu, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { resolveActiveView } from "../view-selection.js";
-import { FIXED_VIEW_ID } from "../view-pins.js";
-import { DefaultConversationViews } from "./DefaultConversationViews.js";
+import { resolveActiveView } from '../view-selection.js';
+import { FIXED_VIEW_ID } from '../view-pins.js';
+import { DefaultConversationViews } from './DefaultConversationViews.js';
 import css from './ConversationRoot.module.css';
 /** The View tab row's More launcher; its menu rows come from `conversation.session.header.views.actions`. */
 function ViewsMoreMenu({ label, current, entries, onOpen, onPinnedChange, renderSlot }) {

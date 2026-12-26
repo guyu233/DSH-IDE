@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react';
 import type { DockIntents } from '../contract/adapter.ts';
-import type { LayoutState, TabRecord } from '../contract/types.ts';
+import type { LayoutState, TabId, TabNavigation, TabRecord } from '../contract/types.ts';
 import type { SizePreview } from './PaneTree.tsx';
 import type { PaneCallbacks } from './render.ts';
-/** Host policy for lazily retaining a tab body without reparenting it. */
+/** Host policy for retaining a tab body without reparenting it. */
 export interface TabRetention {
-    /** Whether a visited body survives hiding; omitted means visibility-mounted. */
+    /** Whether an initialized body survives hiding; omitted means visibility-mounted. */
     readonly keepMounted?: (tab: TabRecord) => boolean;
+    /** Subscribe to each tab's open mode and revision. Keep the same hook throughout the layout's lifetime. */
+    readonly useTabNavigation?: (tabId: TabId) => TabNavigation | undefined;
     /** Whether this layout's Session is on screen; defaults to true. */
     readonly active?: boolean;
 }

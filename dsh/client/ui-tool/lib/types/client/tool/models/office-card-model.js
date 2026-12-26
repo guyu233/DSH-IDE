@@ -1,5 +1,5 @@
 import { abbreviateHomePath, isAbsoluteWorkspacePath, relativizeToCwd } from '@deepseek-ai/dsh-util-workspace-path';
-import { recordedAbsolutePath } from "./recorded-path.js";
+import { recordedAbsolutePath } from './recorded-path.js';
 /** Office tool names; the `office_*` entries are the earlier names, kept so calls in older Sessions keep their titles. */
 const TITLE_KEYS = {
     document_render: 'tool.title.officeRender',

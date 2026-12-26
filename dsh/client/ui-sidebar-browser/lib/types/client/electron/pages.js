@@ -1,5 +1,5 @@
-import { ElectronWebViewImpl } from "./ElectronWebViewImpl.js";
-import { ElectronWebviewPresentation } from "./ElectronWebviewPresentation.js";
+import { ElectronWebViewImpl } from './ElectronWebViewImpl.js';
+import { ElectronWebviewPresentation } from './ElectronWebviewPresentation.js';
 /**
  * Assemble an idle Electron provider; guest creation waits for mounting and navigation.
  * @param options - checkpoint and source-tab callbacks.

@@ -6,7 +6,7 @@
  * needs every level from the root down, so this module synthesizes the levels
  * the results pass through, keyed by absolute path as the listed tree keys them.
  */
-import { childPath } from "./store.js";
+import { childPath } from './store.js';
 /**
  * Draw search results as a fully expanded tree.
  *

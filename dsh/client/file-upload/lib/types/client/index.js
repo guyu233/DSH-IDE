@@ -1,5 +1,5 @@
 /** Browser background-upload Cordis service. */
-import { FileUploadRuntime } from "./runtime.js";
+import { FileUploadRuntime } from './runtime.js';
 /** The upload service uses the generated Remote fallback. */
 export const inject = ['remote'];
 /**

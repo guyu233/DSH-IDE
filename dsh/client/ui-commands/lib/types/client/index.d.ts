@@ -6,7 +6,6 @@
  * per-session resolution.
  */
 import type { Context as ClientContext } from '@deepseek-ai/cordis';
-import { CommandUiRuntime } from './service.ts';
 import { type CommandKey } from './locales.ts';
 export { CommandUiRuntime } from './service.ts';
 export { CommandDirectory } from './directory.ts';
@@ -14,13 +13,8 @@ export type { CommandDescriptor, DirectoryStatus } from './directory.ts';
 export { filterOptions, PopupSelectController } from './popup.ts';
 export type { PopupSelectDeps, PopupSpec, PopupState, TokenSegment } from './popup.ts';
 export type { PopupSelectInjected, PopupSelectViewProps } from './PopupSelectView.tsx';
-export type { ActionSpec, CommandContribution, CommandDecoration, CommandUiContract, CommandUiSpec, PopupSearchLabels, PopupSelectSpec, SelectConfirmation, SelectOption, SelectOptionGroup, } from './contract.ts';
+export type { ActionSpec, CommandContribution, CommandDecoration, CommandUiContract, CommandUiSpec, PopupSearchLabels, PopupSelectSpec, SelectConfirmation, SelectOption, SelectOptionGroup, } from '@deepseek-ai/dsh-client-commands/client';
 export type { CommandKey } from './locales.ts';
-declare module '@deepseek-ai/cordis' {
-    interface Context {
-        commandUi: CommandUiRuntime;
-    }
-}
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
     interface LocaleNamespaceMap {
         /** The menu rows' and the popupSelect shell's copy. */

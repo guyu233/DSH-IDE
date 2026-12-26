@@ -1,7 +1,7 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import { memo, useMemo } from 'react';
-import { CompactionCommandCard } from "./CompactionCommandCard.js";
-import { GenericCommandCard } from "./GenericCommandCard.js";
+import { CompactionCommandCard } from './CompactionCommandCard.js';
+import { GenericCommandCard } from './GenericCommandCard.js';
 import css from './ChatView.module.css';
 /** Ordinary command lifecycle renderer with command-name keyed specialization. */
 export const CommandNodeView = memo(function CommandNodeView({ node, renderSlot, t }) {

@@ -2,7 +2,7 @@ import { jsx as _jsx } from "react/jsx-runtime";
 /** A bundle's long description on its page: the Markdown document the Host reads for it. */
 import { useCallback, useEffect, useMemo } from 'react';
 import { DetailDocument, detailDocumentState, useDetailDocumentLabels } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { bundleDetailKey } from "./detail-store.js";
+import { bundleDetailKey } from './detail-store.js';
 const FAILURE_KEYS = {
     'too-large': 'detailTooLarge',
     'network': 'detailNetwork',

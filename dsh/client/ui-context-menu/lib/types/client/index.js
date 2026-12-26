@@ -1,15 +1,15 @@
 /** Window-local menu capability and its Web overlay. */
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
 import { MENU_TRANSITION_MS } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { menuTargetKey } from "./target-key.js";
-import { MenuRegistry } from "./registry.js";
-import { createMenuStore } from "./store.js";
-import { dictionaries } from "./locales.js";
-import { MenuOverlay } from "./View.js";
-import { ContextMenuButton } from "./Button.js";
-import { isContextMenuTrigger } from "./external-trigger.js";
-import { createContextMenuBindings } from "./trigger.js";
-export { createMenuStore } from "./store.js";
+import { menuTargetKey } from './target-key.js';
+import { MenuRegistry } from './registry.js';
+import { createMenuStore } from './store.js';
+import { dictionaries } from './locales.js';
+import { MenuOverlay } from './View.js';
+import { ContextMenuButton } from './Button.js';
+import { isContextMenuTrigger } from './external-trigger.js';
+import { createContextMenuBindings } from './trigger.js';
+export { createMenuStore } from './store.js';
 /** Preparation budget while the Host sends none; the value the Client used before the field moved to the Host. */
 const ABSENT_RESOLUTION_TIMEOUT_MS = 1000;
 /** Required overlay and localization services. */

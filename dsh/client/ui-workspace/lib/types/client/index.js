@@ -4,24 +4,24 @@
  * @see [Session row actions](../../README.md#session-row-actions)
  */
 import { IconEditOutlineRegular, IconTrashOutlineRegular, IconPinFillRegular, IconPinOutlineRegular, IconUnarchiveOutlineRegular, IconArchiveOutlineRegular, IconBranchOutlineRegular, IconCopyOutlineRegular, IconMailReadOutlineRegular, IconMailUnreadOutlineRegular, isDshIdeShell } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { SessionMenu } from "./session-actions/SessionMenu.js";
+import { SessionMenu } from './session-actions/SessionMenu.js';
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
 import { writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { menuOpenStateFactory, } from "./contract/slots.js";
-import { EditProjectDialog } from "./EditProjectDialog.js";
-import { createWorkspaceShortcutControls, installWorkspaceShortcuts } from "./shortcuts.js";
-import { UiWorkspaceService } from "./navigation.js";
-import { createWorkspaceViewStore } from "./stores.js";
-import { WorkspaceBrowser } from "./rows/WorkspaceBrowser.js";
-import { ArchiveSessionRowButton, SessionArchiveConfirmDialog } from "./session-actions/ArchiveSession.js";
-import { derive } from "./session-actions/derived.js";
-import { registerSessionMenus } from "./session-actions/context-menus.js";
-import { PinSessionRowButton } from "./session-actions/PinSession.js";
-import { SessionRenameDialog } from "./session-actions/RenameSession.js";
-import { RowActionToast } from "./session-actions/RowActionToast.js";
-import { registerToasts } from "./toast/register.js";
-import { WorkspacePicker, WorkspacePickerFactory } from "./WorkspacePicker.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
+import { menuOpenStateFactory, } from './contract/slots.js';
+import { EditProjectDialog } from './EditProjectDialog.js';
+import { createWorkspaceShortcutControls, installWorkspaceShortcuts } from './shortcuts.js';
+import { UiWorkspaceService } from './navigation.js';
+import { createWorkspaceViewStore } from './stores.js';
+import { WorkspaceBrowser } from './rows/WorkspaceBrowser.js';
+import { ArchiveSessionRowButton, SessionArchiveConfirmDialog } from './session-actions/ArchiveSession.js';
+import { derive } from './session-actions/derived.js';
+import { registerSessionMenus } from './session-actions/context-menus.js';
+import { PinSessionRowButton } from './session-actions/PinSession.js';
+import { SessionRenameDialog } from './session-actions/RenameSession.js';
+import { RowActionToast } from './session-actions/RowActionToast.js';
+import { registerToasts } from './toast/register.js';
+import { WorkspacePicker, WorkspacePickerFactory } from './WorkspacePicker.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
 /** Dictionary namespace owned by this plugin. */
 const NS = 'workspace';
 /**
@@ -75,12 +75,7 @@ export function apply(ctx, config) {
     });
     ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-workspace: dictionaries');
     const shortcutControls = createWorkspaceShortcutControls();
-    const searchSessions = async (query, signal) => {
-        const result = await sessions.search(query, signal);
-        if (!result.ok)
-            throw new Error(result.error.message);
-        return result.value;
-    };
+    const searchSessions = (request, signal) => sessions.searchStream(request, signal);
     // Stable per-surface occupancy sources (the renderer's hook cache keys by
     // source identity): true while the surface's directory-flow hole is filled.
     const flowSource = (hole) => ({
@@ -332,7 +327,9 @@ export function apply(ctx, config) {
         closeAddWorkspace: shortcutControls.closeAdd,
         setDirectoryBusy: shortcutControls.directoryBusy,
         hooks: { workspaceActionRequest, contextMenuOpener: ctx.contextMenus.opener, directoryFlow: browserFlowSource, hostInfo,
-            headerActionCount, workspaceShortcuts: shortcutControls.state, shortcuts: ctx.shortcuts.catalog },
+            headerActionCount,
+            searchRetryMs: config.searchRetryMs, searchRetryMaxMs: config.searchRetryMaxMs,
+            workspaceShortcuts: shortcutControls.state, shortcuts: ctx.shortcuts.catalog },
     });
     const pickerInjected = (directoryFlow) => () => ({
         createWorkspace: input => workspaces.create(input),

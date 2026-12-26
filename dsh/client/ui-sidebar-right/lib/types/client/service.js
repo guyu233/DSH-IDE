@@ -4,32 +4,35 @@
  * absent. Off-screen commits still update the Tab domain.
  * @see [State](../../README.md#state)
  */
-import { sidebarTargetFromElement } from "./focus.js";
+import { sidebarTargetFromElement } from './focus.js';
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto';
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
 import { activeDockPaneId, canSplit, findContentTab, findPaneContentTab, dockPaneIds, findTabPane, getPane } from '@deepseek-ai/dsh-client-ui-dockkit/client';
-import { contentPrefix, pageAddress } from "./contract/seed.js";
-import { readSidebarLayout } from "./persistence.js";
-import { canCloseTab, findHostContentTab } from "./stores.js";
-import { TabDomain } from "./tab-domain.js";
-import { SidebarTabInventory } from "./tab-inventory.js";
+import { contentPrefix, pageAddress } from './contract/seed.js';
+import { readSidebarLayout } from './persistence.js';
+import { canCloseTab, findHostContentTab } from './stores.js';
+import { TabDomain } from './tab-domain.js';
+import { SidebarTabInventory } from './tab-inventory.js';
 /**
  * Create the public controller and the plugin-private Session callbacks.
  * Adoption reconciles restored records before any seat renders, then follows commits.
  * @param tabs - registered tab types.
  * @param pin - resource retention for an occurrence's lifetime.
  * @param host - the viewport rule and focus continuity the commands use.
+ * @param retainView - holds a Session's view until release or a requested body mount.
  * @returns the controller; store adoption and scope removal; naming the on-screen Session, which answers whether the
  *   name changed; recording a seat's room rule; and reading the layout a Session's seat renders, from its adopted
  *   store's surface or, while that store has none, from the saved layout.
  */
-export function createSidebarRightController(tabs, pin, host) {
+export function createSidebarRightController(tabs, pin, host, retainView) {
     const adopted = new Map();
+    const adoptedSessions = createSnapshotStore(new Set());
+    const publishAdopted = () => { adoptedSessions.set(new Set(adopted.keys())); };
     const rooms = new Map();
     const onScreen = createSnapshotStore(undefined);
     const inventory = new SidebarTabInventory();
     const flashes = new Map();
-    const controller = new SidebarRightController(tabs, pin, host, { adopted, rooms, onScreen, openTabs: inventory.source, flashes });
+    const controller = new SidebarRightController(tabs, pin, host, { adopted, adoptedSessions, retainView, rooms, onScreen, openTabs: inventory.source, flashes });
     return {
         controller,
         forget: (sessionId) => {
@@ -38,8 +41,20 @@ export function createSidebarRightController(tabs, pin, host) {
             flashes.delete(sessionId);
         },
         show: (sessionId) => {
-            if (onScreen.getSnapshot() === sessionId)
+            const previous = onScreen.getSnapshot();
+            if (previous === sessionId)
                 return false;
+            if (previous !== undefined) {
+                const layout = adopted.get(previous)?.store.getSnapshot().bySession[previous]?.layout;
+                for (const tab of Object.values(layout?.tabs ?? {})) {
+                    if (tabs.get(tab.kind)?.keepMounted === true)
+                        continue;
+                    const { navigation } = controller.tabDomain.occurrence(previous, tab);
+                    const current = navigation.getSnapshot();
+                    if (current.openMode === 'background-eager')
+                        navigation.set({ ...current, openMode: 'background-lazy' });
+                }
+            }
             onScreen.set(sessionId);
             return true;
         },
@@ -56,10 +71,13 @@ export function createSidebarRightController(tabs, pin, host) {
             const adoption = { store, unsubscribe: store.subscribe(sync) };
             adopted.set(sessionId, adoption);
             sync();
+            publishAdopted();
             return () => {
                 adoption.unsubscribe();
-                if (adopted.get(sessionId) === adoption)
-                    adopted.delete(sessionId);
+                if (adopted.get(sessionId) !== adoption)
+                    return;
+                adopted.delete(sessionId);
+                publishAdopted();
             };
         },
     };
@@ -110,7 +128,48 @@ export class SidebarRightController {
         this.mounted = sessions.onScreen;
         this.openTabs = sessions.openTabs;
         this.flashes = sessions.flashes;
+        this.adoptedSessions = sessions.adoptedSessions;
+        this.retainView = sessions.retainView;
         this.tabDomain = new TabDomain(this, pin);
+    }
+    adoptedSessions;
+    retainView;
+    /**
+     * Keep a Session's Sidebar rendered in the background and wait until its store accepts tab operations.
+     * Not part of `ISidebarRight`: the Desktop Browser command path.
+     * @param sessionId - Session that will operate tabs while the user may be in another Session.
+     * @param signal - abandons the wait, releasing the hold.
+     * @returns release of the hold. A hidden mount requested for a `keepMounted` tab keeps the view
+     *   even if the caller releases it before React commits the body.
+     * @throws when the signal aborts before the Session's store is adopted.
+     */
+    async retain(sessionId, signal) {
+        signal.throwIfAborted();
+        const release = this.retainView(sessionId);
+        if (this.adoptedSessions.getSnapshot().has(sessionId))
+            return release;
+        try {
+            await new Promise((resolve, reject) => {
+                const check = () => { if (this.adoptedSessions.getSnapshot().has(sessionId)) {
+                    cleanup();
+                    resolve();
+                } };
+                const abort = () => {
+                    cleanup();
+                    reject(signal.reason instanceof Error ? signal.reason :
+                        /* plain-error: Normalizes non-Error AbortSignal reasons on cancellation. */ new Error('Sidebar retention aborted', { cause: signal.reason }));
+                };
+                const unsubscribe = this.adoptedSessions.subscribe(check);
+                const cleanup = () => { unsubscribe(); signal.removeEventListener('abort', abort); };
+                signal.addEventListener('abort', abort, { once: true });
+                check();
+            });
+        }
+        catch (error) {
+            release();
+            throw error;
+        }
+        return release;
     }
     /**
      * Read closeable tabs from the clicked pane.
@@ -138,7 +197,7 @@ export class SidebarRightController {
         return Object.values(this.adopted.get(sessionId)?.store.getSnapshot().bySession[sessionId]?.layout.tabs ?? {});
     }
     /**
-     * Open a resource: claim it, place it, reveal the column, record the navigation.
+     * Claim a resource, place its tab, and record the navigation.
      * @param address - a `dsh-resource://<type>/…` address.
      * @param options - placement, the opening type, and navigation parameters.
      */
@@ -180,11 +239,59 @@ export class SidebarRightController {
      * @param sessionId - the session the acting tab is in.
      * @param kind - the page type's kind.
      * @param options - placement and that kind's navigation parameters.
+     * @returns the settled tab, or undefined when the Session has no adopted view.
      */
     openTabIn(sessionId, kind, options = {}) {
         const actions = this.actionsFor(sessionId);
-        if (actions !== undefined)
-            this.placeTab(sessionId, actions, kind, options);
+        return actions === undefined ? undefined : this.placeTab(sessionId, actions, kind, options);
+    }
+    /**
+     * Select a tab of one session within its pane without expanding the column,
+     * moving keyboard focus or recording layout history; nothing happens for a
+     * missing tab or a session whose store was never adopted or whose adoption was released.
+     * Not part of `ISidebarRight`: the Desktop Browser command path.
+     * @param sessionId - the session the tab is in.
+     * @param tabId - the tab to select.
+     */
+    selectIn(sessionId, tabId) {
+        const actions = this.actionsFor(sessionId);
+        const surface = this.adopted.get(sessionId)?.store.getSnapshot().bySession[sessionId];
+        if (actions === undefined || surface?.layout.tabs[tabId] === undefined)
+            return;
+        actions.selectTab(sessionId, tabId);
+    }
+    /**
+     * Show a tab of one session as the active page of its docked column, returning it from a floating panel
+     * the way the panel's dock control does, and expand or collapse the column in the same layout entry
+     * without moving keyboard focus. Nothing happens for a missing tab or a session whose store was never
+     * adopted or whose adoption was released.
+     * Not part of `ISidebarRight`: the Desktop Browser command path.
+     * @param sessionId - the session the tab is in.
+     * @param tabId - the tab to show.
+     * @param expanded - whether the column shows its panel afterwards.
+     */
+    dockIn(sessionId, tabId, expanded) {
+        const actions = this.actionsFor(sessionId);
+        const surface = this.adopted.get(sessionId)?.store.getSnapshot().bySession[sessionId];
+        if (actions === undefined || surface?.layout.tabs[tabId] === undefined)
+            return;
+        actions.dockTabExpanded(sessionId, tabId, expanded);
+    }
+    /**
+     * Check only the Session's layout. A floating tab or the selected tab of an expanded docked pane
+     * qualifies even in a retained background Session. For on-screen visibility, also check that
+     * `mounted.getSnapshot() === sessionId`.
+     * Not part of `ISidebarRight`: the Desktop Browser command path.
+     * @param sessionId - the session the tab is in.
+     * @param tabId - the tab to read.
+     * @returns `false` for a missing tab or a session without an adopted store.
+     */
+    isShowingIn(sessionId, tabId) {
+        const layout = this.adopted.get(sessionId)?.store.getSnapshot().bySession[sessionId]?.layout;
+        if (layout?.tabs[tabId] === undefined)
+            return false;
+        const pane = findTabPane(layout, tabId);
+        return pane.host === 'float' || layout.expanded && pane.activeTabId === tabId;
     }
     /**
      * Close a tab of one session, preserving the sole docked guide; nothing happens
@@ -214,7 +321,7 @@ export class SidebarRightController {
         }
         const claim = this.tabs.claim(address, options.kind);
         if (options.destination === undefined)
-            this.place(sessionId, actions, claim, address, options, options.params);
+            this.place(sessionId, actions, claim, options);
         else
             this.placeIn(sessionId, actions, claim, address, options.destination, options.params);
     }
@@ -222,7 +329,7 @@ export class SidebarRightController {
     placeIn(sessionId, actions, claim, address, destination, params) {
         const layout = this.adopted.get(sessionId)?.store.getSnapshot().bySession[sessionId]?.layout;
         const revealed = layout === undefined ? undefined : findHostContentTab(layout, destination, claim.contentId, claim.kind);
-        actions.openContent(sessionId, { kind: claim.kind, contentId: claim.contentId, title: claim.title, destination }, (tabId) => { this.tabDomain.navigate(sessionId, tabId, { address, params }); });
+        actions.openContent(sessionId, { kind: claim.kind, contentId: claim.contentId, title: claim.title, destination }, (tabId) => { this.tabDomain.navigate(sessionId, tabId, { address, params, openMode: 'foreground' }); });
         if (layout !== undefined && revealed !== undefined)
             this.flashShowing(sessionId, layout, revealed);
     }
@@ -232,16 +339,19 @@ export class SidebarRightController {
         if (definition === undefined)
             throw new Error(`sidebarRight: no tab type is registered as "${kind}"`);
         const address = definition.multiple === true ? `${pageAddress(kind)}/${randomUUID()}` : pageAddress(kind);
-        this.place(sessionId, actions, { kind, contentId: address, title: definition.title(address) }, address, options, options.params);
+        return this.place(sessionId, actions, { kind, contentId: address, title: definition.title(address) }, options);
     }
     /** The steps both opens share: one store intent, and the navigation record for the tab it settles on. */
-    place(sessionId, actions, claim, address, placement, params) {
+    place(sessionId, actions, claim, placement) {
         const surface = this.adopted.get(sessionId)?.store.getSnapshot().bySession[sessionId];
         const layout = surface?.layout;
         const replaced = placement.replaceTab === undefined ? undefined : layout?.tabs[placement.replaceTab];
         const targetPane = layout === undefined ? undefined : placement.paneId ?? activeDockPaneId(layout);
         const target = targetPane === undefined ? undefined : layout?.nodes[targetPane];
+        const openMode = replaced === undefined ? placement.openMode ?? 'foreground' : 'foreground';
+        const background = openMode !== 'foreground';
         const preferNewPane = placement.preferNewPane === true
+            && !background
             && replaced === undefined
             && layout !== undefined
             && target?.kind === 'pane'
@@ -251,6 +361,7 @@ export class SidebarRightController {
             && dockPaneIds(layout).length < 2
             && this.mounted.getSnapshot() === sessionId
             && this.canSplitPane(sessionId, target.id);
+        let opened;
         const commit = () => {
             actions.openContent(sessionId, {
                 kind: claim.kind,
@@ -260,7 +371,15 @@ export class SidebarRightController {
                 ...preferNewPane ? { preferNewPane: true } : {},
                 ...replaced === undefined ? {} : { replaceTab: replaced.id },
                 ...placement.revealIfOpened === undefined ? {} : { revealIfOpened: placement.revealIfOpened },
-            }, (tabId) => { this.tabDomain.navigate(sessionId, tabId, { address, params }); });
+                openMode,
+            }, (tabId) => {
+                opened = tabId;
+                this.tabDomain.navigate(sessionId, tabId, { address: claim.contentId, params: placement.params, openMode });
+                if (openMode === 'background-eager' && this.tabs.get(claim.kind)?.keepMounted === true) {
+                    const occurrence = this.tabDomain.occurrence(sessionId, { id: tabId });
+                    this.retainView(sessionId, { occurrence, kind: claim.kind, types: this.tabs });
+                }
+            });
         };
         // A page is unique per pane: the replaced tab's pane, docked or floating, else the landing pane.
         const pagePane = layout === undefined ? undefined
@@ -275,8 +394,9 @@ export class SidebarRightController {
         else
             this.removeAfterCleanup(sessionId, replaced, commit);
         // A reveal focuses the tab where it is.
-        if (layout !== undefined && revealed !== undefined)
+        if (!background && layout !== undefined && revealed !== undefined)
             this.flashShowing(sessionId, layout, revealed);
+        return opened;
     }
     /**
      * The flash requests of one Session's seat: each open that reveals an
@@ -380,12 +500,13 @@ export class SidebarRightController {
     /**
      * Focus a tab and the pane holding it; a missing tab is left alone.
      * @param tabId - the tab to focus.
+     * @param options - Reveal a docked tab by expanding its column when requested.
      */
-    focus(tabId) {
+    focus(tabId, options) {
         const { sessionId, actions } = this.require();
         if (this.mountedSurface()?.layout.tabs[tabId] === undefined)
             return;
-        actions.focusTab(sessionId, tabId);
+        actions.focusTab(sessionId, tabId, options?.reveal === true);
     }
     /**
      * Capture the page owning current DOM focus; outside focus never uses layout history.

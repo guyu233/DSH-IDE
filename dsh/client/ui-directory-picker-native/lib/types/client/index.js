@@ -1,4 +1,4 @@
-import { NativeDirectoryFlow } from "./flow.js";
+import { NativeDirectoryFlow } from './flow.js';
 /** Required services (cordis fiber inject): the slot registry, workspace UI service, and access. */
 export const inject = ['slots', 'uiWorkspace', 'remoteAccess'];
 /**

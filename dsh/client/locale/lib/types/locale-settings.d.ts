@@ -7,7 +7,7 @@ export declare const LOCALE_PREFERENCE_FIELD = "preference";
 /** Accepted BCP 47-style language ids. */
 export declare const LOCALE_ID_PATTERN: RegExp;
 /** Baseline locales required by typed namespace dictionary registration. */
-export declare const LOCALE_IDS: readonly ["zh", "en"];
+export declare const LOCALE_IDS: readonly ['zh', 'en'];
 /** Baseline locale required by typed namespace dictionary registration. */
 export type BuiltInLocaleId = typeof LOCALE_IDS[number];
 /** Open locale identifier accepted from language-pack plugins. */

@@ -1,15 +1,15 @@
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
-import { FILES_ID, FILES_KIND, filesDefinition } from "./definition.js";
-import { canOpenOf, createList, createWatch, filesFace } from "./face.js";
-import { createSearch } from "./search-workspace.js";
-import { FileTree } from "./FileTree.js";
-import { FileNavigator } from "./FileNavigator.js";
-import { FilesBody } from "./FilesBody.js";
-import { FilesTitle } from "./FilesTitle.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
-import { NavigatorToggle } from "./NavigatorToggle.js";
-import { createSearchPreferenceBook, SEARCH_PREFERENCES_KEY } from "./search-preferences.js";
-import { createFilesStore } from "./store.js";
+import { FILES_ID, FILES_KIND, filesDefinition } from './definition.js';
+import { canOpenOf, createList, createWatch, filesFace } from './face.js';
+import { createSearch } from './search-workspace.js';
+import { FileTree } from './FileTree.js';
+import { FileNavigator } from './FileNavigator.js';
+import { FilesBody } from './FilesBody.js';
+import { FilesTitle } from './FilesTitle.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
+import { NavigatorToggle } from './NavigatorToggle.js';
+import { createSearchPreferenceBook, SEARCH_PREFERENCES_KEY } from './search-preferences.js';
+import { createFilesStore } from './store.js';
 import { isDshIdeShell } from '@deepseek-ai/dsh-client-ui-primitives/client';
 /** This package's copy namespace. */
 const NS = 'sidebarFiles';

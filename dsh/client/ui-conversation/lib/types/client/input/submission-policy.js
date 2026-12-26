@@ -4,8 +4,8 @@
  * Agent keep the actual delivery-window authority.
  */
 import { createSnapshotStore, } from '@deepseek-ai/dsh-client-store';
-import { BUSY_ENTER_FIELD, DEFAULT_BUSY_ENTER_BEHAVIOR } from "../../submission-settings.js";
-export { DEFAULT_BUSY_ENTER_BEHAVIOR } from "../../submission-settings.js";
+import { BUSY_ENTER_FIELD, DEFAULT_BUSY_ENTER_BEHAVIOR } from '../../submission-settings.js';
+export { DEFAULT_BUSY_ENTER_BEHAVIOR } from '../../submission-settings.js';
 /**
  * Resolve one submission gesture against the busy-Enter preference. Plain
  * Enter and the primary Send button share the `enter` gesture, so the button

@@ -1,6 +1,6 @@
 /** Browser lifetime for the isolated spreadsheet parser. */
 import workerSource from './worker.ts?raw';
-import { EXCEL_UNSUPPORTED_FEATURES } from "./model.js";
+import { EXCEL_UNSUPPORTED_FEATURES } from './model.js';
 /**
  * Parse workbook bytes in a disposable Worker, copying the retained preview buffer.
  * @param bytes - Borrowed complete file bytes.

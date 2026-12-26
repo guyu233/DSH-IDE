@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace';
 import { isDshIdeShell } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { HeroShell, WorkspaceChip, workspaceLabel } from "./EmptyHero.js";
+import { HeroShell, WorkspaceChip, workspaceLabel } from './EmptyHero.js';
 import css from './ConversationRoot.module.css';
 function ConversationSessionView({ renderSlot }) {
     return renderSlot('conversation.session', {});

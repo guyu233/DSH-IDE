@@ -1,9 +1,9 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Local grouped navigation for installed plugins, built-in settings, and experimental extensions. */
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, } from 'react';
 import { IconChevronRightOutlineRegular, IconCloseFillRegular, IconPlusOutlineRegular, IconSearchOutlineRegular, PluginArtworkDefault, PluginArtworkLoop, PluginArtworkSearch, PluginArtworkSubagent, PluginArtworkTerminal, Menu, Switch, Tooltip, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { TextSearchIndex } from '@deepseek-ai/dsh-util-text-search';
-import { MINE_SIDEBAR_MAX, MINE_SIDEBAR_MIN } from "./navigation-store.js";
+import { MINE_SIDEBAR_MAX, MINE_SIDEBAR_MIN } from './navigation-store.js';
 import css from './MyPluginsWorkspace.module.css';
 import pageCss from './PluginManagerPage.module.css';
 /** Artwork map matching built-in plugin settings items by configuration id. */

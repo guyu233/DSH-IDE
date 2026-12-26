@@ -50,6 +50,8 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
       owner: {
         /** Absolute directory path displayed by the file tree. */
         readonly absolutePath: string
+        /** Non-local execution host identifier; absent for the local filesystem. */
+        readonly hostId?: string
       }
     }
   }

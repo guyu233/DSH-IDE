@@ -6,6 +6,7 @@
  * only draws the matches it returns.
  */
 import type { ClientRemote, RemoteResult } from '@deepseek-ai/dsh-api-remotes/client';
+import type { WorkspaceLocation } from '@deepseek-ai/dsh-api-workspace-files/types';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
 import type { SearchMatch } from './search-tree.ts';
 /** What one search asks the Host for. */
@@ -32,15 +33,15 @@ export interface WorkspaceSearchAnswer {
     readonly incomplete: boolean;
 }
 /**
- * One workspace search. The session travels with the call because the Host
- * resolves the workspace root from it. A failure settles the result's error
- * branch; aborting `signal` lets the caller drop the answer.
- * @param sessionId - Session whose workspace is searched.
+ * One workspace search. A failure settles the result's error branch; aborting `signal`
+ * lets the caller drop the answer.
+ * @param sessionId - Session authorizing the search.
+ * @param location - target host and absolute directory to search.
  * @param request - the query and the preferences it follows.
  * @param signal - the search's lifetime; the face aborts it when a newer search or the end of the search replaces it.
  * @returns the matches, or why the Host could not search.
  */
-export type SearchWorkspace = (sessionId: SessionId, request: WorkspaceSearchRequest, signal: AbortSignal) => Promise<RemoteResult<WorkspaceSearchAnswer>>;
+export type SearchWorkspace = (sessionId: SessionId, location: WorkspaceLocation, request: WorkspaceSearchRequest, signal: AbortSignal) => Promise<RemoteResult<WorkspaceSearchAnswer>>;
 /**
  * The slice of the Client Remote face the search calls: the `workspaceFiles`
  * namespace's `search`, exactly as the Host's generated client declares it.

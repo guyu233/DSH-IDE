@@ -1,16 +1,16 @@
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
-import { AppFrame } from "./AppFrame.js";
-import { resolveSidebarCollapsed } from "./columns.js";
-import { createLayoutStore, LAYOUT_WIDTHS_STORAGE_KEY, saveLayoutWidths } from "./stores.js";
-import { LayoutController } from "./service.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./shortcut-locales.js";
-import { ThemePresenter } from "./theme-presenter.js";
+import { AppFrame } from './AppFrame.js';
+import { resolveSidebarCollapsed } from './columns.js';
+import { createLayoutStore, LAYOUT_WIDTHS_STORAGE_KEY, saveLayoutWidths } from './stores.js';
+import { LayoutController } from './service.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './shortcut-locales.js';
+import { ThemePresenter } from './theme-presenter.js';
 // Contract exports only (export-convergence rule: cross-package consumers
 // keep a symbol exported; test-only/package-internal symbols live off /src).
 // ILayout: the ctx.layout face consumers and test fakes type against.
 // OwnerShare contracts below are the render-side halves registrants compose
 // against; the frame components and the store factory are package-internal.
-export { LayoutController } from "./service.js";
+export { LayoutController } from './service.js';
 /** Required services (cordis fiber inject — the loader passes all module exports as an object plugin). */
 export const inject = ['slots', 'theme', 'locale', 'shortcuts'];
 /**

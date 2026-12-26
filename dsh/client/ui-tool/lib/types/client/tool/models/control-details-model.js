@@ -1,4 +1,4 @@
-import { detailBadge, detailList, detailRecord, inspectionItems, nonempty, } from "./detail-model-shared.js";
+import { detailBadge, detailList, detailRecord, inspectionItems, nonempty, } from './detail-model-shared.js';
 const OUTPUT_TRUNCATED = '\n[output truncated]';
 function arg(args, key) {
     const value = args[key];
@@ -18,6 +18,14 @@ function teamTaskItems(value, t) {
             ? { ...field, label: t('detail.field.owner') } : field),
     }));
 }
+// The tool reserves "lead" for the root. Historical lists can contain only Session IDs.
+const ROOT_AGENT_NAME = 'lead';
+function agentSummary(total, hasRoot, t) {
+    if (!hasRoot && total > 0)
+        return t('detail.agents.count', { count: total });
+    const count = hasRoot ? total - 1 : 0;
+    return t(count === 1 ? 'detail.subagents.count.one' : 'detail.subagents.count.other', { count });
+}
 function agentList(text, json, t) {
     // Capacity is model-facing; the member card keeps its existing presentation.
     const agents = detailRecord(json) ? json.agents : json;
@@ -28,12 +36,14 @@ function agentList(text, json, t) {
             const { title, description, ...rest } = item;
             return { ...rest, title: description, subtitle: title };
         });
-        return { ...detailList(items, t('detail.agents.count', { count: agents.length }), t), compact: true };
+        const hasRoot = agents.some((entry) => detailRecord(entry) && entry.name === ROOT_AGENT_NAME);
+        return { ...detailList(items, agentSummary(agents.length, hasRoot, t), t), compact: true };
     }
     const memberText = text.replace(/^Subagent capacity: running=\d+, limit=\d+\n/u, '');
     if (memberText === '(no subagents)')
-        return detailList([], t('detail.agents.count', { count: 0 }), t);
+        return detailList([], agentSummary(0, false, t), t);
     const items = [];
+    let hasRoot = false;
     for (const line of memberText.split('\n')) {
         // Historical rows name agents by Session ID and carry parent and depth.
         const match = /^(\S+) \[([^\]]+)\](?: parent=\S+ depth=\d+)?(?: — (.*))?$/u.exec(line);
@@ -42,13 +52,15 @@ function agentList(text, json, t) {
         const [, agent, state, title] = match;
         if (agent === undefined || state === undefined)
             return null;
+        if (agent === ROOT_AGENT_NAME)
+            hasRoot = true;
         items.push({
             title: title || agent, ...(title ? { subtitle: agent } : {}),
             badge: detailBadge(state, t),
             fields: [],
         });
     }
-    return { ...detailList(items, t('detail.agents.count', { count: items.length }), t), compact: true };
+    return { ...detailList(items, agentSummary(items.length, hasRoot, t), t), compact: true };
 }
 function jobList(text, t) {
     if (text === '(no background jobs)')

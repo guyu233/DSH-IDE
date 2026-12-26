@@ -1,4 +1,4 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /**
  * Orders active work ahead of settled rows. Fold only when at least two rows would be hidden. The panel
  * owns stop confirmation while keyed slots provide activity-specific details and actions.
@@ -6,8 +6,8 @@ import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-run
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HoverCard, HoverCardGroup, IconChevronDownOutlineRegular, IconChevronUpOutlineRegular, IconRightUpOutlineRegular, IconStopFillRegular, relativeTime, Tooltip, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { ActivityStatusIcon } from "./ActivityStatusIcon.js";
-import { PanelDetails } from "./PanelDetails.js";
+import { ActivityStatusIcon } from './ActivityStatusIcon.js';
+import { PanelDetails } from './PanelDetails.js';
 import css from './ActivitySection.module.css';
 /** Active rows shown when a section folds (at most four so a >5-active fold hides at least two rows). */
 const FOLD_LIMIT = 4;

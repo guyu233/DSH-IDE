@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Shared retry indicator for inline notices and menu footers. */
-import { StateDot } from "./StateDot.js";
+import { StateDot } from './StateDot.js';
 import css from './RetryLabel.module.css';
 /**
  * Reserve the localized action width while the request is pending.

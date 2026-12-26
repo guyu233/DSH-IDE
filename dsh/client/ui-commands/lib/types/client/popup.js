@@ -5,7 +5,7 @@
  */
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
 import { TextSearchIndex } from '@deepseek-ai/dsh-util-text-search';
-import { groupOptions } from "./option-groups.js";
+import { groupOptions } from './option-groups.js';
 const CLOSED = {
     open: false, command: null, status: 'pending', options: [], search: '', searchLabels: null, active: 0,
     submitting: false, confirming: null, acknowledged: false, error: null,

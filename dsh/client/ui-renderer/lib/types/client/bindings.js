@@ -1,8 +1,8 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 /** Internal React bindings for renderer hosts and standard-source scopes. */
 import { createContext, useContext } from 'react';
-import { bindSnapshotSelector } from "./bind.js";
-import { SlotAssemblyError } from "./errors.js";
+import { bindSnapshotSelector } from './bind.js';
+import { SlotAssemblyError } from './errors.js';
 /** In-package renderer host context. */
 export const HostContext = createContext(null);
 /**

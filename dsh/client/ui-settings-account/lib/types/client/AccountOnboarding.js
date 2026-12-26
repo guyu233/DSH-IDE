@@ -1,7 +1,7 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 /** Account choice inside the model credential onboarding step. */
 import { useCallback, useEffect } from 'react';
-import { SignInDialog } from "./SignInDialog.js";
+import { SignInDialog } from './SignInDialog.js';
 /** @param props - onboarding completion, account state and actions. @returns account dialog while signed out. */
 export function AccountOnboarding({ complete, useApiKey, useAccount, useTheme, setOnboarding, showLogin, start, cancel, t }) {
     const account = useAccount(value => value);

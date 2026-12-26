@@ -3,9 +3,9 @@ import type { DocumentPreviewDefinition } from '../document/registry.ts';
 /** Image implementation identity, shared by metadata and the keyed slot. */
 export declare const IMAGE_BODY_ID = "@deepseek-ai/dsh-client-ui-sidebar-documentpreview/image";
 /** File suffixes rendered by the builtin image body. */
-export declare const IMAGE_EXTENSIONS: readonly ["png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "svg"];
+export declare const IMAGE_EXTENSIONS: readonly ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'ico', 'svg'];
 /** Bitmap suffixes whose bytes are unreadable as text; SVG stays out because its XML source is worth reading. */
-export declare const BINARY_IMAGE_EXTENSIONS: readonly ["png", "jpg", "jpeg", "gif", "webp", "bmp", "ico"];
+export declare const BINARY_IMAGE_EXTENSIONS: readonly ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'ico'];
 /**
  * Describe the builtin image renderer independently from its keyed body slot.
  * @param title - locale-owned implementation name.

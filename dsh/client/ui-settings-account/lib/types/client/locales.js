@@ -1,5 +1,5 @@
 /** Account settings copy, owned by the account feature. */
-import { onboardingZh, onboardingEn, onboardingJa, onboardingEs, onboardingFr, onboardingDe, onboardingRu, onboardingPt } from "./locales/onboarding.js";
+import { onboardingZh, onboardingEn, onboardingJa, onboardingEs, onboardingFr, onboardingDe, onboardingRu, onboardingPt } from './locales/onboarding.js';
 /** English account dictionary. */
 export const en = {
     modelSignInRequired: 'Model unavailable. Please sign in and try again.',

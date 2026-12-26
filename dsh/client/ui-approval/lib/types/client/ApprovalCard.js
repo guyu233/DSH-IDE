@@ -3,7 +3,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Checkbox, StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import css from './ApprovalPanel.module.css';
-import { ApprovalWarning } from "./ApprovalWarning.js";
+import { ApprovalWarning } from './ApprovalWarning.js';
 /**
  * Render one decision with caller-owned actions and an optional remember toggle.
  * @param props Request identity, copy, actions and correlated detail.

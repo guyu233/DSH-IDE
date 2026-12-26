@@ -1,5 +1,5 @@
 import { jsx as _jsx } from "react/jsx-runtime";
-import { FileOpenTarget } from "./OpenPathAction.js";
+import { FileOpenTarget } from './OpenPathAction.js';
 /**
  * Render the shared file opening menu with a larger labeled main button.
  * @param props - unpreviewable file and injected opening capabilities.

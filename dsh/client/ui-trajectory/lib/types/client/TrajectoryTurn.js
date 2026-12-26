@@ -1,5 +1,5 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { TrajectoryTurnHeader } from "./TrajectoryTurnHeader.js";
+import { TrajectoryTurnHeader } from './TrajectoryTurnHeader.js';
 import css from './TrajectoryTurn.module.css';
 /**
  * Render one turn section (sticky header + body).

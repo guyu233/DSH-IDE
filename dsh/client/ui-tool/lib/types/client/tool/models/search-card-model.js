@@ -1,4 +1,4 @@
-import { parsedToolCall } from "./raw-tool-call.js";
+import { parsedToolCall } from './raw-tool-call.js';
 /** Result rows retained in a Chat card before its middle collapses. */
 export const CHAT_SEARCH_MAX_LINES = 8;
 function validSearchCall(block) {

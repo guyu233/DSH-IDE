@@ -1,15 +1,15 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Turn-aware trajectory event ledger with a local record inspector. */
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { assertNever } from '@deepseek-ai/dsh-util-values';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { CodeBlock, FileTypeIcon, fileExtension, fileSizeText, IconCheckOutlineRegular, IconChevronRightOutlineRegular, IconCodeOutlineRegular, IconWrapLinesOutlineRegular, IconCopyOutlineRegular, IconSettingsOutlineRegular, IconSparkleRegular, IconUserOutlineRegular, JsonTree, MarkdownText, StateDot, Tooltip, writeClipboard, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { structuredPatch } from 'diff';
-import { formatElapsedSeconds, trajectoryRecordId } from "./trajectory-record.js";
-import { groupTrajectoryVirtualRows, trajectoryVirtualRecordKey, } from "./trajectory-virtual-rows.js";
-import { trajectoryPreviewText } from "./trajectory-preview.js";
-import { COMPACTION_INTERRUPTED_ERROR } from "./copy-codes.js";
-import { codeProgram, isProgramTool } from "./code-program.js";
+import { formatElapsedSeconds, trajectoryRecordId } from './trajectory-record.js';
+import { groupTrajectoryVirtualRows, trajectoryVirtualRecordKey, } from './trajectory-virtual-rows.js';
+import { trajectoryPreviewText } from './trajectory-preview.js';
+import { COMPACTION_INTERRUPTED_ERROR } from './copy-codes.js';
+import { codeProgram, isProgramTool } from './code-program.js';
 import css from './TrajectoryTable.module.css';
 const BOTTOM_FOLLOW_THRESHOLD_PX = 2;
 const OLDER_LOAD_THRESHOLD_PX = 48;

@@ -2,7 +2,7 @@ import { jsx as _jsx } from "react/jsx-runtime";
 /** Native path and URL menu contributions, independent of their trigger components. */
 import { useState } from 'react';
 import { IconRightUpOutlineRegular, isDshIdeShell, openIdeBrowser, openIdeFile, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { fileAddressFor, listedWorkingDirectory, resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path';
+import { listedWorkingDirectory, resolveWorkspacePath, sessionFileAddress } from '@deepseek-ai/dsh-util-workspace-path';
 /**
  * How long a file menu waits for the first association answer of its file type before opening with the
  * unnamed default-application row; most first answers arrive sooner, so the row rarely changes after opening.
@@ -39,9 +39,14 @@ export function registerContextMenus(ctx, paths, t, directories, report) {
         const copied = await writeClipboard(text);
         ctx.contextMenus.notify(t(copied ? 'menu.copied' : 'menu.copyFailed'), copied);
     };
-    const resolvePath = async (sessionId, path, signal) => {
+    // A remote target already names an absolute path; the Session's listed directory is local.
+    const requestedPath = (sessionId, hostId, path) => hostId === undefined
+        ? resolveWorkspacePath(listedWorkingDirectory(ctx.sessions.list.getSnapshot(), sessionId), path)
+        : path;
+    const resolvePath = async (sessionId, hostId, path, signal) => {
+        const location = { path: requestedPath(sessionId, hostId, path), ...hostId === undefined ? {} : { hostId } };
         try {
-            const result = await ctx.remote.workspaceFiles.stat(sessionId, path, signal);
+            const result = await ctx.remote.workspaceFiles.stat(sessionId, location, signal);
             return result.ok ? result.value.absolutePath : undefined;
         }
         catch (_error) {
@@ -66,22 +71,26 @@ export function registerContextMenus(ctx, paths, t, directories, report) {
     }), 'open-in-app: Workspace context menu');
     ctx.effect(() => ctx.contextMenus.register({
         id: 'open-in-app.directory', target: 'directory', order: 100,
-        resolve: async ({ sessionId, path }, signal) => {
-            await paths.load();
-            const cwd = listedWorkingDirectory(ctx.sessions.list.getSnapshot(), sessionId);
-            const absolutePath = resolveWorkspacePath(cwd, path);
+        resolve: async ({ sessionId, path, hostId }, signal) => {
+            const isLocal = hostId === undefined;
+            if (isLocal)
+                await paths.load();
+            const absolutePath = requestedPath(sessionId, hostId, path);
             signal.throwIfAborted();
             return [
-                { id: 'reveal', icon: { key: 'open-in-app.reveal' }, label: fileManager(), disabled: paths.desktop.getSnapshot() !== true,
-                    run: () => open(absolutePath, 'reveal') },
+                ...isLocal ? [{
+                        id: 'reveal', icon: { key: 'open-in-app.reveal' }, label: fileManager(), disabled: paths.desktop.getSnapshot() !== true,
+                        run: () => open(absolutePath, 'reveal'),
+                    }] : [],
                 { id: 'copyPath', icon: { key: 'open-in-app.copy' }, label: t('menu.copyDirectoryPath'), run: () => copy(absolutePath) },
             ];
         },
     }), 'open-in-app: directory context menu');
     const fileMenu = (target, absolutePath) => {
-        const { sessionId, path, line } = target;
+        const { sessionId, path, hostId, line } = target;
+        const isLocal = hostId === undefined;
         const available = absolutePath !== undefined;
-        const desktop = paths.desktop.getSnapshot() === true && available;
+        const desktop = isLocal && paths.desktop.getSnapshot() === true && available;
         // Undefined until the Host first answers for this file type; the row then opens through the association.
         const apps = desktop ? paths.cachedApplications(absolutePath) : [];
         const application = apps?.find(app => app.default);
@@ -90,8 +99,7 @@ export function registerContextMenus(ctx, paths, t, directories, report) {
                 : apps === undefined ? () => open(absolutePath, 'open') : undefined;
         // The menu names a host, not the pane it was raised in: a floating pane is never a docked landing place.
         const openIn = (destination) => () => {
-            const cwd = listedWorkingDirectory(ctx.sessions.list.getSnapshot(), sessionId);
-            ctx.sidebarRight.openResourceIn(sessionId, fileAddressFor(sessionId, cwd, path), {
+            ctx.sidebarRight.openResourceIn(sessionId, sessionFileAddress(sessionId, requestedPath(sessionId, hostId, path), hostId), {
                 destination, ...(line === undefined ? {} : { params: { line } }),
             });
         };
@@ -104,17 +112,18 @@ export function registerContextMenus(ctx, paths, t, directories, report) {
                 { id: 'sidebar', icon: { key: 'open-in-app.sidebar' }, label: '在 IDE 中打开', disabled: !available, run: ideOpen },
             ];
         }
-        return [
-            { id: 'sidebar', icon: { key: 'open-in-app.sidebar' }, label: t('menu.openInSidebar'), disabled: !available, run: openIn('sidebar') },
+        const items = [{ id: 'sidebar', icon: { key: 'open-in-app.sidebar' }, label: t('menu.openInSidebar'), disabled: !available, run: openIn('sidebar') },
             { id: 'float', icon: { key: 'open-in-app.float' }, label: t('menu.openInFloat'), disabled: !available, run: openIn('float') },
-            { id: 'reveal', icon: { key: 'open-in-app.reveal' }, label: fileManager(), disabled: !desktop,
-                ...absolutePath === undefined ? {} : { run: () => open(absolutePath, 'reveal') } },
-            { id: 'open', label: application ? t('open.title', { app: application.name }) : t('menu.defaultApp'),
-                icon: { key: 'open-in-app.application', ...application?.icon ? { src: application.icon } : {} },
-                disabled: openApplication === undefined, ...openApplication === undefined ? {} : { run: openApplication } },
-            { id: 'copyPath', icon: { key: 'open-in-app.copy' }, label: t('menu.copyPath'),
-                run: () => copy(absolutePath ?? resolveWorkspacePath(listedWorkingDirectory(ctx.sessions.list.getSnapshot(), sessionId), path)) },
         ];
+        if (isLocal) {
+            items.push({ id: 'reveal', icon: { key: 'open-in-app.reveal' }, label: fileManager(), disabled: !desktop,
+                ...absolutePath === undefined ? {} : { run: () => open(absolutePath, 'reveal') } }, { id: 'open', label: application ? t('open.title', { app: application.name }) : t('menu.defaultApp'),
+                icon: { key: 'open-in-app.application', ...application?.icon ? { src: application.icon } : {} },
+                disabled: openApplication === undefined, ...openApplication === undefined ? {} : { run: openApplication } });
+        }
+        items.push({ id: 'copyPath', icon: { key: 'open-in-app.copy' }, label: t('menu.copyPath'),
+            run: () => copy(absolutePath ?? requestedPath(sessionId, hostId, path)) });
+        return items;
     };
     // The Host path from each file target's latest successful stat and the answer its menu showed, shared by menus open
     // on one target object at once. A stat clears it while running; answers arriving meanwhile need no re-resolution, as
@@ -157,12 +166,14 @@ export function registerContextMenus(ctx, paths, t, directories, report) {
                 return fileMenu(target, reused.absolutePath);
             verified.delete(target);
             return (async () => {
-                await paths.load();
-                const absolutePath = await resolvePath(target.sessionId, target.path, signal);
+                const isLocal = target.hostId === undefined;
+                if (isLocal)
+                    await paths.load();
+                const absolutePath = await resolvePath(target.sessionId, target.hostId, target.path, signal);
                 signal.throwIfAborted();
                 if (absolutePath === undefined)
                     return fileMenu(target, undefined);
-                if (paths.desktop.getSnapshot() === true) {
+                if (isLocal && paths.desktop.getSnapshot() === true) {
                     // Every opening re-queries so a changed association reaches this menu; a type's first opening waits for it briefly.
                     const unanswered = paths.cachedApplications(absolutePath) === undefined;
                     const refreshed = paths.refreshApplications(absolutePath);
@@ -171,7 +182,7 @@ export function registerContextMenus(ctx, paths, t, directories, report) {
                         signal.throwIfAborted();
                     }
                 }
-                verified.set(target, { absolutePath, shown: paths.cachedApplications(absolutePath) });
+                verified.set(target, { absolutePath, shown: isLocal ? paths.cachedApplications(absolutePath) : undefined });
                 return fileMenu(target, absolutePath);
             })();
         },
@@ -191,10 +202,12 @@ export function registerContextMenus(ctx, paths, t, directories, report) {
     ctx.effect(() => ctx.contextMenus.register({
         id: 'open-in-app.image', target: 'image', order: 200,
         resolve: async (target, signal) => {
-            const { sessionId, path } = target;
+            const { sessionId, path, hostId } = target;
+            if (hostId !== undefined)
+                return [];
             await paths.load();
             const local = path !== undefined && sessionId !== undefined && paths.desktop.getSnapshot() === true
-                ? await resolvePath(sessionId, path, signal) : undefined;
+                ? await resolvePath(sessionId, undefined, path, signal) : undefined;
             signal.throwIfAborted();
             return [
                 { id: 'reveal', icon: { key: 'open-in-app.reveal' }, label: fileManager(), disabled: local === undefined,

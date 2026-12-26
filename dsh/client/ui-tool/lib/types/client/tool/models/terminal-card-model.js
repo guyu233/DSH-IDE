@@ -1,7 +1,7 @@
 import { isAbsoluteWorkspacePath, resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path';
 import { hasSpillNotice } from '@deepseek-ai/dsh-spill-policy/notice';
-import { parsedToolCall, singleResultText } from "./raw-tool-call.js";
-import { recordedAbsolutePath } from "./recorded-path.js";
+import { parsedToolCall, singleResultText } from './raw-tool-call.js';
+import { recordedAbsolutePath } from './recorded-path.js';
 /**
  * Build the TerminalBlock display copy from the conversation locale seat —
  * the one place the primitive's label surface pairs with this package's

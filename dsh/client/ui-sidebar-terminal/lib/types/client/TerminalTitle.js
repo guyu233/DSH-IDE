@@ -1,4 +1,4 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Live terminal names in docked and floating tab chrome. */
 import { useLayoutEffect, useRef, useState } from 'react';
 import { IconApiOutlineRegular, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client';

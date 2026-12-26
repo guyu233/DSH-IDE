@@ -11,7 +11,7 @@ export type ButtonVariant = 'primary' | 'ghost' | 'outline' | 'toolbar';
  */
 export declare const Button: import("react").ForwardRefExoticComponent<{
     variant?: ButtonVariant;
-    size?: "md" | "sm";
+    size?: 'md' | 'sm';
     icon?: ReactNode;
     className?: string | undefined;
     children?: ReactNode;

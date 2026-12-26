@@ -1,4 +1,4 @@
-import { notifySubscribers } from "./notify.js";
+import { notifySubscribers } from './notify.js';
 /** Whether two releases are the same: both absent, or equal in every field. */
 function sameRelease(left, right) {
     return left?.version === right?.version && left?.commit === right?.commit;

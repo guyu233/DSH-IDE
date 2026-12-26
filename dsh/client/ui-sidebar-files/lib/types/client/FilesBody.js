@@ -28,7 +28,11 @@ export function FilesBody(props) {
             tab.actions.openResource(address, { paneId: panel.id });
     }, [tab.actions, panel.id, panel.isFloating]);
     useEffect(() => tab.actions.bindCommands({ refresh: () => { refresh(panel.id); } }), [tab.actions, panel.id, refresh]);
-    const cwd = resolveWorkingDirectory(useProjection('workingDirectory'), useSession(s => s.cwd));
+    const execHost = useProjection('workingDirectoryHost') ?? undefined;
+    const projectedCwd = useProjection('workingDirectory');
+    const sessionCwd = useSession(s => s.cwd);
+    const hostId = execHost?.id;
+    const cwd = execHost?.cwd ?? resolveWorkingDirectory(projectedCwd, sessionCwd);
     // A directory link opens this page at that directory: the pane's tree expands
     // to it, marks its row, and scrolls it into view once, as a file tab's own
     // file is revealed once; another directory named later is revealed in turn.
@@ -39,7 +43,7 @@ export function FilesBody(props) {
     // The setting belongs to a listed tree, so there is nothing to set before one.
     const autoRefresh = useStore((store) => {
         const tree = store.byPane[panel.id]?.tree;
-        return tree?.root === cwd ? tree?.autoRefresh : undefined;
+        return tree?.root === cwd && tree?.hostId === hostId ? tree?.autoRefresh : undefined;
     });
     const searchBarOpen = useStore(store => store.byPane[panel.id]?.searchBarOpen) === true;
     useEffect(() => cwd === undefined ? undefined : placeBeside(tab.id), [cwd, placeBeside, tab.id]);
@@ -48,13 +52,13 @@ export function FilesBody(props) {
     }
     const automatic = autoRefresh ?? true;
     const navigator = renderFactorySlot('sidebar.files.navigator', { useTabInfo, page: true, onOpen });
-    return (_jsxs("div", { className: css.page, "data-files-page": true, children: [_jsxs("div", { className: css.header, children: [_jsx(PathLabel, { path: cwd, className: css.path, "data-files-path": true, ...getTriggerProps({ kind: 'directory', value: { sessionId, path: cwd } }) }), _jsx("span", { hidden: true, children: _jsx("button", { type: "button", className: css.tool, "aria-label": t('autoRefresh'), "aria-pressed": automatic, disabled: autoRefresh === undefined, "data-files-auto-refresh": true, title: t(automatic ? 'autoRefresh.disable' : 'autoRefresh.enable'), onClick: () => { setAutoRefresh(panel.id, !automatic); }, children: automatic ? _jsx(IconPauseOutlineRegular, {}) : _jsx(IconPlayOutlineRegular, {}) }) }), _jsx(Tooltip, { label: t('reload'), shortcutKeys: tab.refreshShortcut?.keys, side: "bottom", delayMs: 500, children: _jsx("button", { type: "button", className: css.tool, "aria-label": t('reload'), "aria-keyshortcuts": tab.refreshShortcut?.aria, "data-files-reload": true, onClick: () => { refresh(panel.id); }, children: _jsx(IconRefreshOutlineRegular, {}) }) }), _jsx(Tooltip, { label: t('search.placeholder'), side: "bottom", delayMs: 500, children: _jsx("button", { type: "button", className: css.tool, "aria-label": t('search.placeholder'), "aria-expanded": searchBarOpen, "data-files-search-toggle": true, onClick: (event) => {
+    return (_jsxs("div", { className: css.page, "data-files-page": true, children: [_jsxs("div", { className: css.header, children: [_jsx(PathLabel, { path: cwd, className: css.path, "data-files-path": true, ...getTriggerProps({ kind: 'directory', value: { sessionId, path: cwd, ...(hostId === undefined ? {} : { hostId }) } }) }), _jsx("span", { hidden: true, children: _jsx("button", { type: "button", className: css.tool, "aria-label": t('autoRefresh'), "aria-pressed": automatic, disabled: autoRefresh === undefined, "data-files-auto-refresh": true, title: t(automatic ? 'autoRefresh.disable' : 'autoRefresh.enable'), onClick: () => { setAutoRefresh(panel.id, !automatic); }, children: automatic ? _jsx(IconPauseOutlineRegular, {}) : _jsx(IconPlayOutlineRegular, {}) }) }), _jsx(Tooltip, { label: t('reload'), shortcutKeys: tab.refreshShortcut?.keys, side: "bottom", delayMs: 500, children: _jsx("button", { type: "button", className: css.tool, "aria-label": t('reload'), "aria-keyshortcuts": tab.refreshShortcut?.aria, "data-files-reload": true, onClick: () => { refresh(panel.id); }, children: _jsx(IconRefreshOutlineRegular, {}) }) }), _jsx(Tooltip, { label: t('search.placeholder'), side: "bottom", delayMs: 500, children: _jsx("button", { type: "button", className: css.tool, "aria-label": t('search.placeholder'), "aria-expanded": searchBarOpen, "data-files-search-toggle": true, onClick: (event) => {
                                 if (searchBarOpen) {
                                     event.currentTarget.focus();
                                     actions.searchBarShown(panel.id, false);
                                 }
                                 else
                                     focus(panel.id);
-                            }, children: _jsx(IconSearchOutlineRegular, {}) }) }), _jsx("div", { className: css.externalActions, children: renderSlot('sidebar.right.tab.files.actions', { absolutePath: cwd }) })] }), _jsx("div", { className: css.content, "data-files-content": true, children: navigator })] }));
+                            }, children: _jsx(IconSearchOutlineRegular, {}) }) }), _jsx("div", { className: css.externalActions, children: renderSlot('sidebar.right.tab.files.actions', { absolutePath: cwd, ...(hostId === undefined ? {} : { hostId }) }) })] }), _jsx("div", { className: css.content, "data-files-content": true, children: navigator })] }));
 }
 //# sourceMappingURL=FilesBody.js.map

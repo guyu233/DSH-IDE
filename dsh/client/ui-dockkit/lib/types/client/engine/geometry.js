@@ -1,4 +1,4 @@
-import { DOCK_EDGE_FRACTION, zoneAt } from "./constraints.js";
+import { DOCK_EDGE_FRACTION, zoneAt } from './constraints.js';
 /**
  * Whether a point is inside a rectangle, edges included.
  * @param rect - the rectangle.

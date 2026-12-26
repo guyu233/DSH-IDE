@@ -1,4 +1,4 @@
-import { classifyFileType } from "../FileTypeIcon.js";
+import { classifyFileType } from '../FileTypeIcon.js';
 /**
  * Recover only unambiguous, unescaped image-only paragraphs containing a local path with spaces.
  * @param root - Parsed Markdown tree, modified in place.

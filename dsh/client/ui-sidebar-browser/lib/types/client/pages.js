@@ -1,5 +1,5 @@
-import { IframeImpl } from "./browser/IframeImpl.js";
-import { IframePresentation } from "./view/IframePresentation.js";
+import { IframeImpl } from './browser/IframeImpl.js';
+import { IframePresentation } from './view/IframePresentation.js';
 /**
  * Assemble an idle iframe provider and its DOM presentation.
  * @param options - saved navigation and callbacks.

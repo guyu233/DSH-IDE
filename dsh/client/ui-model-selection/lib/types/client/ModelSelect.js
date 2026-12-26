@@ -1,4 +1,4 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /**
  * Shares the Session's model directory with /model (Figma 496:26454). Search keeps keyboard focus while
  * arrows move the highlight. On mobile, focus search only after explicit input. Report failed selections
@@ -11,7 +11,7 @@ import clsx from 'clsx';
 import { IconCheckOutlineRegular, IconChevronDownOutlineRegular, IconChevronRightOutlineRegular, IconCloseFillRegular, IconDataOutlineRegular, IconWarningOutlineRegular, Input, StateDot, Tag, Toast, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import css from './ModelSelect.module.css';
 import { TextSearchIndex } from '@deepseek-ai/dsh-util-text-search';
-import { pickerGroups } from "./provider-order.js";
+import { pickerGroups } from './provider-order.js';
 const ROOT_PANE = { kind: 'root' };
 const MODEL_PANE = { kind: 'model' };
 const EFFORT_PANE = { kind: 'effort' };

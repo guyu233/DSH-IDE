@@ -1,11 +1,11 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { memo, useMemo } from 'react';
 import clsx from 'clsx';
 import { CommandText, DisclosureRow, IconApiOutlineRegular, InspectButton, TerminalBlock, TextShimmer, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { isBackgroundShellCall, isSettledPersistentShellCall, isStatuslessShellCall, localizeTerminalCardModel, terminalBlockLabels, terminalCardModel, terminalFailed, terminalExitLabel, } from "../models/terminal-card-model.js";
-import { formatToolBody, toolRowModel } from "../models/tool-call-model.js";
-import { CONVERSATION_NS as NS } from "../../locale.js";
-import { ExitCodeBadge } from "../components/ExitCodeBadge.js";
+import { isBackgroundShellCall, isSettledPersistentShellCall, isStatuslessShellCall, localizeTerminalCardModel, terminalBlockLabels, terminalCardModel, terminalFailed, terminalExitLabel, } from '../models/terminal-card-model.js';
+import { formatToolBody, toolRowModel } from '../models/tool-call-model.js';
+import { CONVERSATION_NS as NS } from '../../locale.js';
+import { ExitCodeBadge } from '../components/ExitCodeBadge.js';
 import css from './bash-sample.module.css';
 const BASH_ICON = _jsx(IconApiOutlineRegular, { size: 14 });
 /** Visually hidden status for the color-only running sweep and error tone. */

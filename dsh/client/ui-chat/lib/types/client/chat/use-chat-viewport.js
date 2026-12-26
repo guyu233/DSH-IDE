@@ -1,7 +1,7 @@
 /** Turn-aware DOM scrolling and geometry, without history-loading or follow policy. */
 import { useLayoutEffect, useRef, useState } from 'react';
-import { createFlowMotion } from "./flow-motion.js";
-import { scrollMetrics, ScrollFollow } from "./use-scroll-follow.js";
+import { createFlowMotion } from './flow-motion.js';
+import { scrollMetrics, ScrollFollow } from './use-scroll-follow.js';
 const READING_INTENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown', 'beforematch'];
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 /** Owns one Chat scrollport's DOM operations, event listeners, and size observer. */
@@ -81,6 +81,8 @@ export class ChatViewport {
                 this.observer.observe(composer);
         }
     }
+    /** The attached scroll container: the enclosing Conversation scrollport, or Chat's own list without one. */
+    get scroller() { return this.elements?.scroller ?? null; }
     /** Disconnect DOM resources and clear observations for the detached view. */
     detach() {
         this.historyPrepend = null;

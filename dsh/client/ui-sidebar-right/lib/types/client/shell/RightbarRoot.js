@@ -1,7 +1,7 @@
-import { jsx as _jsx, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx } from "react/jsx-runtime";
 /** Root-scoped controller for the right Sidebar's Session content. */
 import { useLayoutEffect } from 'react';
-import { isAutoFullscreen } from "./SidebarRight.js";
+import { isAutoFullscreen } from './SidebarRight.js';
 import css from './SidebarRight.module.css';
 function SessionView({ view, visible, SessionProvider, renderSlot, mountView, width, viewportWidth, canShow }) {
     useLayoutEffect(() => mountView(view.reference), [mountView, view.reference]);

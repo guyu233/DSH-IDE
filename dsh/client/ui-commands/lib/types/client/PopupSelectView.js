@@ -1,4 +1,4 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /**
  * Presents a Session's popupSelect options. Focus search automatically only on desktop. Keyboard dismissal
  * returns focus to the composer while outside clicks keep their target's focus.
@@ -9,8 +9,8 @@ import { Fragment, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useSyncExternalStore } from 'react';
 import clsx from 'clsx';
 import { IconCheckOutlineRegular, isMobileDevice, RiskConfirmation, useAnchoredMaxHeight } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { filterOptions } from "./popup.js";
-import { groupOptions } from "./option-groups.js";
+import { filterOptions } from './popup.js';
+import { groupOptions } from './option-groups.js';
 import css from './PopupSelectView.module.css';
 /** Design cap on the card height (same MenuDropdown family as the slash menu). */
 const MAX_HEIGHT = 320;

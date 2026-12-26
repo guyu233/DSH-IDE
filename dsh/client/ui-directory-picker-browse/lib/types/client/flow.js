@@ -7,7 +7,7 @@
  * tests exercise these modules directly.
  */
 import { createElement } from 'react';
-import { DirectoryBrowser, } from "./DirectoryBrowser.js";
+import { DirectoryBrowser, } from './DirectoryBrowser.js';
 /**
  * The visible copy of the dialog, from this package's namespace.
  * @param t - the namespace-bound translator.

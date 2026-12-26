@@ -1,23 +1,23 @@
-import { SummaryPreview, SummaryTitle } from "./SummaryPreview.js";
-import { TextPreview } from "./TextPreview.js";
-import { TextTitle } from "./TextTitle.js";
-import { TEXTPREVIEW_ID, textDefinition } from "./definition.js";
-import { FILES_PAGE_KIND } from "./directory-handoff.js";
-import { textFace } from "./face.js";
-import { createReadPage } from "./rpc.js";
-import { createTextStore } from "./store.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
-import { DocumentPreviewRegistry } from "./document/registry.js";
-import { documentTabInfoFactory } from "./document/contract.js";
-import { apply as registerText } from "./text/index.js";
-import { apply as registerMarkdown } from "./markdown/index.js";
-import { apply as registerHtml } from "./html/index.js";
-import { apply as registerImage } from "./image/index.js";
-import { apply as registerPdf } from "./pdf/index.js";
-import { apply as registerCode } from "./code/index.js";
-import { apply as registerOffice } from "./office/index.js";
-import { apply as registerExcel } from "./excel/index.js";
-import { EXCEL_DEFAULTS, OFFICE_DEFAULTS } from "../defaults.js";
+import { SummaryPreview, SummaryTitle } from './SummaryPreview.js';
+import { TextPreview } from './TextPreview.js';
+import { TextTitle } from './TextTitle.js';
+import { TEXTPREVIEW_ID, textDefinition } from './definition.js';
+import { FILES_PAGE_KIND } from './directory-handoff.js';
+import { textFace } from './face.js';
+import { createReadPage, locationOf } from './rpc.js';
+import { createTextStore } from './store.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
+import { DocumentPreviewRegistry } from './document/registry.js';
+import { documentTabInfoFactory } from './document/contract.js';
+import { apply as registerText } from './text/index.js';
+import { apply as registerMarkdown } from './markdown/index.js';
+import { apply as registerHtml } from './html/index.js';
+import { apply as registerImage } from './image/index.js';
+import { apply as registerPdf } from './pdf/index.js';
+import { apply as registerCode } from './code/index.js';
+import { apply as registerOffice } from './office/index.js';
+import { apply as registerExcel } from './excel/index.js';
+import { EXCEL_DEFAULTS, OFFICE_DEFAULTS } from '../defaults.js';
 import { isDshIdeShell } from '@deepseek-ai/dsh-client-ui-primitives/client';
 /** This package's copy namespace. */
 const NS = 'sidebarDocumentPreview';
@@ -40,7 +40,7 @@ export function apply(ctx, config) {
     if (!ide) {
         ctx.effect(() => ctx.sidebarRightTabs.register(textDefinition()), 'ui-sidebar-documentpreview: text type');
         const store = createTextStore();
-        const face = textFace(createReadPage(ctx.remote), (file, signal) => ctx.remote.workspaceFiles.readBytes(file.sessionId, file.path, {}, signal), ctx.resources);
+        const face = textFace(createReadPage(ctx.remote), (file, signal) => ctx.remote.workspaceFiles.readBytes(file.sessionId, locationOf(file), {}, signal), ctx.resources);
         const source = { getSnapshot: previews.getSnapshot, subscribe: previews.subscribe };
         const directorySource = {
             getSnapshot: () => ctx.sidebarRightTabs.get(FILES_PAGE_KIND) !== undefined,

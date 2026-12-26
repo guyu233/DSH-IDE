@@ -27,10 +27,10 @@ export interface OnboardingSettings extends Omit<OnboardingProgress, 'purpose' |
 /** Validated defaults for a fresh installation. */
 export declare const OnboardingSettingsFields: {
     version: z<1, 1, "defined">;
-    step: z<"welcome" | "credit" | "purpose" | "process" | "done", "welcome" | "credit" | "purpose" | "process" | "done", "defined">;
-    purpose: z<"office" | "development" | "both" | null, "office" | "development" | "both" | null, "plain">;
-    process: z<"compact" | "standard" | "detailed" | null, "compact" | "standard" | "detailed" | null, "plain">;
-    completion: z<"completed" | "skipped" | "api-key" | null, "completed" | "skipped" | "api-key" | null, "plain">;
+    step: z<"credit" | "done" | "process" | "purpose" | "welcome", "credit" | "done" | "process" | "purpose" | "welcome", "defined">;
+    purpose: z<"both" | "development" | "office" | null, "both" | "development" | "office" | null, "plain">;
+    process: z<"compact" | "detailed" | "standard" | null, "compact" | "detailed" | "standard" | null, "plain">;
+    completion: z<"api-key" | "completed" | "skipped" | null, "api-key" | "completed" | "skipped" | null, "plain">;
     usage: z<"compact" | "detailed", "compact" | "detailed", "defined">;
     developerTools: z<boolean, boolean, "defined">;
 };

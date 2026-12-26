@@ -1,16 +1,16 @@
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
-import { installPluginReference } from "./plugin-reference.js";
-import { BundleFeaturePreview, PluginDetailShell } from "./PluginDetailShell.js";
-import { PluginEnableButton, PluginManagerPage } from "./PluginManagerPage.js";
-import { PluginRefreshToast } from "./PluginRefreshToast.js";
-import { PluginsPanelIcon } from "./PluginsPanelIcon.js";
-import { configLedgerSource } from "./config-ledger.js";
-import { tabLedgerSource } from "./tab-ledger.js";
-import { createSectionLedger } from "./section-ledger.js";
-import { PluginManagerController } from "./manager-store.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
-import { createNavigationStore, MINE_SIDEBAR_WIDTH_STORAGE_KEY } from "./navigation-store.js";
-import { followCompletedUpgrades, followRemovedPackages } from "./removed-package-selection.js";
+import { installPluginReference } from './plugin-reference.js';
+import { BundleFeaturePreview, PluginDetailShell } from './PluginDetailShell.js';
+import { PluginEnableButton, PluginManagerPage } from './PluginManagerPage.js';
+import { PluginRefreshToast } from './PluginRefreshToast.js';
+import { PluginsPanelIcon } from './PluginsPanelIcon.js';
+import { configLedgerSource } from './config-ledger.js';
+import { tabLedgerSource } from './tab-ledger.js';
+import { createSectionLedger } from './section-ledger.js';
+import { PluginManagerController } from './manager-store.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
+import { createNavigationStore, MINE_SIDEBAR_WIDTH_STORAGE_KEY } from './navigation-store.js';
+import { followCompletedUpgrades, followRemovedPackages } from './removed-package-selection.js';
 /** Dictionary namespace owned by this plugin. */
 export const NS = 'pluginManager';
 /** The id shared by the sidebar entry and the main panel it opens. */

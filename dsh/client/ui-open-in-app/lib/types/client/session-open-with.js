@@ -1,7 +1,7 @@
 /** Application submenus for captured Sessions, shared by header and row menus. */
 import { listedWorkingDirectory } from '@deepseek-ai/dsh-util-workspace-path';
 import { OPEN_IN_APP_ICON_PREFIX_ROUTE } from '@deepseek-ai/dsh-host-open-in-app/shared';
-import { APP_LABEL_KEY } from "./applications.js";
+import { APP_LABEL_KEY } from './applications.js';
 /**
  * Share directory availability, successful choices, and launch feedback with the file-tree control.
  * @param ctx - owning plugin context.

@@ -1,6 +1,6 @@
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store';
-import type { TokenSpan } from '@deepseek-ai/dsh-client-ui-input-trigger/client';
-import type { PopupSearchLabels, PopupSelectSpec, SelectOption } from './contract.ts';
+import type { TokenSpan } from '@deepseek-ai/dsh-client-input-trigger/client';
+import type { PopupSearchLabels, PopupSelectSpec, SelectOption } from '@deepseek-ai/dsh-client-commands/client';
 /**
  * The command token segment snapshotted at shell-open time, replayed to the
  * injected {@link PopupSelectDeps.consume} callback after a successful

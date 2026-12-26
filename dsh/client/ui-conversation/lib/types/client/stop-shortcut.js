@@ -1,4 +1,4 @@
-import { StopSequence } from "./stop-sequence.js";
+import { StopSequence } from './stop-sequence.js';
 /**
  * Subscribe fixed input to the same Session cancellation used by the stop button.
  * @param shortcuts - window keyboard arbitration and the current validated sequence interval, read at each first press.

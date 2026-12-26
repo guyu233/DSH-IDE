@@ -1,5 +1,5 @@
-import { isHiddenEntry } from "./search-rules.js";
-import { childPath } from "./store.js";
+import { isHiddenEntry } from './search-rules.js';
+import { childPath } from './store.js';
 /**
  * Say why a directory could not be listed, in terms of the directory.
  * @param t - namespace-bound translate.

@@ -3,9 +3,9 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useEffect } from 'react';
 import { Button, FileTypeIcon, classifyFileType } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { pathPartsOf } from '@deepseek-ai/dsh-util-workspace-path';
-import { officeFallback } from "./fallback.js";
-import { hostFileOf } from "../rpc.js";
-import { LoadingIndicator } from "../LoadingIndicator.js";
+import { officeFallback } from './fallback.js';
+import { hostFileOf } from '../rpc.js';
+import { LoadingIndicator } from '../LoadingIndicator.js';
 import common from '../TextPreview.module.css';
 import css from './OfficeBody.module.css';
 /**

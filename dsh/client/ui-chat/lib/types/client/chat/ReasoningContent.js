@@ -2,7 +2,7 @@ import { jsx as _jsx } from "react/jsx-runtime";
 /** Official reasoning content and its default Body Slot adapter. */
 import { memo, useMemo } from 'react';
 import { MarkdownText } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { markdownLabels } from "../markdown-labels.js";
+import { markdownLabels } from '../markdown-labels.js';
 /**
  * Render compact reasoning with caller-supplied labels or Chat's defaults.
  * @param props - display text, streaming state, optional localized labels, and the Factory's locale seat; no Session is required.

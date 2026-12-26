@@ -2,11 +2,11 @@
   "schema": 1,
   "comment": "WB-Q21 / D1 (2026-12-18): official release build identifiers (DSH 构建标识, NOT upstream git commits and NOT the dev detection baseline). Development-time evidence only; staged into lib-manifest.json baseline.acceptedReleaseBuildIds by scripts/dsh-stage-client-runtime.mjs. Runtime never reads this file. Whitelist only prevents official release builds from being misjudged as a version mismatch; it does not prove artifact integrity and adds no signature verification.",
   "sourceBaseline": {
-    "tag": "dsh-v0.4.0-alpha.1",
-    "commit": "e018ed8b99eca2bef24dcd5299146e4e9ab002c4",
-    "commitSubject": "release 0.4.0-alpha.1 (tag dsh-v0.4.0-alpha.1; Merge PR #11071 worktree-release-vendor-0.4.0-alpha.1)"
+    "tag": "dsh-v0.4.0-alpha.2",
+    "commit": "22f5e5ba5fe4990824a6d5101e75d752763d9ac0",
+    "commitSubject": "release 0.4.0-alpha.2 (tag dsh-v0.4.0-alpha.2)"
   },
-  "verifiedAt": "2026-12-24",
+  "verifiedAt": "2026-12-26",
   "entries": [
     {
       "buildId": "63fc956",
@@ -65,6 +65,22 @@
       ],
       "sourceMatch": {
         "method": "not verified file-by-file for this alpha (bundled source snapshot is 0.4.0-alpha.1 tag e018ed8b99); build id kept only as accepted release identifier for the exact version"
+      }
+    },
+    {
+      "buildId": "fcc1365",
+      "version": "0.4.0-alpha.2",
+      "verifiedAt": "2026-12-26",
+      "upstreamCommit": null,
+      "upstreamCommitNote": "Not resolvable in upstream git history: it is the commit value baked into official Desktop 0.4.0-alpha.2 client builds via DSH_CLIENT_COMMIT_HASH at build time. It is NOT the upstream source commit 22f5e5ba5fe4990824a6d5101e75d752763d9ac0.",
+      "evidence": [
+        {
+          "channel": "installed-desktop",
+          "observed": "Installed DeepSeek Harness Desktop resources/app.asar: release.version=0.4.0-alpha.2; client-modules lib/index.js contains commit=\"fcc1365\"."
+        }
+      ],
+      "sourceMatch": {
+        "method": "not verified file-by-file for this alpha (bundled source snapshot is 0.4.0-alpha.2 tag 22f5e5ba5f); build id kept only as accepted release identifier for the exact version"
       }
     }
   ]

@@ -1,7 +1,7 @@
-import { parsedToolCall, singleResultText } from "./raw-tool-call.js";
-import { controlDetails, subagentDetails } from "./control-details-model.js";
-import { inspectionDetails } from "./inspection-details-model.js";
-import { detailJson, detailRecord, nonempty } from "./detail-model-shared.js";
+import { parsedToolCall, singleResultText } from './raw-tool-call.js';
+import { controlDetails, subagentDetails } from './control-details-model.js';
+import { inspectionDetails } from './inspection-details-model.js';
+import { detailJson, detailRecord, nonempty } from './detail-model-shared.js';
 function count(value) {
     return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 }

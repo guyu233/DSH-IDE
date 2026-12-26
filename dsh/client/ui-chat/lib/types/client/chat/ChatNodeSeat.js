@@ -2,12 +2,12 @@ import { jsx as _jsx } from "react/jsx-runtime";
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { JsonBlock } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
-import { hasAssistantReplyContent } from "../contract/assistant-content.js";
-import { isAtOrOutside } from "../contract/group-tree.js";
-import { turnProcessAlwaysOpen } from "../contract/turn-process.js";
-import { turnProcessOpen } from "../stores.js";
-import { hiddenOrCollapsing } from "./flow-motion.js";
-import { stepRunsGrouped } from "./step-process.js";
+import { hasAssistantReplyContent } from '../contract/assistant-content.js';
+import { isAtOrOutside } from '../contract/group-tree.js';
+import { turnProcessAlwaysOpen } from '../contract/turn-process.js';
+import { turnProcessOpen } from '../stores.js';
+import { hiddenOrCollapsing } from './flow-motion.js';
+import { stepRunsGrouped } from './step-process.js';
 import css from './ChatView.module.css';
 function turnDataOf(node) {
     const location = node?.location;
@@ -100,10 +100,10 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({ nodeKey, groupPart, use
             disclosureReset.set(disclosureReset.getSnapshot() + 1);
         }
     }, [processMember, processHidden, wrapperRef, disclosureReset]);
-    const turnOpen = routedNode?.location.kind === 'turn' || routedNode?.location.kind === 'step'
-        ? routedNode.location.turn.status === 'open'
-        : false;
-    const stepRunsGroupedHere = usePresentation(policy => stepRunsGrouped(policy.stepGrouping, turnOpen, bottom === true && deferCollapse));
+    const turnStatus = routedNode?.location.kind === 'turn' || routedNode?.location.kind === 'step'
+        ? routedNode.location.turn.status
+        : undefined;
+    const stepRunsGroupedHere = usePresentation(policy => stepRunsGrouped(policy.stepGrouping, turnStatus === 'open', bottom === true && deferCollapse));
     const owner = useMemo(() => node === undefined
         ? null
         : {
@@ -126,8 +126,12 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({ nodeKey, groupPart, use
     // keyed-slot entry passed alongside that same Node. TypeScript does not
     // distribute an object containing a union into a union of objects itself.
     const routedOwner = { ...owner, node: routedNode };
+    // TurnProcessNodeView shows nothing until the Turn ends, and an empty row takes no spacing.
+    const empty = routedNode.kind === 'turn-process' && turnStatus !== 'closed';
+    // Messages of earlier exchanges show their actions on hover or focus.
+    const earlierInput = (routedNode.kind === 'user' || routedNode.kind === 'steering') && bottom !== true;
     const flowKey = groupPart === undefined || groupPart === 'response' ? routedNode.key : JSON.stringify([routedNode.key, groupPart]);
-    return (_jsx("div", { ref: wrapperRef, className: css.flowItem, "data-chat-anchor-key": flowKey, "data-chat-flow-key": flowKey, "data-chat-paging-anchor": routedNode.kind !== 'turn-process' || undefined, "data-chat-node-key": routedNode.key, "data-chat-group-part": groupPart, "data-chat-flow-kind": routedNode.kind, "data-chat-turn": turn, "data-turn-process-member": processMember || undefined, "data-turn-process-hidden": processHidden || undefined, children: renderSlot('conversation.chat.node', routedOwner, {
+    return (_jsx("div", { ref: wrapperRef, className: css.flowItem, "data-chat-anchor-key": flowKey, "data-chat-flow-key": flowKey, "data-chat-paging-anchor": routedNode.kind !== 'turn-process' || undefined, "data-chat-node-key": routedNode.key, "data-chat-group-part": groupPart, "data-chat-flow-kind": routedNode.kind, "data-chat-empty": empty || undefined, "data-chat-steering-batch": routedNode.kind === 'steering' && routedNode.data.batchStart === true ? 'start' : undefined, "data-actions-reveal": earlierInput ? 'hover' : undefined, "data-chat-turn": turn, "data-turn-process-member": processMember || undefined, "data-turn-process-hidden": processHidden || undefined, children: renderSlot('conversation.chat.node', routedOwner, {
             entryKey: routedNode.kind,
             hookContext,
             fallback: (_jsx(JsonBlock, { label: t('message.unknownSurface', { type: routedNode.kind }), payload: routedNode.data, truncatedLabel: truncatedLabel })),

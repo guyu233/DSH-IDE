@@ -1,4 +1,4 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Formatted hover notice that keeps the pending approval unanswered. */
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Button, IconWarningOutlineRegular, MenuSurface, Tag, isBehindModal, observeComposition, useDismissOnOutsidePointer, usePointerGrace, } from '@deepseek-ai/dsh-client-ui-primitives/client';

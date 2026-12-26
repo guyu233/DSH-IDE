@@ -1,11 +1,11 @@
-import { AppearanceRow } from "./AppearanceRow.js";
-import { FontSettingsGroup } from "./FontSettingsGroup.js";
-import { createAppearanceRowStore, createFontRowStore } from "./settings-store.js";
+import { AppearanceRow } from './AppearanceRow.js';
+import { FontSettingsGroup } from './FontSettingsGroup.js';
+import { createAppearanceRowStore, createFontRowStore } from './settings-store.js';
 import { ICON_SYMBOLS } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { installIconSprite } from "./icon-sprite.js";
-import { installThemeStyles } from "./styles.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
-import { DEFAULT_FONT_SIZES, DEFAULT_PREFERENCE, FONT_FAMILY_FIELDS, FONT_ROLES, FONT_SIZE_SPECS, fontFamilyVariable, isFontSize, isThemePreference, normalizeFontFamily, sectionFontSizes, THEME_PREFERENCE_FIELD, THEME_SETTINGS_NAMESPACE, } from "../theme-settings.js";
+import { installIconSprite } from './icon-sprite.js';
+import { installThemeStyles } from './styles.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
+import { DEFAULT_FONT_SIZES, DEFAULT_PREFERENCE, FONT_FAMILY_FIELDS, FONT_ROLES, FONT_SIZE_SPECS, fontFamilyVariable, isFontSize, isThemePreference, normalizeFontFamily, sectionFontSizes, THEME_PREFERENCE_FIELD, THEME_SETTINGS_NAMESPACE, } from '../theme-settings.js';
 /** Namespace owning this feature's settings-row copy. */
 export const SETTINGS_NS = 'settings.theme';
 const BUILTIN_THEMES = Object.freeze([

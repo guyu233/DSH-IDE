@@ -1,4 +1,4 @@
-import { TextSearchIndex } from '@deepseek-ai/dsh-util-text-search';
+import { foldText, TextSearchIndex } from '@deepseek-ai/dsh-util-text-search';
 import { assertNever } from '@deepseek-ai/dsh-util-values';
 import { listedWorkingDirectory, workspaceTitleOf } from '@deepseek-ai/dsh-util-workspace-path';
 /** Group key for Sessions outside every Workspace. */
@@ -358,7 +358,7 @@ function workspaceLabels(workspaces) {
  * @param archivedSessionIds - registry-global archive set (members match per the archived filter).
  * @param archivedFilter - archived-row visibility choice; search follows it.
  * @param previous - the index of an earlier list; its prepared titles, labels, and ids are reused.
- * @returns the index {@link deriveSearchResults} searches.
+ * @returns the index and Workspace labels {@link deriveSearchResults} searches.
  */
 export function sessionSearchIndex(list, workspaces, archivedSessionIds, archivedFilter, previous) {
     const archived = new Set(archivedSessionIds);
@@ -370,72 +370,125 @@ export function sessionSearchIndex(list, workspaces, archivedSessionIds, archive
     });
     const sessions = orderByRecency(visible, list.byId).map(id => list.byId[id]);
     const keys = (summary) => ({ fuzzy: [sessionTitle(summary), labelOf(summary)], substring: [summary.id] });
-    return previous === undefined ? new TextSearchIndex(sessions, keys) : previous.update(sessions, keys);
+    const text = previous === undefined ? new TextSearchIndex(sessions, keys) : previous.text.update(sessions, keys);
+    return { list, text, labelOf, visible: new Set(visible), archived };
+}
+const WORD_CHAR = /[\p{L}\p{N}\p{M}_]/u;
+const NO_SESSIONS = new Set();
+/** Non-word characters allowed between two adjacent phrase terms, as in the Host's ranking. */
+export const PHRASE_GAP = 3;
+function wordAt(text, index) {
+    return index >= 0 && index < text.length && WORD_CHAR.test(text[index]);
+}
+/** Whether one occurrence of `term` neither starts nor ends inside a longer word. */
+function wholeWord(key, term) {
+    for (let at = key.indexOf(term); at !== -1; at = key.indexOf(term, at + 1)) {
+        const opens = !wordAt(term, 0) || !wordAt(key, at - 1);
+        const closes = !wordAt(term, term.length - 1) || !wordAt(key, at + term.length);
+        if (opens && closes)
+            return true;
+    }
+    return false;
+}
+/** Whether the terms appear in query order, each separated from the last by at most {@link PHRASE_GAP} non-word characters. */
+function phrase(key, terms) {
+    const [first, ...rest] = terms;
+    for (let at = key.indexOf(first); at !== -1; at = key.indexOf(first, at + 1)) {
+        let end = at + first.length;
+        const joined = rest.every((term) => {
+            for (let gap = 0; gap <= PHRASE_GAP; gap += 1) {
+                if (gap > 0 && wordAt(key, end + gap - 1))
+                    return false;
+                if (key.startsWith(term, end + gap)) {
+                    end += gap + term.length;
+                    return true;
+                }
+            }
+            return false;
+        });
+        if (joined)
+            return true;
+    }
+    return false;
 }
 /**
- * Merge immediate title/Workspace/Session id fuzzy matches with ranked Host content
- * matches. Local rows lead best match first, newest first among equal matches;
- * content-only rows retain backend order, and duplicate sessions receive the
- * backend snippet in place.
- * @param list - session metadata authority.
- * @param workspaces - Workspace membership and display labels.
- * @param query - caller text; surrounding whitespace is ignored.
- * @param archivedSessionIds - registry-global archive set (members match per the archived filter).
- * @param archivedFilter - archived-row visibility choice; search follows it.
- * @param statuses - unified UI status by Session.
- * @param content - ranked Host content-search page.
- * @param limit - protocol-owned maximum merged row count.
- * @param index - {@link sessionSearchIndex} of the same list, Workspaces, and archive choice.
- * @returns bounded deduplicated flat rows and a refine-query hint bit.
+ * Rank metadata once per query and index, independent of stream frames and status changes.
+ * @param index - current visible Sessions.
+ * @param query - sidebar search text.
+ * @returns local hits in the tiers surrounding the Host results.
  */
-export function deriveSearchResults(list, workspaces, query, archivedSessionIds, archivedFilter, statuses, content, limit, index) {
-    if (query.trim() === '')
+export function matchSessionMetadata(index, query) {
+    const phrases = [];
+    const words = [];
+    const partial = [];
+    const fuzzy = [];
+    const trimmed = query.trim();
+    if (!trimmed)
+        return undefined;
+    // Tiers compare the folded text the index matched, so case, width, and diacritics never demote a literal hit.
+    // A term made only of combining marks folds to nothing and constrains nothing, as in the index.
+    const terms = trimmed.split(/\s+/u).map(foldText).filter(term => term !== '');
+    for (const summary of index.text.search(trimmed)) {
+        const keys = [sessionTitle(summary), index.labelOf(summary), summary.id].map(foldText);
+        if (terms.length === 0 || !terms.every(term => keys.some(key => key.includes(term))))
+            fuzzy.push(summary);
+        // One term alone is no phrase; it leads only as a whole word.
+        else if (terms.length > 1 && keys.some(key => phrase(key, terms)))
+            phrases.push(summary);
+        else if (terms.every(term => keys.some(key => wholeWord(key, term))))
+            words.push(summary);
+        else
+            partial.push(summary);
+    }
+    return { index, literal: [...phrases, ...words], partial, fuzzy };
+}
+/**
+ * Merge literal metadata, Host hits, partial-word metadata and fuzzy-only rows, stopping at the first extra result.
+ * A title that holds the query only inside longer words, such as `missingDescription` for `missing script`,
+ * follows the Host hits, so a Session that contains the query as a phrase ranks above it.
+ * @param local - cached local matches for this query and list snapshot.
+ * @param statuses - current Session status indicators.
+ * @param content - ranked hits delivered so far.
+ * @param limit - number of rows to show.
+ * @returns unique visible rows and whether another page exists.
+ */
+export function deriveSearchResults(local, statuses, content, limit) {
+    if (!local)
         return { items: [], hasMore: false };
-    const archived = new Set(archivedSessionIds);
-    const current = currentRowSessionId(list);
-    const labelOf = workspaceLabels(workspaces);
+    const { list, labelOf, archived, visible } = local.index;
+    const ordered = new Map();
+    for (const summary of local.literal) {
+        ordered.set(summary.id, summary);
+        if (ordered.size > limit)
+            break;
+    }
     const contentBySession = new Map();
     for (const item of content.items) {
-        if (!contentBySession.has(item.sessionId))
-            contentBySession.set(item.sessionId, item);
+        if (!visible.has(item.sessionId) || contentBySession.has(item.sessionId))
+            continue;
+        contentBySession.set(item.sessionId, item);
+        if (ordered.size <= limit)
+            ordered.set(item.sessionId, list.byId[item.sessionId]);
     }
-    const orderedLocal = index.search(query);
-    const ordered = [];
-    const included = new Set();
-    const include = (summary) => {
-        if (included.has(summary.id))
-            return;
-        included.add(summary.id);
-        ordered.push(summary);
-    };
-    for (const summary of orderedLocal)
-        include(summary);
-    for (const item of content.items) {
-        const summary = list.byId[item.sessionId];
-        if (summary !== undefined && !summary.blank && sessionVisible(summary, current, archived, archivedFilter))
-            include(summary);
+    for (const summary of [...local.partial, ...local.fuzzy]) {
+        if (ordered.size > limit)
+            break;
+        ordered.set(summary.id, summary);
     }
     return {
-        items: ordered.slice(0, limit).map((summary) => {
+        items: [...ordered.values()].slice(0, limit).map((summary) => {
             const match = contentBySession.get(summary.id);
-            const status = statuses.get(summary.id);
-            const pendingInteraction = visiblePendingKind(status?.pendingInteraction?.kind);
+            // Search shows no pinned block, so the row's facts match an unpinned list row.
+            const node = sessionNode(summary, list, statuses, NO_SESSIONS, archived);
             return {
-                id: summary.id,
-                title: sessionTitle(summary),
+                ...node,
+                // A Session the list has not read a title for yet shows the title the search index holds.
+                title: node.title || (match?.title?.trim() ?? ''),
                 workspace: labelOf(summary),
-                running: status?.running ?? summary.running,
-                runningSubagentCount: runningChildCount(list, summary.id, statuses),
-                ...(pendingInteraction === undefined
-                    ? {}
-                    : { pendingInteraction }),
-                completed: status?.completionUnread === true,
-                failed: status?.completionFailed === true,
-                archived: archived.has(summary.id),
-                ...match === undefined ? {} : { snippet: match.snippet },
+                ...match === undefined ? {} : { field: match.field, snippet: match.snippet, highlights: match.highlights },
             };
         }),
-        hasMore: content.hasMore || ordered.length > limit,
+        hasMore: content.hasMore || ordered.size > limit,
     };
 }
 /** Normalize separators for comparison without interpreting POSIX backslashes as separators. */

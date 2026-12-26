@@ -36,6 +36,8 @@ export interface SidebarRightPresentation {
 }
 /** What this package needs from its host beyond the framework shares. */
 export interface SidebarRightInjected {
+    /** Offer a tab released outside the Sidebar to other visible views. */
+    readonly dropOutside?: DockIntents['dropOutside'];
     /**
      * Report this seat's panel presentation to the frame.
      *
@@ -82,6 +84,7 @@ export interface SidebarRightInjected {
 export type RightbarSeatProps = PropsRuntime<'rightbar.session'> & Children & Store & PropsLocale<'sidebarRight'> & InjectFace<SidebarRightInjected>;
 /** Everything the panel needs, already bound to one session. */
 interface PanelProps {
+    readonly dropOutside: DockIntents['dropOutside'];
     readonly sessionId: SessionId;
     readonly surface: SurfaceState;
     readonly actions: Store['actions'];
@@ -123,6 +126,6 @@ export declare function intentsFor(sessionId: SessionId, actions: Store['actions
  * names the on-screen Session itself; this seat reports only what it renders
  * with: the room its kit measured.
  */
-export declare function RightbarSeat({ sessionId, width, viewportWidth, canShow, useStore, actions, t, renderSlot, syncPresentation, measureRoom, openTab, closeTab, useContextMenu, useContextMenuTarget, useTabTypes, useTabNavigation, occurrence, retainTab, active, useShortcuts, splitPane, toggleFullscreen, useFlash, }: RightbarSeatProps): ReactNode;
+export declare function RightbarSeat({ sessionId, width, viewportWidth, canShow, useStore, actions, t, renderSlot, syncPresentation, measureRoom, openTab, closeTab, dropOutside, useContextMenu, useContextMenuTarget, useTabTypes, useTabNavigation, occurrence, retainTab, active, useShortcuts, splitPane, toggleFullscreen, useFlash, }: RightbarSeatProps): ReactNode;
 export {};
 //# sourceMappingURL=SidebarRight.d.ts.map

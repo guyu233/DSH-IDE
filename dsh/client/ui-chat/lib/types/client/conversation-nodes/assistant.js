@@ -1,5 +1,5 @@
-import { CHAT_SYNTHETIC_SEQ_OFFSETS, chatNode } from "./common.js";
-import { emptyAssistantBlock, toAssistantBlock, toAssistantBlocks, } from "./event-projection.js";
+import { CHAT_SYNTHETIC_SEQ_OFFSETS, chatNode } from './common.js';
+import { emptyAssistantBlock, toAssistantBlock, toAssistantBlocks, } from './event-projection.js';
 function initialState(turn, step) {
     return {
         turn,

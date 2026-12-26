@@ -1,7 +1,7 @@
-import { createSlotRenderer } from "./scoped-slots.js";
-import { SlotRegistry } from "./registry.js";
-import { UiRenderer } from "./renderer.js";
-export { SlotRegistry } from "./registry.js";
+import { createSlotRenderer } from './scoped-slots.js';
+import { SlotRegistry } from './registry.js';
+import { UiRenderer } from './renderer.js';
+export { SlotRegistry } from './registry.js';
 /** Services required before application assembly. */
 export const inject = ['modules'];
 /**

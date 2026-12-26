@@ -5,7 +5,7 @@ import { jsx as _jsx } from "react/jsx-runtime";
  */
 import { useCallback, useLayoutEffect, useState } from 'react';
 import { parseFileAddress } from '@deepseek-ai/dsh-util-workspace-path';
-import { TextBody } from "../text/TextBody.js";
+import { TextBody } from '../text/TextBody.js';
 /** One file's code viewer occurrence; switches to plain text for this address if the editor fails to load or mount. */
 function CodeFile(props) {
     const { content, wrap, scrollportRef, path, renderFactorySlot } = props;

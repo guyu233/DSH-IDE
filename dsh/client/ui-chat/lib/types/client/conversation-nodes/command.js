@@ -1,5 +1,5 @@
 import { isReplacementSurfaceEvent } from '@deepseek-ai/dsh-session/types';
-import { chatNode } from "./common.js";
+import { chatNode } from './common.js';
 const COMPACT_KIND = 'compact-checkpoint';
 function commandFromRun(match) {
     if (match.event.type !== 'command/run')

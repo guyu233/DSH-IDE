@@ -2,7 +2,7 @@
 import { NPMMIRROR_REGISTRY } from '@deepseek-ai/dsh-plugin-manager/registry';
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
 import { gitMarketIndexSource, isGitMarketIndexSourceAddress } from '@deepseek-ai/dsh-plugin-market-index/source';
-import { declaredQuery, INITIAL_QUERY } from "./presentation.js";
+import { declaredQuery, INITIAL_QUERY } from './presentation.js';
 /** Plugins loaded before "Show more", and loaded again by each press. */
 export const PAGE_SIZE = 50;
 /**

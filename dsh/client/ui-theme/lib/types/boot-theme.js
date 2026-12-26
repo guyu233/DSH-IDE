@@ -5,7 +5,7 @@
  * execution; the body script installs the palette selector and font variables
  * that the client presenters adopt.
  */
-import { DEFAULT_FONT_SIZES, DEFAULT_PREFERENCE, FONT_ROLES, FONT_SIZE_SPECS, fontFamilyVariable, normalizeFontFamily, } from "./theme-settings.js";
+import { DEFAULT_FONT_SIZES, DEFAULT_PREFERENCE, FONT_ROLES, FONT_SIZE_SPECS, fontFamilyVariable, normalizeFontFamily, } from './theme-settings.js';
 const LIGHT_BACKGROUND = '#fff';
 const DARK_BACKGROUND = '#151517';
 /** CSS that colors the document canvas before any script executes. */

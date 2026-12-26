@@ -1,5 +1,5 @@
 /** A fixed bootstrap runs inside the opaque iframe; no Host callbacks enter its document. */
-import { decodeText, encodeText } from "./bytes.js";
+import { decodeText, encodeText } from './bytes.js';
 /**
  * Build the outer iframe document. Its resource URLs are created inside the sandbox,
  * because that opaque origin cannot load resource URLs created by the parent.

@@ -3,17 +3,17 @@ import { jsx as _jsx } from "react/jsx-runtime";
 // result's text blocks; rendered page images reach the model but are not displayed.
 import { extractTextContent } from '@deepseek-ai/dsh-llm/message';
 import { IconBrowseOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { toolFileInject } from "../file-menu.js";
-import { officeRowModel } from "../models/office-card-model.js";
-import { toolRowModel } from "../models/tool-call-model.js";
-import { ToolRow } from "../components/ToolRow.js";
-import { CONVERSATION_NS as NS } from "../../locale.js";
+import { toolFileTarget, toolFileInject } from '../file-menu.js';
+import { officeRowModel } from '../models/office-card-model.js';
+import { toolRowModel } from '../models/tool-call-model.js';
+import { ToolRow } from '../components/ToolRow.js';
+import { CONVERSATION_NS as NS } from '../../locale.js';
 /**
  * Show an Office call with input-path navigation and its result text.
  * @param props - tool call, file actions, and locale seat.
  * @returns the Office result row.
  */
-export function OfficeRow({ toolName, block, cwd, home, openFile, resolveFilePath, sessionId, inspect, useDisclosure, useContextMenu, t, }) {
+export function OfficeRow({ toolName, block, cwd, home, openFile, resolveFilePath, resolveFileHost, sessionId, inspect, useDisclosure, useContextMenu, t, }) {
     const { getTriggerProps } = useContextMenu();
     const office = officeRowModel(toolName, block, cwd, home);
     const row = toolRowModel(toolName, block, cwd, home);
@@ -22,9 +22,8 @@ export function OfficeRow({ toolName, block, cwd, home, openFile, resolveFilePat
         ? extractTextContent(block.content, { separator: '\n' }) || null
         : row.output;
     const path = office.filePath;
-    return (_jsx(ToolRow, { fileContextMenuProps: getTriggerProps(path === undefined ? undefined : () => ({
-            kind: 'file', value: { sessionId, path: resolveFilePath(path) },
-        })), useDisclosure: useDisclosure, t: t, variant: "read", toolName: toolName, icon: _jsx(IconBrowseOutlineRegular, { size: 14 }), title: t(office.titleKey), summary: office.summary, bodyRaw: null, output: output, errorSummary: row.errorSummary, state: row.state, filePath: path, onOpenFile: openFile, inspect: inspect }));
+    return (_jsx(ToolRow, { fileContextMenuProps: getTriggerProps(path === undefined ? undefined
+            : () => toolFileTarget(sessionId, path, resolveFilePath, resolveFileHost)), useDisclosure: useDisclosure, t: t, variant: "read", toolName: toolName, icon: _jsx(IconBrowseOutlineRegular, { size: 14 }), title: t(office.titleKey), summary: office.summary, bodyRaw: null, output: output, errorSummary: row.errorSummary, state: row.state, filePath: path, onOpenFile: openFile, inspect: inspect }));
 }
 /** Registers the Office toolviews under the current and earlier tool names. */
 export const officeToolview = {

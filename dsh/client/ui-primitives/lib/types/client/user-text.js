@@ -1,6 +1,6 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import clsx from 'clsx';
-import { ReferenceIconRegular } from "./ReferenceIcon.js";
+import { ReferenceIconRegular } from './ReferenceIcon.js';
 import css from './user-text.module.css';
 import markdownCss from './markdown/MarkdownText.module.css';
 /**
@@ -17,9 +17,10 @@ export function UserTextRun({ text }) {
  * @param props - resolved visual fields and optional action from the owning renderer.
  * @returns an inline label, or a keyboard-accessible button when activation is supplied.
  */
-export function ReferenceChip({ appearance, label, title, onActivate, contextMenuProps, }) {
+export function ReferenceChip({ appearance, label, title, onActivate, contextMenuProps, renderIcon, }) {
     const slash = appearance === 'skill' || appearance === 'command';
-    const contents = _jsxs(_Fragment, { children: [!slash && _jsx(ReferenceIconRegular, { kind: appearance, size: 16, className: css.refIcon }), label] });
+    const contents = _jsxs(_Fragment, { children: [!slash && (renderIcon?.({ size: 16, className: css.refIcon })
+                ?? _jsx(ReferenceIconRegular, { kind: appearance, size: 16, className: css.refIcon })), label] });
     const className = clsx(css.refChip, slash && css.slashChip);
     return onActivate === undefined
         ? _jsx("span", { ...contextMenuProps, className: className, "data-ref-chip": appearance, title: title, children: contents })

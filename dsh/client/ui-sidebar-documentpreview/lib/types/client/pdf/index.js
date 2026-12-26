@@ -1,9 +1,9 @@
-import { retainDocumentTabs } from "../document/tab-lifetime.js";
-import { LazyPdfBody } from "./LazyPdfBody.js";
-import { PdfPageNoticeAction } from "./PageNotice.js";
-import { createPdfStore } from "./store.js";
-import { ZoomViewport } from "../zoom/ZoomViewport.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
+import { retainDocumentTabs } from '../document/tab-lifetime.js';
+import { LazyPdfBody } from './LazyPdfBody.js';
+import { PdfPageNoticeAction } from './PageNotice.js';
+import { createPdfStore } from './store.js';
+import { ZoomViewport } from '../zoom/ZoomViewport.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
 /** PDF metadata and keyed body share this package-local implementation identity. */
 export const PDF_BODY_ID = '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/pdf';
 /**

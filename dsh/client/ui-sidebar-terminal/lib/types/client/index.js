@@ -1,9 +1,9 @@
 import { PluginArtworkTerminal } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { TerminalGuide } from "./TerminalGuide.js";
-import { LazyTerminalBody } from "./LazyTerminalBody.js";
-import { TerminalTitle } from "./TerminalTitle.js";
-import { AgentTerminalOpener } from "./AgentTerminalOpener.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
+import { TerminalGuide } from './TerminalGuide.js';
+import { LazyTerminalBody } from './LazyTerminalBody.js';
+import { TerminalTitle } from './TerminalTitle.js';
+import { AgentTerminalOpener } from './AgentTerminalOpener.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
 import { isDshIdeShell } from '@deepseek-ai/dsh-client-ui-primitives/client';
 /** Services needed by the terminal's two sidebar seats. */
 export const inject = ['slots', 'locale', 'sidebarRight', 'sidebarRightTabs', 'webTerminals', 'theme', 'shortcuts'];

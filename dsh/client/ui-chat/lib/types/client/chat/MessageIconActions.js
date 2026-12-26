@@ -3,8 +3,8 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 // live, optional branch wiring, and an optional date-aware clock.
 import { useId } from 'react';
 import { IconBranchOutlineRegular, IconCheckOutlineRegular, IconCopyOutlineRegular, Tooltip, useClipboardCopy, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { formatMessageClock } from "./message-chrome.js";
-import { useCalendarDay } from "./use-calendar-day.js";
+import { formatMessageClock } from './message-chrome.js';
+import { useCalendarDay } from './use-calendar-day.js';
 import css from './MessageIconActions.module.css';
 /**
  * Copy / branch (/ clock) IconActions row shared by user and assistant chrome.

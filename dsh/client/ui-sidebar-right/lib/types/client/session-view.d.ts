@@ -2,6 +2,14 @@
 import type { ISessions, SessionReference } from '@deepseek-ai/dsh-api-session-controller/client';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
 import type { TabId } from '@deepseek-ai/dsh-client-ui-dockkit/client';
+import type { TabOccurrence } from './tab-domain.ts';
+import type { SidebarRightTabRegistry } from './tab-registry.ts';
+/** A hidden body requested by navigation before React registers its mount. */
+export interface PendingTabMount {
+    readonly occurrence: TabOccurrence;
+    readonly kind: string;
+    readonly types: SidebarRightTabRegistry;
+}
 declare module '@deepseek-ai/dsh-api-session-controller/client' {
     interface SessionReferenceSourceMap {
         sidebarView: unknown;
@@ -15,6 +23,8 @@ export declare class SidebarSessionView {
     /** Session reference released exclusively by this View. */
     readonly reference: SessionReference;
     private readonly tabs;
+    private readonly pending;
+    private holds;
     private mounts;
     private retired;
     private disposed;
@@ -25,8 +35,19 @@ export declare class SidebarSessionView {
      * @param onTabRelease - reconsiders retention after a body releases its hold.
      */
     constructor(sessionId: SessionId, sessions: ISessions, onDispose: (view: SidebarSessionView) => void, onTabRelease: (view: SidebarSessionView) => void);
-    /** Whether an initialized retained body still needs this view. */
+    /** Whether a pending mount, initialized body or caller still needs this view. */
     get hasRetainedTabs(): boolean;
+    /**
+     * Keep this background view rendered until the returned release runs.
+     * @returns idempotent release; the last one lets the collection retire an unselected view.
+     */
+    hold(): () => void;
+    /**
+     * Keep the view until this occurrence mounts or loses its hidden mount request.
+     * @param request - navigation and tab type that require the body.
+     * @returns cancellation of this pending mount.
+     */
+    holdUntilMount(request: PendingTabMount): () => void;
     /**
      * Keep a retired View's reference until its committed roots finish unmounting.
      * @returns cleanup to call once for this root; the final cleanup releases a retired View.

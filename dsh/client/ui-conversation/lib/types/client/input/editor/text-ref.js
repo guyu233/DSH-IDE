@@ -4,7 +4,7 @@ import { TextNode } from 'lexical';
 import { registerLexicalTextEntity } from '@lexical/text';
 import { mergeRegister } from '@lexical/utils';
 import { $getRoot, HISTORY_MERGE_TAG } from 'lexical';
-import { scanTextRefs } from "../decorations.js";
+import { scanTextRefs } from '../decorations.js';
 import css from './composer-editor.module.css';
 /** One matched plain-text reference as a styled, fully editable text node. */
 export class TextRefNode extends TextNode {

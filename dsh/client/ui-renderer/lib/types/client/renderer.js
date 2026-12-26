@@ -2,11 +2,11 @@
 import { createElement, useLayoutEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot, hydrateRoot } from 'react-dom/client';
-import { buildRenderApp } from "./app.js";
-import { createDocumentPortal } from "./document-portal.js";
-import { bindDocumentViewport } from "./document-viewport.js";
-import { RootErrorCapture } from "./root-errors.js";
-import { DocumentStyles } from "./styles/document-styles.js";
+import { buildRenderApp } from './app.js';
+import { createDocumentPortal } from './document-portal.js';
+import { bindDocumentViewport } from './document-viewport.js';
+import { RootErrorCapture } from './root-errors.js';
+import { DocumentStyles } from './styles/document-styles.js';
 /** Hydrate the kernel-owned loading DOM before replacing it with the application. */
 function BootHandoff(props) {
     const [ready, setReady] = useState(false);

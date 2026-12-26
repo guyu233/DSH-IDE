@@ -3,7 +3,7 @@
  * rules. Mint IDs in the plan and return no operations for unchanged intent.
  * @see [The two layers](../../../README.md#the-two-layers)
  */
-import type { DockMode, DockZone, FloatRect, LayoutOp, LayoutState, PaneId, SplitId, TabId } from '../contract/types.ts';
+import type { DockMode, DockZone, FloatRect, LayoutOp, LayoutState, PaneId, SplitId, TabId, TabOpenMode } from '../contract/types.ts';
 import type { TabFactory } from './initial.ts';
 /** Mints ids for the operations a planner produces: the one place a string becomes an id. */
 export interface Mint {
@@ -22,15 +22,17 @@ export interface OpenContentInput {
     /** Strip slot in the target pane; defaults to its end. */
     readonly index?: number;
     /**
-     * Whether a tab already showing this (kind, contentId) is focused instead of
+     * Whether a tab already showing this (kind, contentId) is reused instead of
      * a second one being opened. Defaults to `true`.
      */
     readonly revealIfOpened?: boolean;
+    /** Defaults to foreground. Both background modes preserve the selected pane and tab. */
+    readonly openMode?: TabOpenMode;
 }
 /** An intent that both acts and names the tab it settled on. */
 export interface PlannedTab {
     readonly ops: readonly LayoutOp[];
-    /** The tab the intent focused or created. */
+    /** The tab the intent reused or created. */
     readonly tabId: TabId;
 }
 /**
@@ -89,7 +91,7 @@ export declare function planSplitPane(state: LayoutState, mint: Mint, paneId?: P
  */
 export declare function planAddTab(state: LayoutState, mint: Mint, paneId: PaneId, makeTab?: TabFactory): readonly LayoutOp[];
 /**
- * Open content, or focus the tab already showing it.
+ * Open or reuse a tab, selecting it only for a foreground open.
  * @param state - current layout.
  * @param mint - id source for a newly opened tab.
  * @param input - identity, copy, and optional placement.

@@ -1,7 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState } from 'react';
 import { IconChecklistOutlineRegular, IconChevronDownOutlineRegular, IconChevronUpOutlineRegular, StateDot, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { NS } from "../locales.js";
+import { NS } from '../locales.js';
 import css from './TodoPanel.module.css';
 /** Local exhaustiveness helper — client packages do not depend on `dsh-llm`. */
 /* v8 ignore next 3 -- closed-union backstop; only reached if status is forged */

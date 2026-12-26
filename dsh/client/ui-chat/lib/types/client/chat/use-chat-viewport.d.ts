@@ -69,6 +69,8 @@ export declare class ChatViewport {
      * @param column - ordered outer Node/Group boxes; its size changes invalidate cached landings.
      */
     attach(list: HTMLElement, column: HTMLElement): void;
+    /** The attached scroll container: the enclosing Conversation scrollport, or Chat's own list without one. */
+    get scroller(): HTMLElement | null;
     /** Disconnect DOM resources and clear observations for the detached view. */
     detach(): void;
     /**

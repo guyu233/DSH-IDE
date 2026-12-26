@@ -1,8 +1,8 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 /** Official image gallery Factory and default image Slot adapter. */
 import { useMemo } from 'react';
-import { ImageGallery } from "../MessageImage.js";
-import { messageImageLabels } from "./labels.js";
+import { ImageGallery } from '../MessageImage.js';
+import { messageImageLabels } from './labels.js';
 /**
  * Render a gallery with an authorized loader and caller-owned or default labels.
  * @param props - image sources, authorized loader, layout hints, optional labels, and Factory locale seat.

@@ -1,5 +1,5 @@
-import { chatNode } from "./common.js";
-import { displayFailure } from "./event-projection.js";
+import { chatNode } from './common.js';
+import { displayFailure } from './event-projection.js';
 function lastStep(context) {
     const location = context.start?.location ?? context.matches[0]?.location;
     if (location?.kind !== 'turn' && location?.kind !== 'step')

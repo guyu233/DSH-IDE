@@ -10,13 +10,13 @@ import { jsx as _jsx } from "react/jsx-runtime";
  * drop target changes nothing.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { clampSizes, FLOAT_DEFAULT_SIZE, MIN_PANE_FRACTION } from "../engine/constraints.js";
-import { getSplit, topRightPaneId } from "../engine/tree.js";
-import { containsPoint, dividerSizes, floatRectAt, insertionIndex, passedThreshold, zoneInRect, } from "../engine/geometry.js";
-import { fitOf, measurePaneFits, paneElements, sameFits } from "./measure.js";
-import { useGesture } from "./pointer.js";
-import { PaneTree } from "./PaneTree.js";
-import { TabLayout } from "./TabLayout.js";
+import { clampSizes, FLOAT_DEFAULT_SIZE, MIN_PANE_FRACTION } from '../engine/constraints.js';
+import { getSplit, topRightPaneId } from '../engine/tree.js';
+import { containsPoint, dividerSizes, floatRectAt, insertionIndex, passedThreshold, zoneInRect, } from '../engine/geometry.js';
+import { fitOf, measurePaneFits, paneElements, sameFits } from './measure.js';
+import { useGesture } from './pointer.js';
+import { PaneTree } from './PaneTree.js';
+import { TabLayout } from './TabLayout.js';
 import css from './dockkit.module.css';
 const NO_PREVIEW = { draggingTabId: undefined, dropTarget: undefined, sizes: undefined };
 /** Nothing measured yet: every pane fits until a reading says otherwise. */
@@ -155,6 +155,8 @@ function Surface({ state, canSplit, canAddTab, canCloseTab, intents, labels, ren
                         if (target === undefined) {
                             if (containsPoint(root.getBoundingClientRect(), released.clientX, released.clientY))
                                 return;
+                            if (intents.dropOutside?.(tabId, released.clientX, released.clientY))
+                                return;
                             intents.floatTab(tabId, floatRectAt(released.clientX, released.clientY, FLOAT_DEFAULT_SIZE));
                             return;
                         }
@@ -222,7 +224,7 @@ export function DockSurface(props) {
 }
 /**
  * Render one pane or two horizontal panes, and their floats, in one stable content tree.
- * @param props - layout, gestures and lazy body-retention policy.
+ * @param props - layout, gestures and body-retention policy.
  * @returns the layout; the containing ancestors must not establish a fixed-position containing block.
  *   They may clip `overflow`, which does not reach the fixed-position floats.
  */

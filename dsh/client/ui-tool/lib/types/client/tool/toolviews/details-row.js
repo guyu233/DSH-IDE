@@ -2,11 +2,11 @@ import { jsx as _jsx } from "react/jsx-runtime";
 /** Keyed recorded-result rows sharing the compact detail body. */
 import { useMemo } from 'react';
 import { IconAgentPresetOutlineRegular, IconAgentsOutlineRegular, IconChecklistOutlineRegular, IconClockOutlineRegular, IconCodeOutlineRegular, IconCordisPluginOutlineRegular, IconGoalOutlineRegular, IconSearchOutlineRegular, IconTerminalOutlineRegular, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { CONVERSATION_NS as NS } from "../../locale.js";
-import { ToolRow } from "../components/ToolRow.js";
-import { detailsCardModel } from "../models/details-card-model.js";
-import { parsedToolCall } from "../models/raw-tool-call.js";
-import { toolRowModel } from "../models/tool-call-model.js";
+import { CONVERSATION_NS as NS } from '../../locale.js';
+import { ToolRow } from '../components/ToolRow.js';
+import { detailsCardModel } from '../models/details-card-model.js';
+import { parsedToolCall } from '../models/raw-tool-call.js';
+import { toolRowModel } from '../models/tool-call-model.js';
 const LSP_TITLE_KEYS = {
     goToDefinition: 'tool.title.findDefinition',
     findReferences: 'tool.title.findReferences',

@@ -3478,7 +3478,7 @@
   "newFiles": {
     "count": 541
   },
-  "lastVerifiedTag": "1.148.0",
+  "lastVerifiedTag": "1.151.1",
   "budget": {
     "mode": "ratchet",
     "maxPatchedFiles": 374,
@@ -3487,7 +3487,9 @@
       "maxPatchedFiles": 40,
       "maxChatPatches": 0
     },
-    "note": "Ratchet budget (plan 35 Phase 2 exit target: <=40 patched upstream files, 0 chat patches). Current count is the ceiling (patches and forks both); any increase fails the `upstream-patch-budget` gate. Lower the ceiling in the same commit whenever a batch reduces it.",
-    "maxForkedFiles": 13
+    "note": "Ratchet budget (plan 35 Phase 2 exit target: <=40 patched upstream files, 0 chat/hot-path patches). Current values are the ceilings; any increase fails the `upstream-patch-budget` gate. Four axes: maxPatchedFiles / maxHotPathPatches / maxForkedFiles / maxPatchLines. Lower the ceiling in the same commit whenever a batch reduces it.",
+    "maxForkedFiles": 13,
+    "maxHotPathPatches": 196,
+    "maxPatchLines": 36351
   }
 }

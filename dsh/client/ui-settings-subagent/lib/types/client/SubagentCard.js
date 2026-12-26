@@ -2,10 +2,10 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** One settings card for Subagent delegation limits and model authorization. */
 import { useId } from 'react';
 import { SettingsForm } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { formLabels } from "./locales.js";
-import { SubagentLimitsFields } from "./SubagentLimitsFields.js";
-import { SubagentModelSelectionFields } from "./SubagentModelSelectionFields.js";
-import { subagentCardShell } from "./subagent-card-controller.js";
+import { formLabels } from './locales.js';
+import { SubagentLimitsFields } from './SubagentLimitsFields.js';
+import { SubagentModelSelectionFields } from './SubagentModelSelectionFields.js';
+import { subagentCardShell } from './subagent-card-controller.js';
 import css from './SubagentCard.module.css';
 /**
  * Render the available Subagent settings with one configuration page and save footer.

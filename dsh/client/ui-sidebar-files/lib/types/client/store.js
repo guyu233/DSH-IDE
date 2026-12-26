@@ -101,11 +101,12 @@ export function locateFile(tree, relativePath, last = 'file') {
  * @param address - the tab's content address.
  * @param sessionId - the Session the tree lists.
  * @param root - the tree's root.
+ * @param hostId - optional execution host id of the tree; omitted for the local host.
  * @returns the `/`-separated relative path, or `undefined` for anything else.
  */
-export function relativeFileOf(address, sessionId, root) {
+export function relativeFileOf(address, sessionId, root, hostId) {
     const file = parseFileAddress(address);
-    if (file?.scope !== 'session' || file.sessionId !== sessionId)
+    if (file?.scope !== 'session' || file.sessionId !== sessionId || file.hostId !== hostId)
         return undefined;
     const path = file.path.replace(/\\/g, '/');
     const normalized = isAbsoluteWorkspacePath(path) ? relativePathUnder(root, path) : path;
@@ -156,8 +157,19 @@ export function createFilesStore() {
              * @param paneId - the pane being drawn.
              * @param root - absolute path of the workspace root.
              */
-            start: (d, paneId, root) => {
-                pane(d, paneId).tree = { root, levels: {}, expanded: [root], autoRefresh: true };
+            start: (d, paneId, root, hostId) => {
+                const state = pane(d, paneId);
+                const previous = state.tree;
+                if (previous !== undefined && (previous.root !== root || previous.hostId !== hostId)) {
+                    state.search = undefined;
+                }
+                state.tree = {
+                    root,
+                    ...(hostId === undefined ? {} : { hostId }),
+                    levels: {},
+                    expanded: [root],
+                    autoRefresh: true,
+                };
             },
             /**
              * Mark one directory as being listed; a listed level keeps its entries and is marked refreshing.
@@ -283,9 +295,9 @@ export function createFilesStore() {
              * @param d - draft state.
              * @param paneId - the pane being drawn.
              */
-            searching: (d, paneId) => {
+            searching: (d, paneId, clear) => {
                 const state = d.byPane[paneId];
-                const result = state?.search?.result;
+                const result = clear === true ? undefined : state?.search?.result;
                 if (state !== undefined && state.query.trim() !== '') {
                     state.search = { pending: true, result: result?.kind === 'failed' ? undefined : result };
                 }

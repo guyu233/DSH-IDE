@@ -1,9 +1,9 @@
-import { parseBootManifest, readRelease } from "./manifest.js";
-import { ISOLATED_REALM_PROVIDER_ROWS } from "./isolated-realms.js";
-import { ReleaseChangeGate } from "./release-change.js";
-import { notifySubscribers } from "./notify.js";
-import { tearDownEntryFiber } from "./entry-lifecycle.js";
-import { SyncedConfigEntry } from "./synced-config.js";
+import { parseBootManifest, readRelease } from './manifest.js';
+import { ISOLATED_REALM_PROVIDER_ROWS } from './isolated-realms.js';
+import { ReleaseChangeGate } from './release-change.js';
+import { notifySubscribers } from './notify.js';
+import { tearDownEntryFiber } from './entry-lifecycle.js';
+import { SyncedConfigEntry } from './synced-config.js';
 /**
  * The text a failure is published with.
  * @param error - the value an entry operation rejected with.

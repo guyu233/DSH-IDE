@@ -1,5 +1,5 @@
-import { LazyExcelBody } from "./LazyExcelBody.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
+import { LazyExcelBody } from './LazyExcelBody.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
 /**
  * Register the browser Excel viewer and its lifecycle-owned slot.
  * @param ctx - Preview and locale registries.

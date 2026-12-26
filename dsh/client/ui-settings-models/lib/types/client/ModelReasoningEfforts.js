@@ -1,8 +1,8 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Reasoning-level declarations for a model on a pi-ai route. */
 import { useCallback, useState } from 'react';
 import { IconPlusOutlineRegular, IconTrashOutlineRegular, Switch, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { modelDrafts } from "./DeepSeekModelsEditor.js";
+import { modelDrafts } from './DeepSeekModelsEditor.js';
 import styles from './ModelsSection.module.css';
 /**
  * Levels a model offers when the switch is turned on, where the schema lists

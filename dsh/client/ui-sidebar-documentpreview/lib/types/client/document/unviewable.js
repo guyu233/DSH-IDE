@@ -6,7 +6,7 @@
  * belongs here only when its bytes are never readable text — an uncertain
  * suffix stays out and keeps the plain-text fallback.
  */
-import { documentFileName, matchedSuffixLength } from "./suffix.js";
+import { documentFileName, matchedSuffixLength } from './suffix.js';
 const UNVIEWABLE_BINARY_EXTENSIONS = [
     // video
     'mp4', 'mov', 'avi', 'mkv', 'webm', 'flv', 'wmv', 'm4v',

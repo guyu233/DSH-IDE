@@ -1,5 +1,5 @@
-import { isAtOrOutside } from "../contract/group-tree.js";
-import { locationCoordinates } from "./common.js";
+import { isAtOrOutside } from '../contract/group-tree.js';
+import { locationCoordinates } from './common.js';
 const NO_TURNS = [];
 /**
  * Loaded Turns split into consecutive segments at the Turns holding a Node at

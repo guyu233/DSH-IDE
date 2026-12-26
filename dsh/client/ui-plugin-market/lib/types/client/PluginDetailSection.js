@@ -2,7 +2,7 @@ import { jsx as _jsx } from "react/jsx-runtime";
 /** A market entry's long description: the Markdown document the Host reads for one listed version. */
 import { useCallback, useEffect, useMemo } from 'react';
 import { DetailDocument, detailDocumentState, useDetailDocumentLabels } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { detailKey } from "./market-store.js";
+import { detailKey } from './market-store.js';
 const FAILURE_KEYS = {
     'too-large': 'detailTooLarge',
     'network': 'detailNetwork',

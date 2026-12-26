@@ -1,14 +1,14 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import { useCallback } from 'react';
-import { APP_LABEL_KEY } from "./applications.js";
-import { OpenTargetButton } from "./OpenTargetButton.js";
+import { APP_LABEL_KEY } from './applications.js';
+import { OpenTargetButton } from './OpenTargetButton.js';
 /**
  * Adapt the installed directory catalog to the shared opening control.
- * @param props - displayed directory, installed catalog, launch operations, and the announcement seat.
- * @returns the shared control, or null without an eligible application.
+ * @param props - displayed directory, optional execution host, installed catalog, launch operations, and the announcement seat.
+ * @returns the shared control, or null for a non-local host or without an eligible application.
  */
 export function OpenInAppAction(props) {
-    const { absolutePath, useOpenInAppApps, useOpenInAppChoice, t, launch, choose } = props;
+    const { absolutePath, hostId, useOpenInAppApps, useOpenInAppChoice, t, launch, choose } = props;
     const available = useOpenInAppApps(apps => apps);
     const choice = useOpenInAppChoice(id => id);
     const operation = props.useOpenInAppLaunch(value => value);
@@ -28,7 +28,7 @@ export function OpenInAppAction(props) {
             choose(id);
         return outcome;
     }, [absolutePath, choose, launch, preferred]);
-    if (preferred === undefined)
+    if (hostId !== undefined || preferred === undefined)
         return null;
     return (_jsx(OpenTargetButton, { kind: "directory", applications: apps, defaultId: preferred.id, failed: false, t: t, busy: operation.phase === 'busy', shortcut: shortcut, report: props.report, execute: execute }, absolutePath));
 }

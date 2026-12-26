@@ -4,5 +4,5 @@
  * first. Only immediately loaded rows can provide additional module IDs.
  * @see [Lazy-CJS model](../../README.md#lazy-cjs-model)
  */
-export { NO_ISOLATION, exactPackageSpecifier, isClientIsolation, optionalStringArray, parseBootManifest, parseClientIsolation, parseDshClient, readRelease, stripClientSuffix, } from "../protocol.js";
+export { NO_ISOLATION, exactPackageSpecifier, isClientIsolation, optionalStringArray, parseBootManifest, parseClientIsolation, parseDshClient, readRelease, stripClientSuffix, } from '../protocol.js';
 //# sourceMappingURL=manifest.js.map

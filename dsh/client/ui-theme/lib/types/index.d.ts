@@ -22,7 +22,7 @@ export interface Config {
 }
 /** Live theme and typography preferences. */
 export declare const Config: z<Schemastery.ObjectS<NoInfer<{
-    preference: z<"light" | "dark" | "system", "light" | "dark" | "system", "volatile-defined">;
+    preference: z<"dark" | "light" | "system", "dark" | "light" | "system", "volatile-defined">;
     fontSize: z<number, number, "volatile">;
     codeFontSize: z<number, number, "volatile">;
     terminalFontSize: z<number, number, "volatile">;
@@ -30,7 +30,7 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     codeFontFamily: z<string, string, "volatile-defined">;
     terminalFontFamily: z<string, string, "volatile-defined">;
 }>>, Schemastery.ObjectT<NoInfer<{
-    preference: z<"light" | "dark" | "system", "light" | "dark" | "system", "volatile-defined">;
+    preference: z<"dark" | "light" | "system", "dark" | "light" | "system", "volatile-defined">;
     fontSize: z<number, number, "volatile">;
     codeFontSize: z<number, number, "volatile">;
     terminalFontSize: z<number, number, "volatile">;

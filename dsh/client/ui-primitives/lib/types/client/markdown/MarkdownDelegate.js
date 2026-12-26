@@ -1,14 +1,16 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 /** Consumer-owned navigation for Markdown links. */
-import { createContext, useContext, useMemo } from 'react';
+import { createContext, useContext, useImperativeHandle, useMemo } from 'react';
+import { rangeToMarkdown } from './range-to-markdown.js';
 const MarkdownDelegateContext = createContext({});
 /**
  * Scope Markdown navigation without threading callbacks through renderers.
  * Nested providers replace the enclosing capabilities. Handler changes reach cached links.
- * @param props - Child tree and its file and HTTP(S) link handlers.
+ * @param props - Child tree, link handlers, fence renderer and optional selection reader ref.
  * @returns the scoped child tree.
  */
-export function MarkdownDelegateProvider({ children, openExternalLink, openFile, fileImages, getTriggerProps, renderCode, }) {
+export function MarkdownDelegateProvider({ children, selectionRef, openExternalLink, openFile, fileImages, getTriggerProps, renderCode, }) {
+    useImperativeHandle(selectionRef, () => ({ readText: rangeToMarkdown }), []);
     const delegate = useMemo(() => ({ openExternalLink, openFile, fileImages, getTriggerProps, renderCode }), [openExternalLink, openFile, fileImages, getTriggerProps, renderCode]);
     return (_jsx(MarkdownDelegateContext.Provider, { value: delegate, children: children }));
 }

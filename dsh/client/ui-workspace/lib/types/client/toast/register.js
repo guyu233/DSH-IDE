@@ -1,5 +1,5 @@
 import { assertNever } from '@deepseek-ai/dsh-util-values';
-import { ArchiveToastEntry, ToastEntry, WorkspaceToast } from "./Toast.js";
+import { ArchiveToastEntry, ToastEntry, WorkspaceToast } from './Toast.js';
 /** Register notice presentations with their business-owned display fields and actions.
  * @param ctx - Workspace plugin context.
  * @param viewStore - Viewing store, read only by archive notices.
@@ -40,43 +40,43 @@ export function registerToasts(ctx, viewStore, actions) {
             inject: () => ({
                 display: (_notice, t) => ({ text: t('toast.readingFailed'), tone: 'warning' }),
             }),
-        }, (ToastEntry));
+        }, ToastEntry);
         yield ctx.slots.register({
             name: 'workspace.toast', key: 'sessionIdCopied', locale: 'workspace',
             inject: () => ({
                 display: (_notice, t) => ({ text: t('toast.sessionIdCopied'), tone: 'success' }),
             }),
-        }, (ToastEntry));
+        }, ToastEntry);
         yield ctx.slots.register({
             name: 'workspace.toast', key: 'sessionIdCopyFailed', locale: 'workspace',
             inject: () => ({
                 display: (_notice, t) => ({ text: t('toast.sessionIdCopyFailed'), tone: 'warning' }),
             }),
-        }, (ToastEntry));
+        }, ToastEntry);
         yield ctx.slots.register({
             name: 'workspace.toast', key: 'pinFailed', locale: 'workspace',
             inject: () => ({
                 display: (_notice, t) => ({ text: t('toast.pinFailed'), tone: 'warning' }),
             }),
-        }, (ToastEntry));
+        }, ToastEntry);
         yield ctx.slots.register({
             name: 'workspace.toast', key: 'unpinFailed', locale: 'workspace',
             inject: () => ({
                 display: (_notice, t) => ({ text: t('toast.unpinFailed'), tone: 'warning' }),
             }),
-        }, (ToastEntry));
+        }, ToastEntry);
         yield ctx.slots.register({
             name: 'workspace.toast', key: 'archivedNotOpenable', locale: 'workspace',
             inject: () => ({
                 display: (_notice, t) => ({ text: t('toast.archivedNotOpenable'), tone: 'warning' }),
             }),
-        }, (ToastEntry));
+        }, ToastEntry);
         yield ctx.slots.register({
             name: 'workspace.toast', key: 'defaultWorkspaceFailed', locale: 'workspace',
             inject: () => ({
                 display: (_notice, t) => ({ text: t('defaultWorkspace.failed'), tone: 'warning' }),
             }),
-        }, (ToastEntry));
+        }, ToastEntry);
         yield ctx.slots.register({
             name: 'workspace.toast', key: 'shortcutForkFailed', locale: 'workspace',
             inject: () => ({
@@ -84,13 +84,13 @@ export function registerToasts(ctx, viewStore, actions) {
                     text: t(notice.reason === 'unavailable' ? 'shortcut.noCompletedTurn' : 'shortcut.forkFailed'), tone: 'plain',
                 }),
             }),
-        }, (ToastEntry));
+        }, ToastEntry);
         yield ctx.slots.register({
             name: 'workspace.toast', key: 'createFailed', locale: 'workspace',
             inject: () => ({
                 display: (notice, t) => ({ text: t('toast.createFailed', { message: notice.message }), tone: 'warning', holdMs: 6000 }),
             }),
-        }, (ToastEntry));
+        }, ToastEntry);
         yield ctx.slots.register({
             name: 'workspace.toast', key: 'forkRequiresOpen', locale: 'workspace',
             inject: () => ({
@@ -99,7 +99,7 @@ export function registerToasts(ctx, viewStore, actions) {
                     actions: [{ label: t('toast.openForkSource'), onClick: () => { dismiss(); actions.openForkSource(notice.sessionId); } }],
                 }),
             }),
-        }, (ToastEntry));
+        }, ToastEntry);
         for (const key of ['archived', 'stoppedAndArchived', 'workspaceSessionsArchived']) {
             yield ctx.slots.register({
                 name: 'workspace.toast', key, locale: 'workspace', store: viewStore, inject: archiveInjected,
@@ -113,13 +113,13 @@ export function registerToasts(ctx, viewStore, actions) {
                     tone: 'warning', holdMs: 6000,
                 }),
             }),
-        }, (ToastEntry));
+        }, ToastEntry);
         yield ctx.slots.register({
             name: 'workspace.toast', key: 'workspaceSessionsArchiveFailed', locale: 'workspace',
             inject: () => ({
                 display: (_notice, t) => ({ text: t('toast.workspaceSessionsArchiveFailed'), tone: 'warning' }),
             }),
-        }, (ToastEntry));
+        }, ToastEntry);
     });
 }
 //# sourceMappingURL=register.js.map

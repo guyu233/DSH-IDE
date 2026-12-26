@@ -1,8 +1,8 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Shared Web renderer for Client menu contributions. */
 import { useCallback } from 'react';
 import { Menu, Toast } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { isContextMenuTrigger } from "./external-trigger.js";
+import { isContextMenuTrigger } from './external-trigger.js';
 /**
  * @param actions - plain presentation.
  * @param catalog - effective user shortcuts.

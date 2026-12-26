@@ -107,7 +107,7 @@ tgz 去重——排除 `native/packages/**` 重复 `.node`（`packages/host/scri
 
 ## 外部对照基线（对话与方案硬约束）
 
-架构/方案/讨论必须以 **VS Code 与 deepseek-harness 的 GitHub 最新默认分支代码/文档 + Cursor 最新版本**为对照依据，引用具体文件/commit/版本，不凭印象。本地冻结 DSH client 基线为 `dsh-v0.4.0-alpha.1` = `e018ed8b99…`。默认只对标 Cursor，不参考 Trae、CodeBuddy 等其他 AI IDE（2026-12-18 契约讨论单次补充对照 WorkBuddy Code 5.0，记录见 04 号契约 §6）。
+架构/方案/讨论必须以 **VS Code 与 deepseek-harness 的 GitHub 最新默认分支代码/文档 + Cursor 最新版本**为对照依据，引用具体文件/commit/版本，不凭印象。本地冻结 DSH client 基线为 `dsh-v0.4.0-alpha.2` = `22f5e5ba5f…`。默认只对标 Cursor，不参考 Trae、CodeBuddy 等其他 AI IDE（2026-12-18 契约讨论单次补充对照 WorkBuddy Code 5.0，记录见 04 号契约 §6）。
 
 ## 写作纪律
 

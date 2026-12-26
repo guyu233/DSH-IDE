@@ -4,6 +4,6 @@
  * @returns the search the tree's face performs.
  */
 export function createSearch(remote) {
-    return (sessionId, request, signal) => remote.workspaceFiles.search(sessionId, request, signal);
+    return (sessionId, location, request, signal) => remote.workspaceFiles.search(sessionId, location, request, signal);
 }
 //# sourceMappingURL=search-workspace.js.map

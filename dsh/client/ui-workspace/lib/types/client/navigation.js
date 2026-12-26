@@ -2,8 +2,8 @@
 import { Service } from '@deepseek-ai/cordis';
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
 import { isDshIdeShell } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { pinOrderAccounts, pinOrderSource } from "./pin-order.js";
-import { RecentSessionViews } from "./recent-views.js";
+import { pinOrderAccounts, pinOrderSource } from './pin-order.js';
+import { RecentSessionViews } from './recent-views.js';
 /** Live IDE folders[0] projection, when the bridge has pushed one. */
 function ideWorkspacePath() {
     try {

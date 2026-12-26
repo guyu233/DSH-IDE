@@ -1,8 +1,8 @@
 /** Legacy BIFF workbooks mapped to saved values and basic spreadsheet layout. */
 import { read, set_cptable, utils, SSF } from 'xlsx';
 import * as codepages from 'xlsx/dist/cpexcel.full.mjs';
-import { ExcelPreviewError } from "./error.js";
-import { formatCell, initialSelection } from "./model.js";
+import { ExcelPreviewError } from './error.js';
+import { formatCell, initialSelection } from './model.js';
 set_cptable(codepages);
 // SheetJS publishes SSF as `any`; this is the one formatter capability used by the adapter.
 const spreadsheetFormatter = SSF;

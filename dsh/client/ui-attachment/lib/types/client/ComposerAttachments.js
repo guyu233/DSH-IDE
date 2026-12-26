@@ -1,12 +1,12 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { IconCloseFillRegular, IconRefreshOutlineRegular, IconWarningOutlineRegular, Tooltip, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { AttachmentRail } from "../AttachmentRail.js";
-import { DropOverlay } from "../DropOverlay.js";
-import { FileCard } from "../FileCard.js";
+import { AttachmentRail } from '../AttachmentRail.js';
+import { DropOverlay } from '../DropOverlay.js';
+import { FileCard } from '../FileCard.js';
 import { ImageLightbox } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { attachmentRailLabels, dropOverlayLabels, fileCardLabels, lightboxLabels } from "./labels.js";
-import { installDocumentDropEvents } from "./drop-events.js";
+import { attachmentRailLabels, dropOverlayLabels, fileCardLabels, lightboxLabels } from './labels.js';
+import { installDocumentDropEvents } from './drop-events.js';
 import css from './ComposerAttachments.module.css';
 /** One rail item: the pending-file card, or the image thumbnail with its progress and removal. */
 function ComposerRailCard({ attachment, uploads, t, uploadFailureText, onRemove, onRetry, onOpenPreview }) {

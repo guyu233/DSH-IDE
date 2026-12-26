@@ -1,24 +1,24 @@
 import { isDshIdeShell } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { ContactConfig, CONTACT_CONFIG_GLOBAL } from "../contact-config.js";
-import { contactUrl } from "./contact-url.js";
-import { authorizeUrlWithTheme } from "./authorize-url.js";
-import { BrowserLogin } from "./browser-login.js";
-import { AccountOnboarding } from "./AccountOnboarding.js";
-import { AccountPlatformHost } from "./AccountPlatformHost.js";
-import { AccountMenu } from "./AccountMenu.js";
-import { AccountNotices } from "./AccountNotices.js";
-import { createPlatformPages } from "./platform-pages.js";
-import { AccountSection } from "./AccountSection.js";
-import { accountClientMetadata } from "./client-metadata.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
-import { AccountQuotaNotice } from "./AccountQuotaNotice.js";
-import { HeroGreeting } from "./HeroGreeting.js";
-import { DESKTOP_ONBOARDING_NAMESPACE } from "../onboarding-settings.js";
-import { DesktopOnboardingController } from "./onboarding-state.js";
-import { DesktopOnboardingEntry } from "./DesktopOnboardingEntry.js";
-import { readOnboardingApiKeyPresence } from "./onboarding-credentials.js";
-import { refreshAfterReturn } from "./account-refresh.js";
-import { AccountAvatarLoader } from "./account-avatar.js";
+import { ContactConfig, CONTACT_CONFIG_GLOBAL } from '../contact-config.js';
+import { contactUrl } from './contact-url.js';
+import { authorizeUrlWithTheme } from './authorize-url.js';
+import { BrowserLogin } from './browser-login.js';
+import { AccountOnboarding } from './AccountOnboarding.js';
+import { AccountPlatformHost } from './AccountPlatformHost.js';
+import { AccountMenu } from './AccountMenu.js';
+import { AccountNotices } from './AccountNotices.js';
+import { createPlatformPages } from './platform-pages.js';
+import { AccountSection } from './AccountSection.js';
+import { accountClientMetadata } from './client-metadata.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
+import { AccountQuotaNotice } from './AccountQuotaNotice.js';
+import { HeroGreeting } from './HeroGreeting.js';
+import { DESKTOP_ONBOARDING_NAMESPACE } from '../onboarding-settings.js';
+import { DesktopOnboardingController } from './onboarding-state.js';
+import { DesktopOnboardingEntry } from './DesktopOnboardingEntry.js';
+import { readOnboardingApiKeyPresence } from './onboarding-credentials.js';
+import { refreshAfterReturn } from './account-refresh.js';
+import { AccountAvatarLoader } from './account-avatar.js';
 /** Services required by account settings; `uiResponsive` owns the desktop introduction's `useMediaQuery` prop. */
 export const inject = [
     'slots', 'locale', 'remote', 'remote:account', 'remote:models', 'theme', 'configForms', 'remoteAccess', 'uiResponsive',

@@ -1,4 +1,4 @@
-import { CHAT_SYNTHETIC_SEQ_OFFSETS, chatNode } from "./common.js";
+import { CHAT_SYNTHETIC_SEQ_OFFSETS, chatNode } from './common.js';
 function lastStep(context) {
     const location = context.start?.location ?? context.matches[0]?.location;
     if (location?.kind !== 'turn' && location?.kind !== 'step')

@@ -1,4 +1,4 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /**
  * A registry bundle's Versions section and the update dialog. The section summarizes the Host's version check in one
  * row and unfolds into the newer versions; the dialog confirms one update of a registry or Git copy, follows the
@@ -7,9 +7,9 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Checkbox, IconCheckOutlineRegular, IconChevronDownOutlineRegular, IconChevronRightOutlineRegular, IconCloseOutlineRegular, IconDownloadOutlineRegular, IconRefreshOutlineRegular, IconWarningOutlineRegular, Modal, StateDot, Tag, Tooltip, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { failedChange, installable, pendingUpdateBuilds, updateCandidate } from "./manager-store.js";
-import { managementText, registryText, restartText } from "./presentation.js";
-import { BuildApproval } from "./BuildApproval.js";
+import { failedChange, installable, pendingUpdateBuilds, updateCandidate } from './manager-store.js';
+import { managementText, registryText, restartText } from './presentation.js';
+import { BuildApproval } from './BuildApproval.js';
 import css from './PluginManagerPage.module.css';
 /** Two digits of a date or time field. */
 function pad(value) {

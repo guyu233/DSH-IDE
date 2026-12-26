@@ -1,18 +1,18 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import clsx from 'clsx';
-import { getFloatingPortalRoot } from "./floatingPortalRoot.js";
-import { useMenuSubmenu, menuHoverAllowed } from "./useMenuSubmenu.js";
-import { MenuRow, menuIconColumns, renderMenuDecoration } from "./MenuRow.js";
-import { SubmenuPanel } from "./SubmenuPanel.js";
-import { usePointerGrace } from "./pointer-grace.js";
-import { isBehindModal } from "./useModalLayer.js";
-import { observeComposition } from "./keyboard-composition.js";
-import { focusWithoutRing } from "./focus.js";
-import { touchModality } from "./input-modality.js";
-import { MenuSurface } from "./MenuSurface.js";
-import { SearchField } from "./SearchField.js";
+import { getFloatingPortalRoot } from './floatingPortalRoot.js';
+import { useMenuSubmenu, menuHoverAllowed } from './useMenuSubmenu.js';
+import { MenuRow, menuIconColumns, renderMenuDecoration } from './MenuRow.js';
+import { SubmenuPanel } from './SubmenuPanel.js';
+import { usePointerGrace } from './pointer-grace.js';
+import { isBehindModal } from './useModalLayer.js';
+import { observeComposition } from './keyboard-composition.js';
+import { focusWithoutRing } from './focus.js';
+import { touchModality } from './input-modality.js';
+import { MenuSurface } from './MenuSurface.js';
+import { SearchField } from './SearchField.js';
 import css from './Menu.module.css';
 /**
  * Render one `role="menuitem"` row for a {@link Menu} whose rows are
@@ -173,6 +173,10 @@ export function Menu({ open, anchor, items = [], children, submenuBackLabel, sel
      */
     const triggerRef = useRef(null);
     const selectingWithTab = useRef(false);
+    // Whether focus went back to the trigger since the last render. React runs a pending autoFocus effect before the
+    // closing render; it must not focus a row that is about to unmount, which would drop focus to the page body.
+    const focusReturned = useRef(false);
+    focusReturned.current = false;
     /**
      * Hand the keyboard back to the trigger that opened the menu — or, when the
      * anchor never held it, to the anchor's first button. Focus left on a removed
@@ -187,6 +191,7 @@ export function Menu({ open, anchor, items = [], children, submenuBackLabel, sel
             ? trigger : rootRef.current?.querySelector('button:not(:disabled)');
         if (target == null)
             return;
+        focusReturned.current = true;
         if (navigation)
             target.focus();
         else
@@ -282,7 +287,7 @@ export function Menu({ open, anchor, items = [], children, submenuBackLabel, sel
         }
     }, [open, positioned, exiting, hasSearch, skipAutoFocusOnTouch]);
     useEffect(() => {
-        if (!open || !positioned || exiting !== undefined || !autoFocus || hasSearch
+        if (focusReturned.current || !open || !positioned || exiting !== undefined || !autoFocus || hasSearch
             || listRef.current?.contains(document.activeElement) || submenu.contains(document.activeElement))
             return;
         const first = menuButtons(listRef.current)[0];

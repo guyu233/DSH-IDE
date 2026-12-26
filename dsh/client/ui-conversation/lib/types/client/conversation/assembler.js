@@ -1,6 +1,6 @@
-import { conversationContextKey } from "../contract/conversation.js";
-import { ConversationGroupStore } from "./group-store.js";
-import { ConversationLocationIndex, } from "./location-index.js";
+import { conversationContextKey } from '../contract/conversation.js';
+import { ConversationGroupStore } from './group-store.js';
+import { ConversationLocationIndex, } from './location-index.js';
 /**
  * Failure of an incremental Conversation update.
  * When `rebuilt` is true, every active view already shows a complete rebuild of

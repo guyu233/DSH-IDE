@@ -1,4 +1,4 @@
-import { ConversationDefinitionRegistry } from "./definition-registry.js";
+import { ConversationDefinitionRegistry } from './definition-registry.js';
 /** One Group Definition per target; registration never instantiates its Builder. */
 export class ConversationGroupRegistry extends ConversationDefinitionRegistry {
     views;

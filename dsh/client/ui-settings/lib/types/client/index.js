@@ -1,6 +1,6 @@
-import { SettingsSchemaService } from "./schema.js";
-import { ConfigForms } from "./config-form.js";
-import { SettingsDescribeMirror } from "./settings-mirror.js";
+import { SettingsSchemaService } from './schema.js';
+import { ConfigForms } from './config-form.js';
+import { SettingsDescribeMirror } from './settings-mirror.js';
 /**
  * Required services: the Remote namespace the mirror reads through and the
  * forwarded settings invalidation it refreshes on.

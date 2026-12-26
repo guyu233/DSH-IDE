@@ -28,12 +28,14 @@ export interface ContextMenuTargetMap {
     file: {
         readonly sessionId: SessionId;
         readonly path: string;
+        readonly hostId?: string;
         readonly line?: number;
         readonly paneId?: PaneId;
     };
     directory: {
         readonly sessionId: SessionId;
         readonly path: string;
+        readonly hostId?: string;
     };
     url: {
         readonly sessionId: SessionId;
@@ -45,6 +47,7 @@ export interface ContextMenuTargetMap {
         readonly name?: string;
         readonly mediaType?: string;
         readonly path?: string;
+        readonly hostId?: string;
     };
     tab: {
         readonly sessionId: SessionId;

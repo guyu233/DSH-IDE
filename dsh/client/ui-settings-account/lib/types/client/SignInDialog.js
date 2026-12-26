@@ -2,7 +2,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Account authorization dialog; errors allow retry after cancelling any active attempt. */
 import { useCallback, useEffect, useState } from 'react';
 import { Button, IconCloseOutlineRegular, IconLoadingOutlineRegular, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { authorizeUrlWithTheme } from "./authorize-url.js";
+import { authorizeUrlWithTheme } from './authorize-url.js';
 import css from './SignInDialog.module.css';
 /** @param props - safe account state, localized copy, and user actions. @returns login dialog. */
 export function SignInDialog({ account, colorScheme, start, cancel, close, useApiKey, t }) {

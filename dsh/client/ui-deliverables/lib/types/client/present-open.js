@@ -1,7 +1,7 @@
 /** Shared native-open status for delivery cards, the changed-files card, and closing-message file mentions. */
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
-import { changedFileUrl } from "../changes.js";
-import { presentedFileUrl, PRESENT_HOST_ROUTE, isPresentedHost } from "../presented.js";
+import { changedFileUrl } from '../changes.js';
+import { presentedFileUrl, PRESENT_HOST_ROUTE, isPresentedHost } from '../presented.js';
 /** One browser plugin's file-open requests, cancelled when that plugin is disposed. */
 export class PresentedOpenController {
     /** File action URLs key the state across Sessions, turns, and both clickable surfaces. */

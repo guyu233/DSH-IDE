@@ -1,6 +1,6 @@
-import { UploadPreference } from "./upload-preference.js";
-import { UploadRow, UploadToast } from "./UploadRow.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
+import { UploadPreference } from './upload-preference.js';
+import { UploadRow, UploadToast } from './UploadRow.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
 /** Services used by the browser companion. */
 export const inject = ['slots', 'locale', 'configForms'];
 /**

@@ -2,7 +2,7 @@
 import * as Cordis from '@deepseek-ai/cordis';
 import * as Zod from 'zod';
 import * as ClientStore from '@deepseek-ai/dsh-client-store';
-import { STATIC_MODULE_MANIFEST_EXPORT } from "./platform.js";
+import { STATIC_MODULE_MANIFEST_EXPORT } from './platform.js';
 /** Read the manifest a `staticLinked` library exports beside its ordinary exports. */
 function compiledModule(id, namespace) {
     const manifest = Reflect.get(namespace, STATIC_MODULE_MANIFEST_EXPORT);

@@ -1,4 +1,4 @@
-import { changedSearchPreferences, defaultSearchPreferences, readSearchPreferences, } from "./search-rules.js";
+import { changedSearchPreferences, defaultSearchPreferences, readSearchPreferences, } from './search-rules.js';
 /**
  * The localStorage key the preferences of every workspace are stored under.
  *

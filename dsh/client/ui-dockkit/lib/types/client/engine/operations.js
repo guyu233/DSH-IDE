@@ -1,4 +1,4 @@
-import { assertNever, entriesOf, findParent, findTabPane, firstDockPaneId, floatIndex, floatRect, getPane, getSplit, getTab, insertAt, keysOf, neighbourTabId, normalizeSizes, onlyTabId, paneWithTabs, removeAt, replaceInParent, withNodes, withTabs, } from "./tree.js";
+import { assertNever, entriesOf, findParent, findTabPane, firstDockPaneId, floatIndex, floatRect, getPane, getSplit, getTab, insertAt, keysOf, neighbourTabId, normalizeSizes, onlyTabId, paneWithTabs, removeAt, replaceInParent, withNodes, withTabs, } from './tree.js';
 /** Capture the focus facts of `paneIds` plus global focus, as the operation that restores them. */
 function focusSnapshot(state, paneIds) {
     const paneActiveTabs = {};

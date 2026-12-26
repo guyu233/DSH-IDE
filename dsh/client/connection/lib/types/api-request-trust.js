@@ -3,7 +3,7 @@
  * limits DNS rebinding and cross-site requests. Peer authentication remains separate.
  * @see [Browser authentication and request trust](../README.md#browser-authentication-and-request-trust)
  */
-import { isLoopbackHostname } from "./loopback-hostname.js";
+import { isLoopbackHostname } from './loopback-hostname.js';
 function header(headers, name) {
     if (headers instanceof Headers)
         return headers.get(name) ?? undefined;

@@ -1,4 +1,4 @@
-import { assertNever, dockPaneIds } from "./tree.js";
+import { assertNever, dockPaneIds } from './tree.js';
 /** V1 caps the docked grid at four panes; floating panes do not count. */
 export const MAX_DOCK_PANES = 4;
 /** Smallest fraction a divider drag may leave a pane, as a share of its split. */

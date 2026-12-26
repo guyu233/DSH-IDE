@@ -1,4 +1,4 @@
-import { parsedToolCall } from "./raw-tool-call.js";
+import { parsedToolCall } from './raw-tool-call.js';
 function validWebCall(block) {
     const call = parsedToolCall(block);
     if (call === null)

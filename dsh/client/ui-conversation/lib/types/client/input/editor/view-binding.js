@@ -1,8 +1,8 @@
 import { $getRoot } from 'lexical';
 import { focusWithoutRing, isMobileDevice } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { resolveSubmitMode } from "../submission-policy.js";
-import { registerComposerKeymap } from "./keymap.js";
-import { DRAFT_SUBMITTED_TAG } from "./runtime.js";
+import { resolveSubmitMode } from '../submission-policy.js';
+import { registerComposerKeymap } from './keymap.js';
+import { DRAFT_SUBMITTED_TAG } from './runtime.js';
 /**
  * Transfer mobile editor focus after a submission empties the draft.
  * A control the user already focused retains focus.

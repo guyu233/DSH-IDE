@@ -1,16 +1,16 @@
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
-import { SessionPanelActivityHub } from "./activities.js";
-import { EnvironmentSection } from "./EnvironmentSection.js";
-import { islandSource } from "./island.js";
-import { PanelDetails } from "./PanelDetails.js";
-import { PanelFold } from "./PanelFold.js";
-import { ProjectEnvironmentRow } from "./ProjectEnvironmentRow.js";
-import { ProjectRow } from "./ProjectRow.js";
-import { SessionPanel } from "./SessionPanel.js";
-import { SessionPanelToggle } from "./SessionPanelToggle.js";
-import { ENVIRONMENT_SECTION_ID, sectionSource } from "./sections.js";
-import { SessionPanelState } from "./visibility.js";
-import { de, en, es, fr, ja, NS, pt, ru, zh } from "./locales.js";
+import { SessionPanelActivityHub } from './activities.js';
+import { EnvironmentSection } from './EnvironmentSection.js';
+import { islandSource } from './island.js';
+import { PanelDetails } from './PanelDetails.js';
+import { PanelFold } from './PanelFold.js';
+import { ProjectEnvironmentRow } from './ProjectEnvironmentRow.js';
+import { ProjectRow } from './ProjectRow.js';
+import { SessionPanel } from './SessionPanel.js';
+import { SessionPanelToggle } from './SessionPanelToggle.js';
+import { ENVIRONMENT_SECTION_ID, sectionSource } from './sections.js';
+import { SessionPanelState } from './visibility.js';
+import { de, en, es, fr, ja, NS, pt, ru, zh } from './locales.js';
 /** The environments of a composition without a Workspace Controller client; one array, so the store's value keeps its identity. */
 const NO_ENVIRONMENTS = [];
 /** No folder is known to be unavailable; one set, so the store's value keeps its identity. */

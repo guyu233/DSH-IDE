@@ -1,10 +1,10 @@
 import { brandString } from '@deepseek-ai/dsh-brand';
-import { createWaterfallRequest, PendingQuestion } from "./contract/slots.js";
-import { createQuestionDraftStore } from "./draft-store.js";
-import { QuestionComposer } from "./QuestionComposer.js";
-import { answeredQuestionDefinition, questionReplyDefinition } from "./question-reply.js";
-import { QuestionReplyView } from "./QuestionReplyView.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
+import { createWaterfallRequest, PendingQuestion } from './contract/slots.js';
+import { createQuestionDraftStore } from './draft-store.js';
+import { QuestionComposer } from './QuestionComposer.js';
+import { answeredQuestionDefinition, questionReplyDefinition } from './question-reply.js';
+import { QuestionReplyView } from './QuestionReplyView.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
 /** Dictionary namespace owned by this plugin. */
 const NS = 'question';
 /** Required services: Agent scopes, Remote Events, Session UI, Slot registry, conversation nodes, and copy. */

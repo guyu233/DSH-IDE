@@ -1,7 +1,7 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { memo, useCallback, useState } from 'react';
 import { DisclosureRow, IconBrowseOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { OpaqueBody, SystemSectionsBody } from "./ContextBody.js";
+import { OpaqueBody, SystemSectionsBody } from './ContextBody.js';
 import css from './ContextInjectionRow.module.css';
 /**
  * Render one complete system prompt as a collapsed disclosure whose expanded

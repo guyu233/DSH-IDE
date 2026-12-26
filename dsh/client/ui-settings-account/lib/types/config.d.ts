@@ -25,20 +25,20 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     contactFormUrl: z<string, string, "defined">;
     contactSource: z<string, string, "defined">;
     version: z<1, 1, "volatile-defined">;
-    step: z<"welcome" | "credit" | "purpose" | "process" | "done", "welcome" | "credit" | "purpose" | "process" | "done", "volatile-defined">;
-    purpose: z<"office" | "development" | "both" | null, "office" | "development" | "both" | null, "volatile">;
-    process: z<"compact" | "standard" | "detailed" | null, "compact" | "standard" | "detailed" | null, "volatile">;
-    completion: z<"completed" | "skipped" | "api-key" | null, "completed" | "skipped" | "api-key" | null, "volatile">;
+    step: z<"credit" | "done" | "process" | "purpose" | "welcome", "credit" | "done" | "process" | "purpose" | "welcome", "volatile-defined">;
+    purpose: z<"both" | "development" | "office" | null, "both" | "development" | "office" | null, "volatile">;
+    process: z<"compact" | "detailed" | "standard" | null, "compact" | "detailed" | "standard" | null, "volatile">;
+    completion: z<"api-key" | "completed" | "skipped" | null, "api-key" | "completed" | "skipped" | null, "volatile">;
     usage: z<"compact" | "detailed", "compact" | "detailed", "volatile-defined">;
     developerTools: z<boolean, boolean, "volatile-defined">;
 }>>, Schemastery.ObjectT<NoInfer<{
     contactFormUrl: z<string, string, "defined">;
     contactSource: z<string, string, "defined">;
     version: z<1, 1, "volatile-defined">;
-    step: z<"welcome" | "credit" | "purpose" | "process" | "done", "welcome" | "credit" | "purpose" | "process" | "done", "volatile-defined">;
-    purpose: z<"office" | "development" | "both" | null, "office" | "development" | "both" | null, "volatile">;
-    process: z<"compact" | "standard" | "detailed" | null, "compact" | "standard" | "detailed" | null, "volatile">;
-    completion: z<"completed" | "skipped" | "api-key" | null, "completed" | "skipped" | "api-key" | null, "volatile">;
+    step: z<"credit" | "done" | "process" | "purpose" | "welcome", "credit" | "done" | "process" | "purpose" | "welcome", "volatile-defined">;
+    purpose: z<"both" | "development" | "office" | null, "both" | "development" | "office" | null, "volatile">;
+    process: z<"compact" | "detailed" | "standard" | null, "compact" | "detailed" | "standard" | null, "volatile">;
+    completion: z<"api-key" | "completed" | "skipped" | null, "api-key" | "completed" | "skipped" | null, "volatile">;
     usage: z<"compact" | "detailed", "compact" | "detailed", "volatile-defined">;
     developerTools: z<boolean, boolean, "volatile-defined">;
 }>>, "plain">;

@@ -1,6 +1,8 @@
+/** Serve change summaries and comparisons, and open declared or changed workspace files verified by the viewed Session's filesystem. */
+import { isAbsolute, resolve } from 'node:path';
 import { remoteErrorOf } from '@deepseek-ai/dsh-typert-protocol';
-import { CHANGES_DIFF_PATH, CHANGES_OPEN_PATH, CHANGED_FILES_PATH } from "./changes.js";
-import { isPresentedData, isPresentedFile, PRESENT_OPEN_PATH, PRESENT_HOST_PATH } from "./presented.js";
+import { CHANGES_DIFF_PATH, CHANGES_OPEN_PATH, CHANGED_FILES_PATH } from './changes.js';
+import { isPresentedData, isPresentedFile, PRESENT_OPEN_PATH, PRESENT_HOST_PATH } from './presented.js';
 /**
  * Register the deliverables routes inside Connection's authentication fence:
  * desktop metadata, change summaries and comparisons, declared-file actions,
@@ -48,6 +50,9 @@ function coordinate(value) {
 /** Translate lookup and filesystem failures into the not-found or failure status the browser retries from. */
 function failureStatus(error) {
     const remote = remoteErrorOf(error);
+    if (remote?.code === 'workspace-file/host-not-authorized' || remote?.code === 'workspace-file/host-unavailable') {
+        return 409;
+    }
     const missing = remote?.code === 'session/not-found' || remote?.code === 'workspace-file/not-found'
         || remote?.code === 'workspace-file/not-regular-file' || error instanceof Error && 'code' in error
         && (error.code === 'SESSION_QUERY_SESSION_NOT_FOUND' || error.code === 'SESSION_QUERY_EVENT_NOT_FOUND'
@@ -106,7 +111,13 @@ async function handlePresentOpen(ctx, request) {
         const scope = await ctx.workspaceFiles.scopeOf(id, request.signal);
         if (scope === undefined)
             return new Response('Presented file Session not found.', { status: 404 });
-        const { absolutePath: path } = await ctx.workspaceFiles.stat(scope, file.path, request.signal);
+        const [local, ...otherLocals] = scope.roots.filter(root => root.host.kind === 'local');
+        if (local === undefined)
+            return new Response('Presented file is not on the local host.', { status: 409 });
+        // A legacy relative declaration does not say which of several local roots it was made in.
+        if (otherLocals.length > 0 && !isAbsolute(file.path))
+            return new Response('Presented file workspace is ambiguous.', { status: 409 });
+        const { absolutePath: path } = await ctx.workspaceFiles.stat(scope, { path: resolve(local.rootDir, file.path) }, request.signal);
         return await openVerified(ctx, request, path, action);
     }
     catch (error) {
@@ -169,11 +180,16 @@ async function handleChangesOpen(ctx, request) {
         const changes = ctx.workspaceChanges.summary(id, seq);
         if (changes === undefined)
             return new Response('Change summary unavailable.', { status: 404 });
-        const workspaceRoot = changes.cwd;
         const file = changes.files[index];
         if (file === undefined)
             return new Response('Changed file not found in this summary.', { status: 404 });
-        const { absolutePath: path } = await ctx.workspaceFiles.stat({ sessionId: id, workspaceRoot }, file.path, request.signal);
+        const scope = await ctx.workspaceFiles.scopeOf(id, request.signal);
+        if (scope === undefined)
+            return new Response('Changed file Session not found.', { status: 404 });
+        if (!scope.roots.some(root => root.host.kind === 'local'))
+            return new Response('Changed file is not on the local host.', { status: 409 });
+        const resolvedPath = resolve(changes.cwd, file.path);
+        const { absolutePath: path } = await ctx.workspaceFiles.stat(scope, { path: resolvedPath }, request.signal);
         return await openVerified(ctx, request, path, action);
     }
     catch (error) {

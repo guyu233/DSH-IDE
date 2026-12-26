@@ -17,6 +17,23 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
         settings: SettingsKey;
     }
 }
+declare module '@deepseek-ai/cordis' {
+    interface Context {
+        /** Cross-plugin navigation into the Settings dialog; present while the dialog's host has access. */
+        settingsNavigation: {
+            /**
+             * Open the Settings dialog on a section. An unknown section opens the dialog on its default section.
+             * @param target - Section to show.
+             */
+            open(target: SettingsTarget): void;
+        };
+    }
+}
+/** A Settings section another plugin can open. */
+export interface SettingsTarget {
+    /** `settings.section` entry id, such as `browser`. */
+    readonly section: string;
+}
 /**
  * Required services (cordis fiber inject). The target slots are declared by
  * ui-settings' apply, whose activation order relative to this one is NOT

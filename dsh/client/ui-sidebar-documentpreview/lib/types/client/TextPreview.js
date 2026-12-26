@@ -1,4 +1,4 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /**
  * Renders stored pages against live file metadata. Keep loaded content on metadata failure and hand
  * directories to the file browser. A document handling Escape must prevent the default so the navigator
@@ -9,17 +9,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { FileTypeIcon, IconNowrapFillRegular, IconPauseOutlineRegular, IconPlayOutlineRegular, IconRefreshOutlineRegular, IconWrapFillRegular, Menu, Tooltip, classifyFileType, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { pathPartsOf, resolveWorkingDirectory } from '@deepseek-ai/dsh-util-workspace-path';
-import { revealableDirectory } from "./directory-handoff.js";
-import { emptyFailureRecourse, failureLine, namesDirectory } from "./failure-line.js";
-import { LoadingIndicator } from "./LoadingIndicator.js";
-import { PreviewFrame } from "./PreviewFrame.js";
-import { hostFileOf } from "./rpc.js";
-import { binaryDocumentPath, matchingDocumentPreviews } from "./document/registry.js";
-import { unviewableBinaryPath } from "./document/unviewable.js";
-import { PLAIN_BODY_ID } from "./text/index.js";
-import { clearLineMark, loadedPages, lastLineLoaded, markLine, scrollToLine } from "./text/lines.js";
+import { revealableDirectory } from './directory-handoff.js';
+import { emptyFailureRecourse, failureLine, namesDirectory } from './failure-line.js';
+import { LoadingIndicator } from './LoadingIndicator.js';
+import { PreviewFrame } from './PreviewFrame.js';
+import { hostFileOf } from './rpc.js';
+import { binaryDocumentPath, matchingDocumentPreviews } from './document/registry.js';
+import { unviewableBinaryPath } from './document/unviewable.js';
+import { PLAIN_BODY_ID } from './text/index.js';
+import { clearLineMark, loadedPages, lastLineLoaded, markLine, scrollToLine } from './text/lines.js';
 import css from './TextPreview.module.css';
-export { linesOf, loadedPages, lastLineLoaded, scrollToLine } from "./text/lines.js";
+export { linesOf, loadedPages, lastLineLoaded, scrollToLine } from './text/lines.js';
 /**
  * The text type's body, registered under `sidebar.right.pane.tab` as `text`.
  * @param props - composed slot props.
@@ -65,8 +65,9 @@ export function TextPreview({ useTabInfo, useResource, useStore, actions, loadPa
     const [menuOpen, setMenuOpen] = useState(false);
     const absolutePath = meta.value?.absolutePath ?? current?.complete?.absolutePath;
     const displayPath = absolutePath ?? file.path;
-    // Contributions that hand the file to the Host wait for its Host path.
-    const fileOwner = absolutePath === undefined ? undefined : { absolutePath };
+    // Contributions that hand the file to the Host wait for its Host path and carry its explicit hostId.
+    const hostField = file.hostId === undefined ? {} : { hostId: file.hostId };
+    const fileOwner = absolutePath === undefined ? undefined : { absolutePath, ...hostField };
     // Every tab of this type is a `file` resource address, so its params are the
     // `file` type's; the union is narrowed on the one field read, not validated.
     const line = navigation.params !== undefined && 'line' in navigation.params ? navigation.params.line : undefined;
@@ -200,9 +201,10 @@ export function TextPreview({ useTabInfo, useResource, useStore, actions, loadPa
     // lies outside the tree, is the tree's root itself, or carries a `..`
     // segment) — keeps this tab and the failure that says what could not be read.
     const directory = namesDirectory(meta.failure) || namesDirectory(current?.failure);
+    const host = useProjection('workingDirectoryHost') ?? undefined;
     const cwd = resolveWorkingDirectory(useProjection('workingDirectory'), useSession(s => s.cwd));
     const browsable = useDirectoryPreviews(registered => registered);
-    const handOver = directory && browsable && revealableDirectory(file, sessionId, cwd);
+    const handOver = directory && browsable && revealableDirectory(file, sessionId, host?.cwd ?? cwd, host?.id);
     useEffect(() => {
         if (!handOver)
             return;
@@ -233,7 +235,16 @@ export function TextPreview({ useTabInfo, useResource, useStore, actions, loadPa
     }, [mode, loaded, current?.complete, current?.eof, current?.loadRevision, rendererReload, actions, tab.id]);
     const frame = {
         path: displayPath,
-        pathTrigger: getTriggerProps({ kind: 'file', value: { sessionId, path: displayPath, paneId: panel.id, ...(line === undefined ? {} : { line }) } }),
+        pathTrigger: getTriggerProps({
+            kind: 'file',
+            value: {
+                sessionId: file.sessionId,
+                path: displayPath,
+                paneId: panel.id,
+                ...hostField,
+                ...(line === undefined ? {} : { line }),
+            },
+        }),
         useTabInfo,
         renderFactorySlot,
     };

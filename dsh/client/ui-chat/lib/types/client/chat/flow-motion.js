@@ -5,7 +5,7 @@
  * and clears temporary styles.
  */
 import { useCallback, useLayoutEffect, useRef } from 'react';
-import { useSearchableHidden } from "./searchable-hidden.js";
+import { useSearchableHidden } from './searchable-hidden.js';
 const FADE_OUT_MS = 70;
 /** The box starts closing while the fade finishes; by then the row is nearly transparent. */
 const CLOSE_DELAY_MS = 50;

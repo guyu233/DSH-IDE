@@ -1,6 +1,6 @@
 /** Tool-category and live-detail interpretation owned by Chat grouping. */
-import { reasoningText } from "../reasoning-text.js";
-import { isRunningTool } from "../contract/chat-nodes.js";
+import { reasoningText } from '../reasoning-text.js';
+import { isRunningTool } from '../contract/chat-nodes.js';
 function activity(name) {
     if (name === 'read')
         return 'read';

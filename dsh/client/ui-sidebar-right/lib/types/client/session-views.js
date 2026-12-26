@@ -1,5 +1,5 @@
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
-import { SidebarSessionView } from "./session-view.js";
+import { SidebarSessionView } from './session-view.js';
 /** Selects and retires views; the Sidebar plugin's injected dependencies own global teardown. */
 export class SidebarSessionViews {
     sessions;
@@ -20,16 +20,38 @@ export class SidebarSessionViews {
         if (this.closed || this.selected === sessionId)
             return;
         this.selected = sessionId;
-        if (sessionId !== undefined && !this.views.has(sessionId)) {
-            const view = new SidebarSessionView(sessionId, this.sessions, (disposed) => {
-                this.viewsByReference.delete(disposed.reference);
-            }, (released) => { this.prune(released); });
-            this.views.set(sessionId, view);
-            this.viewsByReference.set(view.reference, view);
-        }
+        if (sessionId !== undefined)
+            this.ensure(sessionId);
         for (const view of this.views.values())
             this.prune(view);
         this.publish();
+    }
+    /**
+     * Render a Session's view in the background until release or a requested body mount.
+     * @param sessionId - Session whose Sidebar must exist while the user may be elsewhere.
+     * @param untilMount - release automatically when the requested body mounts or its request ends.
+     * @returns idempotent release of the hold.
+     */
+    retain(sessionId, untilMount) {
+        if (this.closed)
+            return () => { };
+        const created = !this.views.has(sessionId);
+        const view = this.ensure(sessionId);
+        const release = untilMount === undefined ? view.hold() : view.holdUntilMount(untilMount);
+        if (created)
+            this.publish();
+        return release;
+    }
+    ensure(sessionId) {
+        const existing = this.views.get(sessionId);
+        if (existing !== undefined)
+            return existing;
+        const view = new SidebarSessionView(sessionId, this.sessions, (disposed) => {
+            this.viewsByReference.delete(disposed.reference);
+        }, (released) => { this.prune(released); });
+        this.views.set(sessionId, view);
+        this.viewsByReference.set(view.reference, view);
+        return view;
     }
     /**
      * Bind a committed root; release retired references after that root unmounts.

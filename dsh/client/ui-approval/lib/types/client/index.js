@@ -1,7 +1,7 @@
-import { ApprovalCard } from "./ApprovalCard.js";
-import { ApprovalPanel } from "./ApprovalPanel.js";
-import { PendingApproval } from "./contract/slots.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
+import { ApprovalCard } from './ApprovalCard.js';
+import { ApprovalPanel } from './ApprovalPanel.js';
+import { PendingApproval } from './contract/slots.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
 /** Required services: Agent scopes, Remote Events, Session UI, Slot registry, and copy. */
 export const inject = ['sessions', 'remote', 'uiSession', 'slots', 'locale'];
 const NS = 'approval';

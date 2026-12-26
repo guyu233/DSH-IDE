@@ -1,7 +1,7 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 /** General Settings row for Chat HTTP(S) link destinations. */
 import { useCallback } from 'react';
-import { PreferenceRow } from "./PreferenceRow.js";
+import { PreferenceRow } from './PreferenceRow.js';
 /**
  * Render the link-opening destination selector.
  * @param props - Composed Settings slot props.

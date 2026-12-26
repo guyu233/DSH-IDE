@@ -13,9 +13,10 @@ import referenceCss from './composer-editor.module.css';
  * @param props - label, optional domain glyph, and the invalid bit.
  * @returns the chip body (icon + truncating label).
  */
-export function ReferenceChip({ label, appearance, invalid }) {
-    return (_jsxs("span", { className: clsx(referenceCss.reference, css.chip, appearance === 'file' && !invalid && referenceCss.openable, invalid && css.invalid), title: label, children: [appearance === undefined
-                ? _jsx("span", { className: css.marker, "aria-hidden": true, children: "@" })
-                : _jsx(ReferenceIconRegular, { kind: appearance, size: 14, className: css.icon }), _jsx("span", { className: css.label, children: label })] }));
+export function ReferenceChip({ source, reference, label, appearance, invalid, renderSlot }) {
+    const fallback = appearance === undefined
+        ? _jsx("span", { className: css.marker, "aria-hidden": true, children: "@" })
+        : _jsx(ReferenceIconRegular, { kind: appearance, size: 14, className: css.icon });
+    return (_jsxs("span", { className: clsx(referenceCss.reference, css.chip, (appearance === 'file' || appearance === 'browser-tab') && !invalid && referenceCss.openable, invalid && css.invalid), title: label, children: [invalid ? fallback : renderSlot('conversation.input.reference.icon', { reference, size: 14, className: css.icon }, { entryKey: source, fallback }), _jsx("span", { className: css.label, children: label })] }));
 }
 //# sourceMappingURL=ReferenceChip.js.map

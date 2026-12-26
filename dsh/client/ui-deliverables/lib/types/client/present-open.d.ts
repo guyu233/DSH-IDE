@@ -26,7 +26,7 @@ export declare class PresentedOpenController {
     /** File action URLs key the state across Sessions, turns, and both clickable surfaces. */
     readonly state: import("@deepseek-ai/dsh-client-store").SnapshotStore<Record<string, PresentedOpenPhase | undefined>>;
     /** Native destination metadata, or a retryable read failure. */
-    readonly host: import("@deepseek-ai/dsh-client-store").SnapshotStore<PresentedHost | "error" | null>;
+    readonly host: import("@deepseek-ai/dsh-client-store").SnapshotStore<"error" | PresentedHost | null>;
     private loading;
     private metadata;
     private readonly lifetime;

@@ -1,6 +1,6 @@
 /** File-extension preview registrations; component dispatch belongs to the keyed document slot. */
 import { notifySubscribers } from '@deepseek-ai/dsh-client-store';
-import { documentFileName, matchedSuffixLength, normalizeSuffix } from "./suffix.js";
+import { documentFileName, matchedSuffixLength, normalizeSuffix } from './suffix.js';
 /**
  * Rank an observed definition snapshot without consulting mutable service state.
  * @param definitions - registered implementations in registration order.

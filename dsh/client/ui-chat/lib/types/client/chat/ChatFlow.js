@@ -3,11 +3,11 @@ import { createElement as _createElement } from "react";
 /** Ordered Chat rows, local echoes, and running status share the flow slot's parent. */
 import { memo } from 'react';
 import { assertNever } from '@deepseek-ai/dsh-util-values';
-import { ChatNodeSeat } from "./ChatNodeSeat.js";
-import { ChatGroupSeat } from "./ChatGroupSeat.js";
-import { PendingSteeringBubble, PendingSubmissionBubble } from "./MessageItem.js";
-import { chatRenderKey } from "./render-entry.js";
-import { RunningStatus } from "./RunningStatus.js";
+import { ChatNodeSeat } from './ChatNodeSeat.js';
+import { ChatGroupSeat } from './ChatGroupSeat.js';
+import { PendingSteeringBubble, PendingSubmissionBubble } from './MessageItem.js';
+import { chatRenderKey } from './render-entry.js';
+import { RunningStatus } from './RunningStatus.js';
 /** Whether the echo is a local submission rather than a Host-pending steering item. */
 function isLocalSubmission(item) {
     return 'requestId' in item;

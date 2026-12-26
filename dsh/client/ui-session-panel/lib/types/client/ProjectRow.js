@@ -1,4 +1,4 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Environment rows naming the Session's folders: its main folder and, behind it, the Workspace's other folders. */
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { IconFolderCloseRegular, IconWarningTriangleOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client';

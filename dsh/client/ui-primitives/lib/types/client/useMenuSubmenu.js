@@ -1,8 +1,8 @@
 /** Owns one menu's child layout mode, pointer grace, and focus transitions. */
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import { submenuNeedsPage } from "./menu-submenu-position.js";
-import { usePointerGrace } from "./pointer-grace.js";
-import { menuPopupSelector } from "./useModalLayer.js";
+import { submenuNeedsPage } from './menu-submenu-position.js';
+import { usePointerGrace } from './pointer-grace.js';
+import { menuPopupSelector } from './useModalLayer.js';
 /** Whether a pointer event can request hover interactions.
  * @param event - current pointer, including mixed-input touch events.
  * @returns true for non-touch input with an available hover device.

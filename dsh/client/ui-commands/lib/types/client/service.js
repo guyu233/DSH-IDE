@@ -3,13 +3,13 @@
  * steal Enter from another source. Retain the Session for catalog reads and await its initial history.
  * @see [Kinds and decorations](../../README.md#kinds-and-decorations)
  */
-import { Service } from '@deepseek-ai/cordis';
+import { CommandUi } from '@deepseek-ai/dsh-client-commands/client';
 import { WeakMapWithValues } from '@deepseek-ai/dsh-util-values';
 import { TextSearchIndex } from '@deepseek-ai/dsh-util-text-search';
-import { CommandDirectory } from "./directory.js";
-import { PopupSelectController } from "./popup.js";
-import { builtinRowFace, sectionRows } from "./presentation.js";
-import { claimToken } from "./resolution.js";
+import { CommandDirectory } from './directory.js';
+import { PopupSelectController } from './popup.js';
+import { builtinRowFace, sectionRows } from './presentation.js';
+import { claimToken } from './resolution.js';
 /** Recover the command name from a line the Host confirmed as executed. */
 function submittedCommandName(line) {
     const trimmed = line.trim();
@@ -17,22 +17,17 @@ function submittedCommandName(line) {
     return (separator === -1 ? trimmed : trimmed.slice(0, separator)).slice(1);
 }
 /** Command surface: session-keyed directory + '/' source + contribution registry + per-session popups. */
-export class CommandUiRuntime extends Service {
+export class CommandUiRuntime extends CommandUi {
     static inject = ['inputTriggers', 'sessions', 'remote', 'remote:commands'];
     directory;
-    live = {
-        contributions: new Map(),
-        decorations: new Map(),
-        popups: new WeakMapWithValues(),
-    };
+    popups = new WeakMapWithValues();
     /** `command`-namespace translator (composer refusal notices). */
     t;
     /**
-     * @param ctx - owning root context (plugin fiber; the service registers
-     * itself as `command` and follows that fiber's lifetime).
+     * @param ctx - plugin context owning the command service and slash source.
      */
     constructor(ctx) {
-        super(ctx, 'commandUi');
+        super(ctx);
         const locale = ctx.get('locale');
         if (locale === undefined)
             throw new Error('ui-commands: locale service unavailable');
@@ -76,46 +71,12 @@ export class CommandUiRuntime extends Service {
         ctx.on('connection/reset', () => { this.directory.resetConnected(); });
     }
     /**
-     * Register one client command contribution; effect disposer (rides the
-     * caller's fiber). Duplicate names throw.
-     * @param contribution - the contribution (descriptor + availability + popup spec).
-     * @returns the disposer removing the registration.
-     */
-    register(contribution) {
-        const dispose = this.ctx.effect(() => {
-            const { contributions } = this.live;
-            if (contributions.has(contribution.name)) {
-                throw new Error(`ui-commands: duplicate contribution for /${contribution.name}`);
-            }
-            contributions.set(contribution.name, contribution);
-            return () => { contributions.delete(contribution.name); };
-        }, 'command.register()');
-        return () => { void dispose(); };
-    }
-    /**
-     * Hang a bare-invocation decoration on one host command; effect disposer
-     * (rides the caller's fiber). Duplicate names throw.
-     * @param decoration - host command name + availability + popup spec.
-     * @returns the disposer removing the registration.
-     */
-    decorate(decoration) {
-        const dispose = this.ctx.effect(() => {
-            const { decorations } = this.live;
-            if (decorations.has(decoration.name)) {
-                throw new Error(`ui-commands: duplicate decoration for /${decoration.name}`);
-            }
-            decorations.set(decoration.name, decoration);
-            return () => { decorations.delete(decoration.name); };
-        }, 'command.decorate()');
-        return () => { void dispose(); };
-    }
-    /**
      * Close every open popup for a command whose options have become stale.
      * Pending loads and confirmations lose their binding; drafts stay intact.
      * @param name - command name without the leading slash.
      */
     dismiss(name) {
-        for (const popup of this.live.popups.values) {
+        for (const popup of this.popups.values) {
             // A catalog that went stale underneath the card takes its rows away; the
             // composer keeps the keyboard the card was holding, like every other
             // dismissal path.
@@ -139,7 +100,7 @@ export class CommandUiRuntime extends Service {
         if (binding === undefined || binding.session !== session) {
             throw new Error('command.popupFor requires a retained Session scope');
         }
-        const { popups } = this.live;
+        const { popups } = this;
         const existing = popups.get(binding);
         if (existing !== undefined)
             return existing;
@@ -176,7 +137,7 @@ export class CommandUiRuntime extends Service {
                 ...(c.input !== undefined ? { hint: c.input.hint } : {}),
             });
         }
-        for (const contribution of this.live.contributions.values()) {
+        for (const contribution of this.contributions.values()) {
             if (!contribution.available(session))
                 continue;
             if (seen.has(contribution.name)) {
@@ -195,7 +156,7 @@ export class CommandUiRuntime extends Service {
     /** Decision table, menu column: contribution/decorated-host → popup or action; host input → claim; host bare → detached execute. */
     dispatch(pick) {
         const name = pick.candidate.name;
-        const contribution = this.live.contributions.get(name);
+        const contribution = this.contributions.get(name);
         if (contribution !== undefined && contribution.available(pick.session)) {
             this.invoke(name, contribution.ui, pick.session, { via: 'menu', span: pick.span });
             return 'handled';
@@ -206,7 +167,7 @@ export class CommandUiRuntime extends Service {
         // A decoration replaces the HOST row's bare invocation with its popup or
         // action; it decorates only a resolvable host command (checked above),
         // never manufactures one, and never touches the argument claim below.
-        const decoration = this.live.decorations.get(name);
+        const decoration = this.decorations.get(name);
         if (decoration !== undefined && decoration.available(pick.session)) {
             this.invoke(name, decoration.ui, pick.session, { via: 'menu', span: pick.span });
             return 'handled';
@@ -237,7 +198,7 @@ export class CommandUiRuntime extends Service {
     claimOf(session, token) {
         if (!token.startsWith('/'))
             return undefined;
-        if (this.live.contributions.has(token.slice(1)))
+        if (this.contributions.has(token.slice(1)))
             return undefined;
         const desc = this.directory.resolve(session.sessionId, token.slice(1));
         if (desc === undefined || desc.input === undefined)
@@ -262,7 +223,7 @@ export class CommandUiRuntime extends Service {
         const refuseAttachments = () => {
             throw new Error(this.t('notice.attachmentsUnsupported', { command: typedName }));
         };
-        const contribution = this.live.contributions.get(typedName);
+        const contribution = this.contributions.get(typedName);
         if (contribution !== undefined && contribution.available(session)) {
             if (!bare)
                 return undefined;
@@ -280,7 +241,7 @@ export class CommandUiRuntime extends Service {
         // Bare enter on a decorated host command opens its popup; an argued line
         // never consults the decoration (the claim/detached paths below own it).
         if (bare) {
-            const decoration = this.live.decorations.get(name);
+            const decoration = this.decorations.get(name);
             if (decoration !== undefined && decoration.available(session)) {
                 if (envelope.attachments > 0 && decoration.ui.kind !== 'action')
                     refuseAttachments();

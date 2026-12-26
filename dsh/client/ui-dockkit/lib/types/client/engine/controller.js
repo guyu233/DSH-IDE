@@ -1,7 +1,7 @@
-import { canSplit } from "./constraints.js";
-import { createIdMinter, createInitialState } from "./initial.js";
-import { activeDockPaneId as dockedActivePane, planAddTab, planDropTab, planDuplicateTab, planFloatTab, planOpenContent, planPlaceTab, planResizeSplit, planSetExpanded, planSetMode, planSplitPane, planUnfloatPane, } from "./planner.js";
-import { Sequencer } from "./sequence.js";
+import { canSplit } from './constraints.js';
+import { createIdMinter, createInitialState } from './initial.js';
+import { activeDockPaneId as dockedActivePane, planAddTab, planDropTab, planDuplicateTab, planFloatTab, planOpenContent, planPlaceTab, planResizeSplit, planSetExpanded, planSetMode, planSplitPane, planUnfloatPane, } from './planner.js';
+import { Sequencer } from './sequence.js';
 /** One docking surface: history, interaction limits, and change notification. */
 export class DockController {
     minter;
@@ -98,9 +98,9 @@ export class DockController {
         return this.run(planAddTab(this.state, this.mint, paneId, this.makePaneTab));
     }
     /**
-     * Open content, or focus the tab already showing it.
-     * @param input - consistency id, copy, and optional target pane.
-     * @returns the tab now focused.
+     * Open or reuse a tab, selecting it only for a foreground open.
+     * @param input - content identity, title, placement and opening mode.
+     * @returns the created or reused tab's id.
      */
     openContent(input) {
         const planned = planOpenContent(this.state, this.mint, input);

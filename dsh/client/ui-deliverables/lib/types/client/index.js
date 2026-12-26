@@ -3,18 +3,18 @@
  * the chat list empty and the prose inert.
  * @see [Understand the implementation](../../README.md#understand-the-implementation)
  */
-import "./file-actions.js";
-import { changesReviewAddress } from "../changes.js";
-import { ChangesDiffStore } from "./changes-diff.js";
-import { ChangesSummaryStore } from "./changes-summary.js";
-import { PresentedOpenController } from "./present-open.js";
-import { PresentRow } from "./PresentRow.js";
-import { DeliverablesTail } from "./Deliverables.js";
-import { ReviewTab } from "./ReviewTab.js";
-import { CHANGES_REVIEW_ID, changesReviewDefinition } from "./review-definition.js";
-import { createReviewStore } from "./review-store.js";
-import { en, ja, es, fr, de, ru, pt, NS, zh } from "./locales.js";
-import { deliverablesDefinition, presentedForClosing, producedFileMentions, selectProducedFiles, } from "./turn-deliverables.js";
+import './file-actions.js';
+import { changesReviewAddress } from '../changes.js';
+import { ChangesDiffStore } from './changes-diff.js';
+import { ChangesSummaryStore } from './changes-summary.js';
+import { PresentedOpenController } from './present-open.js';
+import { PresentRow } from './PresentRow.js';
+import { DeliverablesTail } from './Deliverables.js';
+import { ReviewTab } from './ReviewTab.js';
+import { CHANGES_REVIEW_ID, changesReviewDefinition } from './review-definition.js';
+import { createReviewStore } from './review-store.js';
+import { en, ja, es, fr, de, ru, pt, NS, zh } from './locales.js';
+import { deliverablesDefinition, presentedForClosing, producedFileMentions, selectProducedFiles, } from './turn-deliverables.js';
 /** Required services for the tail-slot and tab-type registrations and their dictionaries. */
 export const inject = ['slots', 'locale', 'uiConversation', 'remote', 'remote:session', 'sidebarRightTabs', 'sidebarRight', 'configForms'];
 /**

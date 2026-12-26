@@ -1,10 +1,10 @@
 /** Browser command service, with one keyboard adapter per plugin lifetime. */
 import { Service } from '@deepseek-ai/cordis';
-import { ShortcutRegistry } from "./registry.js";
-import { detectEnvironment, installKeyboard } from "./dom.js";
-import { bindingIssue, initialShortcutConfig, normalizeBinding, overlappingBindings, presentBinding } from "../protocol.js";
-import { desktopShortcutStorage, webShortcutStorage } from "./storage.js";
-import { installNativeKeyboard } from "./native.js";
+import { ShortcutRegistry } from './registry.js';
+import { detectEnvironment, installKeyboard } from './dom.js';
+import { bindingIssue, initialShortcutConfig, normalizeBinding, overlappingBindings, presentBinding } from '../protocol.js';
+import { desktopShortcutStorage, webShortcutStorage } from './storage.js';
+import { installNativeKeyboard } from './native.js';
 /** Double-Escape interval while the Host sends none; equals the Host schema default. */
 const ABSENT_STOP_SEQUENCE_MS = 500;
 /** Cordis keyboard provider; Desktop startup requires its native keyboard bridge. */

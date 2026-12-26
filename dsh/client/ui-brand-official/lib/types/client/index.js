@@ -1,5 +1,5 @@
-import { PixelWhale } from "./home-whale/PixelWhale.js";
-import { OfficialBrandMark, OfficialBrandName } from "./Brand.js";
+import { PixelWhale } from './home-whale/PixelWhale.js';
+import { OfficialBrandMark, OfficialBrandName } from './Brand.js';
 /** Required services: the UI slot registry, and `theme`, whose owner publishes the `useTheme` prop the whale reads. */
 export const inject = ['slots', 'theme'];
 /**

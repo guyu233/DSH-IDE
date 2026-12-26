@@ -1,5 +1,5 @@
 /** Pure projection from trajectory records to measurable virtual ledger rows. */
-import { trajectoryRecordId } from "./trajectory-record.js";
+import { trajectoryRecordId } from './trajectory-record.js';
 const CONTENT_ROW_HEIGHT = 30;
 const COLLAPSED_SUMMARY_HEIGHT = 20;
 const TERMINAL_BOUNDARY_HEIGHT = 9;

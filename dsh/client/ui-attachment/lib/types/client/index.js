@@ -1,5 +1,5 @@
-import { ComposerAttachments } from "./ComposerAttachments.js";
-import { MessageImages, MessageImagesContent } from "./MessageImages.js";
+import { ComposerAttachments } from './ComposerAttachments.js';
+import { MessageImages, MessageImagesContent } from './MessageImages.js';
 /** Slot registry required by the attachment presentation plugin. */
 export const inject = ['slots', 'fileDrag'];
 /**

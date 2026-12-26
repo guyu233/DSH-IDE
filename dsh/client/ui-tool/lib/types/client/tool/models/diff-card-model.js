@@ -1,5 +1,5 @@
-import { parsedToolCall } from "./raw-tool-call.js";
-import { recordedAbsolutePath } from "./recorded-path.js";
+import { parsedToolCall } from './raw-tool-call.js';
+import { recordedAbsolutePath } from './recorded-path.js';
 /** Room for a path, one removed/added pair, and three context lines on each side. */
 export const CHAT_DIFF_MAX_LINES = 9;
 /**

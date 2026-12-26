@@ -1,4 +1,4 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /**
  * One model of either adapter catalog editor. A folded row is a line of text
  * that names the model and is the drag source for reordering, marked by six
@@ -8,8 +8,8 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
  */
 import { useId } from 'react';
 import { IconChevronDownOutlineRegular, IconChevronRightOutlineRegular, IconDragDotsFillRegular, IconTrashOutlineRegular, useRowDragPreview, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { ModelInputTypes } from "./ModelInputTypes.js";
-import { ModelReasoningEfforts } from "./ModelReasoningEfforts.js";
+import { ModelInputTypes } from './ModelInputTypes.js';
+import { ModelReasoningEfforts } from './ModelReasoningEfforts.js';
 import styles from './ModelsSection.module.css';
 function rowHalf(event) {
     const rect = event.currentTarget.getBoundingClientRect();

@@ -8,10 +8,10 @@ import { jsx as _jsx } from "react/jsx-runtime";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { isDshIdeShell } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { canSplit, dockPaneIds, DockLayout, findPaneContentTab } from '@deepseek-ai/dsh-client-ui-dockkit/client';
-import { GUIDE_KIND, isContentTab, pageAddress } from "../contract/seed.js";
-import { dockLabels } from "../labels.js";
-import { canCloseTab } from "../stores.js";
-import { flashPane } from "./flash.js";
+import { GUIDE_KIND, isContentTab, pageAddress } from '../contract/seed.js';
+import { dockLabels } from '../labels.js';
+import { canCloseTab } from '../stores.js';
+import { flashPane } from './flash.js';
 import css from './SidebarRight.module.css';
 /**
  * Whether a frame of this width presents an expanded panel fullscreen automatically.
@@ -106,7 +106,7 @@ function titlesFor(panel) {
  * anchored to the frame's right edge and slid off it while collapsed.
  */
 function SidebarPanel(panel) {
-    const { sessionId, surface, actions, t, openTab, width, reportRoom, panelRef } = panel;
+    const { sessionId, surface, actions, t, openTab, width, reportRoom, panelRef, useTabNavigation } = panel;
     const { expanded } = surface.layout;
     const types = panel.useTabTypes(value => value);
     const flash = panel.useFlash(value => value);
@@ -139,7 +139,7 @@ function SidebarPanel(panel) {
     return (_jsx("div", { ref: panelRef, className: css.panel, style: { '--dsh-sidebar-right-panel-width': `${width}px` }, "data-sidebar-right-session": sessionId, "data-sidebar-right-open": expanded || undefined, "data-sidebar-right-opening": opening || undefined, onTransitionEnd: opening ? () => { setOpening(false); } : undefined, "aria-hidden": (!expanded && surface.layout.floats.length === 0) || undefined, children: _jsx("div", { className: css.panelBody, children: _jsx(DockLayout, { state: surface.layout, 
                 // DSH-IDE: the Workbench editor tab already draws the rightbar tab
                 // chrome; the nested dockkit strip must stay unmounted (wave 2).
-                hideStrip: isDshIdeShell(), canSplit: canSplit(surface.layout) && dockPaneIds(surface.layout).length < 2, dropZones: "horizontal", minPaneFraction: 0.2, canAddTab: canAddTab, canCloseTab: canDockCloseTab, intents: intentsFor(sessionId, actions, openTab, panel.closeTab, panel.splitPane), labels: dockLabels(t, panel.shortcuts.find(entry => entry.id === 'pane.split'), panel.shortcuts.find(entry => entry.id === 'page.close')), renderTab: bodiesFor(panel), renderTabTitle: titlesFor(panel), active: panel.active, keepMounted: keepTabMounted, getTabTriggerProps: panel.getTabTriggerProps, tabMenuOpen: panel.tabMenuOpen, onRoom: reportRoom }) }) }));
+                hideStrip: isDshIdeShell(), canSplit: canSplit(surface.layout) && dockPaneIds(surface.layout).length < 2, dropZones: "horizontal", minPaneFraction: 0.2, canAddTab: canAddTab, canCloseTab: canDockCloseTab, intents: { ...intentsFor(sessionId, actions, openTab, panel.closeTab, panel.splitPane), dropOutside: panel.dropOutside }, labels: dockLabels(t, panel.shortcuts.find(entry => entry.id === 'pane.split'), panel.shortcuts.find(entry => entry.id === 'page.close')), renderTab: bodiesFor(panel), renderTabTitle: titlesFor(panel), active: panel.active, keepMounted: keepTabMounted, useTabNavigation: useTabNavigation, getTabTriggerProps: panel.getTabTriggerProps, tabMenuOpen: panel.tabMenuOpen, onRoom: reportRoom }) }) }));
 }
 /**
  * The right column's occupant: stable tab containers, docked or floating.
@@ -150,7 +150,7 @@ function SidebarPanel(panel) {
  * names the on-screen Session itself; this seat reports only what it renders
  * with: the room its kit measured.
  */
-export function RightbarSeat({ sessionId, width, viewportWidth, canShow, useStore, actions, t, renderSlot, syncPresentation, measureRoom, openTab, closeTab, useContextMenu, useContextMenuTarget, useTabTypes, useTabNavigation, occurrence, retainTab, active, useShortcuts, splitPane, toggleFullscreen, useFlash, }) {
+export function RightbarSeat({ sessionId, width, viewportWidth, canShow, useStore, actions, t, renderSlot, syncPresentation, measureRoom, openTab, closeTab, dropOutside, useContextMenu, useContextMenuTarget, useTabTypes, useTabNavigation, occurrence, retainTab, active, useShortcuts, splitPane, toggleFullscreen, useFlash, }) {
     const { getTriggerProps } = useContextMenu();
     const getTabTriggerProps = (tab, paneId, handlers) => getTriggerProps({ kind: 'tab', value: { sessionId, tab, paneId } }, handlers);
     // One store instance per session, so this map holds this session's surface.
@@ -214,7 +214,8 @@ export function RightbarSeat({ sessionId, width, viewportWidth, canShow, useStor
     if (surface === undefined)
         return null;
     const panel = {
-        sessionId, actions, t, renderSlot, surface, openTab, closeTab, getTabTriggerProps, tabMenuOpen, useTabTypes, useTabNavigation,
+        sessionId, actions, t, renderSlot, surface, openTab, closeTab, dropOutside, getTabTriggerProps, tabMenuOpen,
+        useTabTypes, useTabNavigation,
         useStore, useFlash, occurrence,
         fullscreen, autoFullscreen, reportRoom, active, retainTab, shortcuts, splitPane, toggleFullscreen,
     };

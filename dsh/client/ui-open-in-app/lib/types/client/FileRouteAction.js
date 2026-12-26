@@ -2,8 +2,8 @@ import { jsx as _jsx } from "react/jsx-runtime";
 /** Adapt authorized delivery and changed-file routes to the shared opening control. */
 import { useCallback } from 'react';
 import { parseNativeFileApplications } from '@deepseek-ai/dsh-native-command/types';
-import { useFileApplications } from "./file-applications.js";
-import { OpenTargetButton } from "./OpenTargetButton.js";
+import { useFileApplications } from './file-applications.js';
+import { OpenTargetButton } from './OpenTargetButton.js';
 async function queryRoute(url, signal) {
     try {
         const response = await fetch(url, { signal });

@@ -1,6 +1,6 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import { IconWarningOutlineRegular, Toast } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { noticeText } from "./presentation.js";
+import { noticeText } from './presentation.js';
 /**
  * Display refresh failures even after navigation leaves the Plugins panel.
  * @param props - shared notice hook, dismissal action, and locale seat.

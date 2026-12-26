@@ -1,4 +1,4 @@
-import { ConversationDefinitionRegistry } from "./definition-registry.js";
+import { ConversationDefinitionRegistry } from './definition-registry.js';
 /** Effect-owned registrations; active surfaces belong to individual Chat views. */
 export class ConversationInteractionRegistry extends ConversationDefinitionRegistry {
     ids = [];

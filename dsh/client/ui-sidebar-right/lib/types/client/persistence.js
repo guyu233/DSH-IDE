@@ -1,7 +1,7 @@
 /** Validated current-layout snapshots; undo history belongs to the live window. */
 import { z } from 'zod';
 import { applyOp, createIdMinter, EMPTY_HISTORY, planSettle, replay } from '@deepseek-ai/dsh-client-ui-dockkit/client';
-import { isContentTab } from "./contract/seed.js";
+import { isContentTab } from './contract/seed.js';
 /** Persistence namespace shared by scoped stores and startup discovery. */
 export const sidebarPersistence = 'dsh.sidebar-right.v1';
 const paneId = z.string().regex(/^(?:pane|float)[1-9][0-9]*$/u);

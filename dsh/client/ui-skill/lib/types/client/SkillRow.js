@@ -1,4 +1,4 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useState } from 'react';
 import { DisclosureRow, IconSkillOutlineRegular, InspectButton, TextShimmer, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import css from './SkillRow.module.css';

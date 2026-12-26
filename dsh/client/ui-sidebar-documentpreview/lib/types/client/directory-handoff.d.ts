@@ -12,7 +12,8 @@ export declare const FILES_PAGE_KIND = "files";
  * @param file - the session and workspace path the tab's address names.
  * @param sessionId - the Session the panel shows.
  * @param directory - that Session's workspace root, when known.
+ * @param hostId - Active execution host ID, omitted for a local tree.
  * @returns whether the address names a directory the panel's workspace tree can expand to.
  */
-export declare function revealableDirectory(file: SessionFile, sessionId: SessionId, directory: string | undefined): boolean;
+export declare function revealableDirectory(file: SessionFile, sessionId: SessionId, directory: string | undefined, hostId?: string): boolean;
 //# sourceMappingURL=directory-handoff.d.ts.map

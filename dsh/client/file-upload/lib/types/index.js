@@ -35,8 +35,8 @@ var __esDecorate = (this && this.__esDecorate) || function (ctor, descriptorIn, 
 };
 import { randomUUID } from 'node:crypto';
 import { Remote, RemoteError, remoteErrorOf, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol';
-import { handleFileUploadHttp } from "./http-route.js";
-import { FILE_UPLOAD_PATH } from "./protocol.js";
+import { handleFileUploadHttp } from './http-route.js';
+import { FILE_UPLOAD_PATH } from './protocol.js';
 class PromptFileBindingGuard {
     rollback;
     settled = false;

@@ -1,8 +1,8 @@
 import { jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useState } from 'react';
 import { isDshIdeShell } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { conversationPhase } from "../contract/snapshot.js";
-import { ConversationWidthControls } from "./ConversationWidthControls.js";
+import { conversationPhase } from '../contract/snapshot.js';
+import { ConversationWidthControls } from './ConversationWidthControls.js';
 import css from './ConversationRoot.module.css';
 const CONTENT_SLOTS = { widthControls: ConversationWidthControls };
 function readIdeWorkspacePath() {

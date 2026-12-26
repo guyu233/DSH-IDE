@@ -1,6 +1,4 @@
-import { jsx as _jsx } from "react/jsx-runtime";
 import { DecoratorNode } from 'lexical';
-import { ReferenceChip } from "./ReferenceChip.js";
 /** One inline reference occurrence as an atomic decorator node. */
 export class ReferenceChipNode extends DecoratorNode {
     /** Owning source name (serializer routing key). */
@@ -135,9 +133,15 @@ export class ReferenceChipNode extends DecoratorNode {
     getAppearance() {
         return this.getLatest().__appearance;
     }
-    /** React face rendered into the host element by the decorator portal. */
+    /** Display data for the editor's reference portal. */
     decorate() {
-        return (_jsx(ReferenceChip, { label: this.__label, appearance: this.__appearance, invalid: this.__invalid }));
+        return {
+            source: this.__source,
+            reference: this.__ref,
+            label: this.__label,
+            appearance: this.__appearance,
+            invalid: this.__invalid,
+        };
     }
 }
 /**

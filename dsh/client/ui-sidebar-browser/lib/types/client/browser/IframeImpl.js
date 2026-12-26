@@ -1,7 +1,7 @@
 /** Iframe navigation provider with bounded application-known history. */
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
-import { emptyBrowserFrame } from "./BrowserFrame.js";
-import { BrowserNavigation } from "./BrowserNavigation.js";
+import { emptyBrowserFrame } from './BrowserFrame.js';
+import { BrowserNavigation } from './BrowserNavigation.js';
 /** Owns iframe navigation; the view reports loads without reading cross-origin content. */
 export class IframeImpl {
     options;

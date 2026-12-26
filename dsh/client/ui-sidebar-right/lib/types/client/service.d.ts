@@ -6,11 +6,12 @@
  */
 import { type SidebarRightTarget } from './focus.ts';
 import { type ObservableSnapshot, type SnapshotStore } from '@deepseek-ai/dsh-client-store';
-import type { FloatRect, LayoutState, PaneId, TabId, TabRecord } from '@deepseek-ai/dsh-client-ui-dockkit/client';
+import type { FloatRect, LayoutState, PaneId, TabId, TabOpenMode, TabRecord } from '@deepseek-ai/dsh-client-ui-dockkit/client';
 import type { BoundActions } from '@deepseek-ai/dsh-client-ui-slots/client';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
 import type { SidebarRightResourceParams, SidebarRightTabParamsFor, SidebarRightTabParamsMap } from './contract/params.ts';
 import type { SidebarRightDestination } from './contract/slots.ts';
+import type { SidebarSessionViews } from './session-views.ts';
 import type { SidebarRightTabRegistry } from './tab-registry.ts';
 import { type SidebarRightState } from './stores.ts';
 import type { createSidebarRightStore } from './stores.ts';
@@ -35,6 +36,10 @@ type RoomRule = (paneId: PaneId) => boolean;
 interface SidebarRightSessions {
     /** Each Session's latest adopted store. */
     readonly adopted: ReadonlyMap<SessionId, Adoption>;
+    /** Sessions whose store is adopted and accepts tab operations. */
+    readonly adoptedSessions: ObservableSnapshot<ReadonlySet<SessionId>>;
+    /** Holds a Session's view until release or a requested body mount. */
+    readonly retainView: SidebarSessionViews['retain'];
     /** Each Session's room rule as its seat last reported it; a Session without one has room in every pane. */
     readonly rooms: ReadonlyMap<SessionId, RoomRule>;
     /** The Session the plugin names as on screen. */
@@ -50,11 +55,12 @@ interface SidebarRightSessions {
  * @param tabs - registered tab types.
  * @param pin - resource retention for an occurrence's lifetime.
  * @param host - the viewport rule and focus continuity the commands use.
+ * @param retainView - holds a Session's view until release or a requested body mount.
  * @returns the controller; store adoption and scope removal; naming the on-screen Session, which answers whether the
  *   name changed; recording a seat's room rule; and reading the layout a Session's seat renders, from its adopted
  *   store's surface or, while that store has none, from the saved layout.
  */
-export declare function createSidebarRightController(tabs: SidebarRightTabRegistry, pin: PinResource, host: SidebarRightHost): {
+export declare function createSidebarRightController(tabs: SidebarRightTabRegistry, pin: PinResource, host: SidebarRightHost, retainView: SidebarSessionViews['retain']): {
     controller: SidebarRightController;
     adopt: (sessionId: SessionId, store: SidebarRightSurfaceStore) => () => void;
     forget: (sessionId: SessionId) => void;
@@ -104,6 +110,8 @@ export interface SidebarRightPlacement {
      * permits duplicates. Pages always deduplicate within the target pane.
      */
     readonly revealIfOpened?: boolean;
+    /** Defaults to foreground. A live replacement target or explicit destination takes precedence. */
+    readonly openMode?: TabOpenMode;
 }
 /** How a caller wants a resource opened. */
 export interface SidebarRightOpenResourceOptions extends SidebarRightPlacement {
@@ -113,8 +121,9 @@ export interface SidebarRightOpenResourceOptions extends SidebarRightPlacement {
     readonly params?: SidebarRightResourceParams;
     /**
      * Settle the resource in this host, matched by Session, claimed kind, and
-     * content id; `paneId`, `preferNewPane`, `replaceTab`, and `revealIfOpened`
-     * are then ignored and no tab closes. A copy already in the host is revealed;
+     * content id. This overrides `paneId`, `preferNewPane`, `replaceTab`,
+     * `revealIfOpened`, and `openMode`. All tabs stay open.
+     * A copy already in the host is revealed;
      * otherwise one copy from the other host moves there, keeping its tab id and
      * occurrence; otherwise a new tab opens there. `'sidebar'` uses the default
      * docked pane and expands the column; `'float'` uses a new floating panel and
@@ -155,15 +164,16 @@ export interface ISidebarRight {
      */
     readonly mounted: ObservableSnapshot<SessionId | undefined>;
     /**
-     * Open a resource: claim it, place it, reveal the column, record the navigation.
+     * Claim a resource, place its tab, and record the navigation.
      *
      * Without `options.kind` the registry ranks the types whose globs and
      * `canOpen` accept the address and the best band wins; with it, that kind's
      * type in force opens the address (its `canOpen` still applies). An address
      * outside `dsh-resource://`, or one no type will open, is a wiring mistake,
-     * not a user error, so it throws. A docked tab expands the column in the
-     * same step, because content the user cannot see is not opened; an open
-     * that settles in a floating panel leaves the column as it is.
+     * not a user error, so it throws. A docked tab normally expands the column.
+     * A floating panel leaves the column as it is. With either background mode and
+     * no live replacement target or explicit destination, opening or reusing
+     * a tab preserves the column's expansion and the current focus.
      * `options.destination` selects the host explicitly and takes precedence
      * over the placement fields; the whole open, including a move between hosts,
      * is one recorded intent.
@@ -219,8 +229,11 @@ export interface ISidebarRight {
     /**
      * Focus a tab and the pane holding it, raising a floating one. Recorded.
      * @param tabId - the tab; one that does not exist is left alone.
+     * @param options - Reveal a docked tab by expanding its column when requested.
      */
-    focus(tabId: TabId): void;
+    focus(tabId: TabId, options?: {
+        readonly reveal?: boolean;
+    }): void;
     /**
      * Split a docked pane to its right and seed the new pane, under the same
      * pane budget and room rule as the strip's split control. Recorded when it
@@ -273,6 +286,18 @@ export declare class SidebarRightController implements ISidebarRight {
      * @param sessions - plugin-owned adopted stores, room rules, on-screen Session, and open tab metadata.
      */
     constructor(tabs: SidebarRightTabRegistry, pin: PinResource, host: SidebarRightHost, sessions: SidebarRightSessions);
+    private readonly adoptedSessions;
+    private readonly retainView;
+    /**
+     * Keep a Session's Sidebar rendered in the background and wait until its store accepts tab operations.
+     * Not part of `ISidebarRight`: the Desktop Browser command path.
+     * @param sessionId - Session that will operate tabs while the user may be in another Session.
+     * @param signal - abandons the wait, releasing the hold.
+     * @returns release of the hold. A hidden mount requested for a `keepMounted` tab keeps the view
+     *   even if the caller releases it before React commits the body.
+     * @throws when the signal aborts before the Session's store is adopted.
+     */
+    retain(sessionId: SessionId, signal: AbortSignal): Promise<() => void>;
     /**
      * Read closeable tabs from the clicked pane.
      * @param sessionId - owning Session.
@@ -292,7 +317,7 @@ export declare class SidebarRightController implements ISidebarRight {
      */
     tabsIn(sessionId: SessionId): readonly TabRecord[];
     /**
-     * Open a resource: claim it, place it, reveal the column, record the navigation.
+     * Claim a resource, place its tab, and record the navigation.
      * @param address - a `dsh-resource://<type>/…` address.
      * @param options - placement, the opening type, and navigation parameters.
      */
@@ -320,8 +345,39 @@ export declare class SidebarRightController implements ISidebarRight {
      * @param sessionId - the session the acting tab is in.
      * @param kind - the page type's kind.
      * @param options - placement and that kind's navigation parameters.
+     * @returns the settled tab, or undefined when the Session has no adopted view.
      */
-    openTabIn<K extends string>(sessionId: SessionId, kind: K, options?: SidebarRightOpenTabOptions<K>): void;
+    openTabIn<K extends string>(sessionId: SessionId, kind: K, options?: SidebarRightOpenTabOptions<K>): TabId | undefined;
+    /**
+     * Select a tab of one session within its pane without expanding the column,
+     * moving keyboard focus or recording layout history; nothing happens for a
+     * missing tab or a session whose store was never adopted or whose adoption was released.
+     * Not part of `ISidebarRight`: the Desktop Browser command path.
+     * @param sessionId - the session the tab is in.
+     * @param tabId - the tab to select.
+     */
+    selectIn(sessionId: SessionId, tabId: TabId): void;
+    /**
+     * Show a tab of one session as the active page of its docked column, returning it from a floating panel
+     * the way the panel's dock control does, and expand or collapse the column in the same layout entry
+     * without moving keyboard focus. Nothing happens for a missing tab or a session whose store was never
+     * adopted or whose adoption was released.
+     * Not part of `ISidebarRight`: the Desktop Browser command path.
+     * @param sessionId - the session the tab is in.
+     * @param tabId - the tab to show.
+     * @param expanded - whether the column shows its panel afterwards.
+     */
+    dockIn(sessionId: SessionId, tabId: TabId, expanded: boolean): void;
+    /**
+     * Check only the Session's layout. A floating tab or the selected tab of an expanded docked pane
+     * qualifies even in a retained background Session. For on-screen visibility, also check that
+     * `mounted.getSnapshot() === sessionId`.
+     * Not part of `ISidebarRight`: the Desktop Browser command path.
+     * @param sessionId - the session the tab is in.
+     * @param tabId - the tab to read.
+     * @returns `false` for a missing tab or a session without an adopted store.
+     */
+    isShowingIn(sessionId: SessionId, tabId: TabId): boolean;
     /**
      * Close a tab of one session, preserving the sole docked guide; nothing happens
      * for a session whose store was never adopted or whose adoption was released.
@@ -389,8 +445,11 @@ export declare class SidebarRightController implements ISidebarRight {
     /**
      * Focus a tab and the pane holding it; a missing tab is left alone.
      * @param tabId - the tab to focus.
+     * @param options - Reveal a docked tab by expanding its column when requested.
      */
-    focus(tabId: TabId): void;
+    focus(tabId: TabId, options?: {
+        readonly reveal?: boolean;
+    }): void;
     /**
      * Capture the page owning current DOM focus; outside focus never uses layout history.
      * @param element - explicit input target, including an embedding iframe; defaults to live document focus.

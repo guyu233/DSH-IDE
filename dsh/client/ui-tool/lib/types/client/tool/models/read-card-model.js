@@ -1,5 +1,5 @@
 import { abbreviateHomePath, relativizeToCwd } from '@deepseek-ai/dsh-util-workspace-path';
-import { parsedToolCall, singleResultText } from "./raw-tool-call.js";
+import { parsedToolCall, singleResultText } from './raw-tool-call.js';
 /**
  * Content lines the chat row's resident read body shows before collapsing the
  * middle — half the primitive's own default, which the details panel keeps. A

@@ -1,6 +1,6 @@
-import { SecretText } from "./SecretText.js";
-import { createSecretRule } from "./secret-rule.js";
-import { en, ja, es, fr, de, ru, pt, NS, zh } from "./locales.js";
+import { SecretText } from './SecretText.js';
+import { createSecretRule } from './secret-rule.js';
+import { en, ja, es, fr, de, ru, pt, NS, zh } from './locales.js';
 /** Required services: the copy, the node renderer registry, and the UserText rule registry. */
 export const inject = ['locale', 'slots', 'uiConversation'];
 /**

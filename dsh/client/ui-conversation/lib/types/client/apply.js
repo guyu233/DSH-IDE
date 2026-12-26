@@ -1,33 +1,33 @@
 import { IconPaperclipOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
 import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots/client';
-import { UiConversation } from "./conversation/assembly.js";
-import { UserText, PlainUserText, SessionReference } from "./user-text/UserText.js";
-import { sessionReferenceRule } from "./user-text/session-reference-rule.js";
-import { collapseWhitespaceRule, trimWhitespaceRule } from "./user-text/whitespace-rules.js";
-import { inputBarChildren } from "./contract/slots.js";
-import { createConversationStore, readConversationViewPreference } from "./stores.js";
+import { UiConversation } from './conversation/assembly.js';
+import { UserText, PlainUserText, SessionReference } from './user-text/UserText.js';
+import { sessionReferenceRule } from './user-text/session-reference-rule.js';
+import { collapseWhitespaceRule, trimWhitespaceRule } from './user-text/whitespace-rules.js';
+import { inputBarChildren } from './contract/slots.js';
+import { createConversationStore, readConversationViewPreference } from './stores.js';
 import { formatFileMention } from '@deepseek-ai/dsh-file-reference/grammar';
 import { workspaceTitleOf } from '@deepseek-ai/dsh-util-workspace-path';
-import { ConversationController, UnsupportedImageMediaTypeError, isImageMediaType } from "./service.js";
-import { ComposerBlockRegistry } from "./input/blocks.js";
-import { InputHub } from "./input/hub.js";
-import { createComposerFileIntake } from "./input/file-intake.js";
-import { ComposerSubmissionPolicy } from "./input/submission-policy.js";
-import { queueDockEntry } from "./queue/QueueDock.js";
-import { EnterBehaviorRow } from "./settings/EnterBehaviorRow.js";
-import { ConversationRoot } from "./skeleton/ConversationRoot.js";
-import { ConversationContent } from "./skeleton/ConversationContent.js";
-import { ConversationPanel } from "./skeleton/ConversationPanel.js";
-import { ConversationHeader } from "./skeleton/ConversationHeader.js";
-import { ConversationSession, ConversationSessionHeader } from "./skeleton/ConversationSession.js";
-import { InputBar } from "./skeleton/InputBar.js";
-import { todoDockEntry } from "./skeleton/TodoPanel.js";
-import { installStopShortcut } from "./stop-shortcut.js";
-import { TRAJECTORY_VIEW_ID, resolveActiveView } from "./view-selection.js";
-import { createViewPins } from "./view-pins.js";
-import { en, ja, es, fr, de, ru, pt, NS, zh } from "./locales.js";
-import { CONVERSATION_SETTINGS_NAMESPACE } from "../submission-settings.js";
+import { ConversationController, UnsupportedImageMediaTypeError, isImageMediaType } from './service.js';
+import { ComposerBlockRegistry } from './input/blocks.js';
+import { InputHub } from './input/hub.js';
+import { createComposerFileIntake } from './input/file-intake.js';
+import { ComposerSubmissionPolicy } from './input/submission-policy.js';
+import { queueDockEntry } from './queue/QueueDock.js';
+import { EnterBehaviorRow } from './settings/EnterBehaviorRow.js';
+import { ConversationRoot } from './skeleton/ConversationRoot.js';
+import { ConversationContent } from './skeleton/ConversationContent.js';
+import { ConversationPanel } from './skeleton/ConversationPanel.js';
+import { ConversationHeader } from './skeleton/ConversationHeader.js';
+import { ConversationSession, ConversationSessionHeader } from './skeleton/ConversationSession.js';
+import { InputBar } from './skeleton/InputBar.js';
+import { todoDockEntry } from './skeleton/TodoPanel.js';
+import { installStopShortcut } from './stop-shortcut.js';
+import { TRAJECTORY_VIEW_ID, resolveActiveView } from './view-selection.js';
+import { createViewPins } from './view-pins.js';
+import { en, ja, es, fr, de, ru, pt, NS, zh } from './locales.js';
+import { CONVERSATION_SETTINGS_NAMESPACE } from '../submission-settings.js';
 /**
  * Services required by the Conversation plugin. `uiSession:sessionStatus` provides the `useSessionStatus` hook the
  * Conversation shell renders with, and `uiResponsive` provides the input bar's `useMobile`, so the plugin unloads and
@@ -232,8 +232,7 @@ export function apply(ctx, config) {
     const inputHub = new InputHub(ctx, t);
     const composerBlocks = new ComposerBlockRegistry();
     ctx.inject(['commandUi'], (scope) => {
-        const commands = scope.get('commandUi');
-        scope.effect(() => commands.register({
+        scope.effect(() => scope.commandUi.register({
             name: 'file',
             label: () => t('input.file'),
             icon: IconPaperclipOutlineRegular,

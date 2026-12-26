@@ -2,7 +2,7 @@
 import { Service } from '@deepseek-ai/cordis';
 import { bytesToBase64 } from '@deepseek-ai/dsh-util-crypto';
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol';
-import { FILE_UPLOAD_ROUTE } from "../protocol.js";
+import { FILE_UPLOAD_ROUTE } from '../protocol.js';
 /**
  * Self-contained Worker body; its string form becomes the Blob Worker source.
  * @param scope - Worker global used for requests and progress messages.

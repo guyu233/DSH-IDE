@@ -71,6 +71,8 @@ export interface FilesTreeState {
     autoRefresh: boolean;
     /** Absolute path of the workspace root this tree is rooted at. */
     root: string;
+    /** Non-local execution host identifier; absent for the local filesystem. */
+    hostId?: string;
     /** Level state by absolute directory path; a path absent here was never asked for. */
     levels: Record<string, LevelState>;
     /** Expanded absolute directory paths, root included. */
@@ -177,13 +179,14 @@ export declare function locateFile(tree: FilesTreeState, relativePath: string, l
  * @param address - the tab's content address.
  * @param sessionId - the Session the tree lists.
  * @param root - the tree's root.
+ * @param hostId - optional execution host id of the tree; omitted for the local host.
  * @returns the `/`-separated relative path, or `undefined` for anything else.
  */
-export declare function relativeFileOf(address: string, sessionId: SessionId, root: string): string | undefined;
+export declare function relativeFileOf(address: string, sessionId: SessionId, root: string, hostId?: string): string | undefined;
 /** The tree store's write set; every action names the pane it writes. */
 type FilesActions = {
     autoRefresh: (draft: FilesState, paneId: PaneId, enabled: boolean) => void;
-    start: (draft: FilesState, paneId: PaneId, root: string) => void;
+    start: (draft: FilesState, paneId: PaneId, root: string, hostId?: string) => void;
     loading: (draft: FilesState, paneId: PaneId, path: string) => void;
     loaded: (draft: FilesState, paneId: PaneId, path: string, level: DirLevel) => void;
     failed: (draft: FilesState, paneId: PaneId, path: string, failure: RemoteFailure) => void;
@@ -193,7 +196,7 @@ type FilesActions = {
     resized: (draft: FilesState, paneId: PaneId, width: number) => void;
     forget: (draft: FilesState, paneId: PaneId) => void;
     queried: (draft: FilesState, paneId: PaneId, query: string) => void;
-    searching: (draft: FilesState, paneId: PaneId) => void;
+    searching: (draft: FilesState, paneId: PaneId, clear?: boolean) => void;
     searched: (draft: FilesState, paneId: PaneId, result: FilesSearchResult) => void;
     searchToggled: (draft: FilesState, paneId: PaneId, path: string) => void;
 };

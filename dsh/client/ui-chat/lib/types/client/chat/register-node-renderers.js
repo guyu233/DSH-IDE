@@ -1,14 +1,14 @@
-import { compactionRows } from "./compaction-preview.js";
-import { NS } from "../locale.js";
-import { AssistantNodeView } from "./AssistantNodeView.js";
-import { sessionFilePath } from "../file-path.js";
-import { CommandNodeView, ManualCompactionNodeView } from "./CommandNodeView.js";
-import { CompactionNodeView, ContextMessageNodeView, InheritedHistoryNodeView, RetryNodeView, TurnErrorNodeView, TurnMaxTokensNodeView, UnknownNodeView, UserMessageNodeView, } from "./MessageItem.js";
-import { DefaultReasoningBody, ReasoningContent } from "./ReasoningContent.js";
-import { SystemPromptNodeView } from "./SystemPromptRow.js";
-import { TurnProcessNodeView } from "./TurnProcessNodeView.js";
-import { TurnTailNodeView } from "./TurnTailNodeView.js";
-import { TurnTriggerNodeView } from "./TurnTriggerNodeView.js";
+import { compactionRows } from './compaction-preview.js';
+import { NS } from '../locale.js';
+import { AssistantNodeView } from './AssistantNodeView.js';
+import { sessionExecutionHost, sessionFilePath } from '../file-path.js';
+import { CommandNodeView, ManualCompactionNodeView } from './CommandNodeView.js';
+import { CompactionNodeView, ContextMessageNodeView, InheritedHistoryNodeView, RetryNodeView, TurnErrorNodeView, TurnMaxTokensNodeView, UnknownNodeView, UserMessageNodeView, } from './MessageItem.js';
+import { DefaultReasoningBody, ReasoningContent } from './ReasoningContent.js';
+import { SystemPromptNodeView } from './SystemPromptRow.js';
+import { TurnProcessNodeView } from './TurnProcessNodeView.js';
+import { TurnTailNodeView } from './TurnTailNodeView.js';
+import { TurnTriggerNodeView } from './TurnTriggerNodeView.js';
 /**
  * Register this package's business renderers behind the keyed Chat Node seat.
  * @param ctx - owning UI Conversation context.
@@ -50,6 +50,7 @@ export function registerChatNodeRenderers(ctx, performanceUsage) {
         },
         inject: (sessionId) => ({
             resolveFilePath: sessionFilePath(ctx, sessionId),
+            resolveFileHost: () => sessionExecutionHost(ctx, sessionId)?.id,
             fileMentions: (owner, getFileTriggerProps) => ctx.get('chatFileMentions')?.forClosing(owner, sessionId, getFileTriggerProps),
         }),
     }, AssistantNodeView));

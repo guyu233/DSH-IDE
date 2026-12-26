@@ -2,9 +2,9 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Recorded Turn triggers and compact manual-continuation receipts. */
 import { useId, useState } from 'react';
 import { IconAgentsOutlineRegular, IconClockOutlineRegular, IconBranchOutlineRegular, IconChevronDownOutlineRegular, IconContextInjectionOutlineRegular, IconCordisPluginOutlineRegular, IconGoalOutlineRegular, IconGlobeOutlineRegular, IconPaperPlaneOutlineRegular, IconPlayOutlineRegular, IconTerminalOutlineRegular, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { formatMessageClock } from "./message-chrome.js";
-import { NoticeBody } from "./ContextBody.js";
-import { turnTriggerDetails } from "./turn-trigger.js";
+import { formatMessageClock } from './message-chrome.js';
+import { NoticeBody } from './ContextBody.js';
+import { turnTriggerDetails } from './turn-trigger.js';
 import css from './TurnTriggerNodeView.module.css';
 const TRIGGER_ICONS = {
     continue: IconPlayOutlineRegular,

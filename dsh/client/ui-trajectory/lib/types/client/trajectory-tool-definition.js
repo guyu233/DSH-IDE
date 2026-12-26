@@ -1,5 +1,5 @@
 import { PartialArguments } from '@deepseek-ai/dsh-util-values';
-import { trajectoryNode } from "./trajectory-definition-common.js";
+import { trajectoryNode } from './trajectory-definition-common.js';
 /* jscpd:ignore-start -- Target-owned Definitions intentionally keep their event
  * state machines independent. See ../../../../../docs/subsystems/conversation.md. */
 const MAX_DEPTH = 256;

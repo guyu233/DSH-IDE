@@ -1,7 +1,7 @@
 import { PluginArtworkDefault } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { formatPluginMention, isPluginPackageName, nextPluginMention, packageNameOfPluginMention, } from '@deepseek-ai/dsh-plugin-manager/grammar';
 import { localizedValues } from '@deepseek-ai/dsh-util-text-search';
-import { PluginReference } from "./PluginReference.js";
+import { PluginReference } from './PluginReference.js';
 /** Fold canonical mentions in sent user text into plugin chips. */
 export const pluginReferenceRule = {
     id: 'plugin',

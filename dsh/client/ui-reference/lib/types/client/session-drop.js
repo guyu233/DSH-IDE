@@ -1,7 +1,7 @@
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
 import { formatSessionReferenceMention } from '@deepseek-ai/dsh-session-reference/grammar';
-import { NS } from "./locales.js";
-import { ComposerDrop, SessionDropZone, } from "./SessionDrop.js";
+import { NS } from './locales.js';
+import { ComposerDrop, SessionDropZone, } from './SessionDrop.js';
 /** Drag data type the Session list sets to a dragged row's Session id. */
 const SESSION_DRAG_TYPE = 'application/x-dsh-session';
 /**

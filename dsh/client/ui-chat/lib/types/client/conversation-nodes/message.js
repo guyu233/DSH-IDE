@@ -1,6 +1,6 @@
 import { isAppendSurfaceEvent, isReplacementSurfaceEvent } from '@deepseek-ai/dsh-session/types';
-import { chatNode, contextLocation } from "./common.js";
-import { contextForm, contextProducer } from "./event-projection.js";
+import { chatNode, contextLocation } from './common.js';
+import { contextForm, contextProducer } from './event-projection.js';
 function isCompactionCheckpoint(event) {
     if (event.type !== 'user/message' || !isReplacementSurfaceEvent(event))
         return false;

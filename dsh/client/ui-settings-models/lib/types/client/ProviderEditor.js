@@ -1,4 +1,4 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /**
  * Edits one provider through field-level settings mutations so unshown configuration survives. Keep keys
  * write-only and leave a new pi-ai profile without a key reference when the user supplies no key. Reveal
@@ -7,19 +7,19 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { DeepSeekModelsEditor, modelDrafts, validateDeepSeekModels, } from "./DeepSeekModelsEditor.js";
-import { apiKeyFailure } from "./apiKey.js";
-import { EditorFooter } from "./EditorFooter.js";
-import { FoldSection } from "./FoldSection.js";
-import { ModelListEditor } from "./ModelListEditor.js";
-import { validateReasoningEfforts } from "./ModelReasoningEfforts.js";
-import { deriveKeyRef, protocolChoices, reasoningLevelChoices } from "./store.js";
-import { useInvalidFocus } from "./useInvalidFocus.js";
-import { protocolLabel } from "./protocol-label.js";
-import { protocolNeedsKey, protocolReasoningLevels } from "./protocol-rules.js";
-import { ApiKeyInput } from "./ApiKeyInput.js";
-import { ModelsGuideLink } from "./ModelsGuideLink.js";
-import { RetryPolicyEditor, retryPolicyDefaults, retryPolicyFailure } from "./RetryPolicyEditor.js";
+import { DeepSeekModelsEditor, modelDrafts, validateDeepSeekModels, } from './DeepSeekModelsEditor.js';
+import { apiKeyFailure } from './apiKey.js';
+import { EditorFooter } from './EditorFooter.js';
+import { FoldSection } from './FoldSection.js';
+import { ModelListEditor } from './ModelListEditor.js';
+import { validateReasoningEfforts } from './ModelReasoningEfforts.js';
+import { deriveKeyRef, protocolChoices, reasoningLevelChoices } from './store.js';
+import { useInvalidFocus } from './useInvalidFocus.js';
+import { protocolLabel } from './protocol-label.js';
+import { protocolNeedsKey, protocolReasoningLevels } from './protocol-rules.js';
+import { ApiKeyInput } from './ApiKeyInput.js';
+import { ModelsGuideLink } from './ModelsGuideLink.js';
+import { RetryPolicyEditor, retryPolicyDefaults, retryPolicyFailure } from './RetryPolicyEditor.js';
 import styles from './ModelsSection.module.css';
 /** A user-section subtree as a plain draft object (absent → empty). */
 function draftAt(schema, namespace, path) {

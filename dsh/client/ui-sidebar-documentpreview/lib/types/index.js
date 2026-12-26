@@ -1,5 +1,5 @@
 import z from '@deepseek-ai/schemastery';
-import { EXCEL_DEFAULTS, OFFICE_DEFAULTS } from "./defaults.js";
+import { EXCEL_DEFAULTS, OFFICE_DEFAULTS } from './defaults.js';
 /** Deployment limits synced to the browser, which applies them when the plugin activates. */
 export const Config = z.object({
     office: z.object({

@@ -2,7 +2,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Settled question batches rendered with the shared user-message surface. */
 import { memo } from 'react';
 import { IconCheckOutlineRegular, IconCopyOutlineRegular, Tooltip, UserMessageBubble, useClipboardCopy, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { replyAnswerValues, replyClipboardText } from "./question-reply.js";
+import { replyAnswerValues, replyClipboardText } from './question-reply.js';
 import css from './QuestionReplyView.module.css';
 /** Render recorded questions and answers without an expandable process row. */
 export const QuestionReplyView = memo(function QuestionReplyView({ node, t }) {

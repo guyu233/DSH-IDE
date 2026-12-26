@@ -1,8 +1,8 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { memo } from 'react';
 import { IconChevronDownOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { turnProcessAlwaysOpen } from "../contract/turn-process.js";
-import { formatRunDuration } from "./message-chrome.js";
+import { turnProcessAlwaysOpen } from '../contract/turn-process.js';
+import { formatRunDuration } from './message-chrome.js';
 import a11yCss from './accessibility.module.css';
 import css from './TurnProcessNodeView.module.css';
 /** Settled Turn duration and process disclosure above its content. */

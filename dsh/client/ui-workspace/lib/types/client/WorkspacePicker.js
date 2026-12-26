@@ -1,9 +1,9 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Button, IconFolderCloseRegular, IconPlusOutlineRegular, Menu, Modal, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace';
 import { TextSearchIndex } from '@deepseek-ai/dsh-util-text-search';
-import { distinguishingPathSuffixes } from "./path-suffix.js";
+import { distinguishingPathSuffixes } from './path-suffix.js';
 import css from './WorkspacePicker.module.css';
 const ADD_WORKSPACE = '::add-workspace';
 const VISIBLE_WORKSPACE_ROWS = 6;

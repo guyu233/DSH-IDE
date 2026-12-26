@@ -4,9 +4,9 @@
  * the Plugins page's `plugins.item` slot while the Host serves that namespace,
  * so a deployment that exposes no agent-loop settings shows no trace of it.
  */
-import { AgentLoopCard } from "./AgentLoopCard.js";
-import { AGENT_LOOP_NS, AgentLoopCardController } from "./agent-loop-card-controller.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
+import { AgentLoopCard } from './AgentLoopCard.js';
+import { AGENT_LOOP_NS, AgentLoopCardController } from './agent-loop-card-controller.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
 /** Dictionary namespace owned by this plugin. */
 export const NS = 'settings.agentLoop';
 /** Required services (cordis fiber inject). */

@@ -71,7 +71,7 @@ export declare function DockSurface(props: DockSurfaceProps): ReactNode;
 export type DockLayoutProps = DockSurfaceProps & TabRetention;
 /**
  * Render one pane or two horizontal panes, and their floats, in one stable content tree.
- * @param props - layout, gestures and lazy body-retention policy.
+ * @param props - layout, gestures and body-retention policy.
  * @returns the layout; the containing ancestors must not establish a fixed-position containing block.
  *   They may clip `overflow`, which does not reach the fixed-position floats.
  */

@@ -401,6 +401,18 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
             scope: 'session';
         };
         /**
+         * Decorative draft reference icon keyed by source name. The entry receives the source's
+         * `reference` ID, the icon `size` in CSS pixels and the placement `className`.
+         * Invalid references skip the slot. For invalid references or unmatched sources, the chip
+         * shows the standard icon for its appearance or `@` when it has no appearance.
+         */
+        'conversation.input.reference.icon': {
+            kind: 'keyed';
+            scope: 'session';
+            inline: true;
+            owner: ConversationInputReferenceIconOwnerProps;
+        };
+        /**
          * Ambient entries below the composer card; fixed overlays must portal to the document body
          * because the docked composer contains them.
          */
@@ -804,6 +816,15 @@ export interface ComposerBarInjected {
         menuLauncher: ObservableSnapshot<string | null>;
     };
 }
+/** Inputs from the draft reference chip to its source's icon renderer. */
+export interface ConversationInputReferenceIconOwnerProps {
+    /** Reference ID scoped to the source. */
+    readonly reference: string;
+    /** Icon width and height in CSS pixels. */
+    readonly size: number;
+    /** Class for positioning the icon within the chip. */
+    readonly className: string | undefined;
+}
 /** Owner share of the named plan, permission, and model controls. */
 export interface InputControlOwnerProps {
     /** Whether the composer currently refuses interaction. */
@@ -817,84 +838,89 @@ export interface InputActivityOwnerProps extends InputControlOwnerProps {
 /** Adding a key here changes the default render keys for plugins using ComposerBarProps. */
 declare const baseComposerChildren: {
     readonly 'conversation.input.attachments': {
-        readonly kind: "single";
-        readonly scope: "session-maybe";
+        readonly kind: 'single';
+        readonly scope: 'session-maybe';
     };
     readonly 'conversation.input.overlay': {
-        readonly kind: "list";
-        readonly scope: "session";
+        readonly kind: 'list';
+        readonly scope: 'session';
     };
     readonly 'conversation.input.permission': {
-        readonly kind: "single";
-        readonly scope: "session";
+        readonly kind: 'single';
+        readonly scope: 'session';
     };
     readonly 'conversation.input.left': {
-        readonly kind: "list";
-        readonly scope: "session";
+        readonly kind: 'list';
+        readonly scope: 'session';
     };
     readonly 'conversation.input.plan': {
-        readonly kind: "single";
-        readonly scope: "session";
+        readonly kind: 'single';
+        readonly scope: 'session';
     };
     readonly 'conversation.input.right': {
-        readonly kind: "list";
-        readonly scope: "session";
+        readonly kind: 'list';
+        readonly scope: 'session';
     };
     readonly 'conversation.input.model': {
-        readonly kind: "single";
-        readonly scope: "session";
+        readonly kind: 'single';
+        readonly scope: 'session';
     };
     readonly 'conversation.input.activity': {
-        readonly kind: "single";
-        readonly scope: "session";
+        readonly kind: 'single';
+        readonly scope: 'session';
     };
     readonly 'conversation.composer.dock': {
-        readonly kind: "list";
-        readonly scope: "session";
+        readonly kind: 'list';
+        readonly scope: 'session';
     };
 };
 /** Child slots owned by the built-in input bar. */
 export declare const inputBarChildren: {
-    readonly 'conversation.input.placeholder': {
-        readonly kind: "chain";
-        readonly scope: "session";
-        readonly inline: true;
-    };
     readonly 'conversation.input.attachments': {
-        readonly kind: "single";
-        readonly scope: "session-maybe";
+        readonly kind: 'single';
+        readonly scope: 'session-maybe';
     };
     readonly 'conversation.input.overlay': {
-        readonly kind: "list";
-        readonly scope: "session";
+        readonly kind: 'list';
+        readonly scope: 'session';
     };
     readonly 'conversation.input.permission': {
-        readonly kind: "single";
-        readonly scope: "session";
+        readonly kind: 'single';
+        readonly scope: 'session';
     };
     readonly 'conversation.input.left': {
-        readonly kind: "list";
-        readonly scope: "session";
+        readonly kind: 'list';
+        readonly scope: 'session';
     };
     readonly 'conversation.input.plan': {
-        readonly kind: "single";
-        readonly scope: "session";
+        readonly kind: 'single';
+        readonly scope: 'session';
     };
     readonly 'conversation.input.right': {
-        readonly kind: "list";
-        readonly scope: "session";
+        readonly kind: 'list';
+        readonly scope: 'session';
     };
     readonly 'conversation.input.model': {
-        readonly kind: "single";
-        readonly scope: "session";
+        readonly kind: 'single';
+        readonly scope: 'session';
     };
     readonly 'conversation.input.activity': {
-        readonly kind: "single";
-        readonly scope: "session";
+        readonly kind: 'single';
+        readonly scope: 'session';
     };
     readonly 'conversation.composer.dock': {
-        readonly kind: "list";
-        readonly scope: "session";
+        readonly kind: 'list';
+        readonly scope: 'session';
+    };
+    readonly 'conversation.input.reference.icon': {
+        readonly kind: 'keyed';
+        readonly scope: 'session';
+        readonly inline: true;
+    };
+    readonly 'conversation.input.placeholder': {
+        readonly kind: 'chain';
+        readonly scope: 'session';
+        readonly inline: true;
     };
 };
 /** Composer bar props for a registration's child keys. The default preserves the original child slots. */

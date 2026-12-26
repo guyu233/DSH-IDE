@@ -1,12 +1,12 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /**
  * React renderer for declarative slots. Per-entry bindings enforce child
  * authorization, and entry boundaries contain registrant failures.
  */
 import { Component, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, } from 'react';
 import { SlotOwnershipError, StaleAuthorizationError, standardHookPropName, } from '@deepseek-ai/dsh-client-ui-slots/client';
-import { HostContext, RootStandardProvider, ScopeBindingProvider, ScopeProvider, keyedObservableHook, maybeObservableHook, observableHook, useHost, useRootBinding, useScopeBinding, } from "./bindings.js";
-import { SlotAssemblyError } from "./errors.js";
+import { HostContext, RootStandardProvider, ScopeBindingProvider, ScopeProvider, keyedObservableHook, maybeObservableHook, observableHook, useHost, useRootBinding, useScopeBinding, } from './bindings.js';
+import { SlotAssemblyError } from './errors.js';
 const factoryRenderCache = new WeakMap();
 function boundRenderFactorySlot(caller) {
     let render = factoryRenderCache.get(caller);

@@ -1,11 +1,11 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 /** Static or interactive HTML in an opaque iframe, without parent application access. */
 import { useEffect, useMemo, useState } from 'react';
-import { LoadingIndicator } from "../LoadingIndicator.js";
-import { createHtmlDocument } from "./bootstrap.js";
-import { createBasicHtmlDocument } from "./basic-document.js";
-import { packHtml } from "./pack.js";
-import { createReadHtmlRelative } from "./read-relative.js";
+import { LoadingIndicator } from '../LoadingIndicator.js';
+import { createHtmlDocument } from './bootstrap.js';
+import { createBasicHtmlDocument } from './basic-document.js';
+import { packHtml } from './pack.js';
+import { createReadHtmlRelative } from './read-relative.js';
 import css from './HtmlBody.module.css';
 /** One mounted file owns its root Blob; replacing content also replaces the browsing context. */
 function HtmlFrame({ data, resourceAddress, readRelated, addResource, setResources, signal, frameName, t }) {

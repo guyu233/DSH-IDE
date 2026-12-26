@@ -1,4 +1,4 @@
-import { decodeText } from "./bytes.js";
+import { decodeText } from './bytes.js';
 const MAX_ASSET_BYTES = 4 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 32 * 1024 * 1024;
 const MAX_ASSETS = 64;

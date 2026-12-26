@@ -6,8 +6,8 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
  * collapsed on every mount.
  */
 import { useCallback, useId, useState } from 'react';
-import { FontFamilyRow } from "./FontFamilyRow.js";
-import { FontSizeRow } from "./FontSizeRow.js";
+import { FontFamilyRow } from './FontFamilyRow.js';
+import { FontSizeRow } from './FontSizeRow.js';
 import css from './FontSettingsGroup.module.css';
 /**
  * Render one role's font-family row.

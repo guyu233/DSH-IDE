@@ -7,7 +7,6 @@ import type { Branded } from '@deepseek-ai/dsh-brand';
 import type { LayoutState, TabId, TabRecord } from '@deepseek-ai/dsh-client-ui-dockkit/client';
 import { type SnapshotStore } from '@deepseek-ai/dsh-client-store';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
-import type { SidebarRightNavigationParams } from './contract/params.ts';
 import type { SidebarRightTabActions, SidebarRightTabCommands, SidebarRightTabNavigation } from './contract/slots.ts';
 import type { SidebarRightOpenResourceOptions, SidebarRightOpenTabOptions } from './service.ts';
 /**
@@ -75,12 +74,9 @@ export declare class TabDomain {
      * the body's first render already carries the opener's `params`.
      * @param sessionId - the session opened into.
      * @param tabId - the tab the open settled on.
-     * @param target - the address and the opener's params.
+     * @param target - the address, opener's params and effective opening mode.
      */
-    navigate(sessionId: SessionId, tabId: TabId, target: {
-        address: string;
-        params: SidebarRightNavigationParams;
-    }): void;
+    navigate(sessionId: SessionId, tabId: TabId, target: Omit<SidebarRightTabNavigation, 'revision'>): void;
     /** Abort every occurrence of every session; the package is unloading. */
     dispose(): void;
     private session;

@@ -60,7 +60,7 @@ export class TabDomain {
      * the body's first render already carries the opener's `params`.
      * @param sessionId - the session opened into.
      * @param tabId - the tab the open settled on.
-     * @param target - the address and the opener's params.
+     * @param target - the address, opener's params and effective opening mode.
      */
     navigate(sessionId, tabId, target) {
         const existing = this.session(sessionId).get(tabId);
@@ -100,6 +100,7 @@ export class TabDomain {
             ...placement.paneId === undefined ? {} : { paneId: placement.paneId },
             ...placement.preferNewPane === undefined ? {} : { preferNewPane: placement.preferNewPane },
             ...placement.revealIfOpened === undefined ? {} : { revealIfOpened: placement.revealIfOpened },
+            ...placement.openMode === undefined ? {} : { openMode: placement.openMode },
         });
         const held = {
             id: randomUUID(),

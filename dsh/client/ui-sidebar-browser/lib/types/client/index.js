@@ -1,12 +1,12 @@
-import { BrowserBody } from "./view/BrowserBody.js";
-import { BrowserTitle } from "./view/BrowserTitle.js";
-import { createBrowserControllers } from "./browser/BrowserController.js";
-import { createIframePage } from "./pages.js";
-import { createElectronPage } from "./electron/pages.js";
-import { browserWorkspace } from "./electron/workspace.js";
-import { BROWSER_ID, browserDefinition } from "./definition.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
-import { createBrowserStore } from "./browser/store.js";
+import { BrowserBody } from './view/BrowserBody.js';
+import { BrowserTitle } from './view/BrowserTitle.js';
+import { createBrowserControllers } from './browser/BrowserController.js';
+import { createIframePage } from './pages.js';
+import { createElectronPage } from './electron/pages.js';
+import { browserWorkspace } from './electron/workspace.js';
+import { BROWSER_ID, browserDefinition } from './definition.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
+import { createBrowserStore } from './browser/store.js';
 import { isDshIdeShell } from '@deepseek-ai/dsh-client-ui-primitives/client';
 /** Required Browser services. */
 export const inject = ['slots', 'locale', 'sidebarRight', 'sidebarRightTabs'];

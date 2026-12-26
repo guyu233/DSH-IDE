@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { OnboardingIllustration } from "./OnboardingIllustration.js";
+import { OnboardingIllustration } from './OnboardingIllustration.js';
 import art from './assets/onboarding-recharge.webp';
 import artDark from './assets/onboarding-recharge-dark.webp';
 import artZh from './assets/onboarding-recharge-zh.webp';

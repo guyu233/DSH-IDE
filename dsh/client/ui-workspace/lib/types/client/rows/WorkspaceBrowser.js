@@ -6,22 +6,18 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
  */
 import { useCallback, useEffect, useMemo, useRef, useState, } from 'react';
 import clsx from 'clsx';
-import { WorkspaceDialogs } from "./WorkspaceDialogs.js";
+import { WorkspaceDialogs } from './WorkspaceDialogs.js';
 import { AnimatedRows, HoverCardGroup, IconArchiveCheckOutlineRegular, IconArchiveOffOutlineRegular, IconArchiveOutlineRegular, IconChevronsUpDownOutlineRegular, IconClockOutlineRegular, IconCloseFillRegular, IconFlatListOutlineRegular, IconFolderCloseRegular, IconProjectAddOutlineRegular, IconQueueOutlineRegular, IconSearchOutlineRegular, IconSlidersTwoOutlineRegular, IconWorkspaceTreeOutlineRegular, Menu, Tooltip, isDshIdeShell, } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace';
-import { currentRowSessionId, deriveFlat, deriveGroups, deriveSearchResults, orderByRecency, sessionSearchIndex, owningGroupKey, owningParentFolder, pinCurrentBlank, reconcileManualOrder, sessionMemberIds, UNGROUPED_KEY, } from "../tree.js";
-import { ProjectRowItem, SearchResultItem, SessionNodeItem } from "./Rows.js";
-import { FLAT_SESSION_ORDER_KEY } from "../stores.js";
-import { WorkspacePickFlow } from "../WorkspacePicker.js";
+import { currentRowSessionId, deriveFlat, deriveGroups, deriveSearchResults, matchSessionMetadata, orderByRecency, owningGroupKey, sessionSearchIndex, owningParentFolder, pinCurrentBlank, reconcileManualOrder, sessionMemberIds, UNGROUPED_KEY, } from '../tree.js';
+import { ProjectRowItem, SessionNodeItem } from './Rows.js';
+import { SearchResultItem } from './SearchResultItem.js';
+import { FLAT_SESSION_ORDER_KEY } from '../stores.js';
+import { WorkspacePickFlow } from '../WorkspacePicker.js';
 import css from './WorkspaceBrowser.module.css';
-/**
- * Column slide length (--ds-transition-duration-slow): rail-search focus waits it out —
- * focus() forces a synchronous layout and would jank the slide.
- */
-const EXPAND_SLIDE_MS = 300;
 /** Pause between the latest keystroke and a Host content-search request. */
-const SEARCH_DEBOUNCE_MS = 250;
-/** `session.search` wire bound, measured in JavaScript UTF-16 code units. */
+const SEARCH_DEBOUNCE_MS = 150;
+/** `session.searchStream` wire bound, measured in JavaScript UTF-16 code units. */
 const SEARCH_QUERY_MAX_CODE_UNITS = 500;
 /** Non-blank Session rows visible per Workspace while no Session raises its watermark. */
 const SESSION_WATERMARK_BASE = 5;
@@ -65,7 +61,7 @@ function raiseWatermarks(marks, required) {
     }
     return raised;
 }
-/** Keep controlled input and RPC payload inside the session.search wire contract. */
+/** Keep controlled input and RPC payload inside the session.searchStream wire contract. */
 function sanitizeSearchQuery(value) {
     const withoutNul = value.replaceAll('\0', '');
     if (withoutNul.length <= SEARCH_QUERY_MAX_CODE_UNITS)
@@ -525,14 +521,16 @@ function FlatList({ list, sessionIds, rowState, onLeaveArchivedOnly, useSessionS
                         }, home: home, t: t }, node.id));
                 })] }) }));
 }
+/** Which archived Sessions the Host search returns under each sidebar archived filter. */
+const ARCHIVED_SEARCH = { default: 'exclude', show: 'include', only: 'only' };
 /** Flat search body: local metadata matches plus the current Host result page. */
-function SearchResults({ useSessions, useSessionStatus, open, onUnarchive, workspaces, archivedSessionIds, archivedFilter, query, remote, resultLimit, usePanelInfo, useSessionAccess, t, }) {
+function SearchResults({ useSessions, useSessionStatus, open, onUnarchive, workspaces, archivedSessionIds, archivedFilter, query, remote, resultLimit, showMore, usePanelInfo, useSessionAccess, renderSlot, home, t, }) {
     const panelActive = usePanelInfo(info => info.activePanelId !== null);
     const list = useSessions(s => s);
     const statuses = useSessionStatus(s => s);
     const currentRemote = remote.query === query
         ? remote
-        : { query, status: 'loading', items: [], hasMore: false };
+        : { query, status: 'loading', items: [], hasMore: false, complete: true };
     // The Session list republishes while replies run; each republish updates the
     // previous index so unchanged titles, labels, and ids keep their preparation.
     const [built, setBuilt] = useState(() => ({
@@ -545,20 +543,47 @@ function SearchResults({ useSessions, useSessionStatus, open, onUnarchive, works
         index = sessionSearchIndex(list, workspaces, archivedSessionIds, archivedFilter, built.index);
         setBuilt({ list, workspaces, archivedSessionIds, archivedFilter, index });
     }
-    const results = useMemo(() => deriveSearchResults(list, workspaces, query, archivedSessionIds, archivedFilter, statuses, currentRemote, resultLimit, index), [list, workspaces, query, archivedSessionIds, archivedFilter, statuses, currentRemote, resultLimit, index]);
-    const pending = currentRemote.status === 'loading';
+    const local = useMemo(() => matchSessionMetadata(index, query), [index, query]);
+    const results = useMemo(() => deriveSearchResults(local, statuses, currentRemote, resultLimit), [local, statuses, currentRemote, resultLimit]);
+    const now = Date.now();
+    const loading = currentRemote.status === 'loading';
+    const indexing = !currentRemote.complete && (currentRemote.progress?.state ?? 'indexing') === 'indexing';
+    const skeleton = (loading || indexing || results.hasMore) && (_jsxs("span", { className: css.skeletonRow, "aria-hidden": "true", children: [_jsx("span", { className: css.skeletonDot }), _jsxs("span", { className: css.skeletonBars, children: [_jsx("span", { className: css.skeletonBar }), _jsx("span", { className: clsx(css.skeletonBar, css.skeletonBarWide) })] })] }));
     const currentId = panelActive
         ? undefined
         : currentRowSessionId(list);
-    return (_jsx("div", { className: clsx(css.treeBody, css.wide), children: _jsxs("div", { className: css.list, children: [_jsx("div", { className: css.searchTree, role: "tree", "aria-label": t('search.results.aria'), children: results.items.map(result => (_jsx(SearchResultItem, { result: result, currentId: currentId, onOpen: open, onUnarchive: onUnarchive, useSessionAccess: useSessionAccess, t: t }, result.id))) }), pending && (_jsx("div", { role: "status", "aria-label": t('search.pending'), children: (results.items.length === 0 ? [0, 1] : [0]).map(i => (_jsxs("div", { className: css.skeletonRow, "aria-hidden": "true", children: [_jsx("span", { className: css.skeletonDot }), _jsxs("span", { className: css.skeletonBars, children: [_jsx("span", { className: css.skeletonBar }), _jsx("span", { className: clsx(css.skeletonBar, css.skeletonBarWide) })] })] }, i))) })), !pending && results.items.length === 0 && (_jsx("div", { className: css.empty, children: t('search.noMatches') })), results.hasMore && (_jsx("div", { className: css.searchStatus, children: t('search.hasMore', { n: resultLimit }) }))] }) }));
+    const more = useRef(null);
+    const moreShown = !loading && results.hasMore;
+    // Scrolling the list area to its bottom reveals the next page. Only a scroll counts, so More that shows on a short
+    // first page waits for an activation. Focusing More scrolls it just into view, which can reach the bottom, so no
+    // scroll loads a page while More has focus; its activation does.
+    useEffect(() => {
+        if (!moreShown)
+            return;
+        const area = more.current?.closest('[data-sidebar-list-area]');
+        /* v8 ignore next -- React attaches More before this effect runs, and search results render inside the list area. */
+        if (area == null)
+            return;
+        const reachBottom = () => {
+            if (area.ownerDocument.activeElement === more.current)
+                return;
+            if (area.scrollTop > 0 && Math.ceil(area.scrollTop + area.clientHeight) >= area.scrollHeight)
+                showMore();
+        };
+        area.addEventListener('scroll', reachBottom, { passive: true });
+        return () => { area.removeEventListener('scroll', reachBottom); };
+    }, [moreShown, showMore]);
+    return (_jsx("div", { className: clsx(css.treeBody, css.wide), children: _jsxs("div", { className: css.list, children: [_jsx("div", { className: css.searchTree, role: "tree", "aria-label": t('search.results.aria'), children: results.items.map(result => (_jsx(SearchResultItem, { result: result, query: query, currentId: currentId, onOpen: open, onUnarchive: onUnarchive, useSessionAccess: useSessionAccess, now: now, renderSlot: renderSlot, home: home, t: t }, result.id))) }), moreShown ? (_jsx("button", { ref: more, type: "button", className: css.searchMore, "aria-label": t('search.more'), onClick: showMore, children: _jsx("span", { className: css.skeletonPulse, children: skeleton }) })) : skeleton && (_jsxs("div", { role: "status", className: clsx(css.searchTail, css.skeletonPulse), "aria-label": t('search.pending'), children: [skeleton, results.items.length === 0 && skeleton] })), !skeleton && results.items.length === 0 && currentRemote.status === 'unavailable' && (_jsx("div", { className: css.empty, children: t('search.metadataOnly') })), !skeleton && results.items.length === 0 && (currentRemote.status === 'ready' || currentRemote.status === 'error') && (_jsx("div", { className: css.empty, children: t('search.noMatches') }))] }) }));
 }
 /**
  * Render the browsing region.
  * @param props - composed slot props (shell owner share + store + injected actions).
  * @returns the region element tree.
  */
-export function WorkspaceBrowser({ wide, usePanelInfo, expandSidebar, useSectionScroller, useSessions, useSessionStatus, useSessionAccess, useWorkspaceAccess, useWorkspaces, useStore, actions, startSession, open, requestSessionRename, notifyArchivedNotOpenable, useWorkspaceActionRequest, settleWorkspaceAction, deleteWorkspace, insertWorkspaceBefore, unarchiveSession, createWorkspace, searchSessions, searchResultLimit, useDirectoryFlow, useHeaderActionCount, useHostInfo, useShortcuts, useWorkspaceShortcuts, requestSearch, requestAddWorkspace, closeAddWorkspace, setDirectoryBusy, renderSlot, renderFactorySlot, useContextMenuOpener, useContextMenu, t, }) {
+export function WorkspaceBrowser({ wide, collapsed, usePanelInfo, expandSidebar, useSectionScroller, useSessions, useSessionStatus, useSessionAccess, useWorkspaceAccess, useWorkspaces, useStore, actions, startSession, open, requestSessionRename, notifyArchivedNotOpenable, useWorkspaceActionRequest, settleWorkspaceAction, deleteWorkspace, insertWorkspaceBefore, unarchiveSession, createWorkspace, searchSessions, searchResultLimit, useDirectoryFlow, useHeaderActionCount, useHostInfo, useSearchRetryMs, useSearchRetryMaxMs, useShortcuts, useWorkspaceShortcuts, requestSearch, requestAddWorkspace, closeAddWorkspace, setDirectoryBusy, renderSlot, renderFactorySlot, useContextMenuOpener, useContextMenu, t, }) {
     const home = useHostInfo(info => info.home);
+    const searchRetryMs = useSearchRetryMs(ms => ms);
+    const searchRetryMaxMs = useSearchRetryMaxMs(ms => ms);
     const shortcuts = useShortcuts(rows => rows);
     const searchShortcut = shortcuts.find(row => row.id === 'session.search');
     const addShortcut = shortcuts.find(row => row.id === 'workspace.add');
@@ -773,7 +798,6 @@ export function WorkspaceBrowser({ wide, usePanelInfo, expandSidebar, useSection
     const [query, setQuery] = useState('');
     const [searchExpanded, setSearchExpanded] = useState(false);
     const [searchSpacingMotionEnabled, setSearchSpacingMotionEnabled] = useState(false);
-    const [searchOnExpand, setSearchOnExpand] = useState(false);
     const [lastSearchRequest, setLastSearchRequest] = useState(0);
     // Search state must commit before the effect expands the shell's external store.
     if (lastSearchRequest !== shortcutState.searchRequest) {
@@ -781,8 +805,6 @@ export function WorkspaceBrowser({ wide, usePanelInfo, expandSidebar, useSection
         if (shortcutState.searchRequest !== 0) {
             setSearchExpanded(true);
             setSearchSpacingMotionEnabled(wide);
-            if (!wide)
-                setSearchOnExpand(true);
         }
     }
     // Search gestures animate spacing; entering wide layout from the rail lands at its final geometry.
@@ -799,6 +821,7 @@ export function WorkspaceBrowser({ wide, usePanelInfo, expandSidebar, useSection
         status: 'idle',
         items: [],
         hasMore: false,
+        complete: true,
     });
     const searchRoot = useRef(null);
     const searchInput = useRef(null);
@@ -834,40 +857,33 @@ export function WorkspaceBrowser({ wide, usePanelInfo, expandSidebar, useSection
         if (normalizedQuery !== '')
             setRevealSessionId(undefined);
     }, [normalizedQuery]);
-    // Rail search = expand + land in the search box: the flag arms before the
-    // expand request; once the shell flips wide the input mounts and takes focus.
+    // Search takes focus once per opening or shortcut request, including after a hidden sidebar opens for it.
+    // Reopening a drawer whose search stayed expanded leaves focus where the drawer puts it.
+    const searchFocusPending = useRef(false);
     useEffect(() => {
-        if (wide && searchOnExpand) {
-            const timer = window.setTimeout(() => {
-                focusSearch();
-                setSearchOnExpand(false);
-            }, EXPAND_SLIDE_MS);
-            return () => { window.clearTimeout(timer); };
-        }
-    }, [wide, searchOnExpand, focusSearch]);
+        searchFocusPending.current = searchExpanded;
+    }, [searchExpanded]);
     useEffect(() => {
         if (shortcutState.searchRequest === 0)
             return;
         closeAddWorkspace();
         if (!wide || searchInput.current?.closest('[inert]')) {
-            setSearchOnExpand(true);
+            searchFocusPending.current = true;
             expandSidebar();
         }
         else
             focusSearch();
     }, [shortcutState.searchRequest, focusSearch]);
     useEffect(() => {
-        if (!wide || !searchExpanded || searchOnExpand)
+        if (!wide || collapsed || !searchExpanded || !searchFocusPending.current)
             return;
+        searchFocusPending.current = false;
         focusSearch();
-    }, [wide, searchExpanded, searchOnExpand, focusSearch]);
-    // Outside-click dismissal stays off while the rail gesture is in flight
-    // (searchOnExpand): the rail click flips the shell wide and mounts this
-    // listener during its own dispatch, then keeps bubbling to document with
-    // the now-unmounted rail button as its target — outside searchRoot, so the
-    // listener would dismiss the search that click just opened.
+    }, [wide, collapsed, searchExpanded, focusSearch]);
+    // A rail click can mount this listener during its bubble phase. Capture starts
+    // with the next click, so only a subsequent outside gesture dismisses search.
     useEffect(() => {
-        if (!wide || !searchExpanded || searchOnExpand)
+        if (!wide || !searchExpanded)
             return;
         const onClick = (event) => {
             if (searchRoot.current?.contains(event.target) === true)
@@ -877,47 +893,100 @@ export function WorkspaceBrowser({ wide, usePanelInfo, expandSidebar, useSection
                 return;
             changeSearchExpanded(false);
         };
-        document.addEventListener('click', onClick);
-        return () => { document.removeEventListener('click', onClick); };
-    }, [normalizedQuery, wide, searchExpanded, searchOnExpand]);
+        document.addEventListener('click', onClick, true);
+        return () => { document.removeEventListener('click', onClick, true); };
+    }, [normalizedQuery, wide, searchExpanded, changeSearchExpanded]);
+    const archivedSearch = ARCHIVED_SEARCH[archivedFilter];
+    // The Host filters archived Sessions when the search starts, so a changed archive set searches again unless
+    // archived Sessions are included either way.
+    const searchedArchive = archivedSearch === 'include' ? undefined : archivedSessionIds;
+    const scope = useMemo(() => ({ normalizedQuery, archivedSearch, searchedArchive, collapsed }), [normalizedQuery, archivedSearch, searchedArchive, collapsed]);
+    const [page, setPage] = useState({ scope, limit: searchResultLimit });
+    if (page.scope !== scope)
+        setPage({ scope, limit: searchResultLimit });
+    const { before } = page;
+    const showMore = useCallback(() => {
+        const fetch = remoteSearch.hasMore && remoteSearch.items.length <= page.limit;
+        setPage({ scope, limit: page.limit + searchResultLimit, before: fetch ? remoteSearch.items : before });
+    }, [scope, page.limit, searchResultLimit, before, remoteSearch]);
     useEffect(() => {
-        if (normalizedQuery === '') {
-            setRemoteSearch({ query: '', status: 'idle', items: [], hasMore: false });
+        if (collapsed || normalizedQuery === '') {
+            setRemoteSearch({ query: '', status: 'idle', items: [], hasMore: false, complete: true });
             return;
         }
         const controller = new AbortController();
-        setRemoteSearch({
-            query: normalizedQuery,
-            status: 'loading',
-            items: [],
-            hasMore: false,
-        });
-        const timer = window.setTimeout(() => {
-            searchSessions(normalizedQuery, controller.signal).then((result) => {
+        const base = { query: normalizedQuery };
+        const expanded = before !== undefined;
+        setRemoteSearch(previous => expanded
+            ? { ...previous, status: 'loading' }
+            : { ...base, status: 'loading', items: [], hasMore: false, complete: true });
+        // Keep earlier pages in place. Refresh only the active window while indexing catches up.
+        const seen = before?.map(item => item.sessionId);
+        let windowItems = [];
+        const run = async (refresh) => {
+            const fresh = new Map();
+            const frames = searchSessions({
+                ...base, archived: archivedSearch,
+                ...seen ? { expanded: true, seen } : {},
+                ...refresh || expanded ? { continuation: true } : {},
+            }, controller.signal);
+            for await (const frame of frames) {
                 if (controller.signal.aborted)
-                    return;
-                setRemoteSearch({
-                    query: normalizedQuery,
-                    status: 'ready',
-                    items: result.items,
-                    hasMore: result.hasMore,
+                    return true;
+                if (frame.type === 'matches') {
+                    for (const item of frame.items)
+                        fresh.set(item.sessionId, item);
+                    if (!refresh && !expanded) {
+                        setRemoteSearch({ ...base, status: 'loading', items: [...fresh.values()], hasMore: false, complete: true });
+                    }
+                }
+                else {
+                    const retained = [];
+                    for (const item of windowItems) {
+                        const updated = fresh.get(item.sessionId);
+                        if (updated) {
+                            retained.push(updated);
+                            fresh.delete(item.sessionId);
+                        }
+                    }
+                    windowItems = [...retained, ...fresh.values()];
+                    setRemoteSearch({
+                        ...base, status: frame.available ? 'ready' : 'unavailable', items: [...(before ?? []), ...windowItems],
+                        complete: frame.complete, progress: frame.progress, hasMore: frame.hasMore && windowItems.length > 0,
+                    });
+                    return frame.complete || (frame.progress !== undefined && frame.progress.state !== 'indexing');
+                }
+            }
+            return true;
+        };
+        let timer = 0;
+        // An incomplete search repeats only once the synced pauses arrive, which reruns this effect.
+        const retry = searchRetryMs === undefined || searchRetryMaxMs === undefined
+            ? undefined
+            : { delay: Math.min(searchRetryMs, searchRetryMaxMs), max: searchRetryMaxMs };
+        const schedule = (refresh, delay) => {
+            timer = window.setTimeout(() => {
+                run(refresh).then((complete) => {
+                    if (complete || controller.signal.aborted || retry === undefined)
+                        return;
+                    schedule(true, retry.delay);
+                    retry.delay = Math.min(retry.delay * 2, retry.max);
+                }, () => {
+                    if (controller.signal.aborted)
+                        return;
+                    setRemoteSearch(previous => ({
+                        ...previous, status: 'error', complete: true, hasMore: false,
+                    }));
                 });
-            }).catch(() => {
-                if (controller.signal.aborted)
-                    return;
-                setRemoteSearch({
-                    query: normalizedQuery,
-                    status: 'error',
-                    items: [],
-                    hasMore: false,
-                });
-            });
-        }, SEARCH_DEBOUNCE_MS);
+            }, delay);
+        };
+        schedule(false, expanded ? 0 : SEARCH_DEBOUNCE_MS);
         return () => {
             window.clearTimeout(timer);
             controller.abort();
         };
-    }, [normalizedQuery, searchSessions]);
+    }, [collapsed, normalizedQuery, archivedSearch, searchedArchive, before, searchSessions,
+        searchRetryMs, searchRetryMaxMs]);
     // The search results' restore button; the row actions own the rest of the
     // Session verbs as slot entries.
     const onSessionUnarchive = useCallback((sessionId) => {
@@ -953,10 +1022,8 @@ export function WorkspaceBrowser({ wide, usePanelInfo, expandSidebar, useSection
                                         requestAddWorkspace();
                                     }, children: _jsx(IconProjectAddOutlineRegular, { size: wide ? 16 : 18 }) }) }))] }), headerActions > 0 && (_jsx("div", { className: clsx(css.headerActions, css.headerActionList, searchExpanded && css.headerActionsHidden), style: { '--workspace-header-action-count': headerActions }, children: renderSlot('sidebar.workspaces.header.action', { busy: shortcutState.directoryBusy, addWorkspace }) })), _jsx(WorkspacePickFlow, { t: t, open: wsPickerOpen, anchorRef: wsPlusRef, useWorkspaces: useWorkspaces, createWorkspace: createWorkspace, useDirectoryFlow: useDirectoryFlow, renderDirectoryFlow: renderDirectoryFlow, addOnly: true, ref: pickFlow, onBusyChange: setDirectoryBusy, side: "right", onPick: pickWorkspace, onClose: closePicker })] }), !wide && _jsx("div", { className: css.search, children: _jsx(Tooltip, { label: t('search'), shortcutKeys: searchShortcut?.keys, portal: true, children: _jsx("button", { type: "button", className: css.searchButton, "aria-label": t('search.sessions.aria'), "aria-keyshortcuts": searchShortcut?.aria, onClick: () => {
                             requestSearch();
-                        }, children: _jsx(IconSearchOutlineRegular, { size: 18 }) }) }) }), _jsx("div", { ref: wide ? bindScrollerRef : undefined, className: css.listArea, "data-sidebar-list-area": "", children: wide && (normalizedQuery !== ''
-                    ? (_jsx(SearchResults, { usePanelInfo: usePanelInfo, useSessionAccess: useSessionAccess, useSessions: useSessions, useSessionStatus: useSessionStatus, open: openSearchResult, onUnarchive: onSessionUnarchive, workspaces: workspaces, archivedSessionIds: archivedSessionIds, archivedFilter: archivedFilter, query: normalizedQuery, remote: remoteSearch, resultLimit: searchResultLimit, t: t }))
-                    : groupBy === 'flat'
+                        }, children: _jsx(IconSearchOutlineRegular, { size: 18 }) }) }) }), _jsxs("div", { ref: wide ? bindScrollerRef : undefined, className: css.listArea, "data-sidebar-list-area": "", children: [wide && normalizedQuery !== '' && (_jsx(SearchResults, { usePanelInfo: usePanelInfo, useSessionAccess: useSessionAccess, useSessions: useSessions, useSessionStatus: useSessionStatus, open: openSearchResult, onUnarchive: onSessionUnarchive, workspaces: workspaces, archivedSessionIds: archivedSessionIds, archivedFilter: archivedFilter, query: normalizedQuery, remote: remoteSearch, resultLimit: page.limit, showMore: showMore, renderSlot: renderSlot, home: home, t: t })), wide && normalizedQuery === '' && (groupBy === 'flat'
                         ? (_jsx(FlatList, { useSessionAccess: useSessionAccess, usePanelInfo: usePanelInfo, list: browseList, sessionIds: orderedFlatSessionIds, rowState: rowState, onLeaveArchivedOnly: leaveArchivedOnly, workspaceReady: workspaceReady && !ideScopePending, animationResetKey: `${groupBy}/${orderBy}/${archivedFilter}`, useSessionStatus: useSessionStatus, open: guardedOpen, onSessionRenameRequest: requestSessionRename, renderSlot: renderSlot, renderFactorySlot: renderFactorySlot, useContextMenu: useContextMenu, useContextMenuOpener: useContextMenuOpener, setSessionOrder: saveSessionOrder, revealSessionId: revealSessionId, onSessionRevealed: acknowledgeSessionReveal, home: home, t: t }))
-                        : (_jsx(SessionTree, { useSessionAccess: useSessionAccess, useWorkspaceAccess: useWorkspaceAccess, usePanelInfo: usePanelInfo, list: browseList, shortcuts: shortcuts, useSessionStatus: useSessionStatus, onSessionRenameRequest: requestSessionRename, renderSlot: renderSlot, renderFactorySlot: renderFactorySlot, useContextMenu: useContextMenu, useContextMenuOpener: useContextMenuOpener, workspaces: orderedWorkspaces, ungroupedSessionIds: orderedUngroupedSessionIds, workspaceReady: workspaceReady && !ideScopePending, nestWorkspaces: groupBy === 'workspace-tree', animationResetKey: `${groupBy}/${orderBy}/${archivedFilter}`, groupExpansion: groupExpansion, setGroupExpanded: actions.setGroupExpanded, setSessionOrder: saveSessionOrder, rowState: rowState, onLeaveArchivedOnly: leaveArchivedOnly, startSession: startSession, open: guardedOpen, insertWorkspaceBefore: ideIdentityActive ? async () => { } : insertWorkspaceBefore, revealSessionId: revealSessionId, onSessionRevealed: acknowledgeSessionReveal, home: home, t: t }))) }), workspaceActionRequest !== null && _jsx(WorkspaceDialogs, { request: workspaceActionRequest, workspaces: workspaces, deleteWorkspace: deleteWorkspace, settleWorkspaceAction: settleWorkspaceAction, t: t }, `${workspaceActionRequest.action}/${workspaceActionRequest.workspaceId}`)] }));
+                        : (_jsx(SessionTree, { useSessionAccess: useSessionAccess, useWorkspaceAccess: useWorkspaceAccess, usePanelInfo: usePanelInfo, list: browseList, shortcuts: shortcuts, useSessionStatus: useSessionStatus, onSessionRenameRequest: requestSessionRename, renderSlot: renderSlot, renderFactorySlot: renderFactorySlot, useContextMenu: useContextMenu, useContextMenuOpener: useContextMenuOpener, workspaces: orderedWorkspaces, ungroupedSessionIds: orderedUngroupedSessionIds, workspaceReady: workspaceReady && !ideScopePending, nestWorkspaces: groupBy === 'workspace-tree', animationResetKey: `${groupBy}/${orderBy}/${archivedFilter}`, groupExpansion: groupExpansion, setGroupExpanded: actions.setGroupExpanded, setSessionOrder: saveSessionOrder, rowState: rowState, onLeaveArchivedOnly: leaveArchivedOnly, startSession: startSession, open: guardedOpen, insertWorkspaceBefore: ideIdentityActive ? async () => { } : insertWorkspaceBefore, revealSessionId: revealSessionId, onSessionRevealed: acknowledgeSessionReveal, home: home, t: t })))] }), workspaceActionRequest !== null && _jsx(WorkspaceDialogs, { request: workspaceActionRequest, workspaces: workspaces, deleteWorkspace: deleteWorkspace, settleWorkspaceAction: settleWorkspaceAction, t: t }, `${workspaceActionRequest.action}/${workspaceActionRequest.workspaceId}`)] }));
 }
 //# sourceMappingURL=WorkspaceBrowser.js.map

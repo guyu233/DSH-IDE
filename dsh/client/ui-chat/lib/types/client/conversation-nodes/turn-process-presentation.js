@@ -1,5 +1,5 @@
-import { isVisibleChatNode } from "../contract/chat-visibility.js";
-import { isAtOrOutside } from "../contract/group-tree.js";
+import { isVisibleChatNode } from '../contract/chat-visibility.js';
+import { isAtOrOutside } from '../contract/group-tree.js';
 function nodeTurn(node) {
     const location = node?.location;
     return location?.kind === 'turn' || location?.kind === 'step' ? location.turn.turn : undefined;

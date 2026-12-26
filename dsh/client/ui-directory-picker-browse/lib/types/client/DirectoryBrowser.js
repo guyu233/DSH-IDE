@@ -1,4 +1,4 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /**
  * Browses directories for the caller that owns confirmation and errors (Figma 813-23126). Keep the
  * previous panes visible until navigation settles. Cancelling path editing keeps the last directory

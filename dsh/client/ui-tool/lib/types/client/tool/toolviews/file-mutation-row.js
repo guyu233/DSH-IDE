@@ -1,11 +1,11 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import { useCallback } from 'react';
-import { toolFileInject } from "../file-menu.js";
+import { toolFileTarget, toolFileInject } from '../file-menu.js';
 import { IconEditOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { diffCardModel } from "../models/diff-card-model.js";
-import { toolRowModel } from "../models/tool-call-model.js";
-import { ToolRow } from "../components/ToolRow.js";
-import { CONVERSATION_NS as NS } from "../../locale.js";
+import { diffCardModel } from '../models/diff-card-model.js';
+import { toolRowModel } from '../models/tool-call-model.js';
+import { ToolRow } from '../components/ToolRow.js';
+import { CONVERSATION_NS as NS } from '../../locale.js';
 const FILE_MUTATION_ICON = _jsx(IconEditOutlineRegular, { size: 14 });
 const CONTENT_FIELDS = ['content', 'old_string', 'new_string'];
 const KILOBYTE = 1024;
@@ -25,19 +25,16 @@ function contentKilobytes(block) {
  * Shows the path and decoded input size through preparation, execution, and
  * settlement, with the applied diff available once the call settles.
  */
-export function FileMutationRow({ toolName, block, cwd, home, openFile, useContextMenu, sessionId, resolveFilePath, inspect, useDisclosure, t, }) {
+export function FileMutationRow({ toolName, block, cwd, home, openFile, useContextMenu, sessionId, resolveFilePath, resolveFileHost, inspect, useDisclosure, t, }) {
     const { getTriggerProps } = useContextMenu();
     const model = toolRowModel(toolName, block, cwd, home);
     const path = model.filePath;
     const diff = diffCardModel(block);
     const kilobytes = contentKilobytes(block);
     const size = kilobytes === null ? null : t('tool.preparing.content', { kilobytes });
-    const fileTargetContextMenuProps = useCallback((target) => getTriggerProps(() => ({
-        kind: 'file', value: { sessionId, path: resolveFilePath(target) },
-    })), [getTriggerProps, resolveFilePath, sessionId]);
-    return (_jsx(ToolRow, { fileContextMenuProps: getTriggerProps(path === undefined ? undefined : () => ({
-            kind: 'file', value: { sessionId, path: resolveFilePath(path) },
-        })), useDisclosure: useDisclosure, t: t, variant: model.variant, toolName: toolName, icon: FILE_MUTATION_ICON, title: t(model.titleKey), summary: model.summary, summarySuffix: size !== null && model.summary !== '' ? size : undefined, output: model.output, errorSummary: model.errorSummary, diff: diff, state: model.state, filePath: model.filePath, fileTargets: model.fileTargets, fileTargetContextMenuProps: fileTargetContextMenuProps, onOpenFile: openFile, inspect: inspect }));
+    const fileTargetContextMenuProps = useCallback((target) => getTriggerProps(() => toolFileTarget(sessionId, target, resolveFilePath, resolveFileHost)), [getTriggerProps, resolveFilePath, resolveFileHost, sessionId]);
+    return (_jsx(ToolRow, { fileContextMenuProps: getTriggerProps(path === undefined ? undefined
+            : () => toolFileTarget(sessionId, path, resolveFilePath, resolveFileHost)), useDisclosure: useDisclosure, t: t, variant: model.variant, toolName: toolName, icon: FILE_MUTATION_ICON, title: t(model.titleKey), summary: model.summary, summarySuffix: size !== null && model.summary !== '' ? size : undefined, output: model.output, errorSummary: model.errorSummary, diff: diff, state: model.state, filePath: model.filePath, fileTargets: model.fileTargets, fileTargetContextMenuProps: fileTargetContextMenuProps, onOpenFile: openFile, inspect: inspect }));
 }
 /** Registers file-mutation conversation rows. */
 export const fileMutationToolview = {

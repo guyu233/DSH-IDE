@@ -1,6 +1,6 @@
 /** Incremental full-text index for the trajectory ledger. */
-import { trajectoryRecordId } from "./trajectory-record.js";
-import { trajectoryPreviewText } from "./trajectory-preview.js";
+import { trajectoryRecordId } from './trajectory-record.js';
+import { trajectoryPreviewText } from './trajectory-preview.js';
 function searchableJson(value) {
     if (value === undefined)
         return '';

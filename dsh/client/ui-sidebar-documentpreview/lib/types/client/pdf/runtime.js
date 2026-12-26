@@ -1,7 +1,7 @@
 /** One real module Worker and PDF.js loading task per mounted binary document. */
 import { getDocument, PDFWorker } from 'pdfjs-dist';
-import { createPdfBinaryDataFactory, workerSource } from "./assets.js";
-import { PdfWorkerFailure } from "./errors.js";
+import { createPdfBinaryDataFactory, workerSource } from './assets.js';
+import { PdfWorkerFailure } from './errors.js';
 const WORKER_READY = 'dsh-pdf-worker-ready';
 /**
  * Open complete PDF bytes with an explicitly owned Worker. Startup failure

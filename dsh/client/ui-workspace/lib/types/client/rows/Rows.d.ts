@@ -1,10 +1,19 @@
 import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client';
 import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client';
+import type { StateDotState } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client';
 import type { WorkspaceBrowserProps } from '../contract/slots.ts';
-import type { GroupNode, SearchResultNode, SessionNode } from '../tree.ts';
+import type { GroupNode, SessionNode } from '../tree.ts';
 /** The standard locale seat, prop-passed from the browser root. */
-type RowTranslate = WorkspaceBrowserProps['t'];
+export type RowTranslate = WorkspaceBrowserProps['t'];
+/**
+ * Child-seat renderer threaded from the browser root: the row's action lists,
+ * its leading and trailing decorations, and its hover-card section. The leading
+ * seat is rendered only while the row's primary state is idle, so a status dot and a
+ * leading occupant never share the row; the hover seat only while the row's
+ * card is open.
+ */
+type RowRenderSlots = PropsRenderSlots<'sidebar.workspaces.session.row.action' | 'sidebar.session.row.trailing' | 'sidebar.session.row.leading' | 'sidebar.session.row.hover'>['renderSlot'];
 /**
  * Row drag wiring supplied by the tree owner. `drop` reports the half of the
  * row where the pointer released so the owner can resolve an insert anchor.
@@ -61,27 +70,34 @@ type ProjectRowItemProps = {
  * @returns the row element.
  */
 export declare function ProjectRowItem(props: ProjectRowItemProps): import("react").JSX.Element;
+interface SessionStatus {
+    state: StateDotState;
+    label: string;
+    /** Compact text that replaces the Session row's update time. */
+    trailingLabel?: string;
+}
 /**
- * One flat search result: title, Workspace context, and optional content
- * excerpt. Search navigation opens the session only; it does not address an
- * event inside the conversation. Archived rows carry a hover unarchive
- * button, because search is where the filter surfaces them for recovery.
- * @param props.result - merged local/content search row.
- * @param props.currentId - selected session id.
- * @param props.onOpen - open the selected session.
- * @param props.onUnarchive - unarchive an archived result row.
- * @param props.useSessionAccess - the browser root's Session access Hook; the restore control
- * appears only while the snapshot allows `workspace/unarchiveSession` for that Session.
- * @param props.t - Workspace-browser translation seat.
- * @returns the result row.
+ * Session status presentation; pending interaction is primary and live activity
+ * outranks completion reminders.
  */
-export declare function SearchResultItem({ result, currentId, onOpen, onUnarchive, useSessionAccess, t, }: {
-    result: SearchResultNode;
-    currentId: string | undefined;
-    onOpen: (id: SearchResultNode['id']) => void;
-    onUnarchive: (id: SearchResultNode['id']) => void;
+export declare function sessionStatuses(node: Pick<SessionNode, 'pendingInteraction' | 'running' | 'runningSubagentCount' | 'completed' | 'failed'>, t: RowTranslate): readonly [SessionStatus, ...SessionStatus[]];
+/** Primary status dot plus every status's screen-reader label, shared by the search and session rows. */
+export declare function SessionStatusDots({ statuses }: {
+    statuses: readonly [SessionStatus, ...SessionStatus[]];
+}): import("react").JSX.Element;
+/**
+ * Hover-card body: full title, display working directory, relative time, the Session's own scheduled-task
+ * section, and every relevant live status. The task section sits above the
+ * status lines so they stay the card's trailing status line.
+ */
+export declare function SessionHoverContent({ node, cwd, now, renderSlot, t }: {
+    node: SessionNode;
+    /** Display working directory; absent omits the line. */
+    cwd: string | undefined;
+    now: number;
+    renderSlot: RowRenderSlots;
     t: RowTranslate;
-} & Pick<WorkspaceBrowserProps, 'useSessionAccess'>): import("react").JSX.Element;
+}): import("react").JSX.Element;
 /**
  * One top-level 32px session row: leading 16px cell (status dot, or the
  * leading seat while the row's primary state is idle), title, relative time or

@@ -1,4 +1,4 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /**
  * Curated editor for the direct DeepSeek adapter's advisory model catalog.
  * The settings layer replaces `models` as one array, so the parent supplies
@@ -7,9 +7,9 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
  */
 import { useCallback } from 'react';
 import { AnimatedRows, IconPlusOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { FoldSection } from "./FoldSection.js";
-import { ModelRow } from "./ModelRow.js";
-import { shownFailures, useModelRows } from "./useModelRows.js";
+import { FoldSection } from './FoldSection.js';
+import { ModelRow } from './ModelRow.js';
+import { shownFailures, useModelRows } from './useModelRows.js';
 import styles from './ModelsSection.module.css';
 /** Accepted capacity spellings: a decimal count with an optional K/M suffix. */
 const CAPACITY_PATTERN = /^(\d+(?:\.\d+)?)([km])?$/i;

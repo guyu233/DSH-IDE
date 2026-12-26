@@ -1,5 +1,5 @@
 /** Connection generation readiness, cancellation, and continuous recovery. */
-import { resolveConnectionConfig } from "../recovery-config.js";
+import { resolveConnectionConfig } from '../recovery-config.js';
 const MANUAL_RECONNECT = new Error('connection: manual reconnect requested');
 const NETWORK_STATE_CHANGED = new Error('connection: browser network state changed');
 function sleep(ms, signal) {

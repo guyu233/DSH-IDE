@@ -2,8 +2,8 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Running Turn clock isolated from the transcript's render cycle. */
 import { memo, useEffect, useState } from 'react';
 import { TextShimmer } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { formatRunDuration, LIVE_RUN_CLOCK_INTERVAL_MS } from "./message-chrome.js";
-import { RunningWhaleTail } from "./RunningWhaleTail.js";
+import { formatRunDuration, LIVE_RUN_CLOCK_INTERVAL_MS } from './message-chrome.js';
+import { RunningWhaleTail } from './RunningWhaleTail.js';
 import a11yCss from './accessibility.module.css';
 import css from './ChatView.module.css';
 /**

@@ -103,10 +103,10 @@ async function main() {
 		assert.equal(manifest.schema, 2)
 		assert.deepEqual(Object.keys(manifest.baseline).sort(), ['acceptedReleaseBuildIds', 'dshCommit', 'dshTag', 'dshVersion'])
 		assert.match(manifest.baseline.dshCommit, /^[0-9a-f]{40}$/i)
-		// DSH 0.4.0-alpha.1 upgrade (2026-12-24): the staged accepted release build ids come from RELEASE-PROVENANCE entries of the pinned version (rc.4 legacy 63fc956 + current 30555dc).
+		// DSH 0.4.0-alpha.2 upgrade (2026-12-26): the staged accepted release build ids come from RELEASE-PROVENANCE entries of the pinned version (rc.4 legacy 63fc956 + alpha.1 30555dc + current fcc1365).
 		assert.ok(Array.isArray(manifest.baseline.acceptedReleaseBuildIds) && manifest.baseline.acceptedReleaseBuildIds.length > 0, 'release build id(s) must be staged from RELEASE-PROVENANCE.json')
-		assert.ok(manifest.baseline.acceptedReleaseBuildIds.includes('30555dc'), '0.4.0-alpha.1 release build id must be staged from RELEASE-PROVENANCE.json');
-		assert.equal(manifest.baseline.dshVersion, '0.4.0-alpha.1', 'staged baseline version follows the 0.4.0-alpha.1 upgrade')
+		assert.ok(manifest.baseline.acceptedReleaseBuildIds.includes('fcc1365'), '0.4.0-alpha.2 release build id must be staged from RELEASE-PROVENANCE.json');
+		assert.equal(manifest.baseline.dshVersion, '0.4.0-alpha.2', 'staged baseline version follows the 0.4.0-alpha.2 upgrade')
 		assert.deepEqual(validateStagedManifest(manifest), [])
 		assert.deepEqual(Object.keys({ ...manifest, stagedAt: 'now' }).sort(), ['baseline', 'packages', 'schema', 'stagedAt'])
 		assert.ok(validateStagedManifest({ ...manifest, stagedAt: 'now' }).some((problem) => problem.includes('stagedAt')))

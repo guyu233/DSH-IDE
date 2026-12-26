@@ -1,4 +1,5 @@
-import { ResourceGroup } from "./document/resource-group.js";
+import { locationOf } from './rpc.js';
+import { ResourceGroup } from './document/resource-group.js';
 /**
  * Bind the preview's face to one paged read and one complete-byte read.
  * @param read - the bound `workspaceFiles.read` call.
@@ -49,7 +50,7 @@ export function textFace(read, readAll, resources) {
             const reads = modeOf(tabId, signal, 'text-pages');
             const { generation } = reads;
             actions.loading(tabId, 'text-pages', observedVersion);
-            void read(file.sessionId, file.path, offset, signal).then((result) => {
+            void read(file.sessionId, locationOf(file), offset, signal).then((result) => {
                 if (signal.aborted || reads.generation !== generation)
                     return;
                 if (!result.ok) {

@@ -1,11 +1,12 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Root/subcall Tool composition with one keyed atomic dispatch path. */
 import { memo, useCallback, useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { DisclosureRow, IconEllipsisOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { ProgramCallRow } from "./components/ProgramCallRow.js";
-import { classifyTool, toolRowModel } from "./models/tool-call-model.js";
-import { GenericToolCard } from "./toolviews/GenericToolCard.js";
+import { ProgramCallRow } from './components/ProgramCallRow.js';
+import { toolFileTarget } from './file-menu.js';
+import { classifyTool, toolRowModel } from './models/tool-call-model.js';
+import { GenericToolCard } from './toolviews/GenericToolCard.js';
 import css from './ToolCallTree.module.css';
 function toolCallPhase(block) {
     if ('kind' in block)
@@ -91,11 +92,9 @@ const ToolCallBranch = memo(function ToolCallBranch({ renderSlot, block, cwd, ho
  * @param props - whole-Tool owner data and the Tool-owned child-slot share.
  * @returns the Tool call tree.
  */
-export function ToolCallTree({ renderSlot, node, cwd, openFile, inspectCall, loadImage, useDisclosure, usePresentation, useHostInfo, t, useContextMenu, sessionId, resolveFilePath, }) {
+export function ToolCallTree({ renderSlot, node, cwd, openFile, inspectCall, loadImage, useDisclosure, usePresentation, useHostInfo, t, useContextMenu, sessionId, resolveFilePath, resolveFileHost, }) {
     const { getTriggerProps } = useContextMenu();
-    const getFileTriggerProps = useCallback((path) => getTriggerProps(() => ({
-        kind: 'file', value: { sessionId, path: resolveFilePath(path) },
-    })), [getTriggerProps, sessionId, resolveFilePath]);
+    const getFileTriggerProps = useCallback((path) => getTriggerProps(() => toolFileTarget(sessionId, path, resolveFilePath, resolveFileHost)), [getTriggerProps, sessionId, resolveFilePath, resolveFileHost]);
     const renderFallback = useCallback((owner) => _jsx(GenericToolCard, { ...owner, t: t, getFileTriggerProps: getFileTriggerProps }), [t, getFileTriggerProps]);
     const home = useHostInfo(info => info.home);
     const programCallsOpen = usePresentation(policy => policy.programCallsOpen);

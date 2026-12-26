@@ -10,7 +10,7 @@
  * redundancy. */
 import { Service } from '@deepseek-ai/cordis';
 import { SlotCore, StaleAuthorizationError, standardHookPropName } from '@deepseek-ai/dsh-client-ui-slots/client';
-import { SlotAssemblyError } from "./errors.js";
+import { SlotAssemblyError } from './errors.js';
 /** Instance key for root-scoped store records (session records key by session id, so the literal cannot collide). */
 const ROOT_INSTANCE_KEY = 'root';
 /**

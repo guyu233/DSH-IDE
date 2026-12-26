@@ -1,8 +1,8 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useEffect, useState } from 'react';
-import { onboardingReadiness } from "./store.js";
-import { ProviderEditor } from "./ProviderEditor.js";
-import { OnboardingModal } from "./OnboardingModal.js";
+import { onboardingReadiness } from './store.js';
+import { ProviderEditor } from './ProviderEditor.js';
+import { OnboardingModal } from './OnboardingModal.js';
 import styles from './DeepSeekOnboardingDialog.module.css';
 /* v8 ignore next 3 -- closed-union defaults only defend future source widening */
 function assertNever(_value) {

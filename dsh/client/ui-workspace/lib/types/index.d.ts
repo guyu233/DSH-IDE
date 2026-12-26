@@ -11,8 +11,12 @@ export type Config = WorkspaceNavigationConfig;
 /** Live Workspace navigation preferences projected to the browser. */
 export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     recentViewLimit: z<number, number, "volatile-defined">;
+    searchRetryMs: z<number, number, "volatile-defined">;
+    searchRetryMaxMs: z<number, number, "volatile-defined">;
 }>>, Schemastery.ObjectT<NoInfer<{
     recentViewLimit: z<number, number, "volatile-defined">;
+    searchRetryMs: z<number, number, "volatile-defined">;
+    searchRetryMaxMs: z<number, number, "volatile-defined">;
 }>>, "plain">;
 /** Register the browser plugin without Host behavior. */
 export declare function apply(): void;

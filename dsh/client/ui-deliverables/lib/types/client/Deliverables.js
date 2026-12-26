@@ -1,13 +1,13 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** The changed-files card, shown only while the Host serves the turn's summary, and explicitly declared files for a closing turn. */
-import { resolveWorkingDirectory } from '@deepseek-ai/dsh-util-workspace-path';
+import { resolveWorkingDirectory, resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path';
 import { useCallback, useEffect, useState } from 'react';
 import { Button, IconChevronDownOutlineRegular, IconChevronUpOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { ChangedFiles } from "./ChangedFiles.js";
-import { changesForClosing, presentedForClosing } from "./turn-deliverables.js";
-import { changesSummaryUrl } from "../changes.js";
-import { presentedFileUrl } from "../presented.js";
-import { PresentedFileCard } from "./PresentedFileCard.js";
+import { ChangedFiles } from './ChangedFiles.js';
+import { changesForClosing, presentedForClosing } from './turn-deliverables.js';
+import { changesSummaryUrl } from '../changes.js';
+import { presentedFileUrl } from '../presented.js';
+import { PresentedFileCard } from './PresentedFileCard.js';
 import css from './Deliverables.module.css';
 const COLLAPSED_PRESENTED_COUNT = 4;
 /** One turn's changed-files card, with its review opener bound to that turn's coordinates. */
@@ -52,7 +52,11 @@ export function Deliverables({ matched, openFile, useContextMenu, t, sessionId, 
     const { getTriggerProps } = useContextMenu();
     const [expanded, setExpanded] = useState(false);
     const showCodeDiff = useShowCodeDiff(value => value);
-    const cwd = resolveWorkingDirectory(useProjection('workingDirectory'), useSession(s => s.cwd));
+    const projectedCwd = useProjection('workingDirectory');
+    const execHost = useProjection('workingDirectoryHost') ?? undefined;
+    const hostId = execHost?.id;
+    const sessionCwd = useSession(s => s.cwd);
+    const cwd = execHost?.cwd ?? resolveWorkingDirectory(projectedCwd, sessionCwd);
     const states = usePresentedOpen(value => value);
     const host = usePresentedHost(value => value);
     const announced = showCodeDiff ? matched.changes : null;
@@ -73,9 +77,16 @@ export function Deliverables({ matched, openFile, useContextMenu, t, sessionId, 
             void reloadPresentedHost();
     }, [host, reloadPresentedHost]);
     const retryPresentedHost = useCallback(() => { void reloadPresentedHost(); }, [reloadPresentedHost]);
-    return _jsxs(_Fragment, { children: [changes !== null && _jsx(TurnChangedFiles, { changes: changes, t: t, sessionId: sessionId, useChangesDiff: useChangesDiff, loadChangesDiff: loadChangesDiff, openChangesReview: openChangesReview }), matched.presented.length > 0 && _jsxs("div", { className: css.root, "data-after-changes": changes !== null || undefined, children: [host === 'error' && _jsxs("div", { className: css.hostStatus, children: [_jsx("span", { children: t('presented.hostError') }), _jsx(Button, { size: "sm", onClick: retryPresentedHost, children: t('presented.retry') })] }), host !== null && host !== 'error' && !host.available && _jsx("span", { className: css.hostStatus, children: t('presented.unavailable') }), _jsx("div", { className: css.presented, "data-presented-files-row": true, "data-single": matched.presented.length === 1 ? true : undefined, children: presented.map(file => _jsx(PresentedFileRow, { file: file, cwd: cwd, phase: states[presentedFileUrl(sessionId, file.seq, file.index)], host: host === 'error' ? null : host, t: t, openFile: openFile, contextMenuProps: getTriggerProps({ kind: 'file', value: { sessionId, path: file.path } }), actions: renderSlot('deliverables.file.actions', {
+    return _jsxs(_Fragment, { children: [changes !== null && _jsx(TurnChangedFiles, { changes: changes, t: t, sessionId: sessionId, useChangesDiff: useChangesDiff, loadChangesDiff: loadChangesDiff, openChangesReview: openChangesReview }), matched.presented.length > 0 && _jsxs("div", { className: css.root, "data-turn-card": true, "data-after-changes": changes !== null || undefined, children: [host === 'error' && _jsxs("div", { className: css.hostStatus, children: [_jsx("span", { children: t('presented.hostError') }), _jsx(Button, { size: "sm", onClick: retryPresentedHost, children: t('presented.retry') })] }), host !== null && host !== 'error' && !host.available && _jsx("span", { className: css.hostStatus, children: t('presented.unavailable') }), _jsx("div", { className: css.presented, "data-presented-files-row": true, "data-single": matched.presented.length === 1 ? true : undefined, children: presented.map(file => _jsx(PresentedFileRow, { file: file, cwd: cwd, phase: states[presentedFileUrl(sessionId, file.seq, file.index)], host: host === 'error' ? null : host, t: t, openFile: openFile, contextMenuProps: getTriggerProps({
+                                kind: 'file',
+                                value: {
+                                    sessionId,
+                                    path: resolveWorkspacePath(cwd, file.path),
+                                    ...(hostId === undefined ? {} : { hostId }),
+                                },
+                            }), actions: renderSlot('deliverables.file.actions', {
                                 actionUrl: presentedFileUrl(sessionId, file.seq, file.index),
-                                available: host !== null && host !== 'error' && host.available,
+                                available: hostId === undefined && host !== null && host !== 'error' && host.available,
                                 pending: states[presentedFileUrl(sessionId, file.seq, file.index)] === 'opening'
                                     || states[presentedFileUrl(sessionId, file.seq, file.index)] === 'revealing',
                                 onAction: (action, application) => openPresented(sessionId, file.seq, file.index, action, application),

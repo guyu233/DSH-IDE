@@ -1,6 +1,6 @@
 import { CODE_HIGHLIGHT_EXTENSIONS } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { CodeBody } from "./CodeBody.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
+import { CodeBody } from './CodeBody.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
 const ID = '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/code';
 const NS = 'sidebarCodePreview';
 /**

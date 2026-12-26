@@ -1,7 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path';
 import { FileTypeIcon, fileExtension } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { basename } from "./turn-deliverables.js";
+import { basename } from './turn-deliverables.js';
 import css from './Deliverables.module.css';
 function cardDescription(description, fallback) {
     const trimmed = description?.replace(/\s*(?:\([^()]*\)|（[^（）]*）)\s*$/u, '').trim();

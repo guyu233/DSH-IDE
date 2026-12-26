@@ -1,5 +1,5 @@
-import { FLAT_SESSION_ORDER_KEY } from "./stores.js";
-import { owningGroupKey, sessionMemberIds, UNGROUPED_KEY } from "./tree.js";
+import { FLAT_SESSION_ORDER_KEY } from './stores.js';
+import { owningGroupKey, sessionMemberIds, UNGROUPED_KEY } from './tree.js';
 /**
  * Every account's complete membership: each Workspace, Ungrouped, and the flat list.
  * @param workspaces - current Host Workspaces.

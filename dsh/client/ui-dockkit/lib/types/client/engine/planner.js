@@ -1,6 +1,6 @@
-import { canSplit, clampSizes, FLOAT_DEFAULT_SIZE, zoneSplit } from "./constraints.js";
-import { applyOp } from "./operations.js";
-import { dockPaneIds, findTabPane, firstDockPaneId, getNode, getPane, getTab } from "./tree.js";
+import { canSplit, clampSizes, FLOAT_DEFAULT_SIZE, zoneSplit } from './constraints.js';
+import { applyOp } from './operations.js';
+import { dockPaneIds, findTabPane, firstDockPaneId, getNode, getPane, getTab } from './tree.js';
 /** Distance each newly floated panel steps down and right from the last. */
 const FLOAT_CASCADE_STEP = 24;
 /** Where the first floating panel appears, in viewport pixels. */
@@ -119,18 +119,20 @@ export function planAddTab(state, mint, paneId, makeTab) {
     return [{ type: 'openTab', paneId, tab: makeTab(mint('tab')), index: pane.tabs.length }];
 }
 /**
- * Open content, or focus the tab already showing it.
+ * Open or reuse a tab, selecting it only for a foreground open.
  * @param state - current layout.
  * @param mint - id source for a newly opened tab.
  * @param input - identity, copy, and optional placement.
  * @returns the operations plus the tab they settle on.
  */
 export function planOpenContent(state, mint, input) {
+    const { openMode = 'foreground' } = input;
     const existing = input.revealIfOpened === false
         ? undefined
         : findContentTab(state, input.contentId, input.kind);
-    if (existing !== undefined)
-        return { ops: [{ type: 'focusTab', tabId: existing }], tabId: existing };
+    if (existing !== undefined) {
+        return { ops: openMode === 'foreground' ? [{ type: 'focusTab', tabId: existing }] : NOTHING, tabId: existing };
+    }
     const paneId = input.paneId ?? activeDockPaneId(state);
     const tab = {
         id: mint('tab'),
@@ -139,7 +141,7 @@ export function planOpenContent(state, mint, input) {
         title: input.title,
     };
     return {
-        ops: [{ type: 'openTab', paneId, tab, index: input.index ?? getPane(state, paneId).tabs.length }],
+        ops: [{ type: openMode === 'foreground' ? 'openTab' : 'insertTab', paneId, tab, index: input.index ?? getPane(state, paneId).tabs.length }],
         tabId: tab.id,
     };
 }

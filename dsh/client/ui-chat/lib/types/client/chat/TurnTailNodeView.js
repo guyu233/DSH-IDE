@@ -1,9 +1,9 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { memo, useCallback } from 'react';
-import { MessageIconActions } from "./MessageIconActions.js";
-import { TurnUsagePanel } from "./TurnUsagePanel.js";
-import { assistantText } from "./turn-assistant.js";
-import { hasAssistantReplyContent } from "../contract/assistant-content.js";
+import { MessageIconActions } from './MessageIconActions.js';
+import { TurnUsagePanel } from './TurnUsagePanel.js';
+import { assistantText } from './turn-assistant.js';
+import { hasAssistantReplyContent } from '../contract/assistant-content.js';
 import css from './TurnTailNodeView.module.css';
 function lastContent(snapshot, turn, skipWarning) {
     const keys = snapshot.locations.getTurn(turn);

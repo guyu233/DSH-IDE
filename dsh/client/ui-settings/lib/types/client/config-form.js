@@ -1,6 +1,6 @@
 /** Shared entry values and ordered writes over the Host configuration mirror. */
-import { DeveloperToolsPreference } from "./developer-tools.js";
-import { DEVELOPER_TOOLS_NAMESPACE } from "../developer-tools-settings.js";
+import { DeveloperToolsPreference } from './developer-tools.js';
+import { DEVELOPER_TOOLS_NAMESPACE } from '../developer-tools-settings.js';
 import { Service } from '@deepseek-ai/cordis';
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
 /**

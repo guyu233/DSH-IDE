@@ -1,5 +1,5 @@
-import { chatNode, contextLocation } from "./common.js";
-import { compactSource, compactSummary, updateCompactionState } from "./command.js";
+import { chatNode, contextLocation } from './common.js';
+import { compactSource, compactSummary, updateCompactionState } from './command.js';
 function fallbackState(context) {
     const ended = context.matches.find(match => match.event.type === 'compaction/end');
     const summary = context.matches.find(match => match.event.type === 'compaction/summary');

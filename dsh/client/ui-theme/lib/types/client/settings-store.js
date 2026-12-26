@@ -4,7 +4,7 @@
  * row components read via props.useStore.
  */
 import { defineStore } from '@deepseek-ai/dsh-client-store';
-import { DEFAULT_FONT_SIZES } from "../theme-settings.js";
+import { DEFAULT_FONT_SIZES } from '../theme-settings.js';
 /**
  * Declares the Appearance row state and write surface.
  * @returns the store handle.

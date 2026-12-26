@@ -7,12 +7,13 @@ import { Fragment as _Fragment, jsx as _jsx } from "react/jsx-runtime";
  */
 import * as React from 'react';
 import { createPortal } from 'react-dom';
+import { ReferenceChip } from './ReferenceChip.js';
 /**
  * Render every decorator's React face into its editor host element.
  * @param props - the editor to observe.
  * @returns the live portal set.
  */
-export function DecoratorPortals({ editor }) {
+export function DecoratorPortals({ editor, renderSlot }) {
     const [decorators, setDecorators] = React.useState(() => editor === null ? {} : editor.getDecorators());
     React.useLayoutEffect(() => {
         if (editor === null)
@@ -22,9 +23,12 @@ export function DecoratorPortals({ editor }) {
     }, [editor]);
     if (editor === null)
         return null;
-    return (_jsx(_Fragment, { children: Object.entries(decorators).map(([key, jsx]) => {
+    return (_jsx(_Fragment, { children: Object.entries(decorators).map(([key, decoration]) => {
             const el = editor.getElementByKey(key);
-            return el === null ? null : createPortal(jsx, el, key);
+            if (el === null)
+                return null;
+            const face = 'source' in decoration ? _jsx(ReferenceChip, { ...decoration, renderSlot: renderSlot }) : decoration;
+            return createPortal(face, el, key);
         }) }));
 }
 //# sourceMappingURL=DecoratorPortals.js.map

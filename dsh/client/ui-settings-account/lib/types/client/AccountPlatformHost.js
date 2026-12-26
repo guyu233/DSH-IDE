@@ -1,5 +1,5 @@
 import { jsx as _jsx } from "react/jsx-runtime";
-import { PlatformOverlay } from "./PlatformOverlay.js";
+import { PlatformOverlay } from './PlatformOverlay.js';
 /**
  * @param props - the native commands, the live page request, and its dismissal.
  * @returns the native Platform container, or null while no page is requested.

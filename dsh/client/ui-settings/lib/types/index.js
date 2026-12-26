@@ -1,5 +1,5 @@
 import z from '@deepseek-ai/schemastery';
-import { DeveloperToolsSettingsFields } from "./developer-tools-settings.js";
+import { DeveloperToolsSettingsFields } from './developer-tools-settings.js';
 /** Live preferences projected to the browser. */
 export const Config = z.object({
     enabled: DeveloperToolsSettingsFields['enabled'].volatile(),

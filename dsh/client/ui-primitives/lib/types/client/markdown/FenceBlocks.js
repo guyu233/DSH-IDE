@@ -1,6 +1,6 @@
-import { jsx as _jsx, Fragment as _Fragment } from "react/jsx-runtime";
-import { CodeBlock } from "./CodeBlock.js";
-import { renderTexToReact } from "./katex.js";
+import { Fragment as _Fragment, jsx as _jsx } from "react/jsx-runtime";
+import { CodeBlock } from './CodeBlock.js';
+import { renderTexToReact } from './katex.js';
 /**
  * Render one fence body as a code block.
  * @param props - fence language, body, streaming state, chrome labels, and diff choice.

@@ -1,20 +1,21 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-22T14:21:00.239Z",
+  "generatedAt": "2026-12-26T08:27:20.398Z",
   "materializeRoots": [
     "packages/workbench"
   ],
   "workbench": {
     "upstream": "microsoft/vscode",
     "tag": "1.151.1",
-    "sha": "",
+    "sha": "5333c1dd678257d8b3d71cbd683e0923ad2d3d0d",
     "distro": "9dc951d85c195663bfa3e0d631079d0fee839077",
     "cache": ".build/vscode-upstream/1.151.1",
-    "electronTarget": "44.11.5"
+    "electronTarget": "44.11.5",
+    "source": "D:/vscode"
   },
   "dshClient": {
-    "tag": "dsh-v0.4.0-alpha.1",
-    "commit": "e018ed8b99eca2bef24dcd5299146e4e9ab002c4"
+    "tag": "dsh-v0.4.0-alpha.2",
+    "commit": "22f5e5ba5fe4990824a6d5101e75d752763d9ac0"
   },
   "overlay": "dsh/workbench-overlays"
 }

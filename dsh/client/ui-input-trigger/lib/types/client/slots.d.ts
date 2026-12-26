@@ -1,6 +1,5 @@
-import type { InputTriggerCrumb, PickAction } from '../types.ts';
+import type { InputTriggerCrumb, MenuState, PickAction } from '@deepseek-ai/dsh-client-input-trigger/client';
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store';
-import type { MenuState } from '../core/contract.ts';
 /** Injected business face of the MenuView overlay entry (copy rides the standard locale seat, not this face). */
 export interface MenuViewInjected {
     /** The service's menu state store (read-only here; MenuView subscribes). */

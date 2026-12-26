@@ -1,4 +1,4 @@
-import { trajectoryNode } from "./trajectory-definition-common.js";
+import { trajectoryNode } from './trajectory-definition-common.js';
 /** Whether two Locations resolve to the same agent-loop step. */
 function sameStep(left, right) {
     return left.kind === 'step' && right.kind === 'step'

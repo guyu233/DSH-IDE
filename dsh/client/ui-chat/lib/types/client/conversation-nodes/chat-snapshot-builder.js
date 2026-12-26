@@ -1,11 +1,11 @@
 import { notifySubscribers } from '@deepseek-ai/dsh-client-store';
-import { isVisibleChatNode } from "../contract/chat-visibility.js";
-import { isAtOrOutside } from "../contract/group-tree.js";
-import { locationCoordinates } from "./common.js";
-import { sessionRecallLabels, skillInvocationName } from "./event-projection.js";
-import { GroupTreeSegments } from "./group-tree-segments.js";
-import { sameTurnNavigationItem, turnNavigationItem } from "./turn-navigation.js";
-import { ChatTurnProcessProjector } from "./turn-process-presentation.js";
+import { isVisibleChatNode } from '../contract/chat-visibility.js';
+import { isAtOrOutside } from '../contract/group-tree.js';
+import { locationCoordinates } from './common.js';
+import { sessionRecallLabels, skillInvocationName } from './event-projection.js';
+import { GroupTreeSegments } from './group-tree-segments.js';
+import { sameTurnNavigationItem, turnNavigationItem } from './turn-navigation.js';
+import { ChatTurnProcessProjector } from './turn-process-presentation.js';
 const EMPTY_KEYS = [];
 const EMPTY_TURNS = [];
 const EMPTY_ITEMS = [];

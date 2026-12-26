@@ -1,6 +1,6 @@
 /** Browser caller for generic Connection unary RPC channels. */
 import { brandString } from '@deepseek-ai/dsh-brand';
-import { randomUuid } from "./random-uuid.js";
+import { randomUuid } from './random-uuid.js';
 const CHANNEL_PATTERN = /^\/[A-Za-z0-9._~-]+$/;
 const ENDPOINT_SEGMENT_PATTERN = /^[A-Za-z0-9_$.-]+$/;
 /**

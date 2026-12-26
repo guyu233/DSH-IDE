@@ -1,7 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import clsx from 'clsx';
-import { MarkdownText } from "./markdown/MarkdownText.js";
-import { LinkIconMedium } from "./LinkIcon.js";
+import { MarkdownText } from './markdown/MarkdownText.js';
+import { LinkIconMedium } from './LinkIcon.js';
 import css from './WebBlock.module.css';
 /**
  * The URL to link to, or undefined when the URL must render as plain text. Only

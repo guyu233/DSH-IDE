@@ -1,11 +1,11 @@
 /** Host registry and HTTP adapter for generic Connection RPC channels. */
 import { Service } from '@deepseek-ai/cordis';
 import { brandString } from '@deepseek-ai/dsh-brand';
-import { clientRequestSchema } from "./rpc-schema.js";
-import { bridge } from "./http-bridge.js";
-import { isRemoteAuthority, isTrustedApiRequest } from "./api-request-trust.js";
-import { API_PATH } from "./api-path.js";
-import { Peer } from "./peer.js";
+import { clientRequestSchema } from './rpc-schema.js';
+import { bridge } from './http-bridge.js';
+import { isRemoteAuthority, isTrustedApiRequest } from './api-request-trust.js';
+import { API_PATH } from './api-path.js';
+import { Peer } from './peer.js';
 const INVALID_REQUEST_RPC_ID = brandString('invalid-request');
 const CHANNEL_PATTERN = /^\/[A-Za-z0-9._~-]+$/;
 const ENDPOINT_SEGMENT_PATTERN = /^[A-Za-z0-9_$.-]+$/;

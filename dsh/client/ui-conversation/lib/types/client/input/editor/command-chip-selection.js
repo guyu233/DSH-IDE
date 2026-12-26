@@ -1,6 +1,6 @@
 import { $getAdjacentNode, $getSelection, $isRangeSelection, BEFORE_INPUT_COMMAND, BLUR_COMMAND, CLICK_COMMAND, COMMAND_PRIORITY_CRITICAL, COMMAND_PRIORITY_HIGH, DELETE_CHARACTER_COMMAND, KEY_DOWN_COMMAND, } from 'lexical';
 import { mergeRegister } from '@lexical/utils';
-import { $isCommandChipNode } from "./command-chip-node.js";
+import { $isCommandChipNode } from './command-chip-node.js';
 /**
  * Keys that never clear a selected chip by themselves: bare modifiers, and
  * IME or virtual-keyboard keys whose deletion arrives later as an input event.

@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Body-level introduction with shared background interaction ownership. */
-import { acquireOverlayInert } from "./overlay-inert.js";
+import { acquireOverlayInert } from './overlay-inert.js';
 import { useLayoutEffect, useRef } from 'react';
 import css from './OnboardingSurface.module.css';
 /**

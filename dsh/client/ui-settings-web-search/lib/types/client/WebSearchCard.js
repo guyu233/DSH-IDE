@@ -9,9 +9,9 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
  */
 import { useCallback, useRef, useState } from 'react';
 import { IconChevronDownOutlineRegular, Menu, useRetryMenu, SettingsForm, SettingsSecretField, SettingsValueField, Tag, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { formLabels } from "./locales.js";
+import { formLabels } from './locales.js';
 import styles from './WebSearchCard.module.css';
-import { PROVIDER_IDS, } from "./web-search-card-controller.js";
+import { PROVIDER_IDS, } from './web-search-card-controller.js';
 /** Dictionary names of the official providers; any other provider shows its registered title or id. */
 const PROVIDER_LABELS = {
     [PROVIDER_IDS.apiSearch]: 'providerDeepSeek',

@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "kind": "dsh-opt-baseline",
-  "label": "ov-final-bi",
-  "recordedAt": "2026-12-26T06:56:11.666Z",
+  "label": "ov-alpha2-final",
+  "recordedAt": "2026-12-26T09:13:55.051Z",
   "machine": {
     "os": "Windows_NT 10.0.26300",
     "arch": "x64",
@@ -12,60 +12,60 @@
     "node": "v24.22.1"
   },
   "repo": {
-    "head": "ea4a4740f7c5265a8d9445bf03b66ef6440aeb23",
+    "head": "9714988789c78ce287424a46fc9cdc607380cf5a",
     "branch": "overlay-migration",
     "dirty": true
   },
   "commands": {
     "connected": "$env:ELECTRON_RUN_AS_NODE='1'; & \"<Desktop>\\DeepSeek Harness.exe\" scripts/dsh-opt-connected.mjs --runs 3 --idle-seconds 5 --settle-seconds 8 --drift-seconds 120 --drift-runs 1 --multi-window --out .build/opt/connected/report.json",
     "cdp": "$env:ELECTRON_RUN_AS_NODE='1'; & \"<Desktop>\\DeepSeek Harness.exe\" scripts/dsh-opt-cdp-audits.mjs",
-    "gates": "node scripts/dsh-opt-gates.mjs ov-final-bi",
-    "build": "node scripts/dsh-opt-baseline.mjs --build --record --label ov-final-bi",
-    "baseline": "node scripts/dsh-opt-baseline.mjs --record --label ov-final-bi"
+    "gates": "node scripts/dsh-opt-gates.mjs ov-alpha2-final",
+    "build": "node scripts/dsh-opt-baseline.mjs --build --record --label ov-alpha2-final",
+    "baseline": "node scripts/dsh-opt-baseline.mjs --record --label ov-alpha2-final"
   },
   "groups": {
     "size": {
       "tgz": {
         "name": "dsh-ide-1.0.0-dev.2.tgz",
-        "bytes": 41919941,
-        "files": 2704,
-        "unpackedBytes": 143895354
+        "bytes": 41968483,
+        "files": 2706,
+        "unpackedBytes": 144109691
       },
-      "stagedAppBytes": 142632005,
+      "stagedAppBytes": 142846406,
       "asarBytes": 13035463,
       "asarUnpackedBytes": 18570557,
       "inTreePackages": 24,
-      "inTreeLibBytes": 35967703,
+      "inTreeLibBytes": 38848659,
       "inTreeLibByPackage": {
-        "connection": 329708,
-        "modules": 418079,
-        "ui-chat": 1724752,
-        "ui-conversation": 2037133,
-        "ui-deliverables": 506703,
-        "ui-dockkit": 362994,
-        "ui-layout": 213093,
-        "ui-open-in-app": 304589,
-        "ui-plugin-manager": 1386720,
-        "ui-primitives": 6226887,
-        "ui-reference": 234513,
-        "ui-renderer": 237775,
-        "ui-settings-account": 3069662,
-        "ui-settings-general": 437543,
-        "ui-settings-models": 842053,
-        "ui-sidebar": 213385,
-        "ui-sidebar-browser": 319555,
-        "ui-sidebar-documentpreview": 13477654,
-        "ui-sidebar-files": 491481,
-        "ui-sidebar-right": 594990,
-        "ui-sidebar-terminal": 775930,
-        "ui-skill": 230626,
-        "ui-theme": 586836,
-        "ui-workspace": 945042
+        "connection": 481764,
+        "modules": 575771,
+        "ui-chat": 1920295,
+        "ui-conversation": 2194462,
+        "ui-deliverables": 676598,
+        "ui-dockkit": 423115,
+        "ui-layout": 268666,
+        "ui-open-in-app": 360428,
+        "ui-plugin-manager": 1536557,
+        "ui-primitives": 6398130,
+        "ui-reference": 286843,
+        "ui-renderer": 296502,
+        "ui-settings-account": 3222490,
+        "ui-settings-general": 593578,
+        "ui-settings-models": 896208,
+        "ui-sidebar": 269107,
+        "ui-sidebar-browser": 471369,
+        "ui-sidebar-documentpreview": 13764038,
+        "ui-sidebar-files": 551735,
+        "ui-sidebar-right": 673176,
+        "ui-sidebar-terminal": 832935,
+        "ui-skill": 283541,
+        "ui-theme": 741800,
+        "ui-workspace": 1129551
       },
-      "dshClientBytes": 70194890,
+      "dshClientBytes": 75863043,
       "extensionsBytes": 48145200,
       "appOutBytes": 42305497,
-      "appDshClientBytes": 17460241
+      "appDshClientBytes": 17674642
     },
     "latency": {
       "source": ".build\\opt\\connected\\report.json",
@@ -104,8 +104,8 @@
             "exit": 0
           }
         ],
-        "windowReadyMs": 368,
-        "dshUsableMs": 3023
+        "windowReadyMs": 120,
+        "dshUsableMs": 2946
       }
     },
     "resource": {
@@ -183,121 +183,7 @@
         }
       }
     },
-    "quality": {
-      "label": "ov-final-bi",
-      "total": 21,
-      "green": 21,
-      "totalMs": 222712,
-      "offlineProbes": 135,
-      "workbenchProbes": 28,
-      "gates": [
-        {
-          "name": "typecheck-client",
-          "exit": 0,
-          "ms": 33139
-        },
-        {
-          "name": "dsh-quality",
-          "exit": 0,
-          "ms": 125277
-        },
-        {
-          "name": "boundary-scan",
-          "exit": 0,
-          "ms": 4695
-        },
-        {
-          "name": "client-delta",
-          "exit": 0,
-          "ms": 161
-        },
-        {
-          "name": "lib-freshness",
-          "exit": 0,
-          "ms": 100
-        },
-        {
-          "name": "audit-borrow",
-          "exit": 0,
-          "ms": 90
-        },
-        {
-          "name": "surface-validate",
-          "exit": 0,
-          "ms": 49
-        },
-        {
-          "name": "gen-ledgers-check",
-          "exit": 0,
-          "ms": 303
-        },
-        {
-          "name": "probe-groups-check",
-          "exit": 0,
-          "ms": 51
-        },
-        {
-          "name": "gen-client-overlays-check",
-          "exit": 0,
-          "ms": 178
-        },
-        {
-          "name": "sync-client-overlays-check",
-          "exit": 0,
-          "ms": 54
-        },
-        {
-          "name": "verify-client-overlays",
-          "exit": 0,
-          "ms": 83
-        },
-        {
-          "name": "overlay-tooling",
-          "exit": 0,
-          "ms": 914
-        },
-        {
-          "name": "upstream-sync-selfcheck",
-          "exit": 0,
-          "ms": 21859
-        },
-        {
-          "name": "upstream-patch-budget",
-          "exit": 0,
-          "ms": 34843
-        },
-        {
-          "name": "materialize-check",
-          "exit": 0,
-          "ms": 193
-        },
-        {
-          "name": "gen-sync-package-list-check",
-          "exit": 0,
-          "ms": 46
-        },
-        {
-          "name": "scan-packaged-artifacts",
-          "exit": 0,
-          "ms": 102
-        },
-        {
-          "name": "gen-peer-paths-check",
-          "exit": 0,
-          "ms": 39
-        },
-        {
-          "name": "catalog-client-check",
-          "exit": 0,
-          "ms": 72
-        },
-        {
-          "name": "coexistence-probes",
-          "exit": 0,
-          "ms": 464
-        }
-      ]
-    },
+    "quality": null,
     "token": {
       "caliber": "heuristic tokens = ceil(chars / 4) (DSH token-meter estimate.ts CHARS_PER_TOKEN); exact chars recorded for reproducibility",
       "autoContextPerUserMessage": {

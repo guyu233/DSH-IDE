@@ -3,7 +3,7 @@ import { Service } from '@deepseek-ai/cordis';
 import { notifySubscribers } from '@deepseek-ai/dsh-client-store';
 import { WeakMapWithValues } from '@deepseek-ai/dsh-util-values';
 import { standardHookPropName } from '@deepseek-ai/dsh-client-ui-slots/client';
-import { renderSessionArea } from "./session-provider.js";
+import { renderSessionArea } from './session-provider.js';
 class PendingInteractionDomain {
     precedence;
     changed;

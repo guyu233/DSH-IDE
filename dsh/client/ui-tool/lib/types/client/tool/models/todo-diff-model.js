@@ -1,5 +1,5 @@
-import { todosDetail } from "./details-card-model.js";
-import { parsedToolCall } from "./raw-tool-call.js";
+import { todosDetail } from './details-card-model.js';
+import { parsedToolCall } from './raw-tool-call.js';
 /**
  * Compare this write with its predecessor in the loaded call history.
  * @param block - The write being displayed.

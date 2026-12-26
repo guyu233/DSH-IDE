@@ -18,13 +18,13 @@ export interface OpenPathInjected extends OpenTargetReporter {
 /** Full props of the document-header contribution. */
 export type OpenPathActionProps = PropsRuntime<'sidebar.right.tab.document.actions'> & PropsLocale<typeof NS> & InjectFace<OpenPathInjected>;
 /** File inputs shared by the document header and its unpreviewable state. */
-type FileOpenTargetProps = Pick<OpenPathActionProps, 'absolutePath' | 'useOpenInAppDesktop' | 'loadDesktop' | 'openPath' | 'applications' | 'report' | 't'> & {
+type FileOpenTargetProps = Pick<OpenPathActionProps, 'absolutePath' | 'hostId' | 'useOpenInAppDesktop' | 'loadDesktop' | 'openPath' | 'applications' | 'report' | 't'> & {
     empty?: boolean;
 };
 /**
  * Resolve file associations and adapt operations without embedding platform behavior in the control.
- * @param props - verified file path, desktop query, native operations, and display variant.
- * @returns the shared opening control, or null without a desktop.
+ * @param props - verified file path, optional execution host, desktop query, native operations, and display variant.
+ * @returns the shared opening control, or null for a non-local host or without a desktop.
  */
 export declare function FileOpenTarget(props: FileOpenTargetProps): ReactNode;
 /**

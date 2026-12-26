@@ -5,7 +5,7 @@
  * @see [State](../../README.md#state)
  */
 import { type EngineStoreHandle } from '@deepseek-ai/dsh-client-store';
-import type { DockMode, DockZone, FloatRect, History, LayoutState, PaneId, SplitId, TabId } from '@deepseek-ai/dsh-client-ui-dockkit/client';
+import type { DockMode, DockZone, FloatRect, History, LayoutState, PaneId, SplitId, TabId, TabOpenMode } from '@deepseek-ai/dsh-client-ui-dockkit/client';
 import { type SidebarRightSeed } from './contract/seed.ts';
 import type { SidebarRightDestination } from './contract/slots.ts';
 /** One session's docking surface: the layout, its sequence, and the id counter. */
@@ -48,6 +48,8 @@ export interface OpenContentIntent {
     readonly replaceTab?: TabId;
     /** Resource tabs reveal an existing identity by default; `false` permits duplicates. Pages always deduplicate within the target pane. */
     readonly revealIfOpened?: boolean;
+    /** Background modes preserve selection and expansion for both new and reused tabs. */
+    readonly openMode?: TabOpenMode;
     /** Settle in this host instead, ignoring every placement field above; see `SidebarRightOpenResourceOptions.destination`. */
     readonly destination?: SidebarRightDestination;
 }
@@ -89,12 +91,16 @@ type SidebarRightActions = {
     openContent: (draft: SidebarRightState, sessionId: string, intent: OpenContentIntent, settled: (tabId: TabId) => void) => void;
     duplicateTab: (draft: SidebarRightState, sessionId: string, tabId: TabId) => void;
     closeTab: (draft: SidebarRightState, sessionId: string, tabId: TabId) => void;
-    focusTab: (draft: SidebarRightState, sessionId: string, tabId: TabId) => void;
+    focusTab: (draft: SidebarRightState, sessionId: string, tabId: TabId, reveal?: boolean) => void;
+    /** Select a tab in its pane outside the layout history, preserving the undo position and redo branch. */
+    selectTab: (draft: SidebarRightState, sessionId: string, tabId: TabId) => void;
     focusPane: (draft: SidebarRightState, sessionId: string, paneId: PaneId) => void;
     placeTab: (draft: SidebarRightState, sessionId: string, tabId: TabId, toPaneId: PaneId, index: number) => void;
     dropTab: (draft: SidebarRightState, sessionId: string, tabId: TabId, paneId: PaneId, zone: DockZone) => void;
     floatTab: (draft: SidebarRightState, sessionId: string, tabId: TabId, rect?: FloatRect) => void;
     unfloatPane: (draft: SidebarRightState, sessionId: string, paneId: PaneId) => void;
+    /** Return a tab's floating pane, if any, to the docked column as its active page, then set the column's expansion. */
+    dockTabExpanded: (draft: SidebarRightState, sessionId: string, tabId: TabId, expanded: boolean) => void;
     moveFloat: (draft: SidebarRightState, sessionId: string, paneId: PaneId, x: number, y: number) => void;
     resizeFloat: (draft: SidebarRightState, sessionId: string, paneId: PaneId, rect: FloatRect) => void;
     resizeSplit: (draft: SidebarRightState, sessionId: string, splitId: SplitId, sizes: readonly number[]) => void;

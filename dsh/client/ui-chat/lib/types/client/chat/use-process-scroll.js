@@ -1,6 +1,6 @@
 /** Capped process-group scrolling and fades over the shared follow controller. */
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { scrollMetrics, useScrollFollow } from "./use-scroll-follow.js";
+import { scrollMetrics, useScrollFollow } from './use-scroll-follow.js';
 const AT_REST = { canScrollUp: false, canScrollDown: false };
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 /**

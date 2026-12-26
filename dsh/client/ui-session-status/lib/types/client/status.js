@@ -1,7 +1,7 @@
 /** Client Session status table: running state, the effective pending interaction, and shared reading reminders. */
 import { Service } from '@deepseek-ai/cordis';
 import { notifySubscribers } from '@deepseek-ai/dsh-client-store';
-import { SessionReadModel } from "./model.js";
+import { SessionReadModel } from './model.js';
 /**
  * Session status table provided as the `uiSession:sessionStatus` service and read as `ctx.uiSession.sessionStatus`.
  * Completion reminders come from the Host reading records shared by every Client of one Host; the

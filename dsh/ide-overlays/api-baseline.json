@@ -1,0 +1,516 @@
+{
+  "schema": 1,
+  "upstream": "deepseek-harness",
+  "tag": "dsh-v0.4.0-alpha.2",
+  "commit": "22f5e5ba5fe4990824a6d5101e75d752763d9ac0",
+  "packages": {
+    "connection": {
+      "client": {
+        "file": "src/client/index.ts",
+        "exports": [
+          "ClientTransportHooks",
+          "ConnectionGenerationState",
+          "ConnectionHandle",
+          "ConnectionInstallOptions",
+          "ConnectionLocation",
+          "ConnectionLoop",
+          "ConnectionStateSource",
+          "RpcId",
+          "apply",
+          "inject",
+          "installConnection",
+          "transportError"
+        ]
+      },
+      "types": {
+        "file": "src/types.ts",
+        "exports": [
+          "ConnectionConfig"
+        ]
+      }
+    },
+    "modules": {
+      "client": {
+        "file": "src/client/index.ts",
+        "exports": [
+          "ClientModuleSystem",
+          "apply",
+          "createClientModuleSystem",
+          "exactPackageSpecifier",
+          "inject",
+          "parseBootManifest",
+          "parseDshClient",
+          "stripClientSuffix",
+          "tearDownEntryFiber"
+        ]
+      },
+      "types": {
+        "file": "src/types.ts",
+        "exports": []
+      }
+    },
+    "ui-chat": {
+      "client": {
+        "file": "src/client/index.ts",
+        "exports": [
+          "ChatNodeDataMap",
+          "EMPTY_CHAT_SNAPSHOT",
+          "apply",
+          "inject",
+          "isRunningTool",
+          "isSettledTool"
+        ]
+      }
+    },
+    "ui-conversation": {
+      "client": {
+        "file": "src/client/index.ts",
+        "exports": [
+          "ConversationController",
+          "ConversationDefinitionRegistry",
+          "ConversationEventRegistry",
+          "ConversationLocationIndex",
+          "ConversationNodeAssembler",
+          "ConversationViewRegistry",
+          "EMPTY_CONVERSATION_SNAPSHOT",
+          "UiConversation",
+          "UnsupportedImageMediaTypeError",
+          "UserTextDataMap",
+          "UserTextFacts",
+          "apply",
+          "conversationPhase",
+          "inject",
+          "inspectRequestPrompt"
+        ]
+      },
+      "types": {
+        "file": "src/types.ts",
+        "exports": [
+          "ConversationConfig"
+        ]
+      }
+    },
+    "ui-deliverables": {
+      "client": {
+        "file": "src/client/index.ts",
+        "exports": [
+          "apply",
+          "inject"
+        ]
+      }
+    },
+    "ui-dockkit": {
+      "client": {
+        "file": "src/client/index.ts",
+        "exports": [
+          "DOCK_EDGE_FRACTION",
+          "DOCK_ZONES",
+          "DRAG_THRESHOLD",
+          "DockController",
+          "DockLayout",
+          "DockSurface",
+          "EMPTY_HISTORY",
+          "FLOAT_DEFAULT_SIZE",
+          "FLOAT_MIN_SIZE",
+          "FloatLayer",
+          "MAX_DOCK_PANES",
+          "MIN_PANE_FRACTION",
+          "SPLIT_MINIMUMS",
+          "Sequencer",
+          "activeDockPaneId",
+          "apply",
+          "applyOp",
+          "canSplit",
+          "canStepBack",
+          "canStepForward",
+          "clampSizes",
+          "containsPoint",
+          "createIdMinter",
+          "createInitialState",
+          "dividerSizes",
+          "dockPaneCount",
+          "dockPaneIds",
+          "findContentTab",
+          "findPaneContentTab",
+          "findParent",
+          "findTabPane",
+          "floatRectAt",
+          "getNode",
+          "getPane",
+          "getSplit",
+          "getTab",
+          "halvesFit",
+          "insertionIndex",
+          "isFocusOp",
+          "movedRect",
+          "passedThreshold",
+          "planAddTab",
+          "planDropTab",
+          "planDuplicateTab",
+          "planFloatTab",
+          "planOpenContent",
+          "planPlaceTab",
+          "planResizeSplit",
+          "planSetExpanded",
+          "planSetMode",
+          "planSettle",
+          "planSplitPane",
+          "planUnfloatPane",
+          "record",
+          "recordedOps",
+          "replay",
+          "resizedRect",
+          "stepBack",
+          "stepForward",
+          "topRightPaneId",
+          "zoneAt",
+          "zoneInRect",
+          "zoneSplit"
+        ]
+      }
+    },
+    "ui-layout": {
+      "client": {
+        "file": "src/client/index.ts",
+        "exports": [
+          "LayoutController",
+          "RightbarOwnerProps",
+          "SidebarOwnerProps",
+          "UsePanelInfo",
+          "apply",
+          "inject"
+        ]
+      }
+    },
+    "ui-open-in-app": {
+      "client": {
+        "file": "src/client/index.ts",
+        "exports": [
+          "apply",
+          "inject"
+        ]
+      }
+    },
+    "ui-plugin-manager": {
+      "client": {
+        "file": "src/client/index.ts",
+        "exports": [
+          "NS",
+          "PANEL_ID",
+          "apply",
+          "inject"
+        ]
+      }
+    },
+    "ui-primitives": {
+      "client": {
+        "file": "src/client/index.ts",
+        "exports": [
+          "AnimatedRows",
+          "BrandWordmark",
+          "Button",
+          "CODE_HIGHLIGHT_EXTENSIONS",
+          "Checkbox",
+          "CodeBlock",
+          "CommandText",
+          "ConnectionIndicator",
+          "DEFAULT_DIFF_MAX_LINES",
+          "DEFAULT_READ_MAX_LINES",
+          "DEFAULT_SEARCH_MAX_LINES",
+          "DEFAULT_TERMINAL_MAX_LINES",
+          "DOCUMENT_ZOOM",
+          "DetailDocument",
+          "DiffBlock",
+          "DisclosureRow",
+          "DraggableImage",
+          "DropZone",
+          "FISH_LOGO_PATH",
+          "FISH_LOGO_VIEWBOX",
+          "FailureNotice",
+          "FenceCodeBlock",
+          "FenceMathBlock",
+          "FileTypeIcon",
+          "FishLogo",
+          "GuideArtworkBrowser",
+          "GuideArtworkFiles",
+          "HoverCard",
+          "HoverCardGroup",
+          "ImageLightbox",
+          "InlineEditor",
+          "Input",
+          "InspectButton",
+          "JsonBlock",
+          "JsonTree",
+          "LinkIconMedium",
+          "LinkIconRegular",
+          "MENU_TRANSITION_MS",
+          "MarkdownDelegateProvider",
+          "MarkdownText",
+          "MarqueeText",
+          "Menu",
+          "MenuGroup",
+          "MenuItemButton",
+          "MenuSurface",
+          "Modal",
+          "PathLabel",
+          "PermissionIconAutoReviewMedium",
+          "PermissionIconAutoReviewRegular",
+          "PermissionIconFullAccessMedium",
+          "PermissionIconFullAccessRegular",
+          "PermissionIconReadOnlyMedium",
+          "PermissionIconReadOnlyRegular",
+          "PermissionIconWorkspaceWriteMedium",
+          "PermissionIconWorkspaceWriteRegular",
+          "Pill",
+          "PluginArtworkDefault",
+          "PluginArtworkLoop",
+          "PluginArtworkSearch",
+          "PluginArtworkSubagent",
+          "PluginArtworkTerminal",
+          "QuotePreview",
+          "ReadBlock",
+          "ReferenceChip",
+          "ReferenceIconMedium",
+          "ReferenceIconRegular",
+          "RiskConfirmation",
+          "SearchBlock",
+          "SegmentedControl",
+          "SegmentedTabs",
+          "SettingsForm",
+          "SettingsFormModel",
+          "SettingsSecretField",
+          "SettingsValueField",
+          "ShortcutKeys",
+          "StateDot",
+          "Switch",
+          "Tag",
+          "TerminalBlock",
+          "TextShimmer",
+          "Toast",
+          "Tooltip",
+          "UserMessageBubble",
+          "UserTextRun",
+          "WebBlock",
+          "ZoomControls",
+          "apply",
+          "classifyFileType",
+          "classifyLinkPath",
+          "closeTopModal",
+          "detailDocumentState",
+          "diffTotals",
+          "extractMarkdownPlainText",
+          "fileExtension",
+          "fileSizeText",
+          "focusWithoutRing",
+          "formatQuoteText",
+          "isBehindModal",
+          "isDarwinDesktop",
+          "isMobileDevice",
+          "languageForPath",
+          "modalSelector",
+          "observeComposition",
+          "observeStickyMenuGroups",
+          "pointerModality",
+          "relativeTime",
+          "settingsNumberField",
+          "settingsTextField",
+          "useAnchoredMaxHeight",
+          "useClipboardCopy",
+          "useCodeHighlighter",
+          "useDetailDocumentLabels",
+          "useDismissOnOutsidePointer",
+          "useHoverMarquee",
+          "useMarkdownDelegate",
+          "useModalLayer",
+          "usePointerGrace",
+          "useRetryMenu",
+          "useRetryNotice",
+          "useRowDragPreview",
+          "writeClipboard"
+        ]
+      }
+    },
+    "ui-reference": {
+      "client": {
+        "file": "src/client/index.ts",
+        "exports": [
+          "apply",
+          "inject"
+        ]
+      }
+    },
+    "ui-renderer": {
+      "client": {
+        "file": "src/client/index.ts",
+        "exports": [
+          "SlotRegistry",
+          "UiRendererService",
+          "apply",
+          "inject"
+        ]
+      }
+    },
+    "ui-settings-account": {
+      "client": {
+        "file": "src/client/index.ts",
+        "exports": [
+          "apply",
+          "inject"
+        ]
+      }
+    },
+    "ui-settings-general": {
+      "client": {
+        "file": "src/client/index.ts",
+        "exports": [
+          "SettingsDocumentStore",
+          "SettingsTarget",
+          "apply",
+          "inject"
+        ]
+      },
+      "types": {
+        "file": "src/types.ts",
+        "exports": [
+          "DesktopChannelBridge",
+          "DesktopChannelChangeResult",
+          "DesktopChannelState",
+          "DesktopUpdateBridge",
+          "DesktopUpdateChannel",
+          "DesktopUpdateFailureKind",
+          "DesktopUpdatePresentation",
+          "DesktopUpdateView"
+        ]
+      }
+    },
+    "ui-settings-models": {
+      "client": {
+        "file": "src/client/index.ts",
+        "exports": [
+          "apply",
+          "inject",
+          "refreshIfLoaded"
+        ]
+      },
+      "types": {
+        "file": "src/types.ts",
+        "exports": [
+          "ModelsConfig"
+        ]
+      }
+    },
+    "ui-sidebar": {
+      "client": {
+        "file": "src/client/index.ts",
+        "exports": [
+          "apply",
+          "inject"
+        ]
+      }
+    },
+    "ui-sidebar-browser": {
+      "client": {
+        "file": "src/client/index.ts",
+        "exports": [
+          "apply",
+          "inject"
+        ]
+      },
+      "types": {
+        "file": "src/types.ts",
+        "exports": [
+          "DesktopBrowserBridge",
+          "DesktopBrowserLeaseId",
+          "DesktopBrowserOpenRequest",
+          "DesktopBrowserReservation"
+        ]
+      }
+    },
+    "ui-sidebar-documentpreview": {
+      "client": {
+        "file": "src/client/index.ts",
+        "exports": [
+          "apply",
+          "inject"
+        ]
+      },
+      "types": {
+        "file": "src/types.ts",
+        "exports": [
+          "DocumentPreviewConfig",
+          "ExcelLimits",
+          "OfficeLimits"
+        ]
+      }
+    },
+    "ui-sidebar-files": {
+      "client": {
+        "file": "src/client/index.ts",
+        "exports": [
+          "apply",
+          "inject"
+        ]
+      }
+    },
+    "ui-sidebar-right": {
+      "client": {
+        "file": "src/client/index.ts",
+        "exports": [
+          "apply",
+          "inject"
+        ]
+      }
+    },
+    "ui-sidebar-terminal": {
+      "client": {
+        "file": "src/client/index.ts",
+        "exports": [
+          "apply",
+          "inject"
+        ]
+      }
+    },
+    "ui-skill": {
+      "client": {
+        "file": "src/client/index.ts",
+        "exports": [
+          "apply",
+          "inject"
+        ]
+      }
+    },
+    "ui-theme": {
+      "client": {
+        "file": "src/client/index.ts",
+        "exports": [
+          "SETTINGS_NS",
+          "ThemeDefinition",
+          "ThemeRuntime",
+          "ThemeSnapshot",
+          "ThemeTokenInspection",
+          "ThemeTokenModes",
+          "ThemeTokenOverrides",
+          "ThemeTokens",
+          "apply",
+          "inject"
+        ]
+      }
+    },
+    "ui-workspace": {
+      "client": {
+        "file": "src/client/index.ts",
+        "exports": [
+          "ArchiveNotice",
+          "apply",
+          "inject"
+        ]
+      },
+      "types": {
+        "file": "src/types.ts",
+        "exports": [
+          "WorkspaceNavigationConfig"
+        ]
+      }
+    }
+  }
+}

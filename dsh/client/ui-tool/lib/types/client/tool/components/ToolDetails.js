@@ -1,7 +1,7 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Compact, read-only fields and lists for recorded Tool results. */
 import { CodeBlock, MarkdownText, IconCheckOutlineRegular, IconChevronRightOutlineRegular, IconPlayOutlineRegular, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { codeToolbarLabels, markdownLabels } from "../models/primitive-labels.js";
+import { codeToolbarLabels, markdownLabels } from '../models/primitive-labels.js';
 import css from './ToolDetails.module.css';
 function DetailItem({ item, t, onOpenFile }) {
     const status = item.status;

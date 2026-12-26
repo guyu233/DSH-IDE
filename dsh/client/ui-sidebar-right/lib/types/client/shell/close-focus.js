@@ -1,6 +1,6 @@
 /** Focus continuity after page operations replace docked or floating pane elements. */
 import { flushSync } from 'react-dom';
-import { visibleSidebarPane } from "../focus.js";
+import { visibleSidebarPane } from '../focus.js';
 /**
  * Focus the page selected by an open or split after its DOM has committed.
  * @param document - product document owning the input focus.

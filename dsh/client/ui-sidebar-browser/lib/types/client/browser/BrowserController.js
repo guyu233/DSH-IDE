@@ -1,7 +1,7 @@
 /** Carrier-independent tab commands and renderer-facing state. */
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
-import { currentBrowserTarget } from "./BrowserPersistence.js";
-import { parseBrowserAddress } from "./url.js";
+import { currentBrowserTarget } from './BrowserPersistence.js';
+import { parseBrowserAddress } from './url.js';
 /** Owns input validation and page lifetime without inspecting the carrier type. */
 export class BrowserController {
     options;

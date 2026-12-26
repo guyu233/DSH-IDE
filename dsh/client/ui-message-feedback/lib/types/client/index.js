@@ -7,10 +7,10 @@
  * One FeedbackSurface per Session backs every entry in that Session.
  * @module @deepseek-ai/dsh-client-ui-message-feedback/client
  */
-import { FeedbackDialog } from "./FeedbackDialog.js";
-import { MessageFeedbackActions } from "./MessageFeedbackActions.js";
-import { FeedbackSurface } from "./surface.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
+import { FeedbackDialog } from './FeedbackDialog.js';
+import { MessageFeedbackActions } from './MessageFeedbackActions.js';
+import { FeedbackSurface } from './surface.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
 /** Dictionary namespace owned by this plugin. */
 const NS = 'feedback';
 /** Required services: the slot registry, the two Remote namespaces, and the copy. */

@@ -1,7 +1,7 @@
 /** Selection and retention policy for independently owned Sidebar Session views. */
 import type { ISessions, SessionReference } from '@deepseek-ai/dsh-api-session-controller/client';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
-import { SidebarSessionView } from './session-view.ts';
+import { type PendingTabMount, SidebarSessionView } from './session-view.ts';
 /** The reference is exclusively a framework SessionProvider target, not a business-component service. */
 export interface SidebarSessionViewSnapshot {
     readonly sessionId: SessionId;
@@ -25,6 +25,14 @@ export declare class SidebarSessionViews {
      * @param sessionId - main selection, or absence.
      */
     select(sessionId: SessionId | undefined): void;
+    /**
+     * Render a Session's view in the background until release or a requested body mount.
+     * @param sessionId - Session whose Sidebar must exist while the user may be elsewhere.
+     * @param untilMount - release automatically when the requested body mounts or its request ends.
+     * @returns idempotent release of the hold.
+     */
+    retain(sessionId: SessionId, untilMount?: PendingTabMount): () => void;
+    private ensure;
     /**
      * Bind a committed root; release retired references after that root unmounts.
      * @param reference - framework target published by this owner.

@@ -1,5 +1,5 @@
-import { changesSummaryUrl, isChangesSummary } from "../changes.js";
-import { HostReadStore } from "./host-read-store.js";
+import { changesSummaryUrl, isChangesSummary } from '../changes.js';
+import { HostReadStore } from './host-read-store.js';
 /** One browser plugin's summary reads; a summary or a missing answer is kept until the connection is replaced. */
 export class ChangesSummaryStore extends HostReadStore {
     constructor() {

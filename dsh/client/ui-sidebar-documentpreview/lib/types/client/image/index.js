@@ -1,7 +1,7 @@
-import { retainDocumentTabs } from "../document/tab-lifetime.js";
-import { createZoomStore } from "../zoom/store.js";
-import { ImageBody } from "./ImageBody.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
+import { retainDocumentTabs } from '../document/tab-lifetime.js';
+import { createZoomStore } from '../zoom/store.js';
+import { ImageBody } from './ImageBody.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
 /** Image implementation identity, shared by metadata and the keyed slot. */
 export const IMAGE_BODY_ID = '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/image';
 /** File suffixes rendered by the builtin image body. */

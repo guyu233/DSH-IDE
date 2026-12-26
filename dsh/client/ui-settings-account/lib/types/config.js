@@ -1,6 +1,6 @@
-import { ContactConfigFields } from "./contact-config.js";
+import { ContactConfigFields } from './contact-config.js';
 import z from '@deepseek-ai/schemastery';
-import { OnboardingSettingsFields } from "./onboarding-settings.js";
+import { OnboardingSettingsFields } from './onboarding-settings.js';
 /** Configuration projected through the account plugin's shared form. */
 export const Config = z.object({
     contactFormUrl: ContactConfigFields.contactFormUrl,

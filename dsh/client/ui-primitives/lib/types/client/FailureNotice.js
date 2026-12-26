@@ -1,11 +1,11 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** A recoverable read failure beside the affected controls. */
 import { useCallback, useEffect, useState } from 'react';
-import { Toast } from "./Toast.js";
-import { IconWarningOutlineRegular } from "./icons/index.js";
-import { Button } from "./Button.js";
-import { RetryLabel } from "./RetryLabel.js";
-import { IconChevronDownOutlineRegular } from "./icons/index.js";
+import { Toast } from './Toast.js';
+import { IconWarningOutlineRegular } from './icons/index.js';
+import { Button } from './Button.js';
+import { RetryLabel } from './RetryLabel.js';
+import { IconChevronDownOutlineRegular } from './icons/index.js';
 import css from './FailureNotice.module.css';
 /**
  * Retain a failed read during a manual retry. The owner publishes loading synchronously and clears the message on success.

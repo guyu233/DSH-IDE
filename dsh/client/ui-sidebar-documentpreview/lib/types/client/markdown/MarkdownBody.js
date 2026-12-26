@@ -2,14 +2,14 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** One retained Markdown renderer over the document owner's accumulated text. */
 import { lazy, Suspense, useMemo } from 'react';
 import { MarkdownText } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { splitFrontmatter } from "./frontmatter.js";
-import { markdownImageUrl } from "./path-images.js";
+import { splitFrontmatter } from './frontmatter.js';
+import { markdownImageUrl } from './path-images.js';
 import css from './MarkdownBody.module.css';
 /** Show the verbatim frontmatter when the field-list chunk cannot load. */
 function FrontmatterFallback({ fallback }) {
     return fallback;
 }
-const FrontmatterFields = lazy(() => import("./frontmatter-fields.js").then(module => ({ default: module.FrontmatterFields }), 
+const FrontmatterFields = lazy(() => import('./frontmatter-fields.js').then(module => ({ default: module.FrontmatterFields }), 
 // The failed chunk only removes the field layout; the body and verbatim metadata stay usable.
 () => ({ default: FrontmatterFallback })));
 /**

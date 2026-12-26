@@ -1,11 +1,11 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { Fragment, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { IconCloseFillRegular, IconPlusOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { getTab } from "../engine/tree.js";
-import { TabBody } from "./TabBody.js";
-import { TabMenu } from "./TabMenu.js";
-import { TabTitle } from "./TabTitle.js";
+import { getTab } from '../engine/tree.js';
+import { TabBody } from './TabBody.js';
+import { TabMenu } from './TabMenu.js';
+import { TabTitle } from './TabTitle.js';
 import css from './dockkit.module.css';
 /**
  * The ic_ds_panel_left_outline_16 frame alone: its outer and inner rounded

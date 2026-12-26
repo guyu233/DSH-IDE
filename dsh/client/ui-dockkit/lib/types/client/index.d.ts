@@ -4,7 +4,7 @@
  * @see [The two layers](../../README.md#the-two-layers)
  * @module
  */
-export type { ApplyResult, DockMode, DockZone, FloatRect, LayoutNode, LayoutOp, LayoutState, NodeId, PaneAttachment, PaneHost, PaneId, PaneNode, SplitAxis, SplitDirection, SplitId, SplitNode, TabId, TabRecord, } from './contract/types.ts';
+export type { ApplyResult, DockMode, DockZone, FloatRect, LayoutNode, LayoutOp, LayoutState, NodeId, PaneAttachment, PaneHost, PaneId, PaneNode, SplitAxis, SplitDirection, SplitId, SplitNode, TabId, TabNavigation, TabOpenMode, TabRecord, } from './contract/types.ts';
 export { applyOp, replay } from './engine/operations.ts';
 export { canStepBack, canStepForward, EMPTY_HISTORY, isFocusOp, record, recordedOps, Sequencer, stepBack, stepForward, } from './engine/sequence.ts';
 export type { History, HistoryEntry, HistoryStep } from './engine/sequence.ts';

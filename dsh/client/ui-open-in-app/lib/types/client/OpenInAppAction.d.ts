@@ -20,11 +20,12 @@ export interface OpenInAppActionInjected extends OpenTargetReporter {
 /** Directory path, installed applications, and launch operations for the split button. */
 export type OpenInAppActionProps = PropsLocale<typeof NS> & InjectFace<OpenInAppActionInjected> & {
     absolutePath: string;
+    hostId?: string;
 };
 /**
  * Adapt the installed directory catalog to the shared opening control.
- * @param props - displayed directory, installed catalog, launch operations, and the announcement seat.
- * @returns the shared control, or null without an eligible application.
+ * @param props - displayed directory, optional execution host, installed catalog, launch operations, and the announcement seat.
+ * @returns the shared control, or null for a non-local host or without an eligible application.
  */
 export declare function OpenInAppAction(props: OpenInAppActionProps): React.JSX.Element | null;
 //# sourceMappingURL=OpenInAppAction.d.ts.map

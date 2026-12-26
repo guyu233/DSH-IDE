@@ -6,6 +6,8 @@ export class SidebarSessionView {
     /** Session reference released exclusively by this View. */
     reference;
     tabs = new Map();
+    pending = new Map();
+    holds = 0;
     mounts = 0;
     retired = false;
     disposed = false;
@@ -22,9 +24,57 @@ export class SidebarSessionView {
         this.reference = sessions.retain(sessionId, { source: 'sidebarView', facets: { conversation: true } });
         void this.reference.ready.catch((error) => { console.error('Sidebar Session opening failed:', error); });
     }
-    /** Whether an initialized retained body still needs this view. */
+    /** Whether a pending mount, initialized body or caller still needs this view. */
     get hasRetainedTabs() {
-        return this.tabs.size > 0;
+        return this.tabs.size > 0 || this.pending.size > 0 || this.holds > 0;
+    }
+    /**
+     * Keep this background view rendered until the returned release runs.
+     * @returns idempotent release; the last one lets the collection retire an unselected view.
+     */
+    hold() {
+        if (this.disposed)
+            return () => { };
+        this.holds += 1;
+        let held = true;
+        return () => {
+            if (!held)
+                return;
+            held = false;
+            this.holds -= 1;
+            this.onTabRelease(this);
+        };
+    }
+    /**
+     * Keep the view until this occurrence mounts or loses its hidden mount request.
+     * @param request - navigation and tab type that require the body.
+     * @returns cancellation of this pending mount.
+     */
+    holdUntilMount(request) {
+        const { occurrence, kind, types } = request;
+        const { signal, tabId, navigation } = occurrence;
+        if (this.tabs.has(tabId) || this.pending.has(signal))
+            return () => { };
+        const release = () => {
+            if (this.pending.get(signal) !== release)
+                return;
+            this.pending.delete(signal);
+            signal.removeEventListener('abort', release);
+            unsubscribeNavigation();
+            unsubscribeTypes();
+            this.onTabRelease(this);
+        };
+        const unsubscribeNavigation = navigation.subscribe(() => {
+            if (navigation.getSnapshot().openMode !== 'background-eager')
+                release();
+        });
+        const unsubscribeTypes = types.subscribe(() => {
+            if (types.get(kind)?.keepMounted !== true)
+                release();
+        });
+        this.pending.set(signal, release);
+        signal.addEventListener('abort', release, { once: true });
+        return release;
     }
     /**
      * Keep a retired View's reference until its committed roots finish unmounting.
@@ -48,6 +98,7 @@ export class SidebarSessionView {
         if (signal.aborted || this.disposed)
             return () => { };
         this.tabs.set(tabId, (this.tabs.get(tabId) ?? 0) + 1);
+        this.pending.get(signal)?.();
         let held = true;
         const release = () => {
             if (!held)
@@ -76,6 +127,8 @@ export class SidebarSessionView {
             return;
         this.disposed = true;
         this.retired = true;
+        for (const release of this.pending.values())
+            release();
         this.onDispose(this);
         this.reference.release();
     }

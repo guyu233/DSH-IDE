@@ -2,14 +2,14 @@ import { $addUpdateTag, $createParagraphNode, $createTextNode, $getAdjacentNode,
 import { registerPlainText } from '@lexical/plain-text';
 import { createEmptyHistoryState, registerHistory } from '@lexical/history';
 import { mergeRegister } from '@lexical/utils';
-import { QuoteNode, $createQuoteNode, $isQuoteNode, REMOVE_QUOTE_COMMAND } from "./QuoteNode.js";
-import { registerReferenceActivation } from "./reference-activation.js";
-import { ReferenceChipNode, $createReferenceChipNode } from "./chip-node.js";
-import { CommandChipNode, $createCommandChipNode, registerCommandChipSeat } from "./command-chip-node.js";
-import { registerCommandChipSelection } from "./command-chip-selection.js";
-import { registerTextRefDecoration, rescanTextRefs, TextRefNode } from "./text-ref.js";
-import { $composerLayout, $projectComposer, detectOffsetOfClipboardOffset } from "./projection.js";
-import { $replaceDetectSpanWithNodes, $replaceDetectSpanWithText } from "./span-map.js";
+import { QuoteNode, $createQuoteNode, $isQuoteNode, REMOVE_QUOTE_COMMAND } from './QuoteNode.js';
+import { registerReferenceActivation } from './reference-activation.js';
+import { ReferenceChipNode, $createReferenceChipNode } from './chip-node.js';
+import { CommandChipNode, $createCommandChipNode, registerCommandChipSeat } from './command-chip-node.js';
+import { registerCommandChipSelection } from './command-chip-selection.js';
+import { registerTextRefDecoration, rescanTextRefs, TextRefNode } from './text-ref.js';
+import { $composerLayout, $projectComposer, detectOffsetOfClipboardOffset } from './projection.js';
+import { $replaceDetectSpanWithNodes, $replaceDetectSpanWithText } from './span-map.js';
 /**
  * Detect-projection and legacy reference placeholders stripped from every
  * external text entering the document (paste, persisted-draft seed): a chip

@@ -1,9 +1,9 @@
 /** XLSX parsing and FortuneSheet conversion without React or file-service dependencies. */
 import ExcelJS from 'exceljs';
 import { XMLParser } from 'fast-xml-parser';
-import { ExcelPreviewError } from "./error.js";
-import { EXCEL_UNSUPPORTED_FEATURES, formatCell, initialSelection } from "./model.js";
-import { XlsxPreviewArchive } from "./xlsx-archive.js";
+import { ExcelPreviewError } from './error.js';
+import { EXCEL_UNSUPPORTED_FEATURES, formatCell, initialSelection } from './model.js';
+import { XlsxPreviewArchive } from './xlsx-archive.js';
 const BORDER_STYLES = {
     thin: 1, hair: 2, dotted: 3, dashed: 4, dashDot: 5, dashDotDot: 6,
     double: 7, medium: 8, mediumDashed: 9, mediumDashDot: 10,

@@ -3,13 +3,10 @@
  * steal Enter from another source. Retain the Session for catalog reads and await its initial history.
  * @see [Kinds and decorations](../../README.md#kinds-and-decorations)
  */
-import { Service } from '@deepseek-ai/cordis';
+import { CommandUi } from '@deepseek-ai/dsh-client-commands/client';
 import type { Context } from '@deepseek-ai/cordis';
-import type { CommandResult } from '@deepseek-ai/dsh-commands/types';
 import type { Context as ClientContext } from '@deepseek-ai/cordis';
-import type { SessionId } from '@deepseek-ai/dsh-session/types';
-import type { ClientSessionContext } from '@deepseek-ai/dsh-client-ui-input-trigger/client';
-import type { CommandContribution, CommandDecoration, CommandUiContract } from './contract.ts';
+import type { ClientSessionContext } from '@deepseek-ai/dsh-client-input-trigger/client';
 import { PopupSelectController } from './popup.ts';
 declare module '@deepseek-ai/dsh-api-session-controller/client' {
     interface SessionReferenceSourceMap {
@@ -17,46 +14,17 @@ declare module '@deepseek-ai/dsh-api-session-controller/client' {
         commandCatalog: unknown;
     }
 }
-declare module '@deepseek-ai/cordis' {
-    interface Events {
-        /**
-         * This browser client completed one admitted Host command execution.
-         * Other clients receive the durable command nodes but never this local
-         * submission acknowledgment.
-         * @param sessionId - Session addressed by the local submission.
-         * @param name - Executed command name without the leading slash.
-         * @param result - Host command result returned to this browser.
-         * @mode emit
-         */
-        'command/executed'(sessionId: SessionId, name: string, result: CommandResult): void;
-    }
-}
 /** Command surface: session-keyed directory + '/' source + contribution registry + per-session popups. */
-export declare class CommandUiRuntime extends Service implements CommandUiContract {
+export declare class CommandUiRuntime extends CommandUi {
     static inject: string[];
     private readonly directory;
-    private readonly live;
+    private readonly popups;
     /** `command`-namespace translator (composer refusal notices). */
     private readonly t;
     /**
-     * @param ctx - owning root context (plugin fiber; the service registers
-     * itself as `command` and follows that fiber's lifetime).
+     * @param ctx - plugin context owning the command service and slash source.
      */
     constructor(ctx: Context);
-    /**
-     * Register one client command contribution; effect disposer (rides the
-     * caller's fiber). Duplicate names throw.
-     * @param contribution - the contribution (descriptor + availability + popup spec).
-     * @returns the disposer removing the registration.
-     */
-    register(contribution: CommandContribution): () => void;
-    /**
-     * Hang a bare-invocation decoration on one host command; effect disposer
-     * (rides the caller's fiber). Duplicate names throw.
-     * @param decoration - host command name + availability + popup spec.
-     * @returns the disposer removing the registration.
-     */
-    decorate(decoration: CommandDecoration): () => void;
     /**
      * Close every open popup for a command whose options have become stale.
      * Pending loads and confirmations lose their binding; drafts stay intact.

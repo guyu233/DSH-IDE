@@ -1,7 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Retry feedback for menus backed by a remote list of choices. */
 import { useEffect, useId, useState } from 'react';
-import { RetryLabel } from "./RetryLabel.js";
+import { RetryLabel } from './RetryLabel.js';
 import css from './useRetryMenu.module.css';
 /**
  * Keep the current choices visible during a retry and route the footer action separately from selection.

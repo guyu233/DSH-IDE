@@ -1,8 +1,8 @@
-import { ClientModuleSystem } from "./system.js";
-import { parseBootManifest } from "./manifest.js";
+import { ClientModuleSystem } from './system.js';
+import { parseBootManifest } from './manifest.js';
 export { ClientModuleSystem };
-export { tearDownEntryFiber } from "./entry-lifecycle.js";
-export { exactPackageSpecifier, parseBootManifest, parseDshClient, stripClientSuffix } from "./manifest.js";
+export { tearDownEntryFiber } from './entry-lifecycle.js';
+export { exactPackageSpecifier, parseBootManifest, parseDshClient, stripClientSuffix } from './manifest.js';
 /**
  * Build the live module system from the HTML facade's materialized modules bundle.
  * @param target - Stable registration facade whose pending queue becomes the live sink.

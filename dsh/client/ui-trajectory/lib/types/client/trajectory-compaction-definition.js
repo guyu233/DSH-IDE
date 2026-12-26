@@ -1,4 +1,4 @@
-import { trajectoryNode } from "./trajectory-definition-common.js";
+import { trajectoryNode } from './trajectory-definition-common.js';
 function checkpointId(event) {
     if (event.type !== 'user/message')
         return undefined;

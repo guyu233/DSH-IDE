@@ -1,11 +1,11 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Floating Session panel in the Chat View's aside: unified roster of custom environment/context sections and live activity sections. */
-import { useCallback, useEffect, useId, useMemo, useRef, useState, } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, } from 'react';
 import { IconChevronDownOutlineRegular, IconChevronRightOutlineRegular, IconDragHandleOutlineRegular, isBehindModal, observeComposition, useRowDragPreview, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { ActivitySection, selectAutoCollapsedSections } from "./ActivitySection.js";
-import { panelElementId, toggleElementId } from "./element-ids.js";
-import { ENVIRONMENT_SECTION_ID } from "./sections.js";
-import { presentationOf } from "./visibility.js";
+import { ActivitySection, selectAutoCollapsedSections } from './ActivitySection.js';
+import { panelElementId, toggleElementId } from './element-ids.js';
+import { ENVIRONMENT_SECTION_ID } from './sections.js';
+import { presentationOf } from './visibility.js';
 import css from './SessionPanel.module.css';
 const EMPTY_ITEMS = [];
 /** Maximum total items across all activity sections before sections fold past five active rows. */
@@ -121,6 +121,34 @@ function motionAfter(motion, presentation, fits, reducedMotion) {
     if (motion.fits !== fits || reducedMotion)
         return { presentation, fits };
     return before === 'hidden' ? { presentation, fits, phase: 'enter' } : { presentation, fits, phase: 'exit', leaving: before };
+}
+/**
+ * Mark the Conversation around the panel: its body with `data-session-panel-reserve` while the docking
+ * preference is on, and its scrollport with `data-session-panel-moving` while the panel plays its entrance
+ * or exit. Both elements are looked up once, on mount. One effect changes both marks, and the cleanup runs
+ * only on unmount: a cleanup between two changes would let another component's layout effect measure the room
+ * already gone and not yet animated.
+ * @param reserve - whether the docking preference is on.
+ * @param moving - whether the panel plays its entrance or exit.
+ * @returns the ref of an element inside the Conversation.
+ */
+function useConversationMarks(reserve, moving) {
+    const inside = useRef(null);
+    const marked = useRef(null);
+    useLayoutEffect(() => {
+        const body = inside.current?.closest('[data-conversation-content]');
+        const scrollport = inside.current?.closest('[data-conversation-scroll]');
+        marked.current = { body, scrollport };
+        return () => {
+            body?.removeAttribute('data-session-panel-reserve');
+            scrollport?.removeAttribute('data-session-panel-moving');
+        };
+    }, []);
+    useLayoutEffect(() => {
+        marked.current?.body?.toggleAttribute('data-session-panel-reserve', reserve);
+        marked.current?.scrollport?.toggleAttribute('data-session-panel-moving', moving);
+    }, [reserve, moving]);
+    return inside;
 }
 /**
  * Let the reader reorder the sections by dragging a section's drag handle onto
@@ -239,6 +267,11 @@ export function SessionPanel({ sessionId, useVisibility, useSections, useProbes,
     const [motion, setMotion] = useState({ presentation, fits });
     if (motion.presentation !== presentation || motion.fits !== fits)
         setMotion(motionAfter(motion, presentation, fits, reducedMotion));
+    const inside = useConversationMarks(docks, motion.phase !== undefined);
+    const attachProbe = useCallback((element) => {
+        inside.current = element;
+        probeRef(element);
+    }, [inside, probeRef]);
     const rendered = presentation === 'hidden' && motion.leaving !== undefined ? motion.leaving : presentation;
     const owner = useMemo(() => rendered === 'hidden'
         ? undefined
@@ -252,7 +285,7 @@ export function SessionPanel({ sessionId, useVisibility, useSections, useProbes,
         if (event.target === event.currentTarget)
             setMotion(current => ({ presentation: current.presentation, fits: current.fits }));
     }, []);
-    return (_jsxs(_Fragment, { children: [_jsx("span", { ref: probeRef, className: css.dockProbe, "data-session-panel-probe": "", "data-session-panel-reserve": docks ? '' : undefined, "data-session-panel-moving": motion.phase === undefined ? undefined : '' }), owner !== undefined && (_jsx("aside", { id: panelElementId(sessionId), className: css.panel, "aria-label": t('panel.name'), ref: panel, onFocus: focus.onFocus, onBlur: focus.onBlur, onAnimationEnd: endMotion, "data-session-panel": owner.presentation, "data-session-panel-motion": motion.phase, children: sections.map((section) => {
+    return (_jsxs(_Fragment, { children: [_jsx("span", { ref: attachProbe, className: css.dockProbe, "data-session-panel-probe": "", "data-session-panel-moving": motion.phase === undefined ? undefined : '' }), owner !== undefined && (_jsx("aside", { id: panelElementId(sessionId), className: css.panel, "aria-label": t('panel.name'), ref: panel, onFocus: focus.onFocus, onBlur: focus.onBlur, onAnimationEnd: endMotion, "data-session-panel": owner.presentation, "data-session-panel-motion": motion.phase, children: sections.map((section) => {
                     const titleId = `${panelElementId(sessionId)}-${section.id}`;
                     const items = section.kind === 'activity' ? (itemsByActivity?.get(section.id) ?? EMPTY_ITEMS) : EMPTY_ITEMS;
                     if (section.kind === 'activity' && items.length === 0)

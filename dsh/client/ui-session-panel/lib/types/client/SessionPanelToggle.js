@@ -2,9 +2,9 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Session header entry that shows or hides the Session panel. */
 import { useCallback, useEffect, useId, useRef } from 'react';
 import { Button, IconFlatListOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { panelElementId, toggleElementId } from "./element-ids.js";
-import { createBorderGlowController } from "./glow.js";
-import { presentationOf } from "./visibility.js";
+import { panelElementId, toggleElementId } from './element-ids.js';
+import { createBorderGlowController } from './glow.js';
+import { presentationOf } from './visibility.js';
 import css from './SessionPanelToggle.module.css';
 /** No source reports, so a Session without reports keeps one array identity. */
 const NO_ISLAND = [];

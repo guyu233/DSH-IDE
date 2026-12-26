@@ -5,7 +5,7 @@
  * stays literal, links keep their labels, images keep alt text, and code
  * keeps its source text.
  */
-import { parseGfm } from "./parse.js";
+import { parseGfm } from './parse.js';
 function inlineText(node) {
     switch (node.type) {
         case 'text':

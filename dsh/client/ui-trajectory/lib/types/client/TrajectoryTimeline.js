@@ -1,8 +1,8 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Chrome-Network-style overview timeline for focusing the trajectory ledger. */
 import { memo, useCallback, useEffect, useMemo, useRef, useState, } from 'react';
 import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { deriveTrajectoryTimeline, formatTimelineOffset, } from "./timeline.js";
+import { deriveTrajectoryTimeline, formatTimelineOffset, } from './timeline.js';
 import css from './TrajectoryTimeline.module.css';
 const MINIMUM_DRAG_PX = 3;
 const MINIMUM_ZOOM_OPERATIONS = 4;

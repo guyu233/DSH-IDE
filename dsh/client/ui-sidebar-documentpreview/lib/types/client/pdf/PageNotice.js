@@ -1,5 +1,5 @@
 import { jsx as _jsx } from "react/jsx-runtime";
-import { WarningNotice } from "../WarningNotice.js";
+import { WarningNotice } from '../WarningNotice.js';
 /**
  * Show a warning while any page of the current PDF preview could not be rendered.
  * @param props - tab reader, PDF store, document portal, and localized copy.

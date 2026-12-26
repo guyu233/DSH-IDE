@@ -1,5 +1,5 @@
-import { formatElapsedSeconds } from "./trajectory-record.js";
-import { COMPACTION_INTERRUPTED_ERROR } from "./copy-codes.js";
+import { formatElapsedSeconds } from './trajectory-record.js';
+import { COMPACTION_INTERRUPTED_ERROR } from './copy-codes.js';
 function isInitialPrompt(entry) {
     return entry.kind === 'system' && entry.change.kind === 'initial';
 }

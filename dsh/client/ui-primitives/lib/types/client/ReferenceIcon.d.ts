@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { IconProps } from './icons/props.ts';
 /** Reference domains with distinct composer and transcript glyphs. */
-export type ReferenceIconKind = 'session' | 'file' | 'folder';
+export type ReferenceIconKind = 'session' | 'file' | 'folder' | 'browser-tab';
 /** Props shared by inline reference glyphs. */
 export interface ReferenceIconProps extends IconProps {
     kind: ReferenceIconKind;

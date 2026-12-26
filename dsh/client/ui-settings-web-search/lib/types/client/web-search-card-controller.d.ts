@@ -19,10 +19,10 @@ export declare const WEB_API_NS = "web-deepseek-api";
 export declare const WEB_NS = "web";
 /** Provider ids of the official providers whose settings this page edits. */
 export declare const PROVIDER_IDS: {
-    readonly apiSearch: "deepseek-search-api";
-    readonly legacySearch: "deepseek-official";
-    readonly localFetch: "http";
-    readonly apiFetch: "deepseek-fetch-api";
+    readonly apiSearch: 'deepseek-search-api';
+    readonly legacySearch: 'deepseek-official';
+    readonly localFetch: 'http';
+    readonly apiFetch: 'deepseek-fetch-api';
 };
 /** Settings-section fields the face edits as text. */
 export type WebSectionField = 'count' | 'messagesBaseURL' | 'maxUses';

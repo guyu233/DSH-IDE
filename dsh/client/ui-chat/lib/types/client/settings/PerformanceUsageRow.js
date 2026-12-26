@@ -1,7 +1,7 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 /** General Settings row for performance and usage detail. */
 import { useCallback } from 'react';
-import { PreferenceRow } from "./PreferenceRow.js";
+import { PreferenceRow } from './PreferenceRow.js';
 const OPTIONS = [
     { id: 'compact', label: 'settings.performance.compact' },
     { id: 'detailed', label: 'settings.performance.detailed' },

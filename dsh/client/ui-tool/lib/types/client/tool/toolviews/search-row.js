@@ -1,9 +1,9 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import { IconSearchOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { searchCardModel } from "../models/search-card-model.js";
-import { toolRowModel } from "../models/tool-call-model.js";
-import { ToolRow } from "../components/ToolRow.js";
-import { CONVERSATION_NS as NS } from "../../locale.js";
+import { searchCardModel } from '../models/search-card-model.js';
+import { toolRowModel } from '../models/tool-call-model.js';
+import { ToolRow } from '../components/ToolRow.js';
+import { CONVERSATION_NS as NS } from '../../locale.js';
 const SEARCH_TITLE_KEYS = {
     grep: 'tool.title.grep',
     glob: 'tool.title.glob',

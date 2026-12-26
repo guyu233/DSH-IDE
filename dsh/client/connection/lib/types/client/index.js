@@ -1,9 +1,9 @@
-import { ConnectionController, } from "./connection.js";
-import { createWebConnectionRpc } from "./rpc.js";
-import { isLoopbackHostname } from "../loopback-hostname.js";
-import { resolveConnectionConfig } from "../recovery-config.js";
-import { openConnectionWebSocket } from "./socket.js";
-export { RpcId, transportError, } from "./api.js";
+import { ConnectionController, } from './connection.js';
+import { createWebConnectionRpc } from './rpc.js';
+import { isLoopbackHostname } from '../loopback-hostname.js';
+import { resolveConnectionConfig } from '../recovery-config.js';
+import { openConnectionWebSocket } from './socket.js';
+export { RpcId, transportError, } from './api.js';
 /** Required services (none — this is the wire root). */
 export const inject = [];
 function watchBrowserNetwork(controller) {

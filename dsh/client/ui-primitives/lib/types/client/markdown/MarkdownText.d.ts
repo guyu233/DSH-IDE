@@ -44,7 +44,7 @@ export declare const MarkdownText: import("react").MemoExoticComponent<({ text, 
     labels: MarkdownLabels;
     fileMentions?: MarkdownFileMentions | undefined;
     pathImages?: MarkdownPathImages | undefined;
-    variant?: "body" | "compact";
+    variant?: 'body' | 'compact';
     omitHtml?: boolean;
     textInteractionSource?: boolean;
 }) => import("react").JSX.Element>;

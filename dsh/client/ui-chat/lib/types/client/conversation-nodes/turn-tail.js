@@ -1,5 +1,5 @@
 import { deriveTurnTokenUsage } from '@deepseek-ai/dsh-token-meter/client';
-import { CHAT_SYNTHETIC_SEQ_OFFSETS, chatNode } from "./common.js";
+import { CHAT_SYNTHETIC_SEQ_OFFSETS, chatNode } from './common.js';
 function isSessionEvent(event) {
     return event.type !== 'assistant/live-chunk';
 }

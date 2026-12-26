@@ -1,8 +1,3 @@
-/**
- * Display forms of credential ranges. Every mark comes from a slice of a shared
- * string, so a one-line mask is one slice and a multi-line mask one slice per line.
- */
-import { ADDRESS, PREFIXED } from "./credential-formats.js";
 /** Character that replaces each hidden credential character in `masked`. */
 export const MASK = '*';
 /** Leading characters of a prefixed key left readable: the provider prefix and little else. */
@@ -18,16 +13,16 @@ export class CredentialMasks {
     /**
      * The display form of `text[start, end)`, whose earliest candidate has `kind`.
      * @param text - the queried text.
-     * @param kind - the literal kind of the range's earliest candidate.
+     * @param kind - the format of the range's earliest candidate.
      * @param plain - the range holds only prefixed-format characters: ASCII without line breaks.
      * @param start - first offset of the range.
      * @param end - offset after the range.
      * @returns the mask; line breaks stay in place, one mark per code point.
      */
     masked(text, kind, plain, start, end) {
-        if (kind === ADDRESS)
+        if (kind === 'address-password')
             return this.range(text, start, end);
-        if (kind === PREFIXED) {
+        if (kind === 'prefixed-key') {
             const prefix = text.slice(start, start + VISIBLE_PREFIX);
             return prefix + (plain ? this.marks(end - start - VISIBLE_PREFIX) : this.range(text, start + VISIBLE_PREFIX, end));
         }

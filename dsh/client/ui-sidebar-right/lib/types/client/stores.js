@@ -5,9 +5,9 @@
  * @see [State](../../README.md#state)
  */
 import { defineStore } from '@deepseek-ai/dsh-client-store';
-import { clearSidebarLayout, readSidebarLayout, writeSidebarLayout } from "./persistence.js";
+import { clearSidebarLayout, readSidebarLayout, writeSidebarLayout } from './persistence.js';
 import { activeDockPaneId, createInitialState, dockPaneIds, EMPTY_HISTORY, findContentTab, findPaneContentTab, findTabPane, getPane, planDropTab, planDuplicateTab, planFloatTab, planOpenContent, planPlaceTab, planResizeSplit, planSetExpanded, planSetMode, planSettle, planSplitPane, planUnfloatPane, record, replay, stepBack, stepForward, } from '@deepseek-ai/dsh-client-ui-dockkit/client';
-import { GUIDE_KIND, pageAddress } from "./contract/seed.js";
+import { GUIDE_KIND, pageAddress } from './contract/seed.js';
 /**
  * Decide whether an explicit close may remove a tab.
  * @param surface - current surface.
@@ -275,7 +275,11 @@ export function createSidebarRightStore(seed) {
                     // replaced in its panel below, because a floating pane holds one tab.
                     const replaced = replace === undefined ? undefined : findTabPane(state, replace);
                     const lent = replaced?.host === 'dock' ? replaced : undefined;
-                    const paneId = lent?.id ?? intent.paneId;
+                    const openMode = replace === undefined ? intent.openMode ?? 'foreground' : 'foreground';
+                    const background = openMode !== 'foreground';
+                    const requestedPane = lent?.id ?? intent.paneId;
+                    const paneId = background && requestedPane !== undefined && getPane(state, requestedPane).host === 'float'
+                        ? activeDockPaneId(state) : requestedPane;
                     const index = lent === undefined || replace === undefined ? undefined : lent.tabs.indexOf(replace);
                     // A page is unique per pane, not per surface: the replaced tab's pane,
                     // docked or floating, or the pane it would land in may already show
@@ -300,30 +304,35 @@ export function createSidebarRightStore(seed) {
                         ];
                     }
                     // A reveal of a floating tab raises its panel and leaves the column as it is.
-                    const ops = revealed !== undefined && findTabPane(state, revealed).host === 'float'
+                    const ops = background || (revealed !== undefined && findTabPane(state, revealed).host === 'float')
                         ? []
                         : [...planSetExpanded(state, true)];
                     let openedInNewPane;
-                    const split = intent.preferNewPane === true && replace === undefined && revealed === undefined
+                    const split = !background && intent.preferNewPane === true && replace === undefined && revealed === undefined
                         ? planSplitPane(state, mint, paneId, (id) => {
                             openedInNewPane = id;
                             return { id, kind, contentId, title };
                         })
                         : [];
-                    const planned = revealed !== undefined
-                        ? { ops: [{ type: 'focusTab', tabId: revealed }], tabId: revealed }
-                        : openedInNewPane !== undefined
-                            ? { ops: split, tabId: openedInNewPane }
-                            : planOpenContent(state, mint, {
-                                kind,
-                                contentId,
-                                title,
-                                ...paneId === undefined ? {} : { paneId },
-                                ...index === undefined ? {} : { index },
-                                ...page
-                                    ? { revealIfOpened: false }
-                                    : intent.revealIfOpened === undefined ? {} : { revealIfOpened: intent.revealIfOpened },
-                            });
+                    let planned;
+                    if (revealed !== undefined) {
+                        planned = { ops: background ? [] : [{ type: 'focusTab', tabId: revealed }], tabId: revealed };
+                    }
+                    else if (openedInNewPane !== undefined) {
+                        planned = { ops: split, tabId: openedInNewPane };
+                    }
+                    else {
+                        const revealOption = page ? false : intent.revealIfOpened;
+                        planned = planOpenContent(state, mint, {
+                            kind,
+                            contentId,
+                            title,
+                            ...paneId === undefined ? {} : { paneId },
+                            ...index === undefined ? {} : { index },
+                            openMode,
+                            ...revealOption === undefined ? {} : { revealIfOpened: revealOption },
+                        });
+                    }
                     ops.push(...planned.ops);
                     // A reveal keeps the replaced tab; only new content takes its place.
                     if (replace !== undefined && revealed === undefined)
@@ -354,8 +363,17 @@ export function createSidebarRightStore(seed) {
                     return [{ type: 'closeTab', tabId }, ...planSetMode(state, 'push'), ...planSetExpanded(state, false)];
                 }, seed));
             },
-            focusTab: (d, sessionId, tabId) => {
-                d.bySession = seat(d, sessionId, s => advance(s, state => planFocusTab(state, tabId), seed));
+            focusTab: (d, sessionId, tabId, reveal = false) => {
+                d.bySession = seat(d, sessionId, s => advance(s, state => [
+                    ...planFocusTab(state, tabId),
+                    ...reveal && findTabPane(state, tabId).host === 'dock' ? planSetExpanded(state, true) : [],
+                ], seed));
+            },
+            selectTab: (d, sessionId, tabId) => {
+                d.bySession = seat(d, sessionId, (s) => {
+                    const ops = planFocusTab(s.layout, tabId);
+                    return ops.length === 0 ? s : { ...s, layout: replay(s.layout, ops) };
+                });
             },
             focusPane: (d, sessionId, paneId) => {
                 d.bySession = seat(d, sessionId, s => advance(s, state => planFocusPane(state, paneId), seed));
@@ -389,6 +407,16 @@ export function createSidebarRightStore(seed) {
                     /* v8 ignore next -- a floating pane holds exactly one tab. */
                     const ops = floated === undefined ? plan() : arriving(state, floated, activeDockPaneId(state), plan);
                     return [...planSetExpanded(state, true), ...ops];
+                }, seed));
+            },
+            // Docking and the expansion change are one intent, so one undo restores the floating panel.
+            dockTabExpanded: (d, sessionId, tabId, expanded) => {
+                d.bySession = seat(d, sessionId, s => advance(s, (state) => {
+                    const pane = findTabPane(state, tabId);
+                    const docked = pane.host === 'float'
+                        ? arriving(state, tabId, activeDockPaneId(state), () => planUnfloatPane(state, pane.id))
+                        : planFocusTab(state, tabId);
+                    return [...docked, ...planSetExpanded(state, expanded)];
                 }, seed));
             },
             moveFloat: (d, sessionId, paneId, x, y) => {

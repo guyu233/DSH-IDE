@@ -1,4 +1,4 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /**
  * Positions floating panes in viewport coordinates so they can render outside the dock tree. Move and
  * resize already raise the pane. Emit a separate raise only for a click that changes stacking.
@@ -7,13 +7,13 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { IconCloseOutlineRegular, IconPanelLeftOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { FLOAT_MIN_SIZE } from "../engine/constraints.js";
-import { boundedResize, FLOAT_RESISTANCE, legalFloatRect, movedRect, resistedRect, resizedRect, unresistedRect, } from "../engine/geometry.js";
-import { launchVelocity, SPRING_DEADLINE_MS, SPRING_MAX_FRAME_MS, SPRING_MAX_VELOCITY, SPRING_STALL_MS, springSettled, stepSpring, } from "../engine/spring.js";
-import { floatRect, getPane, getTab, onlyTabId } from "../engine/tree.js";
-import { useGesture } from "./pointer.js";
-import { TabBody } from "./TabBody.js";
-import { TabTitle } from "./TabTitle.js";
+import { FLOAT_MIN_SIZE } from '../engine/constraints.js';
+import { boundedResize, FLOAT_RESISTANCE, legalFloatRect, movedRect, resistedRect, resizedRect, unresistedRect, } from '../engine/geometry.js';
+import { launchVelocity, SPRING_DEADLINE_MS, SPRING_MAX_FRAME_MS, SPRING_MAX_VELOCITY, SPRING_STALL_MS, springSettled, stepSpring, } from '../engine/spring.js';
+import { floatRect, getPane, getTab, onlyTabId } from '../engine/tree.js';
+import { useGesture } from './pointer.js';
+import { TabBody } from './TabBody.js';
+import { TabTitle } from './TabTitle.js';
 import css from './dockkit.module.css';
 /** The rectangle the pointer travel asks for, before the viewport has its say. */
 function draggedRect(drag, x, y) {

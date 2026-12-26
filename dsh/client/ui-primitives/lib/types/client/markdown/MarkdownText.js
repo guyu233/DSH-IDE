@@ -6,14 +6,14 @@ import { jsx as _jsx } from "react/jsx-runtime";
  */
 import { memo, useMemo, useRef } from 'react';
 import clsx from 'clsx';
-import { copyKatexAsTex } from "./copy-tex.js";
-import { IncrementalMarkdownParser } from "./incremental.js";
-import { parseGfm, parseGfmWithMath } from "./parse.js";
-import { collectReferenceTargets, createReferenceTargets, renderBlocks, renderFootnoteSection, wrapBlockChildren, } from "./render.js";
+import { copyKatexAsTex } from './copy-tex.js';
+import { IncrementalMarkdownParser } from './incremental.js';
+import { parseGfm, parseGfmWithMath } from './parse.js';
+import { collectReferenceTargets, createReferenceTargets, renderBlocks, renderFootnoteSection, wrapBlockChildren, } from './render.js';
 import 'katex/dist/katex.min.css';
 import css from './MarkdownText.module.css';
 /** One settled full render: parse with math, resolve references, append the footnote section. */
-function renderSettled(text, labels, fileMentions, pathImages, omitHtml) {
+function renderSettled(text, labels, fileMentions, pathImages, omitHtml, textInteractionSource) {
     const root = parseGfmWithMath(text);
     const targets = createReferenceTargets();
     collectReferenceTargets(root.children, targets);
@@ -23,6 +23,7 @@ function renderSettled(text, labels, fileMentions, pathImages, omitHtml) {
         fileMentions,
         pathImages,
         omitHtml,
+        textInteractionSource,
         targets,
         footnoteOrder: [],
         footnoteCounts: new Map(),
@@ -173,14 +174,14 @@ export const MarkdownText = memo(function MarkdownText({ text, streaming = false
     const children = useMemo(() => {
         if (!streaming) {
             streamRef.current = null;
-            return renderSettled(text, labels, fileMentions, pathImages, omitHtml);
+            return renderSettled(text, labels, fileMentions, pathImages, omitHtml, textInteractionSource);
         }
         if (streamRef.current === null || streamLabelsRef.current !== labels || streamRef.current.omitHtml !== omitHtml) {
             streamRef.current = new StreamingRenderer(labels, omitHtml);
             streamLabelsRef.current = labels;
         }
         return streamRef.current.render(text);
-    }, [text, streaming, labels, fileMentions, pathImages, omitHtml]);
+    }, [text, streaming, labels, fileMentions, pathImages, omitHtml, textInteractionSource]);
     return _jsx("div", { className: clsx(css.markdown, variant === 'compact' && css.compact), "data-text-interaction-source": textInteractionSource ? '' : undefined, "data-markdown-variant": variant === 'compact' ? variant : undefined, onCopy: (event) => { copyKatexAsTex(event.nativeEvent, event.currentTarget); }, children: children });
 });
 //# sourceMappingURL=MarkdownText.js.map

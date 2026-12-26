@@ -1,6 +1,6 @@
-import { hostFileOf } from "../rpc.js";
-import { HtmlBody } from "./HtmlBody.js";
-import { en, ja, es, fr, de, ru, pt, zh } from "./locales.js";
+import { hostFileOf, locationOf } from '../rpc.js';
+import { HtmlBody } from './HtmlBody.js';
+import { en, ja, es, fr, de, ru, pt, zh } from './locales.js';
 /** HTML implementation identity, shared by metadata and the keyed slot. */
 export const HTML_BODY_ID = '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/html';
 /**
@@ -25,7 +25,8 @@ export function apply(ctx) {
             hooks: { interactivePreview: ctx.configForms.developerTools.enabled },
             readRelated: (address, relativePath, signal) => {
                 const file = hostFileOf(address);
-                return ctx.remote.workspaceFiles.readBytes(file.sessionId, relativePath, { baseFile: file.path }, signal);
+                const location = locationOf({ ...file, path: relativePath });
+                return ctx.remote.workspaceFiles.readBytes(file.sessionId, location, { baseFile: file.path }, signal);
             },
         }),
     }, HtmlBody)));

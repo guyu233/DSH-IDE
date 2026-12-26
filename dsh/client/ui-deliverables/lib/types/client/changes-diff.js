@@ -1,5 +1,5 @@
-import { changesDiffUrl, isChangesDiff } from "../changes.js";
-import { HostReadStore } from "./host-read-store.js";
+import { changesDiffUrl, isChangesDiff } from '../changes.js';
+import { HostReadStore } from './host-read-store.js';
 /** One browser plugin's comparison reads; a failed read is the one state a later request replaces. */
 export class ChangesDiffStore extends HostReadStore {
     constructor() {

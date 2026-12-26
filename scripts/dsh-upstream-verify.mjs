@@ -67,6 +67,24 @@ if (transformTargets.size !== [...transformTargets].length) errors.push('duplica
 // 2. budget
 const patchFiles = manifest.patches.map((p) => p.target)
 const chatPatches = patchFiles.filter((t) => t.includes('/contrib/chat/'))
+// G7 fourth ratchet: total changed lines. A batch can halve the patched-file count while
+// doubling the diff, which the other axes cannot see.
+const countPatchLines = () => {
+	let total = 0
+	for (const p of manifest.patches) {
+		const file = path.join(overlay, 'patches', p.file || p.id + '.patch')
+		if (!fs.existsSync(file)) continue
+		for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+			if (line.startsWith('+++') || line.startsWith('---')) continue
+			if (line.startsWith('+') || line.startsWith('-')) total++
+		}
+	}
+	return total
+}
+const patchLines = countPatchLines()
+// G7 hot-path axis: the exit target wants the high-churn families at zero.
+const HOT_PATH_SEGMENTS = ['/contrib/chat/', '/platform/agentHost/', '/contrib/agents/']
+const hotPathPatches = patchFiles.filter((t) => HOT_PATH_SEGMENTS.some((seg) => t.includes(seg)))
 const budget = manifest.budget || { maxPatchedFiles: 40, maxChatPatches: 0 }
 // One target must carry at most one patch record: two records on the same file silently
 // inflate the count the ratchet depends on (found 033/905 and 239/904, merged in batch29).
@@ -79,6 +97,12 @@ if (budgetMode) {
   // forks are whole-file replacements: moving a patch into fork/ must not evade the ratchet.
   if (typeof budget.maxForkedFiles === 'number' && (manifest.forks || []).length > budget.maxForkedFiles) {
     errors.push('fork budget exceeded: ' + (manifest.forks || []).length + ' > ' + budget.maxForkedFiles)
+  }
+  if (typeof budget.maxPatchLines === 'number' && patchLines > budget.maxPatchLines) {
+    errors.push('patch line budget exceeded: ' + patchLines + ' > ' + budget.maxPatchLines)
+  }
+  if (typeof budget.maxHotPathPatches === 'number' && hotPathPatches.length > budget.maxHotPathPatches) {
+    errors.push('hot-path patch budget exceeded: ' + hotPathPatches.length + ' > ' + budget.maxHotPathPatches)
   }
 }
 
@@ -110,6 +134,6 @@ try {
   if (onlyA.length) errors.push('workbench tree has extra files not produced by overlay: ' + onlyA.slice(0, 8).join(', '))
   if (onlyB.length) errors.push('materialized output missing in workbench: ' + onlyB.slice(0, 8).join(', '))
   if (diff.length) errors.push('materialized differs from overlay output: ' + diff.slice(0, 10).join(', '))
-  console.log(JSON.stringify({ ok: errors.length === 0, errors: errors.slice(0, 20), patches: stats.patches, patchFailures: stats.patchFailures.length, forks: stats.forks || 0, newFiles: stats.newFiles, patchedFiles: patchFiles.length, chatPatches: chatPatches.length, compared: a.length }, null, 2))
+  console.log(JSON.stringify({ ok: errors.length === 0, errors: errors.slice(0, 20), patches: stats.patches, patchFailures: stats.patchFailures.length, forks: stats.forks || 0, newFiles: stats.newFiles, patchedFiles: patchFiles.length, chatPatches: chatPatches.length, hotPathPatches: hotPathPatches.length, patchLines, compared: a.length }, null, 2))
 } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
 if (errors.length) process.exit(1)

@@ -6,7 +6,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
  * capacity. */
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Tooltip, useDismissOnOutsidePointer } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { contextOccupancy } from "../context-occupancy.js";
+import { contextOccupancy } from '../context-occupancy.js';
 import css from './ContextMeter.module.css';
 /** Ring geometry: 14px viewBox, 2px stroke. */
 const RADIUS = 5.5;

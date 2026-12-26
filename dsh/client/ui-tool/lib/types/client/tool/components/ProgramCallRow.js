@@ -1,12 +1,12 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Header row of a program call: what its sub-calls do, their count, and its description, above the rows it discloses. */
 import { useMemo } from 'react';
 import clsx from 'clsx';
 import { DisclosureRow, IconAgentsOutlineRegular, IconApiOutlineRegular, IconBrowseOutlineRegular, IconChecklistOutlineRegular, IconClockOutlineRegular, IconCordisPluginOutlineRegular, IconCursorOutlineRegular, IconDeliverDocRegular, IconEditOutlineRegular, IconGlobeOutlineRegular, IconHubOutlineRegular, IconQuestionOutlineRegular, IconSearchOutlineRegular, IconSkillOutlineRegular, IconSparkleRegular, TextShimmer, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { localizeAutoReviewDenial } from "../models/auto-review-denial.js";
-import { sharedSubCallActivity } from "../models/sub-call-activity.js";
-import { toolRowModel } from "../models/tool-call-model.js";
-import { stateStatus } from "./ToolRow.js";
+import { localizeAutoReviewDenial } from '../models/auto-review-denial.js';
+import { sharedSubCallActivity } from '../models/sub-call-activity.js';
+import { toolRowModel } from '../models/tool-call-model.js';
+import { stateStatus } from './ToolRow.js';
 import rowCss from './ToolRow.module.css';
 import css from './ProgramCallRow.module.css';
 const PROGRAM_ICON = _jsx(IconHubOutlineRegular, { size: 14 });

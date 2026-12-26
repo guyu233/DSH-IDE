@@ -1,8 +1,8 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import { IconCodeOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { formatResultImage, toolRowModel } from "../models/tool-call-model.js";
-import { ToolRow } from "../components/ToolRow.js";
-import { CONVERSATION_NS as NS } from "../../locale.js";
+import { formatResultImage, toolRowModel } from '../models/tool-call-model.js';
+import { ToolRow } from '../components/ToolRow.js';
+import { CONVERSATION_NS as NS } from '../../locale.js';
 /** Shows a program call's source code and output; the program call's header row shows its description. */
 export function SourceCodeRow({ toolName, block, inspect, useDisclosure, t }) {
     const model = toolRowModel(toolName, block, undefined, undefined, image => formatResultImage(image, t));

@@ -1,5 +1,5 @@
 import { createSnapshotStore, shallowEqual } from '@deepseek-ai/dsh-client-store';
-import { hasOnboardingCredit } from "./onboarding-balance.js";
+import { hasOnboardingCredit } from './onboarding-balance.js';
 function freshProgress() {
     return { version: 1, step: 'welcome', purpose: null, process: null, completion: null, usage: 'compact', developerTools: false };
 }

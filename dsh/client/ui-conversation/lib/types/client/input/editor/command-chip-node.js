@@ -1,7 +1,7 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import { $createTextNode, DecoratorNode, ParagraphNode } from 'lexical';
 import { mergeRegister } from '@lexical/utils';
-import { CommandChip } from "./CommandChip.js";
+import { CommandChip } from './CommandChip.js';
 /** One claimed command as an atomic decorator node. */
 export class CommandChipNode extends DecoratorNode {
     /** The claim this chip anchors; its submit closure has no JSON form. */

@@ -1,10 +1,10 @@
-import { fileAddressFor, resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path';
+import { fileAddressFor, listedWorkingDirectory, resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path';
 import { isDshIdeShell, openIdeFile } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { TextSearchIndex } from '@deepseek-ai/dsh-util-text-search';
-import { SkillRow } from "./SkillRow.js";
-import { SkillReference } from "./SkillReference.js";
-import { skillReferenceRule } from "./user-text-rules.js";
-import { en, ja, es, fr, de, ru, pt, NS, zh } from "./locales.js";
+import { SkillRow } from './SkillRow.js';
+import { SkillReference } from './SkillReference.js';
+import { skillReferenceRule } from './user-text-rules.js';
+import { en, ja, es, fr, de, ru, pt, NS, zh } from './locales.js';
 /** Required services: reference source faces plus the tool-row and locale registries. */
 export const inject = ['inputTriggers', 'sessions', 'slots', 'locale', 'remote', 'remote:skills', 'sidebarRight', 'uiConversation'];
 /**
@@ -131,7 +131,10 @@ export function apply(ctx) {
         openReference(session, { ref }) {
             if (sessions.subagentAddress(session.sessionId) !== undefined)
                 return false;
-            const cwd = sessions.list.getSnapshot().byId[session.sessionId]?.cwd;
+            if (sessions.binding(session.sessionId)?.session.projections.faceOf('workingDirectoryHost').getSnapshot() != null)
+                return false;
+            const list = sessions.list.getSnapshot();
+            const cwd = listedWorkingDirectory(list, session.sessionId);
             const open = (catalog) => {
                 const path = catalog.find(skill => `/${skill.name}` === ref)?.path;
                 if (path === undefined)

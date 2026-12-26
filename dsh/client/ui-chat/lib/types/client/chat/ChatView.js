@@ -1,16 +1,16 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 // An enclosing `[data-conversation-scroll]` owns scrolling when present;
 // otherwise this view owns it. Each row subscribes to one stable node key.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, FenceCodeBlock, IconChevronDownOutlineRegular, MarkdownDelegateProvider, Modal, } from '@deepseek-ai/dsh-client-ui-primitives/client';
-import { isAtOrOutside } from "../contract/group-tree.js";
-import { markdownLabels } from "../markdown-labels.js";
-import { TurnNavigator } from "./TurnNavigator.js";
-import { ChatAside } from "./ChatAside.js";
-import { mergeTurnRailItems } from "./turn-rail-items.js";
-import { useTextInteraction } from "./text-interaction.js";
-import { useChatScroll } from "./use-chat-scroll.js";
-import { fileMediaUrl, resolveWorkingDirectory, resolveWorkspacePath, sessionFileAddress } from '@deepseek-ai/dsh-util-workspace-path';
+import { isAtOrOutside } from '../contract/group-tree.js';
+import { markdownLabels } from '../markdown-labels.js';
+import { TurnNavigator } from './TurnNavigator.js';
+import { ChatAside } from './ChatAside.js';
+import { mergeTurnRailItems } from './turn-rail-items.js';
+import { useTextInteraction } from './text-interaction.js';
+import { useChatScroll } from './use-chat-scroll.js';
+import { fileMediaUrl, resolveWorkingDirectory, resolveWorkspacePath, sessionFileAddress, } from '@deepseek-ai/dsh-util-workspace-path';
 import css from './ChatView.module.css';
 /** Host/OS refusal text for the file-open dialog; empty throws keep a locale fallback. */
 function openFailureMessage(error, fallback) {
@@ -47,17 +47,20 @@ const MOTION_TAIL_MS = 800;
  */
 export function ChatView({ useSession, useChat, useConversation, renderSlot, sessionId, openFile, openExternalLink, resolveFilePath, useContextMenu, loadOlder, consumeOlder, loadThrough, loadImage, inspectCall, inspectRequest, chatScroll, forkAt, usePresentation, useProjection, useInteractionIds, dispatchInteraction, t, fileDrag, }) {
     const { getTriggerProps } = useContextMenu();
+    const execHost = useProjection('workingDirectoryHost') ?? undefined;
+    const hostId = execHost?.id;
     const getMarkdownTriggerProps = useCallback((target) => getTriggerProps(() => {
+        const hostField = hostId === undefined ? {} : { hostId };
         switch (target.kind) {
-            case 'file': return { kind: 'file', value: { sessionId, path: resolveFilePath(target.path),
+            case 'file': return { kind: 'file', value: { sessionId, path: resolveFilePath(target.path), ...hostField,
                     ...(target.line === undefined ? {} : { line: target.line }) } };
             case 'url': return { kind: 'url', value: { sessionId, url: target.url } };
-            case 'image': return { kind: 'image', value: { sessionId, url: target.url,
+            case 'image': return { kind: 'image', value: { sessionId, url: target.url, ...hostField,
                     ...(target.name === undefined ? {} : { name: target.name }),
                     ...(target.mediaType === undefined ? {} : { mediaType: target.mediaType }),
                     ...(target.path === undefined ? {} : { path: resolveFilePath(target.path) }) } };
         }
-    }), [getTriggerProps, resolveFilePath, sessionId]);
+    }), [getTriggerProps, hostId, resolveFilePath, sessionId]);
     const order = useChat(s => s.order);
     const groupedEntries = useConversation(snapshot => snapshot.views.grouped('chat')?.entries);
     const entries = useMemo(() => groupedEntries
@@ -80,17 +83,18 @@ export function ChatView({ useSession, useChat, useConversation, renderSlot, ses
     const inbox = useProjection('inbox');
     // Original project directory: path summaries display relative to it.
     const cwd = useSession(s => s.cwd);
+    const projectedCwd = useProjection('workingDirectory');
     // The directory the Session works in now: a relative image target resolves from it, as a relative link does.
-    const directory = resolveWorkingDirectory(useProjection('workingDirectory'), cwd);
+    const directory = execHost?.cwd ?? resolveWorkingDirectory(projectedCwd, cwd);
     const fileImages = useMemo(() => ({
         fileDrag,
         resolve: (path) => fileMediaUrl(document.baseURI, resolveWorkspacePath(directory, path)),
-        resourceAddress: (path) => sessionFileAddress(sessionId, resolveWorkspacePath(directory, path)),
+        resourceAddress: (path) => sessionFileAddress(sessionId, resolveWorkspacePath(directory, path), hostId),
         labels: {
             open: t('image.open'), loading: t('image.loading'), failed: t('image.failed'),
             dialog: t('image.dialog'), close: t('image.close'),
         },
-    }), [directory, t, fileDrag, sessionId]);
+    }), [directory, hostId, t, fileDrag, sessionId]);
     const codeLabels = useMemo(() => markdownLabels(t).code, [t]);
     // Every fence in the flow dispatches by language; the content is the plain
     // code block, so a language without a layer renders as code without diff rows.
@@ -203,7 +207,7 @@ export function ChatView({ useSession, useChat, useConversation, renderSlot, ses
     const interactionIds = useInteractionIds(ids => ids);
     const textInteraction = useTextInteraction(scroll.columnRef, interactionSurfaceRef, dispatchInteraction, interactionIds);
     const flowContext = useMemo(() => ({ motion: scroll.motion }), [scroll.motion]);
-    return (_jsxs("div", { className: css.frame, children: [scroll.initialized && (_jsx(TurnNavigator, { items: railItems, activeTurn: scroll.activeTurn, busyTurn: scroll.busyTurn, onNavigate: scroll.navigateToTurn, onHiddenBlur: focusTranscript, t: t })), _jsx(ChatAside, { renderSlot: renderSlot }), _jsx("div", { className: css.root, "data-chat-following-tail": scroll.followingTail ? '' : undefined, "data-conversation-overscroll": "none", "data-conversation-scroll-anchor": scroll.followingTail ? 'none' : undefined, children: _jsxs("div", { ref: listRef, className: css.scroll, tabIndex: -1, children: [_jsxs("div", { ref: scroll.columnRef, className: css.column, "data-chat-flow": "", "data-chat-motion": deferCompletedTurns && scroll.initialized
+    return (_jsxs("div", { className: css.frame, children: [scroll.initialized && (_jsx(TurnNavigator, { items: railItems, activeTurn: scroll.activeTurn, busyTurn: scroll.busyTurn, onNavigate: scroll.navigateToTurn, onHiddenBlur: focusTranscript, t: t })), _jsx(ChatAside, { renderSlot: renderSlot }), _jsx("div", { className: css.root, "data-chat-following-tail": scroll.followingTail ? '' : undefined, children: _jsxs("div", { ref: listRef, className: css.scroll, tabIndex: -1, children: [_jsxs("div", { ref: scroll.columnRef, className: css.column, "data-chat-flow": "", "data-chat-motion": deferCompletedTurns && scroll.initialized
                                 && (running || motionTail || pendingInputs.length > 0) ? '' : undefined, children: [openState === 'loading' && _jsx("div", { className: css.hint, children: t('chat.loadingHistory') }), openState === 'error' && openError !== null && (_jsx("div", { className: css.openError, children: t('chat.loadError', { message: openError.message, code: openError.code }) })), !inheritedFolded && (hasMore || historyWasPartial) && (_jsx("div", { className: css.older, ref: scroll.historyEdgeRef, "data-chat-history": historyLoadStatus, children: _jsx("button", { type: "button", disabled: !hasMore, onClick: scroll.loadEarlier, children: [
                                             ['more', t('chat.loadOlder')],
                                             ['loading', t('chat.loadingOlder')],
@@ -216,7 +220,7 @@ export function ChatView({ useSession, useChat, useConversation, renderSlot, ses
                                                     : scroll.historyInputHeld ? 'more'
                                                         : scroll.historyProcessing ? 'processing' : 'more';
                                             return _jsx("span", { "aria-hidden": state !== current, className: state === current ? undefined : css.historyHidden, children: label }, state);
-                                        }) }) })), _jsx(MarkdownDelegateProvider, { getTriggerProps: getMarkdownTriggerProps, openFile: requestOpenFile, openExternalLink: openExternalLink, fileImages: fileImages, renderCode: renderCode, children: renderSlot('conversation.chat.flow', {
+                                        }) }) })), _jsx(MarkdownDelegateProvider, { selectionRef: textInteraction.selectionRef, getTriggerProps: getMarkdownTriggerProps, openFile: requestOpenFile, openExternalLink: openExternalLink, fileImages: fileImages, renderCode: renderCode, children: renderSlot('conversation.chat.flow', {
                                         entries, pendingInputs, lastInputTurn, deferCollapse,
                                         cwd, openFile: requestOpenFile, inspectCall, inspectRequest, forkAt, loadImage,
                                     }, { hookContext: flowContext }) }), _jsx("div", { ref: interactionSurfaceRef, className: css.textInteraction, "data-text-interaction-surface": "", "aria-hidden": textInteraction.active === null, children: textInteraction.active !== null && renderSlot('conversation.chat.text-interaction', {

@@ -1,4 +1,4 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 /** Sidebar terminal screen and connection recovery. */
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { Terminal } from '@xterm/xterm';
@@ -6,10 +6,10 @@ import { FitAddon } from '@xterm/addon-fit';
 import { Button, IconPlusOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import '@xterm/xterm/css/xterm.css';
 import css from './terminal.module.css';
-import { TerminalTheme } from "./terminal-theme.js";
-import { TerminalHandBack } from "./TerminalHandBack.js";
-import { observeTerminalCursor } from "./terminal-cursor.js";
-import { observeImeCommits } from "./terminal-ime.js";
+import { TerminalTheme } from './terminal-theme.js';
+import { TerminalHandBack } from './TerminalHandBack.js';
+import { observeTerminalCursor } from './terminal-cursor.js';
+import { observeImeCommits } from './terminal-ime.js';
 /**
  * Render the retained terminal with the application theme.
  * @param props - sidebar occurrence, model lookup and translated copy.

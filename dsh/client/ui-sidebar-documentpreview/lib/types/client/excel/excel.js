@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Workbook } from '@fortune-sheet/react';
 import { Button, IconWarningTriangleOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import fortuneCss from '@fortune-sheet/react/dist/index.css?inline';
-import { parseExcel } from "./parse.js";
+import { parseExcel } from './parse.js';
 import css from './ExcelBody.module.css';
 const scopedStyles = `@scope ([data-excel-preview]) { ${fortuneCss} }`;
 /**

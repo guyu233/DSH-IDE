@@ -1,4 +1,4 @@
-import { scopeStylesheet } from "./style-scope.js";
+import { scopeStylesheet } from './style-scope.js';
 /** Stylesheets are identified by owning package and path; `\0` occurs in neither. */
 const styleKey = (owner, path) => `${owner}\0${path}`;
 const NO_STYLES = new Map();

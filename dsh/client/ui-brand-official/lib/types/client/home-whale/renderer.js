@@ -1,4 +1,4 @@
-import { createCodeFill } from "./code-fill.js";
+import { createCodeFill } from './code-fill.js';
 // Geometry of assets/breach-atlas.webp: 137 frames at 192 × 108 cells, in twelve columns.
 const ATLAS = { width: 192, height: 108, columns: 12, frames: 137 };
 const NO_WHALE = { play: () => { }, redraw: () => { }, dispose: () => { } };

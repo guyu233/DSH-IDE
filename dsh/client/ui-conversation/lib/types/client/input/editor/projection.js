@@ -1,7 +1,7 @@
 import { $getRoot, $getSelection, $isElementNode, $isLineBreakNode, $isRangeSelection, $isTextNode, } from 'lexical';
-import { $isQuoteNode } from "./QuoteNode.js";
-import { $isReferenceChipNode } from "./chip-node.js";
-import { $isCommandChipNode } from "./command-chip-node.js";
+import { $isQuoteNode } from './QuoteNode.js';
+import { $isReferenceChipNode } from './chip-node.js';
+import { $isCommandChipNode } from './command-chip-node.js';
 /** The detect-projection stand-in for one chip (object replacement character). */
 export const ATOMIC_CHAR = '￼';
 /**

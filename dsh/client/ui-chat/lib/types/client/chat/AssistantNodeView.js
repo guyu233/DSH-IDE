@@ -1,12 +1,16 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import { memo, useCallback, useMemo } from 'react';
-import { AssistantMarkdown } from "./AssistantMarkdown.js";
+import { AssistantMarkdown } from './AssistantMarkdown.js';
 /** Streaming, settled, and interrupted Assistant states share one keyed renderer instance. */
-export const AssistantNodeView = memo(function AssistantNodeView({ node, groupPart, useDisclosure, useGroupAction, useTurnData, turnProcess, openFile, loadImage, fileMentions, usePresentation, renderSlot, t, sessionId, useContextMenu, resolveFilePath, }) {
+export const AssistantNodeView = memo(function AssistantNodeView({ node, groupPart, useDisclosure, useGroupAction, useTurnData, turnProcess, openFile, loadImage, fileMentions, usePresentation, renderSlot, t, sessionId, useContextMenu, resolveFilePath, resolveFileHost, }) {
     const { getTriggerProps } = useContextMenu();
-    const getFileTriggerProps = useCallback((path) => getTriggerProps(() => ({
-        kind: 'file', value: { sessionId, path: resolveFilePath(path) },
-    })), [getTriggerProps, sessionId, resolveFilePath]);
+    const getFileTriggerProps = useCallback((path) => getTriggerProps(() => {
+        const hostId = resolveFileHost?.();
+        return {
+            kind: 'file',
+            value: { sessionId, path: resolveFilePath(path), ...(hostId === undefined ? {} : { hostId }) },
+        };
+    }), [getTriggerProps, sessionId, resolveFilePath, resolveFileHost]);
     const data = node.data;
     const turn = node.location.kind === 'turn' || node.location.kind === 'step'
         ? node.location.turn
